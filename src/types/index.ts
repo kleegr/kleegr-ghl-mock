@@ -278,8 +278,10 @@ export interface Step {
   /** Whom it goes to, when that isn't the customer himself: "Tag: free", "Workers: Free = Yes", "Orders: Client". */
   who?: string;
   max?: number;
-  /** "Send an invoice": a new one, for a share of the price: "Deposit, 30%". */
+  /** "Send an invoice": a new one, for a share of the price: "Deposit, 30%". "Send a paper to sign": a new one with this name. */
   what?: string;
+  /** What stands on that new paper. */
+  body?: string;
   /** "Change a list": which one, and field by field: "+1", "-1", "=Open", "-{last}" takes a name out, "+{last}" puts one in. */
   list?: string;
   set?: Record<string, string>;
@@ -294,7 +296,7 @@ export interface Step {
 export interface Show { who?: string; words?: string; channel?: Channel; answers?: string[]; amount?: number; stars?: number; review?: string; /** Which day and hour it is when it starts: "Monday 6:10 AM". */ at?: string; /** What stands on its button: "A worker can't come". */ label?: string; /** The owner says what it costs, and the paper goes out: the sums he can press. */ price?: number[]; /** Which small screens stand beside it, when the steps alone don't say it. */ tiles?: string[]; /** What the headline says after his name: "can't come today". */ now?: string }
 
 /** Several asked the same thing at once: "Who can come Monday at 7?" One gets it. */
-export interface Crowd { id: ID; runId: ID; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; takenAt?: string; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
+export interface Crowd { id: ID; runId: ID; /** The automation that asked. */ by?: string; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; takenAt?: string; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
 
 /** One customer going through one automation. */
 export interface Run {

@@ -31,6 +31,7 @@ const plan = (t: When): KitPlan => {
       { who: 'Rachel', ago: 98, channel: 'email', subject: 'We sold the house', words: ['We moved out last week. The new people are very nice, their name is Tauber.', 'Mazel tov! We put the furnace on their name, so they don\'t have to start from the beginning.'] },
     ],
     deals: [], visits: [], tasks: [],
+    asks: 'Hi, how much is a new air conditioner? Ours is from 2009',
     signUp: { title: 'What\'s going on at home?', text: 'Leave your name. No heat and no water go first.', question: 'What is it?', options: ['No heat', 'No hot water', 'Something leaks', 'Clogged drain', 'Yearly service', 'A price for something new', 'The house plan'], button: 'Send somebody', thanks: 'We have it. A text is on its way to you.' },
     askBack: ['is that with the parts?', 'can he come after 4?', 'do I have to be home?'],
     statuses: ['20 degrees tonight. Leave the faucet on the outside wall dripping, a thin line is enough.', 'This boiler ran 31 years. Today it goes home with us.', 'Before we come: take a picture of the label. We bring the right part the first time.', 'Three places left for services this week.', 'New truck number four. Say hello to Pedro.'],
