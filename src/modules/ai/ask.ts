@@ -30,16 +30,18 @@ const INVOICES = '/payments?tab=invoices', DEALS = '/opportunities';
 // ── counting: also used by the morning mail and by the assistant ──────────
 export const unpaid = (s: State) => s.invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').sort((a, b) => +new Date(a.issuedAt) - +new Date(b.issuedAt));
 /** "Perfect, thank you" doesn't wait for anything. */
-const CLOSED = (w: string) => !/[?]|please|can you|need|send me/i.test(w) && w.length < 70 && /^(ok|okay|perfect|great|good to know|got it|gone|found it|thanks|thank you)\b|thank(s| you)|lifesaver/i.test(w);
+const CLOSED = (w: string) => { const t = w.trim(); return !/[?]|please|can you|need|send me/i.test(t) && t.length < 70 && (!/[a-z0-9]/i.test(t) || /^(ok|okay)\b|^(perfect|great|good (to know|man)|got it|gone|found it|fine|thanks|thank you|closed)\b(?!.*\d)|thank(s| you)|lifesaver|\bsaved (us|me|my)|(that|you)('s| is|'re| are| was)? (the best|fast|fine|helps|a relief)|so (exciting|happy|nice)|can'?t wait|mazel tov|count on (it|you)/i.test(t)); };
+/** "I ask my partner", "my wife sends it": now it's his turn, nobody has to answer. */
+const HIS_TURN = (w: string) => !/[?]|please/i.test(w) && w.length < 90 && /\bI(('ll| will| have to| want to)? (ask|look|check|talk|call you|walk through|send everything)|( have to|'ll| will) think)|let me (ask|talk|think|check|look)|we('ll)? decide|\bmy \w+ (sends|makes|has|brings)|^(sending|sent|here( it is)?)\W*$/i.test(w);
 /** Chats where the customer had the last word and still expects something. Looked at from a moment: now, or eight in the morning. */
 export function waiting(s: State, until = Date.now()) {
   const last = new Map<ID, State['messages'][number]>();
   for (const m of s.messages) { if (m.event || m.draft || +new Date(m.createdAt) > until) continue; const was = last.get(m.conversationId); if (!was || +new Date(m.createdAt) >= +new Date(was.createdAt)) last.set(m.conversationId, m); }
-  return s.conversations.flatMap((c) => { const m = last.get(c.id); return m && m.direction === 'inbound' && m.channel !== 'call' && !CLOSED(m.body) ? [{ talk: c, last: m }] : []; }).sort((a, b) => +new Date(a.last.createdAt) - +new Date(b.last.createdAt));
+  return s.conversations.flatMap((c) => { const m = last.get(c.id); return m && !c.group && m.direction === 'inbound' && m.channel !== 'call' && !CLOSED(m.body) && !HIS_TURN(m.body) ? [{ talk: c, last: m }] : []; }).sort((a, b) => +new Date(a.last.createdAt) - +new Date(b.last.createdAt));
 }
 /** The other way round: we wrote last and nothing came back for a day. */
 export function silent(s: State) {
-  return s.conversations.flatMap((c) => { const l = s.messages.filter((m) => m.conversationId === c.id && !m.event && !m.draft), m = newest(l, (x) => x.createdAt)[0]; return m && m.direction === 'outbound' && m.channel !== 'call' && Date.now() - +new Date(m.createdAt) > DAY && !/thank|lifesaver|perfect|great/i.test(m.body) ? [{ talk: c, last: m }] : []; }).sort((a, b) => +new Date(b.last.createdAt) - +new Date(a.last.createdAt));
+  return s.conversations.flatMap((c) => { const l = s.messages.filter((m) => m.conversationId === c.id && !m.event && !m.draft), m = newest(l, (x) => x.createdAt)[0]; return m && !c.group && m.direction === 'outbound' && m.channel !== 'call' && Date.now() - +new Date(m.createdAt) > DAY && !/thank|lifesaver|perfect|great/i.test(m.body) ? [{ talk: c, last: m }] : []; }).sort((a, b) => +new Date(b.last.createdAt) - +new Date(a.last.createdAt));
 }
 export const spentBy = (s: State, span?: Span) => { const m = new Map<ID, { sum: number; bills: number; last: string }>(); for (const v of s.invoices) { if (v.status !== 'paid' || !within(v.paidAt, span)) continue; const was = m.get(v.contactId) ?? { sum: 0, bills: 0, last: '' }; m.set(v.contactId, { sum: Math.round((was.sum + v.total) * 100) / 100, bills: was.bills + 1, last: (v.paidAt ?? '') > was.last ? v.paidAt ?? '' : was.last }); } return [...m].map(([id, x]) => ({ id, ...x })).sort((a, b) => b.sum - a.sum); };
 export const onDay = (s: State, day: number) => s.appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && dayKey(a.startTime) === dayKey(day)).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
