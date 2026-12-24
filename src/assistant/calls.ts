@@ -18,7 +18,7 @@ export function hangIn(talk: Talk, store: () => Store): void {
       await talk.away(who(), false); let mine = '', his = '', bye = false, over = false; const last = (s: string) => clean(s, 600);
       const flush = (which: 'he' | 'it') => { if (which === 'he' && his.trim()) { c.heard(last(his), true); his = ''; } if (which === 'it' && mine.trim()) { bye ||= BYE.test(mine); c.spoken(last(mine), true); mine = ''; } }, end = (why: string) => { if (over) return; over = true; clearTimeout(t); flush('he'); flush('it'); void line.close(); c.ended(why); };
       const later = () => { clearTimeout(t); t = setTimeout(() => { if (line.level() > 0.04) { later(); return; } flush('it'); flush('he'); if (bye) end('bye'); }, 1100); };
-      const why = await line.open([], { heard: (x) => { if (mine && x.trim()) flush('it'); his += x; c.heard(last(his), false); later(); }, spoken: (x) => { if (his && x.trim()) flush('he'); mine += x; c.spoken(last(mine), false); later(); }, hand: (id) => line.know('Nobody is behind you. Say it yourself, or say you have to look.', id), gone: end }, { role: c.role, voice: VOICES[c.voice] });
+      const why = await line.open([], { heard: (x) => { his += x; c.heard(last(his), false); later(); }, spoken: (x) => { if (his && /[.!?]\s*$/.test(his)) flush('he'); mine += x; c.spoken(last(mine), false); later(); }, hand: (id) => line.know('Nobody is behind you. Say it yourself, or say you have to look.', id), gone: end }, { role: c.role, voice: VOICES[c.voice] });
       if (why) return false; line.rule(`The phone rang and you pick up right now. Say: "${c.first}" Then wait for him.`); return true;
     },
     mic: (on) => line.mic(on),
@@ -36,11 +36,11 @@ export function hangIn(talk: Talk, store: () => Store): void {
     if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest);
     if (!s.call && was.call) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'He was the customer on this call' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
   });
-  talk.before = (name) => { const l = useLive.getState(); if (l.crowd && !/^(crowd|screen\.(point|press|fill)|take)/.test(name)) useLive.setState({ crowd: null }); };
+  talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
   // What customers write by themselves, so the voice never talks past it.
   useStore.subscribe((s, was) => {
     if (s.messages === was.messages || s.demoRevision !== was.demoRevision || s.plan !== was.plan) return; const old = new Set(was.messages.map((m) => m.id)), l = useLive.getState();
-    for (const m of s.messages) { if (old.has(m.id) || m.direction !== 'inbound' || m.event) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue; const q = l.crowd?.ids.includes(p.id) ? l.crowd : null, first = !!q && !Object.values(q.said).includes('yes'); if (Date.now() - +new Date(m.createdAt) > 20_000) continue; talk.news(`${fullName(p)} answered: "${m.body.slice(0, 160)}"`, !q || (first && /\b(yes|sure|ok|okay|yep|i can)\b/i.test(m.body))); }
+    for (const m of s.messages) { if (old.has(m.id) || m.direction !== 'inbound' || m.event) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue; const q = l.crowd?.ids.includes(p.id) ? l.crowd : null, first = !!q && !Object.values(q.said).includes('yes'); if (talk.work.busy || Date.now() - +new Date(m.createdAt) > 20_000) continue; talk.news(`${fullName(p)} answered: "${m.body.slice(0, 160)}"`, !q || (first && /\b(yes|sure|ok|okay|yep|i can)\b/i.test(m.body))); }
   });
   people.think = async (a) => (await ask(`You write what one made-up customer answers, nothing else: only the words, no quotation marks, no name in front.
 Who: ${a.who.name}. Manner: ${a.who.manner}. Wants: ${a.who.wants}. The business: ${a.business.name}, ${a.business.trade}.

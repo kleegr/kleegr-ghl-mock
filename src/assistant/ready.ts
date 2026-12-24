@@ -1,8 +1,31 @@
-import type { BusinessPlan } from '@/data/business';
+import { findIndustry } from '@/data/industries';
+import { nowIndustry, openIndustry, whatClashes, whoFits } from '@/store/industry';
+import { useStore } from '@/store/useStore';
 
-/* The trades that stand ready, each a whole business. They come from src/data/industries: `trades`, and `findTrade(words)` for the one he means. */
-export interface Trade { id: string; name: string; plan: Partial<BusinessPlan>; /** goes on the first screen, to pick with a finger */ first?: boolean; /** an offer or two that fits: "one doesn't come. want to see it?" */ offers?: string[] }
-interface Shelf { trades?: Trade[]; findTrade?: (words: string) => Trade | null | undefined }
-const shelf = Object.values(import.meta.glob('../data/industries/index.ts', { eager: true }))[0] as Shelf | undefined;
-export const trades = (): Trade[] => shelf?.trades || [];
-export const tradeOf = (words: string): Trade | null => { try { return shelf?.findTrade?.(words) || null; } catch { return null; } };
+/* The trades that stand ready (lane 7), and what the voice and the brain know about the one that's open. */
+export const tradeOf = (words: string) => findIndustry(words);
+export const openTrade = (words: string, name = '') => openIndustry(words, name ? { name } : {});
+const safe = <T,>(f: () => T, or: T): T => { try { return f(); } catch { return or; } };
+/** What doesn't go together right now, out of the records. Gone when it's fixed. */
+export const sticksOut = () => safe(() => whatClashes().map((c) => c.facts), [] as string[]);
+/** For the voice: what it can offer here, one at a time, in its own words. */
+export function offersNow(): string {
+  const x = nowIndustry(); if (!x) return '';
+  return `His trade stands ready: ${x.label}. What you can offer him here, one at a time, the one that fits what he said, in your own words:\n${x.offers.map((o) => `- ${o.say} Afterwards: ${o.then}`).join('\n')}\nCareful: ${x.careful}`;
+}
+/** For the brain: the same, with what really happens and where it stands. */
+export function tradeNow(): string {
+  const x = nowIndustry(); if (!x) return ''; const o = orders();
+  return [`HIS TRADE: ${x.label}. What the voice may have offered, and what to do then:`, ...x.offers.map((f) => `- "${f.say}" ${f.does} Page: ${f.opens === 'special' ? '/special' : f.opens}`), `The quiet one: ${x.quiet.facts}`, `The argument: ${x.argument.facts} Proof: ${x.argument.proof}`, ...sticksOut().map((f) => `Doesn't go together right now: ${f}`), ...(o.length ? [`Orders with people on them: ${o.map((r) => `${r.no}, ${r.client}, ${r.when}, has ${r.has} of ${r.asks} (${r.names.join(', ')})`).join('; ')}`] : [])].join('\n');
+}
+
+export interface OrderNow { no: string; day: string; client: string; when: string; has: number; asks: number; names: string[]; ids: string[] }
+/** The coming orders, and who stands on them. Only trades that put people on orders have these. */
+export function orders(): OrderNow[] {
+  return safe(() => {
+    const x = nowIndustry(), s = useStore.getState(); if (!x?.special.uses.orders || !x.special.uses.seats) return []; const list = (many: string) => s.lists.find((l) => l.many === many), O = list(x.special.uses.orders), E = list(x.special.uses.seats); if (!O || !E) return [];
+    const at = (l: typeof O, r: (typeof O.rows)[number], n: string) => { const k = l.fields.find((y) => y.name === n); return k ? r.values[k.id] : undefined; }, name = (id: unknown) => { const c = s.contacts.find((y) => y.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; }, today = new Date().toLocaleDateString('en-CA');
+    return O.rows.map((r) => { const no = String(r.values[O.fields[0].id]), on = E.rows.filter((e) => String(at(E, e, 'Order')) === no && ['Yes', 'Came'].includes(String(at(E, e, 'Said')))), day = String(at(O, r, 'Day') || '').slice(0, 10), c = at(O, r, 'Client'); return { no, client: name(c) || String(c || ''), day, when: `${day ? new Date(day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' }) : ''} ${at(O, r, 'From') || at(O, r, 'Starts') || at(O, r, 'Hour') || ''}`.trim(), has: Number(at(O, r, 'Has')) || on.length, asks: Number(at(O, r, 'Asks for')) || 0, names: on.map((e) => name(at(E, e, 'Worker'))).filter(Boolean), ids: on.map((e) => String(at(E, e, 'Worker'))) }; }).filter((o) => o.day >= today).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 6);
+  }, []);
+}
+export const fits = (no: string) => safe(() => whoFits(no), []);
