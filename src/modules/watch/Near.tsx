@@ -15,11 +15,11 @@ export function Near({ wf, done, next, tiles, steps }: { wf: Workflow; done: Thi
   const w = useWatch(), [big, show] = useBig(done, wf), all: Tile[] = ['talk', ...tiles], mine = (t: Tile) => done.filter((x) => x.tile === t);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
-      <div className="grid min-h-0 flex-1 grid-cols-[236px_1fr] gap-3">
+      <div className="grid min-h-0 flex-1 grid-cols-[256px_1fr] gap-3">
         {steps}
         <Bigger by={big === 'talk' ? 1.12 : 1}>{big === 'talk' ? <Side done={done} next={!!next && TILE[next.kind] === 'talk'} /> : <TileCard key={big} tile={big} big mine={mine(big)} next={!!next && TILE[next.kind] === big} />}</Bigger>
       </div>
-      {w.since > 0 && <div className="grid shrink-0 grid-cols-4 gap-2" data-tour="watch.chips">{all.slice(0, 8).map((t) => <Chip key={t} tile={t} mine={mine(t)} here={t === big} onPick={() => show(t)} />)}</div>}
+      {w.since > 0 && <div className={cx('grid shrink-0 gap-2', all.length > 6 ? 'grid-cols-4' : 'grid-cols-3')} data-tour="watch.chips">{all.slice(0, 8).map((t) => <Chip key={t} tile={t} mine={mine(t)} here={t === big} onPick={() => show(t)} />)}</div>}
     </div>
   );
 }
