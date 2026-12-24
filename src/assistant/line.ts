@@ -41,7 +41,7 @@ export class LiveLine implements Line {
     if (this.shut) await this.shut; if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
     const ear = await Ear.open(); if (!ear) return 'mic'; this.ear = ear;
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
-    pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); };
+    pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); Ear.mouth(out.srcObject as MediaStream); };
     this.ear.getAudioTracks().forEach((t) => pc.addTrack(t, this.ear!));
     const dc = (this.dc = pc.createDataChannel('oai-events')), gone = () => { if (this.on && this.pc === pc) this.lost('net'); }, started = new Promise<string>((ok) => { dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
     dc.onclose = gone; pc.onconnectionstatechange = () => { if (/failed|closed/.test(pc.connectionState)) gone(); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') gone(); }, 3000); };
