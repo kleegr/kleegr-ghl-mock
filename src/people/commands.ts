@@ -15,6 +15,11 @@ const live = () => useLive.getState(), onCall = () => { const c = useCall.getSta
 const chat = (c: Ctx, id: ID) => c.store().conversations.filter((x) => x.contactId === id && !x.group).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
 const open = async (c: Ctx, p: Contact) => { const v = chat(c, p.id); if (v) await focus(c, 'conversation', v.id, { text: fullName(p) }); };
 
+/** Somebody new has no talk yet: the moment there is one (his call wrote it), it stands open beside the call. */
+const openLater = (c: Ctx, p: Contact) => { if (chat(c, p.id)) return; let n = 0; const t = setInterval(() => { const mine = useCall.getState().call?.contactId === p.id; if (chat(c, p.id) && mine) { clearInterval(t); void open(c, p); } else if (!mine || ++n > 200) clearInterval(t); }, 500); };
+/** Somebody nobody knows yet: he says his name along the way. */
+const newCaller = (c: Ctx): Contact => c.store().addContact({ firstName: 'New caller', lastName: '', email: '', phone: `(845) 555-01${String(10 + (c.store().contacts.length % 89)).padStart(2, '0')}`, source: 'Phone call', tags: ['new'] });
+
 export const commands: Command[] = [
   { name: 'crowd.close', does: 'puts the phones of the people who were asked away', looks: true, run() { live().closeCrowd(); return { did: 'the phones are away' }; } },
 
@@ -43,7 +48,7 @@ export const commands: Command[] = [
     async run(a, c) {
       if (onCall()) throw new Problem('There\'s a call on right now.'); const by = str(a.answered).toLowerCase(), why = str(a.why) || undefined;
       if (/himself|calls in/.test(by)) { const p = str(a.first) ? guest(bare(str(a.first))) : live().mine ? c.store().contacts.find((x) => x.id === live().mine)! : str(a.who) ? c.make(str(a.who)) : guest('You'); be(p.id, 'texts'); void callIn(p.id, { guest: true, answered: 'ai' }); return { did: `${fullName(p)} calls the business, the phone AI picks up, and he talks to it himself` }; }
-      const p = c.make(str(a.who) || 'New caller'), how = /nobody|no ?one|missed|not/.test(by) ? 'nobody' as const : /visitor|\bhe\b|\bme\b/.test(by) ? 'you' as const : 'ai' as const, lines: Line[] = str(a.talk).split(/\s*\/\s*/).filter(Boolean).map((x) => ({ who: /^(ai|us|office|phone)/i.test(x) ? 'us' as const : 'caller' as const, text: x.replace(/^[^:]{1,20}:\s*/, '') })).filter((x) => x.text);
-      await open(c, p); void callIn(p.id, { why, answered: how, lines: how === 'ai' && lines.length > 2 ? lines : undefined }); return { did: `${fullName(p)} is calling${why ? ` about "${why}"` : ''}. ${how === 'nobody' ? 'Nobody picks up: a voicemail, and then the text that goes out by itself' : how === 'you' ? 'It rings, and he picks up himself' : 'The phone AI picks up, every word shows'}` };
+      const p = str(a.who) ? c.make(str(a.who)) : newCaller(c), how = /nobody|no ?one|missed|not/.test(by) ? 'nobody' as const : /visitor|\bhe\b|\bme\b/.test(by) ? 'you' as const : 'ai' as const, lines: Line[] = str(a.talk).split(/\s*\/\s*/).filter(Boolean).map((x) => ({ who: /^(ai|us|office|phone)/i.test(x) ? 'us' as const : 'caller' as const, text: x.replace(/^[^:]{1,20}:\s*/, '') })).filter((x) => x.text);
+      await open(c, p); void callIn(p.id, { why, answered: how, lines: how === 'ai' && lines.length > 2 ? lines : undefined }); openLater(c, p); return { did: `${fullName(p)} is calling${why ? ` about "${why}"` : ''}. ${how === 'nobody' ? 'Nobody picks up: a voicemail, and then the text that goes out by itself' : how === 'you' ? 'It rings, and he picks up himself' : 'The phone AI picks up, every word shows'}` };
     } },
 ];

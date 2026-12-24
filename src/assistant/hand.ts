@@ -20,10 +20,10 @@ let stops = 0;
 function draw() {
   if (layer?.isConnected) return;
   layer = document.createElement('div'); layer.id = 'kl-hand'; layer.setAttribute('aria-hidden', 'true'); layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden';
-  layer.innerHTML = `<svg class="kl-ring" width="100%" height="100%" style="position:absolute;left:0;top:0;max-width:none;overflow:visible;opacity:0;transition:opacity .2s"><path fill="none" stroke="#7c3aed" stroke-width="4" stroke-linecap="round"/></svg>
-  <div class="kl-dot" style="position:absolute;left:0;top:0;opacity:0;transition:opacity .25s;will-change:transform"><svg width="38" height="44" viewBox="0 0 38 44" style="filter:drop-shadow(0 3px 6px rgba(30,20,90,.45))"><path d="M4 3 33 20.500 19.500 23.500 13 37z" fill="#7c3aed" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>`;
+  layer.innerHTML = `<svg class="kl-mark" width="100%" height="100%" style="position:absolute;left:0;top:0;max-width:none;overflow:visible;opacity:0;transition:opacity .2s"><path fill="none" stroke="#7c3aed" stroke-width="4" stroke-linecap="round"/></svg>
+  <div class="kl-finger" style="position:absolute;left:0;top:0;opacity:0;transition:opacity .25s;will-change:transform"><svg width="38" height="44" viewBox="0 0 38 44" style="filter:drop-shadow(0 3px 6px rgba(30,20,90,.45))"><path d="M4 3 33 20.500 19.500 23.500 13 37z" fill="#7c3aed" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>`;
   document.documentElement.append(layer);      // beside the page, so the tall screen's scale doesn't touch it
-  dot = layer.querySelector('.kl-dot'); ringBox = layer.querySelector('.kl-ring');
+  dot = layer.querySelector('.kl-finger'); ringBox = layer.querySelector('.kl-mark');
 }
 async function moveTo(x: number, y: number) {
   draw(); if (!dot) return; if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
