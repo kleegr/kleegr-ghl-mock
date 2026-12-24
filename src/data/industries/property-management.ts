@@ -186,7 +186,7 @@ export const propertyManagement: Industry = {
   plan, kit, names: { Opportunities: 'Applicants', Contacts: 'Tenants and owners', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Rent of what\'s empty or changing', 'Won revenue': 'Has the key' },
   away: ['/lists/list_2', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   uses: ['tickets', '/conversations', '/contacts', '/calendars', '/payments?tab=invoices', '/documents'],
-  top: ['special', '/conversations', '/tickets', '/contacts', '/payments'],
+  top: ['special', '/conversations', '/contacts', '/calendars', '/payments'],
   special: {
     name: 'Rent roll', icon: 'building', view: 'board', about: 'Every door in one table: who lives there, what he pays, the last four months, when the lease ends and what\'s going on right now. Below, every building with one line for its owner.',
     uses: { doors: 'Apartments', rent: 'Rent by month', moves: 'Move in, move out', repairs: 'Repairs', buildings: 'Buildings' },

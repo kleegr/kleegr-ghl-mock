@@ -1,4 +1,5 @@
 /** Lane 7. Does what a button on a trade's own page says, one thing after the other, on the store: texts go out, bills are made, lists change. What waits for a signature, a payment or a yes goes on when it comes. */
+import { create } from 'zustand';
 import { answersWith, askMany, onAnswer, useLive } from '@/people/live';
 import { callOut } from '@/people/call';
 import { rowsOf, type Card, type Do, type Page, type Press } from '@/data/industries/kit';
@@ -16,16 +17,23 @@ export const pressesOf = (id: ID, p = pageNow()): Press[] => { const b = p?.besi
 export const picked = (l: Do[], w: string): Do[] => JSON.parse(JSON.stringify(l).replace(/\{pick\}/g, w.replace(/"/g, '')).replace(/\{pick low\}/g, w.toLowerCase())) as Do[];
 
 /** What goes on when a paper is signed, a bill is paid, or when somebody wrote back. */
-const waits = new Map<ID, Do[]>(), hears = new Map<ID, Do[]>(); let crowd: { ids: ID[]; then: Do[] } | null = null;
+const waits = new Map<ID, Do[]>(), hears = new Map<ID, { then: Do[]; card?: ID }>(); let crowd: { ids: ID[]; then: Do[]; card?: ID } | null = null;
+/** What on the page waits for an answer, and from whom. Its other buttons rest until then: two presses never tell two truths. */
+export const useWaiting = create<{ on: Record<ID, ID[]> }>(() => ({ on: {} }));
+const rests = (card: ID, ids: ID[]) => { useWaiting.setState((s) => ({ on: { ...s.on, [card]: ids } })); setTimeout(() => wakes(card), 45_000); };
+const wakes = (card?: ID) => { if (card && useWaiting.getState().on[card]) useWaiting.setState((s) => { const on = { ...s.on }; delete on[card]; return { on }; }); };
 const fill = (l: Do[], id: ID): Do[] => l.map((x) => JSON.parse(JSON.stringify(x).replace(/"taken"/g, JSON.stringify(id))) as Do);
-export function run(l: Do[]) {
+/** `card`: the thing on the page the button belongs to. `goes`: it's what comes after an answer, not a new press. */
+export function run(l: Do[], card?: ID, goes?: boolean) {
   follow();
   l = [...l];
+  // a new press on the same thing: an answer to the one before doesn't change anything any more
+  if (card && !goes) { hears.forEach((x, id) => { if (x.card === card) hears.delete(id); }); if (crowd?.card === card) crowd = null; }
   for (let i = 0; i < l.length; i++) {
     const x = l[i];
     const s = S(), first = (id: unknown) => s.contacts.find((c) => c.id === id)?.firstName ?? '', say = (w: string, id: unknown) => w.replace(/\{first\}/g, first(id));
-    if ('text' in x && 'to' in x && !('sign' in x) && !('bill' in x) && !('price' in x)) { if (x.back) answersWith.set(String(x.to), x.back); s.write(String(x.to), say(x.text, x.to), { channel: x.how ?? 'sms', subject: x.subject, draft: x.draft }); if (x.then) hears.set(String(x.to), x.then); }
-    else if ('ask' in x) { const ids = x.all.slice(0, 8); if (!ids.length) continue; crowd = x.then ? { ids, then: x.then } : null; askMany(ids, x.ask, 'sms', x.every ? 'Who comes?' : 'Who wants it?', undefined, x.every); }
+    if ('text' in x && 'to' in x && !('sign' in x) && !('bill' in x) && !('price' in x)) { if (x.back) answersWith.set(String(x.to), x.back); s.write(String(x.to), say(x.text, x.to), { channel: x.how ?? 'sms', subject: x.subject, draft: x.draft }); if (x.then) { hears.set(String(x.to), { then: x.then, card }); if (card && !x.draft) rests(card, [String(x.to)]); } }
+    else if ('ask' in x) { const ids = x.all.slice(0, 8); if (!ids.length) continue; crowd = x.then ? { ids, then: x.then, card } : null; if (card && x.then) rests(card, ids); askMany(ids, x.ask, 'sms', x.every ? 'Who comes?' : 'Who wants it?', undefined, x.every); }
     else if ('set' in x) { const li = listCalled(x.in); const his = li?.fields.filter((f) => f.type === 'customer').map((f) => f.id) ?? [], line = li?.rows.find((r) => r.id === x.row) ?? li?.rows.find((r) => his.some((f) => r.values[f] === x.row) && Object.entries(x.where ?? {}).every(([k, v]) => r.values[li.fields.find((f) => f.name === k)?.id ?? ''] === v)); if (li && line) s.updateRow(li.id, line.id, byName(li.fields, x.set)); }
     else if ('add' in x) { const li = listCalled(x.in); if (li) { const made = s.addRow(li.id, { ...Object.fromEntries(li.fields.map((f) => [f.id, ''])), ...byName(li.fields, x.add) }); for (let k = i + 1; k < l.length && !('add' in l[k]); k++) l[k] = JSON.parse(JSON.stringify(l[k]).replace(/"row":"new"/g, `"row":"${made.id}"`)) as Do; } }
     else if ('off' in x) { const li = listCalled(x.in); if (li) s.removeRow(li.id, x.off); }
@@ -47,13 +55,14 @@ let on = false;
 function follow() {
   if (on) return; on = true;
   useStore.subscribe((s, was) => {
-    if (s.plan !== was.plan) { if (s.visitor !== was.visitor) { waits.clear(); hears.clear(); crowd = null; } return; }
+    if (s.plan !== was.plan) { if (s.visitor !== was.visitor) { waits.clear(); hears.clear(); crowd = null; useWaiting.setState({ on: {} }); } return; }
     const go = (id: ID) => { const l = waits.get(id); if (l) { waits.delete(id); setTimeout(() => run(l), 0); } };
     if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed').forEach((p) => go(p.id));
     if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => { go(v.id); if (s.demoRevision === was.demoRevision && was.invoices.some((o) => o.id === v.id && o.status !== 'paid')) { const more = nowIndustry()?.special.paid?.(rowsOf(S()), v); if (more?.length) setTimeout(() => run(more), 0); } });
   });
-  onAnswer(({ contactId, words }) => { const l = hears.get(contactId); if (l) { hears.delete(contactId); if (!/^(no\b|sorry\b|not (now|yet|this)|i can'?t|can'?t)/i.test(words.trim())) setTimeout(() => run(l), 2600); } });
-  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken); crowd = null; setTimeout(() => run(l), 0); }
+  onAnswer(({ contactId, words }) => { const h = hears.get(contactId); if (h) { const l = h.then; hears.delete(contactId); setTimeout(() => wakes(h.card), 2600); if (!/^(no\b|sorry\b|not (now|yet|this)|i can'?t|can'?t)/i.test(words.trim())) setTimeout(() => run(l, h.card, true), 2600); } });
+  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken), k = crowd.card; crowd = null; wakes(k); setTimeout(() => run(l, k, true), 0); }
+    if (crowd && !c && was.crowd) wakes(crowd.card);
     // everybody who said yes can come, not only one
-    if (crowd && c?.every && c.said !== was.crowd?.said) for (const id of crowd.ids) if (c.said[id] === 'yes' && was.crowd?.said[id] !== 'yes') { const l = fill(crowd.then, id); setTimeout(() => run(l), 900); } });
+    if (crowd && c?.every && c.said !== was.crowd?.said) for (const id of crowd.ids) if (c.said[id] === 'yes' && was.crowd?.said[id] !== 'yes') { const l = fill(crowd.then, id), k = crowd.card; setTimeout(() => run(l, k, true), 900); wakes(k); } });
 }

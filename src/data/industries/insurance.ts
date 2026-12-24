@@ -166,7 +166,7 @@ export const insurance: Industry = {
   plan, kit, names: { Opportunities: 'Quotes', Contacts: 'Clients', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Quotes on the board', 'Won revenue': 'Bound' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   uses: ['/opportunities', '/conversations', '/contacts', '/calendars', '/documents', 'tickets', 'tasks'],
-  top: ['special', '/opportunities', '/tickets', '/contacts', '/conversations'],
+  top: ['special', '/opportunities', '/contacts', '/conversations', '/calendars'],
   special: {
     name: 'The book', icon: 'shield', view: 'dates', about: 'Every policy by the day it renews, the next one on top, with last year\'s price beside this year\'s. Beside it the whole family, the certificates and the claims.',
     uses: { policies: 'Policies', claims: 'Claims', certificates: 'Certificates', drivers: 'Drivers', prices: 'Prices from carriers' },
