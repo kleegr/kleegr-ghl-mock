@@ -19,7 +19,7 @@ const iso = (t: number) => new Date(t).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
 /** What a rule said back then: the name in it, and what nobody can know any more left out, the whole sentence. */
-const bare = (text: string, first: string) => { const s = text.replace(/\{first\}/g, first); return s.replace(/(^|[.!?]\s+)[^.!?]*\{[\w ]+\}[^.!?]*[.!?]?/g, '$1').trim() || s.replace(/[\s:,]*\{[\w ]+\}/g, '').trim(); };
+const bare = (text: string, first: string) => { const s = text.replace(/\{first\}/g, first); return s.split(/(?<=[.!?])\s+/).filter((x) => !/\{[\w ]+\}/.test(x)).join(' ').trim() || s.replace(/[\s:,]*\{[\w ]+\}/g, '').trim(); };
 const pad = (x: number) => String(x).padStart(6, '0');
 
 /** What each kind of person of a trade wants, in his own words. */
