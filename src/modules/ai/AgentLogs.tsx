@@ -38,14 +38,14 @@ export function AgentLogs() {
   const more = [{ id: 'Agent name', now: agent, set: setAgent, of: all.map((a) => ({ value: a.id, label: a.name })) }, { id: 'AI Product', now: kind, set: setKind, of: ['Voice AI', 'Conversation AI'].map((v) => ({ value: v, label: v })) }, { id: 'Channel', now: channel, set: setChannel, of: Array.from(new Set(s.sessions.map((x) => x.channel))).map((v) => ({ value: v, label: channelName(v) })) }];
   const monitor = [{ name: 'Answered by itself', n: l.filter((x) => !handed(x)).length }, { name: 'Handed to a person', n: l.filter((x) => handed(x)).length }, { name: 'Booked an appointment', n: l.filter((x) => booked(x)).length }];
   const cell: Record<Col, (x: AgentSession) => ReactNode> = {
-    'Agent name': (x) => <td className={TD}>{agentName(x)}</td>,
+    'Agent name': (x) => <td className={TD}><span title={agentName(x)} className="block max-w-[150px] truncate lg:max-w-[230px]">{agentName(x)}</span></td>,
     'Contact name': (x) => <td className={cx(TD, 'whitespace-nowrap font-medium text-brand-link')}>{nameOf(s, x.contactId)}</td>,
     'AI Product': (x) => <td className={cx(TD, 'whitespace-nowrap')}>{product(x)}</td>,
     Channel: (x) => <td className={cx(TD, 'whitespace-nowrap')}>{channelName(x.channel)}</td>,
     Timestamp: (x) => <td className={cx(TD, 'whitespace-nowrap')}>{onDate(x.at)}, {atHour(x.at)}</td>,
-    Duration: (x) => <td className={cx(TD, 'whitespace-nowrap')}>{x.minutes} min</td>,
+    Duration: (x) => <td className={cx(TD, 'hidden whitespace-nowrap lg:table-cell')}>{x.minutes} min</td>,
     Messages: (x) => <td className={TD}>{x.messages}</td>,
-    'What it did': (x) => <td className={TD}>{x.did.join(', ') || 'Answered'}</td>,
+    'What it did': (x) => <td className={TD}><span title={x.did.join(', ') || 'Answered'} className="block max-w-[180px] truncate lg:max-w-[260px] 2xl:max-w-[420px]">{x.did.join(', ') || 'Answered'}</span></td>,
     Action: (x) => <td className={TD}><button type="button" aria-label={`Read the talk with ${nameOf(s, x.contactId)}`} title="Read it" className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-line"><Eye size={16} /></button></td>,
   };
   return (
@@ -70,7 +70,7 @@ export function AgentLogs() {
           <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full"><thead><tr>{['Agent name', 'AI Product', 'Talks', 'By itself', 'Handed over', 'Last talk'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead><tbody>{all.map((a) => { const mine = l.filter((x) => x.agentId === a.id), off = mine.filter((x) => handed(x)).length, newest = [...mine].sort((x, y) => +new Date(y.at) - +new Date(x.at))[0]; return <tr key={a.id} data-id={a.id} onClick={() => { setAgent(a.id); setTab('sessions'); setPage(1); }} className="cursor-pointer hover:bg-surface-sunken"><td className={cx(TD, 'font-medium text-brand-link')}>{a.name}</td><td className={TD}>{s.voiceAgents.some((v) => v.id === a.id) ? 'Voice AI' : 'Conversation AI'}</td><td className={TD}>{mine.length}</td><td className={TD}>{mine.length - off}</td><td className={TD}>{off}</td><td className={cx(TD, 'whitespace-nowrap')}>{newest ? `${onDate(newest.at)}, ${atHour(newest.at)}` : 'None yet'}</td></tr>; })}</tbody></table></div></div>
       ) : (<>
         <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full" data-tour="logs.table">
-          <thead><tr>{(tab === 'contacts' ? ['Contact name', 'Talks', 'Messages', 'What came out', 'Last one'] : cols).map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+          <thead><tr>{(tab === 'contacts' ? ['Contact name', 'Talks', 'Messages', 'What came out', 'Last one'] : cols).map((h) => <th key={h} className={cx(TH, h === 'Duration' && 'hidden lg:table-cell')}>{h}</th>)}</tr></thead>
           <tbody>
             {tab === 'contacts' ? people.slice(from, from + size).map((p) => <tr key={p.id} data-id={p.id} onClick={() => go({ path: '/contacts', focus: ['contact', p.id] })} className="cursor-pointer hover:bg-surface-sunken"><td className={cx(TD, 'font-medium text-brand-link')}>{nameOf(s, p.id)}</td><td className={TD}>{p.mine.length}</td><td className={TD}>{p.mine.reduce((t, x) => t + x.messages, 0)}</td><td className={TD}>{Array.from(new Set(p.mine.flatMap((x) => x.did))).join(', ') || 'Answered'}</td><td className={cx(TD, 'whitespace-nowrap')}>{onDate(p.mine[0].at)}, {atHour(p.mine[0].at)}</td></tr>)
               : l.slice(from, from + size).map((x) => <tr key={x.id} data-id={x.id} onClick={() => setOpen(x.id)} className="cursor-pointer hover:bg-surface-sunken">{cols.map((c) => <Cell key={c}>{cell[c](x)}</Cell>)}</tr>)}

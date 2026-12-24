@@ -12,7 +12,7 @@ import { useFocus } from '@/utils/useFocus';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { guest, useLive } from '@/people';
-import { AREA, Box, copy, day, Drawer, Field, Head, INPUT, Number as Stat, onColor, Page, Pill, say, Switch, Table, usd } from '../office/kit';
+import { AREA, Box, copy, day, dayTime, Drawer, Field, Head, INPUT, Number as Stat, onColor, Page, Pill, say, Switch, Table, usd } from '../office/kit';
 import { QrArt } from '../office/QrArt';
 import { post } from '../office/write';
 import { Events } from '../memberships/Events';
@@ -28,10 +28,11 @@ export function Sites() {
   usePagePath('Sites', TABS, tab, setTab);
   useFocus(['page', 'form'], (id, kind) => { if (kind === 'page') { setTab_('websites'); setPage(id ?? null); } else { const s = useStore.getState(); setTab_(s.surveys.some((x) => x.id === id) ? 'surveys' : s.quizzes.some((x) => x.id === id) ? 'quizzes' : 'forms'); setForm(id ?? null); } });
   if (tab === 'websites' && page) return <Editor key={page} id={page} back={() => setPage(null)} />;
+  if (tab === 'forms' || tab === 'surveys' || tab === 'quizzes') return <Forms key={`${tab}${form}`} kind={tab} open={form} />;
   return (
     <Page tour="sites.page" title={TABS.find((t) => t.id === tab)?.label ?? 'Sites'}>
       <div>
-        {tab === 'websites' && <Websites open={setPage} />}{tab === 'funnels' && <Funnels open={setPage} />}{(tab === 'forms' || tab === 'surveys' || tab === 'quizzes') && <Forms key={`${tab}${form}`} kind={tab} open={form} />}{tab === 'stores' && <Store />}{tab === 'blogs' && <Blog />}{tab === 'webinars' && <Events online />}{tab === 'analytics' && <Analytics />}{tab === 'chat-widget' && <ChatBox />}{tab === 'qr-codes' && <Codes />}
+        {tab === 'websites' && <Websites open={setPage} />}{tab === 'funnels' && <Funnels open={setPage} />}{tab === 'stores' && <Store />}{tab === 'blogs' && <Blog />}{tab === 'webinars' && <Events online />}{tab === 'analytics' && <Analytics />}{tab === 'chat-widget' && <ChatBox />}{tab === 'qr-codes' && <Codes />}
       </div>
     </Page>
   );
@@ -45,7 +46,7 @@ function Websites({ open }: { open: (id: ID) => void }) {
   const idea = `A page for ${products[1]?.name.toLowerCase() ?? 'our work'} with reviews and a form, in dark green`;
   return (
     <div><Head title="Websites" sub="Build websites to showcase your products and build a trusted brand."><Button variant="secondary" data-tour="sites.ai" className="!text-[#5925dc]" onClick={() => setAsk('')}><Sparkles size={15} />Build with AI</Button><Button data-tour="sites.newSite" onClick={() => { const p = addPage({ name: 'New page', blocks: pageFrom('', account, products, forms).blocks }); open(p.id); }}><Plus size={16} />New website</Button></Head>
-      <div data-tour="sites.grid"><Table rows={l} onRow={(p) => open(p.id)} cols={[{ head: 'Name', wide: true, cell: (p) => <span data-tour="sites.card" className="flex items-center gap-3"><span className="h-9 w-14 shrink-0 rounded border border-line" style={{ background: `linear-gradient(135deg, ${p.color}, ${p.color}88)` }} /><span><b className="block font-semibold">{p.name}</b><span className="text-13 text-ink-gray">{account.website}{p.slug === '/' ? '' : p.slug}</span></span></span> }, { head: 'Last updated', cell: (p) => <span className="text-ink-muted">{day(p.updatedAt)}</span>, hide: 'sm' }, { head: 'Website parts', right: true, cell: (p) => p.blocks.length, hide: 'md' }, { head: 'Status', cell: (p) => <Pill tone={p.published ? 'green' : 'gray'}>{p.published ? 'Published' : 'Draft'}</Pill> }]} menu={(p) => [{ label: 'Change', run: () => open(p.id) }, { label: 'Open it', run: () => go(`/sites/${slugOf(p.slug)}`) }, { label: 'Copy', run: () => { addPage({ name: `${p.name}, copy`, blocks: p.blocks, color: p.color, dark: p.dark }); } }, { label: 'Delete', bad: true, run: () => { removePage(p.id); say('Deleted'); } }]} /></div>
+      <div data-tour="sites.grid"><Table rows={l} onRow={(p) => open(p.id)} cols={[{ head: 'Name', wide: true, cell: (p) => <span data-tour="sites.card"><span className="block text-ink-strong">{p.name}</span><span className="text-13 text-ink-gray">{account.website}{p.slug === '/' ? '' : p.slug}</span></span> }, { head: 'Last updated', cell: (p) => <span className="text-ink-muted">{dayTime(p.updatedAt)}</span>, hide: 'sm' }, { head: 'Website parts', cell: (p) => <span className="text-ink-muted">{p.blocks.length} Parts</span>, hide: 'md' }, { head: 'Status', cell: (p) => <Pill tone={p.published ? 'green' : 'gray'}>{p.published ? 'Published' : 'Draft'}</Pill> }]} menu={(p) => [{ label: 'Change', run: () => open(p.id) }, { label: 'Open it', run: () => go(`/sites/${slugOf(p.slug)}`) }, { label: 'Copy', run: () => { addPage({ name: `${p.name}, copy`, blocks: p.blocks, color: p.color, dark: p.dark }); } }, { label: 'Delete', bad: true, run: () => { removePage(p.id); say('Deleted'); } }]} /></div>
       {ask !== null && <Drawer open onClose={() => setAsk(null)} title="Build with AI" foot={<Button className="!border-[#6938ef] !bg-[#6938ef]" disabled={!ask.trim()} onClick={build}><Sparkles size={15} />Build it</Button>}><Field label="What is the page for?"><textarea autoFocus rows={4} className={AREA} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={idea} /></Field><button type="button" onClick={() => setAsk(idea)} className="mt-3 rounded-full bg-ai-soft px-3 py-1.5 text-left text-13 font-medium text-[#5925dc]">{idea}</button></Drawer>}
     </div>
   );
