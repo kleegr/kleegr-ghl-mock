@@ -6,11 +6,13 @@ import { readDay } from '@/assistant/time';
 import { thanks } from '@/modules/office/write';
 import { newId, nowIso, type Get, type Set } from './base';
 
-type Row<K extends keyof OfficeData> = OfficeData[K][number];
+/** Everything but the few that are one thing and not a list. */
+type ListKey = Exclude<keyof OfficeData, 'shop' | 'chatBox'>;
+type Row<K extends ListKey> = OfficeData[K][number];
 export interface OfficeSlice {
-  addTo: <K extends keyof OfficeData>(list: K, x: Omit<Row<K>, 'id'>) => Row<K>;
-  changeIn: <K extends keyof OfficeData>(list: K, id: ID, patch: Partial<Row<K>>) => void;
-  dropFrom: (list: keyof OfficeData, id: ID) => void;
+  addTo: <K extends ListKey>(list: K, x: Omit<Row<K>, 'id'>) => Row<K>;
+  changeIn: <K extends ListKey>(list: K, id: ID, patch: Partial<Row<K>>) => void;
+  dropFrom: (list: ListKey, id: ID) => void;
 
   /** To another column, by hand or by the AI. A task that repeats comes back by itself. */
   moveTask: (id: ID, column: NonNullable<Task['column']>) => void;
@@ -30,6 +32,11 @@ export interface OfficeSlice {
   setReviewAi: (patch: Partial<OfficeSlice['reviewAi']>) => void;
   reviewCame: (id: ID) => void;
 
+  setShop: (patch: Partial<OfficeData['shop']>) => void;
+  setChatBox: (patch: Partial<OfficeData['chatBox']>) => void;
+  /** Somebody filled in a survey or a quiz. */
+  answerSurvey: (kind: 'surveys' | 'quizzes', id: ID, values: Record<ID, string>) => void;
+
   joinEvent: (eventId: ID, contactId: ID) => boolean;
   checkIn: (eventId: ID, contactId: ID, here?: boolean) => void;
   joinCourse: (courseId: ID, contactId: ID) => void;
@@ -46,7 +53,7 @@ const after = (iso: string, r: NonNullable<Task['repeats']>) => { const d = new 
 
 export const officeSlice = (set: Set, get: Get): OfficeSlice => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const on = (list: keyof OfficeData, f: (l: any[]) => any[]) => set((s) => ({ [list]: f(s[list]) }) as Partial<OfficeData>);
+  const on = (list: ListKey, f: (l: any[]) => any[]) => set((s) => ({ [list]: f(s[list]) }) as Partial<OfficeData>);
   const log = (t: Task, words: string): Task['log'] => [...(t.log ?? []), { at: nowIso(), words }];
   const me = () => get().users.find((u) => u.isCurrentUser)?.name.split(' ')[0] ?? 'You';
   return {
@@ -92,6 +99,9 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
       if (s.reviewAi.mode === 'auto' && (r.rating > 3 || !s.reviewAi.low)) { get().answerReview(id, words); return; }
       set((z) => ({ reviews: z.reviews.map((x) => (x.id === id ? { ...x, suggested: words } : x)) }));
     },
+    setShop: (patch) => set((s) => ({ shop: { ...s.shop, ...patch } })),
+    setChatBox: (patch) => set((s) => ({ chatBox: { ...s.chatBox, ...patch } })),
+    answerSurvey: (kind, id, values) => { const s = get(), f = s[kind].find((x) => x.id === id); if (!f) return; const q = f.fields.find((x) => /name/i.test(x.name)), name = q ? (values[q.id] ?? '').trim().toLowerCase() : '', c = name ? s.contacts.find((x) => `${x.firstName} ${x.lastName}`.trim().toLowerCase() === name) : undefined; on(kind, (l) => l.map((x) => (x.id === id ? { ...x, rows: [{ id: newId('sr'), at: nowIso(), contactId: c?.id, values }, ...x.rows] } : x))); s.tell({ type: 'new_lead', title: kind === 'quizzes' ? 'Somebody did the quiz' : 'A survey came in', body: f.name, link: `/sites?tab=${kind}` }); },
 
     joinEvent: (id, contactId) => { const e = get().events.find((x) => x.id === id); if (!e || e.guests.length >= e.places || e.guests.some((g) => g.contactId === contactId)) return false; on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: [{ contactId, at: nowIso() }, ...x.guests] } : x))); return true; },
     checkIn: (id, contactId, here = true) => on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: x.guests.map((g: { contactId: ID }) => (g.contactId === contactId ? { ...g, here } : g)) } : x))),

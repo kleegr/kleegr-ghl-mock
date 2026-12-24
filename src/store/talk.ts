@@ -34,7 +34,7 @@ export interface TalkSlice {
   /** Who a campaign is for: "Everybody", "Tag: regular", "From: Google", "Town: Monsey". */
   audience: (words: string) => Contact[];
 
-  addForm: (input: Pick<FormDef, 'name' | 'fields'> & { thanks?: string }) => FormDef;
+  addForm: (input: Pick<FormDef, 'name' | 'fields'> & { thanks?: string; button?: string }) => FormDef;
   updateForm: (id: ID, patch: Partial<FormDef>) => void;
   removeForm: (id: ID) => void;
   /** A visitor of the website fills it in. Makes the customer too. */
