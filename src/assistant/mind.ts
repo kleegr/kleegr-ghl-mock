@@ -90,13 +90,17 @@ export const make = (biz: string, does: string, notes: string[], steps: number) 
 The business: ${biz || 'no name yet'}. What it does, in the owner's own words: "${does}".${notes.length ? ' He also said: ' + notes.join('; ') + '.' : ''}
 Around New York, many customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices fitting the work: a leaking faucet isn't $4,000 and a kitchen isn't $400. No percent, no real companies, nothing on Friday afternoon or Saturday, nothing not fit for a child.
 Answer only with these lines, in this order, no other words:
-SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
+${biz ? '' : 'NAME: a name such a business around here really has, two or three words, no famous one        (1 line)\n'}SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
 BOARD: one word for what goes over his board: Jobs, Orders, Rentals, Cases        (1 line)
 CALENDAR: a kind of appointment he has, two or three words        (2 or 3 lines)
 STEP: a step a job or an order goes through here, in his words, one to three words, no comma        (${steps} lines, first the new ones. The second last is where it's won and finished, the last where it's lost, in his words)
 JOB: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at        (10 lines)
+OWN: the one list only this trade keeps, the thing its owner looks at first in the morning. Many | one | column = kind; column = kind; ...        (1 line. 5 or 6 columns. Kinds: customer, date, money, number, text, or choices with / between them, like Booked/On the way/Done. The first column says which one it is, the second is always "Customer = customer", the last is choices: where it stands. A caterer: Events | Event | Event = text; Customer = customer; Day = date; Guests = number; Menu = text; Stands at = Planned/Cooking/Delivered)
+ROW: one line of that list, its values in the same order with | between them        (9 lines, each really different. Customer: a number from 1 to 20. Date: days from today, -3 or 12, most of them coming ones)
 VISIT: what for, two to five words        (8 lines)
 CHAT: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back        (5 lines, each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first)
 TASK: something for him or his people to do today, at most 7 words        (5 lines)
 REVIEW: 5, 4 or 2 | what the customer wrote, at most 16 words        (3 lines)
+ASK: what somebody new writes to this business first, in his own words, at most 14 words        (1 line)
+KNOW: what people ask on the phone here | the answer, at most 18 words, with the hour or the price in it        (5 lines)
 RULE: a name | when it starts, in plain words | step; step; step        (3 lines, what he'd want to happen by itself)`;

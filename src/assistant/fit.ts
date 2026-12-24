@@ -1,4 +1,4 @@
-import type { BusinessPlan, PlanChat } from '@/data/business';
+import type { BusinessPlan, PlanChat, PlanList } from '@/data/business';
 import type { Channel } from '@/types';
 import { ask } from './brain';
 import { clean, make } from './mind';
@@ -6,22 +6,29 @@ import type { Host } from './types';
 
 /* The system becomes his. A trade that stands ready is taken whole, at once. For every other one the AI makes it up out of what he said, and it changes in three or four goes while the talk goes on. */
 export interface Fit { biz: string; does: string; notes: string[] }
-const NAMES = /^[\s*#>-]*(SERVICE|BOARD|CALENDAR|STEP|JOB|VISIT|CHAT|TASK|REVIEW|RULE)\**\s*:\s*(.+)$/i;
+const NAMES = /^[\s*#>-]*(NAME|SERVICE|OWN|ROW|ASK|KNOW|BOARD|CALENDAR|STEP|JOB|VISIT|CHAT|TASK|REVIEW|RULE)\**\s*:\s*(.+)$/i;
 const money = (s: string) => Math.max(0, Math.round(Number(String(s).replace(/[^\d.]/g, '')) || 0));
 const CHANNEL: Record<string, Channel> = { sms: 'sms', text: 'sms', whatsapp: 'whatsapp', email: 'email', webchat: 'webchat', website: 'webchat', facebook: 'facebook', instagram: 'instagram' };
 const one = (w: string) => (/ies$/i.test(w) ? w.replace(/ies$/i, 'y') : /(ss|x|ch)es$/i.test(w) ? w.replace(/es$/i, '') : w.replace(/([^s])s$/i, '$1'));
 
 export class Fitter {
-  private p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false;
-  constructor(base: Partial<BusinessPlan>, put: (p: Partial<BusinessPlan>) => void) { this.p = { ...base }; this.put = put; }
+  private p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false; private own: PlanList | null = null; private named: boolean;
+  constructor(base: Partial<BusinessPlan>, put: (p: Partial<BusinessPlan>) => void, named = false) { this.p = { ...base }; this.put = put; this.named = !!named; }
   read(text: string, done: boolean) {
     const all = text.split('\n'), end = done ? all.length : all.length - 1;
-    for (; this.from < end; this.from++) { const m = all[this.from].match(NAMES); if (!m) continue; const k = m[1].toUpperCase(); if (k !== this.last && /^(STEP|JOB|VISIT|TASK)$/.test(this.last) && this.new) { this.new = false; this.put(this.p); } this.last = k; this.line(k, m[2].split('|').map((x) => clean(x, 160))); }
+    for (; this.from < end; this.from++) { const m = all[this.from].match(NAMES); if (!m) continue; const k = m[1].toUpperCase(); if (k !== this.last && /^(JOB|ROW|VISIT|TASK)$/.test(this.last) && this.new) { this.new = false; this.put(this.p); } this.last = k; this.line(k, m[2].split('|').map((x) => clean(x, k === 'OWN' ? 400 : 160))); }
     if (done && this.new) this.put(this.p);
   }
   private line(k: string, w: string[]) {
     const p = this.p; if (!w[0]) return; this.new = true;
-    if (k === 'SERVICE') p.services = [...(p.services || []), { name: w[0], price: money(w[1]), minutes: 60 }];
+    if (k === 'NAME') { if (!this.named) p.name = w[0].replace(/["“”.]/g, '').slice(0, 40); }
+    else if (k === 'OWN') {
+      const fields = (w[2] || '').split(/;\s*/).map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0]).slice(0, 7).map(([name, kind = 'text']): PlanList['fields'][number] => (/^customer$/i.test(kind) ? { name, type: 'customer' } : /^date$/i.test(kind) ? { name, type: 'date' } : /^(money|price)$/i.test(kind) ? { name, type: 'money' } : /^number$/i.test(kind) ? { name, type: 'number' } : kind.includes('/') ? { name, type: 'choice', options: kind.split('/').map((o) => o.trim()).filter(Boolean).slice(0, 7) } : { name, type: 'text' }));
+      if (fields.length > 2) this.own = { many: w[0].slice(0, 24), one: (w[1] || one(w[0])).slice(0, 24), icon: 'list', fields, rows: [] };
+    } else if (k === 'ROW' && this.own) {
+      const r = this.own.fields.map((f, i): string | number => { const v = w[i] ?? '', n = Number(String(v).replace(/[^\d.-]/g, '')); return f.type === 'customer' ? Math.min(20, Math.max(1, Math.round(n) || this.own!.rows.length + 1)) : f.type === 'date' ? Math.round(n) || 0 : f.type === 'money' || f.type === 'number' ? n || 0 : f.type === 'choice' ? f.options!.find((o) => o.toLowerCase() === v.toLowerCase()) ?? f.options![0] : v; }); this.own.rows.push(r); p.lists = [this.own];
+    } else if (k === 'ASK') p.asks = w[0]; else if (k === 'KNOW') { if (w[1]) p.faq = [...(p.faq || []), { q: w[0], a: w[1] }]; }
+    else if (k === 'SERVICE') p.services = [...(p.services || []), { name: w[0], price: money(w[1]), minutes: 60 }];
     else if (k === 'BOARD') { p.work = { one: one(w[0].slice(0, 24)), many: w[0].slice(0, 24) }; p.board = { name: w[0].slice(0, 24), steps: p.board?.steps || [] }; }
     else if (k === 'CALENDAR') p.calendars = [...(p.calendars || []), w[0]];
     else if (k === 'STEP') p.board = { name: p.board?.name || 'Jobs', steps: [...(p.board?.steps || []), w[0]].slice(0, 12) };
@@ -36,10 +43,10 @@ export class Fitter {
 
 let running: AbortController | null = null;
 /** Runs beside the talk, never waited for. `open` says when nothing else is changing data, so "take that back" never takes back a piece of this. The first go is the next business with nothing old in it. */
-export function fit(f: Fit, h: Pick<Host, 'store'>, o: { base?: Partial<BusinessPlan>; onDone?: (ok: boolean) => void; open?: () => boolean } = {}): void {
+export function fit(f: Fit, h: Pick<Host, 'store'>, o: { base?: Partial<BusinessPlan>; onDone?: (ok: boolean) => void; open?: () => boolean; /** something of his stands there now: 1 = his board, 2 = everything */ step?: (n: 1 | 2) => void } = {}): void {
   running?.abort(); const ctl = (running = new AbortController()), open = o.open || (() => true); let first = true;
-  const w = new Fitter({ trade: f.does, ...(f.biz ? { name: f.biz } : {}), ...o.base }, (p) => { if ((p.board?.steps.length || 0) < 5) p = { ...p, board: undefined }; h.store().fitBusiness(p, { anew: first && !h.store().contacts.some((c) => /_new_/.test(c.id)) }); first = false; });
+  const w = new Fitter({ trade: f.does, ...(f.biz ? { name: f.biz } : {}), ...o.base }, (p) => { if ((p.board?.steps.length || 0) < 5) p = { ...p, board: undefined }; h.store().fitBusiness(p, { anew: first && !h.store().contacts.some((c) => /_new_/.test(c.id)) }); if (first) setTimeout(() => o.step?.(1), 60); first = false; }, !!f.biz);
   const free = async () => { while (!open() && !ctl.signal.aborted) await new Promise((r) => setTimeout(r, 40)); return !ctl.signal.aborted; };
-  ask(make(f.biz, f.does, f.notes, 7), { kind: 'office', signal: ctl.signal, first: 20000, all: 60000, onText: (t) => { if (!ctl.signal.aborted && open()) w.read(t, false); } }).then(async (r) => { if (await free()) { w.read(r.text, true); o.onDone?.(true); } }, () => { if (!ctl.signal.aborted) o.onDone?.(false); });
+  ask(make(f.biz, f.does, f.notes, 7), { kind: 'office', signal: ctl.signal, first: 20000, all: 60000, onText: (t) => { if (!ctl.signal.aborted && open()) w.read(t, false); } }).then(async (r) => { if (await free()) { w.read(r.text, true); o.step?.(2); o.onDone?.(true); } }, () => { if (!ctl.signal.aborted) o.onDone?.(false); });
 }
 export const stopFit = () => running?.abort();
