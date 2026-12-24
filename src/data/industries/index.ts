@@ -18,6 +18,9 @@ export function findIndustry(said: string): Industry | undefined {
 /** The plan that makes the whole account. `kit` tells seed.ts whose own things go over it. */
 export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => ({ ...x.plan(whenFrom(now)), kit: x.key });
 export const lookOf = (x: Industry) => ({ names: x.names, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top });
+/** How the assistant (src/assistant/ready.ts) takes a trade off the shelf. The plan is made fresh each time, so its Mondays are the coming ones. */
+export const trades = INDUSTRIES.map((x) => ({ id: x.key, name: x.label, first: true, offers: x.offers.map((o) => o.say), get plan() { return planOf(x); } }));
+export const findTrade = (words: string) => { const x = findIndustry(words); return x && trades.find((t) => t.id === x.key); };
 /** What doesn't go together right now, his numbers right now. Both out of the records, never written down. */
 export const clashes = (x: Industry | undefined, d: Rows['data']) => (x ? x.clash(rowsOf(d)) : []);
 export const figures = (x: Industry | undefined, d: Rows['data']) => (x ? x.numbers(rowsOf(d)) : []);

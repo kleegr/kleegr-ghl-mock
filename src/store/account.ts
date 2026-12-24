@@ -2,6 +2,7 @@ import type { Account, Focus, FocusKind, ID, Look, Notification, Pipeline, Produ
 import { completePlan, HOME_PLAN, type BusinessPlan } from '@/data/business';
 import { clockOffset, realNow, setClock } from '@/data/clock';
 import { COLORS } from '@/data/people';
+import { industryOf, lookOf } from '@/data/industries';
 import { generateDemoData } from '@/data/seed';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 
@@ -76,7 +77,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
       }
-      set({ ...(next as object), plan, ...(o?.anew ? { look: plainLook(), focus: null } : {}) });
+      set({ ...(next as object), plan, ...(o?.anew ? { look: { ...plainLook(), ...(industryOf(plan.kit) ? lookOf(industryOf(plan.kit)!) : {}) }, focus: null } : part.kit && part.kit !== was.plan.kit ? { look: { ...was.look, ...lookOf(industryOf(part.kit)!) } } : {}) });
     },
     setAccount: (patch) => set((s) => ({ account: { ...s.account, ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? s.users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : s.users })),
     setLook: (patch) => set((s) => ({ look: { ...s.look, ...patch } })),
