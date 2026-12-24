@@ -197,6 +197,12 @@ export function fits(s: S, f: ListField, v: Value, is: string): boolean {
 export function choose(s: S, src: Source, only: Only[] | undefined): Rec[] {
   return only?.length ? src.rows.filter((r) => only.every((o) => { const f = src.fields.find((x) => x.id === o.field); return !f || fits(s, f, r.get(f.id), o.is); })) : src.rows;
 }
+/** What a reminder says when he gives no words: "a reminder: the permit runs out tomorrow". */
+export function reminds(one: string, field: string, days: number, to: 'customer' | 'office'): string {
+  const f = field.toLowerCase().trim(), when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`, thing = one.charAt(0).toLowerCase() + one.slice(1);
+  const what = /^(due|due date)$/.test(f) ? `the ${thing} is due ${when}` : /^(comes|goes|leaves|arrives|ends|expires|starts|runs|closes|opens|moves|gets|is|needs)\b/.test(f) && !/date$/.test(f) ? `the ${thing} ${f} ${when}` : /^(date|day|when)$/.test(f) ? `the ${thing} is ${when}` : `${/^(the|his|her)\b/.test(f) ? '' : 'the '}${f} of the ${thing} is ${when}`;
+  return to === 'customer' ? `Hi {first}, a reminder: ${what}.` : `${what[0].toUpperCase()}${what.slice(1)}`;
+}
 export const sayOnly = (src: Pick<Source, 'fields'>, only: Only[] | undefined) => (only ?? []).map((o) => `${src.fields.find((f) => f.id === o.field)?.name ?? ''} ${/^(this|next|last|in|over|under|before|after|today|tomorrow|late|soon)/i.test(o.is) ? '' : 'is '}${o.is}`.trim()).join(', ');
 /** A new field on a list that has lines already: each gets something in it. */
 export const fillField = (l: OwnList, f: ListField, s: S) => l.rows.forEach((r, i) => s.updateRow(l.id, r.id, { [f.id]: fill(f, i, s, l.one, Object.values(r.values)) }));

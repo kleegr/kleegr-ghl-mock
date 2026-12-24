@@ -18,7 +18,8 @@ import { cx, fullName, relativeTime } from '@/utils';
 import { useFocus } from '@/utils/useFocus';
 import { Own, OwnButtons, useOwn } from './Own';
 import { Block, Cell, Input } from './blocks';
-import { choose, fill, fits, sayOnly } from './fit';
+import { hasSomebody } from '@/store/whose';
+import { choose, fill, fits, reminds, sayOnly } from './fit';
 import { dayField, groupField } from './make';
 import { choices, nameOf, show, source, titleOf, type Rec, type Source, type Value } from './source';
 
@@ -62,7 +63,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         ))}
         <button onClick={() => setOpen('view')} className="flex h-10 items-center gap-1 px-2.5 text-sm font-medium text-ink-strong hover:text-brand"><Plus size={15} />List</button>
         {now && <button onClick={() => { s.removeMade(now.id); setView('all'); }} aria-label={`Take the view ${now.name} away`} title="Take this view away" className="ml-auto grid h-8 w-8 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><Trash2 size={15} /></button>}
-        {list.tell && <span className={cx('flex items-center gap-1.5 text-xs text-ink-gray', !now && 'ml-auto')}><BellRing size={13} className="text-brand" />{list.tell.days} days before "{list.fields.find((f) => f.id === list.tell!.fieldId)?.name}", {list.tell.to === 'customer' ? 'a text goes out' : 'a note to the office'}</span>}
+        {list.tell && <span className={cx('flex items-center gap-1.5 text-xs text-ink-gray', !now && 'ml-auto')}><BellRing size={13} className="text-brand" />{list.tell.days === 0 ? 'On the day of' : list.tell.days === 1 ? 'A day before' : `${list.tell.days} days before`} "{list.fields.find((f) => f.id === list.tell!.fieldId)?.name}", {list.tell.to === 'customer' ? 'a text goes out' : 'a note to the office'}</span>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-6 py-3">
         <Popover open={pop === 'filter'} setOpen={(v) => setPop(v ? 'filter' : null)} align="left" width="w-72" trigger={<button onClick={() => setPop(pop === 'filter' ? null : 'filter')} className={cx(pill, only.length ? 'border-brand-line bg-brand-soft font-medium text-brand-link' : 'border-line text-ink-strong hover:bg-surface-sunken')}><ListFilter size={15} />Filters{only.length ? ` (${only.length})` : ''}</button>}>
@@ -143,8 +144,8 @@ function AddView({ src, only, onClose, onMade }: { src: Source; only: Only[]; on
   </Modal>;
 }
 function Remind({ list, onClose }: { list: Own_; onClose: () => void }) {
-  const s = useStore(), dates = list.fields.filter((f) => f.type === 'date'), hasCustomer = list.fields.some((f) => f.type === 'customer'), [f, setF] = useState(list.tell?.fieldId ?? dates[0]?.id ?? ''), [days, setDays] = useState(list.tell?.days ?? 10), [to, setTo] = useState<'customer' | 'office'>(list.tell?.to ?? (hasCustomer ? 'customer' : 'office')), field = dates.find((x) => x.id === f), [text, setText] = useState(list.tell?.text ?? '');
-  const words = text || (to === 'customer' ? `Hi {first}, a reminder: ${field?.name.toLowerCase()} in ${days} days.` : `${list.one}: ${field?.name.toLowerCase()} in ${days} days`);
+  const s = useStore(), dates = list.fields.filter((f) => f.type === 'date'), hasCustomer = hasSomebody(s, list), [f, setF] = useState(list.tell?.fieldId ?? dates[0]?.id ?? ''), [days, setDays] = useState(list.tell?.days ?? 10), [to, setTo] = useState<'customer' | 'office'>(list.tell?.to ?? (hasCustomer ? 'customer' : 'office')), field = dates.find((x) => x.id === f), [text, setText] = useState(list.tell?.text ?? '');
+  const words = text || reminds(list.one, field?.name ?? '', days, to);
   return <Modal open onClose={onClose} title="Remind before a date" size="sm" footer={<>{list.tell && <Button variant="secondary" onClick={() => { s.updateList(list.id, { tell: undefined }); onClose(); }}>Switch it off</Button>}<Button disabled={!field} onClick={() => { s.updateList(list.id, { tell: { fieldId: f, days, to, text: words } }); s.pushToast({ title: 'It reminds by itself now', variant: 'success' }); onClose(); }}>Save</Button></>}>
     {!field ? <p className="text-sm text-ink-gray">This list has no date yet. Put one in under "Manage fields".</p> : <div className="space-y-3 text-sm font-medium text-ink-strong"><label className="block">Before which date<select value={f} onChange={(e) => setF(e.target.value)} className="field mt-1">{dates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="block">How many days before<input type="number" min={0} value={days} onChange={(e) => setDays(Number(e.target.value))} className="field mt-1" /></label><label className="block">Who hears about it<select value={to} onChange={(e) => setTo(e.target.value as 'office')} className="field mt-1">{hasCustomer && <option value="customer">The customer, by text</option>}<option value="office">The office</option></select></label><label className="block">Words<textarea rows={3} value={text} placeholder={words} onChange={(e) => setText(e.target.value)} className="field mt-1 h-auto py-2" /></label></div>}
   </Modal>;
