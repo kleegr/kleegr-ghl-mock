@@ -62,7 +62,7 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
 
   return (
     <div ref={ground} data-tour="automations.canvas" aria-label="Workflow" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (pulled.current) { e.stopPropagation(); e.preventDefault(); pulled.current = false; } }}
-      className="relative h-full w-full cursor-grab touch-none select-none overflow-hidden rounded-xl border border-line bg-[#f8f9fb] active:cursor-grabbing"
+      className="relative h-full w-full cursor-grab touch-none select-none overflow-clip rounded-xl border border-line bg-[#f8f9fb] active:cursor-grabbing"
       style={{ backgroundImage: 'linear-gradient(#eef0f4 1px, transparent 1px), linear-gradient(90deg, #eef0f4 1px, transparent 1px)', backgroundSize: `${20 * view.z}px ${20 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px` }}>
       <div className="absolute left-0 top-0 h-0 w-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transformOrigin: '0 0', transition: smooth ? 'transform 0.36s cubic-bezier(0.3,0.7,0.3,1)' : undefined }} onTransitionEnd={(e) => { if (e.target === e.currentTarget) setSmooth(false); }}>
         <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" aria-hidden>

@@ -54,7 +54,7 @@ async function run(mine: number, pace: number) {
     const w = get(); if (!w || mine !== turn) return;
     const midnight = addDays(startOfDay(w.now), 1), s = store(), due = s.nextDue(), first = [events[0], waiting[0]].filter(Boolean).sort((a, b) => a.at - b.at)[0], next = Math.min(due && due > w.now ? due : due ? w.now + 1 : Infinity, first?.at ?? Infinity, midnight, w.to), newDay = dayKey(next) !== dayKey(w.now);
     s.goAhead(next); hush(); const add: WeekLine[] = news(w);
-    if (first && first.at <= next) { (first === events[0] ? events : waiting).shift(); const text = alone(first.run); hush(); add.push({ id: `l${++line}`, at: next, who: first.who, kind: 'came', text }, ...news(w)); }
+    if (first && first.at <= next) { (first === events[0] ? events : waiting).shift(); const text = alone(first.run) + (first.off ? ` Nothing goes out, "${first.off}" is off.` : ''); hush(); add.push({ id: `l${++line}`, at: next, who: first.who, kind: 'came', text }, ...news(w)); }
     patch({ now: next, held }); if (mine !== turn) return;
     for (const l of add) { patch({ lines: [...(get()?.lines ?? []), l] }); await rest(pace * (l.kind === 'quiet' ? 0.6 : 1)); if (mine !== turn) return; }
     if (next >= w.to) { patch({ state: 'over' }); return; }
@@ -69,7 +69,7 @@ export async function startWeek(workflowId: ID | null, pace = paceOf(workflowId)
   endWeek(); const mine = ++turn, s = store(), from = Date.now(), flows = s.workflows.filter((w) => (workflowId ? w.id === workflowId : w.status === 'published'));
   s.goAhead(from + 1000); // keeps how everything stands now
   if (workflowId && flows[0]?.status !== 'published') s.switchWorkflow(workflowId, true), (lent = workflowId);
-  seen = new Map(store().runs.map((r) => [r.id, r.log.length])); stopped = new Set(); answers = 0; held = 0; waiting = []; events = weekEvents(store().workflows.filter((w) => flows.some((f) => f.id === w.id)), !!workflowId);
+  seen = new Map(store().runs.map((r) => [r.id, r.log.length])); stopped = new Set(); answers = 0; held = 0; waiting = []; events = weekEvents(workflowId ? store().workflows.filter((w) => w.id === workflowId) : store().workflows, !!workflowId);
   useWeek.setState({ week: { workflowId, from, to: addDays(startOfDay(from), 7) + 19 * 60 * MIN, now: Date.now(), state: 'going', lines: [], held: 0 } }); await rest(pace); await run(mine, pace);
 }
 /** A draft is switched on only for the week that's played. */

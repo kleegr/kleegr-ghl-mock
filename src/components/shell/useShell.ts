@@ -29,6 +29,9 @@ interface ShellState {
   /** Opened by hand although it's narrow: lies over the page. */
   menuOver: boolean;
   setMenuOver: (open: boolean) => void;
+  /** A page that takes everything, like the workflow builder: no menu, no top bar. */
+  full: boolean;
+  setFull: (full: boolean) => void;
   /** What was hidden or renamed with "Edit" at the menu's foot. */
   changes: MenuChange[];
   setChange: (change: MenuChange) => void;
@@ -49,6 +52,8 @@ export const useShell = create<ShellState>((set) => ({
   }),
   menuOver: false,
   setMenuOver: (menuOver) => set({ menuOver }),
+  full: false,
+  setFull: (full) => set({ full }),
   changes: [],
   setChange: (change) => set((s) => ({
     changes: [...s.changes.filter((c) => c.path !== change.path), { ...s.changes.find((c) => c.path === change.path), ...change }],

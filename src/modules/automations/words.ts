@@ -11,6 +11,8 @@ export const PILLS: [key: string, label: string][] = [
 /** "Hi {first}" as somebody reads it who never saw a bracket: "Hi [first name]". Only for looking at, not for changing. */
 export const plain = (s: string) => s.replace(/\{(\w+)\}/g, (all, k: string) => { const p = PILLS.find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : all; });
 
+export const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
 /** What goes out when he left the words empty. The same words stand in the store. */
 export const USUAL: Partial<Record<Step['kind'], string>> = {
   sms: 'Hi {first}, this is {business}. What can we do for you?', email: 'Hi {first}, this is {business}. What can we do for you?', whatsapp: 'Hi {first}, this is {business}. What can we do for you?',

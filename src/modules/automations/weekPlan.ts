@@ -3,7 +3,9 @@ import { addDays, at, isOpen, MIN, nextOpen, OPEN, startOfDay } from '@/data/hou
 import { useStore } from '@/store/useStore';
 import type { Contact, ID, TriggerKind, Workflow } from '@/types';
 
-export interface Event { at: number; who: ID; /** Does it, and says in words what happened. */ run: () => string }
+export interface Event { at: number; who: ID; /** Does it, and says in words what happened. */ run: () => string; /** The automation for this is there, but switched off: then nothing follows, and it says so. */ off?: string }
+/** What customers do anyway, whether something answers or not. */
+const ANYWAY: TriggerKind[] = ['call.missed', 'form.submitted', 'message.in', 'appointment.noshow', 'appointment.cancelled'];
 const store = () => useStore.getState();
 const name = (c: Contact) => `${c.firstName} ${c.lastName}`;
 
@@ -24,10 +26,10 @@ function due(kind: TriggerKind, w: Workflow) {
 }
 
 export function weekEvents(flows: Workflow[], single: boolean): Event[] {
-  const s = store(), busy = new Set(s.runs.filter((r) => !r.endedAt).map((r) => r.contactId)), people = s.contacts.filter((c) => !c.dnd && !busy.has(c.id) && c.phone), events: Event[] = [], kinds = [...new Set(flows.flatMap((w) => (w.triggers ?? []).map((t) => t.kind)))]; let p = 7;
+  const s = store(), busy = new Set(s.runs.filter((r) => !r.endedAt).map((r) => r.contactId)), people = s.contacts.filter((c) => !c.dnd && !busy.has(c.id) && c.phone), events: Event[] = [], on = (w: Workflow) => single || w.status === 'published', kinds = [...new Set(flows.flatMap((w) => (w.triggers ?? []).filter((t) => on(w) || ANYWAY.includes(t.kind)).map((t) => t.kind)))]; let p = 7;
   const next = (fits?: (c: Contact) => boolean) => { for (let i = 0; i < people.length; i++) { const c = people[(p += 5) % people.length]; if ((!fits || fits(c)) && !events.some((e) => e.who === c.id)) return c; } return people[p % people.length]; };
   kinds.forEach((kind, k) => {
-    const w = flows.find((x) => x.triggers?.some((t) => t.kind === kind))!, only = w.triggers!.find((t) => t.kind === kind)!.only, many = single ? 4 : kind === 'call.missed' ? 3 : kind === 'form.submitted' || kind === 'message.in' ? 2 : 1, night = kind === 'call.missed' || kind === 'form.submitted' || kind === 'message.in';
+    const all = flows.filter((x) => x.triggers?.some((t) => t.kind === kind)), w = all.find(on) ?? all[0], had = events.length, only = w.triggers!.find((t) => t.kind === kind)!.only, many = single ? 4 : kind === 'call.missed' ? 3 : kind === 'form.submitted' || kind === 'message.in' ? 2 : 1, night = kind === 'call.missed' || kind === 'form.submitted' || kind === 'message.in';
     const put = (fits: ((c: Contact) => boolean) | undefined, run: (c: Contact, i: number) => string) => moments(many, k, night).forEach((t, i) => { const c = next(fits); if (c) events.push({ at: t, who: c.id, run: () => run(c, i) }); });
     const come = s.appointments.filter((a) => a.status === 'confirmed' && !a.blocked && +new Date(a.startTime) > Date.now() + 60 * MIN && +new Date(a.startTime) < addDays(Date.now(), 6) && s.contacts.some((c) => c.id === a.contactId && !c.dnd));
     const service = (i: number) => s.products.filter((x) => x.kind === 'service')[i % 4]?.name ?? '';
@@ -57,6 +59,7 @@ export function weekEvents(flows: Workflow[], single: boolean): Event[] {
       case 'invoice.overdue': case 'deal.still': case 'list.date': if (single) due(kind, w); break;
       default: break;
     }
+    if (!on(w)) events.slice(had).forEach((e) => { e.off = w.name; });
   });
   return events.filter((e) => { const d = new Date(e.at); return d.getDay() !== 6 && !(d.getDay() === 5 && d.getHours() >= 13); }).sort((a, b) => a.at - b.at);
 }

@@ -51,7 +51,7 @@ function settle(l: Step[], remarks: Remark[], unanswered = false): Step[] {
 function starts(when: string, remarks: Remark[]): Trigger | undefined {
   const t = triggerFromWords(when), s = store();
   if (t.kind === 'contact.created' && !/\b(new|first|adds?|added|joins?|signs? up|leads?|calls?|comes? in)\b/i.test(when)) { remarks.push({ text: `I didn't understand what starts it: "${when}". Pick it in the first box.` }); return undefined; }
-  if (t.kind === 'deal.stage' && t.only) { const to = stageOf(t.only, s.pipelines); if (to) t.only = to.name; else { remarks.push({ text: `There's no step called "${t.only}" on your board. There's ${list(s.pipelines[0].stages.map((x) => x.name))}.` }); t.only = undefined; } }
+  if (t.kind === 'deal.stage' && t.only) { const to = stageOf(t.only, s.pipelines); if (to) t.only = to.name; else { remarks.push({ text: `There's no step called "${t.only}" on your board, so it starts with every move for now. There's ${list(s.pipelines[0].stages.map((x) => x.name))}.` }); t.only = undefined; } }
   if (t.kind === 'review.received' && !t.only && /\b(bad|angry|low|poor)\b/i.test(when)) remarks.push({ text: 'It starts with every review for now. Pick the stars in the first box.' });
   t.label = when[0].toUpperCase() + when.slice(1); return t;
 }

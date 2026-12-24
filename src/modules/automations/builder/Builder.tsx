@@ -43,6 +43,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
   const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [naming, setNaming] = useState<string | null>(null);
   const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), empty = !w.triggers?.length || !w.steps?.length, live = w.status === 'published';
   useEffect(() => setTab(start), [start]);
+  useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
   // Leaving takes the test with it, and the clock goes back. A week that's played stands still until he comes back.
   useEffect(() => () => { endTrial(); stopWeek(); usePlay.setState({ remarks: null }); }, []);
   useEffect(() => { if (remarks) setAi(true); }, [remarks]);
@@ -72,11 +73,11 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
 
   // The builder takes the whole page, without the menu. The assistant's card stands outside of it.
   return createPortal(
-    <div data-tour="automations.builder" data-id={w.id} className="fixed inset-0 z-[42] flex flex-col bg-[#eff1f5] text-ink">
+    <div data-tour="automations.builder" data-workflow={w.id} className="fixed inset-0 z-[42] flex flex-col bg-[#eff1f5] text-ink">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <button type="button" onClick={onBack} data-tour="automations.back" className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium text-ink hover:bg-surface-sunken"><ArrowLeft size={17} />Workflows list</button>
         <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
-          {naming === null ? <button type="button" onClick={() => setNaming(w.name)} aria-label={`Rename ${w.name}`} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] font-medium text-ink hover:bg-surface-sunken"><span className="truncate">{w.name}</span><Pencil size={14} className="shrink-0 text-ink-muted" /></button>
+          {naming === null ? <button type="button" data-id={w.id} onClick={() => setNaming(w.name)} aria-label={`Rename ${w.name}`} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] font-medium text-ink hover:bg-surface-sunken"><span className="truncate">{w.name}</span><Pencil size={14} className="shrink-0 text-ink-muted" /></button>
             : <input autoFocus aria-label="Name of the workflow" value={naming} onChange={(e) => setNaming(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setNaming(null); }} className="field h-9 max-w-[360px] text-center text-[15px]" />}
         </div>
         <div className="flex shrink-0 items-center gap-2">

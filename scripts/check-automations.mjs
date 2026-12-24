@@ -7,7 +7,7 @@ let p; const only = process.argv[2] || '', part = async (name, f) => { if (only 
 const flat = (l = []) => l.flatMap((s) => [s, ...flat(s.yes), ...flat(s.no)]), until = async (p, f, ms = 15000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await p.wait(40); return f(); };
 
 p = await page('/automations'); const S = p.store, wf = (name) => S().workflows.find((w) => w.name === name), side = () => p.words('[data-tour=automations.nodeDrawer]'), B = '[data-tour=automations.builder]';
-const open = () => S().workflows.find((w) => w.id === p.find(B)?.getAttribute('data-id'));
+const open = () => S().workflows.find((w) => w.id === p.find(B)?.getAttribute('data-workflow'));
 
 await part('list', async () => {
   ok('a row for each', p.body.querySelectorAll('[data-tour=automations.row]').length === S().workflows.length); const w = S().workflows[0], n = S().runs.filter((r) => r.workflowId === w.id).length, row = p.find(`tr[data-id=${w.id}]`) ?? p.body.querySelectorAll('tr').find((r) => r.getAttribute('data-id') === w.id); ok('enrolled is what stands in the runs', row.textContent.includes(`Published${n}${S().runs.filter((r) => r.workflowId === w.id && !r.endedAt).length}`), row.textContent);
@@ -20,7 +20,7 @@ await part('list', async () => {
 
 await part('ready ones', async () => {
   await p.press('Create workflow'); ok('marked when it is there', p.words('[role=dialog]').includes('You have it')); const n = S().workflows.length; await p.press('Paid, thank you'); await p.wait(30); const w = S().workflows[0]; ok('made as a draft and opened', S().workflows.length === n + 1 && w.name === 'Paid, thank you' && w.status === 'draft' && open()?.id === w.id, w.name); ok('its boxes stand there', w.steps.every((s) => p.body.querySelectorAll('[data-id]').some((e) => e.getAttribute('data-id') === s.id)));
-  await p.press('Workflows list'); await p.press('Create workflow'); await p.press('Missed call, text back', p.find('[role=dialog]')); ok('one that is there is opened, not made twice', open()?.id === 'wf_1' && S().workflows.length === n + 1); await p.press('Workflows list');
+  await p.press('Workflows list'); await p.press('Create workflow'); await p.press('Missed call, text back', p.find('[role=dialog]')); ok('without the menu', !p.find('[data-tour=topbar]')); ok('one that is there is opened, not made twice', open()?.id === 'wf_1' && S().workflows.length === n + 1); await p.press('Workflows list');
 });
 
 await part('builder', async () => {
@@ -65,9 +65,10 @@ await part('the other tabs', async () => {
 await part('a week goes by', async () => {
   const before = JSON.stringify([S().messages.length, S().tasks.length, S().invoices.map((v) => v.status), S().appointments.map((a) => a.status)]); await p.press('See a week go by'); const w = () => p.words('[data-tour=automations.weekPanel]'); await until(p, () => /went|waits|Called|Hi /.test(w()), 12000); await p.press('Stop'); const n = w().length; await p.wait(700); ok('stopped', w().length === n && S().clock > 0); await p.press('Go on'); p.hurry(8); await until(p, () => w().includes('The week is over'), 45000); ok('through to the end', w().includes('The week is over') && w().includes('quiet, nothing goes out'), w().slice(-300));
   const auto = S().messages.filter((m) => m.auto && +new Date(m.createdAt) > Date.now() - S().clock); ok('nothing on Friday afternoon or Saturday', auto.length > 8 && auto.every((m) => { const d = new Date(m.createdAt); return d.getDay() !== 6 && !(d.getDay() === 5 && d.getHours() >= 13); }), String(auto.length)); await p.press('Back to today'); ok('back to today: as it was', S().clock === 0 && JSON.stringify([S().messages.length, S().tasks.length, S().invoices.map((v) => v.status), S().appointments.map((a) => a.status)]) === before);
+  await p.press('Switch off Missed call, text back'); await p.press('See a week go by'); await until(p, () => w().includes('The week is over'), 45000); ok('switched off: somebody calls and hears nothing', w().includes('"Missed call, text back" is off') && !w().includes('Sorry we missed you')); await p.press('Back to today'); await p.press('Switch on Missed call, text back');
 });
 
-await part('overview', async () => { S().setFocus('workflow', 'wf_2'); await p.wait(30); ok('opened by record', open()?.id === 'wf_2'); await p.press('Workflows list'); await p.press('Workflows', p.find('nav[aria-label="Where you are"]')); await p.press('Overview'); await p.wait(20); ok('overview', p.words('[data-tour=automations.overview]').includes('Customers went through')); await p.press(p.find('[data-tour=automations.overview]').querySelectorAll('tbody tr')[0]); await p.wait(20); ok('a row opens its history', !!p.find('[data-tour=automations.history]')); });
+await part('overview', async () => { S().setFocus('workflow', 'wf_2'); await p.wait(30); ok('opened by record', open()?.id === 'wf_2'); await p.press('Workflows list'); ok('the menu is back', !!p.find('[data-tour=topbar]')); await p.press('Workflows', p.find('nav[aria-label="Where you are"]')); await p.press('Overview'); await p.wait(20); ok('overview', p.words('[data-tour=automations.overview]').includes('Customers went through')); await p.press(p.find('[data-tour=automations.overview]').querySelectorAll('tbody tr')[0]); await p.wait(20); ok('a row opens its history', !!p.find('[data-tour=automations.history]')); });
 await part('commands', async () => {
   p.hurry(8);
   const run = async (name, a) => { const r = await p.run(name, a); console.log(`  ${name} ${JSON.stringify(a)}\n    ${r.ok ? r.did : `(${r.say})`}`); return r; }, name = 'Price asked';

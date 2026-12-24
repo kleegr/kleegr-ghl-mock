@@ -12,6 +12,7 @@ import { NewWorkflow } from './NewWorkflow';
 import { Dots, longDate, MiniFlow, running, StatusPill, Switch } from './shared';
 import { startWeek, useWeek } from './week';
 import { WeekPanel } from './WeekPanel';
+import { upper } from './words';
 
 type Show = 'all' | 'published' | 'draft';
 const PAGE = 10;
@@ -80,7 +81,7 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
                 const n = numbers.get(w.id) ?? { all: 0, now: 0 }, live = w.status === 'published', empty = !w.triggers?.length || !w.steps?.length;
                 return (
                   <tr key={w.id} data-id={w.id} data-tour="automations.row" onClick={() => onOpen(w.id)} className="h-[68px] cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken">
-                    <td className="py-2 pl-4 pr-3"><button type="button" onClick={(e) => { e.stopPropagation(); onOpen(w.id); }} className="block max-w-full truncate text-left text-sm font-medium text-ink hover:text-brand-link">{w.name}</button><span className="mt-0.5 block truncate text-[13px] text-ink-gray">{(w.triggers ?? []).map((t) => t.label).join(', or ') || 'Nothing starts it yet'}</span></td>
+                    <td className="py-2 pl-4 pr-3"><button type="button" onClick={(e) => { e.stopPropagation(); onOpen(w.id); }} className="block max-w-full truncate text-left text-sm font-medium text-ink hover:text-brand-link">{w.name}</button><span className="mt-0.5 block truncate text-[13px] text-ink-gray">{upper((w.triggers ?? []).map((t) => t.label).join(', or ')) || 'Nothing starts it yet'}</span></td>
                     <td className={cx('hidden px-3', !week && 'lg:table-cell')}><MiniFlow workflow={w} most={3} /></td>
                     <td className="px-3"><span className="flex items-center gap-2"><span data-tour="automations.publishToggle" className="flex"><Switch on={live} disabled={!live && empty} onChange={(v) => switchWorkflow(w.id, v)} label={live ? `Switch off ${w.name}` : `Switch on ${w.name}`} /></span><StatusPill on={live} /></span></td>
                     {([['history', n.all], ['active', n.now]] as const).map(([part, value]) => <td key={part} className="px-3"><button type="button" onClick={(e) => { e.stopPropagation(); onOpen(w.id, part); }} className="min-w-8 text-left text-sm font-medium tabular-nums text-brand hover:underline" aria-label={`${value} ${part === 'active' ? 'active' : 'enrolled'} in ${w.name}`}>{value}</button></td>)}

@@ -6,7 +6,7 @@ import { useStore } from '@/store/useStore';
 import type { Trigger, Workflow } from '@/types';
 import { KindIcon } from '../kinds';
 import { LABEL, Panel } from '../shared';
-import { triggerKind, triggerLine } from '../words';
+import { triggerKind, triggerLine, upper } from '../words';
 import { LineField, TimeField } from './fields';
 
 /** What starts it, and what narrows it down. */
@@ -20,7 +20,7 @@ export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow
     <Panel title={kind?.label ?? 'Trigger'} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
       foot={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" className="border-[#fecaca] text-bad" onClick={() => s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.filter((t) => t.id !== trigger.id) })}><Trash2 size={14} />Delete</Button><Button variant="secondary" size="sm" onClick={onOther}>Something else</Button><Button size="sm" className="ml-auto" onClick={onClose}>Done</Button></div>}>
       <div className="space-y-5 p-4">
-        <div className="rounded-lg bg-surface-sunken p-3"><p className="text-[13px] text-ink-gray">It starts when</p><p className="mt-0.5 text-sm font-medium text-ink">{trigger.label}</p></div>
+        <div className="rounded-lg bg-surface-sunken p-3"><p className="text-[13px] text-ink-gray">It starts when</p><p className="mt-0.5 text-sm font-medium text-ink">{upper(trigger.label)}</p></div>
         {trigger.kind === 'appointment.before' && <TimeField label="How long before" minutes={trigger.minutes ?? 1440} onChange={(minutes) => change({ minutes })} />}
         {trigger.kind === 'list.date' && <TimeField label="How long before the date" minutes={trigger.minutes ?? 43200} onChange={(minutes) => change({ minutes })} />}
         {trigger.kind === 'deal.still' && <TimeField label="How long it stands still" minutes={trigger.minutes ?? 10080} onChange={(minutes) => change({ minutes })} />}
