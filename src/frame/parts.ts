@@ -34,4 +34,6 @@ export function place(): void {
 }
 /** Not a booth (his own version at home). */
 export const noFrame = (x: boolean) => { away = x; place(); };
-if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement?.classList) { place(); addEventListener('resize', place); useBooth.subscribe(place); }
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement?.classList) { place(); addEventListener('resize', place); useBooth.subscribe(place);
+  // something called into sight can push the whole tall screen up a little, the window's own keyboard too: it goes right back
+  addEventListener('scroll', () => { const h = document.documentElement; if (h.classList.contains('kl-frame') && (h.scrollTop || h.scrollLeft)) { h.scrollTop = 0; h.scrollLeft = 0; } }, { passive: true }); }
