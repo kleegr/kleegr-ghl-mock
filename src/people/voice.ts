@@ -1,5 +1,7 @@
 /** The door for a real voice on a call. Lane 6 hangs it in; without it the call plays in writing. */
 export interface VoiceCall {
+  /** 'office' = the business's own phone AI, and the visitor is the customer who calls. */ kind?: 'office' | 'person';
+  /** The phone AI wants to do something: he took a time, or said what he needs. What was agreed, in its words. Gives back one sentence of what really happened, '' = nothing. */ act?: (said: string) => Promise<string>;
   /** Who picks up, what he knows and how he is. */ role: string; /** His first words. */ first: string; voice: 'woman' | 'man';
   /** What the visitor says, and what the other one says. done = the sentence is over. */
   heard: (text: string, done: boolean) => void; spoken: (text: string, done: boolean) => void;

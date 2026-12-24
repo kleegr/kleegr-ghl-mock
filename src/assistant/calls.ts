@@ -18,8 +18,8 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
       await talk.away(who(), false); let mine = '', his = '', bye = false, over = false; const last = (s: string) => clean(s, 600);
       const flush = (which: 'he' | 'it') => { if (which === 'he' && his.trim()) { c.heard(last(his), true); his = ''; } if (which === 'it' && mine.trim()) { bye ||= BYE.test(mine); c.spoken(last(mine), true); mine = ''; } }, end = (why: string) => { if (over) return; over = true; clearTimeout(t); flush('he'); flush('it'); void line.close(); c.ended(why); };
       const later = () => { clearTimeout(t); t = setTimeout(() => { if (line.level() > 0.04) { later(); return; } flush('it'); flush('he'); if (bye) end('bye'); }, 1100); };
-      const why = await line.open([], { heard: (x) => { his += x; c.heard(last(his), false); later(); }, spoken: (x) => { if (his && /[.!?]\s*$/.test(his)) flush('he'); mine += x; c.spoken(last(mine), false); later(); }, hand: (id) => line.know('Nobody is behind you. Say it yourself, or say you have to look.', id), gone: end }, { role: c.role, voice: VOICES[c.voice] });
-      if (why) return false; line.rule(`The phone rang and you pick up right now. Say: "${c.first}" Then wait for him.`); return true;
+      const why = await line.open([], { heard: (x) => { his += x; c.heard(last(his), false); later(); }, spoken: (x) => { if (his && /[.!?]\s*$/.test(his)) flush('he'); mine += x; c.spoken(last(mine), false); later(); }, hand: (id) => { if (!c.act) { line.know('Nobody is behind you. Say it yourself, or say you have to look.', id); return; } const said = [his, mine].filter(Boolean).join(' '); void c.act(last(said)).catch(() => '').then((did) => line.tell(did || 'It didn\'t go in. Ask him once more what he needs or which time.', id)); }, gone: end }, { role: c.role, voice: VOICES[c.kind === 'office' ? 'office' : c.voice], kind: c.kind });
+      if (why) return false; line.rule(`The phone rang and you pick up right now. Say${c.kind === 'office' ? ' exactly this' : ''}: "${c.first}" Then wait for him.`); return true;
     },
     mic: (on) => line.mic(on),
     close: () => { clearTimeout(t); void line.close(); },
@@ -33,8 +33,9 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   });
   const who = () => { const id = useCall.getState().call?.contactId, p = store().contacts.find((x) => x.id === id); return p ? fullName(p) : 'the phone'; };
   useCall.subscribe((s, was) => {
-    if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest);
-    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'He was the customer on this call' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
+    if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest, s.call.guest ? store().account.name : '');
+    if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
+    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'GUEST. He played his own customer and called his business, and the phone AI picked up' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
   });
   talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
   /** He hears it as soon as nobody is in the middle of something. */
