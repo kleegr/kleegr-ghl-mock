@@ -1,4 +1,5 @@
 /** "Take the reviews out": which piece does he mean? */
+import { isFresh } from '@/data/which';
 import type { StoreState } from '@/store/useStore';
 import { hisWords, type MadePart, type SeenAt } from '@/store/parts';
 import { alike } from './near';
@@ -11,7 +12,7 @@ export interface Hit { info: PartInfo; seen?: SeenAt; score: number; unit?: Unit
 /** Other words people have for a place in the menu. */
 const ALSO: [RegExp, string][] = [
   [/^(reviews?|google reviews?|reputation|stars)$/, 'menu.marketing//reputation'], [/^(web ?sites?|web ?pages?|landing pages?)$/, 'menu/sites'], [/^(money|payments?|billing|commerce|bills)$/, 'menu/commerce'], [/^(reports?|numbers|analytics|statistics)$/, 'menu/reporting'], [/^(courses?|memberships?|client apps?|member area)$/, 'menu/apps'],
-  [/^(tasks?|to.?dos?|projects?)$/, 'menu/tasks'], [/^(tickets?|complaints?|help desk)$/, 'menu/tickets'], [/^(field (service|work)s?|trucks?|dispatch(ing)?|route planning|crews?)$/, 'menu/field'], [/^(ai|artificial intelligence|robots?|agents?)$/, 'menu/ai'], [/^(automations?|workflows?|rules)$/, 'menu/automations'],
+  [/^(tasks?|to.?dos?|projects?)$/, isFresh() ? 'menu.crm//productivity' : 'menu/tasks'], [/^(tickets?|complaints?|help desk)$/, isFresh() ? 'menu.crm//tickets' : 'menu/tickets'], [/^(field (service|work)s?|trucks?|dispatch(ing)?|route planning|crews?)$/, 'menu/field'], [/^(ai|artificial intelligence|robots?|agents?)$/, 'menu/ai'], [/^(automations?|workflows?|rules)$/, 'menu/automations'],
   [/^(marketing|campaigns?|ads?|advertising|social media)$/, 'menu/marketing'], [/^(messages?|texts?|inbox|chats?|conversations?)$/, 'menu.crm//conversations'], [/^(calendars?|appointments?|bookings?)$/, 'menu.crm//calendars'], [/^(contacts?|customers?|clients?)$/, 'menu.crm//contacts'],
   [/^(opportunit(y|ies)|deals?|pipelines?|leads|sales|the board|board)$/, 'menu.crm//opportunities'], [/^(invoices?|estimates?|quotes?)$/, 'menu.commerce//payments?tab=invoices'], [/^(contracts?|documents?|papers|signatures?)$/, 'menu.commerce//payments?tab=documents'], [/^(newsletters?|email blasts?)$/, 'menu.marketing//marketing/email?tab=emails'], [/^social( media)?( planner)?$/, 'menu.marketing//marketing/email?tab=social'],
 ];

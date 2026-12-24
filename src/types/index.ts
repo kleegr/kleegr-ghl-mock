@@ -439,8 +439,13 @@ export interface Task {
   status: 'open' | 'completed';
   /** Column on the board; done = completed. */
   column?: 'backlog' | 'todo' | 'doing' | 'review' | 'done';
+  /** On the new page: a status of its own (Doing, Blocked, one he made). `column` holds the nearest of the five. */
+  state?: string;
   projectId?: ID;
-  steps?: { id: ID; title: string; done: boolean }[];
+  /** On the new page: which list of its space. */
+  list?: ID;
+  startDate?: string;
+  steps?: { id: ID; title: string; done: boolean; who?: ID; priority?: 'low' | 'medium' | 'high' | 'urgent'; due?: string }[];
   comments?: Note[];
   createdAt?: string;
   /** Comes back by itself when it's done. */
@@ -483,7 +488,7 @@ export interface Ticket {
   unread?: boolean;
   createdAt: string;
   /** What the customer wrote and what we answered; notes stand apart. */
-  thread: { id: ID; from: 'customer' | 'us'; body: string; at: string; by?: ID }[];
+  thread: { id: ID; from: 'customer' | 'us'; body: string; at: string; by?: ID; files?: string[] }[];
   notes: Note[];
   kind?: 'question' | 'incident' | 'problem' | 'request';
   tags?: string[];
@@ -491,6 +496,16 @@ export interface Ticket {
   steps?: { id: ID; title: string; done: boolean }[];
   /** Out of sight until then. */
   snoozedUntil?: string;
+  /** On the new page: its own status (Blocked, one he made). `stage` holds the nearest of the five. */
+  state?: string;
+  /** The same for a priority he made. */
+  level?: string;
+  sub?: string;
+  /** What was changed on it, newest last. */
+  log?: { at: string; by: ID; words: string }[];
+  files?: string[];
+  linked?: ID[];
+  cc?: string[];
 }
 
 export interface Review {

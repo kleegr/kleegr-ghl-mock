@@ -14,6 +14,8 @@ export async function app(more = {}) {
 import React from 'react'; import { renderToString } from 'react-dom/server';
 import { follow } from '@/modules/special/acts'; import App from '@/App'; import { NAV } from '@/components/shell/nav'; import { useStore } from '@/store/useStore';
 import { openIndustry, whoFits } from '@/store/industry'; import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
+
+if (process.env.NEW) globalThis.kleegrNew = true;      // with the new Tasks and Help desk, see lib/page.mjs
 ${mods.map((m, i) => `import * as m${i} from '@/${m}/commands';`).join('\n')}
 ${Object.entries(more).map(([name, file]) => `import { ${name} } from '${file}';`).join('\n')}
 /* the page drawn here shows the store as it stands now, not as it began */ const fresh = () => Object.assign(useStore.getInitialState(), useStore.getState());
