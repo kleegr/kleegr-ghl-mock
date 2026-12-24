@@ -1,6 +1,7 @@
 /** Construction: every house as one line of steps on their days, its money under it, and what's in the way beside it. */
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Mine } from '@/parts/Own';
+import { useFrame } from '@/frame/parts';
 import { ArrowRight, Check, CircleAlert, Hammer, PenLine, Stamp, Truck, X } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import type { Clash } from '@/data/industries';
@@ -23,15 +24,17 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
   const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>();
   const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
+  // the tall screen has no room beside the houses: what's open stands right under its own line
+  const booth = useFrame((s) => s.on), side = open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />;
   return (
-    <Columns wide below={below} side={open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />}>
+    <Columns wide below={below} side={!booth && side}>
       <div className="overflow-x-auto">
         <div className="min-w-[640px] space-y-3">
           <div className="relative ml-4 mr-4 h-5 text-11 text-ink-subtle">{weeks.map((w) => <span key={w.at} className="absolute" style={{ left: at(w.at) }}>{w.words}</span>)}</div>
           {sites.map((s) => {
             const mine = steps.filter((x) => x.Job === s.Job).sort((a, b) => d.day(a.From) - d.day(b.From)), parts = pays.filter((p) => p.Job === s.Job), all = Number(s.Price) + Number(s.Changes), seen = mine.filter((x) => d.day(x.To) >= FROM && d.day(x.From) < FROM + DAYS), lanes = lanesOf(seen, d), now = mine.find((x) => x['Stands at'] === 'Working') ?? mine.find((x) => x['Stands at'] !== 'Done');
             return (
-              <article key={s.id} data-id={s.id} onClick={() => setPicked(String(s.Job))} className={cx('cursor-pointer rounded-xl border bg-surface px-4 pb-3 pt-3 shadow-xs', job === s.Job ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
+              <Fragment key={s.id}><article data-id={s.id} onClick={() => setPicked(String(s.Job))} className={cx('cursor-pointer rounded-xl border bg-surface px-4 pb-3 pt-3 shadow-xs', job === s.Job ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
                 <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"><h2 className="text-sm font-semibold text-ink">{String(s.Job)}</h2><span className="text-13 text-ink-gray">{now ? `${now['Stands at'] === 'Working' ? 'Now' : 'Next'}: ${String(now.Step).toLowerCase()}, ${dayWord(now.From)}` : 'All steps are done'}</span><span className="ml-auto text-sm font-semibold tabular-nums text-ink">{currency(all)}</span></header>
                 <div className="relative" style={{ height: Math.max(1, lanes.count) * 30 }}>
                   {weeks.slice(1).map((w) => <span key={w.at} className="absolute inset-y-0 w-px bg-line" style={{ left: at(w.at) }} />)}
@@ -42,7 +45,7 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
                 </div>
                 <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-panel">{parts.map((p) => <span key={p.id} title={`${p.Part}, ${currency(Number(p.Amount))}, ${String(p['Stands at']).toLowerCase()}`} style={{ width: `${(Number(p.Amount) / all) * 100}%` }} className={cx('border-r-2 border-white last:border-0', p['Stands at'] === 'Paid' ? 'bg-good' : p['Stands at'] === 'Late' ? 'bg-bad' : p['Stands at'] === 'Sent' ? 'bg-warn' : 'bg-line-strong')} />)}</div>
                 <p className="mt-1.5 text-xs text-ink-gray">{currency(Number(s.Paid))} paid{parts.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late').map((p) => `, ${currency(Number(p.Amount))} ${p['Stands at'] === 'Late' ? 'late' : 'sent'}`).join('')}{Number(s.Changes) ? `, ${currency(Number(s.Changes))} in signed changes` : ''}</p>
-              </article>
+              </article>{booth && job === s.Job && side}</Fragment>
             );
           })}
         </div>

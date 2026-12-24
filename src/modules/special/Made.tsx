@@ -40,14 +40,14 @@ export function Made({ special, clashes }: { special: Special; clashes: Clash[] 
   );
 }
 const frame = (open: boolean, bad?: boolean) => cx('w-full cursor-pointer rounded-xl border bg-surface text-left shadow-xs', open ? 'border-brand ring-1 ring-brand' : bad ? 'border-bad/50' : 'border-line hover:border-line-strong');
-const Dots = ({ l }: { l: [string, Tone][] }) => <span className="flex flex-wrap gap-1">{l.map(([w, t], i) => <span key={i} title={w} aria-label={w} className={cx('h-2 w-5 rounded-full', DOT[t])} />)}</span>;
+const Dots = ({ l }: { l: [string, Tone][] }) => <span className="flex flex-wrap gap-1">{l.map(([w, t], i) => <span key={i} title={w} aria-label={w} className={cx('h-2 w-3.5 rounded-full xl:w-5', DOT[t])} />)}</span>;
 const Bar = ({ now, of }: { now: number; of: number }) => <span className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-panel"><span className="block h-full rounded-full bg-brand" style={{ width: `${of ? Math.min(100, (now / of) * 100) : 0}%` }} /></span>;
 function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; pick: () => void }) {
   const lit = usePulse(c.id, `${c.title}${c.tag?.[0]}${c.sum}${c.at}`);
   return (
     <button type="button" data-id={c.id} onClick={pick} className={cx(frame(open, bad), lit, 'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 2xl:gap-x-5')}>
-      {c.at && <span className="w-[88px] shrink-0"><span className="block text-sm font-semibold tabular-nums text-ink">{c.at}</span>{c.atUnder && <span className="block text-xs tabular-nums text-ink-gray">{c.atUnder}</span>}</span>}
-      <span className="min-w-[150px] flex-1 basis-44"><span className="flex items-center gap-1.5 text-sm font-semibold text-ink">{bad && <CircleAlert className="h-4 w-4 shrink-0 text-bad" />}<span className="truncate">{c.title}</span></span>{c.under && <span className="block truncate text-13 text-ink-gray">{c.under}</span>}{c.done && <span className="mt-1.5 block max-w-[220px]"><Bar now={c.done[0]} of={c.done[1]} /></span>}</span>
+      {c.at && <span className="w-[78px] shrink-0 xl:w-[88px]"><span className="block text-sm font-semibold tabular-nums text-ink">{c.at}</span>{c.atUnder && <span className="block text-xs tabular-nums text-ink-gray">{c.atUnder}</span>}</span>}
+      <span className="min-w-[124px] flex-1 basis-32 xl:min-w-[150px] xl:basis-44"><span className="flex items-center gap-1.5 text-sm font-semibold text-ink">{bad && <CircleAlert className="h-4 w-4 shrink-0 text-bad" />}<span className="truncate">{c.title}</span></span>{c.under && <span className="block truncate text-13 text-ink-gray">{c.under}</span>}{c.done && <span className="mt-1.5 block max-w-[220px]"><Bar now={c.done[0]} of={c.done[1]} /></span>}</span>
       {c.people && <span className="flex min-w-0 flex-[2] basis-56 flex-wrap gap-x-1 gap-y-2">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
       {c.dots && <Dots l={c.dots} />}
       {/* what doesn't fit beside an open phone wraps out of sight, and the price stays where it is */}
