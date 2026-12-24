@@ -46,7 +46,7 @@ export const commands: Command[] = [
     async run(a: Args) {
       const n = Number(str(a.sum).replace(/[^\d.]/g, '')), w = useWatch.getState(); if (!n) throw new Problem('What does it cost?'); if (w.phase !== 'pick' || paperOf(useStore.getState(), w)) throw new Problem('There\'s no price open right now.');
       const p = watch.price(n); if (!p) throw new Problem('There\'s no price open right now.'); for (let i = 0; i < 140 && !useStore.getState().papers.find((x) => x.id === p.id)?.signedAt; i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 1200));
-      const l = all().filter((x) => +new Date(x.at) >= +new Date(p.createdAt)); return { did: `${usd(n)} on paper, on his phone${l.some((x) => x.did === 'Signed') ? `, and signed. ${say(l.filter((x) => !/^(The paper|Signed)/.test(x.did)))}` : '. It waits for his signature'}`, point: 'watch.papers' };
+      const l = all().filter((x) => +new Date(x.at) >= +new Date(p.createdAt)); return { did: `${usd(n)} on paper, on his phone${l.some((x) => x.did === 'Signed') ? `, and signed. ${say(l.filter((x) => !/^(The paper|Signed)/.test(x.did)))}` : '. It waits for his signature'}`, point: document.querySelector('[data-tile]') ? 'watch.papers' : undefined };
     } },
 ];
 /** For the first words: what can be watched here. */

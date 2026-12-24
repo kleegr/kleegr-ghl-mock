@@ -172,7 +172,7 @@ export function Tall() {
   // before he picked something the wall stands open too
   const open = design === 6 && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open);
   useEffect(() => { if (plays) setTouched(false); }, [plays]);
-  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && design !== 6) useStore.setState({ toasts: [] }); }, [toasts, design]); // what it would say stands there already
+  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && (design !== 6 || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);
   useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPrice: price, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
