@@ -25,17 +25,21 @@ interface Play {
   open: ID | null;
   /** The box to look at: the ground moves there. */
   eye: { id: ID; n: number } | null;
+  /** Show all of it at once, from the top. */
+  whole: { id: ID; n: number } | null;
   /** Boxes are being put in one after the other. */
   building: boolean;
   /** What wasn't understood in a sentence, for this automation. */
   remarks: { id: ID; list: Remark[]; said: string } | null;
   trial: Trial | null;
 }
-export const usePlay = create<Play>(() => ({ open: null, eye: null, building: false, remarks: null, trial: null }));
+export const usePlay = create<Play>(() => ({ open: null, eye: null, whole: null, building: false, remarks: null, trial: null }));
 const store = () => useStore.getState(), set = usePlay.setState;
 export const rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 let looks = 0;
 export const lookAt = (id: ID) => set({ eye: { id, n: ++looks } });
+/** It stands: one sees all of it, or its top when it's too long to read. */
+export const seeAll = (id: ID) => set({ whole: { id, n: ++looks }, eye: null });
 /** The small messages in the corner would cover what's being shown. */
 export const hush = () => { if (store().toasts.length) useStore.setState({ toasts: [] }); };
 
@@ -91,4 +95,4 @@ export async function answer(words: string, pace = 700) {
 export function endTrial() { const t = usePlay.getState().trial; turn++; if (!t) return; store().letGo(); store().backToNow([t.runId]); set({ trial: null }); }
 
 /** Another business or a new start: nothing goes on playing. */
-useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision) { turn++; set({ trial: null, building: false, remarks: null, eye: null }); } });
+useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision) { turn++; set({ trial: null, building: false, remarks: null, eye: null, whole: null }); } });

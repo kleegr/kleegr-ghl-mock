@@ -34,6 +34,10 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
     glide((v) => { const l = v.x + b.x * v.z, t = v.y + b.y * v.z, inside = l > 30 && l + W * v.z < w - 30 && t > 40 && t + b.h * v.z < h - 110; return inside ? v : { ...v, x: w / 2 - (b.x + W / 2) * v.z, y: h * 0.45 - (b.y + b.h / 2) * v.z }; });
   }, [eye, plan, glide]);
 
+  // It's built: all of it when that can still be read, otherwise from the top.
+  const all0 = usePlay((s) => (s.whole?.id === workflow.id ? s.whole : null));
+  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), z = Math.max(0.55, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= 0.55 || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(40, (h - plan.bottom * z) / 2 - 10) })); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const zoom = useCallback((to: (z: number) => number, at?: { x: number; y: number }) => setView((v) => { const z = clamp(to(v.z)), px = at?.x ?? size.current.w / 2, py = at?.y ?? size.current.h / 2; return { z, x: px - ((px - v.x) / v.z) * z, y: py - ((py - v.y) / v.z) * z }; }), []);
   useEffect(() => {
     const el = ground.current; if (!el?.addEventListener) return;

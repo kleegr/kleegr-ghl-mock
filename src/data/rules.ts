@@ -16,7 +16,7 @@ export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: 
   { kind: 'appointment.before', label: 'Before an appointment', group: 'Calendar', says: /before (the |an |his |her |their |every )?(appointment|visit|booking|fitting|meeting)|(day|hours?|minutes?) before|remind.*(appointment|booking)/i },
   { kind: 'appointment.cancelled', label: 'Appointment cancelled', group: 'Calendar', says: /cancel/i },
   { kind: 'appointment.done', label: 'Appointment done', group: 'Calendar', says: /(after|when) (the |an |his |every )?(appointment|visit|fitting|meeting)( is (over|done|finished))?|was here/i },
-  { kind: 'appointment.booked', label: 'Appointment booked', group: 'Calendar', says: /book(s|ed)?\b|makes? an appointment|appointment is made/i },
+  { kind: 'appointment.booked', label: 'Appointment booked', group: 'Calendar', says: /\bbook(s|ed)?\b|makes? an appointment|appointment is made/i },
   { kind: 'visit.status', label: 'Field service visit', group: 'Field service', beta: true, says: /on (the|his|my|our) way|worker (leaves|arrives)|visit (is )?(done|finished|starts)/i },
   { kind: 'job.status', label: 'Field service job', group: 'Field service', beta: true, says: /job (is )?(done|finished|closed|ready)|after (every|each|the|a|an) job\b|finish(es|ed) (the |a )?(job|work)/i },
   { kind: 'request.created', label: 'Field service request', group: 'Field service', beta: true, says: /request (comes|came) in|new request/i },
@@ -170,7 +170,7 @@ export const allSteps = (l: Step[] = []): Step[] => l.flatMap((s) => [s, ...allS
 export const mapSteps = (l: Step[], f: (s: Step) => Step | Step[] | null): Step[] =>
   l.flatMap((s) => { const r = f({ ...s, ...(s.yes ? { yes: mapSteps(s.yes, f) } : {}), ...(s.no ? { no: mapSteps(s.no, f) } : {}) }); return r === null ? [] : r; });
 export const stepLine = (s: Step): string => {
-  if (s.kind === 'wait') return `Wait ${spell(s.minutes ?? 1440)}`;
+  if (s.kind === 'wait') return s.before ? `Wait until ${spell(s.minutes ?? 1440)} before the appointment` : `Wait ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'if') return s.label;
   if (s.kind === 'list') return s.add ? `New line in ${s.list}` : `${s.list}: ${Object.entries(s.set ?? {}).map(([k, v]) => (/^-\d/.test(v) ? `${k}, ${v.slice(1) === '1' ? 'one' : v.slice(1)} less` : /^\+\d/.test(v) ? `${k}, ${v.slice(1) === '1' ? 'one' : v.slice(1)} more` : /^-/.test(v) ? 'takes the name out' : /^\+/.test(v) ? 'puts the name in' : `${k} is ${v}`)).join(', ')}`;
