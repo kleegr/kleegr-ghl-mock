@@ -12,7 +12,7 @@ import { useGo } from '@/components/shell/useGo';
 import { cx } from '@/utils';
 import { nowWords, runsOf, startOf, things, TILE, tilesFor, useWatch, watch, watchable, type Thing, type Tile } from './director';
 import { useLive } from '@/people/live';
-import { HisPhone } from './HisPhone';
+import { Side } from './Side';
 import { TileCard } from './tiles';
 import './watch.css';
 
@@ -47,13 +47,13 @@ export function Watch() {
   return (
     <div ref={box} className={cx('relative flex flex-col overflow-hidden bg-surface-sunken', tall && 'watch-tall')} style={{ zoom, width: size.w / zoom, height: size.h / zoom }} data-tour="watch.page">
       <Head wf={wf} done={done} choices={choices} tall={tall} />
-      <div className={cx('grid min-h-0 flex-1 gap-4 px-5 pb-5', tall ? 'grid-cols-[306px_1fr]' : 'grid-cols-[306px_232px_1fr]')}>
+      <div className={cx('grid min-h-0 flex-1 gap-4 px-5 pb-5', tall ? 'grid-cols-[372px_1fr]' : 'grid-cols-[372px_232px_1fr]')}>
         <div className={cx('grid min-h-0 gap-4', tall ? 'grid-rows-[minmax(0,1.22fr)_minmax(0,1fr)]' : 'contents')}>
-          <div className="flex min-h-0 items-start justify-center"><HisPhone /></div>
+          <Side done={done} next={!!next && TILE[next.kind] === 'talk'} />
           <Steps wf={wf} next={next} />
         </div>
         <div className={cx('grid min-h-0 grid-flow-dense auto-rows-fr gap-3.5', tall || tiles.length < 5 ? 'grid-cols-2' : 'grid-cols-3')}>
-          {tiles.map((t) => <TileCard key={t} tile={t} high={tiles.length % (tall || tiles.length < 5 ? 2 : 3) !== 0 && t === (tiles.includes('talk') ? 'talk' : tiles[0])} mine={done.filter((x) => x.tile === t)} next={(!!next && TILE[next.kind] === t) || (w.phase === 'pick' && t === (wf.show?.price ? 'papers' : 'crowd'))} />)}
+          {tiles.map((t) => <TileCard key={t} tile={t} high={tiles.length % (tall || tiles.length < 5 ? 2 : 3) !== 0 && t === tiles[0]} mine={done.filter((x) => x.tile === t)} next={(!!next && TILE[next.kind] === t) || (w.phase === 'pick' && t === (wf.show?.price ? 'papers' : 'crowd'))} />)}
         </div>
       </div>
       <TimeGoesBy />
