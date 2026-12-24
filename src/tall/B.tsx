@@ -27,10 +27,30 @@ import './b.css';
 
 const set = useOwn.setState;
 
-/** Eight names in a row that glides. The one that's open is purple. */
+/** Eight names in a row that glides by itself, and with the finger. It never needs a third line, however many businesses there are. The one that's open is purple. */
 function Names({ list, back }: { list: typeof TEMPLATES; back?: boolean }) {
-  const now = useStore((s) => s.plan.kit), row = (hidden: boolean) => <div aria-hidden={hidden} className="flex shrink-0">{list.map((x) => { const on = x.key === now || !!x.also?.some((a) => a.key === now); return <button key={x.key} type="button" tabIndex={hidden ? -1 : 0} data-key={x.key} data-trade={x.key} aria-pressed={on} onClick={() => pick(x.key)} className="tb-name">{x.short}</button>; })}</div>;
-  return <div className={cx('tb-glide', back && 'tb-back')}>{row(false)}{row(true)}</div>;
+  const now = useStore((s) => s.plan.kit), box = useRef<HTMLDivElement>(null), slid = useRef(false);
+  useEffect(() => {
+    const el = box.current; if (!el) return; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let x = 0, v = 0, last = 0, quiet = 0, frame = 0, held: { from: number; x: number; id: number } | null = null, at = 0, was = 0;
+    const half = () => el.scrollWidth / 2 || 1, put = () => { x = ((x % half()) + half()) % half(); el.style.transform = `translate3d(${-x}px,0,0)`; };
+    const step = (t: number) => {
+      const dt = Math.min(0.05, last ? (t - last) / 1000 : 0); last = t;
+      if (!held) { const goal = still || t < quiet ? 0 : (half() / (back ? 76 : 64)) * (back ? -1 : 1); v += (goal - v) * Math.min(1, dt * 2.4); x += v * dt; put(); }
+      frame = requestAnimationFrame(step);
+    };
+    const down = (e: PointerEvent) => { if (held) return; held = { from: e.clientX, x, id: e.pointerId }; slid.current = false; v = 0; was = e.clientX; at = e.timeStamp; };
+    const move = (e: PointerEvent) => {
+      if (!held || e.pointerId !== held.id) return; const by = held.from - e.clientX; if (!slid.current && Math.abs(by) < 12) return; slid.current = true;
+      const dt = (e.timeStamp - at) / 1000; if (dt > 0) v = v * 0.6 + ((was - e.clientX) / dt) * 0.4; was = e.clientX; at = e.timeStamp; x = held.x + by; put();
+    };
+    // let go: it runs out softly, waits until he has read and pressed, and glides on
+    const up = (e: PointerEvent) => { if (!held || e.pointerId !== held.id) return; held = null; if (e.timeStamp - at > 90) v = 0; v = Math.max(-2600, Math.min(2600, v)); quiet = performance.now() + 3500; };
+    el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); frame = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(frame); el.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  }, [back]);
+  const row = (hidden: boolean) => <div aria-hidden={hidden} className="flex shrink-0">{list.map((x) => { const on = x.key === now || !!x.also?.some((a) => a.key === now); return <button key={x.key} type="button" tabIndex={hidden ? -1 : 0} data-key={x.key} data-trade={x.key} aria-pressed={on} onClick={() => { if (!slid.current) pick(x.key); }} className="tb-name">{x.short}</button>; })}</div>;
+  return <div ref={box} className="tb-glide">{row(false)}{row(true)}</div>;
 }
 /** Sixteen in two rows. The last one leads, so the first ones stand clear of the edge when the names come. */
 const half = (odd: number) => { const l = TEMPLATES.filter((_, i) => i % 2 === odd); return [l[l.length - 1], ...l.slice(0, -1)]; };

@@ -15,14 +15,10 @@ html.tl-room.tl-own [data-tour="close.page"] > main { zoom: 1.5; }
 html.tl-room body ::-webkit-scrollbar { width: 0; height: 0; }
 html.tl-room body * { scrollbar-width: none; }
 /* The names glide by, and fade away at both edges. */
-#tl .tb-glide { display: flex; width: max-content; animation: tb-glide 64s linear infinite; }
-#tl .tb-glide.tb-back { animation-direction: reverse; animation-duration: 76s; }
+#tl .tb-glide { display: flex; width: max-content; touch-action: none; will-change: transform; }
 #tl :has(> .tb-glide) { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #0000 0, #000 17%, #000 83%, #0000 100%); mask-image: linear-gradient(90deg, #0000 0, #000 17%, #000 83%, #0000 100%); }
-#tl :has(> .tb-glide):active .tb-glide { animation-play-state: paused; }
-@keyframes tb-glide { to { transform: translateX(-50%); } }
 #tl .tb-name { height: 74px; padding: 0 30px; font-size: 40px; line-height: 50px; font-weight: 500; letter-spacing: -.02em; color: #5b5170; white-space: nowrap; }
 #tl .tb-name[aria-pressed=true] { color: rgb(140 38 242); font-weight: 700; }
 /* the keys, without boxes */
 #tl .tb-keys button { border: 0; border-radius: 18px; background: rgb(255 255 255 / .82); }
 #tl .tb-keys button.\!bg-brand { background: rgb(140 38 242); }
-@media (prefers-reduced-motion: reduce) { #tl .tb-glide { animation: none; } }
