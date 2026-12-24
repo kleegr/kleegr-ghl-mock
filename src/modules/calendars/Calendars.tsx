@@ -16,6 +16,7 @@ import { BookWindow } from './components/BookWindow';
 import { Details } from './components/Details';
 import { Grid, type Column } from './components/Grid';
 import { ManageView, EVERYTHING, type Shown } from './components/ManageView';
+import { nowIndustry } from '@/store/industry';
 import { Month } from './components/Month';
 import { MeetingCalendars } from './MeetingCalendars';
 
@@ -26,7 +27,7 @@ export function Calendars() {
   const s = useStore();
   const tiny = useShell((x) => x.tiny);
   const [part, setPart] = useTab('Calendars', PARTS);
-  const [view, setView] = useState<View>(tiny ? 'day' : 'week');
+  const [view, setView] = useState<View>(() => (tiny || nowIndustry()?.byDay ? 'day' : 'week'));
   const [anchor, setAnchor] = useState(() => midnight(Date.now()));
   const [kind, setKind] = useState<'Meetings' | 'Services'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);

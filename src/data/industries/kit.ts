@@ -88,10 +88,12 @@ export type Tag = [words: string, tone: Tone];
 export type Do =
   | { text: string; to: Value; how?: Channel; subject?: string; draft?: boolean; /** What he answers, when a number has to fit. */ back?: string; /** Goes on when he wrote back, and not with a no. */ then?: Do[] }
   | { ask: string; all: ID[]; /** Everybody who says yes comes, nobody has to be picked. */ every?: boolean; then?: Do[]; row?: ID; in?: string }
-  /** row "new": the line that was added just before. */
+  /** row "new": the line that was added just before. A customer's id: the line he stands on. */
   | { set: Record<string, Value>; in: string; row: ID }
   | { add: Record<string, Value>; in: string }
   | { off: ID; in: string }
+  /** That hour is open again: an appointment, or the next one a customer has after that time. */
+  | { free: Value; after?: number }
   | { sign: string; body: string; to: Value; value?: number; text: string; then?: Do[] }
   | { bill: string; lines: Line[]; to: Value; text: string; /** Takes the place of the open bills he has: one bill with everything. */ instead?: boolean; then?: Do[] }
   | { price: string; lines: Line[]; to: Value; text: string }
@@ -137,6 +139,8 @@ export interface Industry {
   /** "Only what he uses": what stands in his menu from the start, by the address or the id in components/shell/nav.ts. His own page, his lists, the dashboard and the settings always stand there. Everything else comes in the moment he asks for it. */
   uses?: string[];
   top: string[];
+  /** Several people work side by side all day: his calendar opens as the day, one column for each. */
+  byDay?: boolean;
   special: Special;
   numbers: (d: Rows) => Figure[];
   clash: (d: Rows) => Clash[];
