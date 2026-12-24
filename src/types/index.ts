@@ -157,7 +157,9 @@ export interface WaNote {
   /** What it did or wants to do, and where that stands. */
   deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go;
   /** The bill, the task or the hour it made: a small picture of it hangs under the words. */
-  shows?: { kind: Deed['kind'] | 'list'; ids: ID[]; at?: string };
+  shows?: { kind: Deed['kind'] | 'list' | 'status' | 'group'; ids: ID[]; at?: string };
+  /** The words of a Status that waits for his yes. */
+  post?: string;
   picks?: string[]; read?: boolean;
 }
 

@@ -15,6 +15,8 @@ import { people } from '@/people/think';
 import { ping, swoosh } from '@/people/sound';
 import type { Take } from './hear';
 import { tapes } from './player';
+import { answerInGroup } from './group';
+import { crew, lastFrom, own, plain, type Own } from './plain';
 import { AI, useWa } from './state';
 
 type Reply = Omit<WaNote, 'id' | 'at' | 'me'>;
@@ -25,7 +27,7 @@ export const waBrain = { think: null as WaThink | null, use(f: WaThink | null) {
 const S = () => useStore.getState();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms * people.pace));
 /** People say hello first, and "um". The ear writes "2 p.m." */
-export const clean = (w: string) => w.replace(/\b(um+|uh+|erm+)\b,?/gi, ' ').replace(/^\s*((hey|hi|hello|okay|ok|so|well|listen|yeah|yes|good (morning|afternoon|evening)|ask ai|kleegr|claude|please|can you|could you|i want you to|i need you to|go ahead and)[,.!]?\s+)+/i, '').replace(/\b([ap])\.\s?m\.?/gi, '$1m').replace(/\bo'?\s?clock\b/gi, '').replace(/\s+/g, ' ').trim();
+export const clean = (w: string) => w.replace(/\b(um+|uh+|erm+)\b,?/gi, ' ').replace(/^\s*((hey|hi|hello|okay|ok|so|well|listen|yeah|yes|good (morning|afternoon|evening)|ask ai|kleegr|claude|please|can you|could you|i want you to|i need you to|go ahead and)[,.!]?\s+)+/i, '').replace(/\b([ap])\.\s?m\.?/gi, '$1m').replace(/\b(at )?(\d{1,2}(?::\d\d)?|noon|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) o['’]?\s?clock\b/gi, 'at $2').replace(/\s+/g, ' ').trim();
 const VERB = '(?:text|write|tell|send|remind|add|book|put|schedule|bill|make|call|tag|note|move|cancel|ask|let|invoice)';
 /** "Put Klein in for Tuesday at 2 and let him know": two orders. */
 export const split = (w: string) => w.split(new RegExp(`(?:,? and then |,? and |[.;,] (?:then |also )?|,? then )(?=${VERB}\\b)`, 'i')).map((x) => x.trim()).filter(Boolean);
@@ -46,8 +48,8 @@ function told(d: Deed, did: string): string {
     case 'contact': return `*${d.name}* is in your contacts now.`;
     case 'note': return `I wrote it down on *${who}'s* page:\n_${d.words}_`;
     case 'tag': return `*${who}* has the tag *${d.name}* now.`;
-    case 'won': return `Mazel tov! *${s.opportunities.find((o) => o.id === d.ref)?.name}* is won, ${usd(s.opportunities.find((o) => o.id === d.ref)?.monetaryValue ?? 0)}.`;
-    case 'block': return `Done. Nobody can book *${spoken(d.at!)}* any more.`;
+    case 'won': return `Mazel tov! *${s.opportunities.find((o) => o.id === d.ref)?.name}* is won${s.opportunities.find((o) => o.id === d.ref)?.monetaryValue ? `, ${usd(s.opportunities.find((o) => o.id === d.ref)!.monetaryValue)}` : ''}.`;
+    case 'block': return `Done. *${spoken(d.at!)} until ${clock(new Date(d.until!))}* is closed, nobody can book it.`;
     default: return did;
   }
 }
@@ -62,15 +64,20 @@ const ASK: Partial<Record<Deed['kind'], (d: Deed) => string>> = {
 };
 /** A name the ear got a little wrong: "Kline" is Klein. For a change he sees it right away, for a message he's asked. */
 const near = (h: Heard) => (/^I don't see .* Do you mean /.test(h.problem ?? '') && h.picks?.[0] ? readDeed(h.picks[0], S()) : undefined);
+/** "Remind Rivky to call Klein" is Rivky's to do, not something with Klein. */
+function chore(said: string, s: ReturnType<typeof S>): Heard | undefined {
+  const m = said.match(new RegExp(`^(Remind ${crew(s)} to|Remind me to) (.+)$`, 'i')); if (!m) return undefined; const names: string[] = [], what = m[2].replace(/\b[A-Z][a-z']+\b/g, (x) => (/day$/.test(x) || !s.contacts.some((c) => c.lastName === x || c.firstName === x) ? x : `qq${names.push(x) - 1}qq`)), h = readDeed(`${m[1]} ${what}`, s);
+  if (h?.deed?.kind !== 'task') return undefined; const back = (t = '') => t.replace(/qq(\d+)qq/gi, (_x, i: string) => names[Number(i)]); return { deed: { ...h.deed, title: back(h.deed.title), words: back(h.deed.words) } };
+}
 const PRON = /\b(him|her|them)\b/i;
 
-function one(words: string, before?: Reply): Reply | undefined {
-  const s = S(), was = before?.deed, name = was?.to[0] ? nameOf(s, was.to[0]) : '';
+function one(words: string, before?: Pick<Reply, 'deed' | 'go'>): Reply | undefined {
+  words = plain(words, S()); const s = S(), was = before?.deed, name = was?.to[0] ? nameOf(s, was.to[0]) : '';
   // "...and let him know": about what was just done
   if (was && name && new RegExp(`^(let|text|tell|write|message|send)( to)? (${name.split(' ').concat(name, 'him', 'her', 'them').join('|')})( a (text|message))?( know)?( about it| that it'?s (set|done|booked)| the time)?[.!]?$`, 'i').test(words)) {
     const first = s.contacts.find((c) => c.id === was.to[0])?.firstName ?? '', w = was.kind === 'book' || was.kind === 'move' ? `Hi ${first}, ${was.kind === 'move' ? 'we moved it: you\'re in for' : 'you\'re in for'} ${spoken(was.at!)}. See you then!` : was.kind === 'invoice' ? '' : `Hi ${first}, it's done. Any question, just write here.`; if (w) return doIt({ kind: 'message', title: `WhatsApp to ${name}`, to: was.to, words: w, channel: chatOf(was.to[0]), risk: 'message' });
   }
-  const said = name && PRON.test(words) ? words.replace(PRON, name) : words, h = readDeed(said, s), d = h?.deed ?? (h && near(h)?.deed);
+  const said = name && PRON.test(words) ? words.replace(PRON, name) : words, h = chore(said, s) ?? readDeed(said, s), d = h?.deed ?? (h && near(h)?.deed);
   if (d && !h?.deed && d.risk === 'message') return { body: h!.problem!, picks: h!.picks };
   if (d) { if (d.kind === 'message') { d.words = polish(d.words ?? ''); if (d.channel !== 'email') d.channel = /whats/i.test(words) ? 'whatsapp' : chatOf(d.to[0]); } return asks(d) ? { body: (ASK[d.kind] ?? ((x: Deed) => `*${x.title}*\n\nShould I?`))(d), deed: d, state: 'waiting', shows: shows(d) } : doIt(d); }
   if (h?.problem) return { body: h.problem, picks: h.picks?.slice(0, 3) };
@@ -90,16 +97,39 @@ function counted(q: string): Reply | undefined {
 /** The same question in the words the engine knows. */
 const asked = (w: string) => w.replace(/^how (does|do|is) (my |the )?(today|tomorrow|day|week)( look(ing)?)?( like)?\??$/i, (_x, _a, _b, d: string) => `What's on the calendar ${/day$/i.test(d) && !/today|yesterday/i.test(d) ? 'today' : /week/i.test(d) ? 'this week' : d}?`);
 
+/** What only WhatsApp has: the team's group, a Status, whether somebody answered. */
+function special(o: Own): Reply {
+  const s = S();
+  if (o.kind === 'hello') { const h = new Date().getHours(); return { body: `Good ${o.part ?? (h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening')} ${s.account.owner.split(' ')[0]}! Tell me what to do, or ask me anything about the business.`, picks: ideas().slice(0, 3) }; }
+  if (o.kind === 'answered' || o.kind === 'said') { const m = lastFrom(s, o.id, o.kind === 'said'), who = nameOf(s, o.id), go: Go = { path: '/whatsapp', focus: ['contact', o.id] }; return !m ? { body: `*${who}* never wrote to you.` } : m.direction === 'inbound' ? { body: `${o.kind === 'said' ? '' : 'Yes. '}*${who}* wrote${ago(m.createdAt)}:\n\n_${m.voice ? `Voice note: ${m.body}` : m.body}_`, go, shows: { kind: 'message', ids: [o.id] } } : { body: `*${who}* didn't answer yet. The last word was yours:\n\n_${m.body.slice(0, 160)}_`, go, shows: { kind: 'message', ids: [o.id] }, picks: [`Ask ${who} for an answer`] }; }
+  if (o.kind === 'status') { const n = s.contacts.filter((c) => !c.dnd).length; return { body: `${o.instead ? `That's ${n} people, so I'd put it on your *WhatsApp Status*. Everybody sees it, and nobody gets a text he didn't ask for.` : 'Here\'s how it looks.'} Should I post it?`, post: o.words, state: 'waiting', shows: { kind: 'status', ids: [] } }; }
+  const g = s.conversations.find((c) => c.group); if (!g) return { body: 'There\'s no group of the team yet. Open WhatsApp and make one, it takes a moment.' };
+  const m = s.waSay(g.id, o.words); if (m) void answerInGroup(g.id, m.id, o.words); return { body: `I wrote it in *${g.group!.name}*:\n\n_${o.words}_`, go: { path: '/whatsapp', focus: ['conversation', g.id] }, state: 'done', shows: { kind: 'group', ids: [g.id] } };
+}
+const ago = (t: string) => { const d = Math.round((+new Date(new Date().toDateString()) - +new Date(new Date(t).toDateString())) / 864e5); return d < 1 ? ` at ${clock(new Date(t))}` : d === 1 ? ' yesterday' : ` ${d} days ago`; };
+/** The thing they just spoke about, so "tell him to bring the old one" finds its man a minute later too. */
+function justNow(): Pick<Reply, 'deed' | 'go'> | undefined {
+  const n = [...S().waNotes].reverse().find((x) => !x.me && (x.deed?.to.length === 1 || x.go?.focus?.[0] === 'contact')); if (!n || Date.now() - +new Date(n.at) > 15 * 60_000) return undefined;
+  return n.deed?.to.length === 1 ? { deed: n.deed, go: n.go } : { deed: { kind: 'note', title: '', to: [n.go!.focus![1]], risk: 'change' }, go: n.go };
+}
+/** "The second one", "yes", "12 is good": he answers with one of the hours it offered. */
+function chosen(said: string): string | undefined {
+  const l = [...S().waNotes].filter((n) => !n.me), p = l[l.length - 1]?.picks; if (!p?.length || !/^(put|book|schedule|move|make|set|i |can|change)\b/i.test(p[0]) || said.split(' ').length > 9) return undefined; const t = said.toLowerCase();
+  if (/^(yes|yeah|yep|sure|ok|okay|the first|first|do (it|that)|that'?s (good|fine|ok)|good|perfect|great|fine)\b/.test(t) && !/\d|second|later|other/.test(t)) return p[0]; if (/\b(second|later|other|last)( one)?\b/.test(t)) return p[p.length - 1];
+  const h = t.match(/\b(\d{1,2})(?::(\d\d))?\b/), hit = h && p.filter((x) => new RegExp(`\\b${h[1]}:${h[2] ?? '00'}`).test(x)); return hit?.length === 1 && !VERBS.test(t) ? hit[0] : undefined;
+}
+const VERBS = /^(text|write|tell|send|remind|add|book|put|schedule|bill|make|call|tag|note|move|cancel|ask|let|invoice)\b/;
+
 /** What comes back to these words. Orders are carried out here. */
 export async function reply(words: string): Promise<Reply[]> {
-  const said = clean(words); if (!said) return [{ body: 'I couldn\'t hear that. Hold the button while you speak, and say it once more.', picks: ideas().slice(0, 2) }];
-  const parts = split(said), whole = parts.length > 1 ? undefined : one(said), out: Reply[] = [];
+  const first = clean(words), heard = chosen(first) ?? first, mine = own(heard, S()); if (mine) return [special(mine)]; const said = plain(heard, S()); if (!said) return [{ body: 'I couldn\'t hear that. Hold the button while you speak, and say it once more.', picks: ideas().slice(0, 2) }];
+  const parts = split(said), before = justNow(), whole = parts.length > 1 ? undefined : one(said, before), out: Reply[] = [];
   if (whole) return [whole];
-  if (parts.length > 1) { for (const p of parts) { const r = one(p, out[out.length - 1]) ?? counted(p); if (r) out.push(r); if (r && !r.deed && r.picks) break; } if (out.length) return out; const all = one(said); if (all) return [all]; }
+  if (parts.length > 1) { for (const p of parts) { const o = own(p, S()), r = o ? special(o) : one(p, out[out.length - 1] ?? before) ?? counted(plain(p, S())); if (r) out.push(r); if (r && !r.deed && r.picks) break; } if (out.length) return out; const all = one(said); if (all) return [all]; }
   if (/^(remind|text|write) (them|everybody|everyone)( all)?/i.test(said)) { const r = one('Remind everybody who owes me money'); if (r) return [r]; }
   if (/^(thanks|thank you|great|perfect|good job|nice|wow)\b/i.test(said) && said.length < 40) return [{ body: 'With pleasure. Anything else, just say it. 👍' }];
   if (/^(who are you|what can you do|help)\b/i.test(said)) return [{ body: 'I\'m your assistant. I see your whole Kleegr, so ask me anything about it, or tell me what to do: book, write, bill, remind.', picks: ideas().slice(0, 3) }];
-  const q = counted(said) ?? counted(asked(said)); if (q) return [q];
+  const p = plain(said, S()), q = counted(p) ?? counted(asked(p)); if (q) return [q];
   if (waBrain.think) { const r = await Promise.race([waBrain.think(said).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 7000))]); if (r?.say) return [{ body: r.say, go: r.go }]; }
   return [{ body: 'I didn\'t get that one. Say it once more with the name and what I should do, for example:', picks: ideas().slice(0, 3) }];
 }
@@ -116,7 +146,7 @@ export async function tell(words: string, voice?: Pick<Take, 'secs' | 'wave' | '
   const l = await reply(words); const left = 1150 + Math.min(1100, l.reduce((t, r) => t + r.body.length, 0) * 5) - (performance.now() - began); if (left > 0) await wait(left);
   const out: WaNote[] = []; for (const [i, r] of l.entries()) { if (S().visitor !== rev) break; if (i) { typing(true); await wait(800); } typing(false); out.push(S().addNote({ ...r, me: false })); ping(); } if (mine === turn) typing(false); return out;
 }
-export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n?.deed || n.state !== 'waiting') return undefined; S().changeNote(id, { state: 'done' }); const r = doDeed(n.deed, useStore.getState); ping(); return S().addNote({ me: false, body: n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
+export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n || n.state !== 'waiting') return undefined; if (n.post) { S().changeNote(id, { state: 'done' }); const x = S().addStatus({ words: n.post }); ping(); return S().addNote({ me: false, body: '*It\'s up.* You\'ll see right away who looked at it, and the answers come in here.', go: { path: '/whatsapp-status' }, state: 'done', shows: { kind: 'status', ids: [x.id] } }); } if (!n.deed) return undefined; S().changeNote(id, { state: 'done' }); const r = doDeed(n.deed, useStore.getState); ping(); return S().addNote({ me: false, body: n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
 export function no(id: ID) { S().changeNote(id, { state: 'dropped' }); }
 
 /** Voice notes that lie ready, out of his own customers and days, so every one of them works. */

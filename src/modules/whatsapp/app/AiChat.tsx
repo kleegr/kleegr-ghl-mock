@@ -60,7 +60,7 @@ function Note({ n, first, last, onOpen, onPick }: { n: WaNote; first: boolean; l
           {n.voice ? <VoiceNote id={n.id} words={n.body} len={n.voice} wave={n.wave} mine={n.me} heard={n.read} face={<LogoFace size={38} />} meta={meta} />
             : <div className="relative px-0.5"><Words t={n.body} /><span aria-hidden className="inline-block h-1" style={{ width: n.me ? 74 : 54 }} /><span className="absolute -bottom-[3px] right-0">{meta}</span></div>}
         </div>
-        {n.state === 'waiting' && n.deed && <div className="mt-[3px] space-y-[3px]"><button type="button" data-tour="whatsapp.yes" onClick={() => yes(n.id)} className={row}><Ico d="check" size={18} />{YES[n.deed.kind] ?? 'Yes, do it'}</button><button type="button" data-tour="whatsapp.no" onClick={() => no(n.id)} className={cx(row, 'text-[#54656f]')}>No, leave it</button></div>}
+        {n.state === 'waiting' && (n.deed || n.post) && <div className="mt-[3px] space-y-[3px]"><button type="button" data-tour="whatsapp.yes" onClick={() => yes(n.id)} className={row}><Ico d="check" size={18} />{n.post ? 'Post it' : YES[n.deed!.kind] ?? 'Yes, do it'}</button><button type="button" data-tour="whatsapp.no" onClick={() => no(n.id)} className={cx(row, 'text-[#54656f]')}>No, leave it</button></div>}
         {n.state === 'dropped' && <p className="mt-1 px-1 text-[12.5px] text-[#54656f]">Left it. Nothing was changed.</p>}
         {last && !!n.picks?.length && <div className="mt-[3px] space-y-[3px]">{n.picks.map((p) => <button type="button" key={p} onClick={() => onPick(p)} className={cx(row, 'h-auto min-h-[44px] px-3 py-2 text-center')}>{p}</button>)}</div>}
       </div>
