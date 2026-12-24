@@ -4,6 +4,7 @@ import { addDays, at, startOfDay, weekday } from '@/data/hours';
 import { useStore } from '@/store/useStore';
 import { answer } from './ask';
 import { doDeed, readDeed, waits } from './deeds';
+import { labelOf, PAGES } from './askPages';
 import { nameOf, read, type State } from './askRead';
 
 /** What was asked in the days before. The answers are counted when somebody opens them. */
@@ -15,9 +16,17 @@ export const talksOf = (s: Pick<State, 'askTalks' | 'demoRevision'>): AskTalk[] 
 export const answerOf = (t: AskTalk, turn: AskTurn, s: State): Answer | undefined => turn.answer ?? (turn.who === 'ai' && !turn.text && !turn.deed ? answer(t.turns[t.turns.indexOf(turn) - 1]?.text ?? '', s) : undefined);
 
 export interface Asked { talkId: ID; answer?: Answer; waiting?: boolean; say: string }
-export function askNow(words: string, talkId?: ID): Asked {
-  const s = useStore.getState(), said = words.trim(), all = talksOf(s), old = all.find((t) => t.id === talkId), base: Partial<AskTalk> | undefined = old && (s.askTalks.some((t) => t.id === old.id) ? old : { from: old.id, title: old.title, turns: old.turns });
-  const you: Omit<AskTurn, 'id'> = { who: 'you', text: said }, before = old ? [...old.turns].reverse().find((t) => t.who === 'you')?.text : undefined, about = old && [...old.turns].reverse().map((t) => t.deed?.to[0] ?? (t.answer?.open?.focus?.[0] === 'contact' ? t.answer.open.focus[1] : undefined)).find(Boolean), order = about && !read(said, s).who ? said.replace(/\b(him|her)\b/i, nameOf(s, about)) : said, shown = old && [...old.turns].reverse().find((t) => t.answer)?.answer, heard = readDeed(order, s, shown?.topic === 'owe' ? shown.table?.rows.map((x) => x.id) : undefined);
+/** The words with the customer put in who was added to them: "text that we're late" is "text Klein that we're late". */
+export function withWho(words: string, name: string): string {
+  const last = name.split(' ').slice(-1)[0], w = words.trim(); if (!w) return `Tell me about ${name}`; if (w.toLowerCase().includes(last.toLowerCase())) return w;
+  const order = /^((?:please |can you |could you )?(?:text|tell|write|message|email|whatsapp|call|ask|remind|bill|invoice|charge|book|schedule|cancel|move|reschedule|tag|answer|let|send|note))\b(?! (?:me|us)\b)( (?:him|her|them)\b)?/i;
+  return order.test(w) ? w.replace(order, (_m, verb: string) => `${verb} ${name}`) : `${w} (${name})`;
+}
+export interface Added { /** a customer */ who?: ID; /** a page of the menu */ page?: string }
+export function askNow(words: string, talkId?: ID, add: Added = {}): Asked {
+  const page = add.page ? PAGES[add.page] : undefined, plus = [add.who && nameOf(useStore.getState(), add.who), page && labelOf(add.page!)].filter((x): x is string => !!x);
+  const s = useStore.getState(), typed = words.trim() || (add.who ? `Tell me about ${nameOf(s, add.who)}` : page?.ask ?? ''), said = add.who ? withWho(typed, nameOf(s, add.who)) : typed, all = talksOf(s), old = all.find((t) => t.id === talkId), base: Partial<AskTalk> | undefined = old && (s.askTalks.some((t) => t.id === old.id) ? old : { from: old.id, title: old.title, turns: old.turns });
+  const you: Omit<AskTurn, 'id'> = { who: 'you', text: typed, ...(plus.length ? { with: plus, about: add.who, page: add.page } : {}) }, asked = old ? [...old.turns].reverse().find((t) => t.who === 'you') : undefined, before = asked && (asked.about ? withWho(asked.text, nameOf(s, asked.about)) : asked.text), about = old && [...old.turns].reverse().map((t) => t.about ?? t.deed?.to[0] ?? (t.answer?.open?.focus?.[0] === 'contact' ? t.answer.open.focus[1] : undefined)).find(Boolean), order = about && !read(said, s).who ? said.replace(/\b(him|her)\b/i, nameOf(s, about)) : said, shown = old && [...old.turns].reverse().find((t) => t.answer)?.answer, heard = readDeed(order, s, shown?.topic === 'owe' ? shown.table?.rows.map((x) => x.id) : undefined);
   if (s.aiUsage.used.reduce((t, x) => t + x.amount, 0) >= s.aiUsage.limit) { const say = 'The limit for this month is reached, so the AI stopped. Raise it in AI Usage, or wait for the 1st.'; return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: say, go: { path: '/ai/usage' } }]), say }; }
   s.spendAi('Ask AI', 0.02);
   if (heard?.deed) {
@@ -25,7 +34,7 @@ export function askNow(words: string, talkId?: ID): Asked {
     const d = doDeed(heard.deed, useStore.getState); return { talkId: useStore.getState().addAskTurns(base, [you, { who: 'ai', text: d.did, deed: heard.deed, state: 'done', go: d.go }]), say: d.did };
   }
   if (heard?.problem) return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: heard.problem, picks: heard.picks }]), say: heard.problem };
-  const a = answer(said, s, before); return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: a.say, answer: a }]), answer: a, say: a.say };
+  const a = answer(said, s, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics); return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: a.say, answer: a }]), answer: a, say: a.say };
 }
 /** The person pressed yes. words: as he changed them on the card. */
 export function sayYes(talkId: ID, turnId: ID, words?: string): string {

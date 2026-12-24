@@ -634,7 +634,7 @@ export interface KnowledgeBase { id: ID; name: string; createdAt: string; update
 /** A text, a table or a file in a knowledge base. A file that isn't plain text has no words here, and so nothing is answered from it. */
 export interface KnowledgeDoc { id: ID; base: ID; kind: 'text' | 'table' | 'file'; title: string; text?: string; head?: string[]; rows?: string[][]; size?: number; at: string }
 /** Something somebody asked and the AI didn't know. */
-export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; answer?: string }
+export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; /** The knowledge base that was asked, when it wasn't an agent. */ base?: ID; answer?: string }
 export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID; /** The words, when they stand nowhere else. */ lines?: { who: 'caller' | 'us'; text: string }[] }
 /** One time an office agent worked. text = what it wrote. deed = what waits for a yes. */
 export interface OfficeRun { id?: ID; at: string; did: string; text?: string; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go }
@@ -662,7 +662,7 @@ export interface Answer {
   /** Questions that come next, or what it can do when it didn't understand. */
   next: string[];
 }
-export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
+export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
 /** One talk with Ask AI. rev: which visitor it belongs to. from: the ready one it goes on from. */
 export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; rev?: number; from?: ID }
 

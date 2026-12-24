@@ -1,11 +1,13 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, KnowledgeBase, KnowledgeDoc, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
-import { addDays, at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
+import { addDays, at, dayKey, MIN, minuteOf, startOfDay, weekday } from '@/data/hours';
 import { declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
 import { asKnown, findPassages } from '@/data/passages';
 import { either, timesIn } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
+/** A working hour some days back, never on a day of rest. */
+const past = (days: number, minute: number) => new Date(weekday(at(addDays(startOfDay(Date.now()), -days), minute))).toISOString();
 export interface AiSlice {
   addChatAgent: (x?: Partial<ChatAgent>) => ChatAgent;
   updateChatAgent: (id: ID, patch: Partial<ChatAgent>) => void;
@@ -34,7 +36,7 @@ export interface AiSlice {
   addKnowledge: (q: string, a: string, from?: Knowledge['from'], base?: ID) => Knowledge;
   updateKnowledge: (id: ID, patch: Partial<Knowledge>) => void;
   removeKnowledge: (id: ID) => void;
-  addGap: (q: string, from: string, agentId?: ID) => void;
+  addGap: (q: string, from: string, agentId?: ID, base?: ID) => void;
   /** Type the answer once, and it knows it. */
   answerGap: (id: ID, a: string) => void;
   removeGap: (id: ID) => void;
@@ -80,7 +82,7 @@ export const baseName = (b: KnowledgeBase, s: { account: { name: string } }) => 
 /** The base an agent answers from. */
 export const baseFor = (s: Pick<AiSlice, 'bases'>, a?: { kb?: ID }) => s.bases.find((b) => b.id === a?.kb)?.id ?? s.bases[0]?.id;
 /** A question nobody could answer belongs to the base of the agent that was asked. */
-export const gapBase = (s: Pick<AiSlice, 'bases'> & { chatAgents: ChatAgent[]; voiceAgents: VoiceAgent[] }, g: Gap) => baseFor(s, s.chatAgents.find((a) => a.id === g.agentId) ?? s.voiceAgents.find((a) => a.id === g.agentId));
+export const gapBase = (s: Pick<AiSlice, 'bases'> & { chatAgents: ChatAgent[]; voiceAgents: VoiceAgent[] }, g: Gap) => (g.base && s.bases.some((b) => b.id === g.base) ? g.base : undefined) ?? baseFor(s, s.chatAgents.find((a) => a.id === g.agentId) ?? s.voiceAgents.find((a) => a.id === g.agentId));
 const tidy = (w: string) => w[0].toUpperCase() + w.slice(1).replace(/[.!]+$/, '');
 /** What no client has yet. Said straight, nothing is changed. */
 const cannot = (low: string) => (/whats ?app/.test(low) ? 'On WhatsApp it doesn\'t answer by itself yet. Your WhatsApps come into the inbox, and you and your people answer there. Texts, website chat, Instagram and Facebook it can do.' : /yiddish|hebrew/.test(low) ? 'Yiddish and Hebrew it can\'t do. It answers in English.' : '');
@@ -158,7 +160,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     },
     removeVoiceAgent: (id) => set((s) => ({ voiceAgents: s.voiceAgents.filter((a) => a.id !== id) })),
 
-    bases: [{ id: FIRST_BASE, name: '', createdAt: new Date(Date.now() - 38 * 24 * 60 * MIN).toISOString(), updatedAt: new Date(Date.now() - 2 * 24 * 60 * MIN).toISOString() }],
+    bases: [{ id: FIRST_BASE, name: '', createdAt: past(38, 640), updatedAt: past(3, 953) }],
     addBase: (name) => { const b: KnowledgeBase = { id: newId('kb'), name: name.trim() || 'New knowledge base', createdAt: nowIso(), updatedAt: nowIso(), links: [] }; set((s) => ({ bases: [...s.bases, b] })); return b; },
     updateBase: (id, patch) => set((s) => ({ bases: replace(s.bases, id, { ...patch, updatedAt: nowIso() }) })),
     removeBase: (id) => set((s) => { const off = <T extends { kb?: ID }>(l: T[]) => l.map((a) => (a.kb === id ? { ...a, kb: undefined } : a)); return { bases: s.bases.filter((b) => b.id !== id), knowledge: s.knowledge.filter((k) => baseOf(k) !== id), baseDocs: s.baseDocs.filter((d) => d.base !== id), chatAgents: off(s.chatAgents), voiceAgents: off(s.voiceAgents) }; }),
@@ -175,7 +177,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     addKnowledge: (q, a, from = 'faq', base) => { const s = get(), k: Knowledge = { id: newId('kn'), q: q.trim(), a: a.trim(), from, base: base ?? s.bases[0]?.id }; set((x) => ({ knowledge: [k, ...x.knowledge], bases: touched(x.bases, baseOf(k)) })); return k; },
     updateKnowledge: (id, patch) => set((s) => { const k = s.knowledge.find((x) => x.id === id); return { knowledge: replace(s.knowledge, id, patch), bases: touched(s.bases, k && baseOf(k)) }; }),
     removeKnowledge: (id) => set((s) => { const k = s.knowledge.find((x) => x.id === id); return { knowledge: s.knowledge.filter((x) => x.id !== id), bases: touched(s.bases, k && baseOf(k)) }; }),
-    addGap: (q, from, agentId) => set((s) => (s.gaps.some((g) => g.q.toLowerCase() === q.toLowerCase() && !g.answer) ? {} : { gaps: [{ id: newId('gap'), q, at: nowIso(), from, agentId } as Gap, ...s.gaps] })),
+    addGap: (q, from, agentId, base) => set((s) => (s.gaps.some((g) => g.q.toLowerCase() === q.toLowerCase() && !g.answer) ? {} : { gaps: [{ id: newId('gap'), q, at: nowIso(), from, agentId, base } as Gap, ...s.gaps] })),
     answerGap: (id, a) => { const g = get().gaps.find((x) => x.id === id); if (!g || !a.trim()) return; get().addKnowledge(g.q, a, 'faq', gapBase(get(), g)); set((s) => ({ gaps: replace(s.gaps, id, { answer: a.trim() }) })); },
 
     removeGap: (id) => set((s) => ({ gaps: s.gaps.filter((g) => g.id !== id) })),

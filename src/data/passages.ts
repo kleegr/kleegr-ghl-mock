@@ -1,7 +1,7 @@
 /** Texts, tables and files of a knowledge base, cut into passages an agent can answer with. Only what stands there, word for word. */
 import type { Knowledge, KnowledgeDoc } from '@/types';
 
-const STOP = new Set('a an the is are do does you your i my we our it to for of on in at and or how much many can could what when where with be have has there me please this that want need would like get any if so not from by as'.split(' '));
+const STOP = new Set('a an the is are do does you your i my we our it to for of on in at and or how much many can could what when where with be have has there me please this that want need would like get any if so not from by as after before during then than about but which who why will should did happen happens'.split(' '));
 export const keys = (s: string) => [...new Set(s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w)).map((w) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w.replace(/s$/, ''))))];
 
 export interface Passage { doc: KnowledgeDoc; text: string; /** What it's about: the title, or the heads of the table. */ about: string }

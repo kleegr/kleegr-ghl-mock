@@ -1,7 +1,7 @@
 /** Voice AI: the calls the AI took, and the list of phone agents. */
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Copy, PhoneCall, Plus, Trash2 } from 'lucide-react';
+import { Copy, Pencil, PhoneCall, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { Badge, Button, EmptyState, Tabs } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { Modal } from '@/components/ui/Modal';
@@ -11,6 +11,7 @@ import { useTab } from '@/utils/useTab';
 import { dayKey } from '@/data/hours';
 import { cx } from '@/utils';
 import type { ID, VoiceAgent } from '@/types';
+import { AgentList } from './AgentList';
 import { nameOf } from './askRead';
 import { atHour, booked, DayChart, Head, inDays, onDate, RANGES, SearchBox, StatCard, TD, TH } from './parts';
 import { clockOf, TalkDrawer } from './TalkDrawer';
@@ -59,16 +60,15 @@ function Board({ onOpen }: { onOpen: (callId: ID) => void }) {
 }
 
 function Agents() {
-  const s = useStore(), navigate = useNavigate(), [q, setQ] = useState(''), [gone, setGone] = useState<VoiceAgent | null>(null), l = s.voiceAgents.filter((a) => a.name.toLowerCase().includes(q.toLowerCase()));
+  const s = useStore(), navigate = useNavigate(), [q, setQ] = useState(''), [gone, setGone] = useState<ID[]>([]), l = s.voiceAgents.filter((a) => a.name.toLowerCase().includes(q.toLowerCase())), open = (a: VoiceAgent) => navigate(`/ai/voice/${a.id}`), turn = (ids: ID[], published: boolean) => ids.forEach((id) => s.updateVoiceAgent(id, { published }));
   return (
     <div className="mt-5">
       <div className="mb-3 flex justify-end"><SearchBox value={q} onChange={setQ} label="Search agents" className="w-60" /></div>
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface"><table className="w-full" data-tour="voice.list"><thead><tr>{['Name', 'Is', 'Numbers', 'Picks up', 'Last Updated', ''].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead><tbody>
-        {l.map((a) => <tr key={a.id} data-id={a.id} onClick={() => navigate(`/ai/voice/${a.id}`)} className="cursor-pointer hover:bg-surface-sunken"><td className={cx(TD, 'font-medium')}>{a.name}</td><td className={TD}><Badge tone={a.published ? 'good' : 'neutral'} size="md">{a.published ? 'On' : 'Off'}</Badge></td><td className={cx(TD, 'whitespace-nowrap')}>{a.published ? s.phoneNumbers[0]?.number : 'None'}</td><td className={TD}>{picksUp(a)}</td><td className={cx(TD, 'whitespace-nowrap')}>{onDate(a.updatedAt)}, {atHour(a.updatedAt)}</td>
-          <td className={cx(TD, 'whitespace-nowrap text-right')} onClick={(e) => e.stopPropagation()}><button type="button" title="Copy" aria-label={`Copy ${a.name}`} onClick={() => s.addVoiceAgent({ ...a, name: `${a.name}, copy`, published: false })} className="rounded p-2 text-ink-gray hover:bg-line hover:text-ink"><Copy size={16} /></button><button type="button" title="Delete" aria-label={`Delete ${a.name}`} onClick={() => setGone(a)} className="rounded p-2 text-ink-gray hover:bg-bad-soft hover:text-bad"><Trash2 size={16} /></button></td></tr>)}
-        {!l.length && <tr><td colSpan={6}><EmptyState title={q ? 'No agent with that name' : 'No agents yet'} body={q ? undefined : 'Press Create Agent.'} /></td></tr>}
-      </tbody></table></div>
-      <Modal open={!!gone} onClose={() => setGone(null)} title={`Delete ${gone?.name ?? ''}?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone(null)}>Cancel</Button><Button variant="danger" onClick={() => { s.removeVoiceAgent(gone!.id); setGone(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">It doesn't pick up any more. Its calls stay in the inbox.</p></Modal>
+      <AgentList long rows={l} tour="voice.list" onOpen={open} head={['Name', 'Is', 'Numbers', 'Picks up', 'Last Updated']} empty={<EmptyState title={q ? 'No agent with that name' : 'No agents yet'} body={q ? undefined : 'Press Create Agent.'} />}
+        cells={(a) => <><td className={cx(TD, 'font-medium')}>{a.name}</td><td className={TD}><Badge tone={a.published ? 'good' : 'neutral'} size="md">{a.published ? 'On' : 'Off'}</Badge></td><td className={cx(TD, 'whitespace-nowrap')}>{a.published ? s.phoneNumbers[0]?.number : 'None'}</td><td className={TD}>{picksUp(a)}</td><td className={cx(TD, 'whitespace-nowrap')}><span className="block">{onDate(a.updatedAt)}</span><span className="block">{atHour(a.updatedAt)}</span></td></>}
+        items={(a) => [{ label: 'Open', icon: Pencil, onPick: () => open(a) }, a.published ? { label: 'Turn off', icon: PowerOff, onPick: () => turn([a.id], false) } : { label: 'Turn on', icon: Power, onPick: () => turn([a.id], true) }, { label: 'Copy', icon: Copy, onPick: () => s.addVoiceAgent({ ...a, name: `${a.name}, copy`, published: false }) }, { label: 'Delete', icon: Trash2, danger: true, onPick: () => setGone([a.id]) }]}
+        bulk={[{ label: 'Turn on', onPick: (ids) => turn(ids, true) }, { label: 'Turn off', onPick: (ids) => turn(ids, false) }, { label: 'Delete', bad: true, onPick: setGone }]} />
+      {gone.length > 0 && <Modal open onClose={() => setGone([])} title={gone.length === 1 ? `Delete ${s.voiceAgents.find((a) => a.id === gone[0])?.name ?? ''}?` : `Delete ${gone.length} agents?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone([])}>Cancel</Button><Button variant="danger" onClick={() => { gone.forEach((id) => s.removeVoiceAgent(id)); setGone([]); }}>Delete</Button></>}><p className="text-sm text-ink-muted">{gone.length === 1 ? 'It doesn\'t' : 'They don\'t'} pick up any more. {gone.length === 1 ? 'Its' : 'Their'} calls stay in the inbox.</p></Modal>}
     </div>
   );
 }
