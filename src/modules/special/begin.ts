@@ -12,6 +12,8 @@ export const useTalk = create<Talked>(() => ({ from: 0, ids: [] }));
 let pend: { place?: ID; box?: string; from: number; at: number } | undefined, until = 0, on = false, rev = -1;
 /** `place`: where the button stands. The page tells it before every press, the AI when it does one. */
 export function begin(place?: ID, ai?: boolean, box?: string) { hear(); if (ai && pend && performance.now() - pend.at < 400) return; pend = { place, box, from: useStore.getState().messages.length, at: performance.now() }; }
+/** What comes after an answer goes out now: whoever hears something belongs to the same talk. */
+export const goesOn = () => { if (useTalk.getState().ids.length) until = Math.max(until, performance.now() + 1500); };
 function hear() {
   if (on) return; on = true; rev = useStore.getState().demoRevision;
   // one of them has it: his talk stays, the others know
@@ -21,8 +23,8 @@ function hear() {
     if (s.messages === was.messages || s.messages.length <= was.messages.length) return; const now = performance.now();
     for (const m of s.messages.slice(was.messages.length)) {
       if (m.event || m.draft || m.channel === 'call') continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, t = useTalk.getState(); if (!id) continue;
-      if (m.direction === 'inbound') { if (t.ids.includes(id)) until = now + 4000; continue; }
-      if (pend && now - pend.at < 1500) { if (t.from !== pend.from) useTalk.setState({ place: pend.place, box: pend.box, from: pend.from, ids: [id] }, true); else if (!t.ids.includes(id)) useTalk.setState({ ids: [...t.ids, id] }); }
+      if (m.direction === 'inbound') { if (t.ids.includes(id)) until = now + 5000; continue; }
+      if (pend && now - pend.at < 600) { if (t.from !== pend.from) until = 0, useTalk.setState({ place: pend.place, box: pend.box, from: pend.from, ids: [id] }, true); else if (!t.ids.includes(id)) useTalk.setState({ ids: [...t.ids, id] }); }
       else if (now < until && !t.ids.includes(id)) useTalk.setState({ ids: [...t.ids, id] });
     }
   });

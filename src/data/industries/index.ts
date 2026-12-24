@@ -4,6 +4,7 @@
  */
 import { everybody, rowsOf, whenFrom, type Industry, type KitPlan, type Rows } from './kit';
 import { accounting } from './accounting';
+import { autoRepair } from './auto-repair';
 import { construction } from './construction';
 import { electricians } from './electricians';
 import { homeServices } from './home-services';
@@ -16,7 +17,7 @@ import { soloContractor } from './solo-contractor';
 import { wigSalon } from './salon-spa';
 import { staffing } from './staffing';
 
-export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon];
+export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon, autoRepair];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 
