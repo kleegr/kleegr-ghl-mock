@@ -21,20 +21,22 @@ function Trap({ part }: { part: string }) {
   if ((broken.get(part) ?? 0) > performance.now()) throw new Error(`broken on purpose: ${part}`); return null;
 }
 
+const often = new Map<string, number[]>();
 /** name: which part. at: where it stands now; when that changes, it's drawn again at once. giveUp: 1 = it broke three times in a row, 2 = and that didn't help. */
 type Props = { name: string; children: ReactNode; at?: string; small?: boolean; giveUp?: (step: 1 | 2) => void };
 export class Safe extends Component<Props, { bad: boolean; n: number }> {
   state = { bad: false, n: 0 };
-  times: number[] = [];
+  /** A big part remembers how often it broke, also when starting over put a new one in its place. */
+  times: number[] = this.props.small ? [] : often.get(this.props.name) ?? [];
   wait?: ReturnType<typeof setTimeout>;
   static getDerivedStateFromError() { return { bad: true }; }
   componentDidCatch(error: unknown) {
     const w = window as { kleegrFaults?: { at: string; part: string; words: string }[] }, now = performance.now();
     (w.kleegrFaults ??= []).push({ at: new Date().toISOString(), part: this.props.name, words: String((error as Error)?.stack ?? error).slice(0, 600) }); if (w.kleegrFaults.length > 200) w.kleegrFaults.splice(0, 100);
-    this.times = [...this.times.filter((t) => now - t < 8000), now]; clearTimeout(this.wait);
-    const often = this.times.length;
-    if (often === 3) this.props.giveUp?.(1); if (often === 5) this.props.giveUp?.(2);
-    this.wait = setTimeout(() => this.setState((s) => ({ bad: false, n: s.n + 1 })), often < 3 ? 40 : often < 16 ? 150 : this.props.small ? 5000 : 1500);
+    this.times = [...this.times.filter((t) => now - t < 8000), now]; if (!this.props.small) often.set(this.props.name, this.times); clearTimeout(this.wait);
+    const n = this.times.length;
+    if (n === 3) this.props.giveUp?.(1); if (n === 5) this.props.giveUp?.(2);
+    this.wait = setTimeout(() => this.setState((s) => ({ bad: false, n: s.n + 1 })), n < 3 ? 40 : n < 16 ? 150 : this.props.small ? 5000 : 1500);
   }
   componentDidUpdate(was: Props) { if (this.state.bad && was.at !== this.props.at) { clearTimeout(this.wait); this.setState((s) => ({ bad: false, n: s.n + 1 })); } }
   componentWillUnmount() { clearTimeout(this.wait); }
