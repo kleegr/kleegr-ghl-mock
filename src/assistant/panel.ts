@@ -60,7 +60,7 @@ export class Panel {
     b.onpointerup = b.onpointercancel = () => { if (!down) return; const long = held === -1; if (!long) clearTimeout(held); down = false; held = 0; this.orb.big = false; if (long) { this.t.hold(false); return; } if (this.t.get().loud) { this.t.open(); return; } if (this.t.get().state === 'talking') this.t.cut(); else void this.t.start(); };
     b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void this.t.start(); } };
   }
-  private taps: string[] = [];
+  private taps: string[] = []; private shown = 0;
   private line(x: string) { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; }
   show(open: boolean) { this.open = open; this.size(); this.o.onOpen?.(open); }
   size() { const tall = innerHeight > innerWidth * 1.3, c = document.documentElement.classList; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); this.orb.size(); }
@@ -72,7 +72,7 @@ export class Panel {
     const d = $('.did'), pick = rest && !v.paused && !v.call && !v.note, key = pick ? 'pick' : this.did.join('|'); if (pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...tradeButtons().slice(0, 9).map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x.label; b.onclick = (e) => { e.stopPropagation(); void this.t.start('', x.label); }; return b; })); } 
     const ask = !rest && !v.call && (v.state === 'listening' || v.state === 'hearing') ? (v.state === 'hearing' ? this.taps : answers(v.line, tradeButtons().map((x) => x.label), bothers())) : []; this.taps = ask; if (!pick && ask.length) { const k = `ask|${this.did[0] || ''}|${ask.join('|')}`; if (d.dataset.key !== k) { d.dataset.key = k; d.replaceChildren(...this.did.slice(0, 1).map((x) => this.line(x)), ...ask.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x; b.onclick = (e) => { e.stopPropagation(); this.taps = []; void this.t.type(x); }; return b; })); } }
     else if (!pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...this.did.map((x) => this.line(x))); }
-    const code = !rest && /kleegr\.com\/show/i.test(me); this.el.classList.toggle('code-on', code); if (code !== this.code) { this.code = code; this.orb.size(); } this.el.dataset.ears = v.ears && !rest ? '1' : '0';
+    if (/kleegr\.? ?(com|dot com)|\bscan\b|\bthe code\b/i.test(v.line) && v.line !== l?.line) this.shown = performance.now(); const code = !v.call && !!v.line && this.shown > 0 && performance.now() - this.shown < 25_000; this.el.classList.toggle('code-on', code); if (code !== this.code) { this.code = code; this.orb.size(); } this.el.dataset.ears = v.ears && !rest ? '1' : '0';
     if (v.heard !== l?.heard && v.state === 'hearing') this.orb.kick(); this.orb.state = v.state; this.last = v;
   }
 }
