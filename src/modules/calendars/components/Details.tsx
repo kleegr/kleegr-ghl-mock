@@ -8,6 +8,7 @@ import { useGo } from '@/components/shell/useGo';
 import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { TalkPane } from '@/components/talk/TalkPane';
 import { phoneWords } from '@/components/talk/channels';
+import { Own } from '@/parts/Own';
 import { cx, fullName } from '@/utils';
 import { rangeWords, titled } from '../time';
 import { StatusPick } from './BookWindow';
@@ -57,6 +58,7 @@ export function Details({ id, onEdit, onClose }: { id: ID; onEdit: () => void; o
                   {!a.blocked && line(ExternalLink, 'Source', a.id.includes('_new_') ? 'Calendar page' : 'Booking page')}
                   {line(FileText, 'Appointment description', a.notes)}
                 </div>
+                {!a.blocked && <Own on="appointments" id={a.id} side />}
               </div>
             ) : contact && <div className="min-h-0 flex-1">{part === 'talk' ? <TalkPane contact={contact} page noName /> : <RailPanel contact={contact} active={part as RailKey} />}</div>}
             {!a.blocked && part !== 'talk' && <footer className="flex h-[74px] shrink-0 items-center gap-3 border-t border-line px-6 text-sm font-medium text-ink-strong">Status :<StatusPick value={a.status} onPick={(status) => s.updateAppointment(a.id, { status })} /></footer>}
