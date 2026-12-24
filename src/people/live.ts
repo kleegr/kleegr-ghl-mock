@@ -29,6 +29,8 @@ interface LiveState {
   typing: Record<ID, string>;
   sheet: Record<ID, Sheet | undefined>;
   crowd: Crowd | null;
+  /** How wide the panel is that stands open at the right edge: the phone goes to its left. */
+  beside: number;
   /** The watching page shows the phone itself: then none stands over the page. */
   stage: boolean;
   /** The WhatsApp Status that's open on his phone. */
@@ -41,7 +43,7 @@ interface LiveState {
   closeCrowd: () => void;
 }
 export const useLive = create<LiveState>((set) => ({
-  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, story: {}, stage: false,
+  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, story: {}, stage: false, beside: 0,
   setStory: (contactId, status) => set((s) => ({ story: { ...s.story, [contactId]: status } })),
   show: (contactId, app) => set((s) => ({ phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
   hide: () => set({ phone: null, mine: null }),
@@ -108,7 +110,7 @@ function arrives(m: Message) {
   if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && now - lastShown > 7000)) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
-  if (mine) return; if (crowd) return crowdAnswers(id, m, crowd);
+  if (mine) return; if (crowd) return crowdAnswers(id, m, crowd); if (m.auto && live.crowd?.ids.includes(id) && !live.crowd.taken) return;
   const p = personOf(c), all = talkWith(id).filter((x) => !x.event && x.channel !== 'call'), said = all.filter((x) => x.direction === 'inbound').map((x) => x.body), sinceUs = all.filter((x) => x.direction === 'outbound' && x.auto).length; if (m.auto && sinceUs > 14) return;
   const a = answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) return;
   const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
@@ -157,6 +159,7 @@ export function guest(first: string): Contact {
 /** Three things he could answer, to tap instead of typing. */
 export function ideas(id: ID): string[] {
   const l = talkWith(id).filter((m) => !m.event && m.channel !== 'call'), m = l[l.length - 1]; if (!m || m.direction === 'inbound') return []; const o = { ref: m.ref, auto: m.auto, said: l.filter((x) => x.direction === 'inbound').map((x) => x.body) };
+  const due = m.ref?.kind === 'invoice' ? S().invoices.find((v) => v.id === m.ref!.id && v.status !== 'paid') : undefined; if (due) return ['I\'ll pay it tonight.', 'What is this for?', 'Can I pay half now?']; if (m.ref?.kind === 'estimate' && S().estimates.some((e) => e.id === m.ref!.id && e.status === 'sent')) return ['Can you do it a little cheaper?', 'What does it include?', 'I\'ll look at it tonight.']; if (m.ref?.kind === 'document' && S().papers.some((d) => d.id === m.ref!.id && d.status !== 'completed')) return ['I\'ll read it tonight.', 'What happens if I cancel?'];
   const two = timesIn(m.body); if (two.length > 1 && /\bor\b.*\?/.test(m.body)) { const x = (t: string) => t[0].toUpperCase() + t.slice(1); return [`${x(two[0])} is good`, `${x(two[1])} is better`, 'Neither one, sorry. Next week?']; }
   const all = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(id, m.body, m.channel, { ...o, manner })?.words).filter((x): x is string => !!x); if (/\?/.test(m.body) && !all.some((x) => /^no\b|can't/i.test(x))) all[2] = 'No, that doesn\'t work for me.';
   return [...new Set(all)].slice(0, 3);

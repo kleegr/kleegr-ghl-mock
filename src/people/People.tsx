@@ -14,17 +14,18 @@ const CSS = `@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%
 // The page build is the one we try things on.
 if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people } });
 export function People() {
-  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), crowd = useLive((s) => s.crowd), stage = useLive((s) => s.stage), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
+  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), crowd = useLive((s) => s.crowd), stage = useLive((s) => s.stage), dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   // nothing happened on it for a while: it steps aside
   useEffect(() => { if (!phone || mine || small || call) return; const t = setTimeout(() => useLive.getState().fold(true), 45_000); return () => clearTimeout(t); }, [phone, mine, small, call]);
+  const wide = typeof innerWidth === 'number' ? innerWidth : 1400, beside = Math.max(panel, dialer ? 336 : 0), right = beside && beside + (call ? 680 : 340) < wide ? beside + 12 : 12;
   const name = who ? `${who.firstName} ${who.lastName}`.trim() : '';
   return (
     <>
       <style>{CSS}</style>
       {crowd && <div className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
       {!crowd && (call || (phone && who && !stage)) && (
-        <div className="pointer-events-none fixed bottom-3 right-3 z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3">
+        <div className="pointer-events-none fixed bottom-3 z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3 transition-[right] duration-200" style={{ right }}>
           {call && <CallWindow className="pointer-events-auto mb-2" />}
           {phone && who && !small && !stage && (
             <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center">

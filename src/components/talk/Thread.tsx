@@ -242,7 +242,7 @@ function VoiceNote({ seconds, words: said }: { seconds: number; words: string })
 
 export function CallLine({ call, contact }: { call: Call; contact: Contact }) {
   const users = useStore((s) => s.users);
-  const agent = useStore((s) => s.voiceAgents.find((a) => a.id === call.answeredBy)?.name);
+  const agent = useStore((s) => s.voiceAgents.find((a) => a.id === call.answeredBy)?.voice);
   const account = useStore((s) => s.account.name);
   const openDialer = useStore((s) => s.openDialer);
   const [open, setOpen] = useState(false);
@@ -250,15 +250,15 @@ export function CallLine({ call, contact }: { call: Call; contact: Contact }) {
   const missed = call.direction === 'missed';
   const ours = call.direction === 'outbound';
   const Icon = missed ? PhoneMissed : ours ? PhoneOutgoing : PhoneIncoming;
-  const who = call.ai ? agent ?? 'AI on the phone' : users.find((u) => u.id === call.answeredBy)?.name;
+  const who = call.ai ? `${agent ? `${agent}, ` : ''}AI on the phone` : users.find((u) => u.id === call.answeredBy)?.name;
   const now = call.lines ? Math.min(call.lines.length - 1, Math.floor((play.at / Math.max(1, call.durationSec)) * call.lines.length)) : -1;
   return (
     <div className={cx('mb-3 flex gap-2.5', ours && 'flex-row-reverse')} data-id={call.id}>
       <Face name={ours ? who ?? account : fullName(contact)} channel="call" />
       <div className="w-[76%] max-w-[440px] rounded border border-line bg-surface p-3 shadow-xs">
         <p className="flex items-center gap-2 text-sm font-medium text-ink">
-          <Icon size={16} className={missed ? 'text-bad' : 'text-good'} />{missed ? 'Missed call' : ours ? 'Outgoing call' : 'Incoming call'}
-          {who && <span className={cx('flex min-w-0 items-center gap-1 truncate text-13 font-normal', call.ai ? 'text-ai' : 'text-ink-gray')}>{call.ai && <Stars size={13} />}{ours ? who : `answered by ${who}`}</span>}
+          <Icon size={16} className={cx('shrink-0', missed ? 'text-bad' : 'text-good')} /><span className="shrink-0">{missed ? 'Missed call' : ours ? 'Outgoing call' : 'Incoming call'}</span>
+          {who && <span className={cx('flex min-w-0 items-center gap-1 truncate text-13 font-normal', call.ai ? 'text-ai' : 'text-ink-gray')}>{call.ai && <Stars size={13} />}{ours ? who : who}</span>}
           <span className="ml-auto shrink-0 text-xs font-normal text-ink-gray">{clock(call.createdAt)}</span>
         </p>
         {missed

@@ -9,6 +9,7 @@ import { Avatar, Button, EmptyState } from '@/components/ui/primitives';
 import { CallLine } from '@/components/talk/Thread';
 import { phoneWords } from '@/components/talk/channels';
 import { callOut } from '@/people/call';
+import { useBeside } from '@/people/beside';
 import { useFocus } from '@/utils/useFocus';
 import { clockTime, cx, fullName, relativeTime } from '@/utils';
 
@@ -25,6 +26,7 @@ export function Phone() {
   useFocus('call', (id) => { setTab('all'); setOpen(id ?? null); });
   const by = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]), l = calls.filter((c) => fits(c, tab) && by.has(c.contactId) && (!q || `${fullName(by.get(c.contactId)!)} ${c.summary ?? ''} ${c.voicemailTranscript ?? ''} ${c.lines?.map((x) => x.text).join(' ') ?? ''}`.toLowerCase().includes(q.toLowerCase())));
   const talked = calls.filter((c) => c.durationSec && c.direction !== 'missed'), it = calls.find((c) => c.id === open), person = it && by.get(it.contactId);
+  useBeside(it && person ? 380 : 0);
   const who = (c: Call) => (c.direction === 'missed' ? '' : c.ai ? agents.find((a) => a.id === c.answeredBy)?.voice ?? 'AI' : users.find((u) => u.id === c.answeredBy)?.name ?? '');
   const box = (label: string, v: string | number) => <div className="rounded-lg border border-line bg-surface px-4 py-3 shadow-card"><p className="text-13 text-ink-gray">{label}</p><p className="mt-0.5 text-2xl font-semibold text-ink">{v}</p></div>;
   return (

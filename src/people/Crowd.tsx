@@ -9,7 +9,7 @@ export function Crowd({ onTake, className }: { onTake?: (contactId: string) => v
   const crowd = useLive((s) => s.crowd), close = useLive((s) => s.closeCrowd), contacts = useStore((s) => s.contacts); if (!crowd) return null;
   const n = (k: string) => Object.values(crowd.said).filter((x) => x === k).length, count = Object.keys(crowd.said).length;
   return (
-    <section data-tour="people.crowd" aria-label="Asked at once" className={cx('animate-in rounded-xl border border-line bg-surface/95 p-3 shadow-pop', className)}>
+    <section data-tour="people.crowd" aria-label="Asked at once" className={cx('animate-in rounded-xl border border-line bg-surface p-3 shadow-pop', className)}>
       <div className="mb-3 flex items-center gap-3 px-1"><b className="text-base font-semibold text-ink">{crowd.ids.length} asked</b><span className="text-sm text-ink-gray">{count} answered{n('yes') ? `, ${n('yes')} can` : ''}</span>{!crowd.taken && n('yes') > 0 && <span className="text-sm font-medium text-brand-link">Tap the one you want</span>}<button type="button" aria-label="Close" onClick={close} className="ml-auto grid h-8 w-8 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><X size={18} /></button></div>
       <div className="flex flex-wrap justify-center gap-3">
         {crowd.ids.map((id) => { const c = contacts.find((x) => x.id === id), k = crowd.said[id], won = crowd.taken === id; if (!c) return null; return (

@@ -7,5 +7,6 @@ export { callIn, callOut, hangUp, hold, mute, officeRole, pickUp, roleOf, talk, 
 export { callVoice } from './voice';
 export { people } from './think';
 export { personOf } from './who';
+export { useBeside } from './beside';
 export { Story } from './Story';
 export { audienceOf, upFor } from './status';

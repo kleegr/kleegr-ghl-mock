@@ -3,6 +3,7 @@ import { AlignLeft, CheckCheck, Clock, FileText, Image, Mic, Video, X } from 'lu
 import type { WaStatus } from '@/types';
 import { statusState } from '@/store/phone';
 import { cx } from '@/utils';
+import { useBeside } from '@/people/beside';
 
 export const G = '#008069';
 export const card = 'rounded-2xl bg-white shadow-sm ring-1 ring-black/5';
@@ -25,6 +26,7 @@ export function Thumb({ s, size = 44 }: { s: WaStatus; size?: number }) {
 }
 /** A page that slides in from the right, over the planner. */
 export function Side({ title, sub, onClose, children, foot, wide }: { title: string; sub?: string; onClose: () => void; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean }) {
+  useBeside(wide ? 896 : 448);
   return (
     <div className="fixed inset-0 z-30 flex justify-end bg-black/30" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-label={title} className={cx('animate-side flex h-full w-full flex-col bg-[#f0f2f5] text-[#111b21] shadow-2xl', wide ? 'max-w-4xl' : 'max-w-md')}>
