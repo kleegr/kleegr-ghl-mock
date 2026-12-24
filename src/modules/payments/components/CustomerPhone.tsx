@@ -1,0 +1,157 @@
+/**
+ * What the customer has in the hand: an invoice to pay, an estimate to say yes or no to, a paper to
+ * sign, or the page of something to buy. Whatever is pressed here changes the store, so the office
+ * beside it shows it in the same second. It stands over the page without covering it all.
+ *
+ *   <CustomerPhone kind="invoice" id={invoice.id} onClose={() => setPhone(null)} />
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
+import { useStore } from '@/store/useStore';
+import { cameIn, cut, dueOf } from '@/store/money';
+import type { ID, InvoiceLineItem } from '@/types';
+import { cx } from '@/utils';
+import { cash, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '../lib/words';
+import { PaperSheet } from './PaperSheet';
+import { Mark } from './Sheet';
+import { SignPad } from './SignPad';
+
+export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link';
+/** Which of the customer's pages belongs to this record? */
+export function phoneKind(id: ID | undefined): PhoneKind | undefined {
+  const s = useStore.getState(), has = (l: { id: ID }[]) => l.some((x) => x.id === id);
+  return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : undefined;
+}
+/** The card is made up and already there: nobody types a number of a real one anywhere. */
+const CARD = { last: '4242', until: '08/29' };
+
+export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; onClose: () => void }) {
+  const [at, setAt] = useState({ kind, id });
+  useEffect(() => setAt({ kind, id }), [kind, id]);
+  const account = useStore((s) => s.account), seen = useStore((s) => s.seen), contacts = useStore((s) => s.contacts);
+  const record = useStore((s) => (at.kind === 'invoice' ? s.invoices : at.kind === 'estimate' ? s.estimates : at.kind === 'paper' ? s.papers : []).find((x) => x.id === at.id));
+  useEffect(() => { if (at.kind !== 'link') seen(at.kind, at.id); }, [at, seen, record?.sentAt]);
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
+
+  const thing = useStore((s) => (at.kind === 'link' ? s.products.find((x) => x.id === at.id)?.name : undefined));
+  const who = record ? nameOf(contacts, record.contactId) : '';
+  return createPortal(
+    <aside role="dialog" aria-label="What the customer sees" data-tour="payments.phone" className="animate-side fixed inset-2 z-40 flex flex-col sm:inset-auto sm:bottom-3 sm:right-3 sm:h-[min(800px,calc(100%-84px))] sm:w-[372px]">
+      <div className="mb-2 flex items-center justify-between gap-2 self-stretch rounded-full border border-line bg-surface py-1 pl-4 pr-1 shadow-pop">
+        <p className="min-w-0 truncate text-sm font-medium text-ink-strong">{who ? `What ${who} sees` : 'What the customer sees'}</p>
+        <button type="button" onClick={onClose} aria-label="Close the customer's phone" data-tour="payments.phoneClose" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-gray hover:bg-surface-sunken hover:text-ink"><X size={18} /></button>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col rounded-[44px] bg-[#101828] p-[9px] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[36px] bg-surface">
+          <div className="relative flex h-10 shrink-0 items-center justify-between px-6 text-xs font-semibold text-ink"><span>{new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, '')}</span><span className="absolute left-1/2 top-2 h-6 w-24 -translate-x-1/2 rounded-full bg-[#101828]" /><span className="flex items-center gap-1"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></span></div>
+          <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `buy/${slug(thing)}` : at.kind}</span></div>
+          {at.kind === 'invoice' && <PayPage key={at.id} id={at.id} />}
+          {at.kind === 'estimate' && <AnswerPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
+          {at.kind === 'paper' && <SignPage key={at.id} id={at.id} />}
+          {at.kind === 'link' && <BuyPage key={at.id} id={at.id} />}
+        </div>
+      </div>
+    </aside>,
+    document.body,
+  );
+}
+
+/* ── the pieces of a page on the phone ── */
+const Page = ({ children, foot }: { children: ReactNode; foot?: ReactNode }) => (<><div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-2">{children}</div>{foot && <div className="shrink-0 space-y-2 border-t border-line bg-surface px-5 pb-6 pt-3.5">{foot}</div>}</>);
+function Press({ children, onPress, plain, off, tour }: { children: ReactNode; onPress: () => void; plain?: boolean; off?: boolean; tour: string }) {
+  const color = useStore((s) => s.account.color);
+  return <button type="button" disabled={off} onClick={onPress} data-tour={tour} className={cx('h-12 w-full rounded-xl text-base font-semibold disabled:opacity-40', plain && 'border border-line-strong bg-surface text-ink-strong')} style={plain ? undefined : { background: color, color: onColor(color) }}>{children}</button>;
+}
+const Top = () => { const a = useStore((s) => s.account); return <div className="flex items-center gap-3"><Mark account={a} size={40} /><div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{a.name}</p><p className="text-xs text-ink-gray">{a.phone}</p></div></div>; };
+const Lines = ({ items }: { items: InvoiceLineItem[] }) => <ul className="mt-5 divide-y divide-line rounded-xl border border-line px-4">{items.map((l, i) => <li key={i} className="flex justify-between gap-3 py-3 text-sm"><span className="min-w-0 text-ink">{l.name}{l.qty !== 1 && <span className="text-ink-gray"> × {l.qty}</span>}</span><span className="shrink-0 font-medium text-ink">{cash(l.qty * l.unitPrice)}</span></li>)}</ul>;
+const Row = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={cx('flex justify-between gap-3', strong ? 'text-base font-semibold text-ink' : 'text-sm text-ink-muted')}><span>{a}</span><span className={strong ? undefined : 'text-ink'}>{b}</span></div>;
+const Result = ({ good, title, line }: { good: boolean; title: string; line: string }) => <div className="mt-8 text-center" data-tour="payments.phoneResult"><span className={cx('mx-auto grid h-16 w-16 place-items-center rounded-full', good ? 'bg-good-soft text-[#12b76a]' : 'bg-[#f2f4f7] text-ink-gray')}>{good ? <CheckCircle2 size={34} /> : <XCircle size={34} />}</span><p className="mt-4 text-xl font-semibold text-ink">{title}</p><p className="mt-1 text-sm text-ink-muted">{line}</p></div>;
+const NotYet = ({ what }: { what: string }) => <p className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-[13px] leading-[18px] text-ink-muted">This {what} wasn't sent yet. The customer can answer once it is.</p>;
+
+/** The card that's already there, and the second it takes. */
+function CardStep({ amount, name, onPaid, onBack }: { amount: number; name: string; onPaid: () => void; onBack: () => void }) {
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!busy) return; const t = setTimeout(onPaid, 900); return () => clearTimeout(t); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Page foot={<><Press tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : `Pay ${cash(amount)}`}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
+      <Top />
+      <p className="mt-6 text-sm text-ink-gray">You're paying</p><p className="text-3xl font-semibold leading-10 text-ink">{cash(amount)}</p>
+      <p className="mb-2 mt-7 text-sm font-medium text-ink">Pay with</p>
+      <div className="flex items-center gap-3 rounded-xl border-2 border-brand bg-[#f5f8ff] p-4"><span className="grid h-9 w-12 place-items-center rounded-md bg-[#101828] text-white"><CreditCard size={18} /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-ink">Card ending in {CARD.last}</p><p className="truncate text-xs text-ink-gray">{name}, until {CARD.until}</p></div><CheckCircle2 size={20} className="text-brand" /></div>
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-gray"><Lock size={12} />The office never sees your card number.</p>
+    </Page>
+  );
+}
+
+function PayPage({ id }: { id: ID }) {
+  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), [card, setCard] = useState(false);
+  if (!v) return <Page><Result good={false} title="This invoice isn't there any more" line="Ask the office for a new one." /></Page>;
+  const name = nameOf(contacts, v.contactId), due = dueOf(v), paid = v.status === 'paid', came = cameIn(v);
+  if (card && !paid) return <CardStep amount={due} name={name} onBack={() => setCard(false)} onPaid={() => { pay(v.id, 'card'); setCard(false); toast({ title: 'Payment came in', description: `${name} paid ${cash(due)}`, variant: 'success' }); }} />;
+  return (
+    <Page foot={paid ? undefined : v.status === 'draft' ? <NotYet what="invoice" /> : <Press tour="payments.phonePay" onPress={() => setCard(true)}>Pay {cash(due)}</Press>}>
+      <Top />
+      {paid ? <Result good title="Paid, thank you!" line={`${cash(v.total)}${v.paidBy ? ` by ${HOW[v.paidBy].toLowerCase()}` : ''}${v.paidAt ? `, ${dayTime(v.paidAt)}` : ''}`} /> : <><p className="mt-6 text-sm text-ink-gray">{came > 0 ? 'Still open' : 'Amount due'}</p><p className="text-4xl font-semibold leading-[48px] tracking-tight text-ink">{cash(due)}</p><p className={cx('text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{isLate(v) ? 'Was due' : 'Due'} {day(v.dueAt)}</p></>}
+      <Lines items={v.lineItems} />
+      <div className="mt-4 space-y-2">{v.tax > 0 && <Row a="Tax" b={cash(v.tax)} />}<Row a="Total" b={cash(v.total)} strong />{came > 0 && !paid && <Row a="Paid so far" b={cash(came)} />}<Row a="Invoice" b={v.number} />{v.part && <Row a="Part" b={`${v.part.no} of ${v.part.all}`} />}</div>
+      {v.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{v.note}</p>}
+    </Page>
+  );
+}
+
+function AnswerPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) {
+  const e = useStore((s) => s.estimates.find((x) => x.id === id)), bill = useStore((s) => s.invoices.find((x) => x.id === e?.invoiceId)), contacts = useStore((s) => s.contacts), answer = useStore((s) => s.answerEstimate), toast = useStore((s) => s.pushToast), [sure, setSure] = useState(false);
+  if (!e) return <Page><Result good={false} title="This estimate isn't there any more" line="Ask the office for a new one." /></Page>;
+  const yes = e.status === 'accepted' || e.status === 'invoiced', no = e.status === 'declined', name = nameOf(contacts, e.contactId), over = e.status === 'sent' && +new Date(e.validUntil) < Date.now();
+  const say = (ok: boolean) => { answer(e.id, ok); setSure(false); toast({ title: ok ? 'Estimate accepted' : 'Estimate declined', description: `${name}, ${e.name}, ${cash(e.total)}`, variant: ok ? 'success' : 'info' }); };
+  const foot = yes ? (bill && bill.status !== 'draft' ? <Press tour="payments.phoneBill" onPress={() => toInvoice(bill.id)}>See the invoice</Press> : undefined) : no ? undefined : e.status === 'draft' ? <NotYet what="estimate" />
+    : over ? <p className="text-center text-sm text-ink-muted">This price isn't good any more. Ask the office for a new one.</p>
+    : sure ? <><p className="text-center text-sm font-medium text-ink">Say no to this price?</p><Press plain tour="payments.phoneNoSure" onPress={() => say(false)}>Yes, decline it</Press><Press tour="payments.phoneBack" onPress={() => setSure(false)}>Back</Press></>
+      : <><Press tour="payments.phoneYes" onPress={() => say(true)}>Accept</Press><Press plain tour="payments.phoneNo" onPress={() => setSure(true)}>Decline</Press></>;
+  return (
+    <Page foot={foot}>
+      <Top />
+      {yes ? <Result good title="You said yes" line={e.acceptedAt ? dayTime(e.acceptedAt) : e.name} /> : no ? <Result good={false} title="You said no" line={e.declinedAt ? dayTime(e.declinedAt) : e.name} /> : <><p className="mt-6 text-sm text-ink-gray">Price for {e.name}</p><p className="text-4xl font-semibold leading-[48px] tracking-tight text-ink">{cash(e.total)}</p><p className={cx('text-sm', over ? 'font-medium text-bad' : 'text-ink-muted')}>{over ? 'Was good until' : 'Good until'} {day(e.validUntil)}</p></>}
+      <Lines items={e.lineItems} />
+      <div className="mt-4 space-y-2">{e.tax > 0 && <Row a="Tax" b={cash(e.tax)} />}<Row a="Total" b={cash(e.total)} strong /><Row a="Estimate" b={e.number} /></div>
+      {e.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{e.note}</p>}
+    </Page>
+  );
+}
+
+function SignPage({ id }: { id: ID }) {
+  const d = useStore((s) => s.papers.find((x) => x.id === id)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), sign = useStore((s) => s.signPaper), toast = useStore((s) => s.pushToast), [path, setPath] = useState('');
+  if (!d) return <Page><Result good={false} title="This paper isn't there any more" line="Ask the office for a new one." /></Page>;
+  const name = nameOf(contacts, d.contactId), open = d.status === 'waiting';
+  return (
+    <Page foot={open ? <Press tour="payments.phoneSign" off={!path} onPress={() => { sign(d.id, { signature: path, name }); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? undefined : <NotYet what="paper" />}>
+      {d.signedAt && <div className="mb-4 flex items-center gap-2 rounded-xl bg-good-soft px-4 py-3 text-sm font-medium text-good" data-tour="payments.phoneResult"><CheckCircle2 size={18} />Signed. A copy stays here for you.</div>}
+      <PaperSheet small account={account} paper={d} customer={name} sign={open ? <SignPad onChange={setPath} /> : undefined} />
+    </Page>
+  );
+}
+
+function BuyPage({ id }: { id: ID }) {
+  const p = useStore((s) => s.products.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), first = contacts[12] ?? contacts[0], [name, setName] = useState(first ? `${first.firstName} ${first.lastName}` : ''), [phone, setPhone] = useState(first?.phone ?? ''), [qty, setQty] = useState(1), [card, setCard] = useState(false), [bill, setBill] = useState<ID>();
+  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast);
+  if (!p) return <Page><Result good={false} title="This page isn't there any more" line="Ask the office." /></Page>;
+  const sum = cut(p.price * qty, [1])[0], digits = (x: string) => x.replace(/\D/g, '');
+  const paid = () => {
+    const words = name.trim().split(/\s+/), same = contacts.find((c) => `${c.firstName} ${c.lastName}`.toLowerCase() === name.trim().toLowerCase() || (digits(phone).length > 6 && digits(c.phone) === digits(phone)));
+    const c = same ?? addContact({ firstName: words.length > 1 ? words.slice(0, -1).join(' ') : '', lastName: words[words.length - 1], phone, email: '', source: 'Payment link', tags: ['new'] }), made = buy(p.id, c.id, qty);
+    setCard(false); setBill(made?.id); toast({ title: 'Payment came in', description: `${name.trim()} bought ${p.name}, ${cash(sum)}`, variant: 'success' });
+  };
+  if (card) return <CardStep amount={sum} name={name} onBack={() => setCard(false)} onPaid={paid} />;
+  if (v) return <Page><Top /><Result good title="Paid, thank you!" line={`${v.name}, ${cash(v.total)}`} /><div className="mt-6 space-y-2"><Row a="Receipt" b={v.number} /><Row a="Paid" b={dayTime(v.paidAt ?? v.issuedAt)} /></div></Page>;
+  return (
+    <Page foot={p.link === false ? <p className="text-center text-sm text-ink-muted">This page is switched off.</p> : <Press tour="payments.phoneBuy" off={!name.trim() || !phone.trim()} onPress={() => setCard(true)}>Buy for {cash(sum)}</Press>}>
+      <Top />
+      <div className="mt-5 grid h-28 place-items-center rounded-xl text-4xl font-semibold" style={{ background: `${p.color ?? '#155eef'}1a`, color: p.color ?? '#155eef' }}>{p.name[0]}</div>
+      <p className="mt-4 text-lg font-semibold text-ink">{p.name}</p>{p.about && <p className="mt-0.5 text-sm text-ink-muted">{p.about}</p>}
+      <div className="mt-3 flex items-center justify-between"><p className="text-2xl font-semibold text-ink">{cash(p.price)}{p.type === 'recurring' && <span className="text-sm font-normal text-ink-gray"> a month</span>}</p><div className="flex items-center rounded-lg border border-line-strong"><button type="button" aria-label="One less" disabled={qty < 2} onClick={() => setQty(qty - 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label="How many">{qty}</span><button type="button" aria-label="One more" disabled={qty > 98} onClick={() => setQty(qty + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Plus size={16} /></button></div></div>
+      <label className="mt-5 block text-sm font-medium text-ink">Your name<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
+      <label className="mt-3 block text-sm font-medium text-ink">Your phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
+    </Page>
+  );
+}

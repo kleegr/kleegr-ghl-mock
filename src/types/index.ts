@@ -455,7 +455,12 @@ export interface Product {
   about?: string;
   color?: string;
   createdAt?: string;
+  updatedAt?: string;
+  /** Has a page of its own where anybody can buy it. false = switched off. Nothing said: a product has one, a service doesn't. */
+  link?: boolean;
 }
+/** Money that came in. A bill can have several. */
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank'; at: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -481,7 +486,16 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
+  /** A repeating one that doesn't go on. */
+  stoppedAt?: string;
   reminders?: string[];
+  /** The customer opened it. */
+  seenAt?: string;
+  payments?: Payment[];
+  /** A line from the business at the foot. */
+  note?: string;
+  /** Bought on the page of this product, not billed by hand. */
+  link?: ID;
 }
 
 export interface Estimate {
@@ -497,7 +511,10 @@ export interface Estimate {
   tax: number;
   total: number;
   sentAt?: string;
+  seenAt?: string;
   acceptedAt?: string;
+  declinedAt?: string;
+  note?: string;
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;
@@ -514,6 +531,7 @@ export interface Paper {
   createdAt: string;
   updatedAt: string;
   sentAt?: string;
+  seenAt?: string;
   signedAt?: string;
   /** What was drawn with the finger, as an svg path in a 300 x 90 box. */
   signature?: string;
@@ -613,6 +631,8 @@ export interface Account {
   color: string;
   /** One piece of work, in his words: job, order, case. */
   work: { one: string; many: string };
+  /** How it bills: days until due, the line at the foot, where card money goes, the program for the books. */
+  billing?: { dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string } };
 }
 /** What `setLook` takes: his words, what isn't in his menu, what's pinned. Kept in the store's `parts` and `pins` (src/store/parts.ts). */
 export interface Look {
@@ -620,6 +640,7 @@ export interface Look {
   menu: { path: string; label?: string; hidden?: boolean }[];
   pinned: string[];
 }
+/** 'phone' = what the customer sees of an invoice, an estimate or a paper. Its id is that record's id. */
 export type FocusKind =
   | 'contact' | 'company' | 'conversation' | 'message' | 'opportunity' | 'pipeline' | 'appointment' | 'day' | 'invoice' | 'estimate' | 'document'
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'

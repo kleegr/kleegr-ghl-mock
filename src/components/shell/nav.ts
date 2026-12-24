@@ -1,7 +1,7 @@
 import { trade } from '@/data/industries/fits';
 import {
   Activity, AudioLines, BarChart3, BookOpen, Bot, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
-  Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Gift, Globe, GraduationCap,
+  Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
   Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
@@ -205,17 +205,20 @@ export const NAV: NavGroup[] = [
   {
     id: 'commerce', label: 'Commerce', icon: ShoppingCart, tour: 'nav.payments',
     pages: [
-      { label: 'Invoices & Estimates', path: '/payments?tab=invoices', icon: Receipt },
-      { label: 'Documents & Contracts', path: '/payments?tab=documents', icon: FileSignature },
-      { label: 'Orders', path: '/payments?tab=orders', icon: ShoppingCart },
-      { label: 'Coupons', path: '/payments?tab=coupons', icon: Ticket },
+      {
+        label: 'Invoices & Estimates', path: '/payments?tab=invoices', icon: Receipt,
+        children: [
+          { label: 'All Invoices', path: '/payments?tab=invoices' },
+          { label: 'Estimates', path: '/payments?tab=estimates' },
+          { label: 'Accounting Sync', path: '/payments?tab=books' },
+        ],
+      },
+      { label: 'Documents & Contracts', path: '/documents', icon: FileSignature },
       { label: 'Subscriptions', path: '/payments?tab=subscriptions', icon: Repeat },
       { label: 'Payment Links', path: '/payments?tab=links', icon: Link2 },
       { label: 'Transactions', path: '/payments?tab=transactions', icon: CreditCard },
       { label: 'Products', path: '/payments?tab=products', icon: Package },
-      { label: 'Gift Cards', path: '/payments?tab=gift-cards', icon: Gift },
       { label: 'Commerce Settings', path: '/payments?tab=settings', icon: Settings },
-      { label: 'Payment Integrations', path: '/payments?tab=integrations', icon: Plug },
     ],
   },
   {

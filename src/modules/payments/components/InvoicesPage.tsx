@@ -1,0 +1,88 @@
+import { useMemo, useState } from 'react';
+import { Banknote, Bell, Copy, FileText, Pencil, Plus, Repeat, Send, Settings, Smartphone, Split, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/primitives';
+import { cameIn, dueOf } from '@/store/money';
+import { useStore } from '@/store/useStore';
+import type { ID, Invoice } from '@/types';
+import { cx } from '@/utils';
+import { cash, day, invoiceState, isLate, isOpen, nameOf } from '../lib/words';
+import { useKept } from '../lib/useKept';
+import { copyInvoice, DeleteInvoice } from './InvoiceRecord';
+import { Bar, CELL, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
+
+type Group = 'draft' | 'due' | 'paid' | 'late';
+const groupOf = (v: Invoice): Group => (v.status === 'draft' ? 'draft' : v.status === 'paid' ? 'paid' : isLate(v) ? 'late' : 'due');
+export interface InvoiceView { find: string; span: Span; groups: Group[]; repeats: boolean; min: string; max: string; sort: Sort }
+export const ALL: InvoiceView = { find: '', span: { from: '', to: '' }, groups: [], repeats: false, min: '', max: '', sort: { key: 'issued', down: true } };
+/** Who owes: everything that's open, the oldest on top. */
+export const OWING: InvoiceView = { ...ALL, groups: ['due', 'late'], sort: { key: 'issued', down: false } };
+
+interface Props { onOpen: (id: ID) => void; onNew: () => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPay: (id: ID) => void; onPhone: (id: ID) => void; onSettings: () => void }
+
+export function InvoicesPage(on: Props) {
+  const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>();
+  const put = (p: Partial<InvoiceView>) => { setView({ ...view, ...p }); pages.toFirst(); };
+
+  const rows = useMemo(() => {
+    const q = view.find.trim().toLowerCase(), name = (v: Invoice) => nameOf(contacts, v.contactId);
+    const key: Record<string, (v: Invoice) => string | number> = { name: (v) => (v.name ?? '').toLowerCase(), number: (v) => v.number, customer: (v) => name(v).toLowerCase(), issued: (v) => v.issuedAt, amount: (v) => v.total, status: (v) => groupOf(v) }, by = key[view.sort.key];
+    return invoices
+      .filter((v) => (!q || `${v.name} ${v.number} ${name(v)} ${v.total}`.toLowerCase().includes(q)) && inside(v.issuedAt, view.span) && (!view.groups.length || view.groups.includes(groupOf(v))) && (!view.repeats || !!v.recurring) && (!view.min || v.total >= Number(view.min)) && (!view.max || v.total <= Number(view.max)))
+      .sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (view.sort.down ? -1 : 1); });
+  }, [invoices, contacts, view]);
+  const pages = usePages(rows), sum = (g: Group) => { const l = invoices.filter((v) => groupOf(v) === g); return { n: l.length, all: l.reduce((t, v) => t + dueOf(v), 0) }; };
+  const got = invoices.filter((v) => cameIn(v) > 0), cards = [
+    { id: 'draft' as const, label: `${sum('draft').n} Invoice(s) in Draft`, value: sum('draft').all }, { id: 'due' as const, label: `${sum('due').n} Invoice(s) in Due`, value: sum('due').all },
+    { id: 'paid' as const, label: `${got.length} Invoice(s) received`, value: got.reduce((t, v) => t + cameIn(v), 0) }, { id: 'late' as const, label: `${sum('late').n} Invoice(s) Overdue`, value: sum('late').all },
+  ];
+  const count = (view.groups.length ? 1 : 0) + (view.repeats ? 1 : 0) + (view.min || view.max ? 1 : 0), th = { sort: view.sort, onSort: (sort: Sort) => put({ sort }) }, del = invoices.find((v) => v.id === gone);
+
+  return (
+    <div className="space-y-6 p-4 md:p-6">
+      <PageTop title="Invoices" line="Create and manage all invoices generated for your business">
+        <Button variant="secondary" size="lg" onClick={on.onSettings} data-tour="payments.settings"><Settings size={17} />Settings</Button>
+        <Button size="lg" className="px-9" onClick={on.onNew} data-tour="payments.createInvoice"><Plus size={17} />New</Button>
+      </PageTop>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-tour="payments.summary">
+        {cards.map((c) => { const alone = view.groups.length === 1 && view.groups[0] === c.id; return <SumCard key={c.id} label={c.label} value={cash(c.value)} on={alone} onPress={() => put({ groups: alone ? [] : [c.id] })} />; })}
+      </div>
+      <TableCard data-tour="payments.invoiceList">
+        <Bar>
+          <Dates value={view.span} onChange={(span) => put({ span })} />
+          <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            <Find value={view.find} onChange={(find) => put({ find })} label="Search invoices" />
+            <Filters count={count} onClear={() => put({ groups: [], repeats: false, min: '', max: '' })}>
+              <Ticks title="Status" options={[{ id: 'draft', label: 'Draft' }, { id: 'due', label: 'Due' }, { id: 'late', label: 'Overdue' }, { id: 'paid', label: 'Paid' }]} value={view.groups} onChange={(groups) => put({ groups })} />
+              <div className="grid grid-cols-2 gap-2"><Label text="From $"><input type="number" min="0" value={view.min} onChange={(e) => put({ min: e.target.value })} className={FIELD} /></Label><Label text="To $"><input type="number" min="0" value={view.max} onChange={(e) => put({ max: e.target.value })} className={FIELD} /></Label></div>
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={view.repeats} onChange={() => put({ repeats: !view.repeats })} />Only repeating ones</label>
+            </Filters>
+          </div>
+        </Bar>
+        <Table>
+          <thead><tr><Th by="name" {...th}>Invoice name</Th><Th className="w-10 px-0" /><Th by="number" {...th} className="hidden md:table-cell">Invoice number</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="issued" {...th} className="hidden lg:table-cell">Issue date</Th><Th by="amount" {...th}>Amount</Th><Th by="status" {...th}>Status</Th></tr></thead>
+          <tbody>
+            {!rows.length && <Nothing cols={7} title="No data found" line={invoices.length ? 'Nothing fits this search.' : 'Press New to make the first one.'} />}
+            {pages.shown.map((v, i) => (
+              <tr key={v.id} data-id={v.id} data-tour="payments.invoiceRow" onClick={() => on.onOpen(v.id)} className={cx(ROW)}>
+                <td className={cx(CELL, 'max-w-0 w-[34%]')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{v.name}</button><span className="flex items-center gap-1 text-xs text-ink-gray sm:hidden">{nameOf(contacts, v.contactId)}</span>{(v.part || v.recurring) && <span className="hidden items-center gap-1 text-xs text-ink-gray sm:flex">{v.part ? <><Split size={12} />{v.part.no} of {v.part.all}</> : <><Repeat size={12} />{v.stoppedAt ? 'Stopped' : v.recurring === 'weekly' ? 'Every week' : v.recurring === 'yearly' ? 'Every year' : 'Every month'}</>}</span>}</span></span></td>
+                <td className="px-0 align-middle">
+                  <Dots label={`More for ${v.number}`} up={i > 5 && i > pages.shown.length - 5} items={[
+                    { label: 'Open', icon: FileText, onPress: () => on.onOpen(v.id) }, v.status !== 'paid' && { label: 'Edit', icon: Pencil, onPress: () => on.onEdit(v.id) }, v.status !== 'paid' && { label: v.status === 'draft' ? 'Send' : 'Send a reminder', icon: v.status === 'draft' ? Send : Bell, onPress: () => on.onSend(v.id) },
+                    v.status !== 'paid' && { label: 'Record a payment', icon: Banknote, onPress: () => on.onPay(v.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => on.onPhone(v.id) }, { label: 'Copy', icon: Copy, onPress: () => on.onOpen(copyInvoice(v).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(v.id) },
+                  ]} />
+                </td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{v.number}</td>
+                <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, v.contactId)} /></td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted lg:table-cell')}>{day(v.issuedAt)}</td>
+                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(v.total)}{isOpen(v) && cameIn(v) > 0 && <span className="block text-xs font-normal text-ink-gray">{cash(dueOf(v))} open</span>}</td>
+                <td className={CELL}><Pill state={invoiceState(v)} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+        {pages.foot}
+      </TableCard>
+      {del && <DeleteInvoice invoice={del} onNo={() => setGone(undefined)} onDone={() => setGone(undefined)} />}
+    </div>
+  );
+}
