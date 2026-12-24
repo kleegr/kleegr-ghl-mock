@@ -17,16 +17,19 @@ let send: Send = async (o) => {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12_000);
   try { const r = await fetch('/api/show', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), signal: stop.signal }); return (r.headers.get('content-type') ?? '').includes('json') ? ((await r.json()) as Answer) : { ok: false, why: 'off' }; } catch { return { ok: false, why: 'off' }; } finally { clearTimeout(t); }
 };
-let version: (() => unknown) | undefined;
+/** The sign that opens his version again. Nothing about him goes into it, so it hears what he typed. Nothing there: his booking goes out without it. */
+let keeper: ((forget: string[]) => unknown) | undefined;
+const version = async (...forget: string[]) => { try { return await keeper?.(forget); } catch { return undefined; } };
 export const real = {
   /** For trying the page out without the real side. */
   use: (s: Send) => { send = s; },
   look: () => send({ do: 'look' }),
   times: () => send({ do: 'times' }),
   /** Lane 9 hangs its keeper in here: gives back what opens his version again (name, trade, parts, nothing about him). */
-  keep: { use: (f: () => unknown) => { version = f; } },
-  home: (to: string) => send({ do: 'home', to, version: version?.() }),
-  book: (b: Booking) => send({ do: 'book', ...b, version: version?.() }),
+  keep: { use: (f: (forget: string[]) => unknown) => { keeper = f; } },
+  /** Without a kept version there's nothing to send. `about`: whatever else he typed about himself. */
+  home: async (to: string, ...about: string[]): Promise<Answer> => { const v = await version(to, ...about); return v ? send({ do: 'home', to, version: v }) : { ok: false, why: 'off' }; },
+  book: async (b: Booking) => send({ do: 'book', ...b, version: await version(b.name, b.phone, b.email) }),
   link: (to: string, by: 'text' | 'email') => send({ do: 'link', to, by }),
 };
 if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrClose: real });

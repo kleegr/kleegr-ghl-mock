@@ -66,7 +66,7 @@ export function WidgetGrid(props: WidgetGridProps) {
   const activeWidget = activeId ? widgets.find((w) => w.id === activeId) ?? null : null;
 
   const wide = inRows(widgets, !!props.touched);
-  const gridCls = 'grid grid-cols-24 items-stretch gap-4';
+  const gridCls = 'grid grid-cols-24 items-stretch gap-x-1.5 gap-y-4 md:gap-x-4'; // 24 columns with wide gaps don't fit on a phone
 
   if (!editing) {
     return (
