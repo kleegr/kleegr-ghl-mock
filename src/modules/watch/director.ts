@@ -3,6 +3,7 @@
  * everything it sets off happens in the store, one after the other, slow enough to follow.
  * Nothing here is painted: the customer really writes, the automation really runs, the clock really moves.
  */
+import { clockOffset } from '@/data/clock';
 import { create } from 'zustand';
 import type { Contact, ID, Run, Step, TriggerKind, Workflow } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
@@ -96,7 +97,7 @@ export function castFor(w?: Workflow): { who: string; words: string; paper?: Wor
 
 let turn = 0, onward: (() => void) | null = null;
 /** For each one that was started: how everything stood before it, and how it stood when he went on to something else. */
-interface Kept { was: Picture; then?: Picture; play: Play }
+interface Kept { was: Picture; then?: Picture; play: Play; /** "Monday 6:10 AM": how it stood when the clock had got there, and how far it had gone. */ there?: Picture; from?: number; ahead?: number; /** Before the first of the days that went by afterwards. */ day?: Picture; dayAt?: number }
 const kept = new Map<ID, Kept>(); let last: Kept | undefined;
 type Rec = { id: ID; contactId?: ID; conversationId?: ID; runId?: ID; messageIds?: ID[]; rows?: Rec[] };
 type Picture = Record<string, Rec[]>;
@@ -197,7 +198,7 @@ async function follow(w: Workflow, id: number) {
     if (!awake() && s.papers.some((p) => p.id === paperOf(s, get())?.id && p.status === 'waiting')) { S().signPaper(paperOf(s, get())!.id); calm = 0; continue; }
     if (get().phase === 'pick') set({ phase: 'running' });
     const next = nextFor(c); set({ phase: next ? 'waits' : 'done', next }); if (!next) { S().setPace({ ms: 0, who: undefined }); return; }
-    const pressed = new Promise<void>((r) => { onward = r; }); await (get().alone && !(his && waits) ? Promise.race([pressed, rest(his ? 9000 : 4200, id).then(() => undefined)]) : pressed); onward = null; if (id !== turn) return; await passTime(next, id); calm = 0;
+    const pressed = new Promise<void>((r) => { onward = r; }); await (get().alone && !(his && waits) ? Promise.race([pressed, rest(his ? 9000 : 4200, id).then(() => undefined)]) : pressed); onward = null; if (id !== turn) return; if (last && !last.day) { last.day = picture(S()); last.dayAt = Date.now(); } await passTime(next, id); calm = 0;
   }
 }
 
@@ -216,6 +217,22 @@ function back(k: Kept) {
 }
 /** He goes on to something else: from here on it's his own doing, and stays. */
 const closeBook = () => { if (last && !last.then) last.then = picture(S()); };
+/** One list with what the play did, but without what the clock did on the way there. `late` brings the times back to now. */
+function onlyThe(was: Rec[], there: Rec[], end: Rec[], late: (x: Rec) => Rec): Rec[] {
+  if (end === there) return was; if ([...was, ...there, ...end].some((x) => !x?.id)) return end; const a = new Map(was.map((x) => [x.id, x])), b = new Map(there.map((x) => [x.id, x])), e = new Map(end.map((x) => [x.id, x]));
+  const kept = was.filter((x) => e.has(x.id) || !b.has(x.id)).map((x) => { const mid = b.get(x.id), now = e.get(x.id); return !now || now === mid ? x : x.rows && mid?.rows && now.rows ? { ...x, rows: onlyThe(x.rows, mid.rows, now.rows, late) } : late(now); }), made = end.filter((x) => !b.has(x.id) && !a.has(x.id));
+  // new ones stand where they stood: on top, or at the end
+  const first = end.findIndex((x) => a.has(x.id)), top = made.filter((x) => first < 0 || end.indexOf(x) < first); return [...top.map(late), ...kept, ...made.filter((x) => !top.includes(x)).map(late)];
+}
+/** He leaves the view: it's today again. What happened at once stays, the days that went by afterwards haven't happened yet. */
+function backToToday() {
+  const k = last; if (!k || k.then) return; if (!S().clock) { closeBook(); return; }
+  const end = k.day ?? picture(S()), there = k.there ?? k.was, from = (k.from ?? 0) - 1000, to = (k.dayAt ?? Date.now()) + 1000, by = k.ahead ?? 0, then = (t: number) => t >= from && t <= to;
+  const late = <T,>(x: T, key = ''): T => { if (!by) return x; if (typeof x === 'string') return /^\d{4}-\d\d-\d\dT/.test(x) && then(+new Date(x)) ? (new Date(+new Date(x) - by).toISOString() as T) : x; if (typeof x === 'number') return (then(x) || (key === 'at' && x > to) ? x - by : x) as T; if (Array.isArray(x)) return x.map((y) => late(y)) as T; return x && typeof x === 'object' ? (Object.fromEntries(Object.entries(x).map(([n, v]) => [n, late(v, n)])) as T) : x; };
+  const next = Object.fromEntries(Object.entries(end).map(([key, l]) => [key, onlyThe(k.was[key] ?? l, there[key] ?? l, l, late)])) as Picture, talks = new Set(next.conversations?.map((x) => x.id)), said = new Set(next.messages?.map((x) => x.id));
+  next.messages = next.messages?.filter((x) => talks.has(x.conversationId!)); next.conversations = next.conversations?.map((x) => (x.messageIds?.some((id) => !said.has(id)) ? { ...x, messageIds: x.messageIds.filter((id) => said.has(id)) } : x));
+  S().setPace({ ms: 0, who: undefined }); useStore.setState({ ...(next as unknown as Partial<StoreState>), plan: { ...S().plan } }); S().moveClock(); k.then = picture(S()); set({ since: get().since ? get().since - by : 0, next: undefined, shown: 0 });
+}
 export const watch = {
   /** Puts it on the stage without starting it. */
   pick(workflowId?: ID) { closeBook(); lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined, pressed: false }); return w; },
@@ -224,7 +241,7 @@ export const watch = {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];
     const there = kept.get(w.id); if (there && w.show && (!play.who || play.who === there.play.who)) { turn++; back(there); } // his one Monday: it starts again from where it stood
     watch.pick(w.id); const id = turn, cast = castFor(w), p: Play = { ...play, workflowId: w.id, who: play.who?.trim() || cast.who, words: play.words ?? cast.words }; last = { was: picture(S()), play: { ...p, hands: false } }; kept.set(w.id, last);
-    set({ who: p.who!, words: p.words!, alone: play.alone ?? true, contactId: byName(p.who!)?.id }); const at = momentOf(w.show?.at); if (at) { await passTime(at, id); if (id !== turn) return []; } if (!(await act(w, p, id))) return []; void follow(w, id); while (id === turn && !get().took) await sleep(80); return things(S(), get());
+    set({ who: p.who!, words: p.words!, alone: play.alone ?? true, contactId: byName(p.who!)?.id }); const at = momentOf(w.show?.at); if (at) { await passTime(at, id); if (id !== turn) return []; if (last) { last.there = picture(S()); last.from = Date.now(); last.ahead = clockOffset(); } } if (!(await act(w, p, id))) return []; void follow(w, id); while (id === turn && !get().took) await sleep(80); return things(S(), get());
   },
   /** The same once more, from the same moment: what it made goes away first. */
   again() { const k = kept.get(get().workflowId ?? ''); if (!k) return watch.start(); turn++; back(k); kept.delete(get().workflowId!); last = undefined; return watch.start(k.play); },
@@ -236,7 +253,7 @@ export const watch = {
   price(sum: number) { const row = runsOf(S(), get()).flatMap((r) => r.log).find((l) => l.ref?.kind === 'row')?.ref?.id; if (row) { set({ phase: 'running', pressed: true }); return priceIt(row, sum); } return undefined; },
   /** This one gets it: the automation goes on with him, the others hear it. */
   take(crowdId: ID, contactId: ID) { set({ phase: 'running', pressed: true }); if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
-  leave() { closeBook(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
+  leave() { backToToday(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
 };
 /** Another visitor, or another business: nothing of the one before stays, and nothing can bring it back. */
 useStore.subscribe((s, was) => { if (s.visitor === was.visitor) return; turn++; onward = null; last = undefined; kept.clear(); answered.clear(); useWatch.setState(EMPTY, true); useLive.setState({ crowd: null, star: undefined, hush: false }); });

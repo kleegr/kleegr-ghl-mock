@@ -50,6 +50,7 @@ import { FieldSettings } from '@/modules/field/FieldSettings';
 import { Assistant } from '@/assistant/Assistant';
 import { OpenMine } from '@/modules/mine/Mine';
 import { People } from '@/people';
+import { ShowLayer } from '@/show/Show';
 import { Special } from '@/modules/special/Special';
 import { Row } from '@/templates/Row';
 import { Safe, SafePage } from '@/utils/Safe';
@@ -155,6 +156,7 @@ export default function App() {
       <Safe small name="free demo door"><CloseDoor /></Safe>
       <Safe small name="templates"><Row /></Safe>
       <Safe small name="assistant"><Assistant /></Safe>
+      <Safe small name="the show"><ShowLayer /></Safe>
     </Router>
   );
 }
