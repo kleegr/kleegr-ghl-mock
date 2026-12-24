@@ -60,9 +60,11 @@ export const talkWith = (id: ID): Message[] => { const mine = new Set(S().conver
 const lastApp = (id: ID): App => { const l = talkWith(id).filter((m) => !m.event); return l.length ? appOf(l[l.length - 1].channel) : 'texts'; };
 
 // ── time ──────────────────────────────────────────────────────────────────
-const jobs = new Map<ID, ReturnType<typeof setTimeout>[]>();
-const later = (id: ID, ms: number, f: () => void) => { const l = jobs.get(id) ?? []; l.push(setTimeout(f, ms * people.pace)); jobs.set(id, l); };
-const drop = (id: ID) => { jobs.get(id)?.forEach(clearTimeout); jobs.delete(id); if (L().typing[id] !== undefined) useLive.setState((s) => { const typing = { ...s.typing }; delete typing[id]; return { typing }; }); };
+const jobs = new Map<ID, ReturnType<typeof setTimeout>[]>(), until = new Map<ID, number>();
+/** Is he still reading or writing? */
+export const busy = (id: ID) => (until.get(id) ?? 0) + 600 > performance.now();
+const later = (id: ID, ms: number, f: () => void) => { until.set(id, Math.max(until.get(id) ?? 0, performance.now() + ms * people.pace)); const l = jobs.get(id) ?? []; l.push(setTimeout(f, ms * people.pace)); jobs.set(id, l); };
+const drop = (id: ID) => { jobs.get(id)?.forEach(clearTimeout); jobs.delete(id); until.delete(id); if (L().typing[id] !== undefined) useLive.setState((s) => { const typing = { ...s.typing }; delete typing[id]; return { typing }; }); };
 const typed = (id: ID, t?: string) => useLive.setState((s) => { const typing = { ...s.typing }; if (t === undefined) delete typing[id]; else typing[id] = t; return { typing }; });
 
 /** He types it, letter by letter, and sends it. */
