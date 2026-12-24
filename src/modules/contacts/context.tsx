@@ -8,9 +8,8 @@
  * contact). All session-only; nothing is persisted.
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { INITIAL_BULK_JOBS, type BulkJob } from './data';
 
-export type ContactsView = 'contacts' | 'smart-lists' | 'companies' | 'bulk-actions' | 'imports';
+export type ContactsView = 'contacts' | 'smart-lists' | 'companies' | 'bulk-actions' | 'tags' | 'imports';
 
 interface ContactsModuleValue {
   view: ContactsView;
@@ -21,9 +20,6 @@ interface ContactsModuleValue {
   setSmartList: (id: string) => void;
   /** Switch to the Contacts table already filtered to a saved view. */
   openSmartList: (id: string) => void;
-
-  jobs: BulkJob[];
-  addJob: (job: Omit<BulkJob, 'id' | 'createdAt'> & { createdAt?: string }) => void;
 
   openContactId: string | null;
   openContact: (id: string) => void;
@@ -41,7 +37,6 @@ let jobSeq = 0;
 export function ContactsModuleProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<ContactsView>('contacts');
   const [smartList, setSmartList] = useState('all');
-  const [jobs, setJobs] = useState<BulkJob[]>(INITIAL_BULK_JOBS);
   const [openContactId, setOpenContactId] = useState<string | null>(null);
 
   const [order, setOrder] = useState<string[]>([]);
@@ -56,19 +51,13 @@ export function ContactsModuleProvider({ children }: { children: ReactNode }) {
         setSmartList(id);
         setView('contacts');
       },
-      jobs,
-      addJob: (job) =>
-        setJobs((prev) => [
-          { ...job, id: `job_live_${++jobSeq}_${Date.now()}`, createdAt: job.createdAt ?? new Date().toISOString() },
-          ...prev,
-        ]),
       openContactId,
       openContact: setOpenContactId,
       closeContact: () => setOpenContactId(null),
       order,
       setOrder,
     }),
-    [view, smartList, jobs, openContactId, order],
+    [view, smartList, openContactId, order],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

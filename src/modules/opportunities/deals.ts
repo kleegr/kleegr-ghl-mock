@@ -1,6 +1,5 @@
 /** What a list of opportunities shows: which ones, in which order, and what stands on a card. */
 import type { Contact, Opportunity, User } from '@/types';
-import { create } from 'zustand';
 
 export const STATUSES: { value: Opportunity['status']; label: string }[] = [{ value: 'open', label: 'Open' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }, { value: 'abandoned', label: 'Abandoned' }];
 
@@ -34,10 +33,3 @@ export const tagsOf = (o: Opportunity, c?: Contact) => [...new Set([...o.tags, .
 export const FIELDS = [['value', 'Value'], ['contact', 'Primary contact'], ['business', 'Business name'], ['source', 'Source'], ['owner', 'Owner'], ['next', 'Next step'], ['created', 'Created on'], ['tags', 'Tags']] as const;
 export type FieldKey = (typeof FIELDS)[number][0];
 export const ownerOf = (o: Opportunity, users: User[]) => users.find((u) => u.id === o.ownerId);
-
-/** What was done to many at once, for the page of that name. */
-interface Done { id: number; what: string; count: number; at: string; by: string }
-export const useDone = create<{ list: Done[]; add: (what: string, count: number, by: string) => void }>((set) => ({
-  list: [],
-  add: (what, count, by) => set((s) => ({ list: [{ id: s.list.length + 1, what, count, at: new Date().toISOString(), by }, ...s.list] })),
-}));

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Tag, TagsIcon, UserCheck, Trash2, Download, X, Check } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { useContactsModule } from '../context';
+import { logBulk } from '@/components/BulkLog';
 
 /**
  * Bulk-action toolbar shown above the contacts table when one or more rows are
@@ -18,9 +18,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
   const assignOwnerToContacts = useStore((s) => s.assignOwnerToContacts);
   const removeContacts = useStore((s) => s.removeContacts);
   const pushToast = useStore((s) => s.pushToast);
-  const { addJob } = useContactsModule();
 
-  const me = users.find((u) => u.isCurrentUser)?.name ?? 'You';
   const count = selectedIds.length;
   const idSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -33,9 +31,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
 
   const [newTag, setNewTag] = useState('');
 
-  function logJob(action: string, status: 'completed' = 'completed') {
-    addJob({ action, createdBy: me, status, total: count, completed: count });
-  }
+  const logJob = (what: string) => logBulk('contacts', what.split(' · ')[0], count);
 
   function applyAddTag() {
     const t = newTag.trim();

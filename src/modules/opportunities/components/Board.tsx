@@ -92,7 +92,7 @@ function Body({ deal: o, fields, onOpen, onContact }: BoardProps & { deal: Oppor
         <button onClick={stop(() => onContact(o.contactId))} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink hover:underline">{o.name}</button>
         {fields.includes('owner') && owner && <Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" />}
       </div>
-      <dl className="min-h-[46px] space-y-1.5 pt-2 text-xs">
+      <dl className="min-h-[50px] space-y-1.5 pb-2 pt-3 text-xs">
         {fields.map((f) => line[f]).filter((x): x is [string, string] => !!x && !!x[1]).map(([k, v]) => <div key={k} className="flex"><dt className="w-[115px] shrink-0 font-medium text-ink-muted">{k}</dt><dd className="min-w-0 truncate text-ink-muted">{v}</dd></div>)}
       </dl>
       <div className="flex items-center gap-2.5 border-t border-line pt-2 text-ink-muted">

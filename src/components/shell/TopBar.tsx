@@ -75,7 +75,7 @@ function Path() {
     if (mine) steps.push(<Step key="p" label={mine.label} last={!child && !tabsOf(page, group.pages, mine)} items={beside(group.pages, mine)} />);
     if (child) steps.push(<Step key="c" label={child.label} last items={beside(mine?.children, child)} />);
     else if (mine && tabsOf(page, group.pages, mine)) {
-      const tabs = page?.tabs.filter((t) => !t.disabled) ?? [];
+      const tabs = page?.tabs.filter((t) => !t.disabled && (!t.aside || t.id === page.active)) ?? [];
       steps.push(<Step key="t" label={tabs.find((t) => t.id === page?.active)?.label ?? tabs[0].label} last items={tabs.map((t) => ({ label: t.label, on: t.id === page?.active, go: () => page?.onTab(t.id) }))} />);
     }
   } else {

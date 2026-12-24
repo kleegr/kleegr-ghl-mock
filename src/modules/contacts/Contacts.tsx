@@ -3,22 +3,24 @@
  * in for a file all stand under one address; one contact opens over them.
  */
 import { useStore } from '@/store/useStore';
+import { BulkLog } from '@/components/BulkLog';
 import { usePagePath } from '@/components/shell/useShell';
 import { useFocus } from '@/utils/useFocus';
 import { ContactsModuleProvider, useContactsModule, type ContactsView as View } from './context';
 import { ContactsView } from './components/ContactsView';
 import { SmartListsView } from './components/SmartListsView';
 import { CompaniesView } from './components/CompaniesView';
-import { BulkActionsView } from './components/BulkActionsView';
+import { TagsView } from './components/TagsView';
 import { ImportsView } from './components/ImportsView';
 import { ContactPage } from './components/ContactPage';
 
 const PARTS = [
   { id: 'contacts', label: 'Smart Lists' },
   { id: 'bulk-actions', label: 'Bulk Actions' },
-  { id: 'companies', label: 'Companies' },
-  { id: 'smart-lists', label: 'Manage lists' },
-  { id: 'imports', label: 'Import' },
+  { id: 'tags', label: 'Tags' },
+  { id: 'companies', label: 'Companies', aside: true },
+  { id: 'smart-lists', label: 'Manage smart lists', aside: true },
+  { id: 'imports', label: 'Import', aside: true },
 ];
 
 function ContactsBody() {
@@ -33,7 +35,8 @@ function ContactsBody() {
         {view === 'contacts' && <ContactsView />}
         {view === 'smart-lists' && <SmartListsView />}
         {view === 'companies' && <CompaniesView />}
-        {view === 'bulk-actions' && <BulkActionsView />}
+        {view === 'bulk-actions' && <BulkLog area="contacts" />}
+        {view === 'tags' && <TagsView />}
         {view === 'imports' && <ImportsView />}
       </div>
       {there && <ContactPage />}

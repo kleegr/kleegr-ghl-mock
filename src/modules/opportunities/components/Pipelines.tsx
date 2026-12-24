@@ -1,6 +1,6 @@
 /** The list of pipelines, and the window that makes or changes one. */
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, Copy, Hash, PencilLine, Plus, Search, Trash2, Type } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Copy, EllipsisVertical, GripVertical, Hash, PencilLine, Plus, Search, Trash2, Type } from 'lucide-react';
 import type { ID, Pipeline } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -11,32 +11,39 @@ export function Pipelines({ onOpen }: { onOpen: (id: ID) => void }) {
   const s = useStore();
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<Pipeline | 'new' | null>(null);
-  const [gone, setGone] = useState<ID | null>(null);
-  const last = (p: Pipeline) => s.opportunities.filter((o) => o.pipelineId === p.id).map((o) => o.updatedAt).sort().pop();
+  const [menu, setMenu] = useState<ID | null>(null);
+  const [gone, setGone] = useState<Pipeline | null>(null);
+  const last = (p: Pipeline) => s.opportunities.filter((o) => o.pipelineId === p.id).map((o) => o.updatedAt).sort().pop() ?? new Date().toISOString();
   const rows = s.pipelines.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const tool = 'grid h-8 w-8 place-items-center rounded text-ink-gray hover:bg-surface-behind hover:text-ink disabled:opacity-40';
+  const row = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h1 className="text-lg font-semibold text-ink">Pipelines</h1><p className="mt-0.5 text-sm text-ink-gray">Move opportunities step by step and see where each one stands.</p></div>
+    <div className="h-full overflow-y-auto bg-surface-panel p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 py-1.5">
+        <div><h1 className="text-lg font-semibold text-ink">Pipelines</h1><p className="mt-1 text-13 text-ink-gray">Use pipelines to track opportunities and sales progress across stages.</p></div>
         <Button data-tour="opportunities.createPipelineBtn" onClick={() => setEdit('new')}><Plus size={16} />Create pipeline</Button>
       </div>
-      <div className="mt-5 overflow-x-auto rounded-lg border border-line">
-        <label className="m-3 flex h-8 w-64 items-center gap-2 rounded border border-line-strong px-2.5 text-ink-gray"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search pipelines" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" /></label>
-        <table className="w-full min-w-[640px] text-sm text-ink-strong">
-          <thead><tr className="border-y border-line bg-surface-sunken text-left text-13 text-ink-gray">{([['Pipeline name', Type], ['Stages', Hash], ['Updated on', CalendarDays]] as const).map(([h, Icon]) => <th key={h} className="h-10 px-4 font-medium"><span className="flex items-center gap-1.5"><Icon size={14} />{h}</span></th>)}<th className="w-36 px-4 text-right font-medium">Actions</th></tr></thead>
-          <tbody>{rows.map((p) => { const at = last(p); return (
-            <tr key={p.id} data-id={p.id} className="border-b border-line last:border-0 hover:bg-surface-sunken">
-              <td className="h-12 px-4"><button onClick={() => onOpen(p.id)} className="font-medium text-ink hover:text-brand">{p.name}</button></td><td className="px-4">{p.stages.length}</td><td className="px-4 text-ink-gray">{at ? `${dayYear(at)}, ${clock(at)}` : '--'}</td>
-              <td className="px-4"><span className="flex justify-end">
-                {gone === p.id ? <><Button size="xs" variant="danger" onClick={() => { s.removePipeline(p.id); setGone(null); s.pushToast({ title: `${p.name} deleted`, variant: 'success' }); }}>Delete it</Button><Button size="xs" variant="ghost" onClick={() => setGone(null)}>Keep</Button></>
-                  : <><button className={tool} aria-label={`Edit ${p.name}`} title="Edit" onClick={() => setEdit(p)}><PencilLine size={16} /></button><button className={tool} aria-label={`Copy ${p.name}`} title="Copy" onClick={() => s.addPipeline(`${p.name} (copy)`, p.stages.map((x) => x.name))}><Copy size={16} /></button><button className={tool} disabled={s.pipelines.length < 2} aria-label={`Delete ${p.name}`} title="Delete" onClick={() => setGone(p.id)}><Trash2 size={16} /></button></>}
-              </span></td>
-            </tr>); })}</tbody>
-        </table>
-        {rows.length === 0 && <p className="py-12 text-center text-sm text-ink-gray">No pipeline has that name.</p>}
+      <div className="mt-2 bg-surface">
+        <div className="flex justify-end py-1"><label className="flex h-8 w-[198px] items-center gap-1.5 rounded border border-line-strong px-2 text-ink-gray"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search pipelines" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" /></label></div>
+        <div className="border border-line">
+          <table className="w-full table-fixed text-sm text-ink-strong">
+            <colgroup><col className="hidden w-[68px] sm:table-column" /><col className="w-16 sm:w-[88px]" /><col /><col className="w-28 sm:w-[206px]" /><col className="hidden w-[350px] lg:table-column" /><col className="w-20 sm:w-[110px]" /></colgroup>
+            <thead><tr className="bg-surface-sunken text-left [&>th]:h-9 [&>th]:border-b [&>th]:border-r [&>th]:border-line [&>th]:px-3 [&>th]:font-semibold"><th className="hidden sm:table-cell" /><th className="!text-center">#</th><th><span className="flex items-center gap-1.5"><Type size={15} className="text-ink-gray" />Pipeline name</span></th><th><span className="flex items-center gap-1.5"><Hash size={15} className="text-ink-gray" />Total stages</span></th><th className="hidden lg:table-cell"><span className="flex items-center gap-1.5"><CalendarDays size={15} className="text-ink-gray" />Updated on</span></th><th>Actions</th></tr></thead>
+            <tbody>{rows.map((p, i) => (
+              <tr key={p.id} data-id={p.id} className="h-10 hover:bg-surface-sunken [&>td]:px-3">
+                <td className="hidden sm:table-cell"><GripVertical size={15} className="mx-auto text-ink-gray" /></td><td className="text-center text-13 text-ink-gray">{i + 1}</td>
+                <td className="truncate font-medium"><button onClick={() => onOpen(p.id)} className="hover:text-brand">{p.name}</button></td><td className="text-right text-13 text-ink-gray">{p.stages.length}</td><td className="hidden text-13 lg:table-cell">{dayYear(last(p))} / <span className="text-ink-gray">{clock(last(p))}</span></td>
+                <td className="relative"><button onClick={() => setMenu(menu === p.id ? null : p.id)} aria-label={`More for ${p.name}`} className="mx-auto grid h-8 w-8 place-items-center rounded hover:bg-surface-behind"><EllipsisVertical size={15} /></button>
+                  {menu === p.id && <span className="animate-pop absolute right-3 top-full z-30 w-44 rounded-lg border border-line bg-surface py-1 shadow-pop" onClick={() => setMenu(null)}><button className={row} onClick={() => setEdit(p)}><PencilLine size={15} />Edit</button><button className={row} onClick={() => s.addPipeline(`${p.name} (copy)`, p.stages.map((x) => x.name))}><Copy size={15} />Copy</button><button className={row} disabled={s.pipelines.length < 2} onClick={() => setGone(p)}><Trash2 size={15} />Delete</button></span>}
+                </td>
+              </tr>))}</tbody>
+          </table>
+          {rows.length === 0 && <p className="py-12 text-center text-sm text-ink-gray">No pipeline has that name.</p>}
+        </div>
+        <p className="flex flex-wrap items-center justify-end gap-3 py-2 text-xs font-medium text-ink-strong">1 - {rows.length} of {rows.length}<span className="grid h-6 min-w-6 place-items-center rounded border border-brand text-brand">1</span>Page 1 of 1</p>
       </div>
+      {menu && <button aria-label="Close" tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setMenu(null)} />}
       {edit && <PipelineWindow pipeline={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
+      {gone && <Window title={`Delete "${gone.name}"?`} width="max-w-[440px]" onClose={() => setGone(null)} footer={<span className="ml-auto flex gap-2"><Button variant="secondary" onClick={() => setGone(null)}>Cancel</Button><Button variant="danger" onClick={() => { s.removePipeline(gone.id); s.pushToast({ title: `${gone.name} deleted`, variant: 'success' }); setGone(null); }}>Delete</Button></span>}><p className="p-4 text-sm text-ink-strong">Its {s.opportunities.filter((o) => o.pipelineId === gone.id).length} opportunities go with it.</p></Window>}
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 
-export interface PathTab { id: string; label: string; count?: number; disabled?: boolean }
+/** `aside`: opens by its address, but doesn't stand in the list on top. */
+export interface PathTab { id: string; label: string; count?: number; disabled?: boolean; aside?: boolean }
 
 /** What the open page tells the top bar: its name and its parts. They stand in the path. */
 export interface OpenPage {

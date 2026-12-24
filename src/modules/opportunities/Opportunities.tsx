@@ -7,14 +7,15 @@ import { ChevronDown, ChevronsUpDown, Download, EllipsisVertical, Filter, Layout
 import type { ID, Opportunity } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
+import { BulkLog, logBulk } from '@/components/BulkLog';
 import { ContactSheet } from '@/components/contact/ContactSheet';
 import { useGo } from '@/components/shell/useGo';
-import { clock, dayYear } from '@/components/talk/channels';
+import { dayYear } from '@/components/talk/channels';
 import { useFocus } from '@/utils/useFocus';
 import { useTab } from '@/utils/useTab';
 import { saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
-import { FIRST, SORTS, STATUSES, countOf, ownerOf, pick, tagsOf, useDone, type DealList, type FieldKey } from './deals';
+import { FIRST, SORTS, STATUSES, countOf, ownerOf, pick, tagsOf, type DealList, type FieldKey } from './deals';
 import { Board } from './components/Board';
 import { DealTable } from './components/DealTable';
 import { DealWindow, type Part } from './components/DealWindow';
@@ -22,7 +23,7 @@ import { Forecast } from './components/Forecast';
 import { PipelineWindow, Pipelines } from './components/Pipelines';
 import { FieldSide, FilterSide } from './components/Sides';
 
-const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipelines' }, { id: 'bulk', label: 'Bulk Actions' }];
+const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }];
 type Menu = 'pipeline' | 'sort' | 'more' | 'stage' | 'owner' | 'status' | null;
 
 export function Opportunities() {
@@ -58,7 +59,7 @@ export function Opportunities() {
 
   if (!pipeline) return null;
   const move = (id: ID, stageId: ID) => { s.moveOpportunity(id, stageId); s.pushToast({ title: `Moved to ${pipeline.stages.find((x) => x.id === stageId)?.name}`, variant: 'success' }); };
-  const many = (what: string, press: () => void) => { press(); useDone.getState().add(what, picked.length, s.users.find((u) => u.isCurrentUser)?.name ?? 'You'); s.pushToast({ title: `${what}: ${picked.length} opportunities`, variant: 'success' }); setChosen([]); setMenu(null); };
+  const many = (what: string, press: () => void) => { press(); logBulk('opportunities', what, picked.length); s.pushToast({ title: `${what}: ${picked.length} opportunities`, variant: 'success' }); setChosen([]); setMenu(null); };
   const toFile = (l: Opportunity[]) => { saveTable('opportunities', [['Opportunity', 'Contact', 'Stage', 'Value', 'Status', 'Owner', 'Tags', 'Created on'], ...l.map((o) => { const c = byId.get(o.contactId); return [o.name, c ? fullName(c) : '', pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '', String(o.monetaryValue), o.status, ownerOf(o, s.users)?.name ?? '', tagsOf(o, c).join(', '), dayYear(o.createdAt)]; })]); s.pushToast({ title: `${l.length} opportunities saved as a file`, variant: 'success' }); };
 
   const pill = 'flex h-[30px] items-center gap-1.5 rounded-full border border-[#b2ccff] bg-[#eff4ff] px-3 text-sm font-medium text-brand-link hover:bg-brand-soft';
@@ -69,9 +70,9 @@ export function Opportunities() {
 
   return (
     <div data-tour="opportunities.page" className="flex h-full min-h-0 flex-col bg-surface">
-      {part === 'forecast' ? <Forecast pipelineId={pipeline.id} onPipeline={setPipelineId} />
+      {part === 'forecast' ? <Forecast onOpen={(id) => setOpen({ id })} />
         : part === 'pipelines' ? <Pipelines onOpen={(id) => { setPipelineId(id); setPart('opportunities'); }} />
-        : part === 'bulk' ? <Bulk />
+        : part === 'bulk' ? <BulkLog area="opportunities" />
         : (
           <>
             <div className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 px-6 py-2">
@@ -136,20 +137,6 @@ export function Opportunities() {
       {side === 'filters' && <FilterSide value={list.filters} onApply={(f) => change({ filters: f })} onClose={() => setSide(null)} />}
       {side === 'fields' && <FieldSide value={fields} onApply={setFields} onClose={() => setSide(null)} />}
       {side === 'pipeline' && <PipelineWindow onClose={() => setSide(null)} onMade={setPipelineId} />}
-    </div>
-  );
-}
-
-function Bulk() {
-  const done = useDone((s) => s.list);
-  return (
-    <div className="h-full overflow-y-auto p-6">
-      <h1 className="text-lg font-semibold text-ink">Bulk Actions</h1><p className="mt-0.5 text-sm text-ink-gray">Whatever was done to many opportunities at once stands here.</p>
-      <div className="mt-5 overflow-x-auto rounded-lg border border-line">
-        <table className="w-full min-w-[640px] text-sm text-ink-strong"><thead><tr className="bg-surface-sunken text-left text-13 text-ink-gray">{['Action', 'Opportunities', 'Status', 'By', 'When'].map((h) => <th key={h} className="h-10 px-4 font-medium">{h}</th>)}</tr></thead>
-          <tbody>{done.map((d) => <tr key={d.id} className="border-t border-line"><td className="h-11 px-4 font-medium text-ink">{d.what}</td><td className="px-4">{d.count}</td><td className="px-4"><span className="rounded-full bg-good-soft px-2 py-0.5 text-13 font-medium text-good">Complete</span></td><td className="px-4">{d.by}</td><td className="px-4 text-ink-gray">{dayYear(d.at)}, {clock(d.at)}</td></tr>)}</tbody></table>
-        {done.length === 0 && <p className="py-14 text-center text-sm text-ink-gray">Nothing yet. Tick a few cards on the board, then change them all in one go.</p>}
-      </div>
     </div>
   );
 }

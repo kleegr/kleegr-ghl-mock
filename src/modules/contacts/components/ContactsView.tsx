@@ -4,12 +4,14 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Building2, CalendarDays, Check, ChevronDown, ChevronsUpDown, Columns3, Download, EllipsisVertical, ListFilter, Lock, Mail, MapPin, Phone, PhoneCall, Pin, Plus,
-  Search, SlidersHorizontal, SquareKanban, StretchHorizontal, Table2, Tag, User, UserPlus, X, type LucideIcon,
+  Building2, CalendarDays, Check, ChevronDown, ChevronsUpDown, Columns3, Copy, Download, EllipsisVertical, List, ListFilter, Lock, Mail, MapPin, Phone, PhoneCall, Pin, Plus,
+  Search, SlidersHorizontal, SquareKanban, StretchHorizontal, Table2, Tag, Upload, User, UserPlus, X, type LucideIcon,
 } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
+import { Drawer } from '@/components/ui/Drawer';
+import { SelectField } from '@/components/ui/SelectField';
 import { ClockDots, PencilOff } from '@/components/shell/icons';
 import { Stars } from '@/components/shell/TopBar';
 import { useGo } from '@/components/shell/useGo';
@@ -41,7 +43,9 @@ const GROUPS = [['', 'No groups'], ['source', 'Contact source'], ['owner', 'Owne
 type GroupBy = (typeof GROUPS)[number][0];
 const SORTS = [['activity', 'Last activity'], ['created', 'Created'], ['name', 'Name, A to Z']] as const;
 type Sort = (typeof SORTS)[number][0];
-type Menu = 'list' | 'lists' | 'group' | 'fields' | 'sort' | 'more' | null;
+const HEIGHTS = { Compact: ['h-[30px]', 'gap-1'], Comfortable: ['h-9', 'gap-1.5'], Spacious: ['h-12', 'gap-2'] } as const;
+type Height = keyof typeof HEIGHTS;
+type Menu = 'look' | 'list' | 'lists' | 'group' | 'fields' | 'sort' | 'more' | null;
 
 export function ContactsView() {
   const contacts = useStore((s) => s.contacts);
@@ -62,6 +66,9 @@ export function ContactsView() {
   const [size, setSize] = useState(20);
   const [page, setPage] = useState(1);
   const [menu, setMenu] = useState<Menu>(null);
+  const [high, setHigh] = useState<Height>('Comfortable');
+  const [striped, setStriped] = useState(false);
+  const [twins, setTwins] = useState(false);
   const [adding, setAdding] = useState(false);
   const [filtering, setFiltering] = useState(false);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -131,10 +138,21 @@ export function ContactsView() {
           <button onClick={() => setAdding(true)} data-tour="contacts.addButton" aria-label="Add contact" title="Add contact" className="grid h-8 w-9 place-items-center rounded border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><UserPlus size={16} /></button>
           <Button size="sm" variant="secondary" className="hidden sm:inline-flex" onClick={() => go('/marketing/email?tab=emails')}><Stars size={15} />AI campaign</Button>
           <Button size="sm" onClick={() => setView('imports')}><Download size={15} />Import</Button>
-          <button onClick={() => setView('smart-lists')} aria-label="Manage lists" title="Manage lists" className="hidden h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken sm:grid"><SlidersHorizontal size={16} /></button>
+          <span data-pop className="relative hidden sm:block">
+            <button onClick={open('look')} aria-label="Preference" title="Preference" className={cx('grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken', menu === 'look' && 'bg-surface-sunken')}><SlidersHorizontal size={16} /></button>
+            {menu === 'look' && (
+              <span className={cx(pop, 'right-0 w-[290px] !p-3 text-13 text-ink-strong')}>
+                <span className="mb-3 flex items-center justify-between">Default smart list<SelectField label="Default smart list" className="w-36" value={smartList} options={[...SMART_LISTS, ...own].map((l) => ({ value: l.id, label: l.label }))} onChange={setSmartList} /></span>
+                <span className="block font-medium">Row height</span>
+                <span className="mt-1.5 grid grid-cols-3 gap-2">{(Object.keys(HEIGHTS) as Height[]).map((h) => <button key={h} aria-pressed={high === h} onClick={() => setHigh(h)} className={cx('rounded-lg border-2 p-2 text-left', high === h ? 'border-brand text-brand-link' : 'border-transparent hover:bg-surface-sunken')}><span className={cx('flex flex-col py-1', HEIGHTS[h][1])}>{[0, 1, 2].map((i) => <i key={i} className={cx('h-1 rounded', high === h ? 'bg-[#b2ccff]' : 'bg-line')} />)}</span><span className="text-xs font-medium">{h}</span></button>)}</span>
+                <span className="mt-3 block font-medium">Row style</span>
+                <span className="mt-1.5 grid grid-cols-2 gap-2">{[false, true].map((v) => <button key={String(v)} aria-pressed={striped === v} onClick={() => setStriped(v)} className={cx('rounded-lg border-2 p-2 text-left', striped === v ? 'border-brand text-brand-link' : 'border-transparent hover:bg-surface-sunken')}><span className="block overflow-hidden rounded border border-line">{[0, 1, 2, 3].map((i) => <i key={i} className={cx('block h-2.5 border-b border-line last:border-0', v && i % 2 ? 'bg-[#eaecf0]' : 'bg-surface')} />)}</span><span className="mt-1.5 block text-xs font-medium">{v ? 'Striped' : 'Basic'}</span></button>)}</span>
+              </span>
+            )}
+          </span>
           <span data-pop className="relative">
             <button onClick={open('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><EllipsisVertical size={17} /></button>
-            {menu === 'more' && <span className={cx(pop, 'right-0 w-52')}><button className={pick} onClick={() => { setMenu(null); save(found, cols, get); }}>Save as a file</button><button className={pick} onClick={() => { setMenu(null); setView('bulk-actions'); }}>What was done to many</button><button className={pick} onClick={() => { setMenu(null); go('/settings/custom-fields'); }}>Own fields</button></span>}
+            {menu === 'more' && <span className={cx(pop, 'right-0 w-52')} onClick={() => setMenu(null)}><button className={pick} onClick={() => save(found, cols, get)}><Upload size={15} />Export</button><button className={pick} onClick={() => setView('smart-lists')}><List size={15} />Manage smart lists</button><button className={pick} onClick={() => setTwins(true)}><Copy size={15} />Manage duplicates</button><button className={pick} onClick={() => go('/settings/custom-fields')}><User size={15} />Contact settings</button></span>}
           </span>
         </div>
       </div>
@@ -178,9 +196,9 @@ export function ContactsView() {
             {(group ? grouped(group, shown) : [['', shown] as [string, Contact[]]]).map(([name, l]) => (
               <tbody key={name}>
                 {name && <tr><td colSpan={cols.length + 1} className="h-9 border-b border-line bg-[#fcfcfd] px-3 text-13 font-medium text-ink">{name} <span className="font-normal text-ink-gray">{l.length}</span></td></tr>}
-                {l.map((c) => {
+                {l.map((c, n) => {
                   const on = selected.includes(c.id);
-                  const cell = cx('h-9 truncate border-b border-r border-line px-2 last:border-r-0', on ? 'bg-[#f5f8ff]' : 'bg-surface group-hover:bg-surface-sunken');
+                  const cell = cx(HEIGHTS[high][0], 'truncate border-b border-r border-line px-2 last:border-r-0', on ? 'bg-[#f5f8ff]' : cx(striped && n % 2 ? 'bg-surface-sunken' : 'bg-surface', 'group-hover:bg-surface-sunken'));
                   return (
                     <tr key={c.id} data-id={c.id} data-tour="contacts.row" onClick={() => openContact(c.id)} className="group cursor-pointer">
                       <td className={cx(cell, 'sticky left-0 z-[1] !px-2.5')}><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label={`Choose ${fullName(c)}`} checked={on} onClick={(e) => e.stopPropagation()} onChange={() => flip(c.id)} /><Avatar quiet name={fullName(c)} size="xs" className="!h-[22px] !w-[22px] !text-[9px] !font-semibold" /><span className="truncate text-ink-strong group-hover:text-brand">{fullName(c)}</span></span></td>
@@ -210,9 +228,24 @@ export function ContactsView() {
         </div>
       )}
 
+      <Twins open={twins} onClose={() => setTwins(false)} />
       <AddContactDrawer open={adding} onClose={() => setAdding(false)} onCreated={(c) => openContact(c.id)} />
       <AdvancedFiltersDrawer open={filtering} onClose={() => setFiltering(false)} initialConditions={conditions} initialMatch={match} onApply={(c, m) => { setConditions(c); setMatch(m); setPage(1); }} onClear={() => setConditions([])} />
     </div>
+  );
+}
+
+/** Contacts with the same phone or the same address: keep one, and it gets what the other had. */
+function Twins({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { contacts, updateContact, removeContacts, pushToast } = useStore();
+  const key = (c: Contact) => c.phone.replace(/\D/g, '').slice(-10) || c.email.toLowerCase();
+  const groups = [...contacts.reduce((m, c) => { const k = key(c); if (k) m.set(k, [...(m.get(k) ?? []), c]); return m; }, new Map<string, Contact[]>()).values()].filter((g) => g.length > 1);
+  return (
+    <Drawer open={open} onClose={onClose} title="Manage duplicates" footer={<Button onClick={onClose}>Done</Button>}>
+      <p className="text-sm text-ink-gray">Contacts with the same phone number or email.</p>
+      {groups.map(([first, ...rest]) => <div key={first.id} className="mt-3 rounded border border-line p-3 text-sm">{[first, ...rest].map((c) => <p key={c.id} className="flex justify-between gap-2 py-0.5 text-ink"><span className="truncate">{fullName(c)}</span><span className="text-ink-gray">{phoneWords(c.phone)}</span></p>)}<Button size="xs" className="mt-2" onClick={() => { updateContact(first.id, { tags: [...new Set([first, ...rest].flatMap((c) => c.tags))], email: first.email || rest.find((c) => c.email)?.email || '' }); removeContacts(rest.map((c) => c.id)); pushToast({ title: 'Merged into one', variant: 'success' }); }}>Merge into the first</Button></div>)}
+      {groups.length === 0 && <p className="py-16 text-center text-sm text-ink-gray">No duplicates. Every contact is here once.</p>}
+    </Drawer>
   );
 }
 

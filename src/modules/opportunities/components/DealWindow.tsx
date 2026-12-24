@@ -10,7 +10,7 @@ import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName, moneyCents } from '@/utils';
 import { STATUSES } from '../deals';
-import { BIG, Box, Window } from './Window';
+import { BIG, Box, Pick, Window } from './Window';
 
 export type Part = 'details' | 'tags' | Extract<RailKey, 'appointments' | 'tasks' | 'notes' | 'payments' | 'documents'>;
 const PARTS: [Part, string][] = [['details', 'Opportunity details'], ['appointments', 'Book or update appointment'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['payments', 'Payments'], ['documents', 'Associated objects']];
@@ -52,7 +52,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
   };
   const line = deal && contact && `${fullName(contact)} asked about ${deal.name.replace(new RegExp(`^${fullName(contact)}[,\\s-]*`), '') || 'this'}. It stands at ${s.pipelines.find((p) => p.id === deal.pipelineId)?.stages.find((x) => x.id === deal.stageId)?.name}, for ${moneyCents(deal.monetaryValue)}, since ${dayYear(deal.updatedAt)}. ${deal.status === 'won' ? 'It is won.' : deal.status === 'lost' ? 'It is lost.' : deal.nextFollowUpAt ? `Next step on ${dayYear(deal.nextFollowUpAt)}.` : 'No next step is set yet.'}`;
   const pick = (value: string, options: [string, string][], onPick: (v: string) => void, label: string, empty?: string) => (
-    <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className={cx(BIG, 'cursor-pointer', !value && '!text-ink-gray')}>{empty !== undefined && <option value="">{empty}</option>}{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    <Pick label={label} value={value} options={options} onPick={onPick} empty={empty} />
   );
   const chips = (list: string[], word: (x: string) => string, onLess: (x: string) => void) => list.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1">{list.map((x) => <span key={x} className="flex items-center gap-1 rounded bg-[#f2f4f7] px-1.5 py-0.5 text-13">{word(x)}<button type="button" onClick={(e) => { e.preventDefault(); onLess(x); }} aria-label={`Take ${word(x)} off`}><X size={12} /></button></span>)}</span>;
   const nameOf = (x: string) => { const c = s.contacts.find((y) => y.id === x); return c ? fullName(c) : s.users.find((u) => u.id === x)?.name ?? x; };
@@ -63,7 +63,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
       title={deal ? `Edit "${deal.name}"` : 'Add opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create a new opportunity by filling in the details.'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
       side={deal && <button onClick={() => setSum(!sum)} className="mt-3 flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button>}
       footer={<>
-        {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)</p>}
+        {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy === 'By itself' ? 'Automation' : deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)</p>}
         <span className="ml-auto flex gap-2">
           {deal && <button onClick={() => { s.removeOpportunity(deal.id); s.pushToast({ title: 'Opportunity deleted', variant: 'success' }); onClose(); }} aria-label="Delete opportunity" className="grid h-11 w-14 place-items-center rounded-lg border border-line-strong text-bad hover:bg-bad-soft sm:w-20"><Trash2 size={19} /></button>}
           <Button variant="secondary" className="!h-11 !rounded-lg !px-6 !text-base sm:!px-9" onClick={onClose}>Cancel</Button>

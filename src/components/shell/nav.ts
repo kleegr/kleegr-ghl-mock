@@ -85,7 +85,7 @@ export const NAV: NavGroup[] = [
         children: [
           { label: 'Smart Lists', path: '/contacts?tab=contacts' },
           { label: 'Bulk Actions', path: '/contacts?tab=bulk-actions' },
-          { label: 'Tags', path: '/settings/tags' },
+          { label: 'Tags', path: '/contacts?tab=tags' },
         ],
       },
       {

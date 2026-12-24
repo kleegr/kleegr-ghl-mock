@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { UploadCloud, FileText, Check, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
+import { logBulk } from '@/components/BulkLog';
 import { useContactsModule } from '../context';
 import { SAMPLE_IMPORT, IMPORT_TARGET_FIELDS } from '../data';
 
@@ -18,7 +19,7 @@ const targetLabel = (id: string) => IMPORT_TARGET_FIELDS.find((f) => f.id === id
 
 export function ImportsView() {
   const addContact = useStore((s) => s.addContact);
-  const { addJob, setView } = useContactsModule();
+  const { setView } = useContactsModule();
 
   const [step, setStep] = useState(0);
   const [uploaded, setUploaded] = useState(false);
@@ -41,16 +42,10 @@ export function ImportsView() {
         email: row.email,
         phone: row.phone,
         source: row.source,
-        tags: ['lead', 'newsletter'],
+        tags: ['new'],
       });
     });
-    addJob({
-      action: 'Import Contacts (CSV)',
-      createdBy: 'Demo User',
-      status: 'completed',
-      total: SAMPLE_IMPORT.rowCount,
-      completed: SAMPLE_IMPORT.rowCount,
-    });
+    logBulk('contacts', 'Import', SAMPLE_IMPORT.rowCount);
     setImportedCount(SAMPLE_IMPORT.preview.length);
     setStep(3);
   }

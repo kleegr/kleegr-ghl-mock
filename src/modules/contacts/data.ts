@@ -198,30 +198,6 @@ export const CONTACT_SOURCES = [
   'Instagram', 'Cold Outreach', 'Walk-in', 'Webinar',
 ];
 
-/* ─────────────────────────── Bulk actions / job history ─────────────────────────── */
-
-export type BulkJobStatus = 'completed' | 'running' | 'queued' | 'failed';
-
-export interface BulkJob {
-  id: string;
-  action: string;
-  createdBy: string;
-  status: BulkJobStatus;
-  total: number;
-  completed: number;
-  createdAt: string;
-}
-
-const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-
-/** Seed history so the Bulk Actions screen reads like a real, used account. */
-export const INITIAL_BULK_JOBS: BulkJob[] = [
-  { id: 'job_seed_1', action: 'Add Tag · “newsletter”', createdBy: 'Demo User', status: 'completed', total: 38, completed: 38, createdAt: minsAgo(60 * 26) },
-  { id: 'job_seed_2', action: 'Assign Owner · Priya Raman', createdBy: 'Demo User', status: 'completed', total: 12, completed: 12, createdAt: minsAgo(60 * 9) },
-  { id: 'job_seed_3', action: 'Export Contacts (CSV)', createdBy: 'Marcus Bell', status: 'completed', total: 52, completed: 52, createdAt: minsAgo(60 * 5) },
-  { id: 'job_seed_4', action: 'Remove Tag · “no-show”', createdBy: 'Demo User', status: 'running', total: 7, completed: 4, createdAt: minsAgo(3) },
-];
-
 /* ─────────────────────────── Import wizard ─────────────────────────── */
 
 export const IMPORT_TARGET_FIELDS = [
