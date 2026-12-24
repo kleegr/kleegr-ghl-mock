@@ -55,7 +55,7 @@ export class Talk {
 
   /** The line of whoever picks up, for tests. */ phone: Line | null = null;
   /** Something on top of the page that's over once the next thing happens. */ before?: (command: string) => void;
-  private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private asked = 0; private lastHe = 0; private lastYou = 0; private sentence = ''; private just = new Map<string, number>(); private lastAsk = -1e9; private opening = false; private seen = '';
+  private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private asked = 0; /** he was asked whether he wants to call his own business, and hasn't answered yet */ private offered = -1e9; private lastHe = 0; private lastYou = 0; private sentence = ''; private just = new Map<string, number>(); private lastAsk = -1e9; private opening = false; private seen = '';
 
   constructor(host: Host, commands: Command[], line: Line, o: Options) {
     this.host = host; this.o = o; this.line = line; this.all = commands; this.work = new Work(host, commands); Biz.open = () => !this.work.busy;
@@ -157,7 +157,7 @@ export class Talk {
         for (let i = 0; i < 40 && this.lastHe > since && this.wavers() && live() && !job.dropped && this.turns[this.turns.length - 1] === me; i++) await pause(80);        // he's saying no to something: first hear what
         if (job.dropped) continue; if (!live()) continue; const said = [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || '';
         if (x.name === 'start.again') { job.state = 'over'; this.clear(); this.line.know('Everything is as in the beginning again, the look too. Somebody new may stand there: forget the old business.', id); shown.push('new'); continue; }
-        if (x.name === 'call.comes-in' && !/himself/i.test(String(x.args.answered ?? '')) && same(String(x.args.why ?? ''), said)) { job.state = 'over'; if (!quiet) this.line.tell('Want to hear what your customers hear? You call your own business.', id); spoke = true; continue; }        // that's his own trouble, no customer says that
+        if (x.name === 'call.comes-in' && !/himself/i.test(String(x.args.answered ?? '')) && (same(String(x.args.why ?? ''), said) || this.offered > this.lastHe)) { job.state = 'over'; if (!(this.offered > this.lastHe)) { this.offered = performance.now(); this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); } spoke = true; continue; }        // that's his own trouble, no customer says that
         if (/^message\./.test(x.name) && !x.args.channel && /whats ?app/i.test(said)) x.args.channel = 'whatsapp';
         this.before?.(x.name); this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
         if (r.ok) {
