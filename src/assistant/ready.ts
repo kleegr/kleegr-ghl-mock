@@ -8,6 +8,8 @@ export const openTrade = (words: string, name = '') => openIndustry(words, name 
 const safe = <T,>(f: () => T, or: T): T => { try { return f(); } catch { return or; } };
 /** What doesn't go together right now, out of the records. Gone when it's fixed. */
 export const sticksOut = () => safe(() => whatClashes().map((c) => c.facts), [] as string[]);
+/** What bothers people in his trade, the way they'd say it: to tap when he doesn't want to talk. */
+export const bothers = () => safe(() => (nowIndustry()?.offers ?? []).filter((o) => o.kind !== 'only by you').map((o) => o.say.split(/[.?:]\s|, want|\?/)[0].trim()).filter((x) => x.length < 62).slice(0, 4).map((x) => x[0].toUpperCase() + x.slice(1)), [] as string[]);
 /** For the voice: what it can offer here, one at a time, in its own words. */
 export function offersNow(): string {
   const x = nowIndustry(); if (!x) return '';

@@ -1,3 +1,4 @@
+import { Ear } from './ear';
 import { ask, Brain, type AskFail } from './brain';
 import { Hand, see, unring } from './hand';
 import { blank, brief, clean, honest, listing, never, now, read, tell, type Line as Row, type Memory } from './mind';
@@ -49,17 +50,18 @@ export class Talk {
   private stopTimer(...n: string[]) { n.forEach((x) => clearTimeout(this.t[x])); }
 
   /** Straight from his press: opens the line. After a pause it goes on where it was. */
-  async start(after = '', trade = ''): Promise<void> {
+  async start(after = '', trade = '', back = false): Promise<void> {
     if (this.view.call) return; if (this.opening || (this.line.on && this.view.state !== 'rest')) return; this.opening = true; const my = ++this.run, again = this.view.paused && this.memory.turns.length > 1; this.stopTimer('left');
     if (!again) this.memory = blank(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
     if (trade) { this.memory = blank(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (f.ok) { this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` }); } this.set({ heard: trade }); }
     const before = again && !trade ? this.memory.turns.slice(-40).map((t) => ({ role: t.who === 'he' ? 'user' as const : t.who === 'you' ? 'assistant' as const : 'developer' as const, content: t.text })) : [];
-    const why = await this.line.open([], { heard: (t) => this.heard(t), spoken: (t) => this.spoken(t), hand: (id) => void this.hand(id), gone: () => this.rest() }).catch(() => 'voice'); this.opening = false;
+    const why = await this.line.open([], { heard: (t) => this.heard(t), spoken: (t) => this.spoken(t), hand: (id) => void this.hand(id), gone: (why) => this.gone(why) }).catch(() => 'voice'); this.opening = false;
     if (my !== this.run) { if (!why) void this.line.close(); return; }
     if (why) { this.o.log?.('no line', why); this.set({ state: 'rest', note: WHY[why] || WHY.voice, paused: again }); if (again) this.after('left', LEFT, () => this.next()); return; }
-    this.set({ state: 'listening', ears: true }); this.lastHe = this.lastYou = 0; if (before.length) this.line.know(`What was said until now:\n${before.map((b) => `${b.role === 'user' ? 'He' : b.role === 'assistant' ? 'You' : '[screen]'}: ${b.content.slice(0, 240)}`).join('\n').slice(-5500)}`);
-    this.line.rule(trade ? `He just pressed "${trade}" on the screen: that's his business, and the whole system is his already. Say hello in two words and one guess about his day that he can say no to. One or two short sentences.` : after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : again ? "He's back at the screen after a short break. Go on where you two were, in one short sentence." : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
-    this.line.know(this.memory.does && offersNow() ? offersNow() : brief(this.host.store()));
+    this.set({ state: 'listening', ears: true, loud: Ear.loud }); if (this.view.loud) this.line.mic(false); this.lastHe = this.lastYou = 0; const old = before.map((b) => `${b.role === 'user' ? 'He' : b.role === 'assistant' ? 'You' : '[screen]'}: ${b.content.slice(0, 200)}`);
+    this.line.rule(trade ? `He just pressed "${trade}" on the screen: that's his business, and the whole system turned into it in front of him this second. A hello in two words, half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.` : after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : back ? `The line was gone for a second. Don't mention it. The last words were:\n${old.slice(-4).join('\n')}\nGo right on from there, in one short sentence.` : again ? `He's back at the screen after a short break. The last words were:\n${old.slice(-5).join('\n')}\nGo on from there in one short sentence.` : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
+    // the older things come when it's already talking: told first, it would start with one of them
+    const rest = () => { if (my !== this.run || !this.line.on) return; if (old.length) this.line.know(`Before that, all of it said and done already, so don't say it again:\n${old.slice(-24).join('\n').slice(-3500)}`); this.line.know(this.memory.does && offersNow() ? offersNow() : brief(this.host.store())); }; if (old.length) this.after('older', 2600, rest); else rest();
     this.after('last', Math.max(20, this.line.max - 40) * 1000, () => this.line.rule('Time is nearly up for this talk. Finish what you two are at in one or two sentences, and tell him kleegr.com/show if he wants his own.')); this.after('max', this.line.max * 1000, () => this.rest()); this.alive();
   }
   /** He typed it instead of saying it. */
@@ -150,8 +152,8 @@ export class Talk {
   /** A finger on the voice: quiet at once. */
   cut() { if (!this.line.on) return; this.line.hush(true); this.line.rule('Stop talking right now. Say nothing more until he speaks.'); this.after('hush', 1200, () => this.line.hush(false)); unring(); this.set({ state: 'listening' }); }
   /** In a loud hall: it listens only while he holds the button. A short press ends that. */
-  hold(down: boolean) { if (!this.line.on) return; if (down) { this.set({ loud: true, state: 'hearing' }); this.line.mic(true); this.stopTimer('mic'); } else this.after('mic', 350, () => { if (this.view.loud) this.line.mic(false); }); this.alive(); }
-  open() { this.set({ loud: false }); this.stopTimer('mic'); this.line.mic(true); }
+  hold(down: boolean) { if (!this.line.on) return; if (down) { Ear.force(true); this.set({ loud: true, state: 'hearing' }); this.line.mic(true); this.stopTimer('mic'); } else this.after('mic', 450, () => { Ear.force(false); if (this.view.loud) this.line.mic(false); }); this.alive(); }
+  open() { Ear.force(false); this.set({ loud: false }); this.stopTimer('mic'); this.line.mic(true); }
 
   /** Noise from the hall keeps nobody's talk open for long: its own words, work, or a finger do. */
   private alive(least = QUIET) { if (!this.line.on) return; const to = performance.now() + least; if (to < this.until) return; this.until = to; this.after('quiet', least, () => { if (this.turns.some((x) => !x.over)) { this.until = 0; this.alive(); return; } this.rest(); }); } private until = 0;
@@ -169,6 +171,9 @@ export class Talk {
     this.memory.turns.push({ who: 'screen', text: what }); if (!this.line.on) return; if (!aloud) { this.line.know(`On the screen just now: ${what}`); return; }
     const say = (left: number) => this.after('news', 700, () => { if (!this.line.on) return; if (left && (this.line.level() > 0.04 || performance.now() - Math.max(this.lastHe, this.lastYou) < 900 || this.turns.some((x) => !x.over))) { say(left - 1); return; } this.line.tell(what); }); say(8);
   }
+  /** The line broke off by itself. In the middle of a talk it comes back, once a minute at most. */
+  private gone(why: string) { const t = performance.now(), busy = t - Math.max(this.lastHe, this.lastYou) < 25_000; if (why !== 'net' || !busy || this.view.call || t - this.broke < 60_000) { this.rest(); return; } this.broke = t; this.o.log?.('line back', why); this.run++; this.halt(); this.set({ state: 'rest', paused: true }); void this.start('', '', true); }
+  private broke = -1e9;
   /** The line closes, so nothing costs. What he made stays there for a minute. */
   rest() { if (this.view.state === 'rest') return; this.run++; this.halt(); void this.line.close(); this.set({ state: 'rest', ears: false, hand: false, paused: true, loud: false, note: '' }); Hand.rest(); this.after('left', LEFT, () => this.next()); }
   private halt() { this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = []; Object.values(this.t).forEach(clearTimeout); this.until = 0; }
