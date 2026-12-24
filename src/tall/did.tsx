@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 import { things, type Thing, type Tile } from '@/modules/watch/director';
 import { Line, PLACE } from '@/modules/watch/tiles';
 import { useLive } from '@/people/live';
-import { isMade } from '@/store/base';
+import { isMade, usd } from '@/store/base';
 import { hisWords } from '@/store/parts';
 import { useStore } from '@/store/useStore';
 
@@ -21,7 +21,7 @@ export function useHappened() {
 export function useRows(): { tile: Tile; big: ReactNode; small: string }[] {
   const l = useHappened(), s = useStore(), id = useLive((x) => x.phone?.contactId), me = s.contacts.find((c) => c.id === id)?.firstName, words = hisWords(s) as Record<string, string>, by = new Map<Tile, Thing[]>();
   for (const x of l) if (x.tile !== 'papers') by.set(x.tile, [...(by.get(x.tile) ?? []), x]);
-  return [...by].map(([tile, mine]) => {
+  const rows = [...by].map(([tile, mine]) => {
     const x = mine[mine.length - 1], place = words[PLACE[tile].name] ?? PLACE[tile].name, plain = <Line tile={tile} mine={mine} />, after = (re: RegExp) => { const t = x.did.replace(re, ''); return t[0]?.toUpperCase() + t.slice(1); };
     if (tile === 'mate') { const c = s.contacts.find((y) => y.id === s.conversations.find((v) => v.messageIds.includes(x.ref?.id ?? ''))?.contactId), does = String(c?.customFields?.['What he does'] ?? '').toLowerCase(); return { tile, big: c ? `${c.firstName}${does ? `, the ${does},` : ''} knows` : plain, small: s.messages.find((m) => m.id === x.ref?.id)?.body ?? place }; }
     if (tile === 'bell') { const u = s.users.find((y) => y.name === s.account.owner); return { tile, big: u?.title === 'Owner' ? `${u.name.split(' ')[0]}, the owner, knows` : plain, small: after(/^[^:]{1,30} hears: /) }; }
@@ -29,6 +29,9 @@ export function useRows(): { tile: Tile; big: ReactNode; small: string }[] {
     if (tile === 'tasks') { const u = s.users.find((y) => y.id === s.tasks.find((t) => t.id === x.ref?.id)?.assigneeId)?.name.split(' ')[0]; return { tile, big: x.did, small: u ? `A task on ${u}'s list` : place }; }
     return { tile, big: plain, small: tile === 'list' ? after(/^New in [^:]+: /) : place };
   });
+  // what comes out of his own page and not out of an automation: the bill, and the one who does the next step
+  const made = s.messages.filter((m) => m.direction === 'outbound' && !m.draft && isMade(m.id)), bill = s.invoices.filter((v) => v.contactId === id && isMade(v.id)).pop(), next = by.has('mate') ? undefined : made.map((m) => s.contacts.find((c) => c.id !== id && c.customFields?.['What he does'] && c.id === s.conversations.find((v) => v.id === m.conversationId)?.contactId)).filter(Boolean).pop();
+  return [...(bill ? [{ tile: 'invoices' as Tile, big: `The bill, ${usd(Math.round(bill.total))}, ${bill.status === 'paid' ? 'is paid' : 'went out'}`, small: bill.name ?? '' }] : []), ...(next ? [{ tile: 'mate' as Tile, big: `${next.firstName} knows he can come`, small: '' }] : []), ...rows.filter((r) => r.tile !== 'invoices' && !(r.tile === 'contacts' && !isMade(id ?? '')))];
 }
 export function Did({ signs }: { signs?: boolean }) {
   const l = useRows().slice(-4);
