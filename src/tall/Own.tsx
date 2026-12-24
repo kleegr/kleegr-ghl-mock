@@ -126,9 +126,11 @@ export function Own({ open }: { open: boolean }) {
   return <>
     <section aria-label="Free demo" style={{ top: 0, height: OWN.top }} className={cx(wide, 'tl-part flex items-center gap-10 border-b-2 pl-10 pr-7')}>
       <div className="min-w-0 flex-1">
-        <img src={logo} alt="Kleegr" className="h-[50px]" />
-        <h1 className="big mt-3.5 text-[60px] leading-[62px]">Book a free demo.<br />Get a <span className="text-brand">$1,000 credit.</span></h1>
-        <p className="mt-2 text-[24px] font-medium leading-[30px] text-ink-muted" style={{ textWrap: 'balance' }}>And you&apos;re in the raffle: win a free interview with the influencer of your choice.</p>
+        <img src={logo} alt="Kleegr" className="h-[46px]" />
+        <h1 className="big mt-2.5 text-[46px] leading-[51px]" style={{ textWrap: 'nowrap' }}>Book your free demo today<br />to receive a <span className="text-brand">$250 Kleegr credit.</span></h1>
+        <p className="mt-1.5 text-[18px] leading-[23px] text-ink-muted">Goes toward your setup: 50% of the setup, up to $250.</p>
+        <p className="mt-0.5 text-[18px] leading-[23px] text-ink-muted">Valid until tomorrow, December 31.</p>
+        <p className="mt-2 text-[24px] font-semibold leading-[29px]">And you&apos;re in the raffle: a free interview<br />with the influencer of your choice.</p>
       </div>
       <div className="flex w-[250px] shrink-0 flex-col items-center gap-3">
         <span className="rounded-2xl border border-line bg-white p-2"><QrArt words="https://kleegr.com/show" size={174} /></span>
