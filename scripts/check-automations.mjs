@@ -91,5 +91,9 @@ await part('every ready one lives', async () => {
   await p.press('Create workflow'); const names = p.find('[role=dialog]').querySelectorAll('ul button').map((b) => b.querySelectorAll('span')[1].textContent); await p.press('Close', p.find('[role=dialog]'));
   for (const name of names) { await p.press('Create workflow'); await p.press(p.find('[role=dialog]').querySelectorAll('ul button').find((b) => b.querySelectorAll('span')[1].textContent === name)); await p.wait(20); const w = open(); await p.press('See a week go by', p.find(B)); const words = () => p.words('[data-tour=automations.weekPanel]'); await until(p, () => /Hi |hears|Make a task|Add a tag/.test(words()), 9000); ok(`${name}: something happens in its week`, /Hi |hears|Make a task|Add a tag|Thank you|Happy birthday|Sorry we/.test(words()), words()); await p.press('Back to today'); ok(`${name}: as it was`, S().workflows.find((x) => x.id === w.id).status === w.status && !S().clock); await p.press('Workflows list'); }
 });
+await part('another business', async () => {
+  const w = S().addWorkflow({ name: 'One of his own', triggers: [], steps: [] }); S().setFocus('workflow', w.id); await p.wait(40); ok('one of his own is open', open()?.id === w.id);
+  S().fitBusiness({ kit: 'staffing', name: 'Maple Crew Staffing' }, { anew: true }); await p.wait(120); ok('the list of the new business, and nothing about a workflow that is gone', !!p.find('[data-tour=automations.list]') && !p.words().includes("isn't there any more")); S().resetDemo(); await p.wait(120);
+});
 ok('React has nothing to say', !p.wrong.length, p.wrong.slice(0, 3).join(' | ')); p.quiet(); void fire;
 end('automations by hand');

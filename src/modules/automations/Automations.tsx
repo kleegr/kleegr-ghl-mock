@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { REST } from '@/data/rests';
 import { useStore } from '@/store/useStore';
@@ -13,6 +13,9 @@ import { WorkflowsList } from './WorkflowsList';
 
 const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }, { id: 'global', label: 'Global Workflow Settings' }];
 
+/** The one that stood open last, and in which business. A new business draws the whole page anew, so it can't be kept inside. */
+let stood: { id: ID; of: number } | undefined;
+
 export function Automations() {
   const navigate = useNavigate(), { workflowId } = useParams<{ workflowId?: string }>(), [params] = useSearchParams();
   const workflow = useStore((s) => (workflowId ? s.workflows.find((w) => w.id === workflowId) : undefined));
@@ -23,8 +26,9 @@ export function Automations() {
   useFocus(['workflow', 'run'], (id, kind) => { if (!id) return; if (kind === 'workflow') open(id); else { const r = useStore.getState().runs.find((x) => x.id === id); if (r) open(r.workflowId, 'history'); } });
   useEffect(() => { usePlay.setState({ open: workflow?.id ?? null }); return () => usePlay.setState({ open: null }); }, [workflow?.id]);
   // An address of one that's gone: back to the list, and it says so there. Not when another business was picked: that one has its own.
-  const business = useStore((s) => s.demoRevision), was = useRef(business);
-  useEffect(() => { if (was.current !== business) { was.current = business; setMissing(false); if (workflowId && !workflow) navigate('/automations', { replace: true }); return; } if (workflowId && !workflow) { setMissing(true); navigate('/automations', { replace: true }); } else if (workflow) setMissing(false); }, [workflowId, workflow, navigate, business]);
+  const business = useStore((s) => s.demoRevision);
+  useEffect(() => { setMissing(false); }, [business]);
+  useEffect(() => { if (workflow) { stood = { id: workflow.id, of: business }; setMissing(false); } else if (workflowId) { setMissing(!(stood?.id === workflowId && stood.of !== business)); navigate('/automations', { replace: true }); } }, [workflowId, workflow, navigate, business]);
 
   return (
     <div className="h-full" data-tour="automations.page">
