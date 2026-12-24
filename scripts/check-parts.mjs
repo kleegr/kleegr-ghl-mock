@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Takes pieces out, brings them back, makes new ones from words, and looks each time whether the page and the store say the same. No browser. */
 import { app } from './lib/app.mjs';
-const a = await app(), S = () => a.useStore.getState(); let bad = 0, n = 0; const quiet = console.error; console.error = () => {};
+const a = await app({ translate: '@/parts/words' }), S = () => a.useStore.getState(); let bad = 0, n = 0; const quiet = console.error; console.error = () => {};
 const ok = (what, good, saw = '') => { n++; if (!good) { bad++; console.log(`WRONG ${what}${saw ? `: ${String(saw).slice(0, 400)}` : ''}`); } else if (process.env.SHOW) console.log(`ok    ${what}${saw ? `: ${String(saw).slice(0, 260)}` : ''}`); };
 const run = async (name, args) => { const r = await a.run(name, args); return r; };
 const menu = () => a.words('/').split('Pinned')[1]?.split('Edit')[0] ?? '';
@@ -49,4 +49,8 @@ for (let i = 0; i < 12; i++) await run('take.back', {});
 S().fitBusiness({ name: 'Stern Kitchens', trade: 'Kitchens', services: [{ name: 'Kitchen, whole', price: 38000, minutes: 480 }], parts: { out: ['Marketing', 'the funnel'], names: { Opportunities: 'Kitchens' } }, lists: [{ one: 'Slab', many: 'Slabs', fields: [{ name: 'Stone' }], rows: [['Quartz']] }] }, { anew: true });
 ok('the next one starts clean', !S().made.length && !S().lists.some((l) => l.many === 'Permits'), menu()); ok('with his trade\'s shape', !/Marketing/.test(menu()) && /Slabs/.test(menu()) && S().parts.some((p) => p.name === 'Kitchens'), menu());
 S().resetDemo(); ok('from the beginning: everything as usual', !S().parts.length && !S().made.length && S().pins.length === 3 && /Marketing/.test(menu()));
+// his words: only names change, never an address, a key, "Contact us" or somebody's sentence
+const says = (names, l) => { const t = a.translate(names); for (const [was, now] of l) ok(`"${was}"`, t(was) === now, t(was)); };
+says({ Opportunities: 'Jobs', Contacts: 'Customers and subs', Invoices: 'Bills' }, [['contact@example.com', 'contact@example.com'], ['Contact Us', 'Contact Us'], ['{{contact.kind}}', '{{contact.kind}}'], ['Contact', 'Person'], ['Add contact', 'Add person'], ['Contact type', 'Contact type'], ['Contacts', 'Customers and subs'], ['Search contacts', 'Search customers and subs'], ['The people you deal with', 'The people you deal with'], ['Ready to invoice', 'Ready to invoice'], ['An invoice is out', 'A bill is out'], ['Open deals', 'Open jobs'], ['www.contact.example.com', 'www.contact.example.com']]);
+says({ Contacts: 'Clients', Invoices: 'Payments due' }, [['Add contact', 'Add client'], ['Contact us today', 'Contact us today'], ['Please contact the office', 'Please contact the office'], ['Contact type', 'Client type'], ['Invoice number', 'Invoice number'], ['Invoice', 'Payment due'], ['Invoices', 'Payments due']]);
 console.error = quiet; console.log(`${n} looked at, ${bad} wrong`); process.exit(bad ? 1 : 0);

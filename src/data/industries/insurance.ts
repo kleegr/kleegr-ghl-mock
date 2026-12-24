@@ -152,7 +152,7 @@ const page = (d: Rows): Page => {
 export const insurance: Industry = {
   key: 'insurance', label: 'Insurance agency', group: 'Offices', site: 'insurance',
   words: ['insurance', 'insurance agency', 'insurance agent', 'insurance broker', 'policies', 'home insurance', 'car insurance', 'life insurance', 'underwriting'],
-  plan, kit, names: { Opportunities: 'Quotes', Contacts: 'Clients', Invoices: 'Payments due', Pipeline: 'Board', 'Total revenue': 'Quotes on the board', 'Won revenue': 'Bound' },
+  plan, kit, names: { Opportunities: 'Quotes', Contacts: 'Clients', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Quotes on the board', 'Won revenue': 'Bound' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   top: ['special', '/opportunities', '/tickets', '/contacts', '/conversations'],
   special: {

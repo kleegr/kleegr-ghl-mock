@@ -102,7 +102,7 @@ export function sweep() {
   hidden.forEach((e) => { if (!now.has(e)) e.removeAttribute(GONE); }); now.forEach((e) => { if (!e.hasAttribute(GONE)) e.setAttribute(GONE, ''); }); hidden = now;
 
   const his = translate(names), turn = covered ? (w: string) => (his ? his(w) : w).replace(/\$\s?\d[\d,.]*\s?[KM]?\b/g, '•••') : his, want = new Map<Text, string>();
-  if (turn) for (const t of texts(document.body, [], covered)) { const p = t.parentElement; if (!p || p.closest(`${NOT},[data-said],textarea`)) continue; const w = said(t), n = turn(w); if (n !== w) want.set(t, n); }
+  if (turn) for (const t of texts(document.body, [], covered)) { const p = t.parentElement; if (!p || p.closest(`${NOT},[data-said],.whitespace-pre-wrap,textarea`)) continue; const w = said(t); if (!covered && record(p) && (w.length > 40 || /[.?!]\s*$/.test(w))) continue; const n = turn(w); if (n !== w) want.set(t, n); }
   for (const r of mine) { if (!r.name || r.out) continue; for (const u of unitsBy(r.seen!)) { const t = u.els.flatMap((e) => texts(e)).find((x) => same(said(x), r.seen!.words)); if (t) want.set(t, said(t).replace(said(t).trim(), r.name)); } }
   if (turn) document.querySelectorAll('[placeholder],[aria-label],[title]').forEach((e) => { if (e.closest(NOT)) return; for (const a of ATTR) { const v = e.getAttribute(a); if (!v) continue; const old = attrs.get(e)?.[a], was = old && old[1] === v ? old[0] : v, n = turn(was); if (n !== was || old) attrs.set(e, { ...attrs.get(e), [a]: [was, n] }); if (n !== v) e.setAttribute(a, n); } });
   else if (attrs.size) { attrs.forEach((l, e) => Object.entries(l).forEach(([a, [was, now]]) => { if (e.getAttribute(a) === now) e.setAttribute(a, was); })); attrs.clear(); }

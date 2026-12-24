@@ -30,7 +30,7 @@ export function Phone({ contactId, size = 'big', app: fixed, className }: { cont
   if (!contact) return null; const name = `${contact.firstName} ${contact.lastName}`.trim(), wa = app === 'whatsapp';
   const W = small ? 'w-[168px] h-[300px] rounded-[26px] p-[5px]' : 'w-[306px] h-[620px] max-h-full rounded-[46px] p-[9px]';
   return (
-    <div data-tour="people.phone" data-id={`phone_${contactId}`} className={cx('relative flex shrink-0 flex-col bg-[#15171c] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)] ring-1 ring-black/40', W, live && !small && 'kl-buzz', className)} key={small ? undefined : `b${live?.n ?? 0}`}>
+    <div data-said data-tour="people.phone" data-id={`phone_${contactId}`} className={cx('relative flex shrink-0 flex-col bg-[#15171c] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)] ring-1 ring-black/40', W, live && !small && 'kl-buzz', className)} key={small ? undefined : `b${live?.n ?? 0}`}>
       <div className={cx('relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white text-[#111]', small ? 'rounded-[21px]' : 'rounded-[38px]')}>
         <div className={cx('relative flex shrink-0 items-center justify-between font-semibold', small ? 'h-6 px-3 text-[9px]' : 'h-10 px-6 text-[13px]', wa && !sheet ? 'bg-[#0b7a5f] text-white' : 'bg-[#f6f6f8]')}>
           <span>{clockTime(new Date().toISOString()).replace(/ (AM|PM)/, '')}</span><span className={cx('absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#15171c]', small ? 'h-2.5 w-10' : 'h-[18px] w-[78px]')} />
