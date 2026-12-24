@@ -90,7 +90,7 @@ export const TagChip = ({ t, className }: { t: string; className?: string }) => 
 export const onlyFaces = (t: string) => { const w = t.trim(); if (w.length > 24 || !/^(?:\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}\uFE0F?)*\s*){1,3}$/u.test(w)) return 0; return (w.match(/\p{Extended_Pictographic}(?:[\uFE0F\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic})*/gu) ?? []).length; };
 /** *bold*, _italic_, ~struck~ and links, as WhatsApp writes them. mark = the words somebody looks for. */
 export function Words({ t, mark, line }: { t: string; mark?: string; /** On one line. */ line?: boolean }) {
-  const parts = useMemo(() => t.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|https?:\/\/\S+|\b[\w-]+\.example\.com\S*)/g), [t]);
+  const parts = useMemo(() => t.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~|https?:\/\/\S+|(?<![\w@.\/-])[\w-]+(?:\.[\w-]+)*\.com(?:\/[\w\/?=&%-]*)?)/g), [t]);
   const lit = (x: string) => { if (!mark?.trim()) return x; const i = x.toLowerCase().indexOf(mark.trim().toLowerCase()); return i < 0 ? x : <>{x.slice(0, i)}<mark className="rounded-sm bg-[#ffe066] text-inherit">{x.slice(i, i + mark.trim().length)}</mark>{x.slice(i + mark.trim().length)}</>; };
   return <span className={line ? undefined : 'whitespace-pre-wrap break-words'}>{parts.map((x, i) => (i % 2 === 0 ? <span key={i}>{lit(x)}</span> : x[0] === '*' ? <strong key={i} className="font-semibold">{lit(x.slice(1, -1))}</strong> : x[0] === '_' ? <em key={i}>{lit(x.slice(1, -1))}</em> : x[0] === '~' ? <s key={i}>{lit(x.slice(1, -1))}</s> : <span key={i} className="text-[#027eb5] underline">{x}</span>))}</span>;
 }

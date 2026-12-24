@@ -33,7 +33,7 @@ export function phoneKind(id: ID | undefined): PhoneKind | undefined {
   return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : has(s.checkouts) ? 'cart' : undefined;
 }
 /** The card is made up and already there: nobody types a number of a real one anywhere. */
-const CARD = { last: '4242', until: '08/29' };
+export const CARD = { last: '4242', until: '08/29' };
 
 export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; onClose: () => void }) {
   const [at, setAt] = useState({ kind, id }), plain = usePhonesOff();   // plain: the page alone, no phone drawn around it

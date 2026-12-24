@@ -83,6 +83,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         }
         const d = next as unknown as ReturnType<typeof generateDemoData>;
         d.conversations = d.conversations.map((c) => { const add = d.messages.filter((m) => m.conversationId === c.id && isMade(m.id) && !c.messageIds.includes(m.id)); if (!add.length) return c; const last = add[add.length - 1]; return { ...c, messageIds: [...c.messageIds, ...add.map((m) => m.id)], lastMessageAt: last.createdAt, channel: last.channel, unread: last.direction === 'inbound' }; }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
+        d.calendars = d.calendars.map((c) => { const mine = was.calendars.find((x) => x.id === c.id && x.name === c.name); return mine?.updatedAt ? { ...c, ...mine } : c; }); // how he set it up stays
         const at = new Map(d.pipelines.flatMap((p) => p.stages.map((s) => [s.id, p] as const))), old1 = was.pipelines;
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
