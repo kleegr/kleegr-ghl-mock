@@ -1,5 +1,6 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
-import { addDays, at, dayKey, MIN, startOfDay } from '@/data/hours';
+import { readDay, readTime } from '@/assistant/time';
+import { addDays, at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
 import { fits, reply, type Reply } from '@/data/answers';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
@@ -61,15 +62,22 @@ function ruled(rules: string[], w: string): { list: string[]; did: string; price
   if (/^(forget|remove|take out|take away|drop|delete) /.test(low)) { const has = low.split(/\W+/).filter((x) => x.length > 3 && !/^(forget|remove|take|away|drop|delete|rule|about|that|with|the)$/.test(x)), out = rules.filter((r) => has.some((x) => r.toLowerCase().includes(x.slice(0, 5)))); return out.length ? { list: rules.filter((r) => !out.includes(r)), did: `the rule "${out[0]}" is gone`, price: out.some(price) } : undefined; }
   if (/^(you can |it can |it may )?(say |tell (them |him )?|give )?(it'?s |about |around |starting )?from [^ ]+/.test(low) && rules.some(price)) { const from = tidy(w.replace(/^.*?\bfrom /i, 'from ')); return { list: [...rules.filter((r) => !price(r)), `If somebody asks for the price, say: ${from}`], did: `about the price it says "${from}" now`, price: true }; }
   if (/^(you can |it can |it may |let it )(say|tell|give).*(price|cost)/.test(low)) return { list: rules.filter((r) => !price(r)), did: 'it may say the prices on your list', price: true };
-  if (/\b(never|don'?t|do not|not allowed|only|always|must|mustn'?t|if (somebody|someone|anybody|they|he|a customer)|when (somebody|someone|anybody|they|a customer)|unless|no matter)\b/.test(low) || /^(first )?ask /.test(low) || /\b(say|says) .*\b(not|instead of) (hello|hi)\b/.test(low)) { const r = tidy(w.replace(/^(ok(ay)?|so|please|yes)[,.]? /i, '')), mine = price(r); return { list: [...rules.filter((x) => x.toLowerCase() !== r.toLowerCase() && !(mine && price(x))), r], did: `"${r}" is one of its rules now`, price: mine }; }
+  if (/\b(never|don'?t|do not|not allowed|only|always|must|mustn'?t|if (somebody|someone|anybody|they|he|a customer)|when (somebody|someone|anybody|they|a customer)|unless|no matter)\b/.test(low) || /^(first )?ask |^(not|no) (on|before|after|in|more) /.test(low) || /\b(say|says) .*\b(not|instead of) (hello|hi)\b/.test(low)) { const r = tidy(w.replace(/^(ok(ay)?|so|please|yes)[,.]? /i, '')), mine = price(r); return { list: [...rules.filter((x) => x.toLowerCase() !== r.toLowerCase() && !(mine && price(x))), r], did: `"${r}" is one of its rules now`, price: mine }; }
   return undefined;
 }
 export const usedAi = (u: AiUsage) => Math.round(u.used.reduce((t, x) => t + x.amount, 0) * 100) / 100;
 
 export const aiSlice = (set: Set, get: Get): AiSlice => {
-  /** What it may offer keeps to its rules too: "never on Friday", "not before ten". */
-  const times = (rules: string[], calendarId?: ID) => get().freeTimes(calendarId, 30).filter((t) => fits(rules, t)).slice(0, 2);
-  const known = (rules: string[], calendarId?: ID, short = false) => { const s = get(); return { account: s.account, knowledge: s.knowledge, products: s.products, free: times(rules, calendarId).map(spoken), rules, short }; };
+  /**
+   * The two hours it may offer now. They keep to its rules ("never on Friday"), to the day the customer
+   * named, and once offered they stay the same two until he picked one.
+   */
+  const times = (rules: string[], calendarId: ID | undefined, words = '', history: string[] = []) => {
+    const all = get().freeTimes(calendarId, 40).filter((t) => fits(rules, t)), said = (history[history.length - 1] ?? '').toLowerCase(), same = all.filter((t) => said.includes(spoken(t).toLowerCase())); if (same.length) return same.slice(0, 2);
+    const day = [words, ...[...history].reverse()].map((w) => (/\bor\b.*\?$/.test(w) ? undefined : readDay(w))).find(Boolean), then = day ? all.filter((t) => dayKey(t) === dayKey(day)) : [], hour = readTime(words), near = hour === undefined ? then : [...then].sort((a, b) => Math.abs(minuteOf(a) - hour) - Math.abs(minuteOf(b) - hour));
+    return then.length > 1 ? near.slice(0, 2).sort((a, b) => a - b) : [...then, ...all.filter((t) => !then.includes(t))].slice(0, 2);
+  };
+  const known = (rules: string[], free: number[], short = false) => { const s = get(); return { account: s.account, knowledge: s.knowledge, products: s.products, free: free.map(spoken), rules, short }; };
   /** A talk goes into the logs: one line per customer and day, not one per answer. */
   const log = (a: ChatAgent, contactId: ID, m: Message, did?: string) => set((s) => {
     const was = s.sessions.find((x) => x.agentId === a.id && x.conversationId === m.conversationId && Date.now() - +new Date(x.at) < 12 * 60 * MIN);
@@ -96,7 +104,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       else if (rules) { p.rules = rules.list; did.push(rules.did); }
       else { p.goals = [...a.goals, tidy(w)]; did.push('that\'s its job now'); }
       const on = (['sms', 'instagram', 'facebook', 'webchat'] as Channel[]).filter((c) => low.includes(c === 'sms' ? 'text' : c === 'webchat' ? 'website' : c)); if (on.length && /answer|write|people|customers|from|on /.test(low)) p.channels = Array.from(new Set([...a.channels, ...on]));
-      const now = { ...a, ...p }, ask = !now.calendarId ? { text: 'Which calendar should it book on?', picks: s.calendars.map((c) => c.name) } : !now.handoverTo ? { text: 'Who gets the ones it can\'t answer?', picks: s.users.map((u) => u.name) } : null, done = did.length ? `Done: ${did.join(', ')}. ` : '', text = ask ? `${done}${ask.text}` : `${done}${now.mode === 'off' ? 'It\'s still off. Try it, and turn it on when you like it.' : ''}`.trim();
+      const now = { ...a, ...p }, ask = !now.calendarId ? { text: 'Which calendar should it book on?', picks: s.calendars.map((c) => c.name) } : !now.handoverTo ? { text: 'Who gets the ones it can\'t answer?', picks: s.users.map((u) => u.name) } : null, done = did.length ? `Done: ${did.join(', ')}. ` : '', text = ask ? `${done}${ask.text}` : `${done}${now.mode === 'off' && p.mode !== 'off' ? 'It\'s still off. Try it, and turn it on when you like it.' : ''}`.trim();
       set((x) => ({ chatAgents: replace(x.chatAgents, id, { ...p, talk: [...a.talk, { who: 'you', text: w }, { who: 'ai', text, picks: ask?.picks }], updatedAt: nowIso() }) })); return text;
     },
     addVoiceAgent: (x = {}) => { const s = get(), a: VoiceAgent = { name: 'New phone agent', voice: 'Jessica', greeting: `Thanks for calling ${s.account.name}. How can I help?`, job: `You answer the phone for ${s.account.name}. ${s.account.trade}. Take the caller's name and what it's about, then offer a time.`, rules: [], published: false, answers: 'backup', calendarId: s.calendars[0]?.id, passTo: 'u_me', textAfter: true, ...x, id: newId('va'), updatedAt: nowIso() }; set((y) => ({ voiceAgents: [a, ...y.voiceAgents] })); return a; },
@@ -155,12 +163,12 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
         n.spendAi('Chats', 0.03);
         if (r.gap) n.addGap(r.gap, 'Chat', a.id); if (r.gap || r.hand) n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' });
         if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); n.write(contactId, r.text, { auto: now.name, draft: true, channel: m.channel }); log(now, contactId, m, 'Wrote an answer'); return; }
-        if (r.takes !== undefined) { const t = times(now.rules, now.calendarId)[r.takes]; if (t) n.addAppointment({ calendarId: now.calendarId ?? n.calendars[0].id, contactId, title: n.calendars.find((x) => x.id === now.calendarId)?.name ?? 'Appointment', startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString() }); }
+        if (r.at) { const t = r.at; if (t) n.addAppointment({ calendarId: now.calendarId ?? n.calendars[0].id, contactId, title: n.calendars.find((x) => x.id === now.calendarId)?.name ?? 'Appointment', startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString() }); }
         n.write(contactId, r.text, { auto: now.name, channel: m.channel }); log(now, contactId, m, r.takes !== undefined ? 'Booked an appointment' : r.hand || r.gap ? 'Handed over to a person' : 'Answered');
       }, Math.min(5, Math.max(0.4, a.delay * 0.4)) * 1000));
     },
-    answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); return last ? reply(last.body, known(s.chatAgents[0]?.rules ?? [], s.chatAgents[0]?.calendarId), l.slice(0, -1).map((m) => m.body)).text : undefined; },
-    tryAgent: (id, words, history = []) => { const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id); return reply(words, known(a?.rules ?? [], a?.calendarId, !!a && 'role' in a && /one short sentence/.test(a.role)), history); },
+    answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body)).text : undefined; },
+    tryAgent: (id, words, history = []) => { const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id); const rules = a ? ('goals' in a ? [...a.rules, ...a.goals] : a.rules) : [], free = times(rules, a?.calendarId, words, history), r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role)), history); return r.takes === undefined ? r : { ...r, at: free[r.takes] }; },
     freeTimes: (calendarId, count = 4, minutes = 45) => {
       const s = get(), out: number[] = [], now = Date.now(); for (let i = 0; i < 14 && out.length < count; i++) { const day = addDays(startOfDay(now), i), h = s.account.hours[new Date(day).getDay()]; if (!h) continue; const busy = s.appointments.filter((a) => a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day) && (!calendarId || a.calendarId === calendarId || a.blocked)); for (const m of [540, 600, 660, 780, 840, 900, 960, 1020]) { const t = at(day, m); if (m < h[0] || m + minutes > h[1] || t < now + 60 * MIN || busy.some((a) => +new Date(a.startTime) < t + minutes * MIN && +new Date(a.endTime) > t)) continue; if (out.length && dayKey(out[out.length - 1]) === dayKey(t) && out.filter((x) => dayKey(x) === dayKey(t)).length > 1) break; out.push(t); if (out.length >= count) break; } } return out;
     },
