@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowDownUp, ArrowLeft, ArrowUp, BellRing, ChevronsUpDown, EllipsisVertical, List as ListIcon, ListFilter, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, BellRing, ChevronsUpDown, EllipsisVertical, List as ListIcon, ListFilter, Plus, Search, Settings, Trash2, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import type { MadePart, Only } from '@/store/parts';
 import type { FieldType, ListField, OwnList as Own_ } from '@/types';
@@ -42,11 +42,11 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
     let l = choose(s, src, [...(now?.only ?? []), ...only]); const w = q.trim().toLowerCase(); if (w) l = l.filter((r) => src.fields.some((f) => show(s, f, r.get(f.id)).toLowerCase().includes(w)));
     const by = sort && src.fields.find((f) => f.id === sort.f); if (by) l = [...l].sort((a, b) => { const x = by.type === 'customer' || by.type === 'link' ? show(s, by, a.get(by.id)) : a.get(by.id), y = by.type === 'customer' || by.type === 'link' ? show(s, by, b.get(by.id)) : b.get(by.id); return (x === y ? 0 : x === '' ? 1 : y === '' ? -1 : x > y ? 1 : -1) * (sort!.down ? -1 : 1); }); return l;
   }, [s, src, now, only, q, sort]);
-  const own = useOwn(`list:${list.id}`), pill = 'flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium', table = !now || now.kind === 'list';
+  const own = useOwn(`list:${list.id}`), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface" data-tour="lists.page">
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-6 pt-5">
-        <h1 className="text-2xl font-bold text-ink">{list.many}</h1>
+        <h1 className="text-2xl font-semibold text-ink">{list.many}</h1>
         <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-link">{list.rows.length} {list.rows.length === 1 ? list.one : list.many}</span>
         <div className="ml-auto flex items-center gap-2">
           {own.buttons.length > 0 && <OwnButtons on={`list:${list.id}`} id="" />}
@@ -65,29 +65,29 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         {list.tell && <span className={cx('flex items-center gap-1.5 text-xs text-ink-gray', !now && 'ml-auto')}><BellRing size={13} className="text-brand" />{list.tell.days} days before "{list.fields.find((f) => f.id === list.tell!.fieldId)?.name}", {list.tell.to === 'customer' ? 'a text goes out' : 'a note to the office'}</span>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-6 py-3">
-        <Popover open={pop === 'filter'} setOpen={(v) => setPop(v ? 'filter' : null)} align="left" width="w-72" trigger={<button onClick={() => setPop(pop === 'filter' ? null : 'filter')} className={cx(pill, only.length ? 'border border-brand-line bg-brand-soft text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><ListFilter size={15} />Filters{only.length ? ` (${only.length})` : ''}</button>}>
+        <Popover open={pop === 'filter'} setOpen={(v) => setPop(v ? 'filter' : null)} align="left" width="w-72" trigger={<button onClick={() => setPop(pop === 'filter' ? null : 'filter')} className={cx(pill, only.length ? 'border-brand-line bg-brand-soft font-medium text-brand-link' : 'border-line text-ink-strong hover:bg-surface-sunken')}><ListFilter size={15} />Filters{only.length ? ` (${only.length})` : ''}</button>}>
           <Filter src={src} only={only} onChange={setOnly} />
         </Popover>
-        <Popover open={pop === 'sort'} setOpen={(v) => setPop(v ? 'sort' : null)} align="left" width="w-56" trigger={<button onClick={() => setPop(pop === 'sort' ? null : 'sort')} className={cx(pill, sort ? 'border border-brand-line bg-brand-soft text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><ArrowDownUp size={15} />Sort{sort ? ' (1)' : ''}</button>}>
+        <Popover open={pop === 'sort'} setOpen={(v) => setPop(v ? 'sort' : null)} align="left" width="w-56" trigger={<button onClick={() => setPop(pop === 'sort' ? null : 'sort')} className={cx(pill, sort ? 'border-brand-line bg-brand-soft font-medium text-brand-link' : 'border-line text-ink-strong hover:bg-surface-sunken')}><ChevronsUpDown size={15} />Sort{sort ? ' (1)' : ''}</button>}>
           <div className="max-h-72 overflow-y-auto py-1">{src.fields.map((f) => <button key={f.id} onClick={() => { setSort({ f: f.id, down: sort?.f === f.id ? !sort.down : false }); setPop(null); }} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken">{f.name}{sort?.f === f.id && (sort.down ? <ArrowDown size={14} /> : <ArrowUp size={14} />)}</button>)}{sort && <button onClick={() => { setSort(null); setPop(null); }} className="block w-full border-t border-line px-3 py-2 text-left text-sm text-ink-gray hover:bg-surface-sunken">As it came in</button>}</div>
         </Popover>
         {only.map((o, i) => <span key={i} className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-behind pl-3 pr-1.5 text-13 text-ink-strong">{sayOnly(src, [o])}<button aria-label="Take this filter off" onClick={() => setOnly(only.filter((_, k) => k !== i))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-line"><X size={12} /></button></span>)}
         {sel.length > 0 && <span className="flex items-center gap-2 text-sm text-ink-strong">{sel.length} chosen<button onClick={() => { sel.forEach((r) => s.removeRow(list.id, r)); setSel([]); }} className="flex items-center gap-1 font-medium text-bad hover:underline"><Trash2 size={14} />Delete</button></span>}
-        <label className="ml-auto flex h-8 w-56 items-center gap-2 rounded border border-line-strong px-2.5 text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" /></label>
-        <button onClick={() => setOpen('fields')} className="flex h-8 items-center gap-1.5 px-1 text-sm font-medium text-ink-strong hover:text-brand"><SlidersHorizontal size={15} />Manage fields</button>
+        <label className="ml-auto flex h-9 w-[273px] min-w-[140px] items-center gap-2 rounded-lg border border-line px-3 text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" /></label>
+        <button onClick={() => setOpen('fields')} className="flex h-8 items-center gap-1.5 px-1 text-sm font-semibold text-ink-strong hover:text-brand"><Settings size={16} />Manage fields</button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-6 pb-6">
         {!table ? <div className="rounded-lg border border-line"><Block part={{ ...now!, only: undefined, from: list.id }} small={false} /></div> : (
-          <table className="w-full min-w-max border-y border-line text-sm text-ink-strong">
+          <table className="w-full min-w-max border-separate border-spacing-0 border-l border-t border-line text-sm text-ink-strong">
             <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
-              <th className="h-10 w-10 border-b border-line px-3"><input type="checkbox" aria-label="Choose all" className="tick" checked={rows.length > 0 && sel.length === rows.length} onChange={() => setSel(sel.length === rows.length ? [] : rows.map((r) => r.id))} /></th>
-              {src.fields.map((f) => <th key={f.id} data-id={f.id} className="h-10 border-b border-line px-3 text-left text-13 font-semibold text-ink-strong"><button onClick={() => setSort({ f: f.id, down: sort?.f === f.id ? !sort.down : false })} className="flex w-full items-center justify-between gap-3"><span>{f.name}</span>{sort?.f === f.id ? (sort.down ? <ArrowDown size={13} className="text-brand" /> : <ArrowUp size={13} className="text-brand" />) : <ChevronsUpDown size={13} className="text-ink-subtle" />}</button></th>)}
+              <th className="h-[41px] w-10 border-b border-line pl-3 text-left"><input type="checkbox" aria-label="Choose all" className="tick" checked={rows.length > 0 && sel.length === rows.length} onChange={() => setSel(sel.length === rows.length ? [] : rows.map((r) => r.id))} /></th>
+              {src.fields.map((f) => <th key={f.id} data-id={f.id} className="h-[41px] border-b border-r border-line px-3 text-left text-13 font-semibold text-[#475467]"><button onClick={() => setSort({ f: f.id, down: sort?.f === f.id ? !sort.down : false })} className="flex w-full items-center justify-between gap-3"><span>{f.name}</span>{sort?.f === f.id ? (sort.down ? <ArrowDown size={13} className="text-brand" /> : <ArrowUp size={13} className="text-brand" />) : <ChevronsUpDown size={13} className="text-ink-subtle" />}</button></th>)}
             </tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} data-id={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer border-b border-line hover:bg-surface-sunken">
-                  <td className="px-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label="Choose" className="tick" checked={sel.includes(r.id)} onChange={() => setSel(sel.includes(r.id) ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /></td>
-                  {src.fields.map((f, i) => <td key={f.id} className={cx('h-12 max-w-[260px] px-3', i === 0 && 'font-medium text-ink')}><Cell src={src} f={f} r={r} /></td>)}
+                <tr key={r.id} data-id={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer hover:bg-surface-sunken [&>td]:border-b [&>td]:border-line">
+                  <td className="pl-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label="Choose" className="tick" checked={sel.includes(r.id)} onChange={() => setSel(sel.includes(r.id) ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /></td>
+                  {src.fields.map((f, i) => <td key={f.id} className={cx('h-[43px] max-w-[260px] border-r px-3', i === 0 && 'font-medium text-ink')}><Cell src={src} f={f} r={r} /></td>)}
                 </tr>
               ))}
             </tbody>

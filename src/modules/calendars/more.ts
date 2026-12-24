@@ -21,3 +21,7 @@ export function saveCalendar(id: ID | undefined, name: string, color: string, mo
   return to;
 }
 export const dropCalendar = (id: ID) => useStore.setState((s) => ({ calendars: s.calendars.filter((c) => c.id !== id), appointments: s.appointments.filter((a) => a.calendarId !== id) }));
+
+/** How the calendar behaves for everybody: which day a week starts with, and how the booking page speaks. */
+export interface Rules { start: 0 | 1; menu: boolean; rooms: boolean; things: boolean; language: string; clock: '12' | '24' }
+export const useRules = perVisitor(create<Rules>(() => ({ start: 0, menu: false, rooms: false, things: false, language: 'English', clock: '12' })));

@@ -36,8 +36,16 @@ export interface Company {
   industry?: string;
   website?: string;
   phone?: string;
+  email?: string;
+  street?: string;
+  town?: string;
+  state?: string;
+  zip?: string;
+  /** What they do, in a line. */
+  about?: string;
   contactIds: ID[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Contact {

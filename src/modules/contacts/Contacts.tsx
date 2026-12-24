@@ -25,7 +25,7 @@ const PARTS = [
 
 function ContactsBody() {
   const { view, setView, openContactId, openContact, closeContact } = useContactsModule();
-  usePagePath('Contacts', PARTS, view, (id) => { closeContact(); setView(id as View); });
+  usePagePath('Contacts', PARTS, view === 'imports' ? 'contacts' : view, (id) => { closeContact(); setView(id as View); });
   useFocus('contact', (id) => { if (id) openContact(id); });
   const there = useStore((s) => !!openContactId && s.contacts.some((c) => c.id === openContactId));
   return (

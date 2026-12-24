@@ -1,5 +1,6 @@
 /** Days, hours and lanes for the calendar page. */
 import type { Appointment, Contact } from '@/types';
+import { useRules } from './more';
 
 export const HOUR = 73;
 export const PER_MIN = HOUR / 60;
@@ -14,7 +15,8 @@ export const field = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1)
 
 export function daysOf(view: View, anchor: Date): Date[] {
   if (view === 'day') return [midnight(anchor)];
-  const first = view === 'week' ? plus(midnight(anchor), -anchor.getDay()) : (() => { const f = midnight(anchor); f.setDate(1); return plus(f, -f.getDay()); })();
+  const back = (d: Date) => (d.getDay() - useRules.getState().start + 7) % 7;
+  const first = view === 'week' ? plus(midnight(anchor), -back(anchor)) : (() => { const f = midnight(anchor); f.setDate(1); return plus(f, -back(f)); })();
   return Array.from({ length: view === 'week' ? 7 : 42 }, (_, i) => plus(first, i));
 }
 export function spanWords(view: View, anchor: Date): string {

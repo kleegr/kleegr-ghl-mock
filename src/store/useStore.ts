@@ -80,12 +80,7 @@ export interface AddContactInput {
 export type ContactPatch = Partial<Omit<Contact, 'id'>>;
 
 /** Fields a caller may supply when creating a company. */
-export interface AddCompanyInput {
-  name: string;
-  industry?: string;
-  website?: string;
-  phone?: string;
-}
+export type AddCompanyInput = { name: string } & Partial<Omit<Company, 'id' | 'name' | 'contactIds' | 'createdAt'>>;
 
 /** Editable fields for the lightweight CRM tasks used across Contacts and Conversations. */
 export interface AddTaskInput {
@@ -195,6 +190,8 @@ export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlic
   removeTagFromContacts: (ids: ID[], tag: string) => void;
   assignOwnerToContacts: (ids: ID[], ownerId: ID) => void;
   addCompany: (input: AddCompanyInput) => Company;
+  updateCompany: (id: ID, patch: Partial<Omit<Company, 'id' | 'contactIds'>>) => void;
+  removeCompanies: (ids: ID[]) => void;
   setContactCompany: (contactId: ID, companyId?: ID) => void;
 
   // conversation + message lifecycle (all simulated and session-only)
@@ -430,6 +427,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
   addCompany: (input) => {
     const company: Company = {
+      ...input,
       id: makeId('co_new'),
       name: input.name.trim(),
       industry: input.industry?.trim() || undefined,
@@ -442,6 +440,10 @@ export const useStore = create<StoreState>((set, get) => ({
     get().pushToast({ title: 'Company added', description: `${company.name} was added.`, variant: 'success' });
     return company;
   },
+
+  updateCompany: (id, patch) => set((s) => ({ companies: s.companies.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: new Date().toISOString() } : c)) })),
+
+  removeCompanies: (ids) => set((s) => ({ companies: s.companies.filter((c) => !ids.includes(c.id)), contacts: s.contacts.map((c) => (c.companyId && ids.includes(c.companyId) ? { ...c, companyId: undefined } : c)) })),
 
   setContactCompany: (contactId, companyId) => {
     const state = get();

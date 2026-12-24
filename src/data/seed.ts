@@ -56,7 +56,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   const S = products.filter((x) => x.kind === 'service'), svc = (i: number) => S[i % S.length], paid = S.filter((x) => x.price > 0), sold = (i: number) => (paid.length ? paid : S)[i % (paid.length || S.length)];
 
   // ── customers ─────────────────────────────────────────────────────────
-  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(${[845, 201][i % 2]}) 555-01${70 + i}`, contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
+  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(${[845, 201][i % 2]}) 555-01${70 + i}`, street: `${int(`cs${i}`, 12, 340)} ${pick(`ca${i}`, STREETS)}`, town: TOWNS[i % TOWNS.length][0], zip: TOWNS[i % TOWNS.length][1], state: 'NY', contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
   const TAGS = ['regular', 'new', 'vip', 'referred', 'price sent', 'quiet'];
   const contacts: Contact[] = PEOPLE.map(([firstName, lastName], i) => {
     const id = `c_${i + 1}`, town = TOWNS[int(`tw${i}`, 0, TOWNS.length - 1)], co = i % 5 === 3 ? companies[(i * 3) % companies.length] : undefined, made = i < 6 ? int(`cr${i}`, 0, 6) : int(`cr${i}`, 7, 420), createdAt = iso(Math.min(now - 40 * MIN, weekday(at(addDays(today, -made), int(`ct${i}`, 545, 1070)))));
