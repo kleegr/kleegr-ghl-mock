@@ -1,12 +1,14 @@
 /** The customer's own phone, drawn on the screen: texts, WhatsApp, mail, a call, and the page behind a link. Everything on it is the same data as in the inbox. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, BatteryFull, CalendarCheck, Check, CheckCheck, ChevronLeft, CreditCard, FileText, Mail, MessageCircle, MessageSquare, Mic, MicOff, Pause, Phone as Handset, PhoneOff, Play, Signal, Star, Wifi } from 'lucide-react';
-import type { ID, Message } from '@/types';
+import type { ID, Message, WaStatus } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
 import { clockTime, cx } from '@/utils';
 import { act, appOf, be, ideas, useLive, writes, type App, type Sheet } from './live';
 import { callIn, hangUp, mute, sayable, talk, useCall } from './call';
+import { Story } from './Story';
+import { upFor } from './status';
 
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
 const APPS: { id: App; label: string; Icon: React.ElementType; color: string }[] = [
@@ -20,7 +22,7 @@ export function useTalk(contactId: ID) {
 
 /** size: big = beside the page, small = one of eight. */
 export function Phone({ contactId, size = 'big', app: fixed, className }: { contactId: ID; size?: 'big' | 'small'; app?: App; className?: string }) {
-  const contact = useStore((s) => s.contacts.find((c) => c.id === contactId)), account = useStore((s) => s.account), live = useLive((s) => (s.phone?.contactId === contactId ? s.phone : null)), mine = useLive((s) => s.mine === contactId), typing = useLive((s) => s.typing[contactId]), sheet = useLive((s) => s.sheet[contactId]), call = useCall((s) => (s.call?.contactId === contactId ? s.call : null));
+  const contact = useStore((s) => s.contacts.find((c) => c.id === contactId)), account = useStore((s) => s.account), live = useLive((s) => (s.phone?.contactId === contactId ? s.phone : null)), mine = useLive((s) => s.mine === contactId), typing = useLive((s) => s.typing[contactId]), sheet = useLive((s) => s.sheet[contactId]), call = useCall((s) => (s.call?.contactId === contactId ? s.call : null)), story = useLive((s) => s.story[contactId]), statuses = useStore((s) => s.statuses), up = useMemo(() => upFor(contactId, statuses), [contactId, statuses]), seen = !!up?.viewers.some((v) => v.contactId === contactId), open = statuses.find((x) => x.id === story);
   const talked = useTalk(contactId), last = talked[talked.length - 1], [own, setOwn] = useState<App | null>(null), app: App = fixed ?? own ?? live?.app ?? (last ? appOf(last.channel) : 'texts'), small = size === 'small';
   useEffect(() => setOwn(null), [live?.n, contactId]);
   const list = talked.filter((m) => appOf(m.channel) === app), apps = APPS.filter((a) => a.id === app || talked.some((m) => appOf(m.channel) === a.id) || (mine && a.id !== 'chat')), scroll = useRef<HTMLDivElement>(null);
@@ -34,11 +36,12 @@ export function Phone({ contactId, size = 'big', app: fixed, className }: { cont
           <span>{clockTime(new Date().toISOString()).replace(/ (AM|PM)/, '')}</span><span className={cx('absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#15171c]', small ? 'h-2.5 w-10' : 'h-[18px] w-[78px]')} />
           <span className="flex items-center gap-1"><Signal size={small ? 8 : 13} /><Wifi size={small ? 8 : 13} /><BatteryFull size={small ? 10 : 16} /></span>
         </div>
-        {call && !small && call.state !== 'over' ? <OnTheLine /> : sheet && !small ? <Page contactId={contactId} sheet={sheet} mine={mine} /> : (
+        {call && !small && call.state !== 'over' ? <OnTheLine /> : open && wa && !small ? <OpenStory contactId={contactId} s={open} typing={typing} mine={mine} /> : sheet && !small ? <Page contactId={contactId} sheet={sheet} mine={mine} /> : (
           <>
             <div className={cx('flex shrink-0 items-center gap-2 border-b', small ? 'px-2 py-1' : 'px-3 pb-2 pt-1', wa ? 'border-transparent bg-[#0b7a5f] text-white' : 'border-black/5 bg-[#f6f6f8]')}>
               {!small && <ChevronLeft size={20} className={wa ? '' : 'text-[#2f7cf6]'} />}
-              <span className={cx('grid shrink-0 place-items-center rounded-full font-semibold text-white', small ? 'h-5 w-5 text-[8px]' : 'h-9 w-9 text-[12px]')} style={{ background: account.color }}>{account.logoText}</span>
+              {wa && up && !small ? <button type="button" data-tour="people.statusRing" aria-label={`Open the Status of ${account.name}`} title="Status" onClick={() => { if (mine) useStore.getState().sawStatus(up.id, contactId); useLive.getState().setStory(contactId, up.id); }} className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-full p-[2px] ring-2', seen ? 'ring-white/40' : 'ring-[#25d366]')}><span className="grid h-full w-full place-items-center rounded-full text-[12px] font-semibold text-white" style={{ background: account.color }}>{account.logoText}</span></button>
+                : <span className={cx('grid shrink-0 place-items-center rounded-full font-semibold text-white', small ? 'h-5 w-5 text-[8px]' : 'h-9 w-9 text-[12px]')} style={{ background: account.color }}>{account.logoText}</span>}
               <span className="min-w-0 flex-1"><span className={cx('block truncate font-semibold', small ? 'text-[9px] leading-3' : 'text-[14px] leading-[18px]')}>{small ? name : account.name}</span>{!small && <span className={cx('block text-[11px] leading-[14px]', wa ? 'text-white/80' : 'text-[#6b7280]')}>{app === 'mail' ? account.email : wa ? 'business account' : account.phone}</span>}</span>
               {!small && <button type="button" data-tour="people.callOffice" aria-label={`Call ${account.name}`} title={`Call ${account.name}`} onClick={() => { be(contactId, app); void callIn(contactId, { guest: true, answered: 'ai' }); }} className={cx('grid h-9 w-9 place-items-center rounded-full', wa ? 'hover:bg-white/15' : 'text-[#2f7cf6] hover:bg-black/5')}><Handset size={18} /></button>}
             </div>
@@ -55,6 +58,14 @@ export function Phone({ contactId, size = 'big', app: fixed, className }: { cont
       </div>
     </div>
   );
+}
+
+/** The Status, open on his phone. He can like it and answer it right there. */
+function OpenStory({ contactId, s, typing, mine }: { contactId: ID; s: WaStatus; typing?: string; mine: boolean }) {
+  const [t, setT] = useState(''), close = () => useLive.getState().setStory(contactId), st = useStore.getState();
+  useEffect(() => { if (mine) st.sawStatus(s.id, contactId); }, [mine, s.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const send = (e: React.FormEvent) => { e.preventDefault(); if (!t.trim()) return; if (!mine) be(contactId, 'whatsapp'); void writes(contactId, t.trim(), { at_once: true, channel: 'whatsapp', status: s.id }); setT(''); close(); };
+  return <Story s={s} bar={mine ? 0 : 9} onClose={close} liked={s.likes?.includes(contactId)} onLike={() => st.sawStatus(s.id, contactId, true)}><form onSubmit={send} className="flex items-center gap-2 bg-black/20 px-3 py-2.5"><input aria-label="Answer the Status" value={typing ?? t} readOnly={typing !== undefined} onChange={(e) => setT(e.target.value)} placeholder="Reply" className="h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-[14px] text-[#111] outline-none placeholder:text-black/45" /><button type="submit" aria-label="Send the answer" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1faf55]"><ArrowUp size={19} /></button></form></Story>;
 }
 
 const LINK = /((?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.example\.com\/?\S*)/g;

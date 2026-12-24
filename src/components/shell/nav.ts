@@ -1,5 +1,5 @@
 import {
-  Activity, AudioLines, BarChart3, BookOpen, Bot, Braces, Briefcase, Building2, Calendar, AreaChart, Clock,
+  Activity, AudioLines, BarChart3, BookOpen, Bot, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Gift, Globe, GraduationCap,
   Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
@@ -237,6 +237,7 @@ export const NAV: NavGroup[] = [
   // Kleegr's own, below a line of their own, as in Kleegr's account.
   { id: 'tasks', label: 'Tasks / Projects', icon: ListChecks, tour: 'productivity.nav', path: '/productivity', pages: [], own: true },
   { id: 'tickets', label: 'Tickets', icon: Ticket, tour: 'nav.tickets', path: '/tickets', pages: [], own: true },
+  { id: 'whatsapp', label: 'WhatsApp Status', icon: CircleDashed, tour: 'nav.whatsappStatus', path: '/whatsapp-status', pages: [], own: true },
 ];
 
 export const SETTINGS_NAV: NavGroup = {

@@ -415,12 +415,14 @@ export interface Call {
 /** A WhatsApp Status. In the past = it's up or it was, in the future = planned. */
 export interface WaStatus {
   id: ID; words: string; color: string; at: string; /** Under the words instead of a color. */ photo?: string;
-  /** "Everybody" or "Tag: regular". */ to?: string; without?: ID[]; by?: ID;
+  /** "Everybody" or "Tag: regular". */ to?: string; without?: ID[]; by?: ID; /** Only these people. */ only?: ID[];
+  /** Not planned yet, only written. */ draft?: boolean; /** Only the office sees it. */ name?: string; /** Everybody who opens it gets this tag. */ tag?: string; likes?: ID[];
+  /** A photo, a video or a voice note instead of words on a color; the words stand under it. */ kind?: 'photo' | 'video' | 'voice'; file?: string; secs?: number;
   repeat?: { every: 'day' | 'week' | 'month'; day?: number }; /** How many days it stays up; WhatsApp takes it down after one, so it's posted again. */ days?: number;
   viewers: { contactId: ID; at: string }[]; replies: { contactId: ID; at: string; words: string }[];
 }
 export interface PhoneRules {
-  voicemail: boolean; voicemailWords: string; record: boolean; timeout: number; /** Everybody at once, or one after the other. */ ring: 'all' | 'turn'; afterHours: 'ai' | 'voicemail'; whatsappReply: string; declineWhatsapp: boolean;
+  voicemail: boolean; voicemailWords: string; record: boolean; timeout: number; /** Everybody at once, or one after the other. */ ring: 'all' | 'turn'; afterHours: 'ai' | 'voicemail'; whatsappReply: string; declineWhatsapp: boolean; /** They never see a Status. */ neverShow: ID[]; /** When "Add to queue" posts. */ postTimes: { day: number; min: number }[];
   /** "Press 1 for..." */ menu: { key: string; words: string; to: string }[];
 }
 export interface Snippet { id: ID; name: string; body: string }
@@ -574,7 +576,7 @@ export interface Look {
 export type FocusKind =
   | 'contact' | 'company' | 'conversation' | 'message' | 'opportunity' | 'pipeline' | 'appointment' | 'day' | 'invoice' | 'estimate' | 'document'
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
-  | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd';
+  | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd' | 'status';
 export interface Focus { kind: FocusKind; id?: ID; n: number }
 
 export interface Notification {

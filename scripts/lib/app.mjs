@@ -12,13 +12,13 @@ export async function app() {
   const entry = `
 import React from 'react'; import { renderToString } from 'react-dom/server';
 import App from '@/App'; import { NAV } from '@/components/shell/nav'; import { useStore } from '@/store/useStore';
-import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
+import { openIndustry, whoFits } from '@/store/industry'; import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
 ${mods.map((m, i) => `import * as m${i} from '@/${m}/commands';`).join('\n')}
 useStore.getServerState = useStore.getState;
 const commands = collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }); let at = '/';
 const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
 const work = new Work({ store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => { at = p; }, path: () => at, root: () => document.body }, commands);
-module.exports = { useStore, NAV, commands, work, path: () => at,
+module.exports = { openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
   draw: (path) => { window.kleegrStart = path; return renderToString(React.createElement(App)); },
   words: (path) => { window.kleegrStart = path; return renderToString(React.createElement(App)).replace(/<(style|script)[\\s\\S]*?<\\/\\1>/g, ' ').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim(); },
   run: (name, args = {}) => { const c = work.commands.get(name); if (c) { const r = c.run; if (!c.bare) { c.bare = true; c.run = (a, x) => r(a, { ...x, hand: none }); } } return work.run(name, args, new AbortController().signal); } };`;

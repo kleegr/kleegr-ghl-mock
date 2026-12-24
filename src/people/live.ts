@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
 import { isMade, spoken } from '@/store/base';
+import { setSeat } from '@/store/industry';
 import { answer, asMail, timesIn, type Answer, type Deed } from './reply';
 import { better, people } from './think';
 import { hash, personOf } from './who';
@@ -16,7 +17,7 @@ export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
 /** The page behind a link on his phone. step: 0 = open, 1 = pressed, 2 = done. */
 export interface Sheet { kind: Deed['do']; id: ID; step: 0 | 1 | 2; pick?: number }
-export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID }
+export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** It's for a place on this order: whoever gets it is put on. */ order?: string }
 
 interface LiveState {
   /** The phone that stands on the screen. n goes up with everything that happens on it. */
@@ -30,6 +31,9 @@ interface LiveState {
   crowd: Crowd | null;
   /** The watching page shows the phone itself: then none stands over the page. */
   stage: boolean;
+  /** The WhatsApp Status that's open on his phone. */
+  story: Record<ID, ID | undefined>;
+  setStory: (contactId: ID, status?: ID) => void;
   show: (contactId: ID, app?: App) => void;
   hide: () => void;
   fold: (small: boolean) => void;
@@ -37,7 +41,8 @@ interface LiveState {
   closeCrowd: () => void;
 }
 export const useLive = create<LiveState>((set) => ({
-  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, stage: false,
+  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, story: {}, stage: false,
+  setStory: (contactId, status) => set((s) => ({ story: { ...s.story, [contactId]: status } })),
   show: (contactId, app) => set((s) => ({ phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
   hide: () => set({ phone: null, mine: null }),
   fold: (small) => set({ small }),
@@ -84,10 +89,10 @@ export function wouldSay(id: ID, words: string, channel: Channel, o: { ref?: Mes
 }
 
 /** The customer writes: seen on his phone while he types, then it's in the inbox and sets off whatever waits for it. */
-export function writes(id: ID, words: string, o: { channel?: Channel; voice?: number; at_once?: boolean } = {}): Promise<Message | undefined> {
+export function writes(id: ID, words: string, o: { channel?: Channel; voice?: number; at_once?: boolean; status?: ID } = {}): Promise<Message | undefined> {
   return new Promise((ok) => {
     const c = contact(id), last = talkWith(id).filter((m) => !m.event && m.channel !== 'call').slice(-1)[0], channel = o.channel ?? last?.channel ?? 'sms'; if (!c) return ok(undefined);
-    const send = () => { const mail = channel === 'email', m = S().hear(id, words, { channel, voice: o.voice, ...(mail ? { subject: last?.subject ? (/^re:/i.test(last.subject) ? last.subject : `Re: ${last.subject}`) : 'A question' } : {}) }); swoosh(); bump(id); ok(m); };
+    const send = () => { const mail = channel === 'email', m = S().hear(id, words, { channel, voice: o.voice, status: o.status, ...(mail ? { subject: last?.subject ? (/^re:/i.test(last.subject) ? last.subject : `Re: ${last.subject}`) : 'A question' } : {}) }); swoosh(); bump(id); ok(m); };
     if (o.at_once || !people.pace) send(); else { drop(id); types(id, words, send); }
   });
 }
@@ -131,13 +136,13 @@ function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
   later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));
 }
 /** One text to several people. They answer one after the other, each like himself. {first} is filled in. */
-export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string) {
-  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {} } });
-  l.forEach((id) => { const m = S().write(id, words.replace(/\{\w*first\w*\}/g, contact(id)!.firstName || contact(id)!.lastName), { channel, auto }); if (m) asked.add(m.id); });
+export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string, order?: string) {
+  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {}, order } });
+  l.forEach((id) => { const m = S().write(id, words.replace(/\{\w*first\w*\}/g, contact(id)!.firstName || contact(id)!.lastName), { channel, auto }); if (m) asked.add(m.id); if (order) setSeat(order, id, 'Asked'); });
 }
 /** He takes one of them. The others who answered hear that it's filled. */
 export function takeOne(id: ID, yes?: string, others = 'It\'s filled, thank you for answering. Next time!') {
-  const c = L().crowd, p = contact(id); if (!c || !p) return; useLive.setState({ crowd: { ...c, taken: id } }); c.ids.forEach((x) => { if (x !== id) drop(x); });
+  const c = L().crowd, p = contact(id); if (!c || !p) return; useLive.setState({ crowd: { ...c, taken: id } }); c.ids.forEach((x) => { if (x !== id) drop(x); if (c.order) setSeat(c.order, x, x === id ? 'Yes' : 'No'); });
   S().write(id, yes ?? `You're in, ${p.firstName || p.lastName}. Thank you!`, { channel: c.channel }); c.ids.filter((x) => x !== id && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others, { channel: c.channel, auto: 'It\'s filled' }));
 }
 
@@ -159,6 +164,11 @@ export function ideas(id: ID): string[] {
 /** What the visitor says out loud or types while he's the customer. */
 export const guestSays = (words: string) => { const id = L().mine; return id ? writes(id, words, { at_once: true }) : Promise.resolve(undefined); };
 
+/** Told the moment a customer has written, whoever made him do it: the AI beside the page, the view of an automation. */
+export function onAnswer(f: (x: { contactId: ID; name: string; words: string; channel: Channel; visitor: boolean }) => void): () => void { listeners.add(f); return () => { listeners.delete(f); }; }
+const listeners = new Set<Parameters<typeof onAnswer>[0]>(), told = new Set<ID>();
+const tellAll = (m: Message) => { if (!listeners.size || told.has(m.id)) return; told.add(m.id); const id = S().conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (c) listeners.forEach((f) => f({ contactId: c.id, name: `${c.firstName} ${c.lastName}`.trim(), words: m.body, channel: m.channel, visitor: L().mine === c.id })); };
+
 // ── it runs by itself ─────────────────────────────────────────────────────
 let running: (() => void) | null = null;
 /** Is somebody there to answer? */
@@ -166,9 +176,9 @@ export const awake = () => !!running;
 export function start(): () => void {
   if (running) return running; let rev = S().demoRevision;
   const off = useStore.subscribe((s, was) => {
-    if (s.demoRevision !== rev) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ phone: null, mine: null, typing: {}, sheet: {}, crowd: null, small: false }); return; }
+    if (s.demoRevision !== rev) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ phone: null, mine: null, typing: {}, sheet: {}, crowd: null, story: {}, small: false }); return; }
     if (s.messages === was.messages) return; const old = was.messages.length > 0 ? was.messages[was.messages.length - 1]?.id : '';
-    for (let i = s.messages.length - 1; i >= 0 && (s.messages[i].id !== old || s.messages.length === was.messages.length); i--) { const m = s.messages[i]; if (s.messages.length - i > 60) break; if (m.direction !== 'outbound' || m.event || m.draft || m.channel === 'call' || !isMade(m.id) || handled.has(m.id)) continue; handled.add(m.id); setTimeout(() => still(m) && arrives(S().messages.find((x) => x.id === m.id)!), 0); }
+    for (let i = s.messages.length - 1; i >= 0 && (s.messages[i].id !== old || s.messages.length === was.messages.length); i--) { const m = s.messages[i]; if (s.messages.length - i > 60) break; if (m.direction === 'inbound' && !m.event && isMade(m.id)) setTimeout(() => tellAll(m), 0); if (m.direction !== 'outbound' || m.event || m.draft || m.channel === 'call' || !isMade(m.id) || handled.has(m.id)) continue; handled.add(m.id); setTimeout(() => still(m) && arrives(S().messages.find((x) => x.id === m.id)!), 0); }
     const at = L().phone; if (at && !s.contacts.some((c) => c.id === at.contactId)) L().hide();
   });
   running = () => { off(); running = null; }; return running;

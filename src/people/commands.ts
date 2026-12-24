@@ -1,0 +1,45 @@
+/** What the AI can do with the people outside: give the visitor a phone of his own, call and be called. */
+import type { Channel, Contact, ID } from '@/types';
+import { Problem, type Command, type Ctx } from '@/assistant/types';
+import { bare, fullName } from '@/assistant/people';
+import { focus } from '@/assistant/hands/screen';
+import { be, guest, guestSays, talkWith, useLive, writes, type App } from './live';
+import { callIn, callOut, hangUp, pickUp, talk, useCall, type Line } from './call';
+import { personOf } from './who';
+
+const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|true|sure|ok|1)/i.test(str(v));
+const CH: [RegExp, Channel, App][] = [[/whats/i, 'whatsapp', 'whatsapp'], [/mail/i, 'email', 'mail'], [/chat|site/i, 'webchat', 'chat'], [/text|sms/i, 'sms', 'texts']];
+const channel = (v: unknown) => CH.find(([r]) => r.test(str(v)));
+const live = () => useLive.getState(), onCall = () => { const c = useCall.getState().call; return c && c.state !== 'over' ? c : null; };
+const chat = (c: Ctx, id: ID) => c.store().conversations.filter((x) => x.contactId === id && !x.group).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
+const open = async (c: Ctx, p: Contact) => { const v = chat(c, p.id); if (v) await focus(c, 'conversation', v.id, { text: fullName(p) }); };
+
+export const commands: Command[] = [
+  { name: 'crowd.close', does: 'puts the phones of the people who were asked away', looks: true, run() { live().closeCrowd(); return { did: 'the phones are away' }; } },
+
+  // ── he's the customer ──
+  { name: 'customer.be', does: 'gives him the phone of one of his customers or workers: from now on HE is that person, writes and answers there with his finger or his voice, and sees what happens in the office. "Be the one who cancels"', needs: { who: 'whose phone', 'words?': 'only when he already said what to write', 'channel?': 'text, whatsapp or email' }, screen: '/conversations',
+    async run(a, c) { const x = channel(a.channel), w = str(a.words); if (!str(a.who)) throw new Problem('Who do you want to be?'); const p = c.make(str(a.who)); be(p.id, x?.[2] ?? 'texts'); await open(c, p); if (w) { await writes(p.id, w, { at_once: true, channel: x?.[1] }); return { did: `${fullName(p)} wrote: "${w}"`, point: { text: w.slice(0, 60) } }; } return { did: `that phone on the screen is ${fullName(p)}'s, and it's his now: nobody answers for ${fullName(p)}` }; } },
+  { name: 'customer.me', does: 'makes him a customer with his own first name: the phone on the screen is his, texts, emails and WhatsApp come to him there. Never ask for his number', needs: { name: 'his first name', 'words?': 'the first text to him, from the business', 'channel?': 'text, whatsapp or email' }, screen: '/conversations',
+    async run(a, c) { const n = bare(str(a.name)).split(' ')[0], x = channel(a.channel), w = str(a.words); if (!n) throw new Problem('What\'s your first name?'); const p = guest(n); if (x) be(p.id, x[2]); if (w) c.store().write(p.id, w, { channel: x?.[1] ?? 'sms' }); await open(c, p); return { did: `${p.firstName} is a customer now, the phone on the screen is his and the number on it is made up${w ? `. It went to him: "${w}"` : ''}` }; } },
+  { name: 'customer.says', does: 'he\'s the customer now (customer.be, customer.me) and says out loud what he\'d write: puts his words on his phone and sends them', needs: { words: 'exactly his words' }, screen: '/conversations',
+    async run(a, c) { const id = live().mine, w = str(a.words); if (!id) throw new Problem('He has no phone yet. Who does he want to be?'); if (!w) throw new Problem('What do you want to write?'); const p = c.store().contacts.find((x) => x.id === id)!; await guestSays(w); await open(c, p); return { did: `${fullName(p)} wrote: "${w}"`, point: { text: w.slice(0, 60) } }; } },
+  { name: 'message.comes-in', does: 'a customer writes: he sees it being typed on the customer\'s phone, it lands in the inbox, and whatever is set for it starts by itself', needs: { who: 'name', words: 'what the customer writes, short, in the customer\'s own way', 'channel?': 'text, whatsapp, email, website chat' }, screen: '/conversations',
+    async run(a, c) { const p = c.make(str(a.who)), w = str(a.words) || personOf(p).asks, x = channel(a.channel); live().show(p.id, x?.[2]); await writes(p.id, w, { channel: x?.[1] }); await open(c, p); return { did: `${fullName(p)} wrote${x ? ` by ${x[1] === 'sms' ? 'text' : x[1]}` : ''}: "${w}"`, point: { text: w.slice(0, 60) } }; } },
+  { name: 'customer.phone', does: 'shows what stands on a customer\'s phone right now, or puts the phone away', needs: { 'who?': 'name', 'away?': 'yes puts it away' }, looks: true,
+    run(a, c) { if (yes(a.away) || !str(a.who)) { live().hide(); return { did: 'the phone is away' }; } const p = c.find(str(a.who)), l = talkWith(p.id).filter((m) => m.channel !== 'call').slice(-1)[0]; live().show(p.id); return { did: `${fullName(p)}'s phone is on the screen${l ? `, the last thing on it: "${l.body.slice(0, 90)}"` : ''}` }; } },
+
+  // ── the phone ──
+  { name: 'phone.call', does: 'calls somebody: it rings, that person picks up, "Hi, how are you?", and the VISITOR talks, not you. With talks: "ai" the business\'s own phone AI makes the call and he watches it. Stay quiet until it\'s over', needs: { who: 'name', 'about?': 'what it\'s about, one sentence', 'talks?': 'visitor, or ai' }, screen: '/conversations',
+    async run(a, c) { const p = c.find(str(a.who)), ai = /\bai\b|robot|agent|itself/i.test(str(a.talks)); if (onCall()) throw new Problem('There\'s a call on right now. Hang up first?', { name: 'phone.hang-up', args: {} }); await open(c, p); void callOut(p.id, { by: ai ? 'ai' : 'you', about: str(a.about) || undefined }); return { did: `it's ringing at ${fullName(p)}. ${ai ? 'The phone AI talks, every word shows' : 'He talks himself now'}` }; } },
+  { name: 'phone.say', does: 'says something on the call that\'s on, when he tells you what to say', needs: { words: 'exactly what to say' }, looks: true, run(a) { const k = onCall(); if (!k) throw new Problem('Nobody is on the phone.'); void talk(str(a.words)); return { did: `said it: "${str(a.words)}"` }; } },
+  { name: 'phone.pick-up', does: 'picks up the phone that\'s ringing, he talks to the customer himself', run() { const k = onCall(); if (!k || k.state !== 'rings') throw new Problem('Nothing is ringing.'); void pickUp(); return { did: 'picked up, he talks now' }; } },
+  { name: 'phone.hang-up', does: 'ends the call', run() { if (!onCall()) throw new Problem('Nobody is on the phone.'); hangUp(); const l = useCall.getState().last; return { did: `the call is over${l ? `: ${l.summary}` : ''}` }; } },
+  { name: 'call.comes-in', does: 'a customer calls the business. answered ai: his own phone AI picks up in the business\'s name and books or takes the message. nobody: a missed call, a voicemail, and the text that goes out by itself. visitor: it rings and HE picks up. himself: the visitor is the one who calls in and talks to the phone AI', needs: { 'who?': 'name of the customer', why: 'what the customer wants, one or two sentences in his own words', answered: 'ai, nobody, visitor or himself', 'talk?': 'only when the call has to go a certain way: 4 to 8 short lines, "Caller: ..." and "AI: ...", with / between', 'first?': 'the visitor\'s first name, for himself' }, screen: '/conversations',
+    async run(a, c) {
+      if (onCall()) throw new Problem('There\'s a call on right now.'); const by = str(a.answered).toLowerCase(), why = str(a.why) || undefined;
+      if (/himself|calls in/.test(by)) { const p = str(a.first) ? guest(bare(str(a.first))) : live().mine ? c.store().contacts.find((x) => x.id === live().mine)! : str(a.who) ? c.make(str(a.who)) : guest('You'); be(p.id, 'texts'); void callIn(p.id, { guest: true, answered: 'ai' }); return { did: `${fullName(p)} calls the business, the phone AI picks up, and he talks to it himself` }; }
+      const p = c.make(str(a.who)), how = /nobody|no ?one|missed|not/.test(by) ? 'nobody' as const : /visitor|\bhe\b|\bme\b/.test(by) ? 'you' as const : 'ai' as const, lines: Line[] = str(a.talk).split(/\s*\/\s*/).filter(Boolean).map((x) => ({ who: /^(ai|us|office|phone)/i.test(x) ? 'us' as const : 'caller' as const, text: x.replace(/^[^:]{1,20}:\s*/, '') })).filter((x) => x.text);
+      await open(c, p); void callIn(p.id, { why, answered: how, lines: how === 'ai' && lines.length > 2 ? lines : undefined }); return { did: `${fullName(p)} is calling${why ? ` about "${why}"` : ''}. ${how === 'nobody' ? 'Nobody picks up: a voicemail, and then the text that goes out by itself' : how === 'you' ? 'It rings, and he picks up himself' : 'The phone AI picks up, every word shows'}` };
+    } },
+];
