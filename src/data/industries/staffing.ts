@@ -183,7 +183,7 @@ export const staffing: Industry = {
   words: ['staffing', 'temps', 'temp agency', 'workers', 'send out workers', 'employment agency', 'recruiting', 'recruiter', 'placement', 'day labor', 'nurses agency'],
   plan, kit,
   names: { Opportunities: 'Orders', Contacts: 'Clients and workers', Invoices: 'Bills', Pipeline: 'Board' },
-  away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
+  away: ['/lists/list_1', '/lists/list_2', 'field', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   top: ['special', '/opportunities', '/contacts', '/conversations'],
   special: {
     name: 'Shifts', icon: 'users', view: 'shifts',
@@ -194,8 +194,8 @@ export const staffing: Industry = {
   numbers: (d) => {
     const week = d.rows('Orders').filter((o) => d.day(o.Day) >= 0 && d.day(o.Day) < 8), asks = week.reduce((t, o) => t + Number(o['Asks for']), 0), has = week.reduce((t, o) => t + Number(o.Has), 0), hours = d.rows('Hours'), open = hours.filter((x) => x['Stands at'] !== 'Billed'), ends = d.rows('Cards').filter((c) => d.day(c.Ends) >= 0 && d.day(c.Ends) <= 30);
     return [
-      { label: 'People asked for, next 7 days', value: String(asks), under: `${week.length} orders`, opens: 'special' }, { label: 'Set', value: String(has), under: 'said yes', opens: 'special', good: has === asks }, { label: 'Still open', value: String(asks - has), under: week.filter((o) => Number(o.Has) < Number(o['Asks for'])).map((o) => String(o.Client)).slice(0, 2).join(', '), opens: 'special', good: asks === has },
-      { label: 'Worked, not billed yet', value: money(open.reduce((t, x) => t + Number(x.Hours) * Number(x['We bill']), 0)), under: `${open.reduce((t, x) => t + Number(x.Hours), 0)} hours`, opens: '/lists/Hours' }, { label: 'Cards that end this month', value: String(ends.length), under: ends.map((c) => d.first(c.Worker)).slice(0, 3).join(', '), opens: '/lists/Cards', good: !ends.length },
+      { label: 'Asked for, 7 days', value: String(asks), under: `${week.length} orders`, opens: 'special' }, { label: 'Set', value: String(has), under: 'said yes', opens: 'special', good: has === asks }, { label: 'Still open', value: String(asks - has), under: week.filter((o) => Number(o.Has) < Number(o['Asks for'])).map((o) => String(o.Client)).slice(0, 2).join(', '), opens: 'special', good: asks === has },
+      { label: 'Worked, not billed yet', value: money(open.reduce((t, x) => t + Number(x.Hours) * Number(x['We bill']), 0)), under: `${open.reduce((t, x) => t + Number(x.Hours), 0)} hours`, opens: '/lists/Hours' }, { label: 'Cards that run out', value: String(ends.length), under: ends.length ? `this month: ${ends.map((c) => d.first(c.Worker)).slice(0, 3).join(', ')}` : 'none this month', opens: '/lists/Cards', good: !ends.length },
     ];
   },
   clash: (d) => {

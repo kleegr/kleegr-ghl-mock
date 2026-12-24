@@ -29,10 +29,10 @@ export function Shifts({ uses, clashes }: { uses: Record<string, string>; clashe
               {orders.filter((o) => d.day(o.Day) === day).map((o) => {
                 const there = seats.filter((s) => String(s.Order) === String(o.Order) && s.Said !== 'No' && s.Said !== "Didn't come").sort((a, b) => (STATE[String(a.Said)] === 'yes' ? 0 : 1) - (STATE[String(b.Said)] === 'yes' ? 0 : 1)), left = Math.max(0, Number(o['Asks for']) - there.length), full = Number(o.Has) >= Number(o['Asks for']);
                 return (
-                  <article key={o.id} data-id={o.id} data-tour={`special.order.${o.Order}`} onClick={() => setPicked(String(o.Order))} className={cx('flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border bg-surface px-4 py-3 shadow-xs', no === String(o.Order) ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
-                    <div className="w-[92px] shrink-0"><p className="text-sm font-semibold tabular-nums text-ink">{String(o.From)}</p><p className="text-xs tabular-nums text-ink-gray">to {String(o.To)}</p></div>
-                    <div className="min-w-[150px] flex-1 basis-40"><p className="truncate text-sm font-semibold text-ink">{String(o.Client)}</p><p className="truncate text-13 text-ink-gray">{String(o.Job)}{o['Everybody needs'] !== 'Nothing' ? ', needs the card' : ''}</p></div>
-                    <div className="flex flex-[2] flex-wrap gap-x-1 gap-y-2">
+                  <article key={o.id} data-id={o.id} data-tour={`special.order.${o.Order}`} onClick={() => setPicked(String(o.Order))} className={cx('flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-3 rounded-xl xl:gap-x-5 border bg-surface px-4 py-3 shadow-xs', no === String(o.Order) ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
+                    <div className="w-[84px] shrink-0 xl:w-[92px]"><p className="text-sm font-semibold tabular-nums text-ink">{String(o.From)}</p><p className="text-xs tabular-nums text-ink-gray">to {String(o.To)}</p></div>
+                    <div className="min-w-[130px] flex-1 basis-32"><p className="truncate text-sm font-semibold text-ink">{String(o.Client)}</p><p className="truncate text-13 text-ink-gray">{String(o.Job)}{o['Everybody needs'] !== 'Nothing' ? ', needs the card' : ''}</p></div>
+                    <div className="flex min-w-0 flex-[2] basis-60 flex-wrap gap-x-1 gap-y-2">
                       {there.map((s) => <Spot key={s.id} id={s.id} name={d.name(s.Worker)} state={STATE[String(s.Said)] ?? 'no'} bad={bad(o, s.Worker)} />)}
                       {Array.from({ length: left }, (_, i) => <Spot key={i} state="open" />)}
                     </div>
@@ -50,7 +50,7 @@ export function Shifts({ uses, clashes }: { uses: Record<string, string>; clashe
 function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeof rowsOf>; seats: Row[]; uses: Record<string, string>; bad: (id: unknown) => boolean; close: () => void }) {
   const go = useGo(), toast = useSay(), no = String(o.Order), today = d.day(o.Day) <= 0, on = seats.filter((s) => STATE[String(s.Said)] === 'yes'), fits = whoFits(no).filter((f) => !seats.some((s) => s.Worker === f.contactId && s.Said === 'Asked')), asked = seats.filter((s) => s.Said === 'Asked'), cards = d.rows(uses.cards), full = Number(o.Has) >= Number(o['Asks for']);
   return (
-    <aside data-tour="special.beside" className="w-full shrink-0 rounded-xl border border-line bg-surface shadow-xs lg:sticky lg:top-0 lg:w-[360px]">
+    <aside data-tour="special.beside" className="w-full shrink-0 rounded-xl border border-line bg-surface shadow-xs lg:sticky lg:top-0 lg:w-[340px] xl:w-[360px]">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{String(o.Client)}</h3><p className="text-13 text-ink-gray">Order {no}, {dayWord(o.Day)}, {String(o.From)} to {String(o.To)}</p>{o['Good to know'] && <p className="mt-1 text-13 text-ink-muted">{String(o['Good to know'])}</p>}</div>
         <button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken lg:hidden"><X className="h-4 w-4" /></button>
