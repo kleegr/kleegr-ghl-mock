@@ -11,8 +11,11 @@ const money = (s: string) => Math.max(0, Math.round(Number(String(s).replace(/[^
 const CHANNEL: Record<string, Channel> = { sms: 'sms', text: 'sms', whatsapp: 'whatsapp', email: 'email', webchat: 'webchat', website: 'webchat', facebook: 'facebook', instagram: 'instagram' };
 const one = (w: string) => (/ies$/i.test(w) ? w.replace(/ies$/i, 'y') : /(ss|x|ch)es$/i.test(w) ? w.replace(/es$/i, '') : w.replace(/([^s])s$/i, '$1'));
 
+/** "3", "in 3 days", "tomorrow" and even a whole date: days from today. What makes no sense gets a day that does. */
+const days = (v: string, at: number) => { const t = v.trim().toLowerCase(), n = /^\D{0,8}-?\d{1,3}(\s*days?.*)?$/.test(t) ? Number(t.match(/-?\d+/)![0]) : NaN; return /^today|^tonight/.test(t) ? 0 : /^tomorrow/.test(t) ? 1 : /^yesterday/.test(t) ? -1 : Number.isFinite(n) && Math.abs(n) < 400 ? n : [1, 0, 3, 5, 2, 7, -1, 12, 4][at % 9]; };
+
 export class Fitter {
-  private p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false; private own: PlanList | null = null; private named: boolean;
+  private p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false; private own: PlanList | null = null; /** where each column stands in his lines */ private at: number[] = []; private named: boolean;
   constructor(base: Partial<BusinessPlan>, put: (p: Partial<BusinessPlan>) => void, named = false) { this.p = { ...base }; this.put = put; this.named = !!named; }
   read(text: string, done: boolean) {
     const all = text.split('\n'), end = done ? all.length : all.length - 1;
@@ -23,10 +26,13 @@ export class Fitter {
     const p = this.p; if (!w[0]) return; this.new = true;
     if (k === 'NAME') { if (!this.named) p.name = w[0].replace(/["“”.]/g, '').slice(0, 40); }
     else if (k === 'OWN') {
-      const fields = (w[2] || '').split(/;\s*/).map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0]).slice(0, 7).map(([name, kind = 'text']): PlanList['fields'][number] => (/^customer$/i.test(kind) ? { name, type: 'customer' } : /^date$/i.test(kind) ? { name, type: 'date' } : /^(money|price)$/i.test(kind) ? { name, type: 'money' } : /^number$/i.test(kind) ? { name, type: 'number' } : kind.includes('/') ? { name, type: 'choice', options: kind.split('/').map((o) => o.trim()).filter(Boolean).slice(0, 7) } : { name, type: 'text' }));
-      if (fields.length > 2) this.own = { many: w[0].slice(0, 24), one: (w[1] || one(w[0])).slice(0, 24), icon: 'list', fields, rows: [] };
+      const at = w.findIndex((x, i) => i > 0 && x.includes('=')), heads = at < 0 ? [] : w.slice(1, at), cols = at < 0 ? [] : w.slice(at).join('; ').split(/;\s*/).map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0]);
+      const kept = cols.map((c, i) => ({ c, i })).filter((x) => !/phone/i.test(x.c[0])).slice(0, 6), fields = kept.map(({ c: [name, kind = 'text'] }): PlanList['fields'][number] => (/^customer$/i.test(kind) ? { name, type: 'customer' } : /^date$/i.test(kind) ? { name, type: 'date' } : /^(money|price)$/i.test(kind) ? { name, type: 'money' } : /^number$/i.test(kind) ? { name, type: 'number' } : kind.includes('/') ? { name, type: 'choice', options: kind.split('/').map((o) => o.trim()).filter(Boolean).slice(0, 7) } : { name, type: 'text' }));
+      const single = (heads[0] || one(w[0])).slice(0, 24); const titled = fields[0]?.type !== 'text'; if (titled) fields.unshift({ name: (heads[1] || single).slice(0, 24), type: 'text' });
+      this.at = titled ? [0, ...kept.map((x) => x.i + 1)] : kept.map((x) => x.i);
+      if (fields.length > 2) this.own = { many: w[0].slice(0, 24), one: single, icon: 'list', fields, rows: [] };
     } else if (k === 'ROW' && this.own) {
-      const r = this.own.fields.map((f, i): string | number => { const v = w[i] ?? '', n = Number(String(v).replace(/[^\d.-]/g, '')); return f.type === 'customer' ? Math.min(20, Math.max(1, Math.round(n) || this.own!.rows.length + 1)) : f.type === 'date' ? Math.round(n) || 0 : f.type === 'money' || f.type === 'number' ? n || 0 : f.type === 'choice' ? f.options!.find((o) => o.toLowerCase() === v.toLowerCase()) ?? f.options![0] : v; }); this.own.rows.push(r); p.lists = [this.own];
+      const at = this.own.rows.length, short = w.length <= Math.max(...this.at) && this.at[1] === 1 && /^\d+$/.test(w[0]) ? 1 : 0, r = this.own.fields.map((f, i): string | number => { const v = w[this.at[i] - short] ?? '', n = Number(String(v).replace(/[^\d.-]/g, '')); return f.type === 'customer' ? Math.min(20, Math.max(1, Math.round(n) || at + 1)) : f.type === 'date' ? days(v, at) : f.type === 'money' || f.type === 'number' ? n || 0 : f.type === 'choice' ? f.options!.find((o) => o.toLowerCase() === v.toLowerCase()) ?? f.options![at % f.options!.length] : i === 0 && !/[a-z]{2}/i.test(v) ? this.p.services?.[at % (this.p.services.length || 1)]?.name ?? v : v; }); this.own.rows.push(r); p.lists = [this.own];
     } else if (k === 'ASK') p.asks = w[0]; else if (k === 'KNOW') { if (w[1]) p.faq = [...(p.faq || []), { q: w[0], a: w[1] }]; }
     else if (k === 'SERVICE') p.services = [...(p.services || []), { name: w[0], price: money(w[1]), minutes: 60 }];
     else if (k === 'BOARD') { p.work = { one: one(w[0].slice(0, 24)), many: w[0].slice(0, 24) }; p.board = { name: w[0].slice(0, 24), steps: p.board?.steps || [] }; }

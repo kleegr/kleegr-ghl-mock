@@ -86,21 +86,27 @@ export function honest(s: string, known: string): boolean {
 }
 
 /** The second question to the AI, beside the talk: his whole office, made up out of what he said. */
+const FIRST = ['Star', 'Main Street', 'Hudson', 'Royal', 'Prime', 'Golden', 'Valley', 'City', 'Express', 'Ridge', 'First Class', 'Diamond'];
 export const make = (biz: string, does: string, notes: string[], steps: number) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
 The business: ${biz || 'no name yet'}. What it does, in the owner's own words: "${does}".${notes.length ? ' He also said: ' + notes.join('; ') + '.' : ''}
-Around New York, many customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices fitting the work: a leaking faucet isn't $4,000 and a kitchen isn't $400. No percent, no real companies, nothing on Friday afternoon or Saturday, nothing not fit for a child.
+Every line below belongs to this trade and to no other one: what's sold, what's asked, the steps, the list, the questions. A car service drives people, it doesn't repair anything; a school has students and parents, a store has orders and shelves.
+Around New York, many customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices as they really are in this trade, for one usual sale, never 0. No percent, no real companies, no phone numbers, nothing on Friday afternoon or Saturday, nothing sad like a funeral or an illness, nothing not fit for a child.
 Answer only with these lines, in this order, no other words:
-${biz ? '' : 'NAME: a name such a business around here really has, two or three words, no famous one        (1 line)\n'}SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
-BOARD: one word for what goes over his board: Jobs, Orders, Rentals, Cases        (1 line)
+TRADE: who comes to this business, what they pay for, and what he has to keep track of every day        (1 line, at most 30 words)
+${biz ? '' : `NAME: ${FIRST[Math.floor(Math.random() * FIRST.length)]} and one or two words that say this trade        (1 line)\n`}SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
+BOARD: one word for what goes over his board: Orders, Rides, Students, Rentals, Cases, whatever fits        (1 line)
 CALENDAR: a kind of appointment he has, two or three words        (2 or 3 lines)
-STEP: a step a job or an order goes through here, in his words, one to three words, no comma        (${steps} lines, first the new ones. The second last is where it's won and finished, the last where it's lost, in his words)
+STEP: a step it goes through here, in his words, one to three words, no comma        (${steps} lines, first the new ones. The second last is where it's won and finished, the last where it's lost, in his words)
 JOB: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at        (10 lines)
-OWN: the one list only this trade keeps, the thing its owner looks at first in the morning. Many | one | column = kind; column = kind; ...        (1 line. 5 or 6 columns. Kinds: customer, date, money, number, text, or choices with / between them, like Booked/On the way/Done. The first column says which one it is, the second is always "Customer = customer", the last is choices: where it stands. A caterer: Events | Event | Event = text; Customer = customer; Day = date; Guests = number; Menu = text; Stands at = Planned/Cooking/Delivered)
-ROW: one line of that list, its values in the same order with | between them        (9 lines, each really different. Customer: a number from 1 to 20. Date: days from today, -3 or 12, most of them coming ones)
+OWN: the one list only this trade keeps, what its owner looks at first in the morning. Four parts with | between: many | one | what the first column is called | the other columns, each as name = kind, with ; between        (1 line. The other columns are 4 or 5: first "Customer = customer", last where it stands, with the choices and / between them. Kinds: customer, date, money, number, text, or choices. Not the same word as the board)
+ROW: one line of that list: first which one it is, in words, then the values of the other columns in their order, with | between        (9 lines, each really different. Customer: a number from 1 to 20. Date: how many days from today, only the number, like 0, 3, 12 or -2)
+For a boat rental these two would be:
+OWN: Boats out | Boat | Boat | Customer = customer; Back on = date; People = number; Deposit = money; Stands at = Booked/On the water/Back/Late
+ROW: Blue pontoon, 10 seats | 4 | 2 | 8 | 200 | Booked
 VISIT: what for, two to five words        (8 lines)
 CHAT: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back        (5 lines, each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first)
 TASK: something for him or his people to do today, at most 7 words        (5 lines)
 REVIEW: 5, 4 or 2 | what the customer wrote, at most 16 words        (3 lines)
 ASK: what somebody new writes to this business first, in his own words, at most 14 words        (1 line)
 KNOW: what people ask on the phone here | the answer, at most 18 words, with the hour or the price in it        (5 lines)
-RULE: a name | when it starts, in plain words | step; step; step        (3 lines, what he'd want to happen by itself)`;
+RULE: a name | when it starts, in plain words | step; step; step        (3 lines, what he'd want to happen by itself, like text the customer; wait 1 day; call him)`;
