@@ -94,7 +94,7 @@ function Free({ h, sign }: { h: number; /** where Kleegr's name stands nowhere e
   return (
     <button type="button" data-tour="free" onClick={() => go('/free-demo')} className="flex items-center gap-7 bg-[#101828] px-8 text-left text-white" style={{ left: 0, bottom: 0, width: 1080, height: h }}>
       {sign && <img src={logo} alt="Kleegr" className="h-[62px] shrink-0 brightness-0 invert" />}
-      <span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">Book your free demo, get a $1,000 credit.</span><span className="mt-1.5 block text-[21px] leading-7 text-[#cbd2e0]">And you&apos;re in the raffle: a free interview with the influencer of your choice.</span></span>
+      <span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">Book today, get a $250 Kleegr credit.</span><span className="mt-1.5 block text-[21px] leading-7 text-[#cbd2e0]">And you&apos;re in the raffle: a free interview with the influencer of your choice.</span></span>
       <span className="shrink-0 rounded-xl bg-white p-0.5"><QrArt words="https://kleegr.com/show" size={h - 28} /></span>
     </button>);
 }

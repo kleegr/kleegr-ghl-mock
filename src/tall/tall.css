@@ -38,3 +38,7 @@ html.tl-day.tl.tl body { transition: top .55s cubic-bezier(.3,.8,.3,1); box-shad
 @keyframes tl-dot { 0%, 100% { box-shadow: 0 0 0 0 rgb(168 85 247 / .6); } 60% { box-shadow: 0 0 0 11px rgb(168 85 247 / 0); } }
 /* Signing up in his layout: the keys stand in the bottom part, and Kleegr's name on top already. */
 html.tl-own #root :has(> [data-tour="close.keys"]) { display: none; }
+html.tl-own.tl-signs #root img[alt="Kleegr"] { visibility: hidden; }
+html.tl-own [data-tour="close.page"] > main { padding-top: 0 !important; zoom: 1.14; }
+html.tl-own [data-tour="close.page"] > header { padding-top: 12px; padding-bottom: 4px; }
+html.tl-own [data-tour="close.page"] > header button { background: #fff; border: 2px solid #d9c6fb; color: rgb(var(--ink)); }
