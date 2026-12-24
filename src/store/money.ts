@@ -1,5 +1,5 @@
 import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, LateFee, Paper, Payment } from '@/types';
-import { DAY, overRest, weekday } from '@/data/hours';
+import { at, DAY, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 
@@ -80,10 +80,10 @@ export function repeating(l: Invoice[]): Invoice[] {
   for (const v of l) if (v.recurring) { const key = `${v.contactId}|${plainName(v)}`, was = newest.get(key); if (!was || +new Date(v.issuedAt) > +new Date(was.issuedAt)) newest.set(key, v); }
   return [...newest.values()];
 }
-/** When the next one goes out. Never on a Friday afternoon or a Saturday. */
+/** When the next one goes out: in the morning, never at midnight, never on a Friday afternoon or a Saturday. */
 export function nextBill(v: Invoice): number {
   const d = new Date(v.issuedAt); if (v.recurring === 'weekly') d.setDate(d.getDate() + 7); else if (v.recurring === 'yearly') d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
-  return weekday(+d);
+  const t = weekday(+d); return minuteOf(t) < 480 ? at(startOfDay(t), 540) : t;
 }
 /** Repeating bills that fall due between two moments, for the clock (automations.ts, `clocked`). */
 export function* repeatsDue(get: Get, from: number, to: number): Generator<{ at: number; run: () => void }> {
