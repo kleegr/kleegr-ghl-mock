@@ -1,0 +1,22 @@
+/** What the show day needs, in one place. `boot` runs once in main.tsx, `Door` stands around the app, `Booth` inside of it. */
+import { useSyncExternalStore, type ReactNode } from 'react';
+import { Check } from './Check';
+import { setBooth, useBooth } from './flag';
+import { badKey, lock } from './lock';
+import { keepFiles } from './saved';
+import { Typing } from './Typing';
+import { WayOut } from './WayOut';
+import './booth.css';
+
+/** /check stands alone: nothing of the demo runs behind it until "Start the show". */
+const CHECK = /^\/check\/?$/;
+let check = typeof window !== 'undefined' && CHECK.test((import.meta.env.VITE_PAGE ? (window as { kleegrStart?: string }).kleegrStart : typeof location === 'undefined' ? '' : location.pathname) ?? '');
+const ears = new Set<() => void>(), hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+const home = () => { if (import.meta.env.VITE_PAGE) (window as { kleegrStart?: string }).kleegrStart = '/'; else history.replaceState(null, '', '/'); };
+const into = () => { check = false; ears.forEach((f) => f()); };
+
+export function Door({ children }: { children: ReactNode }) { const at = useSyncExternalStore(hear, () => check, () => check); return at ? <Check home={home} into={into} /> : <>{children}</>; }
+export const Booth = () => <><Typing /><WayOut /></>;
+export function boot(): void { lock(); keepFiles(); }
+// The page build is the one we look at and try: kleegrBooth(true) makes it the screen at the show, kleegrStart = '/check' opens the page for the morning.
+if (import.meta.env.VITE_PAGE && typeof window !== 'undefined') Object.assign(window, { kleegrBooth: setBooth, kleegrDoor: useBooth, kleegrLock: { lock, badKey } });
