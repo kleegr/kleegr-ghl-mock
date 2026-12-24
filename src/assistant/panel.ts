@@ -1,5 +1,4 @@
 import type { Talk, View } from './talk';
-import { tradeButtons } from '@/store/industry';
 import { Orb } from './orb';
 import { bothers } from './ready';
 import { turn } from './turn';
@@ -74,9 +73,9 @@ export class Panel {
     if (v.doing && v.doing !== l?.doing && !rest) this.did = [v.doing, ...this.did.filter((x) => x !== v.doing)].slice(0, 3);
     const he = $('.he'), w = v.guest ? `You're the customer now. You're calling ${v.guest}` : v.call ? v.note || "Talk, I'm quiet until you hang up" : v.note || (rest ? (v.paused && this.t.memory.turns.length > 1 ? 'Everything you two made still stands there' : 'Press here and talk') : v.loud && v.state === 'listening' ? 'Hold the button while you talk' : v.heard); if (he.textContent !== w) he.textContent = w;
     const m = $('.me'); if (m.textContent !== me) { m.textContent = me; m.classList.toggle('long', me.length > 78); m.classList.remove('new'); void m.offsetWidth; m.classList.add('new'); }
-    const d = $('.did'), pick = rest && !v.paused && !v.call && !v.note, key = pick ? 'pick' : this.did.join('|'); if (pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...tradeButtons().slice(0, 9).map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x.label; b.onclick = (e) => { e.stopPropagation(); void this.t.start('', x.label); }; return b; })); } 
-    const ask = !rest && !v.call && (v.state === 'listening' || v.state === 'hearing') ? (v.state === 'hearing' ? this.taps : answers(v.line, tradeButtons().map((x) => x.label), bothers())) : []; this.taps = ask; if (!pick && ask.length) { const k = `ask|${this.did[0] || ''}|${ask.join('|')}`; if (d.dataset.key !== k) { d.dataset.key = k; d.replaceChildren(...this.did.slice(0, 1).map((x) => this.line(x)), ...ask.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x; b.onclick = (e) => { e.stopPropagation(); this.taps = []; void this.t.type(x); }; return b; })); } }
-    else if (!pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...this.did.map((x) => this.line(x))); }
+    const d = $('.did'), key = this.did.join('|');
+    const ask = !rest && !v.call && (v.state === 'listening' || v.state === 'hearing') ? (v.state === 'hearing' ? this.taps : answers(v.line, bothers())) : []; this.taps = ask; if (ask.length) { const k = `ask|${this.did[0] || ''}|${ask.join('|')}`; if (d.dataset.key !== k) { d.dataset.key = k; d.replaceChildren(...this.did.slice(0, 1).map((x) => this.line(x)), ...ask.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x; b.onclick = (e) => { e.stopPropagation(); this.taps = []; void this.t.type(x); }; return b; })); } }
+    else if (d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...this.did.map((x) => this.line(x))); }
     if (/kleegr\.? ?(com|dot com)|\bscan\b|\bthe code\b/i.test(v.line) && v.line !== l?.line) this.shown = performance.now(); const code = !v.call && !!v.line && this.shown > 0 && performance.now() - this.shown < 25_000; this.el.classList.toggle('code-on', code); if (code !== this.code) { this.code = code; this.orb.size(); } this.el.dataset.ears = v.ears && !rest ? '1' : '0';
     this.el.classList.toggle('on-phone', !!v.guest); if (v.heard !== l?.heard && v.state === 'hearing') this.orb.kick(); this.orb.state = v.state; this.last = v;
   }
