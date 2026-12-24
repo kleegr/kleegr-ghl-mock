@@ -72,6 +72,16 @@ export class Talk {
     const rest = () => { if (my !== this.run || !this.line.on) return; if (old.length) this.line.know(`Before that, all of it said and done already, so don't say it again:\n${old.slice(-24).join('\n').slice(-3500)}`); this.line.know(this.memory.does && offersNow() ? offersNow() : brief(this.host.store())); }; if (old.length) this.after('older', 2600, rest); else rest();
     this.after('last', Math.max(20, this.line.max - 40) * 1000, () => this.line.rule('Time is nearly up for this talk. Finish what you two are at in one or two sentences, and tell him kleegr.com/show if he wants his own.')); this.after('max', this.line.max * 1000, () => this.rest()); this.alive();
   }
+  /** He pressed one of the businesses on top of the screen. The page turns right away, whatever goes on; in the middle of a talk the same voice goes on with it. '' = "Another business?", he wants to tell it. */
+  async pick(trade: string): Promise<void> {
+    if (!this.line.on && !this.opening && !this.view.call) { if (!trade) this.memory = blank(); this.set({ paused: false }); return this.start('', trade); }
+    if (!trade) { if (this.line.on) this.line.rule('He pressed "Another business?" on the screen: his isn\'t one of those on top. Ask him in one short sentence what he does.'); return; }
+    this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = [];
+    this.memory = blank(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); this.set({ heard: trade, line: '', doing: '', note: '' });
+    const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (!f.ok) return; this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` });
+    for (let i = 0; i < 40 && this.opening; i++) await pause(150);
+    if (this.line.on) this.line.rule(`He just pressed "${trade}" on the screen: forget the business before, the whole system turned into this one in front of him this second. Half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.${offersNow() ? `\n${offersNow()}` : ''}`);
+  }
   /** He typed it instead of saying it. */
   async type(t: string) { const s = clean(t, 700); if (!s) return; if (!this.line.on) { await this.start(); if (!this.line.on) return; } this.alive(); this.say2('he', s); this.set({ heard: s }); this.line.rule(`He typed this to you, answer it as if he had said it: "${s}"`); this.peek(s); }
 

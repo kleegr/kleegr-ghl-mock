@@ -11,7 +11,7 @@ let root: () => HTMLElement = () => document.body;
 let layer: HTMLElement | null = null, dot: HTMLElement | null = null, ringBox: SVGSVGElement | null = null, ringOf: Element | null = null, frame = 0;
 const at = { x: 0, y: 0, on: false };
 /** The part of the window the system stands in. */
-const view = () => { const r = root().getBoundingClientRect(); return { top: Math.max(0, r.top), bottom: Math.min(innerHeight, r.bottom || innerHeight), left: Math.max(0, r.left), right: Math.min(innerWidth, r.right || innerWidth) }; };
+const view = () => { const r = root().getBoundingClientRect(); return { top: Math.max(0, r.top + (parseFloat(getComputedStyle(root()).paddingTop) || 0)), bottom: Math.min(innerHeight, r.bottom || innerHeight), left: Math.max(0, r.left), right: Math.min(innerWidth, r.right || innerWidth) }; };
 export const Speed = { k: 1 };
 
 function draw() {

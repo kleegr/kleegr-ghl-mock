@@ -50,6 +50,7 @@ import { FieldSettings } from '@/modules/field/FieldSettings';
 import { Assistant } from '@/assistant/Assistant';
 import { People } from '@/people';
 import { Special } from '@/modules/special/Special';
+import { Row } from '@/templates/Row';
 import { Safe, SafePage } from '@/utils/Safe';
 import { useStore } from '@/store/useStore';
 
@@ -149,6 +150,7 @@ export default function App() {
       {import.meta.env.VITE_PAGE && <Reach />}
       <div id="kl-people"><Safe small name="people"><People /></Safe></div>
       <Safe small name="free demo door"><CloseDoor /></Safe>
+      <Safe small name="templates"><Row /></Safe>
       <Safe small name="assistant"><Assistant /></Safe>
     </Router>
   );
