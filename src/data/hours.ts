@@ -21,6 +21,12 @@ export function nextOpen(t: number, hours: Hours = OPEN): number {
   for (let i = 0; i < 15; i++) { const day = addDays(startOfDay(t), i), h = hours[new Date(day).getDay()]; if (h && at(day, h[0]) > t) return at(day, h[0]); }
   return t;
 }
+/** A reminder so many minutes before. When that falls into closed hours it goes out before them, never after: the one for Sunday morning on Friday. */
+export function remindAt(t: number, minutes: number, hours: Hours | undefined): number {
+  const want = t - minutes * MIN; if (!hours || isOpen(want, hours) || !hours.some(Boolean)) return want;
+  for (let i = 0; i < 15; i++) { const day = addDays(startOfDay(want), -i), h = hours[new Date(day).getDay()]; if (h && at(day, h[0]) < want) return at(day, h[1] - 60); }
+  return want;
+}
 /** 0 = today, or the next day that's open. Then so many working days ahead or back from there. */
 export function workday(n: number, from = Date.now(), hours: Hours = OPEN): number {
   let day = startOfDay(from); const open = () => !!hours[new Date(day).getDay()];

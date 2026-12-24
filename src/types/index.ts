@@ -216,11 +216,16 @@ export interface Trigger {
   only?: string;
   /** For "before" and "late": how many minutes. */
   minutes?: number;
+  /** For "wrote": only when one of these stands in it, commas between: "can't, sick, not coming". */
+  says?: string;
+  /** Only somebody new: nothing of his stands on the board yet. */
+  fresh?: boolean;
 }
 
 export type StepKind =
   | 'sms' | 'email' | 'whatsapp' | 'notify' | 'review' | 'wait' | 'wait.reply' | 'if' | 'tag' | 'untag' | 'note'
-  | 'task' | 'assign' | 'deal.add' | 'deal.move' | 'book' | 'invoice' | 'estimate' | 'document' | 'ai' | 'ticket' | 'stop';
+  | 'task' | 'assign' | 'deal.add' | 'deal.move' | 'book' | 'invoice' | 'estimate' | 'document' | 'ai' | 'ticket' | 'stop'
+  | 'appointment' | 'crowd' | 'list' | 'draft';
 
 export interface Step {
   id: ID;
@@ -234,7 +239,24 @@ export interface Step {
   yes?: Step[];
   no?: Step[];
   userId?: ID;
+  /** Whom it goes to, when that isn't the customer himself: "Tag: free", "Workers: Free = Yes", "Orders: Client". */
+  who?: string;
+  max?: number;
+  /** "Send an invoice": a new one, for a share of the price: "Deposit, 30%". */
+  what?: string;
+  /** "Change a list": which one, and field by field: "+1", "-1", "=Open", "-{last}" takes a name out, "+{last}" puts one in. */
+  list?: string;
+  set?: Record<string, string>;
+  /** "Ask several": what happens with the one who's taken, and what the others hear. */
+  then?: Step[];
+  others?: string;
 }
+
+/** To watch it: who does it, what he writes or fills in, what he answers later. All of it made up. */
+export interface Show { who?: string; words?: string; channel?: Channel; answers?: string[]; amount?: number; stars?: number; review?: string; /** Which day and hour it is when it starts: "Monday 6:10 AM". */ at?: string }
+
+/** Several asked the same thing at once: "Who can come Monday at 7?" One gets it. */
+export interface Crowd { id: ID; runId: ID; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
 
 /** One customer going through one automation. */
 export interface Run {
@@ -251,7 +273,8 @@ export interface Run {
   at: number;
   /** Stops here until the customer answers or the time is up. */
   waitsForReply?: boolean;
-  log: { at: string; step: string; did: string }[];
+  /** id = the step, ref = the record it made or changed. */
+  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID } }[];
   ref?: { kind: FocusKind; id: ID };
   vars?: Record<string, string>;
   /** A try by hand: no waiting and no quiet times. */
@@ -282,8 +305,9 @@ export interface Workflow {
   steps?: Step[];
   /** Stops when the customer answers. */
   stopOnReply?: boolean;
-  /** Only runs inside these hours; what comes up in between goes out when it opens again. */
+  /** Texts only go out inside these hours; what comes up in between goes out when it opens again. None = at any hour. */
   hours?: Hours;
+  show?: Show;
 }
 
 /** Minutes since midnight per weekday, Sunday first. null = closed. */
@@ -550,7 +574,7 @@ export interface Look {
 export type FocusKind =
   | 'contact' | 'company' | 'conversation' | 'message' | 'opportunity' | 'pipeline' | 'appointment' | 'day' | 'invoice' | 'estimate' | 'document'
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
-  | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone';
+  | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd';
 export interface Focus { kind: FocusKind; id?: ID; n: number }
 
 export interface Notification {
@@ -590,6 +614,7 @@ export interface DemoData {
   phoneNumbers: PhoneNumber[];
   account: Account;
   runs: Run[];
+  crowds: Crowd[];
   estimates: Estimate[];
   papers: Paper[];
   projects: Project[];

@@ -7,6 +7,7 @@ import { Opportunities } from '@/modules/opportunities/Opportunities';
 import { Calendars } from '@/modules/calendars/Calendars';
 import { Marketing } from '@/modules/marketing/Marketing';
 import { Automations } from '@/modules/automations/Automations';
+import { Watch } from '@/modules/watch';
 import { Sites } from '@/modules/sites/Sites';
 import { LivePage } from '@/modules/sites/LivePage';
 import { Reputation } from '@/modules/reputation/Reputation';
@@ -52,6 +53,7 @@ export default function App() {
           <Route path="/marketing/sms" element={<Marketing type="sms" />} />
           <Route path="/automations" element={<Automations />} />
           <Route path="/automations/workflow/:workflowId" element={<Automations />} />
+          <Route path="/watch" element={<Watch />} />
           <Route path="/sites" element={<Sites />} />
           <Route path="/sites/:slug" element={<LivePage />} />
           <Route path="/reputation" element={<Reputation />} />

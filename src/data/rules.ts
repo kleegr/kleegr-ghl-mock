@@ -4,6 +4,7 @@
  * and by the assistant, so all three make the same thing.
  */
 import type { Step, StepKind, Trigger, TriggerKind } from '@/types';
+import type { PlanStep } from './business';
 
 let seq = 0;
 const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString(36)}`;
@@ -42,6 +43,7 @@ export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: 
 export const STEP_LABEL: Record<StepKind, string> = {
   sms: 'Send a text', email: 'Send an email', whatsapp: 'Send a WhatsApp', notify: 'Tell the team', review: 'Ask for a review', wait: 'Wait', 'wait.reply': 'Wait for an answer', if: 'If / else',
   tag: 'Add a tag', untag: 'Remove a tag', note: 'Write a note', task: 'Make a task', assign: 'Give to a person', 'deal.add': 'Start a deal', 'deal.move': 'Move the deal', book: 'Send the booking link', invoice: 'Send an invoice', estimate: 'Send an estimate', document: 'Send a paper to sign', ai: 'AI writes the answer', ticket: 'Open a ticket', stop: 'Stop here',
+  appointment: 'Book an appointment', crowd: 'Ask several at once', list: 'Change a list', draft: 'Write it, a person sends it',
 };
 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, 'a couple of': 2, half: 0.5 };
@@ -82,6 +84,11 @@ export function stepFromWords(line: string): Step {
   if (/^(stop|end|that'?s it|nothing)/.test(low)) return make('stop');
   const how = low.match(/^(?:send (?:him|her|them|the customer)? ?(?:a |an )?)?(text|sms|e-?mail|whats ?app)\b/); // how it goes out counts more than what it's about
   if (how) return make(/mail/.test(how[1]) ? 'email' : /whats/.test(how[1]) ? 'whatsapp' : 'sms', { text: said ?? words(w) });
+  if (/^(draft|write)\b.*\b(wait|don'?t send|he sends|i send|you send|press send)/.test(low)) return make('draft', { text: said });
+  if (/^ask (several|everybody|everyone|all|\d+|up to|the (others|rest|first))\b/.test(low)) return make('crowd', { text: said, max: Number(low.match(/\d+/)?.[0]) || 8 });
+  const list = w.match(/^change (?:the )?(?:list )?([^:]+):\s*(.+)$/i);
+  if (list && /[=+-]/.test(list[2])) return make('list', { list: list[1].trim(), set: Object.fromEntries(list[2].split(/,\s*/).map((x) => x.match(/^(.+?)\s*([=+-].*)$/)).filter((x): x is RegExpMatchArray => !!x).map((x) => [x[1].trim(), x[2].replace(/^=\s*/, '=')])) });
+  if (/^(book|put (him|her|them) (in|on the calendar))\b/.test(low) && !/link/.test(low)) return make('appointment', { text: said });
   if (/review/.test(low)) return make('review', { text: said });
   if (/\btag\b/.test(low)) return make(/take|remove|off/.test(low) ? 'untag' : 'tag', { text: said ?? low.replace(/.*tag(ged)?\s*(it|him|her|them)?\s*(as|with)?/, '').trim() });
   if (/(tell|let|notify|remind|alert)\b(?! (the )?(customer|him|her|them)\b)/.test(low) && !/^text/.test(low)) return make('notify', { text: said ?? w });
@@ -114,6 +121,8 @@ export function stepsFromWords(all: string | string[]): Step[] {
   for (let i = 0; i < clean.length; i++) out.push(/^(?:and |then )?(only )?(if|unless)\b/i.test(clean[i]) && !/,|\bthen\b/i.test(clean[i]) && clean[i + 1] ? `${clean[i]}, ${clean[++i]}` : clean[i]);
   return out.map(stepFromWords);
 }
+/** Steps of a plan: words, or a step that words can't say. */
+export const stepsOf = (l: (string | PlanStep)[]): Step[] => l.flatMap((x) => (typeof x === 'string' ? stepsFromWords([x]) : [{ label: STEP_LABEL[x.kind], ...x, id: id('st'), then: x.then ? stepsOf(x.then) : undefined } as Step]));
 /** "When somebody calls and nobody picks up, text him ..., wait an hour, tell Rivky" */
 export function ruleFromSentence(s: string): { name: string; trigger: Trigger; steps: Step[] } {
   const t = s.trim().replace(/[.!]+$/, ''), m = t.match(/^(?:(?:please|can you|could you|i want|make it so|make a rule)[\s,:]*)*(?:that )?(?:when(?:ever)?|if|every time|once|after|as soon as|before)\b/i);
@@ -134,5 +143,6 @@ export const stepLine = (s: Step): string => {
   if (s.kind === 'wait') return `Wait ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'if') return s.label;
+  if (s.kind === 'list') return `Change ${s.list}: ${Object.entries(s.set ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}`;
   return s.text ? `${STEP_LABEL[s.kind]}: ${s.text}` : STEP_LABEL[s.kind];
 };

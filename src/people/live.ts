@@ -28,6 +28,8 @@ interface LiveState {
   typing: Record<ID, string>;
   sheet: Record<ID, Sheet | undefined>;
   crowd: Crowd | null;
+  /** The watching page shows the phone itself: then none stands over the page. */
+  stage: boolean;
   show: (contactId: ID, app?: App) => void;
   hide: () => void;
   fold: (small: boolean) => void;
@@ -35,7 +37,7 @@ interface LiveState {
   closeCrowd: () => void;
 }
 export const useLive = create<LiveState>((set) => ({
-  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null,
+  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, stage: false,
   show: (contactId, app) => set((s) => ({ phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
   hide: () => set({ phone: null, mine: null }),
   fold: (small) => set({ small }),
@@ -97,7 +99,7 @@ let lastShown = 0;
 
 function arrives(m: Message) {
   const s = S(), id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (!id || !c || c.dnd) return;
-  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, crowd = asked.has(m.id) ? live.crowd : null; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
+  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
   if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && now - lastShown > 7000)) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
@@ -159,6 +161,8 @@ export const guestSays = (words: string) => { const id = L().mine; return id ? w
 
 // ── it runs by itself ─────────────────────────────────────────────────────
 let running: (() => void) | null = null;
+/** Is somebody there to answer? */
+export const awake = () => !!running;
 export function start(): () => void {
   if (running) return running; let rev = S().demoRevision;
   const off = useStore.subscribe((s, was) => {

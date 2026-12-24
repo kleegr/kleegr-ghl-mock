@@ -3,12 +3,33 @@
  * customers, chats, deals, calendar, jobs, bills, rules, reviews, the AI's knowledge.
  * Change the plan and the whole account is another business, with nothing left of the one before.
  */
-import type { Channel, FieldType } from '@/types';
+import type { Channel, FieldType, Show, Step, TriggerKind } from '@/types';
 
 export interface PlanService { name: string; price: number; minutes: number; category?: string; about?: string }
 export interface PlanProduct { name: string; price: number; about?: string }
 export interface PlanChat { channel?: Channel; /** The customer first, then us, turn about. */ words: string[]; subject?: string }
-export interface PlanRule { name: string; when: string; steps: string[]; on?: boolean }
+/**
+ * An automation of this trade. `when` and `steps` are plain words (src/data/rules.ts makes real steps out of them);
+ * a step that words can't say stands there as a step: { kind: 'crowd', who: 'Workers: Free = Yes', text: '...', then: [...], others: '...' }.
+ */
+export interface PlanRule {
+  name: string;
+  when: string;
+  steps: (string | PlanStep)[];
+  on?: boolean;
+  /** What starts it, when the words alone could be read two ways. */
+  kind?: TriggerKind;
+  only?: string;
+  /** For "wrote": only when one of these stands in it. */
+  says?: string;
+  /** For "wrote": only somebody who isn't on the board yet. */
+  fresh?: boolean;
+  /** Also in the evening and early in the morning. Without it texts wait for office hours. */
+  always?: boolean;
+  /** How it's shown side by side: who does it, his words, what he answers. */
+  show?: Show;
+}
+export type PlanStep = Omit<Partial<Step>, 'then'> & { kind: Step['kind']; then?: (string | PlanStep)[] };
 export interface PlanStaff { name: string; title: string; field?: boolean }
 export interface PlanDeal { what: string; amount: number; /** 1 = the first step of the board. */ step?: number }
 export interface PlanList { one: string; many: string; icon?: string; fields: { name: string; type?: FieldType; options?: string[] }[]; rows: (string | number | boolean)[][] }
