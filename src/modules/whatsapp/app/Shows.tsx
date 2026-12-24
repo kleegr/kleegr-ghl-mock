@@ -17,7 +17,7 @@ const Shell = ({ icon, title, children, onOpen }: { icon: React.ReactNode; title
 );
 
 export function Shows({ n, onOpen }: { n: WaNote; onOpen: () => void }) {
-  const s = useStore(), { kind, ids } = n.shows!, id = ids[0], base = n.go?.path.split('?')[0] ?? '', place = `Open in Kleegr · ${NAMES[base] ?? 'Kleegr'}`, app = { size: 16, className: 'shrink-0 text-[#1f6feb]' };
+  const s = useStore(), { kind, ids } = n.shows!, id = ids[0], base = n.go?.path.split('?')[0] ?? '', place = `Open in Kleegr · ${NAMES[base] ?? s.lists.find((l) => base === `/lists/${l.id}`)?.many ?? 'Kleegr'}`, app = { size: 16, className: 'shrink-0 text-[#1f6feb]' };
   if (kind === 'book' || kind === 'move' || kind === 'cancel' || kind === 'block') {
     const a = s.appointments.find((x) => x.id === id); if (!a) return null; const day = s.appointments.filter((x) => (x.status !== 'cancelled' || x.id === id) && dayKey(x.startTime) === dayKey(a.startTime)).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime)), at = Math.max(0, day.findIndex((x) => x.id === id) - 1), l = day.slice(at, at + 3), d = new Date(a.startTime);
     return <Shell icon={<CalendarDays {...app} />} title={place} onOpen={onOpen}><span className="flex gap-2.5"><span className="flex w-11 shrink-0 flex-col items-center overflow-hidden rounded-lg border border-black/10"><span className="w-full bg-[#ea4335] text-center text-[10px] font-semibold uppercase leading-[15px] text-white">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span><span className="text-[19px] font-semibold leading-[28px] text-[#111b21]">{d.getDate()}</span></span>

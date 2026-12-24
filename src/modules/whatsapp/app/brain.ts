@@ -164,6 +164,6 @@ export function ideas(): string[] {
   const put = who && free.map((x) => `Put ${only(who.contactId)} in for ${dayName(new Date(x))} at ${hour(new Date(x))}`).find((x) => readDeed(x, s)?.deed?.kind === 'book');
   return [
     ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(tradeAsk(s) ? [tradeAsk(s)!] : []), `Post a Status that ${POSTS[kit] ?? 'we have two openings this week'}`, ...(owes ? ['Who still owes me money?'] : []), ...(next ? [`Tell ${only(next.contactId)} ${TELLS[kit] ?? 'that we\'re running fifteen minutes late'}`] : []),
-    ...(sold && payer ? [`Make a bill for ${only(payer)}, ${sold.price} dollars for ${sold.name.toLowerCase()}`] : []), day(0) ? 'How does today look?' : day(1) ? 'How does tomorrow look?' : 'Who is waiting for an answer?', ...(man ? [`Remind ${man} to call the supplier tomorrow at 10`] : []),
+    ...(sold && payer && kit !== 'insurance' ? [`Make a bill for ${only(payer)}, ${sold.price} dollars for ${sold.name.toLowerCase()}`] : []), day(0) ? 'How does today look?' : day(1) ? 'How does tomorrow look?' : 'Who is waiting for an answer?', ...(man ? [`Remind ${man} to call the supplier tomorrow at 10`] : []),
   ];
 }
