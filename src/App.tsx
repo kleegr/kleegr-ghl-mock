@@ -31,12 +31,14 @@ import { Assistant } from '@/assistant/Assistant';
 /** Inside another page the address can't change, so the router keeps it to itself there. */
 const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
 /** There a page can be opened by name: put `kleegrStart = '/contacts?tab=companies'` on the window first. */
-const first = (window as { kleegrStart?: string }).kleegrStart;
-const start = import.meta.env.VITE_PAGE && first ? { initialEntries: [first] } : {};
+const start = () => {
+  const first = (window as { kleegrStart?: string }).kleegrStart;
+  return import.meta.env.VITE_PAGE && first ? { initialEntries: [first] } : {};
+};
 
 export default function App() {
   return (
-    <Router {...start}>
+    <Router {...start()}>
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />

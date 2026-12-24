@@ -1,0 +1,37 @@
+/** The whole demo inside node, without a browser: draws any page, runs any command on the real store. */
+import { build } from 'esbuild';
+import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export async function app() {
+  const root = resolve(import.meta.dirname, '../..'), out = join(mkdtempSync(join(tmpdir(), 'kleegr-')), 'app.cjs');
+  const mods = readdirSync(join(root, 'src/modules')).filter((m) => existsSync(join(root, 'src/modules', m, 'commands.ts')));
+  const entry = `
+import React from 'react'; import { renderToString } from 'react-dom/server';
+import App from '@/App'; import { NAV } from '@/components/shell/nav'; import { useStore } from '@/store/useStore';
+import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
+${mods.map((m, i) => `import * as m${i} from '@/modules/${m}/commands';`).join('\n')}
+useStore.getServerState = useStore.getState;
+const commands = collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }); let at = '/';
+const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
+const work = new Work({ store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => { at = p; }, path: () => at, root: () => document.body }, commands);
+module.exports = { useStore, NAV, commands, work, path: () => at,
+  draw: (path) => { window.kleegrStart = path; return renderToString(React.createElement(App)); },
+  words: (path) => { window.kleegrStart = path; return renderToString(React.createElement(App)).replace(/<(style|script)[\\s\\S]*?<\\/\\1>/g, ' ').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim(); },
+  run: (name, args = {}) => { const c = work.commands.get(name); if (c) { const r = c.run; if (!c.bare) { c.bare = true; c.run = (a, x) => r(a, { ...x, hand: none }); } } return work.run(name, args, new AbortController().signal); } };`;
+  const el = () => ({ style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { add() {}, remove() {}, contains: () => false, toggle() {} }, appendChild() {}, append() {}, remove() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ x: 0, y: 0, top: 0, left: 0, width: 1400, height: 800, right: 1400, bottom: 800 }) });
+  await build({
+    stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.css': 'empty' },
+    plugins: [{ name: 'as-vite', setup(b) {
+      b.onResolve({ filter: /^react-dom$/ }, () => ({ path: 'dom', namespace: 'dom' }));
+      b.onLoad({ filter: /.*/, namespace: 'dom' }, () => ({ contents: 'export const createPortal = (c) => c; export const unstable_batchedUpdates = (f, ...a) => f(...a); export const flushSync = (f) => f(); export default { createPortal, unstable_batchedUpdates, flushSync };' }));
+      b.onLoad({ filter: /src[\\/].*\.tsx?$/ }, async (a) => ({ contents: (await readFile(a.path, 'utf8')).replace(/import\.meta\.glob\([^)]*\)/g, '({})').replace(/import\.meta\.env\.VITE_PAGE/g, 'true').replace(/import\.meta\.env\.BASE_URL/g, '"./"').replace(/import\.meta\.env/g, '({})'), loader: a.path.endsWith('x') ? 'tsx' : 'ts' }));
+    } }],
+  });
+  const mem = new Map(), keep = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  Object.assign(globalThis, { HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
+  const m = await import(pathToFileURL(out).href); return m.default ?? m;
+}

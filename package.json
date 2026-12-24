@@ -13,7 +13,8 @@
     "verify": "npm run lint && npm run smoke && npm run check:tutorials",
     "build:page": "tsc -b && vite build --mode page",
     "check:data": "node scripts/check-data.mjs",
-    "check:store": "node scripts/check-store.mjs"
+    "check:store": "node scripts/check-store.mjs",
+    "check:render": "node scripts/check-render.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
