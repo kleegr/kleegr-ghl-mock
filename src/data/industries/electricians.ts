@@ -185,10 +185,10 @@ const below = (d: Rows): Part[] => {
 export const electricians: Industry = {
   key: 'electricians', label: 'Electrician', group: "At your customer's house", site: 'electricians',
   words: ['electrician', 'electricians', 'electric', 'electrical', 'electrical contractor', 'panels', 'wiring', 'car chargers', 'ev chargers', 'generators', 'lighting'],
-  plan, kit, names: { Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Jobs on the board', 'Won revenue': 'Passed and paid' },
+  plan, kit, names: { Opportunities: 'Jobs', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Jobs on the board', 'Won revenue': 'Passed and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
   uses: ['/opportunities', '/calendars', '/conversations', '/contacts', '/payments?tab=estimates', '/payments?tab=invoices', '/documents'],
-  top: ['special', 'field', '/opportunities', '/conversations', '/contacts'],
+  top: ['special', 'field', '/opportunities', '/calendars', '/conversations', '/contacts'],
   special: {
     name: 'Permits and power', icon: 'plug', view: 'cases', about: 'Every job by what it waits for: the town, the power company, the inspector, a part, a yes. Five marks on each line: permit, power, in, passed, paid. Beside it what has to happen, in order, and the customer\'s own panel.',
     uses: { work: 'Work', permits: 'Permits', off: 'Power off', panels: 'Panels', parts: 'Parts on the way' },

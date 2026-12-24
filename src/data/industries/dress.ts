@@ -18,6 +18,8 @@ import { helloIn } from '../hello';
 const iso = (t: number) => new Date(t).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
+/** What a rule said back then: the name in it, and what nobody can know any more left out, the whole sentence. */
+const bare = (text: string, first: string) => { const s = text.replace(/\{first\}/g, first); return s.split(/(?<=[.!?])\s+/).filter((x) => !/\{[\w ]+\}/.test(x)).join(' ').trim() || s.replace(/[\s:,]*\{[\w ]+\}/g, '').trim(); };
 const pad = (x: number) => String(x).padStart(6, '0');
 
 /** What each kind of person of a trade wants, in his own words. */
@@ -178,7 +180,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w): typeof w => ({ ...w, status: w.id.startsWith('wf_own_') && rules[Number(w.id.slice(7)) - 1]?.on === false ? 'draft' : 'published' })).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
   /** Who an automation is about: the workers when it talks of them, otherwise the ones who pay. */
   const about = (text: string) => k.roles.slice(1).find((r) => new RegExp(`\\b${r}`, 'i').test(text));
-  const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: s.text.replace(/\{first\}/g, pool[(i * 3) % pool.length].firstName).replace(/\{\w+\}/g, '...') } : l; }) }; });
+  const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: bare(s.text, pool[(i * 3) % pool.length].firstName) } : l; }) }; });
 
   // ── the AI at the desk ─────────────────────────────────────────────────
   const chatAgents = d.chatAgents.map((a, i) => (i ? a : { ...a, role: k.desk.chat, goals: k.desk.goals, rules: k.desk.chatRules, examples: k.desk.examples }));

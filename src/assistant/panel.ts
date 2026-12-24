@@ -5,6 +5,7 @@ import { turn } from './turn';
 import { answers } from './quick';
 import { team } from './setup';
 import { startOver, stillThere } from './sure';
+import { pressedWords } from './his';
 import { hangUp } from '@/people';
 import { CODE } from './code';
 import { place } from '@/frame/parts';
@@ -55,8 +56,10 @@ export class Panel {
     over.onclick = () => { if (long === -1) { long = 0; return; } clearTimeout(long); startOver(() => { input.value = ''; this.t.next(); }); }; $('.x').onclick = () => { this.t.rest(); this.show(false); }; this.tab.onclick = () => { this.show(true); void this.t.start(); };
     $('.hang').onclick = (e) => { e.stopPropagation(); hangUp(); }; for (const s of ['.orb', '.wave']) this.presses($(s));
     $('.say').addEventListener('click', () => { if (this.t.get().state === 'rest') void this.t.start(); });
-    document.body.addEventListener('pointerdown', (e) => { if (e.isTrusted) this.t.touched(); }, true); this.orb.level = () => t.line.level(); addEventListener('resize', () => this.size()); addEventListener('ask-ai', () => { this.show(true); void this.t.start(); });
-    this.t.left = () => stillThere(() => { this.t.next(); this.show(o.open !== false); }, () => this.t.touched()); turn.from = () => this.el.querySelector('.orb')!.getBoundingClientRect(); t.subscribe(() => this.draw()); this.show(o.open !== false); this.draw();
+    const beside = (e: Event) => !!(e.target as Element | null)?.closest?.('#kl-ai,#kl-sure,#kl-row,#kl-tab');
+    document.body.addEventListener('pointerdown', (e) => { if (!e.isTrusted) return; if (beside(e)) this.t.here(); else this.t.touched(pressedWords(e.target), true); }, true);
+    for (const n of ['pointerup', 'pointercancel', 'keydown', 'wheel']) document.body.addEventListener(n, (e) => { if (e.isTrusted && !beside(e)) this.t.goesOn(n); }, { capture: true, passive: true }); this.orb.level = () => t.line.level(); addEventListener('resize', () => this.size()); addEventListener('ask-ai', () => { this.show(true); void this.t.start(); });
+    this.t.left = () => stillThere(() => { this.t.next(); this.show(o.open !== false); }, () => this.t.here()); turn.from = () => this.el.querySelector('.orb')!.getBoundingClientRect(); t.subscribe(() => this.draw()); this.show(o.open !== false); this.draw();
   }
   /** One press starts it, or stops its voice. Held down where it's loud: it listens until he lets go. */
   private presses(b: HTMLElement) {

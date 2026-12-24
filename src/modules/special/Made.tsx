@@ -10,7 +10,7 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
-import { cardsOf, picked, run } from './doing';
+import { cardsOf, picked, run, useWaiting } from './doing';
 
 const SOFT: Record<Tone, string> = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', blue: 'bg-brand-soft text-brand-link', quiet: 'bg-surface-panel text-ink-gray' };
 const DOT: Record<Tone, string> = { good: 'bg-good', warn: 'bg-warn', bad: 'bg-bad', blue: 'bg-brand', quiet: 'bg-line-strong' };
@@ -84,16 +84,21 @@ function Beside({ id, side, close }: { id?: string; side: Side; close: () => voi
         <button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken lg:hidden"><X className="h-4 w-4" /></button>
       </header>
       {!!side.facts?.length && <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-b border-line px-4 py-3">{side.facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="truncate text-xs text-ink-gray">{k}</dt><dd className="text-sm font-medium text-ink">{v}</dd></div>)}</dl>}
-      {!!side.press?.length && <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">{side.press.map((p) => <Button key={p.label} p={p} />)}</div>}
+      {!!side.press?.length && <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">{side.press.map((p) => <Button key={p.label} p={p} id={id} />)}<Waits id={id} /></div>}
       {side.parts.map((p) => <Rows key={p.head} part={p} />)}
       <Mine id={id} className="px-4 pt-3" />
     </aside>
   );
 }
-function Button({ p, small }: { p: Press; small?: boolean }) {
-  const toast = useSay(), [asks, setAsks] = useState(false), look = cx(p.main && !p.off ? pressMain : press, small && 'h-8 px-2.5 text-xs');
-  if (asks && p.pick) return <span className="flex w-full flex-wrap gap-1.5 rounded-lg bg-surface-panel p-2">{p.pick.map((w) => <button key={w} type="button" data-press={w} onClick={(e) => { e.stopPropagation(); setAsks(false); run(picked(p.does, w)); toast(p.say); }} className={cx(press, 'h-9 px-3 text-13')}>{w}</button>)}</span>;
-  return <button type="button" data-press={p.label} disabled={p.off} onClick={(e) => { e.stopPropagation(); if (p.pick) { setAsks(true); return; } run(p.does); toast(p.say); }} className={look}>{p.label}</button>;
+/** Between the press and the answer: who has to write back. */
+function Waits({ id }: { id?: string }) {
+  const l = useWaiting((s) => (id ? s.on[id] : undefined)), first = useStore((s) => (l?.length ? s.contacts.find((c) => c.id === l[0]) : undefined));
+  return l?.length ? <p data-waits className="w-full text-xs text-ink-gray">{l.length > 1 ? `${l.length} have the text. The answers are on their way` : `${first?.firstName ?? 'They'} has it. Waiting for the answer`}<span className="animate-pulse">...</span></p> : null;
+}
+function Button({ p, small, id }: { p: Press; small?: boolean; id?: string }) {
+  const rests = useWaiting((s) => !!(id && s.on[id])), toast = useSay(), [asks, setAsks] = useState(false), look = cx(p.main && !p.off && !rests ? pressMain : press, rests && 'opacity-50', small && 'h-8 px-2.5 text-xs');
+  if (asks && p.pick) return <span className="flex w-full flex-wrap gap-1.5 rounded-lg bg-surface-panel p-2">{p.pick.map((w) => <button key={w} type="button" data-press={w} onClick={(e) => { e.stopPropagation(); setAsks(false); run(picked(p.does, w), id); toast(p.say); }} className={cx(press, 'h-9 px-3 text-13')}>{w}</button>)}</span>;
+  return <button type="button" data-press={p.label} disabled={p.off || rests} onClick={(e) => { e.stopPropagation(); if (p.pick) { setAsks(true); return; } run(p.does, id); toast(p.say); }} className={look}>{p.label}</button>;
 }
 export function Rows({ part }: { part: Part }) {
   const d = useStore((s) => s.contacts), name = (id: unknown) => { const c = d.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; };
@@ -105,7 +110,7 @@ export function Rows({ part }: { part: Part }) {
           <li key={r.id ?? i} data-id={r.id} className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg px-2 py-1.5', r.bad && 'bg-bad-soft')}>
             {r.who ? <Avatar name={name(r.who)} size="sm" /> : r.done !== undefined && <span className={cx('grid h-5 w-5 shrink-0 place-items-center rounded-full border', r.done ? 'border-good bg-good text-white' : 'border-line-strong')}>{r.done && <Check className="h-3 w-3" />}</span>}
             <span className="min-w-0 flex-1 basis-32"><span className="block break-words text-sm font-medium text-ink">{r.title}</span>{r.under && <span className={cx('block text-xs', r.bad ? 'text-bad' : 'text-ink-gray')}>{r.under}</span>}</span>
-            {r.tag && <Label tag={r.tag} />}{r.press?.map((p) => <Button key={p.label} p={p} small />)}
+            {r.tag && <Label tag={r.tag} />}{r.press?.map((p) => <Button key={p.label} p={p} small id={r.id} />)}
           </li>))}
         {!part.rows.length && <li className="px-2 py-1.5 text-13 text-ink-subtle">{part.none ?? 'Nothing.'}</li>}
       </ul>

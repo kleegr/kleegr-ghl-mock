@@ -7,6 +7,9 @@ import { mailOf } from '@/data/addresses';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
 export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; looks: boolean }
+/** He took over before anything of this step stood there: it never happened. */
+class Stopped extends Error {}
+interface Step { before: ReturnType<typeof picture>; stop: boolean; /** something of it stood there already when he took over: then the rest of it still goes in, without moving anything */ had: boolean }
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Work {
@@ -15,10 +18,15 @@ export class Work {
 
   async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
 
-  private ctx(signal: AbortSignal): Ctx {
-    const h = this.host, s = h.store;
+  private now: Step | null = null;
+  /** His finger is on the system: nothing moves any more. true = the step that ran stands there, false = it didn't happen. */
+  halt(): boolean { Hand.halt(); const n = this.now; if (!n) return false; if (!n.stop) { n.stop = true; n.had = changes(n.before, this.host.store()).length > 0; } return n.had; }
+  private ctx(signal: AbortSignal, step: Step): Ctx {
+    const h = this.host, ok = () => { if (step.stop && !step.had) throw new Stopped(); return !step.stop; }, seen = new WeakMap<object, unknown>();
+    const s = (() => { const now = h.store(); if (step.stop && !step.had) ok(); let p = seen.get(now); if (!p) { p = new Proxy(now, { get(t, k) { const v = Reflect.get(t, k) as unknown; return typeof v === 'function' ? (...a: unknown[]) => { ok(); return (v as (...x: unknown[]) => unknown)(...a); } : v; } }); seen.set(now, p); } return p; }) as typeof h.store;
+    const hand = Object.fromEntries((['point', 'click', 'fill', 'drag', 'ring'] as const).map((k) => [k, async (...a: unknown[]) => { if (!ok()) return true; const r = await (Hand[k] as (...x: unknown[]) => Promise<boolean>)(...a); return ok() ? r : true; }]));
     return {
-      store: s, patch: h.patch, signal, hand: Hand, go: (p) => this.open(p), find: (n) => findPerson(n, s().contacts),
+      store: s, patch: (p) => { ok(); h.patch(p); }, signal, hand: { ...Hand, ...hand } as Ctx['hand'], go: async (p) => { if (ok()) { await this.open(p); ok(); } }, find: (n) => findPerson(n, s().contacts),
       make: (n, anew) => {
         const name = bare(n); if (!name) throw new Problem('Who is it for?'); const r = look(n, s().contacts), other = !!titled(n) && !!r.hit && bare(r.hit.lastName).toLowerCase() === name.toLowerCase() && !/^(mrs|mr|ms|dr)\b/i.test(r.hit.firstName);      // "Mrs. Green" isn't Avrumy Green
         if (r.hit && r.sure && !other) return r.hit; if (r.hit && !anew && !other) return findPerson(n, s().contacts);
@@ -40,17 +48,18 @@ export class Work {
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(args.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
-    this.busy = true; const before = picture(this.host.store()), path = this.host.path();
+    this.busy = true; const before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false });
     try {
-      const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to);
-      const d = await c.run(args, this.ctx(signal)); await wait(0); const list = changes(before, this.host.store());
+      const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
+      const d = await c.run(args, this.ctx(signal, step)); await wait(0); const list = changes(before, this.host.store());
       if (!c.looks && list.length) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
-      this.busy = false; if (d.point) { await wait(60); void Hand.ring(d.point); }
+      this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', looks: !!c.looks };
     } catch (e) {
+      if (e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay
       return e instanceof Problem ? bad(e.say, e.yes, !!c.looks) : bad("That one didn't work.");
-    } finally { this.busy = false; }
+    } finally { this.busy = false; if (this.now === step) this.now = null; }
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
