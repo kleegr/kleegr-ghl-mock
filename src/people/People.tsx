@@ -48,7 +48,7 @@ export function People() {
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   // the owner's own phone and a customer's stand side by side when there's room, otherwise the customer's waits as a small button
   const own = useLive((s) => s.own) && !stage && !crowd, six = useTall((s) => s.design === 6), tall = !six && H > W * 1.2 && H > 1100, two = own && !!phone && !!who && !small && !stage && (tall || W >= 1660), out = !!phone && !!who && !small && !stage && (!own || two), edge = Math.max(panel, dialer && !tall ? 336 : 0), room = (out || own) && !crowd && !tall && !edge && (own || !under) && W >= (own ? 1180 : 1410);
-  const size = six ? 1.16 : tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || own || !!call), wideBy = room ? (Number(out) + Number(own)) * (w + 32) : 0;
+  const size = six ? (H > 1100 ? 1.16 : 0.92) : tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || own || !!call), wideBy = room ? (Number(out) + Number(own)) * (w + 32) : 0;
   useLayoutEffect(() => { if (out) setUnder(hasUnder()); }, [out, pathname, phone?.n, W]);
   // he goes to another page: what was here before steps aside, what came with the page stays
   const came = useRef({ phone: 0, crowd: 0 });
