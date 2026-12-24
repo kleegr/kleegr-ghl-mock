@@ -21,9 +21,14 @@ import { Settings } from '@/modules/settings/Settings';
 import { Guides } from '@/modules/guides/Guides';
 import { Tickets } from '@/modules/tickets/Tickets';
 import { Productivity } from '@/modules/productivity/Productivity';
-import { AIAgents } from '@/modules/ai/AIAgents';
 import { AIStudio } from '@/modules/ai/AIStudio';
 import { AskAI } from '@/modules/ai/AskAI';
+import { ConversationAI } from '@/modules/ai/ConversationAI';
+import { VoiceAI } from '@/modules/ai/VoiceAI';
+import { ManagedAgents } from '@/modules/ai/ManagedAgents';
+import { Knowledge } from '@/modules/ai/Knowledge';
+import { AgentLogs } from '@/modules/ai/AgentLogs';
+import { AIUsage } from '@/modules/ai/AIUsage';
 import { Onboardings } from '@/modules/onboardings/Onboardings';
 import { UrlRedirects } from '@/modules/urls/UrlRedirects';
 import { Launchpad } from '@/modules/launchpad/Launchpad';
@@ -89,9 +94,20 @@ export default function App() {
           {/* Kleegr workspaces reproduced with fictional, demo-safe content. */}
           <Route path="/launchpad" element={<Launchpad />} />
           <Route path="/memberships" element={<Memberships />} />
-          <Route path="/ai-agents" element={<AIAgents />} />
-          <Route path="/ai-studio" element={<AIStudio />} />
           <Route path="/ask-ai" element={<AskAI />} />
+          <Route path="/ai/managed" element={<ManagedAgents />} />
+          <Route path="/ai/managed/:agentId" element={<ManagedAgents />} />
+          <Route path="/ai/voice" element={<VoiceAI />} />
+          <Route path="/ai/voice/:agentId" element={<VoiceAI />} />
+          <Route path="/ai/conversation" element={<ConversationAI />} />
+          <Route path="/ai/conversation/:agentId" element={<ConversationAI />} />
+          <Route path="/ai/logs" element={<AgentLogs />} />
+          <Route path="/ai/usage" element={<AIUsage />} />
+          <Route path="/ai/knowledge" element={<Knowledge />} />
+          <Route path="/ai-studio" element={<AIStudio />} />
+          <Route path="/ai-studio/:pageId" element={<AIStudio />} />
+          <Route path="/ai-studio/:pageId/live" element={<AIStudio live />} />
+          <Route path="/ai-agents" element={<Navigate to="/ai/conversation" replace />} />
           <Route path="/urls" element={<UrlRedirects />} />
           <Route path="/onboardings" element={<Onboardings />} />
           <Route path="/mobile-app" element={<MobileApp />} />

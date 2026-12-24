@@ -1,244 +1,105 @@
-import { useState } from 'react';
-import {
-  ArrowUp,
-  Bot,
-  Boxes,
-  ChevronDown,
-  Clock3,
-  Code2,
-  Eye,
-  FileText,
-  LayoutGrid,
-  MessageSquareText,
-  MoreHorizontal,
-  MousePointer2,
-  Plus,
-  Search,
-  Sparkles,
-  WandSparkles,
-} from 'lucide-react';
-import { ModuleHeader, type ModuleHeaderTab } from '@/components/shell/ModuleHeader';
-import { Badge, Button, Card } from '@/components/ui/primitives';
+/** AI Studio: he says what page he wants, it stands there, and he goes on talking to change it. Its own dark window, as in Kleegr. */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, FolderOpen, Home, Lock, MoreHorizontal, Star } from 'lucide-react';
+import { Button } from '@/components/ui/primitives';
+import { Modal } from '@/components/ui/Modal';
+import { Popover } from '@/modules/dashboard/Popover';
+import { usePagePath } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
+import { useFocus } from '@/utils/useFocus';
+import type { SitePage } from '@/types';
 import { cx } from '@/utils';
+import { low } from './call';
+import { addressOf, makePage } from './page';
+import { PageView } from './PageView';
+import { StudioBox } from './StudioBox';
+import { StudioBuilder } from './StudioBuilder';
+import { onDate, Whole } from './parts';
 
-const TABS: ModuleHeaderTab[] = [
-  { id: 'vibe', label: 'Vibe' },
-  { id: 'projects', label: 'My Creations', count: 5 },
-  { id: 'templates', label: 'Templates' },
-];
+export function AIStudio({ live }: { live?: boolean }) {
+  const { pageId } = useParams(), navigate = useNavigate(), page = useStore((s) => s.pages.find((p) => p.id === pageId)); usePagePath('AI Studio'); useFocus('page', (id) => { if (id) navigate(`/ai-studio/${id}`); });
+  if (page && live) return <Live page={page} />; if (page) return <StudioBuilder key={page.id} page={page} />; return <Start />;
+}
 
-const TEMPLATES = [
-  { title: 'Lead qualification agent', body: 'Ask the right questions, score intent, and route leads.', icon: Bot, tone: 'from-[#6839d6] to-[#9b66f0]' },
-  { title: 'Client intake experience', body: 'Collect details and prepare a personalized next step.', icon: FileText, tone: 'from-[#176eb4] to-[#00a9d3]' },
-  { title: 'Website conversion assistant', body: 'Guide visitors toward the right service and calendar.', icon: MousePointer2, tone: 'from-[#00896e] to-[#35b58d]' },
-  { title: 'Campaign content kit', body: 'Create coordinated email, SMS, and social copy.', icon: MessageSquareText, tone: 'from-[#ce7327] to-[#efa13d]' },
-];
-
-const PROJECTS = [
-  { name: 'New client intake concierge', kind: 'Assistant', status: 'Ready', updated: 'Today, 4:18 PM' },
-  { name: 'Referral campaign copy kit', kind: 'Content kit', status: 'Ready', updated: 'Yesterday' },
-  { name: 'Dental leads qualification flow', kind: 'Agent flow', status: 'Draft', updated: 'Sep 3, 2026' },
-  { name: 'September nurture sequence', kind: 'Campaign', status: 'Ready', updated: 'Aug 31, 2026' },
-  { name: 'After-hours support assistant', kind: 'Assistant', status: 'Draft', updated: 'Aug 27, 2026' },
-];
-
-function PromptComposer({ onGenerate }: { onGenerate: (prompt: string) => void }) {
-  const [prompt, setPrompt] = useState('');
-  const suggestions = [
-    'Build a lead intake assistant',
-    'Create a reactivation campaign',
-    'Draft an appointment follow-up flow',
-  ];
-
-  const submit = () => {
-    const value = prompt.trim();
-    if (value) onGenerate(value);
-  };
-
+/** The page at its address, without anything of Kleegr around it but the way back. */
+function Live({ page }: { page: SitePage }) {
+  const s = useStore(), navigate = useNavigate();
   return (
-    <div className="mx-auto w-full max-w-3xl text-center">
-      <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-ai/15 bg-ai-soft px-2.5 py-1 text-xs font-semibold text-ai">
-        <Sparkles size={12} /> Kleegr Vibe
-      </div>
-      <h2 className="text-[32px] font-semibold text-ink">What do you want to build?</h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">Describe the business outcome. Vibe turns your idea into a polished, editable starting point.</p>
+    <Whole label={`${page.name}, as a visitor sees it`} tour="studio.live" className="flex-col bg-[#22262f]">
+      <div className="flex h-12 shrink-0 items-center gap-3 px-3"><button type="button" onClick={() => navigate(`/ai-studio/${page.id}`)} className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-13 font-medium text-white hover:bg-white/10"><ArrowLeft size={15} />Back to AI Studio</button><div className="mx-auto flex h-8 w-full max-w-[560px] items-center gap-2 rounded-full bg-[#0c0e12] px-4 text-13 text-[#cecfd2]"><Lock size={12} /><span className="truncate">{addressOf(page, s)}</span></div><span className="hidden w-[140px] text-right text-13 text-[#94979c] md:block">As a visitor sees it</span></div>
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface">{page.published ? <PageView page={page} /> : <div className="grid h-full place-items-center p-8 text-center"><div><h1 className="text-xl font-semibold text-ink">There's nothing at this address yet</h1><p className="mt-1 text-sm text-ink-muted">The page shows here once you press Publish.</p></div></div>}</div>
+    </Whole>
+  );
+}
 
-      <div className="mt-6 overflow-hidden rounded-lg border border-line-strong bg-surface text-left shadow-[0_12px_32px_-18px_rgba(25,42,82,.35)] focus-within:border-ai/50 focus-within:ring-4 focus-within:ring-ai/5">
-        <textarea
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          onKeyDown={(event) => {
-            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submit();
-          }}
-          placeholder="Example: Build an intake assistant that qualifies new leads, answers common questions, and books the best calendar..."
-          aria-label="Describe what you want to build"
-          className="h-28 w-full resize-none bg-transparent px-4 pt-4 text-sm leading-relaxed text-ink outline-none placeholder:text-ink-subtle"
-        />
-        <div className="flex items-center justify-between border-t border-line px-3 py-2.5">
-          <button type="button" className="flex h-8 items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-ink-muted hover:bg-surface-sunken">
-            <Boxes size={14} /> Kleegr business context <ChevronDown size={13} />
-          </button>
-          <button
-            type="button"
-            disabled={!prompt.trim()}
-            onClick={submit}
-            aria-label="Generate with Vibe"
-            className="grid h-8 w-8 place-items-center rounded-lg bg-ai text-white shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <ArrowUp size={16} />
-          </button>
+/** "Let's build a ..." writes itself, one after the other. */
+function Typing({ words }: { words: string[] }) {
+  const [at, setAt] = useState({ i: 0, n: words[0].length, back: false, wait: 26 });
+  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = window.setInterval(() => setAt((a) => { const w = words[a.i % words.length]; if (a.wait) return { ...a, wait: a.wait - 1, back: a.wait === 1 && a.n >= w.length ? true : a.back }; if (a.back) return a.n > 0 ? { ...a, n: a.n - 1 } : { i: a.i + 1, n: 0, back: false, wait: 3 }; return a.n < w.length ? { ...a, n: a.n + 1, wait: a.n + 1 === w.length ? 26 : 0 } : a; }), 62); return () => window.clearInterval(t); }, [words.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <h1 className="min-h-9 text-center text-[24px] font-semibold leading-9 text-white md:text-[28px]"><span className="sr-only">Let's build a page</span><span aria-hidden>Let's build a {words[at.i % words.length].slice(0, at.n)}<span className="ml-0.5 inline-block h-6 w-px animate-pulse bg-white align-middle" /></span></h1>;
+}
+
+/** Six pages to start from, each made out of his own services. */
+export const templates = (s: { products: { name: string; price: number; kind?: string }[] }) => { const p = s.products.find((x) => x.kind !== 'product' && x.price > 0); return [
+  { id: 'special', name: 'Special offer', line: p ? `${p.name}, with the price in big letters and a button to book` : 'One thing, its price in big letters and a button to book', words: p ? `A page for our ${low(p.name)} special, $${p.price}, with a button to book` : 'A page for our special with a button to book' },
+  { id: 'home', name: 'Home page', line: 'Who you are, what you do, reviews, booking and hours', words: 'A home page' }, { id: 'booking', name: 'Booking page', line: 'They pick a time that\'s free, it stands on your calendar', words: 'A booking page' }, { id: 'prices', name: 'Price list', line: 'Your services with their prices, always as in your products', words: 'A page with our price list' },
+  { id: 'quote', name: 'Ask for a price', line: 'A form that lands in your inbox', words: 'A form to ask for a price' }, { id: 'contact', name: 'Get in touch', line: 'A short form, your hours and where you are', words: 'A contact page' }]; };
+const TINT: Record<string, string> = { special: '#9b8afb', home: '#22ccee', booking: '#36bffa', prices: '#fdb022', quote: '#f670c7', contact: '#47cd89' };
+/** A drawing of what the page will be like. */
+function Sketch({ id }: { id: string }) {
+  const c = TINT[id], bar = (x: number, y: number, w: number, h = 4, o = 0.35, f = '#cecfd2') => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={2} fill={f} opacity={o} />, box = (x: number, y: number, w: number, h: number) => <rect key={`b${x}-${y}`} x={x} y={y} width={w} height={h} rx={4} fill="#cecfd2" opacity={0.08} />;
+  const inside = { special: [bar(70, 40, 60, 6), bar(82, 52, 36, 12, 0.9, c), bar(80, 72, 40, 8, 0.7, c), box(16, 92, 168, 18)], home: [bar(62, 32, 76, 6), bar(84, 44, 32, 7, 0.8, c), box(16, 60, 52, 22), box(74, 60, 52, 22), box(132, 60, 52, 22), box(16, 88, 168, 20)], booking: [bar(16, 30, 60, 6), ...[0, 1, 2, 3, 4].map((i) => box(16 + i * 34, 44, 30, 18)), ...[0, 1, 2, 3].map((i) => bar(16 + i * 34, 70, 30, 12, i === 1 ? 0.9 : 0.12, i === 1 ? c : '#cecfd2')), bar(16, 92, 44, 9, 0.8, c)], prices: [0, 1, 2, 3].flatMap((i) => [bar(16, 34 + i * 19, 84, 5), bar(156, 34 + i * 19, 28, 5, 0.9, c), bar(16, 45 + i * 19, 168, 1, 0.12)]), quote: [bar(56, 28, 88, 6), box(44, 42, 112, 13), box(44, 60, 112, 13), box(44, 78, 112, 13), bar(44, 97, 40, 9, 0.8, c)], contact: [box(16, 30, 92, 14), box(16, 49, 92, 14), box(16, 68, 92, 24), bar(16, 98, 34, 8, 0.8, c), ...[0, 1, 2, 3, 4].map((i) => bar(124, 34 + i * 14, 60, 4, 0.25))] }[id];
+  return <svg viewBox="0 0 200 116" className="block w-full rounded-lg bg-[#14162a]" aria-hidden><rect x={0} y={0} width={200} height={14} fill="#1b1e36" />{[8, 14, 20].map((x) => <circle key={x} cx={x} cy={7} r={1.8} fill="#3b3f63" />)}<rect x={30} y={4.500} width={160} height={5} rx={2.500} fill="#262a48" />{inside}</svg>;
+}
+
+/** The real page, small. */
+function Small({ page }: { page: SitePage }) {
+  const ref = useRef<HTMLDivElement>(null), [w, setW] = useState(240); useEffect(() => { const el = ref.current; if (!el) return; const o = new ResizeObserver(() => setW(el.clientWidth)); o.observe(el); return () => o.disconnect(); }, []);
+  return <div ref={ref} className="pointer-events-none relative aspect-[200/116] overflow-hidden rounded-lg bg-surface"><div className="absolute left-0 top-0 origin-top-left" style={{ width: 1000, transform: `scale(${w / 1000})` }}><PageView page={page} mini /></div></div>;
+}
+
+function Card({ page, onDelete }: { page: SitePage; onDelete: () => void }) {
+  const s = useStore(), navigate = useNavigate(), [open, setOpen] = useState(false), [name, setName] = useState<string | null>(null);
+  const copy = () => { const blocks = page.blocks.map((b) => { const f = b.kind === 'form' && s.forms.find((x) => x.id === b.formId); return f ? { ...b, fields: f.fields, formId: s.addForm({ name: `${page.name} copy`, fields: f.fields }).id } : b; }); s.addPage({ name: `${page.name} copy`, blocks, color: page.color, dark: page.dark }); }, acts: [string, () => void][] = [['Open', () => navigate(`/ai-studio/${page.id}`)], [page.starred ? 'Take the star off' : 'Star', () => s.changePage(page.id, { starred: !page.starred })], ['Rename', () => setName(page.name)], ['Duplicate', copy], ['Delete', onDelete]];
+  const save = () => { if (name?.trim()) s.changePage(page.id, { name: name.trim() }); setName(null); };
+  return (
+    <li data-id={page.id} className="relative min-w-0">
+      <div className="relative overflow-hidden rounded-lg border border-[#2b2f3a] hover:border-[#7f56d9]"><Small page={page} /><button type="button" onClick={() => navigate(`/ai-studio/${page.id}`)} aria-label={`Open ${page.name}`} className="absolute inset-0 rounded-lg" /></div>
+      <div className="mt-2 flex items-start gap-1"><div className="min-w-0 flex-1">{name === null ? <p className="truncate text-sm font-semibold text-[#f7f7f7]">{page.starred && <Star size={12} className="mr-1 inline fill-[#fdb022] text-[#fdb022]" />}{page.name}</p> : <input autoFocus aria-label="Name of the page" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className="h-7 w-full rounded border border-[#7f56d9] bg-[#0c0e12] px-2 text-sm text-white outline-none" />}<p className="mt-0.5 truncate text-13 text-[#94979c]"><span className={page.published ? 'text-[#47cd89]' : ''}>{page.published ? 'Published' : 'Draft'}</span> · {onDate(page.updatedAt)}</p></div>
+        <Popover open={open} setOpen={setOpen} width="w-44" trigger={<button type="button" aria-label={`More for ${page.name}`} aria-expanded={open} onClick={() => setOpen(!open)} className="grid h-7 w-7 place-items-center rounded text-[#cecfd2] hover:bg-white/10"><MoreHorizontal size={16} /></button>}><ul className="p-1">{acts.map(([l, act]) => <li key={l}><button type="button" onClick={() => { setOpen(false); act(); }} className={cx('block w-full rounded px-2.5 py-1.5 text-left text-sm hover:bg-surface-sunken', l === 'Delete' ? 'text-bad' : 'text-ink')}>{l}</button></li>)}</ul></Popover>
+      </div>
+    </li>
+  );
+}
+
+const LABEL: [Tab, string][] = [['mine', 'My projects'], ['starred', 'Starred'], ['templates', 'Templates']];
+type Tab = 'mine' | 'starred' | 'templates';
+function Start() {
+  const s = useStore(), navigate = useNavigate(), [params] = useSearchParams(), ask = params.get('tab') as Tab | null, [tab, setTab] = useState<Tab>(ask && LABEL.some(([t]) => t === ask) ? ask : 'templates'), [say, setSay] = useState<{ words: string; say: string } | null>(null), [gone, setGone] = useState<SitePage | null>(null), below = useRef<HTMLDivElement>(null);
+  const make = (words: string) => { const r = makePage(words); if (r.id) navigate(`/ai-studio/${r.id}`); else setSay({ words, say: r.say }); }, pages = [...s.pages].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)), shown = tab === 'starred' ? pages.filter((p) => p.starred) : pages, T = templates(s);
+  const show = (t: Tab) => { setTab(t); below.current?.scrollIntoView({ behavior: 'smooth' }); }, side = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-13 font-medium text-[#cecfd2] hover:bg-white/5';
+  const services = s.products.filter((p) => p.kind !== 'product' && p.price > 0).slice(0, 2), typed = [...services.map((p) => `page for our ${low(p.name)}`), 'booking page', 'price list', 'form for new customers'];
+  return (
+    <Whole label="AI Studio" tour="studio.page" className="bg-[#0c0e12] text-[#cecfd2]">
+      <aside className="flex w-[186px] shrink-0 flex-col border-r border-[#22262f] bg-[#101319] p-2.5">
+        <div className="mb-3 flex items-center gap-1.5"><button type="button" onClick={() => navigate('/')} aria-label="Back to Kleegr" data-tour="studio.back" className="grid h-8 w-8 shrink-0 place-items-center rounded-md hover:bg-white/10"><ArrowLeft size={16} /></button><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#16b364] text-10 font-bold text-white">{s.account.logoText.slice(0, 2)}</span><span className="truncate text-13 font-semibold text-[#f7f7f7]">{s.account.name}</span></div>
+        <button type="button" onClick={() => { setTab('templates'); below.current?.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-current="page" className={cx(side, 'bg-[#1f1936] text-[#bdb4fe]')}><Home size={15} />Home</button>
+        <p className="mt-5 px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-[#94979c]">Projects</p><button type="button" onClick={() => show('mine')} className={side}><FolderOpen size={15} />All projects</button><button type="button" onClick={() => show('starred')} className={side}><Star size={15} />Starred</button>
+        <p className="mt-5 px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-[#94979c]">Recents</p>{pages.slice(0, 6).map((p) => <button key={p.id} type="button" data-id={p.id} onClick={() => navigate(`/ai-studio/${p.id}`)} className={side}><span className="truncate">{p.name}</span></button>)}{!pages.length && <p className="px-2.5 text-13 text-[#94979c]">No recent projects</p>}
+      </aside>
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        <div className="px-6 pb-14 pt-16" style={{ background: 'radial-gradient(60% 70% at 85% 45%, #0fb5ae 0%, rgb(15 181 174 / 0) 70%), radial-gradient(50% 60% at 12% 60%, #6f8fd8 0%, rgb(111 143 216 / 0) 72%), radial-gradient(60% 50% at 50% 95%, #0a6a78 0%, rgb(10 106 120 / 0) 75%), #0c0e12' }}>
+          <div className="mx-auto max-w-[560px]"><Typing words={typed} /><div className="mt-5"><StudioBox key={say?.say ?? 'new'} label="Describe what you want to build" hint="Describe what you want to build..." onSend={make} plus start={say?.words} />{say && <p role="status" data-tour="studio.answer" className="animate-in mt-3 rounded-lg bg-[#0c0e12]/70 px-3.5 py-2.5 text-sm text-white">{say.say}</p>}</div></div>
+        </div>
+        <div ref={below} className="m-5 rounded-xl border border-[#22262f] bg-[#13161b] p-4">
+          <div role="tablist" className="flex gap-1">{LABEL.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} data-tour={`studio.${id}`} onClick={() => setTab(id)} className={cx('h-8 rounded-md px-3 text-13 font-medium', tab === id ? 'bg-[#22262f] text-[#f7f7f7]' : 'text-[#94979c] hover:text-[#f7f7f7]')}>{l}</button>)}</div>
+          {tab === 'templates' ? <Grid>{T.map((t) => <li key={t.id}><button type="button" onClick={() => make(t.words)} data-tour="studio.template" className="block w-full rounded-lg text-left outline-offset-4 hover:opacity-90"><Sketch id={t.id} /><span className="mt-2 block text-sm font-semibold text-[#f7f7f7]">{t.name}</span><span className="mt-0.5 block text-13 leading-[18px] text-[#94979c]">{t.line}</span></button></li>)}</Grid>
+            : shown.length ? <Grid>{shown.map((p) => <Card key={p.id} page={p} onDelete={() => setGone(p)} />)}</Grid> : <p className="py-12 text-center text-sm text-[#94979c]">{tab === 'starred' ? 'No page has a star yet. Give one from the three dots on a page.' : 'No pages yet. Say above what you want, or take a template.'}</p>}
         </div>
       </div>
-
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion}
-            type="button"
-            onClick={() => setPrompt(suggestion)}
-            className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-ai/40 hover:text-ai"
-          >
-            {suggestion}
-          </button>
-        ))}
-      </div>
-    </div>
+      {gone && <Modal open onClose={() => setGone(null)} title={`Delete ${gone.name}?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone(null)}>Keep it</Button><Button variant="danger" onClick={() => { s.removePage(gone.id); setGone(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">{gone.published ? `It's on the web at ${addressOf(gone, s)}. Nobody will find it there any more.` : 'Nobody saw it yet, it was never published.'}</p></Modal>}
+    </Whole>
   );
 }
-
-function VibeView() {
-  const pushToast = useStore((state) => state.pushToast);
-  const [generated, setGenerated] = useState<string | null>(null);
-
-  const generate = (prompt: string) => {
-    setGenerated(prompt);
-    pushToast({ title: 'Vibe draft created', description: 'A fictional preview is ready below.', variant: 'success' });
-  };
-
-  return (
-    <div className="min-h-full bg-[radial-gradient(circle_at_50%_0%,rgba(124,58,237,.08),transparent_36%),rgb(var(--surface-sunken))] px-6 pb-10 pt-10">
-      <PromptComposer onGenerate={generate} />
-
-      {generated ? (
-        <Card className="mx-auto mt-7 max-w-4xl overflow-hidden animate-in">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-ai-soft text-ai"><WandSparkles size={16} /></span>
-              <div><p className="text-sm font-semibold text-ink">New Vibe draft</p><p className="max-w-lg truncate text-xs text-ink-muted">{generated}</p></div>
-            </div>
-            <div className="flex gap-2"><Button size="xs" variant="secondary"><Eye size={13} /> Preview</Button><Button size="xs">Open editor</Button></div>
-          </div>
-          <div className="grid gap-3 bg-surface-sunken p-4 md:grid-cols-3">
-            {['Audience & objective', 'Conversation structure', 'Channels & actions'].map((label, index) => (
-              <div key={label} className="rounded-lg border border-line bg-surface p-3">
-                <p className="text-11 font-semibold text-ink-subtle">Step {index + 1}</p>
-                <p className="mt-1 text-xs font-semibold text-ink">{label}</p>
-                <div className="mt-3 space-y-1.5"><span className="block h-1.5 w-full rounded bg-line/70" /><span className="block h-1.5 w-4/5 rounded bg-line/50" /></div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      ) : (
-        <div className="mx-auto mt-12 max-w-5xl">
-          <div className="mb-3 flex items-center justify-between">
-            <div><p className="text-sm font-semibold text-ink">Start from a popular idea</p><p className="text-xs text-ink-muted">Editable templates grounded in common Kleegr workflows.</p></div>
-            <button type="button" className="text-xs font-semibold text-brand">Browse all templates</button>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {TEMPLATES.map(({ title, body, icon: Icon, tone }) => (
-              <button key={title} type="button" onClick={() => generate(title)} className="overflow-hidden rounded-lg border border-line bg-surface text-left shadow-card transition hover:-translate-y-0.5 hover:border-ai/35 hover:shadow-pop">
-                <div className={cx('h-1 bg-gradient-to-r', tone)} />
-                <div className="p-4">
-                  <span className={cx('grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br text-white', tone)}><Icon size={17} /></span>
-                  <p className="mt-4 text-sm font-semibold text-ink">{title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">{body}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ProjectsView() {
-  const [query, setQuery] = useState('');
-  const filtered = PROJECTS.filter((project) => project.name.toLowerCase().includes(query.toLowerCase()));
-
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface px-5 py-3">
-        <div><h2 className="text-xl font-semibold text-ink">My Creations</h2><p className="text-xs text-ink-muted">Everything you have created with Vibe.</p></div>
-        <Button size="sm"><Plus size={15} /> New creation</Button>
-      </div>
-      <div className="flex-1 overflow-auto p-4">
-        <div className="overflow-hidden rounded-lg border border-line bg-surface">
-          <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
-            <Button variant="secondary" size="sm"><LayoutGrid size={14} /> All creations</Button>
-            <label className="flex h-8 w-64 items-center gap-2 rounded-lg border border-line px-2.5 text-xs text-ink-muted focus-within:border-brand">
-              <Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 outline-none" placeholder="Search creations" aria-label="Search creations" />
-            </label>
-          </div>
-          <table className="w-full min-w-[720px] text-left">
-            <thead><tr className="border-b border-line bg-surface-sunken">{['Name', 'Type', 'Status', 'Last updated', ''].map((heading) => <th key={heading} className="px-4 py-2.5 text-11 font-semibold text-ink-subtle">{heading}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">
-              {filtered.map((project, index) => (
-                <tr key={project.name} className="hover:bg-surface-sunken/65">
-                  <td className="px-4 py-3"><div className="flex items-center gap-3"><span className={cx('grid h-8 w-8 place-items-center rounded-lg', index % 2 ? 'bg-brand-soft text-brand' : 'bg-ai-soft text-ai')}>{index % 2 ? <Code2 size={15} /> : <Sparkles size={15} />}</span><span className="text-sm font-semibold text-ink">{project.name}</span></div></td>
-                  <td className="px-4 py-3 text-xs text-ink-muted">{project.kind}</td>
-                  <td className="px-4 py-3"><Badge tone={project.status === 'Ready' ? 'good' : 'neutral'}>{project.status}</Badge></td>
-                  <td className="px-4 py-3 text-xs text-ink-muted"><span className="inline-flex items-center gap-1.5"><Clock3 size={13} />{project.updated}</span></td>
-                  <td className="px-4 py-3 text-right"><button type="button" className="rounded p-1.5 text-ink-subtle hover:bg-line/60" aria-label={`More options for ${project.name}`}><MoreHorizontal size={16} /></button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TemplatesView() {
-  const [query, setQuery] = useState('');
-  const filtered = TEMPLATES.filter((template) => template.title.toLowerCase().includes(query.toLowerCase()));
-  return (
-    <div className="min-h-full p-5">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-semibold text-ink">Template gallery</h2><p className="text-xs text-ink-muted">A polished head start for repeatable work.</p></div>
-        <label className="flex h-8 w-64 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-muted focus-within:border-brand"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 outline-none" placeholder="Search templates" aria-label="Search templates" /></label>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {filtered.map(({ title, body, icon: Icon, tone }) => (
-          <Card key={title} className="overflow-hidden">
-            <div className={cx('flex h-28 items-center justify-center bg-gradient-to-br', tone)}><Icon size={34} className="text-white/95" /></div>
-            <div className="p-4"><p className="text-sm font-semibold text-ink">{title}</p><p className="mt-1 min-h-10 text-xs leading-relaxed text-ink-muted">{body}</p><Button className="mt-4 w-full" variant="secondary" size="sm">Use template</Button></div>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function AIStudio() {
-  const [activeTab, setActiveTab] = useState('vibe');
-
-  return (
-    <div data-tour="aiStudio.page" className="flex h-full min-h-0 flex-col bg-surface-sunken">
-      <ModuleHeader
-        title="AI Studio"
-        tabs={TABS}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        actions={<span className="rounded-full bg-[#f7c948] px-2 py-0.5 text-10 font-semibold text-[#633d00]">Beta</span>}
-      />
-      <div className="min-h-0 flex-1 overflow-auto">
-        {activeTab === 'vibe' ? <VibeView /> : null}
-        {activeTab === 'projects' ? <ProjectsView /> : null}
-        {activeTab === 'templates' ? <TemplatesView /> : null}
-      </div>
-    </div>
-  );
-}
+const Grid = ({ children }: { children: ReactNode }) => <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">{children}</ul>;

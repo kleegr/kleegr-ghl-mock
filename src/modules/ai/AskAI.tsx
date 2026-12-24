@@ -1,151 +1,119 @@
-import { useState } from 'react';
-import {
-  ArrowUp,
-  BarChart3,
-  CalendarDays,
-  Clock3,
-  Lightbulb,
-  MessageSquareText,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Sparkles,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
-import { ModuleHeader, type ModuleHeaderTab } from '@/components/shell/ModuleHeader';
-import { Button, Card } from '@/components/ui/primitives';
+/** Ask AI, the page: the talks at the left, the one that's open in the middle. Answers are counted from the account, orders wait for a yes. */
+import { useEffect, useMemo, useState } from 'react';
+import { AudioLines, Check, ChevronDown, Clock3, Hand, Home, LayoutGrid, MessageCirclePlus, MoreHorizontal, PanelLeft, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Stars } from '@/components/shell/TopBar';
+import { usePagePath } from '@/components/shell/useShell';
+import { useStore } from '@/store/useStore';
+import { startOfDay, DAY } from '@/data/hours';
+import type { AskTalk } from '@/types';
 import { cx } from '@/utils';
+import { starters } from './ask';
+import { answerOf, askNow, sayNo, sayYes, talksOf } from './askNow';
+import { AskAnswer } from './AskAnswer';
+import { DeedCard } from './DeedCard';
+import { nextRun } from './office';
+import { Menu, MenuRow, OnOff, Pill, TalkField, useBottom, useOpen } from './parts';
 
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  body: string;
-}
-
-const TABS: ModuleHeaderTab[] = [
-  { id: 'assistant', label: 'Assistant' },
-  { id: 'saved', label: 'Saved Insights', count: 3 },
+export const TEMPLATES: { group: string; ask: string[] }[] = [
+  { group: 'Money', ask: ['Who owes me money?', 'Who owes me for more than 30 days?', 'What came in this month?', 'How was this week, and how was last week?', 'Which estimates are still open?'] },
+  { group: 'Customers', ask: ['Who is my best customer?', 'How many new customers this month?', 'Where do my customers come from?', 'Who didn\'t come since the summer?'] },
+  { group: 'Calendar and work', ask: ['What\'s on for tomorrow?', 'What\'s free tomorrow?', 'How many jobs this week?', 'What isn\'t on the calendar yet?', 'Who didn\'t show up this month?'] },
+  { group: 'Messages and calls', ask: ['Who\'s waiting for an answer?', 'Who didn\'t answer me?', 'Which calls did we miss?', 'What do they say about us?'] },
+  { group: 'Deals and to dos', ask: ['What\'s stuck on the board?', 'How much is out there all together?', 'What did we win this month?', 'What\'s on my list?', 'What sells best?'] },
+  { group: 'What runs by itself', ask: ['What did the AI do this week?', 'What didn\'t the AI know?', 'What does the AI cost me?', 'Which automations are on?'] },
 ];
-
-const HISTORY = [
-  { title: 'Pipeline summary', time: '12 min ago' },
-  { title: 'Appointments this week', time: 'Yesterday' },
-  { title: 'Campaign performance', time: 'Sep 3' },
-  { title: 'Lead follow-up ideas', time: 'Aug 31' },
-];
-
-const PROMPTS = [
-  { icon: TrendingUp, title: 'Summarize my pipeline', body: 'What changed this week and where should I focus?' },
-  { icon: CalendarDays, title: 'Review appointments', body: 'Show confirmed appointments and likely gaps.' },
-  { icon: Users, title: 'Find leads to follow up', body: 'Identify fictional demo contacts needing attention.' },
-  { icon: BarChart3, title: 'Explain performance', body: 'Turn the dashboard numbers into clear next steps.' },
-];
-
-const SAVED = [
-  { title: 'Weekly sales pulse', body: 'A reusable view of pipeline movement, wins, and stalled opportunities.', updated: 'Updated today' },
-  { title: 'Appointment health check', body: 'Booking volume, show rates, cancellations, and calendar capacity.', updated: 'Updated yesterday' },
-  { title: 'Lead response watchlist', body: 'New leads that have not received a follow-up within one business day.', updated: 'Updated Sep 3' },
-];
-
-function Welcome({ onPrompt }: { onPrompt: (prompt: string) => void }) {
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 py-8">
-      <div className="text-center">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-lg bg-gradient-to-br from-ai to-brand text-white shadow-[0_8px_24px_-8px_rgba(124,58,237,.55)]"><Sparkles size={22} /></span>
-        <h2 className="mt-4 text-2xl font-semibold text-ink">How can I help today?</h2>
-        <p className="mx-auto mt-1 max-w-lg text-sm text-ink-muted">Ask about your fictional demo contacts, appointments, opportunities, and reporting. Ask AI keeps the answer focused and actionable.</p>
-      </div>
-      <div className="mt-7 grid gap-2.5 sm:grid-cols-2">
-        {PROMPTS.map(({ icon: Icon, title, body }) => (
-          <button key={title} type="button" onClick={() => onPrompt(title)} className="group rounded-lg border border-line bg-surface p-3.5 text-left shadow-card transition hover:border-ai/35 hover:shadow-pop">
-            <div className="flex items-start gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ai-soft text-ai"><Icon size={15} /></span><span><span className="block text-xs font-semibold text-ink group-hover:text-ai">{title}</span><span className="mt-0.5 block text-11 leading-relaxed text-ink-muted">{body}</span></span></div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Chat({ messages }: { messages: ChatMessage[] }) {
-  return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 px-6 py-7">
-      {messages.map((message) => (
-        <div key={message.id} className={cx('flex gap-3', message.role === 'user' ? 'justify-end' : 'justify-start')}>
-          {message.role === 'assistant' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-ai to-brand text-white"><Sparkles size={15} /></span> : null}
-          <div className={cx('max-w-[82%] rounded-lg px-4 py-3 text-sm leading-relaxed', message.role === 'user' ? 'rounded-br-md bg-brand text-white' : 'rounded-bl-md border border-line bg-surface text-ink shadow-card')}>{message.body}</div>
-        </div>
-      ))}
-      <Card className="ml-11 overflow-hidden border-ai/15">
-        <div className="border-b border-line px-4 py-2.5"><p className="flex items-center gap-1.5 text-xs font-semibold text-ink"><Lightbulb size={14} className="text-warn" /> Suggested next actions</p></div>
-        <div className="grid gap-px bg-line sm:grid-cols-3">
-          {['Open stalled opportunities', 'Review today’s calendar', 'Draft a follow-up plan'].map((action) => <button key={action} type="button" className="bg-surface px-3 py-3 text-left text-11 font-medium text-brand hover:bg-brand-soft/45">{action}</button>)}
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-function SavedInsights() {
-  return (
-    <div className="mx-auto max-w-5xl p-5">
-      <div className="mb-4"><h2 className="text-xl font-semibold text-ink">Saved Insights</h2><p className="text-xs text-ink-muted">Return to questions and summaries you check regularly.</p></div>
-      <div className="grid gap-3 md:grid-cols-3">
-        {SAVED.map((item, index) => <Card key={item.title} className="p-4"><span className={cx('grid h-9 w-9 place-items-center rounded-lg', index === 0 ? 'bg-ai-soft text-ai' : 'bg-brand-soft text-brand')}>{index === 0 ? <TrendingUp size={17} /> : index === 1 ? <CalendarDays size={17} /> : <Users size={17} />}</span><p className="mt-4 text-sm font-semibold text-ink">{item.title}</p><p className="mt-1 min-h-12 text-xs leading-relaxed text-ink-muted">{item.body}</p><div className="mt-4 flex items-center justify-between border-t border-line pt-3"><span className="flex items-center gap-1 text-11 text-ink-subtle"><Clock3 size={11} />{item.updated}</span><button type="button" className="text-xs font-semibold text-brand">Open</button></div></Card>)}
-      </div>
-    </div>
-  );
-}
+const MODES = [
+  { id: 'ask', icon: Hand, label: 'Ask before changes', line: 'Always ask before editing contacts, sending messages or running workflows' },
+  { id: 'most', icon: ShieldCheck, label: 'Approve for me', line: 'Only asks before deleting, payments or sending messages' },
+  { id: 'full', icon: ShieldAlert, label: 'Full access', line: 'Never asks before acting, within your permissions' },
+] as const;
+type View = 'chats' | 'templates' | 'scheduled';
 
 export function AskAI() {
-  const [activeTab, setActiveTab] = useState('assistant');
-  const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-
-  const submit = (preset?: string) => {
-    const prompt = (preset ?? input).trim();
-    if (!prompt) return;
-    const submittedAt = Date.now();
-    setMessages((current) => [
-      ...current,
-      { id: `user-${submittedAt}`, role: 'user', body: prompt },
-      {
-        id: `assistant-${submittedAt}`,
-        role: 'assistant',
-        body: 'Your fictional demo pipeline has 12 open opportunities worth $84,600. Three opportunities have had no activity in seven days, while four are positioned to close this week. I would focus first on the two high-value proposals awaiting a response, then follow up with the new leads assigned yesterday.',
-      },
-    ]);
-    setInput('');
-  };
-
-  const newChat = () => {
-    setMessages([]);
-    setActiveTab('assistant');
-  };
-
+  const s = useStore(), [view, setView] = useState<View>('chats'), [list, setList] = useState(true), [find, setFind] = useState<string | null>(null); usePagePath('Ask AI');
+  const talks = useMemo(() => talksOf(s), [s.askTalks, s.demoRevision]), open = talks.find((t) => t.id === s.askOpen), ask = (q: string) => { askNow(q, open?.id); setView('chats'); }, fresh = () => { s.setAskOpen(''); setView('chats'); };
+  const groups = useMemo(() => { const today = startOfDay(Date.now()), l = talks.filter((t) => !find || `${t.title} ${t.turns.map((x) => x.text).join(' ')}`.toLowerCase().includes(find.toLowerCase())), when = (t: AskTalk) => +new Date(t.at); return [['Today', l.filter((t) => when(t) >= today)], ['Previous 7 days', l.filter((t) => when(t) < today && when(t) >= today - 7 * DAY)], ['Previous 30 days', l.filter((t) => when(t) < today - 7 * DAY)]] as [string, AskTalk[]][]; }, [talks, find]);
+  const strip: [View, string, typeof Home][] = [['chats', 'Chats', Home], ['templates', 'Templates', LayoutGrid], ['scheduled', 'Scheduled', Clock3]];
   return (
-    <div data-tour="askAi.page" className="flex h-full min-h-0 flex-col bg-surface-sunken">
-      <ModuleHeader title="Ask AI" tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} actions={<span className="hidden text-11 font-medium text-white/65 lg:block">Answers use demo data only</span>} />
-      {activeTab === 'assistant' ? (
-        <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-            <div className="border-b border-line p-3"><Button size="sm" className="w-full" onClick={newChat}><Plus size={14} /> New chat</Button></div>
-            <div className="px-3 py-2"><label className="flex h-8 items-center gap-2 rounded-lg border border-line px-2.5 text-xs text-ink-muted focus-within:border-brand"><Search size={13} /><input className="min-w-0 flex-1 outline-none" aria-label="Search Ask AI history" placeholder="Search history" /></label></div>
-            <div className="px-2 pb-3"><p className="px-2 py-2 text-10 font-semibold text-ink-subtle">Recent</p>{HISTORY.map((item, index) => <button key={item.title} type="button" className={cx('mb-0.5 flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left', index === 0 && messages.length ? 'bg-ai-soft/65' : 'hover:bg-surface-sunken')}><MessageSquareText size={13} className="mt-0.5 shrink-0 text-ink-subtle" /><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-ink">{item.title}</span><span className="block text-10 text-ink-subtle">{item.time}</span></span><MoreHorizontal size={13} className="text-ink-subtle" /></button>)}</div>
-          </aside>
+    <div data-tour="askAi.page" className="flex h-full min-h-0 bg-surface">
+      <nav aria-label="Ask AI" className="flex w-12 shrink-0 flex-col items-center gap-2 border-r border-line py-3"><Stars size={22} className="mb-1 text-[#6938ef]" />{strip.map(([id, label, Icon]) => <button key={id} type="button" aria-label={label} title={label} aria-current={view === id} data-tour={`ask.${id}`} onClick={() => setView(id)} className={cx('grid h-9 w-9 place-items-center rounded-full', view === id ? 'bg-[#f2f2f3] text-ink' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={17} strokeWidth={1.7} /></button>)}</nav>
+      {view === 'chats' && list && (
+        <aside className="flex w-[212px] shrink-0 flex-col bg-[#f2f2f3]" data-tour="ask.list">
+          <div className="flex items-center gap-1 px-3 pb-2 pt-3"><h1 className="min-w-0 flex-1 text-base font-semibold text-ink">Chats</h1><button type="button" aria-label="Search chats" onClick={() => setFind(find === null ? '' : null)} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-line"><Search size={15} /></button><button type="button" aria-label="Fold the list in" onClick={() => setList(false)} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-line"><PanelLeft size={15} /></button></div>
+          {find !== null && <div className="px-3 pb-2"><input autoFocus aria-label="Search chats" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search" className="field h-8" /></div>}
+          <button type="button" onClick={fresh} data-tour="ask.new" className="mx-2 flex h-9 items-center gap-2.5 rounded-lg px-2 text-13 font-medium text-ink hover:bg-line"><MessageCirclePlus size={16} />New chat</button>
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1">
+            {groups.filter(([, l]) => l.length).map(([name, l]) => <div key={name}><p className="px-2 pb-1 pt-3 text-xs text-ink-gray">{name}</p>{l.map((t) => <div key={t.id} data-id={t.id} className={cx('flex items-center rounded-lg', t.id === open?.id ? 'bg-[#e2e2e4]' : 'hover:bg-line')}><button type="button" onClick={() => s.setAskOpen(t.id)} aria-current={t.id === open?.id} className="h-8 min-w-0 flex-1 truncate px-2 text-left text-13 font-medium text-ink">{t.title}</button></div>)}</div>)}
+            {groups.every(([, l]) => !l.length) && <p className="px-2 py-6 text-center text-13 text-ink-gray">No chat with these words</p>}
+          </div>
+        </aside>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {view === 'templates' ? <Templates onAsk={(q) => { s.setAskOpen(''); askNow(q); setView('chats'); }} /> : view === 'scheduled' ? <Scheduled /> : open ? <Talk talk={open} onAsk={ask} onList={list ? undefined : () => setList(true)} /> : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-8">
+            {!list && <button type="button" aria-label="Show the list" onClick={() => setList(true)} className="-mt-5 mb-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}
+            <div className="m-auto w-full max-w-[590px]"><h2 className="text-center text-2xl font-semibold leading-8 text-ink">What's on your mind, {s.account.owner.split(' ')[0]}?</h2><Field className="mt-6" onAsk={ask} /><div className="mt-5 flex flex-wrap justify-center gap-2" data-tour="ask.starters">{starters(s).map((q) => <Pill key={q} onClick={() => ask(q)}>{q}</Pill>)}</div></div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-          <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="min-h-0 flex-1 overflow-auto">{messages.length === 0 ? <Welcome onPrompt={submit} /> : <Chat messages={messages} />}</div>
-            <div className="shrink-0 bg-gradient-to-t from-surface-sunken via-surface-sunken to-transparent px-4 pb-4 pt-5">
-              <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-lg border border-line bg-surface p-2 shadow-[0_8px_28px_-16px_rgba(16,24,40,.35)] focus-within:border-ai/45">
-                <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submit(); }} rows={1} placeholder="Ask anything about your demo account..." aria-label="Ask AI" className="max-h-24 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-ink-subtle" />
-                <button type="button" onClick={() => submit()} disabled={!input.trim()} aria-label="Send to Ask AI" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ai text-white disabled:opacity-35"><ArrowUp size={15} /></button>
-              </div>
-              <p className="mt-1.5 text-center text-10 text-ink-subtle">Ask AI can make mistakes. Verify important details.</p>
-            </div>
-          </main>
-        </div>
-      ) : <div className="min-h-0 flex-1 overflow-auto"><SavedInsights /></div>}
+function Field({ onAsk, className, short }: { onAsk: (q: string) => void; className?: string; short?: boolean }) {
+  const mode = useStore((s) => s.askMode), setMode = useStore((s) => s.setAskMode), contacts = useStore((s) => s.contacts), now = MODES.find((m) => m.id === mode)!, [talks, setTalks] = useState(false);
+  // the talking assistant puts itself on the window a moment after the page
+  useEffect(() => { const look = () => setTalks(!!document.getElementById('kl-ai')); look(); const t = window.setTimeout(look, 900); return () => window.clearTimeout(t); }, []);
+  return (
+    <div className={className}>
+      <TalkField label="Ask AI" rows={short ? 1 : 2} onSend={onAsk} tour="ask.field" mentions={contacts.map((c) => `${c.firstName} ${c.lastName}`.trim())} placeholder={short ? 'Ask anything...' : 'Ask anything, or type @ to bring in a contact'} idle={talks && <button type="button" onClick={() => window.dispatchEvent(new Event('ask-ai'))} aria-label="Talk out loud" title="Talk out loud" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-link"><AudioLines size={16} /></button>}>
+        <div data-tour="ask.mode"><Menu up={short} width="w-[300px]" label={`How changes are approved: ${now.label}`} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-13 font-medium hover:bg-surface-sunken', mode === 'full' ? 'text-warn' : 'text-ink-muted')} face={<><now.icon size={14} />{now.label}<ChevronDown size={13} /></>}>{(close) => <>
+          <p className="px-3.5 pb-1 pt-3 text-13 text-ink-gray">How should Ask AI actions be approved?</p>
+          {MODES.map((m) => <button key={m.id} type="button" onClick={() => { setMode(m.id); close(); }} className="flex w-full items-start gap-2.5 px-3.5 py-2 text-left hover:bg-surface-sunken"><m.icon size={16} className={cx('mt-0.5 shrink-0', m.id === 'full' ? 'text-warn' : 'text-ink-strong')} /><span className="min-w-0 flex-1"><span className={cx('block text-sm font-medium', m.id === 'full' ? 'text-warn' : 'text-ink')}>{m.label}</span><span className={cx('block text-xs leading-[17px]', m.id === 'full' ? 'text-warn' : 'text-ink-gray')}>{m.line}</span></span>{mode === m.id && <Check size={15} className="mt-0.5 text-ink" />}</button>)}
+        </>}</Menu></div>
+      </TalkField>
+      <p className="mt-2 text-center text-xs text-ink-gray">Ask AI can make mistakes. Check important info.</p>
+    </div>
+  );
+}
+
+function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string) => void; onList?: () => void }) {
+  const s = useStore(), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}`), [name, setName] = useState<string | null>(null), save = () => { if (name?.trim()) s.updateAskTalk(talk.id, { title: name.trim() }); setName(null); };
+  return (
+    <>
+      <div className="flex h-12 shrink-0 items-center gap-2 px-5">{onList && <button type="button" aria-label="Show the list" onClick={onList} className="-ml-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}{name === null ? <h2 className="truncate text-sm font-semibold text-ink">{talk.title}</h2> : <input autoFocus aria-label="Name of the chat" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className="field h-8 max-w-[320px]" />}{talk.rev !== undefined && name === null && <Menu label="More for this chat" className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken" face={<MoreHorizontal size={16} />}>{(close) => <><MenuRow onClick={() => { close(); setName(talk.title); }}>Rename</MenuRow><MenuRow bad onClick={() => { close(); s.removeAskTalk(talk.id); }}>Delete</MenuRow></>}</Menu>}</div>
+      <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-6 pb-4"><div className="mx-auto max-w-[620px] space-y-6 pt-2">
+        {talk.turns.map((t, i) => {
+          const last = i === talk.turns.length - 1, q = talk.turns[i - 1]?.text ?? '', a = answerOf(talk, t, s);
+          if (t.who === 'you') return <p key={t.id} className="animate-in ml-auto w-fit max-w-[80%] rounded-2xl bg-[#f2f2f3] px-4 py-2.5 text-[15px] leading-6 text-ink">{t.text}</p>;
+          return <div key={t.id} data-id={t.id} className="animate-in">{a ? <AskAnswer answer={a} last={last} onAsk={onAsk} onAgain={last ? () => onAsk(q) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
+        })}
+      </div></div>
+      <div className="px-6 pb-3 pt-1"><Field className="mx-auto max-w-[620px]" onAsk={onAsk} short /></div>
+    </>
+  );
+}
+
+function Templates({ onAsk }: { onAsk: (q: string) => void }) {
+  const [group, setGroup] = useState('All'), [q, setQ] = useState(''), l = TEMPLATES.filter((g) => group === 'All' || g.group === group).flatMap((g) => g.ask.map((ask) => ({ ask, group: g.group }))).filter((x) => x.ask.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold text-ink">Templates</h2><p className="mt-0.5 text-13 text-ink-gray">Start with a ready-made prompt. Pick one and Ask AI takes it from there.</p></div><label className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-ink-gray" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search templates" placeholder="Search templates..." className="field h-9 w-56 rounded-lg pl-8" /></label></div>
+      <div className="mt-4 flex flex-wrap gap-2">{[['All', TEMPLATES.reduce((n, g) => n + g.ask.length, 0)] as [string, number], ...TEMPLATES.map((g) => [g.group, g.ask.length] as [string, number])].map(([name, n]) => <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)} className={cx('h-7 rounded-md px-2.5 text-13 font-medium', group === name ? 'bg-[#e2e2e4] text-ink' : 'bg-[#f2f2f3] text-ink-muted hover:bg-line')}>{name} <span className="text-ink-gray">{n}</span></button>)}</div>
+      <ul className="mt-4 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">{l.map((x) => <li key={x.ask}><button type="button" onClick={() => onAsk(x.ask)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface-sunken"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-ai-soft text-[#6938ef]"><Stars size={15} /></span><span className="min-w-0"><span className="block text-sm font-medium text-ink">{x.ask}</span><span className="block text-xs text-ink-gray">{x.group}</span></span></button></li>)}</ul>
+      {!l.length && <p className="py-10 text-center text-sm text-ink-gray">Nothing with these words</p>}
+    </div>
+  );
+}
+
+const PROMPTS = [{ name: 'Morning mail', label: 'Daily brief', about: 'Every weekday at 8: today\'s appointments, who waits for an answer, who owes.', starts: 'Every weekday, 8:00 AM' }, { name: 'Weekly pipeline review', label: 'Weekly pipeline review', about: 'Every Monday tell me what\'s stuck on the board', starts: 'Every Monday, 8:00 AM' }, { name: 'Unanswered conversations check', label: 'Unanswered conversations check', about: 'Every day tell me who is waiting for an answer', starts: 'Every weekday, 12:00 PM' }];
+/** The same office jobs as under Managed Agents, by the names they have here. */
+function Scheduled() {
+  const s = useStore(), open = useOpen(), l = PROMPTS.map((p) => ({ p, a: s.officeAgents.find((a) => a.name === p.name) }));
+  const flip = (p: (typeof PROMPTS)[number], on: boolean) => { const a = useStore.getState().officeAgents.find((x) => x.name === p.name); if (a) s.updateOfficeAgent(a.id, { on }); else s.addOfficeAgent({ name: p.name, about: p.about, starts: p.starts, on }); };
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6"><h2 className="text-lg font-semibold text-ink">Scheduled tasks</h2><p className="mt-0.5 text-13 text-ink-gray">Ask AI runs a question for you every day or every week, and tells you what came out.</p>
+      <ul className="mt-5 max-w-[680px] space-y-3" data-tour="ask.scheduledList">{l.map(({ p, a }) => <li key={p.name} className="rounded-xl border border-line p-4"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ai-soft text-[#6938ef]"><Clock3 size={17} /></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">{p.label}</p><p className="mt-0.5 text-13 text-ink-gray">{(a?.starts ?? p.starts).replace(', ', ' at ')}. {p.about.replace(/^Every \w+(?: at 8)?:? (tell me )?/, '').replace(/^./, (x) => x.toUpperCase())}{/\.$/.test(p.about) ? '' : '.'}</p>{a?.on && <p className="mt-1 text-13 text-ink-muted">{nextRun(a, s)}{a.runs[0] ? `. Last time: ${a.runs[0].did}` : ''}</p>}{a && <button type="button" onClick={() => open({ path: `/ai/managed/${a.id}` })} className="mt-1.5 text-13 font-medium text-brand-link hover:underline">Open it</button>}</div><OnOff label={`${p.label} is on`} on={!!a?.on} onChange={(on) => flip(p, on)} /></div></li>)}</ul>
     </div>
   );
 }

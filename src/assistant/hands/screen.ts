@@ -12,7 +12,7 @@ export const PLACES: [path: string, name: string, words: RegExp][] = [
   ['/opportunities', 'Opportunities', /\b(opportunit\w+|deals?|pipelines?|board|quotes?|leads?|sales)\b/],
   ['/payments', 'Payments', /\b(quickbooks|payments?|invoices?|bills?|owes?|owing|money|paid|products|prices|estimates?)\b/],
   ['/automations', 'Automations', /\b(automations?|by itself|automatic(ally)?|follow.?ups?|reminders?|workflows?)\b/],
-  ['/ai-agents', 'AI Agents', /\b(ai agents?|agents?|receptionist|answer(s|ing)? the phone|picks? up)\b/],
+  ['/ai/conversation', 'AI Agents', /\b(ai agents?|agents?|receptionist|answer(s|ing)? the phone|picks? up)\b/],
   ['/ask-ai', 'Ask AI', /\b(ask ai)\b/],
   ['/ai-studio', 'AI Studio', /\b(ai studio)\b/],
   ['/reputation', 'Reputation', /\b(reviews?|reputation|stars)\b/],

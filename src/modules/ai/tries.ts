@@ -1,0 +1,14 @@
+/** Trying an agent out: he writes as a customer, it answers for real, and what it doesn't know lands on the list of gaps. Nothing goes to anybody. */
+import { useStore } from '@/store/useStore';
+import { nowIso, spoken } from '@/store/base';
+import type { ChatAgent, ID } from '@/types';
+
+const put = (id: ID, t: NonNullable<ChatAgent['tries']>[number]) => { const s = useStore.getState(), a = s.chatAgents.find((x) => x.id === id); if (a) s.updateChatAgent(id, { tries: [...(a.tries ?? []), t] }); };
+export const tryWords = (id: ID, text: string) => put(id, { at: nowIso(), who: 'you', text });
+/** Answers what was asked last. */
+export function tryReply(id: ID): string {
+  const s = useStore.getState(), a = s.chatAgents.find((x) => x.id === id), l = a?.tries ?? [], q = l[l.length - 1]; if (!a || q?.who !== 'you') return '';
+  const r = s.tryAgent(id, q.text, l.slice(0, -1).map((x) => x.text)); let gap: ID | undefined; if (r.gap) { s.addGap(r.gap, 'Tried by you', id); gap = useStore.getState().gaps.find((g) => g.q.toLowerCase() === r.gap!.toLowerCase() && !g.answer)?.id; }
+  const cal = s.calendars.find((c) => c.id === a.calendarId)?.name ?? s.calendars[0]?.name, man = s.users.find((u) => u.id === a.handoverTo)?.name ?? s.account.owner;
+  put(id, { at: nowIso(), who: 'ai', text: r.text, gap, note: r.at ? `With a customer it now books ${spoken(r.at)} on ${cal}.` : r.hand ? `With a customer this goes to ${man}.` : undefined }); return r.text;
+}

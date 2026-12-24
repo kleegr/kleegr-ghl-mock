@@ -119,9 +119,9 @@ export async function pickUp() { const c = now(); if (!c || c.state !== 'rings')
 /** Our phone AI's turn: it answers out of the account, offers times, books, says goodbye. The other side goes on by itself unless it's the visitor. */
 async function ourTurn(id: string, heard: string, turn = 0): Promise<void> {
   const c = now(); if (!c || !on(id)) return; const s = S(), agent = s.voiceAgents.find((a) => a.published) ?? s.voiceAgents[0], ours = saidBy('us'), first = ours.length <= 1; let line = '', bye = false;
-  const r = s.tryAgent(agent?.id ?? '', heard, c.lines.slice(0, -1).map((l) => l.text)), free = s.freeTimes(agent?.calendarId, 2).map(spoken);
+  const r = s.tryAgent(agent?.id ?? '', heard, c.lines.slice(0, -1).map((l) => l.text), c.contactId), free = s.freeTimes(agent?.calendarId, 2).map(spoken);
   if (/\b(bye|goodbye)\b|that'?s (it|all|everything)|^no\b.*(thank|that)/i.test(heard) && !first) { line = c.booked ? `See you ${spoken(c.booked)}. Have a good day!` : 'You\'ll hear from the office today. Have a good day!'; bye = true; }
-  else if (r.takes !== undefined && free[r.takes]) line = `You're in for ${free[r.takes]}.${/how long/i.test(heard) ? ` It takes about ${longIs(c)}.` : ''} You'll get a text in a minute. Anything else?`;
+  else if (r.takes !== undefined && r.at) line = `You're in for ${spoken(r.at)}.${/how long/i.test(heard) ? ` It takes about ${longIs(c)}.` : ''} You'll get a text in a minute. Anything else?`;
   else if (r.gap) { line = 'I don\'t want to tell you something wrong. I\'m writing it down, and somebody calls you back today. Anything else?'; note(`asked: ${heard}`); did('Took a message'); s.addGap(heard, 'Phone', agent?.id); }
   else if (r.hand) { line = 'I\'m passing this on right now. Somebody calls you back within the hour.'; did('Passed it on'); }
   else line = first && !r.offers && free.length > 1 && !/\?$/.test(r.text) ? `${r.text} Should I put you in, ${either(free)}?` : r.text;
@@ -139,7 +139,7 @@ const note = (about: string) => { if (about && now()) patch({ about: now()!.abou
 const did = (what: string) => { const c = now(); if (c && !c.did.includes(what)) patch({ did: [...c.did, what] }); };
 /** A time that was agreed on really goes on the calendar. */
 async function book(id: string, words: string) {
-  const c = now(); if (!c || c.id !== id || c.booked) return; const s = S(), cal = (s.voiceAgents[0]?.calendarId && s.calendars.find((x) => x.id === s.voiceAgents[0].calendarId)) || s.calendars[0], w = words.toLowerCase(), t = s.freeTimes(cal?.id, 4).find((x) => w.includes(spoken(x).toLowerCase())); if (!t || !cal) return;
+  const c = now(); if (!c || c.id !== id || c.booked) return; const s = S(), cal = (s.voiceAgents[0]?.calendarId && s.calendars.find((x) => x.id === s.voiceAgents[0].calendarId)) || s.calendars[0], w = words.toLowerCase(), t = s.freeTimes(cal?.id, 80, 45, 8).find((x) => w.includes(spoken(x).toLowerCase())); if (!t || !cal) return;
   s.addAppointment({ calendarId: cal.id, contactId: c.contactId, title: cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() }); patch({ booked: t }); did(`Booked ${spoken(t)}`);
 }
 function voiceFor(id: string, role: string, first: string, voice: 'woman' | 'man') {
