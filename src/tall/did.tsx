@@ -7,6 +7,7 @@ import { useLive } from '@/people/live';
 import { isMade, usd } from '@/store/base';
 import { hisWords } from '@/store/parts';
 import { useStore } from '@/store/useStore';
+import { useClose } from '@/modules/close/state';
 
 /** What his system did by itself since this customer last did something. Read out of the store, so it stands on the pages too. */
 /** The customer it's about. The plumber who hears of it in between is not him. */
@@ -39,7 +40,7 @@ export function useRows(): { tile: Tile; big: ReactNode; small: string }[] {
   return [...(bill ? [{ tile: 'invoices' as Tile, big: `The bill, ${usd(Math.round(bill.total))}, ${bill.status === 'paid' ? 'is paid' : 'went out'}`, small: bill.name ?? '' }] : []), ...(next ? [{ tile: 'mate' as Tile, big: `${next.firstName} knows he can come`, small: '' }] : []), ...rows.filter((r) => r.tile !== 'invoices' && !(r.tile === 'contacts' && !isMade(id ?? '')))];
 }
 export function Did({ signs }: { signs?: boolean }) {
-  const l = useRows().slice(-4);
-  if (signs || !l.length) return <p className="pt-[62px] text-center text-[46px] font-semibold leading-[56px] tracking-[-0.02em]">{signs ? 'Or scan the code on top with your phone.' : 'Say it, and it happens.'}</p>;
+  const l = useRows().slice(-4), step = useClose((s) => s.step);
+  if (signs || !l.length) return <p className="pt-[62px] text-center text-[46px] font-semibold leading-[56px] tracking-[-0.02em]">{!signs ? 'Say it, and it happens.' : step === 'booked' ? 'See you at your demo.' : step === 'sent' || step === 'home' ? 'Thank you.' : 'Or scan the code on top with your phone.'}</p>;
   return <><h3 className="text-[24px] font-semibold leading-[30px] text-brand-link">Kleegr did this by itself</h3><ul className="mt-3 grid grid-cols-2 gap-x-8 gap-y-2.5">{l.map((x) => <li key={x.tile} className="tl-in flex min-w-0 items-center gap-3 text-[29px] font-semibold leading-[44px]"><Check size={28} strokeWidth={3} className="shrink-0 text-good" /><span className="truncate">{x.tile === 'tasks' && typeof x.big === 'string' ? x.big.split(',')[0] : x.big}</span></li>)}</ul></>;
 }

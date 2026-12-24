@@ -96,8 +96,8 @@ function Button({ Icon, label, onClick, on, off }: { Icon: React.ElementType; la
 /** "Tomorrow" is only right on the day of the show itself. */
 const until = () => { const d = new Date(), at = d.getMonth() === 11 ? d.getDate() : 0; return `Valid until ${at === 30 ? 'tomorrow, ' : at === 31 ? 'today, ' : ''}December 31.`; };
 
-/** Only as many answers as stand there whole. */
-const fitting = (l: string[]) => { let n = 0; return l.filter((x) => { const w = x.length * 12.6 + 62; if (n + w > 780) return false; n += w; return true; }); };
+/** Only as many answers as stand there whole, and never one alone: that looks like the only right one. */
+const fitting = (l: string[]) => { let n = 0; const fit = l.filter((x) => { const w = x.length * 12.6 + 62; if (n + w > 780) return false; n += w; return true; }); return fit.length === 1 && n < 540 && fit[0] !== 'Something else' ? [...fit, 'Something else'] : fit; };
 
 export function Own({ open }: { open: boolean }) {
   const a = useAi(3), { mode, line, paused } = useShow(), plays = mode === 'plays', { mine, to, words } = useOwn(), go = useNavigate(), { pathname } = useLocation(), signs = pathname === '/free-demo';
