@@ -30,7 +30,7 @@ const REST = 'So, what do you do?';
 
 export interface PanelOptions { /** opens or closes beside the page; the menu folds with it */ onOpen?: (open: boolean) => void; open?: boolean }
 export class Panel {
-  el = document.createElement('div'); private tab = document.createElement('button'); private t: Talk; private orb: Orb; private did: string[] = []; private last: View | null = null; private o: PanelOptions; private open = false;
+  el = document.createElement('div'); private tab = document.createElement('button'); private t: Talk; private orb: Orb; private did: string[] = []; private last: View | null = null; private code = false; private o: PanelOptions; private open = false;
   constructor(t: Talk, o: PanelOptions = {}) {
     this.t = t; this.o = o; const st = document.createElement('style'); st.id = 'kl-css'; st.textContent = CSS; document.head.append(st);
     this.el.id = 'kl-ai'; this.el.setAttribute('role', 'complementary'); this.el.setAttribute('aria-label', 'Ask AI');
@@ -62,7 +62,7 @@ export class Panel {
     const he = $('.he'), w = v.note || (rest ? (v.paused && this.t.memory.turns.length > 1 ? 'Everything you two made still stands there' : 'Press here and talk') : v.loud && v.state === 'listening' ? 'Hold the button while you talk' : v.heard); if (he.textContent !== w) he.textContent = w;
     const m = $('.me'); if (m.textContent !== me) { m.textContent = me; m.classList.toggle('long', me.length > 78); m.classList.remove('new'); void m.offsetWidth; m.classList.add('new'); }
     const d = $('.did'), key = this.did.join('|'); if (d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...this.did.map((x) => { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; })); }
-    const code = !rest && /kleegr\.com\/show/i.test(me); if (this.el.classList.toggle('code-on', code) !== !!(l && this.last)) this.orb.size(); this.el.dataset.ears = v.ears && !rest ? '1' : '0';
+    const code = !rest && /kleegr\.com\/show/i.test(me); this.el.classList.toggle('code-on', code); if (code !== this.code) { this.code = code; this.orb.size(); } this.el.dataset.ears = v.ears && !rest ? '1' : '0';
     if (v.heard !== l?.heard && v.state === 'hearing') this.orb.kick(); this.orb.state = v.state; this.last = v;
   }
 }

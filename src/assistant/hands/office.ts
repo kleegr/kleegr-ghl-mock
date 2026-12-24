@@ -2,6 +2,7 @@ import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/
 import { clock, dayName, spoken } from '../time';
 import { bare, fullName, look } from '../people';
 import { num } from '../num';
+import { same } from '../mind';
 import { Problem, type Args, type Command, type Ctx } from '../types';
 import { focus } from './screen';
 
@@ -72,6 +73,7 @@ export const commands: Command[] = [
     async run(a, c) {
       const p = c.make(str(a.who)), old = talkOf(c, p), ch = channel(a.channel, old && old.channel !== 'call' ? old.channel : 'sms'), body = str(a.words || a.text); if (!body) throw new Problem('What should it say?');
       if (p.dnd) throw new Problem(`${fullName(p)} asked not to get messages. I'd leave it.`);
+      const last = old && c.store().messages.filter((m) => m.conversationId === old.id && m.direction === 'outbound').sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt))[0]; if (last && same(last.body, body)) { await focus(c, 'conversation', old.id, { text: fullName(p) }); return { did: `${fullName(p)} has that ${label[ch]} already: "${last.body}"`, point: { text: last.body.slice(0, 60) } }; }      // nobody gets the same message twice
       let id = old?.id; if (old) c.store().sendMessage(old.id, body, { channel: ch }); else id = c.store().startConversation({ contactId: p.id, channel: ch, body }).id;
       await focus(c, 'conversation', id!, { text: fullName(p) }); return { did: `${label[ch]} to ${fullName(p)}: "${body}"`, point: { text: body.slice(0, 60) } };
     } },
@@ -86,7 +88,7 @@ export const commands: Command[] = [
     run(_a, c) { const s = c.store(), l = s.conversations.filter((x) => x.unread); return { did: l.length ? `${l.length} are waiting: ${l.slice(0, 5).map((x) => { const p = s.contacts.find((y) => y.id === x.contactId), m = s.messages.filter((y) => y.conversationId === x.id).pop(); return `${p ? fullName(p) : '?'}: "${(m?.body || '').slice(0, 60)}"`; }).join('; ')}` : 'nobody is waiting' }; } },
 
   // ── calendar ───────────────────────────────────────────
-  { name: 'calendar.book', does: 'puts somebody on the calendar. When the time is taken it says so and offers two others', needs: { who: 'name', 'when?': 'in his words: tuesday at ten', 'what?': 'what for, his words', 'minutes?': '', 'with?': 'who of his people goes', 'place?': '' }, screen: '/calendars',
+  { name: 'calendar.book', does: 'puts somebody on the calendar. When the time is taken it says so and offers two others', needs: { who: 'name', 'when?': 'in his words: tuesday at ten', 'what?': 'what for, in his words, the way it stands on a calendar: broken spring', 'minutes?': '', 'with?': 'who of his people goes', 'place?': '' }, screen: '/calendars',
     async run(a, c) {
       const w = c.when(str(a.when), { minutes: amount(a.minutes) }), p = c.make(str(a.who)), s = c.store(), what = str(a.what), cal = s.calendars.find((x) => what && what.toLowerCase().includes(x.name.toLowerCase())) || s.calendars[0], u = a.with ? worker(c, str(a.with)) : undefined;
       const v = c.store().addAppointment({ calendarId: cal.id, contactId: p.id, title: what || cal.name, startTime: w.start.toISOString(), endTime: w.end.toISOString(), location: str(a.place) || undefined, notes: u ? `With ${u.name}` : undefined });
@@ -94,7 +96,9 @@ export const commands: Command[] = [
     } },
   { name: 'calendar.move', does: 'moves an appointment, or changes who goes', needs: { who: 'name', 'when?': 'new time in his words', 'with?': 'who goes now, or nobody', 'which?': 'when he has more than one' }, screen: '/calendars',
     async run(a, c) {
-      const [p, v] = visit(c, a), was = new Date(v.startTime), none = /^(nobody|no ?one|none)$/i.test(str(a.with)), u = a.with && !none ? worker(c, str(a.with)) : undefined, w = a.when ? c.when(str(a.when), { minutes: Math.round((+new Date(v.endTime) - +was) / 6e4), except: v.id, was }) : null;
+      const [p, v] = visit(c, a), was = new Date(v.startTime), none = /^(nobody|no ?one|none)$/i.test(str(a.with)), u = a.with && !none ? worker(c, str(a.with)) : undefined; let w = a.when ? c.when(str(a.when), { minutes: Math.round((+new Date(v.endTime) - +was) / 6e4), except: v.id, was }) : null; if (w && +w.start === +was) w = null;
+      if (!none && !w && (!u || v.notes === `With ${u.name}`)) { await focus(c, 'appointment', v.id, { text: v.title }); return { did: `${fullName(p)} stands there like that already: ${spoken(was)}${u ? ', with ' + u.name : ''}`, point: { id: v.id, text: v.title } }; }
+     
       c.store().updateAppointment(v.id, { ...(w ? { startTime: w.start.toISOString(), endTime: w.end.toISOString() } : {}), ...(u ? { notes: `With ${u.name}` } : none ? { notes: undefined } : {}) }); await focus(c, 'appointment', v.id, { text: v.title });
       return { did: `${fullName(p)}${w ? ` is now ${spoken(w.start)}` : `, ${spoken(was)}`}${u ? ', with ' + u.name : none ? ', nobody goes yet' : ''}${w ? `, was ${spoken(was)}` : ''}${w?.picked ? `. ${clock(was)} is taken there, so it's the nearest open one` : ''}`, point: { id: v.id, text: v.title } };
     } },

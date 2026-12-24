@@ -65,9 +65,13 @@ function json(s?: string): Record<string, unknown> {
 const NEVER = new RegExp(atob('aGlnaC4/bGV2ZWx8XGJnaGxcYnxsZWFkLj9jb25uZWN0b3J8bXNnc25kcg=='), 'i');
 export const never = (s: string) => NEVER.test(s);
 export function clean(s: string, max = 260): string {
-  const t = String(s ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/https?:\/\/\S+/g, '').replace(/[*_`#<>{}|]/g, '').replace(/\s+/g, ' ').trim().replace(/^"(.*)"$/, '$1');
+  const t = String(s ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/https?:\/\/\S+/g, '').replace(/[*_`#<>{}|]/g, '').replace(/\s+/g, ' ').replace(/\s+([.,!?;:])(?=\s|$|\w)/g, '$1').replace(/,(\s*,)+/g, ',').trim().replace(/^"(.*)"$/, '$1');
   if (NEVER.test(t)) return ''; return t.length > max ? t.slice(0, max).replace(/\s\S*$/, '') : t;
 }
+/** Do these two say the same, but for the little words? */
+const small = /^(her|his|their|your|our|the|an?|for|at|is|will|be|by|we|you|to|and|i|m|s|it|in|on|of|me)$/, words = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !small.test(w)));
+export const same = (a: string, b: string) => { const A = words(a), B = words(b); return A.size > 0 && A.size === B.size && [...A].every((w) => B.has(w)); };
+export const alike = (a: string, b: string) => { const A = words(a), B = words(b), n = Math.min(A.size, B.size); return n > 0 && [...A].filter((w) => B.has(w)).length / n >= 0.5; };
 /** Amounts and promises it may say: the real prices, and what stands in the system or came from him. */
 export function honest(s: string, known: string): boolean {
   const k = known.replace(/,/g, '');
