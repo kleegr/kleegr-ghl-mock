@@ -10,6 +10,7 @@ import { live } from '@/store/fieldMath';
 import { usedAi } from '@/store/ai';
 import { daysAgo, nameOf, plain, read, spanIn, within, type Read, type Span, type State } from './askRead';
 import { hisWords } from '@/store/parts';
+import { TRADE_ASKS } from './askTrade';
 
 type Out = Omit<Answer, 'topic' | 'next'> & { next?: string[] };
 interface Topic { id: string; says: [RegExp, number][]; plus?: (r: Read, s: State) => number; run: (r: Read, s: State) => Out }
@@ -229,6 +230,7 @@ function ownList(r: Read, s: State) {
 /** What a new talk begins with: questions that have an answer worth reading right now. */
 export function starters(s: State): string[] {
   const w = waiting(s), o = unpaid(s), top = [...s.contacts.reduce((m, c) => m.set(c.source, (m.get(c.source) ?? 0) + 1), new Map<string, number>())].filter(([x, k]) => k > 1 && /google|facebook|instagram|referral|website/i.test(x)).sort((a, b) => Number(/google/i.test(b[0])) - Number(/google/i.test(a[0])) || b[1] - a[1])[0], late = s.opportunities.filter((x) => x.status === 'open' && daysAgo(x.lastActivityAt) >= 4), g = s.gaps.filter((x) => !x.answer).length;
+  const his = TRADE_ASKS[s.plan.kit ?? '']; if (his) return [...his.slice(0, 3), 'What do I do today?', o.length ? `Who owes me the ${usd(sum(o, (v) => v.total))}?` : 'What came in this month?', w.length ? `Who's waiting for an answer? (${w.length})` : 'Who didn\'t answer me?'];
   return [o.length ? `Who owes me the ${usd(sum(o, (v) => v.total))}?` : 'What came in this month?', w.length ? `Who's waiting for an answer? (${w.length})` : 'Who didn\'t answer me?', 'What\'s free tomorrow?', late.length > 1 ? 'What\'s stuck on the board?' : 'How was this week?', top ? `What came from ${/referral/i.test(top[0]) ? 'referrals' : top[0]}?` : 'Where do my customers come from?', g ? 'What didn\'t the AI know?' : 'Who is my best customer?'];
 }
 const CAN = ['Who owes me money?', 'What\'s free tomorrow?', 'Who\'s waiting for an answer?', 'How was this week?', 'Who is my best customer?', 'What\'s stuck on the board?', 'What came in this month?', 'Where do my customers come from?', 'What\'s on my list?'];

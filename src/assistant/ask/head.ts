@@ -79,6 +79,8 @@ export function deedOf(t: string, s: Store, all: Command[]): Deed | string {
   return { kind: 'do', title: after || c.does.split(/[:.,]/)[0], to: [], run: { name, args }, risk: /cancel|delete|lost|remove|take/.test(name) ? 'delete' : /invoice|paid|gift|estimate\.send|price/.test(name) ? 'money' : 'change' };
 }
 
+/** The answer without the offer behind it, for a place where nobody can press yes. */
+export const plainSay = (x: Told) => (x.deeds.length ? x.say.replace(/\s*(Should|Shall|Do you want|Want) [^?]*\?\s*$/i, '').trim() || x.say : x.say);
 export interface HeadOptions { before: Turned[]; /** "Looking in Orders and Cards" */ onLook?: (words: string) => void; signal?: AbortSignal }
 export async function askHead(words: string, o: HeadOptions): Promise<Told> {
   const s = useStore.getState() as Store, tables = tablesOf(s), all = Hands.commands?.() ?? [], people = s.contacts.map(fullName), list = `${commands()}\n\nTABLES\n${describe(tables, s.lists.length)}\nNAMES in customers: ${people.join(', ')}`;
