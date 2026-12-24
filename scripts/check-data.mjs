@@ -13,7 +13,7 @@ for (const shift of days) {
   ok(`${day} sums`, d.invoices.concat(d.estimates).every((v) => Math.abs(v.lineItems.reduce((t, l) => t + l.qty * l.unitPrice, 0) - v.total) < 0.01));
   const quiet = (iso) => { const x = new Date(iso); return x.getDay() === 6 || (x.getDay() === 5 && x.getHours() * 60 + x.getMinutes() > 780); };
   const recent = Date.now();
-  const all = [...d.appointments.flatMap((a) => [a.startTime, a.endTime]), ...d.visits.flatMap((a) => [a.start, a.end]), ...d.messages.map((x) => x.createdAt), ...d.calls.map((x) => x.createdAt), ...d.tasks.map((x) => x.dueDate)];
+  const all = [...d.appointments.flatMap((a) => [a.startTime, a.endTime]), ...d.visits.flatMap((a) => [a.start, a.end]), ...d.messages.map((x) => x.createdAt), ...d.calls.map((x) => x.createdAt), ...d.tasks.map((x) => x.dueDate), ...d.events.map((x) => x.at), ...d.posts.map((x) => x.at), ...d.campaigns.flatMap((x) => [x.sentAt, x.sendAt].filter(Boolean)), ...d.reviews.map((x) => x.createdAt), ...d.blog.flatMap((x) => [x.at, x.createdAt].filter(Boolean))];
   const hit = all.filter(quiet); ok(`${day} nothing Friday afternoon or Saturday`, !hit.length, hit.length + ' ' + hit[0]);
   ok(`${day} nothing from the future`, [...d.messages, ...d.calls, ...d.contacts].every((x) => +new Date(x.createdAt) <= recent));
   const busy = {}; for (const v of d.visits) for (const u of v.userIds) (busy[u] ??= []).push([+new Date(v.start), +new Date(v.end)]);

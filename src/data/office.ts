@@ -41,7 +41,7 @@ const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice
 
 export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: User[]; products: Product[]; projects: Project[] }): OfficeData {
   const now = Date.now(), today = startOfDay(now), iso = (t: number) => new Date(t).toISOString(), C = (i: number) => x.contacts[i % x.contacts.length], office = x.users.filter((u) => !u.field);
-  const past = (key: string, from: number, to: number) => iso(Math.min(now - 7 * MIN, weekday(at(today - int(key, from, to) * DAY + 3 * 3600e3, int(`${key}t`, 545, 1050))))), soon = (days: number, minute: number) => iso(at(workday(days, now), minute));
+  const past = (key: string, from: number, to: number) => iso(Math.min(now - 7 * MIN, weekday(at(today - int(key, from, to) * DAY + 3 * 3600e3, int(`${key}t`, 545, 1050))))), soon = (days: number, minute: number) => { let d = workday(days, now); if (minute > 720 && new Date(d).getDay() === 5) d = workday(1, d); return iso(at(d, minute)); }; // never a Friday evening
   const S = x.products.filter((s) => s.kind === 'service'), s = (i: number) => S[i % S.length], n = (i: number) => low(s(i).name), one = low(p.work.one), many = low(p.work.many), town = p.town, last = office[1]?.name.split(' ')[0] ?? 'the office';
 
   const docs: Doc[] = ([
