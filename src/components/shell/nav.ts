@@ -61,21 +61,21 @@ export const NAV: NavGroup[] = [
   {
     id: 'field', label: 'Field Services', icon: Wrench, tour: 'nav.fieldServices', tag: 'Beta',
     pages: [
-      { label: 'Home', path: '/field-services', icon: Home, soon: true },
+      { label: 'Home', path: '/field-services', icon: Home },
       {
-        label: 'Schedule', path: '/field-services/schedule', icon: Calendar, soon: true,
+        label: 'Schedule', path: '/field-services/schedule', icon: Calendar,
         children: [
           { label: 'Calendar view', path: '/field-services/schedule' },
           { label: 'List view', path: '/field-services/visits' },
         ],
       },
-      { label: 'Requests', path: '/field-services/requests', icon: Inbox, soon: true },
-      { label: 'Estimates', path: '/field-services/estimates', icon: FileCheck2, soon: true },
-      { label: 'Jobs', path: '/field-services/jobs', icon: Hammer, soon: true },
-      { label: 'Invoices', path: '/field-services/invoices', icon: Receipt, soon: true },
-      { label: 'Timesheets', path: '/field-services/timesheets', icon: Clock, soon: true },
-      { label: 'Services & staff', path: '/field-services/services', icon: Users, soon: true },
-      { label: 'Field Services Settings', path: '/field-services/settings', icon: Settings, soon: true },
+      { label: 'Requests', path: '/field-services/requests', icon: Inbox },
+      { label: 'Estimates', path: '/field-services/estimates', icon: FileCheck2 },
+      { label: 'Jobs', path: '/field-services/jobs', icon: Hammer },
+      { label: 'Invoices', path: '/field-services/invoices', icon: Receipt },
+      { label: 'Timesheets', path: '/field-services/timesheets', icon: Clock },
+      { label: 'Services & staff', path: '/field-services/services', icon: Users },
+      { label: 'Field Services Settings', path: '/field-services/settings', icon: Settings },
     ],
   },
   {
