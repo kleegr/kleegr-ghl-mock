@@ -15,6 +15,7 @@ for (const x of ['message', 'talk', 'inbox list', 'contact panel', 'menu', 'top 
 await back('card', 60, '/', () => p.has('Dashboard')); await back('page', 60, '/calendars', () => p.at().startsWith('/calendars')); await back('page', 700, '/contacts', () => true); await back('screen', 700, '/contacts', () => true);
 // one piece that can never be drawn: the page stands without it
 await p.go('/conversations'); await p.do(() => w.kleegrBreak('message')); await slow(700); ok('a message that can never be drawn: the inbox stands', p.at().startsWith('/conversations') && p.has('Contact Details') && p.has('Chany')); await p.do(() => w.kleegrMend());
+await slow(4100);
 // spoiled data: a page that breaks on it comes back somewhere, with something on it
 await p.go('/contacts'); await p.do(() => { const c = S().contacts; p.useStore.setState({ contacts: [{ ...c[0], firstName: undefined, tags: undefined, phone: undefined }, ...c.slice(1)] }); }); await slow(1000); ok('spoiled customers: a second later everything stands', stands() && S().contacts.every(Boolean), p.words().slice(0, 300));
 // a page that can never be drawn: never an empty screen, the start stands or one quiet line

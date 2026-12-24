@@ -33,9 +33,9 @@ export class Safe extends Component<Props, { bad: boolean; n: number }> {
   componentDidCatch(error: unknown) {
     const w = window as { kleegrFaults?: { at: string; part: string; words: string }[] }, now = performance.now();
     (w.kleegrFaults ??= []).push({ at: new Date().toISOString(), part: this.props.name, words: String((error as Error)?.stack ?? error).slice(0, 600) }); if (w.kleegrFaults.length > 200) w.kleegrFaults.splice(0, 100);
-    this.times = [...this.times.filter((t) => now - t < 8000), now]; if (!this.props.small) often.set(this.props.name, this.times); clearTimeout(this.wait);
+    this.times = [...this.times.filter((t) => now - t < 4000), now]; if (!this.props.small) often.set(this.props.name, this.times); clearTimeout(this.wait);
     const n = this.times.length;
-    if (n === 3) this.props.giveUp?.(1); if (n === 5) this.props.giveUp?.(2);
+    if (n === 3 || n === 7) this.props.giveUp?.(1); if (n === 5 || n === 9) this.props.giveUp?.(2);
     this.wait = setTimeout(() => this.setState((s) => ({ bad: false, n: s.n + 1 })), n < 3 ? 40 : n < 16 ? 150 : this.props.small ? 5000 : 1500);
   }
   componentDidUpdate(was: Props) { if (this.state.bad && was.at !== this.props.at) { clearTimeout(this.wait); this.setState((s) => ({ bad: false, n: s.n + 1 })); } }
