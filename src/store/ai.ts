@@ -1,8 +1,8 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
 import { addDays, at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
-import { declines, fits, reply, type Reply } from '@/data/answers';
-import { either } from '@/people/times';
+import { declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
+import { either, timesIn } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
 export interface AiSlice {
@@ -80,7 +80,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
    * named, and once offered they stay the same two until he picked one.
    */
   const times = (rules: string[], calendarId: ID | undefined, words = '', history: string[] = []) => {
-    const full = (x: string) => x.toLowerCase().replace(/(\b[a-z]+(?:, [a-z]+ \d+)?) at ([\d:]+ [ap]m) or ([\d:]+ [ap]m)/g, '$1 at $2 or $1 at $3'), no = declines(words), was = no ? full(history.join(' ')) : '', all = get().freeTimes(calendarId, 40).filter((t) => fits(rules, t) && !was.includes(spoken(t).toLowerCase())), said = full(history[history.length - 1] ?? ''), same = no ? [] : all.filter((t) => said.includes(spoken(t).toLowerCase())); if (same.length) return same.slice(0, 2);
+    const full = (x: string) => x.toLowerCase().replace(/(\b[a-z]+(?:, [a-z]+ \d+)?) at ([\d:]+ [ap]m) or ([\d:]+ [ap]m)/g, '$1 at $2 or $1 at $3'), no = declines(words), was = no ? full(history.join(' ')) : '', late = Number(words.match(/\bafter (\d{1,2})\b/i)?.[1] ?? 0), from = late ? (late < 8 ? late + 12 : late) * 60 : 0, all = get().freeTimes(calendarId, 40, 45, from ? 8 : 2).filter((t) => fits(rules, t) && minuteOf(t) >= from && !was.includes(spoken(t).toLowerCase())), said = full(history[history.length - 1] ?? ''), same = no ? [] : all.filter((t) => said.includes(spoken(t).toLowerCase())); if (same.length) return same.slice(0, 2);
     const day = (no ? [words] : [words, ...[...history].reverse()]).map((w) => (/\bor\b.*\?$/.test(w) ? undefined : readDay(w))).find(Boolean), then = day ? all.filter((t) => dayKey(t) === dayKey(day)) : [], hour = readTime(words), near = hour === undefined ? then : [...then].sort((a, b) => Math.abs(minuteOf(a) - hour) - Math.abs(minuteOf(b) - hour));
     return then.length > 1 ? near.slice(0, 2).sort((a, b) => a - b) : [...then, ...all.filter((t) => !then.includes(t))].slice(0, 2);
   };
@@ -171,7 +171,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       timers.set(contactId, setTimeout(() => {
         const n = get(), c = n.contacts.find((x) => x.id === contactId), now = n.chatAgents.find((x) => x.id === a.id), last = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft).slice(-1)[0]; if (!c || !now || now.mode === 'off' || last?.id !== m.id) return;
         const said = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event).slice(-6, -1).map((x) => x.body), r = n.tryAgent(a.id, m.body, said, contactId);
-        if ((r.gap || r.hand) && r.takes === undefined && onlyThanks(m.body)) return; // "Ok, thank you" needs nobody
+        if (withUs(c.tags) || !wantsAnswer(m.body, said[said.length - 1]) || (r.gap && (now.mode === 'suggest' || !/\?/.test(m.body))) || ((r.gap || r.hand) && r.takes === undefined && onlyThanks(m.body))) { if (r.gap && !withUs(c.tags) && /\?/.test(m.body)) { n.addGap(r.gap, 'Chat', a.id); n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' }); } if (now.mode === 'suggest') n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); return; } // a yes, a thanks, one of our own people: nothing, and nothing old stays there either
         n.spendAi('Chats', 0.03);
         if (r.gap) n.addGap(r.gap, 'Chat', a.id); if (r.gap || r.hand) n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' });
         if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); n.write(contactId, r.text, { auto: now.name, draft: true, channel: m.channel }); log(now, contactId, m, 'Wrote an answer'); return; }
@@ -186,7 +186,9 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       if (r.takes !== undefined) return { ...r, at: free[r.takes] };
       if (!r.own) return r;
       // He named an hour of his own: his when it's free, otherwise the two nearest of that day.
-      const offered = [...history].reverse().find((h) => /\bor\b.*\?$/.test(h)) ?? '', day = readDay(words) ?? readDay(offered), hour = readTime(words), all = s.freeTimes(a?.calendarId, 60, 45, 8).filter((t) => fits(rules, t) && (!day || dayKey(t) === dayKey(day))), hit = all.find((t) => minuteOf(t) === hour);
+      const offered = [...history].reverse().find((h) => /\bor\b.*\?$/.test(h)) ?? '', day = readDay(words) ?? readDay(offered), hour = readTime(words.replace(/\b(\w+day|tomorrow|today) (\d{1,2})$/i, '$1 at $2')), all = s.freeTimes(a?.calendarId, 60, 45, 8).filter((t) => fits(rules, t) && (!day || dayKey(t) === dayKey(day))), hit = all.find((t) => minuteOf(t) === hour);
+      // one of the two we wrote ourselves: that's settled, whatever the calendar thinks
+      const ours = timesIn(offered).some((x) => readTime(x.replace(/^(\d{1,2})$/, 'at $1')) === hour && (!readDay(x) || !day || dayKey(readDay(x)!) === dayKey(day))); if (!hit && ours && day && hour !== undefined) { const t = +startOfDay(+day) + hour * MIN; return { ...r, takes: 0, at: t, text: `${spoken(t)[0].toUpperCase()}${spoken(t).slice(1)}, you're in. See you then!` }; }
       if (hit) return { ...r, takes: 0, at: hit, text: `${spoken(hit)[0].toUpperCase()}${spoken(hit).slice(1)}, you're in. See you then!` };
       const near = times(rules, a?.calendarId, words).map(spoken); return near.length > 1 ? { text: `That hour is taken. I have ${either(near)}. Which is better?`, offers: true } : r;
     },

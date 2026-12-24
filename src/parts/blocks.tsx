@@ -3,6 +3,7 @@
  * button and note. Each shows records that stand in the store and works by hand: a tick, a
  * card pulled to the next column, a new line, a filled-in form all change the same store.
  */
+import { Safe } from '@/utils/Safe';
 import { useMemo, useState, type ReactNode } from 'react';
 import { DndContext, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ArrowRight, Check, Plus } from 'lucide-react';
@@ -203,6 +204,6 @@ export function MadeButton({ part, record, className }: { part: MadePart; record
 }
 /** On the dashboard. */
 export function MadeBody({ id }: { id: string }) {
-  const part = useStore((s) => s.made.find((m) => m.id === id)); return part ? <div data-id={id} className="flex min-h-0 flex-1 flex-col"><Block part={part} /></div> : null;
+  const part = useStore((s) => s.made.find((m) => m.id === id)); return part ? <div data-id={id} className="flex min-h-0 flex-1 flex-col"><Safe small name="own part" at={id}><Block part={part} /></Safe></div> : null;
 }
 

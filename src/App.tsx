@@ -71,8 +71,8 @@ export default function App() {
     <Router {...start()}>
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
-        <Route path="/free-demo" element={<Close />} />
-        <Route element={<Safe name="the whole screen" giveUp={() => useStore.getState().resetDemo()}><Anew /></Safe>}>
+        <Route path="/free-demo" element={<Safe name="free demo"><Close /></Safe>} />
+        <Route element={<Safe name="screen" giveUp={() => useStore.getState().resetDemo()}><Anew /></Safe>}>
         <Route element={<SafePage />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/special" element={<Special />} />
@@ -145,9 +145,9 @@ export default function App() {
         </Route>
       </Routes>
       {import.meta.env.VITE_PAGE && <Reach />}
-      <div id="kl-people"><Safe name="people"><People /></Safe></div>
-      <CloseDoor />
-      <Safe name="assistant"><Assistant /></Safe>
+      <div id="kl-people"><Safe small name="people"><People /></Safe></div>
+      <Safe small name="free demo door"><CloseDoor /></Safe>
+      <Safe small name="assistant"><Assistant /></Safe>
     </Router>
   );
 }

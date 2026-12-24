@@ -1,7 +1,8 @@
 /** Stands once in the app: the phone beside the page, the call window, and what makes the people answer. */
+import { Safe } from '@/utils/Safe';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Smartphone, X } from 'lucide-react';
+import { Smartphone, Users, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { CallWindow } from './CallWindow';
 import { callIn, callOut, useCall } from './call';
@@ -40,12 +41,18 @@ function spot(W: number, H: number, w: number, h: number, edge: number): { right
  * steps aside as soon as its message is read.
  */
 export function People() {
-  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), crowd = useLive((s) => (s.stage ? null : s.crowd)), dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
+  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), many = useLive((s) => (s.stage ? null : s.crowd)), [aside, setAside] = useState(false), crowd = aside ? null : many, dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
   const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 }), [under, setUnder] = useState(false), { pathname } = useLocation();
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   const out = !!phone && !!who && !small && !stage, tall = H > W * 1.2 && H > 1100, edge = Math.max(panel, dialer && !tall ? 336 : 0), room = out && !crowd && !tall && !edge && !under && W >= 1410;
   const size = tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || !!call);
   useLayoutEffect(() => { if (out) setUnder(hasUnder()); }, [out, pathname, phone?.n, W]);
+  // he goes to another page: what was here before steps aside, what came with the page stays
+  const came = useRef({ phone: 0, crowd: 0 });
+  useEffect(() => { came.current.phone = performance.now(); }, [phone?.n, phone?.contactId]); useEffect(() => { came.current.crowd = performance.now(); setAside(false); }, [many?.ids]);
+  useEffect(() => { const t = performance.now(); if (many && t - came.current.crowd > 2500) setAside(true); const l = useLive.getState(); if (l.phone && !l.mine && !l.small && !useCall.getState().call && t - came.current.phone > 2500) l.fold(true); }, [pathname]);
+  // one of them has it, the others know: a moment to look at it, then they go
+  useEffect(() => { if (!many?.taken) return; const t = setTimeout(() => { if (useLive.getState().crowd?.taken === many.taken) useLive.getState().closeCrowd(); }, 7000); return () => clearTimeout(t); }, [many?.taken]);
   // the page makes room
   useLayoutEffect(() => { const e = box.current; if (!e || !below) { setHigh(0); return; } const read = () => setHigh(e.offsetHeight); read(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(read); o.observe(e); return () => o.disconnect(); }, [below, !crowd]);
   useLayoutEffect(() => { const r = document.getElementById('root'); if (!r) return; r.style.setProperty('--kl-right', room ? `${w + 32}px` : '0px'); r.style.setProperty('--kl-below', below && high ? `${high + 24}px` : '0px'); }, [room, w, below, high]);
@@ -58,15 +65,16 @@ export function People() {
     <>
       <style>{CSS}</style>
       {crowd && <div ref={box} className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd size={tall ? Math.min(1.25, (0.56 * H - 70) / 676) : undefined} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
-      {!crowd && (call || (phone && who && !stage)) && (
+      {!crowd && (call || (many && aside) || (phone && who && !stage)) && (
         <div ref={box} className="pointer-events-none fixed z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3" style={wrap}>
-          {call && <CallWindow className="pointer-events-auto mb-2" />}
+          {call && <Safe small name="call"><CallWindow className="pointer-events-auto mb-2" /></Safe>}
           {out && (
             <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center" onPointerEnter={() => { over.current = true; }} onPointerLeave={() => { over.current = false; }}>
               <div className="mb-2 flex h-8 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-13 shadow-card"><span className="font-medium text-ink-strong">{mine === who.id ? `${name}, that's you` : `${name}'s phone`}</span><button type="button" data-tour="people.close" aria-label="Put the phone away" onClick={() => (mine ? useLive.getState().hide() : useLive.getState().fold(true))} className="grid h-6 w-6 place-items-center rounded-full text-ink-gray hover:bg-surface-sunken"><X size={14} /></button></div>
-              <div style={size === 1 ? undefined : { zoom: size }} className="flex min-h-0"><Phone contactId={who.id} /></div>
+              <div style={size === 1 ? undefined : { zoom: size }} className="flex min-h-0"><Safe small name="phone" at={`${who.id} ${phone.n}`}><Phone contactId={who.id} /></Safe></div>
             </div>
           )}
+          {many && aside && !call && <button type="button" data-tour="people.asked" onClick={() => setAside(false)} className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-13 font-medium text-ink-strong shadow-pop"><Users size={16} className="text-brand" />{many.ids.length} asked, {Object.keys(many.said).length} answered</button>}
           {phone && who && small && !stage && <button type="button" data-tour="people.open" onClick={() => useLive.getState().fold(false)} className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-13 font-medium text-ink-strong shadow-pop"><Smartphone size={16} className="text-brand" />{name}&apos;s phone</button>}
         </div>
       )}
