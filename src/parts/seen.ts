@@ -106,6 +106,7 @@ export function sweep() {
   for (const r of mine) { if (!r.name || r.out) continue; for (const u of unitsBy(r.seen!)) { const t = u.els.flatMap((e) => texts(e)).find((x) => same(said(x), r.seen!.words)); if (t) want.set(t, said(t).replace(said(t).trim(), r.name)); } }
   if (turn) document.querySelectorAll('[placeholder],[aria-label],[title]').forEach((e) => { if (e.closest(NOT)) return; for (const a of ATTR) { const v = e.getAttribute(a); if (!v) continue; const old = attrs.get(e)?.[a], was = old && old[1] === v ? old[0] : v, n = turn(was); if (n !== was || old) attrs.set(e, { ...attrs.get(e), [a]: [was, n] }); if (n !== v) e.setAttribute(a, n); } });
   else if (attrs.size) { attrs.forEach((l, e) => Object.entries(l).forEach(([a, [was, now]]) => { if (e.getAttribute(a) === now) e.setAttribute(a, was); })); attrs.clear(); }
+  attrs.forEach((_, e) => { if (!e.isConnected) attrs.delete(e); }); // pages that are gone: without this, a day at the booth keeps every button that ever stood there
   changed.forEach((c, t) => { if (!want.has(t)) { if (t.nodeValue === c.now) t.nodeValue = c.was; changed.delete(t); } });
   want.forEach((n, t) => { const was = said(t); if (t.nodeValue !== n) t.nodeValue = n; changed.set(t, { was, now: n }); });
   watch?.takeRecords();      // what we did ourselves is no news
