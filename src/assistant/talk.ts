@@ -42,7 +42,7 @@ export class Talk {
   view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '', guest: '' };
   memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private all: Command[]; private lists = new Map<string, string>();
   /** The hands for the brain, without those of another trade: a shorter list is a faster answer. */
-  private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, listing(this.all.filter((c) => { const own = OWN[c.name.split('.')[0]]; return !own || own === v; }))); return this.lists.get(k)!; }
+  private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, [listing(this.all.filter((c) => !OWN[c.name.split('.')[0]])), listing(this.all.filter((c) => OWN[c.name.split('.')[0]] === v))].filter(Boolean).join('\n')); return this.lists.get(k)!; }
 
   /** The line of whoever picks up, for tests. */ phone: Line | null = null;
   /** Something on top of the page that's over once the next thing happens. */ before?: (command: string) => void;
@@ -97,7 +97,7 @@ export class Talk {
     if (!t) return; this.stopTimer('quiet2'); this.alive(20_000); const all = this.say2('he', t); this.set({ heard: clean(all, 400).slice(-160), state: this.view.state === 'talking' ? 'talking' : 'hearing' });
     const w = this.turns[this.turns.length - 1]; if (w && !w.over && !w.begun) this.after('more', 220, () => { if (!w.over && !w.begun) { w.ctl.abort(); w.over = true; void this.hand(w.id); } });      // he went on talking before anything had begun
     this.after('peek', 260, () => this.peek(all)); this.after('settle', 900, () => this.settle());
-    if (this.memory.does && all.trim().split(/\s+/).length > 4 && TROUBLE.test(all)) this.after('trouble', 2200, () => { if (this.turns.some((x) => !x.over) || performance.now() - this.lastDone < 4000 || this.lastDone > this.lastHe) return; this.o.log?.('trouble, nothing shown'); void this.hand('', 'He just told what goes wrong by him, and nothing moved on the screen. Make that very case happen now, with people who stand there. Is it only a remark? Then NOTHING.', true); });
+    if (this.memory.does && all.trim().split(/\s+/).length > 4 && TROUBLE.test(all)) this.after('trouble', 2200, () => { if (this.turns.some((x) => !x.over) || performance.now() - this.lastDone < 4000 || this.lastDone > this.lastHe) return; this.o.log?.('trouble, nothing shown'); void this.hand('', 'He just told what goes wrong by him, and nothing moved on the screen. Make that very case happen now, with people who stand there and with a command that only his trade has, if there is one (the last ones in the list). The business itself is there already: never business.fit. Is it only a remark? Then NOTHING.', true); });
     this.after('alone', 2600, () => { if (!this.memory.does && !this.turns.some((x) => !x.over) && this.lastHe > this.lastDone && all.trim().split(/\s+/).length > 3) void this.hand('', 'The voice handed nothing over. Did he say what his business does? Then business.fit. Else NOTHING.', true); });
   }
   private spoken(t: string) {
