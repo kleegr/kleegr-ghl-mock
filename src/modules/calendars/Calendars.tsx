@@ -1,513 +1,91 @@
-/**
- * Calendars — GoHighLevel-style Calendars & Appointments module.
- *
- * Module sub-navigation switches between three areas:
- *   • Calendar View      — month / week / agenda grid with calendar filters
- *   • Appointments       — searchable, filterable appointment table
- *   • Calendar Settings  — calendars list, preferences, availability, connections
- *
- * The calendar catalog (10 calendars) and an appointment status/override layer
- * are lifted here so every tab shares the same data. Booking still flows through
- * the store's bookAppointment() action; everything else is session-only local
- * state. No real API calls, no real PII.
- *
- * Tutorial Mode anchors (data-tour): calendars.page, calendars.bookButton are
- * rendered here; calendars.bookModal / calendars.bookSubmit live in BookModal.
- */
-import {
-  useState,
-  useCallback,
-  useMemo,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from 'react';
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  SlidersHorizontal,
-  Sun,
-  Plus,
-  UserRound,
-  X,
-} from 'lucide-react';
-import { usePagePath } from '@/components/shell/useShell';
+/** Calendars: the bar on top, 70 high, then the day, the week or the month, and what is shown at the right. */
+import { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, FileSpreadsheet, FileText, Filter, Plus, Settings } from 'lucide-react';
+import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
-import {
-  Button,
-  EmptyState,
-} from '@/components/ui/primitives';
-import { cx } from '@/utils';
-import type { Appointment, Calendar } from '@/types';
-import { MonthView }          from './components/MonthView';
-import { WeekView }           from './components/WeekView';
-import { AgendaView }         from './components/AgendaView';
-import { AppointmentDetail }  from './components/AppointmentDetail';
-import { AppointmentList }    from './components/AppointmentList';
-import { BookModal }          from './components/BookModal';
-import { CalendarSettings }   from './settings/CalendarSettings';
-import { useCalendarCatalog } from './useCalendarCatalog';
-import { buildExtraAppointments } from './data';
-import {
-  buildWeekDays,
-  formatMonthYear,
-  formatWeekRange,
-  toDateInputValue,
-} from './utils';
+import { Button } from '@/components/ui/primitives';
+import { useShell } from '@/components/shell/useShell';
+import { useFocus } from '@/utils/useFocus';
+import { useTab } from '@/utils/useTab';
+import { savePdf, saveTable } from '@/utils/saveFile';
+import { cx, fullName } from '@/utils';
+import { daysOf, midnight, plus, rangeWords, spanWords, type View } from './time';
+import { AppointmentList } from './components/AppointmentList';
+import { BookWindow } from './components/BookWindow';
+import { Details } from './components/Details';
+import { Grid, type Column } from './components/Grid';
+import { ManageView, EVERYTHING, type Shown } from './components/ManageView';
+import { Month } from './components/Month';
+import { MeetingCalendars } from './MeetingCalendars';
 
-type CalView = 'month' | 'week' | 'day' | 'list';
-type ModuleTab = 'calendar' | 'appointments' | 'settings';
-
-const VIEW_TABS = [
-  { id: 'month',  label: 'Month'  },
-  { id: 'week',   label: 'Week'   },
-  { id: 'day',    label: 'Day'    },
-  { id: 'list',   label: 'List'   },
-];
-
-const MODULE_TABS = [
-  { id: 'calendar',     label: 'Calendar View' },
-  { id: 'appointments', label: 'Appointment List' },
-  { id: 'settings',     label: 'Meeting Calendars' },
-];
+const PARTS = [{ id: 'calendar', label: 'Calendar View' }, { id: 'settings', label: 'Meeting Calendars' }, { id: 'appointments', label: 'Appointment List' }];
+const VIEWS: Record<View, string> = { day: 'Day view', week: 'Week view', month: 'Month view' };
 
 export function Calendars() {
-  // ── Store ────
-  const appointments    = useStore((s) => s.appointments);
-  const contacts        = useStore((s) => s.contacts);
-  const users           = useStore((s) => s.users);
-  const bookAppointment = useStore((s) => s.bookAppointment);
-  const pushToast       = useStore((s) => s.pushToast);
-
-  // ── Shared calendar catalog (used by every tab) ────
-  const { catalog, upsert, toggleStatus } = useCalendarCatalog();
-  const catalogCalendars: Calendar[] = useMemo(
-    () => catalog.map((c) => ({ id: c.id, name: c.name, color: c.color })),
-    [catalog],
-  );
-
-  // ── Appointment override layer (status + reschedule), session-only ────
-  const [overrides, setOverrides] = useState<Record<string, Partial<Appointment>>>({});
-
-  const extraAppts = useMemo(() => {
-    return buildExtraAppointments(contacts);
-  }, [contacts]);
-
-  const allAppointments = useMemo(() => {
-    const merged = [...appointments, ...extraAppts];
-    return merged.map((a) => (overrides[a.id] ? { ...a, ...overrides[a.id] } : a));
-  }, [appointments, extraAppts, overrides]);
-
-  const setApptStatus = useCallback((id: string, status: Appointment['status']) => {
-    setOverrides((p) => ({ ...p, [id]: { ...p[id], status } }));
-  }, []);
-
-  const cancelAppt = useCallback((id: string) => {
-    setOverrides((p) => ({ ...p, [id]: { ...p[id], status: 'cancelled' } }));
-    pushToast({ title: 'Appointment cancelled', variant: 'info' });
-  }, [pushToast]);
-
-  const rescheduleAppt = useCallback((id: string, startTime: string, endTime: string) => {
-    setOverrides((p) => ({ ...p, [id]: { ...p[id], startTime, endTime } }));
-    pushToast({ title: 'Appointment rescheduled', variant: 'success' });
-  }, [pushToast]);
-
-  const [moduleTab, setModuleTab]               = useState<ModuleTab>('calendar');
-  const [view, setView]                         = useState<CalView>('week');
-  const [anchor, setAnchor]                     = useState(() => new Date());
-  const [manageOpen, setManageOpen]             = useState(false);
-  const [manageType, setManageType]             = useState<'all' | 'appointments' | 'blocked'>('all');
-  const [showBuffers, setShowBuffers]           = useState(true);
-  const [manageQuery, setManageQuery]           = useState('');
-  const [hiddenCalendarIds, setHiddenCalendarIds] = useState<Set<string>>(() => new Set());
-  const [hiddenUserIds, setHiddenUserIds]       = useState<Set<string>>(() => new Set());
-  const [selectedApptId, setSelectedApptId]     = useState<string | null>(null);
-  const [showDetail, setShowDetail]             = useState(false);
-  const [showBook, setShowBook]                 = useState(false);
-  const [bookDefaultDate, setBookDefaultDate]   = useState<string>('');
-
-  usePagePath('Calendars', MODULE_TABS, moduleTab, (id) => setModuleTab(id as ModuleTab));
-
-  // The selected appointment is resolved live so overrides flow into the modal.
-  const selectedAppt = useMemo(
-    () => allAppointments.find((a) => a.id === selectedApptId) ?? null,
-    [allAppointments, selectedApptId],
-  );
-
-  // ── Derived ────
-  const visibleAppts = allAppointments.filter((a) => {
-    if (manageType === 'blocked') return false;
-    if (hiddenCalendarIds.has(a.calendarId)) return false;
-    const calendar = catalog.find((c) => c.id === a.calendarId);
-    return !calendar?.ownerId || !hiddenUserIds.has(calendar.ownerId);
+  const s = useStore();
+  const tiny = useShell((x) => x.tiny);
+  const [part, setPart] = useTab('Calendars', PARTS);
+  const [view, setView] = useState<View>(tiny ? 'day' : 'week');
+  const [anchor, setAnchor] = useState(() => midnight(Date.now()));
+  const [kind, setKind] = useState<'Meetings' | 'Services'>('Meetings');
+  const [shown, setShown] = useState<Shown>(EVERYTHING);
+  const [panel, setPanel] = useState(false);
+  const [menu, setMenu] = useState<'view' | 'kind' | 'more' | null>(null);
+  const [open, setOpen] = useState<ID | null>(null);
+  const [book, setBook] = useState<{ day?: Date; minute?: number; userId?: ID; edit?: ID } | null>(null);
+  useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
+  useFocus(['appointment', 'day'], (id, what) => {
+    setPart('calendar');
+    const a = useStore.getState().appointments.find((x) => x.id === id);
+    if (a) { setAnchor(midnight(+new Date(a.startTime))); setOpen(a.id); }
+    else if (what === 'day' && id && /^\d{4}-\d\d-\d\d/.test(id)) setAnchor(midnight(+new Date(`${id.slice(0, 10)}T12:00`)));
+    else if (id === 'book') setBook({});
   });
 
-  const year  = anchor.getFullYear();
-  const month = anchor.getMonth();
+  const visits = /visit|service|repair|install|job/i;
+  const days = useMemo(() => daysOf(view, anchor), [view, anchor]);
+  const list = useMemo(() => {
+    const from = +days[0], to = +plus(days[days.length - 1], 1);
+    const service = new Set(s.calendars.filter((c) => visits.test(c.name)).map((c) => c.id));
+    return s.appointments.filter((a) => +new Date(a.startTime) >= from && +new Date(a.startTime) < to && (shown.type === 'all' || (shown.type === 'blocked') === !!a.blocked) && (!shown.users.length || shown.users.includes(a.userId ?? '')) && (!shown.calendars.length || shown.calendars.includes(a.calendarId)) && (kind === 'Meetings' || service.has(a.calendarId)));
+  }, [s.appointments, s.calendars, days, shown, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const people = s.users.filter((u) => (shown.users.length ? shown.users.includes(u.id) : list.some((a) => a.userId === u.id) || u.isCurrentUser));
+  const columns: Column[] = view === 'day' ? people.map((user) => ({ id: user.id, day: days[0], user, head: user.name })) : days.slice(0, 7).map((d) => ({ id: d.toDateString(), day: d, head: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}` }));
+  const step = (n: number) => setAnchor(view === 'day' ? plus(anchor, n) : view === 'week' ? plus(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1));
+  const toFile = () => { saveTable('calendar', [['Title', 'Contact', 'Date', 'Time', 'Calendar', 'Status'], ...list.map((a) => { const c = s.contacts.find((x) => x.id === a.contactId); return [a.title, c ? fullName(c) : '', new Date(a.startTime).toLocaleDateString('en-US'), rangeWords(a), s.calendars.find((x) => x.id === a.calendarId)?.name ?? '', a.status]; })]); s.pushToast({ title: `${list.length} appointments saved`, variant: 'success' }); };
 
-  // Calendars that actually have appointments → filter pills (keeps it tidy)
-  const filterCalendars = useMemo(() => {
-    const withAppts = new Set(allAppointments.map((a) => a.calendarId));
-    return catalog.filter((c) => withAppts.has(c.id));
-  }, [catalog, allAppointments]);
+  const toPdf = () => { savePdf('calendar', `${s.account.name}, ${spanWords(view, anchor)}`, list.map((a) => { const c = s.contacts.find((x) => x.id === a.contactId); return `${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}   ${rangeWords(a)}   ${a.title}${c ? `, ${fullName(c)}` : ''}`; })); s.pushToast({ title: `${list.length} appointments saved`, variant: 'success' }); };
 
-  const calApptCount = (id: string) =>
-    allAppointments.filter((a) => a.calendarId === id).length;
-
-  // ── Handlers ────
-  const navigateMonth = useCallback((dir: -1 | 1) => {
-    setAnchor((prev) => {
-      const d = new Date(prev);
-      d.setMonth(d.getMonth() + dir);
-      return d;
-    });
-  }, []);
-
-  const navigateWeek = useCallback((dir: -1 | 1) => {
-    setAnchor((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() + dir * 7);
-      return d;
-    });
-  }, []);
-
-  const goToday = () => setAnchor(new Date());
-
-  const navigateDay = useCallback((dir: -1 | 1) => {
-    setAnchor((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() + dir);
-      return d;
-    });
-  }, []);
-
-  const navigatePeriod = (dir: -1 | 1) => {
-    if (view === 'month') navigateMonth(dir);
-    else if (view === 'week') navigateWeek(dir);
-    else navigateDay(dir);
-  };
-
-  const periodLabel = view === 'month'
-    ? formatMonthYear(year, month)
-    : view === 'week'
-      ? formatWeekRange(buildWeekDays(anchor))
-      : anchor.toLocaleDateString('en-US', {
-          month: 'short', day: 'numeric', year: 'numeric',
-        });
-
-  const toggleHidden = (setter: Dispatch<SetStateAction<Set<string>>>, id: string) => {
-    setter((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const clearManageFilters = () => {
-    setHiddenCalendarIds(new Set());
-    setHiddenUserIds(new Set());
-    setManageQuery('');
-    setManageType('all');
-  };
-
-  const openDetail = (appt: Appointment) => {
-    setSelectedApptId(appt.id);
-    setShowDetail(true);
-  };
-
-  const openBook = (date?: Date) => {
-    setBookDefaultDate(date ? toDateInputValue(date) : toDateInputValue(new Date()));
-    setShowBook(true);
-  };
-
-  const handleBook = useCallback(
-    (input: Parameters<typeof bookAppointment>[0]) => {
-      bookAppointment(input);
-    },
-    [bookAppointment],
-  );
-
-  const manageSearch = manageQuery.trim().toLowerCase();
-  const filteredUsers = users.filter((user) => user.name.toLowerCase().includes(manageSearch));
-  const filteredManageCalendars = filterCalendars.filter((cal) => cal.name.toLowerCase().includes(manageSearch));
+  const box = 'flex h-9 shrink-0 items-center rounded-lg border border-line-strong bg-surface text-sm font-medium text-ink-strong hover:bg-surface-sunken';
+  const pop = 'animate-pop absolute top-full z-40 mt-1 rounded-lg border border-line bg-surface py-1 shadow-pop';
+  const row = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
+  const press = (m: typeof menu) => () => setMenu(menu === m ? null : m);
 
   return (
-    <div className="flex h-full flex-col" data-tour="calendars.page">
-      {/* ── Calendar View tab ── */}
-      {moduleTab === 'calendar' && (
-        <div className="flex min-h-0 flex-1 flex-col">
-          {/* Live-style 72px secondary toolbar. */}
-          <div className="flex min-h-[72px] flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3">
-            <Button variant="secondary" size="sm" className="rounded px-3 text-13" onClick={goToday}>Today</Button>
-            <div className="flex items-center">
-              <button onClick={() => navigatePeriod(-1)} className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Previous period">
-                <ChevronLeft size={16} />
-              </button>
-              <p className="min-w-[158px] px-1 text-center text-sm font-semibold text-ink">{periodLabel}</p>
-              <button onClick={() => navigatePeriod(1)} className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Next period">
-                <ChevronRight size={16} />
-              </button>
-            </div>
-            <label data-tour="calendars.viewToggle">
-              <span className="sr-only">Calendar view</span>
-              <select
-                value={view}
-                onChange={(e) => setView(e.target.value as CalView)}
-                className="h-8 rounded border border-line bg-surface px-2.5 text-13 font-medium text-ink outline-none focus:border-brand"
-              >
-                {VIEW_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label} view</option>)}
-              </select>
-            </label>
-            <button
-              onClick={() => pushToast({ title: 'Availability view', description: 'Team availability is shown alongside appointments.', variant: 'info' })}
-              className="grid h-8 w-8 place-items-center rounded border border-line text-ink-muted hover:bg-surface-sunken"
-              aria-label="Availability display"
-            >
-              <Sun size={15} />
-            </button>
-            <div className="ml-auto flex items-center gap-2">
-              <button
-                onClick={() => setManageOpen((open) => !open)}
-                className={cx(
-                  'flex h-8 items-center gap-1.5 rounded border px-3 text-13 font-semibold',
-                  manageOpen ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink hover:bg-surface-sunken',
-                )}
-              >
-                <SlidersHorizontal size={14} /> Manage view
-              </button>
-              <Button onClick={() => openBook()} size="sm" className="rounded px-3 text-13" data-tour="calendars.bookButton">
-                <Plus size={14} /> New
-              </Button>
+    <div data-tour="calendars.page" className="h-full bg-surface">
+      {part === 'settings' ? <MeetingCalendars /> : part === 'appointments' ? <AppointmentList onOpen={setOpen} onNew={() => setBook({})} onEdit={(edit) => setBook({ edit })} /> : (
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="flex min-h-[70px] shrink-0 flex-wrap items-center gap-2.5 border-b border-line px-4 py-2">
+            <button onClick={() => setAnchor(midnight(Date.now()))} className={cx(box, 'px-3.5')}>Today</button>
+            <span className="flex h-9 w-[240px] items-center rounded-lg border border-line-strong text-sm font-medium text-ink-strong"><button onClick={() => step(-1)} aria-label="Previous period" className="grid h-full w-9 place-items-center rounded-l-lg hover:bg-surface-sunken"><ChevronLeft size={16} /></button><span className="min-w-0 flex-1 truncate text-center">{spanWords(view, anchor)}</span><button onClick={() => step(1)} aria-label="Next period" className="grid h-full w-9 place-items-center rounded-r-lg hover:bg-surface-sunken"><ChevronRight size={16} /></button></span>
+            <span data-pop data-tour="calendars.viewToggle" className="relative"><button onClick={press('view')} aria-expanded={menu === 'view'} className={cx(box, 'w-[120px] justify-between px-3')}>{VIEWS[view]}<ChevronDown size={16} className="text-ink-gray" /></button>{menu === 'view' && <span className={cx(pop, 'left-0 w-36')}>{(Object.keys(VIEWS) as View[]).map((v) => <button key={v} className={cx(row, v === view && 'bg-[#f2f4f7] text-[#155eef]')} onClick={() => { setView(v); setMenu(null); }}><span className="flex-1">{VIEWS[v]}</span>{v === view && <Check size={15} />}</button>)}</span>}</span>
+            <span data-pop className="relative"><button onClick={press('kind')} aria-expanded={menu === 'kind'} className="flex h-9 w-[120px] items-center justify-between rounded-lg border border-[#84adff] bg-[#f5f8ff] px-3 text-sm font-medium text-[#155eef]">{kind}<ChevronDown size={16} /></button>{menu === 'kind' && <span className={cx(pop, 'left-0 w-36')}>{(['Meetings', 'Services'] as const).map((k) => <button key={k} className={cx(row, k === kind && 'bg-[#f2f4f7] text-[#155eef]')} onClick={() => { setKind(k); setMenu(null); }}><span className="flex-1">{k}</span>{k === kind && <Check size={15} />}</button>)}</span>}</span>
+            <div className="ml-auto flex items-center gap-3">
+              <button onClick={() => setPanel(!panel)} aria-pressed={panel} className={cx(box, 'gap-2 border-[#84adff] px-3 font-semibold !text-[#155eef]')}><Filter size={15} />Manage view</button>
+              <span data-pop className="relative"><button onClick={press('more')} aria-label="More options" className={cx(box, 'w-9 justify-center')}><EllipsisVertical size={17} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-52')} onClick={() => setMenu(null)}><button className={row} onClick={() => setPart('settings')}><Settings size={15} />Calendar view settings</button><button className={row} onClick={toPdf}><FileText size={15} />Export to PDF</button><button className={row} onClick={toFile}><FileSpreadsheet size={15} />Export to CSV</button></span>}</span>
+              <Button data-tour="calendars.bookButton" className="!h-9 !rounded-lg" onClick={() => setBook({})}><Plus size={17} />New</Button>
             </div>
           </div>
-
-          {/* Grid area + manage-view drawer */}
-          <div className="relative min-h-0 flex-1 overflow-hidden bg-surface">
-            <div className="h-full overflow-auto">
-              {visibleAppts.length === 0 && view !== 'list' ? (
-                <EmptyState
-                  icon={<CalendarDays size={32} />}
-                  title="No appointments"
-                  body="No appointments match the current view filters."
-                  action={<Button size="sm" onClick={() => openBook()}>Book Appointment</Button>}
-                  className="py-24"
-                />
-              ) : (
-                <>
-                  {view === 'month' && (
-                    <MonthView
-                      year={year}
-                      month={month}
-                      appointments={visibleAppts}
-                      calendars={catalogCalendars}
-                      onSelectAppt={openDetail}
-                      onClickDay={(date) => openBook(date)}
-                    />
-                  )}
-                  {view === 'week' && (
-                    <WeekView
-                      anchor={anchor}
-                      appointments={visibleAppts}
-                      calendars={catalogCalendars}
-                      onSelectAppt={openDetail}
-                    />
-                  )}
-                  {view === 'day' && (
-                    <WeekView
-                      anchor={anchor}
-                      appointments={visibleAppts}
-                      calendars={catalogCalendars}
-                      onSelectAppt={openDetail}
-                      dayOnly
-                    />
-                  )}
-                  {view === 'list' && (
-                    <AgendaView
-                      appointments={visibleAppts}
-                      calendars={catalogCalendars}
-                      contacts={contacts}
-                      onSelectAppt={openDetail}
-                    />
-                  )}
-                </>
-              )}
+          <div className="relative flex min-h-0 flex-1">
+            <div className="min-w-0 flex-1">
+              {view === 'month' ? <Month anchor={anchor} list={list} onOpen={setOpen} onDay={(d) => { setAnchor(d); setView('day'); }} onNew={(day) => setBook({ day })} /> : <Grid key={view} columns={columns} list={list} onOpen={setOpen} onNew={(day, minute, userId) => setBook({ day, minute, userId })} wide={view === 'week'} />}
             </div>
-
-            {manageOpen && (
-              <aside className="absolute inset-y-0 right-0 z-20 flex w-[320px] flex-col border-l border-line bg-surface shadow-pop" data-tour="calendars.selector">
-                <div className="flex h-14 items-center justify-between border-b border-line px-4">
-                  <h2 className="text-sm font-semibold text-ink">Manage view</h2>
-                  <button onClick={() => setManageOpen(false)} className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Close manage view">
-                    <X size={16} />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-y-auto px-4 py-4">
-                  <div className="rounded-lg border border-brand/20 bg-brand-soft/60 p-3">
-                    <p className="text-13 font-semibold text-ink">View by type</p>
-                    <div className="mt-2 space-y-2">
-                      {([
-                        ['all', 'All'],
-                        ['appointments', 'Appointments'],
-                        ['blocked', 'Blocked slots'],
-                      ] as const).map(([id, label]) => (
-                        <label key={id} className="flex items-center gap-2 text-13 text-ink-muted">
-                          <input type="radio" name="calendar-view-type" checked={manageType === id} onChange={() => setManageType(id)} className="h-3.5 w-3.5 accent-brand" />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-line py-3">
-                    <div>
-                      <p className="text-13 font-semibold text-ink">Show buffer time</p>
-                      <p className="text-xs text-ink-subtle">Display time reserved around bookings</p>
-                    </div>
-                    <button
-                      role="switch"
-                      aria-checked={showBuffers}
-                      onClick={() => setShowBuffers((shown) => !shown)}
-                      className={cx('relative h-5 w-9 rounded-full transition-colors', showBuffers ? 'bg-brand' : 'bg-line')}
-                    >
-                      <span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', showBuffers && 'translate-x-4')} />
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-between pt-4">
-                    <p className="text-sm font-semibold text-ink">Filters</p>
-                    <button onClick={clearManageFilters} className="text-xs font-semibold text-brand hover:underline">Clear all</button>
-                  </div>
-                  <label className="relative mt-3 block">
-                    <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
-                    <input
-                      value={manageQuery}
-                      onChange={(e) => setManageQuery(e.target.value)}
-                      placeholder="Search"
-                      className="h-8 w-full rounded border border-line bg-surface pl-8 pr-2 text-13 text-ink outline-none focus:border-brand"
-                    />
-                  </label>
-                  <FilterChecklist
-                    title="Users"
-                    icon={<UserRound size={14} />}
-                    items={filteredUsers.map((user) => ({ id: user.id, label: user.name }))}
-                    hidden={hiddenUserIds}
-                    onToggle={(id) => toggleHidden(setHiddenUserIds, id)}
-                  />
-                  <FilterChecklist
-                    title="Calendars"
-                    icon={<CalendarDays size={14} />}
-                    items={filteredManageCalendars.map((cal) => ({ id: cal.id, label: cal.name, color: cal.color }))}
-                    hidden={hiddenCalendarIds}
-                    onToggle={(id) => toggleHidden(setHiddenCalendarIds, id)}
-                  />
-                </div>
-                <div className="flex h-11 items-center border-t border-line px-4 text-xs text-ink-muted">
-                  {visibleAppts.length} appointments visible
-                </div>
-              </aside>
-            )}
+            {panel && <div className="absolute inset-y-0 right-0 z-30 w-[320px] max-w-full shrink-0 lg:static"><ManageView value={shown} onChange={setShown} onClose={() => setPanel(false)} /></div>}
           </div>
         </div>
       )}
-
-      {/* ── Appointments tab ── */}
-      {moduleTab === 'appointments' && (
-        <div className="flex-1 overflow-auto bg-surface-sunken">
-          <AppointmentList
-            appointments={allAppointments}
-            catalog={catalog}
-            contacts={contacts}
-            users={users}
-            onOpen={openDetail}
-            onStatusChange={setApptStatus}
-            onCancel={cancelAppt}
-            onBook={() => openBook()}
-          />
-        </div>
-      )}
-
-      {/* ── Calendar Settings tab ── */}
-      {moduleTab === 'settings' && (
-        <div className="flex-1 overflow-auto bg-surface-sunken p-4">
-          <div className="min-h-full rounded-lg border border-line bg-surface p-4 shadow-card">
-            <CalendarSettings
-              embedded
-              catalog={catalog}
-              onUpsert={upsert}
-              onToggleStatus={toggleStatus}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* ── Appointment detail modal (shared) ── */}
-      {selectedAppt && (
-        <AppointmentDetail
-          open={showDetail}
-          onClose={() => {
-            setShowDetail(false);
-            setSelectedApptId(null);
-          }}
-          appt={selectedAppt}
-          calendars={catalogCalendars}
-          contacts={contacts}
-          onStatusChange={setApptStatus}
-          onCancel={cancelAppt}
-          onReschedule={rescheduleAppt}
-        />
-      )}
-
-      {/* ── Book appointment modal ── */}
-      <BookModal
-        open={showBook}
-        onClose={() => setShowBook(false)}
-        defaultDate={bookDefaultDate}
-        calendars={catalogCalendars}
-        contacts={contacts}
-        onBook={handleBook}
-      />
+      {open && <Details id={open} onClose={() => setOpen(null)} onEdit={() => { setBook({ edit: open }); setOpen(null); }} />}
+      {book && <BookWindow start={book.day && { day: book.day, minute: book.minute, userId: book.userId }} edit={s.appointments.find((a) => a.id === book.edit)} onClose={() => setBook(null)} />}
     </div>
-  );
-}
-
-function FilterChecklist({
-  title,
-  icon,
-  items,
-  hidden,
-  onToggle,
-}: {
-  title: string;
-  icon: ReactNode;
-  items: { id: string; label: string; color?: string }[];
-  hidden: Set<string>;
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <section className="border-b border-line py-4 last:border-0">
-      <div className="mb-2.5 flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-13 font-semibold text-ink">
-          <span className="text-ink-subtle">{icon}</span>
-          {title}
-        </p>
-        <span className="rounded bg-surface-sunken px-1.5 py-0.5 text-11 font-semibold text-ink-muted">{items.length}</span>
-      </div>
-      <div className="space-y-2.5">
-        {items.map((item) => (
-          <label key={item.id} className="flex cursor-pointer items-center gap-2 text-13 text-ink-muted">
-            <input
-              type="checkbox"
-              checked={!hidden.has(item.id)}
-              onChange={() => onToggle(item.id)}
-              className="h-3.5 w-3.5 rounded border-line accent-brand"
-            />
-            {item.color && <span className="h-2.5 w-2.5 rounded-sm" style={{ background: item.color }} />}
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          </label>
-        ))}
-        {items.length === 0 && <p className="text-xs text-ink-subtle">No matches</p>}
-      </div>
-    </section>
   );
 }

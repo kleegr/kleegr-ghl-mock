@@ -7,13 +7,13 @@
  * own Settings tab. Rendered in `embedded` mode so it sits cleanly under the
  * SettingsLayout page header without doubling padding.
  */
-import { CalendarSettings } from '@/modules/calendars/settings/CalendarSettings';
+import { MeetingCalendars } from '@/modules/calendars/MeetingCalendars';
 
 /** Settings -> Calendars. */
 export function CalendarsSection() {
   return (
     <div data-tour="settings.configSection">
-      <CalendarSettings embedded />
+      <MeetingCalendars />
     </div>
   );
 }

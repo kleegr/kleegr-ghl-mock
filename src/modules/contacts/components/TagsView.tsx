@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { ArrowDown, PencilLine, Plus, Search, Trash2 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
+import { perVisitor } from '@/utils/perVisitor';
 import { Button } from '@/components/ui/primitives';
 import { Drawer, Field, INPUT_CLS } from '@/components/ui/Drawer';
 import { SelectField } from '@/components/ui/SelectField';
@@ -11,7 +12,7 @@ import { cx } from '@/utils';
 
 interface About { words?: string; category?: string; at?: string }
 /** What a tag has besides its name, and tags nobody carries yet. */
-const useTags = create<{ about: Record<string, About>; categories: string[] }>(() => ({ about: {}, categories: [] }));
+const useTags = perVisitor(create<{ about: Record<string, About>; categories: string[] }>(() => ({ about: {}, categories: [] })));
 const set = (tag: string, about: About) => useTags.setState((s) => ({ about: { ...s.about, [tag]: { ...s.about[tag], ...about, at: new Date().toISOString() } } }));
 
 export function TagsView() {

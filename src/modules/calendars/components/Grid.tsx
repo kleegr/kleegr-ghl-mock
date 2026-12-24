@@ -1,0 +1,74 @@
+/**
+ * Day and week: 73 for an hour, a dotted line at the half. In the week a column
+ * is a day, in the day view it's a person. An appointment can be pulled to
+ * another time; a press on an empty place starts a new one.
+ */
+import { useEffect, useRef, useState, type PointerEvent as Press } from 'react';
+import type { Appointment, ID, User } from '@/types';
+import { useStore } from '@/store/useStore';
+import { cx } from '@/utils';
+import { HOUR, MIN, PER_MIN, at, clockWords, hourWords, lanes, minuteOf, midnight, rangeWords, sameDay } from '../time';
+
+export interface Column { id: string; day: Date; user?: User; head: string }
+
+export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]; list: Appointment[]; onOpen: (id: ID) => void; onNew: (day: Date, minute: number, userId?: ID) => void; wide?: boolean }) {
+  const calendars = useStore((s) => s.calendars);
+  const box = useRef<HTMLDivElement>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [pull, setPull] = useState<{ a: Appointment; x: number; y: number; dx: number; dy: number; w: number } | null>(null);
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
+  useEffect(() => { const first = list.length ? Math.min(...list.map((a) => minuteOf(a.startTime))) : 480; box.current?.scrollTo({ top: Math.max(0, Math.min(first, Math.max(480, minuteOf(Date.now()) - 180)) * PER_MIN - 24) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const today = columns.some((c) => sameDay(c.day, now));
+  const start = (a: Appointment) => (e: Press<HTMLButtonElement>) => { if (e.pointerType !== 'mouse' || e.button) return; const w = e.currentTarget.closest('[data-col]')!.clientWidth; e.currentTarget.setPointerCapture(e.pointerId); setPull({ a, x: e.clientX, y: e.clientY, dx: 0, dy: 0, w }); };
+  const drop = (col: number) => {
+    if (!pull) return;
+    const to = columns[Math.max(0, Math.min(columns.length - 1, col + Math.round(pull.dx / pull.w)))], by = Math.round(pull.dy / PER_MIN / 15) * 15, moved = Math.abs(pull.dx) + Math.abs(pull.dy) > 5;
+    setPull(null);
+    if (!moved) return;
+    const minute = Math.max(0, Math.min(1425, minuteOf(pull.a.startTime) + by)), from = at(to.day, minute), long = +new Date(pull.a.endTime) - +new Date(pull.a.startTime);
+    if (from.toISOString() === pull.a.startTime && (!to.user || to.user.id === pull.a.userId)) return;
+    useStore.getState().updateAppointment(pull.a.id, { startTime: from.toISOString(), endTime: new Date(+from + long).toISOString(), ...(to.user && { userId: to.user.id }) });
+    useStore.getState().pushToast({ title: `Moved to ${from.toLocaleDateString('en-US', { weekday: 'long' })}, ${clockWords(from)}`, variant: 'success' });
+  };
+
+  return (
+    <div ref={box} data-tour="calendars.weekView" className="h-full overflow-auto">
+      <div className={cx('relative', wide ? 'min-w-[860px]' : 'min-w-full')} style={columns.length > 7 ? { minWidth: columns.length * 150 } : undefined}>
+        <div className="sticky top-0 z-20 flex border-b border-line bg-surface">
+          <div className="sticky left-0 z-10 w-[74px] shrink-0 bg-surface text-center text-[11px] leading-[14px] text-ink-gray"><span className="flex h-[39px] flex-col justify-center">GMT<span>-05:00</span></span><span className="flex h-9 items-center justify-end border-t border-line pr-1.5 text-sm">All day</span></div>
+          {columns.map((c) => <div key={c.id} className="min-w-0 flex-1 border-l border-line"><p className={cx('flex h-[39px] items-center justify-center truncate px-1 text-lg font-semibold', c.user ? 'text-ink-gray' : sameDay(c.day, now) ? 'text-[#155eef]' : +c.day < +midnight(now) ? 'text-[#98a2b3]' : 'text-[#344054]')}>{c.head}</p><p className="h-9 border-t border-line" /></div>)}
+        </div>
+        <div className="relative flex" style={{ height: 24 * HOUR }}>
+          <div className="sticky left-0 z-[6] w-[74px] shrink-0 bg-surface">{Array.from({ length: 24 }, (_, h) => <span key={h} className="absolute right-1.5 -translate-y-1/2 whitespace-nowrap bg-surface text-sm text-ink-gray" style={{ top: h * HOUR + (h ? 0 : 10) }}>{hourWords(h)}</span>)}</div>
+          {columns.map((c, i) => (
+            <div
+              key={c.id} data-col={field(c.day)} className="relative min-w-0 flex-1 cursor-pointer border-l border-line"
+              style={{ backgroundImage: `linear-gradient(to bottom, #e4e7ec 1px, transparent 1px), repeating-linear-gradient(to right, #eaecf0 0 3px, transparent 3px 6px)`, backgroundSize: `100% ${HOUR}px, 100% 1px`, backgroundRepeat: 'repeat, no-repeat' }}
+              onClick={(e) => { if (e.target !== e.currentTarget) return; const y = e.clientY - e.currentTarget.getBoundingClientRect().top; onNew(c.day, Math.floor(y / PER_MIN / 30) * 30, c.user?.id); }}
+            >
+              {Array.from({ length: 24 }, (_, h) => <i key={h} className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#eaecf0]" style={{ top: h * HOUR + HOUR / 2 }} />)}
+              {lanes(list.filter((a) => sameDay(a.startTime, c.day) && (!c.user || a.userId === c.user.id))).map(({ a, lane, of }) => {
+                const held = pull?.a.id === a.id, color = a.blocked ? '#98a2b3' : calendars.find((x) => x.id === a.calendarId)?.color ?? '#039be5';
+                const high = Math.max(20, ((+new Date(a.endTime) - +new Date(a.startTime)) / MIN) * PER_MIN - 2);
+                return (
+                  <button
+                    key={a.id} data-id={a.id} data-tour="calendars.appointmentChip" title={`${a.title}, ${rangeWords(a)}`}
+                    onPointerDown={start(a)} onPointerMove={(e) => held && setPull({ ...pull!, dx: e.clientX - pull!.x, dy: e.clientY - pull!.y })} onPointerUp={() => drop(i)} onPointerCancel={() => setPull(null)}
+                    onClick={() => onOpen(a.id)}
+                    className={cx('absolute overflow-hidden rounded border-l-[4.5px] px-1.5 pt-[3px] text-left text-xs leading-[14px] text-white', held && (pull!.dx || pull!.dy) ? 'z-10 cursor-grabbing opacity-80 shadow-pop' : 'hover:brightness-95', a.status === 'cancelled' && 'line-through opacity-60')}
+                    style={{ top: minuteOf(a.startTime) * PER_MIN + 1, height: high, left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 5px)`, backgroundColor: color, borderLeftColor: a.blocked ? '#667085' : '#8396c3', transform: held ? `translate(${pull!.dx}px, ${pull!.dy}px)` : undefined }}
+                  >
+                    <span className="block truncate font-semibold">{a.title}</span>{high > 28 && <span className="block truncate">{rangeWords(a)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {today && <span className="pointer-events-none absolute left-0 right-0 z-[7] h-px bg-[#b42318]" style={{ top: minuteOf(now) * PER_MIN, marginLeft: 74 }}><i className="absolute -left-[74px] -top-1 border-y-4 border-l-[6px] border-y-transparent border-l-[#d92d20]" /></span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+const field = (d: Date) => d.toDateString();
