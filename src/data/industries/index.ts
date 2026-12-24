@@ -3,9 +3,10 @@
  * `findIndustry` hears which one he means.
  */
 import { rowsOf, whenFrom, type Industry, type KitPlan, type Rows } from './kit';
+import { construction } from './construction';
 import { staffing } from './staffing';
 
-export const INDUSTRIES: Industry[] = [staffing];
+export const INDUSTRIES: Industry[] = [staffing, construction];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 

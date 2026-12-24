@@ -8,7 +8,7 @@ for (const x of m.INDUSTRIES.filter((i) => !only || i.key === only)) {
     const base = new Date(); base.setHours(hour, 20, 0, 0); m.setClock(+base + shift * 864e5); const day = `${x.key} ${new Date(Date.now()).toLocaleDateString('en-US', { weekday: 'short' })}`, now = Date.now();
     const plan = m.planOf(x), d = m.generateDemoData(plan), ids = (k) => new Set(d[k].map((y) => y.id)), C = ids('contacts'), U = ids('users'), J = ids('jobs');
     for (const [k, v] of Object.entries(d)) if (Array.isArray(v) && v[0]?.id) ok(`${day} ${k} ids once`, new Set(v.map((y) => y.id)).size === v.length);
-    for (const k of ['conversations', 'opportunities', 'appointments', 'invoices', 'estimates', 'papers', 'jobs', 'requests', 'calls', 'runs', 'reviewRequests', 'sessions', 'tickets']) ok(`${day} ${k} customer is there`, d[k].every((y) => C.has(y.contactId)));
+    for (const k of ['conversations', 'opportunities', 'appointments', 'invoices', 'estimates', 'papers', 'jobs', 'requests', 'calls', 'runs', 'reviewRequests', 'sessions', 'tickets']) ok(`${day} ${k} customer is there`, d[k].every((y) => y.group || C.has(y.contactId)));
     ok(`${day} people are there`, [...d.appointments.map((a) => a.userId), ...d.tasks.map((t) => t.assigneeId), ...d.visits.flatMap((v) => v.userIds)].every((u) => U.has(u)));
     ok(`${day} visits`, d.visits.every((v) => J.has(v.jobId)));
     ok(`${day} deals stand on a step`, d.opportunities.every((o) => d.pipelines.find((p) => p.id === o.pipelineId)?.stages.some((s) => s.id === o.stageId)));

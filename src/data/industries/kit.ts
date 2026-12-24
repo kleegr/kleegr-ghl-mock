@@ -43,6 +43,12 @@ export interface Kit {
   jobs?: { who: First; lines: Line[]; ago: number; note?: string; action?: string; closed?: boolean; check?: string[]; visits: [staff: number, day: number, minute: number, minutes: number][] }[];
   desk: { hello: string; job: string; rules: string[]; chat: string; goals: string[]; chatRules: string[]; examples: string[] };
   page: { title: string; text: string; button: string; what: string; form: string };
+  /** Who signed up on the website: name, days ago, what he picked. */
+  signed: [who: First, ago: number, picked: string][];
+  /** Ready answers for the inbox, the team's own WhatsApp group (who of the staff says what), and what the voicemail says. */
+  snippets: [name: string, words: string][];
+  group: { name: string; words: [staff: number, words: string][] };
+  voicemail: string;
   /** Ready automations this trade doesn't have. */
   without?: string[];
 }

@@ -58,6 +58,8 @@ const plan = (t: When): KitPlan => {
       { who: 'Burich', ago: 80, channel: 'sms', words: ['Two people at 4 in the morning, Wednesday. I know it\'s early', 'We have a few who like it. I\'ll ask them today.'] },
     ],
     deals: [], visits: [], tasks: [],
+    signUp: { title: 'Work with us', text: 'Leave your name. You get a text the minute something fits.', question: 'What are you looking for?', options: ['Work, mornings', 'Work, afternoons', 'Work, nights', 'Workers for my place'], button: 'Sign me up', thanks: 'You\'re in. A text is on its way to you.' },
+    statuses: [`Forklift, ${t.say(t.mon).split(',')[0]} 7 AM. Who can? Answer here and it\'s yours.`, 'Kitchen and serving on Tuesday, two to nine. Two spots left.', 'Do you know somebody who looks for work? Send him this number.', 'Two for a bakery, 4 to 11 in the morning. For real early birds.', 'Hours are in. Everybody gets paid on Thursday, like always.'],
     reviews: [
       { stars: 5, words: 'I asked on Thursday for five on Monday. Five came, on time, with their cards.' }, { stars: 5, words: 'One of them didn\'t show up at seven. At twenty past I had somebody else. That\'s why we stay.' }, { stars: 4, words: 'Good people. The bill now has the hours on it, day by day, and I don\'t have to check anything.' },
       { stars: 5, words: 'They remember who worked well by us and send the same ones again.' }, { stars: 3, words: 'The first two weren\'t right for a kitchen. They changed them the same day.' }, { stars: 5, words: 'We hired two of theirs for good. Fair fee, no games.' }, { stars: 5, words: 'I signed the week\'s hours from my phone in the parking lot.' },
@@ -155,6 +157,10 @@ const kit = (t: When): Kit => {
       chat: 'You answer for Maple Crew Staffing. Clients ask for people, workers ask for shifts. Short, friendly, one question at a time.', goals: ['Find out: does he need people, or work?', 'Client: how many, for what, which day and hour', 'Worker: what he can do, when, how he gets there', 'Offer a time for a short interview'], chatRules: ['Never say who works for which client', 'Pay questions from a worker go to Rivky', 'Somebody is angry: give it to a person right away', 'On Friday after one: say that the office answers on Sunday morning, and that a sick call is heard at any hour'], examples: ['Good. Do you have a car, or do you need a ride?', 'Five for Monday, 7 AM. What should they bring?'],
     },
     page: { title: 'People who show up', text: 'Warehouse, kitchen and office workers in Rockland. For a day, a week or the whole season.', button: 'I need workers', what: 'Who we send', form: 'I want to work' },
+    signed: [['Blimy', 1, 'Work, mornings'], ['Toby', 1, 'Work, mornings'], ['Yitzy', 2, 'Work, nights'], ['Miriam', 3, 'Work, mornings'], ['Wolf', 6, 'Workers for my place']],
+    snippets: [['Where and when', 'Hi {first}, you\'re in: tomorrow at 7:00, gate 3. Steel-toe shoes. Ask for Joel.'], ['Who can?', 'Hi {first}, there\'s a shift tomorrow, 7:00 to 3:30. Can you? Answer yes or no.'], ['Bring your papers', 'Hi {first}, come in with your ID and your cards, we\'re here from 9 to 6.'], ['Names for the client', 'Hi {first}, these are your people for tomorrow. All of them have their cards.']],
+    group: { name: 'Maple Crew, office', words: [[1, 'Good morning. Three out at Ridgeline since six, all there.'], [4, 'Van is back, I have room for Monday'], [3, 'Two new ones come in tomorrow, one for nights'], [1, 'Ask him if he can do Ridgeline']] },
+    voicemail: 'You\'ve reached Maple Crew Staffing. Need people, or can\'t come to work? Say your name, the place and the hour, and somebody calls you right back.',
     without: ['On the way', 'Quiet for a year', 'Price sent, no answer'],
   };
 };

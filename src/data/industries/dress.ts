@@ -56,6 +56,11 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
   const messages: Message[] = d.messages.map((m) => (moved.get(m.conversationId) ? { ...m, createdAt: iso(weekday(+new Date(m.createdAt) + moved.get(m.conversationId)!)) } : m));
 
+  // ── WhatsApp: the group of the team, Status, ready answers ─────────────
+  const group = conversations.find((c) => c.id === 'conv_group'); if (group) { group.group = { name: k.group.name, members: Array.from(new Set(k.group.words.map(([w]) => d.users[w]?.name ?? me.owner))) }; let n = 0; const t0 = hours(1.6); messages.forEach((m, i) => { if (m.conversationId !== 'conv_group') return; const x = k.group.words[n]; messages[i] = { ...m, body: x?.[1] ?? m.body, from: d.users[x?.[0] ?? 1]?.name ?? m.from, createdAt: iso(t0 - (k.group.words.length - n++) * 4 * MIN) }; }); group.lastMessageAt = iso(t0 - 4 * MIN); }
+  const statuses = d.statuses.map((x) => ({ ...x, replies: x.replies.map((r) => { const m = messages.find((y) => y.status_ === x.id), who = m && whose.get(m.conversationId); return who ? { ...r, contactId: who, at: m.createdAt } : r; }) }));
+  const snippets = k.snippets.map(([name, body], i) => ({ id: `snip_${i + 1}`, name, body }));
+
   // ── his own lists ──────────────────────────────────────────────────────
   const lists = d.lists.map((l, i) => {
     const own = plan.lists[i] as KitList | undefined; if (!own || own.many !== l.many) return l;
@@ -127,7 +132,9 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   });
 
   // ── forms, page, campaigns ─────────────────────────────────────────────
-  const forms: FormDef[] = k.forms.map((f, i) => ({ id: `form_${i + 1}`, name: f.name, createdAt: iso(back(90 + i * 20, i)), thanks: f.thanks, fields: f.fields.map((x, j) => ({ id: `ff_${i + 1}_${j}`, name: x.name, type: x.type, options: x.options, must: x.must })), rows: f.rows.map(([who, ago, ...values], r) => ({ id: `fr_${i + 1}_${r}`, at: iso(back(ago, r + i)), contactId: id(who), values: Object.fromEntries(f.fields.map((_, j) => [`ff_${i + 1}_${j}`, j === 0 ? whole(who) : j === 1 ? C(who).phone : values[j - 2] ?? ''])) })) }));
+  const forms: FormDef[] = k.forms.map((f, i) => ({ id: i ? `form_${i + 2}` : 'form_1', name: f.name, createdAt: iso(back(90 + i * 20, i)), thanks: f.thanks, fields: f.fields.map((x, j) => ({ id: `ff_${i + 1}_${j}`, name: x.name, type: x.type, options: x.options, must: x.must })), rows: f.rows.map(([who, ago, ...values], r) => ({ id: `fr_${i + 1}_${r}`, at: iso(back(ago, r + i)), contactId: id(who), values: Object.fromEntries(f.fields.map((_, j) => [`ff_${i + 1}_${j}`, j === 0 ? whole(who) : j === 1 ? C(who).phone : values[j - 2] ?? ''])) })) }));
+  const up = d.forms.find((f) => f.id === 'form_2'); // the sign-up page stands in every trade
+  if (up) forms.unshift({ ...up, rows: k.signed.map(([who, ago, picked], r) => ({ id: `fu_${r + 1}`, at: iso(back(ago, r)), contactId: id(who), values: { [up.fields[0].id]: whole(who), [up.fields[1].id]: C(who).phone, [up.fields[2].id]: picked } })) });
   const pages: SitePage[] = d.pages.map((p, i) => (i ? p : { ...p, blocks: [{ id: 'pb_1', kind: 'top', title: k.page.title, text: k.page.text, button: k.page.button }, { id: 'pb_2', kind: 'services', title: k.page.what }, { id: 'pb_3', kind: 'reviews', title: 'What people say' }, { id: 'pb_4', kind: 'form', title: k.page.form, formId: forms.find((f) => f.name === k.page.form)?.id ?? forms[0]?.id }, { id: 'pb_5', kind: 'hours', title: "When we're open" }, { id: 'pb_6', kind: 'foot' }] }));
   const campaigns: Campaign[] = k.campaigns.map((x, i) => {
     const to = contacts.filter((c) => !c.dnd && (x.to === 'Everybody' || c.tags.includes(x.to.toLowerCase()))).length, sent = x.status === 'sent', on = x.day < 0 ? back(-x.day, i + 1) : at(startOfDay(weekday(day(x.day))), 600);
@@ -164,7 +171,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   ].flatMap((x, i) => (x ? [{ ...x, id: `n_${i + 1}` }] : [])).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
   return {
-    ...d, companies, contacts, conversations, messages, lists, pipelines, opportunities, appointments, invoices, estimates, papers, calls, projects, tasks, tickets, forms, pages, campaigns, workflows, runs, chatAgents, voiceAgents, sessions, gaps, officeAgents, reviews, reviewRequests, notifications,
+    ...d, companies, contacts, conversations, messages, lists, pipelines, opportunities, appointments, invoices, estimates, papers, calls, projects, tasks, tickets, forms, pages, campaigns, workflows, runs, chatAgents, voiceAgents, sessions, gaps, officeAgents, reviews, reviewRequests, notifications, statuses, snippets, phoneRules: { ...d.phoneRules, voicemailWords: k.voicemail },
     jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => ({ ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}) })) : [], areas: k.jobs ? d.areas : [],
   };
 }
