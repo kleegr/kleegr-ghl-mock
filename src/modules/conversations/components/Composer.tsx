@@ -167,7 +167,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
   const ChannelIcon = channelOpt.Icon;
 
   const fieldChip = (value: string) => (
-    <span className="inline-flex items-center gap-1 rounded-md bg-surface-sunken px-2 py-0.5 text-[12px] text-ink ring-1 ring-line">
+    <span className="inline-flex items-center gap-1 rounded-md bg-surface-sunken px-2 py-0.5 text-13 text-ink ring-1 ring-line">
       {value}
     </span>
   );
@@ -177,7 +177,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
       data-tour="conversations.composer"
       className="shrink-0 border-t border-line bg-surface px-3 pb-3 pt-2"
     >
-      <div className="rounded-xl border border-line shadow-sm">
+      <div className="rounded-lg border border-line shadow-sm">
         {/* top bar: channel + internal toggle + window controls */}
         <div className="flex items-center justify-between border-b border-line px-2.5 py-1.5">
           <div className="flex items-center gap-1">
@@ -185,7 +185,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
               <button
                 type="button"
                 onClick={() => setChannelMenu((v) => !v)}
-                className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-semibold text-brand hover:bg-brand-soft"
+                className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-brand hover:bg-brand-soft"
                 aria-haspopup="listbox"
                 aria-expanded={channelMenu}
               >
@@ -195,7 +195,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
               </button>
               {channelMenu && (
                 <div
-                  className="absolute bottom-full left-0 z-20 mb-1 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop"
+                  className="absolute bottom-full left-0 z-20 mb-1 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop"
                   role="listbox"
                 >
                   {COMPOSER_CHANNELS.map((opt) => {
@@ -213,7 +213,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
                             setChannelMenu(false);
                           }}
                           className={cx(
-                            'flex w-full items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface-sunken',
+                            'flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-surface-sunken',
                             isActive ? 'font-semibold text-brand' : 'text-ink',
                           )}
                         >
@@ -232,7 +232,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
               type="button"
               onClick={() => setInternal((v) => !v)}
               className={cx(
-                'flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium transition-colors',
+                'flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors',
                 internal ? 'bg-warn/15 text-warn' : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
               )}
               aria-pressed={internal}
@@ -255,7 +255,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
 
         {/* recipient fields */}
         {!internal && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-line px-3 py-2 text-[12px]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-line px-3 py-2 text-13">
             {isEmail ? (
               <>
                 <span className="flex items-center gap-1.5 text-ink-muted">From {fieldChip(BUSINESS_EMAIL)}</span>
@@ -270,7 +270,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
               <>
                 <span className="flex items-center gap-1.5 text-ink-muted">
                   From
-                  <button type="button" onClick={() => demo('Change sender number')} className="inline-flex items-center gap-1 rounded-md bg-surface-sunken px-2 py-0.5 text-[12px] text-ink ring-1 ring-line hover:ring-brand/40">
+                  <button type="button" onClick={() => demo('Change sender number')} className="inline-flex items-center gap-1 rounded-md bg-surface-sunken px-2 py-0.5 text-13 text-ink ring-1 ring-line hover:ring-brand/40">
                     {BUSINESS_NUMBER}
                     <ChevronDown size={11} aria-hidden />
                   </button>
@@ -284,13 +284,13 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
         {/* email subject */}
         {isEmail && !internal && (
           <div className="space-y-1.5 border-b border-line px-3 py-1.5">
-            {showCc && <input value={cc} onChange={(e) => setCc(e.target.value)} placeholder="CC recipients" className="w-full bg-transparent text-[12px] text-ink outline-none placeholder:text-ink-subtle" aria-label="CC recipients" />}
-            {showBcc && <input value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="BCC recipients" className="w-full bg-transparent text-[12px] text-ink outline-none placeholder:text-ink-subtle" aria-label="BCC recipients" />}
+            {showCc && <input value={cc} onChange={(e) => setCc(e.target.value)} placeholder="CC recipients" className="w-full bg-transparent text-13 text-ink outline-none placeholder:text-ink-subtle" aria-label="CC recipients" />}
+            {showBcc && <input value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="BCC recipients" className="w-full bg-transparent text-13 text-ink outline-none placeholder:text-ink-subtle" aria-label="BCC recipients" />}
             <input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Subject: Enter subject"
-              className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-subtle"
+              className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-subtle"
               aria-label="Email subject"
             />
           </div>
@@ -304,14 +304,14 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
           onKeyDown={handleKeyDown}
           rows={isEmail ? 4 : 3}
           placeholder={internal ? 'Add an internal note…' : 'Type a message…'}
-          className="block w-full resize-none bg-transparent px-3 py-2.5 text-[13px] text-ink outline-none placeholder:text-ink-subtle"
+          className="block w-full resize-none bg-transparent px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink-subtle"
           aria-label="Message body"
         />
 
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-1.5 px-3 pb-2">
             {attachments.map((name) => (
-              <span key={name} className="inline-flex items-center gap-1 rounded-md bg-surface-sunken px-2 py-1 text-[11px] text-ink-muted ring-1 ring-line">
+              <span key={name} className="inline-flex items-center gap-1 rounded-md bg-surface-sunken px-2 py-1 text-xs text-ink-muted ring-1 ring-line">
                 <Paperclip size={11} aria-hidden />
                 <span className="max-w-40 truncate">{name}</span>
                 <button type="button" onClick={() => setAttachments((items) => items.filter((item) => item !== name))} aria-label={`Remove ${name}`} className="hover:text-bad"><X size={11} /></button>
@@ -328,8 +328,8 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
               </div>
             ) : (
               <div className="space-y-1">
-                <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-ink-subtle">Quick snippets</p>
-                {SNIPPETS.map((snippet) => <button key={snippet} type="button" onClick={() => { setText(snippet); setPicker(null); textareaRef.current?.focus(); }} className="block w-full rounded-md px-2 py-1.5 text-left text-[12px] text-ink hover:bg-surface-sunken">{snippet}</button>)}
+                <p className="px-2 pb-1 text-11 font-semibold text-ink-subtle">Quick snippets</p>
+                {SNIPPETS.map((snippet) => <button key={snippet} type="button" onClick={() => { setText(snippet); setPicker(null); textareaRef.current?.focus(); }} className="block w-full rounded-md px-2 py-1.5 text-left text-13 text-ink hover:bg-surface-sunken">{snippet}</button>)}
               </div>
             )}
           </div>
@@ -355,7 +355,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
 
           <div className="flex shrink-0 items-center gap-2">
             {!isEmail && !internal && (
-              <span className="text-[11px] text-ink-subtle">
+              <span className="text-xs text-ink-subtle">
                 Chars: {text.length} | Segs: {text.trim() ? segs : 0}
               </span>
             )}
@@ -365,7 +365,7 @@ export function Composer({ conv, contact, onAddInternalNote, onMessageSent, onRe
                 type="button"
                 onClick={handleSend}
                 disabled={!text.trim()}
-                className="flex items-center gap-1.5 bg-brand px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-brand/90 disabled:opacity-50"
+                className="flex items-center gap-1.5 bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand/90 disabled:opacity-50"
               >
                 <Send size={14} aria-hidden />
                 <span className="hidden sm:inline">{internal ? 'Add note' : 'Send'}</span>

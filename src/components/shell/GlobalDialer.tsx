@@ -116,7 +116,7 @@ export function GlobalDialer() {
       <div data-tour="topbar.dialer" className="space-y-4">
         {/* Caller-ID line (which provisioned number this call goes out on) */}
         {activeNumber && (
-          <div className="flex items-center justify-between rounded-lg bg-surface-sunken px-3 py-1.5 text-[11px] text-ink-muted">
+          <div className="flex items-center justify-between rounded-lg bg-surface-sunken px-3 py-1.5 text-xs text-ink-muted">
             <span>Calling from</span>
             <span className="font-semibold text-ink">{activeNumber.label} {'\u00b7'} {activeNumber.number}</span>
           </div>
@@ -124,7 +124,7 @@ export function GlobalDialer() {
 
         {/* Number display */}
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5">
-          <span className="min-w-0 flex-1 truncate font-mono text-xl font-bold tracking-widest text-ink">
+          <span className="min-w-0 flex-1 truncate font-mono text-xl font-semibold tracking-widest text-ink">
             {number || <span className="text-base font-normal text-ink-subtle">Enter a number...</span>}
           </span>
           {number && dialState === 'idle' && (
@@ -176,10 +176,10 @@ export function GlobalDialer() {
               <button
                 key={k}
                 onClick={() => append(k)}
-                className="flex h-12 flex-col items-center justify-center rounded-xl border border-line bg-surface text-base font-bold text-ink transition-colors hover:bg-surface-sunken active:bg-line/40"
+                className="flex h-12 flex-col items-center justify-center rounded-lg border border-line bg-surface text-base font-semibold text-ink transition-colors hover:bg-surface-sunken active:bg-line/40"
               >
                 {k}
-                {sub && <span className="text-[9px] font-medium tracking-wider text-ink-subtle">{sub}</span>}
+                {sub && <span className="text-10 font-medium tracking-wider text-ink-subtle">{sub}</span>}
               </button>
             ))}
           </div>
@@ -200,7 +200,7 @@ export function GlobalDialer() {
                 >
                   <Icon size={15} className={cx('shrink-0', c.direction === 'missed' ? 'text-bad' : c.direction === 'inbound' ? 'text-good' : 'text-brand')} />
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">{contactName(c.contactId)}</span>
-                  <span className="flex items-center gap-1 text-[11px] text-ink-subtle"><Clock size={11} />{relativeTime(c.createdAt)}</span>
+                  <span className="flex items-center gap-1 text-xs text-ink-subtle"><Clock size={11} />{relativeTime(c.createdAt)}</span>
                 </button>
               );
             })}
@@ -218,7 +218,7 @@ export function GlobalDialer() {
               >
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><UserIcon size={13} /></span>
                 <span className="min-w-0 flex-1 truncate text-sm text-ink">{fullName(c)}</span>
-                <span className="shrink-0 font-mono text-[11px] text-ink-subtle">{c.phone}</span>
+                <span className="shrink-0 font-mono text-xs text-ink-subtle">{c.phone}</span>
               </button>
             ))}
           </div>
@@ -259,7 +259,7 @@ export function GlobalDialer() {
           )}
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-subtle">
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-ink-subtle">
           <X size={11} /> Demo dialer - no real calls are placed.
         </p>
       </div>

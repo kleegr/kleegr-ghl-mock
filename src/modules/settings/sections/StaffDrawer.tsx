@@ -109,7 +109,7 @@ export function StaffDrawer({ member, onClose, onSave }: Props) {
 
       {tab === 'permissions' && (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-sunken p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-sunken p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <ShieldCheck size={18} className="text-brand" />
               <div>
@@ -144,8 +144,8 @@ export function StaffDrawer({ member, onClose, onSave }: Props) {
 
           <div className="space-y-3">
             {PERMISSION_GROUPS.map((group) => (
-              <div key={group.id} className="overflow-hidden rounded-xl border border-line">
-                <p className="border-b border-line bg-surface-sunken px-4 py-2 text-[12px] font-bold uppercase tracking-wide text-ink-subtle">
+              <div key={group.id} className="overflow-hidden rounded-lg border border-line">
+                <p className="border-b border-line bg-surface-sunken px-4 py-2 text-13 font-semibold text-ink-subtle">
                   {group.label}
                 </p>
                 <div className="divide-y divide-line">
@@ -164,8 +164,8 @@ export function StaffDrawer({ member, onClose, onSave }: Props) {
 
       {tab === 'call' && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-line">
-            <p className="border-b border-line px-4 py-2.5 text-sm font-bold text-ink">Inbound Calls</p>
+          <div className="rounded-lg border border-line">
+            <p className="border-b border-line px-4 py-2.5 text-sm font-semibold text-ink">Inbound Calls</p>
             <div className="divide-y divide-line">
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
@@ -227,7 +227,7 @@ export function StaffDrawer({ member, onClose, onSave }: Props) {
       {tab === 'availability' && (
         <div className="space-y-3">
           <p className="text-xs text-ink-muted">Weekly hours this user is available for calls and booked appointments ({draft.timezone}).</p>
-          <div className="overflow-hidden rounded-xl border border-line">
+          <div className="overflow-hidden rounded-lg border border-line">
             {WEEKDAYS.map((day) => {
               const a = draft.availability[day];
               return (

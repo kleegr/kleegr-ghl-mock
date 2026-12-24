@@ -102,7 +102,7 @@ export function StaffSection() {
     <div data-tour="settings.staff" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-ink">My Staff</p>
+          <p className="text-sm font-semibold text-ink">My Staff</p>
           <p className="mt-0.5 text-xs text-ink-muted">{staff.length} users - {activeCount} active</p>
         </div>
         <Button
@@ -143,11 +143,11 @@ export function StaffSection() {
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
-              <tr className="border-b border-line bg-surface-sunken text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <tr className="border-b border-line bg-surface-sunken text-xs font-semibold text-ink-subtle">
                 <th className="px-4 py-2.5 font-semibold">User</th>
                 <th className="px-4 py-2.5 font-semibold">Phone</th>
                 <th className="px-4 py-2.5 font-semibold">Role</th>

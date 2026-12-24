@@ -66,8 +66,8 @@ function CampaignWizard({ open, onClose, pushToast }: { open: boolean; onClose: 
             <p className="text-sm font-semibold text-ink">Choose campaign type</p>
             <div className="grid grid-cols-2 gap-3">
               {(['email','sms'] as const).map(t => (
-                <button key={t} onClick={() => upd({ campaignType: t })} className={`rounded-xl border-2 p-4 text-left transition-colors ${w.campaignType===t?'border-brand bg-brand-soft':'border-line bg-surface hover:border-brand/40'}`}>
-                  <div className="mb-2 flex items-center gap-2">{t==='email'?<Mail size={18} className="text-brand"/>:<MessageSquare size={18} className="text-brand"/>}<span className="text-sm font-bold text-ink capitalize">{t}</span></div>
+                <button key={t} onClick={() => upd({ campaignType: t })} className={`rounded-lg border-2 p-4 text-left transition-colors ${w.campaignType===t?'border-brand bg-brand-soft':'border-line bg-surface hover:border-brand/40'}`}>
+                  <div className="mb-2 flex items-center gap-2">{t==='email'?<Mail size={18} className="text-brand"/>:<MessageSquare size={18} className="text-brand"/>}<span className="text-sm font-semibold text-ink capitalize">{t}</span></div>
                   <p className="text-xs text-ink-muted">{t==='email'?'Rich HTML email to a contact list':'Text message blast with reply tracking'}</p>
                 </button>
               ))}
@@ -107,14 +107,14 @@ function CampaignWizard({ open, onClose, pushToast }: { open: boolean; onClose: 
               <label className="block text-xs font-semibold text-ink-muted">When to send</label>
               <div className="grid grid-cols-2 gap-3">
                 {[{id:'now',label:'Send now',desc:'Deliver immediately'},{id:'schedule',label:'Schedule',desc:'Pick a date & time'}].map(s => (
-                  <button key={s.id} onClick={() => upd({ schedule: s.id })} className={`rounded-xl border-2 p-3 text-left transition-colors ${w.schedule===s.id?'border-brand bg-brand-soft':'border-line bg-surface hover:border-brand/40'}`}>
-                    <p className="text-sm font-bold text-ink">{s.label}</p>
+                  <button key={s.id} onClick={() => upd({ schedule: s.id })} className={`rounded-lg border-2 p-3 text-left transition-colors ${w.schedule===s.id?'border-brand bg-brand-soft':'border-line bg-surface hover:border-brand/40'}`}>
+                    <p className="text-sm font-semibold text-ink">{s.label}</p>
                     <p className="text-xs text-ink-muted">{s.desc}</p>
                   </button>
                 ))}
               </div>
             </div>
-            <div className="rounded-xl border border-line bg-surface-sunken p-4 text-sm">
+            <div className="rounded-lg border border-line bg-surface-sunken p-4 text-sm">
               <p className="mb-2 font-semibold text-ink">Review</p>
               <div className="space-y-1 text-ink-muted">
                 <p><span className="font-medium">Type:</span> {w.campaignType}</p>
@@ -164,7 +164,7 @@ function CampaignDetail({ campaign, onClose }: { campaign: Campaign|null; onClos
                 <XAxis dataKey="label" tick={{ fontSize:11, fill:'#98a2b3' }} axisLine={false} tickLine={false}/>
                 <YAxis tick={{ fontSize:11, fill:'#98a2b3' }} axisLine={false} tickLine={false}/>
                 <Tooltip contentStyle={{ borderRadius:10, border:'1px solid #e4e7ec', fontSize:12 }}/>
-                <Bar dataKey="value" fill="#1f6feb" radius={[4,4,0,0]}/>
+                <Bar dataKey="value" fill="#155eef" radius={[4,4,0,0]}/>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -187,7 +187,7 @@ function TemplatesTab() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {TEMPLATE_LIST.map(t => (
-        <div key={t.name} className="rounded-xl border border-line bg-surface shadow-card cursor-pointer p-4 transition-colors hover:border-brand/40"
+        <div key={t.name} className="rounded-lg border border-line bg-surface shadow-card cursor-pointer p-4 transition-colors hover:border-brand/40"
           onClick={() => pushToast({ title: t.name, description: 'Template editing opens here in the live product (demo only).', variant: 'info' })}>
           <div className="flex items-center gap-3">
             <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-soft text-brand">{t.type==='email'?<Mail size={16}/>:<MessageSquare size={16}/>}</span>
@@ -250,7 +250,7 @@ export function Marketing({ type }: { type: 'email'|'sms' }) {
         data-tour="marketing.tabs"
       />
       {primary === 'emails' ? (
-        <div className="min-h-[calc(100vh-90px)] bg-[#f4f5f7]">
+        <div className="min-h-full bg-surface">
           <div className="flex min-h-[58px] items-center justify-between border-b border-line bg-surface px-5">
             <div className="flex items-center gap-7">
               <h2 className="text-[15px] font-semibold text-ink">Email Marketing</h2>
@@ -262,7 +262,7 @@ export function Marketing({ type }: { type: 'email'|'sms' }) {
             </div>
           </div>
           <div className="space-y-4 px-5 pb-8 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#6e9fff] bg-[#f4f8ff] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#6e9fff] bg-brand-soft px-4 py-3">
               <div>
                 <p className="text-sm font-semibold text-ink">Explore email marketing with sample data</p>
                 <p className="text-xs text-ink-muted">These fictional campaigns show how a populated Kleegr account looks.</p>
@@ -311,7 +311,7 @@ export function Marketing({ type }: { type: 'email'|'sms' }) {
           </div>
         </div>
       ) : (
-        <div className="min-h-[calc(100vh-90px)] bg-[#f4f5f7]">
+        <div className="min-h-full bg-surface">
           <div className="flex min-h-[58px] items-center justify-between border-b border-line bg-surface px-5">
             <div className="flex items-center gap-6"><h2 className="text-[15px] font-semibold text-ink">{MARKETING_TABS.find((tab) => tab.id === primary)?.label}</h2><span className="border-b-2 border-brand py-5 text-xs font-semibold text-brand">Overview</span><span className="py-5 text-xs text-ink-muted">Content</span><span className="py-5 text-xs text-ink-muted">Statistics</span></div>
             <Button><Plus size={15}/> {primary === 'social' ? 'New Post' : 'Create'}</Button>
@@ -319,8 +319,8 @@ export function Marketing({ type }: { type: 'email'|'sms' }) {
           <div className="p-5">
             <div className="overflow-hidden rounded-lg border border-line bg-surface">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4"><div className="flex gap-2"><button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">All</button><button className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted"><Filter size={14}/> Filters</button><button className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted"><CalendarDays size={14}/> This month</button></div><button className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs text-ink-muted"><Search size={14}/> Search</button></div>
-              <div className="grid grid-cols-[2fr_1fr_1fr_1fr] border-b border-line bg-[#fafbfc] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle"><span>Name</span><span>Status</span><span>Updated</span><span>Owner</span></div>
-              {['Kleegr Growth Campaign', 'Customer Welcome Series', 'Monthly Promotion'].map((name, index) => <div key={name} className="grid grid-cols-[2fr_1fr_1fr_1fr] items-center border-b border-line/70 px-4 py-3 text-sm last:border-0"><span className="font-medium text-ink">{name}</span><span className="w-fit rounded-full bg-good/10 px-2 py-1 text-[11px] font-semibold text-good">Active</span><span className="text-xs text-ink-muted">{index + 1}d ago</span><span className="text-xs text-ink-muted">Demo Team</span></div>)}
+              <div className="grid grid-cols-[2fr_1fr_1fr_1fr] border-b border-line bg-surface-sunken px-4 py-2.5 text-xs font-semibold text-ink-subtle"><span>Name</span><span>Status</span><span>Updated</span><span>Owner</span></div>
+              {['Kleegr Growth Campaign', 'Customer Welcome Series', 'Monthly Promotion'].map((name, index) => <div key={name} className="grid grid-cols-[2fr_1fr_1fr_1fr] items-center border-b border-line/70 px-4 py-3 text-sm last:border-0"><span className="font-medium text-ink">{name}</span><span className="w-fit rounded-full bg-good/10 px-2 py-1 text-xs font-semibold text-good">Active</span><span className="text-xs text-ink-muted">{index + 1}d ago</span><span className="text-xs text-ink-muted">Demo Team</span></div>)}
             </div>
           </div>
         </div>

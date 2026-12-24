@@ -58,13 +58,13 @@ function PromptComposer({ onGenerate }: { onGenerate: (prompt: string) => void }
 
   return (
     <div className="mx-auto w-full max-w-3xl text-center">
-      <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-ai/15 bg-ai-soft px-2.5 py-1 text-[11px] font-semibold text-ai">
+      <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-ai/15 bg-ai-soft px-2.5 py-1 text-xs font-semibold text-ai">
         <Sparkles size={12} /> Kleegr Vibe
       </div>
-      <h2 className="text-[32px] font-bold tracking-[-0.045em] text-ink">What do you want to build?</h2>
+      <h2 className="text-[32px] font-semibold text-ink">What do you want to build?</h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">Describe the business outcome. Vibe turns your idea into a polished, editable starting point.</p>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-[#cfd6e1] bg-surface text-left shadow-[0_12px_32px_-18px_rgba(25,42,82,.35)] focus-within:border-ai/50 focus-within:ring-4 focus-within:ring-ai/5">
+      <div className="mt-6 overflow-hidden rounded-lg border border-line-strong bg-surface text-left shadow-[0_12px_32px_-18px_rgba(25,42,82,.35)] focus-within:border-ai/50 focus-within:ring-4 focus-within:ring-ai/5">
         <textarea
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
@@ -97,7 +97,7 @@ function PromptComposer({ onGenerate }: { onGenerate: (prompt: string) => void }
             key={suggestion}
             type="button"
             onClick={() => setPrompt(suggestion)}
-            className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-medium text-ink-muted transition-colors hover:border-ai/40 hover:text-ai"
+            className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-ai/40 hover:text-ai"
           >
             {suggestion}
           </button>
@@ -125,14 +125,14 @@ function VibeView() {
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-ai-soft text-ai"><WandSparkles size={16} /></span>
-              <div><p className="text-sm font-semibold text-ink">New Vibe draft</p><p className="max-w-lg truncate text-[11px] text-ink-muted">{generated}</p></div>
+              <div><p className="text-sm font-semibold text-ink">New Vibe draft</p><p className="max-w-lg truncate text-xs text-ink-muted">{generated}</p></div>
             </div>
             <div className="flex gap-2"><Button size="xs" variant="secondary"><Eye size={13} /> Preview</Button><Button size="xs">Open editor</Button></div>
           </div>
-          <div className="grid gap-3 bg-[#f9fafc] p-4 md:grid-cols-3">
+          <div className="grid gap-3 bg-surface-sunken p-4 md:grid-cols-3">
             {['Audience & objective', 'Conversation structure', 'Channels & actions'].map((label, index) => (
               <div key={label} className="rounded-lg border border-line bg-surface p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">Step {index + 1}</p>
+                <p className="text-11 font-semibold text-ink-subtle">Step {index + 1}</p>
                 <p className="mt-1 text-xs font-semibold text-ink">{label}</p>
                 <div className="mt-3 space-y-1.5"><span className="block h-1.5 w-full rounded bg-line/70" /><span className="block h-1.5 w-4/5 rounded bg-line/50" /></div>
               </div>
@@ -142,17 +142,17 @@ function VibeView() {
       ) : (
         <div className="mx-auto mt-12 max-w-5xl">
           <div className="mb-3 flex items-center justify-between">
-            <div><p className="text-sm font-bold text-ink">Start from a popular idea</p><p className="text-xs text-ink-muted">Editable templates grounded in common Kleegr workflows.</p></div>
+            <div><p className="text-sm font-semibold text-ink">Start from a popular idea</p><p className="text-xs text-ink-muted">Editable templates grounded in common Kleegr workflows.</p></div>
             <button type="button" className="text-xs font-semibold text-brand">Browse all templates</button>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {TEMPLATES.map(({ title, body, icon: Icon, tone }) => (
-              <button key={title} type="button" onClick={() => generate(title)} className="overflow-hidden rounded-xl border border-line bg-surface text-left shadow-card transition hover:-translate-y-0.5 hover:border-ai/35 hover:shadow-pop">
+              <button key={title} type="button" onClick={() => generate(title)} className="overflow-hidden rounded-lg border border-line bg-surface text-left shadow-card transition hover:-translate-y-0.5 hover:border-ai/35 hover:shadow-pop">
                 <div className={cx('h-1 bg-gradient-to-r', tone)} />
                 <div className="p-4">
                   <span className={cx('grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br text-white', tone)}><Icon size={17} /></span>
                   <p className="mt-4 text-sm font-semibold text-ink">{title}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">{body}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">{body}</p>
                 </div>
               </button>
             ))}
@@ -170,7 +170,7 @@ function ProjectsView() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface px-5 py-3">
-        <div><h2 className="text-xl font-bold text-ink">My Creations</h2><p className="text-xs text-ink-muted">Everything you have created with Vibe.</p></div>
+        <div><h2 className="text-xl font-semibold text-ink">My Creations</h2><p className="text-xs text-ink-muted">Everything you have created with Vibe.</p></div>
         <Button size="sm"><Plus size={15} /> New creation</Button>
       </div>
       <div className="flex-1 overflow-auto p-4">
@@ -182,7 +182,7 @@ function ProjectsView() {
             </label>
           </div>
           <table className="w-full min-w-[720px] text-left">
-            <thead><tr className="border-b border-line bg-[#fbfcfd]">{['Name', 'Type', 'Status', 'Last updated', ''].map((heading) => <th key={heading} className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle">{heading}</th>)}</tr></thead>
+            <thead><tr className="border-b border-line bg-surface-sunken">{['Name', 'Type', 'Status', 'Last updated', ''].map((heading) => <th key={heading} className="px-4 py-2.5 text-11 font-semibold text-ink-subtle">{heading}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {filtered.map((project, index) => (
                 <tr key={project.name} className="hover:bg-surface-sunken/65">
@@ -207,14 +207,14 @@ function TemplatesView() {
   return (
     <div className="min-h-full p-5">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-xl font-bold text-ink">Template gallery</h2><p className="text-xs text-ink-muted">A polished head start for repeatable work.</p></div>
+        <div><h2 className="text-xl font-semibold text-ink">Template gallery</h2><p className="text-xs text-ink-muted">A polished head start for repeatable work.</p></div>
         <label className="flex h-8 w-64 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-muted focus-within:border-brand"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 outline-none" placeholder="Search templates" aria-label="Search templates" /></label>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {filtered.map(({ title, body, icon: Icon, tone }) => (
           <Card key={title} className="overflow-hidden">
             <div className={cx('flex h-28 items-center justify-center bg-gradient-to-br', tone)}><Icon size={34} className="text-white/95" /></div>
-            <div className="p-4"><p className="text-sm font-semibold text-ink">{title}</p><p className="mt-1 min-h-10 text-[11px] leading-relaxed text-ink-muted">{body}</p><Button className="mt-4 w-full" variant="secondary" size="sm">Use template</Button></div>
+            <div className="p-4"><p className="text-sm font-semibold text-ink">{title}</p><p className="mt-1 min-h-10 text-xs leading-relaxed text-ink-muted">{body}</p><Button className="mt-4 w-full" variant="secondary" size="sm">Use template</Button></div>
           </Card>
         ))}
       </div>
@@ -232,7 +232,7 @@ export function AIStudio() {
         tabs={TABS}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        actions={<span className="rounded-full bg-[#f7c948] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-[#633d00]">Beta</span>}
+        actions={<span className="rounded-full bg-[#f7c948] px-2 py-0.5 text-10 font-semibold text-[#633d00]">Beta</span>}
       />
       <div className="min-h-0 flex-1 overflow-auto">
         {activeTab === 'vibe' ? <VibeView /> : null}

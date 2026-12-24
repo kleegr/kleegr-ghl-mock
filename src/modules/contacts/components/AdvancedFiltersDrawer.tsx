@@ -202,7 +202,7 @@ export function AdvancedFiltersDrawer({
             const def = fieldDef(cond.field);
             const ops = def ? OPERATORS[def.type] : OPERATORS.text;
             return (
-              <div key={cond.id} className="rounded-xl border border-line bg-surface-sunken/40 p-2.5">
+              <div key={cond.id} className="rounded-lg border border-line bg-surface-sunken/40 p-2.5">
                 <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
                   <select
                     className={INPUT_CLS}

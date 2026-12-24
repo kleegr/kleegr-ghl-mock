@@ -62,9 +62,9 @@ function SummaryCard({ label, value, tone = 'neutral' }: SummaryCardProps) {
     neutral: 'text-ink',
   };
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 shadow-card">
+    <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 shadow-card">
       <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p className={cx('text-2xl font-bold', valueClass[tone])}>{value}</p>
+      <p className={cx('text-2xl font-semibold', valueClass[tone])}>{value}</p>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function TaskRow({ task, contactName, onClick }: TaskRowProps) {
           >
             {task.title}
           </p>
-          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink-subtle">
+          <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-subtle">
             <span
               className={cx(
                 isOverdue && !isCompleted ? 'font-semibold text-bad' : '',
@@ -199,7 +199,7 @@ function TaskDetailModal({ task, onClose }: TaskDetailModalProps) {
         <div>
           <p
             className={cx(
-              'text-base font-bold',
+              'text-base font-semibold',
               isCompleted ? 'text-ink-subtle line-through' : 'text-ink',
             )}
           >
@@ -274,7 +274,7 @@ function MetaField({
 }) {
   return (
     <div>
-      <p className="mb-1 text-[11px] font-semibold text-ink-subtle">{label}</p>
+      <p className="mb-1 text-xs font-semibold text-ink-subtle">{label}</p>
       {value}
     </div>
   );
@@ -403,7 +403,7 @@ function AddTaskModal({ open, onClose }: AddTaskModalProps) {
         </div>
 
         {/* Demo notice */}
-        <p className="rounded-lg bg-surface-sunken px-3 py-2 text-[11px] text-ink-subtle">
+        <p className="rounded-lg bg-surface-sunken px-3 py-2 text-xs text-ink-subtle">
           Demo mode: submitted tasks show as a toast only. Persistent task
           creation requires a coordinator-approved store micro-task.
         </p>

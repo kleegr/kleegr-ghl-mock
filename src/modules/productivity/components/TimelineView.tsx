@@ -44,19 +44,19 @@ export function TimelineView() {
   return (
     <div className="flex h-full flex-col" data-tour="productivity.timeline">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-base font-bold text-ink">Project Timeline</h3>
-        <span className="text-[12px] text-ink-subtle">{projects.length} projects · {months.length} months</span>
+        <h3 className="text-base font-semibold text-ink">Project Timeline</h3>
+        <span className="text-13 text-ink-subtle">{projects.length} projects · {months.length} months</span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-line">
+      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
         <div className="min-w-[760px]">
           {/* Month scale */}
           <div className="sticky top-0 z-10 flex border-b border-line bg-surface-sunken">
-            <div className="w-52 shrink-0 border-r border-line px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Project</div>
+            <div className="w-52 shrink-0 border-r border-line px-3 py-2 text-xs font-semibold text-ink-subtle">Project</div>
             <div className="relative flex-1">
               <div className="flex">
                 {months.map((m, i) => (
-                  <div key={i} className="flex-1 border-r border-line/60 px-2 py-2 text-[11px] font-medium text-ink-muted last:border-r-0">
+                  <div key={i} className="flex-1 border-r border-line/60 px-2 py-2 text-xs font-medium text-ink-muted last:border-r-0">
                     {MONTHS_SHORT[m.getMonth()]} <span className="text-ink-subtle">'{String(m.getFullYear()).slice(2)}</span>
                   </div>
                 ))}
@@ -72,7 +72,7 @@ export function TimelineView() {
               style={{ left: `calc(208px + (100% - 208px) * ${todayPct / 100})` }}
               aria-hidden="true"
             >
-              <span className="absolute -top-0 left-1 rounded bg-bad px-1 py-0.5 text-[9px] font-bold text-white">Today</span>
+              <span className="absolute -top-0 left-1 rounded bg-bad px-1 py-0.5 text-10 font-semibold text-white">Today</span>
             </div>
 
             {projects.map((p) => {
@@ -83,10 +83,10 @@ export function TimelineView() {
                 <div key={p.id} className="flex items-center border-b border-line last:border-b-0 hover:bg-surface-sunken/40">
                   <div className="w-52 shrink-0 border-r border-line px-3 py-2.5">
                     <button onClick={() => setOpenId(p.id)} className="block w-full text-left">
-                      <span className="block truncate text-[13px] font-semibold text-ink">{p.name}</span>
+                      <span className="block truncate text-sm font-semibold text-ink">{p.name}</span>
                       <span className="mt-0.5 flex items-center gap-1.5">
                         <ProjectStatusBadge status={p.status} />
-                        <span className="text-[10px] text-ink-subtle">{linkedCount(p)} tasks</span>
+                        <span className="text-11 text-ink-subtle">{linkedCount(p)} tasks</span>
                       </span>
                     </button>
                   </div>
@@ -100,7 +100,7 @@ export function TimelineView() {
                       title={`${p.name} · ${dateLabel(p.startAt)} → ${dateLabel(p.dueAt)}`}
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
-                      <span className="truncate text-[11px] font-semibold" style={{ color: p.color }}>
+                      <span className="truncate text-xs font-semibold" style={{ color: p.color }}>
                         {PROJECT_STATUS_META[p.status].label}
                       </span>
                     </button>
@@ -128,7 +128,7 @@ export function TimelineView() {
         </div>
       </div>
 
-      <div className="mt-2 flex items-center gap-3 px-1 text-[11px] text-ink-subtle">
+      <div className="mt-2 flex items-center gap-3 px-1 text-xs text-ink-subtle">
         <AssigneePill id="u_jordan" /> <span>Owners are demo team members · dates are relative demo data</span>
       </div>
 

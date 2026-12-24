@@ -186,10 +186,10 @@ function OAuthModal({ open, onClose, onConnect }: { open: boolean; onClose: () =
     <Modal open={open} onClose={onClose} title="Connect Outlook" size="sm" data-tour="integrations.oauthModal">
       {step === 'form' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-sunken p-4">
+          <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-sunken p-4">
             <Mail size={28} className="text-blue-600" />
             <div>
-              <p className="text-sm font-bold text-ink">Microsoft Outlook</p>
+              <p className="text-sm font-semibold text-ink">Microsoft Outlook</p>
               <p className="text-xs text-ink-muted">Kleegr will request read/write access to your inbox.</p>
             </div>
           </div>
@@ -221,7 +221,7 @@ function OAuthModal({ open, onClose, onConnect }: { open: boolean; onClose: () =
       {step === 'done' && (
         <div className="flex flex-col items-center gap-4 py-8">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-good/10 text-good"><Check size={28} /></div>
-          <p className="text-sm font-bold text-ink">Outlook Connected!</p>
+          <p className="text-sm font-semibold text-ink">Outlook Connected!</p>
           <p className="text-xs text-ink-muted">Your inbox is now synced (demo only).</p>
           <Button size="sm" onClick={onConnect}>Open Inbox</Button>
         </div>
@@ -261,12 +261,12 @@ function OutlookInbox() {
   }
 
   return (
-    <div className="flex h-[600px] rounded-xl border border-line overflow-hidden" data-tour="integrations.outlookInbox">
+    <div className="flex h-[600px] rounded-lg border border-line overflow-hidden" data-tour="integrations.outlookInbox">
       {/* Folder sidebar */}
       <div className="w-40 shrink-0 border-r border-line bg-surface-sunken">
         <div className="border-b border-line px-3 py-3">
-          <p className="text-xs font-bold text-ink">Outlook</p>
-          <p className="text-[10px] text-ink-muted">demo.user@example.com</p>
+          <p className="text-xs font-semibold text-ink">Outlook</p>
+          <p className="text-11 text-ink-muted">demo.user@example.com</p>
         </div>
         {FOLDERS.map((f) => {
           const count = f.id === 'inbox' ? unreadCount : 0;
@@ -280,7 +280,7 @@ function OutlookInbox() {
               )}
             >
               <span className="flex items-center gap-2">{f.icon}{f.label}</span>
-              {count > 0 && <span className="rounded-full bg-brand px-1.5 py-px text-[10px] font-bold text-white">{count}</span>}
+              {count > 0 && <span className="rounded-full bg-brand px-1.5 py-px text-11 font-semibold text-white">{count}</span>}
             </button>
           );
         })}
@@ -289,8 +289,8 @@ function OutlookInbox() {
       {/* Email list */}
       <div className="flex w-64 shrink-0 flex-col border-r border-line">
         <div className="border-b border-line px-3 py-2.5">
-          <p className="text-xs font-bold capitalize text-ink">{folder}</p>
-          <p className="text-[10px] text-ink-muted">{emails.length} messages</p>
+          <p className="text-xs font-semibold capitalize text-ink">{folder}</p>
+          <p className="text-11 text-ink-muted">{emails.length} messages</p>
         </div>
         <div className="flex-1 overflow-y-auto">
           {emails.length === 0 && <p className="px-3 py-6 text-center text-xs text-ink-subtle">No messages</p>}
@@ -308,11 +308,11 @@ function OutlookInbox() {
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <p className={cx('truncate text-xs', !isRead ? 'font-bold text-ink' : 'font-medium text-ink-muted')}>{e.from}</p>
-                  <span className="shrink-0 text-[10px] text-ink-subtle">{timeLabel(e.date)}</span>
+                  <p className={cx('truncate text-xs', !isRead ? 'font-semibold text-ink' : 'font-medium text-ink-muted')}>{e.from}</p>
+                  <span className="shrink-0 text-11 text-ink-subtle">{timeLabel(e.date)}</span>
                 </div>
                 <p className={cx('truncate text-xs', !isRead ? 'font-semibold text-ink' : 'text-ink-muted')}>{e.subject}</p>
-                <p className="truncate text-[11px] text-ink-subtle">{e.preview}</p>
+                <p className="truncate text-xs text-ink-subtle">{e.preview}</p>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   {e.starred && <Star size={10} className="text-warn fill-warn" />}
                   {e.hasAttachment && <Paperclip size={10} className="text-ink-subtle" />}
@@ -331,7 +331,7 @@ function OutlookInbox() {
             <div className="border-b border-line px-5 py-3.5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-base font-bold text-ink">{selEmail.subject}</p>
+                  <p className="text-base font-semibold text-ink">{selEmail.subject}</p>
                   <div className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
                     <span className="font-medium text-ink">{selEmail.from}</span>
                     <span>&lt;{selEmail.fromEmail}&gt;</span>
@@ -428,26 +428,26 @@ const MARKET_EMPTY_META: Record<Exclude<MarketTab, 'all' | 'installed'>, { title
 
 function MarketplaceAppCard({ app, onOpen }: { app: MarketplaceApp; onOpen: (app: MarketplaceApp) => void }) {
   return (
-    <button type="button" onClick={() => onOpen(app)} className="flex min-h-[190px] flex-col rounded-[3px] border border-line bg-surface p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card">
+    <button type="button" onClick={() => onOpen(app)} className="flex min-h-[190px] flex-col rounded border border-line bg-surface p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card">
       <div className="flex items-start gap-3">
-        <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-xs font-extrabold', app.accent)}>{app.initials}</span>
+        <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-xs font-semibold', app.accent)}>{app.initials}</span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-[13px] font-semibold text-ink">{app.name}</p>
-            <span className="flex shrink-0 items-center gap-1 text-[11px] text-ink-subtle"><Download size={13} /> {app.installs}</span>
+            <p className="truncate text-sm font-semibold text-ink">{app.name}</p>
+            <span className="flex shrink-0 items-center gap-1 text-xs text-ink-subtle"><Download size={13} /> {app.installs}</span>
           </div>
-          <p className="truncate text-[11px] text-ink-muted">By {app.author}</p>
+          <p className="truncate text-xs text-ink-muted">By {app.author}</p>
         </div>
       </div>
       <p className="mt-3 line-clamp-2 text-xs leading-5 text-ink-muted">{app.description}</p>
       <div className="mt-auto pt-2">
         <div className="flex items-center gap-1 text-[#f4aa23]">
           <span className="tracking-[2px]">★★★★</span><span className="text-[#d7dce3]">★</span>
-          <span className="ml-1 text-[11px] text-ink-muted">{app.rating}</span>
+          <span className="ml-1 text-xs text-ink-muted">{app.rating}</span>
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <span className={cx('rounded-full border px-2 py-0.5 text-[11px] font-medium', app.price === 'Free' ? 'border-line text-ink-muted' : 'border-blue-200 bg-blue-50 text-blue-600')}>{app.price}</span>
-          {app.whiteLabel ? <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-700">✓ WL</span> : null}
+          <span className={cx('rounded-full border px-2 py-0.5 text-xs font-medium', app.price === 'Free' ? 'border-line text-ink-muted' : 'border-blue-200 bg-blue-50 text-blue-600')}>{app.price}</span>
+          {app.whiteLabel ? <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-xs font-medium text-cyan-700">✓ WL</span> : null}
         </div>
       </div>
     </button>
@@ -485,7 +485,7 @@ export function Integrations() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="font-display text-[30px] font-semibold tracking-[-0.02em] text-ink">Marketplace Apps</h1>
+              <h1 className="font-display text-2xl font-semibold text-ink">Marketplace Apps</h1>
               <label className="relative">
                 <select className="h-10 min-w-[195px] appearance-none rounded-md border border-line bg-surface px-3 pr-9 text-sm text-ink outline-none" aria-label="Marketplace view">
                   <option>Agency View</option>
@@ -501,7 +501,7 @@ export function Integrations() {
 
         <div role="tablist" aria-label="Marketplace sections" className="mt-8 flex items-end gap-8 overflow-x-auto">
           {MARKET_TABS.map((tab) => (
-            <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={cx('border-b-2 pb-3 text-[13px] font-semibold whitespace-nowrap', activeTab === tab.id ? 'border-brand text-brand' : 'border-transparent text-ink hover:text-brand')}>
+            <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={cx('border-b-2 pb-3 text-sm font-semibold whitespace-nowrap', activeTab === tab.id ? 'border-brand text-brand' : 'border-transparent text-ink hover:text-brand')}>
               {tab.label}
             </button>
           ))}
@@ -512,7 +512,7 @@ export function Integrations() {
         <div className="flex min-h-0 flex-1">
           <aside className="w-[212px] shrink-0 border-r border-line bg-surface px-7 py-5">
             {FILTER_GROUPS.map((filter) => (
-              <button key={filter} type="button" className="flex w-full items-start gap-2 border-b border-line py-4 text-left text-[13px] font-semibold text-ink">
+              <button key={filter} type="button" className="flex w-full items-start gap-2 border-b border-line py-4 text-left text-sm font-semibold text-ink">
                 <ChevronRight size={14} className="mt-0.5 shrink-0" /> {filter}
               </button>
             ))}
@@ -549,7 +549,7 @@ export function Integrations() {
                   <div className={cx('flex h-11 w-11 shrink-0 items-center justify-center rounded-lg', intg.color)}>{intg.icon}</div>
                   <Badge tone={STATUS_TONE[intg.status]}>{STATUS_LABEL[intg.status]}</Badge>
                 </div>
-                <div><p className="text-sm font-bold text-ink">{intg.name}</p><p className="mt-1 text-xs leading-5 text-ink-muted">{intg.description}</p></div>
+                <div><p className="text-sm font-semibold text-ink">{intg.name}</p><p className="mt-1 text-xs leading-5 text-ink-muted">{intg.description}</p></div>
                 {intg.id === 'outlook' ? (
                   outlookStatus === 'connected' ? (
                     <div className="mt-auto flex gap-2">
@@ -565,7 +565,7 @@ export function Integrations() {
           </div>
           {showInbox && outlookStatus === 'connected' ? (
             <div className="mt-6">
-              <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Mail size={16} className="text-blue-600" /><h2 className="text-sm font-bold text-ink">Outlook Inbox</h2><Badge tone="good">Connected</Badge></div><button type="button" aria-label="Close Outlook inbox" onClick={() => setShowInbox(false)} className="rounded-lg p-1.5 text-ink-subtle hover:bg-surface"><X size={15} /></button></div>
+              <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Mail size={16} className="text-blue-600" /><h2 className="text-sm font-semibold text-ink">Outlook Inbox</h2><Badge tone="good">Connected</Badge></div><button type="button" aria-label="Close Outlook inbox" onClick={() => setShowInbox(false)} className="rounded-lg p-1.5 text-ink-subtle hover:bg-surface"><X size={15} /></button></div>
               <OutlookInbox />
             </div>
           ) : null}
@@ -573,7 +573,7 @@ export function Integrations() {
       ) : (
         <div className="flex flex-1 items-center justify-center bg-surface-sunken p-8">
           <Card className="w-full max-w-xl p-8 text-center">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand">{MARKET_EMPTY_META[activeTab].icon}</span>
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-lg bg-brand-soft text-brand">{MARKET_EMPTY_META[activeTab].icon}</span>
             <h2 className="mt-4 text-lg font-semibold text-ink">{MARKET_EMPTY_META[activeTab].title}</h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">{MARKET_EMPTY_META[activeTab].body}</p>
             <Button className="mt-5" onClick={() => pushToast({ title: 'Demo preview', description: 'This marketplace area is illustrative.', variant: 'info' })}><Package size={15} /> Explore options</Button>

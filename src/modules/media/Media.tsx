@@ -70,17 +70,17 @@ const TYPE_ICON: Record<MediaType, React.ReactNode> = {
 
 function AssetThumb({ asset }: { asset: MediaAsset }) {
   const iconClass = asset.type === 'image'
-    ? 'bg-[#54c0e5] text-white'
+    ? 'bg-brand text-white'
     : asset.type === 'video'
       ? 'bg-[#8b73db] text-white'
       : 'bg-[#fff0db] text-[#df861b]';
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#f1f2f5] via-[#e3e5e8] to-[#202224]">
-      <div className={cx('flex h-14 w-14 items-center justify-center rounded-xl shadow-sm', iconClass)}>
+      <div className={cx('flex h-14 w-14 items-center justify-center rounded-lg shadow-sm', iconClass)}>
         {TYPE_ICON[asset.type]}
       </div>
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-2 pb-2 pt-8">
-        <p className="truncate text-[11px] font-semibold text-white">{asset.name}.{asset.ext}</p>
+        <p className="truncate text-xs font-semibold text-white">{asset.name}.{asset.ext}</p>
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ function FileDetailModal({ asset, onClose }: { asset: MediaAsset | null; onClose
     >
       {asset && (
         <div className="space-y-4" data-tour="media.detail">
-          <div className="flex h-40 items-center justify-center rounded-xl border border-line bg-surface-sunken">
+          <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-surface-sunken">
             <AssetThumb asset={asset} />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -123,13 +123,13 @@ function FileDetailModal({ asset, onClose }: { asset: MediaAsset | null; onClose
               ...(asset.dimensions ? [{ label: 'Dimensions', value: asset.dimensions }] : []),
             ].map((f) => (
               <div key={f.label} className="rounded-lg border border-line px-3 py-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{f.label}</p>
+                <p className="text-11 font-semibold text-ink-subtle">{f.label}</p>
                 <p className="mt-0.5 text-sm font-medium text-ink">{f.value}</p>
               </div>
             ))}
           </div>
           <div className="rounded-lg border border-line bg-surface-sunken px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Demo URL</p>
+            <p className="text-11 font-semibold text-ink-subtle">Demo URL</p>
             <p className="mt-0.5 font-mono text-xs text-ink-muted">https://cdn.example.com/media/{asset.name}.{asset.ext}</p>
           </div>
         </div>
@@ -164,7 +164,7 @@ function UploadModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); pushToast({ title: 'Drop detected (demo)', description: 'No real upload in demo mode.', variant: 'info' }); }}
           className={cx(
-            'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed py-12 text-center transition-colors',
+            'flex flex-col items-center gap-3 rounded-lg border-2 border-dashed py-12 text-center transition-colors',
             dragging ? 'border-brand bg-brand-soft' : 'border-line bg-surface-sunken hover:border-brand/40',
           )}
         >
@@ -175,11 +175,11 @@ function UploadModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           </div>
           <Button variant="secondary" size="sm" onClick={() => pushToast({ title: 'Browse (demo only)', variant: 'info' })}>Browse Files</Button>
         </div>
-        <div className="rounded-xl border border-line bg-surface-sunken px-4 py-3">
+        <div className="rounded-lg border border-line bg-surface-sunken px-4 py-3">
           <p className="text-xs font-semibold text-ink-subtle mb-1">Accepted file types</p>
           <div className="flex flex-wrap gap-1.5">
             {['JPG', 'PNG', 'GIF', 'WebP', 'SVG', 'PDF', 'DOCX', 'XLSX', 'MP4', 'MOV'].map((t) => (
-              <span key={t} className="rounded bg-line/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">{t}</span>
+              <span key={t} className="rounded bg-line/50 px-1.5 py-0.5 font-mono text-11 font-semibold text-ink-muted">{t}</span>
             ))}
           </div>
           <p className="mt-2 text-xs text-ink-subtle">Max file size: 50 MB per file. This is a demo — no files will be stored.</p>
@@ -218,7 +218,7 @@ export function Media() {
     <div data-tour="media.page" className="flex h-full min-h-0 flex-col bg-surface">
       <div className="border-b border-line bg-surface px-6 pb-5 pt-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="font-display text-[30px] font-semibold tracking-[-0.02em] text-ink">Media Storage</h1>
+          <h1 className="font-display text-2xl font-semibold text-ink">Media Storage</h1>
           <div className="flex items-center gap-2">
             <Button variant="secondary" className="h-11 px-4 text-sm font-medium">
               <span className="h-4 w-4 rounded-full bg-gradient-to-br from-cyan-400 to-purple-500" />
@@ -247,7 +247,7 @@ export function Media() {
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'all' | MediaType)}
-              className="h-10 w-full appearance-none rounded-md border border-line bg-surface px-3 pr-9 text-[13px] text-ink outline-none focus:border-brand"
+              className="h-10 w-full appearance-none rounded-md border border-line bg-surface px-3 pr-9 text-sm text-ink outline-none focus:border-brand"
               aria-label="Media type"
             >
               <option value="all">My Media</option>
@@ -264,7 +264,7 @@ export function Media() {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search media library"
               placeholder="Search the entire media library"
-              className="h-10 w-full rounded-md border border-line bg-surface pl-9 pr-9 text-[13px] text-ink outline-none placeholder:text-ink-subtle focus:border-brand"
+              className="h-10 w-full rounded-md border border-line bg-surface pl-9 pr-9 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-brand"
             />
             {search ? (
               <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle" aria-label="Clear search">
@@ -276,7 +276,7 @@ export function Media() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="h-10 w-full appearance-none rounded-md border border-line bg-surface px-3 pr-8 text-[13px] text-ink outline-none focus:border-brand"
+              className="h-10 w-full appearance-none rounded-md border border-line bg-surface px-3 pr-8 text-sm text-ink outline-none focus:border-brand"
               aria-label="Sort media"
             >
               <option value="recent">Modified: Newest First</option>
@@ -286,7 +286,7 @@ export function Media() {
             <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle" />
           </label>
           <label className="relative min-w-[130px]">
-            <select className="h-10 w-full appearance-none rounded-md border border-line bg-surface px-3 pr-8 text-[13px] text-ink outline-none focus:border-brand" aria-label="File ownership filter">
+            <select className="h-10 w-full appearance-none rounded-md border border-line bg-surface px-3 pr-8 text-sm text-ink outline-none focus:border-brand" aria-label="File ownership filter">
               <option>All</option>
               <option>Created by me</option>
               <option>Shared with me</option>
@@ -336,7 +336,7 @@ export function Media() {
           </div>
         ) : (
           <div className="overflow-hidden rounded-md border border-line" data-tour="media.list">
-            <div className="grid grid-cols-[minmax(240px,2fr)_100px_100px_160px] bg-surface-sunken px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <div className="grid grid-cols-[minmax(240px,2fr)_100px_100px_160px] bg-surface-sunken px-4 py-2.5 text-xs font-semibold text-ink-subtle">
               <span>Name</span><span>Type</span><span>Size</span><span>Modified</span>
             </div>
             {filtered.map((asset) => (

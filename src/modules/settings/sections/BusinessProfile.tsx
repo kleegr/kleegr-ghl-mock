@@ -103,7 +103,7 @@ export function BusinessProfile() {
     <div data-tour="settings.businessProfile" className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[29px] font-medium tracking-[-0.025em] text-ink">Business Profile Settings</h1>
+          <h1 className="text-2xl font-medium text-ink">Business Profile Settings</h1>
           <p className="mt-1 text-sm text-ink-muted">Manage your business details, contact information, and platform preferences.</p>
         </div>
         {!editing ? (
@@ -122,7 +122,7 @@ export function BusinessProfile() {
           <Avatar name={committed.name} size="xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-base font-bold text-ink">{committed.name}</p>
+              <p className="text-base font-semibold text-ink">{committed.name}</p>
               <Badge tone="neutral">{committed.category}</Badge>
             </div>
             <p className="mt-0.5 text-xs text-ink-muted">Location ID</p>

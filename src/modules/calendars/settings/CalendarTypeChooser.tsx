@@ -68,7 +68,7 @@ export function CalendarTypeChooser({ open, onClose, onSelect }: Props) {
             <div
               key={t.id}
               className={cx(
-                'rounded-xl border p-3.5 text-left transition-colors',
+                'rounded-lg border p-3.5 text-left transition-colors',
                 isSelected ? 'border-brand bg-brand-soft/40 ring-1 ring-brand/40' : 'border-line hover:border-brand/50',
               )}
             >
@@ -88,7 +88,7 @@ export function CalendarTypeChooser({ open, onClose, onSelect }: Props) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-ink">{t.name}</span>
+                    <span className="text-sm font-semibold text-ink">{t.name}</span>
                     {isSelected && <Check size={14} className="text-brand" />}
                   </span>
                   <span className="mt-0.5 block text-xs text-ink-muted">{t.description}</span>
@@ -98,7 +98,7 @@ export function CalendarTypeChooser({ open, onClose, onSelect }: Props) {
               <button
                 type="button"
                 onClick={() => setExpanded(isExpanded ? null : t.id)}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
               >
                 Learn more
                 <ChevronDown size={12} className={cx('transition-transform', isExpanded && 'rotate-180')} />
@@ -109,7 +109,7 @@ export function CalendarTypeChooser({ open, onClose, onSelect }: Props) {
                   <p className="text-xs text-ink-muted">{t.detail}</p>
                   <ul className="mt-2 space-y-1">
                     {t.bestFor.map((b) => (
-                      <li key={b} className="flex items-center gap-1.5 text-[11px] text-ink">
+                      <li key={b} className="flex items-center gap-1.5 text-xs text-ink">
                         <Check size={11} className="shrink-0 text-good" /> {b}
                       </li>
                     ))}

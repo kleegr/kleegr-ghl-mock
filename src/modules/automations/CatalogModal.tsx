@@ -72,7 +72,7 @@ export function CatalogModal({
           <div className="space-y-5">
             {filtered.map((group) => (
               <section key={group.id}>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">{group.label}</p>
+                <p className="mb-2 text-xs font-semibold text-ink-subtle">{group.label}</p>
                 <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {group.items.map((item) => {
                     const Icon = item.icon;
@@ -80,7 +80,7 @@ export function CatalogModal({
                       <li key={item.id}>
                         <button
                           onClick={() => onSelect(item)}
-                          className="group flex w-full items-start gap-3 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-brand/50 hover:bg-brand-soft/30"
+                          className="group flex w-full items-start gap-3 rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-brand/50 hover:bg-brand-soft/30"
                         >
                           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
                             <Icon size={16} />
@@ -89,13 +89,13 @@ export function CatalogModal({
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-semibold text-ink">{item.label}</span>
                               {item.category && (
-                                <span className="shrink-0 rounded bg-surface-sunken px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                                <span className="shrink-0 rounded bg-surface-sunken px-1.5 py-0.5 text-11 font-semibold text-ink-subtle">
                                   {item.category}
                                 </span>
                               )}
                             </span>
                             {item.desc && <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{item.desc}</span>}
-                            {item.example && <span className="mt-0.5 block text-[11px] italic leading-snug text-ink-subtle">{item.example}</span>}
+                            {item.example && <span className="mt-0.5 block text-xs italic leading-snug text-ink-subtle">{item.example}</span>}
                           </span>
                         </button>
                       </li>

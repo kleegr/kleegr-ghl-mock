@@ -22,19 +22,19 @@ export function TaskCard({ task }: { task: Task }) {
   return (
     <div className="rounded-lg border border-line bg-surface px-3 py-2.5 shadow-card transition-colors hover:border-brand/40">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle">
+        <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
           <TaskTypeIcon type={task.type} size={12} />
         </span>
         <PriorityBadge priority={task.priority} />
       </div>
 
-      <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-ink">{task.title}</p>
+      <p className="mt-1.5 line-clamp-2 text-sm font-semibold leading-snug text-ink">{task.title}</p>
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
         <AssigneePill id={task.assigneeId} />
-        <div className="flex items-center gap-2 text-[11px] text-ink-subtle">
+        <div className="flex items-center gap-2 text-xs text-ink-subtle">
           {task.points != null && (
-            <span className="grid h-4 min-w-4 place-items-center rounded bg-surface-sunken px-1 font-bold text-ink-muted">{task.points}</span>
+            <span className="grid h-4 min-w-4 place-items-center rounded bg-surface-sunken px-1 font-semibold text-ink-muted">{task.points}</span>
           )}
           {task.subtasks.length > 0 && <span>{doneSubs}/{task.subtasks.length}</span>}
           {task.comments.length > 0 && (

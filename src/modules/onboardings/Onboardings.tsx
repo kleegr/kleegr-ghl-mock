@@ -89,8 +89,8 @@ function SummaryStrip() {
     <div className="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4">
       {summaries.map((summary) => (
         <div key={summary.label} className="bg-surface px-4 py-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">{summary.label}</p>
-          <div className="mt-1 flex items-end gap-2"><span className={cx('text-xl font-bold', summary.color)}>{summary.value}</span><span className="pb-0.5 text-[10px] text-ink-muted">{summary.note}</span></div>
+          <p className="text-11 font-semibold text-ink-subtle">{summary.label}</p>
+          <div className="mt-1 flex items-end gap-2"><span className={cx('text-xl font-semibold', summary.color)}>{summary.value}</span><span className="pb-0.5 text-11 text-ink-muted">{summary.note}</span></div>
         </div>
       ))}
     </div>
@@ -103,19 +103,19 @@ function OnboardingCard({ record, onOpen }: { record: OnboardingRecord; onOpen: 
     <article className="w-full rounded-lg border border-line bg-surface p-3 text-left shadow-card transition hover:border-brand/45 hover:shadow-pop">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <button type="button" onClick={() => onOpen(record)} className="block max-w-full truncate text-left text-xs font-bold text-ink hover:text-brand">{record.company}</button>
-          <p className="mt-0.5 truncate text-[10px] text-ink-muted">{record.contact} · {record.plan}</p>
+          <button type="button" onClick={() => onOpen(record)} className="block max-w-full truncate text-left text-xs font-semibold text-ink hover:text-brand">{record.company}</button>
+          <p className="mt-0.5 truncate text-11 text-ink-muted">{record.contact} · {record.plan}</p>
         </div>
         <button type="button" aria-label={`More options for ${record.company}`} className="-mr-1 -mt-1 rounded p-1 text-ink-subtle hover:bg-surface-sunken"><MoreHorizontal size={14} /></button>
       </div>
-      {record.note ? <p className="mt-2 rounded bg-surface-sunken px-2 py-1.5 text-[10px] text-ink-muted">{record.note}</p> : null}
+      {record.note ? <p className="mt-2 rounded bg-surface-sunken px-2 py-1.5 text-11 text-ink-muted">{record.note}</p> : null}
       <div className="mt-3">
-        <div className="mb-1 flex items-center justify-between text-[10px]"><span className="text-ink-muted">{record.tasksDone}/{record.tasksTotal} tasks</span><span className="font-semibold text-ink">{record.progress}%</span></div>
+        <div className="mb-1 flex items-center justify-between text-11"><span className="text-ink-muted">{record.tasksDone}/{record.tasksTotal} tasks</span><span className="font-semibold text-ink">{record.progress}%</span></div>
         <div className="h-1.5 overflow-hidden rounded-full bg-line/75"><div className="h-full rounded-full" style={{ width: `${record.progress}%`, backgroundColor: color }} /></div>
       </div>
       <div className="mt-3 flex items-center justify-between">
-        <div className="flex items-center gap-1.5"><Avatar name={record.owner} size="xs" /><span className="max-w-20 truncate text-[10px] text-ink-muted">{record.owner}</span></div>
-        <span className={cx('flex items-center gap-1 text-[10px]', record.overdue ? 'font-semibold text-bad' : 'text-ink-subtle')}><Clock3 size={11} />{record.due}</span>
+        <div className="flex items-center gap-1.5"><Avatar name={record.owner} size="xs" /><span className="max-w-20 truncate text-11 text-ink-muted">{record.owner}</span></div>
+        <span className={cx('flex items-center gap-1 text-11', record.overdue ? 'font-semibold text-bad' : 'text-ink-subtle')}><Clock3 size={11} />{record.due}</span>
       </div>
     </article>
   );
@@ -130,12 +130,12 @@ function BoardView({ records, onOpen }: { records: OnboardingRecord[]; onOpen: (
           return (
             <section key={stage} className="w-[236px] shrink-0">
               <div className="mb-2 flex h-9 items-center justify-between rounded-md border border-line bg-surface px-2.5">
-                <div className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: STAGE_TONES[stage] }} /><h3 className="truncate text-[11px] font-bold text-ink">{stage}</h3><span className="text-[10px] text-ink-subtle">{stageRecords.length}</span></div>
+                <div className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: STAGE_TONES[stage] }} /><h3 className="truncate text-xs font-semibold text-ink">{stage}</h3><span className="text-11 text-ink-subtle">{stageRecords.length}</span></div>
                 <MoreHorizontal size={14} className="text-ink-subtle" />
               </div>
               <div className="space-y-2">
                 {stageRecords.map((record) => <OnboardingCard key={record.id} record={record} onOpen={onOpen} />)}
-                <button type="button" className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-line py-2 text-[10px] font-semibold text-ink-subtle hover:border-brand/45 hover:text-brand"><Plus size={12} /> Add onboarding</button>
+                <button type="button" className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-line py-2 text-11 font-semibold text-ink-subtle hover:border-brand/45 hover:text-brand"><Plus size={12} /> Add onboarding</button>
               </div>
             </section>
           );
@@ -150,21 +150,21 @@ function ListView({ records, onOpen }: { records: OnboardingRecord[]; onOpen: (r
     <div className="h-full overflow-auto p-4">
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <table className="w-full min-w-[920px] text-left">
-          <thead><tr className="border-b border-line bg-[#fbfcfd]">{['Client', 'Status', 'Owner', 'Plan', 'Progress', 'Launch date', ''].map((heading) => <th key={heading} className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle">{heading}</th>)}</tr></thead>
+          <thead><tr className="border-b border-line bg-surface-sunken">{['Client', 'Status', 'Owner', 'Plan', 'Progress', 'Launch date', ''].map((heading) => <th key={heading} className="px-4 py-2.5 text-11 font-semibold text-ink-subtle">{heading}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {records.map((record) => (
               <tr key={record.id} onClick={() => onOpen(record)} className="cursor-pointer hover:bg-surface-sunken/70">
                 <td className="px-4 py-3">
                   <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(record); }} className="flex w-full items-center gap-2.5 text-left">
                     <Avatar name={record.company} size="sm" />
-                    <span><span className="block text-xs font-semibold text-ink">{record.company}</span><span className="block text-[10px] text-ink-muted">{record.contact}</span></span>
+                    <span><span className="block text-xs font-semibold text-ink">{record.company}</span><span className="block text-11 text-ink-muted">{record.contact}</span></span>
                   </button>
                 </td>
-                <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STAGE_TONES[record.status] }} />{record.status}</span></td>
-                <td className="px-4 py-3"><div className="flex items-center gap-1.5"><Avatar name={record.owner} size="xs" /><span className="text-[11px] text-ink-muted">{record.owner}</span></div></td>
-                <td className="px-4 py-3 text-[11px] text-ink-muted">{record.plan}</td>
-                <td className="px-4 py-3"><div className="flex items-center gap-2"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: `${record.progress}%` }} /></div><span className="text-[10px] font-semibold text-ink">{record.progress}%</span></div></td>
-                <td className={cx('px-4 py-3 text-[11px]', record.overdue ? 'font-semibold text-bad' : 'text-ink-muted')}>{record.due}</td>
+                <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STAGE_TONES[record.status] }} />{record.status}</span></td>
+                <td className="px-4 py-3"><div className="flex items-center gap-1.5"><Avatar name={record.owner} size="xs" /><span className="text-xs text-ink-muted">{record.owner}</span></div></td>
+                <td className="px-4 py-3 text-xs text-ink-muted">{record.plan}</td>
+                <td className="px-4 py-3"><div className="flex items-center gap-2"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: `${record.progress}%` }} /></div><span className="text-11 font-semibold text-ink">{record.progress}%</span></div></td>
+                <td className={cx('px-4 py-3 text-xs', record.overdue ? 'font-semibold text-bad' : 'text-ink-muted')}>{record.due}</td>
                 <td className="px-4 py-3 text-right"><MoreHorizontal size={15} className="inline text-ink-subtle" /></td>
               </tr>
             ))}
@@ -184,7 +184,7 @@ function TemplatesView() {
             <span className={cx('grid h-10 w-10 place-items-center rounded-lg text-white', template.color)}>{index === 0 ? <CircleDot size={18} /> : index === 1 ? <Sparkles size={18} /> : <Settings2 size={18} />}</span>
             <Badge tone="neutral">{template.usage} uses</Badge>
           </div>
-          <div className="px-4 pb-4"><p className="text-sm font-bold text-ink">{template.name}</p><p className="mt-1 text-xs text-ink-muted">{template.steps} steps · Target launch in {template.duration}</p><div className="mt-4 flex items-center justify-between border-t border-line pt-3"><span className="text-[10px] text-ink-subtle">Updated Aug 28, 2026</span><button type="button" className="text-[11px] font-semibold text-brand">View template</button></div></div>
+          <div className="px-4 pb-4"><p className="text-sm font-semibold text-ink">{template.name}</p><p className="mt-1 text-xs text-ink-muted">{template.steps} steps · Target launch in {template.duration}</p><div className="mt-4 flex items-center justify-between border-t border-line pt-3"><span className="text-11 text-ink-subtle">Updated Aug 28, 2026</span><button type="button" className="text-xs font-semibold text-brand">View template</button></div></div>
         </Card>
       ))}
     </div>
@@ -197,7 +197,7 @@ function DetailModal({ record, onClose }: { record: OnboardingRecord | null; onC
     <Modal open onClose={onClose} title={record.company} size="lg" footer={<><Button variant="secondary" size="sm" onClick={onClose}>Close</Button><Button size="sm" onClick={onClose}>Open workspace</Button></>}>
       <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
         <div>
-          <div className="mb-3 flex items-center justify-between"><p className="text-sm font-bold text-ink">Implementation checklist</p><span className="text-xs font-semibold text-brand">{record.tasksDone}/{record.tasksTotal} complete</span></div>
+          <div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold text-ink">Implementation checklist</p><span className="text-xs font-semibold text-brand">{record.tasksDone}/{record.tasksTotal} complete</span></div>
           <div className="space-y-2">
             {['Welcome call completed', 'Business profile approved', 'Calendar connected', 'Phone number configured', 'Launch review'].map((item, index) => {
               const done = index < Math.min(5, Math.ceil(record.progress / 20));
@@ -205,11 +205,11 @@ function DetailModal({ record, onClose }: { record: OnboardingRecord | null; onC
             })}
           </div>
         </div>
-        <div className="space-y-3 rounded-xl bg-surface-sunken p-3">
-          <div><p className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">Status</p><p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STAGE_TONES[record.status] }} />{record.status}</p></div>
-          <div><p className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">Owner</p><div className="mt-1 flex items-center gap-2"><Avatar name={record.owner} size="xs" /><span className="text-xs text-ink">{record.owner}</span></div></div>
-          <div><p className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">Target launch</p><p className="mt-1 flex items-center gap-1.5 text-xs text-ink"><CalendarDays size={13} />{record.due}</p></div>
-          <div><p className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">Files</p><p className="mt-1 flex items-center gap-1.5 text-xs text-ink"><Paperclip size={13} />4 attachments</p></div>
+        <div className="space-y-3 rounded-lg bg-surface-sunken p-3">
+          <div><p className="text-11 font-semibold text-ink-subtle">Status</p><p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STAGE_TONES[record.status] }} />{record.status}</p></div>
+          <div><p className="text-11 font-semibold text-ink-subtle">Owner</p><div className="mt-1 flex items-center gap-2"><Avatar name={record.owner} size="xs" /><span className="text-xs text-ink">{record.owner}</span></div></div>
+          <div><p className="text-11 font-semibold text-ink-subtle">Target launch</p><p className="mt-1 flex items-center gap-1.5 text-xs text-ink"><CalendarDays size={13} />{record.due}</p></div>
+          <div><p className="text-11 font-semibold text-ink-subtle">Files</p><p className="mt-1 flex items-center gap-1.5 text-xs text-ink"><Paperclip size={13} />4 attachments</p></div>
         </div>
       </div>
     </Modal>

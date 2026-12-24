@@ -154,7 +154,7 @@ export function HelpBadgeLayer({ onSelect }: { onSelect: (key: string) => void }
             title={`What is this? — ${it.label}`}
             aria-label={`Explain: ${it.label}`}
             className={cx(
-              'pointer-events-auto absolute grid place-items-center rounded-full text-[11px] font-bold leading-none shadow-pop ring-2 transition-transform duration-100 animate-pop hover:scale-125 focus:outline-none focus-visible:scale-125',
+              'pointer-events-auto absolute grid place-items-center rounded-full text-xs font-semibold leading-none shadow-pop ring-2 transition-transform duration-100 animate-pop hover:scale-125 focus:outline-none focus-visible:scale-125',
               isActive
                 ? 'bg-brand text-white ring-white scale-125'
                 : primary

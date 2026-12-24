@@ -48,20 +48,20 @@ export function TaskTable({
     setSort((prev) => (prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
 
   const SortHead = ({ k, label, className }: { k: SortKey; label: string; className?: string }) => (
-    <button onClick={() => toggleSort(k)} className={cx('inline-flex items-center gap-1 font-semibold uppercase tracking-wide hover:text-ink', className)}>
+    <button onClick={() => toggleSort(k)} className={cx('inline-flex items-center gap-1 font-semibold hover:text-ink', className)}>
       {label}
       {sort.key === k && (sort.dir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
     </button>
   );
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
-      <div className="flex items-center gap-3 border-b border-line bg-surface-sunken px-3 py-2 text-[11px] text-ink-subtle">
+    <div className="overflow-hidden rounded-lg border border-line">
+      <div className="flex items-center gap-3 border-b border-line bg-surface-sunken px-3 py-2 text-xs text-ink-subtle">
         <SortHead k="title" label="Task" className="flex-1" />
         <SortHead k="status" label="Status" className="hidden w-28 sm:flex" />
         <SortHead k="priority" label="Priority" className="hidden w-24 md:flex" />
-        <span className="hidden w-28 lg:block font-semibold uppercase tracking-wide">Project</span>
-        <span className="hidden w-20 md:block font-semibold uppercase tracking-wide">Assignee</span>
+        <span className="hidden w-28 lg:block font-semibold">Project</span>
+        <span className="hidden w-20 md:block font-semibold">Assignee</span>
         <SortHead k="due" label="Due" className="w-20 justify-end" />
       </div>
 
@@ -76,14 +76,14 @@ export function TaskTable({
                   <TaskTypeIcon type={t.type} size={13} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-ink">{t.title}</span>
-                    {t.assigneeId && <span className="block truncate text-[11px] text-ink-subtle md:hidden">{personName(t.assigneeId)}</span>}
+                    {t.assigneeId && <span className="block truncate text-xs text-ink-subtle md:hidden">{personName(t.assigneeId)}</span>}
                   </span>
                 </span>
                 <span className="hidden w-28 shrink-0 sm:block"><TaskStatusBadge status={t.status} /></span>
                 <span className="hidden w-24 shrink-0 md:block"><PriorityBadge priority={t.priority} /></span>
-                <span className="hidden w-28 shrink-0 truncate text-[12px] text-ink-muted lg:block">{projectName(t.projectId) ?? '—'}</span>
+                <span className="hidden w-28 shrink-0 truncate text-13 text-ink-muted lg:block">{projectName(t.projectId) ?? '—'}</span>
                 <span className="hidden w-20 shrink-0 md:block"><AssigneePill id={t.assigneeId} /></span>
-                <span className={cx('w-20 shrink-0 text-right text-[11px]', t.dueAt && new Date(t.dueAt).getTime() < Date.now() && t.status !== 'done' ? 'font-semibold text-bad' : 'text-ink-subtle')}>
+                <span className={cx('w-20 shrink-0 text-right text-xs', t.dueAt && new Date(t.dueAt).getTime() < Date.now() && t.status !== 'done' ? 'font-semibold text-bad' : 'text-ink-subtle')}>
                   {t.dueAt ? dateLabel(t.dueAt) : '—'}
                 </span>
               </button>

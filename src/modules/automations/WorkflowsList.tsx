@@ -17,9 +17,9 @@ type ListTab = 'all' | 'review' | 'deleted';
 /* -- status pill (outline green / flat gray) -- */
 function StatusPill({ status }: { status: Workflow['status'] }) {
   if (status === 'published') {
-    return <span className="inline-flex items-center rounded-[4px] border border-good/40 bg-good/5 px-2 py-0.5 text-[11px] font-semibold text-good">Published</span>;
+    return <span className="inline-flex items-center rounded border border-good/40 bg-good/5 px-2 py-0.5 text-xs font-semibold text-good">Published</span>;
   }
-  return <span className="inline-flex items-center rounded-[4px] border border-line bg-surface-sunken px-2 py-0.5 text-[11px] font-semibold text-ink-muted">Draft</span>;
+  return <span className="inline-flex items-center rounded border border-line bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-muted">Draft</span>;
 }
 
 /* -- row action menu -- */
@@ -28,7 +28,7 @@ function RowMenu({ open, onOpen, onClose, onAction }: { open: boolean; onOpen: (
     <div className="relative">
       <button
         onClick={(e) => { e.stopPropagation(); open ? onClose() : onOpen(); }}
-        className="grid h-7 w-7 place-items-center rounded-[5px] text-ink-subtle hover:bg-surface-sunken hover:text-ink"
+        className="grid h-7 w-7 place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink"
         aria-label="Row actions"
       >
         <MoreVertical size={16} />
@@ -36,7 +36,7 @@ function RowMenu({ open, onOpen, onClose, onAction }: { open: boolean; onOpen: (
       {open && (
         <>
           <button className="fixed inset-0 z-20 cursor-default" aria-hidden onClick={(e) => { e.stopPropagation(); onClose(); }} />
-          <div className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-xl border border-line bg-surface py-1 text-left shadow-pop">
+          <div className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-lg border border-line bg-surface py-1 text-left shadow-pop">
             {['Edit', 'Duplicate', 'Move to folder', 'Delete'].map((a) => (
               <button
                 key={a}
@@ -78,7 +78,7 @@ function NewWorkflowModal({ open, onClose }: { open: boolean; onClose: () => voi
           <button
             key={t.id}
             onClick={() => setSelected(t.id)}
-            className={cx('flex w-full items-start gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors', selected === t.id ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/40 hover:bg-surface-sunken')}
+            className={cx('flex w-full items-start gap-3 rounded-lg border-2 px-4 py-3 text-left transition-colors', selected === t.id ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/40 hover:bg-surface-sunken')}
           >
             <Sparkles size={15} className={cx('mt-0.5 shrink-0', selected === t.id ? 'text-brand' : 'text-ink-muted')} />
             <div>
@@ -130,22 +130,22 @@ export function WorkflowsList({
     <div className="min-h-full bg-surface px-8 pb-4 pt-7">
       {/* header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="font-display text-[30px] font-bold leading-10 tracking-[-0.025em] text-ink">Workflows list</h1>
+        <h1 className="font-display text-2xl font-semibold leading-10 text-ink">Workflows list</h1>
         <div className="flex items-center gap-2">
-          <button onClick={() => cosmetic('Create Folder', 'Folder creation is cosmetic in demo mode.')} className="flex h-9 items-center gap-1.5 rounded-[5px] border border-line bg-surface px-3 text-[12px] font-semibold text-ink hover:bg-surface-sunken">
+          <button onClick={() => cosmetic('Create Folder', 'Folder creation is cosmetic in demo mode.')} className="flex h-9 items-center gap-1.5 rounded border border-line bg-surface px-3 text-13 font-semibold text-ink hover:bg-surface-sunken">
             <FolderPlus size={15} className="text-ink-muted" /> Create Folder
           </button>
-          <button onClick={onCreateBlank} className="flex h-9 items-center gap-1.5 rounded-[5px] border border-ai/40 bg-surface px-3 text-[12px] font-semibold text-ai hover:bg-ai-soft/40">
+          <button onClick={onCreateBlank} className="flex h-9 items-center gap-1.5 rounded border border-ai/40 bg-surface px-3 text-13 font-semibold text-ai hover:bg-ai-soft/40">
             <Sparkles size={15} /> Build using AI
           </button>
           <div className="relative">
-            <Button size="md" className="rounded-[5px] text-[12px]" data-tour="automations.addButton" onClick={() => setCreateOpen((v) => !v)}>
+            <Button size="md" className="rounded text-13" data-tour="automations.addButton" onClick={() => setCreateOpen((v) => !v)}>
               <Plus size={15} /> Create Workflow
             </Button>
             {createOpen && (
               <>
                 <button className="fixed inset-0 z-20 cursor-default" aria-hidden onClick={() => setCreateOpen(false)} />
-                <div className="absolute right-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop">
+                <div className="absolute right-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop">
                   {CREATE_OPTIONS.map((o) => {
                     const Icon = o.icon;
                     return (
@@ -172,31 +172,31 @@ export function WorkflowsList({
             <button
               key={t.id}
               onClick={() => onTabChange(t.id)}
-              className={cx('relative -mb-px border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-colors', tab === t.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink')}
+              className={cx('relative -mb-px border-b-2 px-3 py-2.5 text-13 font-semibold transition-colors', tab === t.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink')}
             >
               {t.label}
             </button>
           ))}
           <span className="mx-1 h-5 w-px bg-line" />
-          <button onClick={() => cosmetic('New Smart List', 'Smart lists are cosmetic in demo mode.')} className="flex items-center gap-1.5 px-3 py-2.5 text-[12px] font-semibold text-ink-muted hover:text-ink">
+          <button onClick={() => cosmetic('New Smart List', 'Smart lists are cosmetic in demo mode.')} className="flex items-center gap-1.5 px-3 py-2.5 text-13 font-semibold text-ink-muted hover:text-ink">
             <Plus size={14} /> New Smart List
           </button>
         </nav>
-        <button onClick={() => cosmetic('Customize List', 'Column customization is cosmetic in demo mode.')} className="flex items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-ink-muted hover:text-ink">
+        <button onClick={() => cosmetic('Customize List', 'Column customization is cosmetic in demo mode.')} className="flex items-center gap-1.5 px-3 py-2 text-13 font-semibold text-ink-muted hover:text-ink">
           <SlidersHorizontal size={15} /> Customize List
         </button>
       </div>
 
       {/* toolbar row */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <button onClick={() => cosmetic('Advanced Filters', 'Filtering is cosmetic in demo mode.')} className="flex h-9 items-center gap-1.5 rounded-[5px] border border-line bg-surface px-3 text-[12px] font-semibold text-ink hover:bg-surface-sunken">
+        <button onClick={() => cosmetic('Advanced Filters', 'Filtering is cosmetic in demo mode.')} className="flex h-9 items-center gap-1.5 rounded border border-line bg-surface px-3 text-13 font-semibold text-ink hover:bg-surface-sunken">
           <Filter size={15} className="text-ink-muted" /> Advanced Filters
         </button>
         <div className="flex items-center gap-2">
-          <button onClick={() => cosmetic('Recently viewed', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded-[5px] border border-line text-ink-muted hover:bg-surface-sunken" aria-label="Recently viewed"><History size={16} /></button>
-          <button onClick={() => cosmetic('History', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded-[5px] border border-line text-ink-muted hover:bg-surface-sunken" aria-label="History"><Clock size={16} /></button>
-          <button onClick={() => cosmetic('List view', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded-[5px] border border-line bg-brand-soft text-brand hover:bg-brand-soft/70" aria-label="List view"><List size={16} /></button>
-          <div className="flex h-9 w-56 items-center gap-2 rounded-[5px] border border-line px-3">
+          <button onClick={() => cosmetic('Recently viewed', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded border border-line text-ink-muted hover:bg-surface-sunken" aria-label="Recently viewed"><History size={16} /></button>
+          <button onClick={() => cosmetic('History', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded border border-line text-ink-muted hover:bg-surface-sunken" aria-label="History"><Clock size={16} /></button>
+          <button onClick={() => cosmetic('List view', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded border border-line bg-brand-soft text-brand hover:bg-brand-soft/70" aria-label="List view"><List size={16} /></button>
+          <div className="flex h-9 w-56 items-center gap-2 rounded border border-line px-3">
             <Search size={15} className="shrink-0 text-ink-subtle" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-subtle" aria-label="Search workflows" />
           </div>
@@ -204,13 +204,13 @@ export function WorkflowsList({
       </div>
 
       {/* breadcrumb */}
-      <p className="mt-3 text-[12px] font-medium text-ink-muted">Home</p>
+      <p className="mt-3 text-13 font-medium text-ink-muted">Home</p>
 
       {/* table */}
       <div data-tour="automations.list" className="mt-2 overflow-x-auto border border-line">
-        <table className="w-full min-w-[920px] border-collapse text-[12px]">
+        <table className="w-full min-w-[920px] border-collapse text-13">
           <thead>
-            <tr className="border-b border-line bg-[#fafbfc] text-left">
+            <tr className="border-b border-line bg-surface-sunken text-left">
               <th className="w-10 px-4 py-3">
                 <span className="flex items-center gap-1">
                   <input type="checkbox" className="h-4 w-4 rounded border-line" aria-label="Select all" onChange={() => cosmetic('Select all', 'Demo only.')} />
@@ -218,7 +218,7 @@ export function WorkflowsList({
                 </span>
               </th>
               {['Name', 'Status', 'Total Enrolled', 'Active Enrolled', 'Last Updated', 'Created On'].map((h) => (
-                <th key={h} className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold text-ink-muted">{h}</th>
+                <th key={h} className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-ink-muted">{h}</th>
               ))}
               <th className="w-10 px-4 py-3" />
             </tr>
@@ -227,7 +227,7 @@ export function WorkflowsList({
             {/* folders */}
             {showFolders && FOLDERS.map((f) => (
               <tr key={f.id} className="border-b border-line/70 hover:bg-surface-sunken">
-                <td className="px-4 py-3"><input type="checkbox" className="h-4 w-4 rounded-[3px] border-line" aria-label={`Select ${f.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>
+                <td className="px-4 py-3"><input type="checkbox" className="h-4 w-4 rounded border-line" aria-label={`Select ${f.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>
                 <td className="px-4 py-3">
                   <button onClick={() => cosmetic(f.name, 'Folder browsing is cosmetic in demo mode.')} className="flex items-center gap-2.5 text-left">
                     <Folder size={18} className="shrink-0 text-ink-muted" />
@@ -253,7 +253,7 @@ export function WorkflowsList({
               const created = wf.createdAt ?? ts.created;
               return (
                 <tr key={wf.id} data-tour="automations.row" className="group border-b border-line/70 hover:bg-surface-sunken">
-                  <td className="px-4 py-3.5"><input type="checkbox" className="h-4 w-4 rounded-[3px] border-line" aria-label={`Select ${wf.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>
+                  <td className="px-4 py-3.5"><input type="checkbox" className="h-4 w-4 rounded border-line" aria-label={`Select ${wf.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>
                   <td className="px-4 py-3.5">
                     <div className="flex flex-col gap-1">
                       <button onClick={() => onOpenWorkflow(wf)} className="flex items-center gap-1.5 text-left">

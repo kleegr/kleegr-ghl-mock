@@ -160,7 +160,7 @@ export function Phone() {
         <h1 className="mb-2 mr-5 text-[20px] font-medium text-ink">Phone System</h1>
         <div role="tablist" aria-label="Phone System sections" className="flex h-full items-end gap-7 overflow-x-auto">
           {PHONE_SECTIONS.map((tab) => (
-            <button key={tab.id} type="button" role="tab" aria-selected={section === tab.id} onClick={() => setSection(tab.id)} className={cx('h-full whitespace-nowrap border-b-2 px-0 pt-1 text-[13px] font-medium', section === tab.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink')}>
+            <button key={tab.id} type="button" role="tab" aria-selected={section === tab.id} onClick={() => setSection(tab.id)} className={cx('h-full whitespace-nowrap border-b-2 px-0 pt-1 text-sm font-medium', section === tab.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink')}>
               {tab.label}
             </button>
           ))}
@@ -169,18 +169,18 @@ export function Phone() {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         {section === 'numbers' ? (
-          <Card className="overflow-hidden rounded-xl">
+          <Card className="overflow-hidden rounded-lg">
             <div className="flex items-start justify-between border-b border-line px-6 py-5">
               <div>
                 <div className="flex items-center gap-2"><h2 className="text-[18px] font-semibold text-ink">Manage Numbers</h2><Badge tone="brand">2 Phone Numbers</Badge></div>
-                <p className="mt-1 text-[13px] text-ink-muted">Manage your Phone Numbers and their configuration here</p>
+                <p className="mt-1 text-sm text-ink-muted">Manage your Phone Numbers and their configuration here</p>
               </div>
               <Button className="h-10 px-4" onClick={() => pushToast({ title: 'Add number', description: 'Purchasing numbers is disabled in this public demo.', variant: 'info' })}><Plus size={17} /> Add Number</Button>
             </div>
             <div className="flex items-center justify-between border-b border-line px-6 py-3">
               <div className="flex h-10 overflow-hidden rounded-md border border-line">
                 {['Phone Numbers', 'Number Pools', 'Verified Caller IDs', 'Port-In Numbers'].map((label, index) => (
-                  <button type="button" key={label} className={cx('border-r border-line px-4 text-[13px] font-medium last:border-r-0', index === 0 ? 'bg-surface-sunken text-ink' : 'bg-surface text-ink-muted')}>{label}</button>
+                  <button type="button" key={label} className={cx('border-r border-line px-4 text-sm font-medium last:border-r-0', index === 0 ? 'bg-surface-sunken text-ink' : 'bg-surface text-ink-muted')}>{label}</button>
                 ))}
               </div>
               <div className="flex items-center gap-3">
@@ -189,12 +189,12 @@ export function Phone() {
               </div>
             </div>
             <div className="min-w-[760px]">
-              <div className="grid grid-cols-[2fr_.8fr_1fr_1fr_.75fr_36px] bg-surface-sunken px-6 py-3 text-[11px] font-medium text-ink-muted">
+              <div className="grid grid-cols-[2fr_.8fr_1fr_1fr_.75fr_36px] bg-surface-sunken px-6 py-3 text-xs font-medium text-ink-muted">
                 <span>Numbers</span><span>Type</span><span>Friendly Name</span><span>Forwarding Number</span><span>Call Timeout</span><span />
               </div>
               {DEMO_NUMBERS.map((item) => (
-                <div key={item.number} className="grid grid-cols-[2fr_.8fr_1fr_1fr_.75fr_36px] items-center border-t border-line px-6 py-4 text-[12px]">
-                  <div className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-blue-50 text-base">🇺🇸</span><div><p className="font-semibold text-ink">{item.number}</p><div className="mt-1 flex gap-1.5">{item.badges.map((badge) => <span key={badge} className={cx('rounded px-2 py-0.5 text-[10px] font-medium', badge === 'Default Number' ? 'bg-brand-soft text-brand' : 'bg-emerald-50 text-emerald-600')}>{badge}</span>)}</div></div></div>
+                <div key={item.number} className="grid grid-cols-[2fr_.8fr_1fr_1fr_.75fr_36px] items-center border-t border-line px-6 py-4 text-13">
+                  <div className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-blue-50 text-base">🇺🇸</span><div><p className="font-semibold text-ink">{item.number}</p><div className="mt-1 flex gap-1.5">{item.badges.map((badge) => <span key={badge} className={cx('rounded px-2 py-0.5 text-11 font-medium', badge === 'Default Number' ? 'bg-brand-soft text-brand' : 'bg-emerald-50 text-emerald-600')}>{badge}</span>)}</div></div></div>
                   <span className="w-fit rounded bg-surface-sunken px-2 py-1 text-ink-muted">{item.type}</span>
                   <span className="font-medium text-ink">{item.friendly}</span>
                   <span className="text-ink-muted">{item.forwarding}</span>
@@ -218,20 +218,20 @@ export function Phone() {
               {FILTER_TABS.map((tab) => <button type="button" role="tab" aria-selected={filter === tab.id} key={tab.id} onClick={() => setFilter(tab.id as Filter)} className={cx('rounded-md px-3 py-1.5 text-xs font-semibold', filter === tab.id ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-sunken')}>{tab.label}<span className="ml-1 opacity-70">{filterCounts[tab.id as Filter]}</span></button>)}
             </div>
             <Card data-tour="phone.callLog">
-              <div className="border-b border-line px-4 py-3"><h3 className="text-sm font-bold text-ink">{filter === 'all' ? 'All calls' : `${filter.charAt(0).toUpperCase()}${filter.slice(1)} calls`}<span className="ml-2 text-xs font-normal text-ink-subtle">{filtered.length} records</span></h3></div>
+              <div className="border-b border-line px-4 py-3"><h3 className="text-sm font-semibold text-ink">{filter === 'all' ? 'All calls' : `${filter.charAt(0).toUpperCase()}${filter.slice(1)} calls`}<span className="ml-2 text-xs font-normal text-ink-subtle">{filtered.length} records</span></h3></div>
               {filtered.length === 0 ? <p className="px-4 py-10 text-center text-sm text-ink-subtle">No calls match this filter</p> : (
                 <div className="divide-y divide-line">{filtered.map((call) => { const meta = DIR_META[call.direction]; const Icon = meta.icon; return (
                   <button type="button" key={call.id} data-tour="phone.callRow" onClick={() => setDetail(call)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-sunken">
                     <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-full', call.direction === 'missed' ? 'bg-bad/10' : call.direction === 'inbound' ? 'bg-good/10' : 'bg-brand-soft')}><Icon size={16} className={meta.color} /></span>
                     <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">{contactName(call.contactId)}</p>{call.voicemailTranscript ? <p className="flex items-center gap-1 truncate text-xs text-ink-muted"><Voicemail size={11} />{call.voicemailTranscript}</p> : <p className="text-xs text-ink-subtle">{meta.label}</p>}</div>
-                    <div className="shrink-0 text-right"><p className="text-xs font-medium text-ink-muted">{dur(call.durationSec)}</p><p className="text-[11px] text-ink-subtle">{relativeTime(call.createdAt)}</p></div>
+                    <div className="shrink-0 text-right"><p className="text-xs font-medium text-ink-muted">{dur(call.durationSec)}</p><p className="text-xs text-ink-subtle">{relativeTime(call.createdAt)}</p></div>
                   </button>
                 ); })}</div>
               )}
             </Card>
           </div>
         ) : section === 'bundles' ? (
-          <Card className="overflow-hidden"><div className="border-b border-line px-6 py-5"><h2 className="text-lg font-semibold text-ink">Regulatory Bundles</h2><p className="mt-1 text-sm text-ink-muted">Business identity documents used for compliant phone service.</p></div><div className="grid grid-cols-[1.5fr_1fr_1fr_120px] bg-surface-sunken px-6 py-3 text-[11px] font-semibold text-ink-muted"><span>Bundle</span><span>Country</span><span>Created</span><span>Status</span></div><div className="grid grid-cols-[1.5fr_1fr_1fr_120px] items-center border-t border-line px-6 py-5 text-sm"><span className="flex items-center gap-3 font-medium"><FileBadge size={20} className="text-brand" /> Demo Business Bundle</span><span>United States</span><span className="text-ink-muted">Aug 18, 2026</span><Badge tone="good"><CheckCircle2 size={11} className="mr-1" /> Approved</Badge></div></Card>
+          <Card className="overflow-hidden"><div className="border-b border-line px-6 py-5"><h2 className="text-lg font-semibold text-ink">Regulatory Bundles</h2><p className="mt-1 text-sm text-ink-muted">Business identity documents used for compliant phone service.</p></div><div className="grid grid-cols-[1.5fr_1fr_1fr_120px] bg-surface-sunken px-6 py-3 text-xs font-semibold text-ink-muted"><span>Bundle</span><span>Country</span><span>Created</span><span>Status</span></div><div className="grid grid-cols-[1.5fr_1fr_1fr_120px] items-center border-t border-line px-6 py-5 text-sm"><span className="flex items-center gap-3 font-medium"><FileBadge size={20} className="text-brand" /> Demo Business Bundle</span><span>United States</span><span className="text-ink-muted">Aug 18, 2026</span><Badge tone="good"><CheckCircle2 size={11} className="mr-1" /> Approved</Badge></div></Card>
         ) : section === 'messaging' ? (
           <div className="grid gap-4 lg:grid-cols-2"><Card className="p-6"><div className="flex items-start gap-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-soft text-brand"><MessageSquareText size={20} /></span><div><h2 className="font-semibold text-ink">Messaging Services</h2><p className="mt-1 text-sm text-ink-muted">SMS and MMS are enabled for both demo numbers.</p><Badge tone="good" className="mt-4">A2P verified</Badge></div></div></Card><Card className="p-6"><h2 className="font-semibold text-ink">Usage limits</h2><div className="mt-5 h-2 rounded-full bg-surface-sunken"><div className="h-2 w-[38%] rounded-full bg-brand" /></div><div className="mt-2 flex justify-between text-xs text-ink-muted"><span>3,812 messages</span><span>10,000 monthly</span></div></Card></div>
         ) : section === 'trust' ? (
@@ -331,7 +331,7 @@ export function Phone() {
         <div data-tour="phone.dialer" className="space-y-4">
           {/* Number display */}
           <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-sunken px-3 py-2">
-            <span className="min-w-0 flex-1 font-mono text-xl font-bold tracking-widest text-ink">
+            <span className="min-w-0 flex-1 font-mono text-xl font-semibold tracking-widest text-ink">
               {dialNumber || <span className="text-ink-subtle text-base font-normal">Enter number…</span>}
             </span>
             {dialNumber && dialState === 'idle' && (
@@ -371,7 +371,7 @@ export function Phone() {
                 <button
                   key={k}
                   onClick={() => appendKey(k)}
-                  className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-base font-bold text-ink transition-colors hover:bg-surface-sunken active:bg-line/40"
+                  className="flex h-12 items-center justify-center rounded-lg border border-line bg-surface text-base font-semibold text-ink transition-colors hover:bg-surface-sunken active:bg-line/40"
                 >
                   {k}
                 </button>

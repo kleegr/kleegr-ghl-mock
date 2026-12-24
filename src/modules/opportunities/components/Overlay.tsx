@@ -46,7 +46,7 @@ export function Overlay({ onClose, children, maxWidth = 'max-w-5xl', tour }: Ove
       <div
         data-tour={tour}
         className={cx(
-          'animate-pop relative z-10 my-2 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-pop',
+          'animate-pop relative z-10 my-2 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-lg bg-surface shadow-pop',
           maxWidth,
         )}
       >

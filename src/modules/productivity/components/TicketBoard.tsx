@@ -32,40 +32,40 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-ink-subtle">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink-subtle">
           {ticket.unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-label="Unread" />}
           <span className="font-mono">{ticket.number}</span>
           <ChannelIcon channel={ticket.channel} size={12} />
-          <span className="truncate rounded bg-surface-sunken px-1.5 py-px text-[10px] font-medium text-ink-muted">
+          <span className="truncate rounded bg-surface-sunken px-1.5 py-px text-11 font-medium text-ink-muted">
             {ticketCategory(ticket)}
           </span>
         </div>
         <PriorityBadge priority={ticket.priority} />
       </div>
 
-      <p className={cx('mt-1.5 line-clamp-2 text-[13px] leading-snug', ticket.unread ? 'font-bold text-ink' : 'font-semibold text-ink')}>
+      <p className={cx('mt-1.5 line-clamp-2 text-sm leading-snug', ticket.unread ? 'font-semibold text-ink' : 'font-semibold text-ink')}>
         {ticket.subject}
       </p>
 
-      <p className="mt-1 truncate text-[12px] text-ink-muted">
+      <p className="mt-1 truncate text-13 text-ink-muted">
         {ticket.requester}{ticket.company ? ` · ${ticket.company}` : ''}
       </p>
 
       {tags.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1">
           {tags.map((t) => <TagChip key={t}>{t}</TagChip>)}
-          {extra > 0 && <span className="text-[10.5px] text-ink-subtle">+{extra}</span>}
+          {extra > 0 && <span className="text-11 text-ink-subtle">+{extra}</span>}
         </div>
       )}
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
         <AssigneePill id={ticket.assigneeId} />
         {overdue ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-bad/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-bad">
+          <span className="inline-flex items-center gap-1 rounded-full bg-bad/10 px-1.5 py-0.5 text-11 font-semibold text-bad">
             <AlertCircle size={11} /> Overdue
           </span>
         ) : ticket.dueAt ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle">
+          <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
             <Clock size={11} /> {dateLabel(ticket.dueAt)}
           </span>
         ) : null}

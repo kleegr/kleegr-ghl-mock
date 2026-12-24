@@ -22,7 +22,7 @@ export function WeekView({ anchor, appointments, calendars, onSelectAppt, dayOnl
   const today = new Date();
 
   const calColor = (id: string) =>
-    calendars.find((c) => c.id === id)?.color ?? '#1f6feb';
+    calendars.find((c) => c.id === id)?.color ?? '#155eef';
 
   const apptsBySlot = (date: Date, hour: number) =>
     appointments
@@ -38,20 +38,20 @@ export function WeekView({ anchor, appointments, calendars, onSelectAppt, dayOnl
         className="grid border-b border-line"
         style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(${dayOnly ? '680px' : '108px'}, 1fr))` }}
       >
-        <div className="flex items-end justify-center border-r border-line pb-2 text-[9px] font-medium text-ink-subtle">GMT-04</div>
+        <div className="flex items-end justify-center border-r border-line pb-2 text-10 font-medium text-ink-subtle">GMT-04</div>
         {days.map((day) => {
           const todayDay = isToday(day);
           return (
             <div key={day.toISOString()} className={cx('border-r border-line px-2 py-2.5 text-center last:border-r-0', todayDay && 'bg-brand-soft/35')}>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{day.toLocaleDateString('en-US', { weekday: 'short' })}</p>
-              <span className={cx('mx-auto mt-1 grid h-7 w-7 place-items-center rounded-full text-[13px] font-semibold', todayDay ? 'bg-brand text-white' : 'text-ink')}>
+              <p className="text-11 font-semibold text-ink-subtle">{day.toLocaleDateString('en-US', { weekday: 'short' })}</p>
+              <span className={cx('mx-auto mt-1 grid h-7 w-7 place-items-center rounded-full text-sm font-semibold', todayDay ? 'bg-brand text-white' : 'text-ink')}>
                 {day.getDate()}
               </span>
             </div>
           );
         })}
 
-        <div className="border-r border-t border-line px-1 py-2 text-right text-[9px] font-medium text-ink-subtle">all-day</div>
+        <div className="border-r border-t border-line px-1 py-2 text-right text-10 font-medium text-ink-subtle">all-day</div>
         {days.map((day) => (
           <div key={`all-${day.toISOString()}`} className={cx('min-h-8 border-r border-t border-line last:border-r-0', isToday(day) && 'bg-brand-soft/15')} />
         ))}
@@ -59,7 +59,7 @@ export function WeekView({ anchor, appointments, calendars, onSelectAppt, dayOnl
         {TIME_HOURS.map((hour) => (
           <Fragment key={hour}>
             <div className="relative min-h-[58px] border-r border-t border-line">
-              <span className="absolute -top-2 right-1.5 bg-surface px-0.5 text-[9px] text-ink-subtle">
+              <span className="absolute -top-2 right-1.5 bg-surface px-0.5 text-10 text-ink-subtle">
                 {new Date(2020, 0, 1, hour).toLocaleTimeString('en-US', { hour: 'numeric' })}
               </span>
             </div>
@@ -79,7 +79,7 @@ export function WeekView({ anchor, appointments, calendars, onSelectAppt, dayOnl
                         key={appointment.id}
                         onClick={() => onSelectAppt(appointment)}
                         className={cx(
-                          'w-full overflow-hidden rounded-[4px] border-l-[3px] px-1.5 py-1 text-left shadow-[0_1px_1px_rgba(16,24,40,.05)] hover:brightness-95 focus:outline-none',
+                          'w-full overflow-hidden rounded border-l-[3px] px-1.5 py-1 text-left shadow-[0_1px_1px_rgba(16,24,40,.05)] hover:brightness-95 focus:outline-none',
                           appointment.status === 'cancelled' && 'opacity-50',
                         )}
                         style={{
@@ -88,10 +88,10 @@ export function WeekView({ anchor, appointments, calendars, onSelectAppt, dayOnl
                         }}
                         aria-label={appointment.title}
                       >
-                        <p className={cx('truncate text-[10px] font-semibold leading-4', appointment.status === 'cancelled' && 'line-through')} style={{ color: calColor(appointment.calendarId) }}>
+                        <p className={cx('truncate text-11 font-semibold leading-4', appointment.status === 'cancelled' && 'line-through')} style={{ color: calColor(appointment.calendarId) }}>
                           {appointment.title}
                         </p>
-                        <p className="truncate text-[9px] text-ink-muted">{clockTime(appointment.startTime)} – {clockTime(appointment.endTime)}</p>
+                        <p className="truncate text-10 text-ink-muted">{clockTime(appointment.startTime)} – {clockTime(appointment.endTime)}</p>
                       </button>
                     ))}
                   </div>

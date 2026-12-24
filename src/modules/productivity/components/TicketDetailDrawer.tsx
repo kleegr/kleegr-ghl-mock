@@ -142,13 +142,13 @@ export function TicketDetailDrawer({
                 <div className="flex gap-2.5">
                   <Avatar name={ticket.requester} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex items-center gap-2 text-[11px] text-ink-subtle">
+                    <div className="mb-1 flex items-center gap-2 text-xs text-ink-subtle">
                       <span className="font-semibold text-ink-muted">{ticket.requester}</span>
                       {ticket.requesterEmail && <span className="truncate">· {ticket.requesterEmail}</span>}
                       <span>· {relativeTime(ticket.createdAt)}</span>
                     </div>
-                    <div className="rounded-2xl rounded-tl-sm border border-line bg-surface-sunken px-3 py-2">
-                      <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-muted">
+                    <div className="rounded-lg rounded-tl-sm border border-line bg-surface-sunken px-3 py-2">
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">
                         {ticket.body || 'No message body provided.'}
                       </p>
                     </div>
@@ -161,12 +161,12 @@ export function TicketDetailDrawer({
                     <div key={r.id} className="flex flex-row-reverse gap-2.5">
                       <Avatar name={personName(r.authorId)} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-ink-subtle">
+                        <div className="mb-1 flex items-center justify-end gap-2 text-xs text-ink-subtle">
                           <span>{relativeTime(r.at)} ·</span>
                           <span className="font-semibold text-ink-muted">{personName(r.authorId)}</span>
                         </div>
-                        <div className="rounded-2xl rounded-tr-sm border border-brand/20 bg-brand-soft px-3 py-2">
-                          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink">{r.body}</p>
+                        <div className="rounded-lg rounded-tr-sm border border-brand/20 bg-brand-soft px-3 py-2">
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{r.body}</p>
                         </div>
                       </div>
                     </div>
@@ -174,12 +174,12 @@ export function TicketDetailDrawer({
                     <div key={r.id} className="flex gap-2.5">
                       <Avatar name={r.authorName ?? ticket.requester} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex items-center gap-2 text-[11px] text-ink-subtle">
+                        <div className="mb-1 flex items-center gap-2 text-xs text-ink-subtle">
                           <span className="font-semibold text-ink-muted">{r.authorName ?? ticket.requester}</span>
                           <span>· {relativeTime(r.at)}</span>
                         </div>
-                        <div className="rounded-2xl rounded-tl-sm border border-line bg-surface-sunken px-3 py-2">
-                          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-muted">{r.body}</p>
+                        <div className="rounded-lg rounded-tl-sm border border-line bg-surface-sunken px-3 py-2">
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{r.body}</p>
                         </div>
                       </div>
                     </div>
@@ -188,7 +188,7 @@ export function TicketDetailDrawer({
               </div>
 
               {/* Reply composer */}
-              <div className="mt-3 rounded-xl border border-line p-2.5">
+              <div className="mt-3 rounded-lg border border-line p-2.5">
                 <textarea
                   ref={replyRef}
                   value={reply}
@@ -198,7 +198,7 @@ export function TicketDetailDrawer({
                   className={`${inputCls} h-20 resize-none py-2`}
                 />
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[11px] text-ink-subtle">Demo reply — added to the thread, not actually emailed.</span>
+                  <span className="text-xs text-ink-subtle">Demo reply — added to the thread, not actually emailed.</span>
                   <Button size="sm" onClick={submitReply} disabled={!reply.trim()}>
                     <Send size={14} /> Send reply
                   </Button>
@@ -218,7 +218,7 @@ export function TicketDetailDrawer({
                     >
                       <CheckSquare size={14} className="shrink-0 text-ink-subtle" />
                       <span className="flex-1 truncate text-ink">{t.title}</span>
-                      <span className="shrink-0 text-[11px] capitalize text-ink-subtle">{t.status.replace('_', ' ')}</span>
+                      <span className="shrink-0 text-xs capitalize text-ink-subtle">{t.status.replace('_', ' ')}</span>
                     </button>
                   ))}
                 </div>
@@ -230,15 +230,15 @@ export function TicketDetailDrawer({
               <SectionLabel>Internal notes</SectionLabel>
               <div className="space-y-2">
                 {ticket.notes.length === 0 && (
-                  <p className="text-[13px] text-ink-subtle">No internal notes yet. Notes are visible to the team only.</p>
+                  <p className="text-sm text-ink-subtle">No internal notes yet. Notes are visible to the team only.</p>
                 )}
                 {ticket.notes.map((n) => (
                   <div key={n.id} className="rounded-lg border border-line bg-surface-sunken px-3 py-2">
-                    <div className="mb-1 flex items-center gap-2 text-[11px] text-ink-subtle">
+                    <div className="mb-1 flex items-center gap-2 text-xs text-ink-subtle">
                       <span className="font-semibold text-ink-muted">{personName(n.authorId)}</span>
                       <span>· {relativeTime(n.createdAt)}</span>
                     </div>
-                    <p className="whitespace-pre-wrap text-[13px] text-ink-muted">{n.body}</p>
+                    <p className="whitespace-pre-wrap text-sm text-ink-muted">{n.body}</p>
                   </div>
                 ))}
               </div>
@@ -285,7 +285,7 @@ export function TicketDetailDrawer({
               </SelectInput>
             </Field>
 
-            <div className="space-y-1 border-t border-line pt-3 text-[12px]">
+            <div className="space-y-1 border-t border-line pt-3 text-13">
               <MetaRow label="Requester"><span className="text-ink">{ticket.requester}</span></MetaRow>
               {ticket.requesterEmail && (
                 <MetaRow label="Email"><span className="text-ink-muted">{ticket.requesterEmail}</span></MetaRow>

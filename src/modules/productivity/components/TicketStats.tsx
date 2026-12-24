@@ -31,7 +31,7 @@ function StatCard({ def }: { def: StatDef }) {
       onClick={def.onClick}
       aria-pressed={def.active}
       className={cx(
-        'group flex min-w-[124px] flex-1 items-center gap-2.5 rounded-xl border bg-surface px-3 py-2.5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-pop',
+        'group flex min-w-[124px] flex-1 items-center gap-2.5 rounded-lg border bg-surface px-3 py-2.5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-pop',
         def.active ? 'border-transparent ring-2' : 'border-line',
       )}
       style={{
@@ -46,8 +46,8 @@ function StatCard({ def }: { def: StatDef }) {
         {def.icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-xl font-bold leading-none text-ink tabular-nums">{def.count}</span>
-        <span className="mt-0.5 block truncate text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+        <span className="block text-xl font-semibold leading-none text-ink tabular-nums">{def.count}</span>
+        <span className="mt-0.5 block truncate text-xs font-semibold text-ink-subtle">
           {def.label}
         </span>
       </span>

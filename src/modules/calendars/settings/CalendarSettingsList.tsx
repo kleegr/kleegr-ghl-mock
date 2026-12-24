@@ -73,7 +73,7 @@ export function CalendarSettingsList({ calendars, onCreate, onEdit, onToggleStat
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[200px_1fr]">
       {/* Groups rail */}
       <aside className="lg:border-r lg:border-line lg:pr-4">
-        <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+        <p className="mb-2 px-2 text-xs font-semibold text-ink-subtle">
           Groups
         </p>
         <nav className="space-y-0.5">
@@ -136,10 +136,10 @@ export function CalendarSettingsList({ calendars, onCreate, onEdit, onToggleStat
             className="py-16"
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="overflow-x-auto rounded-lg border border-line">
             <table className="w-full min-w-[920px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-surface-sunken text-left text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                <tr className="border-b border-line bg-surface-sunken text-left text-xs font-semibold text-ink-subtle">
                   <th className="px-4 py-2.5">Calendar</th>
                   <th className="px-3 py-2.5">Calendar ID</th>
                   <th className="px-3 py-2.5">Group</th>
@@ -197,7 +197,7 @@ export function CalendarSettingsList({ calendars, onCreate, onEdit, onToggleStat
                                 tabIndex={-1}
                                 onClick={() => setMenuFor(null)}
                               />
-                              <div className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1 text-left shadow-pop">
+                              <div className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 text-left shadow-pop">
                                 <MenuItem
                                   icon={<Pencil size={14} />}
                                   label="Edit calendar"
@@ -266,7 +266,7 @@ function RailItem({
     >
       {icon}
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      <span className={cx('text-[11px]', active ? 'text-brand' : 'text-ink-subtle')}>{count}</span>
+      <span className={cx('text-xs', active ? 'text-brand' : 'text-ink-subtle')}>{count}</span>
     </button>
   );
 }

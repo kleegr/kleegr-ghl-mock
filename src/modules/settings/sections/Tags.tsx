@@ -9,7 +9,7 @@ export function TagsSection() {
   return (
     <div data-tour="settings.configSection">
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm font-bold text-ink">Tags</p>
+        <p className="text-sm font-semibold text-ink">Tags</p>
         <Button size="sm" data-tour="settings.addConfig" onClick={() => pushToast({ title: 'Add Tag - demo only', variant: 'info' })}>
           <Plus size={13} /> Add Tag
         </Button>

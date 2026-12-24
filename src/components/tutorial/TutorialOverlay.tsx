@@ -176,7 +176,7 @@ export function TutorialOverlay() {
           {/* Highlight ring */}
           <div
             aria-hidden
-            className="pointer-events-none absolute rounded-xl ring-2 ring-brand ring-offset-2 ring-offset-transparent transition-all duration-150"
+            className="pointer-events-none absolute rounded-lg ring-2 ring-brand ring-offset-2 ring-offset-transparent transition-all duration-150"
             style={{
               top: rect.top - PAD,
               left: rect.left - PAD,
@@ -193,11 +193,11 @@ export function TutorialOverlay() {
       {/* Coachmark */}
       <div
         ref={coachRef}
-        className="pointer-events-auto absolute w-[320px] max-w-[calc(100vw-24px)] animate-pop overflow-hidden rounded-2xl border border-line bg-surface shadow-pop"
+        className="pointer-events-auto absolute w-[320px] max-w-[calc(100vw-24px)] animate-pop overflow-hidden rounded-lg border border-line bg-surface shadow-pop"
         style={coach}
       >
         <div className="flex items-center justify-between gap-2 border-b border-line bg-brand-soft/50 px-4 py-2.5">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-brand">
             <GraduationCap size={13} /> {flow.area}
           </span>
           <button onClick={exit} className="rounded p-0.5 text-ink-subtle hover:bg-line/50 hover:text-ink" aria-label="Exit tutorial">
@@ -206,10 +206,10 @@ export function TutorialOverlay() {
         </div>
 
         <div className="px-4 py-3">
-          <h3 className="text-sm font-bold text-ink">{step.title}</h3>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{step.body}</p>
+          <h3 className="text-sm font-semibold text-ink">{step.title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">{step.body}</p>
           {step.advanceOn === 'click' && (
-            <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand">
+            <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-semibold text-brand">
               Click the highlighted control to continue
             </p>
           )}
@@ -226,7 +226,7 @@ export function TutorialOverlay() {
         </div>
 
         <div className="flex items-center justify-between gap-2 px-4 py-3">
-          <span className="text-[11px] font-medium text-ink-subtle">Step {stepIndex + 1} of {total}</span>
+          <span className="text-xs font-medium text-ink-subtle">Step {stepIndex + 1} of {total}</span>
           <div className="flex items-center gap-1.5">
             <button onClick={exit} className="rounded-lg px-2 py-1 text-xs font-medium text-ink-subtle hover:bg-surface-sunken hover:text-ink">
               Skip
@@ -317,7 +317,7 @@ function CompletionCard({ id }: { id: string }) {
   return createPortal(
     <div className="fixed inset-0 z-[58] flex items-center justify-center bg-ink/50 px-4" onMouseDown={dismiss}>
       <div
-        className="w-full max-w-sm animate-pop overflow-hidden rounded-2xl border border-line bg-surface shadow-pop"
+        className="w-full max-w-sm animate-pop overflow-hidden rounded-lg border border-line bg-surface shadow-pop"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -327,15 +327,15 @@ function CompletionCard({ id }: { id: string }) {
           <span className="grid h-14 w-14 place-items-center rounded-full bg-brand text-white shadow-sm">
             <PartyPopper size={26} />
           </span>
-          <h2 className="mt-1 text-lg font-bold text-ink">{flow.completionTitle}</h2>
+          <h2 className="mt-1 text-lg font-semibold text-ink">{flow.completionTitle}</h2>
           <p className="text-sm leading-relaxed text-ink-muted">{flow.completionBody}</p>
         </div>
 
         <div className="space-y-2 px-6 pb-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">What you learned</p>
+          <p className="text-xs font-semibold text-ink-subtle">What you learned</p>
           <ul className="space-y-1.5">
             {flow.steps.map((s) => (
-              <li key={s.id} className="flex items-start gap-2 text-[13px] text-ink">
+              <li key={s.id} className="flex items-start gap-2 text-sm text-ink">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-good" />
                 <span>{s.title}</span>
               </li>

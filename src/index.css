@@ -1,69 +1,80 @@
-/* Letters stand in the files: a private page can't load any from outside. */
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/Inter-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('./assets/fonts/Inter-Medium.ttf') format('truetype'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/Inter-SemiBold.ttf') format('truetype'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/Inter-Bold.ttf') format('truetype'); }
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url('./assets/fonts/Inter-Regular.ttf') format('truetype'); }
+@font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url('./assets/fonts/Inter-Medium.ttf') format('truetype'); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url('./assets/fonts/Inter-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: Inter; font-weight: 700 800; font-display: swap; src: url('./assets/fonts/Inter-Bold.ttf') format('truetype'); }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Fallbacks; real values injected by applyTheme() from src/theme/tokens.ts.
-     Keep these in sync with kleegrTheme.colors. */
-  --brand: 26 127 201;
+  /* Fallbacks; the real values come from applyTheme() in src/theme/tokens.ts.
+     Keep these in step with kleegrTheme.colors. */
+  --brand: 21 94 239;
   --brand-fg: 255 255 255;
-  --brand-soft: 226 240 251;
+  --brand-link: 0 78 235;
+  --brand-soft: 239 244 255;
+  --brand-line: 178 204 255;
+  --brand-off: 178 204 255;
   --ink: 16 24 40;
+  --ink-strong: 52 64 84;
   --ink-muted: 71 84 103;
+  --ink-gray: 102 112 133;
   --ink-subtle: 152 162 179;
   --surface: 255 255 255;
   --surface-raised: 255 255 255;
-  --surface-sunken: 243 245 248;
-  --line: 221 226 233;
-  --sidebar: 7 55 121;
-  --sidebar-fg: 219 231 243;
-  --sidebar-active: 84 192 229;
-  --sidebar-from: 5 43 101;
-  --sidebar-via: 6 92 151;
-  --sidebar-to: 0 185 217;
-  --good: 18 152 99;
-  --warn: 217 145 17;
-  --bad: 217 54 62;
-  --ai: 124 58 237;
-  --ai-soft: 237 233 254;
-  --banner: 5 47 111;
-  --banner-accent: 0 185 217;
-  --font-sans: 'Inter';
-  --font-display: 'Inter';
+  --surface-sunken: 249 250 251;
+  --surface-panel: 247 249 253;
+  --surface-behind: 236 238 242;
+  --line: 234 236 240;
+  --line-strong: 208 213 221;
+  --sidebar: 249 250 251;
+  --sidebar-fg: 52 64 84;
+  --sidebar-active: 255 255 255;
+  --good: 2 122 72;
+  --good-soft: 236 253 243;
+  --warn: 181 71 8;
+  --warn-soft: 255 250 235;
+  --bad: 217 45 32;
+  --bad-soft: 254 243 242;
+  --ai: 126 34 206;
+  --ai-soft: 244 243 255;
+  --banner: 16 24 40;
+  --banner-accent: 21 94 239;
+  --font-sans: Inter;
+  --font-display: Inter;
 }
 
 html, body, #root { height: 100%; }
+/* The page asks how wide the body is, not the window (see tailwind.config.js):
+   with the assistant beside it or below it, sm: md: lg: xl: still come out right. */
 body {
+  container-type: inline-size;
   margin: 0;
   background: rgb(var(--surface-sunken));
   color: rgb(var(--ink));
   font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Brand-tinted text selection */
-::selection { background: rgb(var(--brand) / 0.22); color: rgb(var(--ink)); }
+::selection { background: rgb(var(--brand) / 0.18); color: rgb(var(--ink)); }
 
-/* Thin, GHL-like scrollbars */
+/* Scroll bars: thin, gray, round */
 *::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb { background: rgb(var(--ink-subtle) / 0.55); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
 *::-webkit-scrollbar-thumb:hover { background: rgb(var(--ink-subtle)); background-clip: content-box; }
 
-/* The live Kleegr rail keeps a narrow, visible internal scrollbar. */
-.kleegr-sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.32) transparent; }
-.kleegr-sidebar-scroll::-webkit-scrollbar { width: 5px; }
-.kleegr-sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-.kleegr-sidebar-scroll::-webkit-scrollbar-thumb {
-  border: 0;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 0.32);
+/* A field in use: blue line and a soft glow. Boxes to tick: gray line, blue when ticked. */
+@layer components {
+  .field { @apply h-8 w-full rounded border border-line-strong bg-surface px-2.5 text-sm text-ink outline-none placeholder:text-ink-gray focus:border-brand focus:ring-2 focus:ring-brand/20; }
+  .tick { @apply h-4 w-4 shrink-0 cursor-pointer appearance-none rounded border border-line-strong bg-surface bg-center bg-no-repeat checked:border-brand checked:bg-brand indeterminate:border-brand indeterminate:bg-brand; }
+  .tick:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.200l2.400 2.400 4.600-5'/%3E%3C/svg%3E"); }
+  .tick:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6h6'/%3E%3C/svg%3E"); }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
 }
 
 @layer utilities {
@@ -71,4 +82,12 @@ body {
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .animate-pop { animation: pop-in 0.16s cubic-bezier(0.16,1,0.3,1) both; }
   @keyframes pop-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+  .animate-side { animation: side-in 0.2s cubic-bezier(0.16,1,0.3,1) both; }
+  @keyframes side-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .animate-column { animation: column-in 0.16s ease-out both; }
+  @keyframes column-in { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in, .animate-pop, .animate-side, .animate-column { animation: none; }
 }

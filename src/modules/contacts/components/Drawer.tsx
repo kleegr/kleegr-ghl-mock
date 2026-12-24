@@ -44,7 +44,7 @@ export function Drawer({
       <div className={cx('animate-in relative z-10 flex h-full w-full flex-col bg-surface shadow-pop', widths[width])}>
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
-            <h2 className="font-display text-base font-bold leading-tight text-ink">{title}</h2>
+            <h2 className="font-display text-base font-semibold leading-tight text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
           </div>
           <button
@@ -79,7 +79,7 @@ export function Field({
     <div className="flex flex-col gap-1">
       <label className="text-xs font-semibold text-ink">{label}</label>
       {children}
-      {hint && <p className="text-[11px] text-ink-subtle">{hint}</p>}
+      {hint && <p className="text-xs text-ink-subtle">{hint}</p>}
     </div>
   );
 }

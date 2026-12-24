@@ -50,9 +50,9 @@ function StatCard({
           <span className="grid h-9 w-9 place-items-center rounded-lg" style={{ backgroundColor: `${accent}1a`, color: accent }}>{icon}</span>
           {onClick && <ArrowRight size={15} className="text-ink-subtle" />}
         </div>
-        <p className="mt-3 text-2xl font-bold leading-none text-ink">{value}</p>
-        <p className="mt-1 text-[13px] font-medium text-ink-muted">{label}</p>
-        {sub && <p className="mt-0.5 text-[11px] text-ink-subtle">{sub}</p>}
+        <p className="mt-3 text-2xl font-semibold leading-none text-ink">{value}</p>
+        <p className="mt-1 text-sm font-medium text-ink-muted">{label}</p>
+        {sub && <p className="mt-0.5 text-xs text-ink-subtle">{sub}</p>}
       </Card>
     </button>
   );
@@ -113,7 +113,7 @@ export function ProductivityOverview({ onNavigate }: { onNavigate: (tab: string)
     <div className="h-full overflow-y-auto" data-tour="productivity.overview">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[27px] font-semibold tracking-tight text-ink">Good evening, Demo Team</h1>
+          <h1 className="text-2xl font-semibold text-ink">Good evening, Demo Team</h1>
           <div className="mt-1.5 flex items-center gap-2 text-xs text-ink-muted"><span>Sunday, September 6</span><span className="h-1 w-1 rounded-full bg-line"/><span className="font-semibold text-bad">72 overdue</span></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -138,8 +138,8 @@ export function ProductivityOverview({ onNavigate }: { onNavigate: (tab: string)
           {/* Latest tickets */}
           <Card className="p-0">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink"><Inbox size={15} /> Latest tickets</h3>
-              <button onClick={() => onNavigate('tickets')} className="inline-flex items-center gap-1 text-[12px] font-medium text-brand hover:underline">View all <ArrowRight size={12} /></button>
+              <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-ink"><Inbox size={15} /> Latest tickets</h3>
+              <button onClick={() => onNavigate('tickets')} className="inline-flex items-center gap-1 text-13 font-medium text-brand hover:underline">View all <ArrowRight size={12} /></button>
             </div>
             <ul className="divide-y divide-line">
               {latestTickets.map((t) => (
@@ -148,8 +148,8 @@ export function ProductivityOverview({ onNavigate }: { onNavigate: (tab: string)
                     {t.unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />}
                     <ChannelIcon channel={t.channel} size={13} />
                     <span className="min-w-0 flex-1">
-                      <span className={cx('block truncate', t.unread ? 'font-bold text-ink' : 'font-medium text-ink')}>{t.subject}</span>
-                      <span className="block truncate text-[11px] text-ink-subtle"><span className="font-mono">{t.number}</span> · {t.requester}</span>
+                      <span className={cx('block truncate', t.unread ? 'font-semibold text-ink' : 'font-medium text-ink')}>{t.subject}</span>
+                      <span className="block truncate text-xs text-ink-subtle"><span className="font-mono">{t.number}</span> · {t.requester}</span>
                     </span>
                     <PriorityBadge priority={t.priority} />
                     <span className="hidden sm:block"><TicketStageBadge stage={t.stage} /></span>
@@ -162,11 +162,11 @@ export function ProductivityOverview({ onNavigate }: { onNavigate: (tab: string)
           {/* In-progress tasks */}
           <Card className="p-0">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h3 className="inline-flex items-center gap-2 text-sm font-bold text-ink"><ListChecks size={15} /> Tasks in progress</h3>
-              <button onClick={() => onNavigate('tasks')} className="inline-flex items-center gap-1 text-[12px] font-medium text-brand hover:underline">View board <ArrowRight size={12} /></button>
+              <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-ink"><ListChecks size={15} /> Tasks in progress</h3>
+              <button onClick={() => onNavigate('tasks')} className="inline-flex items-center gap-1 text-13 font-medium text-brand hover:underline">View board <ArrowRight size={12} /></button>
             </div>
             {activeTasks.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[13px] text-ink-subtle">No tasks in progress right now.</p>
+              <p className="px-4 py-6 text-center text-sm text-ink-subtle">No tasks in progress right now.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {activeTasks.map((t) => (
@@ -174,7 +174,7 @@ export function ProductivityOverview({ onNavigate }: { onNavigate: (tab: string)
                     <button onClick={() => setOpenTask(t.id)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors hover:bg-surface-sunken/60">
                       <TaskTypeIcon type={t.type} size={13} />
                       <span className="min-w-0 flex-1 truncate font-medium text-ink">{t.title}</span>
-                      {t.dueAt && <span className="hidden text-[11px] text-ink-subtle sm:block">{dateLabel(t.dueAt)}</span>}
+                      {t.dueAt && <span className="hidden text-xs text-ink-subtle sm:block">{dateLabel(t.dueAt)}</span>}
                       <AssigneePill id={t.assigneeId} />
                       <TaskStatusBadge status={t.status} />
                     </button>
@@ -187,15 +187,15 @@ export function ProductivityOverview({ onNavigate }: { onNavigate: (tab: string)
 
         {/* Activity feed */}
         <Card className="p-4">
-          <h3 className="mb-3 text-sm font-bold text-ink">Recent activity</h3>
+          <h3 className="mb-3 text-sm font-semibold text-ink">Recent activity</h3>
           <ActivityTimeline items={recent} />
-          <p className="mt-3 border-t border-line pt-2 text-[11px] text-ink-subtle">
+          <p className="mt-3 border-t border-line pt-2 text-xs text-ink-subtle">
             Workspace owner: {personName('u_me')} · all activity is demo session data
           </p>
         </Card>
       </div>
 
-      <p className="mt-3 text-[11px] text-ink-subtle">Last refreshed {relativeTime(new Date().toISOString())} · in-memory demo workspace.</p>
+      <p className="mt-3 text-xs text-ink-subtle">Last refreshed {relativeTime(new Date().toISOString())} · in-memory demo workspace.</p>
 
       {/* Local modals + drawers (store shared via context) */}
       <CreateTicketModal open={createTicket} onClose={() => setCreateTicket(false)} />

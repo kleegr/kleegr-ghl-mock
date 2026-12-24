@@ -60,7 +60,7 @@ export function Connections() {
     <div className="space-y-5" data-tour="calendars.connections">
       {/* Staff selector */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+        <p className="mb-2 text-xs font-semibold text-ink-subtle">
           Staff member
         </p>
         <div className="flex flex-wrap gap-2">
@@ -80,7 +80,7 @@ export function Connections() {
               >
                 <Avatar name={u.name} size="xs" />
                 <span>{u.name}</span>
-                <span className={cx('rounded-full px-1.5 text-[10px] font-bold', active ? 'bg-brand text-brand-fg' : 'bg-line text-ink-subtle')}>
+                <span className={cx('rounded-full px-1.5 text-11 font-semibold', active ? 'bg-brand text-brand-fg' : 'bg-line text-ink-subtle')}>
                   {count}
                 </span>
               </button>
@@ -121,7 +121,7 @@ export function Connections() {
 
       {/* Available to connect */}
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+        <p className="mb-2 text-xs font-semibold text-ink-subtle">
           Available
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -131,7 +131,7 @@ export function Connections() {
             return (
               <div
                 key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-3"
+                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3.5 py-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted">

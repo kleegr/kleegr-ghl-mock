@@ -1,5 +1,5 @@
 import { ContactsModuleProvider, useContactsModule } from './context';
-import { SecondaryNav } from './components/SecondaryNav';
+import { usePagePath } from '@/components/shell/useShell';
 import { ContactsView } from './components/ContactsView';
 import { SmartListsView } from './components/SmartListsView';
 import { CompaniesView } from './components/CompaniesView';
@@ -17,14 +17,19 @@ import { ContactWorkspace } from './components/ContactWorkspace';
  * so the smoke + tutorial checks stay green; the "add a contact" tutorial flow
  * still drives contacts.page / addButton / addModal / addSubmit.
  */
+const PARTS = [
+  { id: 'contacts', label: 'Smart Lists' },
+  { id: 'bulk-actions', label: 'Bulk Actions' },
+  { id: 'companies', label: 'Companies' },
+  { id: 'smart-lists', label: 'Manage lists' },
+  { id: 'imports', label: 'Import' },
+];
+
 function ContactsBody() {
-  const { view } = useContactsModule();
+  const { view, setView } = useContactsModule();
+  usePagePath('Contacts', PARTS, view, (id) => setView(id as typeof view));
   return (
-    <div data-tour="contacts.page" className="flex h-full min-h-[640px] flex-col bg-[#f3f5f8]">
-      <div className="h-[90px] shrink-0 bg-[#102a43] px-5 pt-4 text-white">
-        <h1 className="font-display text-[21px] font-semibold leading-7 tracking-[-0.01em]">Contacts</h1>
-        <SecondaryNav />
-      </div>
+    <div data-tour="contacts.page" className="flex h-full min-h-[640px] flex-col bg-surface">
       <div className="min-h-0 flex-1">
         {view === 'contacts' && <ContactsView />}
         {view === 'smart-lists' && <SmartListsView />}

@@ -27,13 +27,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Settings,
   SlidersHorizontal,
   Sun,
   Plus,
   UserRound,
   X,
 } from 'lucide-react';
+import { usePagePath } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
 import {
   Button,
@@ -68,9 +68,9 @@ const VIEW_TABS = [
 ];
 
 const MODULE_TABS = [
-  { id: 'calendar',     label: 'Calendar view' },
-  { id: 'appointments', label: 'Appointment list view' },
-  { id: 'settings',     label: 'Calendar settings' },
+  { id: 'calendar',     label: 'Calendar View' },
+  { id: 'appointments', label: 'Appointment List' },
+  { id: 'settings',     label: 'Meeting Calendars' },
 ];
 
 export function Calendars() {
@@ -114,7 +114,6 @@ export function Calendars() {
     pushToast({ title: 'Appointment rescheduled', variant: 'success' });
   }, [pushToast]);
 
-  // ── Local UI state ────
   const [moduleTab, setModuleTab]               = useState<ModuleTab>('calendar');
   const [view, setView]                         = useState<CalView>('week');
   const [anchor, setAnchor]                     = useState(() => new Date());
@@ -128,6 +127,8 @@ export function Calendars() {
   const [showDetail, setShowDetail]             = useState(false);
   const [showBook, setShowBook]                 = useState(false);
   const [bookDefaultDate, setBookDefaultDate]   = useState<string>('');
+
+  usePagePath('Calendars', MODULE_TABS, moduleTab, (id) => setModuleTab(id as ModuleTab));
 
   // The selected appointment is resolved live so overrides flow into the modal.
   const selectedAppt = useMemo(
@@ -235,43 +236,18 @@ export function Calendars() {
 
   return (
     <div className="flex h-full flex-col" data-tour="calendars.page">
-      {/* Dark Kleegr module band: title and sub-navigation share one surface. */}
-      <div className="flex h-10 shrink-0 items-center gap-7 bg-banner px-5 text-white">
-        <h1 className="shrink-0 font-display text-[18px] font-semibold tracking-[-0.01em]">Calendars</h1>
-        <nav className="flex h-10 items-end gap-6" aria-label="Calendar sections">
-          {MODULE_TABS.map((tab, index) => (
-            <span key={tab.id} className="flex h-10 items-end gap-6">
-              {index === 2 && <span aria-hidden className="mb-2.5 h-5 w-px bg-white/20" />}
-              <button
-                onClick={() => setModuleTab(tab.id as ModuleTab)}
-                className={cx(
-                  'relative flex h-10 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium transition-colors',
-                  moduleTab === tab.id ? 'text-white' : 'text-white/60 hover:text-white/90',
-                )}
-              >
-                {tab.id === 'settings' && <Settings size={14} />}
-                {tab.label}
-                {moduleTab === tab.id && (
-                  <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-banner-accent" />
-                )}
-              </button>
-            </span>
-          ))}
-        </nav>
-      </div>
-
       {/* ── Calendar View tab ── */}
       {moduleTab === 'calendar' && (
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Live-style 72px secondary toolbar. */}
           <div className="flex min-h-[72px] flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3">
-            <Button variant="secondary" size="sm" className="rounded-[5px] px-3 text-[12px]" onClick={goToday}>Today</Button>
+            <Button variant="secondary" size="sm" className="rounded px-3 text-13" onClick={goToday}>Today</Button>
             <div className="flex items-center">
-              <button onClick={() => navigatePeriod(-1)} className="grid h-8 w-8 place-items-center rounded-[5px] text-ink-muted hover:bg-surface-sunken" aria-label="Previous period">
+              <button onClick={() => navigatePeriod(-1)} className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Previous period">
                 <ChevronLeft size={16} />
               </button>
-              <p className="min-w-[158px] px-1 text-center text-[13px] font-semibold text-ink">{periodLabel}</p>
-              <button onClick={() => navigatePeriod(1)} className="grid h-8 w-8 place-items-center rounded-[5px] text-ink-muted hover:bg-surface-sunken" aria-label="Next period">
+              <p className="min-w-[158px] px-1 text-center text-sm font-semibold text-ink">{periodLabel}</p>
+              <button onClick={() => navigatePeriod(1)} className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Next period">
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -280,14 +256,14 @@ export function Calendars() {
               <select
                 value={view}
                 onChange={(e) => setView(e.target.value as CalView)}
-                className="h-8 rounded-[5px] border border-line bg-surface px-2.5 text-[12px] font-medium text-ink outline-none focus:border-brand"
+                className="h-8 rounded border border-line bg-surface px-2.5 text-13 font-medium text-ink outline-none focus:border-brand"
               >
                 {VIEW_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label} view</option>)}
               </select>
             </label>
             <button
               onClick={() => pushToast({ title: 'Availability view', description: 'Team availability is shown alongside appointments.', variant: 'info' })}
-              className="grid h-8 w-8 place-items-center rounded-[5px] border border-line text-ink-muted hover:bg-surface-sunken"
+              className="grid h-8 w-8 place-items-center rounded border border-line text-ink-muted hover:bg-surface-sunken"
               aria-label="Availability display"
             >
               <Sun size={15} />
@@ -296,13 +272,13 @@ export function Calendars() {
               <button
                 onClick={() => setManageOpen((open) => !open)}
                 className={cx(
-                  'flex h-8 items-center gap-1.5 rounded-[5px] border px-3 text-[12px] font-semibold',
+                  'flex h-8 items-center gap-1.5 rounded border px-3 text-13 font-semibold',
                   manageOpen ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink hover:bg-surface-sunken',
                 )}
               >
                 <SlidersHorizontal size={14} /> Manage view
               </button>
-              <Button onClick={() => openBook()} size="sm" className="rounded-[5px] px-3 text-[12px]" data-tour="calendars.bookButton">
+              <Button onClick={() => openBook()} size="sm" className="rounded px-3 text-13" data-tour="calendars.bookButton">
                 <Plus size={14} /> New
               </Button>
             </div>
@@ -364,20 +340,20 @@ export function Calendars() {
               <aside className="absolute inset-y-0 right-0 z-20 flex w-[320px] flex-col border-l border-line bg-surface shadow-pop" data-tour="calendars.selector">
                 <div className="flex h-14 items-center justify-between border-b border-line px-4">
                   <h2 className="text-sm font-semibold text-ink">Manage view</h2>
-                  <button onClick={() => setManageOpen(false)} className="grid h-8 w-8 place-items-center rounded-[5px] text-ink-muted hover:bg-surface-sunken" aria-label="Close manage view">
+                  <button onClick={() => setManageOpen(false)} className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Close manage view">
                     <X size={16} />
                   </button>
                 </div>
                 <div className="flex-1 overflow-y-auto px-4 py-4">
                   <div className="rounded-lg border border-brand/20 bg-brand-soft/60 p-3">
-                    <p className="text-[12px] font-semibold text-ink">View by type</p>
+                    <p className="text-13 font-semibold text-ink">View by type</p>
                     <div className="mt-2 space-y-2">
                       {([
                         ['all', 'All'],
                         ['appointments', 'Appointments'],
                         ['blocked', 'Blocked slots'],
                       ] as const).map(([id, label]) => (
-                        <label key={id} className="flex items-center gap-2 text-[12px] text-ink-muted">
+                        <label key={id} className="flex items-center gap-2 text-13 text-ink-muted">
                           <input type="radio" name="calendar-view-type" checked={manageType === id} onChange={() => setManageType(id)} className="h-3.5 w-3.5 accent-brand" />
                           {label}
                         </label>
@@ -386,8 +362,8 @@ export function Calendars() {
                   </div>
                   <div className="flex items-center justify-between border-b border-line py-3">
                     <div>
-                      <p className="text-[12px] font-semibold text-ink">Show buffer time</p>
-                      <p className="text-[11px] text-ink-subtle">Display time reserved around bookings</p>
+                      <p className="text-13 font-semibold text-ink">Show buffer time</p>
+                      <p className="text-xs text-ink-subtle">Display time reserved around bookings</p>
                     </div>
                     <button
                       role="switch"
@@ -399,8 +375,8 @@ export function Calendars() {
                     </button>
                   </div>
                   <div className="flex items-center justify-between pt-4">
-                    <p className="text-[13px] font-semibold text-ink">Filters</p>
-                    <button onClick={clearManageFilters} className="text-[11px] font-semibold text-brand hover:underline">Clear all</button>
+                    <p className="text-sm font-semibold text-ink">Filters</p>
+                    <button onClick={clearManageFilters} className="text-xs font-semibold text-brand hover:underline">Clear all</button>
                   </div>
                   <label className="relative mt-3 block">
                     <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
@@ -408,7 +384,7 @@ export function Calendars() {
                       value={manageQuery}
                       onChange={(e) => setManageQuery(e.target.value)}
                       placeholder="Search"
-                      className="h-8 w-full rounded-[5px] border border-line bg-surface pl-8 pr-2 text-[12px] text-ink outline-none focus:border-brand"
+                      className="h-8 w-full rounded border border-line bg-surface pl-8 pr-2 text-13 text-ink outline-none focus:border-brand"
                     />
                   </label>
                   <FilterChecklist
@@ -426,7 +402,7 @@ export function Calendars() {
                     onToggle={(id) => toggleHidden(setHiddenCalendarIds, id)}
                   />
                 </div>
-                <div className="flex h-11 items-center border-t border-line px-4 text-[11px] text-ink-muted">
+                <div className="flex h-11 items-center border-t border-line px-4 text-xs text-ink-muted">
                   {visibleAppts.length} appointments visible
                 </div>
               </aside>
@@ -454,7 +430,7 @@ export function Calendars() {
       {/* ── Calendar Settings tab ── */}
       {moduleTab === 'settings' && (
         <div className="flex-1 overflow-auto bg-surface-sunken p-4">
-          <div className="min-h-full rounded-xl border border-line bg-surface p-4 shadow-card">
+          <div className="min-h-full rounded-lg border border-line bg-surface p-4 shadow-card">
             <CalendarSettings
               embedded
               catalog={catalog}
@@ -511,26 +487,26 @@ function FilterChecklist({
   return (
     <section className="border-b border-line py-4 last:border-0">
       <div className="mb-2.5 flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
+        <p className="flex items-center gap-1.5 text-13 font-semibold text-ink">
           <span className="text-ink-subtle">{icon}</span>
           {title}
         </p>
-        <span className="rounded bg-surface-sunken px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">{items.length}</span>
+        <span className="rounded bg-surface-sunken px-1.5 py-0.5 text-11 font-semibold text-ink-muted">{items.length}</span>
       </div>
       <div className="space-y-2.5">
         {items.map((item) => (
-          <label key={item.id} className="flex cursor-pointer items-center gap-2 text-[12px] text-ink-muted">
+          <label key={item.id} className="flex cursor-pointer items-center gap-2 text-13 text-ink-muted">
             <input
               type="checkbox"
               checked={!hidden.has(item.id)}
               onChange={() => onToggle(item.id)}
-              className="h-3.5 w-3.5 rounded-[3px] border-line accent-brand"
+              className="h-3.5 w-3.5 rounded border-line accent-brand"
             />
             {item.color && <span className="h-2.5 w-2.5 rounded-sm" style={{ background: item.color }} />}
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
           </label>
         ))}
-        {items.length === 0 && <p className="text-[11px] text-ink-subtle">No matches</p>}
+        {items.length === 0 && <p className="text-xs text-ink-subtle">No matches</p>}
       </div>
     </section>
   );

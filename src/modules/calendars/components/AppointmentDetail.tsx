@@ -105,7 +105,7 @@ export function AppointmentDetail({
         </div>
 
         {/* Title */}
-        <h3 className={cx('mb-4 text-base font-bold text-ink', cancelled && 'line-through')}>
+        <h3 className={cx('mb-4 text-base font-semibold text-ink', cancelled && 'line-through')}>
           {appt.title}
         </h3>
 
@@ -114,7 +114,7 @@ export function AppointmentDetail({
           <div className="flex items-start gap-3">
             <CalIcon size={15} className="mt-0.5 shrink-0 text-ink-subtle" />
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Date</dt>
+              <dt className="text-xs font-semibold text-ink-subtle">Date</dt>
               <dd className="text-ink">{dateLabel(appt.startTime)}</dd>
             </div>
           </div>
@@ -122,7 +122,7 @@ export function AppointmentDetail({
           <div className="flex items-start gap-3">
             <Clock size={15} className="mt-0.5 shrink-0 text-ink-subtle" />
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Time</dt>
+              <dt className="text-xs font-semibold text-ink-subtle">Time</dt>
               <dd className="text-ink">{clockTime(appt.startTime)} – {clockTime(appt.endTime)}</dd>
             </div>
           </div>
@@ -131,7 +131,7 @@ export function AppointmentDetail({
             <div className="flex items-start gap-3">
               <User size={15} className="mt-0.5 shrink-0 text-ink-subtle" />
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Contact</dt>
+                <dt className="text-xs font-semibold text-ink-subtle">Contact</dt>
                 <dd className="text-ink">{fullName(contact)}</dd>
                 <dd className="text-xs text-ink-muted">{contact.email}</dd>
               </div>
@@ -146,7 +146,7 @@ export function AppointmentDetail({
                 <MapPin size={15} className="mt-0.5 shrink-0 text-ink-subtle" />
               )}
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Location</dt>
+                <dt className="text-xs font-semibold text-ink-subtle">Location</dt>
                 <dd className="text-ink">{appt.location}</dd>
               </div>
             </div>
@@ -165,7 +165,7 @@ export function AppointmentDetail({
 
         {/* Status control */}
         <div className="mt-5 border-t border-line pt-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">Status</p>
+          <p className="mb-2 text-xs font-semibold text-ink-subtle">Status</p>
           <div className="flex flex-wrap gap-1.5">
             {STATUS_OPTIONS.map((s) => (
               <button
@@ -187,11 +187,11 @@ export function AppointmentDetail({
 
         {/* Reschedule */}
         {rescheduling ? (
-          <div className="mt-4 rounded-xl border border-line p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">Reschedule</p>
+          <div className="mt-4 rounded-lg border border-line p-3">
+            <p className="mb-2 text-xs font-semibold text-ink-subtle">Reschedule</p>
             <div className="grid grid-cols-3 gap-2">
               <label className="col-span-3 sm:col-span-1">
-                <span className="mb-1 block text-[11px] font-semibold text-ink-muted">Date</span>
+                <span className="mb-1 block text-xs font-semibold text-ink-muted">Date</span>
                 <input
                   type="date"
                   value={date}
@@ -200,7 +200,7 @@ export function AppointmentDetail({
                 />
               </label>
               <label>
-                <span className="mb-1 block text-[11px] font-semibold text-ink-muted">Start</span>
+                <span className="mb-1 block text-xs font-semibold text-ink-muted">Start</span>
                 <input
                   type="time"
                   value={start}
@@ -209,7 +209,7 @@ export function AppointmentDetail({
                 />
               </label>
               <label>
-                <span className="mb-1 block text-[11px] font-semibold text-ink-muted">End</span>
+                <span className="mb-1 block text-xs font-semibold text-ink-muted">End</span>
                 <input
                   type="time"
                   value={end}

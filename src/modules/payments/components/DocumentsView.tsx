@@ -72,7 +72,7 @@ export function DocumentsView() {
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><FileText size={15} /></span>
         <div className="min-w-0">
           <div className="truncate font-semibold text-ink">{r.title}</div>
-          <div className="text-[11px] text-ink-muted">{r.kind}</div>
+          <div className="text-xs text-ink-muted">{r.kind}</div>
         </div>
       </div>
     ) },
@@ -150,7 +150,7 @@ export function DocumentsView() {
       {/* header + New */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink">Documents &amp; Contracts</h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Documents &amp; Contracts</h2>
           <p className="text-sm text-ink-muted">Proposals, agreements, and e-signature documents.</p>
         </div>
         <div className="inline-flex">
@@ -199,7 +199,7 @@ export function DocumentsView() {
             <SearchInput value={q} onChange={setQ} placeholder="Search documents…" className="w-56" />
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card" data-tour="payments.documentList">
+          <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card" data-tour="payments.documentList">
             <SimpleTable<DemoDocument> columns={docCols} rows={filteredDocs} onRowClick={(r) => openEditor(r.title)} empty="No documents match your filters." />
           </div>
           <p className="text-xs text-ink-subtle">
@@ -210,13 +210,13 @@ export function DocumentsView() {
       )}
 
       {inner === 'templates' && (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           <SimpleTable<DocumentTemplate> columns={tplCols} rows={DOCUMENT_TEMPLATES} onRowClick={(r) => openEditor(r.name)} />
         </div>
       )}
 
       {inner === 'public' && (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           <SimpleTable<PublicDocument> columns={pubCols} rows={PUBLIC_DOCUMENTS} />
         </div>
       )}
@@ -233,7 +233,7 @@ function RecipientProgress({ done, total }: { done: number; total: number }) {
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-sunken">
         <div className={done >= total ? 'h-full bg-good' : 'h-full bg-brand'} style={{ width: `${pctDone}%` }} />
       </div>
-      <span className="text-[11px] text-ink-muted">{done}/{total}</span>
+      <span className="text-xs text-ink-muted">{done}/{total}</span>
     </div>
   );
 }

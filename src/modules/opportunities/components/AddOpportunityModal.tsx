@@ -33,7 +33,7 @@ const inputCls =
 function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] font-semibold text-ink">
+      <span className="mb-1 block text-sm font-semibold text-ink">
         {label} {required && <span className="text-bad">*</span>}
       </span>
       {children}
@@ -100,7 +100,7 @@ export function AddOpportunityModal({ pipelines, contacts, users, initialPipelin
       {/* Header */}
       <div className="flex items-start justify-between border-b border-line px-6 py-4">
         <div>
-          <h2 className="text-lg font-bold text-ink">Create Opportunity</h2>
+          <h2 className="text-lg font-semibold text-ink">Create Opportunity</h2>
           <p className="mt-0.5 text-sm text-ink-muted">Add a new deal to a pipeline and assign an owner.</p>
         </div>
         <button onClick={onClose} className="rounded-lg p-1.5 text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label="Close">

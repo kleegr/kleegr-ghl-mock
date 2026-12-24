@@ -113,7 +113,7 @@ function AgentMark({ agent, size = 'md' }: { agent: DemoAgent; size?: 'md' | 'lg
     <span
       aria-hidden
       className={cx(
-        'grid shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm',
+        'grid shrink-0 place-items-center rounded-lg bg-gradient-to-br text-white shadow-sm',
         agent.color,
         size === 'lg' ? 'h-12 w-12' : 'h-9 w-9',
       )}
@@ -133,7 +133,7 @@ function GettingStarted({ onCreate }: { onCreate: () => void }) {
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-ai">
             <Sparkles size={14} /> AI EMPLOYEES
           </div>
-          <h2 className="text-[28px] font-bold tracking-[-0.035em] text-ink">Welcome to AI Agents</h2>
+          <h2 className="text-2xl font-semibold text-ink">Welcome to AI Agents</h2>
           <p className="mt-1 text-sm text-ink-muted">Build capable agents that answer, qualify, schedule, and support around the clock.</p>
         </div>
         <Button onClick={onCreate} size="sm"><Plus size={15} /> Create AI agent</Button>
@@ -144,12 +144,12 @@ function GettingStarted({ onCreate }: { onCreate: () => void }) {
           <div className="border-b border-line bg-gradient-to-r from-[#f4f0ff] via-white to-[#ecf8ff] px-5 py-5">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-bold text-ink">Set up your first AI employee</h3>
+                <h3 className="text-base font-semibold text-ink">Set up your first AI employee</h3>
                 <p className="mt-1 text-xs text-ink-muted">Two more steps before Ava is ready for live calls.</p>
               </div>
               <div className="text-right">
-                <p className="text-lg font-bold text-ink">50%</p>
-                <p className="text-[11px] text-ink-subtle">2 of 4 complete</p>
+                <p className="text-lg font-semibold text-ink">50%</p>
+                <p className="text-xs text-ink-subtle">2 of 4 complete</p>
               </div>
             </div>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/90 ring-1 ring-line/60">
@@ -170,7 +170,7 @@ function GettingStarted({ onCreate }: { onCreate: () => void }) {
                 className="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-surface-sunken/70"
               >
                 <span className={cx(
-                  'grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs font-bold',
+                  'grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs font-semibold',
                   step.done ? 'border-good bg-good/10 text-good' : 'border-line bg-surface text-ink-muted',
                 )}>
                   {step.done ? <Check size={15} /> : index + 1}
@@ -189,10 +189,10 @@ function GettingStarted({ onCreate }: { onCreate: () => void }) {
           <Card className="p-4">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-ink">Your AI team</p>
+                <p className="text-sm font-semibold text-ink">Your AI team</p>
                 <p className="text-xs text-ink-muted">Two agents currently active</p>
               </div>
-              <span className="rounded-full bg-good/10 px-2 py-1 text-[10px] font-bold text-good">ALL SYSTEMS READY</span>
+              <span className="rounded-full bg-good/10 px-2 py-1 text-11 font-semibold text-good">ALL SYSTEMS READY</span>
             </div>
             <div className="space-y-2.5">
               {AGENTS.slice(0, 3).map((agent) => (
@@ -200,7 +200,7 @@ function GettingStarted({ onCreate }: { onCreate: () => void }) {
                   <AgentMark agent={agent} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{agent.name}</p>
-                    <p className="truncate text-[11px] text-ink-muted">{agent.role}</p>
+                    <p className="truncate text-xs text-ink-muted">{agent.role}</p>
                   </div>
                   <StatusBadge status={agent.status} />
                 </div>
@@ -213,7 +213,7 @@ function GettingStarted({ onCreate }: { onCreate: () => void }) {
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10"><Headphones size={18} /></span>
               <div>
                 <p className="text-sm font-semibold">Try a practice call</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-white/70">Hear how Ava answers a fictional sales enquiry before you publish.</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-white/70">Hear how Ava answers a fictional sales enquiry before you publish.</p>
               </div>
             </div>
             <button
@@ -239,7 +239,7 @@ function AgentsTable({ onCreate }: { onCreate: () => void }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
         <div>
-          <h2 className="text-[20px] font-bold tracking-tight text-ink">Agents</h2>
+          <h2 className="text-[20px] font-semibold text-ink">Agents</h2>
           <p className="text-xs text-ink-muted">Create, train, and manage AI employees for your business.</p>
         </div>
         <Button size="sm" onClick={onCreate}><Plus size={15} /> Create agent</Button>
@@ -250,7 +250,7 @@ function AgentsTable({ onCreate }: { onCreate: () => void }) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm"><Settings2 size={14} /> Filters</Button>
-              <span className="rounded-md bg-brand-soft px-2 py-1 text-[11px] font-semibold text-brand">{filtered.length} Agents</span>
+              <span className="rounded-md bg-brand-soft px-2 py-1 text-xs font-semibold text-brand">{filtered.length} Agents</span>
             </div>
             <label className="flex h-8 w-64 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-muted focus-within:border-brand">
               <Search size={14} />
@@ -266,9 +266,9 @@ function AgentsTable({ onCreate }: { onCreate: () => void }) {
 
           <table className="w-full min-w-[820px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-line bg-[#fbfcfd]">
+              <tr className="border-b border-line bg-surface-sunken">
                 {['Agent', 'Status', 'Type', 'Channels', 'Conversations', 'Last updated', ''].map((heading) => (
-                  <th key={heading} className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-ink-subtle">{heading}</th>
+                  <th key={heading} className="px-4 py-2.5 text-11 font-semibold text-ink-subtle">{heading}</th>
                 ))}
               </tr>
             </thead>
@@ -284,7 +284,7 @@ function AgentsTable({ onCreate }: { onCreate: () => void }) {
                       <AgentMark agent={agent} />
                       <span>
                         <span className="block text-sm font-semibold text-ink">{agent.name}</span>
-                        <span className="block text-[11px] text-ink-muted">{agent.role}</span>
+                        <span className="block text-xs text-ink-muted">{agent.role}</span>
                       </span>
                     </button>
                   </td>
@@ -292,7 +292,7 @@ function AgentsTable({ onCreate }: { onCreate: () => void }) {
                   <td className="px-4 py-3 text-xs font-medium text-ink-muted">{agent.type}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
-                      {agent.channels.map((channel) => <span key={channel} className="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-muted">{channel}</span>)}
+                      {agent.channels.map((channel) => <span key={channel} className="rounded border border-line px-1.5 py-0.5 text-11 text-ink-muted">{channel}</span>)}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-xs font-semibold text-ink">{agent.handled.toLocaleString()}</td>
@@ -315,7 +315,7 @@ function KnowledgeBases() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
         <div>
-          <h2 className="text-[20px] font-bold tracking-tight text-ink">Knowledge Bases</h2>
+          <h2 className="text-[20px] font-semibold text-ink">Knowledge Bases</h2>
           <p className="text-xs text-ink-muted">Give your agents approved, reliable information to answer from.</p>
         </div>
         <Button size="sm" onClick={() => setOpen(true)}><Plus size={15} /> Add knowledge base</Button>
@@ -331,9 +331,9 @@ function KnowledgeBases() {
                 <Badge tone={source.status === 'Ready' ? 'good' : 'warn'}>{source.status}</Badge>
               </div>
               <div className="px-4 pb-4 pt-3">
-                <p className="text-sm font-bold text-ink">{source.name}</p>
+                <p className="text-sm font-semibold text-ink">{source.name}</p>
                 <p className="mt-1 text-xs text-ink-muted">{source.files} sources · {source.words} words</p>
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-ink-subtle">
+                <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-subtle">
                   <span>Updated {source.updated}</span>
                   <button type="button" className="font-semibold text-brand hover:underline">Manage</button>
                 </div>
@@ -354,7 +354,7 @@ function KnowledgeBases() {
             { icon: UploadCloud, title: 'Upload files', body: 'PDF, DOCX, TXT, or CSV' },
             { icon: Database, title: 'Website pages', body: 'Train from a public URL' },
           ].map(({ icon: Icon, title, body }) => (
-            <button key={title} type="button" className="rounded-xl border border-line p-4 text-left hover:border-brand hover:bg-brand-soft/30">
+            <button key={title} type="button" className="rounded-lg border border-line p-4 text-left hover:border-brand hover:bg-brand-soft/30">
               <Icon size={20} className="text-brand" />
               <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
               <p className="mt-0.5 text-xs text-ink-muted">{body}</p>
@@ -393,7 +393,7 @@ function CreateAgentModal({ open, onClose }: { open: boolean; onClose: () => voi
             key={id}
             type="button"
             onClick={() => setSelectedType(id)}
-            className={cx('flex w-full items-center gap-3 rounded-xl border p-3 text-left', selectedType === id ? 'border-brand bg-brand-soft/45' : 'border-line hover:bg-surface-sunken')}
+            className={cx('flex w-full items-center gap-3 rounded-lg border p-3 text-left', selectedType === id ? 'border-brand bg-brand-soft/45' : 'border-line hover:bg-surface-sunken')}
           >
             <span className={cx('grid h-9 w-9 place-items-center rounded-lg', selectedType === id ? 'bg-brand text-white' : 'bg-surface-sunken text-ink-muted')}><Icon size={17} /></span>
             <span className="flex-1"><span className="block text-sm font-semibold text-ink">{title}</span><span className="block text-xs text-ink-muted">{body}</span></span>
@@ -416,7 +416,7 @@ export function AIAgents() {
         tabs={MODULE_TABS}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        actions={<span className="hidden items-center gap-1 text-[10px] font-semibold text-white/70 lg:flex"><Sparkles size={12} /> Powered by Kleegr AI</span>}
+        actions={<span className="hidden items-center gap-1 text-11 font-semibold text-white/70 lg:flex"><Sparkles size={12} /> Powered by Kleegr AI</span>}
       />
       <div className="min-h-0 flex-1 overflow-auto">
         {activeTab === 'getting-started' ? <GettingStarted onCreate={() => setCreateOpen(true)} /> : null}

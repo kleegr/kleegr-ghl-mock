@@ -60,7 +60,7 @@ export function Dropdown({
       {open && (
         <div
           className={cx(
-            'absolute z-30 mt-1.5 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop',
+            'absolute z-30 mt-1.5 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop',
             width,
             align === 'right' ? 'right-0' : 'left-0',
           )}
@@ -179,16 +179,16 @@ export function SummaryCard({
     <Tag
       onClick={onClick}
       className={cx(
-        'rounded-xl border bg-surface p-4 text-left shadow-card transition-colors',
+        'rounded-lg border bg-surface p-4 text-left shadow-card transition-colors',
         active ? 'border-brand ring-1 ring-brand/30' : 'border-line',
         onClick && 'hover:border-brand/50',
       )}
     >
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{label}</p>
+        <p className="text-xs font-semibold text-ink-subtle">{label}</p>
         {icon && <span className={cx('shrink-0', ACCENT[accent])}>{icon}</span>}
       </div>
-      <p className={cx('mt-1 font-display text-2xl font-extrabold', ACCENT[accent])}>{value}</p>
+      <p className={cx('mt-1 font-display text-2xl font-semibold', ACCENT[accent])}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-ink-muted">{sub}</p>}
     </Tag>
   );
@@ -240,7 +240,7 @@ export function Overlay({
             <X size={18} />
           </button>
           <div className="min-w-0">
-            <div className="truncate font-display text-base font-bold text-ink">{title}</div>
+            <div className="truncate font-display text-base font-semibold text-ink">{title}</div>
             {subtitle && <div className="truncate text-xs text-ink-muted">{subtitle}</div>}
           </div>
         </div>
@@ -270,7 +270,7 @@ export function Field({
     <label className={cx('block', className)}>
       <span className="mb-1 block text-xs font-semibold text-ink-muted">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-ink-subtle">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink-subtle">{hint}</span>}
     </label>
   );
 }

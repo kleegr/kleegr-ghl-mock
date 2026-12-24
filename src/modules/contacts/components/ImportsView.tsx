@@ -67,7 +67,7 @@ export function ImportsView() {
             <li key={label} className="flex flex-1 items-center gap-2">
               <div
                 className={
-                  'grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ' +
+                  'grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ' +
                   (state === 'done'
                     ? 'bg-brand text-brand-fg'
                     : state === 'active'
@@ -99,7 +99,7 @@ export function ImportsView() {
               type="button"
               onClick={() => setUploaded(true)}
               className={
-                'flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed py-12 transition-colors ' +
+                'flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed py-12 transition-colors ' +
                 (uploaded
                   ? 'border-brand bg-brand-soft/40'
                   : 'border-line bg-surface-sunken/40 hover:border-brand hover:bg-surface-sunken')
@@ -111,7 +111,7 @@ export function ImportsView() {
                     <FileText size={22} />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-bold text-ink">{SAMPLE_IMPORT.fileName}</p>
+                    <p className="text-sm font-semibold text-ink">{SAMPLE_IMPORT.fileName}</p>
                     <p className="text-xs text-ink-muted">
                       {SAMPLE_IMPORT.rowCount} rows · {SAMPLE_IMPORT.columns.length} columns detected
                     </p>
@@ -123,7 +123,7 @@ export function ImportsView() {
                     <UploadCloud size={22} />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-bold text-ink">Click to upload a CSV</p>
+                    <p className="text-sm font-semibold text-ink">Click to upload a CSV</p>
                     <p className="text-xs text-ink-muted">Demo only — a sample file is used. No upload required.</p>
                   </div>
                 </>
@@ -134,8 +134,8 @@ export function ImportsView() {
 
         {/* Step 2 — Map */}
         {step === 1 && (
-          <div className="overflow-hidden rounded-xl border border-line">
-            <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 border-b border-line bg-surface-sunken px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
+          <div className="overflow-hidden rounded-lg border border-line">
+            <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 border-b border-line bg-surface-sunken px-4 py-2.5 text-11 font-semibold text-ink-subtle">
               <span>CSV Column</span>
               <span>Sample</span>
               <span>Maps To</span>
@@ -163,18 +163,18 @@ export function ImportsView() {
         {/* Step 3 — Review */}
         {step === 2 && (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-2 rounded-xl border border-line bg-surface-sunken/40 px-4 py-3 text-xs text-ink-muted">
+            <div className="flex flex-wrap gap-2 rounded-lg border border-line bg-surface-sunken/40 px-4 py-3 text-xs text-ink-muted">
               <span className="font-semibold text-ink">{SAMPLE_IMPORT.rowCount}</span> rows ready ·
               <span className="font-semibold text-ink">{mappedFields}</span> fields mapped ·
               file <span className="font-semibold text-ink">{SAMPLE_IMPORT.fileName}</span>
             </div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Preview (first 5 rows)</p>
-            <div className="overflow-auto rounded-xl border border-line">
+            <p className="text-xs font-semibold text-ink-subtle">Preview (first 5 rows)</p>
+            <div className="overflow-auto rounded-lg border border-line">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line text-left">
                     {['Name', 'Email', 'Phone', 'Source'].map((h) => (
-                      <th key={h} className="whitespace-nowrap bg-surface-sunken px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                      <th key={h} className="whitespace-nowrap bg-surface-sunken px-4 py-2 text-xs font-semibold text-ink-subtle">
                         {h}
                       </th>
                     ))}
@@ -203,7 +203,7 @@ export function ImportsView() {
             <div className="grid h-14 w-14 place-items-center rounded-full bg-good/15 text-good">
               <CheckCircle2 size={28} />
             </div>
-            <p className="text-lg font-bold text-ink">Import complete</p>
+            <p className="text-lg font-semibold text-ink">Import complete</p>
             <p className="max-w-sm text-sm text-ink-muted">
               {importedCount} preview contacts were added to this session and the full job of {SAMPLE_IMPORT.rowCount}{' '}
               rows was logged to Bulk Actions.

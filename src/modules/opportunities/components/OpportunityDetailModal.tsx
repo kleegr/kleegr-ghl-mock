@@ -37,7 +37,7 @@ const NAV: { id: Section; label: string }[] = [
 function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] font-semibold text-ink">
+      <span className="mb-1 block text-sm font-semibold text-ink">
         {label} {required && <span className="text-bad">*</span>}
       </span>
       {children}
@@ -67,7 +67,7 @@ function EmptyPanel({ icon, title, body, cta }: { icon: ReactNode; title: string
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand">{icon}</span>
-      <p className="mt-4 text-base font-bold text-ink">{title}</p>
+      <p className="mt-4 text-base font-semibold text-ink">{title}</p>
       <p className="mt-1 text-sm text-ink-muted">{body}</p>
       <Button
         size="md"
@@ -145,7 +145,7 @@ export function OpportunityDetailModal({ opportunity: opp, contacts, users, onCl
       {/* Header */}
       <div className="flex items-start justify-between border-b border-line px-6 py-4">
         <div>
-          <h2 className="text-lg font-bold text-ink">Edit &ldquo;{opp.name}&rdquo;</h2>
+          <h2 className="text-lg font-semibold text-ink">Edit &ldquo;{opp.name}&rdquo;</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
             Add and edit opportunity details, tasks, notes and appointments.
           </p>
@@ -181,7 +181,7 @@ export function OpportunityDetailModal({ opportunity: opp, contacts, users, onCl
               {/* Contact details */}
               <div>
                 <div className="flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 text-base font-bold text-ink">
+                  <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
                     Contact details
                     <span className="grid h-5 w-5 place-items-center rounded text-brand"><UserRound size={16} /></span>
                   </h3>
@@ -213,7 +213,7 @@ export function OpportunityDetailModal({ opportunity: opp, contacts, users, onCl
 
               {/* Opportunity details */}
               <div>
-                <h3 className="text-base font-bold text-ink">Opportunity Details</h3>
+                <h3 className="text-base font-semibold text-ink">Opportunity Details</h3>
                 <div className="mt-3 space-y-4">
                   <Field label="Opportunity Name" required>
                     <input className={inputCls} value={draft.name} onChange={(e) => set('name', e.target.value)} />
@@ -284,7 +284,7 @@ export function OpportunityDetailModal({ opportunity: opp, contacts, users, onCl
           {section === 'tasks' && (
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-2xl font-bold text-ink">Tasks</h3>
+                <h3 className="text-2xl font-semibold text-ink">Tasks</h3>
                 <div className="flex items-center gap-3 text-ink-muted">
                   <button className="hover:text-ink" aria-label="Filter tasks"><ListFilter size={18} /></button>
                   <button className="hover:text-ink" aria-label="Sort tasks"><SlidersHorizontal size={18} /></button>

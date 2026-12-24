@@ -1,297 +1,263 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, ChevronsUpDown, Building2, Search, Zap, Check,
+  ChevronDown, ChevronRight, ChevronUp, LayoutGrid, PanelLeftClose, PanelLeftOpen, Pin, Rocket, Search, X,
 } from 'lucide-react';
-import { NAV, SETTINGS_NAV } from './nav';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
+import { LAUNCHPAD, PINNED, findPlace, type NavGroup, type NavPage } from './nav';
+import { useShell } from './useShell';
+import { useGo } from './useGo';
+import { pageByPath, useAccount, useMenu } from './useMenu';
+
+const ROW = 'group relative flex h-[34px] w-full items-center gap-2 rounded-[7px] border border-transparent px-2 text-left text-sm text-ink-strong transition-colors hover:border-line hover:bg-surface';
+const ROW_ON = 'border-line bg-surface font-medium text-ink';
+const BOX = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-[7px] border border-transparent text-ink-strong transition-colors hover:border-line hover:bg-surface';
+const BETA = 'inline-flex h-[22px] items-center rounded-sm bg-[#fef0c7] px-2 text-[10px] font-semibold text-[#b54708]';
+
+export function BusinessMark({ size = 26 }: { size?: number }) {
+  const { short, logo } = useAccount();
+  return logo
+    ? <img src={logo} alt="" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+    : (
+      <span
+        className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#667085] to-[#344054] text-[10px] font-bold text-white"
+        style={{ width: size, height: size }}
+      >
+        {short}
+      </span>
+    );
+}
+
+/** The name of an icon, in black, when the mouse stands on it. */
+function Hint({ children }: { children: string }) {
+  return (
+    <span role="tooltip" className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white group-hover:block">
+      {children}
+    </span>
+  );
+}
 
 /**
- * Expanded-sidebar wordmark. We render the in-repo vector wordmark
- * (public/kleegr-logo-white.svg) directly rather than hotlinking the hosted
- * raster master: a committed asset is reliable, renders offline, and never
- * leaves a broken logo if the remote storage URL changes or is unreachable.
- * Collapsed rail uses the square mark (public/kleegr-mark-white.svg).
+ * The menu, as in today's Kleegr: light gray, a few groups. Open it's 264 wide,
+ * folded 64. A press on a group slides a second column over the page.
  */
-const KLEEGR_WORDMARK = `${import.meta.env.BASE_URL}kleegr-logo.svg`;
-
-/** Single demo sub-account. The live portal can list many locations; the demo
- *  intentionally surfaces only the current one so the switcher stays clean. */
-const DEMO_ACCOUNTS = [
-  { id: 'a1', name: 'Kleegr Demo Account', region: 'Demo Business' },
-];
-
-interface SidebarProps {
-  /** Called after a nav item is clicked — used by the mobile drawer to close itself. */
-  onNavigate?: () => void;
-}
-
-function useClickOutside(ref: React.RefObject<HTMLElement | null>, cb: () => void) {
-  useEffect(() => {
-    const h = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) cb();
-    };
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, [ref, cb]);
-}
-
-export function Sidebar({ onNavigate }: SidebarProps) {
+export function Sidebar() {
+  const { pathname } = useLocation();
+  const page = useShell((s) => s.page);
+  const { narrow, tiny, menuOver, column, setColumn, setMenuOver } = useShell();
   const collapsed = useStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const setSearchOpen = useStore((s) => s.setSearchOpen);
-  const pushToast = useStore((s) => s.pushToast);
+  const { name } = useAccount();
+  const { groups, settings, name: nameOf } = useMenu();
+  const go = useGo();
 
-  const [acctOpen, setAcctOpen] = useState(false);
-  const [selectedAcct, setSelectedAcct] = useState(DEMO_ACCOUNTS[0]);
-  const acctRef = useRef<HTMLDivElement>(null);
-  useClickOutside(acctRef, () => setAcctOpen(false));
+  const folded = narrow ? !menuOver : collapsed;
+  const place = findPlace(pathname, page?.active ?? null);
+  const toggle = () => { setColumn(null); if (narrow) setMenuOver(!menuOver); else toggleSidebar(); };
+  const press = (group: NavGroup) => {
+    if (group.path) go(group.path);
+    else setColumn(column === group.id ? null : group.id);
+  };
+  const pinned = PINNED.map(pageByPath).filter((p): p is NavPage => !!p);
+  const pinnedOn = (p: NavPage) => !column && place?.page?.path === p.path;
+  const groupOn = (g: NavGroup) => column === g.id || (!column && place?.group.id === g.id && !pinned.some(pinnedOn));
+
+  useEffect(() => {
+    if (!column && !menuOver) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setColumn(null); setMenuOver(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [column, menuOver, setColumn, setMenuOver]);
+
+  if (tiny && !menuOver) return null;
 
   return (
-    <aside
-      className={cx(
-        'flex h-full flex-col overflow-hidden border-r border-white/10 text-white transition-[width] duration-200',
-        'bg-sidebar bg-gradient-to-b from-[rgb(var(--sidebar-from))] via-[rgb(var(--sidebar-via))] to-[rgb(var(--sidebar-to))]',
-        collapsed ? 'w-14' : 'w-56',
+    <>
+      {(column || (narrow && menuOver)) && (
+        <button
+          aria-label="Close menu"
+          tabIndex={-1}
+          onClick={() => { setColumn(null); setMenuOver(false); }}
+          className={cx('fixed inset-0 z-30 cursor-default', narrow && menuOver && 'bg-ink/30')}
+        />
       )}
-      aria-label="Sidebar"
-      data-tour="sidebar.nav"
-    >
-      {/* Wordmark */}
-      <div
+
+      <aside
+        aria-label="Sidebar"
+        data-tour="sidebar.nav"
         className={cx(
-          'relative flex h-16 shrink-0 items-center',
-          collapsed ? 'justify-center px-0' : 'px-3.5',
+          'z-40 flex h-full shrink-0 flex-col bg-sidebar',
+          folded ? 'relative w-16 items-center' : 'w-[264px]',
+          !folded && (narrow ? 'absolute left-0 top-0 shadow-pop' : 'relative'),
         )}
       >
-        {collapsed ? (
-          <img
-            src={`${import.meta.env.BASE_URL}kleegr-mark-white.svg`}
-            alt="Kleegr"
-            className="h-6 w-6 select-none"
-            draggable={false}
-          />
+        {folded ? (
+          <>
+            <button onClick={toggle} aria-label={name} title={name} className="mt-[11px]" data-tour="topbar.accountSwitcher"><BusinessMark /></button>
+            <button onClick={toggle} aria-label="Open the menu" data-tour="nav.collapseToggle" className={cx(BOX, 'group mt-1.5 h-8')}><PanelLeftOpen size={16} strokeWidth={1.6} /><Hint>Expand</Hint></button>
+            <button onClick={() => setSearchOpen(true)} aria-label="Search" data-tour="topbar.search" className={cx(BOX, 'group h-8')}><Search size={16} strokeWidth={1.6} /><Hint>Search</Hint></button>
+            <Icon item={LAUNCHPAD} on={!column && pathname === LAUNCHPAD.path} onPress={() => go(LAUNCHPAD.path)} className="mt-1.5" />
+            <Line />
+            <Icon item={{ label: 'All products', icon: LayoutGrid }} on={column === 'all'} onPress={() => setColumn(column === 'all' ? null : 'all')} />
+            {pinned.map((p) => <Icon key={p.path} item={{ ...p, label: nameOf(p) }} on={pinnedOn(p)} onPress={() => go(p.path)} />)}
+            <Line />
+            <nav aria-label="Main navigation" className="no-bar flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-visible">
+              {groups.map((g) => <Icon key={g.id} item={g} on={groupOn(g)} onPress={() => press(g)} />)}
+              <Line />
+              <Icon item={settings} on={groupOn(settings)} onPress={() => press(settings)} />
+            </nav>
+          </>
         ) : (
-          <img
-            src={KLEEGR_WORDMARK}
-            alt="Kleegr"
-            className="h-[27px] w-auto max-w-[128px] select-none object-contain object-left"
-            draggable={false}
-            onError={(e) => {
-              // Fall back to the in-repo square mark if the wordmark fails.
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = `${import.meta.env.BASE_URL}kleegr-mark-white.svg`;
-            }}
-          />
-        )}
-        <button
-          onClick={toggleSidebar}
-          data-tour="nav.collapseToggle"
-          className={cx(
-            'absolute right-2 hidden h-7 w-7 items-center justify-center rounded text-white/65 hover:bg-white/10 hover:text-white lg:flex',
-            collapsed && 'right-1/2 translate-x-1/2 translate-y-9 bg-white/10',
-          )}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-        >
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </button>
-      </div>
-
-      {/* Account switcher + search (expanded only) */}
-      {!collapsed && (
-        <div className="space-y-1.5 px-2 pb-2.5">
-          <div className="relative" ref={acctRef}>
-            <button
-              onClick={() => setAcctOpen((v) => !v)}
-              data-tour="topbar.accountSwitcher"
-              className="flex h-[43px] w-full items-center gap-2 rounded-[5px] border border-white/20 bg-[#0aafd0] px-2 text-left shadow-sm transition-colors hover:bg-[#12b9d8]"
-              aria-haspopup="listbox"
-              aria-expanded={acctOpen}
-            >
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded bg-white/15 text-white">
-                <Building2 size={14} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12px] font-semibold leading-[15px] text-white">
-                  {selectedAcct.name}
-                </span>
-                <span className="block truncate text-[10px] leading-[13px] text-white/75">
-                  {selectedAcct.region}
-                </span>
-              </span>
-              <ChevronsUpDown size={13} className="shrink-0 text-white/80" />
-            </button>
-
-            {acctOpen && (
-              <div
-                className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-line bg-surface text-ink shadow-pop"
-                role="listbox"
+          <>
+            <div className="flex h-12 shrink-0 items-center justify-between pl-[17px] pr-3" data-tour="topbar.accountSwitcher">
+              <span className="truncate text-sm font-semibold text-ink-strong" title={name}>{name}</span>
+              <button onClick={toggle} aria-label="Fold the menu" title="Collapse" data-tour="nav.collapseToggle" className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-gray hover:bg-line">
+                <PanelLeftClose size={16} strokeWidth={1.6} />
+              </button>
+            </div>
+            <div className="shrink-0 px-2.5">
+              <button onClick={() => setSearchOpen(true)} data-tour="topbar.search" className="flex h-8 w-full items-center gap-2 rounded-lg border border-line bg-surface-sunken px-2.5 text-[13px] font-semibold text-ink-gray hover:bg-surface">
+                <Search size={16} strokeWidth={1.6} /><span className="flex-1 text-left">Search</span><kbd className="font-sans text-xs font-normal text-ink-muted">Ctrl K</kbd>
+              </button>
+              <button
+                onClick={() => go(LAUNCHPAD.path)}
+                data-tour={LAUNCHPAD.tour}
+                className={cx('mt-1.5 block h-[50px] w-full rounded-lg border border-line px-2.5 pt-2 text-left hover:bg-surface', pathname === LAUNCHPAD.path && !column && 'bg-surface')}
               >
-                <p className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-ink-subtle">
-                  Current Sub-Account
-                </p>
-                {DEMO_ACCOUNTS.map((a) => {
-                  const isActive = a.id === selectedAcct.id;
+                <span className="flex items-center gap-2 text-[13px] font-semibold text-ink-strong"><Rocket size={16} strokeWidth={1.6} className="text-brand" />Launchpad</span>
+                <span className="mt-2 block h-0.5 overflow-hidden rounded-full bg-line"><span className="block h-full w-[56%] rounded-full bg-brand" /></span>
+              </button>
+            </div>
+            <nav aria-label="Main navigation" className="no-bar min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-3.5">
+              <div className="mb-1 flex h-6 items-center justify-between px-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-gray">Pinned</span>
+                <button onClick={() => setColumn(column === 'all' ? null : 'all')} className="flex items-center gap-0.5 text-[11px] font-medium text-ink-gray hover:text-ink">All products<ChevronRight size={12} /></button>
+              </div>
+              <div className="space-y-px">
+                {pinned.map((p) => {
+                  const PageIcon = p.icon ?? LayoutGrid;
                   return (
-                    <button
-                      key={a.id}
-                      role="option"
-                      aria-selected={isActive}
-                      onClick={() => {
-                        if (!isActive) {
-                          setSelectedAcct(a);
-                          pushToast({
-                            title: 'Account switched',
-                            description: `Now viewing: ${a.name}`,
-                            variant: 'info',
-                          });
-                        }
-                        setAcctOpen(false);
-                      }}
-                      className={cx(
-                        'flex w-full items-center gap-2.5 px-3 py-2.5 text-sm hover:bg-surface-sunken',
-                        isActive ? 'font-semibold text-brand' : 'text-ink',
-                      )}
-                    >
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ai-soft text-ai">
-                        <Building2 size={13} />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-left">{a.name}</span>
-                      {isActive && <Check size={14} className="shrink-0 text-brand" />}
+                    <button key={p.path} onClick={() => go(p.path)} data-tour={p.tour} aria-current={pinnedOn(p) ? 'page' : undefined} className={cx(ROW, pinnedOn(p) && ROW_ON)}>
+                      <PageIcon size={16} strokeWidth={1.6} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{nameOf(p)}</span>
+                      <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />
                     </button>
                   );
                 })}
-                <p className="border-t border-line px-3 py-2 text-[10px] text-ink-subtle">
-                  Account switching is cosmetic in demo mode.
-                </p>
               </div>
-            )}
-          </div>
+              <div className="mx-0 my-1.5 h-px bg-line" />
+              <div className="space-y-px">
+                {groups.map((g) => <GroupRow key={g.id} group={g} on={groupOn(g)} open={column === g.id} onPress={() => press(g)} />)}
+              </div>
+              <div className="my-2 h-px bg-line" />
+              <GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} />
+            </nav>
+          </>
+        )}
 
-          <div className="flex gap-1.5">
-            <button
-              onClick={() => setSearchOpen(true)}
-              data-tour="topbar.search"
-              className="flex h-[34px] min-w-0 flex-1 items-center gap-2 rounded-[5px] border border-white/15 bg-[#069fc3]/80 px-2.5 text-[12px] text-white/85 transition-colors hover:bg-[#09a9ca]"
-              aria-label="Search"
-            >
-              <Search size={14} className="shrink-0" />
-              <span className="flex-1 text-left">Search</span>
-              <kbd className="text-[9px] font-semibold uppercase text-white/60">ctrl k</kbd>
-            </button>
-            <button
-              onClick={() => pushToast({ title: 'Quick actions', description: 'Use the + menu in the header to create a new record.', variant: 'info' })}
-              className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[5px] border border-white/15 bg-[#069fc3]/80 text-white hover:bg-[#09a9ca]"
-              aria-label="Quick actions"
-            >
-              <Zap size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+        {column && (
+          <SecondColumn
+            key={column}
+            title={column === 'all' ? 'All products' : [...groups, settings].find((g) => g.id === column)?.label ?? ''}
+            groups={column === 'all' ? groups.filter((g) => g.pages.length > 0) : [...groups, settings].filter((g) => g.id === column)}
+            all={column === 'all'}
+            onGo={go}
+            onClose={() => setColumn(null)}
+            isOn={(p) => !!place && (place.child?.path === p.path || (!place.child && place.page?.path === p.path))}
+          />
+        )}
+      </aside>
+    </>
+  );
+}
 
-      {collapsed && (
-        <div className="flex justify-center pb-2">
-          <button
-            onClick={() => setSearchOpen(true)}
-            data-tour="topbar.search"
-            className="grid h-8 w-8 place-items-center rounded-[5px] border border-white/15 bg-white/10 text-white/80 hover:bg-white/15"
-            aria-label="Search"
-          >
-            <Search size={15} />
+const Line = () => <span aria-hidden className="my-1.5 h-px w-7 shrink-0 bg-line" />;
+
+function Icon({ item, on, onPress, className }: { item: { label: string; icon?: NavPage['icon']; tour?: string }; on: boolean; onPress: () => void; className?: string }) {
+  const PageIcon = item.icon ?? LayoutGrid;
+  return (
+    <button onClick={onPress} aria-label={item.label} title={item.label} data-tour={item.tour} aria-current={on ? 'page' : undefined} className={cx(BOX, 'mb-0.5', on && ROW_ON, className)}>
+      <PageIcon size={16} strokeWidth={1.6} />
+    </button>
+  );
+}
+
+function GroupRow({ group, on, open, onPress }: { group: NavGroup; on: boolean; open: boolean; onPress: () => void }) {
+  const GroupIcon = group.icon;
+  return (
+    <button onClick={onPress} data-tour={group.tour} aria-expanded={group.path ? undefined : open} aria-current={on && !open ? 'page' : undefined} className={cx(ROW, on && ROW_ON)}>
+      <GroupIcon size={16} strokeWidth={1.6} className="shrink-0" />
+      <span className="truncate">{group.label}</span>
+      {group.tag && <span className={BETA}>{group.tag}</span>}
+      {(open || on) && !group.path && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-gray" />}
+    </button>
+  );
+}
+
+/** The column that slides over the page: one group's pages, or all of them. */
+function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
+  title: string; groups: NavGroup[]; all: boolean; onGo: (path: string) => void; onClose: () => void; isOn: (page: NavPage) => boolean;
+}) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set(
+    groups.flatMap((g) => g.pages.filter((p) => p.children?.some(isOn)).flatMap((p) => [g.id, `${g.id}/${p.label}`]))));
+  const [query, setQuery] = useState('');
+  const flip = (key: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
+  const q = query.trim().toLowerCase();
+  const found = useMemo(() => q
+    ? groups.map((g) => ({ ...g, pages: g.pages.filter((p) => `${g.label} ${p.label} ${p.children?.map((c) => c.label).join(' ') ?? ''}`.toLowerCase().includes(q)) })).filter((g) => g.pages.length > 0)
+    : groups, [groups, q]);
+
+  const rows = (g: NavGroup, indent: boolean) => g.pages.map((p) => {
+    const PageIcon = p.icon ?? LayoutGrid;
+    const key = `${g.id}/${p.label}`;
+    const unfolded = open.has(key) || (!!q && !!p.children);
+    return (
+      <div key={key}>
+        <div className={cx('flex', indent && 'pl-5')}>
+          <button onClick={() => (p.children ? flip(key) : onGo(p.path))} data-tour={all ? undefined : p.tour} aria-expanded={p.children ? unfolded : undefined} aria-current={isOn(p) ? 'page' : undefined} className={cx(ROW, 'text-[#1d2939]', isOn(p) && ROW_ON)}>
+            <PageIcon size={16} strokeWidth={1.6} className="shrink-0 text-ink-gray" />
+            <span className="min-w-0 flex-1 truncate">{p.label}</span>
+            {p.tag && <span className={BETA}>{p.tag}</span>}
+            {p.children && (unfolded ? <ChevronUp size={14} className="shrink-0 text-ink-gray" /> : <ChevronDown size={14} className="shrink-0 text-ink-gray" />)}
           </button>
         </div>
+        {unfolded && p.children?.map((c) => (
+          <div key={c.path + c.label} className={cx('flex', indent ? 'pl-11' : 'pl-6')}>
+            <button onClick={() => onGo(c.path)} data-tour={c.tour} aria-current={isOn(c) ? 'page' : undefined} className={cx(ROW, 'text-[#1d2939]', isOn(c) && ROW_ON)}><span className="truncate">{c.label}</span></button>
+          </div>
+        ))}
+      </div>
+    );
+  });
+
+  return (
+    <div role="dialog" aria-label={title} className="animate-column absolute left-full top-0 z-40 flex h-full w-[264px] flex-col border-x border-line bg-sidebar shadow-column">
+      <div className="flex h-12 shrink-0 items-center justify-between pl-4 pr-3">
+        <span className="text-[15px] font-semibold text-ink">{title}</span>
+        <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded-md text-ink-gray hover:bg-line"><X size={16} /></button>
+      </div>
+      {all && (
+        <label className="mx-3 mb-2 flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface-sunken px-2.5 text-ink-gray focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+          <Search size={15} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />
+        </label>
       )}
-
-      {/* Main nav */}
-      <nav
-        className="kleegr-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-1"
-        aria-label="Main navigation"
-      >
-        {NAV.map((item) => {
-          const Icon = item.icon;
-
+      <div className="no-bar min-h-0 flex-1 space-y-px overflow-y-auto px-2 pb-4">
+        {all ? found.map((g) => {
+          const GroupIcon = g.icon;
+          const unfolded = open.has(g.id) || !!q;
           return (
-            <div key={item.path}>
-              {item.dividerBefore && (
-                <div
-                  aria-hidden="true"
-                  className={cx('bg-white/15', collapsed ? 'mx-auto my-1.5 h-px w-7' : 'mx-3 my-1.5 h-px')}
-                />
-              )}
-
-              <NavLink
-                to={item.path}
-                onClick={onNavigate}
-                data-tour={item.tour}
-                end={item.path === '/'}
-                title={item.label}
-                aria-label={item.label}
-                className={({ isActive }) =>
-                  cx(
-                    'group relative flex h-9 items-center gap-2.5 text-[13px] font-medium transition-colors duration-100',
-                    collapsed
-                      ? 'mx-1.5 my-px justify-center rounded-[5px] px-0'
-                      : 'mx-2 my-px rounded-[5px] px-2.5',
-                    isActive
-                      ? 'bg-sidebar-active text-white shadow-sm'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon
-                      size={16}
-                      strokeWidth={isActive ? 2.3 : 1.9}
-                      className={cx('shrink-0', isActive ? 'text-white' : 'text-white/75 group-hover:text-white')}
-                      aria-hidden="true"
-                    />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                  </>
-                )}
-              </NavLink>
+            <div key={g.id}>
+              <button onClick={() => flip(g.id)} aria-expanded={unfolded} className={cx(ROW, unfolded && 'border-line bg-surface')}>
+                <GroupIcon size={16} strokeWidth={1.6} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{g.label}</span>
+                {unfolded ? <ChevronUp size={14} className="text-ink-gray" /> : <ChevronDown size={14} className="text-ink-gray" />}
+              </button>
+              {unfolded && rows(g, true)}
             </div>
           );
-        })}
-      </nav>
-
-      {/* Pinned: Settings — docked at the bottom like the real GHL portal */}
-      <div className="shrink-0 border-t border-white/15 py-1.5">
-        <NavLink
-          to={SETTINGS_NAV.path}
-          onClick={onNavigate}
-          data-tour={SETTINGS_NAV.tour}
-          title={SETTINGS_NAV.label}
-          aria-label={SETTINGS_NAV.label}
-          className={({ isActive }) =>
-            cx(
-              'group relative flex h-9 items-center gap-2.5 text-[13px] font-medium transition-colors duration-100',
-              collapsed
-                ? 'mx-1.5 my-px justify-center rounded-[5px] px-0'
-                : 'mx-2 my-px rounded-[5px] px-2.5',
-              isActive
-                ? 'bg-sidebar-active text-white shadow-sm'
-                : 'text-white/75 hover:bg-white/10 hover:text-white',
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <SETTINGS_NAV.icon
-                size={16}
-                strokeWidth={isActive ? 2.3 : 1.9}
-                className={cx('shrink-0', isActive ? 'text-white' : 'text-white/75 group-hover:text-white')}
-                aria-hidden="true"
-              />
-              {!collapsed && <span className="truncate">{SETTINGS_NAV.label}</span>}
-            </>
-          )}
-        </NavLink>
+        }) : found.map((g) => <div key={g.id}>{rows(g, false)}</div>)}
+        {found.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-ink-gray">Nothing found for "{query.trim()}".</p>}
       </div>
-
-    </aside>
+    </div>
   );
 }

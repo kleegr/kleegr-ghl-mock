@@ -1,7 +1,7 @@
 /**
  * Conversations — GHL-style unified Team Inbox (screenshot-fidelity rebuild).
  *
- * Layout: module sub-nav · [view-rail + conversation list] · [thread + composer]
+ * Layout: [view-rail + conversation list] · [thread + composer]
  * · [contextual right panel + icon rail].
  *
  * All behaviour is in-memory and demo-safe:
@@ -12,6 +12,7 @@
  */
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePagePath } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import type { Channel, Message } from '@/types';
@@ -20,7 +21,7 @@ import { MessageThread } from './components/MessageThread';
 import { Composer } from './components/Composer';
 import { ConversationContextPanel } from './components/ConversationContextPanel';
 import { NewMessageModal } from './components/NewMessageModal';
-import { SUBNAV_TABS, type ConvFilter, type SubNavTab } from './utils';
+import type { ConvFilter } from './utils';
 import type { LocalNote } from './threadModel';
 import { ConversationRecordsProvider } from './ConversationRecords';
 
@@ -37,6 +38,7 @@ export function Conversations() {
 
 function ConversationsWorkspace() {
   const [panelParams, setPanelParams] = useSearchParams();
+  usePagePath('Conversations');
   const conversations = useStore((s) => s.conversations);
   const allMessages = useStore((s) => s.messages);
   const contacts = useStore((s) => s.contacts);
@@ -70,7 +72,6 @@ function ConversationsWorkspace() {
   }, [conversations, calls, opportunities]);
 
   const [activeFilter, setActiveFilter] = useState<ConvFilter>('all');
-  const [subTab, setSubTab] = useState<SubNavTab>('Conversations');
   const [selectedConvId, setSelectedConvId] = useState<string | null>(defaultConvId);
   const [mobileView, setMobileView] = useState<'list' | 'thread'>('list');
   const [newMsgOpen, setNewMsgOpen] = useState(false);
@@ -229,44 +230,12 @@ function ConversationsWorkspace() {
     pushToast({ title: 'Internal comment deleted', description: 'Removed from this demo session.', variant: 'success' });
   };
 
-  const handleSubTab = (t: SubNavTab) => {
-    if (t === 'Conversations') {
-      setSubTab(t);
-      return;
-    }
-    pushToast({ title: t, description: 'This Conversations sub-tab is cosmetic in the demo.', variant: 'info' });
-  };
-
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [selectedConvId, threadMessages.length]);
 
   return (
     <div data-tour="conversations.page" className="flex h-full min-h-0 flex-col bg-surface-sunken">
-      {/* Module sub-nav */}
-      <div className="flex shrink-0 items-end gap-6 border-b border-line bg-surface px-5">
-        <h1 className="py-3 text-[20px] font-bold leading-none text-ink">Conversations</h1>
-        <nav className="flex items-center gap-5 overflow-x-auto">
-          {SUBNAV_TABS.map((t) => {
-            const isActive = subTab === t && t === 'Conversations';
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => handleSubTab(t)}
-                className={cx(
-                  'relative whitespace-nowrap py-3 text-[14px] font-semibold transition-colors',
-                  isActive ? 'text-ink' : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                {t}
-                {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand" aria-hidden />}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
       {/* 3-pane body */}
       <div data-tour="conversations.inbox" className="flex min-h-0 flex-1 overflow-hidden">
         <ConversationList

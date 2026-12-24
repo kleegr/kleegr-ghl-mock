@@ -76,7 +76,7 @@ function PaymentPlaceholder({ section }: { section: keyof typeof PLACEHOLDER_MET
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[29px] font-medium tracking-tight text-ink">{meta.title}</h2>
+        <h2 className="text-2xl font-medium text-ink">{meta.title}</h2>
         <p className="mt-1 text-sm text-ink-muted">{meta.copy}</p>
       </div>
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -116,7 +116,7 @@ export function Payments() {
       />
 
       {/* section body */}
-      <div className="min-h-[calc(100vh-90px)] bg-[#f4f5f7] px-5 py-5">
+      <div className="min-h-full bg-surface px-5 py-5">
         {section === 'invoices' && <InvoicesView onNavigate={(s) => setSection(s as PrimarySection)} />}
         {section === 'recurring' && <RecurringInvoicesView />}
         {section === 'documents' && <DocumentsView />}

@@ -23,7 +23,7 @@ function isOverdue(t: Ticket): boolean {
   return !!t.dueAt && new Date(t.dueAt).getTime() < Date.now() && t.stage !== 'resolved' && t.stage !== 'closed';
 }
 
-const headCls = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-subtle';
+const headCls = 'px-3 py-2 text-left text-xs font-semibold text-ink-subtle';
 
 export function TicketList({
   tickets,
@@ -112,7 +112,7 @@ export function TicketList({
 
   return (
     <div className="relative">
-      <div className="overflow-hidden rounded-xl border border-line">
+      <div className="overflow-hidden rounded-lg border border-line">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead className="sticky top-0 z-10 bg-surface-sunken">
@@ -163,10 +163,10 @@ export function TicketList({
                         <span className="flex min-w-0 items-center gap-2">
                           <ChannelIcon channel={t.channel} size={13} />
                           <span className="min-w-0">
-                            <span className={cx('block truncate text-[13px]', t.unread ? 'font-bold text-ink' : 'font-medium text-ink')}>{t.subject}</span>
-                            <span className="block truncate text-[11px] text-ink-subtle lg:hidden">{t.requester}</span>
+                            <span className={cx('block truncate text-sm', t.unread ? 'font-semibold text-ink' : 'font-medium text-ink')}>{t.subject}</span>
+                            <span className="block truncate text-xs text-ink-subtle lg:hidden">{t.requester}</span>
                           </span>
-                          {isOverdue(t) && <span className="ml-0.5 hidden shrink-0 rounded-full bg-bad/10 px-1.5 py-px text-[10px] font-semibold text-bad sm:inline">Overdue</span>}
+                          {isOverdue(t) && <span className="ml-0.5 hidden shrink-0 rounded-full bg-bad/10 px-1.5 py-px text-11 font-semibold text-bad sm:inline">Overdue</span>}
                         </span>
                       </td>
                       <td className="hidden px-3 py-2.5 lg:table-cell">
@@ -180,7 +180,7 @@ export function TicketList({
                         )}
                       </td>
                       <td className="hidden px-3 py-2.5 xl:table-cell">
-                        <span className="text-[12px] text-ink-muted">{ticketCategory(t)}</span>
+                        <span className="text-13 text-ink-muted">{ticketCategory(t)}</span>
                       </td>
                       <td className="hidden px-3 py-2.5 sm:table-cell">
                         <span className="flex items-center gap-1.5">
@@ -191,7 +191,7 @@ export function TicketList({
                       <td className="hidden px-3 py-2.5 sm:table-cell"><PriorityBadge priority={t.priority} /></td>
                       <td className="hidden px-3 py-2.5 md:table-cell"><AssigneePill id={t.assigneeId} /></td>
                       <td className="hidden px-3 py-2.5 lg:table-cell">
-                        <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle">
+                        <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
                           <Clock size={11} /> {relativeTime(t.updatedAt)}
                         </span>
                       </td>
@@ -206,15 +206,15 @@ export function TicketList({
 
       {/* Bulk actions bar */}
       {selected.size > 0 && (
-        <div className="animate-pop sticky bottom-3 z-10 mx-auto mt-3 flex max-w-4xl flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-pop">
-          <span className="text-[13px] font-semibold text-ink">{selected.size} selected</span>
+        <div className="animate-pop sticky bottom-3 z-10 mx-auto mt-3 flex max-w-4xl flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 shadow-pop">
+          <span className="text-sm font-semibold text-ink">{selected.size} selected</span>
           <span className="h-4 w-px bg-line" />
 
           <div className="flex items-center gap-1">
             <select
               value={bulkStage}
               onChange={(e) => setBulkStage(e.target.value as TicketStage)}
-              className="rounded-lg border border-line bg-surface px-2 py-1 text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
+              className="rounded-lg border border-line bg-surface px-2 py-1 text-13 text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
               aria-label="Bulk stage"
             >
               {TICKET_STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -226,7 +226,7 @@ export function TicketList({
             <select
               value={bulkAssignee}
               onChange={(e) => setBulkAssignee(e.target.value)}
-              className="rounded-lg border border-line bg-surface px-2 py-1 text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
+              className="rounded-lg border border-line bg-surface px-2 py-1 text-13 text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
               aria-label="Bulk assignee"
             >
               <option value="">Unassigned</option>
@@ -239,7 +239,7 @@ export function TicketList({
             <select
               value={bulkPriority}
               onChange={(e) => setBulkPriority(e.target.value as Priority)}
-              className="rounded-lg border border-line bg-surface px-2 py-1 text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
+              className="rounded-lg border border-line bg-surface px-2 py-1 text-13 text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
               aria-label="Bulk priority"
             >
               {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}

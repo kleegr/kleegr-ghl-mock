@@ -48,7 +48,7 @@ export function CreatePipelineModal({ onClose }: Props) {
     <Overlay onClose={onClose} maxWidth="max-w-3xl" tour="opportunities.createPipeline">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line px-6 py-4">
-        <h2 className="text-lg font-bold text-ink">Create Pipeline</h2>
+        <h2 className="text-lg font-semibold text-ink">Create Pipeline</h2>
         <button onClick={onClose} className="rounded-lg p-1.5 text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label="Close">
           <X size={20} />
         </button>
@@ -57,7 +57,7 @@ export function CreatePipelineModal({ onClose }: Props) {
       {/* Body */}
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
         <label className="block">
-          <span className="mb-1 block text-[13px] font-semibold text-ink">Pipeline name <span className="text-bad">*</span></span>
+          <span className="mb-1 block text-sm font-semibold text-ink">Pipeline name <span className="text-bad">*</span></span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -72,7 +72,7 @@ export function CreatePipelineModal({ onClose }: Props) {
         </label>
 
         {/* Display colors */}
-        <div className="mt-5 flex flex-col gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 rounded-lg border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-ink">Set pipeline display colors</p>
             <p className="mt-0.5 text-xs text-ink-muted">Choose how stage colors appear across your pipeline views</p>
@@ -87,11 +87,11 @@ export function CreatePipelineModal({ onClose }: Props) {
                   colorMode === o.id ? 'border-brand bg-brand-soft/40' : 'border-line hover:border-brand/40',
                 )}
               >
-                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                   {o.id === 'dot' && <span className="h-2 w-2 rounded-full bg-brand" />}
                   <span className={o.id === 'tint' ? 'rounded bg-brand-soft px-1.5' : ''}>Stage Name</span>
                 </span>
-                <span className={cx('text-[11px]', colorMode === o.id ? 'text-brand' : 'text-ink-subtle')}>{o.caption}</span>
+                <span className={cx('text-xs', colorMode === o.id ? 'text-brand' : 'text-ink-subtle')}>{o.caption}</span>
               </button>
             ))}
           </div>
@@ -99,7 +99,7 @@ export function CreatePipelineModal({ onClose }: Props) {
 
         {/* Stages */}
         <div className="mt-6 flex items-center justify-between">
-          <h3 className="text-base font-bold text-ink">Pipeline stages ({stages.length})</h3>
+          <h3 className="text-base font-semibold text-ink">Pipeline stages ({stages.length})</h3>
           <button
             onClick={() => setStages((s) => [...s, newStage()])}
             className="flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
@@ -108,8 +108,8 @@ export function CreatePipelineModal({ onClose }: Props) {
           </button>
         </div>
 
-        <div className="mt-3 rounded-xl border border-line">
-          <div className="flex items-center gap-3 border-b border-line px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-ink-subtle">
+        <div className="mt-3 rounded-lg border border-line">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-2.5 text-13 font-semibold text-ink-subtle">
             <span className="w-4" />
             <span className="flex-1">Stage Name</span>
             <span className="flex items-center gap-1">Show in Reports</span>

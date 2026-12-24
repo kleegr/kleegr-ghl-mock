@@ -66,7 +66,7 @@ export function MessagingCompliance() {
             </Select>
           </Field>
         </div>
-        <div className="mt-1 rounded-xl border border-line px-4 py-1">
+        <div className="mt-1 rounded-lg border border-line px-4 py-1">
           <ToggleRow label="Auto-shorten links" desc="Wrap outbound links so clicks can be tracked." checked={form.linkShortener} onChange={(v) => set({ linkShortener: v })} />
           <div className="border-t border-line/70" />
           <ToggleRow label="Respect quiet hours" desc="Hold non-urgent messages outside 8am-9pm local time." checked={form.quietHours} onChange={(v) => set({ quietHours: v })} />
@@ -94,7 +94,7 @@ export function VoiceSettings() {
   return (
     <div className="space-y-4">
       <SettingsCard title="Call recording">
-        <div className="rounded-xl border border-line px-4 py-1">
+        <div className="rounded-lg border border-line px-4 py-1">
           <ToggleRow label="Record all calls by default" desc="New numbers inherit this setting." checked={form.recordAll} onChange={(v) => set({ recordAll: v })} />
           <div className="border-t border-line/70" />
           <ToggleRow label="Play recording disclosure" desc="Inform callers that the call may be recorded." checked={form.disclosure} onChange={(v) => set({ disclosure: v })} />
@@ -113,7 +113,7 @@ export function VoiceSettings() {
           </Button>
           <Button variant="ghost" size="sm" onClick={() => pushToast({ title: 'Upload audio - demo only', variant: 'info' })}>Upload audio</Button>
         </div>
-        <div className="mt-2 rounded-xl border border-line px-4 py-1">
+        <div className="mt-2 rounded-lg border border-line px-4 py-1">
           <ToggleRow label="Email voicemails" desc="Send a transcript and audio link when a voicemail arrives." checked={form.voicemailEmail} onChange={(v) => set({ voicemailEmail: v })} />
         </div>
         <SaveBar onSave={save} onCancel={() => setForm(committed)} />
@@ -168,7 +168,7 @@ export function AdditionalSettings() {
 
   return (
     <SettingsCard title="Additional phone settings">
-      <div className="rounded-xl border border-line px-4 py-1">
+      <div className="rounded-lg border border-line px-4 py-1">
         <ToggleRow label="Missed-call text-back" desc="Auto-text callers when a call is missed." checked={form.missedCallTextBack} onChange={(v) => set({ missedCallTextBack: v })} />
         <div className="border-t border-line/70" />
         <ToggleRow label="Call from mobile app" desc="Allow staff to place calls from the Kleegr app." checked={form.callFromApp} onChange={(v) => set({ callFromApp: v })} />
@@ -188,8 +188,8 @@ export function AdditionalSettings() {
 function StatusTile({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: 'good' | 'warn' | 'bad' }) {
   const ring = tone === 'good' ? 'border-good/30' : tone === 'warn' ? 'border-warn/40' : 'border-bad/40';
   return (
-    <div className={cx('rounded-xl border bg-surface px-4 py-3', ring)}>
-      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">{icon}{label}</div>
+    <div className={cx('rounded-lg border bg-surface px-4 py-3', ring)}>
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">{icon}{label}</div>
       <p className="mt-1 text-sm font-semibold text-ink">{value}</p>
     </div>
   );

@@ -156,7 +156,7 @@ export function InvoicesView({ onNavigate }: { onNavigate?: (section: string) =>
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-[30px] font-medium leading-tight tracking-[-0.025em] text-ink">Invoices</h2>
+          <h2 className="text-2xl font-medium leading-tight text-ink">Invoices</h2>
           <p className="mt-1 text-sm text-ink-muted">Create and manage all invoices generated for your business</p>
         </div>
         <div className="flex items-center gap-2">
@@ -270,7 +270,7 @@ export function InvoicesView({ onNavigate }: { onNavigate?: (section: string) =>
           <div data-tour="payments.invoiceDetail" className="space-y-4">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Billed to</p>
+                <p className="text-xs font-semibold text-ink-subtle">Billed to</p>
                 <p className="mt-0.5 font-semibold text-ink">{contactName(detail.contactId)}</p>
               </div>
               <InvoiceStatusBadge status={detail.status} />
@@ -281,7 +281,7 @@ export function InvoicesView({ onNavigate }: { onNavigate?: (section: string) =>
             </div>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-y border-line text-left text-[10px] uppercase tracking-wide text-ink-subtle">
+                <tr className="border-y border-line text-left text-11 text-ink-subtle">
                   <th className="py-2">Description</th>
                   <th className="py-2 text-right">Qty</th>
                   <th className="py-2 text-right">Price</th>
@@ -302,7 +302,7 @@ export function InvoicesView({ onNavigate }: { onNavigate?: (section: string) =>
             <div className="ml-auto w-56 space-y-1 text-sm">
               <div className="flex justify-between text-ink-muted"><span>Subtotal</span><span>{money(detail.subtotal)}</span></div>
               <div className="flex justify-between text-ink-muted"><span>Tax</span><span>{money(detail.tax)}</span></div>
-              <div className="flex justify-between border-t border-line pt-2 font-bold text-ink"><span>Total</span><span>{money(detail.total)}</span></div>
+              <div className="flex justify-between border-t border-line pt-2 font-semibold text-ink"><span>Total</span><span>{money(detail.total)}</span></div>
             </div>
           </div>
         )}
@@ -323,7 +323,7 @@ export function InvoicesView({ onNavigate }: { onNavigate?: (section: string) =>
         }
       >
         <div className="space-y-3">
-          <div className="grid place-items-center gap-2 rounded-xl border-2 border-dashed border-line bg-surface-sunken px-4 py-10 text-center">
+          <div className="grid place-items-center gap-2 rounded-lg border-2 border-dashed border-line bg-surface-sunken px-4 py-10 text-center">
             <Upload size={26} className="text-ink-subtle" />
             <p className="text-sm font-semibold text-ink">Drop a .csv file here</p>
             <p className="text-xs text-ink-muted">or click to browse — demo only, no file is uploaded</p>

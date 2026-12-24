@@ -105,7 +105,7 @@ function WorkspaceInner({ contact, onClose }: { contact: Contact; onClose: () =>
         </button>
         <Avatar name={fullName(contact)} size="md" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-lg font-bold leading-tight text-ink">{fullName(contact)}</h2>
+          <h2 className="truncate font-display text-lg font-semibold leading-tight text-ink">{fullName(contact)}</h2>
           <p className="truncate text-xs text-ink-muted">{company ? company.name : 'No company'} · {contact.source}</p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => openDialer(contact.phone)}><PhoneCall size={14} /> Call</Button>
@@ -150,14 +150,14 @@ function WorkspaceInner({ contact, onClose }: { contact: Contact; onClose: () =>
           <SectionLabel className="mt-5">Tags</SectionLabel>
           <div className="mb-2 flex flex-wrap gap-1">
             {contact.tags.map((t) => (
-              <span key={t} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">
+              <span key={t} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">
                 {t}
                 <button onClick={() => updateContact(contact.id, { tags: contact.tags.filter((x) => x !== t) })} aria-label={`Remove ${t}`} className="hover:text-bad">
                   <X size={10} />
                 </button>
               </span>
             ))}
-            {contact.tags.length === 0 && <span className="text-[11px] text-ink-subtle">No tags</span>}
+            {contact.tags.length === 0 && <span className="text-xs text-ink-subtle">No tags</span>}
           </div>
           <div className="flex gap-1.5">
             <input value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTag()} placeholder="Add tag…" className={`${INPUT_CLS} py-1.5`} />
@@ -218,9 +218,9 @@ function WorkspaceInner({ contact, onClose }: { contact: Contact; onClose: () =>
                 <MiniCard key={o.id}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-xs font-semibold text-ink">{o.name}</p>
-                    <span className="shrink-0 text-xs font-bold text-ink">{money(o.monetaryValue)}</span>
+                    <span className="shrink-0 text-xs font-semibold text-ink">{money(o.monetaryValue)}</span>
                   </div>
-                  <p className="text-[11px] text-ink-subtle">{pipe?.name} · {stage?.name}</p>
+                  <p className="text-xs text-ink-subtle">{pipe?.name} · {stage?.name}</p>
                 </MiniCard>
               );
             })}
@@ -230,7 +230,7 @@ function WorkspaceInner({ contact, onClose }: { contact: Contact; onClose: () =>
             {cAppts.length === 0 ? <Empty text="No appointments." /> : [...cAppts].sort((a, b) => +new Date(b.startTime) - +new Date(a.startTime)).map((a) => (
               <MiniCard key={a.id}>
                 <p className="truncate text-xs font-semibold text-ink">{a.title}</p>
-                <p className="text-[11px] text-ink-subtle">{dateLabel(a.startTime)} · {clockTime(a.startTime)} · {a.status.replace('_', ' ')}</p>
+                <p className="text-xs text-ink-subtle">{dateLabel(a.startTime)} · {clockTime(a.startTime)} · {a.status.replace('_', ' ')}</p>
               </MiniCard>
             ))}
           </RelatedBlock>
@@ -242,7 +242,7 @@ function WorkspaceInner({ contact, onClose }: { contact: Contact; onClose: () =>
                   <CheckSquare size={12} className={t.status === 'completed' ? 'text-good' : 'text-ink-subtle'} />
                   <p className={cx('truncate text-xs font-medium text-ink', t.status === 'completed' && 'line-through opacity-70')}>{t.title}</p>
                 </div>
-                <p className="text-[11px] text-ink-subtle">Due {dateLabel(t.dueDate)}</p>
+                <p className="text-xs text-ink-subtle">Due {dateLabel(t.dueDate)}</p>
               </MiniCard>
             ))}
           </RelatedBlock>
@@ -252,9 +252,9 @@ function WorkspaceInner({ contact, onClose }: { contact: Contact; onClose: () =>
               <MiniCard key={i.id}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-xs font-semibold text-ink">{i.number}</p>
-                  <span className="text-xs font-bold text-ink">{money(i.total)}</span>
+                  <span className="text-xs font-semibold text-ink">{money(i.total)}</span>
                 </div>
-                <p className="text-[11px] text-ink-subtle capitalize">{i.status}</p>
+                <p className="text-xs text-ink-subtle capitalize">{i.status}</p>
               </MiniCard>
             ))}
           </RelatedBlock>
@@ -286,7 +286,7 @@ function Timeline({ events }: { events: TimelineEvent[] }) {
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-semibold text-ink">{ev.title}</p>
-              <span className="shrink-0 text-[11px] text-ink-subtle">{relativeTime(ev.at)}</span>
+              <span className="shrink-0 text-xs text-ink-subtle">{relativeTime(ev.at)}</span>
             </div>
             {ev.detail && <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{ev.detail}</p>}
           </div>
@@ -303,10 +303,10 @@ function ConversationList({ convos, messages }: { convos: Conversation[]; messag
       {convos.map((conv) => {
         const last = messages.filter((m) => conv.messageIds.includes(m.id)).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0];
         return (
-          <li key={conv.id} className="rounded-xl border border-line bg-surface p-3">
+          <li key={conv.id} className="rounded-lg border border-line bg-surface p-3">
             <div className="mb-1 flex items-center justify-between gap-2">
               <Badge tone="neutral" size="sm">{CHANNEL_LABEL[conv.channel] ?? conv.channel}</Badge>
-              <span className="text-[11px] text-ink-subtle">{relativeTime(conv.lastMessageAt)}</span>
+              <span className="text-xs text-ink-subtle">{relativeTime(conv.lastMessageAt)}</span>
             </div>
             {last && <p className="line-clamp-2 text-xs text-ink-muted">{last.body}</p>}
           </li>
@@ -323,7 +323,7 @@ function CustomFields({ contact }: { contact: Contact }) {
     <dl className="flex flex-col gap-1.5">
       {entries.map(([key, value]) => (
         <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-line px-2.5 py-1.5">
-          <dt className="text-[11px] font-semibold capitalize text-ink-muted">{key.replace(/([A-Z])/g, ' $1').trim()}</dt>
+          <dt className="text-xs font-semibold capitalize text-ink-muted">{key.replace(/([A-Z])/g, ' $1').trim()}</dt>
           <dd className="truncate text-xs text-ink">{String(value)}</dd>
         </div>
       ))}
@@ -332,7 +332,7 @@ function CustomFields({ contact }: { contact: Contact }) {
 }
 
 function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx('mb-2 text-[10px] font-bold uppercase tracking-wider text-ink-subtle', className)}>{children}</p>;
+  return <p className={cx('mb-2 text-11 font-semibold text-ink-subtle', className)}>{children}</p>;
 }
 function InfoRow({ icon, value }: { icon: ReactNode; value: string }) {
   return (
@@ -346,8 +346,8 @@ function RelatedBlock({ title, count, children }: { title: string; count: number
   return (
     <div className="mb-5">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">{title}</p>
-        <span className="rounded-full bg-surface-sunken px-1.5 text-[10px] font-bold text-ink-subtle">{count}</span>
+        <p className="text-11 font-semibold text-ink-subtle">{title}</p>
+        <span className="rounded-full bg-surface-sunken px-1.5 text-11 font-semibold text-ink-subtle">{count}</span>
       </div>
       <div className="flex flex-col gap-2">{children}</div>
     </div>

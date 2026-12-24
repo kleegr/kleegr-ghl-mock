@@ -46,7 +46,7 @@ export function BuilderPicker({ kind, onClose, onSelect, onExpand }: PickerProps
     >
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
-        <h2 className="text-lg font-bold text-ink">{isTrigger ? 'Add Trigger' : 'Actions'}</h2>
+        <h2 className="text-lg font-semibold text-ink">{isTrigger ? 'Add Trigger' : 'Actions'}</h2>
         <div className="flex items-center gap-1 text-ink-subtle">
           <button onClick={onExpand} className="rounded-lg p-1.5 hover:bg-surface-sunken hover:text-ink" aria-label="Expand">
             <Maximize2 size={17} />
@@ -59,10 +59,10 @@ export function BuilderPicker({ kind, onClose, onSelect, onExpand }: PickerProps
 
       {/* Search */}
       <div className="flex items-center gap-2 px-5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line text-ink-subtle">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line text-ink-subtle">
           <LayoutGrid size={18} />
         </span>
-        <div className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line px-3">
+        <div className="flex h-10 flex-1 items-center gap-2 rounded-lg border border-line px-3">
           <Search size={16} className="shrink-0 text-ink-subtle" />
           <input
             value={query}
@@ -117,7 +117,7 @@ export function BuilderPicker({ kind, onClose, onSelect, onExpand }: PickerProps
               <div key={group.id} className="mb-1">
                 <button
                   onClick={() => setOpenGroups((s) => ({ ...s, [group.id]: !open }))}
-                  className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-sm font-bold text-ink hover:bg-surface-sunken"
+                  className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-sm font-semibold text-ink hover:bg-surface-sunken"
                 >
                   <span>{group.label}</span>
                   <ChevronDown size={16} className={cx('text-ink-subtle transition-transform', !open && '-rotate-90')} />
@@ -139,13 +139,13 @@ export function BuilderPicker({ kind, onClose, onSelect, onExpand }: PickerProps
                             <span className="flex items-center gap-2">
                               <span className="truncate text-sm font-semibold text-ink">{item.label}</span>
                               {item.category && (
-                                <span className="shrink-0 rounded bg-surface-sunken px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                                <span className="shrink-0 rounded bg-surface-sunken px-1.5 py-0.5 text-11 font-semibold text-ink-subtle">
                                   {item.category}
                                 </span>
                               )}
                             </span>
                             {item.desc && <span className="mt-0.5 block text-xs text-ink-muted">{item.desc}</span>}
-                            {item.example && <span className="mt-0.5 block text-[11px] italic text-ink-subtle">{item.example}</span>}
+                            {item.example && <span className="mt-0.5 block text-xs italic text-ink-subtle">{item.example}</span>}
                           </span>
                           <ChevronRight size={16} className="mt-1 shrink-0 text-ink-subtle opacity-0 transition-opacity group-hover:opacity-100" />
                         </button>

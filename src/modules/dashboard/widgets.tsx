@@ -19,10 +19,10 @@ import { money, relativeTime, dateLabel, clockTime, fullName } from '@/utils';
 import type { DashWidget, WidgetKind } from './dashboardData';
 import type { ActivityItem, ActivityType, MetricsCtx } from './metrics';
 
-const PIE_COLORS = ['#1f6feb', '#12986a', '#d99111', '#7c3aed', '#d9363e', '#0891b2', '#db2777', '#65a30d'];
+const PIE_COLORS = ['#155eef', '#12986a', '#d99111', '#7c3aed', '#d9363e', '#0891b2', '#db2777', '#65a30d'];
 
 const STATUS_COLOR: Record<'open' | 'won' | 'lost' | 'abandoned', string> = {
-  open: '#1f6feb',
+  open: '#155eef',
   won: '#12986a',
   lost: '#d9363e',
   abandoned: '#98a2b3',
@@ -33,7 +33,7 @@ const ACTIVITY_COLORS: Record<ActivityType, string> = {
   conversation: 'bg-good/10 text-good',
   opportunity: 'bg-warn/10 text-warn',
   appointment: 'bg-[#ede9fe] text-[#5b21b6]',
-  invoice: 'bg-[#dcfce7] text-[#166534]',
+  invoice: 'bg-[#dcfce7] text-good',
   review: 'bg-warn/10 text-warn',
   call: 'bg-bad/10 text-bad',
 };
@@ -45,7 +45,7 @@ const ACTIVITY_LABELS: Record<ActivityType, string> = {
 function ChartTip({ active, payload, label }: { active?: boolean; payload?: { value: number; name?: string }[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-xs shadow-pop">
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-pop">
       {label && <p className="mb-1 font-semibold text-ink">{label}</p>}
       {payload.map((p, i) => (
         <p key={i} className="text-ink-muted">
@@ -89,7 +89,7 @@ function kpiSpec(kind: WidgetKind, ctx: MetricsCtx): KpiSpec {
     case 'kpiNewContacts':
       return { value: k.newContacts, sub: ctx.range.label.toLowerCase(), delta: { pct: 8, positive: true }, accent: 'bg-good/10 text-good' };
     case 'kpiRevenue':
-      return { value: money(k.revenue), sub: `${k.paidCount} invoices paid`, delta: { pct: 21, positive: true }, accent: 'bg-[#dcfce7] text-[#166534]', spark: ctx.spark(Math.max(1, k.revenue / 1000), 10) };
+      return { value: money(k.revenue), sub: `${k.paidCount} invoices paid`, delta: { pct: 21, positive: true }, accent: 'bg-[#dcfce7] text-good', spark: ctx.spark(Math.max(1, k.revenue / 1000), 10) };
     case 'kpiTasks':
       return { value: k.openTasks, sub: k.overdueTasks > 0 ? `${k.overdueTasks} overdue` : 'all on time', accent: k.overdueTasks > 0 ? 'bg-bad/10 text-bad' : 'bg-good/10 text-good' };
     case 'kpiReviews':
@@ -97,7 +97,7 @@ function kpiSpec(kind: WidgetKind, ctx: MetricsCtx): KpiSpec {
     case 'kpiUnread':
       return { value: k.unread, sub: 'awaiting reply', delta: { pct: 3, positive: false }, accent: 'bg-[#ede9fe] text-[#5b21b6]' };
     case 'kpiAppointments':
-      return { value: k.upcomingAppts, sub: 'confirmed ahead', accent: 'bg-[#e0f2fe] text-[#075985]' };
+      return { value: k.upcomingAppts, sub: 'confirmed ahead', accent: 'bg-brand-soft text-[#075985]' };
     default:
       return { value: '—', accent: 'bg-surface-sunken text-ink-muted' };
   }
@@ -108,16 +108,16 @@ function KpiBody({ kind, ctx, icon }: { kind: WidgetKind; ctx: MetricsCtx; icon:
   return (
     <div className="px-4 pb-4 pt-1">
       <div className="flex items-start justify-between">
-        <span className={`grid h-9 w-9 place-items-center rounded-xl text-sm ${spec.accent}`}>{icon}</span>
+        <span className={`grid h-9 w-9 place-items-center rounded-lg text-sm ${spec.accent}`}>{icon}</span>
         {spec.delta && (
-          <span className={`flex items-center gap-0.5 text-[11px] font-semibold ${spec.delta.positive ? 'text-good' : 'text-bad'}`}>
+          <span className={`flex items-center gap-0.5 text-xs font-semibold ${spec.delta.positive ? 'text-good' : 'text-bad'}`}>
             {spec.delta.positive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
             {Math.abs(spec.delta.pct)}%
           </span>
         )}
       </div>
-      <p className="mt-2 font-display text-2xl font-extrabold leading-none text-ink">{spec.value}</p>
-      {spec.sub && <p className="mt-1 text-[11px] capitalize text-ink-muted">{spec.sub}</p>}
+      <p className="mt-2 font-display text-2xl font-semibold leading-none text-ink">{spec.value}</p>
+      {spec.sub && <p className="mt-1 text-xs capitalize text-ink-muted">{spec.sub}</p>}
       {spec.spark && <Spark data={spec.spark} />}
     </div>
   );
@@ -157,8 +157,8 @@ function OpportunityValueBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
   const m = ctx.pipelineMetric(pid);
   return (
     <div className="px-4 pb-4 pt-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">Open value</p>
-      <p className="mt-1 font-display text-2xl font-extrabold leading-none text-ink">{money(m.openValue)}</p>
+      <p className="text-xs font-semibold text-ink-subtle">Open value</p>
+      <p className="mt-1 font-display text-2xl font-semibold leading-none text-ink">{money(m.openValue)}</p>
       <Spark data={ctx.spark(Math.max(1, m.openValue / 1000), 16)} />
       <div className="mt-2 flex items-center justify-between rounded-lg bg-surface-sunken px-3 py-2 text-xs">
         <span className="text-ink-muted">Won value</span>
@@ -182,7 +182,7 @@ function ConversionRateBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
           <circle cx="48" cy="48" r={R} fill="none" stroke="rgb(var(--surface-sunken))" strokeWidth="9" />
           <circle cx="48" cy="48" r={R} fill="none" stroke="rgb(var(--good))" strokeWidth="9" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C - (C * pct) / 100} />
         </svg>
-        <span className="absolute font-display text-xl font-extrabold text-ink">{pct}%</span>
+        <span className="absolute font-display text-xl font-semibold text-ink">{pct}%</span>
       </div>
       <div className="min-w-0 flex-1 space-y-1.5 text-xs">
         <div className="flex items-center justify-between"><span className="text-ink-muted">Won</span><span className="font-semibold text-good">{m.statusCounts.won}</span></div>
@@ -208,13 +208,13 @@ function FunnelBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
         const conv = Math.round((s.count / top) * 100);
         return (
           <div key={s.id} className="flex items-center gap-3">
-            <span className="w-28 shrink-0 truncate text-right text-[11px] text-ink-muted" title={s.name}>{s.name}</span>
+            <span className="w-28 shrink-0 truncate text-right text-xs text-ink-muted" title={s.name}>{s.name}</span>
             <div className="relative h-7 flex-1 overflow-hidden rounded-md bg-surface-sunken">
-              <div className="flex h-full items-center rounded-md px-2 text-[11px] font-semibold text-white" style={{ width: `${widthPct}%`, background: PIE_COLORS[i % PIE_COLORS.length] }}>
+              <div className="flex h-full items-center rounded-md px-2 text-xs font-semibold text-white" style={{ width: `${widthPct}%`, background: PIE_COLORS[i % PIE_COLORS.length] }}>
                 {s.count}
               </div>
             </div>
-            <span className="w-9 shrink-0 text-right text-[11px] font-semibold text-ink-subtle">{conv}%</span>
+            <span className="w-9 shrink-0 text-right text-xs font-semibold text-ink-subtle">{conv}%</span>
           </div>
         );
       })}
@@ -257,7 +257,7 @@ function LeadSourcesBody({ ctx }: { ctx: MetricsCtx }) {
           <Tooltip content={<ChartTip />} />
         </PieChart>
       </ResponsiveContainer>
-      <ul className="flex-1 space-y-1.5 text-[11px]">
+      <ul className="flex-1 space-y-1.5 text-xs">
         {sources.slice(0, 5).map((ls, i) => (
           <li key={ls.source} className="flex items-center gap-2">
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
@@ -309,10 +309,10 @@ function LeadTrendBody({ ctx }: { ctx: MetricsCtx }) {
 function ActivityRow({ item }: { item: ActivityItem }) {
   return (
     <li className="flex items-start gap-3 px-4 py-2.5">
-      <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${ACTIVITY_COLORS[item.type]}`}>{ACTIVITY_LABELS[item.type]}</span>
+      <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-11 font-semibold ${ACTIVITY_COLORS[item.type]}`}>{ACTIVITY_LABELS[item.type]}</span>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-1 text-xs text-ink">{item.label}</p>
-        <p className="mt-0.5 text-[11px] text-ink-subtle">{relativeTime(item.time)}</p>
+        <p className="mt-0.5 text-xs text-ink-subtle">{relativeTime(item.time)}</p>
       </div>
     </li>
   );
@@ -336,7 +336,7 @@ function TasksDueBody({ ctx }: { ctx: MetricsCtx }) {
             <div className="min-w-0 flex-1">
               <p className="line-clamp-1 text-xs font-medium text-ink">{task.title}</p>
               <div className="mt-0.5 flex items-center gap-2">
-                <span className={`text-[11px] font-semibold ${overdue ? 'text-bad' : 'text-ink-subtle'}`}>{overdue ? 'Overdue · ' : ''}{dateLabel(task.dueDate)}</span>
+                <span className={`text-xs font-semibold ${overdue ? 'text-bad' : 'text-ink-subtle'}`}>{overdue ? 'Overdue · ' : ''}{dateLabel(task.dueDate)}</span>
                 <Badge tone={task.priority === 'high' ? 'bad' : task.priority === 'medium' ? 'warn' : 'neutral'}>{task.priority}</Badge>
               </div>
             </div>
@@ -357,10 +357,10 @@ function AppointmentsBody({ ctx }: { ctx: MetricsCtx }) {
         const cal = ctx.data.calendars.find((c) => c.id === appt.calendarId);
         return (
           <li key={appt.id} className="flex items-start gap-3 px-4 py-2.5">
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: cal?.color ?? '#1f6feb' }} />
+            <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: cal?.color ?? '#155eef' }} />
             <div className="min-w-0 flex-1">
               <p className="line-clamp-1 text-xs font-medium text-ink">{contact ? fullName(contact) : 'Contact'}</p>
-              <p className="mt-0.5 text-[11px] text-ink-subtle">{cal?.name ?? 'Appointment'} · {dateLabel(appt.startTime)} {clockTime(appt.startTime)}</p>
+              <p className="mt-0.5 text-xs text-ink-subtle">{cal?.name ?? 'Appointment'} · {dateLabel(appt.startTime)} {clockTime(appt.startTime)}</p>
             </div>
             <Badge tone="brand">{appt.status}</Badge>
           </li>

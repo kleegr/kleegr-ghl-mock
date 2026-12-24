@@ -109,25 +109,25 @@ export function ContactsView() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Live GHL-style smart-list strip */}
-      <div className="flex h-16 shrink-0 items-stretch justify-between border-b border-[#e4e8ee] bg-white px-5">
+      <div className="flex h-16 shrink-0 items-stretch justify-between border-b border-line bg-white px-5">
         <div className="flex min-w-0 items-stretch gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setSmartList('all')}
             className={cx(
-              'flex h-full shrink-0 items-center border-b-2 px-1 text-[13px] font-semibold transition-colors',
-              smartList === 'all' ? 'border-[#1689f4] text-[#1266c9]' : 'border-transparent text-[#667085] hover:text-[#344054]',
+              'flex h-full shrink-0 items-center border-b-2 px-1 text-sm font-semibold transition-colors',
+              smartList === 'all' ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink-strong',
             )}
           >
             All
           </button>
           {smartList !== 'all' && (
-            <button className="flex h-full shrink-0 items-center border-b-2 border-[#1689f4] px-1 text-[13px] font-semibold text-[#1266c9]">
+            <button className="flex h-full shrink-0 items-center border-b-2 border-brand px-1 text-sm font-semibold text-brand-link">
               {def.label}
             </button>
           )}
           <button
             onClick={() => setView('smart-lists')}
-            className="flex h-full shrink-0 items-center gap-1 border-b-2 border-transparent px-1 text-[13px] font-medium text-[#667085] hover:text-[#344054]"
+            className="flex h-full shrink-0 items-center gap-1 border-b-2 border-transparent px-1 text-sm font-medium text-ink-gray hover:text-ink-strong"
           >
             <Plus size={14} /> Add
           </button>
@@ -137,7 +137,7 @@ export function ContactsView() {
           <button
             onClick={() => setShowAdd(true)}
             data-tour="contacts.addButton"
-            className="grid h-9 w-9 place-items-center rounded-md border border-[#d7dde6] bg-white text-[#475467] transition-colors hover:bg-[#f7f9fb]"
+            className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink-muted transition-colors hover:bg-surface-sunken"
             aria-label="Add contact"
             title="Add contact"
           >
@@ -145,13 +145,13 @@ export function ContactsView() {
           </button>
           <button
             onClick={() => setView('imports')}
-            className="flex h-9 items-center gap-1.5 rounded-md bg-[#1689f4] px-3.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#0878df]"
+            className="flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-sm font-semibold text-white shadow-sm hover:bg-brand"
           >
             <Upload size={14} /> Import
           </button>
           <button
             onClick={() => setTopMenu((v) => !v)}
-            className="grid h-9 w-9 place-items-center rounded-md border border-[#d7dde6] bg-white text-[#667085] hover:bg-[#f7f9fb]"
+            className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink-gray hover:bg-surface-sunken"
             aria-label="More contact actions"
           >
             <MoreVertical size={16} />
@@ -159,7 +159,7 @@ export function ContactsView() {
           {topMenu && (
             <>
               <button className="fixed inset-0 z-10 cursor-default" onClick={() => setTopMenu(false)} aria-label="Close menu" />
-              <div className="absolute right-0 top-[52px] z-20 w-44 overflow-hidden rounded-lg border border-[#e0e5ec] bg-white py-1 text-[13px] shadow-pop">
+              <div className="absolute right-0 top-[52px] z-20 w-44 overflow-hidden rounded-lg border border-line bg-white py-1 text-sm shadow-pop">
                 {['Export contacts', 'Restore contacts', 'Audit logs'].map((label) => (
                   <button
                     key={label}
@@ -167,7 +167,7 @@ export function ContactsView() {
                       setTopMenu(false);
                       pushToast({ title: label, description: 'This action is simulated in the demo.', variant: 'info' });
                     }}
-                    className="block w-full px-3 py-2 text-left text-[#344054] hover:bg-[#f5f7fa]"
+                    className="block w-full px-3 py-2 text-left text-ink-strong hover:bg-surface-sunken"
                   >
                     {label}
                   </button>
@@ -179,27 +179,27 @@ export function ContactsView() {
       </div>
 
       {/* Inset contact grid */}
-      <div className="min-h-0 flex-1 bg-[#f3f5f8] p-4">
-        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-[12px] border border-[#e1e6ed] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          <div className="flex min-h-[55px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#e5e9ef] px-3.5 py-2.5">
+      <div className="min-h-0 flex-1 bg-surface p-4">
+        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+          <div className="flex min-h-[55px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowFilters(true)}
                 data-tour="contacts.advancedFiltersButton"
                 className={cx(
-                  'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold',
+                  'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-13 font-semibold',
                   activeFilterCount
-                    ? 'border-[#1689f4] bg-[#eef6ff] text-[#1266c9]'
-                    : 'border-[#d7dde6] bg-white text-[#475467] hover:bg-[#f8fafc]',
+                    ? 'border-brand bg-brand-soft text-brand-link'
+                    : 'border-line-strong bg-white text-ink-muted hover:bg-surface-sunken',
                 )}
               >
                 <Filter size={13} /> Filters
-                {activeFilterCount > 0 && <span className="rounded-full bg-[#1689f4] px-1.5 py-px text-[9px] font-bold text-white">{activeFilterCount}</span>}
+                {activeFilterCount > 0 && <span className="rounded-full bg-brand px-1.5 py-px text-10 font-semibold text-white">{activeFilterCount}</span>}
               </button>
 
-              <label className="relative flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-[#d7dde6] bg-white px-2.5 text-[12px] font-semibold text-[#475467] hover:bg-[#f8fafc]">
+              <label className="relative flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-white px-2.5 text-13 font-semibold text-ink-muted hover:bg-surface-sunken">
                 <ArrowUpDown size={13} /> Sort
-                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#eef1f5] px-1 text-[9px] text-[#667085]">1</span>
+                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-surface-sunken px-1 text-10 text-ink-gray">1</span>
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortKey)}
@@ -210,7 +210,7 @@ export function ContactsView() {
                 </select>
               </label>
 
-              <span className="whitespace-nowrap rounded-full bg-[#e9f3ff] px-2.5 py-1 text-[11px] font-semibold text-[#1670d2]">
+              <span className="whitespace-nowrap rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-link">
                 {displayedCount} Contacts
               </span>
             </div>
@@ -219,15 +219,15 @@ export function ContactsView() {
               <div ref={colRef} className="relative">
                 <button
                   onClick={() => setColMenu((v) => !v)}
-                  className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[12px] font-medium text-[#667085] hover:bg-[#f3f5f8]"
+                  className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-13 font-medium text-ink-gray hover:bg-surface-sunken"
                 >
                   <Columns3 size={13} /> {visibleColumns.size + 1}/73 columns
                 </button>
                 {colMenu && (
-                  <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-[10px] border border-[#dfe4eb] bg-white p-2 shadow-pop">
-                    <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#98a2b3]">Manage fields</p>
+                  <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-lg border border-line bg-white p-2 shadow-pop">
+                    <p className="px-2 py-1 text-11 font-semibold text-ink-subtle">Manage fields</p>
                     {CONTACT_COLUMNS.map((c) => (
-                      <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[12px] text-[#344054] hover:bg-[#f4f6f8]">
+                      <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-13 text-ink-strong hover:bg-surface-sunken">
                         <input
                           type="checkbox"
                           checked={visibleColumns.has(c.id)}
@@ -238,7 +238,7 @@ export function ContactsView() {
                               return next;
                             })
                           }
-                          className="h-3.5 w-3.5 rounded border-[#cbd3df] accent-[#1689f4]"
+                          className="h-3.5 w-3.5 rounded border-line-strong accent-brand"
                         />
                         {c.label}
                       </label>
@@ -248,15 +248,15 @@ export function ContactsView() {
               </div>
 
               <div className="relative w-[230px] max-w-[38vw] min-w-[150px]">
-                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#98a2b3]" />
+                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search contacts"
-                  className="h-8 w-full rounded-md border border-[#d7dde6] bg-white pl-8 pr-7 text-[12px] text-[#344054] outline-none placeholder:text-[#98a2b3] focus:border-[#1689f4] focus:ring-2 focus:ring-[#1689f4]/10"
+                  className="h-8 w-full rounded-md border border-line-strong bg-white pl-8 pr-7 text-13 text-ink-strong outline-none placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/10"
                 />
                 {search && (
-                  <button onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-[#98a2b3] hover:text-[#475467]">
+                  <button onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted">
                     <X size={12} />
                   </button>
                 )}
@@ -278,14 +278,14 @@ export function ContactsView() {
             />
           </div>
 
-          <div className="flex h-11 shrink-0 items-center justify-between border-t border-[#e5e9ef] bg-white px-3.5 text-[11px] text-[#667085]">
+          <div className="flex h-11 shrink-0 items-center justify-between border-t border-line bg-white px-3.5 text-xs text-ink-gray">
             <span>{filtered.length ? 1 : 0}–{Math.min(filtered.length, 20)} of {displayedCount}</span>
             <div className="flex items-center gap-1.5">
-              <button className="grid h-7 w-7 place-items-center rounded-md border border-[#d7dde6] text-[#98a2b3]" aria-label="Previous page">
+              <button className="grid h-7 w-7 place-items-center rounded-md border border-line-strong text-ink-subtle" aria-label="Previous page">
                 <ChevronLeft size={13} />
               </button>
-              <span className="grid h-7 min-w-7 place-items-center rounded-md bg-[#1689f4] px-2 font-semibold text-white">1</span>
-              <button className="grid h-7 w-7 place-items-center rounded-md border border-[#d7dde6] text-[#667085] hover:bg-[#f5f7fa]" aria-label="Next page">
+              <span className="grid h-7 min-w-7 place-items-center rounded-md bg-brand px-2 font-semibold text-white">1</span>
+              <button className="grid h-7 w-7 place-items-center rounded-md border border-line-strong text-ink-gray hover:bg-surface-sunken" aria-label="Next page">
                 <ChevronRight size={13} />
               </button>
             </div>

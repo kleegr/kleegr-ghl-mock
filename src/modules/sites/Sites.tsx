@@ -159,9 +159,9 @@ function SiteTable({ rows, search, onSelect }: { rows: SiteRecord[]; search: str
   return (
     <div className="overflow-x-auto px-3 pb-3">
       <table className="w-full border-collapse text-left text-xs">
-        <thead><tr className="border border-line bg-[#f9fafc] text-ink"><th className="w-[54%] px-3 py-2.5 font-semibold">Name</th><th className="w-[24%] border-l border-line px-3 py-2.5 font-semibold">Last updated</th><th className="w-[18%] border-l border-line px-3 py-2.5 font-semibold">Funnel steps</th><th className="w-12 border-l border-line" /></tr></thead>
+        <thead><tr className="border border-line bg-surface-sunken text-ink"><th className="w-[54%] px-3 py-2.5 font-semibold">Name</th><th className="w-[24%] border-l border-line px-3 py-2.5 font-semibold">Last updated</th><th className="w-[18%] border-l border-line px-3 py-2.5 font-semibold">Funnel steps</th><th className="w-12 border-l border-line" /></tr></thead>
         <tbody>{visibleRows.map((item, index) => (
-          <tr key={item.id} className="cursor-pointer border-x border-b border-line bg-surface text-ink hover:bg-[#f8fbff]" onClick={() => onSelect(item)}>
+          <tr key={item.id} className="cursor-pointer border-x border-b border-line bg-surface text-ink hover:bg-surface-sunken" onClick={() => onSelect(item)}>
             <td className="px-3 py-[13px]">
               <button type="button" onClick={(event) => { event.stopPropagation(); onSelect(item); }} className="flex w-full items-center gap-2.5 text-left font-medium">
                 {index === 0 && item.id.startsWith('f') ? <Folder size={17} className="text-ink-muted" /> : null}{item.name}{item.status === 'Draft' ? <Badge tone="neutral">Draft</Badge> : null}
@@ -172,27 +172,27 @@ function SiteTable({ rows, search, onSelect }: { rows: SiteRecord[]; search: str
         ))}</tbody>
       </table>
       {visibleRows.length === 0 ? <div className="border-x border-b border-line py-16 text-center text-sm text-ink-muted">No sites match that search.</div> : null}
-      <div className="flex items-center justify-end gap-4 px-1 py-3 text-[11px] text-ink-muted"><span>Rows per page&nbsp;&nbsp;10</span><span>1 - {visibleRows.length} of {visibleRows.length}</span><button className="rounded border border-line px-2 py-1 disabled:opacity-40" disabled>Previous</button><button className="grid h-7 w-7 place-items-center rounded border border-brand text-brand">1</button><button className="rounded border border-line px-2 py-1 disabled:opacity-40" disabled>Next</button></div>
+      <div className="flex items-center justify-end gap-4 px-1 py-3 text-xs text-ink-muted"><span>Rows per page&nbsp;&nbsp;10</span><span>1 - {visibleRows.length} of {visibleRows.length}</span><button className="rounded border border-line px-2 py-1 disabled:opacity-40" disabled>Previous</button><button className="grid h-7 w-7 place-items-center rounded border border-brand text-brand">1</button><button className="rounded border border-line px-2 py-1 disabled:opacity-40" disabled>Next</button></div>
     </div>
   );
 }
 
 function RecordsWorkspace({ rows, search, onSearch, onSelect }: { rows: SiteRecord[]; search: string; onSearch: (value: string) => void; onSelect: (item: SiteRecord) => void }) {
-  return <div className="rounded-xl border border-[#edf0f4] bg-surface shadow-card"><ListToolbar search={search} onSearch={onSearch} /><SiteTable rows={rows} search={search} onSelect={onSelect} /></div>;
+  return <div className="rounded-lg border border-line bg-surface shadow-card"><ListToolbar search={search} onSearch={onSearch} /><SiteTable rows={rows} search={search} onSelect={onSelect} /></div>;
 }
 
 function FormsWorkspace({ type, onOpen }: { type: 'forms' | 'surveys'; onOpen: (name: string) => void }) {
   const rows = type === 'forms' ? FORMS : SURVEYS;
   return (
-    <div className="rounded-xl border border-[#edf0f4] bg-surface p-3 shadow-card">
+    <div className="rounded-lg border border-line bg-surface p-3 shadow-card">
       <div className="flex h-11 items-center justify-between px-1">
         <div className="flex items-center gap-2 text-xs font-medium text-ink-muted"><Home size={15} /> Home</div>
         <label className="flex h-8 w-64 items-center gap-2 rounded-md border border-line px-2.5 text-ink-muted"><Search size={14} /><input aria-label={`Search ${type}`} className="w-full bg-transparent text-xs outline-none" placeholder={`Search ${type}`} /></label>
       </div>
       <table className="w-full border-collapse text-left text-xs">
-        <thead><tr className="border border-line bg-[#f9fafc]"><th className="px-3 py-2.5">Name</th><th className="border-l border-line px-3 py-2.5">Submissions</th><th className="border-l border-line px-3 py-2.5">Last updated</th><th className="w-12 border-l border-line" /></tr></thead>
+        <thead><tr className="border border-line bg-surface-sunken"><th className="px-3 py-2.5">Name</th><th className="border-l border-line px-3 py-2.5">Submissions</th><th className="border-l border-line px-3 py-2.5">Last updated</th><th className="w-12 border-l border-line" /></tr></thead>
         <tbody>{rows.map((item) => (
-          <tr key={item.id} className="cursor-pointer border-x border-b border-line hover:bg-[#f8fbff]" onClick={() => onOpen(item.name)}>
+          <tr key={item.id} className="cursor-pointer border-x border-b border-line hover:bg-surface-sunken" onClick={() => onOpen(item.name)}>
             <td className="px-3 py-3.5">
               <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(item.name); }} className="flex w-full items-center gap-2.5 text-left font-medium"><FileText size={16} className="text-brand" />{item.name}<Badge tone={item.status === 'Published' ? 'good' : 'neutral'}>{item.status}</Badge></button>
             </td>
@@ -208,8 +208,8 @@ function AnalyticsWorkspace() {
   const bars = [44, 66, 52, 78, 62, 88, 74, 93, 71, 82, 68, 89];
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_310px]">
-      <div className="rounded-xl border border-line bg-surface p-5 shadow-card"><div className="flex items-start justify-between"><div><p className="font-semibold text-ink">Traffic overview</p><p className="mt-1 text-xs text-ink-muted">Visitors across funnels and websites</p></div><Badge tone="brand">Last 30 days</Badge></div><div className="mt-8 flex h-52 items-end gap-3 border-b border-line px-2">{bars.map((height, index) => <div key={index} className="flex-1 rounded-t bg-brand/75" style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-[10px] text-ink-subtle"><span>Aug 8</span><span>Aug 15</span><span>Aug 22</span><span>Aug 29</span><span>Sep 5</span></div></div>
-      <div className="space-y-3">{[['Total visitors', '18,492', '+12.4%'], ['Conversions', '1,287', '+8.2%'], ['Conversion rate', '7.0%', '+1.1%'], ['Sales', '$42,680', '+14.8%']].map(([label, value, change]) => <div key={label} className="rounded-xl border border-line bg-surface p-4 shadow-card"><p className="text-xs text-ink-muted">{label}</p><div className="mt-1 flex items-end justify-between"><strong className="text-2xl text-ink">{value}</strong><span className="text-xs font-semibold text-good">{change}</span></div></div>)}</div>
+      <div className="rounded-lg border border-line bg-surface p-5 shadow-card"><div className="flex items-start justify-between"><div><p className="font-semibold text-ink">Traffic overview</p><p className="mt-1 text-xs text-ink-muted">Visitors across funnels and websites</p></div><Badge tone="brand">Last 30 days</Badge></div><div className="mt-8 flex h-52 items-end gap-3 border-b border-line px-2">{bars.map((height, index) => <div key={index} className="flex-1 rounded-t bg-brand/75" style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-11 text-ink-subtle"><span>Aug 8</span><span>Aug 15</span><span>Aug 22</span><span>Aug 29</span><span>Sep 5</span></div></div>
+      <div className="space-y-3">{[['Total visitors', '18,492', '+12.4%'], ['Conversions', '1,287', '+8.2%'], ['Conversion rate', '7.0%', '+1.1%'], ['Sales', '$42,680', '+14.8%']].map(([label, value, change]) => <div key={label} className="rounded-lg border border-line bg-surface p-4 shadow-card"><p className="text-xs text-ink-muted">{label}</p><div className="mt-1 flex items-end justify-between"><strong className="text-2xl text-ink">{value}</strong><span className="text-xs font-semibold text-good">{change}</span></div></div>)}</div>
     </div>
   );
 }
@@ -218,7 +218,7 @@ function BuilderPreview({ item, onClose }: { item: SiteRecord | null; onClose: (
   if (!item) return null;
   const rate = item.visits ? Math.round((item.conversions / item.visits) * 100) : 0;
   return (
-    <Modal open onClose={onClose} size="lg" title={item.name}><div className="space-y-4" data-tour="sites.builderPreview"><div className="flex items-center gap-2"><Badge tone={item.status === 'Published' ? 'good' : 'neutral'}>{item.status}</Badge><span className="text-xs text-ink-muted">Updated {item.updated}</span></div><div className="grid grid-cols-3 gap-3">{[['Visits', item.visits.toLocaleString()], ['Conversions', item.conversions.toLocaleString()], ['Conversion rate', `${rate}%`]].map(([label, value]) => <div key={label} className="rounded-lg bg-surface-sunken p-4 text-center"><p className="text-xl font-bold text-ink">{value}</p><p className="mt-1 text-xs text-ink-muted">{label}</p></div>)}</div><div className="rounded-lg border border-line bg-[#f9fafc] p-4"><p className="text-sm font-semibold text-ink">Read-only builder preview</p><p className="mt-1 text-xs leading-5 text-ink-muted">This public demo keeps site editing local. In Kleegr, this opens the drag-and-drop builder and publishing controls.</p></div></div></Modal>
+    <Modal open onClose={onClose} size="lg" title={item.name}><div className="space-y-4" data-tour="sites.builderPreview"><div className="flex items-center gap-2"><Badge tone={item.status === 'Published' ? 'good' : 'neutral'}>{item.status}</Badge><span className="text-xs text-ink-muted">Updated {item.updated}</span></div><div className="grid grid-cols-3 gap-3">{[['Visits', item.visits.toLocaleString()], ['Conversions', item.conversions.toLocaleString()], ['Conversion rate', `${rate}%`]].map(([label, value]) => <div key={label} className="rounded-lg bg-surface-sunken p-4 text-center"><p className="text-xl font-semibold text-ink">{value}</p><p className="mt-1 text-xs text-ink-muted">{label}</p></div>)}</div><div className="rounded-lg border border-line bg-surface-sunken p-4"><p className="text-sm font-semibold text-ink">Read-only builder preview</p><p className="mt-1 text-xs leading-5 text-ink-muted">This public demo keeps site editing local. In Kleegr, this opens the drag-and-drop builder and publishing controls.</p></div></div></Modal>
   );
 }
 

@@ -86,7 +86,7 @@ function TutorialPreview({ title }: { title: string }) {
       <p className="mb-2 text-xs font-medium text-ink">Watch the Tutorial</p>
       <div className="relative h-20 w-40 overflow-hidden rounded-md bg-gradient-to-br from-[#142347] via-[#6f285f] to-[#f48d5d] p-3 text-white shadow-card">
         <Sparkles className="absolute right-2 top-2 text-white/30" size={24} />
-        <p className="relative max-w-[115px] text-[10px] font-semibold leading-4">{title}</p>
+        <p className="relative max-w-[115px] text-11 font-semibold leading-4">{title}</p>
         <span className="absolute bottom-2 left-3 grid h-6 w-6 place-items-center rounded-full bg-black/75"><Play size={10} fill="currentColor" /></span>
       </div>
     </div>
@@ -109,18 +109,18 @@ function TaskCard({
   onAction: () => void;
 }) {
   return (
-    <article className={cx('rounded-xl border bg-[#f8f9fc] shadow-card transition-colors', expanded ? 'border-[#dfe4ec]' : 'border-[#e6e9ef]')}>
+    <article className={cx('rounded-lg border bg-surface-sunken shadow-card transition-colors', expanded ? 'border-line' : 'border-line')}>
       <div className="flex items-start gap-3 px-5 py-4">
         <button
           type="button"
           onClick={onToggle}
           aria-label={completed ? `Mark ${task.title} incomplete` : `Mark ${task.title} complete`}
-          className={cx('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors', completed ? 'border-brand bg-brand text-white' : 'border-[#dfe3e9] bg-surface text-transparent')}
+          className={cx('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors', completed ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-transparent')}
         >
           <Check size={13} strokeWidth={3} />
         </button>
         <button type="button" className="min-w-0 flex-1 text-left" onClick={onExpand} aria-expanded={expanded}>
-          <span className={cx('block text-sm font-semibold', completed ? 'text-ink-muted line-through' : 'text-[#1767bd]')}>{task.title}</span>
+          <span className={cx('block text-sm font-semibold', completed ? 'text-ink-muted line-through' : 'text-brand-link')}>{task.title}</span>
           {expanded ? <span className="mt-1 block max-w-3xl text-xs leading-[18px] text-ink-muted">{task.description}</span> : null}
         </button>
         <span className="pt-1 text-xs text-ink-muted">{completed ? '100%' : '0%'}</span>
@@ -155,7 +155,7 @@ export function Launchpad() {
   };
 
   return (
-    <main className="min-h-full bg-[#f8f9fc] px-8 py-8" data-tour="launchpad.page">
+    <main className="min-h-full bg-surface-sunken px-8 py-8" data-tour="launchpad.page">
       <div className="grid gap-10 xl:grid-cols-[255px_minmax(0,1fr)]">
         <aside>
           <h1 className="text-[16px] font-semibold text-ink">Setup Guide</h1>
@@ -167,7 +167,7 @@ export function Launchpad() {
                   key={category.id}
                   type="button"
                   onClick={() => { setActiveCategoryId(category.id); setExpandedTaskId(category.tasks[0].id); }}
-                  className={cx('flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium transition-colors', selected ? 'border border-[#e6e9ef] bg-surface text-[#1767bd] shadow-card' : 'text-ink-muted hover:bg-surface')}
+                  className={cx('flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium transition-colors', selected ? 'border border-line bg-surface text-brand-link shadow-card' : 'text-ink-muted hover:bg-surface')}
                 >
                   <category.Icon size={19} className={selected ? 'text-[#1b7bd7]' : 'text-ink-subtle'} />
                   {category.label}
@@ -175,10 +175,10 @@ export function Launchpad() {
               );
             })}
           </nav>
-          <div className="mt-8 rounded-xl border border-[#dcebf9] bg-[#eef7ff] p-4">
+          <div className="mt-8 rounded-lg border border-brand-line bg-brand-soft p-4">
             <CircleDollarSign size={20} className="text-brand" />
             <p className="mt-2 text-xs font-semibold text-ink">Built to help you launch</p>
-            <p className="mt-1 text-[11px] leading-4 text-ink-muted">Everything here is fictional demo content and safe to explore.</p>
+            <p className="mt-1 text-xs leading-4 text-ink-muted">Everything here is fictional demo content and safe to explore.</p>
           </div>
         </aside>
 

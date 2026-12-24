@@ -113,7 +113,7 @@ export function CompaniesView() {
                 {['Company', 'Industry', 'Phone', 'Contacts', 'Opportunities', 'Last Activity', ''].map((h, i) => (
                   <th
                     key={h || `sp-${i}`}
-                    className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+                    className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold text-ink-subtle"
                   >
                     {h}
                   </th>
@@ -137,7 +137,7 @@ export function CompaniesView() {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-ink">{company.name}</p>
                           {company.website && (
-                            <p className="flex items-center gap-1 truncate text-[11px] text-ink-subtle">
+                            <p className="flex items-center gap-1 truncate text-xs text-ink-subtle">
                               <Globe size={10} /> {company.website}
                             </p>
                           )}
@@ -259,10 +259,10 @@ export function CompaniesView() {
                 value={String(oppCountByCompany.get(detail.id) ?? 0)}
               />
             </div>
-            <p className="text-[11px] text-ink-subtle">Created {dateLabel(detail.createdAt)}</p>
+            <p className="text-xs text-ink-subtle">Created {dateLabel(detail.createdAt)}</p>
 
             <div>
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+              <p className="mb-2 text-xs font-semibold text-ink-subtle">
                 Linked Contacts ({detailContacts.length})
               </p>
               {detailContacts.length === 0 ? (
@@ -283,7 +283,7 @@ export function CompaniesView() {
                       <Avatar name={fullName(c)} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-ink">{fullName(c)}</p>
-                        <p className="truncate text-[11px] text-ink-muted">{c.email}</p>
+                        <p className="truncate text-xs text-ink-muted">{c.email}</p>
                       </div>
                       <ExternalLink size={13} className="shrink-0 text-ink-subtle" />
                     </button>
@@ -300,8 +300,8 @@ export function CompaniesView() {
 
 function InfoTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface-sunken/40 px-3 py-2.5">
-      <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
+    <div className="rounded-lg border border-line bg-surface-sunken/40 px-3 py-2.5">
+      <p className="flex items-center gap-1 text-11 font-semibold text-ink-subtle">
         {icon} {label}
       </p>
       <p className="mt-0.5 truncate text-sm font-semibold text-ink">{value}</p>

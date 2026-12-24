@@ -22,8 +22,8 @@ function DocBody({ body }: { body: string }) {
   return (
     <div className="space-y-2 text-sm leading-relaxed text-ink-muted">
       {lines.map((line, i) => {
-        if (line.startsWith('## ')) return <h3 key={i} className="pt-1 text-[15px] font-bold text-ink">{line.slice(3)}</h3>;
-        if (line.startsWith('# ')) return <h2 key={i} className="pt-1 text-lg font-bold text-ink">{line.slice(2)}</h2>;
+        if (line.startsWith('## ')) return <h3 key={i} className="pt-1 text-[15px] font-semibold text-ink">{line.slice(3)}</h3>;
+        if (line.startsWith('# ')) return <h2 key={i} className="pt-1 text-lg font-semibold text-ink">{line.slice(2)}</h2>;
         if (line.startsWith('- ')) return <div key={i} className="flex gap-2 pl-1"><span className="text-ink-subtle">•</span><span>{line.slice(2)}</span></div>;
         if (line.trim() === '') return <div key={i} className="h-1.5" />;
         return <p key={i}>{line}</p>;
@@ -68,7 +68,7 @@ export function DocsView() {
           <button
             key={c}
             onClick={() => setCat(c)}
-            className={cx('rounded-full border px-3 py-1 text-[12px] font-medium transition-colors', cat === c ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken')}
+            className={cx('rounded-full border px-3 py-1 text-13 font-medium transition-colors', cat === c ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken')}
           >
             {c === 'all' ? 'All' : DOC_CATEGORY_LABEL[c]}
           </button>
@@ -80,7 +80,7 @@ export function DocsView() {
 
       <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[260px_1fr]">
         {/* List */}
-        <div className="min-h-0 overflow-y-auto rounded-xl border border-line">
+        <div className="min-h-0 overflow-y-auto rounded-lg border border-line">
           <ul className="divide-y divide-line">
             {filtered.map((d) => (
               <li key={d.id}>
@@ -90,26 +90,26 @@ export function DocsView() {
                 >
                   <FileText size={15} className="mt-0.5 shrink-0 text-ink-subtle" />
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-semibold text-ink">{d.title}</span>
-                    <span className="block text-[11px] text-ink-subtle">{DOC_CATEGORY_LABEL[d.category]} · {relativeTime(d.updatedAt)}</span>
+                    <span className="block truncate text-sm font-semibold text-ink">{d.title}</span>
+                    <span className="block text-xs text-ink-subtle">{DOC_CATEGORY_LABEL[d.category]} · {relativeTime(d.updatedAt)}</span>
                   </span>
                 </button>
               </li>
             ))}
-            {filtered.length === 0 && <li className="px-3 py-8 text-center text-[13px] text-ink-subtle">No docs in this category.</li>}
+            {filtered.length === 0 && <li className="px-3 py-8 text-center text-sm text-ink-subtle">No docs in this category.</li>}
           </ul>
         </div>
 
         {/* Preview / editor */}
-        <div className="min-h-0 overflow-y-auto rounded-xl border border-line bg-surface">
+        <div className="min-h-0 overflow-y-auto rounded-lg border border-line bg-surface">
           {!selected ? (
             <EmptyState icon={<FileText size={22} />} title="No document selected" body="Pick a doc from the list or create a new one." />
           ) : (
             <div className="flex h-full flex-col">
               <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
                 <div className="min-w-0">
-                  <h2 className="truncate text-lg font-bold text-ink">{selected.title}</h2>
-                  <p className="mt-0.5 text-[12px] text-ink-subtle">
+                  <h2 className="truncate text-lg font-semibold text-ink">{selected.title}</h2>
+                  <p className="mt-0.5 text-13 text-ink-subtle">
                     {DOC_CATEGORY_LABEL[selected.category]} · by {personName(selected.authorId)} · updated {relativeTime(selected.updatedAt)}
                   </p>
                 </div>
@@ -128,7 +128,7 @@ export function DocsView() {
                   <textarea
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    className="h-full min-h-[320px] w-full resize-none rounded-lg border border-line bg-surface p-3 font-mono text-[13px] leading-relaxed text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
+                    className="h-full min-h-[320px] w-full resize-none rounded-lg border border-line bg-surface p-3 font-mono text-sm leading-relaxed text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
                     placeholder="Write in plain text. Use # and ## for headings, - for bullets."
                   />
                 ) : (
@@ -169,7 +169,7 @@ export function DocsView() {
               {(Object.keys(DOC_CATEGORY_LABEL) as DocCategory[]).map((c) => <option key={c} value={c}>{DOC_CATEGORY_LABEL[c]}</option>)}
             </SelectInput>
           </Field>
-          <p className="rounded-lg bg-surface-sunken px-3 py-2 text-[11px] text-ink-subtle">Demo doc — starts with a template body you can edit. Stored in memory only.</p>
+          <p className="rounded-lg bg-surface-sunken px-3 py-2 text-xs text-ink-subtle">Demo doc — starts with a template body you can edit. Stored in memory only.</p>
         </div>
       </Modal>
     </div>

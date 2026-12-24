@@ -13,7 +13,7 @@ export function IntegrationsSection() {
   ];
   return (
     <div>
-      <p className="mb-4 text-sm font-bold text-ink">Integrations</p>
+      <p className="mb-4 text-sm font-semibold text-ink">Integrations</p>
       <Card>
         {integs.map((i) => (
           <div key={i.name} className="flex items-center justify-between gap-4 border-b border-line/60 px-5 py-4 last:border-0">

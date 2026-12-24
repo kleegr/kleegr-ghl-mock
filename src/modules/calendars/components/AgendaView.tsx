@@ -71,7 +71,7 @@ export function AgendaView({ appointments, calendars, contacts, onSelectAppt }: 
         <div key={group.key}>
           {/* Day header */}
           <div className="sticky top-0 z-10 bg-surface-sunken px-4 py-2">
-            <p className="text-xs font-bold text-ink">{group.label}</p>
+            <p className="text-xs font-semibold text-ink">{group.label}</p>
           </div>
 
           {/* Appointments */}
@@ -91,7 +91,7 @@ export function AgendaView({ appointments, calendars, contacts, onSelectAppt }: 
                   <p className="text-xs font-semibold text-ink">
                     {clockTime(a.startTime)}
                   </p>
-                  <p className="text-[10px] text-ink-subtle">
+                  <p className="text-11 text-ink-subtle">
                     {clockTime(a.endTime)}
                   </p>
                 </div>
@@ -99,7 +99,7 @@ export function AgendaView({ appointments, calendars, contacts, onSelectAppt }: 
                 {/* Color bar */}
                 <div
                   className="mt-0.5 h-full w-0.5 self-stretch rounded-full"
-                  style={{ background: cal?.color ?? '#1f6feb' }}
+                  style={{ background: cal?.color ?? '#155eef' }}
                 />
 
                 {/* Content */}

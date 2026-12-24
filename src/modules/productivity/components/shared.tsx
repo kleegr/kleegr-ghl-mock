@@ -62,7 +62,7 @@ export function AssigneePill({ id, size = 'xs' }: { id?: string; size?: 'xs' | '
   return (
     <span className="inline-flex items-center gap-1.5">
       <Avatar name={p?.name} size={size} />
-      <span className="truncate text-[12px] text-ink-muted">{personName(id)}</span>
+      <span className="truncate text-13 text-ink-muted">{personName(id)}</span>
     </span>
   );
 }
@@ -71,7 +71,7 @@ export function AssigneePill({ id, size = 'xs' }: { id?: string; size?: 'xs' | '
 
 export function TagChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-surface-sunken px-1.5 py-0.5 text-[10.5px] font-medium text-ink-muted">
+    <span className="inline-flex items-center rounded-md bg-surface-sunken px-1.5 py-0.5 text-11 font-medium text-ink-muted">
       #{children}
     </span>
   );
@@ -85,7 +85,7 @@ export const inputCls =
 export function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] font-semibold text-ink">
+      <span className="mb-1 block text-sm font-semibold text-ink">
         {label} {required && <span className="text-bad">*</span>}
       </span>
       {children}
@@ -111,14 +111,14 @@ export function SelectInput({
 export function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5">
-      <span className="shrink-0 text-[12px] font-medium text-ink-subtle">{label}</span>
-      <span className="min-w-0 text-right text-[13px] text-ink">{children}</span>
+      <span className="shrink-0 text-13 font-medium text-ink-subtle">{label}</span>
+      <span className="min-w-0 text-right text-sm text-ink">{children}</span>
     </div>
   );
 }
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">{children}</p>;
+  return <p className="mb-2 text-xs font-semibold text-ink-subtle">{children}</p>;
 }
 
 /* ────────────────────────── right-side Drawer ───────────────────────── */
@@ -179,8 +179,8 @@ export function DrawerHeader({
   return (
     <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1 flex items-center gap-2 text-[12px] text-ink-subtle">{eyebrow}</div>}
-        <h2 className="truncate text-lg font-bold leading-tight text-ink">{title}</h2>
+        {eyebrow && <div className="mb-1 flex items-center gap-2 text-13 text-ink-subtle">{eyebrow}</div>}
+        <h2 className="truncate text-lg font-semibold leading-tight text-ink">{title}</h2>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {right}

@@ -153,22 +153,22 @@ function ConvRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className={cx('truncate text-[13px]', isUnread ? 'font-bold text-ink' : 'font-semibold text-ink')}>{name}</span>
+            <span className={cx('truncate text-sm', isUnread ? 'font-semibold text-ink' : 'font-semibold text-ink')}>{name}</span>
             <div className="flex shrink-0 items-center gap-1.5">
               {inboundWaiting && (
-                <span className="flex items-center gap-1 rounded-full bg-bad/10 px-1.5 py-0.5 text-[10px] font-bold text-bad">
+                <span className="flex items-center gap-1 rounded-full bg-bad/10 px-1.5 py-0.5 text-11 font-semibold text-bad">
                   <span className="h-1.5 w-1.5 rounded-full bg-bad" aria-hidden />
                   -{relativeTime(conv.lastMessageAt)}
                 </span>
               )}
-              <span className="text-[11px] text-ink-subtle">{relativeTime(conv.lastMessageAt)}</span>
+              <span className="text-xs text-ink-subtle">{relativeTime(conv.lastMessageAt)}</span>
               {isUnread && (
-                <span className="grid min-w-[18px] place-items-center rounded bg-brand px-1 py-0.5 text-[10px] font-bold leading-none text-white">{unreadN}</span>
+                <span className="grid min-w-[18px] place-items-center rounded bg-brand px-1 py-0.5 text-11 font-semibold leading-none text-white">{unreadN}</span>
               )}
             </div>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5">
-            <span className={cx('min-w-0 flex-1 truncate text-[12px]', isUnread ? 'text-ink-muted' : 'text-ink-subtle')}>{preview}</span>
+            <span className={cx('min-w-0 flex-1 truncate text-13', isUnread ? 'text-ink-muted' : 'text-ink-subtle')}>{preview}</span>
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggleStar(); }}
@@ -360,7 +360,7 @@ export function ConversationList({
       <div data-tour="conversations.list" className="flex min-h-0 w-72 flex-none flex-col border-r border-line">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
-          <h2 className="text-[15px] font-bold text-ink">{effectiveScope === 'mine' ? 'My Inbox' : 'Team Inbox'}</h2>
+          <h2 className="text-[15px] font-semibold text-ink">{effectiveScope === 'mine' ? 'My Inbox' : 'Team Inbox'}</h2>
           <div className="relative flex items-center gap-1">
             <button type="button" title="New message" aria-label="New message" onClick={onNewMessage} className="grid h-7 w-7 place-items-center rounded-md text-ink-subtle hover:bg-surface-sunken hover:text-ink">
               <PenSquare size={15} aria-hidden />
@@ -374,7 +374,7 @@ export function ConversationList({
               className={cx('relative grid h-7 w-7 place-items-center rounded-md hover:bg-surface-sunken', filtersOpen || appliedFilterCount ? 'text-brand' : 'text-ink-subtle hover:text-ink')}
             >
               <SlidersHorizontal size={15} aria-hidden />
-              {appliedFilterCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-brand px-0.5 text-[8px] font-bold text-white">{appliedFilterCount}</span>}
+              {appliedFilterCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-brand px-0.5 text-10 font-semibold text-white">{appliedFilterCount}</span>}
             </button>
             <button
               type="button"
@@ -388,25 +388,25 @@ export function ConversationList({
             </button>
 
             {filtersOpen && (
-              <div className="absolute right-0 top-9 z-30 w-64 rounded-xl border border-line bg-surface p-3 shadow-xl" role="dialog" aria-label="Conversation filters">
+              <div className="absolute right-0 top-9 z-30 w-64 rounded-lg border border-line bg-surface p-3 shadow-xl" role="dialog" aria-label="Conversation filters">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-sm font-bold text-ink">Filters</span>
+                  <span className="text-sm font-semibold text-ink">Filters</span>
                   <button type="button" onClick={() => setFiltersOpen(false)} className="grid h-6 w-6 place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label="Close filters"><X size={14} /></button>
                 </div>
-                <label className="mb-2 block text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+                <label className="mb-2 block text-xs font-semibold text-ink-subtle">
                   Channel
                   <select value={draftFilters.channel} onChange={(e) => setDraftFilters((f) => ({ ...f, channel: e.target.value as InboxFilters['channel'] }))} className="mt-1 h-8 w-full rounded-lg border border-line bg-surface px-2 text-xs font-medium normal-case tracking-normal text-ink outline-none focus:border-brand">
                     <option value="any">Any channel</option>
                     {(Object.keys(CHANNEL_LABEL) as Conversation['channel'][]).map((channel) => <option key={channel} value={channel}>{CHANNEL_LABEL[channel]}</option>)}
                   </select>
                 </label>
-                <label className="mb-2 block text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+                <label className="mb-2 block text-xs font-semibold text-ink-subtle">
                   Status
                   <select value={draftFilters.read} onChange={(e) => setDraftFilters((f) => ({ ...f, read: e.target.value as ReadFilter }))} className="mt-1 h-8 w-full rounded-lg border border-line bg-surface px-2 text-xs font-medium normal-case tracking-normal text-ink outline-none focus:border-brand">
                     <option value="any">Read or unread</option><option value="unread">Unread</option><option value="read">Read</option>
                   </select>
                 </label>
-                <label className="block text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+                <label className="block text-xs font-semibold text-ink-subtle">
                   Assigned to
                   <select value={draftFilters.assignment} onChange={(e) => setDraftFilters((f) => ({ ...f, assignment: e.target.value as AssignmentFilter }))} className="mt-1 h-8 w-full rounded-lg border border-line bg-surface px-2 text-xs font-medium normal-case tracking-normal text-ink outline-none focus:border-brand">
                     <option value="any">Anyone</option><option value="mine">Me</option><option value="unassigned">Unassigned</option>
@@ -414,16 +414,16 @@ export function ConversationList({
                 </label>
                 <div className="mt-3 flex justify-between border-t border-line pt-3">
                   <button type="button" onClick={() => { setDraftFilters(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); }} className="text-xs font-semibold text-ink-muted hover:text-ink">Clear</button>
-                  <button type="button" onClick={() => { setFilters(draftFilters); setFiltersOpen(false); }} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:opacity-90">Apply filters</button>
+                  <button type="button" onClick={() => { setFilters(draftFilters); setFiltersOpen(false); }} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Apply filters</button>
                 </div>
               </div>
             )}
 
             {sortOpen && (
-              <div className="absolute right-0 top-9 z-30 w-60 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-xl" role="menu" aria-label="Sort conversations">
-                <div className="border-b border-line px-3 py-2 text-xs font-bold text-ink">Sort by</div>
+              <div className="absolute right-0 top-9 z-30 w-60 overflow-hidden rounded-lg border border-line bg-surface py-1.5 shadow-xl" role="menu" aria-label="Sort conversations">
+                <div className="border-b border-line px-3 py-2 text-xs font-semibold text-ink">Sort by</div>
                 {SORT_OPTIONS.map((option) => (
-                  <button key={option.id} type="button" role="menuitemradio" aria-checked={sortMode === option.id} onClick={() => { setSortMode(option.id); setSortOpen(false); }} className={cx('flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-surface-sunken', sortMode === option.id ? 'font-bold text-brand' : 'font-medium text-ink-muted')}>
+                  <button key={option.id} type="button" role="menuitemradio" aria-checked={sortMode === option.id} onClick={() => { setSortMode(option.id); setSortOpen(false); }} className={cx('flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-surface-sunken', sortMode === option.id ? 'font-semibold text-brand' : 'font-medium text-ink-muted')}>
                     {option.label}{sortMode === option.id && <Check size={14} aria-hidden />}
                   </button>
                 ))}
@@ -441,7 +441,7 @@ export function ConversationList({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search conversations"
-              className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-subtle"
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-subtle"
               aria-label="Search conversations"
             />
             {search && (
@@ -461,12 +461,12 @@ export function ConversationList({
                 key={t.id}
                 type="button"
                 onClick={() => { onFilterChange(t.id); setActiveViewId(null); }}
-                className={cx('relative flex items-center gap-1.5 py-2 text-[13px] font-semibold transition-colors', isActive ? 'text-brand' : 'text-ink-muted hover:text-ink')}
+                className={cx('relative flex items-center gap-1.5 py-2 text-sm font-semibold transition-colors', isActive ? 'text-brand' : 'text-ink-muted hover:text-ink')}
                 aria-pressed={isActive}
               >
                 {t.label}
                 {t.id === 'unread' && unreadTotal > 0 && (
-                  <span className="grid h-4 min-w-[16px] place-items-center rounded bg-brand px-1 text-[10px] font-bold leading-none text-white">{unreadTotal}</span>
+                  <span className="grid h-4 min-w-[16px] place-items-center rounded bg-brand px-1 text-11 font-semibold leading-none text-white">{unreadTotal}</span>
                 )}
                 {isActive && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand" aria-hidden />}
               </button>
@@ -476,14 +476,14 @@ export function ConversationList({
 
         {/* Views section */}
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-4 py-2">
-          <span className="mr-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-subtle">Views</span>
+          <span className="mr-0.5 text-xs font-semibold text-ink-subtle">Views</span>
           {views.map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => applyView(v)}
               className={cx(
-                'max-w-[120px] truncate rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors',
+                'max-w-[120px] truncate rounded-full border px-2 py-0.5 text-xs font-semibold transition-colors',
                 activeViewId === v.id ? 'border-brand bg-brand-soft text-brand' : 'border-line text-ink-muted hover:bg-surface-sunken hover:text-ink',
               )}
               title={v.name}
@@ -492,11 +492,11 @@ export function ConversationList({
             </button>
           ))}
           {activeViewId && (
-            <button type="button" onClick={() => setActiveViewId(null)} className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-ink-subtle hover:text-bad" title="Clear active view">
+            <button type="button" onClick={() => setActiveViewId(null)} className="rounded-full px-1.5 py-0.5 text-xs font-semibold text-ink-subtle hover:text-bad" title="Clear active view">
               <X size={11} aria-hidden />
             </button>
           )}
-          <button type="button" onClick={() => setCreateOpen(true)} className="flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-brand hover:bg-brand-soft">
+          <button type="button" onClick={() => setCreateOpen(true)} className="flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold text-brand hover:bg-brand-soft">
             <Plus size={12} aria-hidden /> Create View
           </button>
         </div>
@@ -506,13 +506,13 @@ export function ConversationList({
           <div className="flex min-h-10 shrink-0 items-center gap-1.5 border-b border-line bg-brand-soft/50 px-3 py-1.5">
             {confirmBulkDelete ? (
               <>
-                <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-bad">Delete {visibleCheckedIds.length} selected?</span>
-                <button type="button" onClick={() => setConfirmBulkDelete(false)} className="rounded px-1.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-surface">Cancel</button>
-                <button type="button" onClick={handleBulkDelete} className="rounded bg-bad px-2 py-1 text-[11px] font-bold text-white">Delete</button>
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-bad">Delete {visibleCheckedIds.length} selected?</span>
+                <button type="button" onClick={() => setConfirmBulkDelete(false)} className="rounded px-1.5 py-1 text-xs font-semibold text-ink-muted hover:bg-surface">Cancel</button>
+                <button type="button" onClick={handleBulkDelete} className="rounded bg-bad px-2 py-1 text-xs font-semibold text-white">Delete</button>
               </>
             ) : (
               <>
-                <span className="min-w-0 flex-1 text-[11px] font-bold text-brand">{visibleCheckedIds.length} selected</span>
+                <span className="min-w-0 flex-1 text-xs font-semibold text-brand">{visibleCheckedIds.length} selected</span>
                 <button type="button" onClick={handleBulkMarkRead} title="Mark selected as read" aria-label="Mark selected conversations as read" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:bg-surface hover:text-brand"><MailOpen size={14} /></button>
                 <button type="button" onClick={() => setConfirmBulkDelete(true)} title="Delete selected" aria-label="Delete selected conversations" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:bg-surface hover:text-bad"><Trash2 size={14} /></button>
                 <button type="button" onClick={() => setCheckedIds(new Set())} title="Clear selection" aria-label="Clear conversation selection" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:bg-surface hover:text-ink"><X size={14} /></button>
@@ -520,9 +520,9 @@ export function ConversationList({
             )}
           </div>
         ) : (
-          <label className="flex min-h-10 shrink-0 items-center gap-2 border-b border-line px-4 py-2 text-[12px] font-medium text-ink-muted">
+          <label className="flex min-h-10 shrink-0 items-center gap-2 border-b border-line px-4 py-2 text-13 font-medium text-ink-muted">
             <input type="checkbox" checked={allVisibleChecked} onChange={(e) => toggleAllVisible(e.target.checked)} className="h-3.5 w-3.5 rounded border-line text-brand" aria-label="Select all visible conversations" />
-            Select all <span className="ml-auto text-[11px] font-normal text-ink-subtle">{rows.length}</span>
+            Select all <span className="ml-auto text-xs font-normal text-ink-subtle">{rows.length}</span>
           </label>
         )}
 

@@ -47,7 +47,7 @@ const AGENT_DATA = [
   {id:'u_3', name:'Marcus Bell', leads:18,won:6, revenue:16800},
   {id:'u_4', name:'Dana Cole',   leads:16,won:5, revenue:13400},
 ];
-const PIE_COLORS = ['#1f6feb','#12986a','#d99111','#7c3aed','#d9363e','#0891b2','#db2777','#65a30d'];
+const PIE_COLORS = ['#155eef','#12986a','#d99111','#7c3aed','#d9363e','#0891b2','#db2777','#65a30d'];
 const REPORT_TABS: ModuleHeaderTab[] = [
   {id:'custom',label:'Custom reports'},{id:'google',label:'Google Ads'},
   {id:'meta',label:'Meta Ads (Facebook Ads)'},{id:'attribution',label:'Attribution report'},
@@ -67,15 +67,15 @@ function CustomReportsWelcome({ onCreate }: { onCreate: () => void }) {
     { icon: Users2, title: 'Share with your team', copy: 'Make the same clear picture available to every stakeholder.' },
   ];
   return (
-    <div className="min-h-[calc(100vh-90px)] bg-[#f4f5f7] p-5">
-      <div className="mb-5 flex items-center justify-between"><h2 className="text-[29px] font-medium tracking-tight text-ink">Custom Reports</h2><Button onClick={onCreate}><Plus size={15}/> Create report</Button></div>
+    <div className="min-h-full bg-surface p-5">
+      <div className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-medium text-ink">Custom Reports</h2><Button onClick={onCreate}><Plus size={15}/> Create report</Button></div>
       <div className="rounded-lg border border-line bg-surface px-6 py-12 text-center">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-soft text-brand"><FileBarChart2 size={30}/></span>
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-lg bg-brand-soft text-brand"><FileBarChart2 size={30}/></span>
         <h3 className="mt-5 text-xl font-semibold text-ink">Turn your data into insights that drive growth</h3>
         <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-ink-muted">Create focused reports using the fictional activity in this demo. Arrange the information your team needs and see progress at a glance.</p>
         <Button className="mt-5" onClick={onCreate}><Plus size={15}/> Create your first report</Button>
         <div className="mx-auto mt-10 grid max-w-4xl gap-4 text-left md:grid-cols-3">
-          {benefits.map(({ icon: Icon, title, copy }) => <div key={title} className="rounded-lg border border-line bg-[#fafbfc] p-4"><Icon size={20} className="text-brand"/><p className="mt-3 text-sm font-semibold text-ink">{title}</p><p className="mt-1 text-xs leading-5 text-ink-muted">{copy}</p></div>)}
+          {benefits.map(({ icon: Icon, title, copy }) => <div key={title} className="rounded-lg border border-line bg-surface-sunken p-4"><Icon size={20} className="text-brand"/><p className="mt-3 text-sm font-semibold text-ink">{title}</p><p className="mt-1 text-xs leading-5 text-ink-muted">{copy}</p></div>)}
         </div>
       </div>
     </div>
@@ -131,9 +131,9 @@ export function Reporting() {
       {activeTab === 'custom' ? (
         <CustomReportsWelcome onCreate={() => pushToast({ title: 'Report builder opened', description: 'This demo keeps changes in your current session.', variant: 'info' })}/>
       ) : (
-      <div className="min-h-[calc(100vh-90px)] space-y-4 bg-[#f4f5f7] px-5 pb-8 pt-5">
+      <div className="min-h-full space-y-4 bg-surface px-5 pb-8 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[29px] font-medium tracking-tight text-ink">{REPORT_TITLE[activeTab]}</h2>
+          <h2 className="text-2xl font-medium text-ink">{REPORT_TITLE[activeTab]}</h2>
           <div className="flex items-center gap-2">
             <div data-tour="reporting.dateRange" className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-1">
               {DATE_RANGES.map(d => (
@@ -150,7 +150,7 @@ export function Reporting() {
           <div className="flex items-start gap-3">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Sparkles size={16}/></span>
             <div>
-              <p className="text-sm font-bold text-ink">AI Performance Summary</p>
+              <p className="text-sm font-semibold text-ink">AI Performance Summary</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                 Your pipeline is trending positively — won revenue is up <span className="font-semibold text-good">19%</span> vs prior period. Appointment show rates are solid at <span className="font-semibold text-ink">{showRate}%</span>. Email open rates of <span className="font-semibold text-ink">{pct(avgOpen)}</span> exceed the industry average. Consider following up on the <span className="font-semibold text-ink">{openOpps}</span> open opportunities in the pipeline.
               </p>
@@ -171,7 +171,7 @@ export function Reporting() {
                         <XAxis type="number" tick={TICK} axisLine={false} tickLine={false}/>
                         <YAxis type="category" dataKey="source" tick={TICK} axisLine={false} tickLine={false} width={90}/>
                         <Tooltip contentStyle={TT}/>
-                        <Bar dataKey="value" fill="#1f6feb" radius={[0,4,4,0]}/>
+                        <Bar dataKey="value" fill="#155eef" radius={[0,4,4,0]}/>
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -196,7 +196,7 @@ export function Reporting() {
                 <div data-tour="reporting.table" className="overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead><tr className="border-b border-line text-left">
-                      {['Source','Leads','Share','Opportunities','Conv. rate'].map(h => <th key={h} className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">{h}</th>)}
+                      {['Source','Leads','Share','Opportunities','Conv. rate'].map(h => <th key={h} className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold text-ink-subtle">{h}</th>)}
                     </tr></thead>
                     <tbody>
                       {leadSources.map(ls => {
@@ -231,7 +231,7 @@ export function Reporting() {
                         <XAxis dataKey="m" tick={TICK} axisLine={false} tickLine={false}/>
                         <YAxis tick={TICK} axisLine={false} tickLine={false}/>
                         <Tooltip contentStyle={TT}/>
-                        <Bar dataKey="booked" fill="#1f6feb" radius={[4,4,0,0]} name="Booked"/>
+                        <Bar dataKey="booked" fill="#155eef" radius={[4,4,0,0]} name="Booked"/>
                         <Bar dataKey="showed" fill="#12986a" radius={[4,4,0,0]} name="Showed"/>
                         <Bar dataKey="noShow" fill="#e4e7ec" radius={[4,4,0,0]} name="No-show"/>
                       </BarChart>
@@ -239,7 +239,7 @@ export function Reporting() {
                   </div>
                 </Card>
                 <Card className="p-4">
-                  <p className="mb-3 text-sm font-bold text-ink">Status breakdown</p>
+                  <p className="mb-3 text-sm font-semibold text-ink">Status breakdown</p>
                   <div className="space-y-2">
                     {[
                       {label:'Confirmed',count:appointments.filter(a=>a.status==='confirmed').length,color:'bg-brand'},
@@ -270,7 +270,7 @@ export function Reporting() {
                       <XAxis dataKey="m" tick={TICK} axisLine={false} tickLine={false}/>
                       <YAxis tick={TICK} axisLine={false} tickLine={false}/>
                       <Tooltip contentStyle={TT}/>
-                      <Line type="monotone" dataKey="inbound"  stroke="#1f6feb" strokeWidth={2.5} dot={false} name="Inbound"/>
+                      <Line type="monotone" dataKey="inbound"  stroke="#155eef" strokeWidth={2.5} dot={false} name="Inbound"/>
                       <Line type="monotone" dataKey="outbound" stroke="#12986a" strokeWidth={2.5} dot={false} name="Outbound"/>
                       <Line type="monotone" dataKey="missed"   stroke="#d9363e" strokeWidth={2} dot={false} name="Missed" strokeDasharray="4 2"/>
                     </LineChart>
@@ -281,8 +281,8 @@ export function Reporting() {
                 <div data-tour="reporting.table" className="p-4">
                   <div className="grid grid-cols-3 gap-4">
                     {[{label:'Inbound',count:calls.filter(c=>c.direction==='inbound').length,color:'text-brand'},{label:'Outbound',count:calls.filter(c=>c.direction==='outbound').length,color:'text-good'},{label:'Missed',count:missedCalls,color:'text-bad'}].map(d => (
-                      <div key={d.label} className="rounded-xl bg-surface-sunken p-4 text-center">
-                        <p className={`text-2xl font-extrabold ${d.color}`}>{d.count}</p>
+                      <div key={d.label} className="rounded-lg bg-surface-sunken p-4 text-center">
+                        <p className={`text-2xl font-semibold ${d.color}`}>{d.count}</p>
                         <p className="mt-1 text-xs text-ink-muted">{d.label}</p>
                       </div>
                     ))}
@@ -303,7 +303,7 @@ export function Reporting() {
                       <XAxis dataKey="m" tick={TICK} axisLine={false} tickLine={false}/>
                       <YAxis tick={TICK} axisLine={false} tickLine={false} tickFormatter={v=>`${v}%`}/>
                       <Tooltip contentStyle={TT} formatter={(v:number) => `${v}%`}/>
-                      <Line type="monotone" dataKey="opens"   stroke="#1f6feb" strokeWidth={2.5} dot={false} name="Open %"/>
+                      <Line type="monotone" dataKey="opens"   stroke="#155eef" strokeWidth={2.5} dot={false} name="Open %"/>
                       <Line type="monotone" dataKey="clicks"  stroke="#12986a" strokeWidth={2}   dot={false} name="Click %"/>
                       <Line type="monotone" dataKey="replies" stroke="#d99111" strokeWidth={2}   dot={false} name="Reply %"/>
                     </LineChart>
@@ -314,7 +314,7 @@ export function Reporting() {
                 <div data-tour="reporting.table" className="overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead><tr className="border-b border-line text-left">
-                      {['Name','Type','Audience','Delivered','Open/Reply','Clicks','Sent'].map(h => <th key={h} className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">{h}</th>)}
+                      {['Name','Type','Audience','Delivered','Open/Reply','Clicks','Sent'].map(h => <th key={h} className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold text-ink-subtle">{h}</th>)}
                     </tr></thead>
                     <tbody>
                       {sentCamps.map(c => (
@@ -346,7 +346,7 @@ export function Reporting() {
                       <XAxis dataKey="m" tick={TICK} axisLine={false} tickLine={false}/>
                       <YAxis tick={TICK} axisLine={false} tickLine={false} tickFormatter={v=>`$${v/1000}k`}/>
                       <Tooltip formatter={(v:number) => money(v)} contentStyle={TT}/>
-                      <Bar dataKey="won"  fill="#1f6feb" radius={[4,4,0,0]} name="Won"/>
+                      <Bar dataKey="won"  fill="#155eef" radius={[4,4,0,0]} name="Won"/>
                       <Bar dataKey="lost" fill="#e4e7ec" radius={[4,4,0,0]} name="Lost"/>
                     </BarChart>
                   </ResponsiveContainer>
@@ -366,7 +366,7 @@ export function Reporting() {
               <div data-tour="reporting.table" className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
                   <thead><tr className="border-b border-line text-left">
-                    {['Agent','Leads owned','Deals won','Win rate','Revenue'].map(h => <th key={h} className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">{h}</th>)}
+                    {['Agent','Leads owned','Deals won','Win rate','Revenue'].map(h => <th key={h} className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold text-ink-subtle">{h}</th>)}
                   </tr></thead>
                   <tbody>
                     {AGENT_DATA.map(a => (

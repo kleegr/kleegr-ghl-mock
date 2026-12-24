@@ -115,7 +115,7 @@ export function TaskDetailDrawer({
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-surface-sunken"
                   >
                     <span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded border', s.done ? 'border-good bg-good text-white' : 'border-ink-subtle/50')}>
-                      {s.done && <span className="text-[10px] leading-none">✓</span>}
+                      {s.done && <span className="text-11 leading-none">✓</span>}
                     </span>
                     <span className={cx('flex-1', s.done && 'text-ink-subtle line-through')}>{s.title}</span>
                   </button>
@@ -139,14 +139,14 @@ export function TaskDetailDrawer({
             <div>
               <SectionLabel>Comments</SectionLabel>
               <div className="space-y-2">
-                {task.comments.length === 0 && <p className="text-[13px] text-ink-subtle">No comments yet.</p>}
+                {task.comments.length === 0 && <p className="text-sm text-ink-subtle">No comments yet.</p>}
                 {task.comments.map((c) => (
                   <div key={c.id} className="rounded-lg border border-line bg-surface-sunken px-3 py-2">
-                    <div className="mb-1 flex items-center gap-2 text-[11px] text-ink-subtle">
+                    <div className="mb-1 flex items-center gap-2 text-xs text-ink-subtle">
                       <span className="font-semibold text-ink-muted">{personName(c.authorId)}</span>
                       <span>· {relativeTime(c.createdAt)}</span>
                     </div>
-                    <p className="whitespace-pre-wrap text-[13px] text-ink-muted">{c.body}</p>
+                    <p className="whitespace-pre-wrap text-sm text-ink-muted">{c.body}</p>
                   </div>
                 ))}
               </div>
@@ -196,7 +196,7 @@ export function TaskDetailDrawer({
               </SelectInput>
             </Field>
 
-            <div className="space-y-1 border-t border-line pt-3 text-[12px]">
+            <div className="space-y-1 border-t border-line pt-3 text-13">
               <MetaRow label="Priority"><PriorityBadge priority={task.priority} /></MetaRow>
               <MetaRow label="Points"><span className="text-ink">{task.points ?? '—'}</span></MetaRow>
               <MetaRow label="Owner"><AssigneePill id={task.assigneeId} /></MetaRow>

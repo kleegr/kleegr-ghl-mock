@@ -1,24 +1,19 @@
 /**
- * Kleegr theme tokens — SINGLE SOURCE OF TRUTH for branding.
+ * Kleegr theme tokens: the ONE place for colors and letters.
  *
- * STRUCTURE reference: real GoHighLevel sub-account portal (dark navy left
- * rail + light content + dark "banner" strip behind the top-right action
- * cluster). BRAND layer: Kleegr's violet→blue identity.
+ * Taken from today's Kleegr: a light gray menu and top bar, one white page, one
+ * blue. They are put on :root as CSS variables (applyTheme) and used through
+ * Tailwind (tailwind.config.js). Keep index.css :root in step.
  *
- * BRAND SOURCE: grounded in the official Kleegr logo (violet→blue wordmark — the
- * raster master lives at the GHL company-photos URL referenced in Sidebar.tsx, and
- * public/kleegr-logo.svg / kleegr-logo-white.svg are the vector forms of it) and
- * the production GoHighLevel brand stylesheet (accent cyan #55bfe7→#55c7ee, mid-blue
- * #004882, deep navy #002d69). The sidebar gradient and active-cyan pill, plus the
- * top-bar wedge, are tuned to match the live GHL sub-account portal. The blue half
- * of the wordmark drives the primary/sidebar/accent palette; the violet half is
- * retained as the secondary "AI" accent. Re-derive from those two assets if the
- * brand changes — do not invent new hues here.
- *
- * To re-theme the entire app, change values here. They are injected as CSS
- * variables at runtime (see applyTheme) and consumed by Tailwind (see
- * tailwind.config.js) AND by the gradient utilities in Sidebar.tsx, so every
- * surface re-themes from one place. Keep index.css :root fallbacks in sync.
+ * Which to use:
+ *  brand         the blue button, a chosen box           brand-link  words you press
+ *  brand-soft    behind chosen things, count pills       brand-line  the line around them
+ *  brand-off     the blue button that can't be pressed yet
+ *  ink           words          ink-strong  buttons, menu      ink-muted  second line
+ *  ink-gray      labels, icons  ink-subtle  placeholders, hours that are over
+ *  surface       the page       surface-sunken  menu, top bar, table heads, hover
+ *  surface-panel / surface-behind   panels and what's behind them (inbox, one contact)
+ *  line          between rows   line-strong around buttons and fields
  */
 
 export type ThemeTokens = {
@@ -35,54 +30,42 @@ export const kleegrTheme: ThemeTokens = {
   placeholder: false,
   brandName: 'Kleegr',
   wordmark: 'Kleegr',
-  // One confirmed line from public research (plan §13):
   tagline: 'Transform how you run your business.',
   colors: {
-    // Brand — azure drawn from the blue half of the Kleegr wordmark, sitting
-    // between the brand stylesheet's accent cyan (#55bfe7) and mid-blue
-    // (#004882). Readable with white text (~4.2:1). Drives primary buttons,
-    // links, active states and the focus ring.
-    brand: '26 127 201', // #1a7fc9
+    brand: '21 94 239', // #155eef
     'brand-fg': '255 255 255',
-    'brand-soft': '226 240 251', // #e2f0fb — light azure tint (chips / active rows)
-    // Text
-    ink: '16 24 40',
-    'ink-muted': '71 84 103',
-    'ink-subtle': '152 162 179',
-    // Surfaces
+    'brand-link': '0 78 235', // #004eeb
+    'brand-soft': '239 244 255', // #eff4ff
+    'brand-line': '178 204 255', // #b2ccff
+    'brand-off': '178 204 255',
+    ink: '16 24 40', // #101828
+    'ink-strong': '52 64 84', // #344054
+    'ink-muted': '71 84 103', // #475467
+    'ink-gray': '102 112 133', // #667085
+    'ink-subtle': '152 162 179', // #98a2b3
     surface: '255 255 255',
     'surface-raised': '255 255 255',
-    'surface-sunken': '243 245 248', // #f3f5f8 — live dashboard canvas
-    line: '221 226 233',
-    // Sidebar — deep-navy→rich-blue rail with light text, tuned to the live GHL
-    // sub-account portal: deep navy at the top lifting to a richer blue toward the
-    // bottom (top→bottom gradient via the three stop tokens below, consumed via
-    // arbitrary utilities in Sidebar.tsx). The active nav pill is the GHL accent
-    // cyan (not azure) so it reads like the real CRM's highlighted item.
-    sidebar: '7 55 121', // #073779 — solid fallback
-    'sidebar-fg': '219 231 243', // #dbe7f3 — light slate text
-    'sidebar-active': '84 192 229', // #54c0e5 — selected rail row
-    'sidebar-from': '5 43 101', // #052b65 — deep navy (top)
-    'sidebar-via': '6 92 151', // #065c97 — rich blue (middle)
-    'sidebar-to': '0 185 217', // #00b9d9 — Kleegr cyan at the foot
-    // Status
-    good: '18 152 99',
-    warn: '217 145 17',
-    bad: '217 54 62',
-    // AI / secondary accent — Kleegr's violet (the left half of the wordmark;
-    // also "Ask AI"). Kept as the brand's secondary hue.
-    ai: '124 58 237',
-    'ai-soft': '237 233 254',
-    // Dark surface reused by modules for white-text strips (Opportunities header,
-    // Automations "Beta" badge). KEEP THIS DARK — the bright top-bar wedge lives in
-    // TopBar.tsx as a cyan→blue gradient, NOT in this token.
-    banner: '5 47 111', // #052f6f — live Kleegr header navy
-    'banner-accent': '0 185 217', // #00b9d9 — live cyan wedge
+    'surface-sunken': '249 250 251', // #f9fafb
+    'surface-panel': '247 249 253', // #f7f9fd
+    'surface-behind': '236 238 242', // #eceef2
+    line: '234 236 240', // #eaecf0
+    'line-strong': '208 213 221', // #d0d5dd
+    sidebar: '249 250 251', // #f9fafb
+    'sidebar-fg': '52 64 84',
+    'sidebar-active': '255 255 255',
+    good: '2 122 72', // #027a48
+    'good-soft': '236 253 243', // #ecfdf3
+    warn: '181 71 8', // #b54708
+    'warn-soft': '255 250 235', // #fffaeb
+    bad: '217 45 32', // #d92d20
+    'bad-soft': '254 243 242', // #fef3f2
+    ai: '126 34 206', // #7e22ce
+    'ai-soft': '244 243 255', // #f4f3ff
+    // Only for the few dark strips that are left inside older pages.
+    banner: '16 24 40',
+    'banner-accent': '21 94 239',
   },
-  fonts: {
-    sans: "'Inter'",
-    display: "'Inter'",
-  },
+  fonts: { sans: 'Inter', display: 'Inter' },
 };
 
 /** Inject tokens as CSS variables on :root. Call once at boot. */

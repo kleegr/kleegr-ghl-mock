@@ -171,15 +171,15 @@ export function HelpPopover({ onStartTutorial, onOpenPanel }: HelpPopoverProps) 
         role="dialog"
         aria-modal="false"
         aria-label={`Help: ${entry.label}`}
-        className="pointer-events-auto absolute w-[312px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-line bg-surface shadow-pop animate-pop"
+        className="pointer-events-auto absolute w-[312px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-pop"
         style={{ top: pos.top, left: pos.left }}
       >
         <div className="flex items-center justify-between gap-2 border-b border-line bg-brand-soft/50 px-3.5 py-2">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand">
+            <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-11 font-semibold text-brand">
               {TIER_LABEL[entry.tier] ?? entry.tier}
             </span>
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <span className="truncate text-xs font-semibold text-ink-subtle">
               {areaName}
             </span>
           </span>
@@ -193,8 +193,8 @@ export function HelpPopover({ onStartTutorial, onOpenPanel }: HelpPopoverProps) 
         </div>
 
         <div className="px-3.5 py-3">
-          <h3 className="text-sm font-bold text-ink">{entry.label}</h3>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{entry.help}</p>
+          <h3 className="text-sm font-semibold text-ink">{entry.label}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">{entry.help}</p>
         </div>
 
         {(flow || tutorialPlanned || entry.tier === 'screen') && (

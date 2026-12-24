@@ -1,53 +1,47 @@
+import plugin from 'tailwindcss/plugin';
+
+const c = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
+    // sm: md: lg: xl: 2xl: look at how wide the PAGE is (the body, see index.css),
+    // not the window: the assistant's card takes part of the window.
+    screens: {},
     extend: {
       colors: {
-        // Kleegr theme — driven by CSS variables in index.css (see src/theme/tokens.ts)
-        brand: {
-          DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
-          fg: 'rgb(var(--brand-fg) / <alpha-value>)',
-          soft: 'rgb(var(--brand-soft) / <alpha-value>)',
-        },
-        ink: {
-          DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
-          muted: 'rgb(var(--ink-muted) / <alpha-value>)',
-          subtle: 'rgb(var(--ink-subtle) / <alpha-value>)',
-        },
-        surface: {
-          DEFAULT: 'rgb(var(--surface) / <alpha-value>)',
-          raised: 'rgb(var(--surface-raised) / <alpha-value>)',
-          sunken: 'rgb(var(--surface-sunken) / <alpha-value>)',
-        },
-        line: 'rgb(var(--line) / <alpha-value>)',
-        sidebar: {
-          DEFAULT: 'rgb(var(--sidebar) / <alpha-value>)',
-          fg: 'rgb(var(--sidebar-fg) / <alpha-value>)',
-          active: 'rgb(var(--sidebar-active) / <alpha-value>)',
-        },
-        good: 'rgb(var(--good) / <alpha-value>)',
-        warn: 'rgb(var(--warn) / <alpha-value>)',
-        bad: 'rgb(var(--bad) / <alpha-value>)',
-        ai: {
-          DEFAULT: 'rgb(var(--ai) / <alpha-value>)',
-          soft: 'rgb(var(--ai-soft) / <alpha-value>)',
-        },
-        banner: {
-          DEFAULT: 'rgb(var(--banner) / <alpha-value>)',
-          accent: 'rgb(var(--banner-accent) / <alpha-value>)',
-        },
+        // All from CSS variables, see src/theme/tokens.ts
+        brand: { DEFAULT: c('brand'), fg: c('brand-fg'), link: c('brand-link'), soft: c('brand-soft'), line: c('brand-line'), off: c('brand-off') },
+        ink: { DEFAULT: c('ink'), strong: c('ink-strong'), muted: c('ink-muted'), gray: c('ink-gray'), subtle: c('ink-subtle') },
+        surface: { DEFAULT: c('surface'), raised: c('surface-raised'), sunken: c('surface-sunken'), panel: c('surface-panel'), behind: c('surface-behind') },
+        line: { DEFAULT: c('line'), strong: c('line-strong') },
+        sidebar: { DEFAULT: c('sidebar'), fg: c('sidebar-fg'), active: c('sidebar-active') },
+        good: { DEFAULT: c('good'), soft: c('good-soft') },
+        warn: { DEFAULT: c('warn'), soft: c('warn-soft') },
+        bad: { DEFAULT: c('bad'), soft: c('bad-soft') },
+        ai: { DEFAULT: c('ai'), soft: c('ai-soft') },
+        banner: { DEFAULT: c('banner'), accent: c('banner-accent') },
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
       },
+      // Between the usual steps. Old pages said text-[12px] and the like: scripts/new-look.mjs turns them into these.
+      fontSize: { 10: ['10px', '14px'], 11: ['11px', '16px'], 13: ['13px', '18px'] },
       boxShadow: {
-        card: '0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06)',
-        pop: '0 8px 24px -6px rgb(16 24 40 / 0.16)',
+        xs: '0 1px 2px 0 rgb(16 24 40 / 0.05)',
+        card: '0 1px 2px 0 rgb(16 24 40 / 0.04)',
+        pop: '0 12px 16px -4px rgb(16 24 40 / 0.08), 0 4px 6px -2px rgb(16 24 40 / 0.03)',
+        column: '10px 0 26px -16px rgb(16 24 40 / 0.14)',
       },
       borderRadius: { xl: '0.75rem' },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addVariant }) => {
+      Object.entries({ sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 }).forEach(([name, width]) =>
+        addVariant(name, `@container (min-width: ${width}px)`));
+    }),
+  ],
 };

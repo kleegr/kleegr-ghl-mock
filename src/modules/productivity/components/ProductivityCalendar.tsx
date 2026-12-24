@@ -78,11 +78,11 @@ export function ProductivityCalendar() {
     <div className="flex h-full flex-col">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="text-base font-bold text-ink">{MONTHS[cursor.getMonth()]} {cursor.getFullYear()}</h3>
+          <h3 className="text-base font-semibold text-ink">{MONTHS[cursor.getMonth()]} {cursor.getFullYear()}</h3>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-3 text-[11px] text-ink-subtle">
-            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#2563eb]" /> Tickets</span>
+          <div className="flex items-center gap-3 text-xs text-ink-subtle">
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-brand" /> Tickets</span>
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#7c3aed]" /> Tasks</span>
             <span className="inline-flex items-center gap-1"><Flag size={11} /> Milestones</span>
           </div>
@@ -95,9 +95,9 @@ export function ProductivityCalendar() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-line bg-line">
+        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-line bg-line">
           {DOW.map((d) => (
-            <div key={d} className="bg-surface-sunken px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">{d}</div>
+            <div key={d} className="bg-surface-sunken px-2 py-1.5 text-center text-xs font-semibold text-ink-subtle">{d}</div>
           ))}
           {grid.map((day, i) => {
             const inMonth = day.getMonth() === cursor.getMonth();
@@ -106,7 +106,7 @@ export function ProductivityCalendar() {
             return (
               <div key={i} className={cx('min-h-[92px] bg-surface p-1.5', !inMonth && 'bg-surface-sunken/40')}>
                 <div className="mb-1 flex justify-end">
-                  <span className={cx('grid h-5 w-5 place-items-center rounded-full text-[11px]', isToday ? 'bg-brand font-bold text-brand-fg' : inMonth ? 'text-ink-muted' : 'text-ink-subtle')}>
+                  <span className={cx('grid h-5 w-5 place-items-center rounded-full text-xs', isToday ? 'bg-brand font-semibold text-brand-fg' : inMonth ? 'text-ink-muted' : 'text-ink-subtle')}>
                     {day.getDate()}
                   </span>
                 </div>
@@ -115,7 +115,7 @@ export function ProductivityCalendar() {
                     <button
                       key={e.id}
                       onClick={() => openEvent(e)}
-                      className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[10px] font-medium text-ink transition-colors hover:bg-surface-sunken"
+                      className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-11 font-medium text-ink transition-colors hover:bg-surface-sunken"
                       title={e.label}
                     >
                       {e.kind === 'milestone'
@@ -124,7 +124,7 @@ export function ProductivityCalendar() {
                       <span className="truncate">{e.label}</span>
                     </button>
                   ))}
-                  {dayEvents.length > 3 && <span className="px-1 text-[10px] text-ink-subtle">+{dayEvents.length - 3} more</span>}
+                  {dayEvents.length > 3 && <span className="px-1 text-11 text-ink-subtle">+{dayEvents.length - 3} more</span>}
                 </div>
               </div>
             );

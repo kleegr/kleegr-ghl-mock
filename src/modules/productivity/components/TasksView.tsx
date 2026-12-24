@@ -58,14 +58,14 @@ export function TasksView() {
   return (
     <div className="flex h-full flex-col">
       {/* My Day */}
-      <div className="mb-3 rounded-xl border border-line bg-gradient-to-br from-brand-soft/60 to-surface p-3">
+      <div className="mb-3 rounded-lg border border-line bg-gradient-to-br from-brand-soft/60 to-surface p-3">
         <div className="mb-2 flex items-center gap-2">
           <Sun size={16} className="text-brand" />
-          <h3 className="text-sm font-bold text-ink">My Day</h3>
-          <span className="text-[12px] text-ink-subtle">· due today or overdue</span>
+          <h3 className="text-sm font-semibold text-ink">My Day</h3>
+          <span className="text-13 text-ink-subtle">· due today or overdue</span>
         </div>
         {myDay.length === 0 ? (
-          <p className="px-1 py-2 text-[13px] text-ink-subtle">Nothing due today. You're all caught up. 🎉</p>
+          <p className="px-1 py-2 text-sm text-ink-subtle">Nothing due today. You're all caught up. 🎉</p>
         ) : (
           <div className="flex gap-2 overflow-x-auto pb-1">
             {myDay.map((t) => (
@@ -78,8 +78,8 @@ export function TasksView() {
                   <TaskTypeIcon type={t.type} size={13} />
                   <PriorityBadge priority={t.priority} />
                 </div>
-                <span className="line-clamp-2 text-[13px] font-semibold text-ink">{t.title}</span>
-                <span className={cx('text-[11px]', new Date(t.dueAt!).getTime() < Date.now() ? 'font-semibold text-bad' : 'text-ink-subtle')}>
+                <span className="line-clamp-2 text-sm font-semibold text-ink">{t.title}</span>
+                <span className={cx('text-xs', new Date(t.dueAt!).getTime() < Date.now() ? 'font-semibold text-bad' : 'text-ink-subtle')}>
                   Due {dateLabel(t.dueAt!)}
                 </span>
               </button>
@@ -110,7 +110,7 @@ export function TasksView() {
 
         <button
           onClick={() => setMineOnly((v) => !v)}
-          className={cx('inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors', mineOnly ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken')}
+          className={cx('inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors', mineOnly ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken')}
         >
           My tasks
         </button>

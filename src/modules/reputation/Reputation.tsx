@@ -40,7 +40,7 @@ const SOURCE_LABEL: Record<Review['source'], string> = {
 
 const SOURCE_COLOR: Record<Review['source'], string> = {
   google: 'bg-[#4285F4]',
-  facebook: 'bg-[#1877F2]',
+  facebook: 'bg-brand',
 };
 
 export function Reputation() {
@@ -150,7 +150,7 @@ export function Reputation() {
         <Button data-tour="reputation.requestButton" onClick={() => setRequestOpen(true)}><Send size={15} /> Send Review Request</Button>
       </div>
 
-      <div className="min-h-[calc(100vh-148px)] space-y-4 bg-[#f4f5f7] px-5 pb-8 pt-4">
+      <div className="min-h-full space-y-4 bg-surface px-5 pb-8 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 py-3">
           <button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">Sources · All</button>
           <div className="flex gap-2"><button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">Sections</button><button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">Aug 8, 2026 → Sep 6, 2026</button></div>
@@ -159,7 +159,7 @@ export function Reputation() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-4" data-tour="reputation.summary">
           <Card className="flex items-center gap-4 p-5">
             <div className="text-center">
-              <p className="font-display text-4xl font-extrabold text-ink">{avg}</p>
+              <p className="font-display text-4xl font-semibold text-ink">{avg}</p>
               <Stars n={Math.round(Number(avg))} />
               <p className="mt-1 text-xs text-ink-muted">{reviews.length} total reviews</p>
             </div>
@@ -179,7 +179,7 @@ export function Reputation() {
 
         {/* Rating breakdown */}
         <Card className="p-4" data-tour="reputation.breakdown">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle">Rating breakdown</p>
+          <p className="mb-3 text-xs font-semibold text-ink-subtle">Rating breakdown</p>
           <div className="space-y-1.5">
             {dist.map((d) => (
               <div key={d.star} className="flex items-center gap-3">
@@ -202,7 +202,7 @@ export function Reputation() {
                 <div key={src} className="flex items-center gap-2">
                   <span
                     className={cx(
-                      'grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold text-white',
+                      'grid h-6 w-6 place-items-center rounded-full text-11 font-semibold text-white',
                       SOURCE_COLOR[src],
                     )}
                   >
@@ -252,7 +252,7 @@ export function Reputation() {
             <div
               key={r.id}
               data-tour="reputation.reviewRow"
-              className="rounded-xl border border-line bg-surface shadow-card cursor-pointer p-4 transition-colors hover:bg-surface-sunken"
+              className="rounded-lg border border-line bg-surface shadow-card cursor-pointer p-4 transition-colors hover:bg-surface-sunken"
               onClick={() => { setDetailReview(r); setReplyText(''); }}
               role="button"
               tabIndex={0}
@@ -262,7 +262,7 @@ export function Reputation() {
                 <div className="flex items-center gap-2">
                   <span
                     className={cx(
-                      'grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white',
+                      'grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-white',
                       SOURCE_COLOR[r.source],
                     )}
                   >
@@ -305,7 +305,7 @@ export function Reputation() {
             <div className="flex items-center gap-3">
               <span
                 className={cx(
-                  'grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white',
+                  'grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white',
                   SOURCE_COLOR[detailReview.source],
                 )}
               >

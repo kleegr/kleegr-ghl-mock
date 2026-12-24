@@ -47,13 +47,13 @@ export function StageColumn({
         onClick={onToggleCollapse}
         title={`Expand ${stage.name}`}
         aria-label={`Expand ${stage.name}`}
-        className="flex h-full w-10 shrink-0 flex-col items-center gap-3 rounded-lg border border-[#dfe4eb] bg-white pt-3 text-[#667085] transition-colors hover:border-[#b9c2cf]"
+        className="flex h-full w-10 shrink-0 flex-col items-center gap-3 rounded-lg border border-line bg-white pt-3 text-ink-gray transition-colors hover:border-[#b9c2cf]"
       >
         <ChevronRight size={14} />
-        <span className="grid min-w-5 place-items-center rounded-full bg-[#eef1f5] px-1.5 py-0.5 text-[10px] font-semibold text-[#475467]">
+        <span className="grid min-w-5 place-items-center rounded-full bg-surface-sunken px-1.5 py-0.5 text-11 font-semibold text-ink-muted">
           {opportunities.length}
         </span>
-        <span className="mt-1 whitespace-nowrap text-[11px] font-semibold text-[#344054]" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+        <span className="mt-1 whitespace-nowrap text-xs font-semibold text-ink-strong" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
           {stage.name}
         </span>
       </button>
@@ -62,10 +62,10 @@ export function StageColumn({
 
   return (
     <section className="flex h-full w-[276px] shrink-0 flex-col" data-tour="opportunities.stageColumn">
-      <header className="h-[62px] shrink-0 rounded-lg border border-[#dfe4eb] bg-white px-3 py-2 shadow-[0_1px_1px_rgba(16,24,40,0.03)]">
+      <header className="h-[62px] shrink-0 rounded-lg border border-line bg-white px-3 py-2 shadow-[0_1px_1px_rgba(16,24,40,0.03)]">
         <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#344054]">{stage.name}</span>
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#eef1f5] px-1.5 text-[10px] font-semibold text-[#475467]">
+          <span className="min-w-0 flex-1 truncate text-13 font-semibold text-ink-strong">{stage.name}</span>
+          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-surface-sunken px-1.5 text-11 font-semibold text-ink-muted">
             {opportunities.length}
           </span>
           {selectable && (
@@ -74,7 +74,7 @@ export function StageColumn({
               aria-label={`Select all in ${stage.name}`}
               className={cx(
                 'grid h-5 w-5 place-items-center rounded border transition-colors',
-                allSelected ? 'border-[#1689f4] bg-[#1689f4] text-white' : 'border-[#cbd3df] bg-white text-transparent',
+                allSelected ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white text-transparent',
               )}
             >
               <Check size={12} strokeWidth={3} />
@@ -82,29 +82,29 @@ export function StageColumn({
           )}
           <button
             onClick={onToggleCollapse}
-            className="grid h-5 w-5 place-items-center rounded text-[#98a2b3] hover:bg-[#f2f4f7] hover:text-[#475467]"
+            className="grid h-5 w-5 place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink-muted"
             aria-label={`Collapse ${stage.name}`}
             title="Collapse"
           >
             <ChevronLeft size={14} />
           </button>
         </div>
-        <p className="mt-1.5 text-[11px] font-medium text-[#667085]">{moneyCents(total)}</p>
+        <p className="mt-1.5 text-xs font-medium text-ink-gray">{moneyCents(total)}</p>
       </header>
 
       <div
         ref={setNodeRef}
         className={cx(
           'mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1 [scrollbar-color:#cbd3df_transparent] [scrollbar-width:thin]',
-          isOver ? 'rounded-lg bg-[#eaf4ff] ring-1 ring-inset ring-[#1689f4]/30' : '',
-          isAnyDragging && !isOver ? 'rounded-lg ring-1 ring-inset ring-[#dfe4eb]' : '',
+          isOver ? 'rounded-lg bg-brand-soft ring-1 ring-inset ring-brand/30' : '',
+          isAnyDragging && !isOver ? 'rounded-lg ring-1 ring-inset ring-line' : '',
         )}
       >
         {opportunities.length === 0 ? (
           <div
             className={cx(
-              'flex min-h-[108px] items-center justify-center rounded-lg border border-dashed bg-white/60 text-[11px]',
-              isOver ? 'border-[#1689f4] text-[#1689f4]' : 'border-[#d7dde6] text-[#98a2b3]',
+              'flex min-h-[108px] items-center justify-center rounded-lg border border-dashed bg-white/60 text-xs',
+              isOver ? 'border-brand text-brand-link' : 'border-line-strong text-ink-subtle',
             )}
           >
             {isAnyDragging ? 'Drop here' : 'No opportunities'}

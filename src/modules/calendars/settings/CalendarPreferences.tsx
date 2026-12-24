@@ -41,7 +41,7 @@ export function CalendarPreferences() {
     <div className="space-y-5" data-tour="calendars.preferences">
       {/* General */}
       <div>
-        <h3 className="mb-2 text-sm font-bold text-ink">General</h3>
+        <h3 className="mb-2 text-sm font-semibold text-ink">General</h3>
         <Card className="p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Week starts on">
@@ -78,7 +78,7 @@ export function CalendarPreferences() {
 
       {/* Booking widget */}
       <div>
-        <h3 className="mb-2 text-sm font-bold text-ink">Booking widget</h3>
+        <h3 className="mb-2 text-sm font-semibold text-ink">Booking widget</h3>
         <Card className="px-4 py-1">
           <SettingRow
             title="Show service menu"
@@ -103,7 +103,7 @@ export function CalendarPreferences() {
 
       {/* Confirmation & changes */}
       <div>
-        <h3 className="mb-2 text-sm font-bold text-ink">Confirmation &amp; changes</h3>
+        <h3 className="mb-2 text-sm font-semibold text-ink">Confirmation &amp; changes</h3>
         <Card className="px-4 py-1">
           <SettingRow
             title="Require confirmation"

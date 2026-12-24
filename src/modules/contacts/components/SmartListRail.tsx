@@ -26,8 +26,8 @@ export function SmartListRail({
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-surface-sunken/60 md:flex" data-tour="contacts.smartLists">
       <div className="flex items-center justify-between px-4 py-3">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Smart Lists</p>
-        <span className="text-[11px] text-ink-subtle">{SMART_LISTS.length}</span>
+        <p className="text-xs font-semibold text-ink-subtle">Smart Lists</p>
+        <span className="text-xs text-ink-subtle">{SMART_LISTS.length}</span>
       </div>
       <nav className="flex flex-col gap-0.5 px-2 pb-3">
         {SMART_LISTS.map((sl) => {
@@ -43,10 +43,10 @@ export function SmartListRail({
               )}
             >
               <Icon size={15} className="shrink-0" />
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{sl.label}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{sl.label}</span>
               <span
                 className={cx(
-                  'rounded-full px-1.5 py-px text-[10px] font-bold',
+                  'rounded-full px-1.5 py-px text-11 font-semibold',
                   isActive ? 'bg-brand/15 text-brand' : 'bg-line/70 text-ink-subtle',
                 )}
               >

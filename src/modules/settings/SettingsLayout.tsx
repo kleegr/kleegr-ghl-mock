@@ -6,17 +6,9 @@ import {
 } from './sections';
 
 /**
- * The Settings content host.
- *
- * Navigation now lives in the dedicated settings rail (see SettingsSidebar,
- * rendered by AppShell for /settings routes) so Settings reads as its own area
- * with a left menu + "Back to Dashboard", matching the real GoHighLevel portal.
- * This component just renders the active section's content.
- *
- * Sections live in ./sections/* — one file each — so future developers can own
- * an area (Phone System, Custom Fields, Pipelines, etc.) without colliding in a
- * single giant file. Adding a section = add a file, an entry to SETTINGS_GROUPS
- * (in SettingsSidebar), and a case below.
+ * The Settings pages. Their list stands in the menu's second column (nav.ts,
+ * SETTINGS_NAV); this shows the one that's open. One file per section, so nobody
+ * steps on anybody's toes.
  */
 function SectionContent({ section }: { section: string }) {
   switch (section) {
@@ -39,7 +31,7 @@ export function SettingsLayout() {
   const activeSection = params.section ?? 'business';
 
   return (
-    <div data-tour="settings.page" className="min-h-[calc(100vh-50px)] min-w-0 bg-[#f4f5f7] px-5 py-5 pb-10">
+    <div data-tour="settings.page" className="min-h-full min-w-0 bg-surface px-6 py-6 pb-10">
       <SectionContent section={activeSection} />
     </div>
   );

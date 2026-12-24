@@ -98,7 +98,7 @@ export function AvailabilitySchedules() {
       {/* Header + timezone */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-ink">Weekly availability</h3>
+          <h3 className="text-sm font-semibold text-ink">Weekly availability</h3>
           <p className="text-xs text-ink-muted">
             {enabledDays} day{enabledDays !== 1 ? 's' : ''} open · times shown in your calendar timezone
           </p>
@@ -181,7 +181,7 @@ export function AvailabilitySchedules() {
 
       {/* Booking buffers */}
       <div>
-        <h3 className="mb-2 text-sm font-bold text-ink">Booking limits</h3>
+        <h3 className="mb-2 text-sm font-semibold text-ink">Booking limits</h3>
         <Card className="p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Minimum scheduling notice (hours)">
@@ -206,7 +206,7 @@ export function AvailabilitySchedules() {
       {/* Date-specific overrides */}
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-ink">Date-specific hours</h3>
+          <h3 className="text-sm font-semibold text-ink">Date-specific hours</h3>
           <button
             onClick={addOverride}
             className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-sunken"

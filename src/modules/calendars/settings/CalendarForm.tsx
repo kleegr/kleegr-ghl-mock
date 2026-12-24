@@ -21,7 +21,7 @@ import {
 import type { CalendarMeta, CalendarTypeId } from '../types';
 
 const COLOR_SWATCHES = [
-  '#1f6feb', '#12986a', '#d99111', '#7c3aed', '#0d9488',
+  '#155eef', '#12986a', '#d99111', '#7c3aed', '#0d9488',
   '#4f46e5', '#db2777', '#0891b2', '#ea580c', '#e11d48',
 ];
 
@@ -161,7 +161,7 @@ export function CalendarForm({ open, onClose, typeId, editing, onSave }: Props) 
         <StepPill index={1} label="Meeting details" active={step === 'details'} done={step === 'availability'} />
         <span className="h-px w-6 bg-line" />
         <StepPill index={2} label="Availability" active={step === 'availability'} done={false} />
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2.5 py-1 text-[11px] text-ink-muted">
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2.5 py-1 text-xs text-ink-muted">
           <CalendarClock size={12} /> {CALENDAR_TYPE_LABEL[effectiveType]}
         </span>
       </div>
@@ -265,8 +265,8 @@ export function CalendarForm({ open, onClose, typeId, editing, onSave }: Props) 
             <span className="font-semibold text-ink">Availability</span> tab after saving.
           </p>
 
-          <div className="rounded-xl border border-line">
-            <div className="border-b border-line px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <div className="rounded-lg border border-line">
+            <div className="border-b border-line px-4 py-2.5 text-xs font-semibold text-ink-subtle">
               Weekly hours
             </div>
             <div className="divide-y divide-line/60">
@@ -311,7 +311,7 @@ function StepPill({
     <span className="inline-flex items-center gap-1.5">
       <span
         className={cx(
-          'flex h-5 w-5 items-center justify-center rounded-full text-[11px]',
+          'flex h-5 w-5 items-center justify-center rounded-full text-xs',
           active
             ? 'bg-brand text-brand-fg'
             : done

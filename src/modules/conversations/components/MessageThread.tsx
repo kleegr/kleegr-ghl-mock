@@ -98,7 +98,7 @@ function ThreadHeader({ conv, contact, onBack, onDeleted }: { conv: Conversation
         </button>
       )}
       <Avatar name={name} size="sm" />
-      <p className="min-w-0 flex-1 truncate text-[15px] font-bold text-ink" title={name}>{name}</p>
+      <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink" title={name}>{name}</p>
       <div className="flex shrink-0 items-center gap-0.5">
         <span className="hidden 2xl:contents"><HeaderAction Icon={Reply} label="Focus reply composer" onClick={() => document.querySelector<HTMLTextAreaElement>('[data-tour="conversations.composer"] textarea')?.focus()} /></span>
         <HeaderAction Icon={Phone} label="Call contact" withChevron onClick={() => openDialer(contact.phone)} />
@@ -134,7 +134,7 @@ function ThreadHeader({ conv, contact, onBack, onDeleted }: { conv: Conversation
 function DateSeparator({ label }: { label: string }) {
   return (
     <div className="my-3 flex items-center justify-center">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[11px] font-medium text-ink-muted shadow-sm ring-1 ring-line">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-medium text-ink-muted shadow-sm ring-1 ring-line">
         {label}
       </span>
     </div>
@@ -147,7 +147,7 @@ function StatusTicks({ status }: { status?: Message['status'] }) {
   if (!status) return null;
   if (status === 'sent') return <Check size={13} className="text-ink-subtle" aria-label="sent" />;
   if (status === 'read') return <CheckCheck size={13} className="text-brand" aria-label="read" />;
-  if (status === 'failed') return <span className="text-[10px] font-semibold text-bad">failed</span>;
+  if (status === 'failed') return <span className="text-11 font-semibold text-bad">failed</span>;
   return <CheckCheck size={13} className="text-ink-subtle" aria-label="delivered" />;
 }
 
@@ -157,7 +157,7 @@ function SystemEventRow({ title, detail, iso }: { title: string; detail?: string
   const pushToast = useStore((s) => s.pushToast);
   return (
     <div className="my-2 flex items-center justify-center px-2">
-      <div className="flex max-w-[88%] items-center gap-2 rounded-full bg-surface px-3 py-1 text-[11px] text-ink-muted shadow-sm ring-1 ring-line">
+      <div className="flex max-w-[88%] items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs text-ink-muted shadow-sm ring-1 ring-line">
         <CornerDownRight size={12} className="shrink-0 text-ink-subtle" aria-hidden />
         <span className="min-w-0 truncate">
           <span className="font-semibold text-ink">{title}</span>
@@ -198,15 +198,15 @@ function CallCard({ call, agentName }: { call: Call; agentName: string }) {
     <div className={cx('flex items-end gap-2', isOut ? 'justify-end' : 'justify-start')}>
       {!isOut && <Avatar name="Call" size="xs" className="mb-5" />}
       <div className="flex flex-col items-stretch">
-        <div className="w-full max-w-[460px] rounded-2xl bg-surface px-3 py-3 shadow-sm ring-1 ring-line">
-          <div className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+        <div className="w-full max-w-[460px] rounded-lg bg-surface px-3 py-3 shadow-sm ring-1 ring-line">
+          <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
             <DirIcon size={13} className={missed ? 'text-bad' : 'text-good'} aria-hidden />
             {heading}
-            {!missed && <span className="text-[11px] font-normal text-ink-subtle">· completed</span>}
+            {!missed && <span className="text-xs font-normal text-ink-subtle">· completed</span>}
           </div>
 
           {missed ? (
-            <p className="text-[12px] text-ink-muted">No answer · the contact did not pick up.</p>
+            <p className="text-13 text-ink-muted">No answer · the contact did not pick up.</p>
           ) : (
             <div className="flex items-center gap-2">
               <button
@@ -226,8 +226,8 @@ function CallCard({ call, agentName }: { call: Call; agentName: string }) {
                   />
                 ))}
               </div>
-              <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">0:00 / {duration}</span>
-              <span className="shrink-0 text-[11px] font-medium text-ink-muted">1x</span>
+              <span className="shrink-0 text-xs tabular-nums text-ink-muted">0:00 / {duration}</span>
+              <span className="shrink-0 text-xs font-medium text-ink-muted">1x</span>
               <Volume2 size={13} className="shrink-0 text-ink-subtle" aria-hidden />
               <button type="button" onClick={playDemo} aria-label="Replay"><RotateCcw size={13} className="shrink-0 text-ink-subtle" aria-hidden /></button>
               <button type="button" onClick={playDemo} aria-label="Download"><Download size={13} className="shrink-0 text-ink-subtle" aria-hidden /></button>
@@ -237,22 +237,22 @@ function CallCard({ call, agentName }: { call: Call; agentName: string }) {
           <button
             type="button"
             onClick={onTranscript}
-            className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline"
+            className="mt-2 inline-flex items-center gap-1 text-13 font-semibold text-brand hover:underline"
           >
             <FileText size={12} aria-hidden /> View Transcript
           </button>
           {showTranscript && call.voicemailTranscript && (
-            <p className="mt-2 rounded-lg bg-surface-sunken px-3 py-2 text-[12px] italic text-ink-muted">
+            <p className="mt-2 rounded-lg bg-surface-sunken px-3 py-2 text-13 italic text-ink-muted">
               “{call.voicemailTranscript}”
             </p>
           )}
         </div>
-        <div className={cx('mt-1 flex items-center gap-1 text-[10px] text-ink-subtle', isOut ? 'justify-end' : 'justify-start')}>
+        <div className={cx('mt-1 flex items-center gap-1 text-11 text-ink-subtle', isOut ? 'justify-end' : 'justify-start')}>
           <span>{clockTime(call.createdAt)}</span>
         </div>
       </div>
       {isOut && (
-        <span className="mb-5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-good/15 text-[9px] font-bold text-good ring-1 ring-surface">
+        <span className="mb-5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-good/15 text-10 font-semibold text-good ring-1 ring-surface">
           {initials(agentName.split(' ')[0], agentName.split(' ')[1])}
         </span>
       )}
@@ -270,24 +270,24 @@ function MessageRow({ msg, contactName, agentName }: { msg: Message; contactName
       <div className={cx('flex max-w-[68%] flex-col', isOut ? 'items-end' : 'items-start')}>
         <div
           className={cx(
-            'rounded-2xl px-3.5 py-2 text-[13px] leading-snug',
+            'rounded-lg px-3.5 py-2 text-sm leading-snug',
             isOut
-              ? 'rounded-br-sm bg-[#eaf1fb] text-ink'
+              ? 'rounded-br-sm bg-brand-soft text-ink'
               : 'rounded-bl-sm bg-surface text-ink shadow-sm ring-1 ring-line',
           )}
         >
           {msg.subject && <p className="mb-1 border-b border-current/10 pb-1 font-semibold">{msg.subject}</p>}
-          {(msg.cc?.length || msg.bcc?.length) ? <p className="mb-1 text-[10px] text-ink-muted">{msg.cc?.length ? `CC: ${msg.cc.join(', ')}` : ''}{msg.cc?.length && msg.bcc?.length ? ' · ' : ''}{msg.bcc?.length ? `BCC: ${msg.bcc.join(', ')}` : ''}</p> : null}
+          {(msg.cc?.length || msg.bcc?.length) ? <p className="mb-1 text-11 text-ink-muted">{msg.cc?.length ? `CC: ${msg.cc.join(', ')}` : ''}{msg.cc?.length && msg.bcc?.length ? ' · ' : ''}{msg.bcc?.length ? `BCC: ${msg.bcc.join(', ')}` : ''}</p> : null}
           <p className="whitespace-pre-wrap">{msg.body}</p>
-          {msg.attachments?.length ? <div className="mt-2 space-y-1">{msg.attachments.map((name) => <span key={name} className="flex items-center gap-1.5 rounded-lg bg-surface/70 px-2 py-1 text-[11px] font-medium"><FileText size={12} />{name}</span>)}</div> : null}
+          {msg.attachments?.length ? <div className="mt-2 space-y-1">{msg.attachments.map((name) => <span key={name} className="flex items-center gap-1.5 rounded-lg bg-surface/70 px-2 py-1 text-xs font-medium"><FileText size={12} />{name}</span>)}</div> : null}
         </div>
-        <div className={cx('mt-1 flex items-center gap-1 text-[10px] text-ink-subtle', isOut ? 'justify-end' : 'justify-start')}>
+        <div className={cx('mt-1 flex items-center gap-1 text-11 text-ink-subtle', isOut ? 'justify-end' : 'justify-start')}>
           <span>{clockTime(msg.createdAt)}</span>
           {isOut && <StatusTicks status={msg.status} />}
         </div>
       </div>
       {isOut && (
-        <span className="mb-5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/15 text-[9px] font-bold text-brand ring-1 ring-surface">
+        <span className="mb-5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/15 text-10 font-semibold text-brand ring-1 ring-surface">
           {initials(agentName.split(' ')[0], agentName.split(' ')[1])}
         </span>
       )}
@@ -310,8 +310,8 @@ function renderWithMentions(body: string) {
 function NoteRow({ author, body, iso, onEdit, onDelete }: { author: string; body: string; iso: string; onEdit?: () => void; onDelete?: () => void }) {
   return (
     <div className="flex justify-center">
-      <div className="w-full max-w-[78%] rounded-xl border-l-4 border-warn bg-warn/10 px-3.5 py-2.5 shadow-sm">
-        <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-warn">
+      <div className="w-full max-w-[78%] rounded-lg border-l-4 border-warn bg-warn/10 px-3.5 py-2.5 shadow-sm">
+        <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-warn">
           <Lock size={11} aria-hidden /> Internal note
           <span className="ml-auto font-medium normal-case text-ink-subtle">
             {author} · {clockTime(iso)}
@@ -319,7 +319,7 @@ function NoteRow({ author, body, iso, onEdit, onDelete }: { author: string; body
           {onEdit && <button type="button" onClick={onEdit} className="grid h-6 w-6 place-items-center rounded text-ink-subtle hover:bg-warn/15 hover:text-ink" aria-label="Edit internal note"><Pencil size={12} /></button>}
           {onDelete && <button type="button" onClick={onDelete} className="grid h-6 w-6 place-items-center rounded text-ink-subtle hover:bg-bad/10 hover:text-bad" aria-label="Delete internal note"><Trash2 size={12} /></button>}
         </div>
-        <p className="whitespace-pre-wrap text-[13px] leading-snug text-ink">{renderWithMentions(body)}</p>
+        <p className="whitespace-pre-wrap text-sm leading-snug text-ink">{renderWithMentions(body)}</p>
       </div>
     </div>
   );
@@ -333,14 +333,14 @@ function EmailCard({
   const [open, setOpen] = useState(false);
   return (
     <div className="flex justify-start">
-      <div className="w-full max-w-[560px] overflow-hidden rounded-xl bg-surface shadow-sm ring-1 ring-line">
+      <div className="w-full max-w-[560px] overflow-hidden rounded-lg bg-surface shadow-sm ring-1 ring-line">
         <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-surface-sunken">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#eef2f6] text-[#5b6b7c]">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-sunken text-ink-gray">
             <Mail size={14} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-ink">{subject}</p>
-            <p className="truncate text-[11px] text-ink-muted">
+            <p className="truncate text-sm font-semibold text-ink">{subject}</p>
+            <p className="truncate text-xs text-ink-muted">
               {direction === 'inbound' ? `From ${from}` : `To ${to}`} · {clockTime(iso)}
             </p>
           </div>
@@ -348,8 +348,8 @@ function EmailCard({
           {open ? <ChevronDown size={15} className="text-ink-subtle" aria-hidden /> : <ChevronRight size={15} className="text-ink-subtle" aria-hidden />}
         </button>
         {open && (
-          <div className="border-t border-line px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-            <p className="mb-1 text-[11px] text-ink-subtle">From: {from} &nbsp;·&nbsp; To: {to}</p>
+          <div className="border-t border-line px-3.5 py-3 text-sm leading-relaxed text-ink">
+            <p className="mb-1 text-xs text-ink-subtle">From: {from} &nbsp;·&nbsp; To: {to}</p>
             <p className="whitespace-pre-wrap">{body}</p>
           </div>
         )}
@@ -377,19 +377,19 @@ function EventCard({
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full max-w-[460px] items-start gap-3 rounded-xl bg-surface px-3.5 py-3 text-left shadow-sm ring-1 ring-line transition-colors hover:bg-surface-sunken"
+        className="flex w-full max-w-[460px] items-start gap-3 rounded-lg bg-surface px-3.5 py-3 text-left shadow-sm ring-1 ring-line transition-colors hover:bg-surface-sunken"
       >
         <span className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full', tone)}>
           <Icon size={15} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-ink-subtle">{eyebrow}</p>
-          <p className="truncate text-[13px] font-semibold text-ink">{title}</p>
-          {meta && <p className="mt-0.5 truncate text-[12px] text-ink-muted">{meta}</p>}
+          <p className="text-xs font-semibold text-ink-subtle">{eyebrow}</p>
+          <p className="truncate text-sm font-semibold text-ink">{title}</p>
+          {meta && <p className="mt-0.5 truncate text-13 text-ink-muted">{meta}</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {badge}
-          <span className="text-[10px] text-ink-subtle">{clockTime(iso)}</span>
+          <span className="text-11 text-ink-subtle">{clockTime(iso)}</span>
         </div>
       </button>
     </div>
@@ -561,7 +561,7 @@ export function MessageThread({ conv, contact, messages, agentName, rich, localN
         {typing && (
           <div className="mt-3 flex items-end gap-2" aria-live="polite">
             <Avatar name={contactName} size="xs" />
-            <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-surface px-3 py-2.5 shadow-sm ring-1 ring-line" aria-label={`${contactName} is typing`}>
+            <div className="flex items-center gap-1 rounded-lg rounded-bl-sm bg-surface px-3 py-2.5 shadow-sm ring-1 ring-line" aria-label={`${contactName} is typing`}>
               {[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink-subtle" style={{ animationDelay: `${i * 140}ms` }} />)}
             </div>
           </div>
@@ -571,14 +571,14 @@ export function MessageThread({ conv, contact, messages, agentName, rich, localN
 
       <Modal open={editingNote !== null} title="Edit internal note" onClose={() => setEditingNote(null)} size="sm">
         <form onSubmit={(event) => { event.preventDefault(); if (!editingNote || !noteDraft.trim()) return; onUpdateLocalNote(editingNote.id, noteDraft.trim()); setEditingNote(null); }}>
-          <label className="block text-[12px] font-semibold text-ink-muted" htmlFor="internal-note-edit">Comment</label>
-          <textarea id="internal-note-edit" value={noteDraft} onChange={(event) => setNoteDraft(event.target.value)} rows={5} autoFocus className="mt-1.5 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-brand focus:ring-1 focus:ring-brand/20" />
+          <label className="block text-13 font-semibold text-ink-muted" htmlFor="internal-note-edit">Comment</label>
+          <textarea id="internal-note-edit" value={noteDraft} onChange={(event) => setNoteDraft(event.target.value)} rows={5} autoFocus className="mt-1.5 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-1 focus:ring-brand/20" />
           <div className="mt-4 flex justify-end gap-2"><Button variant="secondary" onClick={() => setEditingNote(null)}>Cancel</Button><Button type="submit" disabled={!noteDraft.trim()}>Save changes</Button></div>
         </form>
       </Modal>
 
       <Modal open={deletingNote !== null} title="Delete internal note?" onClose={() => setDeletingNote(null)} size="sm">
-        <p className="text-[13px] text-ink-muted">This removes the comment from the current demo session.</p>
+        <p className="text-sm text-ink-muted">This removes the comment from the current demo session.</p>
         <div className="mt-4 flex justify-end gap-2"><Button variant="secondary" onClick={() => setDeletingNote(null)}>Cancel</Button><Button variant="danger" onClick={() => { if (deletingNote) onDeleteLocalNote(deletingNote.id); setDeletingNote(null); }}>Delete</Button></div>
       </Modal>
     </div>

@@ -134,7 +134,7 @@ export function CreateTaskModal({
           </Field>
         </div>
 
-        <p className="rounded-lg bg-surface-sunken px-3 py-2 text-[11px] text-ink-subtle">
+        <p className="rounded-lg bg-surface-sunken px-3 py-2 text-xs text-ink-subtle">
           Demo mode: tasks are stored in memory for this session only — no backend, no real data.
         </p>
       </div>

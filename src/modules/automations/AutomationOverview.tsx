@@ -16,10 +16,10 @@ function fmtK(n: number): string {
 function StatCard({ icon, tint, label, value }: { icon: React.ReactNode; tint: string; label: string; value: string }) {
   return (
     <Card className="flex items-center gap-4 p-5">
-      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${tint}`}>{icon}</span>
+      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg ${tint}`}>{icon}</span>
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-ink-muted">{label}</p>
-        <p className="font-display text-3xl font-extrabold text-ink">{value}</p>
+        <p className="font-display text-3xl font-semibold text-ink">{value}</p>
       </div>
     </Card>
   );
@@ -44,8 +44,8 @@ export function AutomationOverview({ onNeedsReview }: { onNeedsReview: () => voi
         <Card className="p-5">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-bold text-ink">Error Review Summary</p>
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-white">{OVERVIEW_ERRORS.length}</span>
+              <p className="text-sm font-semibold text-ink">Error Review Summary</p>
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-xs font-semibold text-white">{OVERVIEW_ERRORS.length}</span>
             </div>
             <button onClick={onNeedsReview} className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-sunken">
               <ExternalLink size={13} /> Needs Review
@@ -54,7 +54,7 @@ export function AutomationOverview({ onNeedsReview }: { onNeedsReview: () => voi
           <p className="mt-1 text-xs text-ink-muted">Published workflows with a recent error that needs attention</p>
           <div className="mt-3 space-y-1.5">
             {OVERVIEW_ERRORS.map((e) => (
-              <button key={e.id} onClick={onNeedsReview} className="flex w-full items-center justify-between rounded-xl border border-line px-3 py-2.5 text-left hover:bg-surface-sunken">
+              <button key={e.id} onClick={onNeedsReview} className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2.5 text-left hover:bg-surface-sunken">
                 <span className="flex items-center gap-2.5">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-warn/10 text-warn"><AlertTriangle size={15} /></span>
                   <span className="min-w-0">
@@ -73,7 +73,7 @@ export function AutomationOverview({ onNeedsReview }: { onNeedsReview: () => voi
       <Card className="p-5">
         <div className="mb-2 flex items-center gap-2">
           <Activity size={18} className="text-brand" />
-          <p className="text-sm font-bold text-ink">Workflow Enrollments - Last 7 Weeks</p>
+          <p className="text-sm font-semibold text-ink">Workflow Enrollments - Last 7 Weeks</p>
         </div>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
@@ -82,7 +82,7 @@ export function AutomationOverview({ onNeedsReview }: { onNeedsReview: () => voi
               <XAxis dataKey="week" tick={TICK} axisLine={false} tickLine={false} interval={0} angle={0} dy={8} />
               <YAxis tick={TICK} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={TT} />
-              <Line type="monotone" dataKey="value" stroke="#1f6feb" strokeWidth={2.5} dot={{ r: 3, fill: '#1f6feb' }} activeDot={{ r: 5 }} name="Enrollments" />
+              <Line type="monotone" dataKey="value" stroke="#155eef" strokeWidth={2.5} dot={{ r: 3, fill: '#155eef' }} activeDot={{ r: 5 }} name="Enrollments" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -93,7 +93,7 @@ export function AutomationOverview({ onNeedsReview }: { onNeedsReview: () => voi
         <div className="flex items-center gap-2">
           <SlidersHorizontal size={18} className="text-ink-muted" />
           <div>
-            <p className="text-sm font-bold text-ink">Trigger Analysis Filter</p>
+            <p className="text-sm font-semibold text-ink">Trigger Analysis Filter</p>
             <p className="text-xs text-ink-muted">Filter trigger performance by various criteria to get detailed insights</p>
           </div>
         </div>
@@ -119,19 +119,19 @@ export function AutomationOverview({ onNeedsReview }: { onNeedsReview: () => voi
             { label: 'Matched Enrollments', value: TRIGGER_ANALYSIS.matched, sub: 'Contacts matching workflow triggers' },
             { label: 'Unmatched Enrollments', value: TRIGGER_ANALYSIS.unmatched, sub: 'Contacts failing to match triggers' },
           ].map((m) => (
-            <div key={m.label} className="rounded-xl border border-line p-4">
+            <div key={m.label} className="rounded-lg border border-line p-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-ink-muted">{m.label}</p>
                 <UserCheck size={16} className="text-ink-subtle" />
               </div>
-              <p className="mt-1 font-display text-2xl font-extrabold text-ink">{m.value}</p>
+              <p className="mt-1 font-display text-2xl font-semibold text-ink">{m.value}</p>
               <p className="mt-1 text-xs text-ink-muted">{m.sub}</p>
             </div>
           ))}
         </div>
 
         <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-subtle">
-          <span className="grid h-4 w-4 place-items-center rounded-full border border-ink-subtle text-[9px]">i</span>
+          <span className="grid h-4 w-4 place-items-center rounded-full border border-ink-subtle text-10">i</span>
           Trigger Analysis data is available upto last 30 days
         </p>
       </Card>

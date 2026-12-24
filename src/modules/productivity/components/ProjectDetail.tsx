@@ -60,8 +60,8 @@ export function ProjectDetail({
             <p className="text-sm leading-relaxed text-ink-muted">{project.description}</p>
 
             {/* Progress */}
-            <div className="rounded-xl border border-line bg-surface-sunken/50 p-3">
-              <div className="mb-1.5 flex items-center justify-between text-[13px]">
+            <div className="rounded-lg border border-line bg-surface-sunken/50 p-3">
+              <div className="mb-1.5 flex items-center justify-between text-sm">
                 <span className="font-semibold text-ink">Task progress</span>
                 <span className="text-ink-muted">{doneTasks}/{linkedTasks.length} done · {taskPct}%</span>
               </div>
@@ -81,11 +81,11 @@ export function ProjectDetail({
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-surface-sunken"
                   >
                     <span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded border', m.done ? 'border-good bg-good text-white' : 'border-ink-subtle/50')}>
-                      {m.done && <span className="text-[10px] leading-none">✓</span>}
+                      {m.done && <span className="text-11 leading-none">✓</span>}
                     </span>
                     <Flag size={13} className={cx('shrink-0', m.done ? 'text-good' : 'text-ink-subtle')} />
                     <span className={cx('flex-1', m.done && 'text-ink-subtle line-through')}>{m.title}</span>
-                    <span className="shrink-0 text-[11px] text-ink-subtle">{dateLabel(m.dueAt)}</span>
+                    <span className="shrink-0 text-xs text-ink-subtle">{dateLabel(m.dueAt)}</span>
                   </button>
                 ))}
               </div>
@@ -95,7 +95,7 @@ export function ProjectDetail({
             <div>
               <SectionLabel>Tasks in this project</SectionLabel>
               {linkedTasks.length === 0 ? (
-                <p className="text-[13px] text-ink-subtle">No tasks linked yet.</p>
+                <p className="text-sm text-ink-subtle">No tasks linked yet.</p>
               ) : (
                 <div className="space-y-1.5">
                   {linkedTasks.map((t) => (
@@ -128,7 +128,7 @@ export function ProjectDetail({
               </SelectInput>
             </Field>
 
-            <div className="space-y-1 border-t border-line pt-3 text-[12px]">
+            <div className="space-y-1 border-t border-line pt-3 text-13">
               <MetaRow label="Owner"><AssigneePill id={project.ownerId} /></MetaRow>
               <MetaRow label="Owner name"><span className="text-ink-muted">{personName(project.ownerId)}</span></MetaRow>
               <MetaRow label="Start"><span className="text-ink-muted">{dateLabel(project.startAt)}</span></MetaRow>

@@ -39,8 +39,8 @@ function easternDateTime(iso: string): string {
 }
 
 const HEAD_CELL =
-  'h-[38px] whitespace-nowrap border-r border-[#e5e9ef] bg-[#fbfcfd] px-3 text-left text-[11px] font-semibold text-[#667085]';
-const BODY_CELL = 'h-[38px] border-r border-[#e5e9ef] px-3 align-middle';
+  'h-[38px] whitespace-nowrap border-r border-line bg-surface-sunken px-3 text-left text-xs font-semibold text-ink-gray';
+const BODY_CELL = 'h-[38px] border-r border-line px-3 align-middle';
 
 export function ContactsTable({
   contacts,
@@ -72,10 +72,10 @@ export function ContactsTable({
   const show = (id: string) => visibleColumns.has(id);
 
   return (
-    <table className="w-full min-w-[1180px] table-fixed border-collapse text-[12px]">
-      <thead className="sticky top-0 z-[2] border-b border-[#dfe4eb]">
+    <table className="w-full min-w-[1180px] table-fixed border-collapse text-13">
+      <thead className="sticky top-0 z-[2] border-b border-line">
         <tr>
-          <th className="h-[38px] w-11 border-r border-[#e5e9ef] bg-[#fbfcfd] px-3">
+          <th className="h-[38px] w-11 border-r border-line bg-surface-sunken px-3">
             <input
               type="checkbox"
               checked={allSelected}
@@ -84,7 +84,7 @@ export function ContactsTable({
               }}
               onChange={onToggleAll}
               aria-label="Select all contacts"
-              className="h-3.5 w-3.5 cursor-pointer rounded border-[#cbd3df] accent-[#1689f4]"
+              className="h-3.5 w-3.5 cursor-pointer rounded border-line-strong accent-brand"
             />
           </th>
           <th className={cx(HEAD_CELL, 'w-[230px]')}>Contact name</th>
@@ -97,7 +97,7 @@ export function ContactsTable({
           {show('source') && <th className={cx(HEAD_CELL, 'w-[135px]')}>Source</th>}
           {show('status') && <th className={cx(HEAD_CELL, 'w-[110px]')}>Status</th>}
           {show('owner') && <th className={cx(HEAD_CELL, 'w-[145px]')}>Owner</th>}
-          <th className="h-[38px] w-10 bg-[#fbfcfd]" aria-label="Actions" />
+          <th className="h-[38px] w-10 bg-surface-sunken" aria-label="Actions" />
         </tr>
       </thead>
       <tbody>
@@ -112,89 +112,89 @@ export function ContactsTable({
               data-tour="contacts.row"
               onClick={() => onRowClick(contact)}
               className={cx(
-                'group h-[38px] cursor-pointer border-b border-[#e8ebf0] bg-white transition-colors hover:bg-[#f7faff]',
-                isSelected && 'bg-[#eef6ff]',
+                'group h-[38px] cursor-pointer border-b border-line bg-white transition-colors hover:bg-surface-sunken',
+                isSelected && 'bg-brand-soft',
               )}
             >
-              <td className="h-[38px] w-11 border-r border-[#e5e9ef] px-3 align-middle" onClick={(event) => event.stopPropagation()}>
+              <td className="h-[38px] w-11 border-r border-line px-3 align-middle" onClick={(event) => event.stopPropagation()}>
                 <input
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => onToggle(contact.id)}
                   aria-label={`Select ${fullName(contact)}`}
-                  className="h-3.5 w-3.5 cursor-pointer rounded border-[#cbd3df] accent-[#1689f4]"
+                  className="h-3.5 w-3.5 cursor-pointer rounded border-line-strong accent-brand"
                 />
               </td>
               <td className={cx(BODY_CELL, 'w-[230px]')}>
                 <div className="flex min-w-0 items-center gap-2">
                   <Avatar name={fullName(contact)} size="xs" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium leading-4 text-[#344054]">{fullName(contact)}</p>
-                    {contact.dnd && <span className="text-[9px] font-semibold leading-none text-[#d92d20]">DND</span>}
+                    <p className="truncate font-medium leading-4 text-ink-strong">{fullName(contact)}</p>
+                    {contact.dnd && <span className="text-10 font-semibold leading-none text-bad">DND</span>}
                   </div>
-                  <span className="hidden shrink-0 items-center gap-0.5 text-[#98a2b3] xl:flex">
-                    <span className="grid h-5 w-5 place-items-center rounded-full hover:bg-[#e8f2ff] hover:text-[#1689f4]"><Phone size={10} /></span>
-                    <span className="grid h-5 w-5 place-items-center rounded-full hover:bg-[#e8f2ff] hover:text-[#1689f4]"><Mail size={10} /></span>
-                    <span className="grid h-5 w-5 place-items-center rounded-full hover:bg-[#e8f2ff] hover:text-[#1689f4]"><MessageSquare size={10} /></span>
+                  <span className="hidden shrink-0 items-center gap-0.5 text-ink-subtle xl:flex">
+                    <span className="grid h-5 w-5 place-items-center rounded-full hover:bg-brand-soft hover:text-brand-link"><Phone size={10} /></span>
+                    <span className="grid h-5 w-5 place-items-center rounded-full hover:bg-brand-soft hover:text-brand-link"><Mail size={10} /></span>
+                    <span className="grid h-5 w-5 place-items-center rounded-full hover:bg-brand-soft hover:text-brand-link"><MessageSquare size={10} /></span>
                   </span>
                 </div>
               </td>
               {show('phone') && (
                 <td className={cx(BODY_CELL, 'w-[150px]')}>
-                  <span className="block truncate text-[#475467]">{contact.phone || '—'}</span>
+                  <span className="block truncate text-ink-muted">{contact.phone || '—'}</span>
                 </td>
               )}
               {show('email') && (
                 <td className={cx(BODY_CELL, 'w-[220px]')}>
-                  <span className="block truncate text-[#475467]">{contact.email || '—'}</span>
+                  <span className="block truncate text-ink-muted">{contact.email || '—'}</span>
                 </td>
               )}
               {show('company') && (
                 <td className={cx(BODY_CELL, 'w-[170px]')}>
                   {company ? (
-                    <span className="flex min-w-0 items-center gap-1.5 text-[#475467]">
-                      <Building2 size={11} className="shrink-0 text-[#98a2b3]" />
+                    <span className="flex min-w-0 items-center gap-1.5 text-ink-muted">
+                      <Building2 size={11} className="shrink-0 text-ink-subtle" />
                       <span className="truncate">{company.name}</span>
                     </span>
                   ) : (
-                    <span className="text-[#98a2b3]">—</span>
+                    <span className="text-ink-subtle">—</span>
                   )}
                 </td>
               )}
               {show('created') && (
-                <td className={cx(BODY_CELL, 'w-[170px] whitespace-nowrap text-[#667085]')}>{easternDateTime(contact.createdAt)}</td>
+                <td className={cx(BODY_CELL, 'w-[170px] whitespace-nowrap text-ink-gray')}>{easternDateTime(contact.createdAt)}</td>
               )}
               {show('lastActivity') && (
-                <td className={cx(BODY_CELL, 'w-[170px] whitespace-nowrap text-[#667085]')}>{easternDateTime(contact.lastActivityAt)}</td>
+                <td className={cx(BODY_CELL, 'w-[170px] whitespace-nowrap text-ink-gray')}>{easternDateTime(contact.lastActivityAt)}</td>
               )}
               {show('tags') && (
                 <td className={cx(BODY_CELL, 'w-[190px]')}>
                   <div className="flex items-center gap-1 overflow-hidden">
-                    {contact.tags.length === 0 && <span className="text-[#98a2b3]">—</span>}
+                    {contact.tags.length === 0 && <span className="text-ink-subtle">—</span>}
                     {contact.tags.slice(0, 2).map((tag) => (
-                      <span key={tag} className="max-w-[78px] truncate rounded-[4px] bg-[#eef1f4] px-1.5 py-0.5 text-[10px] font-medium text-[#475467]">
+                      <span key={tag} className="max-w-[78px] truncate rounded bg-surface-sunken px-1.5 py-0.5 text-11 font-medium text-ink-muted">
                         {tag}
                       </span>
                     ))}
-                    {contact.tags.length > 2 && <span className="text-[10px] text-[#667085]">+{contact.tags.length - 2}</span>}
+                    {contact.tags.length > 2 && <span className="text-11 text-ink-gray">+{contact.tags.length - 2}</span>}
                   </div>
                 </td>
               )}
-              {show('source') && <td className={cx(BODY_CELL, 'w-[135px] truncate text-[#667085]')}>{contact.source}</td>}
+              {show('source') && <td className={cx(BODY_CELL, 'w-[135px] truncate text-ink-gray')}>{contact.source}</td>}
               {show('status') && (
                 <td className={cx(BODY_CELL, 'w-[110px]')}>
-                  <span className="rounded-full bg-[#edf4ff] px-2 py-0.5 text-[10px] font-semibold text-[#175cd3]">{contactStatus(contact)}</span>
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-11 font-semibold text-[#175cd3]">{contactStatus(contact)}</span>
                 </td>
               )}
               {show('owner') && (
                 <td className={cx(BODY_CELL, 'w-[145px]')}>
                   {owner ? (
-                    <span className="flex items-center gap-1.5 text-[#475467]">
+                    <span className="flex items-center gap-1.5 text-ink-muted">
                       <Avatar name={owner.name} size="xs" />
                       <span className="truncate">{owner.name}</span>
                     </span>
                   ) : (
-                    <span className="text-[#98a2b3]">—</span>
+                    <span className="text-ink-subtle">—</span>
                   )}
                 </td>
               )}

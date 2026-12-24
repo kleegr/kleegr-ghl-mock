@@ -112,12 +112,12 @@ export function Dashboard() {
             type="button"
             disabled={editing}
             onClick={() => pushToast({ title: 'New dashboard', description: 'Dashboard creation is simulated in this public demo.', variant: 'info' })}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[4px] bg-[#4bb8df] px-3 text-[12px] font-semibold text-white hover:bg-[#37abd4] disabled:opacity-45"
+            className="inline-flex h-8 items-center gap-1.5 rounded bg-brand px-3 text-13 font-semibold text-white hover:bg-brand disabled:opacity-45"
           >
             <Plus size={14} /> New
           </button>
           {showSaved && (
-            <span className="hidden items-center gap-1 text-[11px] font-semibold text-good sm:inline-flex">
+            <span className="hidden items-center gap-1 text-xs font-semibold text-good sm:inline-flex">
               <Check size={12} /> Saved
             </span>
           )}
@@ -128,7 +128,7 @@ export function Dashboard() {
           <button
             type="button"
             onClick={() => pushToast({ title: 'Dashboard insights', description: 'AI insights are represented with fictional demo data.', variant: 'info' })}
-            className="grid h-8 w-8 place-items-center rounded-[4px] border border-[#d9dee7] bg-white text-[#7358d8] hover:bg-[#f7f5ff]"
+            className="grid h-8 w-8 place-items-center rounded border border-line-strong bg-white text-[#7358d8] hover:bg-surface-sunken"
             aria-label="Dashboard insights"
             title="Dashboard insights"
           >
@@ -136,14 +136,14 @@ export function Dashboard() {
           </button>
           {editing ? (
             <>
-              <button type="button" onClick={cancelEdit} className="h-8 rounded-[4px] px-3 text-[12px] font-semibold text-ink-muted hover:bg-surface-sunken">Cancel</button>
-              <button type="button" onClick={saveEdit} className="inline-flex h-8 items-center gap-1.5 rounded-[4px] bg-[#4bb8df] px-3 text-[12px] font-semibold text-white hover:bg-[#37abd4]"><Check size={14} /> Save</button>
+              <button type="button" onClick={cancelEdit} className="h-8 rounded px-3 text-13 font-semibold text-ink-muted hover:bg-surface-sunken">Cancel</button>
+              <button type="button" onClick={saveEdit} className="inline-flex h-8 items-center gap-1.5 rounded bg-brand px-3 text-13 font-semibold text-white hover:bg-brand"><Check size={14} /> Save</button>
             </>
           ) : (
             <button
               type="button"
               onClick={enterEdit}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-[#d9dee7] bg-white px-3 text-[12px] font-semibold text-[#344054] hover:bg-[#f7f8fa]"
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-line-strong bg-white px-3 text-13 font-semibold text-ink-strong hover:bg-surface-sunken"
             >
               <Pencil size={13} /> Edit Dashboard
             </button>
@@ -157,12 +157,12 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-[#f3f5f8] p-4 lg:p-[18px]">
+      <div className="flex-1 overflow-y-auto bg-surface p-4 lg:p-[18px]">
         {editing && (
-          <div className="mb-3 flex min-h-9 items-center gap-2 rounded-[5px] border border-[#b8dff0] bg-[#eef9fd] px-3 text-[11px] text-[#476072]">
-            <Pencil size={12} className="shrink-0 text-[#1599c6]" />
-            <span><strong className="font-semibold text-[#263b4b]">Editing {active.name}.</strong> Drag cards to reorder them or use each card menu to resize and remove.</span>
-            <button type="button" onClick={() => setAddOpen(true)} className="ml-auto inline-flex shrink-0 items-center gap-1 font-semibold text-[#158fbb] hover:underline"><Plus size={12} /> Add widget</button>
+          <div className="mb-3 flex min-h-9 items-center gap-2 rounded border border-brand-line bg-brand-soft px-3 text-xs text-ink-muted">
+            <Pencil size={12} className="shrink-0 text-brand-link" />
+            <span><strong className="font-semibold text-ink-strong">Editing {active.name}.</strong> Drag cards to reorder them or use each card menu to resize and remove.</span>
+            <button type="button" onClick={() => setAddOpen(true)} className="ml-auto inline-flex shrink-0 items-center gap-1 font-semibold text-brand-link hover:underline"><Plus size={12} /> Add widget</button>
           </div>
         )}
 
@@ -196,12 +196,12 @@ export function Dashboard() {
 
 function EmptyDashboard({ editing, onAct }: { editing: boolean; onAct: () => void }) {
   return (
-    <div className="grid min-h-[360px] place-items-center rounded-[6px] border border-dashed border-[#cfd6df] bg-white text-center">
+    <div className="grid min-h-[360px] place-items-center rounded-[6px] border border-dashed border-line-strong bg-white text-center">
       <div>
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#eef8fc] text-[#34a9d3]"><LayoutDashboard size={22} /></span>
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand-link"><LayoutDashboard size={22} /></span>
         <p className="mt-3 text-sm font-semibold text-ink">This dashboard is empty</p>
         <p className="mt-1 text-xs text-ink-muted">{editing ? 'Add a widget to start building your view.' : 'Edit the dashboard to add your first widget.'}</p>
-        <Button size="sm" className="mt-4 rounded-[4px]" onClick={onAct}><Plus size={14} /> {editing ? 'Add widget' : 'Edit dashboard'}</Button>
+        <Button size="sm" className="mt-4 rounded" onClick={onAct}><Plus size={14} /> {editing ? 'Add widget' : 'Edit dashboard'}</Button>
       </div>
     </div>
   );
@@ -222,14 +222,14 @@ function DashboardSwitcher({
       setOpen={setOpen}
       width="w-72"
       trigger={
-        <button type="button" onClick={() => setOpen((current) => !current)} className="flex h-8 min-w-[190px] items-center gap-2 rounded-[4px] border border-[#d9dee7] bg-white px-2.5 text-[12px] font-semibold text-[#344054] hover:bg-[#f7f8fa]">
-          <LayoutDashboard size={14} className="text-[#6e7b8c]" />
+        <button type="button" onClick={() => setOpen((current) => !current)} className="flex h-8 min-w-[190px] items-center gap-2 rounded border border-line-strong bg-white px-2.5 text-13 font-semibold text-ink-strong hover:bg-surface-sunken">
+          <LayoutDashboard size={14} className="text-ink-gray" />
           <span className="min-w-0 flex-1 truncate text-left">{active?.name ?? 'Dashboard'}</span>
-          <ChevronDown size={13} className="text-[#8b96a7]" />
+          <ChevronDown size={13} className="text-ink-subtle" />
         </button>
       }
     >
-      <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Switch dashboard</p>
+      <p className="px-3 pb-1 pt-2 text-11 font-semibold text-ink-subtle">Switch dashboard</p>
       <ul className="pb-1">
         {dashboards.map((dashboard) => (
           <li key={dashboard.id}>
@@ -237,7 +237,7 @@ function DashboardSwitcher({
               <Check size={14} className={cx('mt-0.5 shrink-0', dashboard.id === activeId ? 'text-brand' : 'text-transparent')} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5"><span className="truncate text-sm font-semibold text-ink">{dashboard.name}</span>{dashboard.isDefault && <Badge tone="neutral">Default</Badge>}</span>
-                <span className="mt-0.5 block truncate text-[11px] text-ink-muted">{dashboard.description}</span>
+                <span className="mt-0.5 block truncate text-xs text-ink-muted">{dashboard.description}</span>
               </span>
             </button>
           </li>
@@ -256,10 +256,10 @@ function DateRangePicker({ value, onChange }: { value: DateRangeId; onChange: (i
       setOpen={setOpen}
       width="w-48"
       trigger={
-        <button type="button" onClick={() => setOpen((currentOpen) => !currentOpen)} className="flex h-8 items-center gap-2 rounded-[4px] border border-[#d9dee7] bg-white px-2.5 text-[12px] font-medium text-[#475467] hover:bg-[#f7f8fa]">
-          <CalendarDays size={14} className="text-[#6e7b8c]" />
+        <button type="button" onClick={() => setOpen((currentOpen) => !currentOpen)} className="flex h-8 items-center gap-2 rounded border border-line-strong bg-white px-2.5 text-13 font-medium text-ink-muted hover:bg-surface-sunken">
+          <CalendarDays size={14} className="text-ink-gray" />
           <span className="whitespace-nowrap">{current?.label ?? 'Date range'}</span>
-          <ChevronDown size={13} className="text-[#8b96a7]" />
+          <ChevronDown size={13} className="text-ink-subtle" />
         </button>
       }
     >
@@ -292,7 +292,7 @@ function DashboardMenu({
       setOpen={setOpen}
       width="w-52"
       trigger={
-        <button type="button" onClick={() => setOpen((current) => !current)} className="grid h-8 w-8 place-items-center rounded-[4px] border border-[#d9dee7] bg-white text-[#667085] hover:bg-[#f7f8fa]" aria-label="Dashboard options"><MoreHorizontal size={16} /></button>
+        <button type="button" onClick={() => setOpen((current) => !current)} className="grid h-8 w-8 place-items-center rounded border border-line-strong bg-white text-ink-gray hover:bg-surface-sunken" aria-label="Dashboard options"><MoreHorizontal size={16} /></button>
       }
     >
       <div className="py-1 text-xs">

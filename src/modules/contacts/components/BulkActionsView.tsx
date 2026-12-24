@@ -96,7 +96,7 @@ export function BulkActionsView() {
                 {['Action', 'Created By', 'Status', 'Contacts', 'Progress', 'Created'].map((h) => (
                   <th
                     key={h}
-                    className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+                    className="whitespace-nowrap bg-surface px-4 py-2.5 text-xs font-semibold text-ink-subtle"
                   >
                     {h}
                   </th>
@@ -132,7 +132,7 @@ export function BulkActionsView() {
                             style={{ width: `${ratio}%` }}
                           />
                         </div>
-                        <span className="whitespace-nowrap text-[11px] text-ink-subtle">
+                        <span className="whitespace-nowrap text-xs text-ink-subtle">
                           {job.completed}/{job.total}
                         </span>
                       </div>

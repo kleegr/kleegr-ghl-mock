@@ -45,7 +45,7 @@ export function RowMenu({ items, label = 'Row actions' }: { items: MenuItem[]; l
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop"
+          className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop"
         >
           {items.map((item, i) => (
             <button

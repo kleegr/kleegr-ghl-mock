@@ -172,7 +172,7 @@ export function ConfigureNumberModal({ mode, record, onClose, onSave }: Props) {
                 </Select>
               </Field>
             </div>
-            <div className="rounded-xl border border-line px-4 py-1">
+            <div className="rounded-lg border border-line px-4 py-1">
               <ToggleRow
                 label="Record calls"
                 desc="Store recordings for inbound and outbound calls on this number."
@@ -269,7 +269,7 @@ export function ConfigureNumberModal({ mode, record, onClose, onSave }: Props) {
                 </Select>
               </Field>
             </div>
-            <div className="rounded-xl border border-line px-4 py-1">
+            <div className="rounded-lg border border-line px-4 py-1">
               <ToggleRow
                 label="Require key press to connect"
                 desc="Caller presses 1 before the call connects (reduces spam / robocalls)."

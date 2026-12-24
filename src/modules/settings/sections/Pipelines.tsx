@@ -129,7 +129,7 @@ export function PipelinesSection() {
     <div data-tour="settings.configSection" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-ink">Pipelines</p>
+          <p className="text-sm font-semibold text-ink">Pipelines</p>
           <p className="mt-0.5 text-xs text-ink-muted">{pipelines.length} pipelines - edits here stay in Settings.</p>
         </div>
         <Button size="sm" data-tour="settings.addConfig" onClick={newPipeline}>
@@ -147,11 +147,11 @@ export function PipelinesSection() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
-              <tr className="border-b border-line bg-surface-sunken text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+              <tr className="border-b border-line bg-surface-sunken text-xs font-semibold text-ink-subtle">
                 <th className="px-4 py-2.5 font-semibold">Pipeline</th>
                 <th className="px-4 py-2.5 text-center font-semibold">Stages</th>
                 <th className="px-4 py-2.5 text-center font-semibold">Opportunities</th>
@@ -175,12 +175,12 @@ export function PipelinesSection() {
                       </button>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {p.stages.slice(0, 4).map((st) => (
-                          <span key={st.id} className="rounded border border-line bg-surface-sunken px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                          <span key={st.id} className="rounded border border-line bg-surface-sunken px-1.5 py-0.5 text-11 font-medium text-ink-muted">
                             {st.name}
                           </span>
                         ))}
                         {p.stages.length > 4 && (
-                          <span className="rounded border border-line bg-surface-sunken px-1.5 py-0.5 text-[10px] font-medium text-ink-subtle">
+                          <span className="rounded border border-line bg-surface-sunken px-1.5 py-0.5 text-11 font-medium text-ink-subtle">
                             +{p.stages.length - 4}
                           </span>
                         )}

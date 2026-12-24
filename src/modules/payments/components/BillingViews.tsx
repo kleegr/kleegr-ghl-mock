@@ -36,7 +36,7 @@ export function ProductsView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink">Products &amp; Services</h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Products &amp; Services</h2>
           <p className="text-sm text-ink-muted">The catalog used to build invoices and payment links.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -54,8 +54,8 @@ export function ProductsView() {
               <p className="text-xs text-ink-muted">{p.type === 'recurring' ? 'Recurring' : 'One-time'}</p>
             </div>
             <div className="text-right">
-              <p className="font-display text-base font-bold text-ink">{money(p.price)}</p>
-              {p.type === 'recurring' && <p className="text-[10px] text-ink-subtle">/mo</p>}
+              <p className="font-display text-base font-semibold text-ink">{money(p.price)}</p>
+              {p.type === 'recurring' && <p className="text-11 text-ink-subtle">/mo</p>}
             </div>
           </Card>
         ))}
@@ -142,7 +142,7 @@ export function TransactionsView() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-lg font-bold text-ink">Transactions</h2>
+        <h2 className="font-display text-lg font-semibold text-ink">Transactions</h2>
         <p className="text-sm text-ink-muted">Completed payments across your invoices.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -150,7 +150,7 @@ export function TransactionsView() {
         <MiniStat label="Payments" value={txns.length} sub="all time" />
         <MiniStat label="Avg. payment" value={money(txns.length ? Math.round(total / txns.length) : 0)} />
       </div>
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <SimpleTable<Txn> columns={cols} rows={txns} empty="No transactions yet." />
       </div>
     </div>
@@ -166,7 +166,7 @@ export function PaymentLinksView() {
   const cols: Column<PaymentLink>[] = [
     { key: 'name', header: 'Payment link', render: (r) => <span className="font-semibold text-ink">{r.name}</span> },
     { key: 'product', header: 'Product', render: (r) => r.product },
-    { key: 'amount', header: 'Amount', render: (r) => <span className="font-semibold">{money(r.amount)}{r.type === 'recurring' && <span className="text-[10px] font-normal text-ink-subtle">/mo</span>}</span> },
+    { key: 'amount', header: 'Amount', render: (r) => <span className="font-semibold">{money(r.amount)}{r.type === 'recurring' && <span className="text-11 font-normal text-ink-subtle">/mo</span>}</span> },
     { key: 'url', header: 'Link', render: (r) => <span className="inline-flex items-center gap-1.5 text-ink-muted"><Link2 size={13} /> {r.url}</span> },
     { key: 'clicks', header: 'Clicks', render: (r) => <span className="text-ink-muted">{r.clicks}</span> },
     { key: 'status', header: 'Status', render: (r) => <Badge tone={r.status === 'active' ? 'good' : 'neutral'}>{r.status === 'active' ? 'Active' : 'Inactive'}</Badge> },
@@ -187,13 +187,13 @@ export function PaymentLinksView() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink">Payment Links</h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Payment Links</h2>
           <p className="text-sm text-ink-muted">Shareable checkout links for one-time and recurring payments.</p>
         </div>
         <Button onClick={() => setNewOpen(true)}><Plus size={15} /> New Payment Link</Button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <SimpleTable<PaymentLink> columns={cols} rows={PAYMENT_LINKS} />
       </div>
 
@@ -249,7 +249,7 @@ export function SubscriptionsView() {
   type Plan = (typeof plans)[number];
   const cols: Column<Plan>[] = [
     { key: 'name', header: 'Plan', render: (r) => <span className="font-semibold text-ink">{r.name}</span> },
-    { key: 'price', header: 'Price', render: (r) => <span className="font-semibold">{money(r.price)}<span className="text-[10px] font-normal text-ink-subtle">/mo</span></span> },
+    { key: 'price', header: 'Price', render: (r) => <span className="font-semibold">{money(r.price)}<span className="text-11 font-normal text-ink-subtle">/mo</span></span> },
     { key: 'subs', header: 'Active subscribers', render: (r) => <span className="text-ink-muted">{r.subscribers}</span> },
     { key: 'mrr', header: 'MRR', className: 'text-right', render: (r) => <span className="font-semibold">{money(r.price * r.subscribers)}</span> },
     {
@@ -266,7 +266,7 @@ export function SubscriptionsView() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-lg font-bold text-ink">Subscriptions</h2>
+        <h2 className="font-display text-lg font-semibold text-ink">Subscriptions</h2>
         <p className="text-sm text-ink-muted">Recurring revenue plans and active subscribers.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -274,7 +274,7 @@ export function SubscriptionsView() {
         <MiniStat label="Active subscribers" value={subs} />
         <MiniStat label="Plans" value={plans.length} />
       </div>
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <SimpleTable<Plan> columns={cols} rows={plans} empty="No recurring plans yet." />
       </div>
     </div>
@@ -295,13 +295,13 @@ export function PaymentsSettingsView() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-lg font-bold text-ink">Payments Settings</h2>
+        <h2 className="font-display text-lg font-semibold text-ink">Payments Settings</h2>
         <p className="text-sm text-ink-muted">Connect a processor and configure tax &amp; branding.</p>
       </div>
 
       <Card className="p-0">
         <div className="border-b border-line px-5 py-3">
-          <p className="flex items-center gap-2 text-sm font-bold text-ink"><CreditCard size={15} /> Payment providers</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink"><CreditCard size={15} /> Payment providers</p>
         </div>
         <div className="divide-y divide-line">
           {providers.map((p) => (
@@ -329,7 +329,7 @@ export function PaymentsSettingsView() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="p-0">
           <div className="border-b border-line px-5 py-3">
-            <p className="flex items-center gap-2 text-sm font-bold text-ink"><Percent size={15} /> Tax</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Percent size={15} /> Tax</p>
           </div>
           <div className="grid grid-cols-2 gap-3 px-5 py-4">
             <Field label="Default tax rate (%)"><TInput type="number" defaultValue={8} min={0} /></Field>
@@ -342,7 +342,7 @@ export function PaymentsSettingsView() {
 
         <Card className="p-0">
           <div className="border-b border-line px-5 py-3">
-            <p className="flex items-center gap-2 text-sm font-bold text-ink"><Building2 size={15} /> Branding</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Building2 size={15} /> Branding</p>
           </div>
           <div className="grid grid-cols-2 gap-3 px-5 py-4">
             <Field label="Business name" className="col-span-2"><TInput defaultValue="Demo Business" /></Field>

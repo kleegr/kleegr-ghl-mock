@@ -80,7 +80,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
         icon={<Tag size={12} />}
         onClose={() => setNewTag('')}
       >
-        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Add a tag</p>
+        <p className="mb-1.5 text-xs font-semibold text-ink-subtle">Add a tag</p>
         <div className="flex gap-1.5">
           <input
             value={newTag}
@@ -97,7 +97,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
       </Popover>
 
       <Popover label="Remove Tag" icon={<TagsIcon size={12} />}>
-        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Remove a tag</p>
+        <p className="mb-1.5 text-xs font-semibold text-ink-subtle">Remove a tag</p>
         {selectedTags.length === 0 ? (
           <p className="px-1 py-2 text-xs text-ink-subtle">No tags on the selected contacts.</p>
         ) : (
@@ -112,7 +112,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
       </Popover>
 
       <Popover label="Assign Owner" icon={<UserCheck size={12} />}>
-        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Assign owner</p>
+        <p className="mb-1.5 text-xs font-semibold text-ink-subtle">Assign owner</p>
         <div className="flex flex-col gap-0.5">
           {users.map((u) => (
             <button key={u.id} onClick={() => applyAssignOwner(u.id, u.name)} className="rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink hover:bg-surface-sunken">
@@ -170,7 +170,7 @@ function Popover({
         {icon} {label}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-1 w-52 rounded-xl border border-line bg-surface p-2 shadow-pop">
+        <div className="absolute left-0 top-full z-20 mt-1 w-52 rounded-lg border border-line bg-surface p-2 shadow-pop">
           {children}
         </div>
       )}

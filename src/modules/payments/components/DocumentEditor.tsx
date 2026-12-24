@@ -95,7 +95,7 @@ export function DocumentEditor({
     setSelected((s) => (s === id ? null : s));
   }
   function addSigner() {
-    const palette = ['#1f6feb', '#12986a', '#b7791f', '#9333ea', '#dc2626'];
+    const palette = ['#155eef', '#12986a', '#b7791f', '#9333ea', '#dc2626'];
     const next: SignerRole = {
       id: `sgn_${signers.length + 1}_${Date.now()}`,
       name: `Signer ${signers.length + 1}`,
@@ -115,7 +115,7 @@ export function DocumentEditor({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-[min(60vw,420px)] rounded-md border border-transparent bg-transparent px-1 py-0.5 font-display text-base font-bold text-ink outline-none hover:border-line focus:border-brand focus:bg-surface"
+          className="w-[min(60vw,420px)] rounded-md border border-transparent bg-transparent px-1 py-0.5 font-display text-base font-semibold text-ink outline-none hover:border-line focus:border-brand focus:bg-surface"
           aria-label="Document title"
         />
       }
@@ -145,16 +145,16 @@ export function DocumentEditor({
 
         {/* canvas */}
         <div className="min-h-0 overflow-y-auto bg-surface-sunken px-4 py-6">
-          <div className="mx-auto max-w-2xl rounded-xl border border-line bg-surface p-8 shadow-card">
+          <div className="mx-auto max-w-2xl rounded-lg border border-line bg-surface p-8 shadow-card">
             <div className="mb-6 flex items-center justify-between border-b border-line pb-4">
               <div className="flex items-center gap-2.5">
                 <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand text-brand-fg"><PenLine size={18} /></span>
                 <div>
-                  <p className="font-display text-base font-bold text-ink">Demo Business</p>
-                  <p className="text-[11px] text-ink-muted">contact@example.com</p>
+                  <p className="font-display text-base font-semibold text-ink">Demo Business</p>
+                  <p className="text-xs text-ink-muted">contact@example.com</p>
                 </div>
               </div>
-              <p className="font-display text-sm font-extrabold uppercase tracking-wide text-ink-subtle">{title}</p>
+              <p className="font-display text-sm font-semibold text-ink-subtle">{title}</p>
             </div>
 
             {els.length === 0 ? (
@@ -182,7 +182,7 @@ export function DocumentEditor({
         {!preview && (
           <div className="hidden min-h-0 overflow-y-auto border-l border-line bg-surface px-4 py-4 lg:block">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Recipients</h3>
+              <h3 className="text-xs font-semibold text-ink-subtle">Recipients</h3>
               <button onClick={addSigner} className="grid h-7 w-7 place-items-center rounded-lg text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label="Add signer">
                 <UserPlus size={15} />
               </button>
@@ -190,14 +190,14 @@ export function DocumentEditor({
             <div className="space-y-2">
               {signers.map((s, i) => (
                 <div key={s.id} className="flex items-center gap-2.5 rounded-lg border border-line bg-surface p-2.5">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: s.color }}>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white" style={{ background: s.color }}>
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{s.name}</p>
-                    <p className="truncate text-[11px] text-ink-muted">{s.email}</p>
+                    <p className="truncate text-xs text-ink-muted">{s.email}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-surface-sunken px-2 py-0.5 text-[10px] font-semibold text-ink-muted">{s.role}</span>
+                  <span className="shrink-0 rounded-full bg-surface-sunken px-2 py-0.5 text-11 font-semibold text-ink-muted">{s.role}</span>
                 </div>
               ))}
             </div>
@@ -205,7 +205,7 @@ export function DocumentEditor({
               <Plus size={14} /> Add recipient
             </Button>
 
-            <h3 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-ink-subtle">Signing order</h3>
+            <h3 className="mb-2 mt-6 text-xs font-semibold text-ink-subtle">Signing order</h3>
             <p className="rounded-lg border border-line bg-surface-sunken p-3 text-xs text-ink-muted">
               Recipients sign in the order listed above. Drag handles are shown in the full product.
             </p>
@@ -229,7 +229,7 @@ function Palette({
 }) {
   return (
     <div className={className}>
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">{title}</h3>
+      <h3 className="mb-2 text-xs font-semibold text-ink-subtle">{title}</h3>
       <div className="grid grid-cols-2 gap-2">
         {items.map((it) => {
           const Icon = ICONS[it.id] ?? Type;
@@ -294,7 +294,7 @@ function CanvasElement({
 function ElementBody({ el }: { el: PlacedEl }) {
   switch (el.kind) {
     case 'heading':
-      return <h2 className="font-display text-lg font-bold text-ink">{el.label}</h2>;
+      return <h2 className="font-display text-lg font-semibold text-ink">{el.label}</h2>;
     case 'text':
       return <p className="text-sm leading-relaxed text-ink-muted">{el.label}</p>;
     case 'image':
@@ -307,7 +307,7 @@ function ElementBody({ el }: { el: PlacedEl }) {
       return (
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-y border-line text-left text-[10px] uppercase tracking-wide text-ink-subtle">
+            <tr className="border-y border-line text-left text-11 text-ink-subtle">
               <th className="py-1.5">Item</th><th className="py-1.5 text-right">Qty</th><th className="py-1.5 text-right">Price</th>
             </tr>
           </thead>
@@ -320,26 +320,26 @@ function ElementBody({ el }: { el: PlacedEl }) {
     case 'divider':
       return <hr className="border-line" />;
     case 'pagebreak':
-      return <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle"><span className="h-px flex-1 bg-line" />Page break<span className="h-px flex-1 bg-line" /></div>;
+      return <div className="flex items-center gap-2 text-11 font-semibold text-ink-subtle"><span className="h-px flex-1 bg-line" />Page break<span className="h-px flex-1 bg-line" /></div>;
     case 'signature':
       return (
         <div className="rounded-lg border border-dashed border-brand/50 bg-brand-soft/30 px-3 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-brand">Signature</p>
+          <p className="text-11 font-semibold text-brand">Signature</p>
           <div className="mt-3 border-b border-ink/30" />
-          <p className="mt-1 text-[11px] text-ink-subtle">Sign here</p>
+          <p className="mt-1 text-xs text-ink-subtle">Sign here</p>
         </div>
       );
     case 'initials':
       return (
         <div className="inline-block rounded-lg border border-dashed border-brand/50 bg-brand-soft/30 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-brand">Initials</p>
+          <p className="text-11 font-semibold text-brand">Initials</p>
           <div className="mt-2 h-6 w-16 border-b border-ink/30" />
         </div>
       );
     case 'textfield':
       return (
         <div>
-          <p className="mb-1 text-[11px] font-semibold text-ink-muted">{el.label}</p>
+          <p className="mb-1 text-xs font-semibold text-ink-muted">{el.label}</p>
           <div className="h-8 rounded-md border border-line bg-surface-sunken" />
         </div>
       );

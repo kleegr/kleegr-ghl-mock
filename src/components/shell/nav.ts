@@ -1,61 +1,290 @@
 import {
-  LayoutDashboard, MessagesSquare, Calendar, Users, Filter, CreditCard,
-  KanbanSquare, Megaphone, Workflow, Star, BarChart3, Bot, GraduationCap,
-  Settings, Rocket, PanelsTopLeft, UserRoundCheck, Store, FolderOpen,
-  Link2, ClipboardList, TicketCheck, WandSparkles, Smartphone, Sparkles, type LucideIcon,
+  Activity, AudioLines, BarChart3, BookOpen, Bot, Braces, Briefcase, Building2, Calendar, AreaChart, Clock,
+  Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Gift, Globe, GraduationCap,
+  Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
+  Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
+  Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, SquareUserRound, Star, Store, Target, Ticket, Timer,
+  Users, Workflow, Wrench, LineChart, type LucideIcon,
 } from 'lucide-react';
 
-export interface NavItem {
+/** One page in the menu. `path` may carry `?tab=`, which opens that part of the page. */
+export interface NavPage {
   label: string;
   path: string;
-  icon: LucideIcon;
-  tour: string;
-  /** Render a subtle hairline separator above this item (replaces text group labels). */
-  dividerBefore?: boolean;
+  icon?: LucideIcon;
+  /** data-tour mark of the row */
+  tour?: string;
+  tag?: 'Beta' | 'New';
+  /** Pages inside this one: unfold under it. */
+  children?: NavPage[];
+  /** The page belongs to another group; this row is only a way there. */
+  alias?: boolean;
+  /** Isn't built yet: stays out of the menu. Take this away the moment the page is there. */
+  soon?: boolean;
 }
 
+export interface NavGroup {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  tour: string;
+  tag?: 'Beta' | 'New';
+  /** A group without pages opens this right away (Dashboard). */
+  path?: string;
+  pages: NavPage[];
+}
+
+/** Stand on top, under PINNED. The same pages also stand in CRM. */
+export const PINNED = ['/contacts', '/calendars', '/opportunities'];
+
 /**
- * Flat, GoHighLevel-style sub-account navigation.
- *
- * Mirrors the real portal: a single flat list (no "Grow/Operate/Setup" text
- * group headers — those don't appear in the live sidebar) with subtle hairline
- * separators between logical clusters. Every `path` maps to a real route, so
- * there are no dead links or silent redirects. Settings is intentionally NOT in
- * this list — it is pinned to the bottom of the sidebar via SETTINGS_NAV.
- *
- * The public demo now exposes the same major workspaces as the live Kleegr rail.
- * Less-frequent tools remain reachable by scrolling, matching the compact live
- * navigation instead of grouping them under invented section labels.
+ * The menu of today's Kleegr: a few groups, each opens a second column with its
+ * pages. Order and words follow the real one.
  */
-export const NAV: NavItem[] = [
-  // Order follows the live Kleegr sub-account rail.
-  { label: 'Ask AI', path: '/ask-ai', icon: Sparkles, tour: 'nav.askAi' },
-  { label: 'Launchpad', path: '/launchpad', icon: Rocket, tour: 'nav.launchpad' },
-  { label: 'Dashboard', path: '/', icon: LayoutDashboard, tour: 'nav.dashboard' },
-  { label: 'Conversations', path: '/conversations', icon: MessagesSquare, tour: 'nav.conversations' },
-  { label: 'Calendars', path: '/calendars', icon: Calendar, tour: 'nav.calendars' },
-  { label: 'Contacts', path: '/contacts', icon: Users, tour: 'nav.contacts' },
-  { label: 'Opportunities', path: '/opportunities', icon: Filter, tour: 'nav.opportunities' },
-  { label: 'URLs', path: '/urls', icon: Link2, tour: 'nav.urls' },
-  { label: 'Onboardings', path: '/onboardings', icon: ClipboardList, tour: 'nav.onboardings' },
-  { label: 'Payments', path: '/payments', icon: CreditCard, tour: 'nav.payments' },
-  { label: 'Tasks / Projects', path: '/productivity', icon: KanbanSquare, tour: 'productivity.nav' },
-  { label: 'Tickets', path: '/tickets', icon: TicketCheck, tour: 'nav.tickets' },
-  { label: 'AI Studio', path: '/ai-studio', icon: WandSparkles, tour: 'nav.aiStudio', dividerBefore: true },
-  { label: 'AI Agents', path: '/ai-agents', icon: Bot, tour: 'nav.aiAgents' },
-  { label: 'Marketing', path: '/marketing/email', icon: Megaphone, tour: 'nav.marketing' },
-  { label: 'Automation', path: '/automations', icon: Workflow, tour: 'nav.automations' },
-  { label: 'Sites', path: '/sites', icon: PanelsTopLeft, tour: 'nav.sites' },
-  { label: 'Memberships', path: '/memberships', icon: UserRoundCheck, tour: 'nav.memberships' },
-  { label: 'Media Storage', path: '/media', icon: FolderOpen, tour: 'nav.media' },
-  { label: 'Reputation', path: '/reputation', icon: Star, tour: 'nav.reputation' },
-  { label: 'Reporting', path: '/reporting', icon: BarChart3, tour: 'nav.reporting' },
-  { label: 'App Marketplace', path: '/integrations', icon: Store, tour: 'nav.integrations' },
-  { label: 'Mobile App', path: '/mobile-app', icon: Smartphone, tour: 'nav.mobileApp' },
-  { label: 'Guides', path: '/guides', icon: GraduationCap, tour: 'nav.guides' },
+export const NAV: NavGroup[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: Gauge, tour: 'nav.dashboard', path: '/', pages: [] },
+  {
+    id: 'ai', label: 'AI', icon: Sparkles, tour: 'nav.ai',
+    pages: [
+      { label: 'Ask AI', path: '/ask-ai', icon: Sparkles, tour: 'nav.askAi' },
+      { label: 'Managed Agents', path: '/ai/managed', icon: Bot, tag: 'Beta', soon: true },
+      { label: 'AI Studio', path: '/ai-studio', icon: PanelsTopLeft, tour: 'nav.aiStudio' },
+      { label: 'Voice AI', path: '/ai/voice', icon: AudioLines, soon: true },
+      { label: 'Conversation AI', path: '/ai/conversation', icon: MessageCircle, soon: true },
+      { label: 'AI Agents', path: '/ai-agents?tab=agents', icon: Bot, tour: 'nav.aiAgents' },
+      { label: 'Agent Logs', path: '/ai/logs', icon: ScrollText, soon: true },
+      { label: 'Knowledge Base', path: '/ai-agents?tab=knowledge', icon: BookOpen },
+      { label: 'AI Usage', path: '/ai/usage', icon: AreaChart, soon: true },
+    ],
+  },
+  {
+    id: 'field', label: 'Field Services', icon: Wrench, tour: 'nav.fieldServices', tag: 'Beta',
+    pages: [
+      { label: 'Home', path: '/field-services', icon: Home, soon: true },
+      {
+        label: 'Schedule', path: '/field-services/schedule', icon: Calendar, soon: true,
+        children: [
+          { label: 'Calendar view', path: '/field-services/schedule' },
+          { label: 'List view', path: '/field-services/visits' },
+        ],
+      },
+      { label: 'Requests', path: '/field-services/requests', icon: Inbox, soon: true },
+      { label: 'Estimates', path: '/field-services/estimates', icon: FileCheck2, soon: true },
+      { label: 'Jobs', path: '/field-services/jobs', icon: Hammer, soon: true },
+      { label: 'Invoices', path: '/field-services/invoices', icon: Receipt, soon: true },
+      { label: 'Timesheets', path: '/field-services/timesheets', icon: Clock, soon: true },
+      { label: 'Services & staff', path: '/field-services/services', icon: Users, soon: true },
+      { label: 'Field Services Settings', path: '/field-services/settings', icon: Settings, soon: true },
+    ],
+  },
+  {
+    id: 'crm', label: 'CRM', icon: SquareUserRound, tour: 'nav.crm',
+    pages: [
+      {
+        label: 'Contacts', path: '/contacts', icon: Contact, tour: 'nav.contacts',
+        children: [
+          { label: 'Smart Lists', path: '/contacts?tab=contacts' },
+          { label: 'Bulk Actions', path: '/contacts?tab=bulk-actions' },
+          { label: 'Tags', path: '/settings/tags' },
+        ],
+      },
+      {
+        label: 'Conversations', path: '/conversations', icon: MessageCircle, tour: 'nav.conversations',
+        children: [
+          { label: 'Inbox', path: '/conversations' },
+          { label: 'Snippets', path: '/marketing/email?tab=snippets', alias: true },
+          { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', alias: true },
+        ],
+      },
+      {
+        label: 'Opportunities', path: '/opportunities', icon: Target, tour: 'nav.opportunities',
+        children: [
+          { label: 'Opportunity List', path: '/opportunities?tab=opportunities' },
+          { label: 'Forecast', path: '/opportunities?tab=forecast' },
+          { label: 'Pipeline', path: '/opportunities?tab=pipelines' },
+          { label: 'Bulk Actions', path: '/opportunities?tab=bulk' },
+        ],
+      },
+      { label: 'Companies', path: '/contacts?tab=companies', icon: Building2 },
+      { label: 'Tasks', path: '/productivity', icon: ListChecks, tour: 'productivity.nav' },
+      {
+        label: 'Calendars', path: '/calendars', icon: Calendar, tour: 'nav.calendars',
+        children: [
+          { label: 'Calendar View', path: '/calendars?tab=calendar' },
+          { label: 'Meeting Calendars', path: '/calendars?tab=settings' },
+          { label: 'Appointment List', path: '/calendars?tab=appointments' },
+        ],
+      },
+      { label: 'Custom Fields', path: '/settings/custom-fields', icon: FormInput },
+      { label: 'Custom Values', path: '/settings/custom-values', icon: Braces },
+      { label: 'Tickets', path: '/tickets', icon: Ticket, tour: 'nav.tickets' },
+      { label: 'Onboardings', path: '/onboardings', icon: Briefcase, tour: 'nav.onboardings' },
+    ],
+  },
+  {
+    id: 'automations', label: 'Automations', icon: Workflow, tour: 'nav.automations',
+    pages: [
+      { label: 'Workflows', path: '/automations?tab=workflows', icon: Workflow },
+      { label: 'Overview', path: '/automations?tab=overview', icon: Activity },
+    ],
+  },
+  {
+    id: 'marketing', label: 'Marketing', icon: Megaphone, tour: 'nav.marketing',
+    pages: [
+      { label: 'Social Planner', path: '/marketing/email?tab=social', icon: Share2 },
+      { label: 'Emails', path: '/marketing/email?tab=emails', icon: Mail },
+      {
+        label: 'Reputation', path: '/reputation', icon: Star, tour: 'nav.reputation',
+        children: [
+          { label: 'Reputation Overview', path: '/reputation?tab=overview' },
+          { label: 'Requests', path: '/reputation?tab=requests' },
+          { label: 'Business Reviews', path: '/reputation?tab=reviews' },
+          { label: 'Video Testimonials', path: '/reputation?tab=testimonials' },
+          { label: 'Widgets', path: '/reputation?tab=widgets' },
+          { label: 'Listings', path: '/reputation?tab=listings' },
+          { label: 'GBP Optimization', path: '/reputation?tab=gbp' },
+          { label: 'Reputation Settings', path: '/reputation?tab=settings' },
+        ],
+      },
+      { label: 'Ad Manager', path: '/marketing/email?tab=ads', icon: Megaphone },
+      { label: 'Brand Boards', path: '/marketing/email?tab=brands', icon: Palette },
+      { label: 'Snippets', path: '/marketing/email?tab=snippets', icon: FileText },
+      { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', icon: Link2 },
+      { label: 'Countdown Timer', path: '/marketing/email?tab=timers', icon: Timer },
+    ],
+  },
+  {
+    id: 'sites', label: 'Sites', icon: LayoutPanelTop, tour: 'nav.sites',
+    pages: [
+      { label: 'AI Studio', path: '/ai-studio', icon: Sparkles, alias: true },
+      { label: 'Funnels', path: '/sites?tab=funnels', icon: PanelsTopLeft },
+      { label: 'Websites', path: '/sites?tab=websites', icon: Globe },
+      {
+        label: 'Forms', path: '/sites?tab=forms', icon: FormInput,
+        children: [
+          { label: 'Forms', path: '/sites?tab=forms' },
+          { label: 'Surveys', path: '/sites?tab=surveys' },
+          { label: 'Quizzes', path: '/sites?tab=quizzes' },
+        ],
+      },
+      { label: 'Stores', path: '/sites?tab=stores', icon: Store },
+      { label: 'Blogs', path: '/sites?tab=blogs', icon: Newspaper },
+      { label: 'WordPress', path: '/sites?tab=wordpress', icon: Globe },
+      { label: 'Webinars', path: '/sites?tab=webinars', icon: Presentation },
+      { label: 'Site Analytics', path: '/sites?tab=analytics', icon: BarChart3 },
+      { label: 'Chat Widget', path: '/sites?tab=chat-widget', icon: MessageCircle },
+      { label: 'QR Codes', path: '/sites?tab=qr-codes', icon: QrCode },
+      { label: 'Media Storage', path: '/media', icon: FolderOpen, tour: 'nav.media' },
+      {
+        label: 'Domains', path: '/urls', icon: Globe, tour: 'nav.urls',
+        children: [
+          { label: 'Domains', path: '/urls?tab=domains' },
+          { label: 'URL Redirect', path: '/urls?tab=redirects' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'reporting', label: 'Reporting', icon: LineChart, tour: 'nav.reporting',
+    pages: [
+      { label: 'Custom reports', path: '/reporting?tab=custom', icon: FileText },
+      {
+        label: 'Reports', path: '/reporting?tab=google', icon: BarChart3,
+        children: [
+          { label: 'Google Ads', path: '/reporting?tab=google' },
+          { label: 'Meta Ads', path: '/reporting?tab=meta' },
+          { label: 'Attribution', path: '/reporting?tab=attribution' },
+          { label: 'Call', path: '/reporting?tab=calls' },
+          { label: 'Agent', path: '/reporting?tab=agents' },
+          { label: 'Appointment', path: '/reporting?tab=appointments' },
+          { label: 'Local Marketing Audit', path: '/reporting?tab=local' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'commerce', label: 'Commerce', icon: ShoppingCart, tour: 'nav.payments',
+    pages: [
+      { label: 'Invoices & Estimates', path: '/payments?tab=invoices', icon: Receipt },
+      { label: 'Documents & Contracts', path: '/payments?tab=documents', icon: FileSignature },
+      { label: 'Orders', path: '/payments?tab=orders', icon: ShoppingCart },
+      { label: 'Coupons', path: '/payments?tab=coupons', icon: Ticket },
+      { label: 'Subscriptions', path: '/payments?tab=subscriptions', icon: Repeat },
+      { label: 'Payment Links', path: '/payments?tab=links', icon: Link2 },
+      { label: 'Transactions', path: '/payments?tab=transactions', icon: CreditCard },
+      { label: 'Products', path: '/payments?tab=products', icon: Package },
+      { label: 'Gift Cards', path: '/payments?tab=gift-cards', icon: Gift },
+      { label: 'Commerce Settings', path: '/payments?tab=settings', icon: Settings },
+      { label: 'Payment Integrations', path: '/payments?tab=integrations', icon: Plug },
+    ],
+  },
+  {
+    id: 'apps', label: 'Client Apps', icon: MonitorSmartphone, tour: 'nav.clientApps',
+    pages: [
+      {
+        label: 'Client Portal', path: '/memberships', icon: MonitorSmartphone, tour: 'nav.memberships',
+        children: [
+          { label: 'Dashboard', path: '/memberships?tab=portal' },
+          { label: 'Branded Mobile App', path: '/mobile-app', tour: 'nav.mobileApp' },
+        ],
+      },
+      { label: 'Courses', path: '/memberships?tab=courses', icon: GraduationCap },
+      { label: 'Communities', path: '/memberships?tab=communities', icon: Users },
+      { label: 'Events', path: '/memberships?tab=events', icon: Calendar, tag: 'New' },
+      { label: 'Credentials', path: '/memberships?tab=credentials', icon: FileCheck2 },
+    ],
+  },
 ];
 
-/** Pinned to the bottom of the sidebar (GHL keeps Settings docked there). */
-export const SETTINGS_NAV: NavItem = {
-  label: 'Settings', path: '/settings', icon: Settings, tour: 'nav.settings',
+export const SETTINGS_NAV: NavGroup = {
+  id: 'settings', label: 'Settings', icon: Settings, tour: 'nav.settings',
+  pages: [
+    { label: 'Business Profile', path: '/settings/business', icon: Building2 },
+    { label: 'Users', path: '/settings/staff', icon: Users },
+    { label: 'Pipelines', path: '/settings/pipelines', icon: Target },
+    { label: 'Calendars', path: '/settings/calendars', icon: Calendar },
+    { label: 'Phone System', path: '/settings/phones', icon: Phone },
+    { label: 'Calls', path: '/phone', icon: Phone },
+    { label: 'Integrations', path: '/settings/integrations', icon: Plug },
+    { label: 'Marketplace Apps', path: '/integrations', icon: Store, tour: 'nav.integrations' },
+    { label: 'Notifications', path: '/settings/notifications', icon: SlidersHorizontal },
+    { label: 'Import', path: '/contacts?tab=imports', icon: Import },
+    { label: 'Guides', path: '/guides', icon: BookOpen, tour: 'nav.guides' },
+  ],
 };
+
+export const LAUNCHPAD: NavPage = { label: 'Launchpad', path: '/launchpad', icon: Rocket, tour: 'nav.launchpad' };
+
+/** What the menu shows: without pages that aren't built, and without a group that has none. */
+export const visiblePages = (group: NavGroup): NavPage[] => group.pages.filter((page) => !page.soon);
+export const visibleGroups = (): NavGroup[] => NAV.filter((group) => group.path || visiblePages(group).length > 0);
+
+export const splitPath = (path: string): { base: string; tab: string | null } => {
+  const [base, query = ''] = path.split('?');
+  return { base, tab: new URLSearchParams(query).get('tab') };
+};
+
+export interface Place { group: NavGroup; page?: NavPage; child?: NavPage }
+
+/** Where in the menu is this address? Goes by the open part (`tab`) when the page has parts. */
+export function findPlace(address: string, tab: string | null): Place | null {
+  const pathname = address === '/settings' ? '/settings/business' : address;
+  let best: Place | null = null;
+  let bestScore = 0;
+  const look = (place: Place, path: string, bonus: number) => {
+    const at = splitPath(path);
+    const same = at.base === pathname || (at.base !== '/' && pathname.startsWith(`${at.base}/`));
+    if (!same) return;
+    if (at.tab && tab && at.tab !== tab) return;
+    const score = at.base.length * 10 + (at.tab && at.tab === tab ? 5 : at.tab ? 0 : 2) + bonus;
+    if (score > bestScore) { best = place; bestScore = score; }
+  };
+  [...NAV, SETTINGS_NAV].forEach((group) => {
+    if (group.path) look({ group }, group.path, 1);
+    group.pages.forEach((page) => {
+      if (!page.alias) look({ group, page }, page.path, 1);
+      page.children?.forEach((child) => { if (!child.alias) look({ group, page, child }, child.path, 2); });
+    });
+  });
+  return best;
+}

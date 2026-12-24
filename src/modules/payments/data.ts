@@ -213,7 +213,7 @@ export interface SignerRole {
 }
 
 export const DEFAULT_SIGNERS: SignerRole[] = [
-  { id: 'sgn_1', name: 'Demo Business', email: 'contact@example.com', role: 'Sender', color: '#1f6feb' },
+  { id: 'sgn_1', name: 'Demo Business', email: 'contact@example.com', role: 'Sender', color: '#155eef' },
   { id: 'sgn_2', name: 'Client', email: 'client@example.com', role: 'Signer', color: '#12986a' },
 ];
 

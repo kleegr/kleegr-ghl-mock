@@ -39,13 +39,13 @@ export interface ChannelMeta {
 }
 
 export const CHANNEL_META: Record<Channel, ChannelMeta> = {
-  sms: { label: 'SMS', Icon: MessageSquare, badge: 'bg-[#e0ecff] text-[#2563eb]' },
-  email: { label: 'Email', Icon: Mail, badge: 'bg-[#eef2f6] text-[#5b6b7c]' },
-  webchat: { label: 'Live Chat', Icon: Globe, badge: 'bg-[#e7f7ef] text-[#12986b]' },
-  facebook: { label: 'Facebook', Icon: Facebook, badge: 'bg-[#e6efff] text-[#1877f2]' },
+  sms: { label: 'SMS', Icon: MessageSquare, badge: 'bg-brand-soft text-brand-link' },
+  email: { label: 'Email', Icon: Mail, badge: 'bg-surface-sunken text-ink-gray' },
+  webchat: { label: 'Live Chat', Icon: Globe, badge: 'bg-[#e7f7ef] text-good' },
+  facebook: { label: 'Facebook', Icon: Facebook, badge: 'bg-brand-soft text-brand-link' },
   instagram: { label: 'Instagram', Icon: Instagram, badge: 'bg-[#fdeaf3] text-[#c13584]' },
   whatsapp: { label: 'WhatsApp', Icon: MessageCircle, badge: 'bg-[#dcf8e8] text-[#1faf55]' },
-  telegram: { label: 'Telegram', Icon: Send, badge: 'bg-[#e2f2fc] text-[#229ed9]' },
+  telegram: { label: 'Telegram', Icon: Send, badge: 'bg-brand-soft text-[#229ed9]' },
   call: { label: 'Call', Icon: Phone, badge: 'bg-[#ede9fe] text-[#7c3aed]' },
 };
 
@@ -59,18 +59,6 @@ export const FILTER_TABS: { id: ConvFilter; label: string }[] = [
   { id: 'recents', label: 'Recents' },
   { id: 'starred', label: 'Starred' },
 ];
-
-// -- Module sub-navigation (visual GHL tabs) --------------------------------
-
-export const SUBNAV_TABS = [
-  'Conversations',
-  'Manual Actions',
-  'Snippets',
-  'Trigger Links',
-  'Analytics',
-  'Settings',
-] as const;
-export type SubNavTab = (typeof SUBNAV_TABS)[number];
 
 // -- Composer channel options (mirrors the channel dropdown) ----------------
 

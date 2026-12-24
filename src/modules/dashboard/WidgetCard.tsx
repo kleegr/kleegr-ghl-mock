@@ -70,7 +70,7 @@ export function WidgetCard({
         />
       )}
       {RANGE_SENSITIVE.has(widget.kind) && (
-        <span className="hidden items-center gap-1 rounded-md bg-surface-sunken px-1.5 py-1 text-[10px] font-medium text-ink-muted sm:inline-flex">
+        <span className="hidden items-center gap-1 rounded-md bg-surface-sunken px-1.5 py-1 text-11 font-medium text-ink-muted sm:inline-flex">
           <Calendar size={11} />
           {ctx.range.label}
         </span>
@@ -100,20 +100,20 @@ export function WidgetCard({
   return (
     <div
       className={cx(
-        'flex h-full min-h-[168px] flex-col overflow-hidden rounded-[6px] border border-[#d9dee7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.025)] transition-shadow',
+        'flex h-full min-h-[168px] flex-col overflow-hidden rounded-[6px] border border-line-strong bg-white shadow-[0_1px_2px_rgba(16,24,40,0.025)] transition-shadow',
         dragging && 'opacity-60',
         editing && 'ring-1 ring-[#9ccfe2]',
       )}
     >
       {kpi ? (
-        <div className="flex min-h-[42px] items-center justify-between border-b border-[#edf0f3] px-3.5">
-          <span className="text-[12px] font-semibold text-[#344054]">{meta.title}</span>
+        <div className="flex min-h-[42px] items-center justify-between border-b border-line px-3.5">
+          <span className="text-13 font-semibold text-ink-strong">{meta.title}</span>
           {controls}
         </div>
       ) : (
-        <div className="flex min-h-[42px] items-center justify-between gap-2 border-b border-[#edf0f3] px-3.5">
+        <div className="flex min-h-[42px] items-center justify-between gap-2 border-b border-line px-3.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[12px] font-semibold text-[#344054]">{meta.title}</span>
+            <span className="truncate text-13 font-semibold text-ink-strong">{meta.title}</span>
           </div>
           {controls}
         </div>
@@ -157,7 +157,7 @@ function PipelineSelect({
       trigger={
         <button
           onClick={() => setOpen((v) => !v)}
-          className="flex h-6 max-w-[7.5rem] items-center gap-1 rounded-[3px] border border-[#e1e5ea] bg-white px-2 text-[10px] font-medium text-[#667085] hover:bg-[#f7f8fa]"
+          className="flex h-6 max-w-[7.5rem] items-center gap-1 rounded border border-line bg-white px-2 text-11 font-medium text-ink-gray hover:bg-surface-sunken"
         >
           <span className="truncate">{current?.name ?? 'Pipeline'}</span>
           <ChevronDown size={12} className="shrink-0" />
@@ -165,7 +165,7 @@ function PipelineSelect({
       }
     >
       <div className="w-52 py-1">
-        <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+        <p className="px-3 pb-1 pt-1.5 text-11 font-semibold text-ink-subtle">
           Pipeline
         </p>
         {options.map((p) => (
@@ -204,7 +204,7 @@ function WidgetMenu({
         <button
           onClick={() => setOpen((v) => !v)}
           aria-label="Widget options"
-          className="grid h-6 w-6 place-items-center rounded-[3px] text-[#98a2b3] hover:bg-[#f2f4f7] hover:text-[#475467]"
+          className="grid h-6 w-6 place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink-muted"
         >
           <MoreHorizontal size={16} />
         </button>
@@ -219,7 +219,7 @@ function WidgetMenu({
         {editing && resizable && (
           <>
             <div className="my-1 border-t border-line" />
-            <p className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+            <p className="px-3 pb-1 pt-0.5 text-11 font-semibold text-ink-subtle">
               Width
             </p>
             {([1, 2, 3] as WidgetSpan[]).map((s) => (

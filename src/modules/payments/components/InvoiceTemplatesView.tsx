@@ -21,7 +21,7 @@ export function InvoiceTemplatesView() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink">Invoice Templates</h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Invoice Templates</h2>
           <p className="text-sm text-ink-muted">Pre-built invoices you can reuse and auto-number.</p>
         </div>
         <Button onClick={() => pushToast({ title: 'New template', description: 'Template builder opened (demo).', variant: 'info' })}>
@@ -37,7 +37,7 @@ export function InvoiceTemplatesView() {
               key={t.id}
               onClick={() => setSelectedId(t.id)}
               className={cx(
-                'flex w-full items-center gap-3 rounded-xl border bg-surface p-3 text-left shadow-card transition-colors',
+                'flex w-full items-center gap-3 rounded-lg border bg-surface p-3 text-left shadow-card transition-colors',
                 t.id === selectedId ? 'border-brand ring-1 ring-brand/30' : 'border-line hover:border-brand/40',
               )}
             >
@@ -58,7 +58,7 @@ export function InvoiceTemplatesView() {
           <Card className="p-0">
             <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
               <div>
-                <p className="font-display text-base font-bold text-ink">{selected.name}</p>
+                <p className="font-display text-base font-semibold text-ink">{selected.name}</p>
                 <p className="mt-0.5 text-xs text-ink-muted">
                   Updated {dateLabel(selected.updatedAt)} · {selected.items} line item{selected.items === 1 ? '' : 's'}
                 </p>
@@ -84,21 +84,21 @@ export function InvoiceTemplatesView() {
 
             {/* mini paper preview */}
             <div className="px-5 pb-5">
-              <div className="rounded-xl border border-line bg-surface-sunken p-5">
+              <div className="rounded-lg border border-line bg-surface-sunken p-5">
                 <div className="flex items-center justify-between border-b border-line pb-3">
                   <div className="flex items-center gap-2">
                     <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-brand-fg"><FileText size={16} /></span>
                     <div>
-                      <p className="font-display text-sm font-bold text-ink">Demo Business</p>
-                      <p className="text-[11px] text-ink-muted">{selected.prefix}{selected.nextNumber}</p>
+                      <p className="font-display text-sm font-semibold text-ink">Demo Business</p>
+                      <p className="text-xs text-ink-muted">{selected.prefix}{selected.nextNumber}</p>
                     </div>
                   </div>
-                  <p className="font-display text-sm font-extrabold uppercase text-ink">Invoice</p>
+                  <p className="font-display text-sm font-semibold uppercase text-ink">Invoice</p>
                 </div>
-                <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Notes / terms</p>
+                <p className="mt-3 text-11 font-semibold text-ink-subtle">Notes / terms</p>
                 <p className="mt-1 text-xs text-ink-muted">{selected.notes}</p>
                 <div className="ml-auto mt-4 w-44 border-t border-line pt-2 text-sm">
-                  <div className="flex justify-between font-bold text-ink"><span>Total</span><span>{money(selected.total)}</span></div>
+                  <div className="flex justify-between font-semibold text-ink"><span>Total</span><span>{money(selected.total)}</span></div>
                 </div>
               </div>
             </div>
@@ -112,8 +112,8 @@ export function InvoiceTemplatesView() {
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{label}</p>
-      <p className="mt-0.5 text-sm font-bold text-ink">{value}</p>
+      <p className="text-11 font-semibold text-ink-subtle">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold text-ink">{value}</p>
     </div>
   );
 }

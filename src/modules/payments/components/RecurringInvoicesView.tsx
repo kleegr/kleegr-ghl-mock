@@ -57,7 +57,7 @@ export function RecurringInvoicesView() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink">Recurring Invoices</h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Recurring Invoices</h2>
           <p className="text-sm text-ink-muted">Automatic invoices on a repeating schedule.</p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
@@ -66,7 +66,7 @@ export function RecurringInvoicesView() {
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-line bg-surface shadow-card">
+        <div className="rounded-lg border border-line bg-surface shadow-card">
           <EmptyState
             icon={<Repeat size={26} />}
             title="No recurring invoices yet"
@@ -75,7 +75,7 @@ export function RecurringInvoicesView() {
           />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           <SimpleTable<RecurringInvoice> columns={cols} rows={rows} onRowClick={() => setCreateOpen(true)} />
         </div>
       )}

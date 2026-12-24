@@ -49,13 +49,13 @@ export function TutorialPreviewModal({ tutorial, onClose, onStart }: TutorialPre
 
           {/* Step list */}
           <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-ink">
+            <p className="mb-2 text-11 font-semibold text-ink">
               What you'll do
             </p>
             <ol className="space-y-2.5">
               {tutorial.plannedSteps.map((step, i) => (
                 <li key={i} className="flex gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-11 font-semibold text-brand">
                     {i + 1}
                   </span>
                   <span className="text-sm text-ink">{step}</span>
@@ -68,7 +68,7 @@ export function TutorialPreviewModal({ tutorial, onClose, onStart }: TutorialPre
           <div className="flex gap-2.5 rounded-lg border border-good/25 bg-good/5 p-3">
             <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-good" />
             <div>
-              <p className="text-xs font-bold text-ink">On completion</p>
+              <p className="text-xs font-semibold text-ink">On completion</p>
               <p className="mt-0.5 text-xs text-ink-muted">{tutorial.completionNote}</p>
             </div>
           </div>

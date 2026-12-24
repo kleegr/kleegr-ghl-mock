@@ -250,8 +250,8 @@ export function AddContactDrawer({
           />
         </label>
 
-        <div className="rounded-xl border border-line bg-surface-sunken/50 p-3">
-          <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Custom Fields</p>
+        <div className="rounded-lg border border-line bg-surface-sunken/50 p-3">
+          <p className="mb-2.5 text-xs font-semibold text-ink-subtle">Custom Fields</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Lead Score">
               <input

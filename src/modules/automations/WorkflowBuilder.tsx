@@ -121,7 +121,7 @@ function Connector({ onAdd }: { onAdd: () => void }) {
 
 function Terminal({ label = 'End' }: { label?: string }) {
   return (
-    <span className="rounded-full bg-surface-sunken px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-ink-subtle">
+    <span className="rounded-full bg-surface-sunken px-4 py-1.5 text-xs font-semibold text-ink-subtle">
       {label}
     </span>
   );
@@ -134,7 +134,7 @@ function AddActionButton({ onAdd, width = 'w-[300px]' }: { onAdd: () => void; wi
     <button
       onClick={onAdd}
       className={cx(
-        'flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line px-4 py-3 text-sm font-semibold text-ink-muted transition-colors hover:border-brand/50 hover:text-brand',
+        'flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line px-4 py-3 text-sm font-semibold text-ink-muted transition-colors hover:border-brand/50 hover:text-brand',
         width,
       )}
     >
@@ -171,10 +171,10 @@ function NodeCard({
         <Icon size={17} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
+        <p className="text-11 font-semibold text-ink-subtle">
           {step !== null ? `${step}. ` : ''}{KIND_LABEL[node.type]}
         </p>
-        <p className="truncate text-sm font-bold text-ink">{node.label}</p>
+        <p className="truncate text-sm font-semibold text-ink">{node.label}</p>
         {node.config && <p className="mt-0.5 truncate text-xs text-ink-muted">{node.config}</p>}
       </div>
       <Settings2 size={14} className="shrink-0 text-ink-subtle opacity-0 transition-opacity group-hover:opacity-100" />
@@ -233,7 +233,7 @@ function BranchFork({
       <div className="grid grid-cols-2 gap-10">
         {/* YES lane */}
         <div className="flex flex-col items-center">
-          <span className="inline-flex items-center gap-1 rounded-full bg-good/10 px-3 py-1 text-xs font-bold text-good">
+          <span className="inline-flex items-center gap-1 rounded-full bg-good/10 px-3 py-1 text-xs font-semibold text-good">
             <Check size={12} /> {b.yesLabel}
           </span>
           <span className="h-4 w-px bg-line" />
@@ -250,13 +250,13 @@ function BranchFork({
         </div>
         {/* NO lane */}
         <div className="flex flex-col items-center">
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-3 py-1 text-xs font-bold text-ink-muted">
+          <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-muted">
             <X size={12} /> {b.noLabel}
           </span>
           <span className="h-4 w-px bg-line" />
-          <div className="w-[280px] rounded-xl border-2 border-dashed border-line bg-surface-sunken/40 px-4 py-4 text-center">
+          <div className="w-[280px] rounded-lg border-2 border-dashed border-line bg-surface-sunken/40 px-4 py-4 text-center">
             <p className="text-sm font-semibold text-ink">{b.noTerminal}</p>
-            <p className="mt-1 text-[11px] text-ink-subtle">No further steps on this path.</p>
+            <p className="mt-1 text-xs text-ink-subtle">No further steps on this path.</p>
           </div>
           <span className="h-5 w-px bg-line" />
           <Terminal />
@@ -308,50 +308,50 @@ function NodeSettings({ node, onClose }: { node: WorkflowDisplayNode | null; onC
     <aside className="relative z-20 flex w-[360px] shrink-0 flex-col border-l border-line bg-surface shadow-[-8px_0_20px_rgba(16,24,40,.06)]">
       <div className="flex h-12 items-center justify-between border-b border-line px-4">
         <div>
-          <p className="text-[11px] font-medium text-ink-subtle">Workflow step</p>
-          <h2 className="text-[13px] font-semibold text-ink">{node.type === 'trigger' ? 'Trigger Settings' : 'Action Settings'}</h2>
+          <p className="text-xs font-medium text-ink-subtle">Workflow step</p>
+          <h2 className="text-sm font-semibold text-ink">{node.type === 'trigger' ? 'Trigger Settings' : 'Action Settings'}</h2>
         </div>
-        <button onClick={onClose} className="grid h-7 w-7 place-items-center rounded-[5px] text-ink-muted hover:bg-surface-sunken" aria-label="Close settings">
+        <button onClick={onClose} className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Close settings">
           <X size={15} />
         </button>
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-[#fafbfc] p-3">
-          <span className={cx('grid h-8 w-8 place-items-center rounded-[5px]', KIND_CHIP[node.type])}>
+        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface-sunken p-3">
+          <span className={cx('grid h-8 w-8 place-items-center rounded', KIND_CHIP[node.type])}>
             <Icon size={15} />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{KIND_LABEL[node.type]}</p>
-            <p className="truncate text-[13px] font-semibold text-ink">{node.label}</p>
+            <p className="text-11 font-semibold text-ink-subtle">{KIND_LABEL[node.type]}</p>
+            <p className="truncate text-sm font-semibold text-ink">{node.label}</p>
           </div>
         </div>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-semibold text-ink-muted">Step name</span>
-          <input defaultValue={node.label} className="h-9 w-full rounded-[5px] border border-line bg-surface px-3 text-[12px] text-ink outline-none focus:border-brand" />
+          <span className="mb-1.5 block text-xs font-semibold text-ink-muted">Step name</span>
+          <input defaultValue={node.label} className="h-9 w-full rounded border border-line bg-surface px-3 text-13 text-ink outline-none focus:border-brand" />
         </label>
         {node.config && (
           <label className="block">
-            <span className="mb-1.5 block text-[11px] font-semibold text-ink-muted">Configuration</span>
-            <div className="rounded-[5px] border border-line bg-surface px-3 py-2.5 text-[12px] leading-5 text-ink">{node.config}</div>
+            <span className="mb-1.5 block text-xs font-semibold text-ink-muted">Configuration</span>
+            <div className="rounded border border-line bg-surface px-3 py-2.5 text-13 leading-5 text-ink">{node.config}</div>
           </label>
         )}
         {node.note && (
           <div>
-            <p className="text-[11px] font-semibold text-ink-muted">What this step does</p>
-            <p className="mt-1 text-[12px] leading-5 text-ink-muted">{node.note}</p>
+            <p className="text-xs font-semibold text-ink-muted">What this step does</p>
+            <p className="mt-1 text-13 leading-5 text-ink-muted">{node.note}</p>
           </div>
         )}
         {node.example && (
-          <div className="rounded-[5px] border border-line bg-brand-soft/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Example</p>
-            <p className="mt-1 text-[11px] italic leading-5 text-ink-muted">{node.example}</p>
+          <div className="rounded border border-line bg-brand-soft/30 p-3">
+            <p className="text-11 font-semibold text-ink-subtle">Example</p>
+            <p className="mt-1 text-xs italic leading-5 text-ink-muted">{node.example}</p>
           </div>
         )}
-        <p className="rounded-[5px] border border-warn/30 bg-warn/5 px-3 py-2 text-[11px] text-warn">Demo view — edits are cosmetic only.</p>
+        <p className="rounded border border-warn/30 bg-warn/5 px-3 py-2 text-xs text-warn">Demo view — edits are cosmetic only.</p>
       </div>
       <div className="flex h-14 items-center justify-end gap-2 border-t border-line px-4">
-        <Button variant="secondary" size="sm" className="rounded-[5px]" onClick={onClose}>Cancel</Button>
-        <Button size="sm" className="rounded-[5px]" onClick={() => { pushToast({ title: 'Saved (demo only)', description: 'Step config is not persisted.', variant: 'success' }); onClose(); }}>Save</Button>
+        <Button variant="secondary" size="sm" className="rounded" onClick={onClose}>Cancel</Button>
+        <Button size="sm" className="rounded" onClick={() => { pushToast({ title: 'Saved (demo only)', description: 'Step config is not persisted.', variant: 'success' }); onClose(); }}>Save</Button>
       </div>
     </aside>
   );
@@ -393,14 +393,14 @@ function AiPanel({
     onStartBuild(text);
   };
   return (
-    <div className="w-full max-w-2xl rounded-2xl border border-ai/30 bg-surface p-5 shadow-card">
+    <div className="w-full max-w-2xl rounded-lg border border-ai/30 bg-surface p-5 shadow-card">
       <div className="flex items-center justify-center gap-2">
         <span className="grid h-7 w-7 place-items-center rounded-lg bg-ai-soft text-ai"><Sparkles size={16} /></span>
-        <h3 className="text-xl font-bold text-ink">What do you want to automate?</h3>
-        <span className="text-[10px] font-bold uppercase tracking-wide text-ai">Beta</span>
+        <h3 className="text-xl font-semibold text-ink">What do you want to automate?</h3>
+        <span className="text-11 font-semibold text-ai">Beta</span>
       </div>
       <p className="mt-1 text-center text-sm text-ink-muted">Build workflows for free by chatting with AI</p>
-      <div className="relative mt-4 rounded-xl border border-line focus-within:border-ai/60 focus-within:ring-2 focus-within:ring-ai/20">
+      <div className="relative mt-4 rounded-lg border border-line focus-within:border-ai/60 focus-within:ring-2 focus-within:ring-ai/20">
         <textarea
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -408,7 +408,7 @@ function AiPanel({
           rows={2}
           placeholder={placeholder}
           aria-label="Describe the workflow to build"
-          className="block w-full resize-none rounded-xl bg-transparent p-3 pr-16 text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+          className="block w-full resize-none rounded-lg bg-transparent p-3 pr-16 text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
         />
         <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded-full text-ink-subtle"><Mic size={15} /></span>
@@ -512,20 +512,20 @@ export function WorkflowBuilder({
     <div className="flex h-full flex-col">
       {/* ── Header bar ── */}
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface px-3">
-        <button onClick={onBack} className="flex items-center gap-1.5 rounded-[5px] px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-surface-sunken">
+        <button onClick={onBack} className="flex items-center gap-1.5 rounded px-1.5 py-1 text-13 font-semibold text-ink hover:bg-surface-sunken">
           <ArrowLeft size={16} /> Workflows
         </button>
         <span className="h-5 w-px bg-line" />
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="truncate text-[13px] font-semibold text-ink">{wf.name}</span>
+          <span className="truncate text-sm font-semibold text-ink">{wf.name}</span>
           <button onClick={() => cosmetic('Rename workflow', 'Renaming is cosmetic in demo mode.')} className="rounded p-1 text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label="Rename">
             <Pencil size={13} />
           </button>
         </div>
         <div className="flex items-center gap-1.5">
-          <button onClick={() => cosmetic('Undo', 'Demo only.')} className="grid h-7 w-7 place-items-center rounded-[5px] text-ink-muted hover:bg-surface-sunken" aria-label="Undo"><Undo2 size={15} /></button>
-          <button onClick={() => cosmetic('Redo', 'Demo only.')} className="grid h-7 w-7 place-items-center rounded-[5px] text-ink-muted hover:bg-surface-sunken" aria-label="Redo"><Redo2 size={15} /></button>
-          <Button size="sm" className="h-7 rounded-[5px] text-[11px]" onClick={() => cosmetic('Saved', 'Changes are not persisted in demo mode.')}>Save</Button>
+          <button onClick={() => cosmetic('Undo', 'Demo only.')} className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Undo"><Undo2 size={15} /></button>
+          <button onClick={() => cosmetic('Redo', 'Demo only.')} className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:bg-surface-sunken" aria-label="Redo"><Redo2 size={15} /></button>
+          <Button size="sm" className="h-7 rounded text-xs" onClick={() => cosmetic('Saved', 'Changes are not persisted in demo mode.')}>Save</Button>
         </div>
       </div>
 
@@ -534,12 +534,12 @@ export function WorkflowBuilder({
         <div className="relative">
           <button
             onClick={() => setBuilderModeOpen((v) => !v)}
-            className="flex h-8 items-center gap-2 rounded-[5px] border border-line px-3 text-[12px] font-semibold text-ink hover:bg-surface-sunken"
+            className="flex h-8 items-center gap-2 rounded border border-line px-3 text-13 font-semibold text-ink hover:bg-surface-sunken"
           >
             Advanced Builder <ChevronDown size={15} className="text-ink-subtle" />
           </button>
           {builderModeOpen && (
-            <div className="absolute left-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+            <div className="absolute left-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-lg border border-line bg-surface shadow-pop">
               {['Advanced Builder', 'Simple Builder'].map((m) => (
                 <button key={m} onClick={() => { setBuilderModeOpen(false); cosmetic(m, 'Builder mode is cosmetic in demo mode.'); }} className="block w-full px-3 py-2 text-left text-sm text-ink hover:bg-surface-sunken">{m}</button>
               ))}
@@ -559,7 +559,7 @@ export function WorkflowBuilder({
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={cx(
-                  'relative border-b-2 px-3 py-2 text-[12px] font-semibold transition-colors',
+                  'relative border-b-2 px-3 py-2 text-13 font-semibold transition-colors',
                   tab === t.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink',
                 )}
               >
@@ -570,11 +570,11 @@ export function WorkflowBuilder({
         </div>
 
         <div className="flex items-center gap-3">
-          <button onClick={() => cosmetic('Test Workflow', 'Test runs are disabled in demo mode.')} className="h-8 rounded-[5px] bg-brand-soft px-3 text-[12px] font-semibold text-brand hover:bg-brand-soft/70">
+          <button onClick={() => cosmetic('Test Workflow', 'Test runs are disabled in demo mode.')} className="h-8 rounded bg-brand-soft px-3 text-13 font-semibold text-brand hover:bg-brand-soft/70">
             Test Workflow
           </button>
           <div className="flex items-center gap-2" data-tour="automations.publishToggle">
-            <span className={cx('text-[11px] font-semibold', published ? 'text-ink-subtle' : 'text-ink')}>Draft</span>
+            <span className={cx('text-xs font-semibold', published ? 'text-ink-subtle' : 'text-ink')}>Draft</span>
             <button
               role="switch"
               aria-checked={published}
@@ -588,7 +588,7 @@ export function WorkflowBuilder({
             >
               <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', published ? 'left-0.5 translate-x-4' : 'left-0.5')} />
             </button>
-            <span className={cx('text-[11px] font-semibold', published ? 'text-brand' : 'text-ink-subtle')}>Publish</span>
+            <span className={cx('text-xs font-semibold', published ? 'text-brand' : 'text-ink-subtle')}>Publish</span>
           </div>
         </div>
       </div>
@@ -608,11 +608,11 @@ export function WorkflowBuilder({
             >
               {/* left toolbar */}
               <div className="absolute left-3 top-3 z-10 flex flex-col gap-0.5 rounded-lg border border-line bg-surface p-1 shadow-card">
-                <span className="grid h-8 w-8 place-items-center rounded-[5px] text-ink-subtle"><Keyboard size={16} /></span>
+                <span className="grid h-8 w-8 place-items-center rounded text-ink-subtle"><Keyboard size={16} /></span>
                 {LEFT_TOOLS.map((t) => {
                   const Icon = t.icon;
                   return (
-                    <button key={t.id} onClick={() => cosmetic(t.label, 'Demo only.')} className="grid h-8 w-8 place-items-center rounded-[5px] text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label={t.label}>
+                    <button key={t.id} onClick={() => cosmetic(t.label, 'Demo only.')} className="grid h-8 w-8 place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink" aria-label={t.label}>
                       <Icon size={16} />
                     </button>
                   );
@@ -622,7 +622,7 @@ export function WorkflowBuilder({
               {/* add button top-right */}
               <button
                 onClick={() => setPicker('action')}
-                className="absolute right-3 top-3 z-10 flex h-8 items-center gap-1.5 rounded-[5px] border border-line bg-surface px-3 text-[12px] font-semibold text-ink shadow-card hover:bg-surface-sunken"
+                className="absolute right-3 top-3 z-10 flex h-8 items-center gap-1.5 rounded border border-line bg-surface px-3 text-13 font-semibold text-ink shadow-card hover:bg-surface-sunken"
               >
                 <Plus size={15} /> Add
               </button>
@@ -642,7 +642,7 @@ export function WorkflowBuilder({
                     <button
                       onClick={() => setPicker('trigger')}
                       data-tour="automations.triggerNode"
-                      className="flex w-72 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand/50 bg-brand-soft/40 px-4 py-5 text-sm font-bold text-brand hover:bg-brand-soft"
+                      className="flex w-72 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand/50 bg-brand-soft/40 px-4 py-5 text-sm font-semibold text-brand hover:bg-brand-soft"
                     >
                       <Plus size={18} /> Add New Trigger
                     </button>
@@ -658,7 +658,7 @@ export function WorkflowBuilder({
               <div className="absolute bottom-3 left-3 z-10 flex flex-col items-center gap-0.5 rounded-lg border border-line bg-surface p-1 shadow-card">
                 <button onClick={() => cosmetic('Pan', 'Demo only.')} className="grid h-8 w-8 place-items-center rounded-lg text-ink-subtle hover:bg-surface-sunken" aria-label="Pan"><Hand size={15} /></button>
                 <button onClick={() => setZoom((z) => Math.min(150, z + 10))} className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted hover:bg-surface-sunken" aria-label="Zoom in"><Plus size={15} /></button>
-                <span className="py-0.5 text-[11px] font-bold text-ink">{zoom}%</span>
+                <span className="py-0.5 text-xs font-semibold text-ink">{zoom}%</span>
                 <button onClick={() => setZoom((z) => Math.max(40, z - 10))} className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted hover:bg-surface-sunken" aria-label="Zoom out"><Minus size={15} /></button>
                 <button onClick={() => setZoom(100)} className="grid h-8 w-8 place-items-center rounded-lg text-ink-subtle hover:bg-surface-sunken" aria-label="Fit"><Maximize size={15} /></button>
               </div>
@@ -677,18 +677,18 @@ export function WorkflowBuilder({
           {tab === 'settings' && (
             <div className="space-y-4 p-6">
               <div className="grid max-w-2xl grid-cols-2 gap-3">
-                <div className="rounded-xl border border-line bg-surface p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Status</p>
+                <div className="rounded-lg border border-line bg-surface p-4">
+                  <p className="text-xs font-semibold text-ink-subtle">Status</p>
                   <div className="mt-1"><Badge tone={published ? 'good' : 'neutral'}>{published ? 'published' : 'draft'}</Badge></div>
                 </div>
-                <div className="rounded-xl border border-line bg-surface p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Trigger</p>
+                <div className="rounded-lg border border-line bg-surface p-4">
+                  <p className="text-xs font-semibold text-ink-subtle">Trigger</p>
                   <p className="mt-1 text-sm font-semibold text-ink">{wf.trigger}</p>
                 </div>
               </div>
               {wf.explanation && (
-                <div className="max-w-2xl rounded-xl border border-line bg-surface p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Description</p>
+                <div className="max-w-2xl rounded-lg border border-line bg-surface p-4">
+                  <p className="text-xs font-semibold text-ink-subtle">Description</p>
                   <p className="mt-1 text-sm text-ink">{wf.explanation}</p>
                 </div>
               )}
@@ -699,7 +699,7 @@ export function WorkflowBuilder({
           {tab === 'enrollment' && (
             <div className="p-6">
               <p className="mb-3 text-sm font-semibold text-ink">Enrollment History — {wf.enrolled.toLocaleString()} total enrolled</p>
-              <div className="max-w-2xl overflow-hidden rounded-xl border border-line">
+              <div className="max-w-2xl overflow-hidden rounded-lg border border-line">
                 {wf.enrolled > 0 ? (
                   Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="flex items-center justify-between border-b border-line/60 px-4 py-2.5 last:border-0">
@@ -720,7 +720,7 @@ export function WorkflowBuilder({
           {tab === 'logs' && (
             <div className="p-6">
               <p className="mb-3 text-sm font-semibold text-ink">Execution Logs</p>
-              <div className="max-w-2xl overflow-hidden rounded-xl border border-line">
+              <div className="max-w-2xl overflow-hidden rounded-lg border border-line">
                 {published ? (
                   ['2 min ago', '14 min ago', '38 min ago', '1h ago', '3h ago', '6h ago'].map((t, i) => (
                     <div key={i} className="flex items-center justify-between border-b border-line/60 px-4 py-2.5 last:border-0">

@@ -26,13 +26,13 @@ function ProjectCard({ project, onOpen }: { project: Project; onOpen: (id: strin
         <div className="h-1.5 w-full rounded-t-xl" style={{ backgroundColor: project.color }} />
         <div className="p-4">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-bold leading-tight text-ink">{project.name}</h3>
+            <h3 className="font-semibold leading-tight text-ink">{project.name}</h3>
             <ProjectStatusBadge status={project.status} />
           </div>
-          <p className="mt-1 line-clamp-2 text-[13px] text-ink-muted">{project.description}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{project.description}</p>
 
           <div className="mt-3">
-            <div className="mb-1 flex items-center justify-between text-[11px] text-ink-subtle">
+            <div className="mb-1 flex items-center justify-between text-xs text-ink-subtle">
               <span>{done}/{linked.length} tasks</span>
               <span>{pct}%</span>
             </div>
@@ -42,13 +42,13 @@ function ProjectCard({ project, onOpen }: { project: Project; onOpen: (id: strin
           </div>
 
           <div className="mt-3 flex items-center justify-between">
-            <div className="flex items-center gap-3 text-[11px] text-ink-subtle">
+            <div className="flex items-center gap-3 text-xs text-ink-subtle">
               <span className="inline-flex items-center gap-1"><ListChecks size={13} /> {linked.length}</span>
               <span className="inline-flex items-center gap-1"><Flag size={13} /> {doneMs}/{project.milestones.length}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <AssigneePill id={project.ownerId} />
-              <span className="text-[11px] text-ink-subtle">{dateLabel(project.dueAt)}</span>
+              <span className="text-xs text-ink-subtle">{dateLabel(project.dueAt)}</span>
             </div>
           </div>
         </div>
@@ -72,7 +72,7 @@ export function ProjectList({ onOpenTask }: { onOpenTask?: (taskId: string) => v
         ))}
       </div>
 
-      <p className="mt-3 px-1 text-[11px] text-ink-subtle">
+      <p className="mt-3 px-1 text-xs text-ink-subtle">
         {projects.length} projects · owners are demo team members ({personName('u_jordan')}, {personName('u_alex')}, …). Demo data only.
       </p>
 

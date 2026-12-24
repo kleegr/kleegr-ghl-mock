@@ -86,7 +86,7 @@ export const CALENDAR_GROUP_LABEL: Record<string, string> = Object.fromEntries(
 /* ── Calendar catalog (10 calendars; first three reuse seed ids) ──────────── */
 export const CALENDAR_CATALOG: CalendarMeta[] = [
   {
-    id: 'cal_discovery', name: 'Discovery Call', color: '#1f6feb', groupId: 'grp_sales',
+    id: 'cal_discovery', name: 'Discovery Call', color: '#155eef', groupId: 'grp_sales',
     type: 'event', durationMin: 30, status: 'active', slug: 'discovery-call', ownerId: 'u_2',
     createdAt: daysAgo(146), updatedAt: daysAgo(4),
     description: 'Intro call for new inbound leads.', inviteTitle: 'Discovery Call with {{contact.first_name}}',

@@ -32,7 +32,7 @@ export function NotificationsSection() {
   ];
   return (
     <div data-tour="settings.toggles">
-      <p className="mb-4 text-sm font-bold text-ink">Notifications</p>
+      <p className="mb-4 text-sm font-semibold text-ink">Notifications</p>
       <Card>
         {rows.map((row) => (
           <div key={row.key} className="flex items-center justify-between gap-4 border-b border-line/60 px-5 py-4 last:border-0">

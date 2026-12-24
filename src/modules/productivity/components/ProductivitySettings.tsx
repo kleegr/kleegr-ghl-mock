@@ -27,8 +27,8 @@ function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange
   return (
     <button onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-2 text-left">
       <span className="min-w-0">
-        <span className="block text-[13px] font-medium text-ink">{label}</span>
-        {hint && <span className="block text-[11px] text-ink-subtle">{hint}</span>}
+        <span className="block text-sm font-medium text-ink">{label}</span>
+        {hint && <span className="block text-xs text-ink-subtle">{hint}</span>}
       </span>
       <span className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line')}>
         <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all', checked ? 'left-[18px]' : 'left-0.5')} />
@@ -54,15 +54,15 @@ function EditableList({ title, hint, seed }: { title: string; hint?: string; see
   return (
     <Card className="p-4">
       <SectionLabel>{title}</SectionLabel>
-      {hint && <p className="mb-2 -mt-1 text-[11px] text-ink-subtle">{hint}</p>}
+      {hint && <p className="mb-2 -mt-1 text-xs text-ink-subtle">{hint}</p>}
       <div className="flex flex-wrap gap-1.5">
         {items.map((it) => (
-          <span key={it} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-sunken px-2.5 py-1 text-[12px] text-ink">
+          <span key={it} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-sunken px-2.5 py-1 text-13 text-ink">
             {it}
             <button onClick={() => remove(it)} aria-label={`Remove ${it}`} className="text-ink-subtle hover:text-bad"><X size={12} /></button>
           </span>
         ))}
-        {items.length === 0 && <span className="text-[12px] text-ink-subtle">None yet.</span>}
+        {items.length === 0 && <span className="text-13 text-ink-subtle">None yet.</span>}
       </div>
       <div className="mt-2.5 flex items-center gap-2">
         <input
@@ -72,7 +72,7 @@ function EditableList({ title, hint, seed }: { title: string; hint?: string; see
           placeholder={`Add ${title.toLowerCase().replace(/s$/, '')}…`}
           className={inputCls}
         />
-        <button onClick={add} disabled={!value.trim()} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-brand px-3 text-[13px] font-semibold text-brand-fg transition-colors hover:brightness-95 disabled:opacity-50">
+        <button onClick={add} disabled={!value.trim()} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-brand px-3 text-sm font-semibold text-brand-fg transition-colors hover:brightness-95 disabled:opacity-50">
           <Plus size={14} /> Add
         </button>
       </div>
@@ -119,7 +119,7 @@ export function ProductivitySettings() {
             <Toggle checked={demo.showWeekends} onChange={setD('showWeekends')} label="Show weekends in calendar" />
             <Toggle checked={demo.autoReadOnOpen} onChange={setD('autoReadOnOpen')} label="Auto-mark tickets read on open" />
           </div>
-          <p className="mt-2 rounded-lg bg-surface-sunken px-3 py-2 text-[11px] text-ink-subtle">
+          <p className="mt-2 rounded-lg bg-surface-sunken px-3 py-2 text-xs text-ink-subtle">
             These are demo toggles — they update local UI state for the session and reset on reload.
           </p>
         </Card>
@@ -132,7 +132,7 @@ export function ProductivitySettings() {
         {/* Status + priority reference */}
         <Card className="p-4">
           <SectionLabel>Statuses &amp; priorities</SectionLabel>
-          <div className="space-y-3 text-[12px]">
+          <div className="space-y-3 text-13">
             <div>
               <p className="mb-1.5 font-semibold text-ink-muted">Ticket stages</p>
               <div className="flex flex-wrap gap-1.5">
@@ -165,9 +165,9 @@ export function ProductivitySettings() {
         {/* SLA targets */}
         <Card className="p-4">
           <SectionLabel>SLA targets</SectionLabel>
-          <p className="mb-2 -mt-1 text-[11px] text-ink-subtle">Response &amp; resolution goals by priority (demo reference — not enforced).</p>
+          <p className="mb-2 -mt-1 text-xs text-ink-subtle">Response &amp; resolution goals by priority (demo reference — not enforced).</p>
           <div className="overflow-hidden rounded-lg border border-line">
-            <table className="w-full text-[12px]">
+            <table className="w-full text-13">
               <thead className="bg-surface-sunken text-ink-subtle">
                 <tr>
                   <th className="px-3 py-1.5 text-left font-semibold">Priority</th>

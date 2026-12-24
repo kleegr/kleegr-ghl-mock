@@ -38,7 +38,7 @@ export function PipelinesTable({ pipelines, opportunities }: Props) {
     <div className="px-5 py-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-ink">Pipelines</h2>
+          <h2 className="font-display text-2xl font-semibold text-ink">Pipelines</h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
             Pipelines help you manage Opportunities step by step, giving you a clear view of progress and sales outcomes.
           </p>
@@ -48,7 +48,7 @@ export function PipelinesTable({ pipelines, opportunities }: Props) {
         </Button>
       </div>
 
-      <div className="mt-6 rounded-xl border border-line bg-surface">
+      <div className="mt-6 rounded-lg border border-line bg-surface">
         <div className="p-3">
           <div className="relative w-72 max-w-full">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" />
@@ -63,7 +63,7 @@ export function PipelinesTable({ pipelines, opportunities }: Props) {
 
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-y border-line text-left text-[13px] font-semibold text-ink-muted">
+            <tr className="border-y border-line text-left text-sm font-semibold text-ink-muted">
               <th className="px-4 py-2.5"><span className="flex items-center gap-2"><Type size={15} className="text-ink-subtle" /> Pipeline name</span></th>
               <th className="px-4 py-2.5"><span className="flex items-center gap-2"><Hash size={15} className="text-ink-subtle" /> No. of Stages</span></th>
               <th className="px-4 py-2.5"><span className="flex items-center gap-2"><CalendarDays size={15} className="text-ink-subtle" /> Updated on</span></th>
@@ -115,7 +115,7 @@ export function PipelinesTable({ pipelines, opportunities }: Props) {
         </table>
 
         {/* Cosmetic pagination */}
-        <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line px-4 py-3 text-[13px] text-ink-muted">
+        <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line px-4 py-3 text-sm text-ink-muted">
           <span className="flex items-center gap-2">Rows per page <span className="rounded border border-line px-2 py-0.5">20</span></span>
           <span>1 - {rows.length} of {rows.length}</span>
           <div className="flex items-center gap-2">

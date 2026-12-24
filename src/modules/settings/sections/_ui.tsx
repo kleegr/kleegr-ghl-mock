@@ -35,7 +35,7 @@ export function Field({
 }) {
   return (
     <label className={cx('block', className)}>
-      <span className="mb-1 flex items-center gap-1 text-[13px] font-semibold text-ink">
+      <span className="mb-1 flex items-center gap-1 text-sm font-semibold text-ink">
         {label}
         {required && <span className="text-bad">*</span>}
       </span>
@@ -102,7 +102,7 @@ export function SettingsCard({
       {(title || actions) && (
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
-            {title && <p className="text-sm font-bold text-ink">{title}</p>}
+            {title && <p className="text-sm font-semibold text-ink">{title}</p>}
             {desc && <p className="mt-0.5 text-xs text-ink-muted">{desc}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -130,7 +130,7 @@ export function CopyId({ id, label = 'ID' }: { id: string; label?: string }) {
       type="button"
       onClick={copy}
       title={`Copy ${label}`}
-      className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-[11px] text-ink-muted transition-colors hover:text-ink"
+      className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-xs text-ink-muted transition-colors hover:text-ink"
     >
       <span className="max-w-[140px] truncate">{id}</span>
       {copied ? <Check size={11} className="text-good" /> : <Copy size={11} />}
@@ -227,7 +227,7 @@ export function Drawer({
           <div className="flex min-w-0 items-center gap-3">
             {icon}
             <div className="min-w-0">
-              <h2 className="truncate text-base font-bold text-ink">{title}</h2>
+              <h2 className="truncate text-base font-semibold text-ink">{title}</h2>
               {subtitle && <p className="mt-0.5 truncate text-xs text-ink-muted">{subtitle}</p>}
             </div>
           </div>
@@ -273,10 +273,10 @@ export function ModalShell({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[1px]" onClick={onClose} />
-      <div className={cx('animate-pop relative z-10 flex max-h-[88vh] w-full flex-col rounded-t-2xl bg-surface shadow-pop sm:rounded-2xl', maxWidth)}>
+      <div className={cx('animate-pop relative z-10 flex max-h-[88vh] w-full flex-col rounded-t-xl bg-surface shadow-pop sm:rounded-lg', maxWidth)}>
         <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold text-ink">{title}</h2>
+            <h2 className="truncate text-lg font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 truncate text-sm text-ink-muted">{subtitle}</p>}
           </div>
           <button

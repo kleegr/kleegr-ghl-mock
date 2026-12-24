@@ -132,7 +132,7 @@ export function CreateTicketModal({ open, onClose }: { open: boolean; onClose: (
           </Field>
         </div>
 
-        <p className="rounded-lg bg-surface-sunken px-3 py-2 text-[11px] text-ink-subtle">
+        <p className="rounded-lg bg-surface-sunken px-3 py-2 text-xs text-ink-subtle">
           Demo mode: tickets are stored in memory for this session only — no email, no backend, no real customer data.
         </p>
       </div>

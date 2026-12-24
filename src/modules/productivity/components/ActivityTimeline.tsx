@@ -31,7 +31,7 @@ const ICONS: Record<ActivityItem['kind'], typeof Plus> = {
 
 export function ActivityTimeline({ items }: { items: ActivityItem[] }) {
   if (items.length === 0) {
-    return <p className="text-[13px] text-ink-subtle">No activity yet.</p>;
+    return <p className="text-sm text-ink-subtle">No activity yet.</p>;
   }
 
   return (
@@ -47,8 +47,8 @@ export function ActivityTimeline({ items }: { items: ActivityItem[] }) {
               {i < items.length - 1 && <span className="mt-0.5 w-px flex-1 bg-line" aria-hidden="true" />}
             </div>
             <div className="-mt-0.5 pb-1">
-              <p className="text-[13px] leading-snug text-ink">{a.text}</p>
-              <p className="mt-0.5 text-[11px] text-ink-subtle">
+              <p className="text-sm leading-snug text-ink">{a.text}</p>
+              <p className="mt-0.5 text-xs text-ink-subtle">
                 {a.actorId ? `${personName(a.actorId)} · ` : ''}
                 {relativeTime(a.at)}
               </p>

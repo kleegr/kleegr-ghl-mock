@@ -92,7 +92,7 @@ function ProductivityWorkspace() {
 
   if (location.pathname === '/tickets') {
     return (
-      <div className="flex h-full min-h-0 bg-[#f4f5f7]" data-tour="productivity">
+      <div className="flex h-full min-h-0 bg-surface" data-tour="productivity">
         <aside className="flex w-14 shrink-0 flex-col items-center gap-2 border-r border-line bg-surface py-3">
           <button aria-label="New ticket" className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-white"><Plus size={17}/></button>
           <button aria-label="Tickets" className="grid h-9 w-9 place-items-center rounded-lg bg-brand-soft text-brand"><TicketCheck size={17}/></button>
@@ -120,7 +120,7 @@ function ProductivityWorkspace() {
           <span className="h-6 w-px bg-line"/>
           <span className="text-sm font-medium text-ink">Kleegr Project Management</span>
         </div>
-        <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand">DEMO WORKSPACE</span>
+        <span className="rounded-full bg-brand-soft px-2.5 py-1 text-11 font-semibold text-brand">DEMO WORKSPACE</span>
       </div>
 
       <div className="flex min-h-[50px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
@@ -141,7 +141,7 @@ function ProductivityWorkspace() {
 
       {/* Active tab. Views are height-filling and manage their own scrolling, so
           this region is a padded, height-constrained flex child. */}
-      <div className="min-h-0 flex-1 bg-[#f4f5f7] p-5">{renderActive()}</div>
+      <div className="min-h-0 flex-1 bg-surface p-5">{renderActive()}</div>
     </div>
   );
 }

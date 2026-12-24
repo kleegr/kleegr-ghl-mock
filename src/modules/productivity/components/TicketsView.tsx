@@ -115,21 +115,21 @@ export function TicketsView({ onOpenTask, compact = false }: { onOpenTask?: (tas
         {filtersActive && (
           <button
             onClick={clearFilters}
-            className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[12px] font-medium text-brand transition-colors hover:bg-brand-soft"
+            className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-13 font-medium text-brand transition-colors hover:bg-brand-soft"
           >
             <X size={13} /> Clear
           </button>
         )}
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="hidden text-[12px] text-ink-subtle tabular-nums sm:inline">
+          <span className="hidden text-13 text-ink-subtle tabular-nums sm:inline">
             {filtered.length} of {tickets.length}
           </span>
           {/* View toggle */}
           <div className="flex rounded-lg border border-line p-0.5">
             <button
               onClick={() => setView('board')}
-              className={cx('inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors', view === 'board' ? 'bg-surface-sunken text-ink' : 'text-ink-subtle hover:text-ink')}
+              className={cx('inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors', view === 'board' ? 'bg-surface-sunken text-ink' : 'text-ink-subtle hover:text-ink')}
               aria-label="Board view"
               aria-pressed={view === 'board'}
             >
@@ -137,7 +137,7 @@ export function TicketsView({ onOpenTask, compact = false }: { onOpenTask?: (tas
             </button>
             <button
               onClick={() => setView('list')}
-              className={cx('inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors', view === 'list' ? 'bg-surface-sunken text-ink' : 'text-ink-subtle hover:text-ink')}
+              className={cx('inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors', view === 'list' ? 'bg-surface-sunken text-ink' : 'text-ink-subtle hover:text-ink')}
               aria-label="List view"
               aria-pressed={view === 'list'}
             >

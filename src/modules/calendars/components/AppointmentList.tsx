@@ -106,23 +106,23 @@ export function AppointmentList({
   }, [appointments, filter, query, now, contactById, calById]);
 
   return (
-    <div className="m-4 flex min-h-[calc(100%-2rem)] flex-col overflow-visible rounded-xl border border-line bg-surface shadow-card">
+    <div className="m-4 flex min-h-[calc(100%-2rem)] flex-col overflow-visible rounded-lg border border-line bg-surface shadow-card">
       {/* Toolbar: status tabs + search */}
       <div className="flex min-h-[58px] flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2.5">
-        <div className="flex items-center overflow-hidden rounded-[5px] border border-line">
+        <div className="flex items-center overflow-hidden rounded border border-line">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
               className={cx(
-                'inline-flex h-8 items-center gap-1.5 border-r border-line px-3 text-[12px] font-medium transition-colors last:border-r-0',
+                'inline-flex h-8 items-center gap-1.5 border-r border-line px-3 text-13 font-medium transition-colors last:border-r-0',
                 filter === f.id
                   ? 'bg-brand-soft text-brand'
                   : 'bg-surface text-ink-muted hover:bg-surface-sunken hover:text-ink',
               )}
             >
               {f.label}
-              <span className={cx('text-[11px]', filter === f.id ? 'opacity-80' : 'opacity-60')}>
+              <span className={cx('text-xs', filter === f.id ? 'opacity-80' : 'opacity-60')}>
                 {counts[f.id]}
               </span>
             </button>
@@ -131,7 +131,7 @@ export function AppointmentList({
 
         <div className="flex-1" />
 
-        <button className="flex h-8 items-center gap-1.5 rounded-[5px] border border-line px-3 text-[12px] font-medium text-ink-muted hover:bg-surface-sunken">
+        <button className="flex h-8 items-center gap-1.5 rounded border border-line px-3 text-13 font-medium text-ink-muted hover:bg-surface-sunken">
           <SlidersHorizontal size={14} /> Filters
         </button>
 
@@ -141,10 +141,10 @@ export function AppointmentList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search appointments"
-            className="h-8 w-56 rounded-[5px] border border-line bg-surface pl-8 pr-3 text-[12px] text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+            className="h-8 w-56 rounded border border-line bg-surface pl-8 pr-3 text-13 text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
           />
         </div>
-        <Button size="sm" className="rounded-[5px] text-[12px]" onClick={onBook}>
+        <Button size="sm" className="rounded text-13" onClick={onBook}>
           <Plus size={14} /> New appointment
         </Button>
       </div>
@@ -172,7 +172,7 @@ export function AppointmentList({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-line bg-[#fafbfc] text-left text-[10px] font-semibold uppercase tracking-[0.04em] text-ink-subtle">
+              <tr className="border-b border-line bg-surface-sunken text-left text-11 font-semibold text-ink-subtle">
                 <th className="px-5 py-2.5">Appointment</th>
                 <th className="px-3 py-2.5">Contact</th>
                 <th className="px-3 py-2.5">Date &amp; time</th>
@@ -254,7 +254,7 @@ export function AppointmentList({
                               tabIndex={-1}
                               onClick={() => setMenuFor(null)}
                             />
-                            <div className="absolute right-0 z-40 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop">
+                            <div className="absolute right-0 z-40 mt-1 w-44 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop">
                               <MenuItem
                                 icon={<Eye size={14} />}
                                 label="View details"
@@ -294,7 +294,7 @@ export function AppointmentList({
       )}
 
       {/* Footer count */}
-      <div className="mt-auto flex h-9 items-center gap-2 border-t border-line bg-[#fafbfc] px-5">
+      <div className="mt-auto flex h-9 items-center gap-2 border-t border-line bg-surface-sunken px-5">
         <Badge tone="neutral">{rows.length} shown</Badge>
         <span className="text-xs text-ink-muted">{appointments.length} total appointments</span>
       </div>

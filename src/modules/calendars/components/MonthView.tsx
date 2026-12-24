@@ -31,7 +31,7 @@ export function MonthView({
 
   // Look-up calendar color by id
   const calColor = (id: string) =>
-    calendars.find((c) => c.id === id)?.color ?? '#1f6feb';
+    calendars.find((c) => c.id === id)?.color ?? '#155eef';
 
   // Appointments on a given date
   const apptsByDay = (date: Date) =>
@@ -48,7 +48,7 @@ export function MonthView({
         {DOW_LABELS.map((d) => (
           <div
             key={d}
-            className="border-r border-line px-2 py-2 text-left text-[11px] font-semibold text-ink-muted last:border-r-0"
+            className="border-r border-line px-2 py-2 text-left text-xs font-semibold text-ink-muted last:border-r-0"
           >
             {d}
           </div>
@@ -77,7 +77,7 @@ export function MonthView({
               <div className="mb-1 flex justify-end">
                 <span
                   className={cx(
-                    'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold',
+                    'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold',
                     todayCell
                       ? 'bg-brand text-brand-fg'
                       : isCurrentDay
@@ -97,7 +97,7 @@ export function MonthView({
                   <button
                     key={a.id}
                     className={cx(
-                      'flex w-full items-center gap-1.5 overflow-hidden rounded-[4px] border-l-[3px] px-1.5 py-1 text-left text-[10px] font-medium shadow-[0_1px_1px_rgba(16,24,40,.04)] hover:brightness-95 focus:outline-none',
+                      'flex w-full items-center gap-1.5 overflow-hidden rounded border-l-[3px] px-1.5 py-1 text-left text-11 font-medium shadow-[0_1px_1px_rgba(16,24,40,.04)] hover:brightness-95 focus:outline-none',
                       a.status === 'cancelled' && 'opacity-50',
                     )}
                     style={{
@@ -111,7 +111,7 @@ export function MonthView({
                     data-tour="calendars.appointmentChip"
                     aria-label={a.title}
                   >
-                    <span className="shrink-0 text-[9px] text-ink-muted">{clockTime(a.startTime)}</span>
+                    <span className="shrink-0 text-10 text-ink-muted">{clockTime(a.startTime)}</span>
                     <span
                       className={cx(
                         'min-w-0 flex-1 truncate font-semibold',
@@ -124,7 +124,7 @@ export function MonthView({
                   </button>
                 ))}
                 {overflow > 0 && (
-                  <p className="px-1 text-[10px] font-semibold text-ink-subtle">
+                  <p className="px-1 text-11 font-semibold text-ink-subtle">
                     +{overflow} more
                   </p>
                 )}

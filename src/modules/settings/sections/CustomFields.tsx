@@ -145,7 +145,7 @@ export function CustomFieldsSection() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
             <Sliders size={15} className="text-brand" /> Custom Fields
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -164,7 +164,7 @@ export function CustomFieldsSection() {
 
       {/* Object selector */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Object</span>
+        <span className="text-xs font-semibold text-ink-subtle">Object</span>
         {OBJECTS.map((o) => (
           <button
             key={o.id}
@@ -213,12 +213,12 @@ export function CustomFieldsSection() {
         (visibleFields.length === 0 ? (
           <Empty icon={<Sliders size={18} />} title="No fields" body="Add a custom field for this object to get started." />
         ) : (
-          <div className="overflow-auto rounded-xl border border-line">
+          <div className="overflow-auto rounded-lg border border-line">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
                   {['Field Name', 'Type', 'Folder', 'Field Key', 'Created', ''].map((h, i) => (
-                    <th key={h || `sp-${i}`} className="whitespace-nowrap bg-surface-sunken px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                    <th key={h || `sp-${i}`} className="whitespace-nowrap bg-surface-sunken px-4 py-2.5 text-xs font-semibold text-ink-subtle">
                       {h}
                     </th>
                   ))}
@@ -230,7 +230,7 @@ export function CustomFieldsSection() {
                     <td className="px-4 py-3 align-middle">
                       <span className="text-sm font-semibold text-ink">{f.name}</span>
                       {f.type === 'dropdown' && f.options && (
-                        <p className="mt-0.5 text-[11px] text-ink-subtle">{f.options.join(' · ')}</p>
+                        <p className="mt-0.5 text-xs text-ink-subtle">{f.options.join(' · ')}</p>
                       )}
                     </td>
                     <td className="px-4 py-3 align-middle">
@@ -250,7 +250,7 @@ export function CustomFieldsSection() {
                     <td className="px-4 py-3 align-middle">
                       <button
                         onClick={() => copyKey(f.key)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-sunken px-2 py-1 font-mono text-[11px] text-ink-muted hover:border-brand hover:text-brand"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-sunken px-2 py-1 font-mono text-xs text-ink-muted hover:border-brand hover:text-brand"
                         title="Copy field key"
                       >
                         {copiedKey === f.key ? <Check size={11} className="text-good" /> : <Copy size={11} />}
@@ -280,12 +280,12 @@ export function CustomFieldsSection() {
         (visibleFolders.length === 0 ? (
           <Empty icon={<FolderOpen size={18} />} title="No folders" body="Folders group related fields together on a record." />
         ) : (
-          <div className="overflow-auto rounded-xl border border-line">
+          <div className="overflow-auto rounded-lg border border-line">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
                   {['Folder', 'Fields', ''].map((h, i) => (
-                    <th key={h || `sp-${i}`} className="whitespace-nowrap bg-surface-sunken px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                    <th key={h || `sp-${i}`} className="whitespace-nowrap bg-surface-sunken px-4 py-2.5 text-xs font-semibold text-ink-subtle">
                       {h}
                     </th>
                   ))}
@@ -332,9 +332,9 @@ export function CustomFieldsSection() {
 
 function Empty({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-surface-sunken/40 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface-sunken/40 py-12 text-center">
       <div className="grid h-10 w-10 place-items-center rounded-full bg-surface text-ink-subtle">{icon}</div>
-      <p className="text-sm font-bold text-ink">{title}</p>
+      <p className="text-sm font-semibold text-ink">{title}</p>
       <p className="max-w-xs text-xs text-ink-muted">{body}</p>
     </div>
   );
@@ -370,7 +370,7 @@ function ActionMenu({ items }: { items: MenuAction[] }) {
         <MoreHorizontal size={15} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-20 mt-1 w-40 rounded-xl border border-line bg-surface p-1 shadow-pop">
+        <div className="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-line bg-surface p-1 shadow-pop">
           {items.map((it) => (
             <button
               key={it.label}
@@ -446,7 +446,7 @@ function AddFieldModal({
           <span className="text-xs font-semibold text-ink">Field Name</span>
           <input className={MODAL_INPUT} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Annual Revenue" />
           {name.trim() && (
-            <span className="font-mono text-[11px] text-ink-subtle">key: {fieldKey('contact', name).replace('contact', '<object>')}</span>
+            <span className="font-mono text-xs text-ink-subtle">key: {fieldKey('contact', name).replace('contact', '<object>')}</span>
           )}
         </label>
         <div className="grid grid-cols-2 gap-3">
