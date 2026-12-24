@@ -7,8 +7,10 @@ globalThis.CSS ??= { escape: (x) => String(x) };
 // everything that measures or waits gets the fast time
 performance.now = () => t0 + (real() - t0) * FAST; globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(d0 + (real() - t0) * FAST); } static now() { return d0 + (real() - t0) * FAST; } };
 globalThis.setTimeout = (f, ms = 0, ...a) => slow(f, ms / FAST, ...a); globalThis.setInterval = (f, ms = 0, ...a) => slowly(f, Math.max(4, ms / FAST), ...a);
+// the booth's screen stands upright; WIDE=1 plays it on a computer's
+const upright = () => process.env.WIDE || Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 }); upright();
 const p = await page('/'), w = globalThis, wait = (ms) => new Promise((r) => slow(r, ms)); p.quiet(); console.error = () => {};
-for (let i = 0; i < 200 && !w.kleegrPlay; i++) await wait(20);
+for (let i = 0; i < 200 && !w.kleegrPlay; i++) await wait(20); upright(); globalThis.dispatchEvent?.(new Event('resize')); await wait(50); if (!process.env.WIDE) ok('the tall screen in its three parts', document.querySelectorAll('[data-part="trades"]').length > 0);
 // a press by the hand: what a browser would do with it
 class Ev { constructor(type, o) { this.type = type; Object.assign(this, o); } } globalThis.PointerEvent = globalThis.MouseEvent = Ev; const E = globalThis.HTMLElement.prototype; for (const [n, t] of [['HTMLInputElement', 'input'], ['HTMLTextAreaElement', 'textarea'], ['HTMLSelectElement', 'select']]) globalThis[n] = Object.getPrototypeOf(document.createElement(t)).constructor;
 E.dispatchEvent = function (e) { if (e.type === 'input' || e.type === 'change') p.fire(this, e.type); return true; }; E.click = function () { if (this.hasAttribute('disabled')) return; const c = p.fire(this, 'click'); if (this.localName === 'button' && this.getAttribute('type') === 'submit' && !c.defaultPrevented) { const f = this.closest('form'); if (f) p.fire(f, 'submit'); } };
