@@ -24,45 +24,12 @@ export interface SmartListDef {
 }
 
 export const SMART_LISTS: SmartListDef[] = [
-  { id: 'all', label: 'All Contacts', hint: 'Everyone in the database', icon: 'users', predicate: () => true },
-  {
-    id: 'new_leads',
-    label: 'New Leads',
-    hint: 'Tagged “lead”, added in the last 30 days',
-    icon: 'sparkles',
-    predicate: (c) => c.tags.includes('lead') && Date.now() - new Date(c.createdAt).getTime() < THIRTY_DAYS,
-  },
-  {
-    id: 'hot_leads',
-    label: 'Hot Leads',
-    hint: 'Flagged hot or consult-booked',
-    icon: 'flame',
-    predicate: (c) => c.tags.includes('hot') || c.tags.includes('consult-booked'),
-  },
-  {
-    id: 'customers',
-    label: 'Customers',
-    hint: 'VIPs and past clients',
-    icon: 'star',
-    predicate: (c) => c.tags.some((t) => t === 'vip' || t === 'past-client'),
-  },
-  {
-    id: 'recently_active',
-    label: 'Recently Active',
-    hint: 'Activity in the last 7 days',
-    icon: 'clock',
-    predicate: (c) => Date.now() - new Date(c.lastActivityAt).getTime() < SEVEN_DAYS,
-  },
-  {
-    id: 'needs_follow_up',
-    label: 'Needs Follow-Up',
-    hint: 'Follow-up tag or quiet for 30+ days',
-    icon: 'bell',
-    predicate: (c) =>
-      c.tags.includes('follow-up') ||
-      c.tags.includes('no-show') ||
-      Date.now() - new Date(c.lastActivityAt).getTime() > THIRTY_DAYS,
-  },
+  { id: 'all', label: 'All', hint: 'Everybody', icon: 'users', predicate: () => true },
+  { id: 'new', label: 'New', hint: 'Came in during the last 30 days', icon: 'sparkles', predicate: (c) => c.tags.includes('new') || Date.now() - +new Date(c.createdAt) < THIRTY_DAYS },
+  { id: 'regular', label: 'Regulars', hint: 'Tagged regular or vip', icon: 'star', predicate: (c) => c.tags.some((t) => t === 'regular' || t === 'vip') },
+  { id: 'price', label: 'Price sent', hint: 'Has a price and didn\u2019t say yes yet', icon: 'flame', predicate: (c) => c.tags.includes('price sent') },
+  { id: 'week', label: 'This week', hint: 'Something happened in the last 7 days', icon: 'clock', predicate: (c) => Date.now() - +new Date(c.lastActivityAt) < SEVEN_DAYS },
+  { id: 'quiet', label: 'Quiet', hint: 'Nothing for 30 days or longer', icon: 'bell', predicate: (c) => Date.now() - +new Date(c.lastActivityAt) > THIRTY_DAYS },
 ];
 
 export function smartListById(id: string): SmartListDef {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, Filter } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { Drawer, INPUT_CLS } from './Drawer';
@@ -160,23 +160,22 @@ export function AdvancedFiltersDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Advanced Filters"
-      subtitle="Build conditions to narrow the contact list"
+      title="Filters"
       width="lg"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={clearAll}>
-            Clear Filters
+          <Button variant="ghost" onClick={clearAll}>
+            Take all off
           </Button>
-          <Button size="sm" onClick={apply}>
-            <Filter size={14} /> Apply Filters
+          <Button onClick={apply}>
+            Apply
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         {/* Match toggle */}
-        <div className="flex items-center gap-2 text-xs text-ink-muted">
+        <div className="flex items-center gap-2 text-sm text-ink-muted">
           <span>Match</span>
           <div className="inline-flex overflow-hidden rounded-lg border border-line">
             {(['all', 'any'] as FilterMatch[]).map((m) => (
@@ -185,15 +184,15 @@ export function AdvancedFiltersDrawer({
                 type="button"
                 onClick={() => setMatch(m)}
                 className={
-                  'px-3 py-1.5 text-xs font-semibold transition-colors ' +
-                  (match === m ? 'bg-brand text-brand-fg' : 'bg-surface text-ink-muted hover:bg-surface-sunken')
+                  'px-3 py-1.5 text-sm font-semibold transition-colors ' +
+                  (match === m ? 'bg-brand-soft text-brand-link' : 'bg-surface text-ink-muted hover:bg-surface-sunken')
                 }
               >
                 {m === 'all' ? 'All' : 'Any'}
               </button>
             ))}
           </div>
-          <span>of the following conditions</span>
+          <span>of these</span>
         </div>
 
         {/* Conditions */}
@@ -202,7 +201,7 @@ export function AdvancedFiltersDrawer({
             const def = fieldDef(cond.field);
             const ops = def ? OPERATORS[def.type] : OPERATORS.text;
             return (
-              <div key={cond.id} className="rounded-lg border border-line bg-surface-sunken/40 p-2.5">
+              <div key={cond.id} className="rounded border border-line bg-surface-panel p-2.5">
                 <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
                   <select
                     className={INPUT_CLS}
@@ -246,9 +245,9 @@ export function AdvancedFiltersDrawer({
         <button
           type="button"
           onClick={addRow}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-line py-2 text-xs font-semibold text-ink-muted hover:border-brand hover:text-brand"
+          className="flex items-center justify-center gap-1.5 rounded border border-dashed border-line py-2 text-sm font-semibold text-ink-muted hover:border-brand hover:text-brand"
         >
-          <Plus size={14} /> Add condition
+          <Plus size={14} /> Add a filter
         </button>
       </div>
     </Drawer>

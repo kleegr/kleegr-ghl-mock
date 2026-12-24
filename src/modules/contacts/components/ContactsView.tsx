@@ -1,307 +1,231 @@
+/**
+ * The list of contacts as the real one has it: lists as tabs on top, a row of
+ * quiet tools, then a table with a sign in every head, or a board.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  UserPlus, Search, X, ArrowUpDown, MoreVertical, Plus,
-  Columns3, Upload, Filter, FolderOpen, UserCheck, BellOff, Trash2,
-  ChevronLeft, ChevronRight,
+  ArrowUpDown, Building2, CalendarDays, Check, ChevronDown, Columns3, Download, EllipsisVertical, Group, History, ListFilter, Mail, MapPin, PhoneCall, Pin, Plus,
+  Search, SlidersHorizontal, SquareKanban, Table2, Tag, User, UserPlus, X, type LucideIcon,
 } from 'lucide-react';
-import { useStore } from '@/store/useStore';
-import { fullName, cx } from '@/utils';
 import type { Contact } from '@/types';
+import { useStore } from '@/store/useStore';
+import { Avatar, Button } from '@/components/ui/primitives';
+import { Stars } from '@/components/shell/TopBar';
+import { useGo } from '@/components/shell/useGo';
+import { clock, dayYear, phoneWords } from '@/components/talk/channels';
+import { cx, fullName } from '@/utils';
 import { useContactsModule } from '../context';
-import { smartListById, applyAdvancedFilters, type FilterCondition, type FilterMatch } from '../data';
-import { ContactsTable, CONTACT_COLUMNS } from './ContactsTable';
+import { SMART_LISTS, applyAdvancedFilters, smartListById, type FilterCondition, type FilterMatch } from '../data';
 import { BulkBar } from './BulkBar';
 import { AddContactDrawer } from './AddContactDrawer';
 import { AdvancedFiltersDrawer } from './AdvancedFiltersDrawer';
-import type { MenuItem } from './RowMenu';
 
-const DEFAULT_COLUMNS = new Set(['phone', 'email', 'company', 'created', 'lastActivity', 'tags']);
-
-type SortKey = 'name' | 'created' | 'activity';
-const SORTS: { id: SortKey; label: string }[] = [
-  { id: 'activity', label: 'Last Activity' },
-  { id: 'created', label: 'Date Created' },
-  { id: 'name', label: 'Name (A–Z)' },
+type Get = { company: (c: Contact) => string; owner: (c: Contact) => string };
+interface Column { id: string; label: string; icon: LucideIcon; width: number; words: (c: Contact, get: Get) => string; at?: (c: Contact) => string }
+const COLUMNS: Column[] = [
+  { id: 'phone', label: 'Phone', icon: PhoneCall, width: 178, words: (c) => phoneWords(c.phone) },
+  { id: 'email', label: 'Email', icon: Mail, width: 298, words: (c) => c.email },
+  { id: 'company', label: 'Primary Company', icon: Building2, width: 200, words: (c, g) => g.company(c) },
+  { id: 'created', label: 'Created (EST)', icon: CalendarDays, width: 177, words: (c) => dayYear(c.createdAt), at: (c) => c.createdAt },
+  { id: 'lastActivity', label: 'Last activity (EST)', icon: History, width: 188, words: (c) => dayYear(c.lastActivityAt), at: (c) => c.lastActivityAt },
+  { id: 'tags', label: 'Tags', icon: Tag, width: 200, words: (c) => c.tags.join(', ') },
+  { id: 'owner', label: 'Owner', icon: User, width: 160, words: (c, g) => g.owner(c) },
+  { id: 'source', label: 'Contact source', icon: Tag, width: 160, words: (c) => c.source },
+  { id: 'street', label: 'Street address', icon: MapPin, width: 200, words: (c) => c.street ?? '' },
+  { id: 'town', label: 'City', icon: MapPin, width: 150, words: (c) => c.town ?? '' },
 ];
+const USUAL = ['phone', 'email', 'company', 'created', 'lastActivity', 'tags'];
+const GROUPS = [['', 'No groups'], ['source', 'Contact source'], ['owner', 'Owner'], ['town', 'City'], ['tag', 'First tag']] as const;
+type GroupBy = (typeof GROUPS)[number][0];
+const SORTS = [['activity', 'Last activity'], ['created', 'Created'], ['name', 'Name, A to Z']] as const;
+type Sort = (typeof SORTS)[number][0];
+type Menu = 'list' | 'lists' | 'group' | 'fields' | 'sort' | 'more' | null;
 
 export function ContactsView() {
   const contacts = useStore((s) => s.contacts);
-  const updateContact = useStore((s) => s.updateContact);
-  const removeContacts = useStore((s) => s.removeContacts);
-  const pushToast = useStore((s) => s.pushToast);
-  const { smartList, setSmartList, setView, openContact } = useContactsModule();
-
+  const companies = useStore((s) => s.companies);
+  const users = useStore((s) => s.users);
+  const { smartList, setSmartList, setView, openContact, setOrder } = useContactsModule();
+  const go = useGo();
+  const [lists, setLists] = useState<string[]>(['all']);
+  const [own, setOwn] = useState<{ id: string; label: string; conditions: FilterCondition[]; match: FilterMatch }[]>([]);
   const [search, setSearch] = useState('');
   const [conditions, setConditions] = useState<FilterCondition[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
-  const [sort, setSort] = useState<SortKey>('activity');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set(DEFAULT_COLUMNS));
-  const [showAdd, setShowAdd] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
-  const [colMenu, setColMenu] = useState(false);
-  const [topMenu, setTopMenu] = useState(false);
-  const colRef = useRef<HTMLDivElement>(null);
+  const [sort, setSort] = useState<Sort>('activity');
+  const [group, setGroup] = useState<GroupBy>('');
+  const [columns, setColumns] = useState<string[]>(USUAL);
+  const [board, setBoard] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [size, setSize] = useState(20);
+  const [page, setPage] = useState(1);
+  const [menu, setMenu] = useState<Menu>(null);
+  const [adding, setAdding] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const searchBox = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!colMenu) return;
-    const onDoc = (e: MouseEvent) => { if (colRef.current && !colRef.current.contains(e.target as Node)) setColMenu(false); };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [colMenu]);
+  useEffect(() => { setLists((l) => (l.includes(smartList) ? l : [...l, smartList])); setPage(1); }, [smartList]);
+  useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target as Element).closest('input, textarea, select')) { e.preventDefault(); searchBox.current?.focus(); } }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
 
-  const def = smartListById(smartList);
+  const get = useMemo<Get>(() => ({ company: (c) => companies.find((x) => x.id === c.companyId)?.name ?? '', owner: (c) => users.find((u) => u.id === c.ownerId)?.name ?? '' }), [companies, users]);
+  const mine = own.find((l) => l.id === smartList);
+  const count = (id: string) => { const o = own.find((l) => l.id === id); return o ? applyAdvancedFilters(contacts, o.conditions, o.match).length : contacts.filter(smartListById(id).predicate).length; };
+  const nameOf = (id: string) => own.find((l) => l.id === id)?.label ?? smartListById(id).label;
 
-  const filtered = useMemo(() => {
-    let result = contacts.filter(def.predicate);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (c) => fullName(c).toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q),
-      );
-    }
-    result = applyAdvancedFilters(result, conditions, match);
-    const sorted = [...result];
-    if (sort === 'name') sorted.sort((a, b) => fullName(a).localeCompare(fullName(b)));
-    else if (sort === 'created') sorted.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-    else sorted.sort((a, b) => +new Date(b.lastActivityAt) - +new Date(a.lastActivityAt));
-    return sorted;
-  }, [contacts, def, search, conditions, match, sort]);
+  const found = useMemo(() => {
+    const q = search.trim().toLowerCase(), digits = q.replace(/\D/g, '');
+    let l = mine ? applyAdvancedFilters(contacts, mine.conditions, mine.match) : contacts.filter(smartListById(smartList).predicate);
+    if (q) l = l.filter((c) => `${fullName(c)} ${c.email} ${c.tags.join(' ')} ${c.town ?? ''}`.toLowerCase().includes(q) || (digits.length > 2 && c.phone.replace(/\D/g, '').includes(digits)));
+    l = applyAdvancedFilters(l, conditions, match);
+    return [...l].sort((a, b) => (sort === 'name' ? fullName(a).localeCompare(fullName(b)) : sort === 'created' ? +new Date(b.createdAt) - +new Date(a.createdAt) : +new Date(b.lastActivityAt) - +new Date(a.lastActivityAt)));
+  }, [contacts, smartList, mine, search, conditions, match, sort]);
+  useEffect(() => { setOrder(found.map((c) => c.id)); }, [found, setOrder]);
 
-  const activeFilterCount = conditions.filter((c) => c.field && c.operator).length;
+  const filters = conditions.filter((c) => c.field && c.operator).length;
+  const pages = Math.max(1, Math.ceil(found.length / size));
+  const at = Math.min(page, pages);
+  const shown = group && !board ? found : found.slice((at - 1) * size, at * size);
+  const keyOf = (c: Contact, by: GroupBy) => (by === 'source' ? c.source : by === 'owner' ? get.owner(c) : by === 'town' ? c.town : c.tags[0]) || 'None';
+  const grouped = (by: GroupBy, l: Contact[]) => { const m = new Map<string, Contact[]>(); l.forEach((c) => { const k = keyOf(c, by); m.set(k, [...(m.get(k) ?? []), c]); }); return [...m.entries()].sort((a, b) => b[1].length - a[1].length); };
+  const cols = COLUMNS.filter((c) => columns.includes(c.id));
+  const chosen = selected.filter((id) => found.some((c) => c.id === id));
+  const flip = (id: string) => setSelected((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
 
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-  function toggleAll() {
-    const ids = filtered.map((c) => c.id);
-    setSelected((prev) => (ids.every((id) => prev.has(id)) ? new Set() : new Set(ids)));
-  }
-
-  // Keep selection valid if contacts are deleted/filtered out.
-  useEffect(() => {
-    setSelected((prev) => {
-      const valid = new Set(filtered.map((c) => c.id));
-      const next = new Set([...prev].filter((id) => valid.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [filtered]);
-
-  function rowMenu(contact: Contact): MenuItem[] {
-    return [
-      { label: 'Open record', icon: <FolderOpen size={13} />, onClick: () => openContact(contact.id) },
-      { label: 'Assign to me', icon: <UserCheck size={13} />, onClick: () => { updateContact(contact.id, { ownerId: 'u_me' }); pushToast({ title: 'Owner updated', description: `${fullName(contact)} assigned to you.`, variant: 'success' }); } },
-      { label: contact.dnd ? 'Turn DND off' : 'Turn DND on', icon: <BellOff size={13} />, onClick: () => updateContact(contact.id, { dnd: !contact.dnd }) },
-      { label: 'Delete', icon: <Trash2 size={13} />, danger: true, onClick: () => { if (window.confirm(`Delete ${fullName(contact)}? (demo session)`)) { removeContacts([contact.id]); pushToast({ title: 'Contact deleted', description: `${fullName(contact)} removed.`, variant: 'success' }); } } },
-    ];
-  }
-
-  const selectedIds = useMemo(() => [...selected], [selected]);
-  const displayedCount =
-    smartList === 'all' && !search.trim() && activeFilterCount === 0
-      ? '2,004'
-      : filtered.length.toLocaleString('en-US');
+  const tool = 'flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-13 font-medium text-[#374151] hover:bg-surface-sunken';
+  const pick = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
+  const pop = 'animate-pop absolute top-full z-30 mt-1 rounded-lg border border-line bg-surface py-1 shadow-pop';
+  const open = (m: Menu) => () => setMenu(menu === m ? null : m);
+  const tick = (on: boolean) => <Check size={15} className={cx('ml-auto shrink-0', on ? 'text-brand' : 'text-transparent')} />;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Live GHL-style smart-list strip */}
-      <div className="flex h-16 shrink-0 items-stretch justify-between border-b border-line bg-white px-5">
-        <div className="flex min-w-0 items-stretch gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button
-            onClick={() => setSmartList('all')}
-            className={cx(
-              'flex h-full shrink-0 items-center border-b-2 px-1 text-sm font-semibold transition-colors',
-              smartList === 'all' ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink-strong',
-            )}
-          >
-            All
-          </button>
-          {smartList !== 'all' && (
-            <button className="flex h-full shrink-0 items-center border-b-2 border-brand px-1 text-sm font-semibold text-brand-link">
-              {def.label}
-            </button>
-          )}
-          <button
-            onClick={() => setView('smart-lists')}
-            className="flex h-full shrink-0 items-center gap-1 border-b-2 border-transparent px-1 text-sm font-medium text-ink-gray hover:text-ink-strong"
-          >
-            <Plus size={14} /> Add
-          </button>
-        </div>
-
-        <div className="relative flex shrink-0 items-center gap-2 pl-3">
-          <button
-            onClick={() => setShowAdd(true)}
-            data-tour="contacts.addButton"
-            className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink-muted transition-colors hover:bg-surface-sunken"
-            aria-label="Add contact"
-            title="Add contact"
-          >
-            <UserPlus size={16} />
-          </button>
-          <button
-            onClick={() => setView('imports')}
-            className="flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-sm font-semibold text-white shadow-sm hover:bg-brand"
-          >
-            <Upload size={14} /> Import
-          </button>
-          <button
-            onClick={() => setTopMenu((v) => !v)}
-            className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink-gray hover:bg-surface-sunken"
-            aria-label="More contact actions"
-          >
-            <MoreVertical size={16} />
-          </button>
-          {topMenu && (
-            <>
-              <button className="fixed inset-0 z-10 cursor-default" onClick={() => setTopMenu(false)} aria-label="Close menu" />
-              <div className="absolute right-0 top-[52px] z-20 w-44 overflow-hidden rounded-lg border border-line bg-white py-1 text-sm shadow-pop">
-                {['Export contacts', 'Restore contacts', 'Audit logs'].map((label) => (
-                  <button
-                    key={label}
-                    onClick={() => {
-                      setTopMenu(false);
-                      pushToast({ title: label, description: 'This action is simulated in the demo.', variant: 'info' });
-                    }}
-                    className="block w-full px-3 py-2 text-left text-ink-strong hover:bg-surface-sunken"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Inset contact grid */}
-      <div className="min-h-0 flex-1 bg-surface p-4">
-        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          <div className="flex min-h-[55px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowFilters(true)}
-                data-tour="contacts.advancedFiltersButton"
-                className={cx(
-                  'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-13 font-semibold',
-                  activeFilterCount
-                    ? 'border-brand bg-brand-soft text-brand-link'
-                    : 'border-line-strong bg-white text-ink-muted hover:bg-surface-sunken',
-                )}
-              >
-                <Filter size={13} /> Filters
-                {activeFilterCount > 0 && <span className="rounded-full bg-brand px-1.5 py-px text-10 font-semibold text-white">{activeFilterCount}</span>}
-              </button>
-
-              <label className="relative flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-white px-2.5 text-13 font-semibold text-ink-muted hover:bg-surface-sunken">
-                <ArrowUpDown size={13} /> Sort
-                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-surface-sunken px-1 text-10 text-ink-gray">1</span>
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortKey)}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                  aria-label="Sort contacts"
-                >
-                  {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                </select>
-              </label>
-
-              <span className="whitespace-nowrap rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-link">
-                {displayedCount} Contacts
+      <div data-tour="contacts.smartLists" className="flex h-[46px] shrink-0 items-stretch justify-between border-b border-line pl-1 pr-3">
+        <div className="flex min-w-0 items-stretch">
+          {lists.map((id) => (
+            <span key={id} data-pop className={cx('relative flex items-center border-b-2', smartList === id ? 'border-brand' : 'border-transparent')}>
+              <button onClick={() => setSmartList(id)} aria-current={smartList === id ? 'true' : undefined} className={cx('flex h-full items-center gap-1.5 whitespace-nowrap pl-3 pr-1.5 text-sm font-medium', smartList === id ? 'text-[#2563eb]' : 'text-ink-gray hover:text-ink')}><Table2 size={15} />{nameOf(id)}<span className={cx('rounded-full px-2 text-13 leading-[22px]', smartList === id ? 'bg-brand-soft' : 'bg-[#f2f4f7]')}>{count(id)}</span></button>
+              {smartList === id && <><Pin size={14} className="text-[#2563eb]" /><button onClick={open('list')} aria-label={`More about ${nameOf(id)}`} className="mr-1 grid h-7 w-6 place-items-center text-[#2563eb]"><ChevronDown size={15} /></button></>}
+              {menu === 'list' && smartList === id && (
+                <span className={cx(pop, 'left-0 w-52')}>
+                  <button className={pick} onClick={() => { setMenu(null); setFiltering(true); }}>Change the filters</button>
+                  <button className={pick} onClick={() => { setMenu(null); setView('smart-lists'); }}>All lists</button>
+                  <button className={cx(pick, 'disabled:text-ink-subtle')} disabled={id === 'all'} onClick={() => { setMenu(null); setLists(lists.filter((x) => x !== id)); setOwn(own.filter((x) => x.id !== id)); setSmartList('all'); }}>Close this list</button>
+                </span>
+              )}
+            </span>
+          ))}
+          <span data-pop className="relative flex items-center">
+            <button onClick={open('lists')} aria-label="Open or make a list" title="Add a list" className="grid h-7 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><Plus size={16} /></button>
+            {menu === 'lists' && (
+              <span className={cx(pop, 'left-0 w-64')}>
+                {SMART_LISTS.filter((l) => !lists.includes(l.id)).map((l) => <button key={l.id} className={cx(pick, 'h-auto py-2')} onClick={() => { setSmartList(l.id); setMenu(null); }}><span className="min-w-0 flex-1"><span className="block font-medium text-ink">{l.label}</span><span className="block truncate text-13 text-ink-gray">{l.hint}</span></span><span className="text-13 text-ink-gray">{count(l.id)}</span></button>)}
+                <button className={cx(pick, 'border-t border-line text-brand-link disabled:text-ink-subtle')} disabled={!filters} onClick={() => { const id = `own_${Date.now()}`; setOwn([...own, { id, label: `My list ${own.length + 1}`, conditions, match }]); setConditions([]); setSmartList(id); setMenu(null); }}><Plus size={15} />{filters ? 'Save what I filtered as a list' : 'Filter first, then save it here'}</button>
               </span>
-            </div>
-
-            <div className="flex min-w-0 items-center gap-2">
-              <div ref={colRef} className="relative">
-                <button
-                  onClick={() => setColMenu((v) => !v)}
-                  className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-13 font-medium text-ink-gray hover:bg-surface-sunken"
-                >
-                  <Columns3 size={13} /> {visibleColumns.size + 1}/73 columns
-                </button>
-                {colMenu && (
-                  <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-lg border border-line bg-white p-2 shadow-pop">
-                    <p className="px-2 py-1 text-11 font-semibold text-ink-subtle">Manage fields</p>
-                    {CONTACT_COLUMNS.map((c) => (
-                      <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-13 text-ink-strong hover:bg-surface-sunken">
-                        <input
-                          type="checkbox"
-                          checked={visibleColumns.has(c.id)}
-                          onChange={() =>
-                            setVisibleColumns((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(c.id)) next.delete(c.id); else next.add(c.id);
-                              return next;
-                            })
-                          }
-                          className="h-3.5 w-3.5 rounded border-line-strong accent-brand"
-                        />
-                        {c.label}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="relative w-[230px] max-w-[38vw] min-w-[150px]">
-                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search contacts"
-                  className="h-8 w-full rounded-md border border-line-strong bg-white pl-8 pr-7 text-13 text-ink-strong outline-none placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/10"
-                />
-                {search && (
-                  <button onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted">
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {selectedIds.length > 0 && <BulkBar selectedIds={selectedIds} onClear={() => setSelected(new Set())} />}
-
-          <div className="min-h-0 flex-1 overflow-auto" data-tour="contacts.table">
-            <ContactsTable
-              contacts={filtered}
-              selected={selected}
-              onToggle={toggle}
-              onToggleAll={toggleAll}
-              onRowClick={(c) => openContact(c.id)}
-              visibleColumns={visibleColumns}
-              rowMenu={rowMenu}
-            />
-          </div>
-
-          <div className="flex h-11 shrink-0 items-center justify-between border-t border-line bg-white px-3.5 text-xs text-ink-gray">
-            <span>{filtered.length ? 1 : 0}–{Math.min(filtered.length, 20)} of {displayedCount}</span>
-            <div className="flex items-center gap-1.5">
-              <button className="grid h-7 w-7 place-items-center rounded-md border border-line-strong text-ink-subtle" aria-label="Previous page">
-                <ChevronLeft size={13} />
-              </button>
-              <span className="grid h-7 min-w-7 place-items-center rounded-md bg-brand px-2 font-semibold text-white">1</span>
-              <button className="grid h-7 w-7 place-items-center rounded-md border border-line-strong text-ink-gray hover:bg-surface-sunken" aria-label="Next page">
-                <ChevronRight size={13} />
-              </button>
-            </div>
-          </div>
-        </section>
+            )}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pl-2">
+          <button onClick={() => setAdding(true)} data-tour="contacts.addButton" aria-label="Add contact" title="Add contact" className="grid h-8 w-9 place-items-center rounded border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><UserPlus size={16} /></button>
+          <Button size="sm" variant="secondary" className="hidden sm:inline-flex" onClick={() => go('/marketing/email?tab=emails')}><Stars size={15} />AI campaign</Button>
+          <Button size="sm" onClick={() => setView('imports')}><Download size={15} />Import</Button>
+          <button onClick={() => setView('smart-lists')} aria-label="Manage lists" title="Manage lists" className="hidden h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken sm:grid"><SlidersHorizontal size={16} /></button>
+          <span data-pop className="relative">
+            <button onClick={open('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><EllipsisVertical size={17} /></button>
+            {menu === 'more' && <span className={cx(pop, 'right-0 w-52')}><button className={pick} onClick={() => { setMenu(null); save(found, cols, get); }}>Save as a file</button><button className={pick} onClick={() => { setMenu(null); setView('bulk-actions'); }}>What was done to many</button><button className={pick} onClick={() => { setMenu(null); go('/settings/custom-fields'); }}>Own fields</button></span>}
+          </span>
+        </div>
       </div>
 
-      <AddContactDrawer open={showAdd} onClose={() => setShowAdd(false)} onCreated={(c) => openContact(c.id)} />
-      <AdvancedFiltersDrawer
-        open={showFilters}
-        onClose={() => setShowFilters(false)}
-        initialConditions={conditions}
-        initialMatch={match}
-        onApply={(c, m) => { setConditions(c); setMatch(m); }}
-        onClear={() => { setConditions([]); setMatch('all'); }}
-      />
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span data-pop className="relative"><button onClick={open('group')} className={cx(tool, group && 'text-brand')}><Group size={15} />Group</button>{menu === 'group' && <span className={cx(pop, 'left-0 w-48')}>{GROUPS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setGroup(id); setMenu(null); }}>{label}{tick(group === id)}</button>)}</span>}</span>
+          <span data-pop className="relative"><button onClick={open('fields')} className={tool}><Columns3 size={15} />{columns.length + 1}/{COLUMNS.length + 1} Fields</button>{menu === 'fields' && <span className={cx(pop, 'left-0 max-h-80 w-56 overflow-y-auto')}>{COLUMNS.map((c) => <label key={c.id} className={cx(pick, 'cursor-pointer')}><input type="checkbox" className="tick" checked={columns.includes(c.id)} onChange={() => setColumns(columns.includes(c.id) ? columns.filter((x) => x !== c.id) : [...columns, c.id])} />{c.label.replace(' (EST)', '')}</label>)}</span>}</span>
+          <button onClick={() => setFiltering(true)} data-tour="contacts.advancedFiltersButton" className={cx(tool, filters > 0 && 'bg-brand-soft text-brand')}><ListFilter size={15} />Filters{filters > 0 && ` (${filters})`}</button>
+          <span data-pop className="relative"><button onClick={open('sort')} className={cx(tool, sort !== 'activity' && 'text-brand')}><ArrowUpDown size={15} />Sort</button>{menu === 'sort' && <span className={cx(pop, 'left-0 w-48')}>{SORTS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setSort(id); setMenu(null); }}>{label}{tick(sort === id)}</button>)}</span>}</span>
+        </div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex rounded bg-[#f2f4f7] p-0.5">{([[false, Table2, 'Table'], [true, SquareKanban, 'Board']] as const).map(([v, Icon, label]) => <button key={label} aria-label={label} aria-pressed={board === v} onClick={() => setBoard(v)} className={cx('grid h-7 w-7 place-items-center rounded', board === v ? 'bg-surface text-[#2563eb] shadow-xs' : 'text-ink-gray')}><Icon size={15} /></button>)}</span>
+          <label className="flex h-8 w-[240px] min-w-[120px] items-center gap-2 rounded-full bg-[#f3f4f6] px-3 text-ink-gray focus-within:ring-2 focus-within:ring-brand/20"><Search size={15} /><input ref={searchBox} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search" aria-label="Search contacts" className="min-w-0 flex-1 bg-transparent text-13 text-ink outline-none placeholder:text-ink-gray" />{search ? <button onClick={() => setSearch('')} aria-label="Clear search"><X size={14} /></button> : <kbd className="rounded border border-line bg-surface px-1.5 font-sans text-11">/</kbd>}</label>
+        </div>
+      </div>
+
+      {chosen.length > 0 && <BulkBar selectedIds={chosen} onClear={() => setSelected([])} />}
+
+      {board ? (
+        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-3">
+          {grouped(group || 'source', found).map(([name, l]) => (
+            <section key={name} className="flex w-[272px] shrink-0 flex-col rounded-lg border border-line bg-surface-panel">
+              <h3 className="flex h-11 shrink-0 items-center gap-2 px-3 text-sm font-medium text-ink">{name}<span className="rounded-full bg-[#f2f4f7] px-2 text-13 font-normal text-ink-gray">{l.length}</span></h3>
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
+                {l.map((c) => <button key={c.id} data-id={c.id} onClick={() => openContact(c.id)} className="block w-full rounded border border-line bg-surface p-3 text-left hover:border-line-strong"><span className="flex items-center gap-2 text-sm font-medium text-ink"><Avatar name={fullName(c)} size="xs" />{fullName(c)}</span><span className="mt-2 block text-13 text-ink-gray">{phoneWords(c.phone)}</span><span className="block truncate text-13 text-ink-gray">{c.town}</span><Chips tags={c.tags} className="mt-2" /></button>)}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div data-tour="contacts.table" className="mx-3 min-h-0 flex-1 overflow-auto rounded-t border border-line">
+          <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-sm text-ink">
+            <colgroup><col style={{ width: 217 }} />{cols.map((c) => <col key={c.id} style={{ width: c.width }} />)}</colgroup>
+            <thead>
+              <tr>
+                <th className="sticky left-0 top-0 z-20 h-9 border-b border-r border-line bg-surface-sunken px-2.5 text-left font-normal text-ink-strong"><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label="Choose all on this page" checked={shown.length > 0 && shown.every((c) => selected.includes(c.id))} onChange={(e) => setSelected(e.target.checked ? [...new Set([...selected, ...shown.map((c) => c.id)])] : selected.filter((id) => !shown.some((c) => c.id === id)))} /><User size={14} className="shrink-0 text-ink-gray" /><span className="truncate">Contact name</span><button onClick={() => setAdding(true)} aria-label="Add contact" className="ml-auto text-ink-strong"><Plus size={15} /></button></span></th>
+                {cols.map((c) => <th key={c.id} className="sticky top-0 z-10 h-9 border-b border-r border-line bg-surface-sunken px-2 text-left font-normal text-ink-strong last:border-r-0"><span className="flex items-center gap-1.5"><c.icon size={14} className="shrink-0 text-ink-gray" /><span className="truncate">{c.label}</span></span></th>)}
+              </tr>
+            </thead>
+            {(group ? grouped(group, shown) : [['', shown] as [string, Contact[]]]).map(([name, l]) => (
+              <tbody key={name}>
+                {name && <tr><td colSpan={cols.length + 1} className="h-9 border-b border-line bg-[#fcfcfd] px-3 text-13 font-medium text-ink">{name} <span className="font-normal text-ink-gray">{l.length}</span></td></tr>}
+                {l.map((c) => {
+                  const on = selected.includes(c.id);
+                  const cell = cx('h-9 truncate border-b border-r border-line px-2 last:border-r-0', on ? 'bg-[#f5f8ff]' : 'bg-surface group-hover:bg-surface-sunken');
+                  return (
+                    <tr key={c.id} data-id={c.id} data-tour="contacts.row" onClick={() => openContact(c.id)} className="group cursor-pointer">
+                      <td className={cx(cell, 'sticky left-0 z-[1] !px-2.5')}><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label={`Choose ${fullName(c)}`} checked={on} onClick={(e) => e.stopPropagation()} onChange={() => flip(c.id)} /><Avatar name={fullName(c)} size="xs" className="!h-[22px] !w-[22px] !text-[9px] !font-semibold" /><span className="truncate text-ink-strong group-hover:text-brand">{fullName(c)}</span></span></td>
+                      {cols.map((col) => (
+                        <td key={col.id} className={cell}>
+                          {col.id === 'tags' ? <Chips tags={c.tags} /> : col.id === 'phone' ? <span className="flex items-center gap-1.5"><button onClick={(e) => { e.stopPropagation(); useStore.getState().openDialer(c.phone); }} aria-label={`Call ${fullName(c)}`} className="text-[#6b7280] hover:text-brand"><PhoneCall size={15} strokeWidth={1.7} /></button>{col.words(c, get)}</span>
+                            : col.id === 'email' ? <span className="flex items-center gap-1.5"><button onClick={(e) => { e.stopPropagation(); go('/conversations', ['conversation', c.id]); }} aria-label={`Write to ${fullName(c)}`} className="text-[#6b7280] hover:text-brand"><Mail size={15} strokeWidth={1.7} /></button><span className="truncate">{c.email}</span></span>
+                            : col.at ? <>{col.words(c, get)} <span className="text-xs text-ink-gray">{clock(col.at(c))}</span></> : col.words(c, get)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+          {found.length === 0 && <p className="py-16 text-center text-sm text-ink-gray">Nobody fits. Take a filter off or search for something else.</p>}
+        </div>
+      )}
+
+      {!board && (
+        <div className="mx-3 mb-2 flex h-[42px] shrink-0 items-center gap-3 border-x border-b border-line px-3 text-13 text-ink-strong">
+          <span className="hidden sm:inline">Rows per page</span>
+          <span className="relative hidden items-center rounded bg-[#f2f4f7] sm:inline-flex"><select aria-label="Rows per page" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }} className="h-[30px] cursor-pointer appearance-none bg-transparent pl-2.5 pr-7 outline-none">{[10, 20, 50, 100].map((n) => <option key={n}>{n}</option>)}</select><ChevronDown size={13} className="pointer-events-none absolute right-2" /></span>
+          <span>{group ? `${found.length} in all` : `${found.length ? (at - 1) * size + 1 : 0}\u2013${Math.min(found.length, at * size)} of ${found.length}`}</span>
+          {!group && <span className="ml-auto flex items-center gap-3">{([['Previous', at - 1], ['Next', at + 1]] as const).map(([label, to], i) => <span key={label} className="flex items-center gap-3">{i === 1 && <span>Page {at} of {pages}</span>}<button disabled={to < 1 || to > pages} onClick={() => setPage(to)} className="h-[30px] rounded bg-[#f2f4f7] px-3 text-xs font-medium text-ink hover:bg-surface-behind disabled:text-ink-subtle">{label}</button></span>)}</span>}
+        </div>
+      )}
+
+      <AddContactDrawer open={adding} onClose={() => setAdding(false)} onCreated={(c) => openContact(c.id)} />
+      <AdvancedFiltersDrawer open={filtering} onClose={() => setFiltering(false)} initialConditions={conditions} initialMatch={match} onApply={(c, m) => { setConditions(c); setMatch(m); setPage(1); }} onClear={() => setConditions([])} />
     </div>
   );
+}
+
+function Chips({ tags, className }: { tags: string[]; className?: string }) {
+  return <span className={cx('flex gap-1 overflow-hidden', className)}>{tags.map((t) => <span key={t} className="shrink-0 rounded bg-[#f2f4f7] px-1.5 text-13 leading-[22px] text-ink-muted">{t}</span>)}</span>;
+}
+
+/** The list as a table file, on the visitor's own computer. */
+export function save(list: Contact[], cols: { label: string; words: Column['words'] }[], get: Get) {
+  const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
+  const text = [['Name', ...cols.map((c) => c.label)], ...list.map((c) => [fullName(c), ...cols.map((x) => x.words(c, get))])].map((r) => r.map(cell).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  a.download = 'contacts.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  useStore.getState().pushToast({ title: `${list.length} contacts saved`, variant: 'success' });
 }

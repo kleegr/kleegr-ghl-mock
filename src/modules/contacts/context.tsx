@@ -28,6 +28,10 @@ interface ContactsModuleValue {
   openContactId: string | null;
   openContact: (id: string) => void;
   closeContact: () => void;
+
+  /** The list as it stands on the screen, for "1/128" and the arrows on a contact's page. */
+  order: string[];
+  setOrder: (ids: string[]) => void;
 }
 
 const Ctx = createContext<ContactsModuleValue | null>(null);
@@ -39,6 +43,8 @@ export function ContactsModuleProvider({ children }: { children: ReactNode }) {
   const [smartList, setSmartList] = useState('all');
   const [jobs, setJobs] = useState<BulkJob[]>(INITIAL_BULK_JOBS);
   const [openContactId, setOpenContactId] = useState<string | null>(null);
+
+  const [order, setOrder] = useState<string[]>([]);
 
   const value = useMemo<ContactsModuleValue>(
     () => ({
@@ -59,8 +65,10 @@ export function ContactsModuleProvider({ children }: { children: ReactNode }) {
       openContactId,
       openContact: setOpenContactId,
       closeContact: () => setOpenContactId(null),
+      order,
+      setOrder,
     }),
-    [view, smartList, jobs, openContactId],
+    [view, smartList, jobs, openContactId, order],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

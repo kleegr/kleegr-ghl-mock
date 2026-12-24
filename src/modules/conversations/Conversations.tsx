@@ -2,7 +2,7 @@
  * Conversations: the inbox at the left, the talk in the middle, everything about
  * the customer at the right. On a small page one of them at a time.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
 import type { ID } from '@/types';
@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { usePagePath, useShell } from '@/components/shell/useShell';
 import { ContactRail, RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { TalkPane } from '@/components/talk/TalkPane';
+import { useFocus } from '@/utils/useFocus';
 import { cx } from '@/utils';
 import { ConversationList, useRows, type Tab } from './ConversationList';
 import { NewMessage } from './NewMessage';
@@ -18,7 +19,6 @@ export function Conversations() {
   usePagePath('Conversations');
   const rows = useRows();
   const tiny = useShell((s) => s.tiny);
-  const focus = useStore((s) => s.focus);
   const markRead = useStore((s) => s.markConversationRead);
   const [tab, setTab] = useState<Tab>('all');
   const [chosen, setChosen] = useState<ID | null>(null);
@@ -34,15 +34,12 @@ export function Conversations() {
   const row = rows.find((r) => r.talk.id === (chosen ?? newest)) ?? rows[0];
   const choose = (id: ID) => { setChosen(id); setSmall('talk'); if (row?.talk.id === id) markRead(id); };
 
-  useEffect(() => {
-    if (!focus?.id) return;
+  useFocus(['conversation', 'message', 'call'], (id, kind) => {
     const s = useStore.getState();
-    const id = focus.kind === 'conversation' ? (s.conversations.find((c) => c.id === focus.id) ?? s.conversations.find((c) => c.contactId === focus.id))?.id
-      : focus.kind === 'message' ? s.messages.find((m) => m.id === focus.id)?.conversationId
-      : focus.kind === 'call' ? s.messages.find((m) => m.callId === focus.id)?.conversationId
-      : focus.kind === 'contact' ? s.conversations.find((c) => c.contactId === focus.id)?.id : undefined;
-    if (id) { setTab('all'); setChosen(id); setSmall('talk'); }
-  }, [focus]);
+    const found = kind === 'conversation' ? (s.conversations.find((c) => c.id === id) ?? s.conversations.find((c) => c.contactId === id))?.id
+      : s.messages.find((m) => (kind === 'message' ? m.id : m.callId) === id)?.conversationId;
+    if (found) { setTab('all'); setChosen(found); setSmall('talk'); }
+  });
 
   return (
     <div data-tour="conversations.page" className="h-full bg-surface">

@@ -20,7 +20,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
   const pushToast = useStore((s) => s.pushToast);
   const { addJob } = useContactsModule();
 
-  const me = users.find((u) => u.isCurrentUser)?.name ?? 'Demo User';
+  const me = users.find((u) => u.isCurrentUser)?.name ?? 'You';
   const count = selectedIds.length;
   const idSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -56,7 +56,6 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
     pushToast({ title: 'Owner assigned', description: `${count} contact${count === 1 ? '' : 's'} assigned to ${name}.`, variant: 'success' });
   }
   function applyDelete() {
-    if (!window.confirm(`Delete ${count} contact${count === 1 ? '' : 's'}? (demo session)`)) return;
     removeContacts(selectedIds);
     logJob('Delete Contacts');
     pushToast({ title: 'Contacts deleted', description: `${count} contact${count === 1 ? '' : 's'} removed.`, variant: 'success' });
@@ -64,23 +63,23 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
   }
   function applyExport() {
     logJob('Export Contacts (CSV)');
-    pushToast({ title: 'Export queued', description: `${count} contact${count === 1 ? '' : 's'} — CSV export is simulated in the demo.`, variant: 'info' });
+    pushToast({ title: 'Exported', description: `${count} contact${count === 1 ? '' : 's'} in a file.`, variant: 'info' });
   }
 
   return (
     <div
-      className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-line bg-brand-soft px-4 py-2"
+      className="mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-2 rounded border border-brand-line bg-brand-soft px-3 py-1.5"
       data-tour="contacts.bulkBar"
     >
-      <span className="text-xs font-semibold text-brand">{count} selected</span>
+      <span className="text-13 font-semibold text-brand">{count} selected</span>
       <span className="mx-1 h-4 w-px bg-brand/20" aria-hidden="true" />
 
       <Popover
         label="Add Tag"
-        icon={<Tag size={12} />}
+        icon={<Tag size={14} />}
         onClose={() => setNewTag('')}
       >
-        <p className="mb-1.5 text-xs font-semibold text-ink-subtle">Add a tag</p>
+        <p className="mb-1.5 text-13 font-semibold text-ink-subtle">Add a tag</p>
         <div className="flex gap-1.5">
           <input
             value={newTag}
@@ -88,49 +87,49 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
             onKeyDown={(e) => e.key === 'Enter' && applyAddTag()}
             placeholder="e.g. newsletter"
             autoFocus
-            className="w-40 rounded-lg border border-line bg-surface-sunken px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+            className="w-40 rounded border border-line bg-surface-sunken px-2.5 py-1.5 text-13 text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
           />
-          <button onClick={applyAddTag} disabled={!newTag.trim()} className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brand-fg disabled:opacity-40">
+          <button onClick={applyAddTag} disabled={!newTag.trim()} className="grid h-8 w-8 place-items-center rounded bg-brand text-brand-fg disabled:opacity-40">
             <Check size={14} />
           </button>
         </div>
       </Popover>
 
-      <Popover label="Remove Tag" icon={<TagsIcon size={12} />}>
-        <p className="mb-1.5 text-xs font-semibold text-ink-subtle">Remove a tag</p>
+      <Popover label="Remove Tag" icon={<TagsIcon size={14} />}>
+        <p className="mb-1.5 text-13 font-semibold text-ink-subtle">Remove a tag</p>
         {selectedTags.length === 0 ? (
-          <p className="px-1 py-2 text-xs text-ink-subtle">No tags on the selected contacts.</p>
+          <p className="px-1 py-2 text-13 text-ink-subtle">No tags on the selected contacts.</p>
         ) : (
           <div className="flex max-h-48 flex-col gap-0.5 overflow-y-auto">
             {selectedTags.map((t) => (
-              <button key={t} onClick={() => applyRemoveTag(t)} className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink hover:bg-surface-sunken">
-                {t} <X size={12} className="text-ink-subtle" />
+              <button key={t} onClick={() => applyRemoveTag(t)} className="flex items-center justify-between rounded px-2.5 py-1.5 text-left text-13 font-medium text-ink hover:bg-surface-sunken">
+                {t} <X size={14} className="text-ink-subtle" />
               </button>
             ))}
           </div>
         )}
       </Popover>
 
-      <Popover label="Assign Owner" icon={<UserCheck size={12} />}>
-        <p className="mb-1.5 text-xs font-semibold text-ink-subtle">Assign owner</p>
+      <Popover label="Assign Owner" icon={<UserCheck size={14} />}>
+        <p className="mb-1.5 text-13 font-semibold text-ink-subtle">Assign owner</p>
         <div className="flex flex-col gap-0.5">
           {users.map((u) => (
-            <button key={u.id} onClick={() => applyAssignOwner(u.id, u.name)} className="rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink hover:bg-surface-sunken">
+            <button key={u.id} onClick={() => applyAssignOwner(u.id, u.name)} className="rounded px-2.5 py-1.5 text-left text-13 font-medium text-ink hover:bg-surface-sunken">
               {u.name}
             </button>
           ))}
         </div>
       </Popover>
 
-      <button onClick={applyExport} className="flex items-center gap-1.5 rounded-lg border border-brand/30 bg-surface px-2.5 py-1 text-xs font-semibold text-ink hover:bg-surface-sunken">
-        <Download size={12} /> Export
+      <button onClick={applyExport} className="flex items-center gap-1.5 rounded border border-line-strong bg-surface px-2.5 py-1 text-13 font-semibold text-ink hover:bg-surface-sunken">
+        <Download size={14} /> Export
       </button>
-      <button onClick={applyDelete} className="flex items-center gap-1.5 rounded-lg border border-bad/30 bg-surface px-2.5 py-1 text-xs font-semibold text-bad hover:bg-bad/5">
-        <Trash2 size={12} /> Delete
+      <button onClick={applyDelete} className="flex items-center gap-1.5 rounded border border-bad/30 bg-surface px-2.5 py-1 text-13 font-semibold text-bad hover:bg-bad/5">
+        <Trash2 size={14} /> Delete
       </button>
 
-      <button onClick={onClear} className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-ink-muted hover:text-ink">
-        <X size={12} /> Clear
+      <button onClick={onClear} className="ml-auto flex items-center gap-1 rounded px-2 py-1 text-13 font-medium text-ink-muted hover:text-ink">
+        <X size={14} /> Clear
       </button>
     </div>
   );
@@ -163,14 +162,14 @@ function Popover({
       <button
         onClick={() => setOpen((v) => !v)}
         className={cx(
-          'flex items-center gap-1.5 rounded-lg border border-brand/30 px-2.5 py-1 text-xs font-semibold text-ink hover:bg-surface',
-          open ? 'bg-surface' : 'bg-surface/70',
+          'flex items-center gap-1.5 rounded border border-line-strong px-2.5 py-1 text-13 font-semibold text-ink hover:bg-surface',
+          open ? 'bg-surface' : 'bg-surface',
         )}
       >
         {icon} {label}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-1 w-52 rounded-lg border border-line bg-surface p-2 shadow-pop">
+        <div className="absolute left-0 top-full z-20 mt-1 w-52 rounded border border-line bg-surface p-2 shadow-pop">
           {children}
         </div>
       )}

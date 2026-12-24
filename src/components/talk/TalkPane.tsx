@@ -113,7 +113,7 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
               )}
             </span>
             <button onClick={() => setFind(find === null ? '' : null)} aria-label="Search in this talk" title="Search" className={cx(tool, find !== null && 'text-brand')}><Search size={20} strokeWidth={1.7} /></button>
-            <button onClick={() => setSum(!sum)} aria-label="Summary of this talk" title="Summary" className={cx(tool, 'text-[#7f56d9]', sum && 'bg-ai-soft')}><TextSearch size={20} strokeWidth={1.7} /></button>
+            <button onClick={() => setSum(!sum)} aria-label="Summary of this talk" title="Summary" className={cx(tool, sum && 'bg-ai-soft')}><TextSearch size={20} strokeWidth={1.7} className="text-[#7f56d9]" /></button>
             <button onClick={() => openDialer(contact.phone)} aria-label={`Call ${name}`} title="Call" className={tool}><PhoneCall size={19} strokeWidth={1.7} /></button>
             {!page && (
               <span className="hidden items-center gap-1 sm:flex">

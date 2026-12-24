@@ -18,7 +18,7 @@ export const CHANNEL: Record<Channel, { label: string; icon: LucideIcon; color: 
 export function Face({ name, channel, size = 32 }: { name: string; channel?: Channel; size?: 24 | 32 }) {
   const c = channel ? CHANNEL[channel] : undefined;
   return (
-    <span className="relative shrink-0">
+    <span className="relative shrink-0 self-start leading-none">
       <Avatar name={name} size={size === 24 ? 'xs' : 'sm'} />
       {c && (
         <span title={c.label} className={cx('absolute grid place-items-center rounded-full bg-surface', size === 24 ? '-bottom-1.5 -right-1.5 h-4 w-4' : '-bottom-1 -right-1.5 h-[18px] w-[18px]')} style={{ color: c.color }}>
