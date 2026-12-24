@@ -42,10 +42,15 @@ export function notComing(no: string, id: ID) {
   if (today) { S().emit('appointment.noshow', { contactId: id, vars: { when: dayWord(o.Day), client: String(o.Client) } }); setSeat(no, id, "Didn't come"); return; }
   if (w?.steps?.length) S().runSteps(w.steps, { contactId: id, name: w.name, ref: { kind: 'row', id: o.id } }); setSeat(no, id, 'No');
 }
-/** The names to the client, by email. */
+/** Who on this order doesn't have what everybody there needs, on that day. */
+export function without(no: string): { id: ID; name: string; card: string; words: string }[] {
+  const o = order(no), needs = String(o?.['Everybody needs'] ?? 'Nothing'); if (!o || needs === 'Nothing') return []; const d = read(), cards = rows('cards');
+  return seatsOf(no).filter((s) => s.Said === 'Yes' || s.Said === 'Came').flatMap((s) => { const c = cards.find((x) => x.Worker === s.Worker && x.Card === needs); return c && d.day(c.Ends) >= d.day(o.Day) ? [] : [{ id: String(s.Worker), name: d.name(s.Worker), card: low(needs), words: c ? `${d.first(s.Worker)}'s ${low(needs)} ends ${dayWord(c.Ends)}` : `${d.first(s.Worker)} has no ${low(needs)}` }]; });
+}
+/** The names to the client, by email. What it says about the cards is what the records say. */
 export function sendNames(no: string) {
-  const o = order(no); if (!o) return ''; const d = read(), there = seatsOf(no).filter((s) => s.Said === 'Yes' || s.Said === 'Came').map((s) => d.name(s.Worker));
-  S().write(String(o['Who asked']), `Hi ${d.first(o['Who asked'])},\n\nthese are your people for ${dayWord(o.Day)}, ${o.From} to ${o.To}:\n\n${there.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\n${o['Everybody needs'] && o['Everybody needs'] !== 'Nothing' ? `Everybody has a ${low(String(o['Everybody needs']))}. ` : ''}If something isn't right, answer here.\n\n${S().account.owner}\n${S().account.name}`, { channel: 'email', subject: `Your ${there.length} for ${dayWord(o.Day)}` }); return there.join(', ');
+  const o = order(no); if (!o) return ''; const d = read(), there = seatsOf(no).filter((s) => s.Said === 'Yes' || s.Said === 'Came').map((s) => d.name(s.Worker)), short = without(no), card = low(String(o['Everybody needs']));
+  S().write(String(o['Who asked']), `Hi ${d.first(o['Who asked'])},\n\nthese are your people for ${dayWord(o.Day)}, ${o.From} to ${o.To}:\n\n${there.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\n${o['Everybody needs'] && o['Everybody needs'] !== 'Nothing' ? (short.length ? `${short.map((x) => x.words).join(', ')}. The new one has to be here before ${dayWord(o.Day)}, or somebody else comes. The others have a ${card} that's good on that day. ` : `Everybody has a ${card} that's good on that day. `) : ''}If something isn't right, answer here.\n\n${S().account.owner}\n${S().account.name}`, { channel: 'email', subject: `Your ${there.length} for ${dayWord(o.Day)}` }); return there.join(', ');
 }
 /** The week's hours as a page the client signs on his phone. Signed, the bill goes. */
 export function hoursToSign(client: string) {
@@ -60,11 +65,13 @@ export const site = (job: string) => rows('sites').find((s) => String(s.Job).toL
 export const stepsOf = (job: string) => rows('steps').filter((s) => s.Job === job).sort((a, b) => +new Date(String(a.From)) - +new Date(String(b.From)));
 /** He wants something else in the middle: its own paper with a price, to his phone. Nothing moves before he signs. */
 export function newChange(job: string, what: string, price: number, who?: ID, /** It stands on the list already and had no price yet. */ there?: ID) {
-  const s = site(job); if (!s) return undefined; const d = read(), c = String(s.Customer), name = String(s.Job);
+  const s = site(job); if (!s) return undefined; const d = read(), c = String(s.Customer), name = String(s.Job); there ??= rows('changes').find((x) => x.Job === name && x['Stands at'] === 'No price yet' && alike(String(x.What), what))?.id;
   const p = S().addPaper({ contactId: c, title: `Change, ${low(what)}`, value: price, body: `${name}. This isn't in the first price:\n\n${what}. ${usd(price)}.\n\nIt goes on the last bill. The price was ${usd(Number(s.Price) + Number(s.Changes))}, with this it's ${usd(Number(s.Price) + Number(s.Changes) + price)}.\n\nWe start with it when you've signed.` });
   if (there) put('changes', there, { Price: price, 'Stands at': 'Waits for his yes' }); const id = there ?? add('changes', { Job: name, Customer: c, What: what, Price: price, Asked: new Date().toISOString(), 'Stands at': 'Waits for his yes' }); if (id) waiting.set(p.id, { row: id, job: name, what, price, who });
   S().sendPaper(p.id, { words: there ? `Here it is on paper, ${d.first(c)}: ${low(what)}, ${usd(price)}. When it's signed, we start.` : `Hi ${d.first(c)}, sure, we can do that. It isn't in the first price, so here it is on paper: ${low(what)}, ${usd(price)}. When it's signed, we start.` }); return p;
 }
+/** "Sink into the island" and "the sink in the island" are one change. */
+const alike = (a: string, b: string) => { const w = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 3)), x = w(a), y = w(b), n = [...x].filter((q) => y.has(q)).length; return !!n && n >= Math.min(x.size, y.size) * 0.6; };
 /** He says what the change costs that stands on the list without a price. */
 export function priceIt(row: ID, price: number) { const r = rows('changes').find((x) => x.id === row); return r && newChange(String(r.Job), String(r.What), price, undefined, row); }
 const waiting = new Map<ID, { row: ID; job: string; what: string; price: number; who?: ID }>();
@@ -89,8 +96,8 @@ const shift = (iso: string, days: number) => new Date(workday(days, startOfDay(+
 /** Who has to know: the ones on those steps, and the customer. */
 export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
   if (!l.length) return []; const d = read(), s = site(String(l[0].step.Job)), out = new Map<ID, string>(), house = String(l[0].step.Job).split(',')[0];
-  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, the ${low(String(m.step.Step))} at ${house} moves to ${dayWord(m.from)}. Does that work for you?`); }
-  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, the ${low(String(l[0].step.Step))} comes ${dayWord(l[0].from)} and not ${dayWord(l[0].step.From)}. Everything after it moves along, and we already talked to everybody.`); return [...out].map(([id, words]) => ({ id, words }));
+  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${low(String(m.step.Step))} is now ${dayWord(m.from)}. Does that work for you?`); }
+  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, one day changes: "${low(String(l[0].step.Step))}" is now ${dayWord(l[0].from)}, not ${dayWord(l[0].step.From)}. ${l.length > 1 ? 'Everything after it moves along, and e' : 'E'}verybody who works there knows.`); return [...out].map(([id, words]) => ({ id, words }));
 }
 export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
   const l = wouldMove(job, step, days), who = whoHasToKnow(l); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;

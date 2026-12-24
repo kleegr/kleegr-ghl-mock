@@ -9,7 +9,7 @@ import { rowsOf, type Part, type Row } from '@/data/industries/kit';
 import { whoFits } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { askWhoCan, dayWord, notComing, putOn, sendNames } from './acts';
+import { askWhoCan, dayWord, notComing, putOn, sendNames, without } from './acts';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
 
@@ -46,7 +46,7 @@ export function Shifts({ uses, clashes, below }: { uses: Record<string, string>;
   );
 }
 function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeof rowsOf>; seats: Row[]; uses: Record<string, string>; bad: (id: unknown) => boolean; close: () => void }) {
-  const go = useGo(), toast = useSay(), no = String(o.Order), today = d.day(o.Day) <= 0, on = seats.filter((s) => STATE[String(s.Said)] === 'yes'), fits = whoFits(no).filter((f) => !seats.some((s) => s.Worker === f.contactId && s.Said === 'Asked')), asked = seats.filter((s) => s.Said === 'Asked'), cards = d.rows(uses.cards), full = Number(o.Has) >= Number(o['Asks for']);
+  const go = useGo(), toast = useSay(), [sure, setSure] = useState(false), short = without(String(o.Order)), no = String(o.Order), today = d.day(o.Day) <= 0, on = seats.filter((s) => STATE[String(s.Said)] === 'yes'), fits = whoFits(no).filter((f) => !seats.some((s) => s.Worker === f.contactId && s.Said === 'Asked')), asked = seats.filter((s) => s.Said === 'Asked'), cards = d.rows(uses.cards), full = Number(o.Has) >= Number(o['Asks for']);
   return (
     <aside data-tour="special.beside" className="w-full rounded-xl border border-line bg-surface shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3">
@@ -55,7 +55,11 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
       </header>
       <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">
         <button type="button" data-tour="special.ask" disabled={full || !fits.length} className={full ? press : pressMain} onClick={() => { const n = askWhoCan(no); toast(`${n} asked at once`); }}><MessageSquare className="h-4 w-4" />Ask who can</button>
-        <button type="button" data-tour="special.names" className={press} disabled={!on.length} onClick={() => { sendNames(no); toast(`The names are with ${d.first(o['Who asked'])}`); }}><Mail className="h-4 w-4" />Send the names</button>
+        <button type="button" data-tour="special.names" className={press} disabled={!on.length} onClick={() => { if (short.length && !sure) { setSure(true); return; } sendNames(no); toast(`The names are with ${d.first(o['Who asked'])}`); }}><Mail className="h-4 w-4" />Send the names</button>
+        {sure && short.length > 0 && <div role="alert" data-tour="special.short" className="w-full rounded-lg bg-bad-soft px-3 py-2.5 text-sm text-ink">
+          <p className="font-medium">{short.map((x) => x.words).join(', ')}, and the order is {dayWord(o.Day)}.</p>
+          <div className="mt-2 flex flex-wrap gap-2"><button type="button" className={cx(pressMain, 'h-8 px-2.5 text-xs')} onClick={() => { short.forEach((x) => useStore.getState().write(x.id, `Hi ${d.first(x.id)}, your ${x.card} has to be good on ${dayWord(o.Day)} for ${o.Client}. Do you have the new one? Send us a picture.`)); setSure(false); toast(`${short.map((x) => d.first(x.id)).join(', ')} got a text, the names wait`); }}>Ask {d.first(short[0].id)} first</button><button type="button" className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => { sendNames(no); setSure(false); toast(`The names are with ${d.first(o['Who asked'])}, with a line about the card`); }}>Send, and say it</button></div>
+        </div>}
       </div>
       <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">On it</h4>
       <ul className="px-2">
