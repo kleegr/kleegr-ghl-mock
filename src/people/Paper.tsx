@@ -22,7 +22,7 @@ export function PaperPicture({ p, width = 236 }: { p: Paper; width?: number }) {
             <span className="flex h-[27px] items-center justify-between bg-[#1f4e79] px-3 text-[10px] font-bold uppercase tracking-wide text-white">{p.thing}<ShieldCheck size={13} /></span>
             <span className="flex gap-2.5 px-3 pt-2.5"><span className="grid h-[58px] w-[46px] shrink-0 place-items-end overflow-hidden rounded bg-gradient-to-b from-[#dbe6f2] to-[#b9cde2] text-[#5b7896]"><User size={46} strokeWidth={1.4} className="translate-y-2" /></span>
               <span className="min-w-0"><span className="block text-[7px] uppercase text-gray-500">Name</span><span className="block truncate text-[12px] font-bold leading-[15px]">{p.name}</span><span className="mt-1.5 block text-[7px] uppercase text-gray-500">Good until</span><span className="block whitespace-nowrap text-[12px] font-bold leading-[15px]">{long(p.until)}</span></span></span>
-            <span className="absolute inset-0 bg-[linear-gradient(120deg,transparent_38%,rgb(255_255_255/0.55)_48%,transparent_58%)]" />
+            <span className="absolute inset-0 bg-[linear-gradient(120deg,transparent_38%,rgb(255_255_255/0.28)_48%,transparent_58%)]" />
           </span>
         )}
       </span>

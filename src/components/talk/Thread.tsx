@@ -109,7 +109,7 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
           {m.voice ? <VoiceNote seconds={m.voice} words={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
           {m.paper ? <span className="mt-1.5 block"><PaperPicture p={m.paper} /></span> : m.attachments?.map((a) => <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
         </div>
-        {m.paper && !ours && <PaperAsk m={m} className="mt-1.5 w-[300px] max-w-full" />}
+        {m.paper && !ours && <PaperAsk m={m} className="mt-1.5 w-[340px] max-w-full" />}
         <Foot m={m} ours={ours} writer={writer} />
       </div>
     </div>
