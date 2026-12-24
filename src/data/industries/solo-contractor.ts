@@ -36,7 +36,7 @@ const plan = (t: When): KitPlan => {
       { who: 'Kevin', ago: 7, channel: 'webchat', words: ['Can you hang a 75 inch TV on a brick wall?', 'Yes. Do you have the mount already, or should I bring one?', 'Bring one please'] },
       { who: 'Hindy', ago: 22, channel: 'sms', words: ['We need shelves in two closets, maybe three', 'I can look tomorrow at 2:30. It\'s $95, and it comes off the price if I do it.', 'Fine, 2:30'] },
       { who: 'Burich', ago: 27, channel: 'whatsapp', words: ['The shelf holds 300 pounds of flour. Beautiful', 'Glad to hear it!', 'What do I owe you? You never sent me anything'] },
-      { who: 'Naftuli', ago: 30, channel: 'sms', words: ['Hi, the bill from November is still open, $480. Is something wrong with the work?', 'no no all good. I forgot. this week'] },
+      { who: 'Naftuli', ago: 30, channel: 'sms', us: [0], words: ['Hi, the bill from November is still open, $480. Is something wrong with the work?', 'no no all good. I forgot. this week'] },
       { who: 'Shmuel', ago: 47, channel: 'sms', words: ['Do you do electric panels?', 'No, that\'s not for me. Call Carlos Rivera, he does all of mine. Tell him Motty sent you.', 'Thank you, honest man'] },
       { who: 'Malky', ago: 52, channel: 'whatsapp', words: ['The drawer in the kitchen fell off again', 'I\'m two streets away on Thursday, I come by for ten minutes. No charge.', 'You\'re the best'] },
       { who: 'Gitty', ago: 74, channel: 'email', subject: 'Before school starts again', words: ['Eleven cubbies are loose and two gates don\'t close. Can it be on a Sunday?'] },

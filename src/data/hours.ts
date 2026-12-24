@@ -46,6 +46,8 @@ export function clockBetween(from: number, to: number): (part: number) => number
 }
 /** The end of that working day: 5 PM, on Friday noon. */
 export const dayEnd = (day: number) => at(startOfDay(day), new Date(day).getDay() === 5 ? 720 : 1020);
+/** Nobody writes at five in the morning: what lands in the night stands on the evening before. */
+export const awake = (t: number): number => { const m = minuteOf(t); return m < 440 ? at(addDays(startOfDay(t), -1), 1140 + (m % 120)) : m >= 1360 ? at(startOfDay(t), 1140 + (m % 120)) : t; };
 /** Nothing that people do lands between Friday afternoon and Saturday night: it goes back to Friday morning. */
 export function weekday(t: number): number {
   const d = new Date(t), g = d.getDay();

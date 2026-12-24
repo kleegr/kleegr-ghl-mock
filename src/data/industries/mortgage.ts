@@ -30,7 +30,7 @@ const plan = (t: When): KitPlan => {
     staff: [{ name: 'Dovid Lang', title: 'Loans' }, { name: 'Malky Roth', title: 'Papers, and the bank' }, { name: 'Rivky Haas', title: 'Phones, and the realtors' }],
     chats: [
       { who: 'Toby', ago: 1.2, channel: 'whatsapp', words: [`The seller needs a few more days. The closing is now ${t.say(o(7))}`, 'Thank you for telling me, I write it down.', 'Everything else stays the same, right?'] },
-      { who: 'Shmuel', ago: 20, channel: 'whatsapp', words: ['Hi Shmuel, the last pay stub is still missing.', 'I sent you pay stubs already, no?', 'The two from November, yes. The bank wants the newest one.', 'I\'ll look'] },
+      { who: 'Shmuel', ago: 20, channel: 'whatsapp', us: [0, 2], words: ['Hi Shmuel, the last pay stub is still missing.', 'I sent you pay stubs already, no?', 'The two from November, yes. The bank wants the newest one.', 'I\'ll look'] },
       { who: 'Eli', ago: 0.6, channel: 'whatsapp', words: ['We\'re going to see 12 Maple again tonight. They ask $620,000', 'Nice! If you like it, write me, and the letter is there the same evening.'] },
       { who: 'Avrumy', ago: 2.3, channel: 'email', subject: 'My rate', words: ['My brother in law closed the same week and pays less than me. Nobody told me that it can go up while I wait.'] },
       { who: 'Diane', ago: 24 * 23, channel: 'email', subject: 'Your letter', words: ['Thank you for the letter! We start looking on Sunday.', 'Good luck, Diane. When you see a house you like, write me the address and the price.'] },
