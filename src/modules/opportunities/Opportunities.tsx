@@ -1,418 +1,155 @@
-import { useMemo, useState } from 'react';
-import {
-  LayoutGrid, List, Plus, Upload, MoreVertical, SlidersHorizontal,
-  ArrowUpDown, Search, Settings, Pencil, Trash2,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/primitives';
-import { SimpleTable } from '@/components/tables/SimpleTable';
-import type { Column } from '@/components/tables/SimpleTable';
-import { usePagePath } from '@/components/shell/useShell';
+/**
+ * Opportunities. One sheet of paper: the pipeline and the buttons on top, the
+ * saved lists, the filters, then the board or the table.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronsUpDown, Download, EllipsisVertical, Filter, LayoutGrid, List, Plus, Search, Settings, X, Check } from 'lucide-react';
+import type { ID, Opportunity } from '@/types';
 import { useStore } from '@/store/useStore';
-import { OpportunityBoard } from './components/OpportunityBoard';
-import { OpportunityDetailModal } from './components/OpportunityDetailModal';
-import { PipelineSelect } from './components/PipelineSelect';
-import { PipelinesTable } from './components/PipelinesTable';
-import { CreatePipelineModal } from './components/CreatePipelineModal';
-import { AddOpportunityModal } from './components/AddOpportunityModal';
-import { money, moneyCents, dateLabel, fullName, cx } from '@/utils';
-import type { Opportunity } from '@/types';
+import { Button } from '@/components/ui/primitives';
+import { ContactSheet } from '@/components/contact/ContactSheet';
+import { useGo } from '@/components/shell/useGo';
+import { clock, dayYear } from '@/components/talk/channels';
+import { useFocus } from '@/utils/useFocus';
+import { useTab } from '@/utils/useTab';
+import { saveTable } from '@/utils/saveFile';
+import { cx, fullName } from '@/utils';
+import { FIRST, SORTS, STATUSES, countOf, ownerOf, pick, tagsOf, useDone, type DealList, type FieldKey } from './deals';
+import { Board } from './components/Board';
+import { DealTable } from './components/DealTable';
+import { DealWindow, type Part } from './components/DealWindow';
+import { Forecast } from './components/Forecast';
+import { PipelineWindow, Pipelines } from './components/Pipelines';
+import { FieldSide, FilterSide } from './components/Sides';
 
-type StatusTone = 'good' | 'bad' | 'warn' | 'neutral' | 'brand';
-type Tab = 'opportunities' | 'forecast' | 'pipelines' | 'bulk';
-
-function statusTone(status: Opportunity['status']): StatusTone {
-  const map: Record<Opportunity['status'], StatusTone> = {
-    open: 'brand', won: 'good', lost: 'bad', abandoned: 'warn',
-  };
-  return map[status];
-}
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'opportunities', label: 'Opportunity List' },
-  { id: 'forecast', label: 'Forecast' },
-  { id: 'pipelines', label: 'Pipeline' },
-  { id: 'bulk', label: 'Bulk Actions' },
-];
+const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipelines' }, { id: 'bulk', label: 'Bulk Actions' }];
+type Menu = 'pipeline' | 'sort' | 'more' | 'stage' | 'owner' | 'status' | null;
 
 export function Opportunities() {
-  const pipelines = useStore((s) => s.pipelines);
-  const opportunities = useStore((s) => s.opportunities);
-  const contacts = useStore((s) => s.contacts);
-  const companies = useStore((s) => s.companies);
-  const users = useStore((s) => s.users);
-  const moveOpportunity = useStore((s) => s.moveOpportunity);
-  const removeOpportunities = useStore((s) => s.removeOpportunities);
-  const bulkUpdateOpportunities = useStore((s) => s.bulkUpdateOpportunities);
-  const pushToast = useStore((s) => s.pushToast);
+  const s = useStore();
+  const go = useGo();
+  const [part, setPart] = useTab('Opportunities', PARTS);
+  const [pipelineId, setPipelineId] = useState(s.pipelines[0]?.id ?? '');
+  const [lists, setLists] = useState<DealList[]>([FIRST]);
+  const [listId, setListId] = useState(FIRST.id);
+  const [words, setWords] = useState('');
+  const [table, setTable] = useState(false);
+  const [fields, setFields] = useState<FieldKey[]>(['value', 'owner']);
+  const [chosen, setChosen] = useState<ID[]>([]);
+  const [open, setOpen] = useState<{ id?: ID; part?: Part } | null>(null);
+  const [sheet, setSheet] = useState<{ id: ID; talk?: boolean } | null>(null);
+  const [side, setSide] = useState<'filters' | 'fields' | 'pipeline' | null>(null);
+  const [menu, setMenu] = useState<Menu>(null);
 
-  const [tab, setTab] = useState<Tab>('opportunities');
-  const [selectedPipelineId, setSelectedPipelineId] = useState(pipelines[0]?.id ?? '');
-  const [view, setView] = useState<'board' | 'list'>('board');
-  const [detailOppId, setDetailOppId] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [createPipelineOpen, setCreatePipelineOpen] = useState(false);
-  const [addOppOpen, setAddOppOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const pipeline = s.pipelines.find((p) => p.id === pipelineId) ?? s.pipelines[0];
+  const list = lists.find((l) => l.id === listId) ?? lists[0];
+  const change = (patch: Partial<DealList>) => setLists(lists.map((l) => (l.id === list.id ? { ...l, ...patch } : l)));
+  const byId = useMemo(() => new Map(s.contacts.map((c) => [c.id, c])), [s.contacts]);
+  const deals = useMemo(() => pick(s.opportunities.filter((o) => o.pipelineId === pipeline?.id), list.filters, list.sort, words, (id) => byId.get(id)), [s.opportunities, pipeline?.id, list, words, byId]);
+  const picked = chosen.filter((id) => deals.some((o) => o.id === id));
 
-  const selectedPipeline = useMemo(
-    () => pipelines.find((p) => p.id === selectedPipelineId) ?? pipelines[0],
-    [pipelines, selectedPipelineId],
-  );
-  const pipelineOpps = useMemo(
-    () => opportunities.filter((o) => o.pipelineId === selectedPipelineId),
-    [opportunities, selectedPipelineId],
-  );
-  const contactById = useMemo(
-    () => new Map(contacts.map((c) => [c.id, c])),
-    [contacts],
-  );
-  const companyById = useMemo(
-    () => new Map(companies.map((c) => [c.id, c])),
-    [companies],
-  );
-  const visibleOpps = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return pipelineOpps;
-    return pipelineOpps.filter((o) => {
-      const c = contactById.get(o.contactId);
-      const company = c?.companyId ? companyById.get(c.companyId) : undefined;
-      const hay = [
-        o.name,
-        o.source ?? '',
-        c ? fullName(c) : '',
-        c?.email ?? '',
-        c?.phone ?? '',
-        company?.name ?? '',
-      ]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [pipelineOpps, search, contactById, companyById]);
-  const detailOpp = detailOppId
-    ? (opportunities.find((o) => o.id === detailOppId) ?? null)
-    : null;
+  useFocus(['opportunity', 'pipeline'], (id, kind) => {
+    setPart('opportunities');
+    const deal = useStore.getState().opportunities.find((o) => o.id === id);
+    if (kind === 'pipeline' && id) setPipelineId(id);
+    if (kind === 'opportunity' && deal) { setPipelineId(deal.pipelineId); setOpen({ id }); }
+  });
+  useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
 
-  const selectable = tab === 'bulk';
+  if (!pipeline) return null;
+  const move = (id: ID, stageId: ID) => { s.moveOpportunity(id, stageId); s.pushToast({ title: `Moved to ${pipeline.stages.find((x) => x.id === stageId)?.name}`, variant: 'success' }); };
+  const many = (what: string, press: () => void) => { press(); useDone.getState().add(what, picked.length, s.users.find((u) => u.isCurrentUser)?.name ?? 'You'); s.pushToast({ title: `${what}: ${picked.length} opportunities`, variant: 'success' }); setChosen([]); setMenu(null); };
+  const toFile = (l: Opportunity[]) => { saveTable('opportunities', [['Opportunity', 'Contact', 'Stage', 'Value', 'Status', 'Owner', 'Tags', 'Created on'], ...l.map((o) => { const c = byId.get(o.contactId); return [o.name, c ? fullName(c) : '', pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '', String(o.monetaryValue), o.status, ownerOf(o, s.users)?.name ?? '', tagsOf(o, c).join(', '), dayYear(o.createdAt)]; })]); s.pushToast({ title: `${l.length} opportunities saved as a file`, variant: 'success' }); };
 
-  const cosmetic = (label: string) =>
-    pushToast({ title: `Demo: ${label}`, description: 'This action is simulated in the demo.', variant: 'info' });
-
-  const handleMove = (oppId: string, stageId: string) => {
-    moveOpportunity(oppId, stageId);
-    pushToast({ title: 'Opportunity moved', description: 'Stage updated.', variant: 'success' });
-  };
-  const bulkDelete = () => {
-    if (!selectedIds.size) return;
-    const n = selectedIds.size;
-    removeOpportunities([...selectedIds]);
-    pushToast({ title: 'Opportunities deleted', description: `${n} opportunit${n === 1 ? 'y' : 'ies'} removed (demo session).`, variant: 'success' });
-    clearSelection();
-  };
-  const bulkSetStatus = (status: Opportunity['status'], label: string) => {
-    if (!selectedIds.size) return;
-    const n = selectedIds.size;
-    bulkUpdateOpportunities([...selectedIds], { status });
-    pushToast({ title: `Marked ${label}`, description: `${n} opportunit${n === 1 ? 'y' : 'ies'} updated (demo session).`, variant: 'success' });
-    setBulkMenuOpen(false);
-    clearSelection();
-  };
-  const toggleCard = (id: string) =>
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  const toggleAll = (ids: string[], on: boolean) =>
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
-      return next;
-    });
-  const clearSelection = () => setSelectedIds(new Set());
-
-  const switchTab = (t: Tab) => {
-    setTab(t);
-    if (t !== 'bulk') {
-      clearSelection();
-      setBulkMenuOpen(false);
-    }
-  };
-
-  usePagePath('Opportunities', TABS, tab, (id) => switchTab(id as Tab));
-
-  const listColumns: Column<Opportunity>[] = [
-    { key: 'name', header: 'Opportunity', render: (o) => <span className="font-medium text-ink">{o.name}</span> },
-    {
-      key: 'contact', header: 'Contact',
-      render: (o) => {
-        const c = contacts.find((c) => c.id === o.contactId);
-        return c ? <span className="text-ink-muted">{fullName(c)}</span> : <span className="text-ink-subtle">—</span>;
-      },
-    },
-    {
-      key: 'business', header: 'Business',
-      render: (o) => {
-        const c = contacts.find((c) => c.id === o.contactId);
-        const co = c?.companyId ? companies.find((x) => x.id === c.companyId) : undefined;
-        return co ? <span className="text-ink-muted">{co.name}</span> : <span className="text-ink-subtle">—</span>;
-      },
-    },
-    {
-      key: 'stage', header: 'Stage',
-      render: (o) => {
-        const stage = selectedPipeline?.stages.find((s) => s.id === o.stageId);
-        return <span className="text-ink-muted">{stage?.name ?? '—'}</span>;
-      },
-    },
-    { key: 'value', header: 'Value', className: 'text-right', render: (o) => <span className="font-semibold text-ink">{money(o.monetaryValue)}</span> },
-    {
-      key: 'owner', header: 'Owner',
-      render: (o) => {
-        const u = users.find((u) => u.id === o.ownerId);
-        return <span className="text-ink-muted">{u?.name ?? '—'}</span>;
-      },
-    },
-    { key: 'status', header: 'Status', render: (o) => <Badge tone={statusTone(o.status)}>{o.status}</Badge> },
-    { key: 'created', header: 'Created', render: (o) => <span className="text-xs text-ink-muted">{dateLabel(o.createdAt)}</span> },
-  ];
-
-  if (!selectedPipeline) return null;
-  const totalValue = pipelineOpps.reduce((s, o) => s + o.monetaryValue, 0);
+  const pill = 'flex h-[30px] items-center gap-1.5 rounded-full border border-[#b2ccff] bg-[#eff4ff] px-3 text-sm font-medium text-brand-link hover:bg-brand-soft';
+  const pop = 'animate-pop absolute top-full z-30 mt-1 rounded-lg border border-line bg-surface py-1 shadow-pop';
+  const row = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
+  const press = (m: Menu) => () => setMenu(menu === m ? null : m);
+  const filters = countOf(list.filters);
 
   return (
-    <div className="flex h-full min-h-[640px] flex-col bg-surface" data-tour="opportunities.page">
-      {tab === 'forecast' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto bg-surface p-4">
-          <div className="rounded-lg border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-              <div>
-                <h2 className="text-[15px] font-semibold text-ink-strong">Opportunity forecast</h2>
-                <p className="mt-0.5 text-xs text-ink-gray">Expected pipeline value by stage</p>
-              </div>
-              <PipelineSelect
-                pipelines={pipelines}
-                value={selectedPipelineId}
-                onChange={setSelectedPipelineId}
-                onNewPipeline={() => setCreatePipelineOpen(true)}
-              />
-            </div>
-            <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-3">
-              <div className="rounded-lg border border-line px-4 py-3">
-                <p className="text-xs font-medium text-ink-gray">Pipeline value</p>
-                <p className="mt-1 text-xl font-semibold text-ink">{moneyCents(totalValue)}</p>
-              </div>
-              <div className="rounded-lg border border-line px-4 py-3">
-                <p className="text-xs font-medium text-ink-gray">Open opportunities</p>
-                <p className="mt-1 text-xl font-semibold text-ink">{pipelineOpps.filter((item) => item.status === 'open').length}</p>
-              </div>
-              <div className="rounded-lg border border-line px-4 py-3">
-                <p className="text-xs font-medium text-ink-gray">Average opportunity</p>
-                <p className="mt-1 text-xl font-semibold text-ink">{moneyCents(pipelineOpps.length ? totalValue / pipelineOpps.length : 0)}</p>
-              </div>
-            </div>
-            <div className="divide-y divide-line">
-              {selectedPipeline.stages.slice().sort((a, b) => a.order - b.order).map((stage) => {
-                const stageItems = pipelineOpps.filter((item) => item.stageId === stage.id);
-                const stageValue = stageItems.reduce((sum, item) => sum + item.monetaryValue, 0);
-                const width = totalValue && stageValue ? Math.max(4, (stageValue / totalValue) * 100) : 0;
-                return (
-                  <div key={stage.id} className="grid items-center gap-4 px-4 py-3 md:grid-cols-[180px_1fr_90px_130px]">
-                    <span className="text-13 font-medium text-ink-strong">{stage.name}</span>
-                    <span className="h-2 overflow-hidden rounded-full bg-surface-sunken">
-                      <span className="block h-full rounded-full bg-brand" style={{ width: `${width}%` }} />
-                    </span>
-                    <span className="text-right text-xs text-ink-gray">{stageItems.length} deals</span>
-                    <span className="text-right text-13 font-semibold text-ink-strong">{moneyCents(stageValue)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : tab === 'pipelines' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto bg-surface-sunken">
-          <PipelinesTable pipelines={pipelines} opportunities={opportunities} />
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col bg-white">
-          {/* Toolbar */}
-          <div className="flex min-h-[64px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
-            <div className="flex items-center gap-3">
-              <PipelineSelect
-                pipelines={pipelines}
-                value={selectedPipelineId}
-                onChange={setSelectedPipelineId}
-                onNewPipeline={() => setCreatePipelineOpen(true)}
-              />
-              <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-link">
-                {pipelineOpps.length} opportunities
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 items-center rounded-md border border-line-strong bg-white p-0.5" data-tour="opportunities.viewToggle">
-                <button
-                  onClick={() => setView('board')}
-                  className={cx('grid h-7 w-7 place-items-center rounded transition-colors', view === 'board' ? 'bg-brand-soft text-brand-link' : 'text-ink-subtle hover:text-ink-muted')}
-                  aria-pressed={view === 'board'} title="Board view"
-                ><LayoutGrid size={14} /></button>
-                <button
-                  onClick={() => setView('list')}
-                  className={cx('grid h-7 w-7 place-items-center rounded transition-colors', view === 'list' ? 'bg-brand-soft text-brand-link' : 'text-ink-subtle hover:text-ink-muted')}
-                  aria-pressed={view === 'list'} title="List view"
-                ><List size={14} /></button>
-              </div>
-
-              <button onClick={() => cosmetic('Import')} className="flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-white px-3 text-13 font-semibold text-ink-muted hover:bg-surface-sunken">
-                <Upload size={14} /> Import
-              </button>
-              <button onClick={() => setAddOppOpen(true)} className="flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-13 font-semibold text-white shadow-sm hover:bg-brand" data-tour="opportunities.add">
-                <Plus size={15} /> Add opportunity
-              </button>
-              <div className="relative">
-                <button onClick={() => setMenuOpen((v) => !v)} className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink-gray hover:bg-surface-sunken" aria-label="More options">
-                  <MoreVertical size={16} />
-                </button>
-                {menuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                    <div className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-pop">
-                      {['Export', 'Manage Fields', 'Pipeline settings'].map((a) => (
-                        <button key={a} onClick={() => { setMenuOpen(false); cosmetic(a); }} className="block w-full px-3 py-2 text-left text-13 text-ink-strong hover:bg-surface-sunken">{a}</button>
-                      ))}
-                    </div>
-                  </>
+    <div data-tour="opportunities.page" className="flex h-full min-h-0 flex-col bg-surface">
+      {part === 'forecast' ? <Forecast pipelineId={pipeline.id} onPipeline={setPipelineId} />
+        : part === 'pipelines' ? <Pipelines onOpen={(id) => { setPipelineId(id); setPart('opportunities'); }} />
+        : part === 'bulk' ? <Bulk />
+        : (
+          <>
+            <div className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 px-6 py-2">
+              <span data-pop data-tour="opportunities.pipelineSelector" className="relative">
+                <button onClick={press('pipeline')} title={`Pipeline - ${pipeline.name}`} aria-haspopup="listbox" aria-expanded={menu === 'pipeline'} className="flex h-7 w-64 items-center justify-between gap-2 rounded border border-line-strong bg-surface px-3 text-base text-ink hover:border-ink-subtle"><span className="truncate">{pipeline.name}</span><ChevronDown size={16} className="shrink-0 text-ink-gray" /></button>
+                {menu === 'pipeline' && (
+                  <span role="listbox" className={cx(pop, 'left-0 max-h-80 w-64 overflow-y-auto')}>
+                    {s.pipelines.map((p) => <button key={p.id} data-id={p.id} role="option" aria-selected={p.id === pipeline.id} onClick={() => { setPipelineId(p.id); setChosen([]); setMenu(null); }} className={cx(row, p.id === pipeline.id && 'bg-[#f2f4f7]')}><span className="flex-1 truncate">{p.name}</span>{p.id === pipeline.id && <Check size={16} className="text-brand" />}</button>)}
+                    <button onClick={() => { setMenu(null); setSide('pipeline'); }} className={cx(row, 'font-medium text-brand-link')}><Plus size={16} />New pipeline</button>
+                  </span>
                 )}
+              </span>
+              <span className="rounded-full bg-[#eff4ff] px-3 text-sm font-medium leading-7 text-brand-link">{deals.length} opportunities</span>
+              <div className="ml-auto flex items-center gap-2.5">
+                <span data-tour="opportunities.viewToggle" className="mr-1 flex h-[33px] overflow-hidden rounded border border-line-strong">{([[false, LayoutGrid, 'Board'], [true, List, 'List']] as const).map(([v, Icon, label]) => <button key={label} aria-label={label} aria-pressed={table === v} title={label} onClick={() => setTable(v)} className={cx('grid w-9 place-items-center first:border-r first:border-line-strong', table === v ? 'bg-[#eff4ff] text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={16} /></button>)}</span>
+                <Button size="sm" variant="secondary" className="!text-brand-link" onClick={() => go('/contacts?tab=imports')}><Download size={15} />Import</Button>
+                <Button size="sm" data-tour="opportunities.add" onClick={() => setOpen({})}><Plus size={16} />Add opportunity</Button>
+                <span data-pop className="relative"><button onClick={press('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><EllipsisVertical size={18} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-52')}><button className={row} onClick={() => { setMenu(null); toFile(deals); }}>Save as a file</button><button className={row} onClick={() => { setMenu(null); setPart('pipelines'); }}>Change the pipelines</button></span>}</span>
               </div>
             </div>
-          </div>
 
-          {/* Saved-view sub-tabs */}
-          <div className="flex h-[47px] shrink-0 items-end gap-5 border-b border-line bg-white px-5">
-            <span className="flex h-full items-center gap-1.5 border-b-2 border-brand px-1 pt-0.5 text-13 font-semibold text-brand-link">
-              <List size={13} /> Open opportunities
-            </span>
-            <button onClick={() => cosmetic('New smart list')} className="flex h-full items-center gap-1.5 border-b-2 border-transparent px-1 pt-0.5 text-13 font-medium text-ink-gray hover:text-ink-strong">
-              New smart list <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-soft px-1 text-10 font-semibold text-brand-link">2</span>
-            </button>
-            <button onClick={() => cosmetic('New list')} className="flex h-full items-center gap-1 border-b-2 border-transparent px-1 pt-0.5 text-13 font-medium text-ink-gray hover:text-ink-strong">
-              <Plus size={13} /> List
-            </button>
-          </div>
+            <div className="flex h-9 shrink-0 items-stretch gap-2.5 border-b border-line px-6">
+              {lists.map((l) => <span key={l.id} className={cx('flex items-center gap-1 border-b-[3px] text-sm font-medium text-ink-gray', l.id === list.id ? 'border-brand' : 'border-transparent')}><button onClick={() => setListId(l.id)} className="flex h-full items-center gap-1.5 px-2.5"><List size={16} />{l.name}</button>{l.id !== FIRST.id && l.id === list.id && <button aria-label={`Close ${l.name}`} onClick={() => { setLists(lists.filter((x) => x.id !== l.id)); setListId(FIRST.id); }} className="pr-1.5"><X size={13} /></button>}</span>)}
+              <button onClick={() => { const id = `list_${Date.now()}`; setLists([...lists, { ...list, id, name: `My list ${lists.length}` }]); setListId(id); setSide('filters'); }} className="flex items-center gap-1.5 px-1 text-sm font-medium text-ink-gray hover:text-ink"><Plus size={15} className="text-ink" />List</button>
+            </div>
 
-          {/* Filter / selection row */}
-          <div className="flex min-h-[54px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-5 py-2.5">
-            {selectable ? (
-              <div className="flex items-center gap-3">
-                <span className="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-semibold text-brand">
-                  {selectedIds.size} opportunit{selectedIds.size === 1 ? 'y' : 'ies'} selected
-                </span>
-                <div className="relative">
-                  <button
-                    onClick={() => selectedIds.size && setBulkMenuOpen((v) => !v)}
-                    disabled={selectedIds.size === 0}
-                    className="flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
-                  ><Pencil size={14} /> Edit</button>
-                  {bulkMenuOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setBulkMenuOpen(false)} />
-                      <div className="absolute left-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop">
-                        <p className="px-3 py-1 text-xs font-semibold text-ink-subtle">Set status</p>
-                        {([['won', 'Won'], ['lost', 'Lost'], ['open', 'Open'], ['abandoned', 'Abandoned']] as const).map(([s, label]) => (
-                          <button
-                            key={s}
-                            onClick={() => bulkSetStatus(s, label)}
-                            className="block w-full px-3 py-2 text-left text-sm text-ink hover:bg-surface-sunken"
-                          >Mark as {label}</button>
-                        ))}
-                      </div>
-                    </>
-                  )}
+            <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 px-6 py-2">
+              {picked.length ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="mr-1 font-medium text-ink">{picked.length} chosen</span>
+                  {([['stage', 'Change stage', pipeline.stages.map((x) => [x.id, x.name])], ['status', 'Change status', STATUSES.map((x) => [x.value, x.label])], ['owner', 'Change owner', s.users.map((u) => [u.id, u.name])]] as [Menu, string, [string, string][]][]).map(([m, label, options]) => (
+                    <span key={label} data-pop className="relative"><Button size="sm" variant="secondary" onClick={press(m)}>{label}<ChevronDown size={14} /></Button>{menu === m && <span className={cx(pop, 'left-0 max-h-72 w-52 overflow-y-auto')}>{options.map(([v, l]) => <button key={v} className={row} onClick={() => many(label, () => (m === 'stage' ? picked.forEach((id) => s.moveOpportunity(id, v)) : s.bulkUpdateOpportunities(picked, m === 'owner' ? { ownerId: v } : { status: v as Opportunity['status'] })))}>{l}</button>)}</span>}</span>
+                  ))}
+                  <Button size="sm" variant="secondary" onClick={() => many('Saved as a file', () => toFile(deals.filter((o) => picked.includes(o.id))))}>Export</Button>
+                  <Button size="sm" variant="danger" onClick={() => many('Deleted', () => s.removeOpportunities(picked))}>Delete</Button>
+                  <button aria-label="Choose none" onClick={() => setChosen([])} className="grid h-8 w-8 place-items-center text-ink-gray"><X size={16} /></button>
                 </div>
-                <button
-                  onClick={bulkDelete}
-                  disabled={selectedIds.size === 0}
-                  className="flex items-center gap-1.5 text-sm font-semibold text-bad hover:text-bad/80 disabled:opacity-40"
-                ><Trash2 size={14} /> Delete</button>
+              ) : (
+                <>
+                  <button onClick={() => setSide('filters')} className={pill}><Filter size={14} />Advanced filters{filters > 0 && ` (${filters})`}</button>
+                  <span data-pop className="relative"><button onClick={press('sort')} className={pill}><ChevronsUpDown size={14} />Sort (1)</button>
+                    {menu === 'sort' && <span className={cx(pop, 'left-0 w-52')}>{SORTS.map(([by, label]) => <button key={by} className={row} onClick={() => change({ sort: { by, up: list.sort.by === by ? !list.sort.up : by === 'name' } })}><span className="flex-1">{label}</span>{list.sort.by === by && <span className="text-13 text-brand">{by === 'name' ? (list.sort.up ? 'A to Z' : 'Z to A') : by === 'value' ? (list.sort.up ? 'lowest first' : 'highest first') : list.sort.up ? 'oldest first' : 'newest first'}</span>}</button>)}</span>}
+                  </span>
+                </>
+              )}
+              <div className="ml-auto flex items-center gap-3">
+                <label className="flex h-9 w-[273px] max-w-full items-center gap-2.5 rounded-lg border border-line px-3 text-ink-strong focus-within:border-brand"><Search size={18} /><input value={words} onChange={(e) => setWords(e.target.value)} placeholder="Search opportunities" aria-label="Search opportunities" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />{words && <button onClick={() => setWords('')} aria-label="Clear"><X size={14} /></button>}</label>
+                <button data-tour="opportunities.manageFields" onClick={() => setSide('fields')} className="flex h-9 items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"><Settings size={16} />Manage fields</button>
               </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button onClick={() => cosmetic('Advanced filters')} className="flex h-8 items-center gap-1.5 rounded-md border border-brand bg-brand-soft px-2.5 text-13 font-semibold text-brand-link">
-                  <SlidersHorizontal size={13} /> Advanced filters <span className="rounded-full bg-brand px-1.5 py-px text-10 font-semibold text-white">1</span>
-                </button>
-                <button onClick={() => cosmetic('Sort')} className="flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-white px-2.5 text-13 font-semibold text-ink-muted hover:bg-surface-sunken">
-                  <ArrowUpDown size={13} /> Sort <span className="rounded-full bg-surface-sunken px-1.5 py-px text-10 text-ink-gray">1</span>
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <div className="relative w-[245px] max-w-[38vw] min-w-[160px]">
-                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search opportunities"
-                  className="h-8 w-full rounded-md border border-line-strong bg-white pl-8 pr-3 text-13 text-ink-strong outline-none placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/10"
-                />
-              </div>
-              <button onClick={() => cosmetic('Manage Fields')} className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-13 font-medium text-ink-gray hover:bg-surface-sunken" data-tour="opportunities.manageFields">
-                <Settings size={13} /> Manage fields
-              </button>
             </div>
-          </div>
 
-          {/* Board / list */}
-          <div className="min-h-0 flex-1 overflow-hidden bg-surface">
-            {view === 'board' ? (
-              <OpportunityBoard
-                pipeline={selectedPipeline}
-                opportunities={visibleOpps}
-                contacts={contacts}
-                users={users}
-                companies={companies}
-                onCardClick={(id) => setDetailOppId(id)}
-                onMove={handleMove}
-                selectable={selectable}
-                selectedIds={selectedIds}
-                onToggleCard={toggleCard}
-                onToggleAll={toggleAll}
-              />
-            ) : (
-              <div className="h-full overflow-auto p-4" data-tour="opportunities.list">
-                <SimpleTable
-                  columns={listColumns}
-                  rows={visibleOpps}
-                  onRowClick={(o) => setDetailOppId(o.id)}
-                  empty="No opportunities in this pipeline"
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+            <div className="min-h-0 flex-1">
+              {table
+                ? <DealTable pipeline={pipeline} deals={deals} chosen={chosen} setChosen={setChosen} sort={list.sort} onSort={(sort) => change({ sort })} onOpen={(id) => setOpen({ id })} onContact={(id) => setSheet({ id })} />
+                : <Board pipeline={pipeline} deals={deals} fields={fields} chosen={chosen} onChoose={(id) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} onOpen={(id, p) => setOpen({ id, part: p })} onContact={(id, talk) => setSheet({ id, talk })} onMove={move} />}
+            </div>
+          </>
+        )}
 
-      {detailOpp && (
-        <OpportunityDetailModal
-          opportunity={detailOpp}
-          contacts={contacts}
-          users={users}
-          onClose={() => setDetailOppId(null)}
-        />
-      )}
-      {createPipelineOpen && <CreatePipelineModal onClose={() => setCreatePipelineOpen(false)} />}
-      {addOppOpen && (
-        <AddOpportunityModal
-          pipelines={pipelines}
-          contacts={contacts}
-          users={users}
-          initialPipelineId={selectedPipelineId}
-          onClose={() => setAddOppOpen(false)}
-        />
-      )}
+      {open && <DealWindow key={open.id ?? 'new'} id={open.id} start={open.part} pipelineId={pipeline.id} onClose={() => setOpen(null)} onFields={() => { setOpen(null); setSide('fields'); }} />}
+      {sheet && <ContactSheet id={sheet.id} start={sheet.talk ? 'contact' : 'opportunities'} onClose={() => setSheet(null)} />}
+      {side === 'filters' && <FilterSide value={list.filters} onApply={(f) => change({ filters: f })} onClose={() => setSide(null)} />}
+      {side === 'fields' && <FieldSide value={fields} onApply={setFields} onClose={() => setSide(null)} />}
+      {side === 'pipeline' && <PipelineWindow onClose={() => setSide(null)} onMade={setPipelineId} />}
+    </div>
+  );
+}
+
+function Bulk() {
+  const done = useDone((s) => s.list);
+  return (
+    <div className="h-full overflow-y-auto p-6">
+      <h1 className="text-lg font-semibold text-ink">Bulk Actions</h1><p className="mt-0.5 text-sm text-ink-gray">Whatever was done to many opportunities at once stands here.</p>
+      <div className="mt-5 overflow-x-auto rounded-lg border border-line">
+        <table className="w-full min-w-[640px] text-sm text-ink-strong"><thead><tr className="bg-surface-sunken text-left text-13 text-ink-gray">{['Action', 'Opportunities', 'Status', 'By', 'When'].map((h) => <th key={h} className="h-10 px-4 font-medium">{h}</th>)}</tr></thead>
+          <tbody>{done.map((d) => <tr key={d.id} className="border-t border-line"><td className="h-11 px-4 font-medium text-ink">{d.what}</td><td className="px-4">{d.count}</td><td className="px-4"><span className="rounded-full bg-good-soft px-2 py-0.5 text-13 font-medium text-good">Complete</span></td><td className="px-4">{d.by}</td><td className="px-4 text-ink-gray">{dayYear(d.at)}, {clock(d.at)}</td></tr>)}</tbody></table>
+        {done.length === 0 && <p className="py-14 text-center text-sm text-ink-gray">Nothing yet. Tick a few cards on the board, then change them all in one go.</p>}
+      </div>
     </div>
   );
 }

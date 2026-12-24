@@ -1,0 +1,107 @@
+/** The window of one opportunity, 1000 wide: the parts at the left, two fields in a row at the right. Also makes a new one. */
+import { useRef, useState } from 'react';
+import { CircleUserRound, Plus, Settings, Trash2, X } from 'lucide-react';
+import type { ID, Opportunity } from '@/types';
+import { useStore } from '@/store/useStore';
+import { Button } from '@/components/ui/primitives';
+import { SumUp } from '@/components/shell/icons';
+import { useGo } from '@/components/shell/useGo';
+import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
+import { clock, dayYear, phoneWords } from '@/components/talk/channels';
+import { cx, fullName, moneyCents } from '@/utils';
+import { STATUSES } from '../deals';
+import { BIG, Box, Window } from './Window';
+
+export type Part = 'details' | 'tags' | Extract<RailKey, 'appointments' | 'tasks' | 'notes' | 'payments' | 'documents'>;
+const PARTS: [Part, string][] = [['details', 'Opportunity details'], ['appointments', 'Book or update appointment'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['payments', 'Payments'], ['documents', 'Associated objects']];
+
+export function DealWindow({ id, pipelineId, start = 'details', onClose, onFields }: { id?: ID; pipelineId: ID; start?: Part; onClose: () => void; onFields: () => void }) {
+  const s = useStore();
+  const go = useGo();
+  const deal = s.opportunities.find((o) => o.id === id);
+  const [part, setPart] = useState<Part>(start === 'tags' ? 'details' : start);
+  const [hide, setHide] = useState(false);
+  const [sum, setSum] = useState(false);
+  const tagBox = useRef<HTMLInputElement>(null);
+  const [f, setF] = useState(() => ({
+    contactId: deal?.contactId ?? '', name: deal?.name ?? '', pipelineId: deal?.pipelineId ?? pipelineId, stageId: deal?.stageId ?? s.pipelines.find((p) => p.id === pipelineId)?.stages[0]?.id ?? '',
+    status: (deal?.status ?? 'open') as Opportunity['status'], value: deal ? String(deal.monetaryValue) : '', ownerId: deal?.ownerId ?? s.users.find((u) => u.isCurrentUser)?.id ?? '', followers: deal?.followers ?? [],
+    businessName: deal?.businessName ?? '', source: deal?.source ?? '', tags: deal?.tags ?? [], more: String(deal?.customFields?.contacts ?? '').split(',').filter(Boolean),
+  }));
+  const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
+  const contact = s.contacts.find((c) => c.id === f.contactId);
+  const [reach, setReach] = useState({ email: contact?.email ?? '', phone: contact ? phoneWords(contact.phone) : '' });
+  const pipeline = s.pipelines.find((p) => p.id === f.pipelineId) ?? s.pipelines[0];
+  const people = [...s.contacts].sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  const ready = !!f.contactId && !!f.name.trim();
+
+  const save = () => {
+    if (!ready) return;
+    const value = Number(f.value.replace(/[^0-9.]/g, '')) || 0;
+    if (contact && reach.email !== contact.email) s.updateContact(contact.id, { email: reach.email });
+    if (contact && reach.phone !== phoneWords(contact.phone)) s.updateContact(contact.id, { phone: reach.phone });
+    const rest = { name: f.name.trim(), contactId: f.contactId, monetaryValue: value, ownerId: f.ownerId, followers: f.followers, businessName: f.businessName.trim() || undefined, source: f.source.trim() || undefined, tags: f.tags };
+    if (!deal) { s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); onClose(); return; }
+    // The stage decides the status by itself; a status that was picked by hand goes last.
+    const stage = f.stageId !== deal.stageId, status = f.status !== deal.status;
+    s.updateOpportunity(deal.id, { ...rest, customFields: { ...deal.customFields, ...(f.more.length && { contacts: f.more.join(',') }) } });
+    if (stage) s.moveOpportunity(deal.id, f.stageId);
+    if (status) s.updateOpportunity(deal.id, { status: f.status });
+    s.pushToast({ title: 'Opportunity updated', variant: 'success' });
+    onClose();
+  };
+  const line = deal && contact && `${fullName(contact)} asked about ${deal.name.replace(new RegExp(`^${fullName(contact)}[,\\s-]*`), '') || 'this'}. It stands at ${s.pipelines.find((p) => p.id === deal.pipelineId)?.stages.find((x) => x.id === deal.stageId)?.name}, for ${moneyCents(deal.monetaryValue)}, since ${dayYear(deal.updatedAt)}. ${deal.status === 'won' ? 'It is won.' : deal.status === 'lost' ? 'It is lost.' : deal.nextFollowUpAt ? `Next step on ${dayYear(deal.nextFollowUpAt)}.` : 'No next step is set yet.'}`;
+  const pick = (value: string, options: [string, string][], onPick: (v: string) => void, label: string, empty?: string) => (
+    <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className={cx(BIG, 'cursor-pointer', !value && '!text-ink-gray')}>{empty !== undefined && <option value="">{empty}</option>}{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+  );
+  const chips = (list: string[], word: (x: string) => string, onLess: (x: string) => void) => list.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1">{list.map((x) => <span key={x} className="flex items-center gap-1 rounded bg-[#f2f4f7] px-1.5 py-0.5 text-13">{word(x)}<button type="button" onClick={(e) => { e.preventDefault(); onLess(x); }} aria-label={`Take ${word(x)} off`}><X size={12} /></button></span>)}</span>;
+  const nameOf = (x: string) => { const c = s.contacts.find((y) => y.id === x); return c ? fullName(c) : s.users.find((u) => u.id === x)?.name ?? x; };
+  const show = (filled: unknown) => !hide || !!filled;
+
+  return (
+    <Window
+      title={deal ? `Edit "${deal.name}"` : 'Add opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create a new opportunity by filling in the details.'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
+      side={deal && <button onClick={() => setSum(!sum)} className="mt-3 flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button>}
+      footer={<>
+        {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)</p>}
+        <span className="ml-auto flex gap-2">
+          {deal && <button onClick={() => { s.removeOpportunity(deal.id); s.pushToast({ title: 'Opportunity deleted', variant: 'success' }); onClose(); }} aria-label="Delete opportunity" className="grid h-11 w-14 place-items-center rounded-lg border border-line-strong text-bad hover:bg-bad-soft sm:w-20"><Trash2 size={19} /></button>}
+          <Button variant="secondary" className="!h-11 !rounded-lg !px-6 !text-base sm:!px-9" onClick={onClose}>Cancel</Button>
+          <Button className="!h-11 !rounded-lg !px-6 !text-base sm:!px-9" disabled={!ready} onClick={save}>{deal ? 'Update' : 'Create'}</Button>
+        </span>
+      </>}
+    >
+      {sum && line && <p className="mx-4 mt-3 rounded-lg border border-ai-line bg-ai-soft/60 p-3 text-sm text-ink">{line}</p>}
+      <div className="flex min-h-0 flex-1 flex-col px-4 sm:h-[626px] sm:flex-row">
+        <nav aria-label="Parts of this opportunity" className="no-bar flex shrink-0 gap-1 overflow-x-auto py-3 sm:w-[230px] sm:flex-col sm:border-r sm:border-line sm:pr-9">
+          {(deal ? PARTS : PARTS.slice(0, 1)).map(([k, label]) => <button key={k} onClick={() => setPart(k)} aria-current={part === k} className={cx('h-8 shrink-0 truncate rounded px-2 text-left text-xs', part === k ? 'bg-[#eff6ff] font-bold text-[#1e40af]' : 'text-ink-gray hover:bg-surface-sunken')}>{label}</button>)}
+          <button onClick={onFields} className="mt-auto hidden items-center gap-2 px-1 text-13 font-medium text-brand-link sm:flex"><Settings size={15} />Manage fields</button>
+        </nav>
+        {part !== 'details' && contact ? <div className="my-3 min-h-[320px] min-w-0 flex-1 overflow-hidden rounded-lg border border-line sm:ml-4"><RailPanel contact={contact} active={part as RailKey} /></div> : (
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pr-1 sm:pl-4">
+            <p className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b border-line bg-surface text-15 font-medium text-ink-gray">Contact details{contact && <button onClick={() => { onClose(); go('/contacts', ['contact', contact.id]); }} aria-label="Open the contact" title="Open the contact"><CircleUserRound size={17} /></button>}<label className="ml-auto flex cursor-pointer items-center gap-2 text-sm font-normal text-ink-strong"><input type="checkbox" className="tick" checked={hide} onChange={() => setHide(!hide)} />Hide empty fields</label></p>
+            <div className="grid gap-x-2.5 gap-y-5 pt-4 sm:grid-cols-2">
+              <Box label="Primary contact name" need>{pick(f.contactId, people.map((c) => [c.id, fullName(c)]), (contactId) => { const c = s.contacts.find((x) => x.id === contactId); set({ contactId, ...(!f.name && c && { name: fullName(c) }), businessName: f.businessName || s.companies.find((x) => x.id === c?.companyId)?.name || '' }); setReach({ email: c?.email ?? '', phone: c ? phoneWords(c.phone) : '' }); }, 'Primary contact name', 'Select a contact')}</Box>
+              {show(reach.email) && <Box label="Primary email"><input className={BIG} value={reach.email} disabled={!contact} onChange={(e) => setReach({ ...reach, email: e.target.value })} placeholder="Enter email" /></Box>}
+              {show(reach.phone) && <Box label="Primary phone"><input className={BIG} value={reach.phone} disabled={!contact} onChange={(e) => setReach({ ...reach, phone: e.target.value })} placeholder="Phone" /></Box>}
+              {show(f.more.length) && <Box label="Additional contacts (Max: 10)">{pick('', people.filter((c) => c.id !== f.contactId && !f.more.includes(c.id)).map((c) => [c.id, fullName(c)]), (v) => { if (v && f.more.length < 10) set({ more: [...f.more, v] }); }, 'Additional contacts', 'Add additional contacts')}{chips(f.more, nameOf, (x) => set({ more: f.more.filter((y) => y !== x) }))}</Box>}
+            </div>
+            <p className="mt-5 flex h-11 items-center border-b border-line text-15 font-medium text-ink-gray">Opportunity details</p>
+            <div className="grid gap-x-2.5 gap-y-5 pt-4 sm:grid-cols-2">
+              <Box label="Opportunity name" need wide><input className={BIG} value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Enter opportunity name" /></Box>
+              <Box label="Pipeline">{pick(pipeline.id, s.pipelines.map((p) => [p.id, p.name]), (v) => set({ pipelineId: v, stageId: s.pipelines.find((p) => p.id === v)!.stages[0].id }), 'Pipeline')}</Box>
+              <Box label="Stage">{pick(f.stageId, [...pipeline.stages].sort((a, b) => a.order - b.order).map((x) => [x.id, x.name]), (stageId) => set({ stageId }), 'Stage')}</Box>
+              <Box label="Status">{pick(f.status, STATUSES.map((x) => [x.value, x.label]), (v) => set({ status: v as Opportunity['status'] }), 'Status')}</Box>
+              {show(f.value) && <Box label="Value"><span className="relative block"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-base text-ink-gray">$</span><input inputMode="decimal" className={cx(BIG, '!pl-6')} value={f.value} onChange={(e) => set({ value: e.target.value })} placeholder="Enter value" /></span></Box>}
+              {show(f.ownerId) && <Box label="Owner">{pick(f.ownerId, s.users.map((u) => [u.id, u.name]), (ownerId) => set({ ownerId }), 'Owner', 'Unassigned')}</Box>}
+              {show(f.followers.length) && <Box label="Followers">{pick('', s.users.filter((u) => !f.followers.includes(u.id)).map((u) => [u.id, u.name]), (v) => { if (v) set({ followers: [...f.followers, v] }); }, 'Followers', 'Add followers')}{chips(f.followers, nameOf, (x) => set({ followers: f.followers.filter((y) => y !== x) }))}</Box>}
+              {show(f.businessName) && <Box label="Business name"><input className={BIG} value={f.businessName} onChange={(e) => set({ businessName: e.target.value })} placeholder="Enter business name" /></Box>}
+              {show(f.source) && <Box label="Opportunity source"><input className={BIG} value={f.source} onChange={(e) => set({ source: e.target.value })} placeholder="Enter source" /></Box>}
+              {show(f.tags.length) && <Box label="Tags" wide><span className="flex gap-2"><input ref={tagBox} autoFocus={start === 'tags'} className={BIG} placeholder="Add tags" onKeyDown={(e) => { const x = e.currentTarget.value.trim().toLowerCase(); if (e.key === 'Enter' && x) { set({ tags: [...new Set([...f.tags, x])] }); e.currentTarget.value = ''; } }} /><Button variant="secondary" className="!h-10" aria-label="Add this tag" onClick={(e) => { e.preventDefault(); const x = tagBox.current?.value.trim().toLowerCase(); if (x) { set({ tags: [...new Set([...f.tags, x])] }); tagBox.current!.value = ''; } }}><Plus size={16} /></Button></span>{chips(f.tags, (x) => x, (x) => set({ tags: f.tags.filter((y) => y !== x) }))}</Box>}
+            </div>
+          </div>
+        )}
+      </div>
+    </Window>
+  );
+}

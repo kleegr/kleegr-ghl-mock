@@ -15,6 +15,7 @@ import { Stars } from '@/components/shell/TopBar';
 import { useGo } from '@/components/shell/useGo';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName } from '@/utils';
+import { saveTable } from '@/utils/saveFile';
 import { useContactsModule } from '../context';
 import { SMART_LISTS, applyAdvancedFilters, smartListById, type FilterCondition, type FilterMatch } from '../data';
 import { BulkBar } from './BulkBar';
@@ -219,14 +220,7 @@ function Chips({ tags, className }: { tags: string[]; className?: string }) {
   return <span className={cx('flex gap-1 overflow-hidden', className)}>{tags.map((t) => <span key={t} className="shrink-0 rounded bg-[#f2f4f7] px-1.5 text-13 leading-[22px] text-ink-muted">{t}</span>)}</span>;
 }
 
-/** The list as a table file, on the visitor's own computer. */
-export function save(list: Contact[], cols: { label: string; words: Column['words'] }[], get: Get) {
-  const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
-  const text = [['Name', ...cols.map((c) => c.label)], ...list.map((c) => [fullName(c), ...cols.map((x) => x.words(c, get))])].map((r) => r.map(cell).join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-  a.download = 'contacts.csv';
-  a.click();
-  URL.revokeObjectURL(a.href);
+function save(list: Contact[], cols: Column[], get: Get) {
+  saveTable('contacts', [['Name', ...cols.map((c) => c.label)], ...list.map((c) => [fullName(c), ...cols.map((x) => x.words(c, get))])]);
   useStore.getState().pushToast({ title: `${list.length} contacts saved`, variant: 'success' });
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
-import { Drawer, INPUT_CLS } from './Drawer';
+import { Drawer, INPUT_CLS } from '@/components/ui/Drawer';
 import {
   FILTER_FIELDS,
   OPERATORS,

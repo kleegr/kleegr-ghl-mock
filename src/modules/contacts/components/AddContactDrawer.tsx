@@ -8,7 +8,7 @@ import { Flag } from '@/components/shell/icons';
 import { useGo } from '@/components/shell/useGo';
 import { Switch } from '@/components/contact/ContactDetails';
 import { cx } from '@/utils';
-import { Drawer, Field, INPUT_CLS } from './Drawer';
+import { Drawer, Field, INPUT_CLS } from '@/components/ui/Drawer';
 import { TIMEZONES } from '../data';
 
 const TYPES = ['Lead', 'Customer', 'Supplier', 'Partner'];

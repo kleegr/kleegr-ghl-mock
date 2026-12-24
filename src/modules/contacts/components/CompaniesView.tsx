@@ -5,7 +5,7 @@ import type { AddCompanyInput } from '@/store/useStore';
 import type { Company } from '@/types';
 import { fullName, relativeTime, dateLabel } from '@/utils';
 import { Avatar, Badge, Button, EmptyState } from '@/components/ui/primitives';
-import { Drawer, Field, INPUT_CLS } from './Drawer';
+import { Drawer, Field, INPUT_CLS } from '@/components/ui/Drawer';
 import { RowMenu } from './RowMenu';
 import { useContactsModule } from '../context';
 

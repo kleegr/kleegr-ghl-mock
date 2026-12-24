@@ -20,10 +20,12 @@ const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event:
 type Kind = keyof typeof KINDS;
 const kindOf = (m: Message): Kind => (m.event ? 'event' : m.callId ? 'call' : m.channel === 'email' ? 'email' : 'words');
 
-export function TalkPane({ contact, onBack, onDeleted, page }: {
+export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
   contact: Contact; onBack?: () => void; onDeleted?: () => void;
   /** On a contact's own page there's no star or bin. */
   page?: boolean;
+  /** Where the name stands above already. */
+  noName?: boolean;
 }) {
   const name = fullName(contact);
   const talks = useStore((s) => s.conversations);
@@ -89,8 +91,7 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
         <>
           <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3.5">
             {onBack && <button onClick={onBack} aria-label="Back to the list" className={cx(tool, '-ml-2')}><ArrowLeft size={18} /></button>}
-            <Avatar name={name} size="sm" />
-            <h2 className="min-w-0 flex-1 truncate text-base font-medium text-ink">{name}</h2>
+            {noName ? <span className="flex-1" /> : <><Avatar name={name} size="sm" /><h2 className="min-w-0 flex-1 truncate text-base font-medium text-ink">{name}</h2></>}
             <span data-pop className="relative">
               <button onClick={() => setMenu(menu === 'channel' ? null : 'channel')} aria-label="Which channel to show" title="Channels" className={cx('flex h-8 items-center gap-1 rounded px-1.5 hover:bg-surface-behind', only ? 'text-brand' : 'text-ink-muted')}><Talks size={20} strokeWidth={1.7} /><ChevronDown size={14} /></button>
               {menu === 'channel' && (

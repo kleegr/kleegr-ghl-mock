@@ -43,13 +43,13 @@ const CARD = 'rounded border border-line bg-surface p-3';
 const TONE: Record<string, string> = { won: 'text-good', paid: 'text-good', completed: 'text-good', confirmed: 'text-good', resolved: 'text-good', showed: 'text-good', lost: 'text-bad', overdue: 'text-bad', cancelled: 'text-bad', no_show: 'text-bad' };
 const Said = ({ word }: { word: string }) => <span className={cx('capitalize', TONE[word] ?? 'text-ink-strong')}>{word.replace('_', ' ')}</span>;
 
-export function RailPanel({ contact, active, onClose }: { contact: Contact; active: RailKey; onClose: () => void }) {
+export function RailPanel({ contact, active, onClose }: { contact: Contact; active: RailKey; onClose?: () => void }) {
   if (active === 'contact') return <ContactDetails contact={contact} onClose={onClose} />;
   const label = SIGNS.find((x) => x.key === active)!.label;
   return <aside aria-label={label} className="flex h-full min-w-0 flex-col bg-surface-panel"><Panel key={active + contact.id} contact={contact} active={active} label={label} onClose={onClose} /></aside>;
 }
 
-function Panel({ contact, active, label, onClose }: { contact: Contact; active: Exclude<RailKey, 'contact'>; label: string; onClose: () => void }) {
+function Panel({ contact, active, label, onClose }: { contact: Contact; active: Exclude<RailKey, 'contact'>; label: string; onClose?: () => void }) {
   const s = useStore();
   const go = useGo();
   const [adding, setAdding] = useState(false);
@@ -61,13 +61,13 @@ function Panel({ contact, active, label, onClose }: { contact: Contact; active: 
   let form: ReactNode = null;
 
   if (active === 'opportunities') {
-    rows = mine(s.opportunities).map((o) => {
+    rows = mine(s.opportunities).map((o, i) => {
       const p = s.pipelines.find((x) => x.id === o.pipelineId);
       const owner = s.users.find((u) => u.id === o.ownerId);
       return (
         <button key={o.id} data-id={o.id} onClick={() => go('/opportunities', ['opportunity', o.id])} className="block w-full rounded border border-line bg-surface text-left hover:border-line-strong">
           <span className="block px-3 pb-2.5 pt-3 text-13"><span className="block font-medium text-ink">{p?.name} &gt; <span className="text-[#93370d]">{p?.stages.find((x) => x.id === o.stageId)?.name}</span></span><span className="mt-1.5 block truncate text-ink">{o.name}</span><span className="flex justify-between text-ink">{moneyCents(o.monetaryValue)}<span>Status: <Said word={o.status} /></span></span></span>
-          <span className="flex items-center justify-between border-t border-line px-3 py-2"><span className="rounded bg-[#f2f4f7] px-2 py-0.5 text-xs text-ink-strong">{o.source || 'Opportunity'}</span>{owner && <Avatar name={owner.name} size="xs" className="!h-5 !w-5 !text-[8px]" />}</span>
+          <span className="flex items-center justify-between border-t border-line px-3 py-2"><span className="rounded bg-[#f2f4f7] px-2 py-0.5 text-xs text-ink-strong">{i === 0 ? 'Primary Opportunity' : o.source || 'Opportunity'}</span>{owner && <Avatar name={owner.name} size="xs" className="!h-5 !w-5 !text-[8px]" />}</span>
         </button>
       );
     });
@@ -116,7 +116,7 @@ function Panel({ contact, active, label, onClose }: { contact: Contact; active: 
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{label} ({rows.length - (active === 'payments' && rows.length ? 1 : 0)})</h2>
         <button onClick={() => setAdding(!adding)} className="flex h-7 items-center gap-1 rounded px-1.5 text-13 text-ink hover:bg-surface-behind"><Plus size={14} />Add</button>
-        <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded text-ink hover:bg-surface-behind"><X size={16} /></button>
+        {onClose && <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded text-ink hover:bg-surface-behind"><X size={16} /></button>}
       </header>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {adding && <div className={CARD}>{form}</div>}
