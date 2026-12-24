@@ -12,7 +12,7 @@ let last: Record<string, string> | null = null, made: ((s: string) => string) | 
 export function translate(names: Record<string, string>): ((s: string) => string) | null {
   if (names === last) return made; last = names; const map = new Map<string, string>();
   for (const [from, to] of Object.entries(names)) {
-    if (!to || from === to) continue; const many = big(plural(single(from))), his = to.trim(), hisMany = BOTH.test(his) ? big(his) : big(plural(single(his))), hisOne = big(single(his));
+    if (!to || from === to) continue; const many = big(plural(single(from))), his = to.trim(), hisMany = BOTH.test(his) ? big(his) : big(plural(single(his))), hisOne = / /.test(from) && single(from) === from ? big(his) : big(single(his));
     for (const w of [many, ...(ALSO[many.toLowerCase()] ?? [])]) { const one = single(w); for (const [a, b] of [[w, hisMany], [one, hisOne]]) { map.set(a, b); map.set(low(a), low(b)); map.set(a.toUpperCase(), b.toUpperCase()); } }
   }
   if (!map.size) return (made = null);

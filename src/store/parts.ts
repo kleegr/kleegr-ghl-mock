@@ -60,7 +60,7 @@ export interface OwnValue { id: string; partId: ID; recordId: ID; value: string 
 
 export interface PartsData { parts: PartChange[]; made: MadePart[]; ownValues: OwnValue[]; dashboards: DashboardConfig[]; /** The pages under PINNED, by address. */ pins: { id: string }[] }
 /** What a ready business brings along: what its owner doesn't need, his words, his own pieces. */
-export interface Shape { out?: string[]; names?: Record<string, string>; make?: Omit<MadePart, 'id' | 'trade'>[]; /** What stands under PINNED: a page's address, or the name of one of its lists. Lists aren't said: the first two. */ pin?: string[]; /** One page under another name. */ call?: [string, string][] }
+export interface Shape { /** A ready trade is open: the first screen counts his first board only, so its sums fit with his own numbers. */ board?: boolean; out?: string[]; names?: Record<string, string>; make?: Omit<MadePart, 'id' | 'trade'>[]; /** What stands under PINNED: a page's address, or the name of one of its lists. Lists aren't said: the first two. */ pin?: string[]; /** One page under another name. */ call?: [string, string][] }
 
 /** His words for ours stand in the same list, as "word/Opportunities", so they can be taken back like everything else. */
 export const wordPart = (word: string): PartInfo => ({ id: `word/${word}`, name: word, kind: 'section', where: 'everywhere' });
@@ -132,7 +132,7 @@ export const shapeOf = (l: Partial<Look>): Shape => ({ names: l.names, out: l.me
 export const shapeNow = (plan: { kit?: string; parts?: Shape }, was: { kit?: string; parts?: Shape }, anew: boolean, trade: (key: string) => Partial<Look> | undefined): Shape | null => {
   if (!anew && plan.kit === was.kit && plan.parts === was.parts) return null;
   const a = shapeOf((plan.kit && trade(plan.kit)) || {}), b = plan.parts ?? {};
-  return { names: { ...a.names, ...b.names }, out: [...(a.out ?? []), ...(b.out ?? [])], pin: b.pin ?? a.pin, make: b.make };
+  return { board: !!plan.kit, names: { ...a.names, ...b.names }, out: [...(a.out ?? []), ...(b.out ?? [])], pin: b.pin ?? a.pin, make: b.make };
 };
 
 /**
@@ -148,7 +148,7 @@ export function partsFor(was: PartsData, shape: Shape | null, anew: boolean, lis
   const pin = (shape.pin ?? []).map((x) => (x === 'special' ? '/special' : x.startsWith('/') ? x : sameWords(lists, x, (l) => l.many)?.id)).filter((x): x is string => !!x).map((x) => (x.startsWith('/') ? x : `/lists/${x}`));
   const pins = [...(pin.some((x) => !x.startsWith('/lists/')) ? pin : [...mine.pins.map((p) => p.id), ...pin]), ...(anew && !pin.some((x) => x.startsWith('/lists/')) ? lists.filter((l) => !Object.values(shape.names ?? {}).includes(l.many)).slice(0, 2).map((l) => `/lists/${l.id}`) : [])];
   return {
-    parts: [...[...brought.values()].filter((b) => !mine.parts.some((c) => c.id === b.id)), ...mine.parts], ownValues: mine.ownValues, dashboards: mine.dashboards,
+    parts: [...[...brought.values()].filter((b) => !mine.parts.some((c) => c.id === b.id)), ...mine.parts], ownValues: mine.ownValues, dashboards: shape.board ? mine.dashboards.map((d) => ({ ...d, widgets: d.widgets.map((w) => (w.pipelineId === 'all' ? { ...w, pipelineId: 'pipe_sales' } : w)) })) : mine.dashboards,
     pins: [...new Set(pins)].map((id) => ({ id })).filter(there),
     made: [...(shape.make ?? []).map((m, i): MadePart => ({ ...m, id: `made_trade_${i + 1}`, trade: true })), ...mine.made],
   };

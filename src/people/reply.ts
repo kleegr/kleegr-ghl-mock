@@ -52,6 +52,10 @@ export function answer(p: Person, h: Heard): Answer {
   if (has(t, /(have a (good|great|nice|wonderful)|good ?bye|^bye|take care|talk soon|good night|you'?re (very )?welcome|my pleasure|any ?time!?$)/) && !asks) return h.call ? say({ warm: ['Thank you so much. Bye bye!'], short: ['Bye.'], all: ['Thanks, bye.'] }, 'said goodbye', { bye: true }) : quiet('ended');
   if (has(t, /(anything|something) else|is that all|that all\b/)) return say({ warm: ['No, that\'s everything. Thank you so much!'], short: ['no thats it'], careful: ['No, you answered everything. Thank you.'], busy: ['No. Thanks.'], formal: ['No, that is all. Thank you.'] }, 'nothing else', { bye: h.call });
 
+  // his own thing, and more than one word brings it up
+  const hits = (k: { about: string }) => k.about.split(/[ ,/]+/).filter((x) => x.length > 2 && new RegExp(`\\b${x.toLowerCase().replace(/[^\w']/g, '')}`).test(t)).length, known = [...p.knows].sort((a, b) => hits(b) - hits(a))[0], n = known ? hits(known) : 0;
+  if (n > 1 && !said.includes(known.says)) return { words: known.says, about: known.about };
+
   // not possible, then a time
   if (has(t, /cancel|can'?t (come|make it|do it)|won'?t be able|closed (today|tomorrow)/) && !asks) return say({ warm: ['Oh, what a pity. When can you do it instead?'], short: ['ok when then'], careful: ['Hm. What other day do you have?'], busy: ['I really need it this week. When?'], formal: ['I understand. Please suggest another day.'] }, 'wants another day');
   if (times.length && (asks || has(t, /\bor\b|works|free|available|open(ing)?|come|see you|put you|be there|shift/))) {
