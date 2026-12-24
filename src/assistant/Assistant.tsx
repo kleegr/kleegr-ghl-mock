@@ -26,9 +26,9 @@ export function Assistant() {
       const talk = new Talk(
         { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body },
         collect(import.meta.glob('../modules/*/commands.ts', { eager: true })), stand ? stand.line : new LiveLine(),
-        { trade: near, log: stand?.log, fresh: () => useStore.setState((s) => { const f = generateDemoData(); return { ...f, ...tidy({ ...s, ...f }), demoRevision: s.demoRevision + 1, sidebarCollapsed: true, searchOpen: false, dialerOpen: false, toasts: [] }; }) },
+        { trade: near, log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => useStore.setState((s) => { const f = generateDemoData(); return { ...f, ...tidy({ ...s, ...f }), demoRevision: s.demoRevision + 1, sidebarCollapsed: true, searchOpen: false, dialerOpen: false, toasts: [] }; }) },
       );
-      panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); useStore.setState(tidy(useStore.getState())); if (stand) Object.assign(window, { klTalk: talk, klStore: useStore });
+      panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); useStore.setState(tidy(useStore.getState())); Object.assign(window, { klTalk: talk }); if (stand) Object.assign(window, { klStore: useStore });
     });
   }, []);
   return null;

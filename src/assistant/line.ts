@@ -24,6 +24,10 @@ type Any = Record<string, unknown>;
 const pieces = (t: string, max = 1500) => { const out: string[] = []; let s = t.trim(); while (s.length > max) { const i = Math.max(s.lastIndexOf('\n', max), s.lastIndexOf('. ', max), max * 0.6); out.push(s.slice(0, i + 1).trim()); s = s.slice(i + 1).trim(); } if (s) out.push(s); return out; };
 const within = <T,>(p: Promise<T>, ms: number, or: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(or), ms))]);
 
+/** For tests: a recorded voice instead of the microphone, and a look at what goes over the line. */
+interface Probe { klEar?: () => MediaStream; klLog?: [number, string, unknown][] }
+const probe = globalThis as unknown as Probe, trace = (what: string, data?: unknown) => { const l = probe.klLog; if (l && l.length < 6000) l.push([Math.round(performance.now()), what, data]); };
+
 export class LiveLine implements Line {
   on = false; max = 600; private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private ear: MediaStream | null = null; private out: HTMLAudioElement | null = null; private ev: LineEvents | null = null; private n = 0; private since = 0; private seconds = 0; private closed: (() => void) | null = null; private meter: AnalyserNode | null = null; private ctx: AudioContext | null = null; private bits = new Uint8Array(0);
   constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.used(), false); }); }
@@ -31,7 +35,7 @@ export class LiveLine implements Line {
 
   async open(before: { role: string; content: string }[], ev: LineEvents): Promise<string> {
     if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
-    try { this.ear = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { return 'mic'; }
+    if (probe.klEar) this.ear = probe.klEar(); else try { this.ear = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { return 'mic'; }
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
     pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); };
     this.ear.getAudioTracks().forEach((t) => pc.addTrack(t, this.ear!));
@@ -45,7 +49,7 @@ export class LiveLine implements Line {
     } catch { await this.close(); return 'net'; }
   }
   private take(e: Any, ok: (why: string) => void) {
-    const t = e.type as string, ev = this.ev!;
+    const t = e.type as string, ev = this.ev!; trace('< ' + t, e.delta ?? e.usage ?? e.error ?? (e.delegation as Any)?.id);
     if (t === 'session.input_transcript.delta') ev.heard(String(e.delta || '')); else if (t === 'session.output_transcript.delta') ev.spoken(String(e.delta || ''));
     else if (t === 'session.delegation.created') ev.hand(String((e.delegation as Any)?.id || ''));
     else if (t === 'session.started') ok('');
@@ -53,7 +57,7 @@ export class LiveLine implements Line {
     else if (t === 'session.closed') { this.seconds = Number((e.usage as Any)?.seconds) || this.seconds; const mine = this.closed; this.closed = null; if (mine) mine(); else this.lost(String(e.reason || 'closed')); }
     else if (t === 'error') { console.warn('line', e.error); if (!this.on && !e.client_event_id) ok('voice'); }
   }
-  private send(o: Any) { if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ event_id: `k${++this.n}`, ...o })); }
+  private send(o: Any) { trace('> ' + o.type, o.content); if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ event_id: `k${++this.n}`, ...o })); }
   private add(type: string, t: string, id: string | null = null) { for (const content of pieces(t)) this.send({ type, delegation_id: id || null, content }); }
   tell(t: string, id?: string | null) { this.add('session.commentary.append', t, id); }
   know(t: string, id?: string | null) { this.add('session.thinking.append', t, id); }
