@@ -52,7 +52,7 @@ export function Room({ open }: { open: boolean }) {
 
   const give = () => { set({ mine: false }); void a.t?.start(); }, close = (f: () => void) => () => { setMore(false); f(); };
   const said = (a.t?.memory.turns ?? []).filter((y) => y.who === 'he').map((y) => y.text), next = a.busy || !a.line ? [] : asksNext(kit, said), taps = (a.taps.length ? a.taps : next).filter((x) => x.length < 34).slice(0, 2);
-  const names = open && !to && !signs, sentence = names ? 'What do you do?' : signs ? 'Your free demo' : more ? 'What would you like?' : mine ? 'It\'s yours.' : a.line, low = names ? 'Press it, or just say it.' : signs ? '' : more ? '' : mine ? 'Press anything on the screen.' : 'Touch the screen any time. It\'s yours.';
+  const names = open && !to && !signs, sentence = names ? 'What do you do?' : signs ? 'Your free demo' : more ? 'What would you like?' : mine ? 'It\'s yours.' : a.line || a.heard, low = names ? 'Press it, or just say it.' : signs ? '' : more ? '' : mine ? 'Press anything on the screen.' : 'Touch the screen any time. It\'s yours.';
 
   return <>
     <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: ROOM.page - 20 }}>
