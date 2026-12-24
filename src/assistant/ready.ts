@@ -1,5 +1,5 @@
 import { findIndustry } from '@/data/industries';
-import { nowIndustry, openIndustry, whatClashes, whoFits } from '@/store/industry';
+import { nowIndustry, openIndustry, whatClashes } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
 /* The trades that stand ready (lane 7), and what the voice and the brain know about the one that's open. */
@@ -19,13 +19,12 @@ export function tradeNow(): string {
   return [`HIS TRADE: ${x.label}. What the voice may have offered, and what to do then:`, ...x.offers.map((f) => `- "${f.say}" ${f.does} Page: ${f.opens === 'special' ? '/special' : f.opens}`), `The quiet one: ${x.quiet.facts}`, `The argument: ${x.argument.facts} Proof: ${x.argument.proof}`, ...sticksOut().map((f) => `Doesn't go together right now: ${f}`), ...(o.length ? [`Orders with people on them: ${o.map((r) => `${r.no}, ${r.client}, ${r.when}, has ${r.has} of ${r.asks} (${r.names.join(', ')})`).join('; ')}`] : [])].join('\n');
 }
 
-export interface OrderNow { no: string; day: string; client: string; when: string; has: number; asks: number; names: string[]; ids: string[] }
+export interface OrderNow { no: string; day: string; client: string; when: string; has: number; asks: number; names: string[]; ids: string[]; /** asked, and nothing settled yet */ asked: string[] }
 /** The coming orders, and who stands on them. Only trades that put people on orders have these. */
 export function orders(): OrderNow[] {
   return safe(() => {
     const x = nowIndustry(), s = useStore.getState(); if (!x?.special.uses.orders || !x.special.uses.seats) return []; const list = (many: string) => s.lists.find((l) => l.many === many), O = list(x.special.uses.orders), E = list(x.special.uses.seats); if (!O || !E) return [];
     const at = (l: typeof O, r: (typeof O.rows)[number], n: string) => { const k = l.fields.find((y) => y.name === n); return k ? r.values[k.id] : undefined; }, name = (id: unknown) => { const c = s.contacts.find((y) => y.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; }, today = new Date().toLocaleDateString('en-CA');
-    return O.rows.map((r) => { const no = String(r.values[O.fields[0].id]), on = E.rows.filter((e) => String(at(E, e, 'Order')) === no && ['Yes', 'Came'].includes(String(at(E, e, 'Said')))), day = String(at(O, r, 'Day') || '').slice(0, 10), c = at(O, r, 'Client'); return { no, client: name(c) || String(c || ''), day, when: `${day ? new Date(day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' }) : ''} ${at(O, r, 'From') || at(O, r, 'Starts') || at(O, r, 'Hour') || ''}`.trim(), has: Number(at(O, r, 'Has')) || on.length, asks: Number(at(O, r, 'Asks for')) || 0, names: on.map((e) => name(at(E, e, 'Worker'))).filter(Boolean), ids: on.map((e) => String(at(E, e, 'Worker'))) }; }).filter((o) => o.day >= today).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 6);
+    return O.rows.map((r) => { const no = String(r.values[O.fields[0].id]), on = E.rows.filter((e) => String(at(E, e, 'Order')) === no && ['Yes', 'Came'].includes(String(at(E, e, 'Said')))), day = String(at(O, r, 'Day') || '').slice(0, 10), c = at(O, r, 'Client'); return { no, client: name(c) || String(c || ''), day, when: `${day ? new Date(day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' }) : ''} ${at(O, r, 'From') || at(O, r, 'Starts') || at(O, r, 'Hour') || ''}`.trim(), has: Number(at(O, r, 'Has')) || on.length, asks: Number(at(O, r, 'Asks for')) || 0, names: on.map((e) => name(at(E, e, 'Worker'))).filter(Boolean), ids: on.map((e) => String(at(E, e, 'Worker'))), asked: E.rows.filter((e) => String(at(E, e, 'Order')) === no && String(at(E, e, 'Said')) === 'Asked').map((e) => String(at(E, e, 'Worker'))) }; }).filter((o) => o.day >= today).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 6);
   }, []);
 }
-export const fits = (no: string) => safe(() => whoFits(no), []);
