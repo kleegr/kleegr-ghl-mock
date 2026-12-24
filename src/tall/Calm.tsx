@@ -40,8 +40,23 @@ function Wheel() {
 
 const Soft = ({ children, onClick, strong, label, small }: { children: React.ReactNode; onClick: () => void; strong?: boolean; label?: string; small?: boolean }) => <button type="button" data-ctl aria-label={label} onClick={onClick} className={cx('flex h-[92px] items-center justify-center gap-3.5 rounded-full text-[32px] font-semibold tracking-[-0.01em]', label ? 'w-[92px]' : small ? 'px-8 !text-[27px]' : 'px-11', strong ? 'bg-brand text-white active:bg-brand-link' : 'bg-white/75 text-ink active:bg-brand-soft')}>{children}</button>;
 
+/** What the AI circles comes near for a moment, so one reads it from a few steps away: the page itself grows around that spot, nothing is laid over it. A finger sends it back at once. */
+const NEAR = 2.2, HOLD = 2800;
+function useNear() {
+  useEffect(() => {
+    let t = 0, u = 0; const r = document.getElementById('root'); if (!r) return;
+    const back = () => { clearTimeout(t); clearTimeout(u); r.style.transform = ''; u = window.setTimeout(() => { r.style.transition = r.style.transformOrigin = ''; }, 750); };
+    const near = (ev: Event) => { const e = (ev as CustomEvent<HTMLElement>).detail; back(); clearTimeout(u); t = window.setTimeout(() => {
+      if (!e.isConnected) return; const b = document.body.getBoundingClientRect(), q = e.getBoundingClientRect(), W = r.offsetWidth, H = r.offsetHeight, k = W / b.width, x = (q.left + q.width / 2 - b.left) * k, y = (q.top + q.height / 2 - b.top) * k, z = Math.min(NEAR, (W * 0.86) / (q.width * k), (H * 0.8) / (q.height * k)); if (z < 1.7) return; // a whole card is big enough already
+      const at = (c: number, all: number) => Math.min(0, Math.max(all - all * z, all / 2 - c * z)); r.style.transformOrigin = '0 0'; r.style.transition = 'transform .7s cubic-bezier(.3,.7,.2,1)'; r.style.transform = `translate(${at(x, W)}px, ${at(y, H)}px) scale(${z})`; t = window.setTimeout(back, HOLD + 700);
+    }, 650); };
+    addEventListener('kl-ring', near); addEventListener('pointerdown', back, true); return () => { removeEventListener('kl-ring', near); removeEventListener('pointerdown', back, true); back(); };
+  }, []);
+}
+
 export function Calm({ open }: { open: boolean }) {
   const { a, plays, to, words, go, signs, label, ai, steps, take, give, again, back, over, write } = useControl(), [more, setMore] = useState(false), visitor = useStore((s) => s.visitor), lit = (plays || ai) && !signs, say = a.line, big = say.length < 48;
+  useNear();
   useEffect(() => { const c = document.documentElement.classList; c.toggle('tl-lit', lit); return () => c.remove('tl-lit'); }, [lit]);
   useEffect(() => { if (!more) return; const t = setTimeout(() => setMore(false), 9000); return () => clearTimeout(t); }, [more]);
  // like on a computer: the menu stands there with its words
