@@ -18,6 +18,8 @@ const WHY: Record<string, string> = { mic: 'The microphone is closed. Allow it, 
 /** Nobody talks and nobody presses: after this the line closes, and after the second one the next person can come. */
 const QUIET = 40_000, LEFT = 60_000;
 /** They show a place or go on beside the talk, so there's nothing to report as done. */
+/** He says go. */
+const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 const FREE = new Set(['business.fit', 'screen.open', 'screen.point', 'screen.size']);
 /** Sounds as if it had been done, and as if it's about to be. */
 const DID = /\b(i|i've|i have|she's|he's|it's|they're|you're|is|are|got)( just| all| already)? (booked|sent|moved|changed|added|deleted|switched|cancell?ed|reminded|scheduled|put (him|her|it|them)|in for|down for|on for)\b|^(done|booked|sent|all set)\b/i;
@@ -77,6 +79,7 @@ export class Talk {
     if (DID.test(s) && !/\b(not|n't|before|earlier|when|if|once|after)\b/i.test(s) && idle && performance.now() - this.lastDone > 25_000) { this.o.log?.('said without doing', s); this.after('claim', 900, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 25_000) void this.hand('', 'The voice just said something is done, and nothing was done. If he asked for it: do it now. Else NOTHING.', true, true); }); }
     else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
+  private says(r: RegExp) { const t = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text.trim() || ''; return t.split(/\s+/).length < 9 && r.test(t); }
   /** Is he taking something back right now? */
   private wavers() { if (performance.now() - this.lastHe > 3200) return false; const t = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || ''; return /\b(no|nope|nah|not|wait|hold on|stop|actually|sorry|instead|forget)\b/i.test(t.slice(-60)); }
   private settle() { if (this.view.state === 'rest') return; if (this.line.level() > 0.04) { this.after('settle', 300, () => this.settle()); return; } this.set({ state: this.turns.some((x) => !x.over) ? 'thinking' : 'listening' }); }
@@ -115,6 +118,7 @@ export class Talk {
         bad.push(say); me.ctl.abort(); break;
       }
       if (failed && (failed as AskFail).code !== 'gone' && !me.jobs.length && !spoke) { me.over = true; this.o.log?.('brain failed', (failed as AskFail).code); if (!quiet) this.line.tell("That didn't come through, nothing was changed. Ask him to say it once more.", id); this.settle(); return; }
+      if (id && !why && !round && !me.jobs.length && !spoke && !bad.length && !failed && this.says(YES)) { why = `The voice offered or told him something, and he said go. Something has to move on the screen now: do it, or open the place it's about and point at the record. Not NOTHING, not ASK.`; continue; }
       if (!more || bad.length) break;
     }
     me.over = true; if (!this.line.on) return; const place = this.where();
@@ -131,7 +135,11 @@ export class Talk {
   private where() { return `${this.host.path()}\n${see(700)}`; }
 
   /** Something moves in the first second: when he clearly names a place, it opens before anything was handed over. */
-  private peek(t: string) { const s = t.split(/[.!?]\s+/).pop() || t; if (!/\b(show|open|go to|let'?s see|let me see|look at|where('s| is| are| do)|pull up|check)\b/i.test(s) || s.split(/\s+/).length > 14 || this.work.busy) return; const p = place(s.replace(/\b(show|open) me\b/i, '')); if (p && p[0] !== this.host.path()) this.host.go(p[0]); }
+  private peek(t: string) {
+    if (this.work.busy) return; const s = (t.split(/[.!?]\s+/).filter((x) => x.trim()).pop() || t).replace(/[.!?]+\s*$/, ''), n = s.trim().split(/\s+/).length, open = (p: ReturnType<typeof place>) => { if (p && p[0] !== this.host.path()) this.host.go(p[0]); };
+    if (n < 15 && /\b(show|open|go to|let'?s see|let me see|look at|where('s| is| are| do)|pull up|check)\b/i.test(s)) { const p = place(s.replace(/\b(show|open) me\b/i, '')); if (p) { open(p); return; } }
+    if (n < 7 && YES.test(s.trim())) { const you = [...this.memory.turns].reverse().find((x) => x.who === 'you')?.text.slice(-220); if (you) open(place(you)); }      // "okay, show me": what it was just talking about
+  }
 
   /** A finger on the voice: quiet at once. */
   cut() { if (!this.line.on) return; this.line.hush(true); this.line.rule('Stop talking right now. Say nothing more until he speaks.'); this.after('hush', 1200, () => this.line.hush(false)); unring(); this.set({ state: 'listening' }); }

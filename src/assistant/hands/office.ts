@@ -15,6 +15,8 @@ const CH: Record<string, Channel> = { text: 'sms', sms: 'sms', email: 'email', m
 const channel = (v: unknown, or: Channel = 'sms'): Channel => CH[str(v).toLowerCase().split(/[ -]/)[0]] || or;
 const label: Record<Channel, string> = { sms: 'text', email: 'email', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', webchat: 'website chat', telegram: 'Telegram', call: 'call' };
 
+/** What stands on a card: the last name of a person, the whole name of a business. */
+const label1 = (p?: Contact) => (!p ? '' : /\b(bakery|store|shop|school|warehouse|packing|foods?|group|company|co|inc|llc|market|hall|center|catering|electric|plumbing|supply|construction|builders|yeshiva|office|restaurant|pizza|logistics|properties|management|services?|solutions|products)\b/i.test(fullName(p)) ? fullName(p) : p.lastName || fullName(p));
 const talkOf = (c: Ctx, p: Contact) => c.store().conversations.filter((x) => x.contactId === p.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
 const visits = (c: Ctx, p: Contact) => c.store().appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && +new Date(a.endTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
 function visit(c: Ctx, a: Args): [Contact, Appointment] {
@@ -31,7 +33,7 @@ function deal(c: Ctx, a: Args): Opportunity {
   const s = c.store(), w = str(a.who || a.deal || a.which), low = w.toLowerCase(), open = s.opportunities.filter((o) => o.status === 'open' || a.any); const byName = open.filter((o) => o.name.toLowerCase().includes(low) && low); if (byName.length === 1) return byName[0];
   const p = c.find(w), mine = open.filter((o) => o.contactId === p.id); if (!mine.length) throw new Problem(`${fullName(p)} has no open deal. Should I start one?`, { name: 'deal.add', args: { who: fullName(p) } }); return mine.sort((x, y) => +new Date(y.updatedAt) - +new Date(x.updatedAt))[0];
 }
-const dealLine = (c: Ctx, id: string) => { const s = c.store(), o = s.opportunities.find((x) => x.id === id)!, p = s.pipelines.find((x) => x.id === o.pipelineId); return `${o.name}, ${dollars(o.monetaryValue)}, ${p?.stages.find((x) => x.id === o.stageId)?.name || ''}${o.status === 'open' || new RegExp(o.status, 'i').test(p?.stages.find((x) => x.id === o.stageId)?.name || '') ? '' : ', ' + o.status}`; };
+const dealLine = (c: Ctx, id: string) => { const s = c.store(), o = s.opportunities.find((x) => x.id === id)!, p = s.pipelines.find((x) => x.id === o.pipelineId); return `${o.name}, ${o.monetaryValue ? dollars(o.monetaryValue) + ", " : ""}${p?.stages.find((x) => x.id === o.stageId)?.name || ''}${o.status === 'open' || new RegExp(o.status, 'i').test(p?.stages.find((x) => x.id === o.stageId)?.name || '') ? '' : ', ' + o.status}`; };
 const person = (c: Ctx, name: string) => c.store().users.find((u) => u.name.toLowerCase().split(' ').some((x) => x === bare(name).toLowerCase().split(' ')[0])) || (/^(me|myself|i|mine)$/i.test(name) ? c.store().users.find((u) => u.isCurrentUser) : undefined);
 /** "Give it to Shloimy": then Shloimy works here now. */
 export function worker(c: Ctx, name: string) {
@@ -69,7 +71,7 @@ export const commands: Command[] = [
     run(a, c) { const l = filter(c.store().contacts, a); if (!l.length) throw new Problem('Nobody fits that.'); return { did: `${l.length} fit: ${l.slice(0, 6).map(fullName).join(', ')}${l.length > 6 ? ' and more' : ''}` }; } },
 
   // ── messages ───────────────────────────────────────────
-  { name: 'message.send', does: 'writes to a customer, it stands in the conversation at once', needs: { who: 'name', words: 'the whole message, written nicely', 'channel?': 'text, email or whatsapp' }, screen: '/conversations',
+  { name: 'message.send', does: 'writes to a customer, it stands in the conversation at once', needs: { who: 'name', words: 'the whole message the way the owner writes it: hello and the name, what it is about, day and hour', 'channel?': 'text, email or whatsapp' }, screen: '/conversations',
     async run(a, c) {
       const p = c.make(str(a.who)), old = talkOf(c, p), ch = channel(a.channel, old && old.channel !== 'call' ? old.channel : 'sms'), body = str(a.words || a.text); if (!body) throw new Problem('What should it say?');
       if (p.dnd) throw new Problem(`${fullName(p)} asked not to get messages. I'd leave it.`);
@@ -111,11 +113,11 @@ export const commands: Command[] = [
 
   // ── deals ──────────────────────────────────────────────
   { name: 'deal.add', does: 'a new deal, job or order on the board', needs: { who: 'name', 'what?': 'his words', 'amount?': '', 'step?': '' }, screen: '/opportunities',
-    async run(a, c) { const p = c.make(str(a.who)), b = board(c, a.board), st = a.step ? stage(b.stages, str(a.step)) : b.stages[0], o = c.store().addOpportunity({ name: `${p.lastName}, ${str(a.what) || 'new'}`, contactId: p.id, pipelineId: b.id, stageId: st.id, monetaryValue: amount(a.amount) || 0, source: p.source }); await c.hand.ring({ id: o.id }); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
+    async run(a, c) { const p = c.make(str(a.who)), b = board(c, a.board), st = a.step ? stage(b.stages, str(a.step)) : b.stages[0], o = c.store().addOpportunity({ name: `${label1(p)}, ${str(a.what) || 'new'}`, contactId: p.id, pipelineId: b.id, stageId: st.id, monetaryValue: amount(a.amount) || 0, source: p.source }); await c.hand.ring({ id: o.id }); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
   { name: 'deal.move', does: 'moves a deal to another step', needs: { who: 'name', step: 'a step that stands on the board' }, screen: '/opportunities',
     async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to)); await c.hand.drag({ id: o.id }, { text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
   { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
-    run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${c.store().contacts.find((x) => x.id === o.contactId)?.lastName || ''}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
+    run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
   { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
   { name: 'deal.lost', does: 'the deal is lost', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
 
