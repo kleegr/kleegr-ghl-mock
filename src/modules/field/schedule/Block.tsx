@@ -17,7 +17,7 @@ export function Block({ v, d, color, style, on, tall, onPress }: { v: Visit; d: 
       onClick={(e) => { e.stopPropagation(); onPress(); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPress(); } }}
       className={cx('absolute flex select-none flex-col overflow-hidden rounded px-2 py-1 text-xs leading-4 outline-none focus-visible:ring-2 focus-visible:ring-brand', can ? 'cursor-grab touch-manipulation active:cursor-grabbing' : 'cursor-pointer', done ? 'text-ink' : 'text-white', on && 'ring-2 ring-[#2970ff] ring-offset-1', isDragging && 'opacity-30')}
       style={{ ...style, background: done ? pale(color) : color, WebkitTouchCallout: 'none' }}>
-      <span className="flex items-center gap-1"><span className="min-w-0 flex-1 truncate font-semibold">{nameOf(d.customer(v.jobId))}</span><Icon size={13} className="shrink-0" style={done ? { color } : undefined} /></span>
+      <span className="flex items-center gap-1"><span className="min-w-0 flex-1 truncate font-semibold">{nameOf(d.customer(v.jobId))}</span><Icon size={13} className="shrink-0" style={done ? { color } : undefined} />{!tall && <span className="sr-only">{word}</span>}</span>
       <span className={cx('truncate', done && 'text-ink-muted')}>{hours(v.start, v.end)}</span>
       {tall && <span className={cx('truncate', done ? 'text-ink-muted' : 'text-white/90')}>{v.title}</span>}
       {tall && v.status !== 'pending' && <span className="mt-auto truncate font-semibold">{word}</span>}

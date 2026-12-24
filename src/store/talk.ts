@@ -1,5 +1,5 @@
 import type { Call, Campaign, Channel, Contact, FocusKind, FormDef, ID, Message, Review } from '@/types';
-import { newId, nowIso, replace, type Get, type Set } from './base';
+import { knownAs, newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface TalkSlice {
   /** Writes to a customer, in the chat that's there or a new one. auto = the name of what wrote it by itself. */
