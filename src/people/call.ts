@@ -19,7 +19,7 @@ export interface LiveCall {
   id: string; contactId: ID; way: 'out' | 'in'; by: By; state: 'rings' | 'talks' | 'over'; lines: Line[];
   /** Being said right now. */ now?: { who: Line['who']; text: string }; /** performance.now() when somebody picked up. */ since?: number; seconds?: number;
   voice: boolean; muted: boolean; held: boolean; /** The visitor is the one who calls in or gets called. */ guest: boolean;
-  did: string[]; about: string; why?: string; booked?: number; ended?: string;
+  did: string[]; about: string; why?: string; /** The visitor hears "press 1 for..." and has to press. */ menu?: boolean; booked?: number; ended?: string;
 }
 interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
 export const useCall = create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) }));
@@ -88,12 +88,14 @@ function outLines(c: Contact, about = ''): string[] {
 /** The visitor says something on the call, typed or tapped. */
 export async function talk(words: string) {
   const c = now(); if (!c || c.state !== 'talks' || !words.trim()) return; const id = c.id, w = words.trim();
+  if (c.menu) { const m = S().phoneRules.menu, key = m.find((x) => w.includes(x.key)) ?? m[0]; patch({ menu: false }); if (await say(id, 'caller', `Pressed ${key.key}`, false)) { note(key.words.replace(/^(for|about) /, '')); await say(id, 'us', S().voiceAgents[0]?.greeting ?? 'How can I help?'); } return; }
   if (c.guest) { if (await say(id, 'caller', w, false)) void ourTurn(id, w); return; }
   if (!(await say(id, 'us', w, false))) return; const t = await theirs(id, w); note(t.about); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (t.bye && on(id)) { await wait(500); finish('done'); }
 }
 /** Three things he could say now. */
 export function sayable(): string[] {
   const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
+  if (c.menu) return s.phoneRules.menu.slice(0, 3).map((m) => `Press ${m.key}: ${m.words}`);
   if (c.guest) { const last = c.lines[c.lines.length - 1]?.text ?? ''; const l = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(c.contactId, last, 'call', { call: true, manner, said: saidBy('caller') })?.words).filter((x): x is string => !!x); return [...new Set(l.map(spokenWell))].slice(0, 3); }
   const free = s.freeTimes(s.calendars[0]?.id, 2).map(spoken), bill = s.invoices.find((v) => v.contactId === c.contactId && (v.status === 'sent' || v.status === 'overdue')), next = s.appointments.find((a) => a.contactId === c.contactId && a.status === 'confirmed' && +new Date(a.startTime) > Date.now());
   return n === 0 ? [`Hi ${p.firstName}, ${s.account.owner.split(' ')[0]} from ${s.account.name}. What can we do for you?`, free.length > 1 ? `Hi, I have ${either(free)}. Which is better?` : 'Hi, when can we see you?', bill ? `Hi, the bill for $${bill.total.toLocaleString('en-US')} is still open. Can you take care of it?` : next ? `Hi, you're with us ${spoken(next.startTime)}. Can you confirm that?` : 'Hi, are you happy with everything so far?'] : [free.length > 1 && !c.booked ? `${free[0][0].toUpperCase()}${either(free).slice(1)}, which is better?` : 'Is there anything else?', 'I\'ll send it to you right now.', 'Thank you, have a good day!'];
@@ -108,6 +110,7 @@ export async function callIn(contactId: ID, o: { why?: string; answered?: By | '
   const wantsVoice = o.guest && by === 'ai' && callVoice.now ? callVoice.now.open(voiceFor(id, officeRole(), greet, 'woman')).catch(() => false) : Promise.resolve(false);
   await wait(4200); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
   if (o.lines?.length) { for (const l of o.lines) { if (!(await say(id, l.who, l.text))) return id; } note(o.why ?? ''); const at = [...o.lines].reverse().find((l) => l.who === 'us' && /you'?re in|see you|booked/i.test(l.text)); if (at) await book(id, at.text); if (on(id)) finish('done'); return id; }
+  const menu = s.phoneRules?.menu ?? []; if (menu.length > 1) { if (!(await say(id, 'us', `Thank you for calling ${s.account.name}. ${menu.map((m) => `Press ${m.key} ${m.words}.`).join(' ')}`))) return id; if (o.guest) { patch({ menu: true }); return id; } const key = menu.find((m) => /new|appoint|book/i.test(m.words)) ?? menu[0]; if (!(await say(id, 'caller', `Pressed ${key.key}`, false))) return id; }
   if (!(await say(id, 'us', by === 'ai' ? greet : `${s.account.name}, how can I help?`))) return id; if (o.guest) return id;
   const why = o.why ?? personOf(c).asks; void (async () => { if (await say(id, 'caller', spokenWell(why))) await ourTurn(id, why); })(); return id;
 }

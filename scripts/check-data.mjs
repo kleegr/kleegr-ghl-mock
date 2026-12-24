@@ -25,6 +25,7 @@ for (const shift of days) {
     const w = m.generateDemoData({ name: 'Shaindy Wigs', trade: 'Wigs: wash, set, color and custom', work: { one: 'Wig', many: 'Wigs' }, services: [{ name: 'Wash and set', price: 85, minutes: 45 }, { name: 'Custom wig', price: 3400, minutes: 90 }, { name: 'Color', price: 180, minutes: 60 }, { name: 'Repair', price: 120, minutes: 30 }] });
     const text = JSON.stringify(w).toLowerCase(), left = ['boiler', 'plumb', 'drain', 'heater', 'electric', 'maple hill home', 'thermostat', 'furnace', 'permit', 'leak', 'truck', 'heating'].filter((x) => text.includes(x));
     ok('second business: nothing left of the first', !left.length, left.join(', '));
+    ok('nobody says what the other side should say', ![d, w].some((x) => x.messages.some((m) => (m.direction === 'inbound' ? /sending (one|it) back|^attached|^you'?re (in|right)\b|you'll (get|hear)/i : /thanks for being so quick|do you work in|^how much is/i).test(m.body))), JSON.stringify([d, w].flatMap((x) => x.messages).find((m) => m.direction === 'inbound' && /sending (one|it) back|^you'?re (in|right)\b|you'll (get|hear)/i.test(m.body))?.body));
     ok('same people keep their place', w.contacts[4].id === d.contacts[4].id && w.opportunities[3].id === d.opportunities[3].id);
     const names = JSON.stringify(d).toLowerCase(); ok("the maker's name is nowhere", !/highlevel|gohigh|leadconnector|\bghl\b/.test(names));
   }

@@ -3,7 +3,7 @@
 export { BusinessProfile } from './BusinessProfile';
 export { StaffSection } from './Staff';
 export { CalendarsSection } from './Calendars';
-export { PhoneSection } from './PhoneSystem';
+export { PhoneSystem as PhoneSection } from '@/modules/phone/PhoneSystem';
 export { CustomFieldsSection } from './CustomFields';
 export { TagsSection } from './Tags';
 export { PipelinesSection } from './Pipelines';
