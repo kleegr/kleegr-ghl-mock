@@ -179,7 +179,7 @@ export const awake = () => !!running;
 export function start(): () => void {
   if (running) return running; let rev = S().demoRevision;
   const off = useStore.subscribe((s, was) => {
-    if (s.demoRevision !== rev) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ phone: null, mine: null, typing: {}, sheet: {}, crowd: null, story: {}, small: false }); return; }
+    if (s.demoRevision !== rev || (s.plan !== was.plan && s.plan.kit !== was.plan.kit)) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ phone: null, mine: null, typing: {}, sheet: {}, crowd: null, story: {}, small: false }); return; }
     if (s.messages === was.messages) return; const old = was.messages.length > 0 ? was.messages[was.messages.length - 1]?.id : '';
     for (let i = s.messages.length - 1; i >= 0 && (s.messages[i].id !== old || s.messages.length === was.messages.length); i--) { const m = s.messages[i]; if (s.messages.length - i > 60) break; if (m.direction === 'inbound' && !m.event && isMade(m.id)) setTimeout(() => tellAll(m), 0); if (m.direction !== 'outbound' || m.event || m.draft || m.channel === 'call' || !isMade(m.id) || handled.has(m.id)) continue; handled.add(m.id); setTimeout(() => still(m) && arrives(S().messages.find((x) => x.id === m.id)!), 0); }
     const at = L().phone; if (at && !s.contacts.some((c) => c.id === at.contactId)) L().hide();

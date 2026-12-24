@@ -176,7 +176,7 @@ export const construction: Industry = {
   words: ['construction', 'contractor', 'general contractor', 'builder', 'builders', 'building company', 'remodeling', 'remodel', 'renovation', 'renovations', 'kitchens', 'basements', 'extensions', 'additions', 'cabinets', 'handyman', 'home improvement'],
   plan, kit,
   names: { Opportunities: 'Jobs', Contacts: 'Customers and subs', Invoices: 'Bills', Pipeline: 'Board' },
-  away: ['apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=blogs', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=subscriptions'],
+  away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=blogs', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=subscriptions'],
   top: ['special', '/opportunities', '/calendars', '/contacts'],
   special: {
     name: 'Houses', icon: 'hard-hat', view: 'phases',
@@ -185,7 +185,7 @@ export const construction: Industry = {
     acts: [{ name: 'Write a change', does: 'What, how much, on its own paper to his phone. Signed: the sum of the job goes up, the one who does it hears about it, the last bill has it.' }, { name: 'It moves', does: 'One step gets another day, the ones after it move along, and everybody who\'s on them gets a text, when you say yes.' }, { name: 'Step is done', does: 'The next one hears that he can come. If a payment hangs on it, the bill goes out.' }, { name: 'Pictures to the customer', does: 'Today\'s pictures with one line, to the customer.' }],
   },
   numbers: (d) => {
-    const sites = d.rows('Houses'), ch = d.rows('Changes').filter((c) => c['Stands at'] === 'Waits for his yes'), pay = d.rows('Payments'), out = pay.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late'), later = pay.filter((p) => p['Stands at'] === 'Later'), town = d.rows('Permits and inspections').filter((p) => p['Stands at'] !== 'Passed'), sum = (l: typeof pay, f: string) => l.reduce((t, x) => t + Number(x[f]), 0);
+    const sites = d.rows('Houses'), ch = d.rows('Changes').filter((c) => /^(Waits|No price)/.test(String(c['Stands at']))), pay = d.rows('Payments'), out = pay.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late'), later = pay.filter((p) => p['Stands at'] === 'Later'), town = d.rows('Permits and inspections').filter((p) => p['Stands at'] !== 'Passed'), sum = (l: typeof pay, f: string) => l.reduce((t, x) => t + Number(x[f]), 0);
     return [
       { label: 'Houses open', value: String(sites.length), under: `${money(sum(sites, 'Price') + sum(sites, 'Changes'))} all together`, opens: 'special' }, { label: 'Out, not paid yet', value: money(sum(out, 'Amount')), under: out.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', '), opens: '/lists/Payments', good: !out.length }, { label: 'Still to bill', value: money(Math.round(sum(later, 'Amount'))), under: `${later.length} parts`, opens: '/lists/Payments' },
       { label: 'Changes without a yes', value: String(ch.length), under: ch.length ? `${money(sum(ch, 'Price'))}, ${String(ch[0].What).toLowerCase()}` : 'everything is signed', opens: '/lists/Changes', good: !ch.length }, { label: 'Waiting for the town', value: String(town.length), under: town.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', '), opens: '/lists/Permits and inspections', good: !town.length },

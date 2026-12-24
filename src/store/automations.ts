@@ -92,6 +92,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const onLine = (k: string) => { const who = s.contacts.find((x) => x.id === r.contactId) ?? c; for (const l of s.lists) { const f = l.fields.find((x) => same(x.name, k)), row = f && lineOf(l, who, r); if (f && row) { const x = row.values[f.id]; return f.type === 'date' ? new Date(String(x)).toLocaleDateString('en-US', { weekday: 'long' }) : f.type === 'customer' ? s.contacts.find((y) => y.id === x)?.firstName : String(x); } } return undefined; };
     return words.replace(/\{([\w ]+)\}/g, (all, k: string) => v[k] ?? onLine(k) ?? all);
   }
+  /** Somebody wrote and that started it: the answer goes back where he wrote. */
+  const wroteOn = (r: Run) => { const id = r.ref?.kind === 'conversation' ? r.ref.id : undefined; return id && get().messages.filter((m) => m.conversationId === id && m.direction === 'inbound').pop()?.channel; };
   /** What the last step made or changed. */
   let made: Run['ref'];
   const on = (kind: FocusKind, x: { id: ID } | undefined) => { made = x && { kind, id: x.id }; };
@@ -113,7 +115,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   function act(step: Step, r: Run, w: Workflow, c: Contact): string {
     const s = get(), text = fill(step.text ?? '', r, c), person = s.users.find((u) => step.userId === u.id) ?? s.users.find((u) => text && u.name.toLowerCase().split(' ').some((n) => n.length > 2 && text.toLowerCase().includes(n))), auto = w.name;
     switch (step.kind) {
-      case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind, auto, subject: step.kind === 'email' ? s.account.name : undefined })); return text;
+      case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind === 'sms' && wroteOn(r) === 'whatsapp' ? 'whatsapp' : step.kind, auto, subject: step.kind === 'email' ? s.account.name : undefined })); return text;
       case 'review': if (c.dnd) return "Doesn't want messages, left out"; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return 'Asked for a review';
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return 'Sent the booking link';
       case 'invoice': {

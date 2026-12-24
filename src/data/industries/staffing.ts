@@ -183,7 +183,7 @@ export const staffing: Industry = {
   words: ['staffing', 'temps', 'temp agency', 'workers', 'send out workers', 'employment agency', 'recruiting', 'recruiter', 'placement', 'day labor', 'nurses agency'],
   plan, kit,
   names: { Opportunities: 'Orders', Contacts: 'Clients and workers', Invoices: 'Bills', Pipeline: 'Board' },
-  away: ['field', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
+  away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   top: ['special', '/opportunities', '/contacts', '/conversations'],
   special: {
     name: 'Shifts', icon: 'users', view: 'shifts',

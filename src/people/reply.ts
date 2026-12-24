@@ -52,7 +52,8 @@ export function answer(p: Person, h: Heard): Answer {
   if (has(t, /(sorry )?we missed (you|your call)|missed (you|your call)|you (just )?called|returning your call|tried to (reach|call)/)) return { words: met(new RegExp(p.wants.split(' ').slice(-1)[0], 'i')) ? pick(p, said, { all: ['Yes, please call me when you can.', 'Text is fine too. When could it be?'] }) : p.asks, about: `wants ${p.wants}` };
 
   // his own things that somebody asks about
-  const known = p.knows.find((k) => k.about.split(/[ ,/]+/).filter((x) => x.length > 2).some((x) => t.includes(x.toLowerCase()))); if (known && asks) return { words: known.says, about: known.about };
+  const hits = (k: { about: string }) => k.about.split(/[ ,/]+/).filter((x) => x.length > 2 && t.includes(x.toLowerCase())).length, known = [...p.knows].sort((a, b) => hits(b) - hits(a))[0], n = known ? hits(known) : 0;
+  if (n && (asks || (n > 1 && !said.includes(known.says)))) return { words: known.says, about: known.about };
   if (asks) {
     if (has(t, /address|where (do you|are you|is it|should|to)|what street|which town/)) return say({ warm: [`${p.place}. Thank you!`], short: [p.place], careful: [`${p.place}. The side door, please.`], busy: [p.place], formal: [`The address is ${p.place}.`] }, 'gave the address');
     if (has(t, /picture|photo|send (me|us) (a|the)|video/)) return say({ warm: ['Sure, one minute, I\'m taking a picture.'], short: ['sending'], careful: ['Of course. From which side do you need it?', 'Here you go, two of them.'], busy: ['Tonight when I\'m home.'], formal: ['I will send it shortly.'] }, 'sends a picture');

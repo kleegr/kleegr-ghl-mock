@@ -1,3 +1,4 @@
+import { trade } from '@/data/industries/fits';
 import {
   Activity, AudioLines, BarChart3, BookOpen, Bot, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Gift, Globe, GraduationCap,
@@ -260,7 +261,7 @@ export const SETTINGS_NAV: NavGroup = {
 export const LAUNCHPAD: NavPage = { label: 'Launchpad', path: '/launchpad', icon: Rocket, tour: 'nav.launchpad' };
 
 /** What the menu shows: without pages that aren't built, and without a group that has none. */
-export const visiblePages = (group: NavGroup): NavPage[] => group.pages.filter((page) => !page.soon);
+export const visiblePages = (group: NavGroup): NavPage[] => group.pages.filter((page) => !page.soon || (page.path === '/special' && !!trade.open?.()));
 export const visibleGroups = (): NavGroup[] => NAV.filter((group) => group.path || visiblePages(group).length > 0);
 
 export const splitPath = (path: string): { base: string; tab: string | null } => {
