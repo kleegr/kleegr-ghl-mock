@@ -91,7 +91,7 @@ export default function App() {
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/calendars" element={<Calendars />} />
           <Route path="/marketing/email" element={<Marketing type="email" />} />
-          <Route path="/marketing/sms" element={<Marketing type="sms" />} />
+          <Route path="/marketing/sms" element={<Marketing key="sms" type="sms" />} />
           <Route path="/automations" element={<Automations />} />
           <Route path="/automations/workflow/:workflowId" element={<Automations />} />
           <Route path="/watch" element={<Watch />} />

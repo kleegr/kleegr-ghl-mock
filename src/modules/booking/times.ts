@@ -8,6 +8,8 @@ import { rulesOf, windowWords } from '@/store/fieldRules';
 /** One thing to pick. start = when the visit begins, until = the end of the window he sees, day = only the date is his. */
 export interface Offer { start: number; userId?: ID; until?: number; from?: number }
 /** Somebody goes out for it: then it lands on the field schedule, otherwise on the calendar. */
+/** A kitchen can't be booked for a Tuesday. What takes days and costs thousands starts with a first look: an hour, no charge. */
+export const lookFirst = (x?: { price: number; minutes?: number }) => !!x && (x.minutes ?? 0) >= 480 && x.price >= 2500;
 export const goesOut = (s: StoreState, serviceId?: ID) => s.users.some((u) => isCrew(u) && does(u, serviceId ? [serviceId] : []));
 
 /** Every start that's free, with who comes. */

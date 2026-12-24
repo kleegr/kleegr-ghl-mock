@@ -48,8 +48,10 @@ export function Typing() {
     const down = (e: PointerEvent) => { if (plays()) return; const t = e.target instanceof Element ? e.target : null; if (t?.closest('.fr-keys')) return; if (!byFinger(e)) { finger.current = -1e9; shut(); return; } finger.current = performance.now(); const f = fieldOf(t); if (f) mine(f); };
     const up = (e: PointerEvent) => { if (plays() || !byFinger(e)) return; const t = e.target instanceof Element ? e.target : null; if (t?.closest('.fr-keys')) return; finger.current = performance.now(); after(90); };
     const focus = (e: FocusEvent) => { const f = fieldOf(e.target); if (f && performance.now() - finger.current < 900) { mine(f); after(30); } }, blur = () => after(130);
+    /** A finger between two keys, or beside them: the field stays his, else the keys would go down in the middle of a word. */
+    const beside = (e: MouseEvent) => { if ((e.target as HTMLElement | null)?.closest?.('.fr-keys')) e.preventDefault(); };
     const real = (e: KeyboardEvent) => { if (e.isTrusted && !/^(Shift|Control|Alt|Meta|F\d+)$/.test(e.key)) { finger.current = -1e9; shut(); } };
-    const l: [string, (e: never) => void][] = [['pointerdown', down], ['pointerup', up], ['focusin', focus], ['focusout', blur], ['keydown', real]]; l.forEach(([n, f]) => addEventListener(n, f as EventListener, true));
+    const l: [string, (e: never) => void][] = [['pointerdown', down], ['pointerup', up], ['focusin', focus], ['focusout', blur], ['keydown', real], ['mousedown', beside]]; l.forEach(([n, f]) => addEventListener(n, f as EventListener, true));
     const t = setInterval(() => { const e = get().field; if (!e) return; if (!e.isConnected || !framed()) shut(); else look(); }, 400), s = useShow.subscribe((x) => { if (x.mode !== 'off') shut(); }), v = useStore.subscribe((x, y) => { if (x.visitor !== y.visitor) shut(); });
     return () => { l.forEach(([n, f]) => removeEventListener(n, f as EventListener, true)); clearInterval(t); clearTimeout(wait); s(); v(); shut(); };
   }, [on]);
