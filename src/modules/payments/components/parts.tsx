@@ -35,7 +35,7 @@ export const Pill = ({ state }: { state: State }) => <span className={cx('inline
 export const TableCard = ({ children, bare, ...rest }: { children: ReactNode; bare?: boolean; [data: `data-${string}`]: string | undefined | boolean }) => <div className={cx('rounded-lg border border-line bg-surface shadow-card', bare && '[&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg')} {...rest}>{children}</div>;
 export const Bar = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3 p-4">{children}</div>;
 /** Slides sideways only where it's really narrow: a menu of a row has to stand over the edge. */
-export const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto md:overflow-visible"><table className="w-full border-collapse text-sm">{children}</table></div>;
+export const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto md:overflow-visible"><table className="w-full min-w-[520px] border-collapse text-sm md:min-w-0">{children}</table></div>;
 export const Nothing = ({ cols, title, line }: { cols: number; title: string; line?: string }) => (
   <tr><td colSpan={cols} className="px-4 py-14 text-center"><span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Search size={20} /></span><p className="text-base font-semibold text-ink">{title}</p>{line && <p className="mt-1 text-sm text-ink-gray">{line}</p>}</td></tr>
 );
