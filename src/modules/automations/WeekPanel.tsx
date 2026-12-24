@@ -9,6 +9,8 @@ import { Panel } from './shared';
 import { count, endWeek, goOnWeek, startWeek, stopWeek, useWeek, type WeekLine } from './week';
 
 const LOOK: Record<WeekLine['kind'], string> = { came: 'text-ink-muted', out: 'text-ink', team: 'text-ink', quiet: 'text-ink-gray' };
+/** A Saturday lies between the two moments. */
+const restBetween = (a: number, b: number) => { for (let d = startOfDay(a); d <= b; d = addDays(d, 1)) if (new Date(d).getDay() === 6) return true; return false; };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
 export function WeekPanel() {
@@ -37,7 +39,7 @@ export function WeekPanel() {
       <div className="px-4 pb-4">
         {!length && <p className="py-10 text-center text-sm text-ink-gray">{week.state === 'over' ? 'Nothing came up in this week.' : 'The days go by. What goes out by itself shows up here.'}</p>}
         {week.lines.map((l, i) => {
-          const before = week.lines[i - 1], fresh = !before || dayKey(before.at) !== dayKey(l.at), c = contacts.find((x) => x.id === l.who), sunday = fresh && before && new Date(l.at).getDay() === 0 && new Date(before.at).getDay() >= 4;
+          const before = week.lines[i - 1], fresh = !before || dayKey(before.at) !== dayKey(l.at), c = contacts.find((x) => x.id === l.who), sunday = fresh && restBetween(before?.at ?? week.from, l.at);
           return (
             <div key={l.id}>
               {sunday && <Quiet held={week.held} />}

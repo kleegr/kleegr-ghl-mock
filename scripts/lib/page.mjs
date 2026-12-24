@@ -1,6 +1,7 @@
 /**
  * The demo as a page that can be pressed, without a browser: a very small stand-in for one, just enough for React.
  *   const p = await page('/automations'); await p.press('Create workflow'); await p.type('Search', 'bill'); p.words(); p.store(); await p.run('invoice.make', { ... })
+ * NOW=2026-12-25T14:30 node scripts/... = as if it were that moment: things that depend on the hour can be tried at any hour.
  * It knows nothing of sizes and looks. Whether something is nice or covered up has to be seen on a real screen.
  */
 import { build } from 'esbuild';
@@ -10,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+if (process.env.NOW) { const Real = Date, by = +new Real(process.env.NOW) - Real.now(); globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + by); } static now() { return Real.now() + by; } }; }
 class Hearer {
   #l = [];
   addEventListener(type, f, o) { const capture = o === true || !!o?.capture; if (!this.#l.some((x) => x.type === type && x.f === f && x.capture === capture)) this.#l.push({ type, f, capture }); }
