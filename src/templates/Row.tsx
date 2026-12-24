@@ -30,7 +30,7 @@ html.kl-tall #kl-row{height:140px}
 #kl-row button[aria-pressed=true]{color:#fff;font-weight:650}#kl-row button[aria-pressed=true] img{opacity:1;transform:scale(1.06)}
 #kl-row button[aria-pressed=true]::before{content:"";position:absolute;inset:5px 0 4px;border-radius:14px;background:radial-gradient(90% 80% at 50% 40%,#7c3aed66,#7c3aed14);box-shadow:inset 0 0 0 1.5px #a78bfa}
 #kl-row button>*{position:relative}
-html.kl-tall #kl-row button{width:138px;padding-bottom:12px;font-size:16px;line-height:20px}html.kl-tall #kl-row button img{width:124px;height:93px;margin-bottom:4px}
+html.kl-tall #kl-row button{width:146px;padding-bottom:12px;font-size:16px;line-height:20px}html.kl-tall #kl-row button img{width:124px;height:93px;margin-bottom:4px}
 #kl-row .else{width:118px;background:linear-gradient(180deg,#15183a,#0c0e22);box-shadow:-1px 0 0 #ffffff14}html.kl-tall #kl-row .else{width:166px}
 #kl-row .else i{display:grid;place-items:center;width:46px;height:46px;margin-bottom:12px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 26%,#9ee7ff,#6f8bff 34%,#6d35f0 66%,#2a1a86)}html.kl-tall #kl-row .else i{width:62px;height:62px;margin-bottom:15px}
 #kl-row .two{position:fixed;display:flex;gap:6px;padding:6px;border-radius:16px;background:#15183a;box-shadow:0 14px 34px #0c0e2280,inset 0 0 0 1px #ffffff1f}
@@ -46,16 +46,18 @@ export function pickBusiness(key: string): void {
 
 const isTall = () => innerHeight > innerWidth * 1.3;
 export function Row() {
-  const { pathname } = useLocation(), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
+  const { pathname } = useLocation(), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
   const list = templates(), off = pathname === '/free-demo', on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;
   useLayoutEffect(() => {
     if (!document.getElementById('kl-row-css')) { const s = document.createElement('style'); s.id = 'kl-row-css'; s.textContent = CSS; document.head.append(s); }
     const size = () => { const t = isTall(); setTall(t); document.documentElement.classList.toggle('kl-tall', t); }; size(); addEventListener('resize', size); return () => removeEventListener('resize', size);
   }, []);
   useLayoutEffect(() => { const c = document.documentElement.classList; c.toggle('kl-row', !off); dispatchEvent(new Event('resize')); return () => { c.remove('kl-row'); }; }, [off]);
+  // the assistant comes a moment later than the page; without it nobody is there to tell another business to
+  useEffect(() => { let n = 0; const t = setInterval(() => { if (talk()) setAi(true); if (talk() || ++n > 40) clearInterval(t); }, 400); return () => clearInterval(t); }, []);
   // the one that's open stands where one sees it; a new visitor finds the row from the start
   useEffect(() => { const r = run.current, b = on && r?.querySelector<HTMLElement>(`[data-key="${on}"]`); if (r) r.scrollTo({ left: b ? b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2 : 0, behavior: 'smooth' }); touched.current = performance.now(); setTwo((x) => (x && x.key === on ? x : undefined)); }, [on, visitor, tall]);
-  useEffect(() => { if (!two) return; const t = setTimeout(() => setTwo(undefined), 9000); return () => clearTimeout(t); }, [two]);
+  useEffect(() => { if (!two) return; const away = (e: Event) => { if (!(e.target as HTMLElement).closest?.('#kl-row')) setTwo(undefined); }, t = setTimeout(() => setTwo(undefined), 9000); addEventListener('pointerdown', away, true); return () => { clearTimeout(t); removeEventListener('pointerdown', away, true); }; }, [two]);
   // nobody's there: it moves along slowly, so whoever walks by sees that there are more
   useEffect(() => {
     if (off || matchMedia('(prefers-reduced-motion:reduce)').matches) return; let way = 1; const seen = () => { touched.current = performance.now(); }; addEventListener('pointerdown', seen, true); addEventListener('keydown', seen, true);
@@ -72,9 +74,9 @@ export function Row() {
             <img src={drawing(t.sign)} alt="" draggable={false} /><span>{t.short}</span>
           </button>))}
       </div>
-      <button type="button" className="else" onClick={() => { setTwo(undefined); dispatchEvent(new CustomEvent('kl-template', { detail: { key: '' } })); const t = talk(); if (t) void t.pick(''); else dispatchEvent(new Event('ask-ai')); }}>
+      {ai && <button type="button" className="else" onClick={() => { setTwo(undefined); dispatchEvent(new CustomEvent('kl-template', { detail: { key: '' } })); void talk()?.pick(''); }}>
         <i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4" /></svg></i><span>Another business?</span>
-      </button>
+      </button>}
       {two && faces.length > 1 && <div className="two" style={{ left: Math.max(8, two.x), top: tall ? 146 : 110 }}>{faces.map((a) => <button key={a.key} type="button" aria-pressed={a.key === now} onClick={() => { if (a.key !== now) pickBusiness(a.key); setTwo(undefined); }}><span>{a.short}</span></button>)}</div>}
     </nav>, document.documentElement);
 }
