@@ -60,6 +60,7 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   else if ('phone' in b) { const c = person(b.phone); if (c) useLive.getState().show(c.id); }
   else if ('clock' in b) setClock(b.clock);
   else if ('row' in b) void wake(my);
+  else if ('top' in b) document.querySelectorAll('#root *').forEach((e) => { if (e.scrollTop > 0 && e.clientHeight > 300 && !e.closest('[data-tour^="people"]')) e.scrollTo({ top: 0, behavior: 'smooth' }); });
   else if ('until' in b) { const end = performance.now() + (b.most ?? 15) * 1000; while (my === turn && performance.now() < end && !onScreen(b.until)) await sleep(150); if (my !== turn) return; if (!onScreen(b.until)) note(`never came: ${b.until}`); else if (b.line !== undefined) set({ line: b.line }); }
   if (my === turn && b.hold) await rest(b.hold * 1000, my);
 }

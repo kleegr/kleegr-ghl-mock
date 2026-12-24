@@ -3,7 +3,7 @@
 /* the strip below the page: the page gets that much shorter, so nothing is covered */
 html.kl-show { --kl-show: 84px; }
 html.kl-show.kl-tall { --kl-show: 150px; }
-html.kl-show:not(.kl-on) body { height: calc(100vh - var(--kl-show)) !important; overflow: hidden; }
+html.kl-show:not(.kl-on) body { height: calc(100vh - var(--kl-show)) !important; overflow: hidden; transform: translateZ(0); /* what is fixed in the page, like a phone, ends where the page ends */ }
 html.kl-show.kl-on body { height: calc((var(--kl-h) - var(--kl-show)) / var(--kl-zoom, 1)) !important; --vh: calc((var(--kl-h) - var(--kl-show)) / var(--kl-zoom, 1) / 100) !important; }
 .show-strip { position: fixed; left: 0; top: calc(var(--kl-h, 100vh) - var(--kl-show)); z-index: 2147480400; box-sizing: border-box; width: var(--kl-w, 100vw); height: var(--kl-show); padding: 0 28px; background: linear-gradient(100deg, #2a1266, #1b1145 60%, #16204f); }
 .show-strip, .show-in { display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr); align-items: center; gap: 24px; color: #fff; font-family: Inter, "Segoe UI", system-ui, sans-serif; pointer-events: none; user-select: none; }

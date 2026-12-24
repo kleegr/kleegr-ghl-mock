@@ -26,6 +26,8 @@ export type Beat = Then & (
   | { until: string; most?: number }
   /** The clock goes there at once, quietly: "Tuesday 11:59 AM". */
   | { clock: string }
+  /** Back up to where the page begins, so one sees what changed there. */
+  | { top: true }
   /** The businesses on top light up, one after the other. */
   | { row: true }
   /** Nothing but the words, or the time that passes. */
@@ -54,7 +56,7 @@ export const SCENES: Scene[] = [
     { line: 'Sunday, 9:20 PM.' }, { at: 0.9, press: 'Weiss, kitchen' },
     { at: 2.5, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
     { at: 6, line: 'He has an answer already.' },
-    { at: 10.5, press: 'special.price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign' },
+    { at: 10.5, press: 'special.price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign', hold: 0.8 }, { top: true },
     { until: 'Signed. Thank you', most: 10, line: 'Signed. $39,850.', hold: 3 },
     { at: 21, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.' },
     { at: 26, line: 'Everybody knows. Nobody called.' },
@@ -68,7 +70,7 @@ export const SCENES: Scene[] = [
   ] },
   { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', long: 46, beats: [
     { line: 'Monday, 4 PM. The cabinets are in.' },
-    { at: 1.5, press: 'Weiss, kitchen' }, { at: 4.5, press: 'Mark Cabinets as done' },
+    { at: 1.5, press: 'Weiss, kitchen' }, { at: 4.5, press: 'Mark Cabinets as done', hold: 0.8 }, { top: true },
     { at: 9, until: '$25,', most: 5, line: 'Paid. Before the truck was gone.' },
     { at: 14, line: 'What do you still write on paper?', hold: 1.6 },
     { at: 17.5, line: '\u201cMy dumpsters. Which house, what size.\u201d', hold: 1.4 },

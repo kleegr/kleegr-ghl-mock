@@ -30,7 +30,7 @@ function goes(s: WaStatus) {
   done.add(s.id); const to = audienceOf(s).sort((a, b) => hash(s.id + a.id) - hash(s.id + b.id)), many = Math.min(to.length, Math.max(3, Math.round(to.length * (0.36 + (hash(s.id) % 24) / 100)))), mine = L().mine, look = to.slice(0, many).filter((c) => c.id !== mine);
   look.forEach((c, i) => later(i < 8 ? 1300 + i * 750 : 7300 + (i - 8) * 1300, () => there(s.id) && S().sawStatus(s.id, c.id, hash(`l${s.id}${c.id}`) % 7 === 0)));
   const [one, two] = look; if (mine && to.some((c) => c.id === mine)) later(1200, () => { useLive.setState((x) => ({ phone: { contactId: mine, app: 'whatsapp', n: (x.phone?.n ?? 0) + 1 }, small: false })); L().setStory(mine, s.id); });
-  if (one) later(1700, () => { const shows = !L().mine && !L().crowd && !useCall.getState().call; if (shows) { L().show(one.id, 'whatsapp'); L().setStory(one.id, s.id); } void says(s, one, shows, 2600); });
+  if (one) later(1700, () => { const shows = !people.ready && !L().mine && !L().crowd && !useCall.getState().call; if (shows) { L().show(one.id, 'whatsapp'); L().setStory(one.id, s.id); } void says(s, one, shows, 2600); });
   if (two) later(11_000, () => void says(s, two, false, 0));
   const next = nextOf(s); if (next) S().addStatus({ ...s, at: new Date(next).toISOString(), viewers: [], replies: [], likes: [] });
 }
