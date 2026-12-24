@@ -1,7 +1,7 @@
 /** One appointment, from the right, 500 wide: everything about it, and a strip of signs for the contact. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, PencilLine, PhoneCall, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
+import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, Pencil, PhoneCall, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { useGo } from '@/components/shell/useGo';
@@ -33,7 +33,7 @@ export function Details({ id, onEdit, onClose }: { id: ID; onEdit: () => void; o
       <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
       <div data-tour="calendars.appointmentDetail" className="animate-side relative flex h-full w-full max-w-[500px] flex-col bg-surface shadow-pop">
         <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line pl-5 pr-3.5 text-base font-semibold text-ink"><span className="flex-1">View details</span>
-          <button onClick={onEdit} aria-label="Edit" title="Edit" className={tool}><PencilLine size={19} strokeWidth={1.7} /></button>
+          <button onClick={onEdit} aria-label="Edit" title="Edit" className={tool}><Pencil size={19} strokeWidth={1.7} /></button>
           <span className="relative"><button onClick={() => setMenu(!menu)} aria-label="More" className={tool}><EllipsisVertical size={19} /></button>{menu && <span className="animate-pop absolute right-0 top-full z-10 w-52 rounded-lg border border-line bg-surface py-1 font-normal shadow-pop" onClick={() => setMenu(false)}>{contact && <button className={row} onClick={() => { s.write(contact.id, `Hi ${contact.firstName}, a reminder: ${a.title}, ${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${rangeWords(a).split(' \u2013 ')[0]}.`); s.pushToast({ title: `Reminder sent to ${contact.firstName}`, variant: 'success' }); }}>Send a reminder now</button>}<button className={row} onClick={onEdit}>Move to another time</button><button className={row} onClick={() => s.updateAppointment(a.id, { status: 'cancelled' })}>Cancel the appointment</button></span>}</span>
           <button onClick={() => { s.removeAppointment(a.id); s.pushToast({ title: 'Appointment deleted', variant: 'success' }); onClose(); }} aria-label="Delete" title="Delete" className={tool}><Trash2 size={19} strokeWidth={1.7} /></button>
           <button onClick={onClose} aria-label="Close" className={tool}><X size={19} /></button>

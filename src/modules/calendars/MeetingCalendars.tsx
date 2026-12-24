@@ -1,6 +1,6 @@
 /** The calendars themselves: a table with groups at the left, preferences and the hours of the team. Settings shows the same page. */
 import { useState } from 'react';
-import { EllipsisVertical, Forward, PencilLine, Plus, Search, Trash2 } from 'lucide-react';
+import { EllipsisVertical, Forward, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import type { Calendar, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -58,7 +58,7 @@ export function MeetingCalendars() {
                     <td><button onClick={() => open(c)} className="flex items-center gap-2 text-left font-medium text-ink-strong hover:text-brand"><i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: c.color }} />{c.name}</button></td><td>{m.group}</td><td>{long(m.minutes)}</td><td>{m.type}</td>
                     <td><button title={m.active ? 'Switch off' : 'Switch on'} onClick={() => setMore(c.id, { active: !m.active })} className={cx('rounded-full px-2 py-1 text-13 font-medium', m.active ? 'bg-[#ecfdf3] text-[#12b76a]' : 'bg-[#fef3f2] text-[#d92d20]')}>{m.active ? 'Active' : 'Inactive'}</button></td>
                     <td className="text-ink-strong">{when && <>{new Date(when).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}<span className="block text-13 text-ink-gray">{clock(when)}</span></>}</td>
-                    <td><span className="flex gap-4 text-ink-gray"><button onClick={() => open(c)} aria-label={`Edit ${c.name}`} title="Edit" className="hover:text-brand"><PencilLine size={18} strokeWidth={1.7} /></button><button onClick={() => share(c)} aria-label={`Share ${c.name}`} title="Copy the booking link" className="hover:text-brand"><Forward size={19} strokeWidth={1.7} /></button></span></td>
+                    <td><span className="flex gap-4 text-ink-gray"><button onClick={() => open(c)} aria-label={`Edit ${c.name}`} title="Edit" className="hover:text-brand"><Pencil size={18} strokeWidth={1.7} /></button><button onClick={() => share(c)} aria-label={`Share ${c.name}`} title="Copy the booking link" className="hover:text-brand"><Forward size={19} strokeWidth={1.7} /></button></span></td>
                   </tr>); })}</tbody>
               </table>
               {rows.length === 0 && <p className="py-14 text-center text-sm text-ink-gray">No calendar fits.</p>}

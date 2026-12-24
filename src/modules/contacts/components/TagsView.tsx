@@ -1,7 +1,7 @@
 /** Tags: every label a contact can carry. Renaming or deleting one changes it on every contact. */
 import { useMemo, useState } from 'react';
 import { create } from 'zustand';
-import { ArrowDown, PencilLine, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { perVisitor } from '@/utils/perVisitor';
 import { Button } from '@/components/ui/primitives';
@@ -58,7 +58,7 @@ export function TagsView() {
                   <td className="!px-0"><input type="checkbox" className="tick mx-auto block" aria-label={`Choose ${t.name}`} checked={picked.includes(t.name)} onChange={() => setPicked(picked.includes(t.name) ? picked.filter((x) => x !== t.name) : [...picked, t.name])} /></td>
                   <td><span className="rounded-full bg-[#f2f4f7] px-2.5 py-0.5" title={`${t.n} contacts`}>{t.name}</span></td><td className="text-ink-gray">{t.words || '\u2014'}</td>
                   <td><button onClick={() => setEdit({ was: t.name, name: t.name, words: t.words ?? '', category: t.category ?? '' })} className="font-medium text-brand-link">{t.category || 'No category'}</button></td><td>{when(t.from)}</td><td>{when(t.to)}</td>
-                  <td><span className="flex justify-center gap-2.5"><button aria-label={`Edit ${t.name}`} onClick={() => setEdit({ was: t.name, name: t.name, words: t.words ?? '', category: t.category ?? '' })} className="hover:text-brand"><PencilLine size={14} /></button><button aria-label={`Delete ${t.name}`} onClick={() => drop([t.name])} className="hover:text-bad"><Trash2 size={14} /></button></span></td>
+                  <td><span className="flex justify-center gap-2.5"><button aria-label={`Edit ${t.name}`} onClick={() => setEdit({ was: t.name, name: t.name, words: t.words ?? '', category: t.category ?? '' })} className="hover:text-brand"><Pencil size={14} /></button><button aria-label={`Delete ${t.name}`} onClick={() => drop([t.name])} className="hover:text-bad"><Trash2 size={14} /></button></span></td>
                 </tr>))}</tbody>
             </table>
             {rows.length === 0 && <p className="py-12 text-center text-sm text-ink-gray">No tag has that name.</p>}

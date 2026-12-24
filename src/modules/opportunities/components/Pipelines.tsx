@@ -1,6 +1,6 @@
 /** The list of pipelines, and the window that makes or changes one. */
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, Copy, EllipsisVertical, GripVertical, Hash, PencilLine, Plus, Search, Trash2, Type } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Copy, EllipsisVertical, GripVertical, Hash, Pencil, Plus, Search, Trash2, Type } from 'lucide-react';
 import type { ID, Pipeline } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -33,7 +33,7 @@ export function Pipelines({ onOpen }: { onOpen: (id: ID) => void }) {
                 <td className="hidden sm:table-cell"><GripVertical size={15} className="mx-auto text-ink-gray" /></td><td className="text-center text-13 text-ink-gray">{i + 1}</td>
                 <td className="truncate font-medium"><button onClick={() => onOpen(p.id)} className="hover:text-brand">{p.name}</button></td><td className="text-right text-13 text-ink-gray">{p.stages.length}</td><td className="hidden text-13 lg:table-cell">{dayYear(last(p))} / <span className="text-ink-gray">{clock(last(p))}</span></td>
                 <td className="relative"><button onClick={() => setMenu(menu === p.id ? null : p.id)} aria-label={`More for ${p.name}`} className="mx-auto grid h-8 w-8 place-items-center rounded hover:bg-surface-behind"><EllipsisVertical size={15} /></button>
-                  {menu === p.id && <span className="animate-pop absolute right-3 top-full z-30 w-44 rounded-lg border border-line bg-surface py-1 shadow-pop" onClick={() => setMenu(null)}><button className={row} onClick={() => setEdit(p)}><PencilLine size={15} />Edit</button><button className={row} onClick={() => s.addPipeline(`${p.name} (copy)`, p.stages.map((x) => x.name))}><Copy size={15} />Copy</button><button className={row} disabled={s.pipelines.length < 2} onClick={() => setGone(p)}><Trash2 size={15} />Delete</button></span>}
+                  {menu === p.id && <span className="animate-pop absolute right-3 top-full z-30 w-44 rounded-lg border border-line bg-surface py-1 shadow-pop" onClick={() => setMenu(null)}><button className={row} onClick={() => setEdit(p)}><Pencil size={15} />Edit</button><button className={row} onClick={() => s.addPipeline(`${p.name} (copy)`, p.stages.map((x) => x.name))}><Copy size={15} />Copy</button><button className={row} disabled={s.pipelines.length < 2} onClick={() => setGone(p)}><Trash2 size={15} />Delete</button></span>}
                 </td>
               </tr>))}</tbody>
           </table>
