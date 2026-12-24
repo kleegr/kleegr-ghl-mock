@@ -6,6 +6,7 @@ import logo from '@/assets/kleegr-logo.svg';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { openVersion } from '@/store/version';
+import { Show } from '@/show/player';
 import { open, type Why } from './keep';
 import { useHome } from './index';
 
@@ -17,7 +18,7 @@ export function OpenMine() {
   const at = useLocation(), go = useNavigate(), [why, setWhy] = useState<Why>(), begun = useRef(false), set = useHome((s) => s.set);
   useEffect(() => {
     if (begun.current) return; begun.current = true;
-    void open(at.hash.replace(/^#/, '')).then((r) => { if (r.v && openVersion(r.v)) { set(r.v); useStore.setState({ sidebarCollapsed: true }); go(first(), { replace: true }); } else setWhy(r.why ?? 'gone'); }).catch(() => setWhy('gone'));
+    void open(at.hash.replace(/^#/, '')).then((r) => { if (r.v && openVersion(r.v)) { set(r.v); Show.allow(false); useStore.setState({ sidebarCollapsed: true }); go(first(), { replace: true }); } else setWhy(r.why ?? 'gone'); }).catch(() => setWhy('gone'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main data-tour="mine.open" className="grid h-screen place-items-center bg-[#f8f5fe] p-6 text-center text-[#1b1230]">
