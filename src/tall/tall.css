@@ -7,55 +7,59 @@ html.kl-t body{--kl-h:var(--tl-h);--kl-w:1080px;left:0!important;top:var(--tl-y)
 .kl-tall-layer{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
 .kl-tall-layer button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tl-trades{position:fixed;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:8px 7px}
-.tl-trades button{height:50px;padding:0 12px;border:1px solid #d0d5dd;border-radius:12px;background:#fff;color:#344054;font-size:16px;font-weight:600;line-height:22px;white-space:nowrap}
-.tl-trades button[aria-pressed=true]{background:#155eef;border-color:#155eef;color:#fff}
+.tl-trades button{height:50px;padding:0 12px;border:1px solid #ded3f5;border-radius:12px;background:#fff;color:#3b2a63;font-size:16px;font-weight:600;line-height:22px;white-space:nowrap}
+.tl-trades button[aria-pressed=true]{background:#7a2ff0;border-color:#7a2ff0;color:#fff}
 .tl-line{font-weight:650;letter-spacing:-.022em;text-wrap:balance;color:#121214;animation:kl-in .3s ease-out}
-.tl-touch{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:26px;line-height:32px;font-weight:550;color:#155eef}.tl-touch i{width:12px;height:12px;border-radius:50%;background:#155eef;animation:kl-ph1 1.4s ease-out infinite}@keyframes kl-ph1{from{box-shadow:0 0 0 0 #155eef66}to{box-shadow:0 0 0 14px #155eef00}}
-.tl-demo{display:flex;align-items:center;gap:18px;text-align:left;background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:14px 22px 14px 14px;font-size:20px;line-height:26px;color:#475467}
+.tl-touch{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:26px;line-height:32px;font-weight:550;color:#7a2ff0}.tl-touch i{width:12px;height:12px;border-radius:50%;background:#7a2ff0;animation:kl-ph1 1.4s ease-out infinite}@keyframes kl-ph1{from{box-shadow:0 0 0 0 #7a2ff066}to{box-shadow:0 0 0 14px #7a2ff000}}
+.tl-demo{display:flex;align-items:center;gap:18px;text-align:left;background:#fff;border:2px solid #7a2ff0;border-radius:16px;padding:14px 22px 14px 14px;font-size:20px;line-height:26px;color:#475467}
 .tl-demo b{display:block;font-size:24px;line-height:30px;font-weight:650;color:#121214}.tl-code{flex:none;display:block}
 .tl-did{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:0;list-style:none}
-.tl-did li{display:flex;align-items:center;gap:14px;min-height:62px;padding:6px 16px;border:1px solid #b2ccff;border-radius:14px;background:#fff;font-size:23px;line-height:27px;font-weight:600;color:#121214}
-.tl-did li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-did small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:16px;line-height:20px;font-weight:500;color:#667085}.tl-did li i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:10px;background:#eff4ff;color:#155eef}
+.tl-did li{display:flex;align-items:center;gap:14px;min-height:62px;padding:6px 16px;border:1px solid #ded3f5;border-radius:14px;background:#fff;font-size:23px;line-height:27px;font-weight:600;color:#121214}
+.tl-did li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-did small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:16px;line-height:20px;font-weight:500;color:#667085}.tl-did li i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:10px;background:#f1eafe;color:#7a2ff0}
 .tl-phone{display:flex}
 
+.tl-brand{position:fixed;left:0;right:0;top:0;height:78px;display:flex;align-items:center;justify-content:space-between;padding:6px 32px 0;background:#fff}.tl-brand img{height:46px;width:auto}.tl-brand .tl-touch{margin:0}
+html.kl-t #kl-ai .wave{background:#7a2ff0}html.kl-t #kl-ai .box:focus-within{border-color:#7a2ff0;box-shadow:0 0 0 2px #7a2ff026}
+.tl-trades{background:#fff}
+
 /* 1. He holds the customer's phone */
-html.kl-t1{--tl-y:var(--tl-tr,84px);--tl-h:calc(984px - var(--tl-tr,84px))}
-.tl1-trades{left:0;right:0;top:0;height:var(--tl-tr);padding:0 10px}
+html.kl-t1{--tl-y:calc(78px + var(--tl-tr,84px));--tl-h:calc(906px - var(--tl-tr,84px))}
+.tl1-trades{left:0;right:0;top:78px;height:var(--tl-tr);padding:0 10px}
 .tl1-low{position:fixed;left:0;right:0;top:984px;bottom:0;background:#eef1f5}
 .tl1-left{position:absolute;left:36px;top:22px;width:398px}.tl1-who{height:44px;font-size:22px;line-height:34px;color:#475467;text-align:center;white-space:nowrap}.tl1-who b{color:#121214;font-weight:650}
-.tl1-right{position:absolute;left:478px;right:36px;top:34px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}.tl1-right .tl-line{font-size:54px;line-height:60px}
-.tl1-demo{position:absolute;left:478px;right:36px;bottom:20px}
-html.kl-t1.kl-below #kl-ai{left:478px;right:36px;bottom:158px;height:236px;grid-template-columns:150px 1fr;border-radius:16px}
+.tl1-right{position:absolute;left:478px;right:36px;top:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.tl1-right .tl-line{font-size:52px;line-height:56px}
+.tl1-demo{position:absolute;left:478px;right:36px;bottom:20px;height:132px;padding:12px 16px 12px 12px;font-size:17px;line-height:22px}.tl1-demo b{font-size:21px;line-height:26px;margin-bottom:4px}
+html.kl-t1.kl-below #kl-ai{left:478px;right:36px;bottom:168px;height:230px;grid-template-columns:150px 1fr;border-radius:16px}
 html.kl-t1.kl-below #kl-ai .orb{width:150px;height:150px;margin-left:4px}
 html.kl-t1.kl-below #kl-ai .say{padding:18px 20px 0 0}html.kl-t1.kl-below #kl-ai .he{font-size:18px;line-height:24px;min-height:24px;-webkit-line-clamp:1}
 html.kl-t1.kl-below #kl-ai .me,html.kl-t1.kl-below #kl-ai .me.long{font-size:27px;line-height:33px;min-height:66px;margin-top:4px}html.kl-t1.kl-below #kl-ai .did,html.kl-t1.kl-below #kl-ai .head{display:none!important}
 html.kl-t1.kl-below #kl-ai .low{padding:0 18px 14px 0}html.kl-t1.kl-below #kl-ai .foot{display:none}
 
 /* 2. Kleegr itself, a quarter bigger than on a computer, and nothing beside it. What happens comes up over it and goes again */
-html.kl-t2{--tl-y:var(--tl-tr,84px);--tl-h:calc(1580px - var(--tl-tr,84px))}
+html.kl-t2{--tl-y:calc(78px + var(--tl-tr,84px));--tl-h:calc(1416px - var(--tl-tr,84px))}
 html.kl-t2 body{--kl-zoom:1.25}
-.tl2-trades{left:0;right:0;top:0;height:var(--tl-tr);padding:0 10px}
-html.kl-t2.kl-below #kl-ai{left:0;right:0;bottom:0;height:340px;border:0;border-top:1px solid #e4e7ec;border-radius:0;box-shadow:none;grid-template-columns:300px 1fr;column-gap:0}
-html.kl-t2.kl-below #kl-ai .orb{width:300px;height:300px;margin-left:6px}
-html.kl-t2.kl-below #kl-ai .say{padding:34px 250px 0 8px}html.kl-t2.kl-below #kl-ai .he{font-size:24px;line-height:32px;min-height:32px;-webkit-line-clamp:1}
+.tl2-trades{left:0;right:0;top:78px;height:var(--tl-tr);padding:0 10px}
+html.kl-t2.kl-below #kl-ai{left:0;right:0;bottom:134px;height:292px;border:0;border-top:1px solid #e4e7ec;border-radius:0;box-shadow:none;grid-template-columns:280px 1fr;column-gap:0}
+html.kl-t2.kl-below #kl-ai .orb{width:272px;height:272px;margin-left:8px}
+html.kl-t2.kl-below #kl-ai .say{padding:24px 40px 0 8px}html.kl-t2.kl-below #kl-ai .he{font-size:24px;line-height:32px;min-height:32px;-webkit-line-clamp:1}
 html.kl-t2.kl-below #kl-ai .me{font-size:50px;line-height:56px;margin-top:6px;min-height:112px}html.kl-t2.kl-below #kl-ai .me.long{font-size:34px;line-height:40px}
 html.kl-t2.kl-below #kl-ai .did,html.kl-t2.kl-below #kl-ai .head{display:none!important}
-html.kl-t2.kl-below #kl-ai .low{padding:0 250px 28px 8px}html.kl-t2.kl-below #kl-ai .foot{display:none}
-.tl2-demo{position:fixed;z-index:2147482001;right:24px;bottom:26px;width:206px;flex-direction:column;gap:12px;padding:0;border:0;text-align:center;background:none;font-size:16px;line-height:21px;text-wrap:balance}.tl2-demo b{font-size:20px;line-height:25px}
+html.kl-t2.kl-below #kl-ai .low{padding:0 40px 16px 8px}html.kl-t2.kl-below #kl-ai .foot{display:none}
+.tl2-demo{position:fixed;left:0;right:0;bottom:0;height:134px;justify-content:center;gap:26px;border-width:2px 0 0;border-radius:0;background:#f1eafe;padding:0 32px;font-size:20px;line-height:27px}.tl2-demo b{font-size:27px;line-height:34px}.tl2-demo .tl-code{padding:6px;background:#fff;border-radius:8px}
 /* the page keeps its place, the phone comes up over its lower right corner */
 html.kl-t2 #root{padding-bottom:0!important}html.kl-t2 #kl-people>.fixed{justify-content:flex-end!important;right:14px!important}
 
 /* 3. Everything at once */
-html.kl-t3{--tl-y:140px;--tl-h:calc(1450px - var(--tl-tr,84px))}
-.tl3-top{position:fixed;left:0;right:0;top:0;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;background:#fff}.tl3-top .tl-line{font-size:52px;line-height:58px;text-align:center}
+html.kl-t3{--tl-y:160px;--tl-h:calc(1430px - var(--tl-tr,84px))}
+.tl3-top{position:fixed;left:0;right:0;top:78px;height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;background:#fff}.tl3-top .tl-line{font-size:52px;line-height:58px;text-align:center}
 .tl3-trades{left:0;right:0;bottom:322px;height:var(--tl-tr);padding:0 10px}
 html.kl-t3.kl-below #kl-ai{left:16px;right:366px;bottom:16px;height:300px;grid-template-columns:220px 1fr;border-radius:16px}
 html.kl-t3.kl-below #kl-ai .orb{width:220px;height:220px;margin-left:4px}html.kl-t3.kl-below #kl-ai .say{padding:20px 24px 0 0}
 html.kl-t3.kl-below #kl-ai .me{font-size:34px;line-height:40px;min-height:80px;margin-top:6px}html.kl-t3.kl-below #kl-ai .me.long{font-size:28px;line-height:35px}
 html.kl-t3.kl-below #kl-ai .did,html.kl-t3.kl-below #kl-ai .head{display:none!important}html.kl-t3.kl-below #kl-ai .foot{display:none}html.kl-t3.kl-below #kl-ai .low{padding:0 22px 18px 0}
-.tl3-demo{position:fixed;right:16px;bottom:16px;width:334px;height:300px;flex-direction:column;justify-content:center;text-align:center;gap:10px;padding:14px;text-wrap:balance}
+.tl3-demo{position:fixed;right:16px;bottom:16px;width:334px;height:300px;flex-direction:column;justify-content:center;text-align:center;gap:8px;padding:12px 14px;text-wrap:balance;font-size:16px;line-height:21px}.tl3-demo b{font-size:20px;line-height:25px;margin-bottom:5px}
 .tl3{display:grid;height:100%;min-height:0}.tl3>section{display:flex;flex-direction:column;min-height:0;border-bottom:8px solid #eef1f5}.tl3>section:last-child{border-bottom:0}
 .tl3>section>button{flex:none;display:flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-bottom:1px solid #eaecf0;background:#f9fafb;font-size:21px;font-weight:650;color:#121214;text-align:left}
 .tl3>section>button svg{color:#667085}.tl3>section>button em{margin-left:auto;display:flex;align-items:center;gap:8px;font-style:normal;color:#067647}.tl3>section>button em svg{color:#17b26a}
-.tl3 [data-lit]{outline:3px solid #155eef!important;outline-offset:-3px;border-radius:8px;animation:tl-lit 1.2s ease-out}@keyframes tl-lit{from{outline-width:14px;outline-color:#155eef00}}
+.tl3 [data-lit]{outline:3px solid #7a2ff0!important;outline-offset:-3px;border-radius:8px;animation:tl-lit 1.2s ease-out}@keyframes tl-lit{from{outline-width:14px;outline-color:#7a2ff000}}
 .tl3>section>div{flex:1;min-height:0;overflow:hidden;container-type:inline-size}

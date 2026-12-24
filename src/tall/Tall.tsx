@@ -22,6 +22,7 @@ import { Phone } from '@/people/Phone';
 import { useLive } from '@/people/live';
 import { useShow } from '@/show/player';
 import { cx } from '@/utils';
+import logo from '@/assets/kleegr-logo.svg';
 import './tall.css';
 
 export const way = (): number => Number((window as { kleegrTall?: number }).kleegrTall) || 0;
@@ -35,7 +36,7 @@ export function Trades({ className }: { className?: string }) {
 
 /** The free demo: always there, never in the way. The code opens the real page on his own phone, a press opens it here. */
 export function FreeDemo({ size, className }: { size: number; className?: string }) {
-  return <button type="button" data-tour="tall.demo" onClick={() => closing.open({ way: 'code' })} className={cx('tl-demo', className)}><span className="tl-code"><QrArt words="https://kleegr.com/show" size={size} /></span><span className="min-w-0"><b>Book your free demo</b><span>A $1,000 credit, and you&apos;re in the raffle</span></span></button>;
+  return <button type="button" data-tour="tall.demo" onClick={() => closing.open({ way: 'code' })} className={cx('tl-demo', className)}><span className="tl-code"><QrArt words="https://kleegr.com/show" size={size} /></span><span className="min-w-0"><b>Book your free demo, get a $1,000 credit.</b><span>And you&apos;re in the raffle: a free interview with the influencer of your choice.</span></span></button>;
 }
 
 /** What his system did by itself since this customer last did something. Read out of the store, so it stands on the pages too. */
@@ -82,10 +83,14 @@ function BigPhone({ zoom }: { zoom: number }) {
 /** Only while it plays by itself. */
 function Touch() { const plays = useShow((s) => s.mode === 'plays'); return plays ? <p className="tl-touch"><i />Touch it. It&apos;s yours.</p> : null; }
 
+/** Whose screen this is. */
+function Brand({ children }: { children?: ReactNode }) { return <header className="tl-brand"><img src={logo} alt="Kleegr" />{children}</header>; }
+
 function One() {
   const at = useLive((s) => s.phone), mine = useLive((s) => s.mine), c = useStore((s) => s.contacts.find((x) => x.id === at?.contactId)), n = useRows().length, line = useLine('Text the business. Look up.', n ? `${n} ${n === 1 ? 'thing' : 'things'} happened by ${n === 1 ? 'itself' : 'themselves'}.` : undefined);
   return (
     <>
+      <Brand />
       <Trades className="tl1-trades" />
       <div className="tl1-low">
         <div className="tl1-left"><p className="tl1-who">{c ? (mine === c.id ? <>You are <b>{c.firstName}, the customer</b></> : <><b>{c.firstName} {c.lastName}</b>, a customer</>) : 'The customer'}</p><BigPhone zoom={1.3} /></div>
@@ -95,8 +100,8 @@ function One() {
     </>
   );
 }
-function Two() { return <><Trades className="tl2-trades" /><FreeDemo size={150} className="tl2-demo" /></>; }
-function Three() { const l = useHappened(), at = useLive((s) => s.phone?.contactId), who = useStore((s) => { const c = s.contacts.find((x) => x.id === at); return c?.firstName || c?.lastName; }), all = ['talk', 'board', 'calendar'].every((t) => l.some((x) => x.tile === t)), line = useLine('One customer writes. Everything moves.', all && who ? `${who} is on all three pages.` : undefined); return <><header className="tl3-top"><h1 key={line} className="tl-line">{line}</h1><Touch /></header><Trades className="tl3-trades" /><FreeDemo size={136} className="tl3-demo" /></>; }
+function Two() { return <><Brand><Touch /></Brand><Trades className="tl2-trades" /><FreeDemo size={96} className="tl2-demo" /></>; }
+function Three() { const l = useHappened(), at = useLive((s) => s.phone?.contactId), who = useStore((s) => { const c = s.contacts.find((x) => x.id === at); return c?.firstName || c?.lastName; }), all = ['talk', 'board', 'calendar'].every((t) => l.some((x) => x.tile === t)), line = useLine('One customer writes. Everything moves.', all && who ? `${who} is on all three pages.` : undefined); return <><Brand><Touch /></Brand><header className="tl3-top"><h1 key={line} className="tl-line">{line}</h1></header><Trades className="tl3-trades" /><FreeDemo size={112} className="tl3-demo" /></>; }
 
 export function Tall() {
   const [n] = useState(way);
