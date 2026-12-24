@@ -1,11 +1,12 @@
 /** What the talking assistant can do with automations. The same store actions and the same players as the buttons. */
 import { allSteps, minutesIn, spell, stepFromWords, STEP_LABEL } from '@/data/rules';
+import { useLive } from '@/people/live';
 import type { Step, Workflow } from '@/types';
 import { fullName } from '@/utils';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
-import { answer, buildSlowly, endTrial, jump, lookAt, startTrial, usePlay } from './play';
+import { answer, buildSlowly, endTrial, hears, jump, lookAt, startTrial, usePlay } from './play';
 import { changeByWords, findPlace, findStep, hearParts, hearSteps, type Remark } from './understand';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords } from './words';
@@ -59,8 +60,9 @@ export const commands: Command[] = [
     async run(a, c) {
       const w = which(c, a.name), s = c.store(), kind = w.triggers?.[0]?.kind ?? ''; if (!w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`);
       const bill = kind.startsWith('invoice') ? s.invoices.find((v) => v.status === 'overdue' || v.status === 'sent')?.contactId : kind.startsWith('appointment') ? s.appointments.find((x) => x.status === 'confirmed' && !x.blocked && +new Date(x.startTime) > Date.now())?.contactId : undefined, p = a.who ? c.find(str(a.who)) : s.contacts.find((x) => x.id === bill && !x.dnd) ?? s.contacts.find((x) => !x.dnd)!;
-      await show(c, w.id); await startTrial(w.id, p.id, 520); let told = str(a.answers);
-      for (let i = 0; i < 8 && usePlay.getState().trial?.state === 'waits' && !c.signal.aborted; i++) { const quiet = c.store().runs.find((r) => r.id === usePlay.getState().trial!.runId)?.log.slice(-1)[0]?.step === 'Quiet time'; if (told && !quiet) { await answer(told, 520); told = ''; } else await jump(520); }
+      let told = str(a.answers); const was = useLive.getState().mine; if (told) useLive.setState({ mine: p.id }); /* he says what the customer answers, so the customer doesn't answer by himself too */
+      try { await show(c, w.id); await startTrial(w.id, p.id, 520);
+      for (let i = 0; i < 8 && usePlay.getState().trial?.state === 'waits' && !c.signal.aborted; i++) { const quiet = c.store().runs.find((r) => r.id === usePlay.getState().trial!.runId)?.log.slice(-1)[0]?.step === 'Quiet time'; if (told && !quiet) { await answer(told, 520); told = ''; } else if (quiet || !(await hears(520))) await jump(520); } } finally { if (useLive.getState().mine === p.id) useLive.setState({ mine: was }); }
       const t = usePlay.getState().trial, r = t && c.store().runs.find((x) => x.id === t.runId); if (!r) throw new Problem('The test was closed before it was through.');
       return { did: `tried "${w.name}" with ${fullName(p)}: ${r.log.map((l) => `${l.step}: ${l.did}`).join('; ').replace(/\.$/, '')}${r.ended === 'Customer answered' ? '. The customer answered, so it stopped' : '. That was all of it'}` };
     } },
