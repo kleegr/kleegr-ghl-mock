@@ -1,6 +1,6 @@
 /** "Appointments": every booking in a table, rows 66 high, the status can be changed right there. */
 import { useState } from 'react';
-import { ArrowUpDown, CalendarDays, Columns3, EllipsisVertical, Filter, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpDown, Calendar, Columns3, EllipsisVertical, Filter, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -8,7 +8,7 @@ import { Drawer, Field } from '@/components/ui/Drawer';
 import { SelectField } from '@/components/ui/SelectField';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
-import { rangeWords } from '../time';
+import { rangeWords, titled } from '../time';
 import { StatusPick } from './BookWindow';
 
 const COLUMNS = [['contact', 'Contact', 226], ['status', 'Status', 208], ['time', 'Appointment time', 288], ['calendar', 'Calendar', 200], ['owner', 'Appointment owner', 180], ['place', 'Location', 230]] as const;
@@ -54,7 +54,7 @@ export function AppointmentList({ onOpen, onNew, onEdit }: { onOpen: (id: ID) =>
           <thead><tr className="bg-surface-sunken text-left text-13 [&>th]:h-11 [&>th]:px-4 [&>th]:font-medium"><th className="!px-6">#</th><th>Title</th>{cols.map(([k, l]) => <th key={k}>{l}</th>)}<th /></tr></thead>
           <tbody>{rows.slice((at - 1) * 10, at * 10).map((a, i) => { const c = contactOf(a.contactId); return (
             <tr key={a.id} data-id={a.id} onClick={() => onOpen(a.id)} className="h-[70px] cursor-pointer border-t border-line hover:bg-surface-sunken [&>td]:px-4">
-              <td className="!px-6">{(at - 1) * 10 + i + 1}</td><td><span className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0" /><span className="line-clamp-2">{a.title}</span></span></td>
+              <td className="!px-6">{(at - 1) * 10 + i + 1}</td><td><span className="flex items-center gap-2"><Calendar size={16} className="shrink-0" /><span className="line-clamp-2">{titled(a, c)}</span></span></td>
               {cols.map(([k]) => <td key={k}>{k === 'contact' ? c && <button onClick={(e) => { e.stopPropagation(); go('/contacts', ['contact', c.id]); }} className="flex w-full items-center gap-1.5 rounded-full bg-[#f9fafb] px-1 py-0.5 text-left hover:text-brand"><i className="grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full text-[10px] font-semibold not-italic text-white" style={{ background: DOTS[(c.firstName.charCodeAt(0) + c.lastName.length) % DOTS.length] }}>{c.firstName[0]}</i><span className="truncate">{fullName(c)}</span></button>
                 : k === 'status' ? <StatusPick value={a.status} onPick={(status) => s.updateAppointment(a.id, { status })} />
                 : k === 'time' ? `${new Date(a.startTime).toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' })}, ${rangeWords(a).split(' \u2013 ')[0].padStart(8, '0')} (EST)`

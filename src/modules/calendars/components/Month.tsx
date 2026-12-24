@@ -2,10 +2,10 @@
 import type { Appointment, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { daysOf, midnight, rangeWords, sameDay } from '../time';
+import { daysOf, midnight, rangeWords, sameDay, titled } from '../time';
 
 export function Month({ anchor, list, onOpen, onDay, onNew }: { anchor: Date; list: Appointment[]; onOpen: (id: ID) => void; onDay: (d: Date) => void; onNew: (d: Date) => void }) {
-  const calendars = useStore((s) => s.calendars);
+  const calendars = useStore((s) => s.calendars), contacts = useStore((s) => s.contacts);
   const days = daysOf('month', anchor), today = midnight(Date.now());
   return (
     <div data-tour="calendars.monthGrid" className="h-full overflow-auto">
@@ -17,7 +17,7 @@ export function Month({ anchor, list, onOpen, onDay, onNew }: { anchor: Date; li
             return (
               <div key={i} onClick={(e) => { if (e.target === e.currentTarget) onNew(d); }} className="min-h-[104px] cursor-pointer border-b border-l border-line pb-1 [&:nth-child(7n+1)]:border-l-0">
                 <button onClick={() => onDay(d)} aria-label={`Open ${d.toDateString()}`} className={cx('ml-auto block px-1.5 pt-1 text-15 hover:underline', d.getMonth() !== anchor.getMonth() ? 'text-[#d0d5dd]' : +d === +today ? 'text-[#155eef]' : +d < +today ? 'text-[#98a2b3]' : 'text-[#344054]')}>{d.getDate()}</button>
-                {show.map((a) => <button key={a.id} data-id={a.id} title={`${a.title}, ${rangeWords(a)}`} onClick={() => onOpen(a.id)} className={cx('mx-0.5 mt-1 block h-5 w-[calc(100%-5px)] truncate rounded border-l-[4.5px] border-l-[#8396c3] px-1.5 text-left text-13 font-semibold leading-5', a.blocked ? 'bg-[#e0e0e0] text-ink-gray' : 'text-white', a.status === 'cancelled' && 'line-through opacity-60')} style={a.blocked ? undefined : { backgroundColor: calendars.find((c) => c.id === a.calendarId)?.color }}>{a.title}</button>)}
+                {show.map((a) => <button key={a.id} data-id={a.id} title={`${a.title}, ${rangeWords(a)}`} onClick={() => onOpen(a.id)} className={cx('mx-0.5 mt-1 block h-5 w-[calc(100%-5px)] truncate rounded border-l-[4.5px] border-l-[#8396c3] px-1.5 text-left text-13 font-semibold leading-5', a.blocked ? 'bg-[#e0e0e0] text-ink-gray' : 'text-white', a.status === 'cancelled' && 'line-through opacity-60')} style={a.blocked ? undefined : { backgroundColor: calendars.find((c) => c.id === a.calendarId)?.color }}>{titled(a, contacts.find((c) => c.id === a.contactId))}</button>)}
                 {mine.length > show.length && <button onClick={() => onDay(d)} className="mt-0.5 px-2 text-13 font-medium text-ink-gray hover:text-brand">+{mine.length - show.length} more</button>}
               </div>
             );

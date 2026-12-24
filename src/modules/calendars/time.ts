@@ -1,5 +1,5 @@
 /** Days, hours and lanes for the calendar page. */
-import type { Appointment } from '@/types';
+import type { Appointment, Contact } from '@/types';
 
 export const HOUR = 73;
 export const PER_MIN = HOUR / 60;
@@ -44,3 +44,5 @@ export function lanes(list: Appointment[]): { a: Appointment; lane: number; of: 
   return out;
 }
 export const STATUS: { value: Appointment['status']; label: string }[] = [{ value: 'confirmed', label: 'Confirmed' }, { value: 'showed', label: 'Showed' }, { value: 'no_show', label: 'No Show' }, { value: 'cancelled', label: 'Cancelled' }];
+/** "In-home estimate: Tessa Marlowe", as Kleegr names them. */
+export const titled = (a: Appointment, c?: Contact) => (!c || a.title.includes(c.lastName) ? a.title : `${a.title}: ${c.firstName} ${c.lastName}`);

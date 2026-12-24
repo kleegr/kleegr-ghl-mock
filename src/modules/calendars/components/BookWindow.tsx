@@ -1,6 +1,6 @@
 /** "Book appointment", 956 wide: what and when at the left, who at the right. A second tab closes hours. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronDown, Plus, Search, UserRound, X } from 'lucide-react';
+import { Calendar, ChevronDown, Plus, Search, UserRound, X } from 'lucide-react';
 import type { Appointment, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
@@ -112,5 +112,5 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
 }
 
 export function StatusPick({ value, onPick }: { value: Appointment['status']; onPick: (v: Appointment['status']) => void }) {
-  return <span className="relative inline-flex w-40 items-center"><CalendarDays size={18} strokeWidth={1.7} className="pointer-events-none absolute left-3 text-ink-strong" /><select aria-label="Status" value={value} onClick={(e) => e.stopPropagation()} onChange={(e) => onPick(e.target.value as Appointment['status'])} className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-line-strong bg-surface pl-10 pr-9 text-sm font-medium text-ink-strong outline-none focus:border-brand">{STATUS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute right-3 text-ink-strong" /></span>;
+  return <span className="relative inline-flex w-40 items-center"><Calendar size={18} strokeWidth={1.7} className="pointer-events-none absolute left-3 text-ink-strong" /><select aria-label="Status" value={value} onClick={(e) => e.stopPropagation()} onChange={(e) => onPick(e.target.value as Appointment['status'])} className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-line-strong bg-surface pl-10 pr-9 text-sm font-medium text-ink-strong outline-none focus:border-brand">{STATUS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute right-3 text-ink-strong" /></span>;
 }

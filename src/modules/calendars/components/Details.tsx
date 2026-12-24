@@ -1,7 +1,7 @@
 /** One appointment, from the right, 500 wide: everything about it, and a strip of signs for the contact. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarCheck2, CalendarDays, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, PencilLine, PhoneCall, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
+import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, PencilLine, PhoneCall, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { useGo } from '@/components/shell/useGo';
@@ -9,7 +9,7 @@ import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { TalkPane } from '@/components/talk/TalkPane';
 import { phoneWords } from '@/components/talk/channels';
 import { cx, fullName } from '@/utils';
-import { rangeWords } from '../time';
+import { rangeWords, titled } from '../time';
 import { StatusPick } from './BookWindow';
 
 const SIGNS: [string, string, LucideIcon][] = [['info', 'Details', Info], ['contact', 'Contact', Users], ['notes', 'Notes', NotepadText], ['payments', 'Payments', CircleDollarSign], ['talk', 'Messages', MessageSquareMore], ['tasks', 'Tasks', SquareCheck]];
@@ -43,9 +43,9 @@ export function Details({ id, onEdit, onClose }: { id: ID; onEdit: () => void; o
             {part === 'info' ? (
               <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5 pr-8">
                 <span className="rounded-full bg-[#eff8ff] px-2 py-1 text-sm font-medium text-[#1570ef]">{a.blocked ? 'Blocked time' : 'Appointment'}</span>
-                <h2 className="mt-4 border-b border-line pb-5 text-lg font-medium text-ink">{a.title}</h2>
+                <h2 className="mt-4 border-b border-line pb-5 text-lg font-medium text-ink">{titled(a, contact)}</h2>
                 <div className="pt-3">
-                  {line(CalendarDays, 'Appointment time', `${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}, ${rangeWords(a)} (EST)`)}
+                  {line(Calendar, 'Appointment time', `${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}, ${rangeWords(a)} (EST)`)}
                   {!a.blocked && line(CircleUserRound, 'Contact name', person)}
                   {contact && line(PhoneCall, 'Phone', <button onClick={() => s.openDialer(contact.phone)} className="hover:text-brand">{phoneWords(contact.phone)}</button>)}
                   {contact && line(Mail, 'Email', contact.email)}

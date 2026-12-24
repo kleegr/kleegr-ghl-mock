@@ -7,12 +7,12 @@ import { useEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import type { Appointment, ID, User } from '@/types';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { HOUR, MIN, PER_MIN, at, clockWords, hourWords, lanes, minuteOf, midnight, rangeWords, sameDay } from '../time';
+import { titled, HOUR, MIN, PER_MIN, at, clockWords, hourWords, lanes, minuteOf, midnight, rangeWords, sameDay } from '../time';
 
 export interface Column { id: string; day: Date; user?: User; head: string }
 
 export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]; list: Appointment[]; onOpen: (id: ID) => void; onNew: (day: Date, minute: number, userId?: ID) => void; wide?: boolean }) {
-  const calendars = useStore((s) => s.calendars);
+  const calendars = useStore((s) => s.calendars), contacts = useStore((s) => s.contacts);
   const box = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const [pull, setPull] = useState<{ a: Appointment; x: number; y: number; dx: number; dy: number; w: number } | null>(null);
@@ -56,10 +56,10 @@ export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]
                     key={a.id} data-id={a.id} data-tour="calendars.appointmentChip" title={`${a.title}, ${rangeWords(a)}`}
                     onPointerDown={start(a)} onPointerMove={(e) => held && setPull({ ...pull!, dx: e.clientX - pull!.x, dy: e.clientY - pull!.y })} onPointerUp={() => drop(i)} onPointerCancel={() => setPull(null)}
                     onClick={() => onOpen(a.id)}
-                    className={cx('absolute overflow-hidden rounded border-l-[4.5px] px-1.5 pt-[3px] text-left text-xs leading-[14px] text-white', held && (pull!.dx || pull!.dy) ? 'z-10 cursor-grabbing opacity-80 shadow-pop' : 'hover:brightness-95', a.status === 'cancelled' && 'line-through opacity-60')}
+                    className={cx('absolute flex flex-col items-stretch justify-start overflow-hidden rounded border-l-[4.5px] px-1.5 pt-[3px] text-left text-xs leading-[14px] text-white', held && (pull!.dx || pull!.dy) ? 'z-10 cursor-grabbing opacity-80 shadow-pop' : 'hover:brightness-95', a.status === 'cancelled' && 'line-through opacity-60')}
                     style={{ top: minuteOf(a.startTime) * PER_MIN + 1, height: high, left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 5px)`, backgroundColor: color, borderLeftColor: a.blocked ? '#667085' : '#8396c3', transform: held ? `translate(${pull!.dx}px, ${pull!.dy}px)` : undefined }}
                   >
-                    <span className="block truncate font-semibold">{a.title}</span>{high > 28 && <span className="block truncate">{rangeWords(a)}</span>}
+                    <span className="block truncate font-semibold">{titled(a, contacts.find((c) => c.id === a.contactId))}</span>{high > 28 && <span className="block truncate">{rangeWords(a)}</span>}
                   </button>
                 );
               })}
