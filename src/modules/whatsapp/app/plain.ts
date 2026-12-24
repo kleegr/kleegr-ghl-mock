@@ -22,6 +22,7 @@ export function plain(words: string, s: S): string {
   else if (is(`^(.{2,30}?) (?:is coming|comes)(?: in)? ((?:on )?${DAY}\\b.*?\\bat\\b.*?)(?:,? (?:so |and )?(?:put|write|book|schedule) .*)?$`) && !/^(who|when|what)/i.test(t) && personIn(m![1], s)) t = `Put ${m![1]} in for ${m![2].replace(/^on /i, '')}`;
   else if (is(`^(?:set|get|make) (?:me |us )?(?:up )?an? (?:meeting|appointment) (?:with|for) (.{2,30}?) ((?:on |for )?${DAY}\\b.*)$`)) t = `Put ${m![1]} in for ${m![2].replace(/^(on|for) /i, '')}`;
   else if (is('^(?:send|give|write|make|do) (.{2,30}?) an? (?:new )?(?:bill|invoice) (?:for|of|over) (.*)$') && personIn(m![1], s)) t = `Make a bill for ${m![1]}, ${m![2]}`;
+  else if (is('^ask (.{2,30}?) for an answer$')) t = `Write ${m![1]}: did you have a chance to look at it? A yes or a no is enough`;
   else if (is(`^give (${T}) (?:a |the )?(?:task|job|reminder|note)(?: to)? (.*)$`)) t = `Remind ${m![1]} to ${m![2]}`;
   else if (is(`^(?:tell|ask|have|get|let|text|write) (${T}) (?:he |she |they )?(?:to|should|has to|have to|needs to|need to|must) (.*)$`)) t = `Remind ${m![1]} to ${m![2]}`;
   else if (is('^(?:add|make|put|write|leave|save) an? note (?:to|for|on|about|with) (.{2,40}?)(?:\'s (?:page|card))?(?: that|:|,| saying) (.*)$')) t = `Write down on ${m![1]} that ${m![2]}`;

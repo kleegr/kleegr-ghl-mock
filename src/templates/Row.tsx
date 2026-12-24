@@ -18,7 +18,7 @@ import { noFrame, useFrame } from '@/frame/parts';
 
 const CSS = `
 html.kl-row{--kl-top:60px}html.kl-row.kl-tall{--kl-top:122px}
-html.kl-row #root{height:100%;box-sizing:border-box;padding-top:var(--kl-top)}html.kl-row body{height:100%}html.kl-row:not(.kl-on) body{height:100vh;overflow:hidden}html.kl-row .h-screen{height:100%!important}html.kl-row .min-h-screen{min-height:100%!important}
+html.kl-row #root{height:100%;box-sizing:border-box;padding-top:var(--kl-top)}html.kl-row body{height:100%}html.kl-row:not(.kl-on):not(.kl-frame) body{height:100vh;overflow:hidden}html.kl-row .h-screen{height:100%!important}html.kl-row .min-h-screen{min-height:100%!important}
 html.kl-row body .fixed.inset-0,html.kl-row body .fixed.inset-y-0,html.kl-row body .fixed.inset-2{top:var(--kl-top)}html.kl-row body .fixed.top-4{top:calc(1rem + var(--kl-top))}html.kl-row body .fixed.top-\\[52px\\]{top:calc(52px + var(--kl-top))}
 #kl-row{position:fixed;left:0;top:0;z-index:2147480500;box-sizing:border-box;width:var(--kl-w,100vw);height:var(--kl-top);display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(100deg,#2a1266,#1b1145 60%,#16204f);font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #kl-row .run{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain}#kl-row .run::-webkit-scrollbar{display:none}

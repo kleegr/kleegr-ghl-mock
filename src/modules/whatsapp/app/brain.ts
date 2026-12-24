@@ -17,6 +17,7 @@ import type { Take } from './hear';
 import { tapes } from './player';
 import { answerInGroup } from './group';
 import { fromLists, tradeAsk } from './lists';
+import { fromTrade, tradeOrder } from './trade';
 import { crew, lastFrom, own, plain, type Own } from './plain';
 import { AI, useWa } from './state';
 
@@ -124,6 +125,7 @@ const VERBS = /^(text|write|tell|send|remind|add|book|put|schedule|bill|make|cal
 /** What comes back to these words. Orders are carried out here. */
 export async function reply(words: string): Promise<Reply[]> {
   const first = clean(words), heard = chosen(first) ?? first, mine = own(heard, S()); if (mine) return [special(mine)]; const said = plain(heard, S()); if (!said) return [{ body: 'I couldn\'t hear that. Hold the button while you speak, and say it once more.', picks: ideas().slice(0, 2) }];
+  const his = await fromTrade(said, S()); if (his) return his;
   const parts = split(said), before = justNow(), whole = parts.length > 1 ? undefined : one(said, before), out: Reply[] = [];
   if (whole) return [whole];
   if (parts.length > 1) { for (const p of parts) { const o = own(p, S()), r = o ? special(o) : one(p, out[out.length - 1] ?? before) ?? counted(plain(p, S())); if (r) out.push(r); if (r && !r.deed && r.picks) break; } if (out.length) return out; const all = one(said); if (all) return [all]; }
@@ -163,7 +165,7 @@ export function ideas(): string[] {
   const day = (n: number) => s.appointments.some((a) => a.status === 'confirmed' && !a.blocked && dayKey(a.startTime) === dayKey(addDays(Date.now(), n)) && +new Date(a.endTime) > Date.now()), hour = (d: Date) => clock(d).replace(':00', '').replace(/ ([AP])M/, (_x, a: string) => (d.getHours() > 7 && d.getHours() < 19 ? '' : ` ${a.toLowerCase()}m`)).trim();
   const put = who && free.map((x) => `Put ${only(who.contactId)} in for ${dayName(new Date(x))} at ${hour(new Date(x))}`).find((x) => readDeed(x, s)?.deed?.kind === 'book');
   return [
-    ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(tradeAsk(s) ? [tradeAsk(s)!] : []), `Post a Status that ${POSTS[kit] ?? 'we have two openings this week'}`, ...(owes ? ['Who still owes me money?'] : []), ...(next ? [`Tell ${only(next.contactId)} ${TELLS[kit] ?? 'that we\'re running fifteen minutes late'}`] : []),
+    ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(tradeOrder(s) ? [tradeOrder(s)!] : []), ...(tradeAsk(s) ? [tradeAsk(s)!] : []), `Post a Status that ${POSTS[kit] ?? 'we have two openings this week'}`, ...(owes ? ['Who still owes me money?'] : []), ...(next ? [`Tell ${only(next.contactId)} ${TELLS[kit] ?? 'that we\'re running fifteen minutes late'}`] : []),
     ...(sold && payer && kit !== 'insurance' ? [`Make a bill for ${only(payer)}, ${sold.price} dollars for ${sold.name.toLowerCase()}`] : []), day(0) ? 'How does today look?' : day(1) ? 'How does tomorrow look?' : 'Who is waiting for an answer?', ...(man ? [`Remind ${man} to call the supplier tomorrow at 10`] : []),
   ];
 }
