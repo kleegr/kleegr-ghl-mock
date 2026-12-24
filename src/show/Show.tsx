@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
+import { useFrame } from '@/frame/parts';
 import { cx } from '@/utils';
 import { Show, useShow, watchTheRoom } from './player';
 import './show.css';
@@ -10,7 +11,7 @@ const wanted = (): boolean => { const w = (window as { kleegrShow?: boolean | 'b
 
 /** What lies over the pages while nobody is there: the card between two scenes, one small line, and "Still there?". It never takes a touch, the player does. */
 export function ShowLayer() {
-  const { mode, card, title, under, line, left } = useShow(), go = useNavigate(), at = useLocation(), path = useRef(at.pathname); path.current = at.pathname;
+  const { mode, card, title, under, line, left } = useShow(), go = useNavigate(), at = useLocation(), path = useRef(at.pathname); path.current = useFrame((s) => s.signs) ? '/free-demo' : at.pathname;
   useEffect(() => { Show.way(go, () => path.current); }, [go]);
   useEffect(() => { const off = watchTheRoom(), t = wanted() ? setTimeout(() => Show.begin(), 1500) : undefined; if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPlay: Show, kleegrShowNow: useShow.getState, kleegrStore: useStore }); return () => { clearTimeout(t); off(); }; }, []);
   return (

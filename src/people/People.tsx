@@ -10,6 +10,7 @@ import { Crowd } from './Crowd';
 import { Follow } from './Follow';
 import { Phone } from './Phone';
 import { askMany, be, busy, guest, start, useLive } from './live';
+import { usePhonesOff } from './phones';
 import { startStatuses } from './status';
 import { people } from './think';
 import { openIndustry } from '@/store/industry';
@@ -43,11 +44,11 @@ function spot(W: number, H: number, w: number, h: number, edge: number): { right
  * steps aside as soon as its message is read.
  */
 export function People() {
-  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), many = useLive((s) => (s.stage ? null : s.crowd)), [aside, setAside] = useState(false), crowd = aside ? null : many, dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
+  const away = usePhonesOff(), phone = useLive((s) => (away ? null : s.phone)), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), many = useLive((s) => (s.stage || away ? null : s.crowd)), [aside, setAside] = useState(false), crowd = aside ? null : many, dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
   const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 }), [under, setUnder] = useState(false), { pathname } = useLocation();
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   // the owner's own phone and a customer's stand side by side when there's room, otherwise the customer's waits as a small button
-  const own = useLive((s) => s.own) && !stage && !crowd, tall = H > W * 1.2 && H > 1100, two = own && !!phone && !!who && !small && !stage && (tall || W >= 1660), out = !!phone && !!who && !small && !stage && (!own || two), edge = Math.max(panel, dialer && !tall ? 336 : 0), room = (out || own) && !crowd && !tall && !edge && (own || !under) && W >= (own ? 1180 : 1410);
+  const own = useLive((s) => s.own) && !away && !stage && !crowd, tall = H > W * 1.2 && H > 1100, two = own && !!phone && !!who && !small && !stage && (tall || W >= 1660), out = !!phone && !!who && !small && !stage && (!own || two), edge = Math.max(panel, dialer && !tall ? 336 : 0), room = (out || own) && !crowd && !tall && !edge && (own || !under) && W >= (own ? 1180 : 1410);
   const size = tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || own || !!call), wideBy = room ? (Number(out) + Number(own)) * (w + 32) : 0;
   useLayoutEffect(() => { if (out) setUnder(hasUnder()); }, [out, pathname, phone?.n, W]);
   // he goes to another page: what was here before steps aside, what came with the page stays

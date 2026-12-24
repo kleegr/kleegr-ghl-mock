@@ -7,6 +7,7 @@ import { team } from './setup';
 import { startOver, stillThere } from './sure';
 import { hangUp } from '@/people';
 import { CODE } from './code';
+import { place } from '@/frame/parts';
 
 /* The assistant stands where the real Kleegr has its own Ask AI: a white card beside the page on a computer, below the page on the tall screen. Same colors, same shape. It's put outside of the page, so nothing in there can cover it, and the page keeps its windows to itself. */
 const SIDE = 468, BELOW = 448;
@@ -67,7 +68,7 @@ export class Panel {
   private taps: string[] = []; private shown = 0;
   private line(x: string) { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; }
   show(open: boolean) { this.open = open; this.size(); this.o.onOpen?.(open); }
-  size() { const tall = innerHeight > innerWidth * 1.3, c = document.documentElement.classList; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); this.orb.size(); }
+  size() { const tall = innerHeight > innerWidth * 1.3, c = document.documentElement.classList; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); place(); this.orb.size(); }
   private draw() {
     const v = this.t.get(), l = this.last, rest = v.state === 'rest', me = v.guest ? v.line || 'It\'s ringing...' : v.call ? (v.note ? `${v.call} is on the phone` : `On the phone with ${v.call}`) : rest ? (v.paused && this.t.memory.turns.length > 1 ? 'Press to go on.' : REST) : v.line, $ = (s: string) => this.el.querySelector<HTMLElement>(s)!; if (rest && !v.paused) this.did = [];
     if (v.doing && v.doing !== l?.doing && !rest) this.did = [v.doing, ...this.did.filter((x) => x !== v.doing)].slice(0, 3);

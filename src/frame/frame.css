@@ -1,0 +1,29 @@
+/* The tall touchscreen in three parts. Only places and sizes are here: Kleegr's own page keeps its look, it just gets the middle for itself. */
+html.kl-frame{overflow:hidden;background:#fff}
+html.kl-frame.kl-frame body{position:absolute;margin:0;left:0;top:calc(var(--fr-page-y)*var(--fr-k));width:1080px;height:var(--fr-page-h);--vh:calc(var(--fr-page-h)/100);transform:scale(var(--fr-k));transform-origin:0 0;overflow:hidden}
+html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
+html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
+.fr-place{position:fixed;left:0;width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
+.fr-place *{box-sizing:border-box}.fr-place button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* the bottom part: the businesses first, at his hand */
+html.kl-frame #kl-row.kl-row-low{top:var(--fr-trades-y);width:1080px;height:var(--fr-trades-h);zoom:var(--fr-k);background:#f6f2fe;border-top:1px solid #e3d9f8;padding:6px 10px 0}
+html.kl-frame.kl-tall #kl-row button{height:52px;padding:0 13px;border:1.5px solid #d6c8f3;background:#fff;color:#3b2a63;font-size:17px;font-weight:600;border-radius:14px}html.kl-frame.kl-tall #kl-row button:active{background:#ece2fd}html.kl-frame.kl-tall #kl-row button[aria-pressed=true]{background:#7a2ff0;border-color:#7a2ff0;color:#fff}html.kl-frame.kl-tall #kl-row .else{box-shadow:none;border-color:#7a2ff0;background:#fff;color:#5b17c4}
+html.kl-frame #kl-row .two{position:absolute;top:auto!important;bottom:calc(100% + 8px);background:#fff;border-radius:20px;border:1px solid #e3d9f8}
+/* then the talking: what's said and where one types up there, what was done quietly below it */
+html.kl-frame.kl-below #kl-ai{top:var(--fr-talk-y);bottom:auto;left:0;right:auto;width:1080px;height:var(--fr-talk-h);zoom:var(--fr-k);border:0;border-radius:0;box-shadow:none;background:#f6f2fe;grid-template-columns:270px 1fr;grid-template-rows:auto auto 1fr;column-gap:0}
+html.kl-frame.kl-below #kl-ai .orb{grid-row:1/3;width:246px;height:246px;margin:14px 0 0 12px;align-self:start}html.kl-frame.kl-below #kl-ai .say{padding:22px 40px 16px 6px;min-height:240px}html.kl-frame.kl-below #kl-ai .he{font-size:23px;line-height:30px;-webkit-line-clamp:1;color:#475467}
+html.kl-frame.kl-below #kl-ai .me{margin-top:6px;min-height:0;font-size:36px;line-height:44px}html.kl-frame.kl-below #kl-ai .me.long{font-size:30px;line-height:38px}html.kl-frame.kl-below #kl-ai .head{right:26px;top:10px}html.kl-frame.kl-below #kl-ai .he{padding-right:60px}
+html.kl-frame.kl-below #kl-ai .low{padding:0 40px 0 6px}html.kl-frame.kl-below #kl-ai .box{height:70px}html.kl-frame.kl-below #kl-ai .wave{background:#7a2ff0}html.kl-frame.kl-below #kl-ai .box:focus-within{border-color:#7a2ff0;box-shadow:0 0 0 3px #7a2ff026}
+html.kl-frame.kl-below #kl-ai .did:not(:has(.trade)){position:absolute;left:276px;right:40px;top:336px;margin:0;gap:12px;font-size:23px;line-height:30px}html.kl-frame.kl-below #kl-ai .did:not(:has(.trade)) svg{width:24px;height:24px}html.kl-frame.kl-below #kl-ai .did .trade{font-size:20px;padding:.6em 1.05em}html.kl-frame.kl-below #kl-ai .did:has(.trade) span{display:none}
+html.kl-frame #kl-ai .code,html.kl-frame #kl-ai .foot{display:none!important}html.kl-frame.kl-below #kl-ai.code-on .say{padding-right:96px}
+html.kl-frame #kl-turn{top:calc(var(--fr-page-y)*var(--fr-k));width:100vw;height:calc(var(--fr-page-h)*var(--fr-k))}
+
+/* on top: the code and the promotion */
+.fr-top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:36px;padding:0 40px;background:#fff;border-bottom:1px solid #e4e7ec}
+.fr-say img{height:50px;width:auto;display:block}.fr-say p{margin:18px 0 0}.fr-say b{display:block;font-size:35px;line-height:41px;font-weight:700;letter-spacing:-.022em}.fr-say em{font-style:normal;color:#7a2ff0}.fr-say p span{display:block;margin-top:8px;max-width:470px;font-size:19px;line-height:25px;color:#475467}
+.fr-sign{height:72px;padding:0 30px;border:0;border-radius:20px;background:#7a2ff0;color:#fff;font:650 23px/28px Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap}.fr-sign:active{background:#6420cf}.fr-sign[aria-pressed=true]{background:#f1eafe;color:#5b17c4}
+.fr-code{text-align:center;font-size:18px;line-height:24px;font-weight:650;color:#3b2a63}.fr-code svg{display:block}
+
+/* his keyboard, over the bottom part while he fills in */
+.fr-keys{z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;gap:20px;padding:26px 30px 0;background:#efe8fc;border-top:1px solid #e3d9f8;animation:kl-in .22s ease-out}.fr-keys .fr-now{display:flex;align-items:center;gap:20px;min-height:64px}.fr-keys .fr-now p{flex:1;min-width:0;font-size:20px;line-height:26px;font-weight:600;color:#6a5f80}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:32px;line-height:38px;font-weight:650;color:#1b1230;min-height:38px}

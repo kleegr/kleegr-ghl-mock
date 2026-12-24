@@ -8,5 +8,6 @@ export { callVoice } from './voice';
 export { people } from './think';
 export { personOf } from './who';
 export { useBeside } from './beside';
+export { phones, usePhonesOff } from './phones';
 export { Story } from './Story';
 export { audienceOf, upFor } from './status';
