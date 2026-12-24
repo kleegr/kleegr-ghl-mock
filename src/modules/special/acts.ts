@@ -43,7 +43,9 @@ export function putOn(no: string, id: ID, tell = true) {
 export function notComing(no: string, id: ID) {
   const o = order(no); if (!o) return; const today = read().day(o.Day) <= 0, w = S().workflows.find((x) => /can't come/i.test(x.name) && x.status === 'published');
   if (today) { S().emit('appointment.noshow', { contactId: id, vars: { when: dayWord(o.Day), client: String(o.Client) } }); setSeat(no, id, "Didn't come"); return; }
-  if (w?.steps?.length) S().runSteps(w.steps, { contactId: id, name: w.name, ref: { kind: 'row', id: o.id } }); setSeat(no, id, 'No');
+  // the office pressed it, he never wrote: what goes to him and what's written down says so
+  const said: Record<string, string> = { sms: 'You\'re off for {day}, {first}. Tell us when you can work again. Feel better!', note: 'Couldn\'t come {day}, the office took him off' }, steps = w?.steps?.map((x) => (said[x.kind] ? { ...x, text: said[x.kind] } : x));
+  if (w && steps?.length) S().runSteps(steps, { contactId: id, name: w.name, ref: { kind: 'row', id: o.id } }); setSeat(no, id, 'No');
 }
 /** Who on this order doesn't have what everybody there needs, on that day. */
 export function without(no: string): { id: ID; name: string; card: string; words: string }[] {

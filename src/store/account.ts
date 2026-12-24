@@ -72,7 +72,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         const old = was as unknown as Record<string, unknown>;
         for (const [key, list] of Object.entries(next)) {
           const before = old[key]; if (!Array.isArray(list) || !Array.isArray(before)) continue;
-          const have = new Set((list as { id?: string }[]).map((x) => x.id)), mine = (before as { id?: string }[]).filter((x) => x.id && isMade(x.id) && !have.has(x.id)); if (mine.length) next[key] = key === 'messages' ? [...list, ...mine] : [...mine, ...list];
+          const have = new Set((list as { id?: string }[]).map((x) => x.id)), mine = (before as { id?: string }[]).filter((x) => x.id && isMade(x.id) && !have.has(x.id)); if (mine.length) next[key] = key === 'messages' || key === 'waNotes' ? [...list, ...mine] : [...mine, ...list];
         }
         const d = next as unknown as ReturnType<typeof generateDemoData>;
         d.conversations = d.conversations.map((c) => { const add = d.messages.filter((m) => m.conversationId === c.id && isMade(m.id) && !c.messageIds.includes(m.id)); if (!add.length) return c; const last = add[add.length - 1]; return { ...c, messageIds: [...c.messageIds, ...add.map((m) => m.id)], lastMessageAt: last.createdAt, channel: last.channel, unread: last.direction === 'inbound' }; }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));

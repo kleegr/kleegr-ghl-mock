@@ -147,7 +147,7 @@ export function stepsFromWords(all: string | string[]): Step[] {
   return out.map(stepFromWords);
 }
 /** Steps of a plan: words, or a step that words can't say. */
-export const stepsOf = (l: (string | PlanStep)[]): Step[] => l.flatMap((x) => (typeof x === 'string' ? stepsFromWords([x]) : [{ label: STEP_LABEL[x.kind], ...x, id: id('st'), then: x.then ? stepsOf(x.then) : undefined } as Step]));
+export const stepsOf = (l: (string | PlanStep)[]): Step[] => l.flatMap((x) => (typeof x === 'string' ? stepsFromWords([x]) : [{ label: STEP_LABEL[x.kind], ...x, id: id('st'), then: x.then ? stepsOf(x.then) : undefined, ...(x.yes ? { yes: stepsOf(x.yes) } : {}), ...(x.no ? { no: stepsOf(x.no) } : {}) } as Step]));
 /** "When somebody calls and nobody picks up, text him ..." in two: what starts it, and what happens. */
 export function splitRule(s: string): { when: string; rest: string } {
   const t = s.trim().replace(/[.!]+$/, ''), m = t.match(/^(?:(?:please|can you|could you|i want|make it so|make a rule)[\s,:]*)*(?:that )?(?:when(?:ever)?|if|every time|once|after|as soon as|before)\b/i);

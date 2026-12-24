@@ -103,6 +103,8 @@ export interface Message {
   auto?: string;
   /** Written by the AI, waiting for a person to send it. */
   draft?: boolean;
+  /** A suggested answer that gives him this hour: sent, it stands on the calendar. */
+  takes?: number;
   /** A line about something that happened, not a message. */
   event?: 'appointment' | 'invoice' | 'estimate' | 'document' | 'deal' | 'job' | 'review' | 'ticket' | 'form';
   /** What the line or the button belongs to. */
@@ -115,6 +117,14 @@ export interface Message {
   forwarded?: boolean;
   /** In a group: who wrote it. */
   from?: string;
+  /** WhatsApp: a small face under it, and who put it there: 'me', a customer's id, or a name in a group. */
+  reactions?: { emoji: string; by: string }[];
+  /** WhatsApp: kept with a star, pinned on top of the chat, changed after it was sent, taken back, tagged by the team. */
+  starred?: boolean;
+  pinned?: boolean;
+  edited?: boolean;
+  deleted?: boolean;
+  tags?: string[];
   /** The WhatsApp Status this answers. */
   status_?: ID;
 }
@@ -129,7 +139,24 @@ export interface Conversation {
   assignedTo?: ID;
   messageIds: ID[];
   /** A WhatsApp group: its name and who's in it. */
-  group?: { name: string; members: string[] };
+  group?: { name: string; members: string[]; about?: string };
+  /** Only in the WhatsApp app: on top, silent, put away, among the favorites. */
+  pinned?: boolean;
+  muted?: boolean;
+  archived?: boolean;
+  favorite?: boolean;
+}
+
+/** One line in the chat with his own assistant on WhatsApp. It stands apart from the customers' chats. */
+export interface WaNote {
+  id: ID; me: boolean; at: string; body: string;
+  /** A voice note, in seconds, and how loud it was along the way (0 to 1). */
+  voice?: number; wave?: number[];
+  /** What it did or wants to do, and where that stands. */
+  deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go;
+  /** The bill, the task or the hour it made: a small picture of it hangs under the words. */
+  shows?: { kind: Deed['kind'] | 'list'; ids: ID[]; at?: string };
+  picks?: string[]; read?: boolean;
 }
 
 export interface Stage {
@@ -253,8 +280,10 @@ export interface Step {
   /** Whom it goes to, when that isn't the customer himself: "Tag: free", "Workers: Free = Yes", "Orders: Client". */
   who?: string;
   max?: number;
-  /** "Send an invoice": a new one, for a share of the price: "Deposit, 30%". */
+  /** "Send an invoice": a new one, for a share of the price: "Deposit, 30%". "Send a paper to sign": a new one with this name. */
   what?: string;
+  /** What stands on that new paper. */
+  body?: string;
   /** "Change a list": which one, and field by field: "+1", "-1", "=Open", "-{last}" takes a name out, "+{last}" puts one in. */
   list?: string;
   set?: Record<string, string>;
@@ -269,7 +298,7 @@ export interface Step {
 export interface Show { who?: string; words?: string; channel?: Channel; answers?: string[]; amount?: number; stars?: number; review?: string; /** Which day and hour it is when it starts: "Monday 6:10 AM". */ at?: string; /** What stands on its button: "A worker can't come". */ label?: string; /** The owner says what it costs, and the paper goes out: the sums he can press. */ price?: number[]; /** Which small screens stand beside it, when the steps alone don't say it. */ tiles?: string[]; /** What the headline says after his name: "can't come today". */ now?: string }
 
 /** Several asked the same thing at once: "Who can come Monday at 7?" One gets it. */
-export interface Crowd { id: ID; runId: ID; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; takenAt?: string; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
+export interface Crowd { id: ID; runId: ID; /** The automation that asked. */ by?: string; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; takenAt?: string; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
 
 /** One customer going through one automation. */
 export interface Run {
@@ -437,6 +466,8 @@ export interface Call {
   summary?: string;
   /** What it did: booked, took a message, sent a text. */
   did?: string[];
+  /** It was a call on WhatsApp. */
+  wa?: boolean;
 }
 
 /** A WhatsApp Status. In the past = it's up or it was, in the future = planned. */
@@ -717,6 +748,7 @@ export interface DemoData extends OfficeData, SettingsData {
   aiUsage: AiUsage;
   lists: OwnList[];
   statuses: WaStatus[];
+  waNotes: WaNote[];
   phoneRules: PhoneRules;
   snippets: Snippet[];
   forms: FormDef[];
