@@ -65,8 +65,10 @@ export const AREAS: Area[] = [
   A('tasks', 'Tasks / Projects', ['tasks'], 'See tasks', 'Give tasks to others'),
   A('tickets', 'Tickets', ['tickets'], 'See tickets', 'Answer tickets'),
 ];
+/** What somebody who works outside with his hands doesn't have from the start: he has his visits, his tasks, the people and the messages. */
+const HANDS = ['agents', 'ask', 'automation', 'marketing', 'sites', 'courses', 'reporting'];
 /** An admin sees everything. Somebody new sees no settings and no money, until it's switched on. */
-export const rightsOf = (s: { rights: Rights[] }, u: User): Rights => s.rights.find((r) => r.id === u.id) ?? { id: u.id, only: u.sees === 'own', off: u.role === 'admin' ? [] : [...['settings', ...(u.sees === 'no-money' ? ['invoices', 'reporting', 'opportunities.4', 'dashboard.3', 'field.3'] : [])]] };
+export const rightsOf = (s: { rights: Rights[] }, u: User): Rights => s.rights.find((r) => r.id === u.id) ?? { id: u.id, only: u.sees === 'own', off: u.role === 'admin' ? [] : [...['settings', ...(u.field ? HANDS : []), ...(u.sees === 'no-money' ? ['invoices', 'reporting', 'opportunities.4', 'dashboard.3', 'field.3'] : [])]] };
 export const mayOpen = (r: Rights, a: Area) => !r.off.includes(a.id) && a.rights.some(([id]) => !r.off.includes(id));
 /** Groups of the menu (by id) and pages (by address) that stay out while the system is looked at as somebody else. */
 export function hiddenFor(s: { viewAs: ID | ''; rights: Rights[]; users: User[] }): string[] {
