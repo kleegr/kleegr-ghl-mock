@@ -17,7 +17,7 @@ import { officeData } from './office';
 import { COLORS, COMPANIES, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
 import { chance, int, pick, roll } from './rand';
 import { phoneData } from '@/store/phone';
-import { STEP_LABEL, stepsOf, triggerFromWords } from './rules';
+import { STEP_LABEL, stepsOf, triggerFromWords, pastRuns } from './rules';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -104,6 +104,8 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   });
   [0, 0, 1, 1, 2, 3].forEach((step, i) => deal(22 + i, pipelines[1], step, C(i * 7 + 5), sold(i).name, sold(i).price));
 
+  let late = 0; opportunities.filter((o) => o.status === 'open').forEach((o, i) => { if (i % 4 === 3) return; const past = i % 5 === 1 && late++ < 4; o.nextFollowUpAt = iso(at(workday(past ? -1 - (i % 3) : 1 + int(`nf${i}`, 0, 24), now), 600)); });
+
   // ── the calendar ──────────────────────────────────────────────────────
   const calendars = p.calendars.slice(0, 4).map((name, i) => ({ id: ['cal_discovery', 'cal_demo', 'cal_consult', 'cal_4'][i], name, color: ['#039be5', '#7b61ff', '#0e9384', '#c4320a'][i] }));
   const appointments: Appointment[] = [], HOURS = [600, 690, 840, 930, 1020], taken = new Set<string>();
@@ -113,6 +115,12 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     const contact = C(i * 3 + 2), start = at(day, m), s = svc(i % 3 ? 0 : i), len = Math.min(60, Math.max(30, s.minutes ?? 45)), done = start < now;
     appointments.push({ id: `appt_${i + 1}`, calendarId: calendars[i % Math.max(1, calendars.length - 1)].id, contactId: contact.id, title: p.visits[i % Math.max(1, p.visits.length)] || s.name, startTime: iso(start), endTime: iso(start + len * MIN), status: done ? (i % 7 === 3 ? 'no_show' : i % 9 === 5 ? 'cancelled' : 'showed') : 'confirmed', location: `${contact.street}, ${contact.town}`, userId: who.id, createdAt: iso(Math.min(now - HOUR, start - int(`ap${i}`, 1, 9) * DAY)) });
   }
+  for (let i = 0; i < 30; i++) {
+    const day = workday(-6 - Math.floor(i * 0.7), now), fri = new Date(day).getDay() === 5, who = i % 3 === 2 && office[1] ? office[1] : users[0], m = fri ? [570, 660, 720][i % 3] : HOURS[(i * 3 + 1) % HOURS.length], key = `${day}-${who.id}-${m}`; if (taken.has(key)) continue; taken.add(key);
+    const contact = C(i * 5 + 4), start = at(day, m), s = svc(i), len = Math.min(60, Math.max(30, s.minutes ?? 45));
+    appointments.push({ id: `appt_old_${i + 1}`, calendarId: calendars[i % Math.max(1, calendars.length - 1)].id, contactId: contact.id, title: p.visits[i % Math.max(1, p.visits.length)] || s.name, startTime: iso(start), endTime: iso(start + len * MIN), status: i % 9 === 4 ? 'no_show' : i % 11 === 7 ? 'cancelled' : 'showed', location: `${contact.street}, ${contact.town}`, userId: who.id, createdAt: iso(weekday(start - int(`ao${i}`, 2, 9) * DAY)) });
+  }
+  appointments.forEach((a) => { const own = calendars.find((c) => c.name.toLowerCase() === a.title.toLowerCase()); if (own) a.calendarId = own.id; });
   appointments.sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
 
   // ── field services: request, job, visit, bill ─────────────────────────
@@ -122,7 +130,8 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   let jn = 0, vn = 0, inv = 1000;
   const newJob = (contact: Contact, lines: Product[], created: number, extra: Partial<Job> = {}): Job => { const k = ++jn, j: Job = { id: `job_${k}`, number: `JOB-${pad(k)}`, title: lines[0].name, contactId: contact.id, lines: lines.map((s, i) => jobLine(s, `${k}_${i}`)), createdAt: iso(created), createdBy: office[1]?.id ?? 'u_me', notes: [], invoiceIds: [], ...extra }; jobs.push(j); return j; };
   const newVisit = (j: Job, u: User, start: number, minutes: number, status: VisitStatus) => { const k = ++vn; visits.push({ id: `vis_${k}`, jobId: j.id, title: j.title, start: iso(start), end: iso(start + minutes * MIN), userIds: [u.id], status, notes: [], checklist: CHECK.map((title, i) => ({ id: `ck_${k}_${i}`, title, done: status === 'completed' || (status === 'checkedin' && i === 0), must: i === 1 })) }); if (status === 'completed' || status === 'checkedin') timeEntries.push({ id: `te_${k}`, visitId: `vis_${k}`, userId: u.id, start: iso(start + int(`te${k}`, -4, 6) * MIN), end: status === 'completed' ? iso(start + (minutes + int(`tf${k}`, -12, 14)) * MIN) : undefined }); };
-  const newInvoice = (contact: Contact, items: InvoiceLineItem[], status: Invoice['status'], issued: number, extra: Partial<Invoice> = {}): Invoice => { const total = sum(items), v: Invoice = { id: `inv_${++inv - 1000}`, number: `INV-${inv}`, name: items[0].name, contactId: contact.id, status, issuedAt: iso(issued), dueAt: iso(issued + 14 * DAY), lineItems: items, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(issued + 20 * MIN) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR, weekday(issued + int(`pd${inv}`, 0, 9) * DAY))), paidBy: pick(`pw${inv}`, ['card', 'card', 'check', 'bank'] as const) } : {}), ...extra }; invoices.push(v); return v; };
+  const last = workday(-1, now), paidOn = (issued: number, k: string) => { const t = weekday(at(addDays(issued, int(k, 0, 9)), int(`${k}m`, 545, 1050))); return t < now - 20 * MIN && t > issued ? t : issued < last ? at(last, int(`${k}l`, 560, 730)) : Math.min(now - 7 * MIN, issued + int(`${k}s`, 15, 50) * MIN); };
+  const newInvoice = (contact: Contact, items: InvoiceLineItem[], status: Invoice['status'], issued: number, extra: Partial<Invoice> = {}): Invoice => { const total = sum(items), v: Invoice = { id: `inv_${++inv - 1000}`, number: `INV-${inv}`, name: items[0].name, contactId: contact.id, status, issuedAt: iso(issued), dueAt: iso(issued + 14 * DAY), lineItems: items, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(issued + 20 * MIN) }), ...(status === 'paid' ? { paidAt: iso(paidOn(issued, `pd${inv}`)), paidBy: pick(`pw${inv}`, ['card', 'card', 'check', 'bank'] as const) } : {}), ...extra }; invoices.push(v); return v; };
   const asItems = (j: Job): InvoiceLineItem[] => j.lines.map((l) => ({ productId: l.productId ?? '', name: l.name, qty: l.qty, unitPrice: l.rate }));
   const SLOT = [540, 675, 810, 930], FRI = [540, 660];
   if (field.length) {
@@ -137,7 +146,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
           const status: VisitStatus = end < now ? (d < 0 && roll(`ns${d}${ui}${k}`) > 0.94 ? 'noshow' : 'completed') : start - 20 * MIN < now && now < start ? 'onway' : start <= now ? 'checkedin' : 'pending';
           const contact = C(10 + c++ * 3), extra = products.find((x) => x.kind === 'product' && x.type === 'one_time'), j = newJob(contact, [s, ...(extra && c % 4 === 1 ? [extra] : [])], start - int(`jc${c}`, 1, 6) * DAY);
           newVisit(j, u, start, minutes, status);
-          if (status === 'completed' && sum(asItems(j)) > 0 && d < -1) { const v = newInvoice(contact, asItems(j), c % 6 === 0 ? 'overdue' : c % 4 === 0 ? 'sent' : 'paid', d === -2 ? end : end - (c % 6 === 0 ? 22 * DAY : 0), { jobId: j.id }); j.invoiceIds.push(v.id); j.closed = true; }
+          if (status === 'completed' && sum(asItems(j)) > 0 && d < -1) { const v = newInvoice(contact, asItems(j), c % 6 === 0 ? 'overdue' : c % 4 === 0 ? 'sent' : 'paid', end + 10 * MIN, { jobId: j.id, ...(c % 6 === 0 ? { dueAt: iso(end + DAY) } : {}) }); j.invoiceIds.push(v.id); j.closed = true; }
           if (status === 'completed' && sum(asItems(j)) === 0) j.closed = true;
         });
       });
@@ -172,7 +181,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   const READY: R[] = [
     { name: 'Missed call, text back', on: true, trigger: ['call.missed', 'Somebody calls and nobody picks up'], steps: ['Text: Sorry we missed you, this is {business}. What can we do for you?', 'Wait for an answer, 1 hour', `If he didn't answer, make a task: Call {first} back`], ran: 148 },
     { name: 'Reminder the day before', on: true, trigger: ['appointment.before', '1 day before an appointment', { minutes: 1440 }], steps: ['Text: Hi {first}, see you {when}. Reply C to confirm, or tell us if it doesn\'t work.'], ran: 312 },
-    { name: "Didn't show up", on: true, trigger: ['appointment.noshow', "Somebody doesn't show up"], steps: ['Wait 1 hour', 'Text: Hi {first}, we missed you today. Want another time?', 'Wait for an answer, 2 days', `If he didn't answer, make a task: Call {first}`], ran: 23 },
+    { name: "Didn't show up", on: true, trigger: ['appointment.noshow', "Somebody doesn't show up"], steps: ['Wait 1 hour', 'Text: Hi {first}, we missed you. Want another time?', 'Wait for an answer, 2 days', `If he didn't answer, make a task: Call {first}`], ran: 23 },
     { name: 'Price sent, no answer', on: true, trigger: ['deal.stage', `A deal moves to ${sent}`, { only: sent }], steps: ['Wait for an answer, 2 days', 'Text: Hi {first}, did you get a chance to look at the price? Any question, just write.', 'Wait for an answer, 4 days', 'Make a task: Call {first} about the price'], ran: 87 },
     { name: "Bill isn't paid", on: true, trigger: ['invoice.overdue', 'A bill is late', { minutes: 0 }], steps: ['Text: Hi {first}, the bill for {amount} is still open. You can pay right here: {pay}', 'Wait 5 days', 'If it\'s paid, stop', 'Text: Hi {first}, just a reminder about {amount}. If something isn\'t right, tell us.'], ran: 41 },
     { name: 'Thank you and a review', on: true, trigger: ['appointment.done', 'After an appointment'], steps: ['Wait 2 hours', 'Ask for a review: Hi {first}, how did we do? Two words from you help us a lot.'], ran: 205 },
@@ -187,8 +196,8 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   const made = (x: R, i: number, id: string): Workflow => ({ id, name: x.name, status: x.on ? 'published' : 'draft', enrolled: x.ran, activeEnrolled: x.on ? int(`wa${i}`, 0, 5) : 0, trigger: x.trigger[1], triggers: [{ id: `${id}_t`, kind: x.trigger[0], label: x.trigger[1], ...x.trigger[2] }], steps: redo(stepsOf(x.steps), `${id}_s`), stopOnReply: !x.always, hours: x.always ? undefined : QUIET, show: x.show, createdAt: past(`wc${i}`, 60, 300), lastUpdatedAt: past(`wu${i}`, 1, 50) });
   const own = p.rules.map((r, i): Workflow => { const t: Trigger = { ...triggerFromWords(r.when), ...(r.kind ? { kind: r.kind } : {}), ...(r.only ? { only: r.only } : {}), ...(r.says ? { says: r.says } : {}), ...(r.fresh ? { fresh: true } : {}) }, id = `wf_own_${i + 1}`; /* Who signs up always lands on the board, whatever else the rule does. */ const steps = t.kind === 'form.submitted' && !r.steps.some((x) => (typeof x === 'string' ? /(start|make|open|new).*(deal|job|order)/i.test(x.split(':')[0]) : x.kind === 'deal.add')) ? ['Start a deal: {wants}', ...r.steps] : r.steps; return { ...made({ name: r.name, on: r.on ?? true, trigger: [t.kind, r.when, t], steps, always: r.always, show: r.show, ran: int(`wr${i}`, 8, 90) }, 20 + i, id), triggers: [{ ...t, id: `${id}_t` }] }; });
   const workflows = [...own, ...READY.filter((x) => !own.some((o) => o.triggers![0].kind === x.trigger[0] && !!o.triggers![0].fresh === !!x.trigger[2]?.fresh)).map((x, i) => made(x, i, `wf_${READY.indexOf(x) + 1}`))];
-  const runs: Run[] = workflows.filter((w) => w.status === 'published').flatMap((w, i) => Array.from({ length: 5 }, (_, k): Run => { const c = C(i * 5 + k * 3), start = +new Date(past(`rn${i}${k}`, k, 2 + k * 2)); return { id: `run_${w.id}_${k}`, workflowId: w.id, contactId: c.id, startedAt: iso(start), endedAt: iso(start + 2 * HOUR), left: [], at: 0, log: (w.steps ?? []).filter((s) => s.kind !== 'if').slice(0, k === 1 ? 1 : 4).map((s, j) => ({ at: iso(start + j * 25 * MIN), step: STEP_LABEL[s.kind], did: s.kind.startsWith('wait') ? (k === 1 ? 'He answered, so it stopped' : 'Waited') : 'Done' })), ended: k === 1 ? 'Customer answered' : undefined }; }));
-  workflows.forEach((w) => { w.activeEnrolled = 0; });
+  const runs: Run[] = workflows.flatMap((w, i) => (w.status === 'published' ? pastRuns(w, (k) => C(i * 5 + k * 3).id, now, i) : []));
+  workflows.forEach((w) => { w.activeEnrolled = runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; });
 
   // ── reviews, campaigns ───────────────────────────────────────────────
   const reviews: Review[] = p.reviews.slice(0, 12).map((r, i) => { const c = C(i * 3 + 7), rating = Math.min(5, Math.max(1, Math.round(r.stars))) as Review['rating']; return { id: `rev_${i + 1}`, source: i % 4 === 3 ? 'facebook' : 'google', rating, author: `${c.firstName} ${c.lastName}`, contactId: c.id, text: r.words, createdAt: past(`rv${i}`, i * 6, i * 9 + 4), replied: rating >= 4 && i % 3 !== 1, replyText: rating >= 4 && i % 3 !== 1 ? 'Thank you! It was a pleasure.' : undefined }; });

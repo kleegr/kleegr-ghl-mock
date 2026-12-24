@@ -3,6 +3,7 @@ import { useStore, type StoreState } from '@/store/useStore';
 import type { ID, ListField, PageBlock, Product, SitePage } from '@/types';
 import { num } from '@/assistant/num';
 import { MIN } from '@/data/hours';
+import { knownAs } from '@/store/base';
 
 type Block = Omit<PageBlock, 'id'>;
 type Kind = PageBlock['kind'];
@@ -240,7 +241,7 @@ export function ideas(p: SitePage, s: StoreState): string[] {
 
 /** Somebody books on the page: a contact, an appointment, and a text back with the time. */
 export function bookOn(p: SitePage, x: { name: string; phone: string; at: number; service?: Product }): { contactId: ID; appointmentId: ID } {
-  const st = useStore.getState(), digits = (v: string) => v.replace(/\D/g, ''), [first, ...rest] = x.name.trim().split(/\s+/), known = st.contacts.find((c) => (digits(x.phone).length > 6 && digits(c.phone) === digits(x.phone)) || `${c.firstName} ${c.lastName}`.toLowerCase() === x.name.trim().toLowerCase());
+  const st = useStore.getState(), [first, ...rest] = x.name.trim().split(/\s+/), known = knownAs(st.contacts, x.name, x.phone);
   const c = known ?? st.addContact({ firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : first, email: '', phone: x.phone, source: 'Website', tags: ['new'] }), title = x.service?.name ?? p.name, a = st.addAppointment({ calendarId: st.calendars[0].id, contactId: c.id, title, startTime: new Date(x.at).toISOString(), endTime: new Date(x.at + (x.service?.minutes ?? 45) * MIN).toISOString() });
   const when = new Date(x.at).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); st.write(c.id, `Hi ${c.firstName || c.lastName}, you're booked with ${st.account.name}: ${title}, ${when}. Something changed? Just answer here.`, { channel: 'sms', auto: 'Booking page' }); st.tell({ type: 'appointment', title: 'Booked on your page', body: `${x.name.trim()}, ${title}, ${when}.`, link: '/calendars' }); return { contactId: c.id, appointmentId: a.id };
 }

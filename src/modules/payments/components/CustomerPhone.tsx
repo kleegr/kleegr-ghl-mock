@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cameIn, cut, dueOf } from '@/store/money';
+import { knownAs } from '@/store/base';
 import type { ID, InvoiceLineItem } from '@/types';
 import { cx } from '@/utils';
 import { cash, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '../lib/words';
@@ -136,9 +137,9 @@ function BuyPage({ id }: { id: ID }) {
   const p = useStore((s) => s.products.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), first = contacts[12] ?? contacts[0], [name, setName] = useState(first ? `${first.firstName} ${first.lastName}` : ''), [phone, setPhone] = useState(first?.phone ?? ''), [qty, setQty] = useState(1), [card, setCard] = useState(false), [bill, setBill] = useState<ID>();
   const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast);
   if (!p) return <Page><Result good={false} title="This page isn't there any more" line="Ask the office." /></Page>;
-  const sum = cut(p.price * qty, [1])[0], digits = (x: string) => x.replace(/\D/g, '');
+  const sum = cut(p.price * qty, [1])[0];
   const paid = () => {
-    const words = name.trim().split(/\s+/), same = contacts.find((c) => `${c.firstName} ${c.lastName}`.toLowerCase() === name.trim().toLowerCase() || (digits(phone).length > 6 && digits(c.phone) === digits(phone)));
+    const words = name.trim().split(/\s+/), same = knownAs(contacts, name, phone);
     const c = same ?? addContact({ firstName: words.length > 1 ? words.slice(0, -1).join(' ') : '', lastName: words[words.length - 1], phone, email: '', source: 'Payment link', tags: ['new'] }), made = buy(p.id, c.id, qty);
     setCard(false); setBill(made?.id); toast({ title: 'Payment came in', description: `${name.trim()} bought ${p.name}, ${cash(sum)}`, variant: 'success' });
   };

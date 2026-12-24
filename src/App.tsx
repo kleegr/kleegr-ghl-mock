@@ -1,4 +1,5 @@
-import { BrowserRouter, MemoryRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, MemoryRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shell/AppShell';
 import { Dashboard } from '@/modules/dashboard/Dashboard';
 import { Conversations } from '@/modules/conversations/Conversations';
@@ -48,6 +49,8 @@ import { FieldSettings } from '@/modules/field/FieldSettings';
 import { Assistant } from '@/assistant/Assistant';
 import { People } from '@/people';
 import { Special } from '@/modules/special/Special';
+import { Safe, SafePage } from '@/utils/Safe';
+import { useStore } from '@/store/useStore';
 
 /** Inside another page the address can't change, so the router keeps it to itself there. */
 const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
@@ -57,11 +60,15 @@ const start = () => {
   return import.meta.env.VITE_PAGE && first ? { initialEntries: [first] } : {};
 };
 
+/** The page build is the one we look at: any address can be opened there with kleegrGo('/contacts'). */
+function Reach() { const go = useNavigate(); useEffect(() => { Object.assign(window, { kleegrGo: go }); }, [go]); return null; }
+
 export default function App() {
   return (
     <Router {...start()}>
       <Routes>
-        <Route element={<AppShell />}>
+        <Route element={<Safe name="the whole screen" giveUp={() => useStore.getState().resetDemo()}><AppShell /></Safe>}>
+        <Route element={<SafePage />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/special" element={<Special />} />
           <Route path="/conversations" element={<Conversations />} />
@@ -128,9 +135,11 @@ export default function App() {
           <Route path="/field-services/settings" element={<FieldSettings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
+        </Route>
       </Routes>
-      <People />
-      <Assistant />
+      {import.meta.env.VITE_PAGE && <Reach />}
+      <Safe name="people"><People /></Safe>
+      <Safe name="assistant"><Assistant /></Safe>
     </Router>
   );
 }

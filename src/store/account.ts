@@ -63,6 +63,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
     clock: 0,
 
     fitBusiness: (part, o) => {
+      if (o?.anew) setClock();
       const was = get(), plan = completePlan(o?.anew || was.plan === HOME_PLAN ? part : { ...was.plan, ...part }), next = generateDemoData(plan) as unknown as Record<string, unknown>;
       if (!o?.anew) {
         const old = was as unknown as Record<string, unknown>;
@@ -76,7 +77,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
       }
-      set({ ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...(o?.anew ? { focus: null } : {}) });
+      set({ ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...(o?.anew ? { focus: null, clock: 0, lastTick: Date.now(), demoRevision: was.demoRevision + 1, visitor: was.visitor + 1 } : {}) });
     },
     setAccount: (patch) => set((s) => ({ account: { ...s.account, ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? s.users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : s.users })),
     setLook: (look) => set((s) => partsFor(s, shapeOf(look), false, s.lists)),

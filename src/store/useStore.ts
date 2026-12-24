@@ -147,6 +147,8 @@ export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlic
   toasts: Toast[];
   /** Bumps on Reset Demo so session-only module providers can remount. */
   demoRevision: number;
+  /** Goes up with every new visitor and with every other business that opens. Small stores of one page start clean with it (utils/perVisitor.ts). */
+  visitor: number;
 
   // global dialer (foundation — opens from the topbar phone button; demo-safe)
   dialerOpen: boolean;
@@ -248,6 +250,7 @@ export const useStore = create<StoreState>((set, get) => ({
   dialerPrefill: '',
   toasts: [],
   demoRevision: 0,
+  visitor: 0,
   activeTutorialId: null,
   tutorialStep: 0,
   completedTutorials: [],
@@ -305,6 +308,7 @@ export const useStore = create<StoreState>((set, get) => ({
       lastTick: Date.now(),
       pace: { ms: 0 },
       demoRevision,
+      visitor: get().visitor + 1,
       activeTutorialId: null,
       tutorialStep: 0,
       completedTutorials: [],

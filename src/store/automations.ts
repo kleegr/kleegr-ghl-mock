@@ -3,6 +3,7 @@ import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, remindAt } from '@/data/ho
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { trade } from '@/data/industries/fits';
 import { newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
+import { repeatsDue } from './money';
 import type { StoreState } from './useStore';
 
 export interface Happening { contactId: ID; only?: string; ref?: { kind: FocusKind; id: ID }; vars?: Record<string, string> }
@@ -193,6 +194,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
   /** Things that fall due by the clock alone, between two moments. */
   function* clocked(from: number, to: number): Generator<{ at: number; run: () => void }> {
+    yield* repeatsDue(get, from, to);
     const s = get(), on = s.workflows.filter((w) => w.status === 'published'), before = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => ({ w, m: t.minutes ?? 1440 })));
     const inside = (t: number) => t > from && t <= to;
     for (const a of s.appointments) {

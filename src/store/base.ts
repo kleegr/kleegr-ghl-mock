@@ -1,3 +1,4 @@
+import type { Contact } from '@/types';
 import type { StoreState } from './useStore';
 
 export type Get = () => StoreState;
@@ -16,3 +17,10 @@ export function spoken(t: number | string): string {
   return `${day} at ${clock}`;
 }
 export const replace = <T extends { id: string }>(list: T[], id: string, patch: Partial<T>): T[] => list.map((x) => (x.id === id ? { ...x, ...patch, id: x.id } : x));
+
+const digitsOf = (v: string) => v.replace(/\D/g, '').slice(-10);
+/** Is this somebody we know? The same name, or the same number with a name that fits. A number alone isn't enough: families and offices share one. */
+export function knownAs(contacts: Contact[], name: string, phone = ''): Contact | undefined {
+  const said = name.trim().toLowerCase(), words = said.split(/\s+/);
+  return contacts.find((c) => `${c.firstName} ${c.lastName}`.trim().toLowerCase() === said) ?? (digitsOf(phone).length > 6 ? contacts.find((c) => digitsOf(c.phone) === digitsOf(phone) && (!said || [c.firstName, c.lastName].some((n) => n && words.includes(n.toLowerCase())))) : undefined);
+}

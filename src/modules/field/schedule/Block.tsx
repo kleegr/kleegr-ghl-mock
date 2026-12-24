@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { Check, CircleSlash, Truck, Wrench } from 'lucide-react';
+import { Check, CircleSlash, MapPin, Truck, Wrench } from 'lucide-react';
 import type { Visit } from '@/types';
 import { cx } from '@/utils';
 import type { FieldData } from '../useField';
@@ -11,7 +11,7 @@ const pale = (hex: string) => `${hex}2e`;
 /** One visit on the board, in its worker's color. A finger presses it, or holds and pulls it. */
 export function Block({ v, d, color, style, on, tall, onPress }: { v: Visit; d: FieldData; color: string; style: React.CSSProperties; on: boolean; /** in the week it stands upright */ tall?: boolean; onPress: () => void }) {
   const can = movable(v), what: What = { kind: 'visit', id: v.id, minutes: between(v.start, v.end) }, { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: v.id, data: what, disabled: !can });
-  const done = over(v), Icon = v.status === 'completed' ? Check : v.status === 'noshow' ? CircleSlash : v.status === 'onway' ? Truck : Wrench, word = d.rules.words[v.status];
+  const done = over(v), Icon = v.status === 'completed' ? Check : v.status === 'noshow' ? CircleSlash : v.status === 'onway' ? Truck : v.status === 'checkedin' ? MapPin : Wrench, word = d.rules.words[v.status];
   return (
     <div ref={setNodeRef} {...attributes} {...listeners} role="button" tabIndex={0} aria-label={`${nameOf(d.customer(v.jobId))}, ${v.title}, ${hours(v.start, v.end)}, ${word}`} data-id={v.id} data-block={v.id} data-tour="field.visit" title={`${nameOf(d.customer(v.jobId))}\n${v.title}\n${hours(v.start, v.end)}, ${word}`}
       onClick={(e) => { e.stopPropagation(); onPress(); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPress(); } }}
@@ -20,7 +20,7 @@ export function Block({ v, d, color, style, on, tall, onPress }: { v: Visit; d: 
       <span className="flex items-center gap-1"><span className="min-w-0 flex-1 truncate font-semibold">{nameOf(d.customer(v.jobId))}</span><Icon size={13} className="shrink-0" style={done ? { color } : undefined} /></span>
       <span className={cx('truncate', done && 'text-ink-muted')}>{hours(v.start, v.end)}</span>
       {tall && <span className={cx('truncate', done ? 'text-ink-muted' : 'text-white/90')}>{v.title}</span>}
-      {(tall ? v.status !== 'pending' : v.status !== 'pending' && !done) && <span className={cx('truncate font-semibold', tall && 'mt-auto')}>{word}</span>}
+      {tall && v.status !== 'pending' && <span className="mt-auto truncate font-semibold">{word}</span>}
     </div>
   );
 }
