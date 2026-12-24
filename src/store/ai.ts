@@ -6,6 +6,9 @@ import { asKnown, findPassages } from '@/data/passages';
 import { either, timesIn } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
+/** What somebody has with us already, people/live.ts puts it in: gives back what has to happen instead of an ordinary answer. */
+export const ownThing: { of?: (contactId: ID, m: Message) => (() => void) | undefined } = {};
+
 /** A working hour some days back, never on a day of rest. */
 const past = (days: number, minute: number) => new Date(weekday(at(addDays(startOfDay(Date.now()), -days), minute))).toISOString();
 export interface AiSlice {
@@ -205,6 +208,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     setAiLimit: (n) => set((s) => ({ aiUsage: { ...s.aiUsage, limit: Math.max(0, Math.round(n)) } })),
 
     agentTurn: (contactId, m) => {
+      // he writes about an order he has with us: that's written on it, and answered, the same as on the phone
+      const own = ownThing.of?.(contactId, m); if (own) return own();
       const s = get(), a = s.chatAgents.find((x) => x.mode !== 'off' && x.channels.includes(m.channel)); if (!a || m.channel === 'whatsapp' || m.channel === 'call' || usedAi(s.aiUsage) >= s.aiUsage.limit) return;
       const old = timers.get(contactId); if (old) clearTimeout(old);
       timers.set(contactId, setTimeout(() => {

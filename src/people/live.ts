@@ -15,6 +15,8 @@ import { ping, swoosh } from './sound';
 import { mailOf } from '@/data/addresses';
 import { phone as toPapers, sendsPaper } from './papers';
 import { backTo } from './backs';
+import { aboutHis, putWish } from './mine';
+import { ownThing } from '@/store/ai';
 import { phones } from './phones';
 
 export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
@@ -120,7 +122,7 @@ let lastShown = 0;
 function arrives(m: Message) {
   const s = S(), id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (!id || !c || c.dnd) return;
   const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (live.hush && !mine && !crowd && id !== live.star) return; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
-  if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && now - lastShown > 7000)) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
+  if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && (now - lastShown > 7000 || (phones.off && (live.small || !m.auto))))) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
   if (mine) return; if (crowd) return crowdAnswers(id, m, crowd); if (m.auto && live.crowd?.ids.includes(id) && !live.crowd.taken) return;
@@ -140,6 +142,12 @@ function arrives(m: Message) {
 /** What somebody answers to the next thing he gets, when it's a number that has to fit: a carrier's price, a supplier's day. */
 export const answersWith = new Map<ID, string>();
 const still = (m: Message) => S().messages.some((x) => x.id === m.id);
+
+/** "I need two more people for Monday, seven instead of five", as a text: it stands on his order at once, the office says yes, and he gets an answer. */
+ownThing.of = (id, m) => {
+  const x = m.channel === 'call' ? undefined : aboutHis(id, m.body), a = x?.ask; if (!x || !a?.wish) return undefined;
+  return () => { putWish(a); setTimeout(() => { if (!still(m)) return; S().write(id, x.line.replace(/ Anything else\?$/, ''), { channel: m.channel, auto: 'AI answers', ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? 'Your order'}` } : {}) }); }, 1500 * people.pace); };
+};
 
 // ── one text to many ──────────────────────────────────────────────────────
 type Kind = [Crowd['said'][ID] | '', number, string[]];
