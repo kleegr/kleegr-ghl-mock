@@ -33,7 +33,7 @@ export function List<T extends { id: string }>({ rows, columns, onOpen, menu, ma
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
         <span>Showing {from + 1} to {from + shown.length} of {rows.length} results</span>
         <span className="flex items-center gap-3">Rows per page<SelectField label="Rows per page" value={size} onChange={setSize} options={['10', '20', '50'].map((v) => ({ value: v, label: v }))} className="w-16" />
-          <span className="flex gap-1">{Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - at) < 3).map((n) => <button key={n} type="button" aria-label={`Page ${n}`} onClick={() => setPage(n)} className={cx('h-8 min-w-[32px] rounded-md px-1 font-medium', n === at ? 'border border-[#2970ff] text-ink' : 'hover:bg-[#f2f4f7]')}>{n}</button>)}</span>
+          <span className="flex gap-1">{Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - at) < 3).map((n) => <button key={n} type="button" aria-label={`Page ${n}`} aria-current={n === at ? 'page' : undefined} onClick={() => setPage(n)} className={cx('h-8 min-w-[32px] rounded-md px-1 font-medium', n === at ? 'border border-[#2970ff] text-ink' : 'hover:bg-[#f2f4f7]')}>{n}</button>)}</span>
         </span>
       </div>
     </>

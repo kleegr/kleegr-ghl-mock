@@ -29,7 +29,7 @@ function person(c: Ctx, name: unknown): User {
   const n = bare(str(name)), w = n.toLowerCase().split(' ')[0], all = c.store().users.filter((u) => u.status !== 'disabled'); if (!n) throw new Problem('Who goes?');
   const hit = all.find((u) => u.name.toLowerCase().split(' ').includes(w)) ?? all.find((u) => sound(u.name.split(' ')[0]) === sound(w)) ?? (/^(me|myself|i)$/i.test(n) ? all.find((u) => u.isCurrentUser) : undefined);
   if (!hit) return c.store().addStaff({ name: n.replace(/\b\p{L}/gu, (x) => x.toUpperCase()), title: 'Field', field: true });
-  if (!hit.field) c.store().updateStaff(hit.id, { field: true, home: hit.home ?? { x: 50, y: 50 } }); return c.store().users.find((u) => u.id === hit.id)!;
+  if (!hit.field) c.store().putOnSchedule(hit.id, true); return c.store().users.find((u) => u.id === hit.id)!;
 }
 /** Is this one of his people, and not a customer? */
 const staff = (c: Ctx, name: unknown) => { const w = bare(str(name)).toLowerCase().split(' ')[0]; return w ? c.store().users.find((u) => u.name.toLowerCase().split(' ')[0] === w || sound(u.name.split(' ')[0]) === sound(w)) : undefined; };

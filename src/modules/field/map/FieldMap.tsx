@@ -72,7 +72,7 @@ export function FieldMap({ pins = [], ways = [], homes = [], rings = [], onPin, 
         ))}
       </svg>
       <div className="absolute bottom-3 right-3 flex flex-col overflow-hidden rounded-md border border-line-strong bg-surface shadow-xs">
-        {([['Closer', Plus, () => zoom(0.7)], ['Further', Minus, () => zoom(1.4)], ['Show all', Scan, () => setMoved(null)]] as const).map(([label, Icon, on]) => <button key={label} type="button" aria-label={label} title={label} onClick={on} className="grid h-9 w-9 place-items-center border-t border-line text-ink-muted first:border-t-0 hover:bg-surface-sunken"><Icon size={16} /></button>)}
+        {([['Closer', Plus, () => zoom(0.7)], ['Further', Minus, () => zoom(1.4)], ['Show all', Scan, () => setMoved(null)]] as const).map(([label, Icon, on]) => <button key={label} type="button" aria-label={label} title={label} disabled={label === 'Show all' && !moved} onClick={on} className="grid h-9 w-9 place-items-center border-t border-line text-ink-muted first:border-t-0 hover:bg-surface-sunken disabled:text-ink-subtle disabled:hover:bg-transparent"><Icon size={16} /></button>)}
       </div>
     </div>
   );

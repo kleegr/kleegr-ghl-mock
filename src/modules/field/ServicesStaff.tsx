@@ -36,7 +36,7 @@ function Staff() {
         { head: 'Staff name', cell: (u) => <span className="flex items-center gap-2.5"><Face user={u} size={28} /><Two a={u.name} b={u.title} /></span> }, { head: 'Phone number', className: 'whitespace-nowrap', cell: (u) => u.phone ?? '' },
         { head: 'Services', cell: (u) => (!u.field ? <span className="text-ink-gray">In the office</span> : !u.serviceIds?.length ? 'All services' : many(u.serviceIds.length, 'service')) },
         { head: 'Next days off', cell: (u) => { const l = (u.daysOff ?? []).filter((k) => k >= today).sort(); return l.length ? <span className="text-warn">{l.slice(0, 2).map((k) => shortDay(`${k}T12:00`)).join(' · ')}{l.length > 2 ? ` +${l.length - 2}` : ''}</span> : <span className="text-ink-gray">None</span>; } },
-        { head: 'On the schedule', cell: (u) => <Switch on={!!u.field} label={`${u.name} on the schedule`} onChange={(field) => act().updateStaff(u.id, { field, home: u.home ?? { x: 50, y: 50 } })} /> },
+        { head: 'On the schedule', cell: (u) => <Switch on={!!u.field} label={`${u.name} on the schedule`} tour="field.staff.on" onChange={(on) => act().putOnSchedule(u.id, on)} /> },
       ]} />
       {open && <StaffForm user={open === 'new' ? undefined : open} onClose={() => setOpen(null)} />}
     </>
@@ -67,7 +67,7 @@ function Areas() {
       {view === 'map' ? <FieldMap className="h-[560px] rounded-lg border border-line" tour="field.areas.map" rings={d.areas.map((a) => ({ id: a.id, spot: a.spot, miles: a.radius, name: a.name }))} homes={d.crew.filter((u) => u.home).map((u) => ({ spot: u.home!, color: u.avatarColor, name: `${u.name} starts here` }))} pins={d.contacts.filter((c) => c.spot).map((c) => ({ id: c.id, spot: c.spot!, color: d.areas.some((a) => inArea(a, c)) ? '#155eef' : '#d92d20', name: `${c.firstName} ${c.lastName}` })).slice(0, 60)} />
         : <List tour="field.areas" rows={d.areas} onOpen={setOpen} empty={{ title: 'No service areas yet', body: 'Draw a circle around a town: that is where you go.', action: <Button onClick={() => setOpen('new')}>New service area</Button> }} menu={(a) => [{ label: 'Change', icon: Pencil, onPick: () => setOpen(a) }, { label: 'Delete', icon: Trash2, danger: true, onPick: () => setGone(a) }]} columns={[
           { head: 'Name', cell: (a) => <b className="font-medium text-ink">{a.name}</b> }, { head: 'Coverage', cell: (a) => <Two a={`${a.radius} mi radius`} b={`${nearest(a.spot)}, ${many(TOWNS.filter((t) => inArea(a, { spot: { x: t[2], y: t[3] } })).length, 'town')}`} /> },
-          { head: 'Assigned staff', cell: (a) => <span className="flex -space-x-1.5">{a.userIds.map((u) => d.user(u)).filter(Boolean).map((u) => <Face key={u!.id} user={u} size={28} />)}</span> }, { head: 'Travel fee', cell: (a) => (a.fee ? cash(a.fee) : 'No travel fee') },
+          { head: 'Assigned staff', cell: (a) => { const l = a.userIds.map((u) => d.user(u)).filter((u) => u?.field); return l.length ? <span className="flex -space-x-1.5">{l.map((u) => <Face key={u!.id} user={u} size={28} />)}</span> : <span className="text-ink-gray">Nobody</span>; } }, { head: 'Travel fee', cell: (a) => (a.fee ? cash(a.fee) : 'No travel fee') },
         ]} />}
       {open && <AreaForm area={open === 'new' ? undefined : open} onClose={() => setOpen(null)} />}
       {gone && <Confirm title="Delete this service area?" yes="Delete" danger onClose={() => setGone(null)} onYes={() => act().removeArea(gone.id)}>{gone.name}. The customers there stay.</Confirm>}

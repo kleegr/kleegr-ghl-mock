@@ -46,6 +46,9 @@ export interface FieldSlice {
   /** "Yossi isn't coming today": the day is off, his visits go to who's free. tell = whose hour changes gets a text. What nobody can take stands without a name. Returns what changed. */
   coverDay: (userId: ID, day: number, o?: { tell?: boolean }) => { visitId: ID; userId?: ID; start?: number; sameDay: boolean }[];
 
+  /** Goes out to customers from now on, or not any more. Counts for every area. */
+  putOnSchedule: (userId: ID, on: boolean) => void;
+
   addArea: (x: Omit<ServiceArea, 'id'>) => void;
   updateArea: (id: ID, patch: Partial<ServiceArea>) => void;
   removeArea: (id: ID) => void;
@@ -114,6 +117,8 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
       l.forEach((x) => { const was = get().visits.find((v) => v.id === x.visitId); get().moveVisit(x.visitId, x.slot ? { start: x.slot.start, userId: x.slot.userId, tell: o?.tell && +new Date(was!.start) !== x.slot.start } : { userId: null }); });
       return l.map((x) => ({ visitId: x.visitId, userId: x.slot?.userId, start: x.slot?.start, sameDay: x.sameDay }));
     },
+
+    putOnSchedule: (id, on) => set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, field: on, home: u.home ?? { x: 50, y: 50 } } : u)), areas: on ? s.areas.map((a) => (a.userIds.includes(id) ? a : { ...a, userIds: [...a.userIds, id] })) : s.areas })),
 
     addArea: (x) => set((s) => ({ areas: [...s.areas, { ...x, id: newId('area') }] })),
     updateArea: (id, patch) => set((s) => ({ areas: replace(s.areas, id, patch) })),
