@@ -22,6 +22,7 @@ import { withWhatsApp } from './whatsapp';
 import { STEP_LABEL, stepsOf, triggerFromWords, pastRuns } from './rules';
 import { withTalks } from './aiTalks';
 import { mailOf, siteOf, workMailOf } from './addresses';
+import { thanks } from '@/modules/office/write';
 import { withOrders } from '@/modules/payments/lib/made';
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -210,7 +211,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   workflows.forEach((w) => { w.activeEnrolled = runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; });
 
   // ── reviews, campaigns ───────────────────────────────────────────────
-  const reviews: Review[] = p.reviews.slice(0, 12).map((r, i) => { const c = C(i * 3 + 7), rating = Math.min(5, Math.max(1, Math.round(r.stars))) as Review['rating']; return { id: `rev_${i + 1}`, source: i % 4 === 3 ? 'facebook' : 'google', rating, author: `${c.firstName} ${c.lastName}`, contactId: c.id, text: r.words, createdAt: past(`rv${i}`, i * 14, i * 19 + 4), replied: rating >= 4 && i % 3 !== 1, replyText: rating >= 4 && i % 3 !== 1 ? 'Thank you! It was a pleasure.' : undefined }; });
+  const reviews: Review[] = p.reviews.slice(0, 12).map((r, i) => { const c = C(i * 3 + 7), rating = Math.min(5, Math.max(1, Math.round(r.stars))) as Review['rating']; return { id: `rev_${i + 1}`, source: i % 4 === 3 ? 'facebook' : 'google', rating, author: `${c.firstName} ${c.lastName}`, contactId: c.id, text: r.words, createdAt: past(`rv${i}`, i * 14, i * 19 + 4), replied: rating >= 4 && i % 3 !== 1, replyText: undefined as string | undefined }; }); reviews.forEach((r) => { if (r.replied) r.replyText = thanks(r, account); });
   const reviewRequests: ReviewRequest[] = Array.from({ length: 9 }, (_, i) => ({ id: `rr_${i + 1}`, contactId: C(i * 3 + 7).id, channel: i % 4 ? 'sms' : 'email', at: past(`rs${i}`, i, i * 3 + 3), auto: 'Thank you and a review', status: (['reviewed', 'sent', 'opened'] as const)[i % 3] }));
   const everyone = contacts.filter((c) => !c.dnd).length, regular = contacts.filter((c) => c.tags.includes('regular')).length, quiet = contacts.filter((c) => c.tags.includes('quiet')).length;
   const campaigns: Campaign[] = [

@@ -6,7 +6,7 @@ import type { ID, Ticket } from '@/types';
 import { useStore } from '@/store/useStore';
 import { newId } from '@/store/base';
 import { at, dayKey, startOfDay, workday } from '@/data/hours';
-import { useLive } from '@/people';
+import { useLive, usePhonesOff } from '@/people';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
 import { say as tell } from '../office/kit';
@@ -20,7 +20,7 @@ const BADGE: Record<Ticket['priority'], [string, string]> = { urgent: ['#dc2626'
 const TOP = 'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12px] font-semibold';
 
 export function TicketWindow({ id, onClose, full }: { id: ID; onClose: () => void; full?: boolean }) {
-  const t = useStore((s) => s.tickets.find((x) => x.id === id)), users = useStore((s) => s.users), contacts = useStore((s) => s.contacts), tickets = useStore((s) => s.tickets), account = useStore((s) => s.account), snippets = useStore((s) => s.snippets), { updateTicket, replyTicket, noteTicket, removeTicket } = useStore.getState(), go = useGo(), phone = useLive((s) => !!s.phone && !s.small);
+  const t = useStore((s) => s.tickets.find((x) => x.id === id)), users = useStore((s) => s.users), contacts = useStore((s) => s.contacts), tickets = useStore((s) => s.tickets), account = useStore((s) => s.account), snippets = useStore((s) => s.snippets), { updateTicket, replyTicket, noteTicket, removeTicket } = useStore.getState(), go = useGo(), away = usePhonesOff(), phone = useLive((s) => !!s.phone && !s.small) && !away;
   const [tab, setTab] = useState<'thread' | 'tasks'>('thread'), [edit, setEdit] = useState<Partial<Ticket>>({}), [shut, setShut] = useState(false), [person, setPerson] = useState(false), [words, setWords] = useState(''), [way, setWay] = useState<'reply' | 'note'>('reply'), [subject, setSubject] = useState<string | null>(null), [on, setOn] = useState(false), [tag, setTag] = useState(''), [step, setStep] = useState(''), [turn, setTurn] = useState(0), [held, setHeld] = useState<{ body: string; stage?: StageId } | null>(null), end = useRef<HTMLDivElement>(null), box = useRef<HTMLTextAreaElement>(null), timer = useRef<number>();
   useEffect(() => { if (t?.unread) updateTicket(id, { unread: false }); }, [id, t?.unread]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [t?.thread.length, t?.notes.length, held, tab]);
@@ -63,18 +63,18 @@ export function TicketWindow({ id, onClose, full }: { id: ID; onClose: () => voi
   const body = (
     <div data-tour="tickets.window" data-id={t.id} className={cx('flex min-h-0 w-full flex-1 bg-white text-gray-900', full && 'h-full flex-row-reverse')}>
       {side}
-      <section className="relative flex min-w-0 flex-1 flex-col">
-        <header className={cx('flex min-h-14 shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-2', own ? 'border-amber-100 bg-amber-50/40' : 'border-slate-200')}>
+      <section style={{ containerType: 'inline-size' }} className="relative flex min-w-0 flex-1 flex-col">
+        <header className={cx('relative flex min-h-14 shrink-0 flex-wrap items-center gap-1.5 border-b py-2 pl-4', full ? 'pr-4' : 'pr-14', own ? 'border-amber-100 bg-amber-50/40' : 'border-slate-200')}>
           {([['thread', own ? 'Task' : 'Thread', own ? ClipboardList : Mail], ['tasks', own ? 'Subtasks' : 'Tasks', ListTree]] as const).map(([k, label, I]) => <button key={k} type="button" onClick={() => setTab(k)} className={cx('flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold', tab === k ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100')}><I size={14} />{label}{k === 'tasks' && !!t.steps?.length && <span className="rounded-full bg-slate-200 px-1.5 text-[10px] leading-4 text-slate-700">{t.steps.length}</span>}</button>)}
           <span className="flex-1" />
           <span data-id="stage_now" className="rounded-full border px-2 text-[10.5px] font-bold uppercase leading-[20px] tracking-wide" style={{ color: st.color, borderColor: `${st.color}55`, background: `${st.color}12` }}>{st.label}</span>
           {over_ ? <button type="button" onClick={() => now({ stage: 'open' })} className={cx(TOP, 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100')}><RotateCcw size={13} />Reopen</button> : <><button type="button" data-id="stage_resolved" onClick={() => { now({ stage: 'resolved' }); tell('Marked resolved'); }} className={cx(TOP, 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100')}><CheckCircle2 size={13} />Resolve</button><button type="button" onClick={() => { now({ stage: 'archived' }); tell('Ticket closed'); onClose(); }} className={cx(TOP, 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}><XCircle size={13} />Close</button></>}
-          <button type="button" onClick={() => { now({ unread: true }); onClose(); }} className={cx(TOP, 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50')}><MailOpen size={13} />Mark Unread</button>
-          <button type="button" aria-label="Refresh" title="Refresh" onClick={() => setTurn(turn + 1)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><RefreshCw size={16} style={{ transform: `rotate(${turn * 360}deg)`, transition: 'transform .6s' }} /></button>
+          <button type="button" aria-label="Mark Unread" title="Mark Unread" onClick={() => { now({ unread: true }); onClose(); }} className={cx(TOP, 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50')}><MailOpen size={13} /><span className="hidden md:inline">Mark Unread</span></button>
+          <button type="button" aria-label="Refresh" title="Refresh" onClick={() => setTurn(turn + 1)} className="hidden h-8 md:grid w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><RefreshCw size={16} style={{ transform: `rotate(${turn * 360}deg)`, transition: 'transform .6s' }} /></button>
           <button type="button" aria-label="Delete ticket" title="Delete" onClick={() => { removeTicket(t.id); onClose(); tell('Ticket deleted'); }} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500"><Trash2 size={16} /></button>
           <span className="h-4 w-px bg-slate-200" />
           {c && <button type="button" aria-label="Contact info" title="Contact info" aria-pressed={person} onClick={() => setPerson(!person)} className={cx('grid h-8 w-8 place-items-center rounded-lg', person ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:bg-slate-100')}><User size={16} /></button>}
-          {!full && <button type="button" aria-label="Close" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>}
+          {!full && <button type="button" aria-label="Close" onClick={onClose} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>}
         </header>
         {asleep(t) ? <p className="border-b border-indigo-100 bg-indigo-50 px-4 py-2 text-[12.5px] text-indigo-700">Snoozed until {new Date(t.snoozedUntil!).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}. <button type="button" className="font-semibold underline" onClick={() => now({ snoozedUntil: undefined })}>Bring it back</button></p> : <p className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50/50 px-4 py-2 text-[12.5px] text-emerald-700"><User size={13} />Only you are viewing this ticket</p>}
         <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 px-4 py-2">
