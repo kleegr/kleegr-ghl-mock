@@ -1,6 +1,7 @@
 /** Under the assistant's words hangs a small picture of what changed in Kleegr. It's drawn from the account as it stands now, and a tap opens the real place. */
 import { CalendarDays, Check, CircleDashed, ChevronRight, CreditCard, FileText, MessageCircle, UserRound } from 'lucide-react';
 import type { WaNote } from '@/types';
+import { STATUS_COLORS } from '@/store/phone';
 import { useStore } from '@/store/useStore';
 import { spoken, usd } from '@/store/base';
 import { dayKey } from '@/data/hours';
@@ -23,8 +24,8 @@ export function Shows({ n, onOpen }: { n: WaNote; onOpen: () => void }) {
       <span className="min-w-0 flex-1 space-y-1">{l.map((x) => { const p = s.contacts.find((c) => c.id === x.contactId), me = x.id === id; return <span key={x.id} className={cx('flex items-center gap-2 rounded px-2 py-1 text-[12.5px] leading-4', me ? (x.status === 'cancelled' ? 'bg-[#fde8ec] text-[#b80531] line-through' : 'wa-pop bg-[#1f6feb] font-medium text-white') : 'bg-[#eef3fb] text-[#54656f]')}><span className="shrink-0 tabular-nums">{clockTime(x.startTime)}</span><span className="truncate">{x.blocked ? 'Closed' : p ? fullName(p) : x.title}</span></span>; })}</span></span></Shell>;
   }
   if (kind === 'status') {
-    const x = s.statuses.find((y) => y.id === id), words = x?.words ?? n.post ?? ''; const card = <span className="flex min-h-[132px] items-center justify-center rounded-[6px] px-5 py-4 text-center text-[17px] font-medium leading-[23px] text-white" style={{ background: x?.color ?? '#0f766e' }}>{words}</span>;
-    return x ? <Shell icon={<CircleDashed {...app} />} title={x.viewers.length ? `Seen by ${x.viewers.length} · Open in Kleegr` : 'Open in Kleegr · WhatsApp Status'} onOpen={onOpen}>{card}</Shell> : <span className="mb-1.5 block w-[300px] max-w-full">{card}</span>;
+    const x = s.statuses.find((y) => y.id === id), words = x?.words ?? n.post ?? ''; const card = <span className="flex min-h-[132px] items-center justify-center rounded-[6px] px-5 py-4 text-center text-[17px] font-medium leading-[23px] text-white" style={{ background: x?.color ?? STATUS_COLORS[s.statuses.length % 8] }}>{words}</span>;
+    return x ? <Shell icon={<CircleDashed {...app} />} title={x.viewers.length ? `Seen by ${x.viewers.length} people` : 'Open in Kleegr · WhatsApp Status'} onOpen={onOpen}>{card}</Shell> : <span className="mb-1.5 block w-[300px] max-w-full">{card}</span>;
   }
   if (kind === 'message' || kind === 'review' || kind === 'group') {
     const p = s.contacts.find((c) => c.id === id); return <Shell icon={<MessageCircle {...app} />} title={place} onOpen={onOpen}>{kind === 'review' ? <span className="text-[13px] text-[#54656f]">To {p && fullName(p)}: how did we do? ⭐⭐⭐⭐⭐</span> : undefined}</Shell>;

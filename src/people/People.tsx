@@ -66,7 +66,7 @@ export function People() {
   // read, and nothing more is coming: it steps aside. Has it a place of its own, it covers nothing and stays: it goes with the page, or when nobody has touched anything for a while
   if (call && phone) called.current = phone.n; const place = tall || room, wait = place ? 20_000 : called.current === phone?.n ? 3500 : at.over ? 5000 : 7000;
   useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId) || performance.now() - moved.current < (place ? 40_000 : 3000)) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
-  const name = who ? `${who.firstName} ${who.lastName}`.trim() : '', wrap = below ? { left: 0, right: panel, bottom: 12, justifyContent: 'center' } : room ? { right: 16, bottom: 0, top: 0, alignItems: 'center' } : { right: out && !own ? at.right : edge + 12, bottom: !out && !own && pathname === '/whatsapp' ? 84 : 12 };
+  const name = who ? `${who.firstName} ${who.lastName}`.trim() : '', wrap = below ? { left: 0, right: panel, bottom: 12, justifyContent: 'center' } : room ? { right: 16, bottom: 0, top: /* under the row of trades, when it's there */ 'var(--kl-top, 0px)', maxHeight: 'calc(100 * var(--vh, 1vh) - var(--kl-top, 0px))', alignItems: 'center' } : { right: out && !own ? at.right : edge + 12, bottom: !out && !own && pathname === '/whatsapp' ? 84 : 12 };
   return (
     <>
       <style>{CSS}</style>
