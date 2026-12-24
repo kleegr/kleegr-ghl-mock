@@ -486,6 +486,8 @@ export interface ChatAgent {
   calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
   /** The talk that made it. */
   talk: { who: 'you' | 'ai'; text: string; picks?: string[] }[];
+  /** Him as the customer, trying it out. */
+  tries?: { at: string; who: 'you' | 'ai'; text: string; gap?: ID; note?: string }[];
   updatedAt: string;
 }
 export interface VoiceAgent {

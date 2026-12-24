@@ -9,17 +9,19 @@ import { Popover } from '@/modules/dashboard/Popover';
 import { usePagePath } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
 import { useFocus } from '@/utils/useFocus';
-import { spoken } from '@/store/base';
 import type { Channel, ChatAgent, ID } from '@/types';
 import { cx } from '@/utils';
 import { waiting } from './ask';
 import { nameOf } from './askRead';
+import { tryReply, tryWords } from './tries';
 import { AGENT_CHANNELS, ChannelMark, channelName, Chip, Face, MODES, Pill, Switch, TalkField, useBottom, useOpen, Whole } from './parts';
 
-interface Try { who: 'you' | 'ai'; text: string; /** It didn't know: the question on the list. */ gap?: ID; note?: string }
+/** Opens on what was done last: told something, or tried. */
+const last = (a: ChatAgent) => { const t = a.tries?.[a.tries.length - 1]; return t && +new Date(a.updatedAt) - +new Date(t.at) < 1500 ? 'test' : 'change'; };
 
 export function ChatAgentPage({ agent }: { agent: ChatAgent }) {
-  const s = useStore(), navigate = useNavigate(), [side, setSide] = useState<'change' | 'test'>('change'), [recent, setRecent] = useState(false), [said, setSaid] = useState<Try[]>([]);
+  const s = useStore(), navigate = useNavigate(), [side, setSide] = useState<'change' | 'test'>(last(agent)), [recent, setRecent] = useState(false), tried = agent.tries?.length ?? 0, told = agent.talk.length, was = useRef({ tried, told });
+  useEffect(() => { if (tried > was.current.tried) setSide('test'); else if (told > was.current.told) setSide('change'); was.current = { tried, told }; }, [tried, told]);
   usePagePath('Conversation AI');
   useFocus('agent', (id) => { if (id) navigate(`/ai/conversation/${id}`); });
   return (
@@ -32,7 +34,7 @@ export function ChatAgentPage({ agent }: { agent: ChatAgent }) {
           </Popover>
         </div>
         <div className="flex justify-center px-5 pb-2"><Switch label="Change it or test it" value={side} onChange={setSide} tour="ai.sides" options={[{ id: 'change', label: 'Tell it what to do' }, { id: 'test', label: 'Test agent' }]} /></div>
-        {side === 'change' ? <Change agent={agent} onTest={() => setSide('test')} /> : <Test agent={agent} said={said} setSaid={setSaid} onTell={() => setSide('change')} />}
+        {side === 'change' ? <Change agent={agent} onTest={() => setSide('test')} /> : <Test agent={agent} onTell={() => setSide('change')} />}
       </div>
       <Settings agent={agent} onTest={() => setSide('test')} />
     </Whole>
@@ -62,17 +64,10 @@ function Change({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
 }
 
 /** Him as the customer. It answers for real, out of the services, the hours and the answers in here. Nothing is sent to anybody. */
-function Test({ agent, said, setSaid, onTell }: { agent: ChatAgent; said: Try[]; setSaid: React.Dispatch<React.SetStateAction<Try[]>>; onTell: () => void }) {
-  const s = useStore(), [busy, setBusy] = useState(false), box = useBottom(`${said.length}${busy}`), timer = useRef(0);
+function Test({ agent, onTell }: { agent: ChatAgent; onTell: () => void }) {
+  const s = useStore(), [busy, setBusy] = useState(false), said = agent.tries ?? [], box = useBottom(`${said.length}${busy}`), timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const ask = (words: string) => {
-    const before = said.map((x) => x.text); setSaid((l) => [...l, { who: 'you', text: words }]); setBusy(true);
-    timer.current = window.setTimeout(() => {
-      const n = useStore.getState(), r = n.tryAgent(agent.id, words, before); let gap: ID | undefined; if (r.gap) { n.addGap(r.gap, 'Tried by you', agent.id); gap = useStore.getState().gaps.find((g) => g.q.toLowerCase() === r.gap!.toLowerCase() && !g.answer)?.id; }
-      const cal = n.calendars.find((c) => c.id === agent.calendarId)?.name ?? n.calendars[0]?.name, man = n.users.find((u) => u.id === agent.handoverTo)?.name ?? n.account.owner;
-      setSaid((l) => [...l, { who: 'ai', text: r.text, gap, note: r.at ? `With a customer it now books ${spoken(r.at)} on ${cal}.` : r.hand ? `With a customer this goes to ${man}.` : undefined }]); setBusy(false);
-    }, 650);
-  };
+  const ask = (words: string) => { tryWords(agent.id, words); setBusy(true); timer.current = window.setTimeout(() => { tryReply(agent.id); setBusy(false); }, 650); };
   const paid = s.products.find((p) => p.price > 0), again = [...said].reverse().find((x) => x.who === 'you')?.text, tries = [paid && `How much is ${paid.name}?`, 'Can I come in tomorrow?', s.gaps.find((g) => !g.answer)?.q, 'I want to talk to a person'].filter((x): x is string => !!x);
   return (
     <>
@@ -86,7 +81,7 @@ function Test({ agent, said, setSaid, onTell }: { agent: ChatAgent; said: Try[];
           </div>))}
         {busy && <p className="ml-8 text-sm text-ink-gray" role="status">Writing...</p>}
         <div className="flex flex-wrap gap-2 pt-1">
-          {said.length ? <>{again && !busy && <Pill onClick={() => ask(again)} icon={<RotateCcw size={13} />} tour="ai.askAgain">Ask that again</Pill>}<Pill onClick={onTell} icon={<Pencil size={13} />}>Tell it how to behave</Pill><Pill onClick={() => setSaid([])}>Start over</Pill></> : tries.map((q) => <Pill key={q} onClick={() => ask(q)}>{q}</Pill>)}
+          {said.length ? <>{again && !busy && <Pill onClick={() => ask(again)} icon={<RotateCcw size={13} />} tour="ai.askAgain">Ask that again</Pill>}<Pill onClick={onTell} icon={<Pencil size={13} />}>Tell it how to behave</Pill><Pill onClick={() => s.updateChatAgent(agent.id, { tries: [] })}>Start over</Pill></> : tries.map((q) => <Pill key={q} onClick={() => ask(q)}>{q}</Pill>)}
         </div>
       </div></div>
       <div className="px-5 pb-5 pt-2"><TalkField className="mx-auto max-w-[460px]" label="Write as a customer" placeholder="Write as a customer..." onSend={ask} disabled={busy} tour="ai.test" rows={2} /></div>
