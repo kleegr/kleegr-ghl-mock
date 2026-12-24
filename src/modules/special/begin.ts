@@ -12,6 +12,8 @@ export const useTalk = create<Talked>(() => ({ from: 0, ids: [] }));
 let pend: { place?: ID; box?: string; from: number; at: number } | undefined, until = 0, on = false, rev = -1;
 /** `place`: where the button stands. The page tells it before every press, the AI when it does one. */
 export function begin(place?: ID, ai?: boolean, box?: string) { hear(); if (ai && pend && performance.now() - pend.at < 400) return; pend = { place, box, from: useStore.getState().messages.length, at: performance.now() }; }
+/** The AI says which card it was about when it's done: a talk about one house doesn't stand in another one. */
+export function about(place: ID) { if (!pend || pend.place) return; pend.place = place; const t = useTalk.getState(); if (!t.place && t.from === pend.from && t.ids.length) useTalk.setState({ place }); }
 /** What comes after an answer goes out now: whoever hears something belongs to the same talk. */
 export const goesOn = () => { if (useTalk.getState().ids.length) until = Math.max(until, performance.now() + 1500); };
 function hear() {

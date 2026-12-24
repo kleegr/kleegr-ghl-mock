@@ -62,6 +62,11 @@ export function hear(said: string, x: Facts, labels = true): Heard {
   if (st.some((k) => k === 'won' || k === 'lost')) for (const c of conds) if (c.field === 'created') c.field = 'updated';      // lost this month: that's when it was lost
   for (const p of x.data.pipelines.slice(1)) eat(new RegExp(`(?<![\\w])${esc(p.name.toLowerCase())}(?![\\w])`), () => { if (labels) out.pipeline = p.id; else add('pipeline', 'is', p.id); });
   near('stage'); near('source'); near('tags');
+  // "who didn't answer my price": the steps where a price is out and nobody said yes yet
+  const PRICE = '(?:prices?|estimates?|quotes?|offers?|proposals?|bids?)';
+  if (!conds.some((c) => c.field === 'stage')) eat(new RegExp(`\\b(?:(?:did ?n'?t|have ?n'?t|has ?n'?t|never|nobody|no ?one|not) (?:yet )?(?:answer(?:ed)?|repl(?:y|ied)|sa(?:y|id) (?:yes|anything)|c[ao]me back)(?: (?:me|us|yet|to|on|about|for))* (?:my |our |the |a |his )?${PRICE}|(?:no |without an? |waits? for an? |waiting for an? )(?:answer|yes|reply) (?:to|on|about|for) (?:my |our |the |a )?${PRICE}|(?:got|has|have|with|sent|gave)(?: (?:them|him|her|out|my|our|the|a|an))* ${PRICE}|${PRICE}(?: (?:is|are|was|were|went|that|which|already|been|has|have))* (?:out|sent))\\b`), () => {
+    const fits = (n: string) => (new RegExp(PRICE, 'i').test(n) && /\b(out|sent|given|gave|waits?|with (him|them|her))\b/i.test(n)) || /\b(think(s|ing)|decid|(letter|plan) is out|wait(s|ing)? for (a|his|her|their|the) (yes|answer))/i.test(n);
+    const board = x.data.pipelines.find((p, i) => (labels || !i) && p.stages.some((y) => fits(y.name))); if (!board) return false; if (board !== x.data.pipelines[0]) out.pipeline = board.id; add('stage', 'is', ...board.stages.filter((y) => fits(y.name)).map((y) => y.id)); });
   // ── his own fields: "without a phone", "who works on Forklift", "where Waits for is Town" ──
   eat(/\b(without|with no|no|missing)( an?| the)? (phone|number|phone number|e-?mail|e-?mail address|business name|source)\b/, (m) => add(/mail/.test(m[3]) ? 'email' : /business/.test(m[3]) ? 'business' : /source/.test(m[3]) ? 'source' : 'phone', 'empty'));
   const own = x.fields.filter((f) => /^(own|row|c|o):/.test(f.id));
