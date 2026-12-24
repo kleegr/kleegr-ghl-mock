@@ -13,6 +13,7 @@ import { BASIS_LABEL, SPAN_LABEL, WIDGET_META, placeOfDashboard, type DashWidget
 import type { MetricsCtx } from './metrics';
 import { WidgetBody, isKpi } from './widgets';
 import { Popover } from './Popover';
+import { TradeNumbers } from '@/modules/special/Numbers';
 
 /** Cards that follow the choice of days, without counting deals. */
 const BY_DAYS = new Set<DashWidget['kind']>(['kpiNewContacts', 'kpiRevenue', 'recentActivity']);
@@ -34,6 +35,7 @@ export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove
   const basis = widget.basis ?? 'status';
   const sub = meta.scoped ? `(${BASIS_LABEL[basis]})` : BY_DAYS.has(widget.kind) ? `(${ctx.range.label})` : null;
 
+  if (widget.kind === 'trade' && !editing) return <section aria-label={meta.title} data-widget="trade" data-part={`${place}/${widget.id}`}><TradeNumbers /></section>;
   return (
     <section
       aria-label={meta.title}

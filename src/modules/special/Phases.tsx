@@ -32,7 +32,7 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
                 <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"><h2 className="text-sm font-semibold text-ink">{String(s.Job)}</h2><span className="text-13 text-ink-gray">{now ? `${now['Stands at'] === 'Working' ? 'Now' : 'Next'}: ${String(now.Step).toLowerCase()}, ${dayWord(now.From)}` : 'All steps are done'}</span><span className="ml-auto text-sm font-semibold tabular-nums text-ink">{currency(all)}</span></header>
                 <div className="relative" style={{ height: Math.max(1, lanes.count) * 30 }}>
                   {weeks.slice(1).map((w) => <span key={w.at} className="absolute inset-y-0 w-px bg-line" style={{ left: at(w.at) }} />)}
-                  <span className="absolute -bottom-1 -top-1 z-10 w-0.5 bg-brand/70" style={{ left: at(0.5) }} aria-label="Today" />
+                  <span className="absolute -bottom-1 -top-1 w-0.5 bg-brand/70" style={{ left: at(0.5) }} aria-label="Today" />
                   {seen.map((x) => { const a = Math.max(FROM, d.day(x.From)), b = Math.min(FROM + DAYS, d.day(x.To) + 1), bad = badRow(x.id), out = !bad && wide(x) > b - a, look = LOOK[String(x['Stands at'])] ?? LOOK.Set; return (
                     <span key={x.id} data-id={x.id} title={`${x.Step}${x.Who ? `, ${d.name(x.Who)}` : ''}`} style={{ left: at(a), width: `max(${((b - a) / DAYS) * 100}%, ${bad ? 124 : 12}px)`, top: (lanes.of.get(x.id) ?? 0) * 30 }} className={cx('absolute flex h-[26px] items-center gap-1 rounded-md border text-11 font-medium', !out && 'overflow-hidden px-1.5', bad ? 'z-20 border-bad bg-bad-soft text-bad' : look)}>{bad && <CircleAlert className="h-3.5 w-3.5 shrink-0" />}<span className={out ? 'absolute left-full top-1/2 ml-1.5 -translate-y-1/2 whitespace-nowrap text-ink-muted' : 'truncate'}>{String(x.Step)}</span></span>); })}
                   {!seen.length && <p className="pt-1 text-13 text-ink-subtle">{mine.some((x) => d.day(x.From) > 0) ? `Starts ${dayWord(mine.find((x) => d.day(x.From) > 0)!.From)}` : 'Handed over'}</p>}
@@ -49,7 +49,7 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
   );
 }
 /** How many days wide its name is, about (a day is some 17 points here). */
-const wide = (x: Row) => (String(x.Step).length * 6.4 + 14) / 17;
+const wide = (x: Row) => (String(x.Step).length * 6 + 12) / 17.8;
 /** Steps that touch each other stand under each other, with room for the name of a short one beside it. */
 function lanesOf(l: Row[], d: D) { const end: number[] = [], of = new Map<string, number>(); for (const x of l) { const a = Math.max(FROM, d.day(x.From)), b = d.day(x.To) + 1; let i = end.findIndex((e) => e <= a); if (i < 0) i = end.push(0) - 1; end[i] = b - a >= wide(x) ? b + 0.4 : b + wide(x); of.set(x.id, i); } return { of, count: end.length }; }
 

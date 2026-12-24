@@ -37,6 +37,8 @@ export type WidgetKind =
   | 'recentActivity'
   | 'tasksDue'
   | 'appointments'
+  // The numbers of the trade that's open (src/data/industries)
+  | 'trade'
   // Made from what the owner said (src/parts)
   | 'made';
 
@@ -89,6 +91,7 @@ export interface WidgetMeta {
 /* ──── Widget catalog ──── */
 
 export const WIDGET_META: Record<WidgetKind, WidgetMeta> = {
+  trade: { title: 'My numbers', description: 'The numbers this trade looks at first.', icon: Star, category: 'KPI', defaultSpan: 24 },
   kpiPipelineValue: { title: 'Pipeline value', description: 'Total open deal value across the pipeline.', icon: TrendingUp, category: 'KPI', defaultSpan: 6 },
   kpiOpenOpps: { title: 'Open opportunities', description: 'Count of deals still in play.', icon: GitBranch, category: 'KPI', defaultSpan: 6 },
   kpiNewContacts: { title: 'New contacts', description: 'Contacts added in the selected range.', icon: Users, category: 'KPI', defaultSpan: 6 },

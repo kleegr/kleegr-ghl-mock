@@ -6,6 +6,7 @@ import {
   BarChart, Bar, CartesianGrid, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, CalendarClock, Check, MessageSquare, PhoneMissed, Search } from 'lucide-react';
+import { TradeNumbers } from '@/modules/special/Numbers';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { useGo } from '@/components/shell/useGo';
@@ -318,6 +319,7 @@ export function WidgetBody({ widget, ctx }: { widget: DashWidget; ctx: MetricsCt
     case 'tasksDue': return <TasksBody ctx={ctx} />;
     case 'manualActions': return <ManualBody ctx={ctx} />;
     case 'appointments': return <AppointmentsBody ctx={ctx} />;
+    case 'trade': return <div className="p-4"><TradeNumbers /></div>;
     case 'made': return <MadeBody id={widget.id} />;
     default: return <NumberBody kind={widget.kind} ctx={ctx} />;
   }

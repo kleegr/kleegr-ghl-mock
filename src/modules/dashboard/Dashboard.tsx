@@ -15,6 +15,7 @@ import { usePagePath } from '@/components/shell/useShell';
 import { cx } from '@/utils';
 import { arrange } from '@/parts/use';
 import { partById, partId, tellPart } from '@/parts/registry';
+import { useIndustry } from '@/store/industry';
 import { DATE_RANGES, WIDGET_META, emptyDashboard, initialDashboards, makeWidget, placeOfDashboard, type DashWidget, type DashboardConfig, type DateRangeId, type WidgetKind } from './dashboardData';
 import { computeMetrics, useDashboardData } from './metrics';
 import { WidgetGrid } from './WidgetGrid';
@@ -58,8 +59,8 @@ export function Dashboard() {
   const ctx = useMemo(() => computeMetrics(data, days), [data, days]);
 
   // His own cards stand first: that's where he looks. After that everything goes by his order.
-  const place = placeOfDashboard(active);
-  const all = useMemo<DashWidget[]>(() => [...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place]);
+  const place = placeOfDashboard(active), trade = !!useIndustry();
+  const all = useMemo<DashWidget[]>(() => [...(trade && active.id === 'dash_default' ? [{ id: 'trade', kind: 'trade', span: 24 } as DashWidget] : []), ...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place, trade]);
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
   const keep = () => { const { dashboards: d, parts: p, made: m } = useStore.getState(); before.current = { dashboards: d, parts: p, made: m }; };

@@ -249,6 +249,8 @@ export interface Step {
   /** "Change a list": which one, and field by field: "+1", "-1", "=Open", "-{last}" takes a name out, "+{last}" puts one in. */
   list?: string;
   set?: Record<string, string>;
+  /** A new line in that list instead of a change on his line. "today" is the day it runs. */
+  add?: boolean;
   /** "Ask several": what happens with the one who's taken, and what the others hear. */
   then?: Step[];
   others?: string;
