@@ -1,5 +1,5 @@
 /** Lane 7. What went out, who's writing, what came back: in the card he pressed, on the screen without phones. */
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { Check, CheckCheck } from 'lucide-react';
 import { Avatar } from '@/components/ui/primitives';
 import { takeOne, useLive } from '@/people/live';
@@ -22,7 +22,7 @@ export function Take({ id, label = 'Take' }: { id: ID; label?: string }) { retur
 export function Talk({ place, open, there, lines = [], className }: { place?: ID; /** The card that's open takes what belongs to no card, or to one that's gone. */ open?: boolean; /** Is that card still on the page? */ there?: (id: ID) => boolean; /** Who has a line of his own on this card. */ lines?: unknown[]; className?: string }) {
   const off = usePhonesOff(), t = useTalk(), messages = useStore((s) => s.messages), conversations = useStore((s) => s.conversations), contacts = useStore((s) => s.contacts), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), live = useLive((s) => s.crowd);
   const here = off && t.ids.length > 0 && (t.place ? t.place === place || (!!open && !t.box && !!there && !there(t.place)) : !!open), crowd = live && live.ids.some((x) => (here && t.ids.includes(x)) || lines.includes(x)) ? live : null, shown = [...(here ? t.ids : []), ...(crowd && off && crowd.ids.every((x) => lines.includes(x)) ? crowd.ids : [])], key = shown.join();
-  useEffect(() => { if (!key) return; const ids = key.split(','); useOnPage.setState({ ids }); return () => { if (useOnPage.getState().ids === ids) useOnPage.setState({ ids: [] }); }; }, [key]);
+  useLayoutEffect(() => { if (!key) return; const ids = key.split(','); useOnPage.setState({ ids }); return () => { if (useOnPage.getState().ids === ids) useOnPage.setState({ ids: [] }); }; }, [key]);
   if (!here) return null;
   const name = (id: ID) => { const c = contacts.find((x) => x.id === id); return `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim(); }, first = (id: ID) => name(id).split(' ')[0], conv = new Map(conversations.map((c) => [c.id, c.contactId])), since = messages.slice(t.from).filter((m) => !m.event && !m.draft && m.channel !== 'call' && t.ids.includes(conv.get(m.conversationId) ?? '')), of = (id: ID) => since.filter((m) => conv.get(m.conversationId) === id);
   if (t.ids.length === 1) {
@@ -30,7 +30,8 @@ export function Talk({ place, open, there, lines = [], className }: { place?: ID
     return (
       <div data-talk-with={id} className={cx('w-full space-y-1.5', className)}>
         {l.map((m) => <Bubble key={m.id} m={m} who={first(id)} />)}
-        {typing[id] !== undefined ? <div className="flex items-end gap-2"><Avatar name={name(id)} size="xs" /><Writes /></div> : page ? <p className="text-xs font-medium text-brand-link">{first(id)} {page.step === 2 ? ({ sign: 'signed it', pay: 'paid it' } as Record<string, string>)[page.kind] ?? 'did it' : 'has it open'}<span className="animate-pulse">{page.step === 2 ? '' : '...'}</span></p> : last.direction === 'outbound' && l.length < 2 && <p className="text-xs text-ink-gray">{first(id)} has it. Waiting for the answer<span className="animate-pulse">...</span></p>}
+        {typing[id] !== undefined ? <div className="flex items-end gap-2"><Avatar name={name(id)} size="xs" /><Writes /></div> : page ? <p className="text-xs font-medium text-brand-link">{first(id)} {page.step === 2 ? ({ sign: 'signed it', pay: 'paid it' } as Record<string, string>)[page.kind] ?? 'did it' : 'has it open'}<span className="animate-pulse">{page.step === 2 ? '' : '...'}</span></p> : last.direction === 'outbound' && l.length < 2 && !t.note && <p className="text-xs text-ink-gray">{first(id)} has it. Waiting for the answer<span className="animate-pulse">...</span></p>}
+        {t.note && <p className="text-xs text-ink-gray">{t.note}</p>}
       </div>
     );
   }

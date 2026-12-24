@@ -14,6 +14,7 @@ import { Corner } from './Corner';
 import { useSeen } from './beside';
 import { Phone } from './Phone';
 import { askMany, be, busy, guest, start, useLive } from './live';
+import { useOnPage } from './onpage';
 import { usePhonesOff } from './phones';
 import { startStatuses } from './status';
 import { people } from './think';
@@ -53,8 +54,8 @@ function useRoom(right: number, below: number) {
  * page makes room, so nothing is covered. An answer comes into his talk; is another page open, it shows in the corner.
  */
 function Inside() {
-  const { W, H } = usePage(), { pathname } = useLocation(), call = useCall((s) => s.call), live = useLive(), many = live.stage ? null : live.crowd, dialer = useStore((s) => s.dialerOpen), talk = useSeen((s) => s.talk), who = useStore((s) => s.contacts.find((c) => c.id === live.phone?.contactId)), [aside, setAside] = useState(false), over = useRef(false);
-  const calls = !!call && !(call.wa && pathname === '/whatsapp'), asks = !calls && !!many && !aside, flat = W < 1300, tiny = W < 700, edge = Math.max(live.beside, dialer && !flat ? 336 : 0), wide = calls ? 404 : 420, docked = (calls || asks) && !tiny, low = usePlaces((x) => x.n > 0), top = 'var(--kl-top, 0px)';
+  const { W, H } = usePage(), { pathname } = useLocation(), call = useCall((s) => s.call), live = useLive(), many = live.stage ? null : live.crowd, dialer = useStore((s) => s.dialerOpen), talk = useSeen((s) => s.talk), who = useStore((s) => s.contacts.find((c) => c.id === live.phone?.contactId)), [aside, setAside] = useState(false), over = useRef(false), onPage = useOnPage((s) => s.ids), stands = !!many && many.ids.every((x) => onPage.includes(x)); // their answers stand on the page itself
+  const calls = !!call && !(call.wa && pathname === '/whatsapp'), asks = !calls && !!many && !stands && !aside, flat = W < 1300, tiny = W < 700, edge = Math.max(live.beside, dialer && !flat ? 336 : 0), wide = calls ? 404 : 420, docked = (calls || asks) && !tiny, low = usePlaces((x) => x.n > 0), top = 'var(--kl-top, 0px)';
   const high = Math.round(calls ? (low ? 336 : Math.min(500, Math.max(400, H * 0.4))) : Math.min(64 + 38 + 76 * Math.ceil((many?.ids.length ?? 0) / 2) + 2, H * 0.48)), moved = useRoom(docked && !flat && !edge ? wide + 28 : 0, docked && flat ? high + 24 : 0);
   // he goes to another page: what was here before steps aside, what came with the page stays
   const came = useRef({ corner: 0, crowd: 0 }); useEffect(() => { came.current.corner = performance.now(); }, [live.phone?.n, live.phone?.contactId]); useEffect(() => { came.current.crowd = performance.now(); setAside(false); }, [many?.ids]);
@@ -64,7 +65,7 @@ function Inside() {
   useEffect(() => { if (!many?.taken) return; const t = setTimeout(() => { if (useLive.getState().crowd?.taken === many.taken) useLive.getState().closeCrowd(); }, 7000); return () => clearTimeout(t); }, [many?.taken]);
   // read, and nothing more is coming: the corner is empty again
   const { phone, mine, small, stage, typing, sheet } = live, answered = useStore((s) => { const ids = new Set(s.conversations.filter((c) => c.contactId === phone?.contactId).map((c) => c.id)); for (let i = s.messages.length - 1; i >= Math.max(0, s.messages.length - 40); i--) { const m = s.messages[i]; if (!m.event && !m.draft && ids.has(m.conversationId)) return m.direction === 'inbound'; } return false; });
-  const there = !!who && (talk === who.id || pathname === '/conversations' || (pathname === '/whatsapp' && phone?.app === 'whatsapp')), corner = !!phone && !!who && !small && !stage && !calls && !asks && !there;
+  const there = !!who && (talk === who.id || pathname === '/conversations' || (pathname === '/whatsapp' && phone?.app === 'whatsapp')), corner = !!phone && !!who && !small && !stage && !calls && !asks && !there && !onPage.includes(who.id);
   useEffect(() => { if (!phone || mine || small || call || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId) || performance.now() - moved.current < 2500) t = setTimeout(look, 1200); else useLive.getState().fold(true); }, answered ? 9000 : 12_000); return () => clearTimeout(t); }, [phone, mine, small, !!call, stage, typing, sheet, answered]); // eslint-disable-line react-hooks/exhaustive-deps
   const place = tiny ? { left: 8, right: 8, bottom: 8, maxHeight: `calc(100 * var(--vh, 1vh) - ${top} - 16px)` } : flat ? { left: 12, right: 12 + live.beside, bottom: 12, height: high } : { right: edge ? edge + 12 : 14, width: wide, bottom: 14, top: `calc(${top} + 14px)` };
   return (
@@ -72,8 +73,8 @@ function Inside() {
       {calls && <div className="pointer-events-none fixed z-40 flex flex-col" style={place}><Safe small name="call"><CallDock flat={flat && !tiny} low={flat && low} /></Safe></div>}
       <Safe small name="say"><SayPlace /></Safe>
       {asks && <div className="pointer-events-none fixed z-40 flex flex-col" style={flat && !tiny ? { ...place, height: undefined, maxHeight: high } : place}><Safe small name="asked"><Asked flat={flat && !tiny} /></Safe></div>}
-      {(corner || (many && aside && !calls)) && <div className="pointer-events-none fixed z-40 flex max-w-[calc(100%-24px)] flex-col items-end gap-2" style={{ right: edge + 14, bottom: 14 }}>
-        {many && aside && !calls && <button type="button" data-tour="people.asked" onClick={() => setAside(false)} className={`pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink-strong shadow-pop ${flat ? 'h-12 text-[15px]' : 'h-10 text-13'}`}><Users size={16} className="text-brand" />{many.ids.length} asked, {Object.keys(many.said).length} answered</button>}
+      {(corner || (many && !stands && aside && !calls)) && <div className="pointer-events-none fixed z-40 flex max-w-[calc(100%-24px)] flex-col items-end gap-2" style={{ right: edge + 14, bottom: 14 }}>
+        {many && !stands && aside && !calls && <button type="button" data-tour="people.asked" onClick={() => setAside(false)} className={`pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface px-4 font-medium text-ink-strong shadow-pop ${flat ? 'h-12 text-[15px]' : 'h-10 text-13'}`}><Users size={16} className="text-brand" />{many.ids.length} asked, {Object.keys(many.said).length} answered</button>}
         {corner && <div className="flex max-w-full" onPointerEnter={() => { over.current = true; }} onPointerLeave={() => { over.current = false; }}><Safe small name="corner" at={`${who.id} ${phone.n}`}><Corner key={who.id} contactId={who.id} zoom={flat && !tiny ? 1.22 : 1} /></Safe></div>}
       </div>}
     </>
