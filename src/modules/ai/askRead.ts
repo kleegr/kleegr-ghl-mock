@@ -1,7 +1,7 @@
 /** Reads a question the way people say it: which days, which customer, who of the team, which town, "only over thirty days", "without Klein". */
 import type { Contact, ID, Product, User } from '@/types';
 import { num } from '@/assistant/num';
-import { look } from '@/assistant/people';
+import { look, sound } from '@/assistant/people';
 import { addDays, DAY, startOfDay } from '@/data/hours';
 import type { StoreState } from '@/store/useStore';
 
@@ -79,7 +79,7 @@ function person(q: string, said: string, s: Pick<State, 'contacts' | 'users'>, t
   const last = s.contacts.filter((c) => c.lastName.length > 1 && has(q, plain(c.lastName).trim())); if (last.length) return { who: last[0] };
   const names = [...said.matchAll(/(^|[\s"(])((?:mr|mrs|ms|dr)\.? )?([A-Z][a-z']+)/gi)].filter((m) => /[A-Z]/.test(m[3][0]) || m[2]).map((m) => ({ w: m[3].replace(/'s?$/, ''), title: !!m[2], first: m.index === 0 })).filter((x) => !NOT_NAMES.has(x.w.toLowerCase()) && !taken.includes(x.w.toLowerCase()));
   for (const n of names) { const c = s.contacts.find((x) => x.firstName.toLowerCase() === n.w.toLowerCase()); if (c) return { who: c }; }
-  for (const n of names) { if (n.first && !n.title) continue; const r = look(n.w, s.contacts); if (r.hit) return { who: r.hit, guessed: r.sure ? undefined : n.w }; }
+  for (const n of names) { if (n.first && !n.title) continue; const r = look(n.w, s.contacts); if (r.hit && (r.sure || sound(n.w) === sound(r.hit.lastName))) return { who: r.hit, guessed: r.sure ? undefined : n.w }; }
   return {};
 }
 

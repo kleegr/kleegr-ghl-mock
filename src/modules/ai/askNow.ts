@@ -1,0 +1,35 @@
+/** One question or order to Ask AI, by hand or by the assistant: it lands in a talk, and an order waits there for a yes. */
+import type { Answer, AskTalk, AskTurn, ID } from '@/types';
+import { addDays, at, startOfDay, weekday } from '@/data/hours';
+import { useStore } from '@/store/useStore';
+import { answer } from './ask';
+import { doDeed, readDeed, waits } from './deeds';
+import { nameOf, read, type State } from './askRead';
+
+/** What was asked in the days before. The answers are counted when somebody opens them. */
+const EARLIER: [string, number, number][] = [['Who owes me money?', 1, 610], ['What\'s stuck on the board?', 2, 875], ['How was last week?', 4, 545], ['Where do my customers come from?', 6, 700], ['Who didn\'t show up this month?', 12, 640], ['What sells best?', 19, 930], ['Which estimates are still open?', 24, 815]];
+export const earlier = (): AskTalk[] => EARLIER.map(([q, days, minutes], i) => ({ id: `ask_${i + 1}`, title: q.replace(/\?$/, ''), at: new Date(weekday(at(addDays(startOfDay(Date.now()), -days), minutes))).toISOString(), turns: [{ id: `ask_${i + 1}_q`, who: 'you', text: q }, { id: `ask_${i + 1}_a`, who: 'ai', text: '' }] }));
+/** Every talk of this visit, newest first, and then the ones from before. */
+export const talksOf = (s: Pick<State, 'askTalks' | 'demoRevision'>): AskTalk[] => { const mine = s.askTalks.filter((t) => t.rev === s.demoRevision); return [...mine].sort((a, b) => +new Date(b.at) - +new Date(a.at)).concat(earlier().filter((t) => !mine.some((m) => m.from === t.id))); };
+/** An answer from before is counted fresh, out of the question above it. */
+export const answerOf = (t: AskTalk, turn: AskTurn, s: State): Answer | undefined => turn.answer ?? (turn.who === 'ai' && !turn.text && !turn.deed ? answer(t.turns[t.turns.indexOf(turn) - 1]?.text ?? '', s) : undefined);
+
+export interface Asked { talkId: ID; answer?: Answer; waiting?: boolean; say: string }
+export function askNow(words: string, talkId?: ID): Asked {
+  const s = useStore.getState(), said = words.trim(), all = talksOf(s), old = all.find((t) => t.id === talkId), base: Partial<AskTalk> | undefined = old && (s.askTalks.some((t) => t.id === old.id) ? old : { from: old.id, title: old.title, turns: old.turns });
+  const you: Omit<AskTurn, 'id'> = { who: 'you', text: said }, before = old ? [...old.turns].reverse().find((t) => t.who === 'you')?.text : undefined, about = old && [...old.turns].reverse().map((t) => t.deed?.to[0] ?? (t.answer?.open?.focus?.[0] === 'contact' ? t.answer.open.focus[1] : undefined)).find(Boolean), order = about && !read(said, s).who ? said.replace(/\b(him|her)\b/i, nameOf(s, about)) : said, heard = readDeed(order, s);
+  if (s.aiUsage.used.reduce((t, x) => t + x.amount, 0) >= s.aiUsage.limit) { const say = 'The limit for this month is reached, so the AI stopped. Raise it in AI Usage, or wait for the 1st.'; return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: say, go: { path: '/ai/usage' } }]), say }; }
+  s.spendAi('Ask AI', 0.02);
+  if (heard?.deed) {
+    if (waits(heard.deed, s.askMode)) return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: '', deed: heard.deed, state: 'waiting' }]), waiting: true, say: `Waits for your yes: ${heard.deed.title}` };
+    const d = doDeed(heard.deed, useStore.getState); return { talkId: useStore.getState().addAskTurns(base, [you, { who: 'ai', text: d.did, deed: heard.deed, state: 'done', go: d.go }]), say: d.did };
+  }
+  if (heard?.problem) return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: heard.problem, picks: heard.picks }]), say: heard.problem };
+  const a = answer(said, s, before); return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: a.say, answer: a }]), answer: a, say: a.say };
+}
+/** The person pressed yes. words: as he changed them on the card. */
+export function sayYes(talkId: ID, turnId: ID, words?: string): string {
+  const s = useStore.getState(), t = s.askTalks.find((x) => x.id === talkId)?.turns.find((x) => x.id === turnId); if (!t?.deed || t.state !== 'waiting') return '';
+  const deed = words !== undefined ? { ...t.deed, words } : t.deed, d = doDeed(deed, useStore.getState); useStore.getState().updateAskTurn(talkId, turnId, { deed, state: 'done', text: d.did, go: d.go }); return d.did;
+}
+export const sayNo = (talkId: ID, turnId: ID) => useStore.getState().updateAskTurn(talkId, turnId, { state: 'dropped', text: 'Left it. Nothing was changed.' });
