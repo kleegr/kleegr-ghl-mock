@@ -3,7 +3,7 @@
  * It talks to the small server beside the page, and only when that one says it's on. No key stands here.
  *   POST /api/show { do: 'look' }              -> { ok, workers[], trades[], systems[] }   the choices of the real form, word for word
  *                  { do: 'times' }             -> { ok, times: [ISO, ...] }                free times
- *                  { do: 'book', name, phone, email, workers, trade, system, at } -> { ok, at } or { ok: false, why: 'taken' }
+ *                  { do: 'book', name, phone, email, workers, trade, system, at } -> { ok, at } or { ok: false, why: 'taken' | 'number' }
  *                  { do: 'link', to, by: 'text' | 'email' }                       -> { ok }
  *                  { do: 'home', to, version }                                    -> { ok }   his own Kleegr by text
  *   A booking carries `version` too: when the answer says `home: true`, the link to his own Kleegr went out with it.
