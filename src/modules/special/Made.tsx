@@ -11,7 +11,9 @@ import { cx } from '@/utils';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
 import { cardsOf, picked, run, useWaiting } from './doing';
+import { useTalk } from './begin';
 import { Now, Take, Talk, useAsked } from './Talk';
+import { usePulse } from './pulse';
 import { usePhonesOff } from '@/people/phones';
 
 const SOFT: Record<Tone, string> = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', blue: 'bg-brand-soft text-brand-link', quiet: 'bg-surface-panel text-ink-gray' };
@@ -25,7 +27,7 @@ export function Made({ special, clashes }: { special: Special; clashes: Clash[] 
   last.current = open; // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
-    <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} side={side} close={() => setPicked(undefined)} />}>
+    <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} there={(x) => !!page.beside(x) || !!page.below?.some((b) => b.rows.some((r) => r.id === x))} side={side} close={() => setPicked(undefined)} />}>
         {page.grid && !page.under && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
         {page.groups?.map((g, i) => (
           <section key={g.title}>
@@ -41,8 +43,9 @@ const frame = (open: boolean, bad?: boolean) => cx('w-full cursor-pointer rounde
 const Dots = ({ l }: { l: [string, Tone][] }) => <span className="flex flex-wrap gap-1">{l.map(([w, t], i) => <span key={i} title={w} aria-label={w} className={cx('h-2 w-5 rounded-full', DOT[t])} />)}</span>;
 const Bar = ({ now, of }: { now: number; of: number }) => <span className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-panel"><span className="block h-full rounded-full bg-brand" style={{ width: `${of ? Math.min(100, (now / of) * 100) : 0}%` }} /></span>;
 function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; pick: () => void }) {
+  const lit = usePulse(c.id, `${c.title}${c.tag?.[0]}${c.sum}${c.at}`);
   return (
-    <button type="button" data-id={c.id} onClick={pick} className={cx(frame(open, bad), 'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 2xl:gap-x-5')}>
+    <button type="button" data-id={c.id} onClick={pick} className={cx(frame(open, bad), lit, 'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 2xl:gap-x-5')}>
       {c.at && <span className="w-[88px] shrink-0"><span className="block text-sm font-semibold tabular-nums text-ink">{c.at}</span>{c.atUnder && <span className="block text-xs tabular-nums text-ink-gray">{c.atUnder}</span>}</span>}
       <span className="min-w-[150px] flex-1 basis-44"><span className="flex items-center gap-1.5 text-sm font-semibold text-ink">{bad && <CircleAlert className="h-4 w-4 shrink-0 text-bad" />}<span className="truncate">{c.title}</span></span>{c.under && <span className="block truncate text-13 text-ink-gray">{c.under}</span>}{c.done && <span className="mt-1.5 block max-w-[220px]"><Bar now={c.done[0]} of={c.done[1]} /></span>}</span>
       {c.people && <span className="flex min-w-0 flex-[2] basis-56 flex-wrap gap-x-1 gap-y-2">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
@@ -54,8 +57,9 @@ function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; p
   );
 }
 function Box({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; pick: () => void }) {
+  const lit = usePulse(c.id, `${c.title}${c.tag?.[0]}${c.sum}`);
   return (
-    <button type="button" data-id={c.id} onClick={pick} className={cx(frame(open, bad), 'flex min-h-[112px] flex-col gap-2 px-4 py-3')}>
+    <button type="button" data-id={c.id} onClick={pick} className={cx(frame(open, bad), lit, 'flex min-h-[112px] flex-col gap-2 px-4 py-3')}>
       <span className="flex w-full items-start gap-2"><span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-sm font-semibold text-ink">{bad && <CircleAlert className="h-4 w-4 shrink-0 text-bad" />}<span className="truncate">{c.title}</span></span>{c.under && <span className="block truncate text-13 text-ink-gray">{c.under}</span>}</span>{c.tag && <Label tag={c.tag} />}</span>
       {c.facts && <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1">{c.facts.map(([k, v]) => <span key={k} className="min-w-0"><span className="block truncate text-11 text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}</span>}
       {c.people && <span className="flex flex-wrap gap-1">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} size={32} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
@@ -64,20 +68,23 @@ function Box({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; pi
   );
 }
 const CELL: Record<Tone | 'open', string> = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad ring-1 ring-bad', blue: 'bg-brand-soft text-brand-link', quiet: 'bg-surface-panel text-ink-gray', open: 'border border-dashed border-line-strong text-ink-subtle' };
+function Square({ c, at, open, bad, pick }: { c: Cell; at: string; open?: string; bad: boolean; pick: () => void }) {
+  const lit = usePulse(at, `${c.words}${c.under}${c.tone}`), look = cx('flex min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 text-left', c.tone || bad ? CELL[bad ? 'bad' : c.tone!] : '', c.id && open === c.id && 'ring-2 ring-brand', lit), words = <><span className="block truncate text-xs font-semibold">{c.words}</span>{c.under && <span className="block truncate text-11 opacity-80">{c.under}</span>}</>, style = { gridColumn: `span ${c.span ?? 1}` };
+  return c.words || c.id ? <button type="button" data-id={c.id} onClick={pick} style={style} className={look}>{words}</button> : <span style={style} className={look}>{words}</span>;
+}
 function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: (id: string) => boolean; pick: (id: string) => void }) {
   const cols = { gridTemplateColumns: `${grid.narrow ? '64px' : 'minmax(112px,1.6fr)'} repeat(${grid.cols.length}, minmax(44px,1fr))` };
-  const cell = (row: string) => (c: Cell, i: number) => { const bad = c.bad || (!!c.id && wrong(c.id)), look = cx('flex min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 text-left', c.tone || bad ? CELL[bad ? 'bad' : c.tone!] : '', c.id && open === c.id && 'ring-2 ring-brand'), words = <><span className="block truncate text-xs font-semibold">{c.words}</span>{c.under && <span className="block truncate text-11 opacity-80">{c.under}</span>}</>; return c.words || c.id ? <button key={i} type="button" data-id={c.id} onClick={() => pick(c.id ?? row)} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</button> : <span key={i} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</span>; };
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface p-3 shadow-xs">
       <div className="min-w-[560px] space-y-1.5">
         <div className="grid gap-1.5 pb-1" style={cols}><span />{grid.cols.map(([w, u], i) => <span key={i} className="min-w-0 px-1 text-center"><span className="block truncate text-xs font-semibold text-ink-strong">{w}</span>{u && <span className="block truncate text-11 text-ink-subtle">{u}</span>}</span>)}</div>
-        {grid.rows.map((r, i) => <div key={r.id} className={r.group && r.group !== grid.rows[i - 1]?.group ? 'pt-1.5' : ''}>{r.group && r.group !== grid.rows[i - 1]?.group && <h2 className="pb-1.5 pl-1.5 text-13 font-semibold text-ink">{r.group}</h2>}<div className="grid items-stretch gap-1.5 border-t border-line pt-1.5" style={cols}><button type="button" data-id={r.id} onClick={() => pick(r.id)} className={cx('min-w-0 rounded-lg px-1.5 py-1 text-left hover:bg-surface-sunken', open === r.id && 'bg-brand-soft')}><span className="block truncate text-13 font-semibold text-ink">{r.title}</span>{r.under && <span className="block truncate text-11 text-ink-gray">{r.under}</span>}</button>{r.cells.map(cell(r.id))}</div></div>)}
+        {grid.rows.map((r, i) => <div key={r.id} className={r.group && r.group !== grid.rows[i - 1]?.group ? 'pt-1.5' : ''}>{r.group && r.group !== grid.rows[i - 1]?.group && <h2 className="pb-1.5 pl-1.5 text-13 font-semibold text-ink">{r.group}</h2>}<div className="grid items-stretch gap-1.5 border-t border-line pt-1.5" style={cols}><button type="button" data-id={r.id} onClick={() => pick(r.id)} className={cx('min-w-0 rounded-lg px-1.5 py-1 text-left hover:bg-surface-sunken', open === r.id && 'bg-brand-soft')}><span className="block truncate text-13 font-semibold text-ink">{r.title}</span>{r.under && <span className="block truncate text-11 text-ink-gray">{r.under}</span>}</button>{r.cells.map((c, i) => <Square key={i} c={c} at={`${r.id}/${i}`} open={open} bad={c.bad || (!!c.id && wrong(c.id))} pick={() => pick(c.id ?? r.id)} />)}</div></div>)}
       </div>
     </div>
   );
 }
-function Beside({ id, side, close }: { id?: string; side: Side; close: () => void }) {
-  const go = useGo(), said = <Talk place={id} open lines={side.parts.flatMap((p) => p.rows.map((r) => r.who).filter(Boolean))} className="empty:hidden" />;
+function Beside({ id, side, close, there }: { id?: string; side: Side; close: () => void; there: (id: string) => boolean }) {
+  const go = useGo(), said = <Talk place={id} open there={there} lines={side.parts.flatMap((p) => p.rows.map((r) => r.who).filter(Boolean))} className="empty:hidden" />;
   return (
     <aside data-tour="special.beside" data-talk={id} className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3">
@@ -104,10 +111,12 @@ function Button({ p, small, id }: { p: Press; small?: boolean; id?: string }) {
   return <button type="button" data-press={p.label} disabled={p.off || rests} onClick={(e) => { e.stopPropagation(); if (p.pick) { setAsks(true); return; } run(p.does, id); toast(p.say); }} className={look}>{p.label}</button>;
 }
 export function Rows({ part, box }: { part: Part; /** A box of its own: what's pressed in a line is answered in that line. */ box?: boolean }) {
+  const place = useTalk((t) => (box && t.box === part.head && t.place && !part.rows.some((r) => r.id === t.place) ? t.place : undefined));
   return (
     <>
       <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">{part.head}</h4>
       <ul className="px-2">
+        {place && <li className="rounded-lg bg-good-soft px-2 py-1.5 empty:hidden"><Talk place={place} /></li>}
         {part.rows.map((r, i) => <One key={r.id ?? i} r={r} box={box} />)}
         {!part.rows.length && <li className="px-2 py-1.5 text-13 text-ink-subtle">{part.none ?? 'Nothing.'}</li>}
       </ul>

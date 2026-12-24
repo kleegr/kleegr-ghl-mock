@@ -5,7 +5,7 @@ import { useStore } from '@/store/useStore';
 import { useLive, writes } from '@/people/live';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { cardsOf, pageNow, pressesOf, run } from './doing';
-import { begin } from './talk';
+import { begin } from './begin';
 import { asksFor, askWhoCan, dayWord, follow, hoursToSign, moveStep, newChange, notComing, order, passed, putOn, read, rows, seatsOf, sendNames, site, stepDone, stepsOf, wantsNow, whoHasToKnow, without, wouldMove } from './acts';
 
 const str = (v: unknown) => String(v ?? '').trim(), usd = (n: number) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });

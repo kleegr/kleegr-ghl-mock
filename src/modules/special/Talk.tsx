@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 import type { ID, Message } from '@/types';
 import { clockTime, cx } from '@/utils';
 import { pressMain } from './bits';
-import { useTalk } from './talk';
+import { useTalk } from './begin';
 
 const Writes = () => <span aria-label="is writing" className="inline-flex items-center gap-1 rounded-2xl rounded-bl-md bg-surface-panel px-3 py-2.5">{[0, 1, 2].map((i) => <i key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-subtle" style={{ animationDelay: `${i * 0.14}s` }} />)}</span>;
 /** The one text to many that's running now, for a line that already stands there. */
@@ -19,9 +19,9 @@ export function useAsked(id?: ID): { words?: string; writes?: boolean; kind?: st
 }
 export function Take({ id, label = 'Take' }: { id: ID; label?: string }) { return <button type="button" data-press={label} onClick={(e) => { e.stopPropagation(); takeOne(id); }} className={cx(pressMain, 'h-8 animate-in px-3 text-xs')}>{label}</button>; }
 
-export function Talk({ place, open, lines = [], className }: { place?: ID; /** The card that's open takes what belongs to no card. */ open?: boolean; /** Who has a line of his own on this card. */ lines?: unknown[]; className?: string }) {
+export function Talk({ place, open, there, lines = [], className }: { place?: ID; /** The card that's open takes what belongs to no card, or to one that's gone. */ open?: boolean; /** Is that card still on the page? */ there?: (id: ID) => boolean; /** Who has a line of his own on this card. */ lines?: unknown[]; className?: string }) {
   const off = usePhonesOff(), t = useTalk(), messages = useStore((s) => s.messages), conversations = useStore((s) => s.conversations), contacts = useStore((s) => s.contacts), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), live = useLive((s) => s.crowd);
-  const here = off && t.ids.length > 0 && (t.place ? t.place === place : !!open), crowd = live && live.ids.some((x) => (here && t.ids.includes(x)) || lines.includes(x)) ? live : null, shown = [...(here ? t.ids : []), ...(crowd && off && crowd.ids.every((x) => lines.includes(x)) ? crowd.ids : [])], key = shown.join();
+  const here = off && t.ids.length > 0 && (t.place ? t.place === place || (!!open && !t.box && !!there && !there(t.place)) : !!open), crowd = live && live.ids.some((x) => (here && t.ids.includes(x)) || lines.includes(x)) ? live : null, shown = [...(here ? t.ids : []), ...(crowd && off && crowd.ids.every((x) => lines.includes(x)) ? crowd.ids : [])], key = shown.join();
   useEffect(() => { if (!key) return; const ids = key.split(','); useOnPage.setState({ ids }); return () => { if (useOnPage.getState().ids === ids) useOnPage.setState({ ids: [] }); }; }, [key]);
   if (!here) return null;
   const name = (id: ID) => { const c = contacts.find((x) => x.id === id); return `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim(); }, first = (id: ID) => name(id).split(' ')[0], conv = new Map(conversations.map((c) => [c.id, c.contactId])), since = messages.slice(t.from).filter((m) => !m.event && !m.draft && m.channel !== 'call' && t.ids.includes(conv.get(m.conversationId) ?? '')), of = (id: ID) => since.filter((m) => conv.get(m.conversationId) === id);
@@ -36,7 +36,7 @@ export function Talk({ place, open, lines = [], className }: { place?: ID; /** T
   }
   const said = crowd ? Object.values(crowd.said) : [], n = (k: string) => said.filter((x) => x === k).length, can = n('yes') + n('maybe');
   const head = crowd ? crowd.taken ? `${first(crowd.taken)} has it, the others know` : said.length ? `${crowd.ids.length} asked, ${said.length} answered${can ? `, ${can} ${crowd.every ? (can === 1 ? 'comes' : 'come') : 'can'}` : ''}` : `${crowd.ids.length} have the text. The answers are on their way` : '';
-  const inLines = !!crowd && crowd.ids.every((x) => lines.includes(x)), list = inLines ? t.ids.filter((x) => !crowd!.ids.includes(x)) : t.ids;
+  const inLines = !!crowd && crowd.ids.every((x) => lines.includes(x)), list = crowd?.taken ? t.ids.filter((x) => x === crowd.taken || crowd.got?.includes(x) || !crowd.ids.includes(x)) : inLines ? t.ids.filter((x) => !crowd!.ids.includes(x)) : t.ids;
   return (
     <div className={cx('w-full', className)}>
       {head && <p data-waits className={cx('text-xs', crowd?.taken ? 'font-semibold text-good' : 'text-ink-gray')}>{head}{!crowd?.taken && said.length < (crowd?.ids.length ?? 0) - 1 && <span className="animate-pulse">...</span>}</p>}

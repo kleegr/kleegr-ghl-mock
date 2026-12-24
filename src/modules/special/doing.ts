@@ -6,7 +6,7 @@ import { rowsOf, type Card, type Do, type Page, type Press } from '@/data/indust
 import { DAY, startOfDay } from '@/data/hours';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
-import { begin } from './talk';
+import { begin } from './begin';
 import type { ID } from '@/types';
 
 const S = () => useStore.getState(), listCalled = (many: string) => S().lists.find((l) => l.many.toLowerCase() === many.toLowerCase());
