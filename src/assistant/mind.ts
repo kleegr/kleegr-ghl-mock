@@ -99,7 +99,7 @@ BOARD [1]: one word for what goes over his board: Orders, Rides, Students, Renta
 CALENDAR [3]: a kind of appointment he has, two or three words
 STEP [${steps}]: a step it goes through here, in his words, one to three words, no comma. First the new ones, the second last is where it's won and finished, the last where it's lost, in his words
 JOB [10]: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at
-OWN [1]: the one list only this trade keeps, what its owner looks at first in the morning. Eight parts with | between: many | one | the first column | a column with a day | a column with a word that matters in this trade | a column with a number | a column with money | where it can stand, three to five, with / between. A part that doesn't fit this trade is only -
+OWN [1]: the one list only this trade keeps, what its owner looks at first in the morning. Eight parts with | between: many | one | the first column, which one it is (never the customer, he stands beside it by himself) | a column with a day | a column with a word that matters in this trade | a column with a number | a column with money | where it can stand, three to five, with / between. A part that doesn't fit this trade is only -
 ROW [9]: one line of that list, six parts: which one, in words | days from today, only the number, like 0, 3, 12 or -2 | the word | the number | dollars, only the number | where it stands
 VISIT [8]: what for, two to five words
 CHAT [5]: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back. Each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first
