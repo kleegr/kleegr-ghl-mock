@@ -72,7 +72,7 @@ function Inside() {
   const place = tiny ? { left: 8, right: 8, bottom: 8, maxHeight: `calc(100 * var(--vh, 1vh) - ${top} - 16px)` } : flat ? { left: 12, right: 12 + live.beside, bottom: 12, height: high } : { right: edge ? edge + 12 : 14, width: Math.round(wide * big), bottom: 14, top: `calc(${top} + 14px)` };
   return (
     <>
-      {calls && <div className="pointer-events-none fixed z-40 flex flex-col" style={place}><div className="flex min-h-0 flex-1 flex-col" style={big === 1 ? undefined : { zoom: big }}><Safe small name="call"><CallDock flat={flat && !tiny} low={low && (flat || framed)} full={framed && !flat} /></Safe></div></div>}
+      {calls && <div className="pointer-events-none fixed z-40 flex flex-col" style={place}><div className="flex min-h-0 flex-1 flex-col" style={big === 1 ? undefined : { zoom: big }}><Safe small name="call"><CallDock flat={flat && !tiny} low={low && (flat || framed)} full={framed && !flat} short={!framed && H < 900} /></Safe></div></div>}
       <Safe small name="say"><SayPlace /></Safe>
       {asks && <div className="pointer-events-none fixed z-40 flex flex-col" style={flat && !tiny ? { ...place, height: undefined, maxHeight: high } : place}><div className="flex min-h-0 flex-1 flex-col" style={big === 1 ? undefined : { zoom: big }}><Safe small name="asked"><Asked flat={flat && !tiny} /></Safe></div></div>}
       {(corner || (many && !stands && aside && !calls)) && <div className="pointer-events-none fixed z-40 flex max-w-[calc(100%-24px)] flex-col items-end gap-2" style={{ right: edge + 14, bottom: 14 }}>
