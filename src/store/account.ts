@@ -4,12 +4,12 @@ import { clockOffset, realNow, setClock } from '@/data/clock';
 import { COLORS } from '@/data/people';
 import { industryOf, lookOf } from '@/data/industries';
 import { generateDemoData } from '@/data/seed';
+import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface AccountSlice {
   /** The business everything is made out of. */
   plan: BusinessPlan;
-  look: Look;
   /** What a screen should open, by hand and by the assistant alike. n goes up each time, so the same record can be asked for twice. */
   focus: Focus | null;
   /** How far the demo's clock stands from the real one, in ms. 0 = real time. */
@@ -18,7 +18,8 @@ export interface AccountSlice {
   /** Turns the whole account into this business in one go. Call it again with more of the plan and it changes in place. What the visitor made himself stays, unless anew. */
   fitBusiness: (plan: Partial<BusinessPlan>, o?: { anew?: boolean }) => void;
   setAccount: (patch: Partial<Account>) => void;
-  setLook: (patch: Partial<Look>) => void;
+  /** His words, what isn't in his menu and what's pinned, in one go. All of it lands in `parts` and `pins` (src/store/parts.ts). */
+  setLook: (look: Partial<Look>) => void;
   /** "Call it Jobs, not Opportunities." */
   callIt: (word: string, his: string) => void;
   setFocus: (kind: FocusKind, id?: ID) => void;
@@ -47,7 +48,6 @@ export interface AccountSlice {
   readNotification: (id: ID) => void;
 }
 
-export const plainLook = (): Look => ({ names: {}, menu: [], pinned: ['/contacts', '/calendars', '/opportunities'] });
 let n = 0;
 
 export const accountSlice = (set: Set, get: Get): AccountSlice => {
@@ -59,7 +59,6 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
   };
   return {
     plan: HOME_PLAN,
-    look: plainLook(),
     focus: null,
     clock: 0,
 
@@ -77,11 +76,11 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
       }
-      set({ ...(next as object), plan, ...(o?.anew ? { look: { ...plainLook(), ...(industryOf(plan.kit) ? lookOf(industryOf(plan.kit)!) : {}) }, focus: null } : part.kit && part.kit !== was.plan.kit ? { look: { ...was.look, ...lookOf(industryOf(part.kit)!) } } : {}) });
+      set({ ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...(o?.anew ? { focus: null } : {}) });
     },
     setAccount: (patch) => set((s) => ({ account: { ...s.account, ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? s.users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : s.users })),
-    setLook: (patch) => set((s) => ({ look: { ...s.look, ...patch } })),
-    callIt: (word, his) => set((s) => ({ look: { ...s.look, names: { ...s.look.names, [word]: his } } })),
+    setLook: (look) => set((s) => partsFor(s, shapeOf(look), false, s.lists)),
+    callIt: (word, his) => get().renamePart(wordPart(word), his),
     setFocus: (kind, id) => set({ focus: { kind, id, n: ++n } }),
     clearFocus: () => set({ focus: null }),
 

@@ -546,8 +546,8 @@ export interface OfficeAgent { id: ID; name: string; about: string; starts: stri
 export interface AiUsage { limit: number; used: { name: string; amount: number }[] }
 
 /* ── the account's own lists ─────────────────────────────────────────── */
-export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum';
-export interface ListField { id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean }
+export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum' | 'link';
+export interface ListField { id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
 export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string }
 export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string }
 
@@ -565,10 +565,10 @@ export interface Account {
   /** One piece of work, in his words: job, order, case. */
   work: { one: string; many: string };
 }
+/** What `setLook` takes: his words, what isn't in his menu, what's pinned. Kept in the store's `parts` and `pins` (src/store/parts.ts). */
 export interface Look {
-  /** His own words for our words: { Opportunities: 'Jobs', Contacts: 'Patients' }. */
   names: Record<string, string>;
-  menu: { path: string; label?: string; hidden?: boolean; order?: number }[];
+  menu: { path: string; label?: string; hidden?: boolean }[];
   pinned: string[];
 }
 export type FocusKind =

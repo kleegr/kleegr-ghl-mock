@@ -61,8 +61,8 @@ function Path() {
   const page = useShell((s) => s.page);
   const { groups, settings } = useMenu();
   const go = useGo();
-  const place = findPlace(pathname, page?.active ?? null);
   const all = [...groups, settings];
+  const place = findPlace(pathname, page?.active ?? null, all) ?? findPlace(pathname, page?.active ?? null);
   const group = place && all.find((g) => g.id === place.group.id);
   const mine = place?.page && (group?.pages.find((p) => p.path === place.page?.path) ?? place.page);
   const child = place?.child && (mine?.children?.find((c) => c.path === place.child?.path) ?? place.child);

@@ -26,6 +26,9 @@ interface ShellState {
   /** Opened by hand although it's narrow: lies over the page. */
   menuOver: boolean;
   setMenuOver: (open: boolean) => void;
+  /** The way to change a page by hand is open (src/parts/Changer.tsx). */
+  changing: boolean;
+  setChanging: (on: boolean) => void;
 }
 
 export const useShell = create<ShellState>((set) => ({
@@ -42,6 +45,8 @@ export const useShell = create<ShellState>((set) => ({
   }),
   menuOver: false,
   setMenuOver: (menuOver) => set({ menuOver }),
+  changing: false,
+  setChanging: (changing) => set({ changing, column: null, menuOver: false }),
 }));
 
 /**

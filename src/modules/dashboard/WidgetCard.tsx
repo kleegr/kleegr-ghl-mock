@@ -8,7 +8,8 @@ import { Check, GripVertical, Settings2, Trash2 } from 'lucide-react';
 import type { Pipeline } from '@/types';
 import { cx } from '@/utils';
 import { SelectField } from '@/components/ui/SelectField';
-import { BASIS_LABEL, SPAN_LABEL, WIDGET_META, type DashWidget, type DealBasis, type WidgetSpan } from './dashboardData';
+import { useStore } from '@/store/useStore';
+import { BASIS_LABEL, SPAN_LABEL, WIDGET_META, placeOfDashboard, type DashWidget, type DealBasis, type WidgetSpan } from './dashboardData';
 import type { MetricsCtx } from './metrics';
 import { WidgetBody, isKpi } from './widgets';
 import { Popover } from './Popover';
@@ -28,7 +29,8 @@ export interface WidgetCardProps {
 }
 
 export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove, dragHandleProps, dragging }: WidgetCardProps) {
-  const meta = WIDGET_META[widget.kind];
+  const usual = WIDGET_META[widget.kind], meta = { ...usual, title: widget.name ?? usual.title };
+  const place = placeOfDashboard({ id: useStore((s) => s.dashboardOn) });
   const basis = widget.basis ?? 'status';
   const sub = meta.scoped ? `(${BASIS_LABEL[basis]})` : BY_DAYS.has(widget.kind) ? `(${ctx.range.label})` : null;
 
@@ -36,6 +38,7 @@ export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove
     <section
       aria-label={meta.title}
       data-widget={widget.kind}
+      data-part={`${place}/${widget.id}`}
       className={cx('flex h-full flex-col rounded-lg border border-line bg-surface shadow-card', dragging && 'opacity-60', editing && 'border-brand-line')}
     >
       <header className={cx('flex shrink-0 items-center justify-between gap-2 border-b border-line px-4', isKpi(widget.kind) ? 'min-h-[60px]' : 'min-h-[74px]')}>
@@ -73,7 +76,7 @@ function CardSettings({ widget, scoped, editing, onChange, onRemove }: {
   return (
     <Popover
       open={open} setOpen={setOpen} width="w-56"
-      trigger={<button onClick={() => setOpen(!open)} aria-label={`Settings of ${WIDGET_META[widget.kind].title}`} title="Settings" className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><Settings2 size={16} strokeWidth={1.6} /></button>}
+      trigger={<button onClick={() => setOpen(!open)} aria-label={`Settings of ${widget.name ?? WIDGET_META[widget.kind].title}`} title="Settings" className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><Settings2 size={16} strokeWidth={1.6} /></button>}
     >
       <div className="py-1">
         {scoped && (

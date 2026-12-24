@@ -28,6 +28,7 @@ import { Launchpad } from '@/modules/launchpad/Launchpad';
 import { Memberships } from '@/modules/memberships/Memberships';
 import { MobileApp } from '@/modules/mobile/MobileApp';
 import { Placeholder } from '@/modules/placeholder/Placeholder';
+import { OwnListPage, OwnPage } from '@/parts/OwnList';
 import { Assistant } from '@/assistant/Assistant';
 import { People } from '@/people';
 
@@ -80,6 +81,8 @@ export default function App() {
           <Route path="/urls" element={<UrlRedirects />} />
           <Route path="/onboardings" element={<Onboardings />} />
           <Route path="/mobile-app" element={<MobileApp />} />
+          <Route path="/lists/:id" element={<OwnListPage />} />
+          <Route path="/own/:id" element={<OwnPage />} />
           {/* Foundation routes for upcoming module workstreams (polished placeholders). */}
           <Route path="/companies" element={<Placeholder />} />
           <Route path="/documents" element={<Payments />} />

@@ -8,12 +8,12 @@ import { pathToFileURL } from 'node:url';
 
 export async function app() {
   const root = resolve(import.meta.dirname, '../..'), out = join(mkdtempSync(join(tmpdir(), 'kleegr-')), 'app.cjs');
-  const mods = readdirSync(join(root, 'src/modules')).filter((m) => existsSync(join(root, 'src/modules', m, 'commands.ts')));
+  const mods = [...readdirSync(join(root, 'src/modules')).map((m) => `modules/${m}`), 'people', 'parts', 'data/industries'].filter((m) => existsSync(join(root, 'src', m, 'commands.ts')));
   const entry = `
 import React from 'react'; import { renderToString } from 'react-dom/server';
 import App from '@/App'; import { NAV } from '@/components/shell/nav'; import { useStore } from '@/store/useStore';
 import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
-${mods.map((m, i) => `import * as m${i} from '@/modules/${m}/commands';`).join('\n')}
+${mods.map((m, i) => `import * as m${i} from '@/${m}/commands';`).join('\n')}
 useStore.getServerState = useStore.getState;
 const commands = collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }); let at = '/';
 const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
@@ -28,10 +28,12 @@ module.exports = { useStore, NAV, commands, work, path: () => at,
     plugins: [{ name: 'as-vite', setup(b) {
       b.onResolve({ filter: /^react-dom$/ }, () => ({ path: 'dom', namespace: 'dom' }));
       b.onLoad({ filter: /.*/, namespace: 'dom' }, () => ({ contents: 'export const createPortal = (c) => c; export const unstable_batchedUpdates = (f, ...a) => f(...a); export const flushSync = (f) => f(); export default { createPortal, unstable_batchedUpdates, flushSync };' }));
+      // drawn without a browser a store would show how it began: here it shows how it stands now
+      b.onLoad({ filter: /zustand[\\/]esm[\\/]index\.mjs$/ }, async (a) => ({ contents: (await readFile(a.path, 'utf8')).replace('api.getServerState || api.getInitialState', 'api.getState').replace(/import\.meta\.env/g, '({})') }));
       b.onLoad({ filter: /src[\\/].*\.tsx?$/ }, async (a) => ({ contents: (await readFile(a.path, 'utf8')).replace(/import\.meta\.glob\([^)]*\)/g, '({})').replace(/import\.meta\.env\.VITE_PAGE/g, 'true').replace(/import\.meta\.env\.BASE_URL/g, '"./"').replace(/import\.meta\.env/g, '({})'), loader: a.path.endsWith('x') ? 'tsx' : 'ts' }));
     } }],
   });
   const mem = new Map(), keep = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-  Object.assign(globalThis, { HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
+  Object.assign(globalThis, { CSS: { escape: (x) => x }, HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
   const m = await import(pathToFileURL(out).href); return m.default ?? m;
 }

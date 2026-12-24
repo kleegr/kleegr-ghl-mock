@@ -65,6 +65,8 @@ export interface BusinessPlan {
   kit?: string;
   /** What he put on his WhatsApp Status, the newest first. */
   statuses?: string[];
+  /** What this trade's owner doesn't need, what he calls things, and his own pieces. */
+  parts?: import('@/store/parts').Shape;
 }
 export interface PlanSignUp { title: string; text?: string; /** The one question, with what to pick from. */ question: string; options: string[]; button?: string; thanks?: string; more?: { name: string; type?: FieldType; options?: string[] }[] }
 
@@ -177,6 +179,7 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
     { channel: 'sms', words: ['I left my umbrella at your place', 'It\'s here waiting for you!'] },
   ];
   return {
+    parts: p.parts,
     name: p.name?.trim() || 'My Business',
     owner: p.owner?.trim() || OWNER,
     trade,

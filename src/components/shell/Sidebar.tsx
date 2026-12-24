@@ -9,7 +9,7 @@ import { LAUNCHPAD, findPlace, type NavGroup, type NavPage } from './nav';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
 import { EditMenu } from './EditMenu';
-import { pageByPath, useAccount, useMenu } from './useMenu';
+import { useAccount, useMenu } from './useMenu';
 
 const ROW = 'group relative flex h-[34px] w-full items-center gap-2 rounded-[7px] border border-transparent px-2 text-left text-sm text-ink-strong transition-colors hover:border-line hover:bg-surface';
 const ROW_ON = 'border-line bg-surface font-medium text-ink';
@@ -42,20 +42,18 @@ export function Sidebar() {
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const setSearchOpen = useStore((s) => s.setSearchOpen);
   const { name } = useAccount();
-  const pins = useStore((s) => s.look.pinned);
-  const { groups, settings, name: nameOf } = useMenu();
+  const { groups, settings, pinned } = useMenu();
   const [editing, setEditing] = useState(false);
   const go = useGo();
 
   const folded = narrow ? !menuOver : collapsed;
-  const place = findPlace(pathname, page?.active ?? null);
+  const place = findPlace(pathname, page?.active ?? null, [...groups, settings]);
   const toggle = () => { setColumn(null); if (narrow) setMenuOver(!menuOver); else toggleSidebar(); };
   const press = (group: NavGroup) => {
     if (group.path) go(group.path);
     else setColumn(column === group.id ? null : group.id);
   };
 
-  const pinned = pins.map(pageByPath).filter((p): p is NavPage => !!p);
   const pinnedOn = (p: NavPage) => !column && place?.page?.path === p.path;
   const groupOn = (g: NavGroup) => column === g.id || (!column && place?.group.id === g.id && !pinned.some(pinnedOn));
 
@@ -99,7 +97,7 @@ export function Sidebar() {
             <Icon item={LAUNCHPAD} on={!column && pathname === LAUNCHPAD.path} onPress={() => go(LAUNCHPAD.path)} className="mt-1.5" />
             <Line />
             <Icon item={{ label: 'All products', icon: LayoutGrid }} on={column === 'all'} onPress={() => setColumn(column === 'all' ? null : 'all')} />
-            {pinned.map((p) => <Icon key={p.path} item={{ ...p, label: nameOf(p) }} on={pinnedOn(p)} onPress={() => go(p.path)} />)}
+            {pinned.map((p) => <Icon key={p.path} item={p} on={pinnedOn(p)} onPress={() => go(p.path)} />)}
             <Line />
             <nav aria-label="Main navigation" className="no-bar flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-visible">
               {groups.filter((g) => !g.own).map(icon)}
@@ -140,7 +138,7 @@ export function Sidebar() {
                   const PageIcon = p.icon ?? LayoutGrid;
                   return (
                     <button key={p.path} onClick={() => go(p.path)} data-tour={p.tour} aria-current={pinnedOn(p) ? 'page' : undefined} className={cx(ROW, pinnedOn(p) && ROW_ON)}>
-                      <PageIcon size={16} strokeWidth={1.6} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{nameOf(p)}</span>
+                      <PageIcon size={16} strokeWidth={1.6} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{p.label}</span>
                       <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />
                     </button>
                   );
@@ -193,7 +191,7 @@ function Icon({ item, on, onPress, className }: { item: { label: string; icon?: 
 function GroupRow({ group, on, open, onPress }: { group: NavGroup; on: boolean; open: boolean; onPress: () => void }) {
   const GroupIcon = group.icon;
   return (
-    <button onClick={onPress} data-tour={group.tour} aria-expanded={group.path ? undefined : open} aria-current={on && !open ? 'page' : undefined} className={cx(ROW, on && ROW_ON)}>
+    <button onClick={onPress} data-part={`menu/${group.id}`} data-tour={group.tour} aria-expanded={group.path ? undefined : open} aria-current={on && !open ? 'page' : undefined} className={cx(ROW, on && ROW_ON)}>
       <GroupIcon size={16} strokeWidth={1.6} className="shrink-0" />
       <span className="truncate">{group.label}</span>
       {group.tag && <span className={BETA}>{group.tag}</span>}
@@ -209,7 +207,7 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
   const [open, setOpen] = useState<Set<string>>(() => new Set(
     groups.flatMap((g) => g.pages.filter((p) => p.children?.some(isOn)).flatMap((p) => [g.id, `${g.id}/${p.label}`]))));
   const [query, setQuery] = useState('');
-  const pins = useStore((s) => s.look.pinned);
+  const pins = useStore((s) => s.pins);
   const flip = (key: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
   const q = query.trim().toLowerCase();
   const found = useMemo(() => q
@@ -227,7 +225,7 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
             <PageIcon size={16} strokeWidth={1.6} className="shrink-0 text-ink-gray" />
             <span className="min-w-0 flex-1 truncate">{p.label}</span>
             {p.tag && <span className={BETA}>{p.tag}</span>}
-            {pins.includes(p.path) && <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />}
+            {pins.some((x) => x.id === p.path) && <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />}
             {p.children && (unfolded ? <ChevronUp size={14} className="shrink-0 text-ink-gray" /> : <ChevronDown size={14} className="shrink-0 text-ink-gray" />)}
           </button>
         </div>

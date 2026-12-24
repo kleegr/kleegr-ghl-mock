@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { HOME_PLAN } from '@/data/business';
 import { setClock } from '@/data/clock';
 import { generateDemoData } from '@/data/seed';
-import { accountSlice, plainLook, type AccountSlice } from './account';
+import { accountSlice, type AccountSlice } from './account';
 import { aiSlice, type AiSlice } from './ai';
 import { automationSlice, type AutomationSlice } from './automations';
 import { nowIso, spoken } from './base';
@@ -10,6 +10,7 @@ import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
 import { fieldSlice, type FieldSlice } from './field';
 import { moneySlice, type MoneySlice } from './money';
+import { partsSlice, plainParts, type PartsSlice } from './parts';
 import { talkSlice, type TalkSlice } from './talk';
 import { watchSlice, type WatchSlice } from './watch';
 import type {
@@ -133,7 +134,8 @@ export interface SendMessageOptions {
   voice?: number;
 }
 
-export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice, PhoneSlice, WatchSlice {
+export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice, PhoneSlice, WatchSlice,
+  PartsSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
   searchOpen: boolean;
@@ -232,6 +234,7 @@ export const useStore = create<StoreState>((set, get) => ({
   ...deskSlice(set, get),
   ...phoneSlice(set, get),
   ...watchSlice(set, get),
+  ...partsSlice(set, get),
   mode: 'demo',
   sidebarCollapsed: false,
   searchOpen: false,
@@ -289,8 +292,8 @@ export const useStore = create<StoreState>((set, get) => ({
     setClock();
     set({
       ...fresh(),
+      ...plainParts(),
       plan: HOME_PLAN,
-      look: plainLook(),
       focus: null,
       clock: 0,
       lastTick: Date.now(),

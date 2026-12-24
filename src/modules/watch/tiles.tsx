@@ -3,6 +3,7 @@ import { Bell, Calendar, Check, FileSignature, ListChecks, MessageCircle, Messag
 import type { Contact, FocusKind } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken, usd } from '@/store/base';
+import { hisWords } from '@/store/parts';
 import { crowdAnswers } from '@/store/watch';
 import { useGo } from '@/components/shell/useGo';
 import { Avatar } from '@/components/ui/primitives';
@@ -20,7 +21,7 @@ const names = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : '');
 const first = (name = '') => name.split(' ')[0];
 
 export function TileCard({ tile, mine, next }: { tile: Tile; mine: Thing[]; next: boolean }) {
-  const go = useGo(), done = mine.length > 0, last = mine[mine.length - 1], p = PLACE[tile], look = useStore((s) => s.look.names[p.name]), listName = useStore((s) => (tile === 'list' ? s.lists.find((l) => l.rows.some((r) => r.id === last?.ref?.id))?.many : undefined)), Icon = p.icon, Body = BODY[tile];
+  const go = useGo(), done = mine.length > 0, last = mine[mine.length - 1], p = PLACE[tile], look = useStore((s) => hisWords(s)[p.name] as string | undefined), listName = useStore((s) => (tile === 'list' ? s.lists.find((l) => l.rows.some((r) => r.id === last?.ref?.id))?.many : undefined)), Icon = p.icon, Body = BODY[tile];
   const ref = last?.ref, focus: [FocusKind, string] | undefined = ref && (ref.kind === 'message' ? undefined : [ref.kind, ref.id]), conv = useStore((s) => (ref?.kind === 'message' ? s.messages.find((m) => m.id === ref.id)?.conversationId : undefined));
   return (
     <section data-tile={tile} data-tour={`watch.${tile}`} aria-label={p.name} className={cx('group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-surface transition-[border-color,box-shadow,opacity] duration-300', done ? 'border-brand-line shadow-pop' : next ? 'border-brand' : 'border-line opacity-75')}>

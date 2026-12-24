@@ -7,12 +7,16 @@ import { Toaster } from '@/components/ui/Modal';
 import { TutorialOverlay } from '@/components/tutorial/TutorialOverlay';
 import { HelpProvider } from '@/components/help';
 import { GlobalDialer } from './GlobalDialer';
+import { PartsLayer } from '@/parts/Layer';
+import { Changer } from '@/parts/Changer';
+import { OwnTop } from '@/parts/Own';
 
 export function AppShell() {
   const frame = useRef<HTMLDivElement>(null);
   const setWidth = useShell((s) => s.setWidth);
   const setColumn = useShell((s) => s.setColumn);
   const { pathname } = useLocation();
+  const changing = useShell((s) => s.changing);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.
@@ -32,9 +36,12 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
+          <OwnTop path={pathname} />
           <Outlet />
         </main>
       </div>
+      {changing && <Changer />}
+      <PartsLayer />
       <Toaster />
       <TutorialOverlay />
       <HelpProvider />

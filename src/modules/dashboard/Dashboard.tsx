@@ -13,7 +13,9 @@ import { SelectField } from '@/components/ui/SelectField';
 import { Stars } from '@/components/shell/TopBar';
 import { usePagePath } from '@/components/shell/useShell';
 import { cx } from '@/utils';
-import { DATE_RANGES, WIDGET_META, emptyDashboard, initialDashboards, makeWidget, type DashWidget, type DashboardConfig, type DateRangeId, type WidgetKind } from './dashboardData';
+import { arrange } from '@/parts/use';
+import { partById, partId, tellPart } from '@/parts/registry';
+import { DATE_RANGES, WIDGET_META, emptyDashboard, initialDashboards, makeWidget, placeOfDashboard, type DashWidget, type DashboardConfig, type DateRangeId, type WidgetKind } from './dashboardData';
 import { computeMetrics, useDashboardData } from './metrics';
 import { WidgetGrid } from './WidgetGrid';
 import { AddWidgetModal } from './AddWidgetModal';
@@ -25,20 +27,23 @@ const BTN = `${BASE} px-3.5`;
 const SQUARE = `${BASE} w-9`;
 const ROW = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
 
+const nameOf = (w: DashWidget) => w.name ?? WIDGET_META[w.kind].title;
+const tell = (d: DashboardConfig, w: DashWidget) => tellPart({ id: partId(placeOfDashboard(d), w.id), name: nameOf(w), kind: 'card', where: d.id === 'dash_default' ? 'on the dashboard' : `on the dashboard "${d.name}"`, screen: '/' });
+initialDashboards().forEach((d) => d.widgets.forEach((w) => tell(d, w)));
+
 type Window = 'summary' | 'note' | 'send' | 'add' | null;
 
 export function Dashboard() {
   const everything = useDashboardData();
   const pushToast = useStore((s) => s.pushToast);
-  const [dashboards, setDashboards] = useState<DashboardConfig[]>(initialDashboards);
-  const [activeId, setActiveId] = useState('dash_default');
+  const { dashboards, dashboardOn: activeId, openDashboard: setActiveId, changeDashboard, addDashboard: put, removeDashboard, parts, made, takeOut, putBack, orderParts, changeMade } = useStore();
   const [days, setDays] = useState<DateRangeId>('last30');
   const [owner, setOwner] = useState('');
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [open, setOpen] = useState<Window>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const before = useRef<DashboardConfig[] | null>(null);
+  const before = useRef<Pick<ReturnType<typeof useStore.getState>, 'dashboards' | 'parts' | 'made'> | null>(null);
 
   const active = dashboards.find((d) => d.id === activeId) ?? dashboards[0];
   usePagePath('Dashboard');
@@ -52,20 +57,29 @@ export function Dashboard() {
   } : everything), [everything, owner]);
   const ctx = useMemo(() => computeMetrics(data, days), [data, days]);
 
-  const change = (update: (d: DashboardConfig) => DashboardConfig) => setDashboards((all) => all.map((d) => (d.id === active.id ? update(d) : d)));
-  const setWidgets = (update: (w: DashWidget[]) => DashWidget[]) => change((d) => ({ ...d, widgets: update(d.widgets) }));
-  const edit = () => { before.current = structuredClone(dashboards); setEditing(true); };
-  const endEdit = (keep: boolean) => {
-    if (!keep && before.current) setDashboards(before.current);
+  // His own cards stand first: that's where he looks. After that everything goes by his order.
+  const place = placeOfDashboard(active);
+  const all = useMemo<DashWidget[]>(() => [...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place]);
+  const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
+
+  const keep = () => { const { dashboards: d, parts: p, made: m } = useStore.getState(); before.current = { dashboards: d, parts: p, made: m }; };
+  const edit = () => { keep(); setEditing(true); };
+  const endEdit = (save: boolean) => {
+    if (!save && before.current) useStore.setState(before.current);
+    if (!save && !before.current?.dashboards.some((d) => d.id === activeId)) setActiveId('dash_default');
     before.current = null;
     setEditing(false);
-    if (keep) pushToast({ title: 'Dashboard saved', variant: 'success' });
+    if (save) pushToast({ title: 'Dashboard saved', variant: 'success' });
   };
   const add = (kind: WidgetKind) => {
-    setWidgets((all) => [...all, makeWidget(kind, undefined, WIDGET_META[kind].scoped ? { pipelineId: WIDGET_META[kind].allowAllPipelines ? 'all' : ctx.primaryPipelineId } : {})]);
+    const gone = all.find((w) => w.kind === kind && !widgets.some((x) => x.id === w.id));      // one that was taken off comes back as it was
+    if (gone) putBack(partId(place, gone.id));
+    else changeDashboard(active.id, { widgets: [...active.widgets, makeWidget(kind, undefined, WIDGET_META[kind].scoped ? { pipelineId: WIDGET_META[kind].allowAllPipelines ? 'all' : ctx.primaryPipelineId } : {})] });
     pushToast({ title: `${WIDGET_META[kind].title} added`, variant: 'success' });
   };
-  const addDashboard = (made: DashboardConfig) => { setDashboards((all) => [...all, made]); setActiveId(made.id); };
+  const patch = (id: string, p: Partial<DashWidget>) => (made.some((m) => m.id === id) ? changeMade(id, { span: p.span }) : changeDashboard(active.id, { widgets: active.widgets.map((w) => (w.id === id ? { ...w, ...p } : w)) }));
+  const remove = (id: string) => { const info = partById(partId(place, id)); if (info) takeOut(info); };
+  const addDashboard = (d: DashboardConfig) => { put(d); setActiveId(d.id); };
   const refresh = () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 700); };
 
   return (
@@ -77,7 +91,7 @@ export function Dashboard() {
             <span className="w-px bg-line-strong" />
             <button
               disabled={editing} className="flex items-center gap-1.5 rounded-r-lg px-3.5 text-sm font-semibold text-brand-link hover:bg-surface-sunken disabled:opacity-50"
-              onClick={() => { before.current = structuredClone(dashboards); addDashboard(emptyDashboard(`New dashboard ${dashboards.length - 2}`)); setEditing(true); setOpen('add'); }}
+              onClick={() => { keep(); addDashboard(emptyDashboard(`New dashboard ${dashboards.length - 2}`)); setEditing(true); setOpen('add'); }}
             ><Plus size={18} />New</button>
           </div>
 
@@ -98,8 +112,8 @@ export function Dashboard() {
                 <button className={SQUARE} onClick={() => setOpen('send')} aria-label="Send this dashboard" title="Send"><Send size={16} /></button>
                 <More
                   canDelete={dashboards.length > 1 && !active.isDefault}
-                  onDuplicate={() => addDashboard({ ...structuredClone(active), id: `dash_${Date.now().toString(36)}`, name: `${active.name}, copy`, isDefault: false })}
-                  onDelete={() => { setDashboards((all) => all.filter((d) => d.id !== active.id)); setActiveId(dashboards[0].id); pushToast({ title: `${active.name} deleted`, variant: 'success' }); }}
+                  onDuplicate={() => addDashboard({ ...structuredClone(active), widgets: structuredClone(widgets.filter((w) => w.kind !== 'made')), id: `dash_${Date.now().toString(36)}`, name: `${active.name}, copy`, isDefault: false })}
+                  onDelete={() => { removeDashboard(active.id); setActiveId(dashboards[0].id); pushToast({ title: `${active.name} deleted`, variant: 'success' }); }}
                 />
               </>
             )}
@@ -110,12 +124,12 @@ export function Dashboard() {
           <QuickFilters owner={owner} onOwner={setOwner} users={everything.users} />
           {editing && (
             <label className="flex items-center gap-2 text-sm text-ink-gray">Name
-              <input value={active.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} className="field h-8 w-56" />
+              <input value={active.name} onChange={(e) => changeDashboard(active.id, { name: e.target.value })} className="field h-8 w-56" />
             </label>
           )}
         </div>
 
-        {active.widgets.length === 0 ? (
+        {widgets.length === 0 ? (
           <div className="grid min-h-[360px] place-items-center rounded-lg border border-dashed border-line-strong text-center">
             <div>
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><LayoutDashboard size={22} /></span>
@@ -126,16 +140,16 @@ export function Dashboard() {
           </div>
         ) : (
           <WidgetGrid
-            widgets={active.widgets} ctx={ctx} pipelines={everything.pipelines} editing={editing}
-            onReorder={(widgets) => setWidgets(() => widgets)}
-            onChange={(id, patch) => setWidgets((all) => all.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
-            onRemove={(id) => setWidgets((all) => all.filter((w) => w.id !== id))}
+            widgets={widgets} ctx={ctx} pipelines={everything.pipelines} editing={editing}
+            onReorder={(next) => orderParts(place, next.map((w) => w.id))}
+            onChange={patch}
+            onRemove={remove}
             onAdd={() => setOpen('add')}
           />
         )}
       </div>
 
-      <AddWidgetModal open={open === 'add'} onClose={() => setOpen(null)} present={active.widgets.map((w) => w.kind)} onAdd={add} />
+      <AddWidgetModal open={open === 'add'} onClose={() => setOpen(null)} present={widgets.map((w) => w.kind)} onAdd={add} />
       {open === 'summary' && <Summary ctx={ctx} onClose={() => setOpen(null)} />}
       {open === 'note' && <Note value={notes[active.id] ?? ''} onClose={() => setOpen(null)} onSave={(text) => { setNotes((n) => ({ ...n, [active.id]: text })); setOpen(null); pushToast({ title: 'Note saved', variant: 'success' }); }} />}
       {open === 'send' && <SendWindow name={active.name} onClose={() => setOpen(null)} />}

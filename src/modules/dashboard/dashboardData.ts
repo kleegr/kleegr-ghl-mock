@@ -36,7 +36,9 @@ export type WidgetKind =
   | 'leadSourceReport'
   | 'recentActivity'
   | 'tasksDue'
-  | 'appointments';
+  | 'appointments'
+  // Made from what the owner said (src/parts)
+  | 'made';
 
 /** Width in 24ths of the page: the first row of the real dashboard is 10 + 8 + 6. */
 export type WidgetSpan = 6 | 8 | 10 | 12 | 16 | 24;
@@ -57,6 +59,8 @@ export interface DashWidget {
   /** Pipeline filter for pipeline-scoped widgets: 'all' or a pipeline id.
    *  Undefined means "use the primary pipeline" (resolved at render time). */
   pipelineId?: string;
+  /** His own name for it. */
+  name?: string;
 }
 
 /** A saved, switchable dashboard (in-memory only). */
@@ -108,6 +112,7 @@ export const WIDGET_META: Record<WidgetKind, WidgetMeta> = {
   leadSourceReport: { title: 'Lead source report', description: 'Every source with its leads and how they ended.', icon: Table2, category: 'Charts', defaultSpan: 24, scoped: true, allowAllPipelines: true },
   recentActivity: { title: 'Recent activity', description: 'Latest events across every module.', icon: Activity, category: 'Lists', defaultSpan: 12 },
   tasksDue: { title: 'Tasks', description: 'Open tasks sorted by due date.', icon: ListTodo, category: 'Lists', defaultSpan: 12 },
+  made: { title: 'Your own', description: 'Made here.', icon: ListTodo, category: 'Lists', defaultSpan: 12 },
   appointments: { title: 'Upcoming appointments', description: 'Your next confirmed appointments.', icon: CalendarDays, category: 'Lists', defaultSpan: 12 },
 };
 
@@ -154,6 +159,8 @@ export function rangeSince(id: DateRangeId): number | null {
 /* ──── Saved dashboards (the switcher) ──── */
 
 let widgetSeq = 0;
+/** The cards the page starts with are called like their kind, so "dashboard/funnel" is always the funnel. */
+export const placeOfDashboard = (d: { id: string }) => (d.id === 'dash_default' ? 'dashboard' : `dashboard.${d.id}`);
 
 /**
  * Create a fresh widget instance with a process-unique id. Exported so the
@@ -173,7 +180,7 @@ export function makeWidget(
 }
 
 const w = (kind: WidgetKind, span?: WidgetSpan, extra?: Partial<DashWidget>): DashWidget =>
-  makeWidget(kind, span, extra);
+  ({ ...makeWidget(kind, span, extra), id: kind });
 
 /**
  * Build the initial saved-dashboard set. A factory (not a frozen constant) so

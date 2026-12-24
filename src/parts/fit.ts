@@ -1,0 +1,145 @@
+/** Out of a few words: fields, lines that look like his business, and "which ones". */
+import { useStore, type StoreState } from '@/store/useStore';
+import type { Only } from '@/store/parts';
+import type { Contact, FieldType, ListField, OwnList } from '@/types';
+import { newId } from '@/store/base';
+import { DAY, addDays, startOfDay, workday } from '@/data/hours';
+import { COMPANIES, PEOPLE, STREETS, TOWNS } from '@/data/people';
+import { fullName } from '@/utils';
+import { alike, sameWords } from './near';
+import { nameOf, show, sourceByWords, source, type Rec, type Source, type Value } from './source';
+
+type S = StoreState;
+export type NewField = Omit<ListField, 'id'>;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const cut = (s: string, by = /\s*(?:;|\n)\s*/) => s.split(by).map((x) => x.trim()).filter(Boolean);
+
+/* ── fields ──────────────────────────────────────────────────────── */
+const TYPES: [RegExp, FieldType][] = [
+  [/^(a )?(customer|contact|client)$/, 'customer'], [/^(a )?(date|day|when|deadline)$/, 'date'], [/^(money|dollars?|amount|price|\$)$/, 'money'], [/^(number|how many|count|qty)$/, 'number'], [/^(yes ?\/? ?no|yes or no|tick|check ?box|checked)$/, 'yesno'],
+  [/^(photo|picture|image|file)s?$/, 'picture'], [/^(signature|signed)$/, 'signature'], [/^(text|words|note|free|line)$/, 'text'],
+];
+function guess(name: string, s: S): Partial<NewField> {
+  const n = name.toLowerCase();
+  if (/\?$|\b(yes or no|signed|done|received|returned|approved|confirmed|in van|paid up|checked)\b\??$/.test(n)) return { type: 'yesno' };
+  if (/\b(date|day|when|ends?|expires?|expir\w+|runs? out|due|until|deadline|starts?|since|installed|delivered on|pick ?up day|moves? (in|out)|born)\b/.test(n) && !/\b(how many|weekend)\b/.test(n)) return { type: 'date' };
+  if (/\b(price|cost|fee|amount|total|deposit|rent|budget|pay|rate|salary|commission|balance|owes?)\b/.test(n)) return { type: 'money' };
+  if (/\b(how many|qty|quantity|count|hours|seats|places|rooms|beds|people|boxes|size in|weight|miles)\b/.test(n)) return { type: 'number' };
+  if (/\b(photo|picture|image)s?\b/.test(n)) return { type: 'picture' }; if (/\bsignature\b/.test(n)) return { type: 'signature' };
+  if (/^(customer|client|contact|for whom|patient|tenant|homeowner)$/.test(n)) return { type: 'customer' };
+  const of = s.lists.find((l) => alike(l.one, name) > 0.85)?.id ?? (/^(job|jobs)$/.test(n) ? 'jobs' : /^(deal|opportunity)$/.test(n) ? 'deals' : /^(invoice|bill)$/.test(n) ? 'invoices' : ''); if (of) return { type: 'link', of };
+  return { type: 'text' };
+}
+/** "Permit number; Customer; Runs out: date; Status: Applied, Approved, Expired; Order: link" */
+export function fieldsFrom(words: string, s: S): NewField[] {
+  return cut(/[;\n]/.test(words) || !words.includes(',') || words.includes(':') ? words : words.replace(/,/g, ';')).slice(0, 14).map((x): NewField => {
+    const i = x.indexOf(':'), name = cap((i < 0 ? x : x.slice(0, i)).trim()), is = i < 0 ? '' : x.slice(i + 1).trim(), t = is.toLowerCase(); if (!is) return { name, type: 'text', ...guess(name, s) };
+    const known = TYPES.find(([re]) => re.test(t)); if (known) return { name, type: known[1] };
+    if (/^(sum|=|counted)/.test(t) || /\[[^\]]+\]\s*[-+*/x]/.test(t)) return { name, type: 'sum', sum: is.replace(/^(sum|=|counted)\s*(of)?\s*/i, '') };
+    const of = /^(link|goes with|belongs to|from the|one of)\b/.test(t) ? sourceByWords(s, t.replace(/^(link|goes with|belongs to|from the|one of)( the)?( to)?/, '').trim() || name) : !/[,/]| or /.test(t) ? sourceByWords(s, is) : undefined;
+    if (of) return of === 'customers' ? { name, type: 'customer' } : { name, type: 'link', of };
+    const options = cut(is.replace(/^(choice|choose|one of|options?)\s*:?\s*/i, ''), /\s*(?:,|\/|\bor\b)\s*/).map(cap); return options.length > 1 ? { name, type: 'choice', options } : { name, type: 'text', ...guess(name, s) };
+  });
+}
+/** When he only says a name. */
+export const plainFields = (one: string): NewField[] => [{ name: one, type: 'text' }, { name: 'Customer', type: 'customer' }, { name: 'Date', type: 'date' }, { name: 'Status', type: 'choice', options: ['New', 'In work', 'Done'] }];
+
+/* ── lines that look real ────────────────────────────────────────── */
+const PAST = /install|start|since|issued|applied|received|bought|born|ordered|sent|last|made|opened|picked/i;
+const AHEAD = [2, 5, 9, 14, 21, 33, 48, 75], BACK = [-3, -8, -15, -26, -41, -70, -120, -200];
+const NOTES = ['Call before.', 'Side door.', 'Asked for the morning.', 'Waiting for an answer.', 'All good.', 'Needs one more.'];
+/** One value that fits the field's name, for line i. */
+export function fill(f: NewField, i: number, s: S, one: string): Value {
+  const n = f.name.toLowerCase(), p = (k: number) => PEOPLE[(k * 7 + n.length) % PEOPLE.length], at = <T,>(l: T[], k = i) => l[k % l.length];
+  switch (f.type) {
+    case 'customer': return s.contacts.length ? s.contacts[(i * 5 + 2) % s.contacts.length].id : '';
+    case 'link': { const src = source(s, f.of ?? ''); if (!src?.rows.length) return ''; if (f.of === 'staff') { const out = src.rows.filter((r) => r.get('out') === true); return at(out.length ? out : src.rows).id; } return src.rows[i % Math.min(3, src.rows.length)].id; }      // the first ones, so that the ones he sees have something on them
+    case 'date': return new Date(workday(0, addDays(startOfDay(Date.now()), PAST.test(n) ? at(BACK) : i === 5 ? -4 : at(AHEAD))) + 12 * 36e5).toISOString();
+    case 'money': return /fee|tip/.test(n) ? at([45, 75, 60, 120, 85, 150]) : at([380, 1250, 640, 2400, 950, 175, 3100]);
+    case 'number': return /hour/.test(n) ? at([8, 6, 9, 4, 7]) : at([4, 7, 2, 5, 9, 3, 6]);
+    case 'yesno': return i % 5 !== 1 && i % 5 !== 4;
+    case 'choice': return at(f.options ?? [''], i < (f.options?.length ?? 1) ? i : i * 2 + 1);
+    case 'picture': case 'signature': case 'sum': return '';
+  }
+  if (/plate/.test(n)) return `${at(['KTR', 'HMV', 'LWD', 'JBN'])} ${4100 + i * 137}`;
+  if (/phone/.test(n)) return `(845) 555-01${20 + i * 7}`; if (/mail/.test(n)) return `${p(i)[1].toLowerCase()}@example.com`;
+  if (/\b(van|truck|bus|car|vehicle)\b/.test(n)) return /bus/.test(n) ? `Bus ${i + 1}` : /truck/.test(n) ? at(['Truck 1', 'Truck 2', 'Box truck', 'Pickup']) : `Van ${(i % 3) + 1}`;
+  if (/\bkey\b/.test(n)) return `Key ${11 + i * 3}`; if (/gate|door code|code/.test(n)) return `#${2400 + i * 311}`;
+  if (/address|street|where|location|site|pick ?up|from\b|drop/.test(n)) return `${at(STREETS)}, ${at(TOWNS)[0]}`; if (/town|city|area/.test(n)) return at(TOWNS)[0];
+  if (/company|supplier|vendor|store|lender|insurer/.test(n)) return at(COMPANIES)[0];
+  if (/number|\bno\b|#|\bid\b/.test(n)) return `${one.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'NR'}-${1041 + i * 17}`;
+  if (/driver|helper|worker|crew|sub|plumber|electrician|inspector|teacher|\bwho\b|person|aide|name|by\b|rider|passenger/.test(n)) return p(i + n.length).join(' ');
+  if (/hour|time/.test(n)) return at(['7:00 AM', '6:30 AM', '8:15 AM', '2:00 PM']); if (/size/.test(n)) return at(['10 yard', '20 yard', '30 yard', '20 yard']); if (/color/.test(n)) return at(['White', 'Walnut', 'Navy', 'Natural oak']);
+  if (/note|comment|reason|about|remark/.test(n)) return at(NOTES);
+  const made = (s.products.filter((x) => x.kind !== 'product').map((x) => x.name)); if (/what|item|material|service|work|for\b|type|kind/.test(n) && made.length) return at(made, i + 1);
+  return n === one.toLowerCase() || i > 5 ? `${one} ${i + 1}` : `${cap(one)} ${i + 1}`;
+}
+/** "in 5 days", "Tuesday", "Jan 14", "this month" */
+export function dayFrom(words: string): number | undefined {
+  const w = words.toLowerCase().trim(), today = startOfDay(Date.now()), noon = (d: number) => d + 12 * 36e5; let m: RegExpMatchArray | null;
+  if (/^today/.test(w)) return noon(today); if (/^tomorrow/.test(w)) return noon(addDays(today, 1)); if (/^yesterday/.test(w)) return noon(addDays(today, -1));
+  if ((m = w.match(/^in (\d+|a|one|two|three) (day|week|month)/))) { const n = { a: 1, one: 1, two: 2, three: 3 }[m[1]] ?? Number(m[1]); return noon(addDays(today, n * { day: 1, week: 7, month: 30 }[m[2]]!)); }
+  if ((m = w.match(/^(\d+) (day|week|month)s? ago/))) return noon(addDays(today, -Number(m[1]) * { day: 1, week: 7, month: 30 }[m[2]]!));
+  const i = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex((d) => w.includes(d)); if (i >= 0) { const by = (i - new Date(today).getDay() + 7) % 7 || 7; return noon(addDays(today, by)); }
+  const d = new Date(/\d{4}/.test(w) ? words : `${words}, ${new Date().getFullYear()}`); if (Number.isNaN(+d)) return undefined; if (!/\d{4}/.test(w) && +d < today - 60 * DAY) d.setFullYear(d.getFullYear() + 1); return +d < 1e12 ? undefined : noon(startOfDay(d));
+}
+/** Somebody he named who isn't there yet: from now on he is, without any rule running for him. */
+function person(name: string, s: S): string {
+  const w = cap(name).split(/\s+/), c = s.contacts[0], id = newId('c'), at = new Date().toISOString(), n = s.contacts.length, made: Contact = { ...c, id, firstName: w.length > 1 ? w.slice(0, -1).join(' ') : w[0], lastName: w.length > 1 ? w[w.length - 1] : '', email: `${w[w.length - 1].toLowerCase().replace(/[^a-z]/g, '') || 'office'}@example.com`, phone: `(845) 555-01${String(10 + (n % 89)).padStart(2, '0')}`, companyId: undefined, tags: [], notes: [], customFields: {}, dnd: false, source: 'Phone call', createdAt: at, lastActivityAt: at };
+  useStore.setState((x) => ({ contacts: [...x.contacts, made] })); return id;
+}
+/** What he said for a field, the way the field keeps it. */
+export function valueFrom(f: NewField, words: string, s: S): Value {
+  const w = words.trim(); if (!w || w === '-') return '';
+  switch (f.type) {
+    case 'customer': return sameWords(s.contacts, w, fullName, 0.45)?.id ?? person(w, s);
+    case 'link': { const src = source(s, f.of ?? ''); return src ? sameWords(src.rows, w, (r) => nameOf(s, src.id, r.id), 0.45)?.id ?? sameWords(src.rows, w, (r) => src.fields.map((x) => show(s, x, r.get(x.id))).join(' '), 0.35)?.id ?? w : w; }
+    case 'date': { const d = dayFrom(w); return d ? new Date(d).toISOString() : w; }
+    case 'money': case 'number': { const n = Number(w.replace(/[^\d.-]/g, '')); return Number.isFinite(n) && /\d/.test(w) ? n * (/\dk\b/i.test(w) ? 1000 : 1) : w; }
+    case 'yesno': return /^(y|true|x|✓|done|in|ok)/i.test(w);
+    case 'choice': return sameWords(f.options ?? [], w, (x) => x, 0.4) ?? cap(w);
+    default: return cap(w);
+  }
+}
+/** "Van 1 | Yossi | Lipa ; Van 2 | Shaya | Moshe". Nothing said: made up. */
+export function linesFrom(words: string | undefined, fields: NewField[], s: S, one: string, least = 5): Value[][] {
+  const said = cut(words ?? '').slice(0, 20).map((l) => { const v = l.split(/\s*\|\s*/); return fields.map((f, i): Value => (v[i] ? valueFrom(f, v[i], s) : '')); });
+  const more = Math.max(0, least - said.length); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => fields.map((f) => fill(f, i + said.length, s, one))).map((l) => agree(l, fields, s)))];
+}
+/** The town, street and phone of a line are those of its customer. */
+function agree(line: Value[], fields: NewField[], s: S): Value[] {
+  const k = fields.findIndex((f) => f.type === 'customer'), c = k < 0 ? undefined : s.contacts.find((x) => x.id === line[k]); if (!c) return line;
+  return line.map((v, i) => { const n = fields[i].name.toLowerCase(); if (fields[i].type !== 'text') return v; return /^(town|city|area)$/.test(n) ? c.town ?? v : /^phone/.test(n) ? c.phone : /^e.?mail/.test(n) ? c.email : /^(address|street|job ?site|site|location|where)$/.test(n) && c.street ? `${c.street}, ${c.town}` : v; });
+}
+
+/* ── which ones ──────────────────────────────────────────────────── */
+/** "Runs out: this month; Status: Open" or "runs out this month" */
+export function onlyFrom(words: string | undefined, fields: ListField[]): Only[] {
+  return cut(words ?? '', /\s*(?:;|\n| and )\s*/).map((x): Only | undefined => {
+    const i = x.indexOf(':'); if (i > 0) { const f = sameWords(fields, x.slice(0, i), (y) => y.name, 0.4); return f ? { field: f.id, is: x.slice(i + 1).trim() } : undefined; }
+    const byName = fields.find((f) => x.toLowerCase().includes(f.name.toLowerCase())); if (byName) return { field: byName.id, is: x.toLowerCase().replace(byName.name.toLowerCase(), '').replace(/^\s*(is|are|in|that|which)\s+/, '').trim() || 'yes' };
+    const pick = fields.find((f) => f.options?.some((o) => o.toLowerCase() === x.toLowerCase())); if (pick) return { field: pick.id, is: x };
+    if (WHEN.test(x)) { const d = fields.find((f) => f.type === 'date' && !PAST.test(f.name)) ?? fields.find((f) => f.type === 'date'); if (d) return { field: d.id, is: x }; }
+    const num = /(over|under|more|less|above|below|[<>])/.test(x) && fields.find((f) => f.type === 'money' || f.type === 'number'); return num ? { field: num.id, is: x } : undefined;
+  }).filter((x): x is Only => !!x);
+}
+const WHEN = /\b(today|tomorrow|this|next|last|week|month|year|days?|late|overdue|past|soon|before|after|expired)\b/i;
+export function fits(s: S, f: ListField, v: Value, is: string): boolean {
+  const w = is.toLowerCase().trim(), no = /^(not|isn't|no) /.test(w), q = w.replace(/^(not|isn't|is|are|equals?|=)\s+/, ''); if (/^(empty|missing|nobody|nothing|none|open field)$/.test(q)) return (v === '') !== no; if (/^(filled|there|set)$/.test(q)) return (v !== '') !== no;
+  if (f.type === 'date') {
+    const t = +new Date(String(v)); if (Number.isNaN(t)) return false; const now = Date.now(), today = startOfDay(now), d = new Date(t), n = new Date(now), month = (a: Date) => a.getFullYear() * 12 + a.getMonth(), sunday = addDays(today, -n.getDay()); let m: RegExpMatchArray | null;
+    const hit = /this month/.test(q) ? month(d) === month(n) : /next month/.test(q) ? month(d) === month(n) + 1 : /last month/.test(q) ? month(d) === month(n) - 1 : /this week/.test(q) ? t >= sunday && t < addDays(sunday, 7) : /next week/.test(q) ? t >= addDays(sunday, 7) && t < addDays(sunday, 14)
+      : /this year/.test(q) ? d.getFullYear() === n.getFullYear() : /^today/.test(q) ? t >= today && t < addDays(today, 1) : /^tomorrow/.test(q) ? t >= addDays(today, 1) && t < addDays(today, 2) : (m = q.match(/(\d+)\s*(day|week|month)/)) ? (() => { const k = Number(m![1]) * { day: 1, week: 7, month: 30 }[m![2]]!; return /ago|last|past/.test(q) ? t < now && t >= addDays(today, -k) : t >= today && t < addDays(today, k + 1); })()
+      : /late|over ?due|past|expired|run out|over|gone/.test(q) ? t < today : /soon|coming|ahead|next/.test(q) ? t >= today && t < addDays(today, 31) : /^before /.test(q) ? t < (dayFrom(q.slice(7)) ?? 0) : /^after /.test(q) ? t > (dayFrom(q.slice(6)) ?? Infinity) : (() => { const x = dayFrom(q); return x !== undefined && startOfDay(x) === startOfDay(t); })();
+    return hit !== no;
+  }
+  if (f.type === 'money' || f.type === 'number' || f.type === 'sum') { const n = Number(q.replace(/[^\d.-]/g, '')), x = Number(v); return (/over|more|above|>|least|from/.test(q) ? x >= n : /under|less|below|<|most|up to/.test(q) ? x <= n : x === n) !== no; }
+  if (f.type === 'yesno') { const yes = v === true || v === 'true'; return (/^(no|false|open|not)/.test(w) ? !yes : yes); }
+  const t = show(s, f, v).toLowerCase(); return (q.split(/\s*(?:,|\/| or )\s*/).some((x) => t === x || (x.length > 2 && t.includes(x)))) !== no;
+}
+export function choose(s: S, src: Source, only: Only[] | undefined): Rec[] {
+  return only?.length ? src.rows.filter((r) => only.every((o) => { const f = src.fields.find((x) => x.id === o.field); return !f || fits(s, f, r.get(f.id), o.is); })) : src.rows;
+}
+export const sayOnly = (src: Pick<Source, 'fields'>, only: Only[] | undefined) => (only ?? []).map((o) => `${src.fields.find((f) => f.id === o.field)?.name ?? ''} ${/^(this|next|last|in|over|under|before|after|today|tomorrow|late|soon)/i.test(o.is) ? '' : 'is '}${o.is}`.trim()).join(', ');
+/** A new field on a list that has lines already: each gets something in it. */
+export const fillField = (l: OwnList, f: ListField, s: S) => l.rows.forEach((r, i) => s.updateRow(l.id, r.id, { [f.id]: fill(f, i, s, l.one) }));

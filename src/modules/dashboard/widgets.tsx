@@ -9,6 +9,7 @@ import { ArrowDownRight, ArrowUpRight, CalendarClock, Check, MessageSquare, Phon
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { useGo } from '@/components/shell/useGo';
+import { MadeBody } from '@/parts/blocks';
 import { clockTime, cx, dateLabel, fullName, money, relativeTime } from '@/utils';
 import type { DashWidget, DealBasis, WidgetKind } from './dashboardData';
 import type { ActivityType, MetricsCtx } from './metrics';
@@ -317,6 +318,7 @@ export function WidgetBody({ widget, ctx }: { widget: DashWidget; ctx: MetricsCt
     case 'tasksDue': return <TasksBody ctx={ctx} />;
     case 'manualActions': return <ManualBody ctx={ctx} />;
     case 'appointments': return <AppointmentsBody ctx={ctx} />;
+    case 'made': return <MadeBody id={widget.id} />;
     default: return <NumberBody kind={widget.kind} ctx={ctx} />;
   }
 }

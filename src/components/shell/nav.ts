@@ -268,7 +268,7 @@ export const splitPath = (path: string): { base: string; tab: string | null } =>
 export interface Place { group: NavGroup; page?: NavPage; child?: NavPage }
 
 /** Where in the menu is this address? Goes by the open part (`tab`) when the page has parts. */
-export function findPlace(address: string, tab: string | null): Place | null {
+export function findPlace(address: string, tab: string | null, menu: NavGroup[] = [...NAV, SETTINGS_NAV]): Place | null {
   const pathname = address === '/settings' ? '/settings/business' : address;
   let best: Place | null = null;
   let bestScore = 0;
@@ -280,7 +280,7 @@ export function findPlace(address: string, tab: string | null): Place | null {
     const score = at.base.length * 10 + (at.tab && at.tab === tab ? 5 : at.tab ? 0 : 2) + bonus;
     if (score > bestScore) { best = place; bestScore = score; }
   };
-  [...NAV, SETTINGS_NAV].forEach((group) => {
+  menu.forEach((group) => {
     if (group.path) look({ group }, group.path, 1);
     group.pages.forEach((page) => {
       if (!page.alias) look({ group, page }, page.path, 1);
