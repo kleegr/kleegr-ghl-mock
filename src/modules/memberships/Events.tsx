@@ -11,8 +11,8 @@ import { cx, fullName } from '@/utils';
 import { AREA, Box, dayTime, Dots, Drawer, Field, Head, INPUT, Number as Stat, onColor, Pill, say, usd } from '../office/kit';
 import { PhotoArt } from '../sites/PhotoArt';
 
-export function Events({ online }: { online?: boolean }) {
-  const all = useStore((s) => s.events), l = all.filter((e) => (e.place === 'Online') === !!online), a = useStore((s) => s.account), { addTo, dropFrom } = useStore.getState(), [open, setOpen] = useState<ID | null>(null), [edit, setEdit] = useState<Partial<OfficeEvent> | null>(null), e = all.find((x) => x.id === open);
+export function Events({ online, first = null }: { online?: boolean; first?: ID | null }) {
+  const all = useStore((s) => s.events), l = all.filter((e) => (e.place === 'Online') === !!online), a = useStore((s) => s.account), { addTo, dropFrom } = useStore.getState(), [open, setOpen] = useState<ID | null>(first), [edit, setEdit] = useState<Partial<OfficeEvent> | null>(null), e = all.find((x) => x.id === open);
   if (e) return <One e={e} back={() => setOpen(null)} change={() => setEdit(e)} edit={edit && <Edit x={edit} onClose={() => setEdit(null)} />} />;
   return (
     <div data-tour="events.page"><Head title={online ? 'Webinars' : 'Events'} sub={online ? 'An evening on the screen. The link comes by text, the replay after it.' : 'An open house, a dinner, an evening for customers: people sign up, and at the door you see who came.'}><Button onClick={() => setEdit({ place: online ? 'Online' : `${a.street}, ${a.town}`, places: 50, price: 0, at: new Date(at(workday(10), 1140)).toISOString() })}><Plus size={16} />New {online ? 'webinar' : 'event'}</Button></Head>

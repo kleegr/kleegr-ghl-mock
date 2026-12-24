@@ -22,12 +22,17 @@ export interface Clip { id: ID; contactId: ID; at: string; status: 'sent' | 'cam
 /** The same name, address and number everywhere, or not. */
 export interface Listing { id: ID; place: string; /** Only when another one stands there. */ phone: string; right: boolean; what?: string }
 export interface GoogleStep { id: ID; label: string; help: string; done: boolean; text?: string }
+/** An address that leads somewhere else, and his own domains. */
+export interface Redirect { id: ID; from: string; to: string; used: number }
+export interface Domain { id: ID; name: string; for: string; ok: boolean }
+/** Given to whoever finished. */
+export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string }[] }
 export interface Timer { id: ID; name: string; ends: string; color: string }
 
 
 export interface OfficeData {
   docs: Doc[]; goals: Goal[]; posts: SocialPost[]; links: TriggerLink[]; files: MediaFile[]; courses: Course[]; groups: Group[]; events: OfficeEvent[];
-  portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; clips: Clip[]; listings: Listing[]; google: GoogleStep[]; surveys: FormDef[]; quizzes: FormDef[];
+  portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; clips: Clip[]; listings: Listing[]; google: GoogleStep[]; redirects: Redirect[]; domains: Domain[]; certificates: Certificate[]; surveys: FormDef[]; quizzes: FormDef[];
   /** What the shop shows on the website, and the box to write in. */
   shop: { open: boolean; hidden: ID[]; note: string }; chatBox: { on: boolean; greeting: string; color: string; side: 'left' | 'right'; asks: string[] };
 }
@@ -63,7 +68,8 @@ export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: Use
     [`Open on Sunday from nine. ${s(0).name}: call or write, we answer the same day.`, ['google', 'facebook'], s(0).name],
     [`New this month: ${n(4)}. Ask us what it costs, you get the price in writing.`, ['instagram', 'facebook'], s(4).name],
   ];
-  const posts: SocialPost[] = POST.map(([text, to, picture], i) => ({ id: `post_${i + 1}`, text, to, picture, status: i === 6 ? 'draft' : 'planned', at: i < 3 ? iso(at(workday([-5, -3, -1][i], now), [660, 1020, 720][i])) : soon([1, 2, 4, 6, 8][i - 3], [630, 720, 660, 600, 1020][i - 3]), likes: i < 3 ? int(`pl${i}`, 14, 96) : 0, answers: i < 3 ? int(`pc${i}`, 1, 14) : 0 }));
+  const plan = [-18, -16, -14, -13, -11, -9, -8, -6, -5, -3, -1, 1, 2, 4, 5, 7, 9, 11];
+  const posts: SocialPost[] = plan.map((d, i) => { const [text, to, picture] = POST[(i * 3 + 1) % POST.length], day = workday(d, now), old = d < 0; return { id: `post_${i + 1}`, text, to, picture, status: i === 14 ? 'draft' as const : 'planned' as const, at: iso(at(day, new Date(day).getDay() === 5 ? 630 : [660, 1020, 720, 600][i % 4])), likes: old ? int(`pl${i}`, 14, 96) : 0, answers: old ? int(`pc${i}`, 1, 14) : 0 }; });
 
   const links: TriggerLink[] = ([['Pick a time', '/book'], ['Price list', '/prices'], [`Offer: ${n(1)}`, '/sign-up']] as const).map(([name, to], i) => ({ id: `link_${i + 1}`, name, to, clicks: Array.from({ length: 5 + i * 3 }, (_, k) => ({ contactId: C(k * 3 + i).id, at: past(`lk${i}${k}`, k, k * 2 + 2) })) }));
 
@@ -98,7 +104,9 @@ export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: Use
   const listings: Listing[] = ['Google', 'Facebook', 'Apple Maps', 'Bing', 'Yelp', 'Yellow Pages', 'Waze', 'Foursquare', 'Nextdoor', 'Better Business Bureau'].map((place, i) => ({ id: `lst_${i + 1}`, place, right: ![3, 5, 7].includes(i), phone: i === 5 ? '(845) 555-0142' : '', what: i === 3 ? 'Says open on Saturday' : i === 5 ? 'Old phone number' : i === 7 ? 'Old address' : undefined }));
   const google: GoogleStep[] = [['Name, address and phone', 'Word for word like on the website.', true], ['Hours, also before a Yom Tov', 'Closed Friday afternoon and Saturday, so nobody stands at a locked door.', true], ['What you do', `Every one of your ${S.length} services with its price.`, true], ['A description', 'Two or three sentences with the words people look for.', false], ['Twelve pictures', 'Of the work and the place, not of people.', false], ['Answer every review', 'Also the good ones, and the same week.', false], ['A post every week', 'The Social Planner puts it there by itself.', true]].map(([label, help, done], i) => ({ id: `gbp_${i + 1}`, label: String(label), help: String(help), done: !!done }));
   const mark = ['Very good', 'Good', 'So so', 'Not good'], surveys: FormDef[] = [{ id: 'survey_1', name: 'How did we do?', createdAt: past('sv1', 40, 120), thanks: 'Thank you! We read every one.', button: 'Send', fields: [{ id: 'sv_1', name: 'Your name', type: 'text' }, { id: 'sv_2', name: 'How was it?', type: 'choice', options: mark, must: true }, { id: 'sv_3', name: 'Did we come on time?', type: 'yesno' }, { id: 'sv_4', name: 'Anything we should do better?', type: 'text' }], rows: Array.from({ length: 12 }, (_, i) => { const c = C(i * 4 + 2); return { id: `sr_${i + 1}`, at: past(`sr${i}`, i, i * 3 + 2), contactId: c.id, values: { sv_1: `${c.firstName} ${c.lastName}`, sv_2: pick(`sm${i}`, [mark[0], mark[0], mark[0], mark[1], mark[1], mark[2]]), sv_3: chance(`so${i}`, 0.85) ? 'Yes' : 'No', sv_4: i % 4 === 1 ? 'A text when you\'re running late.' : '' } }; }) }];
+  const site = p.name.toLowerCase().replace(/[^a-z0-9]+/g, ''), redirects: Redirect[] = [['/offer', '/sign-up', 212], ['/time', '/book', 87], ['/review', 'Google, write a review', 131], ['/old-prices', '/', 44]].map(([from, to, used], i) => ({ id: `rd_${i + 1}`, from: String(from), to: String(to), used: Number(used) })), domains: Domain[] = [{ id: 'dom_1', name: `${site}.example.com`, for: 'Website', ok: true }, { id: 'dom_2', name: `mail.${site}.example.com`, for: 'Emails', ok: true }];
+  const certificates: Certificate[] = [{ id: 'cert_1', name: 'New at our place, finished', courseId: 'course_2', words: 'knows how we work, and is ready for the first customer.', given: courses[1].students.filter((q) => q.done.length === l2.length).map((q) => ({ contactId: q.contactId, at: q.at })) }];
   const quizzes: FormDef[] = [{ id: 'quiz_1', name: 'What do you need?', createdAt: past('qz1', 40, 120), button: 'Show me', thanks: `Thank you! It sounds like ${n(1)}. We call you with two times.`, fields: [{ id: 'qz_1', name: 'Your name', type: 'text', must: true }, { id: 'qz_2', name: 'When did it start?', type: 'choice', options: ['Today', 'This week', 'A while ago', 'I just want to know'], must: true }, { id: 'qz_3', name: 'Did somebody look at it already?', type: 'yesno' }, { id: 'qz_4', name: 'What sounds most like you?', type: 'choice', options: S.slice(0, 4).map((q) => q.name) }], rows: Array.from({ length: 7 }, (_, i) => { const c = C(i * 5 + 3); return { id: `qr_r${i + 1}`, at: past(`qzr${i}`, i, i * 4 + 2), contactId: c.id, values: { qz_1: `${c.firstName} ${c.lastName}`, qz_2: pick(`qza${i}`, ['Today', 'This week', 'A while ago']), qz_3: chance(`qzb${i}`, 0.4) ? 'Yes' : 'No', qz_4: s(i).name } }; }) }];
   const shop = { open: true, hidden: [], note: 'Pick it up here, or we bring it along.' }, chatBox = { on: true, greeting: `Hi! What can we do for you?`, color: p.color, side: 'right' as const, asks: ['What does it cost?', 'When can you come?', 'Where are you?'] };
-  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, clips, listings, google, surveys, quizzes, shop, chatBox };
+  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, clips, listings, google, redirects, domains, certificates, surveys, quizzes, shop, chatBox };
 }

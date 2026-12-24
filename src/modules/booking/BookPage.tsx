@@ -25,7 +25,10 @@ export function BookPage() {
   usePagePath('Booking page');
   const free = useMemo(() => (what ? openTimes(minutes) : []), [what, minutes, appointments, cal?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const days = new Set(free.map((t) => startOfDay(t))), first = new Date(); first.setDate(1); first.setMonth(first.getMonth() + n); first.setHours(0, 0, 0, 0); const start = new Date(first); start.setDate(1 - first.getDay()); const weeks = Math.ceil((first.getDay() + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7);
-  const send = () => { if (!slot || !s || !name.trim()) return; const c = me && me.firstName.toLowerCase() === name.trim().toLowerCase() ? me : guest(name); const made = book({ calendarId: cal.id, contactId: c.id, title: s.name, startTime: new Date(slot).toISOString(), endTime: new Date(slot + minutes * 6e4).toISOString(), location: `${a.street}, ${a.town}` }); setDone({ id: made.id, contactId: c.id }); };
+  const send = () => { if (!slot || !s || !name.trim()) return; const c = me && me.firstName.toLowerCase() === name.trim().toLowerCase() ? me : guest(name); const made = book({ calendarId: cal.id, contactId: c.id, title: s.name, startTime: new Date(slot).toISOString(), endTime: new Date(slot + minutes * 6e4).toISOString(), location: `${a.street}, ${a.town}` }); setDone({ id: made.id, contactId: c.id });
+    // his own rule for a booking may send one already
+    setTimeout(() => { const z = useStore.getState(), talks = z.conversations.filter((x) => x.contactId === c.id).map((x) => x.id); if (!z.messages.some((m) => m.direction === 'outbound' && !m.event && talks.includes(m.conversationId) && Date.now() - +new Date(m.createdAt) < 6000)) z.write(c.id, `Hi ${c.firstName}, you're booked: ${s.name}, ${spoken(slot)}, ${a.name}. If something comes up, just answer this.`, { channel: 'sms' }); }, 1400);
+  };
   const step = (k: number, label: string, on_: boolean) => <p className="mb-3 flex items-center gap-2.5 text-[15px] font-semibold text-ink"><span className="grid h-6 w-6 place-items-center rounded-full text-xs font-bold" style={on_ ? { background: a.color, color: on } : { background: '#f2f4f7', color: '#667085' }}>{k}</span>{label}</p>;
   return (
     <div className="flex h-full flex-col bg-surface-behind" data-tour="book.page">

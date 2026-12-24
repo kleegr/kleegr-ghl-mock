@@ -169,7 +169,6 @@ export const NAV: NavGroup[] = [
       },
       { label: 'Stores', path: '/sites?tab=stores', icon: Store },
       { label: 'Blogs', path: '/sites?tab=blogs', icon: Newspaper },
-      { label: 'WordPress', path: '/sites?tab=wordpress', icon: Globe },
       { label: 'Webinars', path: '/sites?tab=webinars', icon: Presentation },
       { label: 'Site Analytics', path: '/sites?tab=analytics', icon: BarChart3 },
       { label: 'Chat Widget', path: '/sites?tab=chat-widget', icon: MessageCircle },

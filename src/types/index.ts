@@ -656,7 +656,7 @@ export type FocusKind =
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
   | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd' | 'status'
   /** Field services. The id is a person and a day, "u_3|2026-12-29": that day's route, that person's phone. */
-  | 'route' | 'worker';
+  | 'route' | 'worker' | 'course' | 'event' | 'login' | 'report';
 export interface Focus { kind: FocusKind; id?: ID; n: number }
 
 export interface Notification {

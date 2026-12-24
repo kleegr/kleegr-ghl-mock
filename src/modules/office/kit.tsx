@@ -18,7 +18,7 @@ export function Page({ title, tabs, active, onTab, right, children, tour, plain 
     <div data-tour={tour} className="flex min-h-full flex-col bg-surface-sunken">
       <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-surface px-4 sm:px-6">
         <h2 className="py-3 text-base font-semibold text-ink">{title}</h2>
-        {tabs && <div className="flex flex-1 gap-1 self-stretch overflow-x-auto">{tabs.map((t) => <button key={t.id} type="button" data-id={`tab_${t.id}`} aria-current={active === t.id ? 'page' : undefined} onClick={() => onTab?.(t.id)} className={cx('-mb-px flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium', active === t.id ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}{!!t.count && <span className="rounded-full bg-brand-soft px-1.5 text-xs text-brand-link">{t.count}</span>}</button>)}</div>}
+        {tabs && <div className="flex flex-1 gap-1 self-stretch overflow-x-auto overflow-y-hidden">{tabs.map((t) => <button key={t.id} type="button" data-id={`tab_${t.id}`} aria-current={active === t.id ? 'page' : undefined} onClick={() => onTab?.(t.id)} className={cx('-mb-px flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium', active === t.id ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}{!!t.count && <span className="rounded-full bg-brand-soft px-1.5 text-xs text-brand-link">{t.count}</span>}</button>)}</div>}
         {!tabs && <span className="flex-1" />}
         {right && <div className="flex flex-wrap items-center gap-2 py-2.5">{right}</div>}
       </div>
