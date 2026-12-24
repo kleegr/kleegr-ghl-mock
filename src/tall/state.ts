@@ -4,15 +4,18 @@
  */
 import { create } from 'zustand';
 
-export type Design = 0 | 4 | 5 | 6;
+export type Design = 0 | 4 | 5 | 6 | 7;
+/** Design 5: the eight hours stand from here down, and the page opens under the hour that's open. */
+export const DAY = { top: 204, row: 77, page: 690, rows: 8 };
 interface TallState { design: Design; /** the wall of trades is open (design 6) */ wall: boolean }
 export const useTall = create<TallState>(() => ({ design: ((window as { kleegrTall?: Design }).kleegrTall ?? 0) as Design, wall: false }));
 Object.assign(window, { kleegrTallSet: (design: Design) => useTall.setState({ design, wall: false }) });
 
 /** Where Kleegr's own page stands on the glass, and how big it's drawn. Everything around it is ours, the page itself is the real one. */
 export interface Place { x: number; y: number; w: number; h: number; zoom: number }
-export const place = (d: Design, idle: boolean, wall: boolean): Place =>
+export const place = (d: Design, idle: boolean, wall: boolean, hour = -1): Place =>
   d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
-  : d === 5 ? { x: 0, y: 1072, w: 1080, h: 692, zoom: 1 }
+  : d === 5 ? { x: 0, y: DAY.top + (hour < 0 ? DAY.rows : hour + 1) * DAY.row + 6, w: 1080, h: DAY.page, zoom: 1 }
+  : d === 7 ? { x: 0, y: 1072, w: 1080, h: 692, zoom: 1 }
   : idle || wall ? { x: 0, y: 740, w: 1080, h: 1024, zoom: 1 }
   : { x: 0, y: 372, w: 1080, h: 1392, zoom: 1 };

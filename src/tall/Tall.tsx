@@ -2,7 +2,8 @@
  * Three ways the whole tall screen could look (lane 2 of the tall screen). What stands here is only how the parts stand together:
  * the page is the real Kleegr, the phone is the customer's own phone, what "happened by itself" is read out of the store.
  *  4  Everything at once: one sentence to read from far, and six Kleegr pages that fill up together.
- *  5  Call your own business: the phone is the biggest thing, Kleegr picks up, every word stands there in big letters, and the hour lands in his calendar under it.
+ *  5  One day with Kleegr: eight hours from 7 AM to 9 PM, and under the hour he touches the real page opens.
+ *  7  (put aside) Call your own business: the phone is the biggest thing, Kleegr picks up, every word stands there in big letters, and the hour lands in his calendar under it.
  *  6  What do you do? The question and the 16 answers stand on top. One tap, the wall folds away and Kleegr is his.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -29,7 +30,8 @@ import { tradeButtons } from '@/store/industry';
 import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
 import { callHim, its, price, scenesFor } from './scenes';
-import { place, useTall } from './state';
+import { clockOf, hoursOf, openHour, useDay } from './day';
+import { DAY, place, useTall } from './state';
 import './tall.css';
 
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
@@ -117,7 +119,7 @@ function Four() {
   </>;
 }
 
-/** Design 5. The biggest thing is the phone, and what one does with it: he calls his own business, and Kleegr picks up. */
+/** Put aside (7): from five steps it looks like lane 1's first one. The biggest thing is the phone, and what one does with it: he calls his own business, and Kleegr picks up. */
 const TRY = ['How much, just about?', 'When can you come?', 'Are you a robot?'];
 function Five() {
   const a = useAi(2), plays = useShow((s) => s.mode === 'plays'), business = useStore((s) => s.account.name), { call, last } = useCall(), mine = useLive((s) => s.mine), t = useTalk();
@@ -130,7 +132,7 @@ function Five() {
   useEffect(() => { const e = box.current; if (e) e.scrollTop = e.scrollHeight; }, [lines.length, call?.now?.text, taps.length]);
   // the hour he just got: it stands in Kleegr's calendar, and one sees which one it is
   const at = call?.booked ?? (over ? last!.booked : undefined), hour = useStore((s) => (at ? s.appointments.find((x) => x.contactId === who && +new Date(x.startTime) === at)?.id : undefined));
-  useEffect(() => { if (!hour) return; const e = document.querySelector<HTMLElement>(`#root [data-id="${hour}"]`); let r = e?.parentElement; while (r && !(r.scrollHeight > r.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(r).overflowY))) r = r.parentElement; if (e && r && r !== document.body) { const z = r.getBoundingClientRect(), y = e.getBoundingClientRect(), k = z.height / r.clientHeight || 1; r.scrollTo({ top: r.scrollTop + (y.top - z.top) / k - r.clientHeight / 2.4, behavior: 'smooth' }); } }, [hour]); // only the calendar's own hours move, never the page
+  useEffect(() => { if (hour) lookAt(hour); }, [hour]); // only the calendar's own hours move, never the page
   const go = async () => { for (let i = 0; i < 40 && (useShow.getState().mode !== 'off' || useShow.getState().card); i++) await new Promise((r) => setTimeout(r, 100)); t?.rest(); void callHim(); };
   return <>
     {hour && <style>{`#root [data-id="${hour}"]{z-index:5;animation:tl-hour 1.6s ease-in-out infinite}[data-tour="phone.call"]{display:none!important}`}</style>}
@@ -153,6 +155,31 @@ function Five() {
 }
 const Tick = () => <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-good text-white"><Check size={23} strokeWidth={3} /></span>;
 
+/** Design 5. His day from top to bottom. What happened stands at its hour, the hour he touches opens, and the real page stands right there. */
+function Day() {
+  const { at, left, n, busy } = useDay(), kit = useStore((s) => s.plan.kit), l = hoursOf(kit), a = useAi(2), plays = useShow((s) => s.mode === 'plays'), mark = at >= 0 ? left[at]?.mark : undefined;
+  useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep); return () => { off(); useLive.setState({ stage: false }); }; }, []);
+  useEffect(() => { document.documentElement.classList.add('tl-day'); return () => document.documentElement.classList.remove('tl-day'); }, []);
+  useEffect(() => { if (!mark) return; const t = setTimeout(() => lookAt(mark), 700); return () => clearTimeout(t); }, [mark, at]);
+  return <>
+    <style>{`#root [data-tour="phone.call"]{display:none!important}${mark ? `#root [data-id="${mark}"]{z-index:5;animation:tl-hour 1.6s ease-in-out infinite}` : ''}`}</style>
+    <header style={{ left: 40, top: 14, width: 1000, height: 180 }} aria-live="polite"><Fit most={84} width={1000}>One day with Kleegr.</Fit><Fit most={84} width={1000} className="text-brand">{n ? <><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> things done by itself.</> : plays ? 'Watch.' : 'Touch an hour.'}</Fit></header>
+    {l.map((x, i) => { const did = left[i], on = i === at; return (
+      <button key={x.what} type="button" aria-expanded={on} onClick={() => void openHour(i)} style={{ left: 0, top: DAY.top + i * DAY.row + (at >= 0 && i > at ? DAY.page + 12 : 0), width: 1080, height: DAY.row }} className={cx('tl-hour-row flex items-center text-left', on ? 'bg-brand text-white' : did ? 'text-ink active:bg-brand-soft' : 'text-ink-gray active:bg-brand-soft')}>
+        <span className="w-[196px] shrink-0 pr-5 text-right text-[37px] font-semibold tabular-nums tracking-[-0.02em]">{clockOf(x)}<span className="ml-1.5 text-[20px] font-medium">{x.h < 12 ? 'AM' : 'PM'}</span></span>
+        <span className="relative flex h-full w-10 shrink-0 items-center justify-center"><i className={cx('absolute left-1/2 w-[3px] -translate-x-1/2', on ? 'bg-white/40' : 'bg-line-strong', i ? 'top-0' : 'top-1/2', i === l.length - 1 ? 'bottom-1/2' : 'bottom-0')} />{did ? <span className={cx('relative grid h-9 w-9 place-items-center rounded-full', on ? 'bg-white text-brand' : 'bg-good text-white')}><Check size={23} strokeWidth={3} /></span> : <span className={cx('relative h-6 w-6 rounded-full border-[3px] bg-canvas', busy && i === left.length ? 'border-brand' : 'border-line-strong')} />}</span>
+        <span className="min-w-0 flex-1 pl-5 pr-8"><span className={cx('block truncate', did ? 'text-[23px] font-medium leading-[29px]' : 'text-[27px] font-medium leading-[34px]', did && !on && 'text-ink-muted')}>{x.what}</span>{did && <span className="tl-in block truncate text-[29px] font-semibold leading-[36px] tracking-[-0.01em]">{did.says}</span>}</span>
+      </button>); })}
+    <div style={{ left: 0, top: 1536, width: 1080, height: 72 }}><Trades way="row" /></div>
+    <section aria-label="Ask AI" data-ai style={{ left: 16, top: 1612, width: 1048, height: 164 }} className="flex items-center gap-4"><Voice size={164} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[22px] leading-7 text-ink-gray">{plays ? 'Everything here works' : a.heard}</p><p className="line-clamp-2 text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">{plays ? 'Touch any hour. It\'s yours.' : a.line}</p></div>{a.taps.length > 0 && !plays && <div className="flex shrink-0 flex-col items-end gap-2.5 pr-4">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div>}</section>
+    <Free h={140} sign />
+  </>;
+}
+/** Only what's inside the page moves until it's in sight, never the page itself. */
+function lookAt(id: string) {
+  const e = document.querySelector<HTMLElement>(`#root [data-id="${id}"]`); for (const way of ['Y', 'X'] as const) { let r = e?.parentElement; while (r && !((way === 'Y' ? r.scrollHeight > r.clientHeight + 20 : r.scrollWidth > r.clientWidth + 20) && /auto|scroll/.test(getComputedStyle(r)[`overflow${way}`]))) r = r.parentElement; if (!e || !r || r === document.body) continue; const z = r.getBoundingClientRect(), y = e.getBoundingClientRect(), k = z.height / r.clientHeight || 1; r.scrollTo(way === 'Y' ? { top: r.scrollTop + (y.top - z.top) / k - r.clientHeight / 2.4 } : { left: r.scrollLeft + (y.left - z.left) / k - r.clientWidth / 2.6 }); }
+}
+
 /** Design 6. */
 function Six({ open }: { open: boolean }) {
   const a = useAi(3), now = useStore((s) => s.plan.kit), x = TEMPLATES.find((t) => t.key === now || t.also?.some((b) => b.key === now)), I = icon(x?.icon), business = useStore((s) => s.account.name), plays = useShow((s) => s.mode === 'plays');
@@ -171,14 +198,14 @@ function Six({ open }: { open: boolean }) {
 }
 
 export function Tall() {
-  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), off = !design || pathname === '/free-demo', visitor = useStore((s) => s.visitor), started = useRef(false), [touched, setTouched] = useState(false);
+  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), off = !design || pathname === '/free-demo', visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
   // before he picked something the wall stands open too
-  const open = design === 6 && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open);
+  const open = design === 6 && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
   useEffect(() => { if (plays) setTouched(false); }, [plays]);
   const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && (design !== 6 || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);
   useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPrice: price, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
   if (off) return null;
-  return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 5 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
+  return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 5 ? <Day /> : design === 7 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
 }

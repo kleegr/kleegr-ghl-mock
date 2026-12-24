@@ -26,3 +26,6 @@ html.tl main:has(.tl-wall) { border: 0; border-radius: 0; }
 .tl-five .bg-gradient-to-b > .space-y-1\.5 { display: none; }
 .tl-five .bg-gradient-to-b > .flex-1 { visibility: hidden; }
 @keyframes tl-hour { 0%, 100% { box-shadow: 0 0 0 3px #17a34a; } 50% { box-shadow: 0 0 0 9px rgb(23 163 74 / .45); } }
+/* Design 5: the hours and the page under them move together. */
+.tl-hour-row { transition: top .55s cubic-bezier(.3,.8,.3,1), background-color .3s, color .3s; }
+html.tl-day.tl.tl body { transition: top .55s cubic-bezier(.3,.8,.3,1); box-shadow: 0 0 0 3px rgb(140 38 242); }
