@@ -4,9 +4,9 @@ import { useStore } from '@/store/useStore';
 import { askHead, canAsk, Hands, type Told, type Turned } from '@/assistant/ask/head';
 import { say as cell, type Kind } from '@/assistant/ask/sql';
 import { fromLists } from '@/modules/whatsapp/app/lists';
-import { answer } from './ask';
+import { answer, nearestList, unheard } from './ask';
 import { doDeed, waits } from './deeds';
-import { nameOf, plain, type State } from './askRead';
+import { nameOf, plain, read, type State } from './askRead';
 
 export { canAsk };
 const up = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
@@ -45,10 +45,19 @@ export function carryOut(talkId: ID, turnId: ID, deed: Deed): string {
   return deed.title;
 }
 
-/** Counted without the head. It would rather say that it can't than answer something else. */
+/** What an answer out of the lists understands besides the list's own words. */
+const HEARD = /^(broken|fix|fixed|repairs?|leaks?|empty|vacant|missing|ends?|ending|expires?|runs?|running|renews?|renewals?|due|soon|open|waiting|waits?|late|behind|only|insures?|insured|cars?|auto|homes?|houses?|sooner|earlier|free|work|works|orders?|shifts?|people|workers?|short|stop|go|happens|happening|papers?|didn't|haven't|hasn't|sent|send|paid|pay|rent)$/;
+/** Counted without the head. A word of the question that the answer didn't use means it would answer something else, so it says that it can't and opens the place. */
 export function counted(said: string, s: State, before?: string, topics?: string[]): Answer {
-  const l = fromLists(said, s); if (l) { const [first, ...rest] = l.body.split('\n').map((x) => x.replace(/[*•]/g, '').trim()).filter(Boolean); return { topic: 'list', say: first, lines: rest.length ? rest : undefined, open: l.go ? { ...l.go, label: `Open ${s.lists.find((x) => l.go!.path.endsWith(x.id))?.many ?? 'it'}` } : undefined, next: l.picks ?? [] }; }
-  const q = plain(said), his = s.lists.find((x) => [x.many, x.one].some((w) => q.includes(` ${w.toLowerCase()} `))), a = answer(said, s, before, topics), money = / (how much|price|prices|charge|cost|costs|services|products|sell) /.test(q);
-  if (his || (a.topic === 'price' && !money) || (a.topic && / (isn't|aren't|not|didn't|doesn't|no|without) /.test(q) && !['owe', 'silent', 'noshow', 'unplanned', 'gaps', 'quiet', 'papers'].includes(a.topic))) { const at = his ?? s.lists[0]; return { topic: '', say: at ? `That one I can't look up this second. It stands in ${at.many}.` : 'That one I can\'t look up this second.', open: at ? { label: `Open ${at.many}`, path: `/lists/${at.id}` } : undefined, next: a.next }; }
-  return a;
+  const q = plain(said), words = q.trim().split(' '), not = / (isn't|aren't|not|never|didn't|doesn't|don't|hasn't|haven't|without|no|nobody) /.test(q);
+  const l = fromLists(said, s), at = l && s.lists.find((x) => l.go?.path.endsWith(x.id));
+  if (l && (!not || / (rent|papers?) /.test(q))) {
+    const his = new Set([at?.one, at?.many, ...(at?.fields ?? []).flatMap((f) => [f.name, ...(f.options ?? [])]), l.body].flatMap((x) => plain(x ?? '').trim().split(' '))), left = unheard(said, '', s).filter((w) => !his.has(w) && !his.has(w.replace(/s$/, '')) && !HEARD.test(w) && !/^(today|tomorrow|week|month|next|this|(sun|mon|tues|wednes|thurs|fri)day)$/.test(w));
+    if (!left.length) { const [first, ...rest] = l.body.split('\n').map((x) => x.replace(/[*•]/g, '').trim()).filter(Boolean); return { topic: 'list', say: first, lines: rest.length ? rest : undefined, open: l.go ? { ...l.go, label: `Open ${at?.many ?? 'it'}` } : undefined, next: l.picks ?? [] }; }
+  }
+  // A tag, a worker's name in a list or what sells best answer another question than these, where he has lists of his own.
+  const other = (id: string) => !!s.lists.length && ((id === 'which' && !!read(said, s).tag && !/ (tag|tagged|customers?|clients?) /.test(q)) || (id === 'list' && !!read(said, s).staff && !s.lists.some((x) => q.includes(` ${x.many.toLowerCase()} `))) || (id === 'sells' && / who /.test(q)));
+  const a = answer(said, s, before, topics), short = !!before && words.length < 6; if (a.topic === 'help' || (!a.topic && !s.lists.length)) return a;
+  if (a.topic && !other(a.topic) && !unheard(said, a.topic, s).length) return a; if (a.topic && !other(a.topic) && short && !unheard(said, a.topic, s).filter((w) => !/^(and|only|without|over|\d+)$/.test(w)).length) return a;
+  const near = nearestList(said, s) ?? s.lists[0]; return { topic: '', say: near ? `That one I can't look up this second. It stands in ${near.many}.` : 'That one I can\'t look up this second.', open: near ? { label: `Open ${near.many}`, path: `/lists/${near.id}` } : undefined, next: [] };
 }

@@ -227,6 +227,24 @@ function ownList(r: Read, s: State) {
   return undefined;
 }
 
+/** Which of the names and days in a question an answer really looks at. */
+const USES: Record<string, string> = { owe: 'who over without', income: 'span', estimates: 'who without', papers: 'who without', best: 'span top', sells: 'span', price: 'service', how: 'span', appointments: 'who span staff without', free: 'span', crew: 'span staff', jobs: 'who span staff', noshow: 'span', tasks: 'span staff', calls: 'who span without', person: 'who', reviews: 'span', tickets: 'over', source: 'span source', new: 'span', quiet: 'span over', which: 'town source tag', stuck: 'over', won: 'span', deals: 'who staff', gaps: 'span', aidid: 'span', rules: 'span', forms: 'span', hours: 'span', list: 'who span' };
+const SMALL = new Set("a an the my our your his her their i me we us you he she it its they them is are was were be been am do does did have has had can could will would should what which who whose whom when where how much many more there here to of for on in at by from and or that this these those any anything all right now still please show tell give see get got so up out just only then also about as if than too very me yet ok hey hi want need look like".split(' '));
+const DAYS = /^(today|tonight|tomorrow|yesterday|morning|afternoon|evening|night|day|days|week|weeks|month|months|year|years|last|next|past|previous|coming|current|since|before|until|summer|far|after|\d+|(sun|mon|tues|wednes|thurs|fri|satur)days?|january|february|march|april|may|june|july|august|september|october|november|december)$/;
+const inWords = (w: string) => plain(w).trim().split(' ');
+/** The words of a question that an answer paid no attention to: "with a forklift", "isn't", "this winter". One of them, and it answered something else. */
+export function unheard(question: string, topic: string, s: State): string[] {
+  const t = TOPICS.find((x) => x.id === topic), r = read(own(question, s), s), uses = USES[topic] ?? '', has = (k: string) => uses.split(' ').includes(k), l = topic === 'list' ? ownList(r, s)?.list : undefined;
+  const known = new Set([...(t?.says ?? []).flatMap(([re]) => re.source.match(/[a-z][a-z']+/g) ?? []), ...(l ? [l.one, l.many, ...l.fields.flatMap((f) => [f.name, ...(f.options ?? [])])].flatMap(inWords) : []), ...(has('who') && r.who ? inWords(nameOf(s, r.who.id)) : []), ...(has('who') && r.guessed ? inWords(r.guessed) : []), ...(has('without') && r.without ? ['without', 'except', ...inWords(nameOf(s, r.without.id))] : []), ...(has('staff') && r.staff ? inWords(r.staff.name) : []), ...(has('town') && r.town ? inWords(r.town) : []), ...(has('source') && r.source ? [...inWords(r.source), 'website', 'referrals'] : []), ...(has('tag') && r.tag ? [...inWords(r.tag), `${r.tag}s`] : []), ...(has('service') && r.service ? inWords(r.service.name) : []), ...(has('over') && r.over ? ['over', 'than', 'longer', 'older', 'least', 'above', 'days', 'day', 'week', 'weeks', 'month', 'months', 'thirty', 'sixty', 'ninety', 'two', 'three'] : []), ...(has('top') && r.top ? ['top', 'three', 'five', 'ten'] : [])]);
+  const one = (w: string) => w.replace(/(es|s)$/, ''), stems = new Set([...known].map(one));
+  return plain(own(question, s)).trim().split(' ').filter((w) => w && !SMALL.has(w) && !known.has(w) && !stems.has(one(w)) && !((has('span') && r.span()) || (has('over') && r.over) ? DAYS.test(w) : false));
+}
+/** The list a question is most likely about: the one that shares the most words with it. */
+export function nearestList(question: string, s: State) {
+  const q = plain(question).trim().split(' ').filter((w) => w.length > 3 && !SMALL.has(w) && !DAYS.test(w)).map((w) => w.replace(/(es|s|ed|ing)$/, '').slice(0, 7)); if (!q.length) return s.lists[0];
+  return s.lists.map((l, i) => ({ l, n: q.reduce((k, w) => k + (inWords(`${l.one} ${l.many}`).some((x) => x.startsWith(w)) ? 3 : 0) + (l.fields.some((f) => inWords(`${f.name} ${(f.options ?? []).join(' ')}`).some((x) => x.startsWith(w))) ? 2 : 0) + (l.rows.some((r) => Object.values(r.values).some((v) => typeof v === 'string' && v.toLowerCase().includes(w))) ? 1 : 0), 0) - i / 100 })).sort((a, b) => b.n - a.n)[0]?.l;
+}
+
 /** What a new talk begins with: questions that have an answer worth reading right now. */
 export function starters(s: State): string[] {
   const w = waiting(s), o = unpaid(s), top = [...s.contacts.reduce((m, c) => m.set(c.source, (m.get(c.source) ?? 0) + 1), new Map<string, number>())].filter(([x, k]) => k > 1 && /google|facebook|instagram|referral|website/i.test(x)).sort((a, b) => Number(/google/i.test(b[0])) - Number(/google/i.test(a[0])) || b[1] - a[1])[0], late = s.opportunities.filter((x) => x.status === 'open' && daysAgo(x.lastActivityAt) >= 4), g = s.gaps.filter((x) => !x.answer).length;
