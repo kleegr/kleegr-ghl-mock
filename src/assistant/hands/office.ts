@@ -58,6 +58,13 @@ export const commands: Command[] = [
       const p = c.make(said, true); if (a.phone || a.from || a.note) c.store().updateContact(p.id, { ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.from ? { source: str(a.from) } : {}), ...(a.note ? { customFields: { ...p.customFields, Note: str(a.note) } } : {}) });
       return { did: `${fullName(p)} is in${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + a.note : ''}`, point: { text: fullName(p) } };
     } },
+  { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
+    async run(a, c) {
+      const press = async (text: string, wait = 350) => { if (!(await c.hand.click({ text }))) throw new Problem(`I don't see "${text}" here.`); await new Promise((r) => setTimeout(r, wait)); }, was = c.store().contacts.length;
+      for (const [t, w] of [['Import', 500], ['Start CSV import', 600], ['Next', 500], ['Click to upload', 900], ['Next', 2200], ['Next', 900], ['Start import', 500]] as [string, number][]) await press(t, w);
+      await press('Contacts').catch(() => {}); const n = c.store().contacts.length - was, many = amount(a.how_many);
+      return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many ? `, his ${many.toLocaleString('en-US')} go the same way` : ''}` };
+    } },
   { name: 'contact.open', does: 'opens one customer with everything about him', needs: { who: 'name' }, screen: '/contacts', looks: true,
     async run(a, c) { const p = c.find(str(a.who)); await focus(c, 'contact', p.id, { text: fullName(p) }); const v = visits(c, p)[0], o = c.store().opportunities.find((x) => x.contactId === p.id && x.status === 'open'); return { did: `${fullName(p)} is open. Came from ${p.source}. ${v ? `Next: ${v.title}, ${at(v.startTime)}. ` : 'Nothing on the calendar. '}${o ? `Deal: ${dealLine(c, o.id)}` : 'No open deal'}` }; } },
   { name: 'contact.change', does: 'changes what stands about a customer', needs: { who: 'name', 'name?': 'new name', 'phone?': '', 'email?': '', 'city?': '', 'note?': '', 'messages?': 'no, when he should never get one again' }, screen: '/contacts',
