@@ -22,6 +22,7 @@ import { withWhatsApp } from './whatsapp';
 import { STEP_LABEL, stepsOf, triggerFromWords, pastRuns } from './rules';
 import { withTalks } from './aiTalks';
 import { mailOf, siteOf, workMailOf } from './addresses';
+import { withOrders } from '@/modules/payments/lib/made';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -276,8 +277,9 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     phoneNumbers: [{ id: 'ph_1', number: account.phone, label: 'Office', type: 'local', status: 'active', forward: 'Everybody in the office', timeout: 20 }, { id: 'ph_2', number: '(845) 555-0101', label: 'WhatsApp', type: 'local', status: 'active', timeout: 20 }], ...phoneData(p, { contacts, conversations, messages, calls, staff: office }),
     requests, jobs, visits, timeEntries, areas: [{ id: 'area_1', name: 'Rockland County', radius: 15, spot: { x: 48, y: 48 }, towns: TOWNS.map((t) => t[0]), userIds: field.map((u) => u.id) }],
     chatAgents, voiceAgents, officeAgents, knowledge, gaps, sessions, aiUsage: { limit: 60, used: [{ name: 'Phone', amount: 11.4 }, { name: 'Chats', amount: 4.15 }, { name: 'Ask AI', amount: 3.6 }, { name: 'Writing', amount: 0.85 }] },
-    lists, forms, pages, waNotes: [], ...officeData(p, { contacts, users, products, projects }), ...settingsData(),
+    lists, forms, pages, coupons: [], giftCards: [], checkouts: [], waNotes: [], ...officeData(p, { contacts, users, products, projects }), ...settingsData(),
   };
-  return withWhatsApp(p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all), p.kit);
+  // orders, coupons and gift cards come last: they're made out of the customers and products that are there by then
+  return withOrders(withWhatsApp(p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all), p.kit), p);
 }
 export { cap, isOpen };

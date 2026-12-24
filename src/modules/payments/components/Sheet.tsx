@@ -1,11 +1,12 @@
 /** The paper itself: an invoice or an estimate with the business's own name and color. */
-import type { Account, Contact, InvoiceLineItem } from '@/types';
+import type { Account, Contact, Invoice, InvoiceLineItem } from '@/types';
+import { taxWords } from '@/store/commerce';
 import { cx } from '@/utils';
 import { cash, day, onColor } from '../lib/words';
 
 export interface SheetData {
   kind: 'invoice' | 'estimate'; number: string; name: string; contact?: Contact; items: InvoiceLineItem[];
-  subtotal: number; tax: number; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; part?: string;
+  subtotal: number; tax: number; /** What the tax is called and how much. */ taxed?: Invoice['taxed']; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; part?: string;
 }
 
 /** The small square mark every business has: its letters on its color. */
@@ -40,7 +41,7 @@ export function Sheet({ account, bill, className }: { account: Account; bill: Sh
           <div className="min-w-0 flex-1">{bill.stamp && <span className={cx('inline-block -rotate-6 rounded-md border-2 px-3 py-1 text-lg font-bold', bill.stamp === 'Declined' ? 'border-bad text-bad' : 'border-good text-good')}>{bill.stamp}</span>}</div>
           <dl className="w-64 space-y-2">
             {(bill.tax > 0 || bill.items.length > 1) && <div className="flex justify-between"><dt className="text-ink-gray">Subtotal</dt><dd>{cash(bill.subtotal)}</dd></div>}
-            {bill.tax > 0 && <div className="flex justify-between"><dt className="text-ink-gray">Tax</dt><dd>{cash(bill.tax)}</dd></div>}
+            {bill.tax > 0 && <div className="flex justify-between"><dt className="text-ink-gray">{taxWords(bill.taxed)}</dt><dd>{cash(bill.tax)}</dd></div>}
             <div className="flex justify-between text-base font-semibold"><dt>Total</dt><dd>{cash(bill.total)}</dd></div>
             {!!bill.came && <><div className="flex justify-between"><dt className="text-ink-gray">Paid</dt><dd>{cash(bill.came)}</dd></div><div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><dt>Amount due</dt><dd>{cash(due)}</dd></div></>}
           </dl>

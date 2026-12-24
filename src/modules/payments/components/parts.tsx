@@ -41,6 +41,8 @@ export const Nothing = ({ cols, title, line }: { cols: number; title: string; li
 );
 export const CELL = 'px-4 align-middle';
 export const ROW = 'h-[73px] cursor-pointer border-t border-line hover:bg-surface-sunken';
+/** Orders, coupons and gift cards have lower rows than the invoices. */
+export const LOW = 'h-[66px] cursor-pointer border-t border-line hover:bg-surface-sunken';
 
 export interface Sort { key: string; down: boolean }
 export function Th({ children, by, sort, onSort, className }: { children?: ReactNode; by?: string; sort?: Sort; onSort?: (s: Sort) => void; className?: string }) {
@@ -164,4 +166,17 @@ export function Choice<T extends string>({ label, options, value, onChange }: { 
       {options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={o.id === value} onClick={() => onChange(o.id)} className={cx('inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium', o.id === value ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}>{o.icon && <o.icon size={16} strokeWidth={1.8} />}{o.label}</button>)}
     </div>
   );
+}
+/** On or off, with its words beside it as the real one has them. */
+export function Toggle({ label, on, onChange, tour, children }: { label: string; on: boolean; onChange: (on: boolean) => void; tour?: string; /** A line under it. */ children?: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <button type="button" role="switch" aria-checked={on} aria-label={label} data-tour={tour} onClick={() => onChange(!on)} className={cx('relative h-6 w-11 shrink-0 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all', on ? 'left-[22px]' : 'left-0.5')} /></button>
+      <span className="min-w-0"><button type="button" tabIndex={-1} aria-hidden onClick={() => onChange(!on)} className="text-left text-sm leading-6 text-ink-muted">{label}</button>{children && <span className="block text-13 text-ink-gray">{children}</span>}</span>
+    </div>
+  );
+}
+/** All | Active | Scheduled: buttons joined to one, the chosen one gray. */
+export function Joined<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return <div role="tablist" aria-label={label} className="inline-flex h-11 overflow-hidden rounded-lg border border-line-strong shadow-xs">{options.map((o, i) => <button key={o.id} type="button" role="tab" aria-selected={o.id === value} onClick={() => onChange(o.id)} className={cx('px-4 text-sm font-semibold text-ink-strong', i > 0 && 'border-l border-line-strong', o.id === value ? 'bg-[#f2f4f7]' : 'bg-surface hover:bg-surface-sunken')}>{o.label}</button>)}</div>;
 }

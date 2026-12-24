@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Banknote, Bell, CirclePlus, Copy, Eye, Pencil, Send, Smartphone, Trash2 } from 'lucide-react';
+import { Banknote, Bell, CirclePlus, Copy, Eye, Gift, Pencil, Send, Smartphone, TicketPercent, Trash2, X } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
+import { couponState, giftLeft, giftState, offWords, withoutCoupon } from '@/store/commerce';
 import { cameIn, dueOf, nextBill, paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { ID, Invoice } from '@/types';
@@ -12,7 +13,7 @@ import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
 
 /** The same bill once more, as a draft. */
-export function copyInvoice(v: Invoice) { return useStore.getState().addInvoice({ contactId: v.contactId, name: v.name, items: v.lineItems, note: v.note }); }
+export function copyInvoice(v: Invoice) { return useStore.getState().addInvoice({ contactId: v.contactId, name: v.name, items: withoutCoupon(v), note: v.note, tax: v.taxed ?? (v.tax ? undefined : null) }); }
 
 export function DeleteInvoice({ invoice, onDone, onNo }: { invoice: Invoice; onDone: () => void; onNo: () => void }) {
   const remove = useStore((s) => s.removeInvoice), toast = useStore((s) => s.pushToast);
@@ -36,12 +37,12 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, came, stamp: v.status === 'paid' ? 'Paid' : undefined, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
+        main={<Sheet account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, came, stamp: v.status === 'paid' ? 'Paid' : undefined, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
         side={<>
           <Box title="Payment" right={<Pill state={invoiceState(v)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink" data-tour="payments.due">{cash(open ? due : v.total)}</p>
             <p className={cx('mt-1 text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{open ? `${isLate(v) ? 'Was due' : 'Due'} ${day(v.dueAt)}` : `Paid ${day(v.paidAt ?? v.issuedAt)}`}</p>
-            {pays.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line">{pays.map((p) => <li key={p.id} className="flex justify-between gap-3 py-2.5 text-sm"><span className="text-ink-muted">{HOW[p.how]}, {day(p.at)}</span><span className="font-medium text-ink">{cash(p.amount)}</span></li>)}</ul>}
+            {pays.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line">{pays.map((p) => <li key={p.id} className="flex justify-between gap-3 py-2.5 text-sm"><span className="text-ink-muted">{HOW[p.how]}, {day(p.at)}{p.receipt && <span className="block text-xs text-ink-gray">{p.receipt}</span>}</span><span className="font-medium text-ink">{cash(p.amount)}</span></li>)}</ul>}
             {v.recurring && <p className="mt-3 border-t border-line pt-3 text-sm text-ink-muted">{v.stoppedAt ? `${EVERY[v.recurring]}, stopped ${day(v.stoppedAt)}` : `${EVERY[v.recurring]}. The next one goes out ${day(nextBill(v))}.`}</p>}
           </Box>
           {parts.length > 1 && (
@@ -50,6 +51,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
               <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm"><div className="flex justify-between"><dt className="text-ink-gray">Together</dt><dd className="font-medium">{cash(parts.reduce((t, p) => t + p.total, 0))}</dd></div><div className="flex justify-between"><dt className="text-ink-gray">Paid</dt><dd>{cash(parts.reduce((t, p) => t + cameIn(p), 0))}</dd></div><div className="flex justify-between"><dt className="text-ink-gray">Still open</dt><dd>{cash(parts.reduce((t, p) => t + dueOf(p), 0))}</dd></div></dl>
             </Box>
           )}
+          {open && <Off invoice={v} />}
           <Own on="invoices" id={id} />
           <Happened list={[
             { at: v.issuedAt, words: v.link ? 'Bought over a payment link' : 'Made', icon: CirclePlus }, { at: v.sentAt, words: `Sent${sentBy(v.sentAt)}`, icon: Send }, { at: v.seenAt, words: 'Customer opened it', icon: Eye },
@@ -60,5 +62,20 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
       />
       {gone && <DeleteInvoice invoice={v} onNo={() => setGone(false)} onDone={onBack} />}
     </div>
+  );
+}
+
+/** What makes an open one smaller: a coupon, or a gift card this customer still has. */
+function Off({ invoice: v }: { invoice: Invoice }) {
+  const all = useStore((s) => s.coupons), cards = useStore((s) => s.giftCards), invoices = useStore((s) => s.invoices), take = useStore((s) => s.takeCoupon), drop = useStore((s) => s.dropCoupon), pay = useStore((s) => s.payWithGift), toast = useStore((s) => s.pushToast), mine = cards.filter((g) => g.contactId === v.contactId && giftState(g) === 'active'), coupons = all.filter((c) => couponState(c, invoices) === 'active'), on = all.find((c) => c.id === v.coupon), say = (no: string | undefined, title: string, description: string) => toast(no ? { title: no, variant: 'info' } : { title, description, variant: 'success' });
+  if (!mine.length && !coupons.length && !v.coupon) return null;
+  return (
+    <Box title="Coupons and gift cards">
+      <div className="space-y-3" data-tour="payments.off">
+        {v.coupon ? <div className="flex items-center gap-2.5 rounded-lg bg-surface-sunken px-3 py-2 text-sm"><TicketPercent size={17} className="shrink-0 text-good" /><span className="min-w-0 flex-1 truncate text-ink">{on ? `${on.code}, ${offWords(on)} off` : 'A coupon'}</span><button type="button" aria-label="Take the coupon off" onClick={() => drop(v.id)} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-line"><X size={16} /></button></div>
+          : coupons.length > 0 && <label className="block"><span className="sr-only">Add a coupon</span><select value="" data-tour="payments.addCoupon" onChange={(e) => { const c = coupons.find((x) => x.id === e.target.value); if (c) say(take(v.id, c.code), 'Coupon added', `${c.code}, ${offWords(c)} off`); }} className="h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm font-semibold text-ink-strong shadow-xs"><option value="">Add a coupon</option>{coupons.map((c) => <option key={c.id} value={c.id}>{c.code}, {offWords(c)} off</option>)}</select></label>}
+        {mine.map((g) => <div key={g.id} data-id={g.id} className="flex items-center gap-2.5 text-sm"><Gift size={17} className="shrink-0 text-ink-muted" /><span className="min-w-0 flex-1 text-ink">{g.code}<span className="block text-xs text-ink-gray">{cash(giftLeft(g))} left</span></span><Button size="sm" variant="secondary" data-tour="payments.payGift" onClick={() => { const n = Math.min(giftLeft(g), dueOf(v)); say(pay(g.code, v.id), 'Paid with the gift card', `${v.number}, ${cash(n)}`); }}>Use it</Button></div>)}
+      </div>
+    </Box>
   );
 }

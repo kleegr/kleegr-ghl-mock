@@ -1,20 +1,21 @@
-import type { Channel, Contact, Estimate, ID, Invoice, Paper, Payment } from '@/types';
+import type { Channel, Contact, Coupon, Estimate, GiftCard, ID, Invoice, OrderFrom, Paper, Payment } from '@/types';
 import { DAY, startOfDay } from '@/data/hours';
+import { couponState, giftLeft, giftState } from '@/store/commerce';
 import { cameIn } from '@/store/money';
 
 export type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red';
 export interface State { text: string; tone: Tone }
 
 export const cash = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-/** "Dec 22 at 5:18 PM" */
-export const when = (iso?: string) => (iso ? `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '');
+/** "Dec 22 at 05:18 PM" */
+export const when = (iso?: string) => (iso ? `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : '');
 export const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 export const dayTime = (iso: string | number) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** Whole days from today to that day: 0 today, 1 tomorrow, -3 three days ago. */
 export const daysTo = (iso: string | number) => Math.round((startOfDay(+new Date(iso)) - startOfDay(Date.now())) / DAY);
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
-export const HOW: Record<Payment['how'], string> = { card: 'Card', check: 'Check', cash: 'Cash', bank: 'Bank transfer' };
+export const HOW: Record<Payment['how'], string> = { card: 'Card', check: 'Check', cash: 'Cash', bank: 'Bank transfer', gift: 'Gift card' };
 export const EVERY: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
 
 export const isOpen = (v: Invoice) => v.status === 'sent' || v.status === 'overdue';
@@ -35,6 +36,13 @@ export function estimateState(e: Estimate): State {
   return ({ draft: { text: 'Draft', tone: 'gray' }, sent: { text: 'Sent', tone: 'blue' }, accepted: { text: 'Accepted', tone: 'green' }, declined: { text: 'Declined', tone: 'red' }, invoiced: { text: 'Invoiced', tone: 'green' } } as Record<Estimate['status'], State>)[e.status];
 }
 export const paperState = (d: Paper): State => ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status];
+
+export const FROM: Record<OrderFrom, string> = { shop: 'Store', link: 'Payment Link', gift: 'Gift Card' };
+export const orderState = (v: Invoice): State => (v.status === 'paid' ? { text: 'Paid', tone: 'green' } : isPart(v) ? { text: 'Partially paid', tone: 'orange' } : { text: 'Pending', tone: 'orange' });
+export const couponPill = (c: Coupon, l: Invoice[]): State => ({ active: { text: 'Active', tone: 'green' }, scheduled: { text: 'Scheduled', tone: 'blue' }, expired: { text: 'Expired', tone: 'gray' }, off: { text: 'Off', tone: 'gray' } } as Record<string, State>)[couponState(c, l)];
+export const giftPill = (g: GiftCard): State => ({ active: giftLeft(g) < g.amount ? { text: 'Partly used', tone: 'blue' } : { text: 'Active', tone: 'green' }, used: { text: 'Used up', tone: 'gray' }, expired: { text: 'Expired', tone: 'gray' }, off: { text: 'Off', tone: 'gray' } } as Record<string, State>)[giftState(g)];
+/** "20.00%" or "$20.00", as in the list. */
+export const offOf = (c: Pick<Coupon, 'kind' | 'off'>) => (c.kind === 'percent' ? `${c.off.toFixed(2)}%` : cash(c.off));
 
 /** How something went out, for "Sent by text". */
 export const VIA: Record<Channel, string> = { sms: 'by text', email: 'by email', whatsapp: 'on WhatsApp', facebook: 'on Facebook', instagram: 'on Instagram', telegram: 'on Telegram', webchat: 'in the website chat', call: 'by phone' };

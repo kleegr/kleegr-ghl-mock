@@ -10,7 +10,7 @@ import { Box, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
 
-export function copyEstimate(e: Estimate) { return useStore.getState().addEstimate({ contactId: e.contactId, name: e.name, items: e.lineItems, note: e.note }); }
+export function copyEstimate(e: Estimate) { return useStore.getState().addEstimate({ contactId: e.contactId, name: e.name, items: e.lineItems, note: e.note, tax: e.taxed ?? (e.tax ? undefined : null) }); }
 export function DeleteEstimate({ estimate, onDone, onNo }: { estimate: Estimate; onDone: () => void; onNo: () => void }) {
   const remove = useStore((s) => s.removeEstimate), toast = useStore((s) => s.pushToast);
   return <Sure title={`Delete ${estimate.number}?`} onNo={onNo} onYes={() => { remove(estimate.id); toast({ title: 'Deleted', description: `${estimate.number}, ${estimate.name}`, variant: 'info' }); onDone(); }}>{estimate.name}, {cash(estimate.total)}. It goes away for good.</Sure>;
@@ -33,7 +33,7 @@ export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onP
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined }} />}
+        main={<Sheet account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, taxed: e.taxed, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined }} />}
         side={<>
           <Box title="Answer" right={<Pill state={estimateState(e)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink">{cash(e.total)}</p>
