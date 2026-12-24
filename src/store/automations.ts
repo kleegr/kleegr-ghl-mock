@@ -272,7 +272,9 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
 
     emit: (kind, x) => {
       if (!get().contacts.some((c) => c.id === x.contactId)) return; if (kind === 'ticket.created' && within) return; // an automation opened it, so it's taken care of already
-      for (const w of get().workflows) { if (w.status !== 'published') continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call'))) continue; start(w, x); }
+      // he answers what a rule just wrote him: that doesn't start the same rule over, whatever words are in it
+      const said = kind === 'message.in' && x.ref ? get().messages.filter((m) => m.conversationId === x.ref!.id && m.direction === 'outbound' && !m.event && !m.draft).slice(-1)[0] : undefined, his = said?.auto && Date.now() - +new Date(said.createdAt) < 15 * 60_000 ? said.auto : undefined;
+      for (const w of get().workflows) { if (w.status !== 'published' || (his && w.name === his)) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call'))) continue; start(w, x); }
     },
     heard: (contactId, m) => {
       const s = get(), waiting = s.runs.filter((r) => r.contactId === contactId && open(r));
