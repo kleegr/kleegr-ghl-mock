@@ -42,7 +42,7 @@ export function withTalks(d: DemoData, wants?: Wants): DemoData {
 
   /** Spread over a month, a bit more in the last days. Every third one comes when the office is closed: that's what it's there for. */
   const when = (i: number, of: number, chat: boolean) => { const back = Math.round(29 * ((i + 0.4) / of) ** 1.25), day = addDays(startOfDay(now), -back), late = (i + (chat ? 1 : 0)) % 3 === 1; return weekday(Math.min(now - (25 + i * 9) * MIN, weekday(at(day, late ? 1110 + ((i * 47) % 170) : 550 + ((i * 83) % 500))))); };
-  const bookings = Math.max(1, dates.length); let a = 0, f = 0; const somebody = () => free[(f++ * 5 + 2) % Math.max(1, free.length)] ?? d.contacts[f % d.contacts.length];
+  const bookings = Math.max(1, dates.length); let a = 0, f = 0; const step = [7, 5, 3].find((x) => free.length % x) ?? 1, somebody = () => free[(f++ * step + 2) % Math.max(1, free.length)] ?? d.contacts[f % d.contacts.length];
   const taken = new Set<string>();
   const make = (n: number, chat: boolean) => Array.from({ length: n }, (_, i) => {
     const kind = 'bqbmbdbqmb$bqbmub'[(i + (chat ? 3 : 0)) % 17]; let c = somebody(), t = when(i, n, chat), talk: Talk;
