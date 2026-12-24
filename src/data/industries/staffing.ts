@@ -1,4 +1,4 @@
-import { h, lastName, money, P, type Industry, type Kit, type KitPlan, type When } from './kit';
+import { h, lastName, money, P, type Industry, type Kit, type KitPlan, type Part, type Row, type Rows, type When } from './kit';
 
 /**
  * Staffing agency. The whole thing hangs on one Monday: Valley Packing asked for five at seven,
@@ -179,6 +179,20 @@ const kit = (t: When): Kit => {
   };
 };
 
+/** Under the shifts: the hours that aren't a bill yet, the cards that end, and who doesn't go back where. */
+const below = (d: Rows): Part[] => {
+  const hours = d.rows('Hours').filter((x) => x['Stands at'] !== 'Billed'), clients = Array.from(new Set(hours.map((x) => String(x.Client)))), orders = d.rows('Orders'), sum = (l: Row[]) => Math.round(l.reduce((t, x) => t + Number(x.Hours) * Number(x['We bill']), 0));
+  const cards = d.rows('Cards').filter((c) => d.day(c.Ends) >= 0 && d.day(c.Ends) <= 62).sort((a, b) => d.day(a.Ends) - d.day(b.Ends)), many = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+  return [
+    { head: 'Hours of last week, not a bill yet', none: 'All billed.', rows: clients.map((c) => { const l = hours.filter((x) => x.Client === c), who = String(orders.find((o) => o.Client === c)?.['Who asked'] ?? ''), signed = l.every((x) => x['Stands at'] === 'Signed'), n = l.reduce((t, x) => t + Number(x.Hours), 0), done = l.map((x) => ({ set: { 'Stands at': 'Billed' }, in: 'Hours', row: x.id })), bill = { bill: `Last week, ${c}`, lines: [[`${n} hours`, 1, sum(l)]] as [string, number, number][], to: who, text: 'Hi {first}, here is the bill for last week, by the hours you signed.' }; return {
+      id: l[0].id, title: c, under: `${many(l.length)}, ${n} hours, ${money(sum(l))}`, tag: (signed ? ['Signed', 'good'] : ['Not signed', 'warn']) as [string, 'good' | 'warn'],
+      press: !who ? undefined : signed ? [{ label: 'Send the bill', say: `The bill is with ${d.first(who)}`, does: [...done, bill] }] : [{ label: 'To sign', say: `The hours are on ${d.first(who)}'s phone`, does: [{ sign: `Hours to sign, ${c}`, body: `${c}, last week.\n\n${l.map((x) => `${d.name(x.Worker)}, ${x.Hours} hours`).join('\n')}\n\nTogether ${n} hours, ${money(sum(l))}.\n\nI looked at the hours and they're right.`, value: sum(l), to: who, text: 'Hi {first}, here are the hours of last week. Look them over and sign with your finger.', then: [...done, bill] }] }],
+    }; }) },
+    { head: 'Cards that end', none: 'None in the next two months.', rows: cards.slice(0, 5).map((c) => ({ id: c.id, who: String(c.Worker), title: d.name(c.Worker), under: `${c.Card}, ends ${d.say(c.Ends)}`, bad: d.day(c.Ends) <= 7, press: [{ label: 'Ask for the new one', say: `${d.first(c.Worker)} got a text`, does: [{ text: `Hi {first}, your ${String(c.Card).toLowerCase()} ends ${d.say(c.Ends)}. Send us a picture of the new one, then you keep your shifts.`, to: String(c.Worker) }] }] })) },
+    { head: "Don't go back there", none: 'Nobody.', rows: d.rows('Not back there').map((n) => ({ id: n.id, who: String(n.Worker), title: `${d.name(n.Worker)}, ${n.Client}`, under: String(n.Why) })) },
+  ];
+};
+
 export const staffing: Industry = {
   key: 'staffing', label: 'Staffing agency', group: "Property and people's homes", site: 'staffing',
   words: ['staffing', 'temps', 'temp agency', 'workers', 'send out workers', 'employment agency', 'recruiting', 'recruiter', 'placement', 'day labor', 'nurses agency'],
@@ -187,7 +201,7 @@ export const staffing: Industry = {
   away: ['/lists/list_1', '/lists/list_2', 'field', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   top: ['special', '/opportunities', '/contacts', '/conversations'],
   special: {
-    name: 'Shifts', icon: 'users', view: 'shifts',
+    name: 'Shifts', icon: 'users', view: 'shifts', below,
     about: 'Every order as one line on its day: client, job, hour, a round spot for each person he asked for. A face in it means yes, a dotted one was asked, an empty one is open. Beside it the people who fit: right job, card that\'s good on that day, not on another order that day, not on "Not back there" for that client; first the reliable ones. A tap on a person puts him on it. A red mark where something doesn\'t go together.',
     uses: { orders: 'Orders', seats: 'Shifts', cards: 'Cards', hours: 'Hours', never: 'Not back there' },
     acts: [{ name: 'Ask who can', does: 'One text to everybody who fits and is free. The first yes gets the spot, the others hear that it\'s filled.' }, { name: "Didn't show up", does: 'The seat gets empty, the people who fit get asked, the client\'s text is written and waits.' }, { name: 'Send the client the names', does: 'An email with who comes, at what hour and which gate.' }, { name: 'Hours to sign', does: 'The week\'s hours as a page the client signs on his phone, then the bill.' }],

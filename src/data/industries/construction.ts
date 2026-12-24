@@ -1,4 +1,4 @@
-import { h, money, P, type Industry, type Kit, type KitPlan, type When } from './kit';
+import { h, money, P, type Industry, type Kit, type KitPlan, type Part, type Rows, type When } from './kit';
 
 /**
  * Construction company. The whole thing hangs on two houses: the Weiss kitchen for $38,000, where the
@@ -171,6 +171,17 @@ const kit = (t: When): Kit => {
   };
 };
 
+/** Under the houses: what comes in, what the town has, and whose paper ends. */
+const below = (d: Rows): Part[] => {
+  const soon = d.rows('Coming in').filter((x) => x['Stands at'] !== 'Here').sort((a, b) => d.day(a.Comes) - d.day(b.Comes)), town = d.rows('Permits and inspections').filter((x) => x['Stands at'] !== 'Passed'), papers = d.rows('Insurance of the subs').filter((x) => d.day(x.Ends) <= 60 || !x['We have the paper']).sort((a, b) => d.day(a.Ends) - d.day(b.Ends)), asks = d.rows('Changes').filter((x) => /^(Waits|No price)/.test(String(x['Stands at']))), short = (j: unknown) => String(j).split(',')[0];
+  return [
+    { head: 'Comes in next', none: 'Everything is here.', rows: soon.slice(0, 5).map((x) => ({ id: x.id, title: `${x.What}, ${short(x.Job)}`, under: `${d.say(x.Comes)}, ${d.name(x.From)}`, tag: (x['Stands at'] === 'On the way' ? ['On the way', 'good'] : ['Ordered', 'quiet']) as [string, 'good' | 'quiet'], press: [{ label: 'Still that day?', say: `${d.first(x.From)} got a text`, does: [{ text: `Hi {first}, ${String(x.What).toLowerCase()} for ${short(x.Job)}: still ${d.say(x.Comes)}? We need it before the next step.`, to: String(x.From) }] }] })) },
+    { head: 'Waiting for the town', none: 'Nothing.', rows: town.map((x) => ({ id: x.id, title: `${x.What}, ${short(x.Job)}`, under: `${x['They come'] ? `they come ${d.say(x['They come'])}` : 'no day yet'}, before: ${String(x['Has to be there before']).toLowerCase()}`, tag: (x['They come'] ? ['Day is set', 'blue'] : ['Asked for', 'warn']) as [string, 'blue' | 'warn'], press: x['They come'] ? undefined : [{ label: 'Call them today', say: 'On the list for today', does: [{ task: `Call the town: ${x.What}, ${short(x.Job)}`, day: 0 }] }] })) },
+    { head: 'Insurance papers', none: 'All good for two months.', rows: papers.map((x) => ({ id: x.id, who: String(x.Who), title: d.name(x.Who), under: `${x['What he does']}, ${x['We have the paper'] ? `ends ${d.say(x.Ends)}` : 'we don\'t have the paper'}`, press: [{ label: 'Ask for it', say: `${d.first(x.Who)} got a text`, does: [{ text: `Hi {first}, ${x['We have the paper'] ? `your insurance paper ends ${d.say(x.Ends)}` : 'we don\'t have your insurance paper yet'}. Please have your agent send it to us before you're on the next job.`, to: String(x.Who) }] }] })) },
+    { head: 'Changes without a yes', none: 'Everything is signed.', rows: asks.map((x) => ({ id: x.id, who: String(x.Customer), title: `${x.What}, ${short(x.Job)}`, under: Number(x.Price) ? `${money(Number(x.Price))}, he has the paper` : 'needs a price' })) },
+  ];
+};
+
 export const construction: Industry = {
   key: 'construction', label: 'Construction company', group: "At your customer's house", site: 'solo-contractor',
   words: ['construction', 'contractor', 'general contractor', 'builder', 'builders', 'building company', 'remodeling', 'remodel', 'renovation', 'renovations', 'kitchens', 'basements', 'extensions', 'additions', 'cabinets', 'handyman', 'home improvement'],
@@ -179,7 +190,7 @@ export const construction: Industry = {
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=blogs', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=subscriptions'],
   top: ['special', '/opportunities', '/calendars', '/contacts'],
   special: {
-    name: 'Houses', icon: 'hard-hat', view: 'phases',
+    name: 'Houses', icon: 'hard-hat', view: 'phases', below,
     about: 'Every house as one wide line. On top the weeks: each step as a bar on its days, with who does it, green when it\'s done, dotted when it waits, and what it waits for. Under it the money: the price, each change he signed, all together, what\'s paid, and which part goes out next and when. On the side what\'s in the way: a permit, an inspection, a delivery, a change without his yes. A red mark where two things don\'t go together.',
     uses: { sites: 'Houses', steps: 'Steps', changes: 'Changes', permits: 'Permits and inspections', payments: 'Payments', deliveries: 'Coming in', papers: 'Insurance of the subs' },
     acts: [{ name: 'Write a change', does: 'What, how much, on its own paper to his phone. Signed: the sum of the job goes up, the one who does it hears about it, the last bill has it.' }, { name: 'It moves', does: 'One step gets another day, the ones after it move along, and everybody who\'s on them gets a text, when you say yes.' }, { name: 'Step is done', does: 'The next one hears that he can come. If a payment hangs on it, the bill goes out.' }, { name: 'Pictures to the customer', does: 'Today\'s pictures with one line, to the customer.' }],

@@ -3,17 +3,18 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Check, CircleAlert, Hammer, PenLine, Stamp, Truck, X } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import type { Clash } from '@/data/industries';
-import { rowsOf, type Row } from '@/data/industries/kit';
+import { rowsOf, type Part, type Row } from '@/data/industries/kit';
 import { useStore } from '@/store/useStore';
 import { cx, money as currency } from '@/utils';
 import { dayWord, moveStep, newChange, passed, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
+import { Columns } from './Columns';
 
 type D = ReturnType<typeof rowsOf>;
 const FROM = -14, DAYS = 49, at = (day: number) => `${Math.min(100, Math.max(0, ((day - FROM) / DAYS) * 100))}%`;
 const LOOK: Record<string, string> = { Done: 'bg-good-soft text-good border-transparent', Working: 'bg-brand text-brand-fg border-brand', Set: 'bg-brand-soft text-brand-link border-brand-line', Waiting: 'bg-warn-soft text-warn border-warn border-dashed', 'Not set yet': 'bg-surface text-ink-gray border-line-strong border-dashed' };
 
-export function Phases({ uses, clashes }: { uses: Record<string, string>; clashes: Clash[] }) {
+export function Phases({ uses, clashes, below }: { uses: Record<string, string>; clashes: Clash[]; below?: Part[] }) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), focus = useStore((s) => s.focus);
   const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
   const sites = d.rows(uses.sites), steps = d.rows(uses.steps), pays = d.rows(uses.payments), badRow = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id));
@@ -21,8 +22,8 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
   const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
   return (
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      <div className="min-w-0 flex-1 overflow-x-auto">
+    <Columns wide below={below} side={open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />}>
+      <div className="overflow-x-auto">
         <div className="min-w-[640px] space-y-3">
           <div className="relative ml-4 mr-4 h-5 text-11 text-ink-subtle">{weeks.map((w) => <span key={w.at} className="absolute" style={{ left: at(w.at) }}>{w.words}</span>)}</div>
           {sites.map((s) => {
@@ -44,8 +45,7 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
           })}
         </div>
       </div>
-      {open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />}
-    </div>
+    </Columns>
   );
 }
 /** How many days wide its name is, about (a day is some 17 points here). */
@@ -57,7 +57,7 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
   const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState(false), [moving, setMoving] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
   const Head = ({ children }: { children: string }) => <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">{children}</h4>;
   return (
-    <aside data-tour="special.beside" className="w-full shrink-0 rounded-xl border border-line bg-surface pb-3 shadow-xs xl:sticky xl:top-0 xl:w-[380px]">
+    <aside data-tour="special.beside" className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3"><div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{job}</h3><button type="button" className="text-13 text-brand-link" onClick={() => go('/contacts', ['contact', String(s.Customer)])}>{d.name(s.Customer)}</button><span className="text-13 text-ink-gray">, {String(s['Who runs it'])} runs it, we said {d.say(s['We said']).split(', ')[1]}</span></div><button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken xl:hidden"><X className="h-4 w-4" /></button></header>
       <dl className="grid grid-cols-3 gap-2 border-b border-line px-4 py-3 text-13">{[['Price', Number(s.Price)], ['Changes', Number(s.Changes)], ['All together', Number(s.Price) + Number(s.Changes)]].map(([k, v]) => <div key={String(k)}><dt className="text-ink-gray">{k}</dt><dd className="text-sm font-semibold tabular-nums text-ink">{currency(Number(v))}</dd></div>)}</dl>
       <div className="border-b border-line px-4 py-3">{change ? <Change job={job} done={(w) => { setChange(false); if (w) toast(w); }} /> : <button type="button" data-tour="special.change" className={pressMain} onClick={() => setChange(true)}><PenLine className="h-4 w-4" />Write a change</button>}</div>

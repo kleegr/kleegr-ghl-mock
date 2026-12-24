@@ -17,7 +17,7 @@ const CSS = `#root{box-sizing:border-box;padding-right:var(--kl-right,0px);paddi
 if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people, openIndustry } });
 
 /** How big the page is right now. The assistant beside it or below it takes a part of the screen, so the window's own size says nothing. */
-function usePage() {
+export function usePage() {
   const read = () => ({ W: document.body?.clientWidth || (typeof innerWidth === 'number' ? innerWidth : 1400), H: document.body?.clientHeight || (typeof innerHeight === 'number' ? innerHeight : 800) }), [size, set] = useState(read);
   useEffect(() => { if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => set((x) => { const n = read(); return n.W === x.W && n.H === x.H ? x : n; })); o.observe(document.body); return () => o.disconnect(); }, []);
   return size;
