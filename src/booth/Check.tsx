@@ -4,6 +4,8 @@ import { Check as Tick, X } from 'lucide-react';
 import logo from '@/assets/kleegr-logo.svg';
 import { Ear, isHand } from '@/assistant/ear';
 import { noFrame } from '@/frame/parts';
+import { sendCalls, takeOff, waiting } from '@/modules/close/later';
+import { phoneLook } from '@/modules/close/state';
 import { cx } from '@/utils';
 import { byFinger, setBooth, setMouse, useBooth } from './flag';
 import { goFull } from './full';
@@ -31,6 +33,13 @@ function Touch({ over }: { over: (r: Mark) => void }) {
         {mouse !== null && <B main on={() => { setMouse(true); add(mouse); setMouseSeen(null); }}>It was my finger</B>}
         <B on={() => over(mouse !== null ? { good: false, say: 'There\'s only a mouse here, no touch. Is the thin cable (USB) from the screen in the computer? Pull it out and put it in again.' } : wide ? { good: false, say: 'The touch lands beside the finger. In Windows, search for "Calibrate the screen for pen or touch", press Setup and touch where it says.' } : { good: false, say: n ? 'Not all circles were hit. Try it once more.' : 'This computer sees no touch screen. Is the thin cable (USB) from the screen in the computer?' })}>{mouse !== null ? 'No, a mouse' : 'It doesn\'t work'}</B></span></div>
     </div>);
+}
+
+/** Who left his number while Kleegr couldn't be reached. It goes out by itself; until then nobody gets lost. Only there when somebody waits. */
+function Calls() {
+  const [l, setL] = useState(waiting), [open, setOpen] = useState(false); useEffect(() => { const f = () => setL(waiting()); addEventListener('kl-calls', f); return () => removeEventListener('kl-calls', f); }, []);
+  if (!l.length) return null; const one = l.length === 1;
+  return <Row name="People to call" now={{ good: false, say: '' }} say={`${l.length} ${one ? 'person' : 'people'} left a number while Kleegr couldn't be reached. It goes out by itself as soon as it can.`}><B on={() => setOpen(!open)}>{open ? 'Hide' : one ? 'Show who' : 'Show them'}</B><B on={() => void sendCalls()}>Send now</B>{open && <span className="ck-mics">{l.map((x) => <span key={x.id} className="ck-one"><b>{x.name}</b> {phoneLook(x.phone)}{x.trade ? `, ${x.trade}` : ''}<button type="button" className="ck-b" onClick={() => takeOff(x.id)}>Called, take off</button></span>)}</span>}</Row>;
 }
 
 export function Check({ home, into }: { /** the address of the demo itself */ home: () => void; into: () => void }) {
@@ -72,6 +81,7 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
         <Row name="Picture" now={pic}><B on={() => setPic(picture())}>Again</B></Row>
         <Row name="Saved for no internet" now={keptSays(kept)}>{kept.newer && <B on={takeNew}>Take the newer one</B>}{(kept.stuck || (kept.all > 0 && kept.have < kept.all)) && <B on={fill}>Again</B>}</Row>
         <Row name="Browser" now={thisBrowser()} />
+        <Calls />
         <Row name="The assistant" now={may} runs={looks} say={looks ? 'Asking...' : undefined}><B off={looks} on={() => void ask()}>Again</B></Row>
       </ol>
       <footer><B main on={() => void start()}>Start the show</B><p>It goes full screen and plays by itself. To come back here: hold the Kleegr logo on top for 5 seconds.</p></footer>
