@@ -10,6 +10,7 @@ import { openWindows, silent, unpaid, waiting } from '@/modules/ai/ask';
 import { show, source } from '@/parts/source';
 import { fullName } from '@/utils';
 import type { Store } from '../types';
+import { means } from './means';
 import { key, type Cell, type Col, type Kind, type Row, type Table } from './sql';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -26,7 +27,7 @@ function make<T>(name: string, about: string, path: string, cols: C[], list: T[]
 function own(s: Store, id: string): Table | undefined {
   const src = source(s, id); if (!src) return undefined; const seen = new Set<string>();
   const cols = src.fields.map((f): Col & { f: typeof f } => { let k = key(f.name) || 'field'; while (seen.has(k)) k += '_2'; seen.add(k); const t = f.type; return { f, key: k, name: f.name, says: f.options, kind: t === 'customer' ? 'person' : t === 'date' ? 'day' : t === 'money' ? 'money' : t === 'number' ? 'number' : t === 'yesno' ? 'yesno' : t === 'sum' ? (/^\$/.test(src.rows.map((r) => show(s, f, r.get(f.id))).find(Boolean) ?? '') ? 'money' : 'number') : 'text' }; });
-  return { key: key(src.many), name: src.many, path: src.path, cols: cols.map(({ f: _f, ...c }) => c), rows: src.rows.map((r) => ({ id: r.id, go: go(src.path, 'row', r.id), v: Object.fromEntries(cols.map((c) => { const v = r.get(c.f.id), k = c.kind; if (k === 'yesno') return [c.key, yn(v === true || v === 'true' || v === 'yes')]; if (v === '' || v === undefined || v === null) return [c.key, null]; return [c.key, k === 'day' ? day(String(v)) : k === 'money' || k === 'number' ? (Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : null) : show(s, c.f, v)]; })) })) };
+  return { key: key(src.many), name: src.many, about: means(nowIndustry()?.key, src.many), path: src.path, cols: cols.map(({ f: _f, ...c }) => c), rows: src.rows.map((r) => ({ id: r.id, go: go(src.path, 'row', r.id), v: Object.fromEntries(cols.map((c) => { const v = r.get(c.f.id), k = c.kind; if (k === 'yesno') return [c.key, yn(v === true || v === 'true' || v === 'yes')]; if (v === '' || v === undefined || v === null) return [c.key, null]; return [c.key, k === 'day' ? day(String(v)) : k === 'money' || k === 'number' ? (Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : null) : show(s, c.f, v)]; })) })) };
 }
 const cache = { s: null as unknown, at: 0, l: [] as Table[] };
 export function tablesOf(s: Store): Table[] {
