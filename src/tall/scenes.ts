@@ -12,7 +12,7 @@ export const its = async () => {
   watch.pick(w.id); atHis();
   await watch.start({ workflowId: w.id });
 };
-const price = () => { const w = useWatch.getState(), p = useStore.getState().workflows.find((x) => x.id === w.workflowId)?.show?.price; if (p) watch.price(p[1]); };
+export const price = () => { const w = useWatch.getState(), p = useStore.getState().workflows.find((x) => x.id === w.workflowId)?.show?.price; if (p) watch.price(p[1]); };
 /** What plays while nobody's there. Same stories in all three, each on the pages that design shows. */
 export const scenesFor = (d: Design): Scene[] => [
   { name: 'the change', trade: 'construction', title: 'Contractors', under: 'Sunday, 9:20 PM', at: d === 4 ? '/watch' : '/special', beats: d === 4 ? [{ hold: 2 }, { call: its }, { until: 'What does it cost?', most: 16, hold: 2.5 }, { press: '$1,900', hold: 12 }] : [{ hold: 2 }, { call: its }, { hold: 10 }, { call: price }, { hold: 14 }] },

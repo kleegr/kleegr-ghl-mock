@@ -29,7 +29,7 @@ import { useStore } from '@/store/useStore';
 import { tradeButtons } from '@/store/industry';
 import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
-import { atHis, its, scenesFor } from './scenes';
+import { atHis, its, price, scenesFor } from './scenes';
 import { place, useTall } from './state';
 import './tall.css';
 
@@ -77,7 +77,7 @@ function useAi(most: number) {
   const taps = rest ? [] : answers(v.line, tradeButtons().map((x) => x.label), bothers()).slice(0, most);
   return { t, line, heard, rest, taps, doing: v?.doing ?? '', ears: !!v?.ears && !rest };
 }
-const Tap = ({ x, t, big }: { x: string; t?: Talk; big?: boolean }) => <button type="button" onClick={() => void t?.type(x)} className={cx('tl-in rounded-full border-2 border-brand-line bg-surface text-left font-semibold text-brand-link active:bg-brand-soft', big ? 'min-h-[72px] px-8 py-3 text-[27px] leading-8' : 'min-h-[60px] px-6 py-2 text-[23px] leading-7')}>{x}</button>;
+const Tap = ({ x, t, big }: { x: string; t?: Talk; big?: boolean }) => <button type="button" onClick={() => void t?.type(x)} className={cx('tl-in whitespace-nowrap rounded-full border-2 border-brand-line bg-surface text-left font-semibold text-brand-link active:bg-brand-soft', big ? 'min-h-[72px] px-8 py-3 text-[27px] leading-8' : 'min-h-[60px] px-6 py-2 text-[23px] leading-7')}>{x}</button>;
 
 /** The 16. The one that's open is blue. */
 function Trades({ way }: { way: 'wall' | 'row' }) {
@@ -159,10 +159,10 @@ function Six({ open }: { open: boolean }) {
     <Free h={140} />
   </>;
   return <>
-    <header data-ai style={{ left: 12, top: 0, width: 1044, height: 362 }} className="flex items-center gap-3" aria-live="polite"><Voice size={250} />
+    <header data-ai style={{ left: 12, top: 0, width: 1044, height: 362 }} className="flex items-center gap-4" aria-live="polite"><div className="flex w-[262px] shrink-0 flex-col items-center"><Voice size={236} /><button type="button" onClick={() => useTall.setState({ wall: true })} className="-mt-1 flex h-[60px] items-center gap-2.5 whitespace-nowrap rounded-full bg-brand px-6 text-[23px] font-semibold text-white" title={business}><I size={26} />{x?.short ?? business}<ChevronDown size={24} /></button></div>
       <div className="flex min-w-0 flex-1 flex-col"><p className="line-clamp-1 text-[25px] leading-8 text-ink-gray">{a.heard}</p>
         <p className="mt-2 line-clamp-3 min-h-[156px] text-[44px] font-semibold leading-[52px] tracking-[-0.02em]">{a.line}</p>
-        <div className="mt-4 flex items-start gap-3">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} />)}<button type="button" onClick={() => useTall.setState({ wall: true })} className="ml-auto flex h-[60px] shrink-0 items-center gap-3 rounded-full bg-brand px-6 text-[23px] font-semibold text-white" title={business}><I size={26} />{x?.short ?? business}<ChevronDown size={24} /></button></div></div></header>
+        <div className="mt-3 flex min-h-[60px] flex-wrap items-start gap-3">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} />)}</div></div></header>
     <Free h={140} />
   </>;
 }
@@ -175,7 +175,7 @@ export function Tall() {
   const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && design !== 6) useStore.setState({ toasts: [] }); }, [toasts, design]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);
-  useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
+  useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPrice: price, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
   if (off) return null;
   return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 5 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
 }

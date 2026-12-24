@@ -12,6 +12,7 @@ import { askMany, be, busy, guest, start, useLive } from './live';
 import { startStatuses } from './status';
 import { people } from './think';
 import { openIndustry } from '@/store/industry';
+import { useTall } from '@/tall/state';
 import { OwnPhone } from '@/modules/whatsapp/app/OwnPhone';
 
 const CSS = `#root{box-sizing:border-box;padding-right:var(--kl-right,0px);padding-bottom:var(--kl-below,0px);transition:padding .25s ease-out;background:#eef1f5}@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
@@ -46,8 +47,8 @@ export function People() {
   const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 }), [under, setUnder] = useState(false), { pathname } = useLocation();
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   // the owner's own phone and a customer's stand side by side when there's room, otherwise the customer's waits as a small button
-  const own = useLive((s) => s.own) && !stage && !crowd, tall = H > W * 1.2 && H > 1100, two = own && !!phone && !!who && !small && !stage && (tall || W >= 1660), out = !!phone && !!who && !small && !stage && (!own || two), edge = Math.max(panel, dialer && !tall ? 336 : 0), room = (out || own) && !crowd && !tall && !edge && (own || !under) && W >= (own ? 1180 : 1410);
-  const size = tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || own || !!call), wideBy = room ? (Number(out) + Number(own)) * (w + 32) : 0;
+  const own = useLive((s) => s.own) && !stage && !crowd, six = useTall((s) => s.design === 6), tall = !six && H > W * 1.2 && H > 1100, two = own && !!phone && !!who && !small && !stage && (tall || W >= 1660), out = !!phone && !!who && !small && !stage && (!own || two), edge = Math.max(panel, dialer && !tall ? 336 : 0), room = (out || own) && !crowd && !tall && !edge && (own || !under) && W >= (own ? 1180 : 1410);
+  const size = six ? 1.16 : tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || own || !!call), wideBy = room ? (Number(out) + Number(own)) * (w + 32) : 0;
   useLayoutEffect(() => { if (out) setUnder(hasUnder()); }, [out, pathname, phone?.n, W]);
   // he goes to another page: what was here before steps aside, what came with the page stays
   const came = useRef({ phone: 0, crowd: 0 });
