@@ -14,6 +14,7 @@ import { completePlan, HOME_PLAN, signUpFor, type BusinessPlan } from './busines
 import { addDays, at, DAY, dayEnd, HOUR, isOpen, MIN, OPEN, startOfDay, weekday, workday } from './hours';
 import { COLORS, COMPANIES, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
 import { chance, int, pick, roll } from './rand';
+import { phoneData } from '@/store/phone';
 import { STEP_LABEL, stepsFromWords, triggerFromWords } from './rules';
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -53,13 +54,13 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   const S = products.filter((x) => x.kind === 'service'), svc = (i: number) => S[i % S.length], paid = S.filter((x) => x.price > 0), sold = (i: number) => (paid.length ? paid : S)[i % (paid.length || S.length)];
 
   // ── customers ─────────────────────────────────────────────────────────
-  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(845) 555-02${10 + i}`, contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
+  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(${[845, 201][i % 2]}) 555-01${70 + i}`, contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
   const TAGS = ['regular', 'new', 'vip', 'referred', 'price sent', 'quiet'];
   const contacts: Contact[] = PEOPLE.map(([firstName, lastName], i) => {
     const id = `c_${i + 1}`, town = TOWNS[int(`tw${i}`, 0, TOWNS.length - 1)], co = i % 5 === 3 ? companies[(i * 3) % companies.length] : undefined, made = i < 6 ? int(`cr${i}`, 0, 6) : int(`cr${i}`, 7, 420), createdAt = iso(Math.min(now - 40 * MIN, weekday(at(addDays(today, -made), int(`ct${i}`, 545, 1070)))));
     co?.contactIds.push(id);
     return {
-      id, firstName, lastName, email: `${firstName}.${lastName}@example.com`.toLowerCase(), phone: `(845) 555-0${300 + i * 7}`, companyId: co?.id, tags: made < 7 ? ['new'] : Array.from(new Set([pick(`tg${i}`, TAGS.filter((t) => t !== 'new')), ...(chance(`tg2${i}`, 0.3) ? ['regular'] : [])])),
+      id, firstName, lastName, email: `${firstName}.${lastName}@example.com`.toLowerCase(), phone: `(${[845, 845, 718, 845, 347, 929][i % 6]}) 555-01${String(20 + ((i * 7) % 79)).padStart(2, '0')}`, companyId: co?.id, tags: made < 7 ? ['new'] : Array.from(new Set([pick(`tg${i}`, TAGS.filter((t) => t !== 'new')), ...(chance(`tg2${i}`, 0.3) ? ['regular'] : [])])),
       source: pick(`so${i}`, SOURCES), ownerId: pick(`ow${i}`, office).id, dnd: i === 28, createdAt, lastActivityAt: iso(Math.min(now - 10 * MIN, Math.max(+new Date(createdAt), +new Date(past(`la${i}`, 0, i % 7 === 5 ? 380 : 60))))),
       customFields: {}, street: `${int(`st${i}`, 2, 148)} ${pick(`sn${i}`, STREETS)}`, town: town[0], zip: town[1], spot: { x: town[2] + int(`sx${i}`, -5, 5), y: town[3] + int(`sy${i}`, -5, 5) },
       notes: chance(`nt${i}`, 0.3) ? [{ id: `note_${id}`, body: pick(`nb${i}`, ['Call only after 10.', 'Prefers a text, not a call.', 'Side door. The bell is broken.', 'Ask for a price in writing first.', 'Came through a neighbor.']), at: past(`na${i}`, 3, 90), by: office[1]?.id ?? 'u_me' }] : [],
@@ -243,7 +244,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   return {
     account, users, companies, contacts, conversations, messages, pipelines, opportunities, calendars, appointments, workflows, runs, campaigns, tasks, projects, tickets, reviews, reviewRequests, calls, products, invoices, estimates, papers, notifications,
     leadSources: SOURCES.map((source) => ({ source, value: contacts.filter((c) => c.source === source).length })),
-    phoneNumbers: [{ id: 'ph_1', number: account.phone, label: 'Office', type: 'local', status: 'active' }, { id: 'ph_2', number: '(845) 555-0101', label: 'WhatsApp', type: 'local', status: 'active' }],
+    phoneNumbers: [{ id: 'ph_1', number: account.phone, label: 'Office', type: 'local', status: 'active', forward: 'Everybody in the office', timeout: 20 }, { id: 'ph_2', number: '(845) 555-0101', label: 'WhatsApp', type: 'local', status: 'active', timeout: 20 }], ...phoneData(p, { contacts, conversations, messages, calls, staff: office }),
     requests, jobs, visits, timeEntries, areas: [{ id: 'area_1', name: 'Rockland County', radius: 15, spot: { x: 48, y: 48 }, towns: TOWNS.map((t) => t[0]), userIds: field.map((u) => u.id) }],
     chatAgents, voiceAgents, officeAgents, knowledge, gaps, sessions, aiUsage: { limit: 60, used: [{ name: 'Phone', amount: 11.4 }, { name: 'Chats', amount: 4.15 }, { name: 'Ask AI', amount: 3.6 }, { name: 'Writing', amount: 0.85 }] },
     lists, forms, pages,

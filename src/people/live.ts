@@ -1,0 +1,171 @@
+/**
+ * What happens on the other side. Every message that goes out of the system, by hand, by the AI or
+ * by an automation, arrives on somebody's phone. He reads it, takes his time, does what it asks
+ * for and writes back. Nothing leaves the page.
+ */
+import { create } from 'zustand';
+import type { Channel, Contact, ID, Message } from '@/types';
+import { useStore } from '@/store/useStore';
+import { isMade, spoken } from '@/store/base';
+import { answer, asMail, timesIn, type Answer, type Deed } from './reply';
+import { better, people } from './think';
+import { hash, personOf } from './who';
+import { ping, swoosh } from './sound';
+
+export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
+export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
+/** The page behind a link on his phone. step: 0 = open, 1 = pressed, 2 = done. */
+export interface Sheet { kind: Deed['do']; id: ID; step: 0 | 1 | 2; pick?: number }
+export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID }
+
+interface LiveState {
+  /** The phone that stands on the screen. n goes up with everything that happens on it. */
+  phone: { contactId: ID; app: App; n: number } | null;
+  /** The visitor holds this one himself: nobody answers for him. */
+  mine: ID | null;
+  small: boolean;
+  /** What he's typing right now. */
+  typing: Record<ID, string>;
+  sheet: Record<ID, Sheet | undefined>;
+  crowd: Crowd | null;
+  show: (contactId: ID, app?: App) => void;
+  hide: () => void;
+  fold: (small: boolean) => void;
+  setSheet: (contactId: ID, sheet?: Sheet) => void;
+  closeCrowd: () => void;
+}
+export const useLive = create<LiveState>((set) => ({
+  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null,
+  show: (contactId, app) => set((s) => ({ phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
+  hide: () => set({ phone: null, mine: null }),
+  fold: (small) => set({ small }),
+  setSheet: (contactId, sheet) => set((s) => ({ sheet: { ...s.sheet, [contactId]: sheet } })),
+  closeCrowd: () => set({ crowd: null }),
+}));
+
+const S = () => useStore.getState(), L = () => useLive.getState();
+const contact = (id: ID): Contact | undefined => S().contacts.find((c) => c.id === id);
+export const talkWith = (id: ID): Message[] => { const mine = new Set(S().conversations.filter((c) => c.contactId === id).map((c) => c.id)); return S().messages.filter((m) => mine.has(m.conversationId) && !m.draft).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)); };
+const lastApp = (id: ID): App => { const l = talkWith(id).filter((m) => !m.event); return l.length ? appOf(l[l.length - 1].channel) : 'texts'; };
+
+// ── time ──────────────────────────────────────────────────────────────────
+const jobs = new Map<ID, ReturnType<typeof setTimeout>[]>();
+const later = (id: ID, ms: number, f: () => void) => { const l = jobs.get(id) ?? []; l.push(setTimeout(f, ms * people.pace)); jobs.set(id, l); };
+const drop = (id: ID) => { jobs.get(id)?.forEach(clearTimeout); jobs.delete(id); if (L().typing[id] !== undefined) useLive.setState((s) => { const typing = { ...s.typing }; delete typing[id]; return { typing }; }); };
+const typed = (id: ID, t?: string) => useLive.setState((s) => { const typing = { ...s.typing }; if (t === undefined) delete typing[id]; else typing[id] = t; return { typing }; });
+
+/** He types it, letter by letter, and sends it. */
+function types(id: ID, words: string, done: () => void) {
+  const long = Math.min(3400, Math.max(700, words.length * 42)), steps = Math.max(4, Math.round(long / 70)); typed(id, '');
+  for (let i = 1; i <= steps; i++) later(id, (long * i) / steps, () => typed(id, words.slice(0, Math.ceil((words.length * i) / steps))));
+  later(id, long + 260, () => { typed(id); done(); });
+}
+
+// ── what he does with it ──────────────────────────────────────────────────
+export const SIGN = 'M12 58 C 30 18, 44 18, 40 52 S 58 72, 72 40 S 92 28, 96 54 S 118 66, 132 38 S 160 34, 168 56 S 205 62, 236 34 S 262 44, 284 40';
+/** Really does it, in the store. The visitor's own press comes through here too. */
+export function act(id: ID, d: Deed, o: { pick?: number; stars?: number; words?: string; signature?: string } = {}): string {
+  const s = S(), c = contact(id); if (!c) return '';
+  if (d.do === 'pay') { const v = s.invoices.find((x) => x.id === d.id); if (v && v.status !== 'paid') s.payInvoice(v.id, 'card'); return 'paid'; }
+  if (d.do === 'sign') { s.signPaper(d.id, { signature: o.signature ?? SIGN }); return 'signed'; }
+  if (d.do === 'yes') { s.answerEstimate(d.id, true); return 'yes'; }
+  if (d.do === 'review') { const p = personOf(c), stars = o.stars ?? (p.manner === 'careful' ? 4 : 5); s.addReview({ contactId: id, rating: stars, text: o.words ?? { warm: 'Such nice people. They wrote back in a minute, and everything was the way they said.', short: 'good work, fair price', careful: 'Good work. I waited a day longer than planned, but they told me before.', busy: 'Quick, no headaches.', formal: 'Reliable, clear in writing, and on time.' }[p.manner] }); return 'reviewed'; }
+  if (d.do === 'book') { const cal = s.calendars[0], free = s.freeTimes(cal?.id, 4), t = free[o.pick ?? hash(id) % Math.max(1, Math.min(3, free.length))]; if (!t || !cal) return ''; s.addAppointment({ calendarId: cal.id, contactId: id, title: cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() }); return spoken(t); }
+  return '';
+}
+export const openThings = (id: ID) => { const s = S(); return [...s.invoices.filter((v) => v.contactId === id && (v.status === 'sent' || v.status === 'overdue')).map((v) => ({ kind: 'invoice' as const, id: v.id })), ...s.estimates.filter((e) => e.contactId === id && e.status === 'sent').map((e) => ({ kind: 'estimate' as const, id: e.id })), ...s.papers.filter((d) => d.contactId === id && d.status === 'waiting').map((d) => ({ kind: 'document' as const, id: d.id }))]; };
+
+/** What this customer would say to these words, now. */
+export function wouldSay(id: ID, words: string, channel: Channel, o: { ref?: Message['ref']; auto?: string; call?: boolean; said?: string[]; manner?: ReturnType<typeof personOf>['manner'] } = {}): Answer | undefined {
+  const c = contact(id); if (!c) return undefined; const p = personOf(c), all = talkWith(id).filter((m) => !m.event && m.channel !== 'call');
+  return answer(o.manner ? { ...p, manner: o.manner } : p, { words, channel, ref: o.ref, auto: o.auto, call: o.call, said: o.said ?? all.filter((m) => m.direction === 'inbound').map((m) => m.body), ours: all.filter((m) => m.direction === 'outbound').map((m) => m.body), open: openThings(id) });
+}
+
+/** The customer writes: seen on his phone while he types, then it's in the inbox and sets off whatever waits for it. */
+export function writes(id: ID, words: string, o: { channel?: Channel; voice?: number; at_once?: boolean } = {}): Promise<Message | undefined> {
+  return new Promise((ok) => {
+    const c = contact(id), last = talkWith(id).filter((m) => !m.event && m.channel !== 'call').slice(-1)[0], channel = o.channel ?? last?.channel ?? 'sms'; if (!c) return ok(undefined);
+    const send = () => { const mail = channel === 'email', m = S().hear(id, words, { channel, voice: o.voice, ...(mail ? { subject: last?.subject ? (/^re:/i.test(last.subject) ? last.subject : `Re: ${last.subject}`) : 'A question' } : {}) }); swoosh(); bump(id); ok(m); };
+    if (o.at_once || !people.pace) send(); else { drop(id); types(id, words, send); }
+  });
+}
+const bump = (id: ID) => useLive.setState((s) => (s.phone?.contactId === id ? { phone: { ...s.phone, n: s.phone.n + 1 } } : {}));
+
+// ── a message arrives ─────────────────────────────────────────────────────
+const handled = new Set<ID>(), asked = new Set<ID>(), quick: Record<string, number> = { short: 0.7, busy: 1.5, warm: 1, careful: 1.25, formal: 1.3 };
+let lastShown = 0;
+
+function arrives(m: Message) {
+  const s = S(), id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (!id || !c || c.dnd) return;
+  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, crowd = asked.has(m.id) ? live.crowd : null; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
+  if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && now - lastShown > 7000)) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
+  const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
+  s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
+  if (mine) return; if (crowd) return crowdAnswers(id, m, crowd);
+  const p = personOf(c), all = talkWith(id).filter((x) => !x.event && x.channel !== 'call'), said = all.filter((x) => x.direction === 'inbound').map((x) => x.body), sinceUs = all.filter((x) => x.direction === 'outbound' && x.auto).length; if (m.auto && sinceUs > 14) return;
+  const a = answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) return;
+  const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
+  const says = () => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); } }); }); };
+  if (a.deed && a.deed.do !== 'confirm') {
+    const d = a.deed; later(id, start, () => { if (!still(m)) return; L().setSheet(id, { kind: d.do, id: d.id, step: 0 }); });
+    later(id, start + 1500, () => { if (!still(m)) return; const pick = hash(id) % 3; L().setSheet(id, { kind: d.do, id: d.id, step: 1, pick }); });
+    later(id, start + 2300, () => { if (!still(m)) return; act(id, d, { pick: hash(id) % 3 }); L().setSheet(id, { kind: d.do, id: d.id, step: 2, pick: hash(id) % 3 }); });
+    later(id, start + 3700, () => { L().setSheet(id); says(); });
+  } else later(id, start, says);
+}
+const still = (m: Message) => S().messages.some((x) => x.id === m.id);
+
+// ── one text to many ──────────────────────────────────────────────────────
+type Kind = [Crowd['said'][ID] | '', number, string[]];
+/** Eight people, eight ways to answer. ms = how long each one takes. */
+const WAYS: Kind[] = [
+  ['yes', 2600, ['yes i can', 'yes']], ['asks', 4400, ['who is this?']], ['maybe', 6200, ['only after 10, is that ok?', 'I can, but only until 3']], ['no', 7600, ['can\'t, sorry', 'not this time, sorry']],
+  ['', 0, []], ['yes', 10_400, ['Yes, gladly! Thank you for thinking of me.', 'Yes! Send me the address please.']], ['asks', 12_600, ['how much is it?', 'for how long?']], ['yes', 17_000, ['just saw this, is it still open?', 'I can if you still need somebody']],
+];
+function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
+  const [kind, ms, l] = WAYS[crowd.ids.indexOf(id) % WAYS.length]; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
+  const day = timesIn(m.body)[0]?.split(' ')[0], plain = kind === 'no' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
+  const words = better({ who: personOf(c), kind: 'message', channel: m.channel, words: m.body, talk: [], about: { yes: 'he can', maybe: 'he can, with a condition', no: 'he can\'t', asks: 'he asks something back first' }[kind], plain, business: { name: S().account.name, trade: S().account.trade } }, 2200);
+  later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));
+}
+/** One text to several people. They answer one after the other, each like himself. {first} is filled in. */
+export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string) {
+  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {} } });
+  l.forEach((id) => { const m = S().write(id, words.replace(/\{\w*first\w*\}/g, contact(id)!.firstName || contact(id)!.lastName), { channel, auto }); if (m) asked.add(m.id); });
+}
+/** He takes one of them. The others who answered hear that it's filled. */
+export function takeOne(id: ID, yes?: string, others = 'It\'s filled, thank you for answering. Next time!') {
+  const c = L().crowd, p = contact(id); if (!c || !p) return; useLive.setState({ crowd: { ...c, taken: id } }); c.ids.forEach((x) => { if (x !== id) drop(x); });
+  S().write(id, yes ?? `You're in, ${p.firstName || p.lastName}. Thank you!`, { channel: c.channel }); c.ids.filter((x) => x !== id && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others, { channel: c.channel, auto: 'It\'s filled' }));
+}
+
+// ── the visitor himself ───────────────────────────────────────────────────
+/** From now on this phone is his: he reads, taps and writes there himself. */
+export function be(id: ID, app?: App) { drop(id); useLive.setState((s) => ({ mine: id, small: false, phone: { contactId: id, app: app ?? lastApp(id), n: (s.phone?.n ?? 0) + 1 } })); }
+/** His first name makes him a customer, with a number that belongs to nobody. We never ask for his real one. */
+export function guest(first: string): Contact {
+  const name = first.trim().replace(/[^\p{L}' -]/gu, '').slice(0, 24) || 'You', known = S().contacts.find((c) => isMade(c.id) && !c.lastName && c.firstName.toLowerCase() === name.toLowerCase());
+  const c = known ?? S().addContact({ firstName: name[0].toUpperCase() + name.slice(1), lastName: '', email: `${name.toLowerCase().replace(/[^a-z]+/g, '') || 'you'}@example.com`, phone: '(845) 555-0199', source: 'Walk-in', tags: ['new'] }); be(c.id, 'texts'); return c;
+}
+/** Three things he could answer, to tap instead of typing. */
+export function ideas(id: ID): string[] {
+  const l = talkWith(id).filter((m) => !m.event && m.channel !== 'call'), m = l[l.length - 1]; if (!m || m.direction === 'inbound') return []; const o = { ref: m.ref, auto: m.auto, said: l.filter((x) => x.direction === 'inbound').map((x) => x.body) };
+  const two = timesIn(m.body); if (two.length > 1 && /\bor\b.*\?/.test(m.body)) { const x = (t: string) => t[0].toUpperCase() + t.slice(1); return [`${x(two[0])} is good`, `${x(two[1])} is better`, 'Neither one, sorry. Next week?']; }
+  const all = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(id, m.body, m.channel, { ...o, manner })?.words).filter((x): x is string => !!x); if (/\?/.test(m.body) && !all.some((x) => /^no\b|can't/i.test(x))) all[2] = 'No, that doesn\'t work for me.';
+  return [...new Set(all)].slice(0, 3);
+}
+/** What the visitor says out loud or types while he's the customer. */
+export const guestSays = (words: string) => { const id = L().mine; return id ? writes(id, words, { at_once: true }) : Promise.resolve(undefined); };
+
+// ── it runs by itself ─────────────────────────────────────────────────────
+let running: (() => void) | null = null;
+export function start(): () => void {
+  if (running) return running; let rev = S().demoRevision;
+  const off = useStore.subscribe((s, was) => {
+    if (s.demoRevision !== rev) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ phone: null, mine: null, typing: {}, sheet: {}, crowd: null, small: false }); return; }
+    if (s.messages === was.messages) return; const old = was.messages.length > 0 ? was.messages[was.messages.length - 1]?.id : '';
+    for (let i = s.messages.length - 1; i >= 0 && (s.messages[i].id !== old || s.messages.length === was.messages.length); i--) { const m = s.messages[i]; if (s.messages.length - i > 60) break; if (m.direction !== 'outbound' || m.event || m.draft || m.channel === 'call' || !isMade(m.id) || handled.has(m.id)) continue; handled.add(m.id); setTimeout(() => still(m) && arrives(S().messages.find((x) => x.id === m.id)!), 0); }
+    const at = L().phone; if (at && !s.contacts.some((c) => c.id === at.contactId)) L().hide();
+  });
+  running = () => { off(); running = null; }; return running;
+}

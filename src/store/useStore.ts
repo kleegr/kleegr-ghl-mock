@@ -7,6 +7,7 @@ import { aiSlice, type AiSlice } from './ai';
 import { automationSlice, type AutomationSlice } from './automations';
 import { nowIso, spoken } from './base';
 import { deskSlice, type DeskSlice } from './desk';
+import { phoneSlice, type PhoneSlice } from './phone';
 import { fieldSlice, type FieldSlice } from './field';
 import { moneySlice, type MoneySlice } from './money';
 import { talkSlice, type TalkSlice } from './talk';
@@ -128,7 +129,7 @@ export interface SendMessageOptions {
   bcc?: string[];
 }
 
-export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice {
+export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice, PhoneSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
   searchOpen: boolean;
@@ -225,6 +226,7 @@ export const useStore = create<StoreState>((set, get) => ({
   ...fieldSlice(set, get),
   ...aiSlice(set, get),
   ...deskSlice(set, get),
+  ...phoneSlice(set, get),
   mode: 'demo',
   sidebarCollapsed: false,
   searchOpen: false,

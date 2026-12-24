@@ -1,0 +1,158 @@
+/**
+ * One phone call at a time: it rings, somebody picks up, they talk, it's over, and it stands
+ * in the talk and in the call list with every word. No number is ever really dialed.
+ */
+import { create } from 'zustand';
+import type { Call, Contact, ID } from '@/types';
+import { useStore } from '@/store/useStore';
+import { spoken } from '@/store/base';
+import { openThings, talkWith, useLive, wouldSay } from './live';
+import { better, people } from './think';
+import { hash, low, personOf } from './who';
+import { callVoice } from './voice';
+import { click, quiet, ring } from './sound';
+
+export type By = /** the visitor himself, with his voice or his finger */ 'you' | /** our AI on the phone */ 'ai' | /** one of the office people */ 'office';
+export interface Line { who: 'caller' | 'us'; text: string }
+export interface LiveCall {
+  id: string; contactId: ID; way: 'out' | 'in'; by: By; state: 'rings' | 'talks' | 'over'; lines: Line[];
+  /** Being said right now. */ now?: { who: Line['who']; text: string }; /** performance.now() when somebody picked up. */ since?: number; seconds?: number;
+  voice: boolean; muted: boolean; held: boolean; /** The visitor is the one who calls in or gets called. */ guest: boolean;
+  did: string[]; about: string; why?: string; booked?: number; ended?: string;
+}
+interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
+export const useCall = create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) }));
+
+const S = () => useStore.getState(), now = () => useCall.getState().call, contact = (id: ID) => S().contacts.find((c) => c.id === id);
+const patch = (p: Partial<LiveCall>) => useCall.setState((s) => (s.call ? { call: { ...s.call, ...p } } : {}));
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms * people.pace));
+let seq = 0;
+/** false once this call is over or another one started. */
+const on = (id: string) => { const c = now(); return !!c && c.id === id && c.state !== 'over'; };
+
+/** Says one line: word by word on the screen, aloud when there's a voice. */
+async function say(id: string, who: Line['who'], text: string, aloud = true): Promise<boolean> {
+  if (!on(id)) return false; const c = now()!, p = contact(c.contactId), v = callVoice.now, words = text.split(' ');
+  while (now()?.held && on(id)) await wait(200);
+  const loud = aloud && v?.say ? v.say(text, who === 'us' ? 'office' : p ? personOf(p).voice : 'man').catch(() => false) : Promise.resolve(false), t0 = performance.now(); let out = false; void loud.then(() => { out = true; });
+  const each = v?.say && aloud ? 330 : 135; for (let i = 1; i <= words.length; i++) { if (!on(id)) return false; patch({ now: { who, text: words.slice(0, i).join(' ') } }); if (people.pace) await wait(each); }
+  if (await Promise.race([loud, wait(out ? 0 : v?.say ? 9000 : 0).then(() => false)])) await wait(Math.max(0, 250 - (performance.now() - t0) * 0));
+  if (!on(id)) return false; useCall.setState((s) => (s.call?.id === id ? { call: { ...s.call, lines: [...s.call.lines, { who, text }], now: undefined } } : {})); await wait(380); return on(id);
+}
+const saidBy = (who: Line['who']) => now()?.lines.filter((l) => l.who === who).map((l) => l.text) ?? [];
+
+/** What the customer answers to what was just said to him. */
+async function theirs(id: string, words: string): Promise<{ text: string; bye: boolean; time?: string; about: string }> {
+  const c = now()!, p = personOf(contact(c.contactId)!), a = wouldSay(c.contactId, words, 'call', { call: true, said: saidBy('caller') }) ?? { words: 'Ok, thank you.', about: '' }, plain = a.words ?? 'Ok. Thank you, bye.';
+  const about = a.deed?.do === 'pay' ? 'will pay it today' : a.about, own = a.deed?.do === 'pay' ? 'I\'ll pay it right after we hang up. Send me the link again?' : a.deed?.do === 'sign' ? 'Send it again, I\'ll sign it today.' : a.deed?.do === 'yes' ? 'Yes, it\'s good. Go ahead.' : a.deed?.do === 'review' ? 'Sure, send me the link.' : plain.replace(/^C\. ?/, 'Yes, I\'ll be there. ').replace(/^C$/, 'Yes, I\'ll be there.');
+  const text = await better({ who: p, kind: 'call', channel: 'call', words, talk: c.lines.slice(-10).map((l) => ({ who: l.who === 'us' ? 'us' as const : 'them' as const, text: l.text })), about, time: a.time, plain: spokenWell(own), business: { name: S().account.name, trade: S().account.trade } }, 3500);
+  return { text, bye: !!a.bye, time: a.time, about };
+}
+/** Short written words sound wrong on the phone. */
+const spokenWell = (t: string) => { const x = t.replace(/\bthats\b/g, 'that\'s').replace(/\bim\b/g, 'I\'m').replace(/^3$/, 'Three.').replace(/\bi\b/g, 'I'); return x[0].toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '.'); };
+const HELLO: Record<string, string> = { warm: 'Hello! Hi, how are you?', short: 'Hi, how are you?', careful: 'Hello? Hi, who\'s this?', busy: 'Hi! How are you? I have one minute.', formal: 'Good day, how are you?' };
+
+/** Who picks up, for the real voice: five lines, not more. */
+export function roleOf(id: ID, about = ''): string {
+  const c = contact(id)!, p = personOf(c), s = S(), l = talkWith(id).filter((m) => !m.event).slice(-4).map((m) => `${m.direction === 'inbound' ? 'You wrote' : 'They wrote'}: "${m.body}"`), next = s.appointments.find((a) => a.contactId === id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), owes = s.invoices.find((v) => v.contactId === id && (v.status === 'sent' || v.status === 'overdue'));
+  return [`You are ${p.name || c.firstName}, a customer of ${s.account.name} (${s.account.trade}). Somebody from there calls you, and you pick up the phone.`,
+    `How you are: ${{ warm: 'friendly and quick to laugh', short: 'few words, kind', careful: 'you ask back before you say yes', busy: 'in a hurry, at work', formal: 'polite and correct' }[p.manner]}. Never more than two short sentences at a time.`,
+    `What you want: ${p.wants}.${next ? ` You have an appointment ${spoken(next.startTime)}: ${next.title}.` : ''}${owes ? ` You still owe $${owes.total} for ${owes.name}, and you'll pay it when they ask.` : ''}`,
+    ...(l.length ? [`Before: ${l.join(' ')}`] : []), ...p.knows.map((k) => `About ${k.about}: ${k.says}`), ...(about ? [`They may call about: ${about}.`] : []),
+    'You never help them run anything, you\'re only yourself on the phone. When everything is said, say goodbye and hang up.'].join('\n');
+}
+
+/** Calls somebody. by 'you': the visitor talks. by 'ai' or 'office': `lines` is what our side says, one after the other. */
+export async function callOut(contactId: ID, o: { by?: By; about?: string; lines?: string[] } = {}): Promise<LiveCall['id']> {
+  const c = contact(contactId); if (!c) return ''; hangUp(); const id = `live_${++seq}`, by = o.by ?? 'you', p = personOf(c);
+  useCall.setState({ open: true, call: { id, contactId, way: 'out', by, state: 'rings', lines: [], voice: false, muted: false, held: false, guest: false, did: [], about: o.about ?? '' } }); useLive.getState().show(contactId, 'texts'); ring('out');
+  const wantsVoice = by === 'you' && callVoice.now ? callVoice.now.open(voiceFor(id, roleOf(contactId, o.about), HELLO[p.manner], p.voice)).catch(() => false) : Promise.resolve(false);
+  await wait(3000 + hash(contactId) * 14); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
+  if (!(await say(id, 'caller', HELLO[p.manner]))) return id;
+  if (by === 'you' && !o.lines?.length) return id;      // his turn
+  const ours = o.lines?.length ? o.lines : outLines(c, o.about); void playOut(id, ours); return id;
+}
+async function playOut(id: string, ours: string[]) {
+  for (const l of ours) { if (!(await say(id, 'us', l))) return; const t = await theirs(id, l); note(t.about); await wait(350); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (t.bye) break; }
+  if (on(id)) { if (await say(id, 'us', 'Thank you. Have a good day!')) await say(id, 'caller', 'You too, bye.'); if (on(id)) finish('done'); }
+}
+/** What our side says when nobody wrote it down. */
+function outLines(c: Contact, about = ''): string[] {
+  const s = S(), first = c.firstName || c.lastName, free = s.freeTimes(s.calendars[0]?.id, 2).map(spoken), open = openThings(c.id), bill = open.find((x) => x.kind === 'invoice'), v = bill && s.invoices.find((x) => x.id === bill.id), next = s.appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), hi = `Hi ${first}, this is ${s.account.name}.`;
+  if (about && !/^(book|bill|pay|remind)/i.test(about)) return [`${hi} ${about[0].toUpperCase()}${about.slice(1)}`, 'Good. Is there anything else we can do for you?'];
+  if (v) return [`${hi} It's about ${v.name}, there's still $${v.total.toLocaleString('en-US')} open. Can you take care of it?`];
+  if (next) return [`${hi} You're with us ${spoken(next.startTime)}. Can you confirm that?`, 'Wonderful. Anything else we should know?'];
+  return [`${hi} You asked about ${low(personOf(c).wants)}. ${free.length > 1 ? `I have ${free[0]} or ${free[1]}, which is better?` : 'When would be good for you?'}`, 'You\'re in. You\'ll get a text in a minute. Anything else?'];
+}
+/** The visitor says something on the call, typed or tapped. */
+export async function talk(words: string) {
+  const c = now(); if (!c || c.state !== 'talks' || !words.trim()) return; const id = c.id, w = words.trim();
+  if (c.guest) { if (await say(id, 'caller', w, false)) void ourTurn(id, w); return; }
+  if (!(await say(id, 'us', w, false))) return; const t = await theirs(id, w); note(t.about); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (t.bye && on(id)) { await wait(500); finish('done'); }
+}
+/** Three things he could say now. */
+export function sayable(): string[] {
+  const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
+  if (c.guest) { const last = c.lines[c.lines.length - 1]?.text ?? ''; const l = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(c.contactId, last, 'call', { call: true, manner, said: saidBy('caller') })?.words).filter((x): x is string => !!x); return [...new Set(l.map(spokenWell))].slice(0, 3); }
+  const free = s.freeTimes(s.calendars[0]?.id, 2).map(spoken), bill = s.invoices.find((v) => v.contactId === c.contactId && (v.status === 'sent' || v.status === 'overdue')), next = s.appointments.find((a) => a.contactId === c.contactId && a.status === 'confirmed' && +new Date(a.startTime) > Date.now());
+  return n === 0 ? [`Hi ${p.firstName}, ${s.account.owner.split(' ')[0]} from ${s.account.name}. What can we do for you?`, free.length > 1 ? `Hi, I have ${free[0]} or ${free[1]}. Which is better?` : 'Hi, when can we see you?', bill ? `Hi, the bill for $${bill.total.toLocaleString('en-US')} is still open. Can you take care of it?` : next ? `Hi, you're with us ${spoken(next.startTime)}. Can you confirm that?` : 'Hi, are you happy with everything so far?'] : [free.length > 1 && !c.booked ? `${free[0][0].toUpperCase() + free[0].slice(1)} or ${free[1]}, which is better?` : 'Is there anything else?', 'I\'ll send it to you right now.', 'Thank you, have a good day!'];
+}
+
+/** Somebody calls in. answered: our phone AI, nobody, one of the office, or the visitor who presses the green button. */
+export async function callIn(contactId: ID, o: { why?: string; answered?: By | 'nobody'; lines?: Line[]; guest?: boolean } = {}): Promise<LiveCall['id']> {
+  const c = contact(contactId); if (!c) return ''; hangUp(); const id = `live_${++seq}`, by = o.answered ?? 'ai', s = S(), agent = s.voiceAgents.find((a) => a.published) ?? s.voiceAgents[0], greet = agent?.greeting ?? `${s.account.name}, how can I help?`;
+  useCall.setState({ open: true, call: { id, contactId, way: 'in', by: by === 'nobody' ? 'office' : by, state: 'rings', lines: [], voice: false, muted: false, held: false, guest: !!o.guest, did: [], about: '', why: o.why } }); useLive.getState().show(contactId, 'texts'); ring('in');
+  if (by === 'you') { await wait(24_000); if (on(id) && now()!.state === 'rings') await nobody(id, o.why); return id; }
+  if (by === 'nobody') { await wait(6500); if (on(id)) await nobody(id, o.why); return id; }
+  const wantsVoice = o.guest && by === 'ai' && callVoice.now ? callVoice.now.open(voiceFor(id, officeRole(), greet, 'woman')).catch(() => false) : Promise.resolve(false);
+  await wait(4200); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
+  if (o.lines?.length) { for (const l of o.lines) { if (!(await say(id, l.who, l.text))) return id; } note(o.why ?? ''); const at = [...o.lines].reverse().find((l) => l.who === 'us' && /you'?re in|see you|booked/i.test(l.text)); if (at) await book(id, at.text); if (on(id)) finish('done'); return id; }
+  if (!(await say(id, 'us', by === 'ai' ? greet : `${s.account.name}, how can I help?`))) return id; if (o.guest) return id;
+  const why = o.why ?? personOf(c).asks; void (async () => { if (await say(id, 'caller', spokenWell(why))) await ourTurn(id, why); })(); return id;
+}
+/** The visitor takes the call that's ringing. */
+export async function pickUp() { const c = now(); if (!c || c.state !== 'rings') return; quiet(); click(); patch({ state: 'talks', since: performance.now(), by: 'you' }); const p = personOf(contact(c.contactId)!); if (callVoice.now && (await callVoice.now.open(voiceFor(c.id, roleOf(c.contactId, c.why).replace('Somebody from there calls you, and you pick up the phone.', `You call them. You say: ${c.why ?? p.asks}`), c.why ?? p.asks, p.voice)).catch(() => false))) { patch({ voice: true }); return; } await say(c.id, 'caller', spokenWell(c.why ?? p.asks)); }
+/** Our phone AI's turn: it answers out of the account, offers times, books, says goodbye. The other side goes on by itself unless it's the visitor. */
+async function ourTurn(id: string, heard: string, turn = 0): Promise<void> {
+  const c = now(); if (!c || !on(id)) return; const s = S(), agent = s.voiceAgents.find((a) => a.published) ?? s.voiceAgents[0], ours = saidBy('us'), first = ours.length <= 1; let line = '', bye = false;
+  const r = s.tryAgent(agent?.id ?? '', heard, c.lines.slice(0, -1).map((l) => l.text)), free = s.freeTimes(agent?.calendarId, 2).map(spoken);
+  if (/\b(bye|goodbye)\b|that'?s (it|all|everything)|^no\b.*(thank|that)/i.test(heard) && !first) { line = c.booked ? `See you ${spoken(c.booked)}. Have a good day!` : 'You\'ll hear from the office today. Have a good day!'; bye = true; }
+  else if (r.takes !== undefined && free[r.takes]) line = `You're in for ${free[r.takes]}.${/how long/i.test(heard) ? ` It takes about ${longIs(c)}.` : ''} You'll get a text in a minute. Anything else?`;
+  else if (r.gap) { line = 'I don\'t want to tell you something wrong. I\'m writing it down, and somebody calls you back today. Anything else?'; note(`asked: ${heard}`); did('Took a message'); s.addGap(heard, 'Phone', agent?.id); }
+  else if (r.hand) { line = 'I\'m passing this on right now. Somebody calls you back within the hour.'; did('Passed it on'); }
+  else line = first && !r.offers && free.length > 1 && !/\?$/.test(r.text) ? `${r.text} Should I put you in, ${free[0]} or ${free[1]}?` : r.text;
+  if (turn > 5) { line = 'I have everything. Somebody calls you back today. Have a good day!'; bye = true; }
+  await wait(420); if (!(await say(id, 'us', line))) return; if (first) note(heard); if (r.takes !== undefined) await book(id, line); if (bye) { if (!c.guest) await say(id, 'caller', 'Thank you, bye!'); if (on(id)) { await wait(400); finish('done'); } return; } if (c.guest) return;
+  const t = await theirs(id, line); if (await say(id, 'caller', t.text)) await ourTurn(id, t.text, turn + 1);
+}
+/** How long it takes, out of the service he came for. */
+const longIs = (c: LiveCall) => { const s = S(), w = `${c.why ?? ''} ${c.lines.map((l) => l.text).join(' ')}`.toLowerCase(), m = s.products.find((p) => p.minutes && w.includes(p.name.toLowerCase()))?.minutes ?? 45; return m < 60 ? `${m} minutes` : m === 60 ? 'an hour' : `${Math.round(m / 30) / 2} hours`; };
+async function nobody(id: string, why?: string) {
+  const c = now(); if (!c || !on(id)) return; quiet(); const p = personOf(contact(c.contactId)!), msg = why ?? p.asks, s = S(); if (s.phoneRules?.voicemail !== false && c.guest === false) { patch({ state: 'talks', since: performance.now() }); if (!(await say(id, 'us', s.phoneRules?.voicemailWords ?? `This is ${s.account.name}. Please leave a message.`))) return; if (!(await say(id, 'caller', `${spokenWell(msg)}${/call me/i.test(msg) ? ' Thank you.' : ' Call me back, please.'}`))) return; did('Left a message'); }
+  finish('nobody');
+}
+const note = (about: string) => { if (about && now()) patch({ about: now()!.about ? now()!.about : about }); };
+const did = (what: string) => { const c = now(); if (c && !c.did.includes(what)) patch({ did: [...c.did, what] }); };
+/** A time that was agreed on really goes on the calendar. */
+async function book(id: string, words: string) {
+  const c = now(); if (!c || c.id !== id || c.booked) return; const s = S(), cal = (s.voiceAgents[0]?.calendarId && s.calendars.find((x) => x.id === s.voiceAgents[0].calendarId)) || s.calendars[0], w = words.toLowerCase(), t = s.freeTimes(cal?.id, 4).find((x) => w.includes(spoken(x).toLowerCase())); if (!t || !cal) return;
+  s.addAppointment({ calendarId: cal.id, contactId: c.contactId, title: cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() }); patch({ booked: t }); did(`Booked ${spoken(t)}`);
+}
+function voiceFor(id: string, role: string, first: string, voice: 'woman' | 'man') {
+  const put = (who: Line['who']) => (text: string, done: boolean) => { if (!on(id)) return; if (!done) patch({ now: { who, text } }); else { useCall.setState((s) => (s.call?.id === id ? { call: { ...s.call, now: undefined, lines: [...s.call.lines, { who, text }] } } : {})); if (who === 'us' ? !now()!.guest : now()!.guest) { /* his own words */ } void book(id, text); } };
+  const c = () => now(), guest = () => !!c()?.guest; return { role, first, voice, heard: (t: string, d: boolean) => put(guest() ? 'caller' : 'us')(t, d), spoken: (t: string, d: boolean) => put(guest() ? 'us' : 'caller')(t, d), ended: () => { if (on(id)) finish('done'); } };
+}
+/** Our phone AI, for the real voice, when the visitor calls in as a customer. */
+export function officeRole(): string { const s = S(), a = s.voiceAgents.find((x) => x.published) ?? s.voiceAgents[0], free = s.freeTimes(a?.calendarId, 3).map(spoken); return [a?.job ?? `You answer the phone for ${s.account.name}.`, 'You are the office\'s AI, and you say so when somebody asks. One question at a time, short sentences.', ...(a?.rules ?? []), `Free times: ${free.join('; ')}. When he takes one, say "You're in for" and exactly that time.`, `What there is: ${s.products.slice(0, 10).map((p) => `${p.name}${p.price ? ` $${p.price}` : ''}`).join('; ')}.`, ...s.knowledge.slice(0, 12).map((k) => `${k.q} ${k.a}`), 'When everything is said, say goodbye and hang up.'].join('\n'); }
+
+/** The call is over, and stands where it belongs. */
+function finish(why: string) {
+  const c = now(); if (!c || c.state === 'over') return; quiet(); if (c.voice) callVoice.now?.close(); callVoice.now?.hush?.(); click(); const s = S(), p = contact(c.contactId), seconds = c.since ? Math.max(6, Math.round((performance.now() - c.since) / 1000), Math.round(c.lines.reduce((t, l) => t + l.text.length, 0) / 13)) : 0, name = p ? `${p.firstName} ${p.lastName}`.trim() : 'Somebody', lines = c.now ? [...c.lines, c.now] : c.lines; let callId: ID | undefined;
+  const summary = why === 'nobody' ? `${name} called and nobody picked up.` : `${name} ${c.booked ? `takes ${spoken(c.booked)}.` : c.about ? `${/^(asked|took|said|wants|is|can|will|gave|sends|did|paid|confirmed|accepted|comes|waits|nothing|mornings)/.test(c.about) ? c.about : `called about: ${c.about.replace(/[.!?]+$/, '')}`}.` : lines.length > 1 ? 'talked with us.' : 'hung up.'}${c.why && c.booked ? ` It was about: ${c.why.replace(/[.!?]+$/, '')}.` : ''}`;
+  if (p) { if (why === 'nobody') { const m = lines.filter((l) => l.who === 'caller').map((l) => l.text).join(' '); const k = s.missCall(c.contactId, m || undefined); callId = k.id; if (m) s.updateCall(k.id, { durationSec: 0, lines, summary, did: ['Left a message'] }); } else if (c.state === 'talks') { const k: Call = s.addCall({ contactId: c.contactId, direction: c.way === 'out' ? 'outbound' : 'inbound', ai: c.by === 'ai', answeredBy: c.by === 'ai' ? s.voiceAgents[0]?.id : 'u_me', durationSec: seconds, lines, summary, did: c.did }); callId = k.id; const a = s.voiceAgents[0]; if (c.booked && (c.by !== 'ai' || a?.textAfter !== false)) s.write(c.contactId, `Hi ${p.firstName || p.lastName}, you're in for ${spoken(c.booked)}. See you then! ${s.account.name}`, { channel: 'sms', auto: c.by === 'ai' ? 'AI on the phone' : 'After the call' }); } }
+  const over: LiveCall = { ...c, lines, now: undefined, state: 'over', seconds, ended: why }; useCall.setState({ call: over, last: { ...over, summary, callId } });
+  setTimeout(() => { if (now()?.id === c.id) useCall.setState({ call: null, open: false }); }, 4200);
+}
+export const hangUp = () => { const c = now(); if (!c) return; if (c.state === 'over') { useCall.setState({ call: null }); return; } if (c.state === 'rings' && c.way === 'in' && !c.guest) finish('nobody'); else finish('hung up'); };
+export const mute = () => { const c = now(); if (c) { patch({ muted: !c.muted }); callVoice.now?.mic?.(c.muted); } };
+export const hold = () => { const c = now(); if (c) patch({ held: !c.held }); };

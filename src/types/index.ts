@@ -100,6 +100,12 @@ export interface Message {
   voice?: number;
   replyTo?: ID;
   callId?: ID;
+  /** Passed on from another chat. */
+  forwarded?: boolean;
+  /** In a group: who wrote it. */
+  from?: string;
+  /** The WhatsApp Status this answers. */
+  status_?: ID;
 }
 
 export interface Conversation {
@@ -111,6 +117,8 @@ export interface Conversation {
   lastMessageAt: string;
   assignedTo?: ID;
   messageIds: ID[];
+  /** A WhatsApp group: its name and who's in it. */
+  group?: { name: string; members: string[] };
 }
 
 export interface Stage {
@@ -380,6 +388,19 @@ export interface Call {
   did?: string[];
 }
 
+/** A WhatsApp Status. In the past = it's up or it was, in the future = planned. */
+export interface WaStatus {
+  id: ID; words: string; color: string; at: string; /** Under the words instead of a color. */ photo?: string;
+  /** "Everybody" or "Tag: regular". */ to?: string; without?: ID[]; by?: ID;
+  repeat?: { every: 'day' | 'week' | 'month'; day?: number }; /** How many days it stays up; WhatsApp takes it down after one, so it's posted again. */ days?: number;
+  viewers: { contactId: ID; at: string }[]; replies: { contactId: ID; at: string; words: string }[];
+}
+export interface PhoneRules {
+  voicemail: boolean; voicemailWords: string; record: boolean; timeout: number; /** Everybody at once, or one after the other. */ ring: 'all' | 'turn'; afterHours: 'ai' | 'voicemail'; whatsappReply: string; declineWhatsapp: boolean;
+  /** "Press 1 for..." */ menu: { key: string; words: string; to: string }[];
+}
+export interface Snippet { id: ID; name: string; body: string }
+
 export interface Product {
   id: ID;
   name: string;
@@ -587,6 +608,9 @@ export interface DemoData {
   sessions: AgentSession[];
   aiUsage: AiUsage;
   lists: OwnList[];
+  statuses: WaStatus[];
+  phoneRules: PhoneRules;
+  snippets: Snippet[];
   forms: FormDef[];
   pages: SitePage[];
 }
@@ -609,6 +633,10 @@ export interface PhoneNumber {
   label: string;
   type: 'local' | 'toll_free';
   status: 'active' | 'inactive' | 'porting';
+  /** Rings here too. */
+  forward?: string;
+  /** Seconds before it goes to the voicemail or the AI. */
+  timeout?: number;
 }
 
 /** A custom field definition (Settings → Custom Fields). */

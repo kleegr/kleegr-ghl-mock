@@ -3,9 +3,9 @@ import { newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface TalkSlice {
   /** Writes to a customer, in the chat that's there or a new one. auto = the name of what wrote it by itself. */
-  write: (contactId: ID, body: string, o?: { channel?: Channel; subject?: string; auto?: string; by?: ID; draft?: boolean; ref?: Message['ref']; event?: undefined }) => Message | undefined;
+  write: (contactId: ID, body: string, o?: { channel?: Channel; subject?: string; auto?: string; by?: ID; draft?: boolean; ref?: Message['ref']; event?: undefined; attachments?: string[]; replyTo?: ID; forwarded?: boolean }) => Message | undefined;
   /** The customer writes. Everything that waits for an answer notices it. */
-  hear: (contactId: ID, body: string, o?: { channel?: Channel; voice?: number }) => Message;
+  hear: (contactId: ID, body: string, o?: { channel?: Channel; voice?: number; subject?: string; replyTo?: ID; status?: ID }) => Message;
   /** A line in the chat about something that happened: booked, paid, signed. */
   happened: (contactId: ID, event: NonNullable<Message['event']>, body: string, ref?: { kind: FocusKind; id: ID }) => void;
   /** Sends what the AI wrote, as it is or changed. */
@@ -43,7 +43,7 @@ export interface TalkSlice {
 
 export const talkSlice = (set: Set, get: Get): TalkSlice => {
   const post = (contactId: ID, m: Omit<Message, 'id' | 'conversationId' | 'createdAt' | 'channel'> & { channel?: Channel }): Message => {
-    const s = get(), old = s.conversations.filter((c) => c.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], channel = m.channel ?? (old && old.channel !== 'call' ? old.channel : 'sms'), id = old?.id ?? newId('conv');
+    const s = get(), old = s.conversations.filter((c) => c.contactId === contactId && !c.group).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], channel = m.channel ?? (old && old.channel !== 'call' ? old.channel : 'sms'), id = old?.id ?? newId('conv');
     const msg: Message = { ...m, channel, id: newId('msg'), conversationId: id, createdAt: nowIso() };
     set((x) => ({
       messages: [...x.messages, msg], contacts: replace(x.contacts, contactId, { lastActivityAt: msg.createdAt }),
@@ -53,8 +53,8 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
   };
   const me = () => get().users.find((u) => u.isCurrentUser)?.id;
   return {
-    write: (contactId, body, o = {}) => { const words = body.trim(); if (!words || !get().contacts.some((c) => c.id === contactId)) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref }); },
-    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice }); get().heard(contactId, m); return m; },
+    write: (contactId, body, o = {}) => { const words = body.trim(); if (!words || !get().contacts.some((c) => c.id === contactId)) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded }); },
+    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status }); get().heard(contactId, m); return m; },
     happened: (contactId, event, body, ref) => { if (get().contacts.some((c) => c.id === contactId)) post(contactId, { direction: 'outbound', event, body, ref }); },
     sendDraft: (id, words) => { const m = get().messages.find((x) => x.id === id); if (!m?.draft) return; set((s) => ({ messages: s.messages.map((x) => (x.id === id ? { ...x, draft: undefined, body: words?.trim() || x.body, status: 'delivered', by: me(), createdAt: nowIso() } : x)), conversations: s.conversations.map((c) => (c.id === m.conversationId ? { ...c, unread: false, lastMessageAt: nowIso() } : c)) })); },
     dropDraft: (id) => set((s) => ({ messages: s.messages.filter((m) => m.id !== id), conversations: s.conversations.map((c) => (c.messageIds.includes(id) ? { ...c, messageIds: c.messageIds.filter((x) => x !== id) } : c)) })),

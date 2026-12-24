@@ -1,0 +1,43 @@
+/** The call as our side sees it: who it is, the clock, every word as it's spoken, and the buttons. */
+import { useEffect, useRef, useState } from 'react';
+import { Bot, Grid3x3, Mic, MicOff, Pause, Phone as Handset, PhoneIncoming, PhoneOff, PhoneOutgoing, Play, Send, StickyNote, X } from 'lucide-react';
+import { useStore } from '@/store/useStore';
+import { Avatar } from '@/components/ui/primitives';
+import { cx } from '@/utils';
+import { hangUp, hold, mute, pickUp, sayable, talk, useCall } from './call';
+import { useSeconds, Waves } from './Phone';
+
+function Round({ Icon, label, on, onClick }: { Icon: React.ElementType; label: string; on?: boolean; onClick: () => void }) {
+  return <button type="button" onClick={onClick} aria-pressed={on} className="flex w-14 flex-col items-center gap-1 text-xs text-ink-muted"><span className={cx('grid h-10 w-10 place-items-center rounded-full border', on ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Icon size={18} /></span>{label}</button>;
+}
+export function CallWindow({ className }: { className?: string }) {
+  const call = useCall((s) => s.call), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), numbers = useStore((s) => s.phoneNumbers), agents = useStore((s) => s.voiceAgents), addNote = useStore((s) => s.addContactNote), record = useStore((s) => s.phoneRules.record);
+  const secs = useSeconds(call?.state === 'over' ? undefined : call?.since), box = useRef<HTMLDivElement>(null), [t, setT] = useState(''), [pad, setPad] = useState(false), [note, setNote] = useState<string | null>(null);
+  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [call?.lines.length, call?.now?.text]);
+  useEffect(() => { setT(''); setPad(false); setNote(null); }, [call?.id]);
+  if (!call || !contact) return null; const name = `${contact.firstName} ${contact.lastName}`.trim(), incoming = call.way === 'in', over = call.state === 'over', ai = call.by === 'ai', offer = call.guest ? [] : sayable(), mine = numbers.find((n) => n.status === 'active');
+  const head = call.state === 'rings' ? (incoming ? (ai ? 'Incoming call' : 'Incoming call') : 'Calling') : over ? 'Call ended' : ai ? `${agents.find((a) => a.published)?.voice ?? 'AI'}, AI on the phone` : call.held ? 'On hold' : 'On the call';
+  return (
+    <section data-tour="phone.call" aria-label="Call" className={cx('animate-in flex w-[356px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop', className)}>
+      <div className="flex items-center gap-2 border-b border-line bg-surface-sunken px-4 py-2.5 text-13 text-ink-muted">{ai ? <Bot size={16} className="text-ai" /> : incoming ? <PhoneIncoming size={16} /> : <PhoneOutgoing size={16} />}<span className="font-medium text-ink-strong">{head}</span><span className="ml-auto tabular-nums">{call.state === 'rings' ? (incoming ? '' : `from ${mine?.number ?? ''}`) : over ? `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}` : secs}</span>{over && <button type="button" aria-label="Close" onClick={hangUp}><X size={16} /></button>}</div>
+      <div className="flex items-center gap-3 px-4 py-3"><span className={cx('rounded-full', call.state === 'rings' && 'kl-ring')}><Avatar name={name} size="md" /></span><span className="min-w-0 flex-1"><b className="block truncate text-base font-semibold text-ink">{name}</b><span className="text-13 text-ink-gray">{contact.phone}</span></span>{call.state === 'talks' && <span className="flex h-6 w-16 items-center text-brand">{call.now ? <Waves n={12} /> : null}</span>}{call.state === 'talks' && record && <span className="flex items-center gap-1 text-xs text-bad"><span className="h-2 w-2 animate-pulse rounded-full bg-bad" />REC</span>}</div>
+
+      {call.state !== 'rings' && <div ref={box} data-tour="phone.lines" className="min-h-[120px] space-y-2 overflow-y-auto border-t border-line bg-surface-panel px-4 py-3" style={{ maxHeight: 280 }}>
+        {[...call.lines, ...(call.now ? [call.now] : [])].map((l, i) => <div key={i} className={cx('flex', l.who === 'us' ? 'justify-end' : 'justify-start')}><p className={cx('max-w-[86%] rounded px-3 py-1.5 text-sm text-ink', l.who === 'us' ? 'bg-[#e4ebfb]' : 'bg-surface-behind')}><span className="block text-11 text-ink-gray">{l.who === 'us' ? (ai ? 'AI on the phone' : 'You') : contact.firstName || name}</span>{l.text}</p></div>)}
+        {!call.lines.length && !call.now && <p className="py-6 text-center text-13 text-ink-gray">{call.voice ? 'Talk, it\'s live' : '...'}</p>}
+      </div>}
+      {offer.length > 0 && <div className="flex flex-col gap-1.5 border-t border-line px-4 pt-3">{offer.map((o) => <button type="button" key={o} onClick={() => void talk(o)} className="rounded-lg border border-brand-line bg-surface px-3 py-1.5 text-left text-13 text-brand-link hover:bg-brand-soft">{o}</button>)}</div>}
+      {call.state === 'talks' && call.by === 'you' && !call.guest && !call.voice && <form className="flex gap-2 px-4 pt-2" onSubmit={(e) => { e.preventDefault(); void talk(t); setT(''); }}><input className="field" aria-label="Say something" placeholder="Say something" value={t} onChange={(e) => setT(e.target.value)} /><button type="submit" aria-label="Say it" className="grid h-8 w-9 shrink-0 place-items-center rounded bg-brand text-white"><Send size={15} /></button></form>}
+      {pad && <div className="grid grid-cols-3 gap-1.5 px-4 pt-3">{[...'123456789*0#'].map((k) => <button type="button" key={k} className="h-9 rounded border border-line text-sm font-medium hover:bg-surface-sunken">{k}</button>)}</div>}
+      {note !== null && <form className="flex gap-2 px-4 pt-3" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote(contact.id, note); setNote(null); }}><input autoFocus className="field" aria-label="Note" placeholder="Note about this call" value={note} onChange={(e) => setNote(e.target.value)} /><button type="submit" className="h-8 rounded bg-brand px-3 text-13 font-semibold text-white">Save</button></form>}
+      {over && call.did.length > 0 && <ul className="space-y-1 border-t border-line px-4 py-3 text-13 text-ink-strong">{call.did.map((d) => <li key={d} className="flex gap-2"><span className="text-good">✓</span>{d}</li>)}</ul>}
+
+      {!over && <div className="flex items-start justify-center gap-3 px-4 py-4">
+        {call.state === 'rings' && incoming && !call.guest ? <><button type="button" data-tour="phone.answer" onClick={() => void pickUp()} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#17a34a] font-semibold text-white"><Handset size={18} />Answer</button><button type="button" onClick={hangUp} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-bad font-semibold text-white"><PhoneOff size={18} />Decline</button></> : <>
+          {call.state === 'talks' && call.by === 'you' && !call.guest && <><Round Icon={call.muted ? MicOff : Mic} label={call.muted ? 'Unmute' : 'Mute'} on={call.muted} onClick={mute} /><Round Icon={call.held ? Play : Pause} label={call.held ? 'Resume' : 'Hold'} on={call.held} onClick={hold} /><Round Icon={Grid3x3} label="Keypad" on={pad} onClick={() => setPad(!pad)} /><Round Icon={StickyNote} label="Note" on={note !== null} onClick={() => setNote(note === null ? '' : null)} /></>}
+          {call.state === 'talks' && ai && !call.guest && <button type="button" onClick={() => { useCall.setState((s) => (s.call ? { call: { ...s.call, by: 'you' } } : {})); }} className="h-11 flex-1 rounded-lg border border-line-strong font-semibold text-ink-strong hover:bg-surface-sunken">Take over</button>}
+          <button type="button" data-tour="phone.hangUp" aria-label="Hang up" onClick={hangUp} className="grid h-11 w-14 place-items-center rounded-lg bg-bad text-white"><PhoneOff size={20} /></button></>}
+      </div>}
+    </section>
+  );
+}
