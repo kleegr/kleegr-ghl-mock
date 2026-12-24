@@ -72,7 +72,7 @@ export function WidgetGrid(props: WidgetGridProps) {
     return (
       <div className={gridCls}>
         {widgets.map((w) => (
-          <div key={w.id} className={cx(SPAN_CLASS[w.span], wide.has(w.id) && 'xl:![grid-column:span_var(--wide)_/_span_var(--wide)]')} style={wide.has(w.id) ? { '--wide': wide.get(w.id) } as React.CSSProperties : undefined}>
+          <div key={w.id} className={cx(SPAN_CLASS[w.span], wide.has(w.id) && 'md:![grid-column:span_var(--wide)_/_span_var(--wide)]')} style={wide.has(w.id) ? { '--wide': wide.get(w.id) } as React.CSSProperties : undefined}>
             <WidgetCard
               widget={w}
               ctx={ctx}
