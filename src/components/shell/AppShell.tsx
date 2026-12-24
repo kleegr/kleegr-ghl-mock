@@ -42,7 +42,7 @@ export function AppShell() {
   useEffect(() => setColumn(null), [pathname, setColumn]);
 
   return (
-    <div ref={frame} className="relative flex h-full overflow-hidden bg-sidebar">
+    <div ref={frame} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
       {!full && <Safe name="menu"><Sidebar /></Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
