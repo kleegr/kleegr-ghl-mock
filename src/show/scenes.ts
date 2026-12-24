@@ -57,7 +57,7 @@ export const SCENES: Scene[] = [
     { at: 2.5, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
     { at: 6, line: 'He has an answer already.' },
     { at: 10.5, press: 'special.price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign', hold: 0.8 }, { top: true },
-    { until: 'Signed. Thank you', most: 10, line: 'Signed. $39,850.', hold: 3 },
+    { until: '$1,850 in signed changes', most: 10, line: 'Signed. $39,850.', hold: 3 },
     { at: 21, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.' },
     { at: 26, line: 'Everybody knows. Nobody called.' },
   ] },
@@ -90,7 +90,7 @@ export const SCENES: Scene[] = [
     { until: 'pay nothing', most: 10, line: 'The maker pays.' },
   ] },
   { name: 'electricians, the permit', trade: 'electricians', title: 'Electricians', page: '/special', turn: 2, long: 31, beats: [
-    { line: 'Monday the power goes off.' }, { at: 5, line: 'And the permit?' },
+    { line: 'Monday the power goes off.' }, { at: 1.2, press: 'Weiss, panel' }, { at: 5, line: 'And the permit?' },
     { at: 8, press: 'Ask the town now' }, { until: 'approved', most: 12, line: 'Approved. Everybody knows.' },
   ] },
   { name: 'insurance, one million short', trade: 'insurance', title: 'Insurance', page: '/special', turn: 1, long: 30, beats: [

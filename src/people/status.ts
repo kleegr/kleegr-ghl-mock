@@ -42,7 +42,7 @@ async function says(s: WaStatus, c: Contact, seen: boolean, ms: number) {
   S().hear(c.id, words, { channel: 'whatsapp', status: s.id }); swoosh(); if (seen) useLive.setState((x) => (x.phone?.contactId === c.id ? { phone: { ...x.phone, app: 'whatsapp', n: x.phone.n + 1 } } : {}));
 }
 /** The one whose moment has come goes out. Looks every few seconds and whenever one is written. */
-function due() { const now = Date.now(); S().statuses.filter((s) => !s.draft && +new Date(s.at) <= now + 400 && !s.viewers.length && !done.has(s.id)).slice(0, 3).forEach(goes); }
+function due() { if (people.ready) return; const now = Date.now(); S().statuses.filter((s) => !s.draft && +new Date(s.at) <= now + 400 && !s.viewers.length && !done.has(s.id)).slice(0, 3).forEach(goes); }
 export function startStatuses(): () => void {
   let rev = S().demoRevision; const first = setTimeout(due, 1500), t = setInterval(due, 5000), off = useStore.subscribe((s, was) => { if (s.demoRevision !== rev) { rev = s.demoRevision; jobs.forEach(clearTimeout); jobs = []; done.clear(); } else if (s.statuses !== was.statuses && s.statuses.length >= was.statuses.length) setTimeout(due, 0); });
   return () => { clearTimeout(first); clearInterval(t); off(); };

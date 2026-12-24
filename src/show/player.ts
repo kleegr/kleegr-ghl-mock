@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import { collect } from '@/assistant/commands';
 import { find, Hand, Speed, unring } from '@/assistant/hand';
-import type { Target } from '@/assistant/types';
+import type { Command, Target } from '@/assistant/types';
 import { Work } from '@/assistant/work';
 import { momentOf } from '@/modules/watch/director';
 import { useLive, writes } from '@/people/live';
 import { people } from '@/people/think';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
-import { isMade } from '@/store/base';
+import { pickBusiness } from '@/templates/Row';
 import { SCENES, type Beat, type Scene } from './scenes';
 
 /**
@@ -27,6 +27,7 @@ let turn = 0, ctl = new AbortController(), nav: { go: (p: string) => void; path:
 interface Voice { get: () => { state: string; call: string }; subscribe: (f: () => void) => unknown; next: () => void }
 let voice: Voice | null = null;
 /** Comes back after a minute without anybody: at the booth yes, at home never, or it would wipe what he made. */
+let commands: Command[] | undefined;
 let booth = false, allowed = true, cast: Scene[] = SCENES;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -70,8 +71,8 @@ const note = (words: string) => { const w = window as { kleegrShowNotes?: string
 async function run(my: number): Promise<void> {
   while (my === turn) {
     const round = Math.floor(at / 100) + 1, list = cast.filter((x) => !x.turn || x.turn === (round % 2 ? 1 : 2)), x = list[at % 100]; if (!list.length) return; if (!x) { at = round * 100; continue; } at++;
-    beatAt = performance.now(); const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
-    clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id }); people.pace = 0.6; people.ready = true;
+    beatAt = performance.now(); people.pace = 0.6; people.ready = true; const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
+    clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
     set({ title: x.title, scene: x.name, line: '' }); nav.go(x.page ?? '/'); const t0 = performance.now(); if (!(await rest(350, my))) return; Hand.rest();
     for (const y of x.beats) { await beat(y, my, t0); if (my !== turn) return; }
     if (!(await rest(t0 + x.long * 1000 - performance.now(), my))) return; Hand.rest(); set({ played: get().played + 1 });
@@ -82,10 +83,11 @@ let seen = 0, stuck = 0;
 function guard() { if (beatAt !== seen) { seen = beatAt; stuck = 0; } else stuck++; if (get().mode === 'plays' && stuck > 60) { note('hung, went on'); turn++; ctl.abort(); ctl = new AbortController(); void run(turn); } }
 
 export const Show = {
+  scenes: SCENES,
   /** Plays, from a clean start. */
   begin(scenes?: Scene[]) {
     if (!allowed || talking() || get().mode === 'plays') return; if (scenes) { cast = scenes; at = 0; } if (!cast.length) return;
-    work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
+    work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
     voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); void run(turn);
   },
   /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. */
@@ -93,7 +95,7 @@ export const Show = {
     if (get().mode === 'asks') { set({ mode: 'off', left: 0 }); touchedAt = performance.now(); return; } if (get().mode !== 'plays') { if (trade) clean(trade); return; }
     const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: 'yours', line: '' }); Hand.rest();
     Speed.k = 60; people.pace = 0.01; await most(doing, 1200); Speed.k = 1; people.pace = PACE; people.ready = false; if (my !== turn) return;
-    clean(was); const p = nav.path(); if (isMade(p.split('/').pop() ?? '') || /\/(detail|workflow)\//.test(p)) nav.go('/'); await sleep(420); if (my === turn) set({ card: '' });
+    clean(was); nav.go(was ? '/special' : '/'); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my === turn) set({ card: '' });
   },
   /** Only for one who opened his own version at home: nothing plays over it. */
   allow(on: boolean) { allowed = on; if (!on && get().mode !== 'off') { turn++; ctl.abort(); Hand.rest(); set({ mode: 'off', card: '', left: 0 }); } },
@@ -103,6 +105,8 @@ export const Show = {
   quiet() { if (get().mode === 'plays' && S().toasts.length) useStore.setState({ toasts: [] }); },
   /** Set by the page: how to go somewhere, and where it is. */
   way(go: (p: string) => void, path: () => string) { nav = { go, path }; },
+  /** For tests without a browser: the commands, already collected. */
+  tools(c: Command[]) { commands = c; },
   /** For tests: comes back after a minute like at the booth. */
   atBooth(on = true) { booth = on; },
 };
