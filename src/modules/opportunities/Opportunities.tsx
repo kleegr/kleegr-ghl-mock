@@ -6,7 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronsUpDown, Download, EllipsisVertical, Filter, Flame, LayoutGrid, List, Plus, Search, Settings, X, Check } from 'lucide-react';
 import type { ID, Opportunity } from '@/types';
 import { useStore } from '@/store/useStore';
-import { FIRST, type DealList, type Filters } from '@/store/cards';
+import { FIRST, RUNNING, type DealList, type Filters } from '@/store/cards';
 import { condWords, factsOf } from '@/store/cardRules';
 import { Button } from '@/components/ui/primitives';
 import { BulkLog, logBulk } from '@/components/BulkLog';
@@ -139,7 +139,7 @@ export function Opportunities() {
       {sheet && <ContactSheet id={sheet.id} start={sheet.talk ? 'contact' : 'opportunities'} onClose={() => setSheet(null)} />}
       {(side === 'filters' || side === 'list') && <FilterSide naming={side === 'list'} value={list.filters} deals={here} onApply={(f) => change({ filters: f })} onSave={(name, f) => s.addDealList(name, f, list.sort)} onClose={() => setSide(null)} />}
       {side === 'fields' && <FieldSide onTags={() => setSide('settings')} onClose={() => setSide(null)} />}
-      {side === 'settings' && <DealSettings deals={here} onFields={() => setSide('fields')} onClose={() => setSide(null)} />}
+      {side === 'settings' && <DealSettings deals={here.filter((o) => RUNNING.status.includes(o.status))} onFields={() => setSide('fields')} onClose={() => setSide(null)} />}
       {side === 'pipeline' && <PipelineWindow onClose={() => setSide(null)} onMade={setPipelineId} />}
     </div>
   );

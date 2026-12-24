@@ -50,7 +50,7 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
   return (
     <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
       <header className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
-        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="grid h-6 w-6 place-items-center text-ink-strong"><ChevronLeft size={16} /></button></p>
+        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
         <p className="text-xs text-ink-gray">{mine.length} {mine.length === 1 ? "opportunity" : "opportunities"} <span className="ml-1.5 font-medium text-ink">{sum}</span></p>
       </header>
       <div ref={setNodeRef} className={cx('min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg pb-2', isOver && 'bg-brand-soft ring-1 ring-inset ring-brand/40')}>
@@ -104,7 +104,7 @@ function Body({ deal: o, look, facts, chosen, onOpen, onContact, onChoose }: Boa
       <div className="flex items-center gap-2.5 border-t border-line pt-1.5 text-ink-muted">
         {look.signs.map((k) => { const [label, n, press] = signs[k], [Icon] = SIGN[k]; return <button key={k} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={stop(press)} className="relative grid h-7 w-4 place-items-center before:absolute before:-inset-x-[5px] before:inset-y-0 hover:text-brand"><Icon size={16} strokeWidth={1.7} />{n > 0 && <span className="absolute -right-2 top-0 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-brand px-0.5 text-[9px] font-semibold leading-none text-white">{n}</span>}</button>; })}
         <span data-tour="opportunities.cardMenu" className="-mr-1 ml-auto" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-          <Dots label={`More for ${o.name}`} items={[...(late ? [{ label: 'See the overdue task', run: () => onOpen(o.id, 'tasks') }] : []), ...(o.status === 'open' && (urgent || !late) ? [{ label: urgent ? 'Not urgent any more' : 'Mark as urgent', run: () => s.markUrgent([o.id], !urgent) }] : []), { label: 'Edit', run: () => onOpen(o.id) }, { label: 'Open the contact', run: () => onContact(o.contactId) }, { label: chosen.includes(o.id) ? 'Take the tick off' : 'Tick this one', run: () => onChoose(o.id) }]} />
+          <Dots label={`More for ${o.name}`} items={[...(late ? [{ label: 'See the overdue task', run: () => onOpen(o.id, 'tasks') }] : []), ...(o.status === 'open' && (urgent || !late) ? [{ label: urgent ? 'Not urgent any more' : 'Mark as urgent', run: () => s.markUrgent([o.id], !urgent) }] : []), { label: 'Edit', run: () => onOpen(o.id) }, { label: 'Open the contact', run: () => onContact(o.contactId) }, { label: chosen.includes(o.id) ? 'Unselect' : 'Select', run: () => onChoose(o.id) }]} />
         </span>
       </div>
     </div>

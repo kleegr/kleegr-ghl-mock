@@ -41,7 +41,7 @@ function tag(c: Ctx, words: string, exact = false): SmartTag | undefined {
   const same = l.find((t) => title(t) === w.replace(/[$,]/g, '')); if (same || exact) return same;
   return l.find((t) => title(t).includes(w) || (title(t).length > 3 && w.includes(title(t)))) ?? (colorMeant(w) ? l.find((t) => t.color === colorMeant(w)) : undefined) ?? (/\b(big|over|money|amount)\b/.test(w) ? l.find((t) => t.id === 'label_big') : /\b(stand|long|stuck|days)/.test(w) ? l.find((t) => t.id === 'label_long') : undefined);
 }
-const labelLine = (c: Ctx, t: SmartTag) => { const x = facts(c), l = here(c).filter((o) => tagFits(t, o, x)); return `the ${COLORS[t.color][2].toLowerCase()} label "${labelTitle(t.name)}" stands on ${l.length ? `${count(c, l)}: ${names(l)}` : 'no card right now'}. It comes and goes by itself: ${rulesWords(t, x)}`; };
+const labelLine = (c: Ctx, t: SmartTag) => { const x = facts(c), l = here(c).filter((o) => RUNNING.status.includes(o.status) && tagFits(t, o, x)); return `the ${COLORS[t.color][2].toLowerCase()} label "${labelTitle(t.name)}" stands on ${l.length ? `${count(c, l)}: ${names(l)}` : 'no card right now'}. It comes and goes by itself: ${rulesWords(t, x)}`; };
 
 /** A command of the first list that works on one card: it has to be on the board, whatever is filtered. */
 const onBoard = (name: string): Command => { const old = office.find((x) => x.name === name)!; return { ...old, run: async (a, c) => { const was = c.store().boardView; if (name !== 'deal.add') try { c.store().revealDeal(deal(c, str(a.who || a.deal || a.which)).id); } catch { /* the command itself says what's missing */ } if (c.store().boardView !== was) await new Promise((r) => setTimeout(r, 60)); const d = await old.run(a, c), p = d.point as { id?: string } | undefined; if (p?.id && name !== 'deal.lost') c.store().revealDeal(p.id); return d; } }; };
@@ -79,6 +79,8 @@ export const commands: Command[] = [
     run(a, c) {
       const s = c.store(), x = facts(c), said = str(a.rule), name = str(a.name), color = colorMeant(str(a.color)) ?? colorMeant(said), bare = color ? said.replace(new RegExp(`\\b(in|with)?\\s*(a )?(${Object.keys(COLORS).join('|')}|grey)( label| tag)?\\b`, 'gi'), ' ') : said;
       const h = bare.trim() ? hear(bare, x, false) : undefined, rules = h?.conds.length ? [...h.conds, ...(h.status ? [{ field: 'status', op: 'is' as const, value: h.status }] : [])].slice(0, 3) : [];
+      // days and tasks only mean something as long as it's open
+      if (rules.length < 3 && !h?.any && !h?.status && rules.some((r) => r.field === 'days' || r.field === 'task')) rules.push({ field: 'status', op: 'is', value: ['open'] });
       if (yes(a.off)) { const t = tag(c, name || said || str(a.color)); if (!t) throw new Problem(`There's no label like that. There's ${s.smartTags.map((y) => labelTitle(y.name)).join(', ')}.`); s.updateSmartTag(t.id, { on: false }); return { did: `the ${COLORS[t.color][2].toLowerCase()} label "${labelTitle(t.name)}" is switched off, no card has it now. It can come back any time` }; }
       const old = (rules.length && s.smartTags.find((t) => same(t, { rules, any: h?.any }))) || (name ? tag(c, name, rules.length > 0) : !rules.length ? tag(c, said) : undefined);
       if (!old && !rules.length) throw new Problem(said ? `I can color by amount, by days in the step, by who has it, by source, a tag, a task or a field of his own. Which cards should get it?` : 'Which cards should get it?');
@@ -87,7 +89,7 @@ export const commands: Command[] = [
     } },
   { name: 'deal.sort', does: 'puts the cards in another order: urgent first, the biggest amount, the longest standing, the newest, by name', needs: { by: 'his words' }, screen: '/opportunities',
     run(a, c) {
-      const to = sortMeant(str(a.by)); if (!to) throw new Problem('I can sort by urgent, by amount, by how long they stand, by newest, or by name.'); c.store().changeDealList(list(c).id, { sort: to }); const by = list(c).sort.by, up = list(c).sort.up, l = shown(c);
+      const to = sortMeant(str(a.by)); if (!to) throw new Problem('I can sort by urgent, by amount, by how long they stand, by newest, or by name.'); c.store().changeDealList(list(c).id, { sort: to }); const by = list(c).sort.by, up = list(c).sort.up, l = shown(c).filter((o) => o.status === 'open');
       const word: Record<SortBy, [string, string]> = { urgent: ['the urgent ones first', 'the urgent ones last'], value: ['the biggest amount first', 'the smallest amount first'], days: ['the longest standing first', 'the newest on their step first'], created: ['the newest first', 'the oldest first'], updated: ['the last changed first', 'the longest untouched first'], name: ['by name, Z to A', 'by name, A to Z'] };
       return { did: `in every column ${word[by][up ? 1 : 0]}. On top of all: ${l.slice(0, 3).map((o) => { const t = labelsOn(o, facts(c)); return `${o.name}${by === 'value' ? ` (${round(o.monetaryValue)})` : t[0] ? ` (${t.map((y) => labelWords(y.name, o)).join(', ')})` : ''}`; }).join('; ')}`, point: l[0] && { id: l[0].id } };
     } },
@@ -95,7 +97,7 @@ export const commands: Command[] = [
 
 const point = (c: Ctx, id: string) => { const t = c.store().smartTags.find((y) => y.id === id), o = t && shown(c).find((y) => tagFits(t, y, facts(c))); return o && { id: o.id }; };
 /** "at least 7 days in this step and from Google", for the ear. */
-const phrase = (f: Filters, x: ReturnType<typeof facts>) => { const l = f.conds.map((k) => condWords(k, x).replace(/^Smart tag is /, 'labeled ').replace(/^Smart tag isn't /, 'not labeled ')).map((w) => w.charAt(0).toLowerCase() + w.slice(1)); if (f.status.length && f.status.join() !== 'open,won' && !(f.status.join() === 'open' && l.length)) l.unshift(f.status.join(' or ')); return l.join(f.any ? ' or ' : ' and '); };
+const phrase = (f: Filters, x: ReturnType<typeof facts>) => { const l = f.conds.map((k) => condWords(k, x).replace(/^Smart tag is /, 'labeled ').replace(/^Smart tag isn't /, 'not labeled ')).map((w) => w.charAt(0).toLowerCase() + w.slice(1)).map((w) => w.replace(/^value is more than /, 'over ').replace(/^value is less than /, 'under ').replace(/^value is at least /, 'from ').replace(/^value is at most /, 'up to ').replace(/^(owner|source|stage|tags) is /, '$1 ')); if (f.status.length && f.status.join() !== 'open,won' && !(f.status.join() === 'open' && l.length)) l.unshift(f.status.join(' or ')); return l.join(f.any ? ' or ' : ' and '); };
 /** Words that stand on some of the cards: then it's the same as typing them into Search. */
 function wordOn(c: Ctx, said: string): string {
   const l = here(c), f = c.store().dealLists.find((y) => y.id === FIRST)!, x = facts(c), hits = (w: string) => pick(l, f.filters, f.sort, w, x).length, one = said.toLowerCase().replace(/'s\b/g, '').trim(); if (one.length > 2 && hits(one)) return one;

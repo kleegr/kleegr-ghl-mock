@@ -4,7 +4,7 @@
  */
 import type { ID, Opportunity } from '@/types';
 import { isMade, newId, replace, type Get, type Set } from './base';
-import { daysHere, factsOf, fits, isEmpty, ready, say, stepSince, tagFits, URGENT, type CardData, type Cond, type Facts, type SmartTag } from './cardRules';
+import { daysHere, factsOf, fits, isEmpty, ready, say, stepSince, tagFits, URGENT, type CardData, type CardField, type Cond, type Facts, type SmartTag } from './cardRules';
 
 export type CardShape = 'default' | 'compact' | 'plain';
 export type Sign = 'call' | 'chat' | 'tags' | 'notes' | 'tasks' | 'appointments';
@@ -85,16 +85,18 @@ const longFrom = (days: number[]) => { const some = Math.max(3, Math.round(days.
 /** What's worth a line on this business's cards: the amount, then what only this trade writes down about it, then what comes next. */
 function fieldsFor(open: Opportunity[], x: Facts): string[] {
   if (!open.length) return ['value', 'source', 'task']; const out = open.some((o) => o.monetaryValue) ? ['value'] : [], norm = (w: string) => w.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // the first steps are what he sees first: a field that's still empty there is no good start
+  const early = new Set(open.map((o) => x.stage(o.stageId)?.stage.order ?? 0).sort((a, b) => a - b).filter((n, i, l) => l.indexOf(n) === i).slice(0, 3)), front = open.filter((o) => early.has(x.stage(o.stageId)?.stage.order ?? 0)), part = (f: CardField, l: Opportunity[]) => l.filter((o) => !isEmpty(f, o)).length / (l.length || 1), full = (f: CardField) => Math.min(part(f, open), part(f, front));
   const own = x.fields.filter((f) => !f.hidden && /^(own|row|c|o):/.test(f.id)).map((f) => {
     const l = open.filter((o) => !isEmpty(f, o)), words = l.map((o) => say(f, o)), kinds = new Set(words).size, long = words.reduce((n, w) => n + w.length, 0) / (words.length || 1);
     // it stands in the title or in the step already, or it says the same everywhere, or it's a whole sentence
     const doubled = l.filter((o) => { const w = norm(say(f, o)), t = norm(`${o.name} ${x.stage(o.stageId)?.stage.name ?? ''}`); return w && (t.includes(w) || norm(o.name).startsWith(w)); }).length;
-    const good = l.length >= open.length * 0.5 && kinds > 1 && long <= 26 && doubled < l.length * 0.4 && f.kind !== 'money' && !/^(knows|came from|with us|good to know|stands at|bill$)/i.test(f.name);
+    const good = full(f) >= 0.6 && kinds > 1 && long <= 26 && doubled < l.length * 0.4 && f.kind !== 'money' && !/^(knows|came from|with us|good to know|stands at|bill$|takes\b)/i.test(f.name);
     const most = Math.max(0, ...[...new Set(words)].map((w) => words.filter((y) => y === w).length));
     return { id: f.id, n: good && most <= l.length * 0.7 ? l.length / open.length + (f.id.startsWith('row:') ? 1 : 0) + (f.kind === 'date' ? 0.6 : f.kind === 'choice' ? 0.4 : f.kind === 'number' ? 0.2 : 0) : 0 };
   }).filter((f) => f.n).sort((a, b) => b.n - a.n).slice(0, 2).map((f) => f.id);
-  const share = (id: string) => open.filter((o) => !isEmpty(x.field(id)!, o)).length / open.length, next = ([['appointment', 0.35], ['task', 0.3]] as const).filter(([id, n]) => share(id) >= n).map(([id]) => id as string);
-  out.push(...own, ...(next.length ? next.slice(0, own.length > 1 ? 1 : 2) : share('next') >= 0.5 ? ['next'] : [])); if (out.length < 3) out.push('source'); return out.slice(0, 4);
+  const next = ([['appointment', 0.5], ['task', 0.45], ['next', 0.5]] as const).filter(([id, n]) => full(x.field(id)!) >= n).map(([id]) => id as string);
+  out.push(...own, ...next.slice(0, 1)); if (out.length < 4) out.push('source'); if (out.length < 3) out.push('phone'); return out.slice(0, 4);
 }
 
 /** The ones that really can't wait: something to do today, somebody who waits for an answer, a day that passed. */
