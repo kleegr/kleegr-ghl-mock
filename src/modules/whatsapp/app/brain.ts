@@ -149,6 +149,8 @@ export async function tell(words: string, voice?: Pick<Take, 'secs' | 'wave' | '
 export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n || n.state !== 'waiting') return undefined; if (n.post) { S().changeNote(id, { state: 'done' }); const x = S().addStatus({ words: n.post }); ping(); return S().addNote({ me: false, body: '*It\'s up.* You\'ll see right away who looked at it, and the answers come in here.', go: { path: '/whatsapp-status' }, state: 'done', shows: { kind: 'status', ids: [x.id] } }); } if (!n.deed) return undefined; S().changeNote(id, { state: 'done' }); const r = doDeed(n.deed, useStore.getState); ping(); return S().addNote({ me: false, body: n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
 export function no(id: ID) { S().changeNote(id, { state: 'dropped' }); }
 
+/** What this trade would put on its Status. */
+const POSTS: Record<string, string> = { staffing: 'we need four people for Sunday morning', insurance: 'we check your policy for free this week', 'property-management': 'a three bedroom on Main Street is open from the first' };
 /** Voice notes that lie ready, out of his own customers and days, so every one of them works. */
 export function ideas(): string[] {
   const s = S(), busy = new Set(s.appointments.filter((a) => a.status === 'confirmed' && +new Date(a.startTime) > Date.now()).map((a) => a.contactId)), last = s.contacts.filter((c) => c.lastName && !c.dnd), only = (id: ID) => { const c = last.find((x) => x.id === id); return c && last.filter((x) => x.lastName === c.lastName).length === 1 ? c.lastName : c ? `${c.firstName} ${c.lastName}` : ''; };
@@ -157,7 +159,7 @@ export function ideas(): string[] {
   const day = (n: number) => s.appointments.some((a) => a.status === 'confirmed' && !a.blocked && dayKey(a.startTime) === dayKey(addDays(Date.now(), n)) && +new Date(a.endTime) > Date.now()), hour = (d: Date) => clock(d).replace(':00', '').replace(/ ([AP])M/, (_x, a: string) => (d.getHours() > 7 && d.getHours() < 19 ? '' : ` ${a.toLowerCase()}m`)).trim();
   const put = who && free.map((x) => `Put ${only(who.contactId)} in for ${dayName(new Date(x))} at ${hour(new Date(x))}`).find((x) => readDeed(x, s)?.deed?.kind === 'book');
   return [
-    ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(owes ? ['Who still owes me money?'] : []), ...(next ? [`Tell ${only(next.contactId)} that we're running fifteen minutes late`] : []),
+    ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(owes ? ['Who still owes me money?'] : []), `Post a Status that ${POSTS[s.plan.kit ?? ''] ?? 'we have two openings this week'}`, ...(next ? [`Tell ${only(next.contactId)} that we're running fifteen minutes late`] : []),
     ...(sold && payer ? [`Make a bill for ${only(payer)}, ${sold.price} dollars for ${sold.name.toLowerCase()}`] : []), day(0) ? 'How does today look?' : day(1) ? 'How does tomorrow look?' : 'Who is waiting for an answer?', ...(man ? [`Remind ${man} to call the supplier tomorrow at 10`] : []),
   ];
 }

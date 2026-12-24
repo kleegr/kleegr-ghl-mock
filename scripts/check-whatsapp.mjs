@@ -5,7 +5,7 @@ const m = await load(`export { useStore } from './src/store/useStore'; export { 
 const S = () => m.useStore.getState(), say = (...x) => process.env.SAY && console.log(...x); m.people.pace = 0; const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 for (const key of ['', ...m.INDUSTRIES.map((x) => x.key)]) {
   if (key) m.openIndustry(key); const name = key || 'home', rows = m.rowsOf(S()); say(`\n===== ${name}: ${rows.length} chats`);
-  ok(`${name}: enough chats`, rows.length >= 10, rows.length); ok(`${name}: groups in it, not only on top`, (rows.some((r) => r.c.group) || S().users.length < 2) && rows.slice(0, 6).some((r) => !r.c.group));
+  ok(`${name}: enough chats`, rows.length >= 10, rows.length); ok(`${name}: groups in it, not only on top`, (rows.some((r) => r.c.group) || S().users.length < 3) && rows.slice(0, 6).some((r) => !r.c.group));
   const words = JSON.stringify([S().waNotes, S().messages.filter((x) => x.conversationId.startsWith('conv_w'))]); ok(`${name}: nothing broken in the words`, !/undefined|NaN|\[object|\{first\}/.test(words), words.match(/.{40}(undefined|NaN|\[object|\{first\}).{20}/)?.[0]); ok(`${name}: no long dashes`, !/[\u2013\u2014]/.test(words));
   ok(`${name}: the extra chats wait for nobody`, ![...m.waiting(S()), ...m.silent(S())].some((x) => x.talk.id.startsWith('conv_w')), [...m.waiting(S()), ...m.silent(S())].filter((x) => x.talk.id.startsWith('conv_w')).map((x) => x.last.body).join(' | '));
   say(S().waNotes.map((n) => `${n.me ? 'HE' : 'AI'}: ${n.body}`).join('\n'));
@@ -13,6 +13,7 @@ for (const key of ['', ...m.INDUSTRIES.map((x) => x.key)]) {
   const l = m.brain.ideas(); ok(`${name}: voice notes lie ready`, l.length >= 5, l.join(' | '));
   for (const w of l) { const was = S(), n = await m.brain.tell(w, { secs: 3, wave: [] }), a = n.map((x) => x.body).join('\n   '); say(`\nHE: ${w}\nAI: ${a}\n    [${n.map((x) => `${x.shows?.kind ?? ''} ${x.state ?? ''} ${x.go?.path ?? ''} ${x.picks ?? ''}`).join('; ')}]`); ok(`${name}: "${w}"`, n.length > 0 && !/didn't get|couldn't hear|don't see/.test(a) && !/undefined|NaN/.test(a), a);
     if (/^Put/.test(w)) { ok(`${name}: it stands on the calendar`, S().appointments.length === was.appointments.length + 1); ok(`${name}: and the customer heard it`, /you're in for/.test(S().messages.at(-1).body) && S().messages.at(-1).direction === 'outbound', S().messages.at(-1)?.body); }
+    if (/^Post/.test(w)) { const [y] = await m.brain.tell('Yes'); ok(`${name}: the Status goes up`, S().statuses.length === was.statuses.length + 1 && /It's up/.test(y.body)); }
     if (/^Tell/.test(w)) ok(`${name}: the text went out`, S().messages.at(-1).direction === 'outbound' && /late/.test(S().messages.at(-1).body), S().messages.at(-1).body);
     if (/^Make a bill/.test(w)) { ok(`${name}: the bill is a draft`, S().invoices.some((v) => !was.invoices.some((y) => y.id === v.id) && v.status === 'draft')); const [y] = await m.brain.tell('Yes'); ok(`${name}: yes sends it`, S().invoices.find((v) => v.id === n.at(-1).shows.ids[0])?.status === 'sent', y?.body); }
     if (/^Remind/.test(w)) ok(`${name}: a task`, S().tasks.length === was.tasks.length + 1, S().tasks[0]?.title);

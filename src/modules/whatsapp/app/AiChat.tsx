@@ -21,7 +21,7 @@ export const secondsFor = (w: string) => Math.max(2, Math.round(w.split(/\s+/).l
 
 export function AiChat({ wide, phone }: { wide: boolean; /** On his own phone, drawn beside the page. */ phone?: boolean }) {
   const notes = useStore((s) => s.waNotes), kit = useStore((s) => s.plan.kit), rev = useStore((s) => s.demoRevision), typing = useWa((s) => s.typing[AI] !== undefined), draft = useWa((s) => s.drafts[AI] ?? ''), own = useLive((s) => s.own), go = useGo(), scroll = useRef<HTMLDivElement>(null), end = useRef(true), [deaf, setDeaf] = useState(false), [far, setFar] = useState(false);
-  const list = useMemo(() => ideas(), [kit, rev, notes.length === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => ideas(), [kit, rev, notes.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const said = new Set(notes.filter((n) => n.me).map((n) => n.body)), left = list.filter((x) => !said.has(x)), type = (v: string) => useWa.setState((s) => ({ drafts: { ...s.drafts, [AI]: v } }));
   const down = useCallback((smooth = true) => { const e = scroll.current; if (e) e.scrollTo({ top: e.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); }, []);
   useLayoutEffect(() => { down(false); const t = setTimeout(() => down(false), 60); return () => clearTimeout(t); }, [down]);
