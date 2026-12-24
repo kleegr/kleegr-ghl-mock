@@ -2,6 +2,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Mine } from '@/parts/Own';
 import { useFrame } from '@/frame/parts';
+import { usePage } from '@/people/People';
 import { ArrowRight, Check, CircleAlert, Hammer, PenLine, Stamp, Truck, X } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import type { Clash } from '@/data/industries';
@@ -24,8 +25,8 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
   const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>();
   const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
-  // the tall screen has no room beside the houses: what's open stands right under its own line
-  const booth = useFrame((s) => s.on), side = open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />;
+  // the tall screen with a narrow middle has no room beside the houses: what's open stands right under its own line then
+  const { W } = usePage(), booth = useFrame((s) => s.on) && W < 1280, side = open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />;
   return (
     <Columns wide below={below} side={!booth && side}>
       <div className="overflow-x-auto">
