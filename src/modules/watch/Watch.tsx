@@ -44,7 +44,7 @@ export function Watch() {
 
   if (!wf) return <div ref={box} />;
   return (
-    <div ref={box} className="relative flex flex-col overflow-hidden bg-surface-sunken" style={{ zoom, width: size.w / zoom, height: size.h / zoom }} data-tour="watch.page">
+    <div ref={box} className={cx('relative flex flex-col overflow-hidden bg-surface-sunken', tall && 'watch-tall')} style={{ zoom, width: size.w / zoom, height: size.h / zoom }} data-tour="watch.page">
       <Head wf={wf} done={done} choices={choices} tall={tall} />
       <div className={cx('grid min-h-0 flex-1 gap-4 px-5 pb-5', tall ? 'grid-cols-[306px_1fr]' : 'grid-cols-[306px_232px_1fr]')}>
         <div className={cx('grid min-h-0 gap-4', tall ? 'grid-rows-[minmax(0,1.22fr)_minmax(0,1fr)]' : 'contents')}>
