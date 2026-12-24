@@ -7,7 +7,7 @@ import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
-import { addDays, at, DAY, dayEnd, HOUR, MIN, startOfDay, weekday } from '../hours';
+import { addDays, at, DAY, dayEnd, HOUR, MIN, minuteOf, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
@@ -131,7 +131,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     const steps = ['Took a picture before', 'Work done and tried out', 'Place left clean', 'Told the customer what was done'], goesOut = new Set(d.users.filter((u) => u.field).map((u) => u.id)), services = d.products.filter((x) => x.kind === 'service'), words = (w: string): string[] => w.toLowerCase().match(/[a-z]{4,}/g) ?? [];
     const serviceFor = (title: string) => { const w = words(title), looks = services.find((x) => /comes and looks|comes out|come and look|walk-through|first look/i.test(x.name)); if (/^(look|measure|walk)/i.test(title) && looks) return looks; const best = services.map((x) => ({ x, n: words(x.name).filter((y) => w.includes(y)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.x; return best && best.price > 1000 && looks && !/new|goes in|put in/i.test(title) ? looks : best ?? looks; };
     const add = (title: string, contactId: string, made: number, start: number, end: number, who: string, lines: { name: string; qty: number; rate: number; productId?: string }[], more: Partial<Job> = {}, status?: VisitStatus) => {
-      const n = jobs.length + 1, v = visits.length + 1, st: VisitStatus = status ?? (end < now ? 'completed' : start <= now ? 'checkedin' : 'pending');
+      const n = jobs.length + 1, v = visits.length + 1, st: VisitStatus = status ?? (end < now ? 'completed' : start <= now ? 'checkedin' : start - 25 * MIN < now ? 'onway' : 'pending');
       jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title, contactId, lines: lines.map((l, j) => ({ id: `jl_${n}_${j}`, kind: 'service' as const, ...l })), createdAt: iso(made), createdBy: user(1), notes: [], invoiceIds: [], ...more });
       visits.push({ id: `vis_${v}`, jobId: `job_${n}`, title, start: iso(start), end: iso(end), userIds: [who], status: st, notes: [], checklist: steps.map((t, j) => ({ id: `ck_${v}_${j}`, title: t, done: st === 'completed' || (st === 'checkedin' && j === 0), must: j === 1 })) });
       if (st === 'completed' || st === 'checkedin') timeEntries.push({ id: `te_${v}`, visitId: `vis_${v}`, userId: who, start: iso(start + ((v * 3) % 9) * MIN), end: st === 'completed' ? iso(end - ((v * 5) % 14) * MIN) : undefined });
@@ -147,6 +147,16 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
       const name = v.lineItems[0]?.name ?? '', mine = jobs.filter((j) => j.contactId === v.contactId && !j.invoiceIds.length && visits.some((y) => y.jobId === j.id && +new Date(y.start) < now && Math.abs(+new Date(y.start) - +new Date(v.issuedAt)) < 6 * DAY)), who = [...goesOut][i % Math.max(1, goesOut.size)] ?? user(0), then = startOfDay(weekday(+new Date(v.issuedAt) - DAY)), start = [540, 630, 480, 660, 420].map((m) => at(then, m)).find((t) => free(who, t, t + 80 * MIN));
       const j = mine.find((x) => x.lines.some((l) => l.name === name)) ?? (serviceFor(name) && start && v.total < 12000 ? add(name, v.contactId, start - 2 * DAY, start, start + 80 * MIN, who, v.lineItems.map((l) => ({ name: l.name, qty: l.qty, rate: l.unitPrice, ...(l.productId ? { productId: l.productId } : {}) })), { closed: true }) : undefined);
       if (j) { v.jobId = j.id; j.invoiceIds.push(v.id); }
+    });
+    // A day out there is full: whoever goes out has his next house, at whatever hour somebody looks. Short work, for people who were customers before.
+    const short = services.filter((x) => x.price > 0 && x.price <= 900 && (x.minutes ?? 60) <= 120 && (x.minutes ?? 60) >= 30 && !/plan|month|year|deposit|plus|\bfee\b|application/i.test(x.name)), today = startOfDay(now), last = new Date(now).getDay() === 5 ? 780 : Math.min(1230, Math.max(1050, minuteOf(now) + 170)), seen = new Set(visits.filter((v) => Math.abs(+new Date(v.start) - now) < 3 * DAY).map((v) => jobOf.get(v.jobId) ?? jobs.find((j) => j.id === v.jobId)?.contactId));
+    const known = Array.from(new Set([...invoices.map((v) => v.contactId), ...estimates.map((v) => v.contactId), ...jobs.map((j) => j.contactId)])).filter((c) => !seen.has(c)); let turn = 0;
+    if (short.length > 2 && new Date(now).getDay() !== 6) [...goesOut].forEach((who, w) => {
+      const now0 = minuteOf(now), late = now0 > 900; if (late && w > 1 && now0 > 1050) return; // in the evening two of them are still out
+      for (let m = late ? Math.floor((now0 - 330) / 15) * 15 + w * 30 : 480 + w * 30, left = late ? 4 : 3; m < last && left && known.length;) {
+        const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > last + 30 || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
+        const c = known.shift()!, j = add(p.name.split(',')[0], c, weekday(now - DAY - (turn % 3) * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }]); jobOf.set(j.id, c); turn++; left--; m += len + 45;
+      }
     });
   }
 
