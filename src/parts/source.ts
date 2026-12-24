@@ -85,7 +85,9 @@ export function sourceByWords(s: S, words: string): string | undefined {
 }
 /** "On the job": in a trade whose own page is about jobs (the houses of a builder), it's one of those and not a card on the board. */
 export function recordByWords(s: S, words: string): string | undefined {
-  const w = single(words.toLowerCase().replace(/^(the|my|our|all|every|each|a|an)\s+/, '').trim()), of = s.lists.find((l) => l.fields[0]?.type === 'text' && l.fields[0].name.toLowerCase() === w && l.many.toLowerCase() !== w && l.one.toLowerCase() !== w && l === s.lists[0]);
+  const w = single(words.toLowerCase().replace(/^(the|my|our|all|every|each|a|an)\s+/, '').trim());
+  // "on the customer" is his page, also where one of the lists has a line for every customer
+  if (/^(customer|contact|client|person)$/.test(w)) return 'customers'; const of = s.lists.find((l) => l.fields[0]?.type === 'text' && l.fields[0].name.toLowerCase() === w && l.many.toLowerCase() !== w && l.one.toLowerCase() !== w && l === s.lists[0]);
   return of?.id ?? sourceByWords(s, words);
 }
 /** What a value says to a person. */
