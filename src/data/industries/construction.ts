@@ -1,11 +1,11 @@
-import { h, money, P, type Industry, type Kit, type KitPlan, type Part, type Rows, type When } from './kit';
+import { ids, h, money, P, type Industry, type Kit, type KitPlan, type Part, type Rows, type When } from './kit';
 
 /**
  * Construction company. The whole thing hangs on two houses: the Weiss kitchen for $38,000, where the
  * customer wants the sink somewhere else in the middle, and the Moskowitz basement, where the walls
  * get closed on Thursday and the inspection behind them isn't passed.
  */
-const third = (n: number): [number, number, number] => { const a = Math.round((n / 3) * 100) / 100; return [a, a, Math.round((n - 2 * a) * 100) / 100]; };
+const third = (n: number): [number, number, number] => { const a = Math.round(n / 3); return [a, a, n - 2 * a]; };
 const W = 'Weiss, kitchen', M = 'Moskowitz, basement', G = 'Green, bathroom', X = 'Goldberger, extension', H = 'Hirsch, deck', B = 'Union Road Bakery, new front';
 
 const plan = (t: When): KitPlan => {
@@ -201,7 +201,7 @@ export const construction: Industry = {
   numbers: (d) => {
     const sites = d.rows('Houses'), ch = d.rows('Changes').filter((c) => /^(Waits|No price)/.test(String(c['Stands at']))), pay = d.rows('Payments'), out = pay.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late'), later = pay.filter((p) => p['Stands at'] === 'Later'), town = d.rows('Permits and inspections').filter((p) => p['Stands at'] !== 'Passed'), sum = (l: typeof pay, f: string) => l.reduce((t, x) => t + Number(x[f]), 0);
     return [
-      { label: 'Houses we\'re building', value: String(sites.length), under: `${money(sum(sites, 'Price') + sum(sites, 'Changes'))}, all signed`, opens: 'special' }, { label: 'Sent, not paid yet', value: money(sum(out, 'Amount')), under: `on houses: ${out.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', ')}`, opens: '/lists/Payments', good: !out.length }, { label: 'Still to bill', value: money(Math.round(sum(later, 'Amount'))), under: `${later.length} parts`, opens: '/lists/Payments' },
+      { label: 'Houses we\'re building', value: String(sites.length), under: `${money(sum(sites, 'Price') + sum(sites, 'Changes'))}, all signed`, opens: 'special', shows: ids(sites) }, { label: 'Sent, not paid yet', value: money(sum(out, 'Amount')), under: `on houses: ${out.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', ')}`, opens: '/lists/Payments', good: !out.length }, { label: 'Still to bill', value: money(Math.round(sum(later, 'Amount'))), under: `${later.length} parts`, opens: '/lists/Payments' },
       { label: 'Changes without a yes', value: String(ch.length), under: ch.length ? `${money(sum(ch, 'Price'))}, ${String(ch[0].What).toLowerCase()}` : 'everything is signed', opens: '/lists/Changes', good: !ch.length }, { label: 'Waiting for the town', value: String(town.length), under: town.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', '), opens: '/lists/Permits and inspections', good: !town.length },
     ];
   },

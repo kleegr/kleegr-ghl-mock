@@ -121,7 +121,8 @@ export type OfferKind = 'hole' | 'argument' | 'runs out' | 'quiet' | 'only by yo
 export interface Offer { kind: OfferKind; say: string; does: string; opens: string; then: string }
 /** Two records that don't go together. Found by looking, so it's gone when he fixes it. */
 export interface Clash { facts: string; records: { kind: FocusKind; id: ID }[] }
-export interface Figure { label: string; value: string; under?: string; opens: string; good?: boolean }
+export interface Figure { label: string; value: string; under?: string; opens: string; good?: boolean; /** The ones it counts: they light up when it's pressed. */ shows?: string[] }
+export const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
 export interface Industry {
   key: string;

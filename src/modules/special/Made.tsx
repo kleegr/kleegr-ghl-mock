@@ -1,5 +1,5 @@
 /** Lane 7. The own page of every trade but two: what its file says, drawn as rows by day, as cards, or as a table with days or hours on top. What's open stands beside it, with what can be done. */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, CircleAlert, X } from 'lucide-react';
 import { Mine } from '@/parts/Own';
 import { useGo } from '@/components/shell/useGo';
@@ -10,6 +10,8 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
+import { keepOpen, keptOpen } from './kept';
+import { useShown } from './shown';
 import { cardsOf, picked, run, useWaiting } from './doing';
 import { useTalk } from './begin';
 import { Now, Take, Talk, useAsked } from './Talk';
@@ -23,8 +25,9 @@ const Label = ({ tag }: { tag: [string, Tone] }) => <span className={cx('shrink-
 export function Made({ special, clashes }: { special: Special; clashes: Clash[] }) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices), tasks = useStore((s) => s.tasks), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
   const page = useMemo(() => { const p = special.page!(rowsOf(useStore.getState())); /* one card that can't be drawn never takes the whole page with it */ return { ...p, beside: (id: string) => { try { return p.beside(id); } catch { return undefined; } } }; }, [special, lists, contacts, appointments, estimates, invoices, tasks]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
-  const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string>(), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
-  last.current = open; // what was open stays open, also when the red mark on it is gone
+  const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string | undefined>(keptOpen()), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
+  const lit = useShown((q) => q.n); useEffect(() => { const f = useShown.getState().ids.find((i) => there(i) && all.some((c) => c.id === i)); if (f) setPicked(f); }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
+  last.current = open; keepOpen(open); // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
     <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} there={(x) => !!page.beside(x) || !!page.below?.some((b) => b.rows.some((r) => r.id === x))} side={side} close={() => setPicked(undefined)} />}>

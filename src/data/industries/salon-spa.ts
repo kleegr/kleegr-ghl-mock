@@ -1,5 +1,5 @@
 import { DAY, startOfDay } from '../hours';
-import { dayName, h, lastName, money, nextAt, P, type Card, type Cell, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tag, type When } from './kit';
+import { ids, dayName, h, lastName, money, nextAt, P, type Card, type Cell, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tag, type When } from './kit';
 
 /**
  * A wig salon. Everything lives in a numbered box on a shelf, and all day somebody asks "is mine ready?".
@@ -229,7 +229,7 @@ export const wigSalon: Industry = {
   },
   numbers: (d) => {
     const on = here(d), ready = at(d, 'Ready'), due = today(d), old = waits(d), open = orders(d), firsts = (l: Row[]) => l.map((x) => d.first(x.Customer)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(', ');
-    return [{ label: 'On the shelf', value: String(on.length), under: `${on.filter((x) => x['Stands at'] === 'In work').length} in work, ${SHELVES * PER - on.length} empty`, opens: 'special' }, { label: 'Ready, not told', value: String(ready.length), under: ready.length ? firsts(ready) : 'everybody knows', opens: 'special#Ready, and nobody told them', good: !ready.length }, { label: 'Promised today', value: String(due.length), under: due.length ? `${due.filter((x) => x['Stands at'] === 'Came in').length} not begun` : 'all done', opens: 'special', good: !due.length }, { label: 'Here over a week', value: String(old.length), under: old.length ? firsts(old) : 'nothing', opens: 'special#On the shelf for over a week', good: !old.length }, { label: 'Open on new ones', value: money(open.reduce((s, x) => s + rest(x), 0)), under: `${open.length} new ones`, opens: '/lists/New ones' }];
+    return [{ label: 'On the shelf', value: String(on.length), under: `${on.filter((x) => x['Stands at'] === 'In work').length} in work, ${SHELVES * PER - on.length} empty`, opens: 'special', shows: ids(on) }, { label: 'Ready, not told', value: String(ready.length), under: ready.length ? firsts(ready) : 'everybody knows', opens: 'special#Ready, and nobody told them', shows: ids(ready), good: !ready.length }, { label: 'Promised today', value: String(due.length), under: due.length ? `${due.filter((x) => x['Stands at'] === 'Came in').length} not begun` : 'all done', opens: 'special', shows: ids(due), good: !due.length }, { label: 'Here over a week', value: String(old.length), under: old.length ? firsts(old) : 'nothing', opens: 'special#On the shelf for over a week', shows: ids(old), good: !old.length }, { label: 'Open on new ones', value: money(open.reduce((s, x) => s + rest(x), 0)), under: `${open.length} new ones`, opens: '/lists/New ones' }];
   },
   clash: (d) => early(d).map(({ x, a }) => ({ facts: `${d.name(x.Customer)} comes ${soon(d, a.startTime)} at ${clock(+new Date(a.startTime))} to try on her new one, and it isn't here. ${x.From} brings it ${soon(d, x['Should come'])}.`, records: [{ kind: 'row' as const, id: x.id }, { kind: 'appointment' as const, id: a.id }] })),
   offers: [

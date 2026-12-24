@@ -1,4 +1,4 @@
-import { dayName, h, money, nextAt, P, type Industry, type Kit, type KitPlan, type Page, type Rows, type When } from './kit';
+import { ids, dayName, h, money, nextAt, P, type Industry, type Kit, type KitPlan, type Page, type Rows, type When } from './kit';
 
 /**
  * Heating, cooling and plumbing. Everything hangs on what stands in the houses: every boiler, every
@@ -201,7 +201,7 @@ export const homeServices: Industry = {
   },
   numbers: (d) => {
     const u = d.rows('Units'), p = d.rows('House plans'), due = u.filter((x) => d.day(x['Next service']) <= 30), old = u.filter((x) => x.Condition === 'Replace soon'), runs = p.filter((x) => x['Stands at'] === 'Runs'), owe = runs.reduce((t, x) => t + Number(x['Visits paid']) - Number(x['Visits used']), 0), parts = d.rows('Parts on the way').filter((x) => x['Stands at'] !== 'In');
-    return [{ label: 'Units we look after', value: String(u.length), under: `in ${new Set(u.map((x) => x.Where)).size} houses`, opens: 'special' }, { label: 'Service is due', value: String(due.length), under: 'in the next 30 days', opens: 'special', good: !due.length }, { label: 'Replace soon', value: String(old.length), under: `${money(old.reduce((t, x) => t + cost(String(x.Unit)), 0))} of work`, opens: 'special' }, { label: 'House plans, a month', value: money(runs.reduce((t, x) => t + Number(x['A month']), 0)), under: `${runs.length} houses, ${owe} visits still open`, opens: '/lists/House plans' }, { label: 'Parts on the way', value: String(parts.length), under: parts.map((x) => d.name(x.For).split(' ').slice(1).join(' ')).slice(0, 3).join(', '), opens: '/lists/Parts on the way' }];
+    return [{ label: 'Units we look after', value: String(u.length), under: `in ${new Set(u.map((x) => x.Where)).size} houses`, opens: 'special', shows: ids(u) }, { label: 'Service is due', value: String(due.length), under: 'in the next 30 days', opens: 'special', shows: ids(due), good: !due.length }, { label: 'Replace soon', value: String(old.length), under: `${money(old.reduce((t, x) => t + cost(String(x.Unit)), 0))} of work`, opens: 'special', shows: ids(old) }, { label: 'House plans, a month', value: money(runs.reduce((t, x) => t + Number(x['A month']), 0)), under: `${runs.length} houses, ${owe} visits still open`, opens: '/lists/House plans' }, { label: 'Parts on the way', value: String(parts.length), under: parts.map((x) => d.name(x.For).split(' ').slice(1).join(' ')).slice(0, 3).join(', '), opens: '/lists/Parts on the way' }];
   },
   clash: (d) => {
     const out: ReturnType<Industry['clash']> = [], did = d.rows('What we did');
