@@ -33,7 +33,7 @@ export function Asked({ flat, onTake }: { /** Below the page: two beside each ot
           const c = contacts.find((x) => x.id === id), k = crowd.said[id], won = crowd.taken === id || got.includes(id), l = said.get(id) ?? [], mine = l[0], last = l.length > 1 ? l[l.length - 1] : undefined; if (!c) return null;
           const writes = typing[id] !== undefined, may = !over && !won && !crowd.every && (k === 'yes' || k === 'maybe'), take = () => { takeOne(id); onTake?.(id); }, name = nameOf(c);
           return (
-            <div key={id} data-id={`ask_${id}`} onClick={may ? take : undefined} className={cx('relative flex min-w-0 items-center gap-3 border-b border-line px-4 transition-opacity', flat ? 'h-[84px]' : 'min-h-[66px] py-2', flat && i % 2 === 0 && 'border-r', may && 'cursor-pointer', over && !won && 'opacity-45', won && 'bg-good-soft')}>
+            <div key={id} data-id={`ask_${id}`} onClick={may ? take : undefined} className={cx('relative flex min-w-0 items-center gap-3 border-b border-line px-4 transition-opacity', flat ? 'h-[76px]' : 'min-h-[66px] py-2', flat && i % 2 === 0 && 'border-r', may && 'cursor-pointer', over && !won && 'opacity-45', won && 'bg-good-soft')}>
               {k && <span key={k} aria-hidden className={cx('absolute inset-0', k === 'yes' ? 'kl-lit-yes' : 'kl-lit')} />}
               <span className="relative flex shrink-0"><Face name={name} channel={crowd.channel} /></span>
               <span className="relative min-w-0 flex-1"><b className={cx('block truncate font-semibold text-ink', flat ? 'text-base' : 'text-sm')}>{name}</b>

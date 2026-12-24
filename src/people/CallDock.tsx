@@ -13,9 +13,11 @@ import { AskCard } from './Yes';
 import { hangUp, hold, mute, pickUp, sayable, talk, useCall } from './call';
 import { useSeconds, Waves } from './Phone';
 import { nameOf } from './Corner';
+import { Place } from '@/frame/Place';
+import { useFrame } from '@/frame/parts';
 
 /** Somebody else on the screen has a place for the cards, below where the hand is: then they don't stand in the call window too. */
-const usePlaces = create<{ n: number }>(() => ({ n: 0 }));
+export const usePlaces = create<{ n: number }>(() => ({ n: 0 }));
 /** What he could say now, to tap, and a line for his own words. Put it anywhere; without a place it stands in the call window. */
 export function Sayable({ inside, big }: { inside?: boolean; big?: boolean }) {
   const call = useCall((s) => s.call), places = usePlaces((s) => s.n), [t, setT] = useState('');
@@ -30,11 +32,25 @@ export function Sayable({ inside, big }: { inside?: boolean; big?: boolean }) {
   );
 }
 
+/** The tall screen has its control at the bottom, right at his hand: while he's on the phone the cards stand there, big, and the page above stays free. */
+export function SayPlace() {
+  const on = useFrame((s) => s.on), call = useCall((s) => s.call), account = useStore((s) => s.account.name), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), talks = on && document.documentElement.classList.contains('kl-on'), here = talks && !!call && !!contact && call.state !== 'over' && !call.voice && !call.wa && (call.by === 'you' || call.guest) && !(call.way === 'in' && !call.guest && call.state === 'rings');
+  useEffect(() => { if (!here) return; usePlaces.setState((s) => ({ n: s.n + 1 })); return () => usePlaces.setState((s) => ({ n: s.n - 1 })); }, [here]);
+  if (!here) return null; const offer = sayable();
+  return (
+    <Place part="talk" className="kl-says">
+      <p>{call.guest ? <>You're the customer. <b>You're calling {account}</b></> : <>You're calling <b>{nameOf(contact)}</b></>}</p>
+      <div>{call.state === 'rings' ? <span>It rings...</span> : offer.length ? offer.map((o) => <button type="button" key={o} className="say" onClick={() => void talk(o)}>{o}</button>) : <span>{call.lines.length || call.now ? (call.guest ? `${account} is talking` : `${contact.firstName || nameOf(contact)} is talking`) : 'Somebody picks up'}</span>}</div>
+      <button type="button" className="hang" onClick={hangUp}><PhoneOff size={30} />Hang up</button>
+    </Place>
+  );
+}
+
 function Round({ Icon, label, on, onClick }: { Icon: React.ElementType; label: string; on?: boolean; onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-pressed={on} className="flex w-14 flex-col items-center gap-1 text-xs text-ink-muted"><span className={cx('grid h-10 w-10 place-items-center rounded-full border', on ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Icon size={18} /></span>{label}</button>;
 }
 
-export function CallDock({ flat }: { /** Below the page: two parts beside each other, to be read from a step away. */ flat?: boolean }) {
+export function CallDock({ flat, low }: { /** Below the page: two parts beside each other, to be read from a step away. */ flat?: boolean; /** What he can say and the red button have a place of their own below: here only who, what and the words, not so high. */ low?: boolean }) {
   const call = useCall((s) => s.call), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), account = useStore((s) => s.account), agents = useStore((s) => s.voiceAgents), record = useStore((s) => s.phoneRules.record), addNote = useStore((s) => s.addContactNote), number = useStore((s) => s.phoneNumbers.find((n) => n.status === 'active')?.number);
   const last = useCall((s) => s.last?.callId), mineAsk = useStore((s) => s.calls.find((c) => c.id === last && c.ask)), secs = useSeconds(call?.state === 'over' ? undefined : call?.since), box = useRef<HTMLDivElement>(null), [pad, setPad] = useState(false), [note, setNote] = useState<string | null>(null);
   const text = useStore((s) => (call?.texted ? [...s.messages].reverse().find((m) => m.direction === 'outbound' && !m.event && m.channel !== 'call' && s.conversations.find((c) => c.id === m.conversationId)?.contactId === call.contactId)?.body : undefined));
@@ -49,11 +65,11 @@ export function CallDock({ flat }: { /** Below the page: two parts beside each o
       <div className={cx('flex items-center gap-2 border-b border-line bg-surface-sunken px-4 text-ink-muted', flat ? 'h-12 text-sm' : 'h-11 text-13')}><Sign size={17} className={ai ? 'text-ai' : undefined} /><span className="min-w-0 flex-1 truncate font-medium text-ink-strong">{head}</span>{!rings && !over && record && <span className="flex items-center gap-1 text-xs text-bad"><span className="h-2 w-2 animate-pulse rounded-full bg-bad" />REC</span>}{!rings && <span className="tabular-nums">{over ? long : secs}</span>}{over && <button type="button" aria-label="Close" onClick={hangUp} className="-mr-1.5 grid h-8 w-8 place-items-center rounded hover:bg-line"><X size={17} /></button>}</div>
       <div className={cx('flex items-center gap-3 px-4', flat ? 'pt-4' : 'pt-3.5')}><span className={cx('shrink-0 rounded-full', rings && 'kl-ring')}>{name === 'New number' ? <span className={cx('grid place-items-center rounded-full bg-[#17a34a] text-white', flat ? 'h-11 w-11' : 'h-9 w-9')}><Handset size={flat ? 21 : 18} /></span> : <Avatar name={name} size={flat ? 'lg' : 'md'} />}</span><span className="min-w-0 flex-1"><b className={cx('block truncate font-semibold text-ink', flat ? 'text-xl' : 'text-base')}>{name}</b><span className={cx('text-ink-gray', flat ? 'text-[15px]' : 'text-13')}>{contact.phone}</span></span>{!rings && !over && <span className="flex h-6 w-14 shrink-0 items-center text-brand">{call.now ? <Waves n={10} /> : null}</span>}</div>
       {call.title && <b key={call.title} data-tour="phone.about" className={cx('animate-in block px-4 pt-3 font-semibold text-ink', flat ? 'text-[30px] leading-9' : 'text-[22px] leading-7')}>{call.title}</b>}
-      {call.did.length > 0 && <ul data-tour="phone.did" className={cx('px-4 pt-3 text-ink-strong', flat ? 'space-y-2 text-[17px] leading-6' : 'space-y-1.5 text-sm')}>{call.did.slice(flat ? -5 : -4).map((d) => <li key={d} className="kl-in flex gap-2.5"><Check size={flat ? 20 : 17} className="mt-0.5 shrink-0 text-good" /><span className="min-w-0">{d}</span></li>)}</ul>}
-      {text && <div data-tour="people.banner" className={cx('kl-in mx-4 mt-3 rounded-lg rounded-tr-none bg-[#eaeffc] px-3 py-2 text-ink', flat ? 'text-[15px] leading-5' : 'text-13 leading-[18px]')}><p className="line-clamp-3">{text}</p><span className="mt-0.5 flex items-center justify-end gap-1 text-xs text-ink-gray"><CheckCheck size={14} />Text, delivered</span></div>}
+      {call.did.length > 0 && <ul data-tour="phone.did" className={cx('px-4 pt-3 text-ink-strong', flat ? 'space-y-2 text-[17px] leading-6' : 'space-y-1.5 text-sm')}>{call.did.slice(low ? -4 : flat ? -5 : -4).map((d) => <li key={d} className="kl-in flex gap-2.5"><Check size={flat ? 20 : 17} className="mt-0.5 shrink-0 text-good" /><span className="min-w-0">{d}</span></li>)}</ul>}
+      {text && !low && <div data-tour="people.banner" className={cx('kl-in mx-4 mt-3 rounded-lg rounded-tr-none bg-[#eaeffc] px-3 py-2 text-ink', flat ? 'text-[15px] leading-5' : 'text-13 leading-[18px]')}><p className="line-clamp-3">{text}</p><span className="mt-0.5 flex items-center justify-end gap-1 text-xs text-ink-gray"><CheckCheck size={14} />Text, delivered</span></div>}
       {over && mineAsk && <div className="mt-3 border-t border-line px-4 py-3"><AskCard call={mineAsk} /></div>}
       {flat && <span className="flex-1" />}
-      {flat && buttons()}
+      {flat && !low && buttons()}
     </div>
   );
   function buttons() {
@@ -72,6 +88,7 @@ export function CallDock({ flat }: { /** Below the page: two parts beside each o
       <div className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !flat && 'mt-3 border-t border-line')}>
         <div ref={box} data-tour="phone.lines" className={cx('min-h-0 flex-1 overflow-y-auto bg-surface-panel', flat ? 'space-y-3 px-5 py-4' : 'min-h-[150px] space-y-2 px-4 py-3')}>
           {said.map((l, i) => <div key={i} className={cx('flex flex-col', right(l.who) ? 'items-end' : 'items-start')}><span className={cx('mb-0.5 text-ink-gray', flat ? 'text-13' : 'text-11')}>{speaks(l.who)}</span><p className={cx('max-w-[88%] rounded-lg text-ink', flat ? 'px-4 py-2.5 text-[19px] leading-[26px]' : 'px-3 py-2 text-[15px] leading-5', right(l.who) ? 'rounded-tr-none bg-[#dfe8fd]' : 'rounded-tl-none border border-line bg-surface')}>{l.text}</p></div>)}
+          {text && low && <div data-tour="people.banner" className="kl-in flex justify-end"><span className="max-w-[80%] rounded-lg bg-good-soft px-4 py-2 text-[16px] leading-[22px] text-ink"><span className="flex items-center gap-1.5 text-13 font-medium text-good"><CheckCheck size={15} />Text, delivered</span>{text}</span></div>}
           {!said.length && <p className={cx('grid h-full min-h-[120px] place-items-center text-center text-ink-gray', flat ? 'text-lg' : 'text-sm')}>{call.voice && !rings ? 'Talk, it\'s live' : <span className="flex flex-col items-center gap-3"><span className="kl-shake grid h-14 w-14 place-items-center rounded-full bg-[#17a34a] text-white"><Handset size={26} /></span>{incoming ? (ai ? 'The AI picks up' : 'The phone rings') : `It rings at ${contact.firstName || name}`}</span>}</p>}
         </div>
         {pad && <div className="grid shrink-0 grid-cols-3 gap-1.5 border-t border-line px-4 pt-3">{[...'123456789*0#'].map((k) => <button type="button" key={k} className="h-9 rounded border border-line text-sm font-medium hover:bg-surface-sunken">{k}</button>)}</div>}
