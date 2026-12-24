@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { Show, useShow, watchTheRoom } from './player';
 import './show.css';
@@ -11,7 +12,7 @@ const wanted = (): boolean => { const w = (window as { kleegrShow?: boolean | 'b
 export function ShowLayer() {
   const { mode, card, title, under, line, left } = useShow(), go = useNavigate(), at = useLocation(), path = useRef(at.pathname); path.current = at.pathname;
   useEffect(() => { Show.way(go, () => path.current); }, [go]);
-  useEffect(() => { const off = watchTheRoom(), t = wanted() ? setTimeout(() => Show.begin(), 1500) : undefined; Object.assign(window, { kleegrPlay: Show, kleegrShowNow: useShow.getState }); return () => { clearTimeout(t); off(); }; }, []);
+  useEffect(() => { const off = watchTheRoom(), t = wanted() ? setTimeout(() => Show.begin(), 1500) : undefined; if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPlay: Show, kleegrShowNow: useShow.getState, kleegrStore: useStore }); return () => { clearTimeout(t); off(); }; }, []);
   return (
     <div className="pointer-events-none fixed inset-0 z-[90] select-none" aria-hidden={mode !== 'asks'}>
       <div className={cx('show-card absolute inset-0 grid place-items-center bg-surface', card && 'show-card-on')}>

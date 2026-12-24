@@ -33,7 +33,7 @@ export const SCENES: Scene[] = [
       { hold: 3 },
       { do: 'watch.open', with: { start: "can't come" } },
       { until: 'press Take', most: 22, hold: 2.5 },
-      { press: 'Take', near: 'Zalmen', hold: 4 },
+      { press: 'Take', hold: 4 },
       { press: 'Send', near: 'Joel Klein', hold: 4 },
       { go: '/special', hold: 4 },
     ],
