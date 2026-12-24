@@ -176,10 +176,10 @@ function Value({ field: f }: { field: Field }) {
       {edit
         ? <input ref={input} autoFocus aria-label={f.label} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => done(true)} onKeyDown={(e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') { setV(f.value); setEdit(false); } }} className="field -ml-2 mt-0.5 w-[calc(100%+8px)] !px-2 font-medium" />
         : (
-          <span className="mt-0.5 flex items-center gap-2">
+          <span className={cx('mt-0.5 flex items-center', f.kind && !f.kind.value ? 'gap-1.5 xl:gap-2' : 'gap-2')}>
             {f.kind && <Flag />}
             <button disabled={!f.save} onClick={() => setEdit(true)} title={f.save ? 'Change' : undefined} className={plain}>{f.words ?? (f.value || '--')}</button>
-            {f.kind && <span className="relative flex shrink-0 items-center text-13 font-medium text-ink"><select aria-label="Kind of phone" value={f.kind.value} onChange={(e) => f.kind!.save(e.target.value)} className="cursor-pointer appearance-none bg-transparent pr-5 outline-none">{['', 'Mobile', 'Home', 'Work'].map((k) => <option key={k} value={k}>{k || 'Select'}</option>)}</select><ChevronDown size={14} className="pointer-events-none absolute right-0" /></span>}
+            {f.kind && <span className="relative flex shrink-0 items-center text-13 font-medium text-ink"><select aria-label="Kind of phone" value={f.kind.value} onChange={(e) => f.kind!.save(e.target.value)} className={cx('cursor-pointer appearance-none bg-transparent pr-5 outline-none', !f.kind.value && 'w-4 text-transparent xl:w-auto xl:text-ink')}>{['', 'Mobile', 'Home', 'Work'].map((k) => <option key={k} value={k}>{k || 'Select'}</option>)}</select><ChevronDown size={14} className="pointer-events-none absolute right-0" /></span>}
           </span>
         )}
       {more && f.also && <input autoFocus aria-label={`Another ${f.label.toLowerCase()}`} placeholder={`Another ${f.label.toLowerCase()}`} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setMore(false); }} onBlur={(e) => { const x = e.target.value.trim(); if (x) f.also!(x); setMore(false); }} className="field mt-1.5 h-9" />}

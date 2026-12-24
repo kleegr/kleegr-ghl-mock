@@ -1,6 +1,6 @@
 /** What all pages of Commerce are made of, in the sizes of the real one. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, EllipsisVertical, FileText, ListFilter, Search, type LucideIcon } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -21,8 +21,8 @@ export function PageTop({ title, more, line, children }: { title: string; more?:
 
 /** "2 Invoice(s) in Draft" and the sum. A press shows only those. */
 export function SumCard({ label, value, on, onPress }: { label: string; value: string; on?: boolean; onPress?: () => void }) {
-  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10' : 'text-[28px] leading-10 2xl:text-4xl')}>{value}</p></>);
-  const box = 'block w-full rounded-lg border p-5 text-left shadow-card 2xl:p-6';
+  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10 max-[480px]:text-lg' : 'text-[28px] leading-10 max-[480px]:text-xl 2xl:text-4xl')}>{value}</p></>);
+  const box = 'block w-full rounded-lg border p-5 text-left shadow-card max-[480px]:p-4 2xl:p-6';
   return onPress
     ? <button type="button" aria-pressed={!!on} onClick={onPress} className={cx(box, 'transition-colors', on ? 'border-[#2970ff] bg-[#f5f8ff]' : 'border-line bg-surface hover:border-line-strong')}>{inside}</button>
     : <div className={cx(box, 'border-line bg-surface')}>{inside}</div>;
@@ -35,12 +35,14 @@ export const Pill = ({ state }: { state: State }) => <span className={cx('inline
 export const TableCard = ({ children, bare, ...rest }: { children: ReactNode; bare?: boolean; [data: `data-${string}`]: string | undefined | boolean }) => <div className={cx('rounded-lg border border-line bg-surface shadow-card', bare && '[&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg')} {...rest}>{children}</div>;
 export const Bar = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3 p-4">{children}</div>;
 /** Slides sideways only where it's really narrow: a menu of a row has to stand over the edge. */
-export const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto md:overflow-visible"><table className="w-full border-collapse text-sm">{children}</table></div>;
+export const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto md:overflow-visible"><table className="w-full min-w-[520px] border-collapse text-sm md:min-w-0">{children}</table></div>;
 export const Nothing = ({ cols, title, line }: { cols: number; title: string; line?: string }) => (
   <tr><td colSpan={cols} className="px-4 py-14 text-center"><span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Search size={20} /></span><p className="text-base font-semibold text-ink">{title}</p>{line && <p className="mt-1 text-sm text-ink-gray">{line}</p>}</td></tr>
 );
 export const CELL = 'px-4 align-middle';
 export const ROW = 'h-[73px] cursor-pointer border-t border-line hover:bg-surface-sunken';
+/** Orders, coupons and gift cards have lower rows than the invoices. */
+export const LOW = 'h-[66px] cursor-pointer border-t border-line hover:bg-surface-sunken';
 
 export interface Sort { key: string; down: boolean }
 export function Th({ children, by, sort, onSort, className }: { children?: ReactNode; by?: string; sort?: Sort; onSort?: (s: Sort) => void; className?: string }) {
@@ -52,7 +54,8 @@ export function Th({ children, by, sort, onSort, className }: { children?: React
   );
 }
 
-export const RoundIcon = ({ icon: Icon = FileText }: { icon?: LucideIcon }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-ink-muted"><Icon size={18} strokeWidth={1.7} /></span>;
+/** Without a sign of its own it's a bill, torn off at the foot. */
+export const RoundIcon = ({ icon: Icon }: { icon?: ComponentType<{ size?: number; strokeWidth?: number }> }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-ink-muted">{Icon ? <Icon size={18} strokeWidth={1.7} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3h7.6A2.2 2.2 0 0 1 16 5.2V17l-2-1.4L12 17l-2-1.4L8 17l-2-1.4L4 17Z" /></svg>}</span>;
 export const Person = ({ name }: { name: string }) => <span className="flex min-w-0 items-center gap-2.5"><Avatar name={name} size="sm" /><span className="truncate text-ink-muted">{name}</span></span>;
 
 export interface MenuItem { label: string; icon?: LucideIcon; onPress: () => void; bad?: boolean; off?: boolean }
@@ -132,9 +135,9 @@ export function usePages<T extends { id: string }>(rows: T[], show?: string) {
   const [page, setPage] = useState(() => Math.floor(Math.max(0, rows.findIndex((r) => r.id === show)) / 10) + 1), [size, setSize] = useState(10), last = Math.max(1, Math.ceil(rows.length / size)), at = Math.min(page, last);
   const shown = useMemo(() => rows.slice((at - 1) * size, at * size), [rows, at, size]);
   const box = 'h-8 min-w-8 rounded-md border px-2.5 text-sm font-medium disabled:opacity-45', first = Math.max(1, Math.min(at - 2, last - 4));
-  const foot = (
+  const foot = rows.length > 0 && (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3.5" data-tour="payments.pages">
-      <span className="mr-auto text-sm text-ink-muted">{rows.length ? `Showing ${(at - 1) * size + 1} to ${Math.min(at * size, rows.length)} of ${rows.length}` : ''}</span>
+      <span className="mr-auto text-sm text-ink-muted">Showing {(at - 1) * size + 1} to {Math.min(at * size, rows.length)} of {rows.length}</span>
       <button type="button" disabled={at === 1} onClick={() => setPage(at - 1)} className={cx(box, 'border-line-strong text-ink-strong')}>Previous</button>
       {Array.from({ length: Math.min(5, last) }, (_, i) => first + i).map((n) => <button key={n} type="button" aria-current={n === at ? 'page' : undefined} onClick={() => setPage(n)} className={cx(box, n === at ? 'border-[#2970ff] text-brand-link' : 'border-line text-ink-muted hover:border-line-strong')}>{n}</button>)}
       <button type="button" disabled={at === last} onClick={() => setPage(at + 1)} className={cx(box, 'border-line-strong text-ink-strong')}>Next</button>
@@ -164,4 +167,17 @@ export function Choice<T extends string>({ label, options, value, onChange }: { 
       {options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={o.id === value} onClick={() => onChange(o.id)} className={cx('inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium', o.id === value ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}>{o.icon && <o.icon size={16} strokeWidth={1.8} />}{o.label}</button>)}
     </div>
   );
+}
+/** On or off, with its words beside it as the real one has them. */
+export function Toggle({ label, on, onChange, tour, children }: { label: string; on: boolean; onChange: (on: boolean) => void; tour?: string; /** A line under it. */ children?: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <button type="button" role="switch" aria-checked={on} aria-label={label} data-tour={tour} onClick={() => onChange(!on)} className={cx('relative h-6 w-11 shrink-0 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all', on ? 'left-[22px]' : 'left-0.5')} /></button>
+      <span className="min-w-0"><button type="button" tabIndex={-1} aria-hidden onClick={() => onChange(!on)} className="text-left text-sm leading-6 text-ink-muted">{label}</button>{children && <span className="block text-13 text-ink-gray">{children}</span>}</span>
+    </div>
+  );
+}
+/** All | Active | Scheduled: buttons joined to one, the chosen one gray. */
+export function Joined<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return <div role="tablist" aria-label={label} className="inline-flex h-11 overflow-hidden rounded-lg border border-line-strong shadow-xs">{options.map((o, i) => <button key={o.id} type="button" role="tab" aria-selected={o.id === value} onClick={() => onChange(o.id)} className={cx('px-4 text-sm font-semibold text-ink-strong', i > 0 && 'border-l border-line-strong', o.id === value ? 'bg-[#f2f4f7]' : 'bg-surface hover:bg-surface-sunken')}>{o.label}</button>)}</div>;
 }

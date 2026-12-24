@@ -1,5 +1,5 @@
 /** The inbox: the strip of ways to look at it, four tabs, and one row for each customer. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, Check, Clock, Download, Eye, Inbox, ListFilter, Mail, MailOpen, MessageCirclePlus, Search, Star, Trash2, TriangleAlert, User, Users, X, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact, Conversation, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { SelectField } from '@/components/ui/SelectField';
 import { CHANNEL, Face, day } from '@/components/talk/channels';
+import { useLive } from '@/people/live';
+import { Dots } from '@/people/Corner';
 import { cx, fullName } from '@/utils';
 
 export type Tab = 'unread' | 'all' | 'recent' | 'starred';
@@ -67,6 +69,9 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
     && (channel === 'any' || talk.channel === channel) && (who === 'any' || talk.assignedTo === who)
     && (!q || `${fullName(contact)} ${contact.email} ${contact.phone} ${last?.body ?? ''}`.toLowerCase().includes(q)),
   ).sort((a, b) => { const n = +new Date(b.talk.lastMessageAt) - +new Date(a.talk.lastMessageAt); if (sort === 'old') return -n; if (sort === 'waits') return Number(b.last?.direction === 'inbound') - Number(a.last?.direction === 'inbound') || -n; return n; });
+  // whoever writes jumps to the top: his line slides there, and lights up once
+  const typing = useLive((s) => s.typing), lines = useRef<HTMLDivElement>(null), was = useRef(new Map<ID, number>()), order = rows.map((r) => r.talk.id).join();
+  useLayoutEffect(() => { const now = new Map<ID, number>(); lines.current?.querySelectorAll<HTMLElement>('[data-tour="conversations.threadItem"]').forEach((e) => { const id = e.getAttribute('data-id') ?? '', y = e.offsetTop ?? 0, before = was.current.get(id); now.set(id, y); if (before !== undefined && before !== y && Math.abs(before - y) < 1500) e.animate?.([{ transform: `translateY(${before - y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' }); }); was.current = now; }, [order]);
   const some = ticked.filter((id) => rows.some((r) => r.talk.id === id));
   const filters = Number(channel !== 'any') + Number(who !== 'any');
 
@@ -121,14 +126,14 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
           {some.length > 0 && <><button onClick={() => { some.forEach((id) => setConversationUnread(id, false)); setTicked([]); }} aria-label="Mark as read" title="Mark as read" className={small}><MailOpen size={16} /></button><button onClick={() => setAsking(true)} aria-label="Delete the chosen talks" title="Delete" className={small}><Trash2 size={16} /></button></>}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 xl:px-3">
+        <div ref={lines} className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3 xl:px-3">
           {rows.length === 0 && <p className="px-3 py-12 text-center text-sm text-ink-gray">{q ? 'Nothing with these words.' : tab === 'unread' ? 'Everything is answered.' : 'Nothing here.'}</p>}
           {rows.map(({ talk, contact, last, fresh }) => {
             const name = fullName(contact);
-            const on = talk.id === chosen;
+            const on = talk.id === chosen, writes = !talk.group && typing[contact.id] !== undefined && talk.channel !== 'email', came = last?.direction === 'inbound' && Date.now() - +new Date(last.createdAt) < 5000;
             return (
               <div key={talk.id} data-tour="conversations.threadItem" data-id={talk.id} className={cx('relative h-[90px] border px-3', on ? 'rounded border-[#528bff] bg-surface' : 'border-transparent border-b-line hover:bg-white/70')}>
-                <button onClick={() => onChoose(talk.id)} aria-current={on ? 'true' : undefined} aria-label={`Talk with ${name}`} className="absolute inset-0" />
+                <button onClick={() => onChoose(talk.id)} aria-current={on ? 'true' : undefined} aria-label={`Talk with ${name}`} className="absolute inset-0" />{came && <span key={last!.id} aria-hidden className="kl-lit absolute inset-0 rounded" />}
                 <div className="pointer-events-none relative flex items-center gap-2.5 pt-[18px]">
                   <input type="checkbox" aria-label={`Choose ${name}`} checked={ticked.includes(talk.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, talk.id] : ticked.filter((x) => x !== talk.id))} className="tick pointer-events-auto" />
                   <Face name={name} channel={talk.channel} size={24} />
@@ -137,7 +142,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
                   {fresh > 0 && <span className="grid h-5 min-w-[18px] shrink-0 place-items-center rounded bg-brand px-1 text-xs font-medium text-white">{fresh}</span>}
                 </div>
                 <div className="pointer-events-none relative mt-1.5 flex items-center gap-2 pl-[26px]">
-                  <span data-said className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</span>
+                  <span data-said className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{writes ? <span className="inline-flex items-center gap-2 font-medium text-brand-link"><Dots />writing</span> : <>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</>}</span>
                   <span className="hidden shrink-0 text-xs text-ink-muted md:inline xl:hidden">{day(talk.lastMessageAt)}</span>
                   <button onClick={() => toggleConversationStar(talk.id)} aria-label={talk.starred ? `Take the star off ${name}` : `Star ${name}`} aria-pressed={!!talk.starred} className="pointer-events-auto grid h-6 w-6 shrink-0 place-items-center text-ink-gray"><Star size={14} className={cx(talk.starred && 'fill-[#fdb022] text-[#fdb022]')} /></button>
                 </div>

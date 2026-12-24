@@ -1,12 +1,14 @@
 export { People } from './People';
 export { Phone } from './Phone';
 export { CallWindow } from './CallWindow';
+export { Sayable } from './CallDock';
 export { Crowd } from './Crowd';
-export { act, askMany, awake, be, guest, guestSays, ideas, onAnswer, start, takeOne, useLive, writes } from './live';
+export { act, answersWith, askMany, awake, be, guest, guestSays, ideas, onAnswer, start, takeOne, useLive, writes } from './live';
 export { callIn, callOut, hangUp, hold, mute, officeRole, pickUp, roleOf, talk, useCall } from './call';
 export { callVoice } from './voice';
 export { people } from './think';
 export { personOf } from './who';
-export { useBeside } from './beside';
+export { phones, usePhonesOff } from './phones';
+export { useBeside, useTalkOpen } from './beside';
 export { Story } from './Story';
 export { audienceOf, upFor } from './status';

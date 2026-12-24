@@ -43,7 +43,7 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
         {items.length > 0 && <ChevronDown size={12} strokeWidth={2.4} className="shrink-0 text-ink-subtle" />}
       </button>
       {open && (
-        <div role="menu" className="animate-in absolute left-0 top-full z-50 mt-1 max-h-[70vh] w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
+        <div role="menu" className="animate-in absolute left-0 top-full z-50 mt-1 max-h-[min(70vh,560px)] w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
           {items.map((item) => (
             <button key={item.label} role="menuitem" onClick={() => { setOpen(false); item.go(); }} className={cx('flex h-[34px] w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-ink-strong hover:bg-surface-sunken', item.on && 'bg-brand-soft')}>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>{item.on && <Check size={15} className="shrink-0 text-brand" />}
@@ -58,7 +58,7 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
 /** CRM > Contacts > Smart Lists. It says where you are and is the way to the places beside it. */
 function Path() {
   const { pathname } = useLocation();
-  const page = useShell((s) => s.page);
+  const page = useShell((s) => s.page), tiny = useShell((s) => s.tiny);
   const { groups, settings } = useMenu();
   const go = useGo();
   const all = [...groups, settings];
@@ -80,8 +80,8 @@ function Path() {
 
   return (
     <nav aria-label="Where you are" className="flex min-w-0 items-center gap-1.5">
-      {steps.map((step, i) => (
-        <span key={i} className={cx('flex items-center gap-1.5', i === steps.length - 1 ? 'min-w-0' : 'shrink-0')}>
+      {(tiny ? steps.slice(-1) : steps).map((step, i) => (
+        <span key={i} className={cx('flex items-center gap-1.5', tiny || i === steps.length - 1 ? 'min-w-0' : 'shrink-0')}>
           {i > 0 && <ChevronRight size={13} className="shrink-0 text-ink-subtle" />}{step}
         </span>
       ))}

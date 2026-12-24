@@ -86,17 +86,31 @@ export function honest(s: string, known: string): boolean {
 }
 
 /** The second question to the AI, beside the talk: his whole office, made up out of what he said. */
-export const make = (biz: string, does: string, notes: string[], steps: number) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
+const FIRST = ['Star', 'Main Street', 'Hudson', 'Royal', 'Prime', 'Golden', 'Valley', 'City', 'Express', 'Ridge', 'First Class', 'Diamond', 'Riverside', 'Bright', 'Heritage'];
+const three = () => { const i = Math.floor(Math.random() * FIRST.length); return [0, 4, 9].map((x) => FIRST[(i + x) % FIRST.length]).join(', '); };
+export const make = (biz: string, does: string, notes: string[], steps: number, again = false) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
 The business: ${biz || 'no name yet'}. What it does, in the owner's own words: "${does}".${notes.length ? ' He also said: ' + notes.join('; ') + '.' : ''}
-Around New York, many customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices fitting the work: a leaking faucet isn't $4,000 and a kitchen isn't $400. No percent, no real companies, nothing on Friday afternoon or Saturday, nothing not fit for a child.
-Answer only with these lines, in this order, no other words:
-SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
-BOARD: one word for what goes over his board: Jobs, Orders, Rentals, Cases        (1 line)
-CALENDAR: a kind of appointment he has, two or three words        (2 or 3 lines)
-STEP: a step a job or an order goes through here, in his words, one to three words, no comma        (${steps} lines, first the new ones. The second last is where it's won and finished, the last where it's lost, in his words)
-JOB: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at        (10 lines)
-VISIT: what for, two to five words        (8 lines)
-CHAT: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back        (5 lines, each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first)
-TASK: something for him or his people to do today, at most 7 words        (5 lines)
-REVIEW: 5, 4 or 2 | what the customer wrote, at most 16 words        (3 lines)
-RULE: a name | when it starts, in plain words | step; step; step        (3 lines, what he'd want to happen by itself)`;
+Every line below belongs to this trade and to no other one: what's sold, what's asked, the steps, the list, the questions. A car service drives people, it doesn't repair anything. A school has classes, grades, tuition and parents, it isn't tutoring. A store has orders and shelves.
+Around New York, about half of the customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices as they really are in this trade, for one usual sale, never 0. No percent, no real companies, no phone numbers, nothing on Friday afternoon or Saturday, nothing sad like a funeral or an illness, nothing not fit for a child.
+Answer only with lines like these, in this order, no other words. In brackets stands how many of each: write every single one of them, each different. That's about 75 lines.${again ? ' The last time most of them were missing.' : ''}
+TRADE [1]: who comes to this business, what they pay for, and what he has to keep track of every day, at most 30 words
+${biz ? '' : `NAME [1]: a name such a business around here could have, two or three words. Start it with the one that fits best: ${three()}\n`}SERVICE [6]: what he sells or does | price in dollars, only the number
+BOARD [1]: one word for what goes over his board: Orders, Rides, Students, Rentals, Cases, whatever fits
+CALENDAR [3]: a kind of appointment he has, two or three words
+STEP [${steps}]: a step it goes through here, in his words, one to three words, no comma. First the new ones, the second last is where it's won and finished, the last where it's lost, in his words
+JOB [10]: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at
+OWN [1]: the one list only this trade keeps, what its owner looks at first in the morning. Eight parts with | between: many | one | the first column, which one it is (never the customer, he stands beside it by himself) | a column with a day | a column with a word that matters in this trade | a column with a number | a column with money | where it can stand, three to five, with / between. A part that doesn't fit this trade is only -
+ROW [9]: one line of that list, six parts: which one, in words | days from today, only the number, like 0, 3, 12 or -2 | the word | the number | dollars, only the number | where it stands
+VISIT [8]: what for, two to five words
+CHAT [5]: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back. Each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first
+TASK [5]: something for him or his people to do today, at most 7 words
+REVIEW [3]: 5, 4 or 2 | what the customer wrote, at most 16 words
+ASK [1]: what somebody new writes to this business first, in his own words, at most 14 words
+KNOW [5]: what people ask on the phone here | the answer, at most 18 words, with the hour or the price in it
+RULE [3]: a name | when it starts, in plain words | step; step; step. What he'd want to happen by itself, like text the customer; wait 1 day; call him
+This is how it looks, out of a boat rental:
+SERVICE: Pontoon, half a day | 280
+SERVICE: Kayak, one hour | 25
+OWN: Boats out | Boat | Boat | Back on | Captain | People | Deposit | Booked/On the water/Back/Late
+ROW: Blue pontoon, 10 seats | 2 | Moshe | 8 | 200 | Booked
+ROW: Two kayaks | 0 | no captain | 2 | 50 | On the water`;

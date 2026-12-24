@@ -6,14 +6,17 @@ import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { clock, dayYear } from '@/components/talk/channels';
 import { cx, fullName, money } from '@/utils';
-import { ownerOf, tagsOf, type Sort, type SortBy } from '../deals';
+import type { Sort, SortBy } from '@/store/cards';
+import { labelsOn, type Facts } from '@/store/cardRules';
+import { ownerOf } from '../deals';
+import { Label } from './Label';
 
-const HEADS: [string, number, SortBy?][] = [['Opportunity', 230, 'name'], ['Contact', 190], ['Stage', 140], ['Value', 126, 'value'], ['Status', 126], ['Opportunity owner', 160], ['Tags', 160], ['Created on', 126, 'created'], ['Updated on', 126, 'updated']];
+const HEADS: [string, number, SortBy?][] = [['Opportunity', 300, 'name'], ['Contact', 190], ['Stage', 140], ['Value', 126, 'value'], ['Status', 126], ['Opportunity owner', 160], ['Tags', 160], ['Created on', 126, 'created'], ['Updated on', 126, 'updated']];
 
-export function DealTable({ pipeline, deals, chosen, setChosen, sort, onSort, onOpen, onContact }: {
-  pipeline: Pipeline; deals: Opportunity[]; chosen: ID[]; setChosen: (ids: ID[]) => void; sort: Sort; onSort: (s: Sort) => void; onOpen: (id: ID) => void; onContact: (id: ID) => void;
+export function DealTable({ pipeline, deals, facts, chosen, setChosen, sort, onSort, onOpen, onContact }: {
+  pipeline: Pipeline; deals: Opportunity[]; facts: Facts; chosen: ID[]; setChosen: (ids: ID[]) => void; sort: Sort; onSort: (s: Sort) => void; onOpen: (id: ID) => void; onContact: (id: ID) => void;
 }) {
-  const contacts = useStore((s) => s.contacts), users = useStore((s) => s.users);
+  const users = useStore((s) => s.users);
   const [size, setSize] = useState(20);
   const [wanted, setWanted] = useState(1);
   const pages = Math.max(1, Math.ceil(deals.length / size)), page = Math.min(wanted, pages);
@@ -32,17 +35,17 @@ export function DealTable({ pipeline, deals, chosen, setChosen, sort, onSort, on
           </tr></thead>
           <tbody>
             {rows.map((o) => {
-              const c = contacts.find((x) => x.id === o.contactId);
+              const c = facts.contact(o.contactId);
               return (
                 <tr key={o.id} data-id={o.id} onClick={() => onOpen(o.id)} className={cx('cursor-pointer', chosen.includes(o.id) ? 'bg-[#f5f8ff]' : 'hover:bg-surface-sunken')}>
                   <td className="border-b border-line pl-2.5"><input type="checkbox" className="tick block" aria-label={`Choose ${o.name}`} checked={chosen.includes(o.id)} onClick={(e) => e.stopPropagation()} onChange={() => setChosen(chosen.includes(o.id) ? chosen.filter((x) => x !== o.id) : [...chosen, o.id])} /></td>
-                  <td className={cell}>{o.name}</td>
+                  <td className={cell}><span className="flex items-center gap-1.5"><span className="min-w-0 truncate">{o.name}</span>{labelsOn(o, facts).map((t) => <Label key={t.id} tag={t} deal={o} className="shrink-0" />)}</span></td>
                   <td className={cell}>{c && <button onClick={(e) => { e.stopPropagation(); onContact(c.id); }} className="flex max-w-full items-center gap-1.5 hover:text-brand"><Avatar name={fullName(c)} size="xs" /><span className="truncate">{fullName(c)}</span></button>}</td>
                   <td className={cell}>{pipeline.stages.find((x) => x.id === o.stageId)?.name}</td>
                   <td className={cell}>{money(o.monetaryValue)}</td>
                   <td className={cell}><span className="rounded border border-line px-1.5 py-0.5 text-13">{o.status}</span></td>
                   <td className={cell}>{ownerOf(o, users)?.name}</td>
-                  <td className={cell}>{tagsOf(o, c).map((x) => <span key={x} className="mr-1 rounded-full bg-[#f2f4f7] px-2 py-0.5 text-13">{x}</span>)}</td>
+                  <td className={cell}>{facts.tagsOf(o).map((x) => <span key={x} className="mr-1 rounded-full bg-[#f2f4f7] px-2 py-0.5 text-13">{x}</span>)}</td>
                   <td className={cell}>{when(o.createdAt)}</td><td className={cell}>{when(o.updatedAt)}</td>
                 </tr>
               );

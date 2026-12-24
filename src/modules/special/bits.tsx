@@ -10,8 +10,10 @@ import { PaperCame } from '@/people/Paper';
 /** "special" is this page, "/lists/Cards" his list with that name, everything else an address. */
 export function useOpen() {
   const go = useGo(), lists = useStore((s) => s.lists);
-  return (to: string) => { if (to === 'special') return go('/special'); const many = to.match(/^\/lists\/(.+)$/)?.[1], l = many && lists.find((x) => x.many === many); go(l ? `/lists/${l.id}` : to); };
+  return (to: string) => { const [page, head] = to.split('#'); if (page === 'special') { go('/special'); if (head) setTimeout(() => showPart(head), 120); return; } const many = to.match(/^\/lists\/(.+)$/)?.[1], l = many && lists.find((x) => x.many === many); go(l ? `/lists/${l.id}` : to); };
 }
+/** Brings that part of the page up and marks it for a moment. */
+function showPart(head: string) { const el = [...document.querySelectorAll<HTMLElement>('[data-part]')].find((x) => x.dataset.part === head); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('ring-2', 'ring-brand'); setTimeout(() => el.classList.remove('ring-2', 'ring-brand'), 2400); }
 export function Figures({ list }: { list: Figure[] }) {
   const open = useOpen();
   return (

@@ -19,7 +19,7 @@ import { NewMessage } from './NewMessage';
 export function Conversations() {
   usePagePath('Conversations');
   const rows = useRows();
-  const tiny = useShell((s) => s.tiny);
+  const tiny = useShell((s) => s.tiny), narrow = useShell((s) => s.narrow);
   const markRead = useStore((s) => s.markConversationRead);
   const [tab, setTab] = useState<Tab>('all');
   const [chosen, setChosen] = useState<ID | null>(null);
@@ -27,7 +27,8 @@ export function Conversations() {
   const [writing, setWriting] = useState(false);
   const [params, setParams] = useSearchParams();
   const wanted = params.get('panel');
-  const panel: RailKey | null = wanted === 'closed' ? null : (wanted as RailKey | null) ?? 'contact';
+  // Something stands beside the page (a call): the talk keeps its room, the customer's side comes with a press.
+  const panel: RailKey | null = wanted === 'closed' ? null : (wanted as RailKey | null) ?? (narrow ? null : 'contact');
   const setPanel = (key: RailKey | null) => { const next = new URLSearchParams(params); next.set('panel', key ?? 'closed'); setParams(next, { replace: true }); };
 
   // The newest one is open at first; one that somebody asked for (search, assistant) goes before it.

@@ -4,6 +4,7 @@ import { Bot, Grid3x3, Mic, MicOff, Pause, Phone as Handset, PhoneIncoming, Phon
 import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { cx } from '@/utils';
+import { AskCard } from './Yes';
 import { hangUp, hold, mute, pickUp, sayable, talk, useCall } from './call';
 import { useSeconds, Waves } from './Phone';
 
@@ -12,6 +13,7 @@ function Round({ Icon, label, on, onClick }: { Icon: React.ElementType; label: s
 }
 export function CallWindow({ className }: { className?: string }) {
   const call = useCall((s) => s.call), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), numbers = useStore((s) => s.phoneNumbers), agents = useStore((s) => s.voiceAgents), addNote = useStore((s) => s.addContactNote), record = useStore((s) => s.phoneRules.record);
+  const last = useCall((s) => s.last?.callId), mineAsk = useStore((s) => s.calls.find((c) => c.id === last && c.ask));
   const secs = useSeconds(call?.state === 'over' ? undefined : call?.since), box = useRef<HTMLDivElement>(null), [t, setT] = useState(''), [pad, setPad] = useState(false), [note, setNote] = useState<string | null>(null);
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [call?.lines.length, call?.now?.text]);
   useEffect(() => { setT(''); setPad(false); setNote(null); }, [call?.id]);
@@ -20,6 +22,7 @@ export function CallWindow({ className }: { className?: string }) {
   return (
     <section data-tour="phone.call" aria-label="Call" className={cx('animate-in flex w-[356px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop', className)}>
       <div className="flex items-center gap-2 border-b border-line bg-surface-sunken px-4 py-2.5 text-13 text-ink-muted">{ai ? <Bot size={16} className="text-ai" /> : incoming ? <PhoneIncoming size={16} /> : <PhoneOutgoing size={16} />}<span className="font-medium text-ink-strong">{head}</span><span className="ml-auto tabular-nums">{call.state === 'rings' ? (incoming ? '' : `from ${mine?.number ?? ''}`) : over ? `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}` : secs}</span>{over && <button type="button" aria-label="Close" onClick={hangUp}><X size={16} /></button>}</div>
+      {call.title && <p key={call.title} data-tour="phone.about" className="animate-in border-b border-line bg-ai-soft px-4 py-2.5 text-[17px] font-semibold leading-6 text-ink">{call.title}</p>}
       <div className="flex items-center gap-3 px-4 py-3"><span className={cx('rounded-full', call.state === 'rings' && 'kl-ring')}><Avatar name={name} size="md" /></span><span className="min-w-0 flex-1"><b className="block truncate text-base font-semibold text-ink">{name}</b><span className="text-13 text-ink-gray">{contact.phone}</span></span>{call.state === 'talks' && <span className="flex h-6 w-16 items-center text-brand">{call.now ? <Waves n={12} /> : null}</span>}{call.state === 'talks' && record && <span className="flex items-center gap-1 text-xs text-bad"><span className="h-2 w-2 animate-pulse rounded-full bg-bad" />REC</span>}</div>
 
       {call.state !== 'rings' && <div ref={box} data-tour="phone.lines" className="min-h-[120px] space-y-2 overflow-y-auto border-t border-line bg-surface-panel px-4 py-3" style={{ maxHeight: 280 }}>
@@ -30,6 +33,7 @@ export function CallWindow({ className }: { className?: string }) {
       {call.state === 'talks' && call.by === 'you' && !call.guest && !call.voice && <form className="flex gap-2 px-4 pt-2" onSubmit={(e) => { e.preventDefault(); void talk(t); setT(''); }}><input className="field" aria-label="Say something" placeholder="Say something" value={t} onChange={(e) => setT(e.target.value)} /><button type="submit" aria-label="Say it" className="grid h-8 w-9 shrink-0 place-items-center rounded bg-brand text-white"><Send size={15} /></button></form>}
       {pad && <div className="grid grid-cols-3 gap-1.5 px-4 pt-3">{[...'123456789*0#'].map((k) => <button type="button" key={k} className="h-9 rounded border border-line text-sm font-medium hover:bg-surface-sunken">{k}</button>)}</div>}
       {note !== null && <form className="flex gap-2 px-4 pt-3" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote(contact.id, note); setNote(null); }}><input autoFocus className="field" aria-label="Note" placeholder="Note about this call" value={note} onChange={(e) => setNote(e.target.value)} /><button type="submit" className="h-8 rounded bg-brand px-3 text-13 font-semibold text-white">Save</button></form>}
+      {over && mineAsk && <div className="border-t border-line px-4 py-3"><AskCard call={mineAsk} /></div>}
       {over && call.did.length > 0 && <ul className="space-y-1 border-t border-line px-4 py-3 text-13 text-ink-strong">{call.did.map((d) => <li key={d} className="flex gap-2"><span className="text-good">✓</span>{d}</li>)}</ul>}
 
       {!over && <div className="flex items-start justify-center gap-3 px-4 py-4">
@@ -39,5 +43,35 @@ export function CallWindow({ className }: { className?: string }) {
           <button type="button" data-tour="phone.hangUp" aria-label="Hang up" onClick={hangUp} className="grid h-11 w-14 place-items-center rounded-lg bg-bad text-white"><PhoneOff size={20} /></button></>}
       </div>}
     </section>
+  );
+}
+
+/** The visitor plays his own customer: every word stands on his phone, and here, at the bottom of his system, only who it is, what it's about and what's done already. So he sees the page behind it work. */
+export function CallBar({ beside }: { beside?: boolean }) {
+  const call = useCall((s) => s.call), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), agents = useStore((s) => s.voiceAgents), secs = useSeconds(call?.state === 'over' ? undefined : call?.since); if (!call || !contact) return null;
+  const name = `${contact.firstName} ${contact.lastName}`.trim(), over = call.state === 'over', rings = call.state === 'rings', says = call.now ?? call.lines[call.lines.length - 1], did = call.did.slice(-3);
+  if (beside) return (
+    <section data-tour="phone.bar" aria-label="Call" className="animate-in pointer-events-auto mb-2 w-[340px] overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+      <div className="flex items-center gap-3 px-5 pt-5"><span className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ai-soft text-ai', rings && 'kl-ring')}>{rings ? <PhoneIncoming size={22} /> : <Bot size={24} />}</span><span className="min-w-0 flex-1 text-sm leading-5 text-ink-muted"><span className="block truncate">{rings ? 'Somebody calls' : over ? 'Call ended' : `${agents.find((a) => a.published)?.voice ?? 'AI'}, AI on the phone`}</span><span className="block tabular-nums">{rings ? contact.phone : over ? `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}` : secs}</span></span>{!over && !rings && <span className="flex h-7 w-14 shrink-0 items-center text-brand">{call.now ? <Waves n={10} /> : null}</span>}{over && <button type="button" aria-label="Close" onClick={hangUp} className="grid h-10 w-10 place-items-center rounded-lg text-ink-gray hover:bg-surface-sunken"><X size={20} /></button>}</div>
+      <b key={call.title} className={cx('block px-5 pb-5 pt-3 text-[32px] font-semibold leading-[38px] text-ink', call.title && 'animate-in')}>{call.title || (/^you$/i.test(name) ? 'New number' : name)}</b>
+      {call.did.length > 0 && <ul className="space-y-2.5 border-t border-line bg-surface-panel px-5 py-4 text-[17px] leading-6 text-ink-strong">{call.did.slice(-6).map((d) => <li key={d} className="animate-in flex gap-2.5"><span className="font-semibold text-good">✓</span><span className="min-w-0">{d}</span></li>)}</ul>}
+    </section>
+  );
+  return (
+    <div className="pointer-events-none fixed bottom-4 left-4 z-40 flex justify-center" style={{ right: 'calc(var(--kl-right, 0px) + 16px)' }}>
+      <section data-tour="phone.bar" aria-label="Call" className="animate-in pointer-events-auto w-[720px] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <span className={cx('grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ai-soft text-ai', rings && 'kl-ring')}>{rings ? <PhoneIncoming size={20} /> : <Bot size={21} />}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2 text-13 text-ink-muted"><span className="truncate">{rings ? 'Somebody calls' : over ? 'Call ended' : `${agents.find((a) => a.published)?.voice ?? 'AI'}, AI on the phone`}{name && !rings ? ` with ${/^you$/i.test(name) ? 'you' : name}` : ''}</span><span className="tabular-nums">{rings ? contact.phone : over ? `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}` : secs}</span></span>
+            <b key={call.title} className={cx('block truncate text-[22px] font-semibold leading-8 text-ink', call.title && 'animate-in')}>{call.title || (/^you$/i.test(name) ? 'New number' : name)}</b>
+          </span>
+          {!over && !rings && <span className="flex h-6 w-16 shrink-0 items-center text-brand">{call.now ? <Waves n={12} /> : null}</span>}
+          <button type="button" aria-label={over ? 'Close' : 'Hang up'} onClick={hangUp} className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg', over ? 'text-ink-gray hover:bg-surface-sunken' : 'bg-bad text-white')}>{over ? <X size={18} /> : <PhoneOff size={18} />}</button>
+        </div>
+        {says && !over && <p className="truncate border-t border-line px-4 py-2 text-sm text-ink-strong"><span className="mr-2 text-ink-gray">{says.who === 'us' ? 'AI' : 'You'}</span>{says.text}</p>}
+        {did.length > 0 && <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line bg-surface-panel px-4 py-2 text-sm text-ink-strong">{did.map((d) => <li key={d} className="animate-in flex items-center gap-1.5"><span className="text-good">✓</span>{d}</li>)}</ul>}
+      </section>
+    </div>
   );
 }

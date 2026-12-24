@@ -1,6 +1,8 @@
 /** Construction: every house as one line of steps on their days, its money under it, and what's in the way beside it. */
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Mine } from '@/parts/Own';
+import { useFrame } from '@/frame/parts';
+import { usePage } from '@/people/People';
 import { ArrowRight, Check, CircleAlert, Hammer, PenLine, Stamp, Truck, X } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import type { Clash } from '@/data/industries';
@@ -10,6 +12,7 @@ import { cx, money as currency } from '@/utils';
 import { dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
 import { Columns } from './Columns';
+import { Talk } from './Talk';
 
 type D = ReturnType<typeof rowsOf>;
 const FROM = -14, DAYS = 49, at = (day: number) => `${Math.min(100, Math.max(0, ((day - FROM) / DAYS) * 100))}%`;
@@ -22,15 +25,17 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
   const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>();
   const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
+  // the tall screen with a narrow middle has no room beside the houses: what's open stands right under its own line then
+  const { W } = usePage(), booth = useFrame((s) => s.on) && W < 1280, side = open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />;
   return (
-    <Columns wide below={below} side={open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />}>
+    <Columns wide below={below} side={!booth && side}>
       <div className="overflow-x-auto">
         <div className="min-w-[640px] space-y-3">
           <div className="relative ml-4 mr-4 h-5 text-11 text-ink-subtle">{weeks.map((w) => <span key={w.at} className="absolute" style={{ left: at(w.at) }}>{w.words}</span>)}</div>
           {sites.map((s) => {
             const mine = steps.filter((x) => x.Job === s.Job).sort((a, b) => d.day(a.From) - d.day(b.From)), parts = pays.filter((p) => p.Job === s.Job), all = Number(s.Price) + Number(s.Changes), seen = mine.filter((x) => d.day(x.To) >= FROM && d.day(x.From) < FROM + DAYS), lanes = lanesOf(seen, d), now = mine.find((x) => x['Stands at'] === 'Working') ?? mine.find((x) => x['Stands at'] !== 'Done');
             return (
-              <article key={s.id} data-id={s.id} onClick={() => setPicked(String(s.Job))} className={cx('cursor-pointer rounded-xl border bg-surface px-4 pb-3 pt-3 shadow-xs', job === s.Job ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
+              <Fragment key={s.id}><article data-id={s.id} onClick={() => setPicked(String(s.Job))} className={cx('cursor-pointer rounded-xl border bg-surface px-4 pb-3 pt-3 shadow-xs', job === s.Job ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
                 <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"><h2 className="text-sm font-semibold text-ink">{String(s.Job)}</h2><span className="text-13 text-ink-gray">{now ? `${now['Stands at'] === 'Working' ? 'Now' : 'Next'}: ${String(now.Step).toLowerCase()}, ${dayWord(now.From)}` : 'All steps are done'}</span><span className="ml-auto text-sm font-semibold tabular-nums text-ink">{currency(all)}</span></header>
                 <div className="relative" style={{ height: Math.max(1, lanes.count) * 30 }}>
                   {weeks.slice(1).map((w) => <span key={w.at} className="absolute inset-y-0 w-px bg-line" style={{ left: at(w.at) }} />)}
@@ -41,7 +46,7 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
                 </div>
                 <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-panel">{parts.map((p) => <span key={p.id} title={`${p.Part}, ${currency(Number(p.Amount))}, ${String(p['Stands at']).toLowerCase()}`} style={{ width: `${(Number(p.Amount) / all) * 100}%` }} className={cx('border-r-2 border-white last:border-0', p['Stands at'] === 'Paid' ? 'bg-good' : p['Stands at'] === 'Late' ? 'bg-bad' : p['Stands at'] === 'Sent' ? 'bg-warn' : 'bg-line-strong')} />)}</div>
                 <p className="mt-1.5 text-xs text-ink-gray">{currency(Number(s.Paid))} paid{parts.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late').map((p) => `, ${currency(Number(p.Amount))} ${p['Stands at'] === 'Late' ? 'late' : 'sent'}`).join('')}{Number(s.Changes) ? `, ${currency(Number(s.Changes))} in signed changes` : ''}</p>
-              </article>
+              </article>{booth && job === s.Job && side}</Fragment>
             );
           })}
         </div>
@@ -59,10 +64,10 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
   const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState<string>(), [moving, setMoving] = useState<string>(), [pricing, setPricing] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
   const Head = ({ children }: { children: string }) => <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">{children}</h4>;
   return (
-    <aside data-tour="special.beside" className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
+    <aside data-tour="special.beside" data-talk={s.id} className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3"><div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{job}</h3><button type="button" className="text-13 text-brand-link" onClick={() => go('/contacts', ['contact', String(s.Customer)])}>{d.name(s.Customer)}</button><span className="text-13 text-ink-gray">, {String(s['Who runs it'])} runs it, we said {d.say(s['We said']).split(', ')[1]}</span></div><button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken xl:hidden"><X className="h-4 w-4" /></button></header>
       <dl className="grid grid-cols-3 gap-2 border-b border-line px-4 py-3 text-13">{[['Price', Number(s.Price)], ['Changes', Number(s.Changes)], ['All together', Number(s.Price) + Number(s.Changes)]].map(([k, v]) => <div key={String(k)}><dt className="text-ink-gray">{k}</dt><dd className="text-sm font-semibold tabular-nums text-ink">{currency(Number(v))}</dd></div>)}</dl>
-      <div className="border-b border-line px-4 py-3">{change ? <><p className="mb-2 text-sm font-medium text-ink">{String(changes.find((c) => c.id === change)?.What ?? 'Something else than in the first price')}</p><Change job={job} row={change === 'new' ? undefined : change} is={change === 'new' ? '' : String(changes.find((c) => c.id === change)?.What ?? '')} done={(w) => { setChange(undefined); if (w) toast(w); }} /></> : <div className="flex flex-wrap gap-2">{changes.filter((c) => c['Stands at'] === 'No price yet').slice(0, 1).map((c) => <button key={c.id} type="button" data-tour="special.price" className={cx(pressMain, 'h-auto min-h-9 whitespace-normal py-1.5 text-left')} onClick={() => setChange(c.id)}>Write the price: {low(c.What)}</button>)}<button type="button" data-tour="special.change" className={changes.some((c) => c['Stands at'] === 'No price yet') ? press : pressMain} onClick={() => setChange('new')}><PenLine className="h-4 w-4" />Write a change</button></div>}</div>
+      <div className="border-b border-line px-4 py-3">{change ? <><p className="mb-2 text-sm font-medium text-ink">{String(changes.find((c) => c.id === change)?.What ?? 'Something else than in the first price')}</p><Change job={job} row={change === 'new' ? undefined : change} is={change === 'new' ? '' : String(changes.find((c) => c.id === change)?.What ?? '')} done={(w) => { setChange(undefined); if (w) toast(w); }} /></> : <div className="flex flex-wrap gap-2">{changes.filter((c) => c['Stands at'] === 'No price yet').slice(0, 1).map((c) => <button key={c.id} type="button" data-tour="special.price" className={cx(pressMain, 'h-auto min-h-9 whitespace-normal py-1.5 text-left')} onClick={() => setChange(c.id)}>Write the price: {low(c.What)}</button>)}<button type="button" data-tour="special.change" className={changes.some((c) => c['Stands at'] === 'No price yet') ? press : pressMain} onClick={() => setChange('new')}><PenLine className="h-4 w-4" />Write a change</button></div>}<Talk place={s.id} open className="mt-3 empty:hidden" /></div>
       <div className="md:grid md:grid-cols-2 md:gap-x-4 xl:block"><div>
       <Head>Steps</Head>
       <ul className="px-2">

@@ -1,10 +1,16 @@
-import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
+import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, KnowledgeBase, KnowledgeDoc, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
-import { addDays, at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
-import { declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
+import { addDays, at, dayKey, MIN, minuteOf, startOfDay, weekday } from '@/data/hours';
+import { ROBOT, declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
+import { asKnown, findPassages } from '@/data/passages';
 import { either, timesIn } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
+/** What somebody has with us already, people/live.ts puts it in: gives back what has to happen instead of an ordinary answer. */
+export const ownThing: { of?: (contactId: ID, m: Message) => (() => void) | undefined } = {};
+
+/** A working hour some days back, never on a day of rest. */
+const past = (days: number, minute: number) => new Date(weekday(at(addDays(startOfDay(Date.now()), -days), minute))).toISOString();
 export interface AiSlice {
   addChatAgent: (x?: Partial<ChatAgent>) => ChatAgent;
   updateChatAgent: (id: ID, patch: Partial<ChatAgent>) => void;
@@ -17,10 +23,23 @@ export interface AiSlice {
   tellVoice: (id: ID, words: string) => string;
   removeVoiceAgent: (id: ID) => void;
 
-  addKnowledge: (q: string, a: string, from?: Knowledge['from']) => Knowledge;
+  /** The knowledge bases. An agent answers from one of them (`kb`), the first one when nothing is said. */
+  bases: KnowledgeBase[];
+  addBase: (name: string) => KnowledgeBase;
+  updateBase: (id: ID, patch: Partial<KnowledgeBase>) => void;
+  /** With everything in it. Its agents answer from the first one then. */
+  removeBase: (id: ID) => void;
+  baseDocs: KnowledgeDoc[];
+  addDoc: (x: Omit<KnowledgeDoc, 'id' | 'at'>) => KnowledgeDoc;
+  updateDoc: (id: ID, patch: Partial<KnowledgeDoc>) => void;
+  removeDoc: (id: ID) => void;
+  /** Asks the knowledge itself, one base or all of them, and says where the answer stands. */
+  askBases: (words: string, baseId?: ID) => { text: string; known: boolean; from?: { base: ID; what: string; entry?: ID } };
+
+  addKnowledge: (q: string, a: string, from?: Knowledge['from'], base?: ID) => Knowledge;
   updateKnowledge: (id: ID, patch: Partial<Knowledge>) => void;
   removeKnowledge: (id: ID) => void;
-  addGap: (q: string, from: string, agentId?: ID) => void;
+  addGap: (q: string, from: string, agentId?: ID, base?: ID) => void;
   /** Type the answer once, and it knows it. */
   answerGap: (id: ID, a: string) => void;
   removeGap: (id: ID) => void;
@@ -59,6 +78,14 @@ export interface AiSlice {
   /** `perDay`: how many of one day, two when they're only offered. */
   freeTimes: (calendarId?: ID, count?: number, minutes?: number, perDay?: number) => number[];
 }
+/** Where the first business's own questions and answers stand. */
+export const FIRST_BASE = 'kb_1';
+export const baseOf = (k: { base?: ID }) => k.base ?? FIRST_BASE;
+export const baseName = (b: KnowledgeBase, s: { account: { name: string } }) => b.name || s.account.name;
+/** The base an agent answers from. */
+export const baseFor = (s: Pick<AiSlice, 'bases'>, a?: { kb?: ID }) => s.bases.find((b) => b.id === a?.kb)?.id ?? s.bases[0]?.id;
+/** A question nobody could answer belongs to the base of the agent that was asked. */
+export const gapBase = (s: Pick<AiSlice, 'bases'> & { chatAgents: ChatAgent[]; voiceAgents: VoiceAgent[] }, g: Gap) => (g.base && s.bases.some((b) => b.id === g.base) ? g.base : undefined) ?? baseFor(s, s.chatAgents.find((a) => a.id === g.agentId) ?? s.voiceAgents.find((a) => a.id === g.agentId));
 const tidy = (w: string) => w[0].toUpperCase() + w.slice(1).replace(/[.!]+$/, '');
 /** What no client has yet. Said straight, nothing is changed. */
 const cannot = (low: string) => (/whats ?app/.test(low) ? 'On WhatsApp it doesn\'t answer by itself yet. Your WhatsApps come into the inbox, and you and your people answer there. Texts, website chat, Instagram and Facebook it can do.' : /yiddish|hebrew/.test(low) ? 'Yiddish and Hebrew it can\'t do. It answers in English.' : '');
@@ -84,13 +111,14 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     const day = (no ? [words] : [words, ...[...history].reverse()]).map((w) => (/\bor\b.*\?$/.test(w) ? undefined : readDay(w))).find(Boolean), then = day ? all.filter((t) => dayKey(t) === dayKey(day)) : [], hour = readTime(words), near = hour === undefined ? then : [...then].sort((a, b) => Math.abs(minuteOf(a) - hour) - Math.abs(minuteOf(b) - hour));
     return then.length > 1 ? near.slice(0, 2).sort((a, b) => a - b) : [...then, ...all.filter((t) => !then.includes(t))].slice(0, 2);
   };
-  const known = (rules: string[], free: number[], short = false, contactId?: ID) => { const s = get(), his = contactId && s.appointments.filter((x) => x.contactId === contactId && x.status === 'confirmed' && +new Date(x.startTime) > Date.now()).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime))[0]; return { his: his ? spoken(his.startTime) : undefined, account: s.account, knowledge: s.knowledge, products: s.products, free: free.map(spoken), rules, short }; };
+  const known = (rules: string[], free: number[], short = false, contactId?: ID, base?: ID | 'all', words = '') => { const s = get(), in_ = (k: { base?: ID }) => base === 'all' || baseOf(k) === base, more = findPassages(words, s.baseDocs.filter(in_)).slice(0, 1), his = contactId && s.appointments.filter((x) => x.contactId === contactId && x.status === 'confirmed' && +new Date(x.startTime) > Date.now()).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime))[0]; return { his: his ? spoken(his.startTime) : undefined, account: s.account, knowledge: [...s.knowledge.filter(in_), ...more.map((p) => asKnown(p, words))], products: s.products, free: free.map(spoken), rules, short }; };
   /** A talk goes into the logs: one line per customer and day, not one per answer. */
   const log = (a: ChatAgent, contactId: ID, m: Message, did?: string) => set((s) => {
     const was = s.sessions.find((x) => x.agentId === a.id && x.conversationId === m.conversationId && Date.now() - +new Date(x.at) < 12 * 60 * MIN);
     if (was) return { sessions: s.sessions.map((x) => (x.id === was.id ? { ...x, messages: x.messages + 2, minutes: Math.max(x.minutes, Math.round((Date.now() - +new Date(x.at)) / MIN)), did: did && !x.did.includes(did) ? [...x.did, did] : x.did } : x)) };
     const n: AgentSession = { id: newId('ses'), agentId: a.id, contactId, channel: m.channel, at: nowIso(), minutes: 1, messages: 2, did: did ? [did] : [], conversationId: m.conversationId }; return { sessions: [n, ...s.sessions] };
   });
+  const touched = (l: KnowledgeBase[], id?: ID) => replace(l, id ?? '', { updatedAt: nowIso() });
   const timers = new Map<ID, ReturnType<typeof setTimeout>>();
   return {
     addChatAgent: (x = {}) => { const a: ChatAgent = { name: 'New agent', channels: ['webchat'], mode: 'off', delay: 5, role: `You answer for ${get().account.name}.`, goals: [], rules: [], examples: [], talk: [], calendarId: undefined, ...x, id: newId('ca'), updatedAt: nowIso() }; set((s) => ({ chatAgents: [a, ...s.chatAgents] })); return a; },
@@ -135,11 +163,25 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     },
     removeVoiceAgent: (id) => set((s) => ({ voiceAgents: s.voiceAgents.filter((a) => a.id !== id) })),
 
-    addKnowledge: (q, a, from = 'faq') => { const k: Knowledge = { id: newId('kn'), q: q.trim(), a: a.trim(), from }; set((s) => ({ knowledge: [k, ...s.knowledge] })); return k; },
-    updateKnowledge: (id, patch) => set((s) => ({ knowledge: replace(s.knowledge, id, patch) })),
-    removeKnowledge: (id) => set((s) => ({ knowledge: s.knowledge.filter((k) => k.id !== id) })),
-    addGap: (q, from, agentId) => set((s) => (s.gaps.some((g) => g.q.toLowerCase() === q.toLowerCase() && !g.answer) ? {} : { gaps: [{ id: newId('gap'), q, at: nowIso(), from, agentId } as Gap, ...s.gaps] })),
-    answerGap: (id, a) => { const g = get().gaps.find((x) => x.id === id); if (!g || !a.trim()) return; get().addKnowledge(g.q, a); set((s) => ({ gaps: replace(s.gaps, id, { answer: a.trim() }) })); },
+    bases: [{ id: FIRST_BASE, name: '', createdAt: past(38, 640), updatedAt: past(3, 953) }],
+    addBase: (name) => { const b: KnowledgeBase = { id: newId('kb'), name: name.trim() || 'New knowledge base', createdAt: nowIso(), updatedAt: nowIso(), links: [] }; set((s) => ({ bases: [...s.bases, b] })); return b; },
+    updateBase: (id, patch) => set((s) => ({ bases: replace(s.bases, id, { ...patch, updatedAt: nowIso() }) })),
+    removeBase: (id) => set((s) => { const off = <T extends { kb?: ID }>(l: T[]) => l.map((a) => (a.kb === id ? { ...a, kb: undefined } : a)); return { bases: s.bases.filter((b) => b.id !== id), knowledge: s.knowledge.filter((k) => baseOf(k) !== id), baseDocs: s.baseDocs.filter((d) => d.base !== id), chatAgents: off(s.chatAgents), voiceAgents: off(s.voiceAgents) }; }),
+    baseDocs: [],
+    addDoc: (x) => { const d: KnowledgeDoc = { ...x, id: newId('kd'), at: nowIso() }; set((s) => ({ baseDocs: [d, ...s.baseDocs], bases: touched(s.bases, d.base) })); return d; },
+    updateDoc: (id, patch) => set((s) => ({ baseDocs: replace(s.baseDocs, id, { ...patch, at: nowIso() }), bases: touched(s.bases, s.baseDocs.find((d) => d.id === id)?.base) })),
+    removeDoc: (id) => set((s) => ({ baseDocs: s.baseDocs.filter((d) => d.id !== id), bases: touched(s.bases, s.baseDocs.find((d) => d.id === id)?.base) })),
+    askBases: (words, baseId) => {
+      const s = get(), k = known([], s.freeTimes(undefined, 2), false, undefined, baseId ?? 'all', words), r = reply(words, k), hit = k.knowledge.find((x) => r.text === x.a), doc = hit && s.baseDocs.find((d) => d.id === hit.id), price = !hit && !r.gap && s.products.find((p) => r.text.includes(p.name));
+      if (doc) return { text: r.text, known: true, from: { base: doc.base, what: doc.title, entry: doc.id } }; if (hit) return { text: r.text, known: true, from: { base: baseOf(hit), what: hit.q, entry: hit.id } };
+      return price ? { text: r.text.split(/(?<=[.!?]) (?=Should|When)/)[0], known: true, from: { base: '', what: price.name } } : { text: r.gap || r.hand ? '' : r.text, known: !r.gap && !r.hand };
+    },
+
+    addKnowledge: (q, a, from = 'faq', base) => { const s = get(), k: Knowledge = { id: newId('kn'), q: q.trim(), a: a.trim(), from, base: base ?? s.bases[0]?.id }; set((x) => ({ knowledge: [k, ...x.knowledge], bases: touched(x.bases, baseOf(k)) })); return k; },
+    updateKnowledge: (id, patch) => set((s) => { const k = s.knowledge.find((x) => x.id === id); return { knowledge: replace(s.knowledge, id, patch), bases: touched(s.bases, k && baseOf(k)) }; }),
+    removeKnowledge: (id) => set((s) => { const k = s.knowledge.find((x) => x.id === id); return { knowledge: s.knowledge.filter((x) => x.id !== id), bases: touched(s.bases, k && baseOf(k)) }; }),
+    addGap: (q, from, agentId, base) => set((s) => (s.gaps.some((g) => g.q.toLowerCase() === q.toLowerCase() && !g.answer) ? {} : { gaps: [{ id: newId('gap'), q, at: nowIso(), from, agentId, base } as Gap, ...s.gaps] })),
+    answerGap: (id, a) => { const g = get().gaps.find((x) => x.id === id); if (!g || !a.trim()) return; get().addKnowledge(g.q, a, 'faq', gapBase(get(), g)); set((s) => ({ gaps: replace(s.gaps, id, { answer: a.trim() }) })); },
 
     removeGap: (id) => set((s) => ({ gaps: s.gaps.filter((g) => g.id !== id) })),
 
@@ -166,6 +208,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     setAiLimit: (n) => set((s) => ({ aiUsage: { ...s.aiUsage, limit: Math.max(0, Math.round(n)) } })),
 
     agentTurn: (contactId, m) => {
+      // he writes about an order he has with us: that's written on it, and answered, the same as on the phone
+      const own = ownThing.of?.(contactId, m); if (own) return own();
       const s = get(), a = s.chatAgents.find((x) => x.mode !== 'off' && x.channels.includes(m.channel)); if (!a || m.channel === 'whatsapp' || m.channel === 'call' || usedAi(s.aiUsage) >= s.aiUsage.limit) return;
       const old = timers.get(contactId); if (old) clearTimeout(old);
       timers.set(contactId, setTimeout(() => {
@@ -179,10 +223,10 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
         n.write(contactId, r.text, { auto: now.name, channel: m.channel }); log(now, contactId, m, r.takes !== undefined ? 'Booked an appointment' : r.hand || r.gap ? 'Handed over to a person' : 'Answered');
       }, Math.min(5, Math.max(0.4, a.delay * 0.4)) * 1000));
     },
-    answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body), contactId).text : undefined; },
+    answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); if (last && ROBOT.test(last.body) && !/robot vac/i.test(last.body)) { const me = (s.users.find((u) => u.isCurrentUser) ?? s.users[0])?.name.split(' ')[0]; return l.some((m) => m.direction === 'outbound' && m.auto) ? `The first answers came from our AI. This is ${me}, and I'm a person. What can I do for you?` : `No, this is ${me}. What can I do for you?`; } return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body), contactId).text : undefined; },
     tryAgent: (id, words, history = [], contactId) => {
       const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id), rules = a ? ('goals' in a ? [...a.rules, ...a.goals] : a.rules) : [];
-      const free = times(rules, a?.calendarId, words, history), r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role), contactId), history);
+      const free = times(rules, a?.calendarId, words, history), r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role), contactId, baseFor(s, a), words), history);
       if (r.takes !== undefined) return { ...r, at: free[r.takes] };
       if (!r.own) return r;
       // He named an hour of his own: his when it's free, otherwise the two nearest of that day.
@@ -193,7 +237,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       const near = times(rules, a?.calendarId, words).map(spoken); return near.length > 1 ? { text: `That hour is taken. I have ${either(near)}. Which is better?`, offers: true } : r;
     },
     freeTimes: (calendarId, count = 4, minutes = 45, perDay = 2) => {
-      const s = get(), out: number[] = [], now = Date.now(); for (let i = 0; i < 14 && out.length < count; i++) { const day = addDays(startOfDay(now), i), h = s.account.hours[new Date(day).getDay()]; if (!h) continue; const busy = s.appointments.filter((a) => a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)); for (const m of [540, 600, 660, 780, 840, 900, 960, 1020]) { const t = at(day, m); if (m < h[0] || m + minutes > h[1] || t < now + 60 * MIN || busy.some((a) => +new Date(a.startTime) < t + minutes * MIN && +new Date(a.endTime) > t)) continue; if (out.length && dayKey(out[out.length - 1]) === dayKey(t) && out.filter((x) => dayKey(x) === dayKey(t)).length >= perDay) break; out.push(t); if (out.length >= count) break; } } return out;
+      const s = get(), out: number[] = [], now = Date.now(); for (let i = 0; i < 14 && out.length < count; i++) { const day = addDays(startOfDay(now), i), h = s.account.hours[new Date(day).getDay()]; if (!h) continue; const busy = s.appointments.filter((a) => a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day) && (!calendarId || a.calendarId === calendarId || a.blocked)); for (const m of [540, 600, 660, 780, 840, 900, 960, 1020]) { const t = at(day, m); if (m < h[0] || m + minutes > h[1] || t < now + 60 * MIN || busy.some((a) => +new Date(a.startTime) < t + minutes * MIN && +new Date(a.endTime) > t)) continue; if (out.length && dayKey(out[out.length - 1]) === dayKey(t) && out.filter((x) => dayKey(x) === dayKey(t)).length >= perDay) break; out.push(t); if (out.length >= count) break; } } return out;
     },
   };
 };

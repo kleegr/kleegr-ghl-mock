@@ -49,7 +49,7 @@ export function WeekBoard(p: Props) {
 
 function Lane({ d, day, u, from, to, col, filters, picked, what, target, onPick }: Props & { day: number; u: User | null; from: number; to: number; col: number }) {
   const id = laneId(day, u?.id ?? null), lane: LaneData = { day, userId: u?.id ?? null, from, to, flow: 'y' }, off = !!u?.daysOff?.includes(dayKey(day)), { setNodeRef } = useDroppable({ id, data: lane, disabled: off || !d.account.hours[new Date(day).getDay()] });
-  const y = (m: number) => ((m - from) / 60) * HOUR, mark = target?.lane === id ? target : null, other = u ? d.appointments.filter((a) => a.userId === u.id && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)) : [];
+  const y = (m: number) => ((m - from) / 60) * HOUR, mark = target?.lane === id ? target : null, other = u ? d.appointments.filter((a) => a.userId === u.id && a.status !== 'cancelled' && !d.visits.some((v) => v.start === a.startTime && v.userIds.includes(u.id)) /* the same thing, once */ && dayKey(a.startTime) === dayKey(day)) : [];
   return (
     <div ref={setNodeRef} data-lane={id} data-flow="y" className={cx('relative shrink-0 border-r border-line', mark && 'bg-brand-soft/60')} style={{ width: col }}>
       {Array.from({ length: (to - from) / 60 }, (_, i) => i > 0 && <i key={i} className="absolute inset-x-0 border-t border-line" style={{ top: i * HOUR }} />)}

@@ -6,6 +6,7 @@ import { usePagePath } from '@/components/shell/useShell';
 import { useFocus } from '@/utils/useFocus';
 import { cx } from '@/utils';
 import { Statuses } from '../Statuses';
+import { useAfter } from './after';
 import { AiChat } from './AiChat';
 import { CallPop } from './CallPop';
 import { Calls } from './Calls';
@@ -24,7 +25,7 @@ export function WhatsApp() {
   const { tab, open, info, set, go } = useWa(), rows = useRows(), box = useRef<HTMLDivElement>(null), [W, setW] = useState(1200), unread = rows.filter((r) => r.unread && !r.c.archived && !r.c.muted).length, there = useStore((s) => open === AI || s.conversations.some((c) => c.id === open));
   usePagePath('WhatsApp', TABS.map(([id, label]) => ({ id, label })), tab, (id) => set({ tab: id as Tab }));
   useLayoutEffect(() => { const e = box.current; if (!e) return; const read = () => setW(e.offsetWidth || 1200); read(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(read); o.observe(e); return () => o.disconnect(); }, []);
-  useEffect(() => { warm(); return silence; }, []);
+  useEffect(() => { warm(); return silence; }, []); useAfter();
   useEffect(() => { if (open && !there) go(null); }, [open, there, go]);
   useFocus(['conversation', 'message'], (id, kind) => { if (id === AI) return go(AI); const s = useStore.getState(), m = kind === 'message' ? s.messages.find((x) => x.id === id) : undefined, c = m?.conversationId ?? id; if (c && s.conversations.some((x) => x.id === c)) { go(c); if (m) useWa.getState().jump(m.id); } });
   useFocus('contact', (id) => { if (id && useStore.getState().contacts.some((c) => c.id === id)) go(useStore.getState().waChatWith(id)); });

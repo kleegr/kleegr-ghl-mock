@@ -38,7 +38,7 @@ export function VisitForm({ jobId, visit, onDone, onClose }: { jobId: ID; visit?
       <Field label="Visit note"><input className={box} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Only your team sees it" /></Field>
       {(no || way) && <p className={cx('rounded-lg px-3 py-2 text-sm', no ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn')}>{no || way}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        {contact && !contact.dnd && <Tick on={tell} onChange={setTell} className="mr-auto">Text {nameOf(contact)}{who.length ? `, ${who.map((u) => first(d.user(u))).join(' and ')} ${who.length > 1 ? 'are' : 'is'} coming` : ' the time'}</Tick>}
+        {contact && !contact.dnd && (visit ? d.rules.notes.moved : d.rules.notes.scheduled).on && <Tick on={tell} onChange={setTell} className="mr-auto">Text {nameOf(contact)}{who.length ? `, ${who.map((u) => first(d.user(u))).join(' and ')} ${who.length > 1 ? 'are' : 'is'} coming` : ' the time'}</Tick>}
         <Button variant="secondary" className="ml-auto" onClick={onClose}>Cancel</Button><Button disabled={!!no} data-tour="field.visitForm.save" onClick={save}>{visit ? 'Save' : 'Schedule visit'}</Button>
       </div>
       {find && <FindTime jobId={jobId} visit={visit} onClose={() => setFind(false)} onPick={(s) => { setDay(dayKey(s.start)); setStart(hhmm(s.start)); setMinutes((s.end - s.start) / MIN); setWho([s.userId]); setAnytime(false); }} />}

@@ -1,35 +1,18 @@
-/** What a list of opportunities shows: which ones, in which order, and what stands on a card. */
-import type { Contact, Opportunity, User } from '@/types';
+/** What a list of opportunities shows: which ones, and in which order. The rules themselves: src/store/cardRules.ts. */
+import type { Opportunity, User } from '@/types';
+import { daysHere, isUrgent, type Facts } from '@/store/cardRules';
+import { found, passes, type Filters, type Sort, type SortBy } from '@/store/cards';
 
 export const STATUSES: { value: Opportunity['status']; label: string }[] = [{ value: 'open', label: 'Open' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }, { value: 'abandoned', label: 'Abandoned' }];
 
-export interface Filters { status: Opportunity['status'][]; owner: string; source: string; tag: string; from: string; to: string }
-export const NONE: Filters = { status: [], owner: '', source: '', tag: '', from: '', to: '' };
-export const RUNNING: Filters = { ...NONE, status: ['open', 'won'] };
-export const countOf = (f: Filters) => [f.status.length, f.owner, f.source, f.tag, f.from || f.to].filter(Boolean).length;
+/** Each field counts once: "value from 100 up to 500" is one filter. */
+export const countOf = (f: Filters) => (f.status.length ? 1 : 0) + new Set(f.conds.map((c) => (c.op === 'min' || c.op === 'max' || c.op === 'more' || c.op === 'less' ? c.field : JSON.stringify(c)))).size;
 
-export const SORTS = [['created', 'Created on'], ['updated', 'Updated on'], ['value', 'Value'], ['name', 'Name']] as const;
-export type SortBy = (typeof SORTS)[number][0];
-export interface Sort { by: SortBy; up: boolean }
+/** Each with its two ways, the usual one first. */
+export const SORTS: [SortBy, string, usual: string, turned: string][] = [['urgent', 'Urgent', 'urgent first', 'urgent last'], ['value', 'Value', 'highest first', 'lowest first'], ['days', 'Days in this step', 'longest first', 'shortest first'], ['created', 'Created on', 'newest first', 'oldest first'], ['updated', 'Updated on', 'newest first', 'oldest first'], ['name', 'Name', 'Z to A', 'A to Z']];
 
-export interface DealList { id: string; name: string; filters: Filters; sort: Sort }
-export const FIRST: DealList = { id: 'open', name: 'Open opportunities', filters: RUNNING, sort: { by: 'created', up: false } };
-
-export function pick(all: Opportunity[], f: Filters, sort: Sort, words: string, contact: (id: string) => Contact | undefined) {
-  const q = words.trim().toLowerCase(), digits = q.replace(/\D/g, '');
-  const l = all.filter((o) => {
-    if (f.status.length && !f.status.includes(o.status)) return false;
-    if ((f.owner && o.ownerId !== f.owner) || (f.source && o.source !== f.source) || (f.tag && !tagsOf(o, contact(o.contactId)).includes(f.tag))) return false;
-    if ((f.from && o.monetaryValue < Number(f.from)) || (f.to && o.monetaryValue > Number(f.to))) return false;
-    if (!q) return true;
-    const c = contact(o.contactId);
-    return `${o.name} ${o.businessName ?? ''} ${o.source ?? ''} ${c ? `${c.firstName} ${c.lastName} ${c.email}` : ''}`.toLowerCase().includes(q) || (digits.length > 2 && !!c?.phone.replace(/\D/g, '').includes(digits));
-  });
-  const key = (o: Opportunity) => (sort.by === 'value' ? o.monetaryValue : sort.by === 'updated' ? +new Date(o.updatedAt) : +new Date(o.createdAt));
-  return l.sort((a, b) => (sort.by === 'name' ? a.name.localeCompare(b.name) * (sort.up ? 1 : -1) : (key(a) - key(b)) * (sort.up ? 1 : -1)));
+export function pick(all: Opportunity[], f: Filters, sort: Sort, words: string, x: Facts) {
+  const key = (o: Opportunity) => (sort.by === 'urgent' ? Number(isUrgent(o, x)) : sort.by === 'value' ? o.monetaryValue : sort.by === 'days' ? daysHere(o) : +new Date(sort.by === 'updated' ? o.updatedAt : o.createdAt)), way = sort.up ? 1 : -1;
+  return all.filter((o) => passes(f, o, x) && found(words, o, x)).map((o) => ({ o, k: key(o) })).sort((a, b) => (sort.by === 'name' ? a.o.name.localeCompare(b.o.name) : a.k - b.k) * way || +new Date(b.o.createdAt) - +new Date(a.o.createdAt)).map((y) => y.o);
 }
-export const tagsOf = (o: Opportunity, c?: Contact) => [...new Set([...o.tags, ...(c?.tags ?? [])])];
-
-export const FIELDS = [['value', 'Value'], ['contact', 'Primary contact'], ['business', 'Business name'], ['source', 'Source'], ['owner', 'Owner'], ['next', 'Next step'], ['created', 'Created on'], ['tags', 'Tags']] as const;
-export type FieldKey = (typeof FIELDS)[number][0];
 export const ownerOf = (o: Opportunity, users: User[]) => users.find((u) => u.id === o.ownerId);

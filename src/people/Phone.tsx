@@ -1,9 +1,10 @@
 /** The customer's own phone, drawn on the screen: texts, WhatsApp, mail, a call, and the page behind a link. Everything on it is the same data as in the inbox. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, BatteryFull, CalendarCheck, Check, CheckCheck, ChevronLeft, CreditCard, FileText, Mail, MessageCircle, MessageSquare, Mic, MicOff, Pause, Phone as Handset, PhoneOff, Play, Signal, Star, Wifi } from 'lucide-react';
-import type { ID, Message, WaStatus } from '@/types';
+import type { ID, Invoice, Message, WaStatus } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
+import { cartSum } from '@/store/commerce';
 import { clockTime, cx } from '@/utils';
 import { act, appOf, be, ideas, useLive, writes, type App, type Sheet } from './live';
 import { callIn, hangUp, mute, sayable, talk, useCall } from './call';
@@ -28,7 +29,6 @@ export function Phone({ contactId, size = 'big', app: fixed, className }: { cont
   useEffect(() => setOwn(null), [live?.n, contactId]);
   const list = talked.filter((m) => appOf(m.channel) === app), apps = APPS.filter((a) => a.id === app || talked.some((m) => appOf(m.channel) === a.id) || (mine && a.id !== 'chat')), scroll = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = scroll.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: list.length ? 'smooth' : 'auto' }); }, [list.length, typing, app, contactId, sheet]);
-  useEffect(() => { const el = scroll.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; }); o.observe(el); const t = setTimeout(() => { el.scrollTop = el.scrollHeight; }, 700); return () => { o.disconnect(); clearTimeout(t); }; }, [app, contactId, !!sheet, live?.n, list.length]); // answers to tap take room away: the last message stays in sight
   if (!contact) return null; const name = `${contact.firstName} ${contact.lastName}`.trim(), wa = app === 'whatsapp';
   const W = small ? 'w-[168px] h-[300px] rounded-[26px] p-[5px]' : 'w-[306px] h-[620px] max-h-full rounded-[46px] p-[9px]';
   return (
@@ -72,7 +72,7 @@ function OpenStory({ contactId, s, typing, mine }: { contactId: ID; s: WaStatus;
 
 const cut = (w: string) => (w.length > 74 ? `${w.slice(0, 70).replace(/\s\S*$/, '')}...` : w);
 const LINK = /((?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.example\.com\/?\S*)/g;
-const BUTTON: Record<string, [string, React.ElementType, Sheet['kind']]> = { invoice: ['Pay', CreditCard, 'pay'], estimate: ['Look at the price', FileText, 'yes'], document: ['Read and sign', FileText, 'sign'], day: ['Pick a time', CalendarCheck, 'book'], review: ['Write a review', Star, 'review'] };
+const BUTTON: Record<string, [string, React.ElementType, Sheet['kind']]> = { invoice: ['Pay', CreditCard, 'pay'], checkout: ['Finish the order', CreditCard, 'pay'], estimate: ['Look at the price', FileText, 'yes'], document: ['Read and sign', FileText, 'sign'], day: ['Pick a time', CalendarCheck, 'book'], review: ['Write a review', Star, 'review'] };
 
 function Bubble({ m, wa, small, contactId, mine }: { m: Message; wa: boolean; small: boolean; contactId: ID; mine: boolean }) {
   // on HIS phone he stands on the right and the business on the left
@@ -115,7 +115,7 @@ function Field({ contactId, app, typing, mine }: { contactId: ID; app: App; typi
 /** The page behind a link: pay, say yes, sign, pick a time, review. */
 function Page({ contactId, sheet, mine }: { contactId: ID; sheet: Sheet; mine: boolean }) {
   const s = useStore.getState(), account = useStore((x) => x.account), set = useLive((x) => x.setSheet), [stars, setStars] = useState(5), [words, setWords] = useState(''), [line, setLine] = useState(''), free = useMemo(() => useStore.getState().freeTimes(useStore.getState().calendars[0]?.id, 4), []), [pick, setPick] = useState<number | undefined>(sheet.pick), chosen = sheet.pick ?? pick;
-  const v = sheet.kind === 'pay' ? s.invoices.find((x) => x.id === sheet.id) : undefined, e = sheet.kind === 'yes' ? s.estimates.find((x) => x.id === sheet.id) : undefined, d = sheet.kind === 'sign' ? s.papers.find((x) => x.id === sheet.id) : undefined, done = sheet.step === 2, lines = v?.lineItems ?? e?.lineItems;
+  const cart = sheet.kind === 'pay' ? s.checkouts.find((x) => x.id === sheet.id) : undefined, v = sheet.kind === 'pay' ? (cart ? { id: cart.id, name: 'Your cart', total: cartSum(cart), lineItems: cart.items } as Pick<Invoice, 'id' | 'name' | 'total' | 'lineItems'> : s.invoices.find((x) => x.id === sheet.id)) : undefined, e = sheet.kind === 'yes' ? s.estimates.find((x) => x.id === sheet.id) : undefined, d = sheet.kind === 'sign' ? s.papers.find((x) => x.id === sheet.id) : undefined, done = sheet.step === 2, lines = v?.lineItems ?? e?.lineItems;
   const go = () => { if (sheet.step) return; set(contactId, { ...sheet, step: 1, pick: chosen }); setTimeout(() => { act(contactId, { do: sheet.kind, id: sheet.id } as never, { pick: chosen, stars, words: words.trim() || undefined, signature: line || undefined }); set(contactId, { ...sheet, step: 2, pick: chosen }); }, 650); setTimeout(() => set(contactId), 2600); };
   const label = { pay: `Pay ${usd(v?.total ?? 0)}`, yes: 'Yes, go ahead', sign: 'Sign', book: 'Book', review: 'Post', confirm: 'OK' }[sheet.kind], ok = { pay: 'Paid. Thank you!', yes: 'Thank you! We\'ll be in touch.', sign: 'Signed. Thank you!', book: `You're in: ${chosen !== undefined && free[chosen] ? spoken(free[chosen]) : ''}`, review: 'Thank you!', confirm: 'OK' }[sheet.kind];
   return (
@@ -145,13 +145,18 @@ function Signature({ set, auto }: { set: (path: string) => void; auto: boolean }
 
 /** A call on his phone. */
 function OnTheLine() {
-  const call = useCall((s) => s.call)!, account = useStore((s) => s.account), secs = useSeconds(call.since), says = call.now ?? call.lines[call.lines.length - 1], offer = call.guest ? sayable() : [], [t, setT] = useState('');
+  const call = useCall((s) => s.call)!, account = useStore((s) => s.account), secs = useSeconds(call.since), says = call.now ?? call.lines[call.lines.length - 1], offer = call.guest ? sayable() : [], [t, setT] = useState(''), box = useRef<HTMLDivElement>(null);
+  // the text comes while they still talk: it drops in on top, as it does on every phone
+  const text = useStore((s) => (call.guest && call.texted ? [...s.messages].reverse().find((m) => m.direction === 'outbound' && !m.event && m.channel !== 'call' && s.conversations.find((c) => c.id === m.conversationId)?.contactId === call.contactId)?.body : undefined));
+  const all = call.guest ? [...call.lines, ...(call.now ? [call.now] : [])] : []; useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [all.length, call.now?.text, offer.length]);
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center bg-gradient-to-b from-[#1f2937] to-[#0f172a] px-5 pb-5 pt-8 text-white">
-      <span className={cx('grid shrink-0 place-items-center rounded-full font-semibold', offer.length ? 'h-12 w-12 text-[15px]' : 'h-20 w-20 text-[24px]', call.state === 'rings' && 'kl-ring')} style={{ background: account.color }}>{account.logoText}</span>
-      <p className="mt-4 text-center text-[19px] font-semibold leading-6">{account.name}</p><p className="mt-1 text-[13px] text-white/70">{call.state === 'rings' ? (call.way === 'in' ? 'Calling...' : 'Incoming call') : call.held ? 'On hold' : secs}</p>
-      <div className={cx('min-h-0 w-full flex-1 overflow-y-auto text-center no-bar', offer.length ? 'mt-3' : 'mt-6')}>{says && <p className="text-[15px] leading-[21px]"><span className="block text-[11px] text-white/50">{says.who === 'us' ? account.name : 'You'}</span>{says.text}</p>}</div>
-      {offer.length > 0 && <div className="mb-3 w-full space-y-1.5">{offer.map((o) => <button type="button" key={o} onClick={() => void talk(o)} className="block w-full rounded-xl bg-white/15 px-3 py-2 text-left text-[13px] leading-[17px]">{o}</button>)}</div>}
+    <div className="relative flex min-h-0 flex-1 flex-col items-center bg-gradient-to-b from-[#1f2937] to-[#0f172a] px-4 pb-5 pt-6 text-white">
+      {text && <div data-tour="people.banner" className="kl-drop absolute inset-x-2.5 top-2 z-10 rounded-2xl bg-white px-3 py-2.5 text-left text-[#111827] shadow-[0_10px_30px_rgb(0_0_0/0.45)]"><span className="flex items-center gap-2 text-[11px] text-[#6b7280]"><span className="grid h-5 w-5 place-items-center rounded-md bg-[#34c759] text-white"><MessageCircle size={12} fill="currentColor" /></span><b className="font-semibold text-[#111827]">{account.name}</b><span className="ml-auto">now</span></span><p className="mt-1 text-[13.5px] leading-[18px]">{text}</p></div>}
+      {all.length ? <div className="flex w-full items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold" style={{ background: account.color }}>{account.logoText}</span><span className="min-w-0"><b className="block truncate text-[16px] font-semibold leading-5">{account.name}</b><span className="block text-[13px] tabular-nums text-white/70">{call.held ? 'On hold' : secs}</span></span></div>
+        : <><span className={cx('grid shrink-0 place-items-center rounded-full font-semibold', offer.length ? 'h-12 w-12 text-[15px]' : 'mt-2 h-20 w-20 text-[24px]', call.state === 'rings' && 'kl-ring')} style={{ background: account.color }}>{account.logoText}</span>
+          <p className="mt-4 text-center text-[19px] font-semibold leading-6">{account.name}</p><p className="mt-1 text-[13px] text-white/70">{call.state === 'rings' ? (call.way === 'in' ? 'Calling...' : 'Incoming call') : call.held ? 'On hold' : secs}</p></>}
+      <div ref={box} data-tour="people.words" className={cx('min-h-0 w-full flex-1 overflow-y-auto no-bar', all.length ? 'my-3 space-y-2' : 'mt-6 text-center')}>{all.length ? all.map((l, i) => <p key={i} className={cx('w-fit max-w-[88%] rounded-2xl px-3 py-1.5 text-[14.5px] leading-[19px]', l.who === 'us' ? 'bg-white/15' : 'ml-auto bg-[#2563eb]')}>{l.text}</p>) : says && <p className="text-[15px] leading-[21px]"><span className="block text-[11px] text-white/50">{says.who === 'us' ? account.name : 'You'}</span>{says.text}</p>}</div>
+      {(offer.length > 0 || (call.guest && call.state === 'talks' && !call.voice)) && <div className="mb-3 min-h-[118px] w-full shrink-0 space-y-1.5">{offer.map((o) => <button type="button" key={o} onClick={() => void talk(o)} className="kl-card block w-full rounded-xl border border-white/25 px-3 py-2 text-left text-[13.5px] leading-[17px]">{o}</button>)}</div>}
       {call.guest && call.state === 'talks' && !call.voice && <form className="mb-3 flex w-full gap-2" onSubmit={(e) => { e.preventDefault(); void talk(t); setT(''); }}><input aria-label="Say something" value={t} onChange={(e) => setT(e.target.value)} placeholder="Say something" className="h-9 min-w-0 flex-1 rounded-full bg-white/10 px-3.5 text-[14px] outline-none placeholder:text-white/50" /></form>}
       <div className="flex gap-6">{call.guest && call.state === 'talks' && <button type="button" aria-label="Mute" onClick={mute} className="grid h-14 w-14 place-items-center rounded-full bg-white/15">{call.muted ? <MicOff size={22} /> : <Mic size={22} />}</button>}<button type="button" aria-label="Hang up on this phone" onClick={hangUp} className="grid h-14 w-14 place-items-center rounded-full bg-[#e5484d]"><PhoneOff size={24} /></button></div>
     </div>

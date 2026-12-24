@@ -1,14 +1,14 @@
 /** What the Settings pages share: the head, a table with its foot, a switch, tabs, a card. Sizes from the real pages. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, Copy, Info, Search, X } from 'lucide-react';
+import { ChevronDown, Copy, Info, Search, X, type LucideIcon } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { Popover } from '@/modules/dashboard/Popover';
 
-export function Head({ title, line, children }: { title: string; line?: string; children?: ReactNode }) {
+export function Head({ title, line, big, children }: { title: string; line?: string; /** Business Profile's own, larger and lighter. */ big?: boolean; children?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><h1 className="text-2xl font-semibold text-ink">{title}</h1>{line && <p className="mt-1 text-sm text-ink-muted">{line}</p>}</div>
+    <header className={cx('flex flex-wrap items-start justify-between gap-3', big && 'pb-5 pt-7')}>
+      <div className="min-w-0"><h1 className={big ? 'text-[28px] font-medium leading-9 text-black' : 'text-2xl font-semibold text-ink'}>{title}</h1>{line && <p className={cx('text-ink-muted', big ? 'text-base' : 'mt-1 text-sm')}>{line}</p>}</div>
       {children && <div className="flex flex-wrap items-center gap-2.5">{children}</div>}
     </header>
   );
@@ -70,23 +70,25 @@ export function Sieve({ label, value, options, onPick }: { label: string; value:
   );
 }
 
-export interface Col { name: string; width?: string; right?: boolean }
+export interface Col { name: string; width?: string; right?: boolean; /** Its sign, before the name. */ icon?: LucideIcon; /** No name on it, like over the three dots. */ blank?: boolean }
 export const TD = 'border-b border-r border-line px-4 align-middle last:border-r-0';
 /** A table in the shape of the real ones, twenty lines a page. */
-export function Grid<T extends { id: string }>({ cols, rows, draw, empty, high = 52, foot = 'Rows per page', tour, onOpen }: { cols: Col[]; rows: T[]; draw: (row: T) => ReactNode[]; empty: string; high?: number; foot?: string; tour?: string; onOpen?: (row: T) => void }) {
+export function Grid<T extends { id: string }>({ cols, rows, draw, empty, high = 52, foot = 'Rows per page', tour, onOpen, bulk }: { /** With tick boxes: what a press does with the ones he ticked. */ bulk?: [words: string, does: (ids: string[]) => void]; cols: Col[]; rows: T[]; draw: (row: T) => ReactNode[]; empty: string; high?: number; foot?: string; tour?: string; onOpen?: (row: T) => void }) {
   const [page, setPage] = useState(1), [size, setSize] = useState(20), pages = Math.max(1, Math.ceil(rows.length / size)), at = Math.min(page, pages), shown = rows.slice((at - 1) * size, at * size);
+  const [chosen, setChosen] = useState<string[]>([]), on = chosen.filter((id) => rows.some((r) => r.id === id));
   useEffect(() => setPage(1), [rows.length]);
   const step = 'h-8 rounded border border-line px-2.5 text-13 font-medium text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle disabled:hover:bg-transparent';
   return (
     <div data-tour={tour}>
       <div className="overflow-x-auto rounded-lg border border-line">
         <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left text-sm text-ink-strong">
-          <thead className="bg-surface-sunken"><tr>{cols.map((c) => <th key={c.name} scope="col" style={{ width: c.width }} className={cx(TD, 'h-[42px] whitespace-nowrap font-semibold text-ink', c.right && 'text-center')}>{c.name}</th>)}</tr></thead>
-          <tbody>{shown.map((r) => <tr key={r.id} data-id={r.id} onClick={onOpen && (() => onOpen(r))} className={cx('hover:bg-surface-sunken [&:last-child>td]:border-b-0', onOpen && 'cursor-pointer')}>{draw(r).map((cell, i) => <td key={cols[i].name} style={{ height: high }} className={cx(TD, 'max-w-[320px]', cols[i].right && 'text-center')}>{cell}</td>)}</tr>)}</tbody>
+          <thead className="bg-surface-sunken"><tr>{bulk && <th className={cx(TD, 'h-[42px] w-[30px] !px-2.5')}><input type="checkbox" className="tick" aria-label="Choose all" checked={shown.length > 0 && shown.every((r) => on.includes(r.id))} onChange={(e) => setChosen(e.target.checked ? shown.map((r) => r.id) : [])} /></th>}{cols.map((c) => <th key={c.name} scope="col" style={{ width: c.width }} className={cx(TD, 'h-[42px] whitespace-nowrap font-semibold text-ink', c.right && 'text-center')}>{c.icon ? <span className="inline-flex items-center gap-1.5 font-medium"><c.icon size={15} strokeWidth={1.8} />{c.name}</span> : c.blank ? <span className="sr-only">{c.name}</span> : c.name}</th>)}</tr></thead>
+          <tbody>{shown.map((r) => <tr key={r.id} data-id={r.id} onClick={onOpen && (() => onOpen(r))} className={cx('hover:bg-surface-sunken [&:last-child>td]:border-b-0', onOpen && 'cursor-pointer')}>{bulk && <td className={cx(TD, '!px-2.5')} onClick={(e) => e.stopPropagation()}><input type="checkbox" className="tick" aria-label="Choose this one" checked={on.includes(r.id)} onChange={() => setChosen(on.includes(r.id) ? on.filter((x) => x !== r.id) : [...on, r.id])} /></td>}{draw(r).map((cell, i) => <td key={cols[i].name} style={{ height: high }} className={cx(TD, 'max-w-[320px]', cols[i].right && 'text-center')}>{cell}</td>)}</tr>)}</tbody>
         </table>
         {rows.length === 0 && <p className="py-14 text-center text-sm text-ink-gray">{empty}</p>}
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5 text-13 text-ink-strong">
+        {bulk && on.length > 0 && <button onClick={() => { bulk[1](on); setChosen([]); }} className="mr-auto h-8 rounded border border-line-strong px-3 text-13 font-medium text-bad hover:bg-surface-sunken">{bulk[0]} {on.length}</button>}
         <span>{foot}</span><select aria-label={foot} value={size} onChange={(e) => setSize(Number(e.target.value))} className="h-8 rounded border border-line-strong bg-surface px-1.5 text-sm">{[10, 20, 50].map((n) => <option key={n}>{n}</option>)}</select>
         <span>{rows.length ? `${(at - 1) * size + 1} - ${Math.min(at * size, rows.length)} of ${rows.length}` : '0 of 0'}</span>
         <button className={step} disabled={at <= 1} onClick={() => setPage(at - 1)}>Previous</button><span className="grid h-8 min-w-8 place-items-center rounded border border-brand px-2 font-medium text-brand-link">{at}</span><button className={step} disabled={at >= pages} onClick={() => setPage(at + 1)}>Next</button>
@@ -99,6 +101,6 @@ export function CopyIt({ text, label }: { text: string; label: string }) {
   const say = useStore((s) => s.pushToast);
   return <button type="button" aria-label={label} title="Copy" onClick={(e) => { e.stopPropagation(); void navigator.clipboard?.writeText(text).catch(() => {}); say({ title: 'Copied', variant: 'success' }); }} className="shrink-0 text-ink-gray hover:text-ink"><Copy size={14} /></button>;
 }
-export const key = (group: string, name: string) => `{{${group}.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}}}`;
+export const key = (group: string, name: string) => `{{${group}.${name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}}}`;
 /** 9:00 AM, 9:30 AM ... */
 export const TIMES: [string, string][] = Array.from({ length: 32 }, (_, i) => { const m = 360 + i * 30, h = Math.floor(m / 60); return [String(m), `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`]; });

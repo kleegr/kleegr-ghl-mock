@@ -30,7 +30,7 @@ function goes(s: WaStatus) {
   done.add(s.id); const to = audienceOf(s).sort((a, b) => hash(s.id + a.id) - hash(s.id + b.id)), many = Math.min(to.length, Math.max(3, Math.round(to.length * (0.36 + (hash(s.id) % 24) / 100)))), mine = L().mine, look = to.slice(0, many).filter((c) => c.id !== mine);
   look.forEach((c, i) => later(i < 8 ? 1300 + i * 750 : 7300 + (i - 8) * 1300, () => there(s.id) && S().sawStatus(s.id, c.id, hash(`l${s.id}${c.id}`) % 7 === 0)));
   const [one, two] = look; if (mine && to.some((c) => c.id === mine)) later(1200, () => { useLive.setState((x) => ({ phone: { contactId: mine, app: 'whatsapp', n: (x.phone?.n ?? 0) + 1 }, small: false })); L().setStory(mine, s.id); });
-  if (one) later(1700, () => { const shows = !L().mine && !L().crowd && !useCall.getState().call; if (shows) { L().show(one.id, 'whatsapp'); L().setStory(one.id, s.id); } void says(s, one, shows, 2600); });
+  if (one) later(1700, () => { const shows = !people.ready && !L().mine && !L().crowd && !useCall.getState().call; if (shows) { L().show(one.id, 'whatsapp'); L().setStory(one.id, s.id); } void says(s, one, shows, 2600); });
   if (two) later(11_000, () => void says(s, two, false, 0));
   const next = nextOf(s); if (next) S().addStatus({ ...s, at: new Date(next).toISOString(), viewers: [], replies: [], likes: [] });
 }
@@ -42,7 +42,7 @@ async function says(s: WaStatus, c: Contact, seen: boolean, ms: number) {
   S().hear(c.id, words, { channel: 'whatsapp', status: s.id }); swoosh(); if (seen) useLive.setState((x) => (x.phone?.contactId === c.id ? { phone: { ...x.phone, app: 'whatsapp', n: x.phone.n + 1 } } : {}));
 }
 /** The one whose moment has come goes out. Looks every few seconds and whenever one is written. */
-function due() { const now = Date.now(); S().statuses.filter((s) => !s.draft && +new Date(s.at) <= now + 400 && !s.viewers.length && !done.has(s.id)).slice(0, 3).forEach(goes); }
+function due() { if (people.ready) return; const now = Date.now(); S().statuses.filter((s) => !s.draft && +new Date(s.at) <= now + 400 && !s.viewers.length && !done.has(s.id)).slice(0, 3).forEach(goes); }
 export function startStatuses(): () => void {
   let rev = S().demoRevision; const first = setTimeout(due, 1500), t = setInterval(due, 5000), off = useStore.subscribe((s, was) => { if (s.demoRevision !== rev) { rev = s.demoRevision; jobs.forEach(clearTimeout); jobs = []; done.clear(); } else if (s.statuses !== was.statuses && s.statuses.length >= was.statuses.length) setTimeout(due, 0); });
   return () => { clearTimeout(first); clearInterval(t); off(); };

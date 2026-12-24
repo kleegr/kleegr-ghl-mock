@@ -3,15 +3,25 @@
  * `findIndustry` hears which one he means.
  */
 import { everybody, rowsOf, whenFrom, type Industry, type KitPlan, type Rows } from './kit';
+import { accounting } from './accounting';
+import { autoRepair } from './auto-repair';
 import { construction } from './construction';
+import { onlineStore } from './e-commerce';
 import { electricians } from './electricians';
 import { homeServices } from './home-services';
 import { insurance } from './insurance';
+import { lawFirm } from './law-firm';
+import { mortgage } from './mortgage';
+import { medicalDental } from './medical-dental';
 import { propertyManagement } from './property-management';
+import { realEstate } from './real-estate';
+import { restaurant } from './restaurant';
+import { retail } from './retail';
 import { soloContractor } from './solo-contractor';
+import { wigSalon } from './salon-spa';
 import { staffing } from './staffing';
 
-export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance];
+export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon, autoRepair, lawFirm, mortgage, restaurant, onlineStore];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 
@@ -23,7 +33,7 @@ export function findIndustry(said: string): Industry | undefined {
 }
 /** The plan that makes the whole account. `kit` tells seed.ts whose own things go over it. */
 export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => { const t = whenFrom(now); return { ...x.plan(t), kit: x.key, people: everybody(x.kit(t)) }; };
-export const lookOf = (x: Industry) => ({ names: { ...x.names, Tradepages: x.special.name }, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top.map((p) => (p === 'special' ? '/special' : p)) });
+export const lookOf = (x: Industry) => ({ names: { ...x.names, 'Your business': x.special.name }, uses: x.uses, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top.map((p) => (p === 'special' ? '/special' : p)) });
 /** How the assistant (src/assistant/ready.ts) takes a trade off the shelf. The plan is made fresh each time, so its Mondays are the coming ones. */
 export const trades = INDUSTRIES.map((x) => ({ id: x.key, name: x.label, first: true, offers: x.offers.map((o) => o.say), get plan() { return planOf(x); } }));
 export const findTrade = (words: string) => { const x = findIndustry(words); return x && trades.find((t) => t.id === x.key); };

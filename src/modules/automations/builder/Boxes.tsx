@@ -12,13 +12,13 @@ export type Glow = 'now' | 'waits' | 'done' | undefined;
 const GLOW: Record<string, string> = { now: 'border-brand ring-4 ring-brand/20', waits: 'border-[#7a5af8] ring-4 ring-[#7a5af8]/20', done: 'border-[#75e0a7]' };
 
 export const StepBox = memo(function StepBox({ box, step, users, on, glow, first, last, deeds }: { box: Box; step: Step; users: User[]; on: boolean; glow: Glow; first: boolean; last: boolean; deeds: BoxDeeds }) {
-  const words = boxWords(step, { users }), { title } = words, line = plain(words.line);
+  const words = boxWords(step, { users }), { title } = words, long = step.kind === 'if' && title.length > 22, line = long ? '' : plain(words.line); // a long condition takes both lines
   return (
     <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: H }}>
       <div role="button" tabIndex={0} data-id={step.id} data-tour="automations.actionNode" aria-label={`${title}: ${line}`} aria-pressed={on} onClick={() => deeds.pick(step.id)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); deeds.pick(step.id); } if (e.target === e.currentTarget && (e.key === 'Delete' || e.key === 'Backspace')) deeds.remove(step.id); }}
         className={cx('animate-pop relative flex h-full w-full cursor-pointer items-center gap-2.5 rounded-lg border bg-surface pl-2.5 pr-1 shadow-[0_1px_3px_0_rgb(16_24_40/0.08)] outline-none transition-shadow hover:shadow-pop focus-visible:ring-2 focus-visible:ring-brand/40', glow ? GLOW[glow] : on ? 'border-brand ring-2 ring-brand/20' : 'border-line')}>
         <KindIcon step={step.kind} />
-        <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium leading-[18px] text-ink">{title}</span>{line && <span className="block truncate text-xs text-ink-gray">{line}</span>}</span>
+        <span className="min-w-0 flex-1"><span className={cx('text-[13px] font-medium leading-[18px] text-ink', long ? 'line-clamp-2' : 'block truncate')}>{title}</span>{line && <span className="line-clamp-2 text-xs leading-[15px] text-ink-gray">{line}</span>}</span>
         <Dots label={`More for ${title}`} items={[{ label: 'Move up', icon: ArrowUp, off: first, run: () => deeds.move(step.id, -1) }, { label: 'Move down', icon: ArrowDown, off: last, run: () => deeds.move(step.id, 1) }, { label: 'Copy', icon: Copy, run: () => deeds.copy(step.id) }, { label: 'Delete', icon: Trash2, bad: true, run: () => deeds.remove(step.id) }]} />
         {glow === 'done' && <span className="animate-pop absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-[#12b76a] text-white"><Check size={13} strokeWidth={3} /></span>}
       </div>

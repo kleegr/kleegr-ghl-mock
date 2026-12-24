@@ -5,6 +5,7 @@
  */
 import type { Contact, ID, VoiceAgent } from '@/types';
 import { HOUR, MIN, nextOpen } from '@/data/hours';
+import { baseFor, baseOf } from '@/store/ai';
 import { spoken } from '@/store/base';
 import type { State } from './askRead';
 
@@ -40,7 +41,7 @@ export class PhoneTalk {
     if (this.last.which) return `The ${need}.`;
     if (this.last.offers) return 'The first one is good.';
     if (!this.at && this.more === 0) { this.more = 2; return 'Okay. When could you see me?'; }
-    if (this.at && this.more === 0) { this.more = 1; const f = this.get().knowledge.find((k) => !this.lines.some((l) => l.text === k.a) && !/how much|how long|price/i.test(k.q)); if (f) return `One more thing. ${f.q}`; }
+    if (this.at && this.more === 0) { this.more = 1; const s = this.get(), f = s.knowledge.find((k) => baseOf(k) === baseFor(s, s.voiceAgents.find((a) => a.id === this.agent.id)) && !this.lines.some((l) => l.text === k.a) && !/how much|how long|price/i.test(k.q)); if (f) return `One more thing. ${f.q}`; }
     return 'No, that\'s all. Thank you!';
   }
   /** The caller said this. Gives back what the AI answers. */

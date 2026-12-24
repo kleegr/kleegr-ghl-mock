@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import { cx, fullName } from '@/utils';
 import { SiteView } from './SiteView';
+import { useFreshPage } from '@/people/fresh';
 
 export const slugOf = (slug: string) => slug.replace(/^\//, '') || 'home';
 
@@ -17,7 +18,7 @@ export function LivePage() {
   const { slug = 'home' } = useParams(), navigate = useNavigate(), go = useGo(), tiny = useShell((s) => s.tiny);
   const pages = useStore((s) => s.pages), account = useStore((s) => s.account), page = pages.find((p) => slugOf(p.slug) === slug) ?? pages.find((p) => p.id === slug);
   const [phone, setPhone] = useState(false), [came, setCame] = useState<ID | null>(null), small = phone || tiny;
-  usePagePath(page?.name ?? 'Website');
+  usePagePath(page?.name ?? 'Website', [], 'websites'); useFreshPage(); // on top it says Sites, Websites
   if (!page) return <Navigate to="/sites?tab=websites" replace />;
   const press = (words: string) => {
     const w = words.toLowerCase(), to = pages.find((p) => p.name.toLowerCase() === w); if (to) return navigate(`/sites/${slugOf(to.slug)}`); if (/\btime\b|\bbook|appointment/.test(w)) return navigate('/book');

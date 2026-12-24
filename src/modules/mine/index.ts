@@ -13,6 +13,6 @@ export async function takeHome(forget: string[] = []): Promise<{ link: string; c
   const code = await save(packVersion(undefined, forget)).catch(() => undefined); return code ? { code, link: `${HOME}${PATH}#${code}` } : undefined;
 }
 /** He's at home, in his own version. */
-export const useHome = create<{ version?: Version; set: (version?: Version) => void }>()((set) => ({ set: (version) => set({ version }) }));
+export const useHome = create<{ version?: Version; set: (version?: Version) => void; /** He closed the offer at the foot. */ shut?: boolean; close: () => void }>()((set) => ({ set: (version) => set({ version, shut: false }), close: () => set({ shut: true }) }));
 
 if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrMine: { takeHome, keepWith, pack: packVersion } });

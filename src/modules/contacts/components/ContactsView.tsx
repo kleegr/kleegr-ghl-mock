@@ -101,7 +101,7 @@ export function ContactsView() {
   const chosen = selected.filter((id) => found.some((c) => c.id === id));
   const flip = (id: string) => setSelected((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
 
-  const tool = 'flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-13 font-medium text-[#374151] hover:bg-surface-sunken';
+  const tool = 'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2 text-13 font-medium text-[#374151] hover:bg-surface-sunken';
   const pick = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
   const pop = 'animate-pop absolute top-full z-30 mt-1 rounded-lg border border-line bg-surface py-1 shadow-pop';
   const open = (m: Menu) => () => setMenu(menu === m ? null : m);
@@ -157,8 +157,8 @@ export function ContactsView() {
         </div>
       </div>
 
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5 max-[700px]:h-auto max-[700px]:flex-wrap max-[700px]:gap-y-1 max-[700px]:py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 max-[700px]:gap-0">
           <span data-pop className="relative"><button onClick={open('group')} className={cx(tool, group && 'text-brand')}><StretchHorizontal size={15} />Group</button>{menu === 'group' && <span className={cx(pop, 'left-0 w-48')}>{GROUPS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setGroup(id); setMenu(null); }}>{label}{tick(group === id)}</button>)}</span>}</span>
           <span data-pop className="relative"><button onClick={open('fields')} className={tool}><Columns3 size={15} />{columns.length + 1}/{COLUMNS.length + 1} Fields</button>{menu === 'fields' && <span className={cx(pop, 'left-0 max-h-80 w-56 overflow-y-auto')}>{COLUMNS.map((c) => <label key={c.id} className={cx(pick, 'cursor-pointer')}><input type="checkbox" className="tick" checked={columns.includes(c.id)} onChange={() => setColumns(columns.includes(c.id) ? columns.filter((x) => x !== c.id) : [...columns, c.id])} />{c.label.replace(' (EST)', '')}</label>)}</span>}</span>
           <button onClick={() => setFiltering(true)} data-tour="contacts.advancedFiltersButton" className={cx(tool, filters > 0 && 'bg-brand-soft text-brand')}><ListFilter size={15} />Filters{filters > 0 && ` (${filters})`}</button>

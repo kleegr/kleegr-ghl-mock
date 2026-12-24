@@ -1,8 +1,8 @@
 /* Answers to tap, for when it's too loud to talk or somebody doesn't like to. They come out of what was just asked. */
 const cap = (s: string) => { const t = s.replace(/^(the|a|an) /i, (x) => x.toLowerCase()).trim(); return t ? t[0].toUpperCase() + t.slice(1) : ''; }, few = (s: string) => s.trim().split(/\s+/).length;
-export function answers(line: string, trades: string[], bothers: string[] = []): string[] {
+export function answers(line: string, bothers: string[] = []): string[] {
   const q = (line.match(/[^.!?]*\?/g) || []).pop()?.trim().replace(/^[\s"“,—-]+/, ''); if (!q) return []; const low = q.toLowerCase();
-  if (/what (do|kind|type|sort|line|business|is it you|'s your)|which business|your business\?|do you do\b/.test(low) && /\b(do|business|trade|line of|company)\b/.test(low) && !/what does your/.test(low)) return trades.slice(0, 6);
+  if (/what (do|kind|type|sort|line|business|is it you|'s your)|which business|your business\?|do you do\b/.test(low) && /\b(do|business|trade|line of|company)\b/.test(low) && !/what does your/.test(low)) return []; // his business stands in the row on top, or he says it
   if (/\b(bothers?|bugs|hurts?|annoys|worst|hardest|biggest|headache|drives you|goes wrong|went wrong)\b/.test(low) && bothers.length) return bothers;
   if (/\bhow many\b/.test(low)) return ['Two or three', 'Five to ten', 'More than ten'];
   if (/\bwho\b.*\b(answers?|picks? up|calls?|handles?|does|writes?)\b/.test(low)) return ['I do', 'Somebody in the office', 'Nobody, really'];

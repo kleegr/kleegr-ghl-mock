@@ -6,6 +6,8 @@ import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
 import { Button, EmptyState } from '@/components/ui/primitives';
 import { TRIGGERS } from '@/data/rules';
+import { resting } from '@/data/rests';
+import { usePref } from '@/modules/settings/usePref';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
@@ -27,6 +29,7 @@ const groupsOf = (w: Workflow) => (w.triggers ?? []).map((t) => TRIGGERS.find((x
 export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: string) => void; missing: boolean }) {
   const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), removeWorkflow = useStore((s) => s.removeWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
+  const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
   const kept = useKept(), [folder, setFolder] = useState(''), [naming, setNaming] = useState<'folder' | 'list' | null>(null), [order, setOrder] = useState<'new' | 'name'>('new'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
   const [show, setShow] = useState<Show>('all'), [words, setWords] = useState(''), [group, setGroup] = useState(''), [page, setPage] = useState(0), [filter, setFilter] = useState(false);
   const [making, setMaking] = useState<'new' | 'ai' | null>(null), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
@@ -50,16 +53,16 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
           <h1 className="mr-auto text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" className={big} onClick={() => setNaming('folder')}><FolderPlus size={16} />Create folder</Button>
-            <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>
+            {ai && <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>}
             <Button className={big} onClick={() => setMaking('new')} data-tour="automations.addButton"><Plus size={17} />Create workflow</Button>
           </div>
         </div>
         {missing && <p role="status" className="mt-4 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm text-ink-muted">That workflow isn't there any more. These are all you have.</p>}
 
-        <div role="tablist" aria-label="Which workflows" className="mt-4 flex gap-3 border-b border-line">
-          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={show === id && !list} onClick={() => { setShow(id); setGroup(''); setPage(0); }} className={cx('-mb-px border-b-2 px-2.5 pb-2.5 pt-1 text-sm', show === id && !list ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{label}</button>)}
-          {kept.lists.map((l) => <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id} onClick={() => { setShow('all'); setGroup(l.group); setPage(0); }} className={cx('-mb-px border-b-2 px-2.5 pb-2.5 pt-1 text-sm', list?.id === l.id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{l.name}</button>)}
-          <button type="button" onClick={() => setNaming('list')} className="mb-2 flex items-center gap-1.5 border-l border-line pl-4 text-sm text-ink-muted hover:text-ink"><Plus size={15} />New smart list</button>
+        <div role="tablist" aria-label="Which workflows" className="mt-4 flex gap-3 overflow-x-auto overflow-y-hidden border-b border-line sm:overflow-visible">
+          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={show === id && !list} onClick={() => { setShow(id); setGroup(''); setPage(0); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', show === id && !list ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{label}</button>)}
+          {kept.lists.map((l) => <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id} onClick={() => { setShow('all'); setGroup(l.group); setPage(0); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', list?.id === l.id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{l.name}</button>)}
+          <button type="button" onClick={() => setNaming('list')} className="mb-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-line pl-4 text-sm text-ink-muted hover:text-ink"><Plus size={15} />New smart list</button>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -84,9 +87,9 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
         </div>
 
         {show === 'all' && !group && <p className="mb-1.5 mt-5 flex items-center gap-1.5 px-4 text-sm text-ink">{folder ? <><button type="button" onClick={() => setFolder('')} className="text-ink-gray hover:text-ink">Home</button><ChevronRight size={14} className="text-ink-subtle" />{folder}</> : 'Home'}</p>}
-        <div className={cx('rounded-lg border border-line', (show !== 'all' || group) && 'mt-4')} data-tour="automations.list">
-          <table className="w-full table-fixed border-collapse text-sm">
-            <colgroup><col className="w-[62px]" /><col /><col className="w-[112px]" /><col className="w-[110px]" /><col className="w-[110px]" /><col className={cx('hidden w-[142px]', !week && 'md:table-column')} /><col className={cx('hidden w-[142px]', !week && 'lg:table-column')} /><col className="w-[72px]" /><col className="w-[52px]" /></colgroup>
+        <div className={cx('rounded-lg border border-line max-[760px]:overflow-x-auto', (show !== 'all' || group) && 'mt-4')} data-tour="automations.list">
+          <table className="w-full table-fixed border-collapse text-sm max-[760px]:min-w-[720px]">
+            <colgroup><col className="w-[62px]" /><col /><col className="w-[108px]" /><col className="w-[96px] xl:w-[110px]" /><col className="w-[92px] xl:w-[110px]" /><col className={cx('hidden w-[120px] xl:w-[142px]', !week && 'md:table-column')} /><col className={cx('hidden w-[142px]', !week && 'lg:table-column')} /><col className="w-[72px]" /><col className="w-[52px]" /></colgroup>
             <thead><tr className="border-b border-line text-left text-[13px] text-ink-muted [&>th]:bg-surface-sunken [&>th]:font-medium">
               <th className="h-10 rounded-tl-lg pl-5"><span className="flex items-center gap-2.5"><input type="checkbox" className="tick" aria-label="Choose all" checked={rows.length > 0 && rows.every((w) => sel.includes(w.id))} onChange={(e) => setSel(e.target.checked ? rows.map((w) => w.id) : [])} /><ChevronDown size={13} /></span></th><th className="px-3">Name</th><th className="px-3">Status</th><th className="px-3">Total enrolled</th><th className="px-3">Active enrolled</th><th className={cx('hidden px-3', !week && 'md:table-cell')}>Last updated</th><th className={cx('hidden px-3', !week && 'lg:table-cell')}>Created on</th><th className="px-1"><span className="flex items-center gap-1">Stats<Info size={13} /></span></th><th className="rounded-tr-lg"><span className="sr-only">More</span></th>
             </tr></thead>
@@ -98,7 +101,7 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
                   <tr key={w.id} data-id={w.id} data-tour="automations.row" onClick={() => !gone && onOpen(w.id)} className="h-[64px] cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken">
                     <td className="pl-5" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="tick" aria-label={`Choose ${w.name}`} checked={sel.includes(w.id)} onChange={() => setSel(sel.includes(w.id) ? sel.filter((x) => x !== w.id) : [...sel, w.id])} /></td>
                     <td className="px-3"><button type="button" disabled={gone} onClick={(e) => { e.stopPropagation(); onOpen(w.id); }} className="flex max-w-full items-center gap-2 text-left text-sm text-ink hover:text-brand-link"><span className="min-w-0 truncate">{w.name}</span>{!gone && <ExternalLink size={14} className="shrink-0 text-ink-gray" />}</button></td>
-                    <td className="px-3"><button type="button" data-tour="automations.publishToggle" disabled={gone || (!live && empty)} onClick={(e) => { e.stopPropagation(); switchWorkflow(w.id, !live); }} aria-label={live ? `Switch off ${w.name}` : `Switch on ${w.name}`} title={live ? 'Press to switch it off' : 'Press to switch it on'}><StatusPill on={live} /></button></td>
+                    <td className="px-3"><button type="button" data-tour="automations.publishToggle" disabled={gone || (!live && empty)} onClick={(e) => { e.stopPropagation(); switchWorkflow(w.id, !live); }} aria-label={live ? `Switch off ${w.name}` : `Switch on ${w.name}`} title={live ? 'Press to switch it off' : 'Press to switch it on'}>{live && resting(all, w.id) ? <span className="inline-flex h-6 items-center rounded-full bg-warn-soft px-2 text-13 font-medium text-warn" title={`Paused until ${new Date(resting(all, w.id)!.to).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`}>Paused</span> : <StatusPill on={live} />}</button></td>
                     {([['history', Math.max(w.enrolled, n.all)], ['active', n.now]] as const).map(([part, value]) => <td key={part} className="px-3"><button type="button" disabled={gone} onClick={(e) => { e.stopPropagation(); onOpen(w.id, part); }} className="min-w-8 text-left text-sm font-medium tabular-nums text-brand hover:underline" aria-label={`${value} ${part === 'active' ? 'active' : 'enrolled'} in ${w.name}`}>{value}</button></td>)}
                     <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'md:table-cell')}>{longDate(w.lastUpdatedAt)}</td>
                     <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'lg:table-cell')}>{longDate(w.createdAt ?? w.lastUpdatedAt)}</td>

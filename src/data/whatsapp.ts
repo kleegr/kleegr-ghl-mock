@@ -5,13 +5,15 @@
  * is answered: who waits for an answer is told by the inbox alone.
  */
 import type { Contact, Conversation, DemoData, ID, Message, WaNote } from '@/types';
-import { addDays, at, DAY, HOUR, MIN, startOfDay, weekday } from './hours';
+import { addDays, at, DAY, HOUR, MIN, startOfDay, awake, weekday } from './hours';
 import { pick } from './rand';
 
 type Line = { me?: boolean; words: string; voice?: number; auto?: string; by?: ID; from?: string; face?: string; file?: string; ref?: Message['ref']; star?: boolean };
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
 /** "Stern, bathroom" is about the bathroom. */
+/** "Boiler" is the boiler, "Union Road 3L" stays, and "Before it sells" is no thing at all. */
+const theThing = (x: string) => (/\d|^\w+ [A-Z]/.test(x) ? x : /^(before|after|in|on|at|until|next|when|for|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(x) ? 'the job' : `the ${low(x).replace(/^(an?|the|my|our) /, '')}`);
 const about = (name: string) => { const [, ...rest] = name.split(', '); return rest.length ? rest.join(', ') : ''; };
 
 /** What a happy customer says, in his trade. `not`: people who are in the contacts, but aren't customers. */
@@ -31,7 +33,7 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
   let n = 0;
   /** One chat, its last word at `end`. Nothing on Friday afternoon or Saturday, nothing ahead of now. */
   const chat = (c: { id: ID } | { group: NonNullable<Conversation['group']>; key: string }, lines: Line[], end: number, more: Partial<Conversation> = {}) => {
-    n += 1; const id = `conv_w${n}`, last = Math.min(weekday(end), now - 4 * MIN), first = last - (lines.length - 1) * 5 * MIN, fits = weekday(first) === first ? 5 * MIN : MIN, contactId = 'id' in c ? c.id : c.key;
+    n += 1; const id = `conv_w${n}`, last = Math.min(weekday(awake(end)), now - 4 * MIN), first = last - (lines.length - 1) * 5 * MIN, fits = weekday(first) === first ? 5 * MIN : MIN, contactId = 'id' in c ? c.id : c.key;
     const l: Message[] = lines.map((x, i) => ({
       id: `msg_w${n}_${i}`, conversationId: id, direction: x.me ? 'outbound' : 'inbound', channel: 'whatsapp', body: x.words, createdAt: iso(last - (lines.length - 1 - i) * fits), status: x.me ? 'read' : undefined, by: x.me && !x.auto ? x.by ?? office.id : undefined, auto: x.auto, voice: x.voice, from: x.from, attachments: x.file ? [x.file] : undefined, ref: x.ref, starred: x.star || undefined,
       reactions: x.face ? [{ emoji: x.face, by: x.me ? contactId : 'me' }] : undefined,
@@ -73,26 +75,26 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
   }
   k = 0;
   for (const o of d.opportunities.filter((x) => x.status === 'open' && about(x.name))) {
-    const c = free.find((x) => x.id === o.contactId && !used.has(x.id)); if (!c || k > 2) continue; take(c); const it = low(about(o.name)), est = d.estimates.find((e) => e.contactId === c.id && e.status !== 'draft');
+    const c = free.find((x) => x.id === o.contactId && !used.has(x.id)); if (!c || k > 2) continue; take(c); const it = theThing(about(o.name)), est = d.estimates.find((e) => e.contactId === c.id && e.status !== 'draft');
     chat(c, [[
       { words: `Hi, any news about ${it}?` }, { me: true, words: est ? `Yes, just finished it. Here's everything on one page.` : 'We\'re on it. You hear from me before the end of the day.', file: est ? `Estimate ${est.number}.pdf` : undefined }, { words: 'Perfect, thank you', face: '👍' },
     ], [
-      { words: `Good morning, it's about ${it}. Call me when you have a minute?` }, { me: true, words: 'Good morning! I call you at eleven, is that good?' }, { words: 'Perfect' }, { me: true, words: 'Good talking to you. I wrote down everything you said, and it\'s all in your file. Thank you!', face: '👍' },
+      { words: `Good morning, it's about ${it}. Call me when you have a minute?` }, { me: true, words: 'Good morning! I call you in five minutes, is that good?' }, { words: 'Perfect' }, { me: true, words: 'Good talking to you. I wrote down everything you said, and it\'s all in your file. Thank you!', face: '👍' },
     ], [
       { me: true, words: `Hi ${c.firstName}, I have what you asked for about ${it}. When is a good time?` }, { words: 'Tonight after 8' }, { me: true, words: 'Great, I write you at 8.', face: '👍' },
-    ]][k], now - [27 * HOUR, 3.2 * DAY, 6.1 * DAY][k], k === 2 ? { muted: true } : {}); k++;
+    ]][k], k ? weekday(at(addDays(today, k === 1 ? -3 : -6), k === 1 ? 620 : 910)) : now - 27 * HOUR, k === 2 ? { muted: true } : {}); k++;
   }
 
   // ── a second group: a customer together with the people who take care of him ──
   const deal = d.opportunities.find((o) => o.status === 'won' && about(o.name) && d.contacts.some((c) => c.id === o.contactId && c.lastName)) ?? d.opportunities.find((o) => o.status === 'won'), with_ = deal && d.contacts.find((c) => c.id === deal.contactId);
   if (deal && with_ && staff.length > 2) {
     const a = staff[2], b = staff[3] ?? staff[1], his = `${with_.firstName} ${with_.lastName}`;
-    chat({ group: { name: about(deal.name) && deal.name.length < 34 ? deal.name : `${with_.lastName}, ${low(deal.name).slice(0, 26)}`, members: [his, office.name, a.name, b.name], about: 'Everybody who has to know, in one place.' }, key: 'group_2' }, [
+    chat({ group: { name: about(deal.name) && deal.name.length < 34 ? deal.name : `${with_.lastName}, ${low(about(deal.name) || deal.name).split(' ').slice(0, 3).join(' ').replace(/[,.:;]$/, '')}`, members: [his, office.name, a.name, b.name], about: 'Everybody who has to know, in one place.' }, key: 'group_2' }, [
       { me: true, by: office.id, words: `Good morning ${with_.firstName}! In this group you have everybody who takes care of you. Write here, and the right one answers.` }, { from: his, words: 'Very nice, thank you' }, { from: a.name, words: 'Hi! If you need anything, I\'m right here' }, { from: his, words: 'So I don\'t have to look for four phone numbers any more?' }, { from: b.name, words: 'No, only this group 😊', face: '👍' }, { me: true, by: office.id, words: 'Exactly.', face: '❤️' },
     ], now > at(today, 640) ? at(today, 556) : weekday(at(addDays(today, -1), 556)));
   }
   const team = conversations.find((c) => c.id === 'conv_group');
-  if (team) { team.pinned = true; const l = messages.filter((m) => m.conversationId === team.id); l[1]?.body && (l[1].reactions = [{ emoji: '👍', by: 'me' }]); }
+  if (team) { team.pinned = true; const l = messages.filter((m) => m.conversationId === team.id); if (l[0] && +new Date(l[0].createdAt) >= today && now > at(today, 530)) { l.forEach((m, i) => { m.createdAt = new Date(at(today, 484) + i * 4 * MIN).toISOString(); }); team.lastMessageAt = l[l.length - 1].createdAt; } /* "Good morning" stands in the morning, whenever the demo starts */ l[1]?.body && (l[1].reactions = [{ emoji: '👍', by: 'me' }]); }
   else if (staff.length > 2) chat({ group: { name: `${d.account.name}, team`, members: staff.slice(1, 5).map((u) => u.name) }, key: 'group_1' }, [
     { from: staff[1].name, words: `Good morning. ${d.account.work.many} for today are in the calendar.` }, { from: staff[2].name, words: 'Got it, leaving now', face: '👍' }, { from: (staff[3] ?? staff[1]).name, words: `Does anybody have the key for ${d.contacts[8]?.street ?? 'Maple Lane'}?` }, { from: staff[1].name, words: 'It\'s in the office, top drawer' }, { from: (staff[3] ?? staff[1]).name, words: 'Thanks' },
   ], now - 95 * MIN, { pinned: true });
@@ -111,12 +113,14 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
 function notes(d: DemoData, now: number, today: number, first: string): WaNote[] {
   const iso = (t: number) => new Date(t).toISOString(), morning = weekday(now > at(today, 485) ? at(today, 480) : at(addDays(today, -1), 480)), before = weekday(at(addDays(startOfDay(morning), -1), 972)), who = (id: ID) => { const c = d.contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : 'Somebody'; };
   const clock = (t: string) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), onDay = d.appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && startOfDay(+new Date(a.startTime)) === startOfDay(morning)).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
+  /** Nothing today: then the next day that has something. */
+  const ahead = d.appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && +new Date(a.startTime) > morning).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))[0], aheads = ahead ? d.appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && startOfDay(+new Date(a.startTime)) === startOfDay(+new Date(ahead.startTime))).length : 0;
   const owe = d.invoices.filter((v) => (v.status === 'sent' || v.status === 'overdue') && +new Date(v.issuedAt) < before).sort((a, b) => +new Date(a.issuedAt) - +new Date(b.issuedAt)), total = owe.reduce((s, v) => s + v.total, 0), was = startOfDay(before), paid = d.invoices.filter((v) => v.status === 'paid' && v.paidAt && startOfDay(+new Date(v.paidAt)) === was), got = paid.reduce((s, v) => s + v.total, 0);
   const l: WaNote[] = [];
   if (owe.length) l.push(
     { id: 'wn_1', me: true, at: iso(before), body: 'Who still owes me money?', voice: 3, read: true },
     { id: 'wn_2', me: false, at: iso(before + 20_000), body: `*${owe.length} open ${owe.length === 1 ? 'bill' : 'bills'}, together ${usd(total)}.*\n\n${owe.slice(0, 4).map((v) => `• ${who(v.contactId)}: ${usd(v.total)}`).join('\n')}${owe.length > 4 ? `\n• and ${owe.length - 4} more` : ''}`, go: { path: '/payments?tab=invoices' }, shows: { kind: 'list', ids: [] } },
   );
-  l.push({ id: 'wn_3', me: false, at: iso(morning), body: `Good morning ${first} ☀️\n\n${onDay.length ? `*Today: ${onDay.length} ${onDay.length === 1 ? 'appointment' : 'appointments'}.* The first one is ${who(onDay[0].contactId)} at ${clock(onDay[0].startTime)}.` : '*Nothing on the calendar today.*'}${got ? `\n${startOfDay(morning) - was < 1.5 * DAY ? 'Yesterday' : `On ${new Date(was).toLocaleDateString('en-US', { weekday: 'long' })}`} ${usd(got)} came in.` : ''}`, go: { path: '/calendars' }, shows: { kind: 'list', ids: [] } });
+  l.push({ id: 'wn_3', me: false, at: iso(morning), body: `Good morning ${first} ☀️\n\n${onDay.length ? `*Today: ${onDay.length} ${onDay.length === 1 ? 'appointment' : 'appointments'}.* The first one is ${who(onDay[0].contactId)} at ${clock(onDay[0].startTime)}.` : ahead ? `*Nothing on the calendar today.* Next is ${new Date(ahead.startTime).toLocaleDateString('en-US', { weekday: 'long' })}, ${aheads} ${aheads === 1 ? 'appointment' : 'appointments'}, the first one is ${who(ahead.contactId)} at ${clock(ahead.startTime)}.` : '*Nothing on the calendar today.*'}${got ? `\n${startOfDay(morning) - was < 1.5 * DAY ? 'Yesterday' : `On ${new Date(was).toLocaleDateString('en-US', { weekday: 'long' })}`} ${usd(got)} came in.` : ''}`, go: { path: '/calendars' }, shows: { kind: 'list', ids: [] } });
   return l;
 }

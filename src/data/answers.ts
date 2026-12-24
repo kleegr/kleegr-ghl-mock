@@ -39,6 +39,7 @@ function told(rules: string[], w: string, owner: string): string | undefined {
 
 export function reply(words: string, k: Known, before: string[] = []): Reply {
   const first = asks(k.rules), said = before[before.length - 1] ?? '', question = first ? `What's the ${first}?` : '';
+  const ai = robot(words, k, before); if (ai) return ai;
   if (first && !/^(hi|hello|hey|thanks|thank you|bye|good (morning|afternoon))\b[^?]*$/i.test(words.trim()) && !/(speak|talk).*(person|human|somebody)|angry|lawyer/i.test(words)) {
     if (said.endsWith(question)) { const r = answer(before[before.length - 2] ?? words, k, before.slice(0, -2)); return { ...r, text: `Thank you. ${r.text.replace(/^Sure\. /, '')}` }; }
     if (!before.some((b) => b.endsWith(question))) return { text: `Sure. ${question}` };
@@ -46,8 +47,21 @@ export function reply(words: string, k: Known, before: string[] = []): Reply {
   return answer(words, k, before);
 }
 function answer(words: string, k: Known, before: string[]): Reply {
+  const ai = robot(words, k, before); if (ai) return ai;
   const x = told(k.rules, words, k.account.owner), more = x && isPrice(words) && k.free.length > 1 ? ` When can we see you, ${either(k.free)}?` : '', r: Reply = x ? { text: x + more, offers: !!more } : plainly(words, k, before);
   return k.short ? { ...r, text: r.offers ? r.text : r.text.split(/(?<=[.!?]) /)[0] } : r;
+}
+/** "Are you a robot?", in all the ways people ask it, the rude ones too. */
+export const ROBOT = /\b(are|r) (you|u|we|this) .{0,26}\b(robot|bot|machine|computer|recording|real|human|person|ai|a\.i|alive)\b|\b(is|am) (this|that|it|i) .{0,30}\b(robot|bot|machine|computer|recording|ai|a\.i|human|real|person)\b|\b(you'?re|you are|sounds? like|this is|it'?s) (just )?(a|an|another|some|one of those)?\s*(stupid |dumb |damn |freaking )?(robot|bot|machine|computer|recording|ai)\b|\b(robots?|chatbots?|bots?)\b|\breal (person|human|man|woman)\b|\b(any|some)(body|one) (real|there who'?s real|alive)\b/i;
+/** She says the truth at once, in one friendly sentence, and goes on with what they were at. */
+function robot(w: string, k: Known, before: string[]): Reply | undefined {
+  const last = before[before.length - 1] ?? '', offer = /\bor\b.*\?/.test(last) && timesIn(last).length > 1 && k.free.length > 1;
+  if (/or can i help\?$/i.test(last) && /^(yes|yeah|yep|please|ok|sure|a person|somebody|someone|the first)\b/i.test(w) && !/\b(you|help)\b/i.test(w)) return { text: 'I\'m giving this to a person right now. You\'ll hear from them today.', hand: true };
+  if (!ROBOT.test(w) || /robot vac/i.test(w) || /\b(speak|talk|get|give|want|need|connect|transfer|pass|send)\b.{0,24}\b(human|person|somebody|someone)\b/i.test(w) && !/\b(am i|are you|is this|is that)\b/i.test(w)) return undefined;
+  if (/\b(speak|talk|get|give|want|need|connect|transfer|pass)\b.{0,24}\b(human|person|somebody|someone)\b/i.test(w.replace(/\b(am i|are you|is this|is that)\b[^.?!]*[.?!]?/gi, ''))) return { text: 'Yes, I\'m the office\'s AI. I\'m giving this to a person right now, you\'ll hear from them today.', hand: true };
+  if (/don'?t (talk|speak|text|chat|write) (to|with)|no robots|hate (talking|texting|robots)|not (talking|speaking|texting|writing) (to|with)/i.test(w)) return { text: 'Fair enough. Yes, I\'m the office\'s AI. Should I get you a person, or can I help?' };
+  const yes = /stupid|dumb|damn|hate|useless|garbage|annoying/i.test(w) ? 'Fair enough. Yes, I\'m the office\'s AI, and I\'m quick.' : before.some((x) => /yes, i'?m the office'?s ai/i.test(x)) ? 'Still the office\'s AI.' : 'Yes, I\'m the office\'s AI.';
+  return offer ? { text: `${yes} ${k.free[0][0].toUpperCase()}${either(k.free).slice(1)}?`, offers: true } : { text: `${yes} What can I do for you?` };
 }
 const isPrice = (w: string) => /how much|price|cost|charge|\$|expensive/i.test(w);
 /** The services he can mean, best one first. More than one when the words fit several alike: "a boiler". */
@@ -60,7 +74,7 @@ const cover = (w: string, name: string) => { const said = [...new Set(bits(w))].
 /** None of the times that were offered: he wants others. */
 /** Is there anything to answer? A yes, a thanks, a piece of news: no, and then nothing is suggested either. */
 export function wantsAnswer(words: string, before = ''): boolean {
-  const w = words.trim(); if (/\?/.test(w)) return true; if (/flood|\bfire\b|smell gas|smoke|burst|emergency|water (is )?(coming|pouring|running)|terrible|lawyer|refund|not happy/i.test(w)) return true;
+  const w = words.trim(); if (/\?/.test(w) || ROBOT.test(w)) return true; if (/flood|\bfire\b|smell gas|smoke|burst|emergency|water (is )?(coming|pouring|running)|terrible|lawyer|refund|not happy/i.test(w)) return true;
   if (/\bor\b.*\?/.test(before) && timesIn(before).length > 1 && (declines(w) || timesIn(w).length > 0 || /^(the )?(first|second|earlier|later|last)\b/i.test(w))) return true;
   if (/^(can|could|do|does|did|is|are|will|would|when|where|what|which|how|who|why)\b/i.test(w) && w.split(/\s+/).length > 2) return true;
   return /\b(i|we)( really| still| also)? (need|want|would like|am looking for|are looking for)\b|\b(i|we)('d| would) like\b|\bplease (send|call|tell|give|let me know)\b|\bcall me\b|\b(cancel|move|change) (my|the|our|it)\b|\blooking for (a|an|some|somebody|someone)\b/i.test(w) && !/\b(don'?t|didn'?t|no longer) (need|want)\b/i.test(w);

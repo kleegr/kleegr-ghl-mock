@@ -29,6 +29,7 @@ import { ConversationAI } from '@/modules/ai/ConversationAI';
 import { VoiceAI } from '@/modules/ai/VoiceAI';
 import { ManagedAgents } from '@/modules/ai/ManagedAgents';
 import { Knowledge } from '@/modules/ai/Knowledge';
+import { AgentHealth } from '@/modules/ai/AgentHealth';
 import { AgentLogs } from '@/modules/ai/AgentLogs';
 import { AIUsage } from '@/modules/ai/AIUsage';
 import { Close, CloseDoor } from '@/modules/close/Close';
@@ -53,8 +54,8 @@ import { People } from '@/people';
 import { ShowLayer } from '@/show/Show';
 import { Special } from '@/modules/special/Special';
 import { Row } from '@/templates/Row';
-import { Tall } from '@/tall/Tall';
-import { useTall } from '@/tall/state';
+import { Frame } from '@/frame/Frame';
+import { Booth, Door } from '@/booth';
 import { Safe, SafePage } from '@/utils/Safe';
 import { useStore } from '@/store/useStore';
 
@@ -73,8 +74,8 @@ function Anew() { const who = useStore((s) => s.visitor); return <AppShell key={
 function Reach() { const go = useNavigate(); useEffect(() => { Object.assign(window, { kleegrGo: go }); }, [go]); return null; }
 
 export default function App() {
-  const tall = useTall((s) => s.design);
   return (
+    <Door>
     <Router {...start()}>
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/ai/conversation" element={<ConversationAI />} />
           <Route path="/ai/conversation/:agentId" element={<ConversationAI />} />
           <Route path="/ai/logs" element={<AgentLogs />} />
+          <Route path="/ai/health" element={<AgentHealth />} />
           <Route path="/ai/usage" element={<AIUsage />} />
           <Route path="/ai/knowledge" element={<Knowledge />} />
           <Route path="/ai-studio" element={<AIStudio />} />
@@ -157,9 +159,12 @@ export default function App() {
       {import.meta.env.VITE_PAGE && <Reach />}
       <div id="kl-people"><Safe small name="people"><People /></Safe></div>
       <Safe small name="free demo door"><CloseDoor /></Safe>
-      <Safe small name="templates">{tall ? <Tall /> : <Row />}</Safe>
+      <Safe small name="templates"><Row /></Safe>
+      <Safe small name="frame"><Frame /></Safe>
       <Safe small name="assistant"><Assistant /></Safe>
       <Safe small name="the show"><ShowLayer /></Safe>
+      <Safe small name="booth"><Booth /></Safe>
     </Router>
+    </Door>
   );
 }
