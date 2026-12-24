@@ -12,6 +12,9 @@ export interface OpenPage {
   onTab: (id: string) => void;
 }
 
+/** `path` is a page's address or a group's id. */
+export interface MenuChange { path: string; label?: string; hidden?: boolean }
+
 interface ShellState {
   page: OpenPage | null;
   setPage: (page: OpenPage | null) => void;
@@ -26,6 +29,10 @@ interface ShellState {
   /** Opened by hand although it's narrow: lies over the page. */
   menuOver: boolean;
   setMenuOver: (open: boolean) => void;
+  /** What was hidden or renamed with "Edit" at the menu's foot. */
+  changes: MenuChange[];
+  setChange: (change: MenuChange) => void;
+  clearChanges: () => void;
 }
 
 export const useShell = create<ShellState>((set) => ({
@@ -42,6 +49,11 @@ export const useShell = create<ShellState>((set) => ({
   }),
   menuOver: false,
   setMenuOver: (menuOver) => set({ menuOver }),
+  changes: [],
+  setChange: (change) => set((s) => ({
+    changes: [...s.changes.filter((c) => c.path !== change.path), { ...s.changes.find((c) => c.path === change.path), ...change }],
+  })),
+  clearChanges: () => set({ changes: [] }),
 }));
 
 /**

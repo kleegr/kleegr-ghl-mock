@@ -3,9 +3,10 @@ import {
   Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Gift, Globe, GraduationCap,
   Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
-  Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, SquareUserRound, Star, Store, Target, Ticket, Timer,
+  Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
 } from 'lucide-react';
+import { IdCard } from './icons';
 
 /** One page in the menu. `path` may carry `?tab=`, which opens that part of the page. */
 export interface NavPage {
@@ -19,7 +20,7 @@ export interface NavPage {
   children?: NavPage[];
   /** The page belongs to another group; this row is only a way there. */
   alias?: boolean;
-  /** Isn't built yet: stays out of the menu. Take this away the moment the page is there. */
+  /** Stays out of the menu: not built yet, or not in the real menu today. Take this away the moment the page is there. */
   soon?: boolean;
 }
 
@@ -32,6 +33,8 @@ export interface NavGroup {
   /** A group without pages opens this right away (Dashboard). */
   path?: string;
   pages: NavPage[];
+  /** Made by Kleegr itself: stands below the others, after a line. */
+  own?: boolean;
 }
 
 /** Stand on top, under PINNED. The same pages also stand in CRM. */
@@ -78,7 +81,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'crm', label: 'CRM', icon: SquareUserRound, tour: 'nav.crm',
+    id: 'crm', label: 'CRM', icon: IdCard, tour: 'nav.crm',
     pages: [
       {
         label: 'Contacts', path: '/contacts', icon: Contact, tour: 'nav.contacts',
@@ -106,7 +109,6 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Companies', path: '/contacts?tab=companies', icon: Building2 },
-      { label: 'Tasks', path: '/productivity', icon: ListChecks, tour: 'productivity.nav' },
       {
         label: 'Calendars', path: '/calendars', icon: Calendar, tour: 'nav.calendars',
         children: [
@@ -117,8 +119,7 @@ export const NAV: NavGroup[] = [
       },
       { label: 'Custom Fields', path: '/settings/custom-fields', icon: FormInput },
       { label: 'Custom Values', path: '/settings/custom-values', icon: Braces },
-      { label: 'Tickets', path: '/tickets', icon: Ticket, tour: 'nav.tickets' },
-      { label: 'Onboardings', path: '/onboardings', icon: Briefcase, tour: 'nav.onboardings' },
+      { label: 'Onboardings', path: '/onboardings', icon: Briefcase, tour: 'nav.onboardings', soon: true },
     ],
   },
   {
@@ -234,6 +235,9 @@ export const NAV: NavGroup[] = [
       { label: 'Credentials', path: '/memberships?tab=credentials', icon: FileCheck2 },
     ],
   },
+  // Kleegr's own, below a line of their own, as in Kleegr's account.
+  { id: 'tasks', label: 'Tasks / Projects', icon: ListChecks, tour: 'productivity.nav', path: '/productivity', pages: [], own: true },
+  { id: 'tickets', label: 'Tickets', icon: Ticket, tour: 'nav.tickets', path: '/tickets', pages: [], own: true },
 ];
 
 export const SETTINGS_NAV: NavGroup = {
@@ -249,7 +253,7 @@ export const SETTINGS_NAV: NavGroup = {
     { label: 'Marketplace Apps', path: '/integrations', icon: Store, tour: 'nav.integrations' },
     { label: 'Notifications', path: '/settings/notifications', icon: SlidersHorizontal },
     { label: 'Import', path: '/contacts?tab=imports', icon: Import },
-    { label: 'Guides', path: '/guides', icon: BookOpen, tour: 'nav.guides' },
+    { label: 'Guides', path: '/guides', icon: BookOpen, tour: 'nav.guides', soon: true },
   ],
 };
 
@@ -288,3 +292,5 @@ export function findPlace(address: string, tab: string | null): Place | null {
   });
   return best;
 }
+
+export const pageOf = (path: string): NavPage | undefined => NAV.flatMap((g) => g.pages).find((p) => p.path === path);

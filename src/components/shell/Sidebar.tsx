@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  ChevronDown, ChevronRight, ChevronUp, LayoutGrid, PanelLeftClose, PanelLeftOpen, Pin, Rocket, Search, X,
+  ChevronDown, ChevronRight, ChevronUp, LayoutGrid, PanelLeftClose, PanelLeftOpen, Pin, Rocket, Search, SquarePen, X,
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { LAUNCHPAD, PINNED, findPlace, type NavGroup, type NavPage } from './nav';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
+import { EditMenu } from './EditMenu';
 import { pageByPath, useAccount, useMenu } from './useMenu';
 
 const ROW = 'group relative flex h-[34px] w-full items-center gap-2 rounded-[7px] border border-transparent px-2 text-left text-sm text-ink-strong transition-colors hover:border-line hover:bg-surface';
@@ -51,6 +52,7 @@ export function Sidebar() {
   const setSearchOpen = useStore((s) => s.setSearchOpen);
   const { name } = useAccount();
   const { groups, settings, name: nameOf } = useMenu();
+  const [editing, setEditing] = useState(false);
   const go = useGo();
 
   const folded = narrow ? !menuOver : collapsed;
@@ -60,9 +62,13 @@ export function Sidebar() {
     if (group.path) go(group.path);
     else setColumn(column === group.id ? null : group.id);
   };
+
   const pinned = PINNED.map(pageByPath).filter((p): p is NavPage => !!p);
   const pinnedOn = (p: NavPage) => !column && place?.page?.path === p.path;
   const groupOn = (g: NavGroup) => column === g.id || (!column && place?.group.id === g.id && !pinned.some(pinnedOn));
+
+  const row = (g: NavGroup) => <GroupRow key={g.id} group={g} on={groupOn(g)} open={column === g.id} onPress={() => press(g)} />;
+  const icon = (g: NavGroup) => <Icon key={g.id} item={g} on={groupOn(g)} onPress={() => press(g)} />;
 
   useEffect(() => {
     if (!column && !menuOver) return;
@@ -104,10 +110,12 @@ export function Sidebar() {
             {pinned.map((p) => <Icon key={p.path} item={{ ...p, label: nameOf(p) }} on={pinnedOn(p)} onPress={() => go(p.path)} />)}
             <Line />
             <nav aria-label="Main navigation" className="no-bar flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-visible">
-              {groups.map((g) => <Icon key={g.id} item={g} on={groupOn(g)} onPress={() => press(g)} />)}
+              {groups.filter((g) => !g.own).map(icon)}
               <Line />
+              {groups.filter((g) => g.own).map(icon)}
               <Icon item={settings} on={groupOn(settings)} onPress={() => press(settings)} />
             </nav>
+            <button onClick={() => setEditing(true)} aria-label="Edit the menu" title="Edit" className="my-2.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken"><SquarePen size={13} strokeWidth={1.6} /></button>
           </>
         ) : (
           <>
@@ -124,10 +132,10 @@ export function Sidebar() {
               <button
                 onClick={() => go(LAUNCHPAD.path)}
                 data-tour={LAUNCHPAD.tour}
-                className={cx('mt-1.5 block h-[50px] w-full rounded-lg border border-line px-2.5 pt-2 text-left hover:bg-surface', pathname === LAUNCHPAD.path && !column && 'bg-surface')}
+                className={cx('mt-1.5 block h-[50px] w-full rounded-lg border border-line px-2.5 pt-[3px] text-left hover:bg-surface', pathname === LAUNCHPAD.path && !column && 'bg-surface')}
               >
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-ink-strong"><Rocket size={16} strokeWidth={1.6} className="text-brand" />Launchpad</span>
-                <span className="mt-2 block h-0.5 overflow-hidden rounded-full bg-line"><span className="block h-full w-[56%] rounded-full bg-brand" /></span>
+                <span className="mt-[9px] block h-0.5 overflow-hidden rounded-full bg-line"><span className="block h-full w-[56%] rounded-full bg-brand" /></span>
               </button>
             </div>
             <nav aria-label="Main navigation" className="no-bar min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-3.5">
@@ -148,14 +156,20 @@ export function Sidebar() {
               </div>
               <div className="mx-0 my-1.5 h-px bg-line" />
               <div className="space-y-px">
-                {groups.map((g) => <GroupRow key={g.id} group={g} on={groupOn(g)} open={column === g.id} onPress={() => press(g)} />)}
+                {groups.filter((g) => !g.own).map(row)}
+              </div>
+              <div className="my-2 h-px bg-line" />
+              <div className="space-y-px">
+                {groups.filter((g) => g.own).map(row)}
               </div>
               <div className="my-2 h-px bg-line" />
               <GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} />
             </nav>
+            <button onClick={() => setEditing(true)} aria-label="Edit the menu" className="mb-3 ml-auto mr-3 flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink-strong hover:bg-surface-sunken"><SquarePen size={12} strokeWidth={1.8} />Edit</button>
           </>
         )}
 
+        {column === 'settings' && <span data-tour="settings.nav" aria-hidden className="pointer-events-none absolute left-full top-12 h-96 w-[264px]" />}
         {column && (
           <SecondColumn
             key={column}
@@ -168,6 +182,7 @@ export function Sidebar() {
           />
         )}
       </aside>
+      {editing && <EditMenu onClose={() => setEditing(false)} />}
     </>
   );
 }
@@ -219,6 +234,7 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
             <PageIcon size={16} strokeWidth={1.6} className="shrink-0 text-ink-gray" />
             <span className="min-w-0 flex-1 truncate">{p.label}</span>
             {p.tag && <span className={BETA}>{p.tag}</span>}
+            {PINNED.includes(p.path) && <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />}
             {p.children && (unfolded ? <ChevronUp size={14} className="shrink-0 text-ink-gray" /> : <ChevronDown size={14} className="shrink-0 text-ink-gray" />)}
           </button>
         </div>
