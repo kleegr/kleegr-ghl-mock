@@ -1,5 +1,5 @@
 /** Staffing, home care: every order with a round spot for each person asked for, and beside it who fits. */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarClock, Mail, MessageSquare, Phone, UserPlus, X } from 'lucide-react';
 import { Mine } from '@/parts/Own';
 import { callOut } from '@/people';
@@ -13,6 +13,8 @@ import { cx } from '@/utils';
 import { asksFor, askWhoCan, dayWord, notComing, notNow, stayHome, putOn, sendNames, without } from './acts';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
+import { keepOpen, keptOpen } from './kept';
+import { useShown } from './shown';
 import { useAsked, Talk } from './Talk';
 
 const STATE = { Yes: 'yes', Came: 'yes', Asked: 'asked' } as Record<string, 'yes' | 'asked' | 'no'>;
@@ -21,8 +23,9 @@ export function Shifts({ uses, clashes, below }: { uses: Record<string, string>;
   const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
   const orders = d.rows(uses.orders).filter((o) => d.day(o.Day) >= 0).sort((a, b) => d.day(a.Day) - d.day(b.Day) || clock(a.From) - clock(b.From)), seats = d.rows(uses.seats);
   // the order that's open stays open when what was red on it is settled
-  const was = useRef<string>();
-  const [picked, setPicked] = useState<string>(), fromOutside = focus?.kind === 'row' ? orders.find((o) => o.id === focus.id)?.Order : undefined, held = orders.some((o) => String(o.Order) === was.current) ? was.current : undefined, no = String(picked ?? fromOutside ?? held ?? orders.find((o) => clashes.some((c) => c.records.some((r) => r.id === o.id)))?.Order ?? orders[0]?.Order ?? ''), open = orders.find((o) => String(o.Order) === no); was.current = no;
+  const was = useRef<string | undefined>(keptOpen());
+  const [picked, setPicked] = useState<string>(), fromOutside = focus?.kind === 'row' ? orders.find((o) => o.id === focus.id)?.Order : undefined, held = orders.some((o) => String(o.Order) === was.current) ? was.current : undefined, no = String(picked ?? fromOutside ?? held ?? orders.find((o) => clashes.some((c) => c.records.some((r) => r.id === o.id)))?.Order ?? orders[0]?.Order ?? ''), open = orders.find((o) => String(o.Order) === no); was.current = no; keepOpen(no);
+  const lit = useShown((q) => q.n); useEffect(() => { const f = orders.find((o) => o.id === useShown.getState().ids[0]); if (f) setPicked(String(f.Order)); }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
   const days = Array.from(new Set(orders.map((o) => d.day(o.Day)))), bad = (o: Row, who: unknown) => clashes.some((c) => c.records.some((r) => r.id === o.id) && c.records.some((r) => r.id === who));
   return (
     <Columns below={below} side={open && <Beside key={no} o={open} d={d} seats={seats.filter((s) => String(s.Order) === no)} uses={uses} bad={(id) => bad(open, id)} close={() => setPicked(undefined)} />}>

@@ -6,9 +6,10 @@ import { Work } from '@/assistant/work';
 import { momentOf } from '@/modules/watch/director';
 import { useLive, writes } from '@/people/live';
 import { people } from '@/people/think';
-import { nowIndustry, openIndustry } from '@/store/industry';
+import { nowIndustry, openIndustry, readyIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { pickBusiness } from '@/templates/Row';
+import { atOnce } from '@/utils/atOnce';
 import { SCENES, type Beat, type Scene } from './scenes';
 
 /**
@@ -66,13 +67,18 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
 /** What didn't work, for us: window.kleegrShowNotes, the last fifty. */
 const note = (words: string) => { const w = window as { kleegrShowNotes?: string[] }; w.kleegrShowNotes = [...(w.kleegrShowNotes ?? []).slice(-49), `${get().scene}: ${words}`]; };
 
+/** The scene that's on at that place, and the place itself: after the last one comes the next round, which leaves some out and has others. */
+function sceneAt(n: number): [Scene | undefined, number] { for (let i = 0; i < 2; i++) { const round = Math.floor(n / 100) + 1, x = cast.filter((y) => !y.turn || y.turn === (round % 2 ? 1 : 2))[n % 100]; if (x) return [x, n]; n = round * 100; } return [undefined, n]; }
 async function run(my: number): Promise<void> {
   while (my === turn) {
-    const round = Math.floor(at / 100) + 1, list = cast.filter((x) => !x.turn || x.turn === (round % 2 ? 1 : 2)), x = list[at % 100]; if (!list.length) return; if (!x) { at = round * 100; continue; } at++;
+    const [x, now] = sceneAt(at); if (!x) return; at = now + 1;
     beatAt = performance.now(); people.pace = 0.6; people.ready = true; const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
-    clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
-    set({ title: x.title, scene: x.name, line: '' }); const page = x.page ?? '/'; nav.go(page); const t0 = performance.now(); if (!(await rest(350, my))) return; Hand.rest(); if (nav.path() !== page) nav.go(page); // the page of something that's gone now sent us home
+    const page = x.page ?? '/'; atOnce(() => {
+      clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
+      set({ title: x.title, scene: x.name, line: '' }); nav.go(page);
+    }); const t0 = performance.now(); if (!(await rest(350, my))) return; Hand.rest(); if (nav.path() !== page) nav.go(page); // the page of something that's gone now sent us home
     for (const y of x.beats) { await beat(y, my, t0); if (my !== turn) return; }
+    const next = sceneAt(at)[0]; if (next && next.trade !== x.trade) { await rest(250, my); if (my !== turn) return; readyIndustry(next.trade); } // the picture stands still for a moment anyway: the next business gets ready behind it
     if (!(await rest(t0 + x.long * 1000 - performance.now(), my))) return; Hand.rest(); set({ played: get().played + 1 });
   }
 }
@@ -93,7 +99,7 @@ export const Show = {
     if (get().mode === 'asks') { set({ mode: 'off', left: 0 }); touchedAt = performance.now(); return; } if (get().mode !== 'plays') { if (trade) clean(trade); return; }
     const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: 'yours', line: '' }); Hand.rest();
     Speed.k = 60; people.pace = 0.01; await most(doing, 1200); Speed.k = 1; people.pace = PACE; people.ready = false; if (my !== turn) return;
-    useLive.setState({ stage: false }); clean(was); nav.go(was ? '/special' : '/'); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my !== turn) return; if (was && nav.path() === '/') nav.go('/special'); set({ card: '' });
+    useLive.setState({ stage: false }); atOnce(() => { clean(was); nav.go(was ? '/special' : '/'); }); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my !== turn) return; if (was && nav.path() === '/') nav.go('/special'); set({ card: '' });
   },
   /** Only for one who opened his own version at home: nothing plays over it. */
   allow(on: boolean) { allowed = on; if (!on && get().mode !== 'off') { turn++; ctl.abort(); Hand.rest(); set({ mode: 'off', card: '', left: 0 }); } },

@@ -1,4 +1,4 @@
-import { h, lastName, money, P, type Industry, type Kit, type KitPlan, type Part, type Row, type Rows, type When } from './kit';
+import { ids, h, lastName, money, P, type Industry, type Kit, type KitPlan, type Part, type Row, type Rows, type When } from './kit';
 
 /**
  * Staffing agency. The whole thing hangs on one Monday: Valley Packing asked for five at seven,
@@ -219,7 +219,7 @@ export const staffing: Industry = {
   numbers: (d) => {
     const week = d.rows('Orders').filter((o) => d.day(o.Day) >= 0 && d.day(o.Day) < 8), asks = week.reduce((t, o) => t + Number(o['Asks for']), 0), has = week.reduce((t, o) => t + Number(o.Has), 0), hours = d.rows('Timesheets'), open = hours.filter((x) => x['Stands at'] !== 'Billed'), ends = d.rows('Cards').filter((c) => d.day(c.Ends) >= 0 && d.day(c.Ends) <= 30);
     return [
-      { label: 'Asked for, 7 days', value: String(asks), under: `${week.length} orders`, opens: 'special' }, { label: 'Set', value: String(has), under: 'said yes', opens: 'special', good: has === asks }, { label: 'Still open', value: String(asks - has), under: week.filter((o) => Number(o.Has) < Number(o['Asks for'])).map((o) => String(o.Client)).slice(0, 2).join(', '), opens: 'special', good: asks === has },
+      { label: 'Asked for, 7 days', value: String(asks), under: `${week.length} orders`, opens: 'special', shows: ids(week) }, { label: 'Set', value: String(has), under: 'said yes', opens: 'special', shows: ids(week.filter((o) => Number(o.Has))), good: has === asks }, { label: 'Still open', value: String(asks - has), under: week.filter((o) => Number(o.Has) < Number(o['Asks for'])).map((o) => String(o.Client)).slice(0, 2).join(', '), opens: 'special', shows: ids(week.filter((o) => Number(o.Has) < Number(o['Asks for']))), good: asks === has },
       { label: 'Worked, not billed yet', value: money(open.reduce((t, x) => t + Number(x.Hours) * Number(x['We bill']), 0)), under: `${open.reduce((t, x) => t + Number(x.Hours), 0)} hours`, opens: '/lists/Timesheets' }, { label: 'Cards that run out', value: String(ends.length), under: ends.length ? `this month: ${ends.map((c) => d.first(c.Worker)).slice(0, 3).join(', ')}` : 'none this month', opens: '/lists/Cards', good: !ends.length },
     ];
   },

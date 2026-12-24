@@ -1,4 +1,4 @@
-import { dayName, h, money, nextAt, P, type Industry, type Kit, type KitPlan, type Page, type Rows, type When } from './kit';
+import { ids, dayName, h, money, nextAt, P, type Industry, type Kit, type KitPlan, type Page, type Rows, type When } from './kit';
 
 /**
  * Heating, cooling and plumbing. Everything hangs on what stands in the houses: every boiler, every
@@ -201,7 +201,7 @@ export const homeServices: Industry = {
   },
   numbers: (d) => {
     const u = d.rows('Units'), p = d.rows('House plans'), due = u.filter((x) => d.day(x['Next service']) <= 30), old = u.filter((x) => x.Condition === 'Replace soon'), runs = p.filter((x) => x['Stands at'] === 'Runs'), owe = runs.reduce((t, x) => t + Number(x['Visits paid']) - Number(x['Visits used']), 0), parts = d.rows('Parts on the way').filter((x) => x['Stands at'] !== 'In');
-    return [{ label: 'Units we look after', value: String(u.length), under: `in ${new Set(u.map((x) => x.Where)).size} houses`, opens: 'special' }, { label: 'Service is due', value: String(due.length), under: 'in the next 30 days', opens: 'special', good: !due.length }, { label: 'Replace soon', value: String(old.length), under: `${money(old.reduce((t, x) => t + cost(String(x.Unit)), 0))} of work`, opens: 'special' }, { label: 'House plans, a month', value: money(runs.reduce((t, x) => t + Number(x['A month']), 0)), under: `${runs.length} houses, ${owe} visits still open`, opens: '/lists/House plans' }, { label: 'Parts on the way', value: String(parts.length), under: parts.map((x) => d.name(x.For).split(' ').slice(1).join(' ')).slice(0, 3).join(', '), opens: '/lists/Parts on the way' }];
+    return [{ label: 'Units we look after', value: String(u.length), under: `in ${new Set(u.map((x) => x.Where)).size} houses`, opens: 'special', shows: ids(u) }, { label: 'Service is due', value: String(due.length), under: 'in the next 30 days', opens: 'special', shows: ids(due), good: !due.length }, { label: 'Replace soon', value: String(old.length), under: `${money(old.reduce((t, x) => t + cost(String(x.Unit)), 0))} of work`, opens: 'special', shows: ids(old) }, { label: 'House plans, a month', value: money(runs.reduce((t, x) => t + Number(x['A month']), 0)), under: `${runs.length} houses, ${owe} visits still open`, opens: '/lists/House plans' }, { label: 'Parts on the way', value: String(parts.length), under: parts.map((x) => d.name(x.For).split(' ').slice(1).join(' ')).slice(0, 3).join(', '), opens: '/lists/Parts on the way' }];
   },
   clash: (d) => {
     const out: ReturnType<Industry['clash']> = [], did = d.rows('What we did');
@@ -215,9 +215,9 @@ export const homeServices: Industry = {
     { kind: 'only by you', say: 'what does your best man know that nobody wrote down? where the shut-off is?', does: 'It stands on the house, and the next man sees it before he rings.', opens: 'special', then: 'what else do they always ask him?' },
     { kind: 'argument', say: 'a customer says your man broke it. want to answer him?', does: 'The paper he signed three days ago: he didn\'t want the pump and knew the heat can go off.', opens: '/payments?tab=documents', then: 'should everybody sign what he doesn\'t want fixed?' },
     { kind: 'money', say: 'who pays every month and didn\'t get his visit yet?', does: 'The plans, the visits, a text with two times.', opens: '/lists/House plans', then: 'and whose card didn\'t go through?' },
-    { kind: 'quiet', say: 'somebody got a price for an air conditioner 26 days ago and never answered', does: 'Diane\'s price, a text in his words.', opens: '/opportunities', then: 'should every price ask by itself after four days?' },
+    { kind: 'quiet', say: 'somebody got a price for an air conditioner almost four weeks ago and never answered', does: 'Diane\'s price, a text in his words.', opens: '/opportunities', then: 'should every price ask by itself after four days?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for an air conditioner 26 days ago, $9,400, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for an air conditioner almost four weeks ago, $9,400, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says the heat goes off at night since our visit, and that our man broke it.', proof: 'The paper from that visit, with his signature: the pump is loud and won\'t last, $385, "I don\'t want it now. I know the heat can go off."' },
   careful: 'The makers\' warranty sites aren\'t connected: the claim goes by email. No live map of the trucks. The stock on a truck isn\'t counted by itself.',
 };

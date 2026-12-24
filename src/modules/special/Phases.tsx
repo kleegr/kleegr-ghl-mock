@@ -1,6 +1,6 @@
 /** Construction: every house as one line of steps on their days, its money under it, and what's in the way beside it. */
 import { num } from '@/assistant/num';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Mine } from '@/parts/Own';
 import { useFrame } from '@/frame/parts';
 import { usePage } from '@/people/People';
@@ -13,6 +13,8 @@ import { cx, money as currency } from '@/utils';
 import { dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
 import { Columns } from './Columns';
+import { keepOpen, keptOpen } from './kept';
+import { useShown } from './shown';
 import { Talk } from './Talk';
 
 type D = ReturnType<typeof rowsOf>;
@@ -23,8 +25,9 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), focus = useStore((s) => s.focus);
   const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
   const sites = d.rows(uses.sites), steps = d.rows(uses.steps), pays = d.rows(uses.payments), badRow = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id));
-  const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>();
-  const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
+  const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>(), [kept] = useState(keptOpen);
+  const job = String(picked ?? outside ?? sites.find((s) => s.Job === kept)?.Job ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job); keepOpen(job);
+  const lit = useShown((q) => q.n); useEffect(() => { const f = sites.find((s) => s.id === useShown.getState().ids[0]); if (f) setPicked(String(f.Job)); }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
   // the tall screen with a narrow middle has no room beside the houses: what's open stands right under its own line then
   const { W } = usePage(), booth = useFrame((s) => s.on) && W < 1280, side = open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />;

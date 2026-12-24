@@ -1,5 +1,5 @@
 /** Lane 7. The own page of every trade but two: what its file says, drawn as rows by day, as cards, or as a table with days or hours on top. What's open stands beside it, with what can be done. */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, CircleAlert, X } from 'lucide-react';
 import { Mine } from '@/parts/Own';
 import { useGo } from '@/components/shell/useGo';
@@ -10,6 +10,8 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
+import { keepOpen, keptOpen } from './kept';
+import { useShown } from './shown';
 import { cardsOf, picked, run, useWaiting } from './doing';
 import { useTalk } from './begin';
 import { Now, Take, Talk, useAsked } from './Talk';
@@ -23,8 +25,9 @@ const Label = ({ tag }: { tag: [string, Tone] }) => <span className={cx('shrink-
 export function Made({ special, clashes }: { special: Special; clashes: Clash[] }) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices), tasks = useStore((s) => s.tasks), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
   const page = useMemo(() => { const p = special.page!(rowsOf(useStore.getState())); /* one card that can't be drawn never takes the whole page with it */ return { ...p, beside: (id: string) => { try { return p.beside(id); } catch { return undefined; } } }; }, [special, lists, contacts, appointments, estimates, invoices, tasks]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
-  const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string>(), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
-  last.current = open; // what was open stays open, also when the red mark on it is gone
+  const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string | undefined>(keptOpen()), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
+  const lit = useShown((q) => q.n); useEffect(() => { const f = useShown.getState().ids.find((i) => there(i) && all.some((c) => c.id === i)); if (f) setPicked(f); }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
+  last.current = open; keepOpen(open); // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
     <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} there={(x) => !!page.beside(x) || !!page.below?.some((b) => b.rows.some((r) => r.id === x))} side={side} close={() => setPicked(undefined)} />}>
@@ -95,7 +98,7 @@ function Beside({ id, side, close, there }: { id?: string; side: Side; close: ()
       {!!side.facts?.length && <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-b border-line px-4 py-3">{side.facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="truncate text-xs text-ink-gray">{k}</dt><dd className="text-sm font-medium text-ink">{v}</dd></div>)}</dl>}
       {!!side.press?.length && <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">{side.press.map((p) => <Button key={p.label} p={p} id={id} />)}<Waits id={id} />{said}</div>}
       {!side.press?.length && <div className="px-4 pt-3 empty:hidden">{said}</div>}
-      {side.parts.map((p) => <Rows key={p.head} part={p} />)}
+      {side.parts.map((p) => <Rows key={p.head} part={p} card={id} />)}
       <Mine id={id} className="px-4 pt-3" />
     </aside>
   );
@@ -110,21 +113,21 @@ function Button({ p, small, id }: { p: Press; small?: boolean; id?: string }) {
   if (asks && p.pick) return <span className="flex w-full flex-wrap gap-1.5 rounded-lg bg-surface-panel p-2">{p.pick.map((w) => <button key={w} type="button" data-press={w} onClick={(e) => { e.stopPropagation(); setAsks(false); run(picked(p.does, w), id); toast(p.say); }} className={cx(press, 'h-9 px-3 text-13')}>{w}</button>)}</span>;
   return <button type="button" data-press={p.label} disabled={p.off || rests} onClick={(e) => { e.stopPropagation(); if (p.pick) { setAsks(true); return; } run(p.does, id); toast(p.say); }} className={look}>{p.label}</button>;
 }
-export function Rows({ part, box }: { part: Part; /** A box of its own: what's pressed in a line is answered in that line. */ box?: boolean }) {
+export function Rows({ part, box, card }: { part: Part; card?: string; /** A box of its own: what's pressed in a line is answered in that line. */ box?: boolean }) {
   const place = useTalk((t) => (box && t.box === part.head && t.place && !part.rows.some((r) => r.id === t.place) ? t.place : undefined));
   return (
     <>
       <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">{part.head}</h4>
       <ul className="px-2">
         {place && <li className="rounded-lg bg-good-soft px-2 py-1.5 empty:hidden"><Talk place={place} /></li>}
-        {part.rows.map((r, i) => <One key={r.id ?? i} r={r} box={box} />)}
+        {part.rows.map((r, i) => <One key={r.id ?? i} r={r} box={box} card={card} />)}
         {!part.rows.length && <li className="px-2 py-1.5 text-13 text-ink-subtle">{part.none ?? 'Nothing.'}</li>}
       </ul>
     </>
   );
 }
-function One({ r, box }: { r: Part['rows'][number]; box?: boolean }) {
-  const c = useStore((s) => (r.who ? s.contacts.find((x) => x.id === r.who) : undefined)), a = useAsked(r.who ? String(r.who) : undefined), runs = !!a && !a.over, can = runs && (a.kind === 'yes' || a.kind === 'maybe');
+function One({ r, box, card }: { r: Part['rows'][number]; box?: boolean; card?: string }) {
+  const c = useStore((s) => (r.who ? s.contacts.find((x) => x.id === r.who) : undefined)), a = useAsked(r.who ? String(r.who) : undefined, card), runs = !!a && !a.over, can = runs && (a.kind === 'yes' || a.kind === 'maybe');
   return (
     <li data-id={r.id} data-talk={box ? r.id : undefined} className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors', r.bad && 'bg-bad-soft', can && 'bg-good-soft')}>
       {r.who ? <Avatar name={c ? `${c.firstName} ${c.lastName}`.trim() : ''} size="sm" /> : r.done !== undefined && <span className={cx('grid h-5 w-5 shrink-0 place-items-center rounded-full border', r.done ? 'border-good bg-good text-white' : 'border-line-strong')}>{r.done && <Check className="h-3 w-3" />}</span>}

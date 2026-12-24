@@ -7,9 +7,10 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { industryOf } from '@/data/industries';
 import { templates } from '@/data/industries/templates';
+import { atOnce } from '@/utils/atOnce';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import type { Talk } from '@/assistant/talk';
@@ -31,14 +32,16 @@ html.kl-tall #kl-row{padding:0 10px}html.kl-tall #kl-row .run{flex-wrap:wrap;ali
 
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
 /** One tap: his business. When the assistant is there it knows it and says a word, without it the page just turns. */
+let way: ((path: string) => void) | undefined;
 export function pickBusiness(key: string): void {
   const x = industryOf(key); if (!x) return; dispatchEvent(new CustomEvent('kl-template', { detail: { key } }));
-  const t = talk(); if (t) void t.pick(x.label); else openIndustry(key);
+  const t = talk(); if (t) void t.pick(x.label); else atOnce(() => { openIndustry(key); way?.('/special'); }); // it opens on its own first page, whatever stood there before
 }
 
 // a phone is tall too, but there one row to push along is enough
 const isTall = () => innerWidth >= 600 && innerHeight > innerWidth * 1.3;
 export function Row() {
+  const go = useNavigate(); useEffect(() => { way = go; }, [go]);
   const { pathname } = useLocation(), low = useFrame((s) => s.on), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
   const list = templates(), home = useHome((s) => !!s.version), off = home || (pathname === '/free-demo' && !low) || pathname === PATH,      // at home it's his own business, not a choice of sixteen
     on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;

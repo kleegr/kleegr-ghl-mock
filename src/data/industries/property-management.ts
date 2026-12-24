@@ -1,4 +1,4 @@
-import { clockOf, dayName, h, money, nextAt, P, soonest, type Cell, type Do, type Industry, type Kit, type KitPlan, type Page, type Row, type Rows, type When } from './kit';
+import { ids, clockOf, dayName, h, money, nextAt, P, soonest, type Cell, type Do, type Industry, type Kit, type KitPlan, type Page, type Row, type Rows, type When } from './kit';
 
 /**
  * Property management. Four buildings, 24 doors. The rent of each door for the last months stands on
@@ -195,7 +195,7 @@ export const propertyManagement: Industry = {
   },
   numbers: (d) => {
     const f = d.rows('Apartments'), full = f.filter((x) => x.Tenant), rents = d.rows('Rent by month').filter((x) => x['Stands at'] !== 'Paid'), owe = rents.reduce((s, x) => s + Number(x.Amount) - Number(x['Came in']), 0), ends = full.filter((x) => d.day(x['Lease ends']) <= 60), fix = d.rows('Repairs').filter((x) => x['Stands at'] !== 'Done');
-    return [{ label: 'Rented', value: `${full.length} of ${f.length}`, under: f.filter((x) => !x.Tenant).map((x) => `${x.Building} ${x.Door}`).join(', ') + ' empty', opens: 'special', good: full.length === f.length }, { label: 'Rent a month', value: money(full.reduce((s, x) => s + Number(x.Rent), 0)), under: `in ${d.rows('Buildings').length} buildings`, opens: 'special' }, { label: 'Still open', value: money(owe), under: Array.from(new Set(rents.map((x) => d.name(x.Tenant).split(' ').slice(1).join(' ')))).join(', '), opens: '/payments', good: !owe }, { label: 'Leases that end', value: String(ends.length), under: 'in the next 60 days', opens: 'special#Leases that end in the next 60 days' }, { label: 'Repairs open', value: String(fix.length), under: fix.map((x) => String(x.What).toLowerCase()).slice(0, 2).join(', '), opens: '/lists/Repairs', good: !fix.length }];
+    return [{ label: 'Rented', value: `${full.length} of ${f.length}`, under: f.filter((x) => !x.Tenant).map((x) => `${x.Building} ${x.Door}`).join(', ') + ' empty', opens: 'special', shows: ids(full), good: full.length === f.length }, { label: 'Rent a month', value: money(full.reduce((s, x) => s + Number(x.Rent), 0)), under: `in ${d.rows('Buildings').length} buildings`, opens: 'special', shows: ids(full) }, { label: 'Still open', value: money(owe), under: Array.from(new Set(rents.map((x) => d.name(x.Tenant).split(' ').slice(1).join(' ')))).join(', '), opens: '/payments', good: !owe }, { label: 'Leases that end', value: String(ends.length), under: 'in the next 60 days', opens: 'special#Leases that end in the next 60 days', shows: ids(ends) }, { label: 'Repairs open', value: String(fix.length), under: fix.map((x) => String(x.What).toLowerCase()).slice(0, 2).join(', '), opens: '/lists/Repairs', good: !fix.length }];
   },
   clash: (d) => d.rows('Move in, move out').filter((m) => m.In && d.day(m.In) >= 0 && !m.Paint).map((m) => ({ facts: `${m.Apartment}: ${d.name(m['Who leaves'])} moves out ${d.say(m.Out)}, ${d.name(m['Who comes'])} gets the key ${d.say(m.In)}, and nobody is set to paint.`, records: [{ kind: 'row' as const, id: m.id }, { kind: 'contact' as const, id: String(m['Who comes']) }] })),
   offers: [
@@ -204,9 +204,9 @@ export const propertyManagement: Industry = {
     { kind: 'argument', say: 'a tenant says nobody told him he\'s behind. want to answer him?', does: 'Four reminders with their dates, and his own answer to one of them.', opens: '/conversations', then: 'should the fifth one go to somebody else?' },
     { kind: 'only by you', say: 'an owner calls: how is my building doing? how long do you look for that?', does: 'One line for each building, and a text to the owner in three sentences.', opens: 'special', then: 'should he get it by itself every Sunday?' },
     { kind: 'money', say: 'which leases end before spring?', does: 'The list, the closest one on top, with the paper for another year.', opens: 'special', then: 'how much more do you ask when somebody stays?' },
-    { kind: 'quiet', say: 'somebody loved an apartment 16 days ago and never wrote again', does: 'Diane, the apartment she saw, a text.', opens: '/opportunities', then: 'who else waits for three bedrooms?' },
+    { kind: 'quiet', say: 'somebody loved an apartment over two weeks ago and never wrote again', does: 'Diane, the apartment she saw, a text.', opens: '/opportunities', then: 'who else waits for three bedrooms?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman loved 3L at Union Road 16 days ago and didn\'t write again. It\'s still empty.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman loved 3L at Union Road over two weeks ago and didn\'t write again. It\'s still empty.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green in Linden Court 2C says nobody told him he\'s behind.', proof: 'Four reminders with their dates, by text and email, and his own call five days ago where he said he looks into it.' },
   careful: 'Kleegr bills the tenants and shows what came in. The owner\'s yearly statement comes out of his books. It doesn\'t check credit, and court papers stay with a lawyer.',
 };

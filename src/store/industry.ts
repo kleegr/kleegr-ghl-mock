@@ -7,15 +7,20 @@ import { clashes, figures, findIndustry, industryOf, planOf, INDUSTRIES, type In
 import { rowsOf } from '@/data/industries/kit';
 import { trade } from '@/data/industries/fits';
 import type { ID, OwnList } from '@/types';
+import { planAhead } from './account';
 import { useStore } from './useStore';
 
 const S = () => useStore.getState();
+let just: { key: string; rev: number; messages: unknown; lists: unknown; plan: unknown; clock: unknown; at: number } | undefined;
 /** Turns the whole system into this trade, clean, nothing left of the one before. By key ("staffing") or by his own words. `name` puts his own name on it. */
 export function openIndustry(said: string, own: { name?: string; owner?: string; town?: string } = {}): Industry | undefined {
   const x = industryOf(said) ?? findIndustry(said); if (!x) return undefined;
+  const same = just && just.key === x.key && !Object.values(own).some(Boolean) && just.rev === S().demoRevision && just.messages === S().messages && just.lists === S().lists && just.plan === S().plan && just.clock === S().clock && performance.now() - just.at < 4000; if (same) return x; // pressed twice, or the row and the voice at once: it stands there already
   setClock(); // first today, then his days: they count from now, also when the last one was somewhere in next week
-  const mine = Object.fromEntries(Object.entries(own).filter(([, v]) => v)); S().fitBusiness({ ...planOf(x), ...mine }, { anew: true }); return x;
+  const mine = Object.fromEntries(Object.entries(own).filter(([, v]) => v)); S().fitBusiness({ ...planOf(x), ...mine }, { anew: true }); just = Object.values(own).some(Boolean) ? undefined : { key: x.key, rev: S().demoRevision, messages: S().messages, lists: S().lists, plan: S().plan, clock: S().clock, at: performance.now() }; return x;
 }
+/** Gets this one ready while something else is on the screen. */
+export const readyIndustry = (key: string) => { const x = industryOf(key); if (x) planAhead(() => planOf(x)); };
 export const nowIndustry = () => industryOf(S().plan.kit);
 /** For a screen: the trade that's open. */
 export const useIndustry = () => industryOf(useStore((s) => s.plan.kit));

@@ -1,4 +1,4 @@
-import { h, money, P, type Do, type Industry, type Kit, type KitPlan, type Page, type Row, type Rows, type Tag, type When } from './kit';
+import { ids, h, money, P, type Do, type Industry, type Kit, type KitPlan, type Page, type Row, type Rows, type Tag, type When } from './kit';
 
 /**
  * Insurance agency. The book by the day it renews, the next one on top, with this year's price beside
@@ -174,7 +174,7 @@ export const insurance: Industry = {
   },
   numbers: (d) => {
     const b = d.rows('Policies').filter((p) => p['Stands at'] !== 'Cancelled'), soon = b.filter((p) => { const n = d.day(p.Renews); return n >= 0 && n <= 60 && p['Stands at'] !== 'Renewed'; }), cl = d.rows('Claims').filter((x) => !/Paid|Not/.test(String(x['Stands at']))), ce = d.rows('Certificates').filter((x) => x['Stands at'] !== 'Sent'), sum = (l: Row[]) => l.reduce((s, p) => s + Number(p.Premium), 0), more = soon.reduce((s, p) => s + Number(p.Premium) - Number(p['Last year']), 0);
-    return [{ label: 'Premium in the book', value: money(sum(b)), under: `${b.length} policies`, opens: 'special' }, { label: 'Renews in 60 days', value: String(soon.length), under: money(sum(soon)), opens: 'special' }, { label: 'They pay more now', value: money(more), under: 'on what renews in 60 days', opens: 'special', good: more <= 0 }, { label: 'Certificates to send', value: String(ce.length), under: ce.map((x) => String(x['Made out to'])).slice(0, 2).join(', '), opens: '/lists/Certificates', good: !ce.length }, { label: 'Open claims', value: String(cl.length), under: cl.map((x) => d.name(x.Client).split(' ').slice(1).join(' ')).slice(0, 3).join(', '), opens: '/lists/Claims', good: !cl.length }];
+    return [{ label: 'Premium in the book', value: money(sum(b)), under: `${b.length} policies`, opens: 'special', shows: ids(b) }, { label: 'Renews in 60 days', value: String(soon.length), under: money(sum(soon)), opens: 'special', shows: ids(soon) }, { label: 'They pay more now', value: money(more), under: 'on what renews in 60 days', opens: 'special', shows: ids(soon.filter((p) => Number(p.Premium) > Number(p['Last year']))), good: more <= 0 }, { label: 'Certificates to send', value: String(ce.length), under: ce.map((x) => String(x['Made out to'])).slice(0, 2).join(', '), opens: '/lists/Certificates', good: !ce.length }, { label: 'Open claims', value: String(cl.length), under: cl.map((x) => d.name(x.Client).split(' ').slice(1).join(' ')).slice(0, 3).join(', '), opens: '/lists/Claims', good: !cl.length }];
   },
   clash: (d) => { const pol = d.rows('Policies'); return d.rows('Certificates').filter((c) => c['Stands at'] !== 'Sent').flatMap((c) => { const p = pol.find((x) => x.Policy === c.Policy); return p && /^\$/.test(String(p.Covers)) && Number(c['They ask for']) > big(p.Covers) ? [{ facts: `${d.name(c.Client)} needs a certificate for ${c['Made out to']} by ${d.say(c['Needed by'])}. They ask for ${money(Number(c['They ask for']))}, his policy covers ${p.Covers}.`, records: [{ kind: 'row' as const, id: p.id }, { kind: 'row' as const, id: c.id }] }] : []; }); },
   offers: [
@@ -183,9 +183,9 @@ export const insurance: Industry = {
     { kind: 'argument', say: 'a client says he told you about the new driver. want to answer him?', does: 'He did tell us. And he signed that he doesn\'t want him on it. With the date.', opens: '/payments?tab=documents', then: 'put the son on now?' },
     { kind: 'money', say: 'who has the car with you and the house somewhere else?', does: 'The list, and one text that asks for the first page.', opens: 'special', then: 'write to all of them this week?' },
     { kind: 'only by you', say: 'whose price went up the most, and does he know it already?', does: 'Last year beside this year, and a text before the letter comes.', opens: 'special', then: 'should that go out by itself 60 days before?' },
-    { kind: 'quiet', say: 'somebody got one price for house and car 19 days ago, $410 less than she pays, and never answered', does: 'Diane\'s price, a text in his words.', opens: '/opportunities', then: 'should every price ask by itself after three days?' },
+    { kind: 'quiet', say: 'somebody got one price for house and car almost three weeks ago, $410 less than she pays, and never answered', does: 'Diane\'s price, a text in his words.', opens: '/opportunities', then: 'should every price ask by itself after three days?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got one price for house and car 19 days ago, $3,180, $410 less than she pays, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got one price for house and car almost three weeks ago, $3,180, $410 less than she pays, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says he told the office in the summer that his son drives, and that it\'s their mistake he isn\'t on the policy.', proof: 'A paper with his signature from 155 days ago: the price with the son, $1,140, and "I don\'t want him on the policy now."' },
   careful: 'Policies don\'t come in from the carriers by themselves: they come from a file or by hand. Kleegr asks the carriers by email and puts the answers side by side, it doesn\'t fetch prices from the carriers\' own sites. Never say that something is covered.',
 };

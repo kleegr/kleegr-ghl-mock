@@ -1,4 +1,4 @@
-import { h, money, P, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tone, type When } from './kit';
+import { ids, h, money, P, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tone, type When } from './kit';
 
 /**
  * Accounting. The work isn't the return, it's the waiting: which paper, from whom, until when. So the page is
@@ -232,7 +232,7 @@ export const accounting: Industry = {
   },
   numbers: (d) => {
     const r = d.rows('All returns').filter((x) => x['Stands at'] !== 'Filed'), m = d.rows('Papers').filter((x) => x['Stands at'] === 'Missing'), l = openLetters(d), pay = d.rows('Payments in the year').filter((x) => x['Stands at'] !== 'Paid'), untold = pay.filter((x) => x['Stands at'] === 'Not told yet'), sign = r.filter((x) => x['Stands at'] === 'Letter is out');
-    return [{ label: 'Returns we have', value: String(r.length), under: money(r.reduce((s, x) => s + Number(x.Price), 0)), opens: 'special' }, { label: 'Papers missing', value: String(m.length), under: `from ${new Set(m.map((x) => x.Client)).size} clients`, opens: '/lists/Papers', good: !m.length }, { label: 'Letters to answer', value: String(l.length), under: l[0] ? `next: ${d.say(l[0]['Answer by']).split(', ').slice(-1)[0]}, ${l[0].For}` : 'none', opens: '/lists/Letters to answer', good: !l.length }, { label: 'Payments coming', value: money(pay.reduce((s, x) => s + Number(x.Amount), 0)), under: `${untold.length} not told yet`, opens: '/lists/Payments in the year' }, { label: 'Not signed yet', value: String(sign.length), under: sign.map((x) => d.name(x.Client).split(' ').pop()).slice(0, 3).join(', '), opens: 'special', good: !sign.length }];
+    return [{ label: 'Returns we have', value: String(r.length), under: money(r.reduce((s, x) => s + Number(x.Price), 0)), opens: 'special', shows: ids(r) }, { label: 'Papers missing', value: String(m.length), under: `from ${new Set(m.map((x) => x.Client)).size} clients`, opens: '/lists/Papers', good: !m.length }, { label: 'Letters to answer', value: String(l.length), under: l[0] ? `next: ${d.say(l[0]['Answer by']).split(', ').slice(-1)[0]}, ${l[0].For}` : 'none', opens: '/lists/Letters to answer', good: !l.length }, { label: 'Payments coming', value: money(pay.reduce((s, x) => s + Number(x.Amount), 0)), under: `${untold.length} not told yet`, opens: '/lists/Payments in the year' }, { label: 'Not signed yet', value: String(sign.length), under: sign.map((x) => d.name(x.Client).split(' ').pop()).slice(0, 3).join(', '), opens: 'special', shows: ids(sign), good: !sign.length }];
   },
   clash: (d) => openLetters(d).flatMap((l) => { const a = hers(d, l), r = d.rows('All returns').find((x) => x.Return === l.For); return a ? [{ facts: `The ${String(l.From) === 'IRS' ? 'IRS' : String(l.From).toLowerCase()} wants an answer for ${l.For} by ${d.say(l['Answer by'])}. ${l['Who has it']} has the letter, and ${l['Who has it']} is away until ${d.say(a['Back on'])}.`, records: [...(r ? [{ kind: 'row' as const, id: r.id }] : []), { kind: 'row' as const, id: l.id }, { kind: 'row' as const, id: a.id }] }] : []; }),
   offers: [
@@ -241,9 +241,9 @@ export const accounting: Industry = {
     { kind: 'only by you', say: 'who are you waiting for, and for which paper exactly?', does: 'Every return, what\'s in and what isn\'t, by name. One text that names the two that are missing.', opens: 'special', then: 'should it ask by itself 45 days before?' },
     { kind: 'argument', say: 'he got a penalty and says you never told him about the payment. want to answer him?', does: 'The text from back then, with the amount and the day, and his own answer: "ok. I do it this week".', opens: '/conversations', then: 'should everybody hear it ten days before?' },
     { kind: 'money', say: 'who gets his books late, and costs you double in march?', does: 'Three businesses, what you wait for from each.', opens: '/lists/Monthly books', then: 'who has a company and no monthly books at all?' },
-    { kind: 'quiet', say: 'a new client got your letter 18 days ago and never signed', does: 'Diane\'s letter, a text in his words.', opens: '/opportunities', then: 'should every letter ask by itself after three days?' },
+    { kind: 'quiet', say: 'a new client got your letter two and a half weeks ago and never signed', does: 'Diane\'s letter, a text in his words.', opens: '/opportunities', then: 'should every letter ask by itself after three days?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got the letter to sign 18 days ago, $620, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got the letter to sign two and a half weeks ago, $620, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green got a penalty of $118 for a late payment and says nobody told him.', proof: 'The WhatsApp from before the day, with the amount and the date, and his own answer: "ok. I do it this week".' },
   careful: 'Kleegr isn\'t tax software: the return itself and the 8879 stay there. It can\'t see the IRS or a refund. No social security numbers in texts or forms.',
 };
