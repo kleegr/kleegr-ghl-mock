@@ -215,6 +215,10 @@ export interface Opportunity {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  /** When it came to the step it stands at now. None = nothing changed on it since `updatedAt`. */
+  stepAt?: string;
+  /** Marked by hand: this one can't wait. */
+  urgent?: boolean;
   customFields?: Record<string, string | number | boolean>;
 }
 

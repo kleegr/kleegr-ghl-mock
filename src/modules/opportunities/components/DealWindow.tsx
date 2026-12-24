@@ -1,6 +1,6 @@
 /** The window of one opportunity, 1000 wide: the parts at the left, two fields in a row at the right. Also makes a new one. */
 import { useRef, useState } from 'react';
-import { CircleUserRound, Plus, Settings, Trash2, X } from 'lucide-react';
+import { CircleUserRound, Flame, Plus, Settings, Trash2, X } from 'lucide-react';
 import type { ID, Opportunity } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -9,8 +9,10 @@ import { useGo } from '@/components/shell/useGo';
 import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName, moneyCents } from '@/utils';
+import { factsOf, labelsOn, stepSince } from '@/store/cardRules';
 import { STATUSES } from '../deals';
 import { Own } from '@/parts/Own';
+import { Label } from './Label';
 import { BIG, Box, Pick, Window } from './Window';
 
 export type Part = 'details' | 'tags' | Extract<RailKey, 'appointments' | 'tasks' | 'notes' | 'payments' | 'documents'>;
@@ -51,18 +53,19 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
     s.pushToast({ title: 'Opportunity updated', variant: 'success' });
     onClose();
   };
-  const line = deal && contact && `${fullName(contact)} asked about ${deal.name.replace(new RegExp(`^${fullName(contact)}[,\\s-]*`), '') || 'this'}. It stands at ${s.pipelines.find((p) => p.id === deal.pipelineId)?.stages.find((x) => x.id === deal.stageId)?.name}, for ${moneyCents(deal.monetaryValue)}, since ${dayYear(deal.updatedAt)}. ${deal.status === 'won' ? 'It is won.' : deal.status === 'lost' ? 'It is lost.' : deal.nextFollowUpAt ? `Next step on ${dayYear(deal.nextFollowUpAt)}.` : 'No next step is set yet.'}`;
+  const line = deal && contact && `${fullName(contact)} asked about ${deal.name.replace(new RegExp(`^${fullName(contact)}[,\\s-]*`), '') || 'this'}. It stands at ${s.pipelines.find((p) => p.id === deal.pipelineId)?.stages.find((x) => x.id === deal.stageId)?.name}, for ${moneyCents(deal.monetaryValue)}, since ${dayYear(stepSince(deal))}. ${deal.status === 'won' ? 'It is won.' : deal.status === 'lost' ? 'It is lost.' : deal.nextFollowUpAt ? `Next step on ${dayYear(deal.nextFollowUpAt)}.` : 'No next step is set yet.'}`;
   const pick = (value: string, options: [string, string][], onPick: (v: string) => void, label: string, empty?: string) => (
     <Pick label={label} value={value} options={options} onPick={onPick} empty={empty} />
   );
   const chips = (list: string[], word: (x: string) => string, onLess: (x: string) => void) => list.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1">{list.map((x) => <span key={x} className="flex items-center gap-1 rounded bg-[#f2f4f7] px-1.5 py-0.5 text-13">{word(x)}<button type="button" onClick={(e) => { e.preventDefault(); onLess(x); }} aria-label={`Take ${word(x)} off`}><X size={12} /></button></span>)}</span>;
   const nameOf = (x: string) => { const c = s.contacts.find((y) => y.id === x); return c ? fullName(c) : s.users.find((u) => u.id === x)?.name ?? x; };
   const show = (filled: unknown) => !hide || !!filled;
+  const labels = deal ? labelsOn(deal, factsOf(s)) : [], urgent = !!deal?.urgent && deal.status === 'open';
 
   return (
     <Window
       title={deal ? `Edit "${deal.name}"` : 'Add opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create a new opportunity by filling in the details.'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
-      side={deal && <button onClick={() => setSum(!sum)} className="mt-3 flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button>}
+      side={deal && <span className="mt-3 flex flex-wrap justify-end gap-2">{deal.status === 'open' && <button data-tour="opportunities.markUrgent" aria-pressed={urgent} onClick={() => s.markUrgent([deal.id], !urgent)} className={cx('flex h-7 items-center gap-1.5 rounded border px-2.5 text-13 font-medium', urgent ? 'border-bad bg-bad text-white' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Flame size={14} className={urgent ? '' : 'text-bad'} />{urgent ? 'Urgent' : 'Mark as urgent'}</button>}<button onClick={() => setSum(!sum)} className="flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button></span>}
       footer={<>
         {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy === 'By itself' ? 'Automation' : deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)</p>}
         <span className="ml-auto flex gap-2">
@@ -72,6 +75,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
         </span>
       </>}
     >
+      {labels.length > 0 && <div className="mx-4 mt-3 flex flex-wrap gap-1.5">{labels.map((t) => <Label key={t.id} tag={t} deal={deal} />)}</div>}
       {sum && line && <p className="mx-4 mt-3 rounded-lg border border-ai-line bg-ai-soft/60 p-3 text-sm text-ink">{line}</p>}
       <div className="flex min-h-0 flex-1 flex-col px-4 sm:h-[626px] sm:flex-row">
         <nav aria-label="Parts of this opportunity" className="no-bar flex shrink-0 gap-1 overflow-x-auto py-3 sm:w-[230px] sm:flex-col sm:border-r sm:border-line sm:pr-9">

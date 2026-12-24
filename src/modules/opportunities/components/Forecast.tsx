@@ -5,16 +5,18 @@ import type { ID, Opportunity } from '@/types';
 import { useStore } from '@/store/useStore';
 import { SelectField } from '@/components/ui/SelectField';
 import { cx, moneyCents } from '@/utils';
-import { NONE, countOf, pick, type Filters } from '../deals';
+import { NONE, type Filters } from '@/store/cards';
+import { factsOf } from '@/store/cardRules';
+import { countOf, pick } from '../deals';
 import { Pick } from './Window';
-import { FilterSide } from './Sides';
+import { FilterSide } from './FilterSide';
 
 const DAY = 86_400_000;
 const sum = (l: readonly Opportunity[]) => l.reduce((n, o) => n + o.monetaryValue, 0);
 const CARD = 'rounded-lg border border-line bg-surface shadow-[0_1px_3px_rgba(16,24,40,0.12)]';
 
 export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
-  const { pipelines, opportunities, users, contacts } = useStore();
+  const s = useStore(), { pipelines, opportunities, users } = s, facts = factsOf(s);
   const [pipe, setPipe] = useState('');
   const [tab, setTab] = useState<'summary' | 'time'>('summary');
   const [filters, setFilters] = useState<Filters>(NONE);
@@ -24,7 +26,7 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
   const [group, setGroup] = useState('status');
   const [list, setList] = useState<string | null>(null);
 
-  const mine = pick(opportunities.filter((o) => !pipe || o.pipelineId === pipe), filters, { by: 'created', up: false }, '', (id) => contacts.find((c) => c.id === id));
+  const mine = pick(opportunities.filter((o) => !pipe || o.pipelineId === pipe), filters, { by: 'created', up: false }, '', facts);
   const open = mine.filter((o) => o.status === 'open'), won = mine.filter((o) => o.status === 'won');
   // The further along a stage stands, the likelier a yes.
   const chance = (o: Opportunity) => { if (o.status === 'won') return 1; const l = [...(pipelines.find((p) => p.id === o.pipelineId)?.stages ?? [])].sort((a, b) => a.order - b.order); return o.status === 'open' ? (l.findIndex((x) => x.id === o.stageId) + 1) / (l.length + 1) : 0; };
@@ -84,7 +86,7 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
             <div key={n} className="flex items-center gap-3"><span className="w-28 shrink-0 truncate text-right text-13 text-ink-strong">{n}</span><span className="relative h-7 flex-1 overflow-hidden rounded-r">{([['#e5e7eb', all], ['#1570ef', w + e], ['#12b76a', w]] as const).map(([c, v]) => <i key={c} title={moneyCents(v)} className="absolute inset-y-0 left-0 rounded-r" style={{ background: c, width: `${(v / most) * 100}%` }} />)}</span><span className="w-24 shrink-0 text-13 text-ink-gray">{moneyCents(all)}</span></div>); })}</div>
         </section>
       </div>
-      {side && <FilterSide value={filters} onApply={setFilters} onClose={() => setSide(false)} />}
+      {side && <FilterSide value={filters} deals={opportunities.filter((o) => !pipe || o.pipelineId === pipe)} onApply={setFilters} onClose={() => setSide(false)} />}
     </div>
   );
 }
