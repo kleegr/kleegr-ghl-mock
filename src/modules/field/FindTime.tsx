@@ -18,7 +18,7 @@ const key = (s: Slot) => `${s.userId}${s.start}`;
  * One press on a suggestion books it. With `onPick` it only hands the time back (inside a form).
  */
 export function FindTime({ jobId, visit, onClose, onBooked, onPick }: { jobId: ID; /** moves this one instead of making a new one */ visit?: Visit; onClose: () => void; onBooked?: (visitId: ID) => void; onPick?: (s: Slot) => void }) {
-  const d = useField(), job = d.job(jobId), contact = d.customer(jobId), today = startOfDay(Date.now());
+  const d = useField(), job = d.job(jobId), contact = d.customer(jobId), today = startOfDay(Date.now()), noteOn = d.rules.notes[visit ? 'moved' : 'scheduled'].on;
   const [week, setWeek] = useState('0'), [part, setPart] = useState<Part>('any'), [who, setWho] = useState('all'), [minutes, setMinutes] = useState(() => (visit ? (+new Date(visit.end) - +new Date(visit.start)) / MIN : job ? jobMinutes(d, job) : 60)), [day, setDay] = useState<string | null>(null), [chosen, setChosen] = useState<Slot | null>(null), [tell, setTell] = useState(true);
   const from = Number(week) ? addDays(today, Number(week) * 7) : today, services = useMemo(() => servicesOf(job), [job]);
   const slots = useMemo(() => findTimes(d, { minutes, contactId: contact?.id, serviceIds: services, from, days: 7, userIds: who === 'all' ? undefined : [who], part, except: visit?.id }), [d, minutes, contact, services, from, who, part, visit]);
@@ -35,7 +35,7 @@ export function FindTime({ jobId, visit, onClose, onBooked, onPick }: { jobId: I
   return (
     <Modal open onClose={onClose} title="Find available time" size="lg" footer={
       <div className="flex w-full flex-wrap items-center gap-3">
-        {onPick ? <span className="mr-auto text-sm text-ink-gray">{chosen ? `${shortDay(chosen.start)}, ${hours(chosen.start, chosen.end)}, ${first(d.user(chosen.userId))}` : 'Choose a time to continue.'}</span> : <Tick className="mr-auto" on={tell && !contact?.dnd} onChange={setTell} tour="field.find.tell">{contact?.dnd ? `${nameOf(contact)} doesn't want messages` : `Text ${nameOf(contact)} the time`}</Tick>}
+        {onPick ? <span className="mr-auto text-sm text-ink-gray">{chosen ? `${shortDay(chosen.start)}, ${hours(chosen.start, chosen.end)}, ${first(d.user(chosen.userId))}` : 'Choose a time to continue.'}</span> : <Tick className="mr-auto" on={tell && !contact?.dnd && noteOn} onChange={setTell} tour="field.find.tell">{contact?.dnd ? `${nameOf(contact)} doesn't want messages` : noteOn ? `Text ${nameOf(contact)} the time` : 'This text is switched off in the settings'}</Tick>}
         <Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={!chosen} data-tour="field.find.use" onClick={() => chosen && use(chosen)}>Use this time</Button>
       </div>}>
       <p className="-mt-1 mb-4 text-sm text-ink-gray">{job.title} · {nameOf(contact)}{contact?.town ? `, ${contact.town}` : ''}</p>

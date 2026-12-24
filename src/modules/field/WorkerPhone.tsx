@@ -3,13 +3,14 @@ import { BatteryFull, Check, ChevronLeft, ChevronRight, MapPin, Phone, Play, Sig
 import type { ID, Visit } from '@/types';
 import { MIN } from '@/data/hours';
 import { visitsOn } from '@/store/fieldMath';
+import { wordOf } from '@/store/fieldRules';
 import { cx } from '@/utils';
 import { Choose, Dot, Face } from './bits';
 import { FieldMap } from './map/FieldMap';
 import { NEXT } from './Status';
 import { act, useField, useNow } from './useField';
 import { leaves, over } from './visit';
-import { Ticks } from './VisitPanel';
+import { Ticks } from './Ticks';
 import { address, clock, DOT, hours, longDay, many, nameOf, span } from './words';
 
 /** What one worker has in the pocket: today's visits, one after the other, and one big button. No prices. Every press counts on the board at once. */
@@ -31,7 +32,7 @@ export function WorkerPhone({ userId, day, onWorker, onVisit }: { userId: ID; da
               <button key={x.id} type="button" data-tour="field.phone.stop" onClick={() => show(x.id)} className="flex min-h-[58px] w-full items-center gap-3 border-b border-line px-3 py-2 text-left last:border-b-0 active:bg-surface-sunken">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-13 font-semibold text-white" style={{ background: over(x) ? '#98a2b3' : u.avatarColor }}>{x.status === 'completed' ? <Check size={15} /> : i + 1}</span>
                 <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-ink">{nameOf(d.customer(x.jobId))}</b><span className="block truncate text-xs text-ink-gray">{x.anytime ? 'Any time' : clock(x.start)} · {x.title}</span></span>
-                <span className="flex items-center gap-1.5 text-xs text-ink-muted"><Dot color={DOT[x.status]} />{d.rules.words[x.status]}</span><ChevronRight size={15} className="text-ink-subtle" />
+                <span className="flex items-center gap-1.5 text-xs text-ink-muted"><Dot color={DOT[x.status]} />{wordOf(d.rules, x)}</span><ChevronRight size={15} className="text-ink-subtle" />
               </button>))}</div></>}
           </div>)}
       </div>
@@ -40,10 +41,10 @@ export function WorkerPhone({ userId, day, onWorker, onVisit }: { userId: ID; da
 }
 
 function BigButton({ v }: { v: Visit }) {
-  const next = NEXT[v.status], left = v.checklist.filter((c) => c.must && !c.done), [asked, setAsked] = useState(false);
+  const { rules } = useField(), next = NEXT[v.status], left = v.checklist.filter((c) => c.must && !c.done), [asked, setAsked] = useState(false);
   if (!next) return null;
-  const stuck = next.to === 'completed' && left.length > 0;
-  return <><button type="button" data-tour="field.phone.next" onClick={() => { if (stuck) { setAsked(true); return; } act().setVisitStatus(v.id, next.to); setAsked(false); }} className={cx('h-12 w-full rounded-xl text-base font-semibold text-white', next.to === 'completed' ? 'bg-[#079455]' : 'bg-brand')}>{next.say}</button>{asked && stuck && <p className="mt-2 text-center text-13 text-warn">First tick “{left[0].title}”.</p>}</>;
+  const stuck = rules.mustFirst && next.to === 'completed' && left.length > 0;
+  return <><button type="button" data-tour="field.phone.next" onClick={() => { if (stuck) { setAsked(true); return; } act().setVisitStatus(v.id, next.to); setAsked(false); }} className={cx('h-12 w-full rounded-xl text-base font-semibold text-white', next.to === 'completed' ? 'bg-[#079455]' : 'bg-brand')}>{next.say}</button>{asked && stuck && <p className="mt-2 text-center text-13 text-warn">First {left[0].kind && left[0].kind !== 'check' ? 'fill in' : 'tick'} “{left[0].title}”.</p>}</>;
 }
 
 function NextStop({ v, onOpen }: { v: Visit; onOpen: () => void }) {
@@ -64,7 +65,7 @@ function OneVisit({ v, onBack, now }: { v: Visit; onBack: () => void; now: numbe
     <>
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface-sunken px-3 pb-4">
         <button type="button" onClick={onBack} data-tour="field.phone.back" className="flex h-10 items-center gap-1 text-sm font-medium text-brand"><ChevronLeft size={18} />My jobs</button>
-        <b className="block px-1 text-lg font-semibold text-ink">{nameOf(c)}</b><p className="px-1 text-13 text-ink-muted">{v.anytime ? 'Any time' : hours(v.start, v.end)} · {d.rules.words[v.status]}</p>
+        <b className="block px-1 text-lg font-semibold text-ink">{nameOf(c)}</b><p className="px-1 text-13 text-ink-muted">{v.anytime ? 'Any time' : hours(v.start, v.end)} · {wordOf(d.rules, v)}</p>
         <div className={cx(card, 'mt-3 py-3 text-sm text-ink')}><p className="flex items-center gap-2"><MapPin size={15} className="shrink-0 text-ink-gray" />{address(c) || 'No address yet'}</p>{c?.phone && <p className="mt-2 flex items-center gap-2"><Phone size={15} className="shrink-0 text-ink-gray" />{c.phone}</p>}</div>
         <p className={title}>What to do</p><div className={cx(card, 'py-2')}>{job?.lines.map((l) => <p key={l.id} className="py-1 text-sm text-ink">{l.qty > 1 ? `${l.qty} × ` : ''}{l.name}</p>)}</div>
         <p className={title}>Time</p><div className={cx(card, 'flex items-center gap-3 py-2.5')}><b className="flex-1 text-base font-semibold text-ink">{on && <Dot color="#12b76a" className="mr-2 animate-pulse" />}{span(sum)}</b>{!over(v) && <button type="button" data-tour="field.phone.timer" onClick={() => (on ? act().stopTimer(v.id, mine) : act().startTimer(v.id, mine))} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-sm font-semibold text-ink-strong">{on ? <><Square size={12} fill="currentColor" />Stop</> : <><Play size={13} fill="currentColor" />Start</>}</button>}</div>
