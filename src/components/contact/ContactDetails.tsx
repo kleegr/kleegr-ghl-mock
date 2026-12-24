@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CirclePlus, ExternalLink, ListFilter, Search, Star, Trash2, User, Workflow, X, Plus } from 'lucide-react';
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { Flag } from '@/components/shell/icons';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { SelectField } from '@/components/ui/SelectField';
@@ -14,7 +15,7 @@ import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
 import { dayYear, phoneWords } from '@/components/talk/channels';
 
-interface Field { key: string; label: string; value: string; save?: (v: string) => void; pick?: string[]; words?: string }
+interface Field { key: string; label: string; value: string; save?: (v: string) => void; pick?: string[]; words?: string; also?: (v: string) => void; kind?: { value: string; save: (v: string) => void } }
 
 export function ContactDetails({ contact, onClose, page }: {
   contact: Contact; onClose?: () => void;
@@ -37,13 +38,13 @@ export function ContactDetails({ contact, onClose, page }: {
   const set = (key: keyof Contact) => (v: string) => s.updateContact(contact.id, { [key]: v });
 
   const groups = useMemo(() => {
-    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'timezone', 'followers'].includes(k));
+    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'timezone', 'followers', 'phone_type'].includes(k));
     const list: { id: string; label: string; fields: Field[] }[] = [
       { id: 'contact', label: 'Contact', fields: [
         { key: 'firstName', label: 'First name', value: contact.firstName, save: set('firstName') },
         { key: 'lastName', label: 'Last name', value: contact.lastName, save: set('lastName') },
-        { key: 'email', label: 'Email', value: contact.email, save: set('email') },
-        { key: 'phone', label: 'Phone', value: contact.phone, words: phoneWords(contact.phone), save: set('phone') },
+        { key: 'email', label: 'Email', value: contact.email, save: set('email'), also: (v) => setCustom('second_email')(v) },
+        { key: 'phone', label: 'Phone', value: contact.phone, words: phoneWords(contact.phone), save: set('phone'), also: (v) => setCustom('second_phone')(v), kind: { value: custom('phone_type'), save: setCustom('phone_type') } },
         { key: 'dob', label: 'Date of birth', value: custom('dob'), save: setCustom('dob') },
         { key: 'source', label: 'Contact source', value: contact.source, save: set('source') },
         { key: 'type', label: 'Contact type', value: custom('type') || (contact.tags.includes('new') ? 'Lead' : 'Customer'), save: setCustom('type'), pick: ['Lead', 'Customer', 'Supplier', 'Partner'] },
@@ -159,18 +160,27 @@ function Tags({ contact }: { contact: Contact }) {
 
 function Value({ field: f }: { field: Field }) {
   const [edit, setEdit] = useState(false);
+  const [more, setMore] = useState(false);
   const [v, setV] = useState(f.value);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (!edit) setV(f.value); }, [f.value, edit]);
   useEffect(() => { if (edit) input.current?.select(); }, [edit]);
   const done = (keep: boolean) => { setEdit(false); if (keep && v.trim() !== f.value) f.save?.(v.trim()); };
   if (f.pick) return <div><p className="text-sm text-ink-gray">{f.label}</p><span className="relative mt-0.5 flex items-center text-sm font-medium text-ink"><select aria-label={f.label} value={f.value} onChange={(e) => f.save?.(e.target.value)} className="w-full cursor-pointer appearance-none bg-transparent outline-none">{[...new Set([f.value, ...f.pick])].map((o) => <option key={o}>{o}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-0 text-ink-gray" /></span></div>;
+  const plain = 'block min-w-0 flex-1 truncate rounded text-left text-sm font-medium text-ink enabled:hover:bg-surface-sunken';
   return (
     <div>
-      <p className="text-sm text-ink-gray">{f.label}</p>
+      <p className="flex items-center gap-1 text-sm text-ink-gray">{f.label}{f.also && <button onClick={() => setMore(!more)} aria-label={`Add another ${f.label.toLowerCase()}`} title={`Add another ${f.label.toLowerCase()}`} className="text-brand"><CirclePlus size={14} strokeWidth={1.5} /></button>}</p>
       {edit
         ? <input ref={input} autoFocus aria-label={f.label} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => done(true)} onKeyDown={(e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') { setV(f.value); setEdit(false); } }} className="field -ml-2 mt-0.5 w-[calc(100%+8px)] !px-2 font-medium" />
-        : <button disabled={!f.save} onClick={() => setEdit(true)} title={f.save ? 'Change' : undefined} className="mt-0.5 block w-full truncate rounded text-left text-sm font-medium text-ink enabled:hover:bg-surface-sunken">{f.words ?? (f.value || '--')}</button>}
+        : (
+          <span className="mt-0.5 flex items-center gap-2">
+            {f.kind && <Flag />}
+            <button disabled={!f.save} onClick={() => setEdit(true)} title={f.save ? 'Change' : undefined} className={plain}>{f.words ?? (f.value || '--')}</button>
+            {f.kind && <span className="relative flex shrink-0 items-center text-13 font-medium text-ink"><select aria-label="Kind of phone" value={f.kind.value} onChange={(e) => f.kind!.save(e.target.value)} className="cursor-pointer appearance-none bg-transparent pr-5 outline-none">{['', 'Mobile', 'Home', 'Work'].map((k) => <option key={k} value={k}>{k || 'Select'}</option>)}</select><ChevronDown size={14} className="pointer-events-none absolute right-0" /></span>}
+          </span>
+        )}
+      {more && f.also && <input autoFocus aria-label={`Another ${f.label.toLowerCase()}`} placeholder={`Another ${f.label.toLowerCase()}`} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setMore(false); }} onBlur={(e) => { const x = e.target.value.trim(); if (x) f.also!(x); setMore(false); }} className="field mt-1.5 h-9" />}
     </div>
   );
 }

@@ -255,6 +255,8 @@ export interface AvatarProps {
   src?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
+  /** The paler colors of the contacts list. */
+  quiet?: boolean;
 }
 
 const AVATAR_SIZE: Record<NonNullable<AvatarProps['size']>, string> = {
@@ -266,6 +268,8 @@ const AVATAR_SIZE: Record<NonNullable<AvatarProps['size']>, string> = {
 };
 
 /** The soft colors behind initials, as Kleegr has them. */
+const QUIET_PALETTE = ['#e3e2e0', '#ffe2dd', '#fadec9', '#fdecc8', '#dbeddb', '#d3e5ef', '#e8deee', '#f5e0e9'];
+const QUIET_WORDS = ['#32302c', '#5d1715', '#49290e', '#402c1b', '#1c3829', '#183347', '#412454', '#4c2337'];
 const AVATAR_PALETTE = ['#b2ddff', '#ffd6ae', '#d0f8ab', '#a5f0fc', '#d1e0ff', '#fcceee', '#d9d6fe', '#fee4e2', '#d1fadf'];
 
 function avatarInitials(name?: string): string {
@@ -275,18 +279,18 @@ function avatarInitials(name?: string): string {
   return ((parts[0][0] ?? '') + (parts[1][0] ?? '')).toUpperCase();
 }
 
-export function avatarColor(name?: string): string {
-  if (!name) return AVATAR_PALETTE[4];
+export function avatarColor(name?: string, palette = AVATAR_PALETTE): string {
+  if (!name) return palette[4];
   let n = 0;
   for (const c of name) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  return AVATAR_PALETTE[n % AVATAR_PALETTE.length];
+  return palette[n % palette.length];
 }
 
 /**
  * Circular avatar — shows a photo when `src` is provided, otherwise renders
  * colored initials derived from `name`. Never shows broken img icons.
  */
-export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
+export function Avatar({ name, src, size = 'md', quiet, className }: AvatarProps) {
   const [imgFailed, setImgFailed] = React.useState(false);
   const showInitials = !src || imgFailed;
 
@@ -297,7 +301,7 @@ export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
         AVATAR_SIZE[size],
         className,
       )}
-      style={{ backgroundColor: showInitials ? avatarColor(name) : undefined }}
+      style={showInitials ? { backgroundColor: avatarColor(name, quiet ? QUIET_PALETTE : undefined), color: quiet ? avatarColor(name, QUIET_WORDS) : undefined } : undefined}
       aria-label={name}
     >
       {showInitials ? (

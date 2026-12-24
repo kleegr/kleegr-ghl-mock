@@ -4,12 +4,13 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, Building2, CalendarDays, Check, ChevronDown, Columns3, Download, EllipsisVertical, Group, History, ListFilter, Mail, MapPin, PhoneCall, Pin, Plus,
-  Search, SlidersHorizontal, SquareKanban, Table2, Tag, User, UserPlus, X, type LucideIcon,
+  Building2, CalendarDays, Check, ChevronDown, ChevronsUpDown, Columns3, Download, EllipsisVertical, ListFilter, Lock, Mail, MapPin, Phone, PhoneCall, Pin, Plus,
+  Search, SlidersHorizontal, SquareKanban, StretchHorizontal, Table2, Tag, User, UserPlus, X, type LucideIcon,
 } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
+import { ClockDots, PencilOff } from '@/components/shell/icons';
 import { Stars } from '@/components/shell/TopBar';
 import { useGo } from '@/components/shell/useGo';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
@@ -23,11 +24,11 @@ import { AdvancedFiltersDrawer } from './AdvancedFiltersDrawer';
 type Get = { company: (c: Contact) => string; owner: (c: Contact) => string };
 interface Column { id: string; label: string; icon: LucideIcon; width: number; words: (c: Contact, get: Get) => string; at?: (c: Contact) => string }
 const COLUMNS: Column[] = [
-  { id: 'phone', label: 'Phone', icon: PhoneCall, width: 178, words: (c) => phoneWords(c.phone) },
+  { id: 'phone', label: 'Phone', icon: Phone, width: 178, words: (c) => phoneWords(c.phone) },
   { id: 'email', label: 'Email', icon: Mail, width: 298, words: (c) => c.email },
   { id: 'company', label: 'Primary Company', icon: Building2, width: 200, words: (c, g) => g.company(c) },
   { id: 'created', label: 'Created (EST)', icon: CalendarDays, width: 177, words: (c) => dayYear(c.createdAt), at: (c) => c.createdAt },
-  { id: 'lastActivity', label: 'Last activity (EST)', icon: History, width: 188, words: (c) => dayYear(c.lastActivityAt), at: (c) => c.lastActivityAt },
+  { id: 'lastActivity', label: 'Last activity (EST)', icon: ClockDots, width: 188, words: (c) => dayYear(c.lastActivityAt), at: (c) => c.lastActivityAt },
   { id: 'tags', label: 'Tags', icon: Tag, width: 200, words: (c) => c.tags.join(', ') },
   { id: 'owner', label: 'Owner', icon: User, width: 160, words: (c, g) => g.owner(c) },
   { id: 'source', label: 'Contact source', icon: Tag, width: 160, words: (c) => c.source },
@@ -139,10 +140,10 @@ export function ContactsView() {
 
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span data-pop className="relative"><button onClick={open('group')} className={cx(tool, group && 'text-brand')}><Group size={15} />Group</button>{menu === 'group' && <span className={cx(pop, 'left-0 w-48')}>{GROUPS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setGroup(id); setMenu(null); }}>{label}{tick(group === id)}</button>)}</span>}</span>
+          <span data-pop className="relative"><button onClick={open('group')} className={cx(tool, group && 'text-brand')}><StretchHorizontal size={15} />Group</button>{menu === 'group' && <span className={cx(pop, 'left-0 w-48')}>{GROUPS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setGroup(id); setMenu(null); }}>{label}{tick(group === id)}</button>)}</span>}</span>
           <span data-pop className="relative"><button onClick={open('fields')} className={tool}><Columns3 size={15} />{columns.length + 1}/{COLUMNS.length + 1} Fields</button>{menu === 'fields' && <span className={cx(pop, 'left-0 max-h-80 w-56 overflow-y-auto')}>{COLUMNS.map((c) => <label key={c.id} className={cx(pick, 'cursor-pointer')}><input type="checkbox" className="tick" checked={columns.includes(c.id)} onChange={() => setColumns(columns.includes(c.id) ? columns.filter((x) => x !== c.id) : [...columns, c.id])} />{c.label.replace(' (EST)', '')}</label>)}</span>}</span>
           <button onClick={() => setFiltering(true)} data-tour="contacts.advancedFiltersButton" className={cx(tool, filters > 0 && 'bg-brand-soft text-brand')}><ListFilter size={15} />Filters{filters > 0 && ` (${filters})`}</button>
-          <span data-pop className="relative"><button onClick={open('sort')} className={cx(tool, sort !== 'activity' && 'text-brand')}><ArrowUpDown size={15} />Sort</button>{menu === 'sort' && <span className={cx(pop, 'left-0 w-48')}>{SORTS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setSort(id); setMenu(null); }}>{label}{tick(sort === id)}</button>)}</span>}</span>
+          <span data-pop className="relative"><button onClick={open('sort')} className={cx(tool, sort !== 'activity' && 'text-brand')}><ChevronsUpDown size={15} />Sort</button>{menu === 'sort' && <span className={cx(pop, 'left-0 w-48')}>{SORTS.map(([id, label]) => <button key={id} className={pick} onClick={() => { setSort(id); setMenu(null); }}>{label}{tick(sort === id)}</button>)}</span>}</span>
         </div>
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex rounded bg-[#f2f4f7] p-0.5">{([[false, Table2, 'Table'], [true, SquareKanban, 'Board']] as const).map(([v, Icon, label]) => <button key={label} aria-label={label} aria-pressed={board === v} onClick={() => setBoard(v)} className={cx('grid h-7 w-7 place-items-center rounded', board === v ? 'bg-surface text-[#2563eb] shadow-xs' : 'text-ink-gray')}><Icon size={15} /></button>)}</span>
@@ -169,8 +170,8 @@ export function ContactsView() {
             <colgroup><col style={{ width: 217 }} />{cols.map((c) => <col key={c.id} style={{ width: c.width }} />)}</colgroup>
             <thead>
               <tr>
-                <th className="sticky left-0 top-0 z-20 h-9 border-b border-r border-line bg-surface-sunken px-2.5 text-left font-normal text-ink-strong"><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label="Choose all on this page" checked={shown.length > 0 && shown.every((c) => selected.includes(c.id))} onChange={(e) => setSelected(e.target.checked ? [...new Set([...selected, ...shown.map((c) => c.id)])] : selected.filter((id) => !shown.some((c) => c.id === id)))} /><User size={14} className="shrink-0 text-ink-gray" /><span className="truncate">Contact name</span><button onClick={() => setAdding(true)} aria-label="Add contact" className="ml-auto text-ink-strong"><Plus size={15} /></button></span></th>
-                {cols.map((c) => <th key={c.id} className="sticky top-0 z-10 h-9 border-b border-r border-line bg-surface-sunken px-2 text-left font-normal text-ink-strong last:border-r-0"><span className="flex items-center gap-1.5"><c.icon size={14} className="shrink-0 text-ink-gray" /><span className="truncate">{c.label}</span></span></th>)}
+                <th className="sticky left-0 top-0 z-20 h-9 border-b border-r border-line bg-surface-sunken px-2.5 text-left font-normal text-ink-strong"><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label="Choose all on this page" checked={shown.length > 0 && shown.every((c) => selected.includes(c.id))} onChange={(e) => setSelected(e.target.checked ? [...new Set([...selected, ...shown.map((c) => c.id)])] : selected.filter((id) => !shown.some((c) => c.id === id)))} /><User size={14} className="shrink-0 text-ink-gray" /><span className="truncate">Contact name</span><PencilOff size={13} className="shrink-0" /><Lock size={13} className="shrink-0" /><button onClick={() => setAdding(true)} aria-label="Add contact" className="shrink-0 text-ink-strong"><Plus size={15} /></button></span></th>
+                {cols.map((c) => <th key={c.id} className="sticky top-0 z-10 h-9 border-b border-r border-line bg-surface-sunken px-2 text-left font-normal text-ink-strong last:border-r-0"><span className="flex items-center gap-1.5"><c.icon size={14} className="shrink-0 text-ink-gray" /><span className="truncate">{c.label}</span>{['company', 'created', 'lastActivity', 'owner'].includes(c.id) && <PencilOff size={13} className="ml-1 shrink-0 text-[#667085]" />}</span></th>)}
               </tr>
             </thead>
             {(group ? grouped(group, shown) : [['', shown] as [string, Contact[]]]).map(([name, l]) => (
@@ -181,7 +182,7 @@ export function ContactsView() {
                   const cell = cx('h-9 truncate border-b border-r border-line px-2 last:border-r-0', on ? 'bg-[#f5f8ff]' : 'bg-surface group-hover:bg-surface-sunken');
                   return (
                     <tr key={c.id} data-id={c.id} data-tour="contacts.row" onClick={() => openContact(c.id)} className="group cursor-pointer">
-                      <td className={cx(cell, 'sticky left-0 z-[1] !px-2.5')}><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label={`Choose ${fullName(c)}`} checked={on} onClick={(e) => e.stopPropagation()} onChange={() => flip(c.id)} /><Avatar name={fullName(c)} size="xs" className="!h-[22px] !w-[22px] !text-[9px] !font-semibold" /><span className="truncate text-ink-strong group-hover:text-brand">{fullName(c)}</span></span></td>
+                      <td className={cx(cell, 'sticky left-0 z-[1] !px-2.5')}><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label={`Choose ${fullName(c)}`} checked={on} onClick={(e) => e.stopPropagation()} onChange={() => flip(c.id)} /><Avatar quiet name={fullName(c)} size="xs" className="!h-[22px] !w-[22px] !text-[9px] !font-semibold" /><span className="truncate text-ink-strong group-hover:text-brand">{fullName(c)}</span></span></td>
                       {cols.map((col) => (
                         <td key={col.id} className={cell}>
                           {col.id === 'tags' ? <Chips tags={c.tags} /> : col.id === 'phone' ? <span className="flex items-center gap-1.5"><button onClick={(e) => { e.stopPropagation(); useStore.getState().openDialer(c.phone); }} aria-label={`Call ${fullName(c)}`} className="text-[#6b7280] hover:text-brand"><PhoneCall size={15} strokeWidth={1.7} /></button>{col.words(c, get)}</span>

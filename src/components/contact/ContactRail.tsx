@@ -4,11 +4,12 @@
  * payments, tickets. Everything here is read from the store and changed in it.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, PenLine, Plus, Ticket, Trash2, Waypoints, Workflow, X, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, PenLine, Plus, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
+import { Deal, Joined } from '@/components/shell/icons';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName, moneyCents } from '@/utils';
 import { clock, dayYear } from '@/components/talk/channels';
@@ -18,8 +19,8 @@ export type RailKey = 'contact' | 'automations' | 'opportunities' | 'tasks' | 'n
 
 const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
   { key: 'contact', label: 'Contact details', icon: CircleUserRound },
-  { key: 'automations', label: 'Automations', icon: Workflow },
-  { key: 'opportunities', label: 'Opportunities', icon: Waypoints },
+  { key: 'automations', label: 'Automations', icon: Joined },
+  { key: 'opportunities', label: 'Opportunities', icon: Deal },
   { key: 'tasks', label: 'Tasks', icon: ClipboardCheck },
   { key: 'notes', label: 'Notes', icon: PenLine },
   { key: 'appointments', label: 'Appointments', icon: CalendarDays },

@@ -4,9 +4,10 @@
  * thread and the box to write in.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, EllipsisVertical, History, Mail, MailOpen, MessagesSquare, PhoneCall, Search, Settings2, Star, TextSearch, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, EllipsisVertical, Mail, MailOpen, PhoneCall, Search, Settings, Star, Trash2, X } from 'lucide-react';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
+import { ClockDots, SumUp, Talks } from '@/components/shell/icons';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { cx, fullName, money } from '@/utils';
@@ -82,12 +83,12 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
   return (
     <section aria-label={`Talk with ${name}`} className="flex h-full min-w-0 flex-col bg-surface-panel [container-type:inline-size]">
       <div role="tablist" className="flex h-[42px] shrink-0 items-stretch border-b border-line px-2">
-        {([['talk', 'Conversations', MessagesSquare], ['activity', 'Activity', History]] as const).map(([id, label, Icon]) => (
+        {([['talk', 'Conversations', Talks], ['activity', 'Activity', ClockDots]] as const).map(([id, label, Icon]) => (
           <button key={id} role="tab" aria-selected={part === id} onClick={() => setPart(id)} className={cx('flex items-center gap-1.5 border-b-2 px-4 text-sm', part === id ? 'border-[#1570ef] font-medium text-[#1570ef]' : 'border-transparent text-ink-muted hover:text-ink')}><Icon size={16} />{label}</button>
         ))}
         {page && (
           <span data-pop className="relative ml-auto flex items-center">
-            <button onClick={() => setMenu(menu === 'show' ? null : 'show')} aria-expanded={menu === 'show'} className="flex h-8 items-center gap-1.5 rounded px-2 text-sm text-ink-muted hover:text-ink"><Settings2 size={15} />Customize</button>
+            <button onClick={() => setMenu(menu === 'show' ? null : 'show')} aria-expanded={menu === 'show'} className="flex h-8 items-center gap-1.5 rounded px-2 text-sm text-ink-muted hover:text-ink"><Settings size={15} />Customize</button>
             {menu === 'show' && (
               <span className="animate-pop absolute right-0 top-full z-30 w-56 rounded-lg border border-line bg-surface py-1 shadow-pop">
                 <span className="block px-3 pb-1 pt-1.5 text-xs font-medium text-ink-gray">Show in the talk</span>
@@ -105,15 +106,15 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
             <Avatar name={name} size="sm" />
             <h2 className="min-w-0 flex-1 truncate text-base font-medium text-ink">{name}</h2>
             <span data-pop className="relative">
-              <button onClick={() => setMenu(menu === 'channel' ? null : 'channel')} aria-label="Which channel to show" title="Channels" className={cx('flex h-8 items-center gap-1 rounded px-1.5 hover:bg-surface-behind', only ? 'text-brand' : 'text-ink-muted')}><MessagesSquare size={20} strokeWidth={1.7} /><ChevronDown size={14} /></button>
+              <button onClick={() => setMenu(menu === 'channel' ? null : 'channel')} aria-label="Which channel to show" title="Channels" className={cx('flex h-8 items-center gap-1 rounded px-1.5 hover:bg-surface-behind', only ? 'text-brand' : 'text-ink-muted')}><Talks size={20} strokeWidth={1.7} /><ChevronDown size={14} /></button>
               {menu === 'channel' && (
                 <span className="animate-pop absolute right-0 top-full z-30 mt-1 w-48 rounded-lg border border-line bg-surface py-1 shadow-pop">
-                  {[null, ...used].map((c) => { const Icon = c ? CHANNEL[c].icon : MessagesSquare; return <button key={c ?? 'all'} className={row} onClick={() => { setOnly(c); setMenu(null); }}><Icon size={15} className="text-ink-gray" /><span className="flex-1">{c ? CHANNEL[c].label : 'Everything'}</span>{only === c && <Check size={14} className="text-brand" />}</button>; })}
+                  {[null, ...used].map((c) => { const Icon = c ? CHANNEL[c].icon : Talks; return <button key={c ?? 'all'} className={row} onClick={() => { setOnly(c); setMenu(null); }}><Icon size={15} className="text-ink-gray" /><span className="flex-1">{c ? CHANNEL[c].label : 'Everything'}</span>{only === c && <Check size={14} className="text-brand" />}</button>; })}
                 </span>
               )}
             </span>
             <button onClick={() => setFind(find === null ? '' : null)} aria-label="Search in this talk" title="Search" className={cx(tool, find !== null && 'text-brand')}><Search size={20} strokeWidth={1.7} /></button>
-            <button onClick={() => setSum(!sum)} aria-label="Summary of this talk" title="Summary" className={cx(tool, sum && 'bg-ai-soft')}><TextSearch size={20} strokeWidth={1.7} className="text-[#7f56d9]" /></button>
+            <button onClick={() => setSum(!sum)} aria-label="Summary of this talk" title="Summary" className={cx(tool, sum && 'bg-ai-soft')}><SumUp size={20} strokeWidth={1.7} className="text-[#7f56d9]" /></button>
             <button onClick={() => openDialer(contact.phone)} aria-label={`Call ${name}`} title="Call" className={tool}><PhoneCall size={19} strokeWidth={1.7} /></button>
             {!page && (
               <span className="hidden items-center gap-1 sm:flex">
@@ -165,7 +166,7 @@ function Summary({ contact, onClose }: { contact: Contact; onClose: () => void }
   ].filter(Boolean) as string[];
   return (
     <div className="animate-in mx-3.5 mt-3 shrink-0 rounded-lg border border-[#e9d7fe] bg-[#faf5ff] px-4 py-3">
-      <p className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ai"><TextSearch size={16} />Summary<button onClick={onClose} aria-label="Close the summary" className="ml-auto text-ink-gray hover:text-ink"><X size={15} /></button></p>
+      <p className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ai"><SumUp size={16} />Summary<button onClick={onClose} aria-label="Close the summary" className="ml-auto text-ink-gray hover:text-ink"><X size={15} /></button></p>
       <ul className="space-y-1 text-sm text-ink-strong">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
     </div>
   );
