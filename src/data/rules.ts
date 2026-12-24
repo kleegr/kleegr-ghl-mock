@@ -1,0 +1,138 @@
+/**
+ * A rule in the owner's own words becomes real steps: "text him: ...", "wait 2 days",
+ * "if he didn't answer, call him", "tell Rivky". Used by the ready rules, by "Build using AI"
+ * and by the assistant, so all three make the same thing.
+ */
+import type { Step, StepKind, Trigger, TriggerKind } from '@/types';
+
+let seq = 0;
+const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString(36)}`;
+
+export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: RegExp; beta?: boolean }[] = [
+  { kind: 'call.missed', label: 'Missed call', group: 'Calls', says: /miss(es|ed)? (a |the |my |his |our )?call|call(s|ed)? (is |was |gets? )?missed|(nobody|no ?one|don'?t|didn'?t|can'?t|not) (picks?|pick(ed)?|answers?|answer(ed)?|get to)( up)?( the phone)?|unanswered call/i },
+  { kind: 'appointment.noshow', label: "Didn't show up", group: 'Calendar', says: /no.?show|(didn'?t|doesn'?t|don'?t|not) (show|come)|forgot to come/i },
+  { kind: 'appointment.before', label: 'Before an appointment', group: 'Calendar', says: /before (the |an |his |her |their |every )?(appointment|visit|booking|fitting|meeting)|(day|hours?|minutes?) before|remind.*(appointment|booking)/i },
+  { kind: 'appointment.cancelled', label: 'Appointment cancelled', group: 'Calendar', says: /cancel/i },
+  { kind: 'appointment.done', label: 'Appointment done', group: 'Calendar', says: /(after|when) (the |an |his |every )?(appointment|visit|fitting|meeting)( is (over|done|finished))?|was here/i },
+  { kind: 'appointment.booked', label: 'Appointment booked', group: 'Calendar', says: /book(s|ed)?\b|makes? an appointment|appointment is made/i },
+  { kind: 'visit.status', label: 'Field service visit', group: 'Field service', beta: true, says: /on (the|his|my|our) way|worker (leaves|arrives)|visit (is )?(done|finished|starts)/i },
+  { kind: 'job.status', label: 'Field service job', group: 'Field service', beta: true, says: /job (is )?(done|finished|closed|ready)|finish(es|ed) (the |a )?(job|work)/i },
+  { kind: 'request.created', label: 'Field service request', group: 'Field service', beta: true, says: /request (comes|came) in|new request/i },
+  { kind: 'invoice.overdue', label: 'Invoice overdue', group: 'Money', says: /(not|isn'?t|didn'?t|doesn'?t|hasn'?t|don'?t|hasn'?t been) (pay|paid)|overdue|late (bill|invoice|payment)|unpaid|owes?/i },
+  { kind: 'invoice.paid', label: 'Invoice paid', group: 'Money', says: /pays?\b|paid|payment comes|money comes/i },
+  { kind: 'estimate.accepted', label: 'Estimate accepted', group: 'Money', says: /(accepts?|accepted|says? yes|said yes|signs?|signed).*(estimate|quote|price|offer)|(estimate|quote|price|offer).*(accepted|signed|yes)/i },
+  { kind: 'document.signed', label: 'Paper signed', group: 'Money', says: /sign(s|ed)?\b/i },
+  { kind: 'estimate.sent', label: 'Estimate sent', group: 'Money', says: /(send|sent|gave|give|got|gets).*(estimate|quote|price|proposal)|(estimate|quote|price|proposal).*(sent|out|goes)/i },
+  { kind: 'invoice.sent', label: 'Invoice sent', group: 'Money', says: /(send|sent|gets?).*(invoice|bill)|(invoice|bill).*(sent|goes out)/i },
+  { kind: 'review.received', label: 'Review received', group: 'Reviews', says: /review|stars?\b/i },
+  { kind: 'form.submitted', label: 'Form sent in', group: 'Website', says: /form|website|site|signs? up|fills?/i },
+  { kind: 'deal.still', label: 'Deal stands still', group: 'Deals', says: /(sits|stands|stuck|still|nothing happens|doesn'?t move|quiet) ?(too long|for)?|no movement|cold/i },
+  { kind: 'deal.won', label: 'Deal won', group: 'Deals', says: /won|says? yes|said yes|closes?\b/i },
+  { kind: 'deal.lost', label: 'Deal lost', group: 'Deals', says: /lost|says? no|said no/i },
+  { kind: 'deal.stage', label: 'Deal moved to a step', group: 'Deals', says: /moves? to|gets? to|reaches|step|stage|column/i },
+  { kind: 'deal.created', label: 'New deal', group: 'Deals', says: /new (deal|job|order|lead)|deal is (made|created)/i },
+  { kind: 'birthday', label: 'Birthday', group: 'Customers', says: /birthday|anniversary/i },
+  { kind: 'list.date', label: 'A date in a list', group: 'Customers', says: /(lease|policy|warranty|license|permit|contract|insurance).*(ends?|expires?|runs? out|over)|expires?|runs? out|days? before .*(date|end)/i },
+  { kind: 'ticket.created', label: 'New ticket', group: 'Tickets', says: /complain|ticket|problem comes/i },
+  { kind: 'tag.added', label: 'Tag added', group: 'Customers', says: /tag/i },
+  { kind: 'message.in', label: 'Customer wrote', group: 'Messages', says: /writes?|wrote|texts? (me|us|in)|messages? (comes|me|us)|asks?|answers?|repl(y|ies)/i },
+  { kind: 'contact.created', label: 'New customer', group: 'Customers', says: /new (customer|contact|client|person|patient|tenant|student)|somebody|someone|calls?\b/i },
+];
+
+export const STEP_LABEL: Record<StepKind, string> = {
+  sms: 'Send a text', email: 'Send an email', whatsapp: 'Send a WhatsApp', notify: 'Tell the team', review: 'Ask for a review', wait: 'Wait', 'wait.reply': 'Wait for an answer', if: 'If / else',
+  tag: 'Add a tag', untag: 'Remove a tag', note: 'Write a note', task: 'Make a task', assign: 'Give to a person', 'deal.add': 'Start a deal', 'deal.move': 'Move the deal', book: 'Send the booking link', invoice: 'Send an invoice', estimate: 'Send an estimate', document: 'Send a paper to sign', ai: 'AI writes the answer', ticket: 'Open a ticket', stop: 'Stop here',
+};
+
+const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, 'a couple of': 2, half: 0.5 };
+/** "two days", "half an hour", "20 minutes" in minutes. */
+export function minutesIn(words: string): number | undefined {
+  const w = words.toLowerCase();
+  if (/half an? hour/.test(w)) return 30;
+  if (/tomorrow|next day|(a|the) day (after|later|before)/.test(w)) return 1440;
+  const m = w.match(/(\d+(?:\.\d+)?|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty)[\s-]*(min|hour|hr|day|week|month|year)/);
+  if (!m) return undefined;
+  const n = Number(m[1]) || NUM[m[1]] || 1;
+  return Math.round(n * { min: 1, hou: 60, hr: 60, day: 1440, wee: 10080, mon: 43200, yea: 525600 }[(m[2] === 'hr' ? 'hr' : m[2].slice(0, 3)) as 'min']);
+}
+export const spell = (m: number) => (m % 10080 === 0 && m >= 10080 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
+
+export function triggerFromWords(words: string): Trigger {
+  const t = TRIGGERS.find((x) => x.says.test(words)) ?? TRIGGERS[TRIGGERS.length - 1];
+  const m = minutesIn(words);
+  const stage = t.kind === 'deal.stage' ? words.match(/(?:to|at|reaches|column|step|stage)\s+["“]?([^"”,.]+)["”]?\s*$/i)?.[1]?.trim() : undefined;
+  return { id: id('trg'), kind: t.kind, label: words.trim() || t.label, ...(stage ? { only: stage } : {}), ...(t.kind === 'appointment.before' ? { minutes: m ?? 1440 } : t.kind === 'invoice.overdue' ? { minutes: m ?? 0 } : t.kind === 'deal.still' ? { minutes: m ?? 10080 } : t.kind === 'list.date' ? { minutes: m ?? 43200 } : {}) };
+}
+
+const quoted = (s: string) => s.match(/["“]([^"”]+)["”]/)?.[1] ?? s.match(/:\s*(.+)$/)?.[1]?.trim();
+const cut = (s: string) => s.replace(/^(then|and|and then|after that)\b[\s,]*/i, '').trim();
+
+/** One line of words, one step. */
+export function stepFromWords(line: string): Step {
+  const w = cut(line), low = w.toLowerCase(), said = quoted(w), m = minutesIn(low);
+  const make = (kind: StepKind, rest: Partial<Step> = {}): Step => ({ id: id('st'), kind, label: STEP_LABEL[kind], ...rest });
+  const cond = low.match(/^(?:only )?(if|unless|when|not when|not if)\b(.*)/);
+  if (cond) {
+    const neg = /^(unless|not)/.test(cond[1]), body = cond[2], [test, ...then] = body.split(/,\s*|\bthen\b/), rest = then.join(', ').trim();
+    const not = /\b(no|not|didn'?t|doesn'?t|hasn'?t|don'?t|isn'?t|nobody)\b/.test(test) !== neg;
+    const t: Step['test'] = /answer|repl|wrote|write|respon/.test(test) ? { of: 'answered', not } : /pa(id|y|ys)\b/.test(test) ? { of: 'paid', not } : /tag/.test(test) ? { of: 'tag', value: said ?? test.replace(/.*tag(ged)?\s*(as|with)?/, '').trim(), not } : /says?|asks?/.test(test) ? { of: 'says', value: said ?? test.replace(/.*(says?|asks?)\s*(about|for)?/, '').trim(), not } : /from (google|facebook|instagram|website|referral)/.test(test) ? { of: 'source', value: test.match(/from (\w+)/)?.[1], not } : { of: 'custom', value: test.replace(/^\s*(he|she|it|they)('s| is| are)?\s*/, '').trim(), not };
+    return make('if', { label: w[0].toUpperCase() + w.slice(1).split(',')[0], test: t, yes: rest ? [stepFromWords(rest)] : [], no: [] });
+  }
+  if (/^wait\b|^after\b|^give (him|her|them) (a|one|two|\d)/.test(low)) return /answer|repl/.test(low) ? make('wait.reply', { minutes: m ?? 1440 }) : make('wait', { minutes: m ?? 1440 });
+  if (/^(stop|end|that'?s it|nothing)/.test(low)) return make('stop');
+  const how = low.match(/^(?:send (?:him|her|them|the customer)? ?(?:a |an )?)?(text|sms|e-?mail|whats ?app)\b/); // how it goes out counts more than what it's about
+  if (how) return make(/mail/.test(how[1]) ? 'email' : /whats/.test(how[1]) ? 'whatsapp' : 'sms', { text: said ?? words(w) });
+  if (/review/.test(low)) return make('review', { text: said });
+  if (/\btag\b/.test(low)) return make(/take|remove|off/.test(low) ? 'untag' : 'tag', { text: said ?? low.replace(/.*tag(ged)?\s*(it|him|her|them)?\s*(as|with)?/, '').trim() });
+  if (/(tell|let|notify|remind|alert)\b(?! (the )?(customer|him|her|them)\b)/.test(low) && !/^text/.test(low)) return make('notify', { text: said ?? w });
+  if (/task|to.?do|call (him|her|them|the customer|back)|has to call|follow up by phone/.test(low)) return make('task', { text: said ?? w });
+  if (/^give (it |the (chat|deal|job|customer) )?to |assign/.test(low)) return make('assign', { text: w.replace(/.*\bto\s+/i, '') });
+  if (/move/.test(low)) return make('deal.move', { text: said ?? w.replace(/.*\bto\s+/i, '') });
+  if (/(start|make|open|new).*(deal|job|order)/.test(low)) return make('deal.add', { text: said });
+  if (/ticket/.test(low)) return make('ticket', { text: said ?? w });
+  if (/book|link.*time|pick a time|appointment/.test(low)) return make('book', { text: said });
+  if (/invoice|bill|pay(ment)? link|button to pay/.test(low)) return make('invoice', { text: said });
+  if (/estimate|quote/.test(low)) return make('estimate', { text: said });
+  if (/sign|contract|paper/.test(low)) return make('document', { text: said });
+  if (/\bai\b/.test(low)) return make('ai', { text: said ?? w });
+  if (/note|write down/.test(low)) return make('note', { text: said ?? w });
+  if (/e-?mail/.test(low)) return make('email', { text: said ?? words(w) });
+  if (/whats ?app/.test(low)) return make('whatsapp', { text: said ?? words(w) });
+  return make('sms', { text: said ?? words(w) });
+}
+/** "text him that we're closed" gives "we're closed". */
+function words(w: string): string {
+  const t = w.replace(/^(send|text|write|email|e-mail|whatsapp|message|answer|tell|ask|remind)\s*(a|an|him|her|them|the customer|everybody|back)?\s*(a |an )?(text|email|message|whatsapp|reminder)?\s*(to (him|her|them|the customer))?\s*(that|saying|with|:)?\s*/i, '').trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : 'Hi {first}, this is {business}. What can we do for you?';
+}
+
+/** "text him; wait 2 days; if no answer, call him" or one sentence with commas and "then". */
+export function stepsFromWords(all: string | string[]): Step[] {
+  const parts = Array.isArray(all) ? all : all.includes(';') || all.includes('\n') ? all.split(/[;\n]+/) : all.split(/(?:,\s*|\s+)(?:and )?then\s+|,\s*(?=(?:wait|text|send|email|tell|tag|call|ask|move|if|make|give|stop)\b)|\.\s+(?=[A-Z])/i);
+  const clean = parts.map((x) => x.trim()).filter(Boolean), out: string[] = [];
+  // "if he didn't answer" alone belongs to what comes after it
+  for (let i = 0; i < clean.length; i++) out.push(/^(?:and |then )?(only )?(if|unless)\b/i.test(clean[i]) && !/,|\bthen\b/i.test(clean[i]) && clean[i + 1] ? `${clean[i]}, ${clean[++i]}` : clean[i]);
+  return out.map(stepFromWords);
+}
+/** "When somebody calls and nobody picks up, text him ..., wait an hour, tell Rivky" */
+export function ruleFromSentence(s: string): { name: string; trigger: Trigger; steps: Step[] } {
+  const t = s.trim().replace(/[.!]+$/, ''), m = t.match(/^(?:(?:please|can you|could you|i want|make it so|make a rule)[\s,:]*)*(?:that )?(?:when(?:ever)?|if|every time|once|after|as soon as|before)\b/i);
+  let when = t, rest = '';
+  if (m) { const i = t.search(/,|;|\bthen\b|\b(?=(text|send|write|email|tell|ask|call|remind|wait|tag|make|give|move|open)\s+(him|her|them|a|an|the|me|us|it|\d|two|for))/i), j = t.indexOf(',', m[0].length); const at = j > 0 && (i < 0 || j <= i || i < m[0].length + 6) ? j : i; if (at > 0) { when = t.slice(0, at); rest = t.slice(at).replace(/^[,;\s]*(then)?\s*/i, ''); } }
+  else { const k = t.match(/^(.*?)\s+(?:when(?:ever)?|if|every time|once|after)\s+(.*)$/i); if (k) { rest = k[1]; when = `When ${k[2]}`; } }
+  const trigger = triggerFromWords(when), kind = TRIGGERS.find((x) => x.kind === trigger.kind)!;
+  const steps = stepsFromWords(rest || 'text him: Hi {first}, this is {business}. What can we do for you?');
+  return { name: `${kind.label}, ${(steps[0]?.label ?? 'follow up').replace(/^Send an? /, '').toLowerCase()}`, trigger, steps };
+}
+
+/** Every step, also the ones inside a yes or a no. */
+export const allSteps = (l: Step[] = []): Step[] => l.flatMap((s) => [s, ...allSteps(s.yes), ...allSteps(s.no)]);
+/** Changes a list of steps anywhere in the tree. */
+export const mapSteps = (l: Step[], f: (s: Step) => Step | Step[] | null): Step[] =>
+  l.flatMap((s) => { const r = f({ ...s, ...(s.yes ? { yes: mapSteps(s.yes, f) } : {}), ...(s.no ? { no: mapSteps(s.no, f) } : {}) }); return r === null ? [] : r; });
+export const stepLine = (s: Step): string => {
+  if (s.kind === 'wait') return `Wait ${spell(s.minutes ?? 1440)}`;
+  if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;
+  if (s.kind === 'if') return s.label;
+  return s.text ? `${STEP_LABEL[s.kind]}: ${s.text}` : STEP_LABEL[s.kind];
+};

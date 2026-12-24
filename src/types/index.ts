@@ -1,5 +1,4 @@
-// Mock data models — shapes lean on GoHighLevel conventions (plan §17).
-// All IDs are fake strings. Dates are ISO; the seeder shifts them relative to “today”.
+// The shapes of everything in the demo. All of it is made up; dates are ISO and always relative to today.
 
 export type ID = string;
 
@@ -14,7 +13,20 @@ export interface User {
   /** Foundation fields for the upcoming Staff settings workstream (optional). */
   title?: string;
   status?: 'active' | 'invited' | 'disabled';
+  /** Goes out to customers: stands on the field schedule. */
+  field?: boolean;
+  /** Which services this person does (none = all). */
+  serviceIds?: ID[];
+  /** Where the day starts, on the drawn map (0 to 100). */
+  home?: Spot;
+  /** Off that day: "2026-12-31". */
+  daysOff?: string[];
+  /** What this person may open. None = everything. */
+  sees?: 'all' | 'own' | 'no-money';
 }
+
+/** A place on the demo's own drawn map, 0 to 100 both ways. */
+export interface Spot { x: number; y: number }
 
 export interface Company {
   id: ID;
@@ -40,7 +52,15 @@ export interface Contact {
   createdAt: string;
   lastActivityAt: string;
   customFields: Record<string, string | number | boolean>;
+  street?: string;
+  town?: string;
+  zip?: string;
+  spot?: Spot;
+  notes?: Note[];
 }
+
+/** An inner note: the customer never sees it. */
+export interface Note { id: ID; body: string; at: string; by?: ID }
 
 export type Channel =
   | 'sms'
@@ -66,6 +86,20 @@ export interface Message {
   body: string;
   createdAt: string;
   status?: 'sent' | 'delivered' | 'read' | 'failed';
+  /** Who of the team wrote it. */
+  by?: ID;
+  /** It went out by itself: the name of the automation or of the AI agent. */
+  auto?: string;
+  /** Written by the AI, waiting for a person to send it. */
+  draft?: boolean;
+  /** A line about something that happened, not a message. */
+  event?: 'appointment' | 'invoice' | 'estimate' | 'document' | 'deal' | 'job' | 'review' | 'ticket' | 'form';
+  /** What the line or the button belongs to. */
+  ref?: { kind: FocusKind; id: ID };
+  /** A voice note, in seconds. */
+  voice?: number;
+  replyTo?: ID;
+  callId?: ID;
 }
 
 export interface Conversation {
@@ -149,6 +183,71 @@ export interface Appointment {
   status: 'confirmed' | 'showed' | 'no_show' | 'cancelled';
   location?: string;
   notes?: string;
+  /** Who takes it. */
+  userId?: ID;
+  /** A closed hour, not a customer. */
+  blocked?: boolean;
+  createdAt?: string;
+}
+
+/* ── automations ─────────────────────────────────────────────────────── */
+export type TriggerKind =
+  | 'contact.created' | 'tag.added' | 'message.in' | 'call.missed' | 'form.submitted'
+  | 'appointment.booked' | 'appointment.before' | 'appointment.noshow' | 'appointment.done' | 'appointment.cancelled'
+  | 'deal.created' | 'deal.stage' | 'deal.won' | 'deal.lost' | 'deal.still'
+  | 'invoice.sent' | 'invoice.paid' | 'invoice.overdue' | 'estimate.sent' | 'estimate.accepted' | 'document.signed'
+  | 'review.received' | 'list.date' | 'birthday'
+  | 'request.created' | 'job.status' | 'visit.scheduled' | 'visit.status' | 'ticket.created';
+
+export interface Trigger {
+  id: ID;
+  kind: TriggerKind;
+  /** The owner's own words for it. */
+  label: string;
+  /** Narrows it: a stage, a tag, a status, a form, a list. */
+  only?: string;
+  /** For "before" and "late": how many minutes. */
+  minutes?: number;
+}
+
+export type StepKind =
+  | 'sms' | 'email' | 'whatsapp' | 'notify' | 'review' | 'wait' | 'wait.reply' | 'if' | 'tag' | 'untag' | 'note'
+  | 'task' | 'assign' | 'deal.add' | 'deal.move' | 'book' | 'invoice' | 'estimate' | 'document' | 'ai' | 'ticket' | 'stop';
+
+export interface Step {
+  id: ID;
+  kind: StepKind;
+  label: string;
+  /** The words that go out, the tag, the task. {first} {business} {service} {when} {amount} are filled in. */
+  text?: string;
+  minutes?: number;
+  /** For "if": answered, a tag, paid, a word in the last message, family. */
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom'; value?: string; not?: boolean };
+  yes?: Step[];
+  no?: Step[];
+  userId?: ID;
+}
+
+/** One customer going through one automation. */
+export interface Run {
+  id: ID;
+  workflowId: ID;
+  contactId: ID;
+  startedAt: string;
+  endedAt?: string;
+  /** Why it ended early. */
+  ended?: string;
+  /** What's still to do, first one first. */
+  left: Step[];
+  /** When the next one is due. */
+  at: number;
+  /** Stops here until the customer answers or the time is up. */
+  waitsForReply?: boolean;
+  log: { at: string; step: string; did: string }[];
+  ref?: { kind: FocusKind; id: ID };
+  vars?: Record<string, string>;
+  /** A try by hand: no waiting and no quiet times. */
+  rush?: boolean;
 }
 
 export interface Workflow {
@@ -171,7 +270,16 @@ export interface Workflow {
   needsReview?: boolean;
   /** Short last-error string surfaced in the Needs Review tab + Overview. */
   lastError?: string;
+  triggers?: Trigger[];
+  steps?: Step[];
+  /** Stops when the customer answers. */
+  stopOnReply?: boolean;
+  /** Only runs inside these hours; what comes up in between goes out when it opens again. */
+  hours?: Hours;
 }
+
+/** Minutes since midnight per weekday, Sunday first. null = closed. */
+export type Hours = ([number, number] | null)[];
 
 export interface Campaign {
   id: ID;
@@ -180,6 +288,9 @@ export interface Campaign {
   status: 'sent' | 'scheduled' | 'draft';
   audienceSize: number;
   sentAt?: string;
+  /** Who gets it: "Everybody", a tag, a list. */
+  audience?: string;
+  sendAt?: string;
   metrics: {
     delivered?: number;
     openRate?: number;
@@ -200,6 +311,40 @@ export interface Task {
   contactId?: ID;
   priority: 'low' | 'medium' | 'high';
   status: 'open' | 'completed';
+  /** Column on the board; done = completed. */
+  column?: 'backlog' | 'todo' | 'doing' | 'review' | 'done';
+  projectId?: ID;
+  steps?: { id: ID; title: string; done: boolean }[];
+  comments?: Note[];
+  createdAt?: string;
+}
+
+export interface Project {
+  id: ID;
+  name: string;
+  color: string;
+  ownerId: ID;
+  contactId?: ID;
+  dueAt?: string;
+  about?: string;
+}
+
+export interface Ticket {
+  id: ID;
+  number: string;
+  title: string;
+  contactId?: ID;
+  channel: 'email' | 'whatsapp' | 'internal';
+  stage: 'open' | 'progress' | 'hold' | 'resolved' | 'archived';
+  priority: 'urgent' | 'high' | 'medium' | 'low';
+  assigneeId?: ID;
+  topic?: string;
+  dueAt?: string;
+  unread?: boolean;
+  createdAt: string;
+  /** What the customer wrote and what we answered; notes stand apart. */
+  thread: { id: ID; from: 'customer' | 'us'; body: string; at: string; by?: ID }[];
+  notes: Note[];
 }
 
 export interface Review {
@@ -211,7 +356,12 @@ export interface Review {
   createdAt: string;
   replied: boolean;
   replyText?: string;
+  contactId?: ID;
+  /** Written by the AI, not posted yet. */
+  suggested?: string;
 }
+
+export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed' }
 
 export interface Call {
   id: ID;
@@ -220,6 +370,14 @@ export interface Call {
   durationSec: number;
   createdAt: string;
   voicemailTranscript?: string;
+  /** Who picked up: a person or an AI agent. */
+  answeredBy?: ID;
+  ai?: boolean;
+  /** Every word, in order. */
+  lines?: { who: 'caller' | 'us'; text: string }[];
+  summary?: string;
+  /** What it did: booked, took a message, sent a text. */
+  did?: string[];
 }
 
 export interface Product {
@@ -227,6 +385,13 @@ export interface Product {
   name: string;
   price: number;
   type: 'one_time' | 'recurring';
+  /** A service takes time and somebody who does it; a product is handed over. */
+  kind?: 'service' | 'product';
+  minutes?: number;
+  category?: string;
+  about?: string;
+  color?: string;
+  createdAt?: string;
 }
 export interface InvoiceLineItem {
   productId: ID;
@@ -245,11 +410,131 @@ export interface Invoice {
   subtotal: number;
   tax: number;
   total: number;
+  name?: string;
+  paidAt?: string;
+  paidBy?: 'card' | 'check' | 'cash' | 'bank';
+  sentAt?: string;
+  /** One of several bills for the same price. */
+  part?: { of: ID; no: number; all: number; label?: string };
+  jobId?: ID;
+  recurring?: 'weekly' | 'monthly' | 'yearly';
+  reminders?: string[];
 }
+
+export interface Estimate {
+  id: ID;
+  number: string;
+  name: string;
+  contactId: ID;
+  status: 'draft' | 'sent' | 'accepted' | 'declined' | 'invoiced';
+  issuedAt: string;
+  validUntil: string;
+  lineItems: InvoiceLineItem[];
+  subtotal: number;
+  tax: number;
+  total: number;
+  sentAt?: string;
+  acceptedAt?: string;
+  invoiceId?: ID;
+  jobId?: ID;
+  requestId?: ID;
+}
+
+/** A paper to sign. */
+export interface Paper {
+  id: ID;
+  title: string;
+  contactId: ID;
+  status: 'draft' | 'waiting' | 'completed' | 'archived';
+  body: string;
+  value?: number;
+  createdAt: string;
+  updatedAt: string;
+  sentAt?: string;
+  signedAt?: string;
+  /** What was drawn with the finger, as an svg path in a 300 x 90 box. */
+  signature?: string;
+  signedName?: string;
+}
+
+/* ── field services ──────────────────────────────────────────────────── */
+export type RequestStatus = 'new' | 'scheduled' | 'action' | 'converted' | 'archived';
+export interface FieldRequest {
+  id: ID; number: string; title: string; contactId: ID; about: string; status: RequestStatus;
+  createdAt: string; serviceIds: ID[]; from?: string; siteVisitId?: ID; jobId?: ID; estimateId?: ID; reason?: string;
+}
+export interface JobLine { id: ID; productId?: ID; name: string; kind: 'service' | 'product'; qty: number; rate: number }
+export interface Job {
+  id: ID; number: string; title: string; contactId: ID; lines: JobLine[]; createdAt: string; createdBy?: ID;
+  /** Only these two are said by a person; everything else the system works out itself. */
+  closed?: boolean; cancelled?: boolean; action?: string;
+  notes: Note[]; requestId?: ID; estimateId?: ID; invoiceIds: ID[];
+  checklist?: { id: ID; title: string; done: boolean; must?: boolean }[];
+}
+export type JobStatus = 'unscheduled' | 'scheduled' | 'progress' | 'action' | 'ready' | 'closed' | 'cancelled';
+export type VisitStatus = 'pending' | 'onway' | 'checkedin' | 'completed' | 'noshow' | 'cancelled' | 'invalid';
+export interface Visit {
+  id: ID; jobId: ID; title: string; start: string; end: string; anytime?: boolean; userIds: ID[];
+  status: VisitStatus; notes: Note[]; checklist: { id: ID; title: string; done: boolean; must?: boolean }[];
+}
+export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
+export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }
+
+/* ── AI ──────────────────────────────────────────────────────────────── */
+export interface ChatAgent {
+  id: ID; name: string; channels: Channel[]; mode: 'off' | 'suggest' | 'auto';
+  calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
+  /** The talk that made it. */
+  talk: { who: 'you' | 'ai'; text: string; picks?: string[] }[];
+  updatedAt: string;
+}
+export interface VoiceAgent {
+  id: ID; name: string; voice: string; greeting: string; job: string; rules: string[]; published: boolean;
+  /** Only when nobody picks up, or always. */
+  answers: 'backup' | 'always'; hours?: Hours; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
+}
+export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' }
+/** Something somebody asked and the AI didn't know. */
+export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; answer?: string }
+export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID }
+export interface OfficeAgent { id: ID; name: string; about: string; starts: string; on: boolean; runs: { at: string; did: string }[] }
+export interface AiUsage { limit: number; used: { name: string; amount: number }[] }
+
+/* ── the account's own lists ─────────────────────────────────────────── */
+export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum';
+export interface ListField { id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean }
+export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string }
+export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string }
+
+/* ── pages and forms ─────────────────────────────────────────────────── */
+export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string }
+export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID }
+export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string }
+
+/* ── the account itself ──────────────────────────────────────────────── */
+export interface Account {
+  name: string; owner: string; trade: string; logoText: string; phone: string; email: string; website: string;
+  street: string; town: string; state: string; zip: string; hours: Hours; timezone: string;
+  /** The color HIS customers see: booking page, forms, invoices. The system itself keeps its own. */
+  color: string;
+  /** One piece of work, in his words: job, order, case. */
+  work: { one: string; many: string };
+}
+export interface Look {
+  /** His own words for our words: { Opportunities: 'Jobs', Contacts: 'Patients' }. */
+  names: Record<string, string>;
+  menu: { path: string; label?: string; hidden?: boolean; order?: number }[];
+  pinned: string[];
+}
+export type FocusKind =
+  | 'contact' | 'company' | 'conversation' | 'message' | 'opportunity' | 'pipeline' | 'appointment' | 'day' | 'invoice' | 'estimate' | 'document'
+  | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
+  | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone';
+export interface Focus { kind: FocusKind; id?: ID; n: number }
 
 export interface Notification {
   id: ID;
-  type: 'new_lead' | 'missed_call' | 'appointment' | 'payment' | 'review';
+  type: 'new_lead' | 'missed_call' | 'appointment' | 'payment' | 'review' | 'task' | 'ticket' | 'job';
   title: string;
   body: string;
   createdAt: string;
@@ -282,6 +567,28 @@ export interface DemoData {
   notifications: Notification[];
   leadSources: LeadSourceDatum[];
   phoneNumbers: PhoneNumber[];
+  account: Account;
+  runs: Run[];
+  estimates: Estimate[];
+  papers: Paper[];
+  projects: Project[];
+  tickets: Ticket[];
+  reviewRequests: ReviewRequest[];
+  requests: FieldRequest[];
+  jobs: Job[];
+  visits: Visit[];
+  timeEntries: TimeEntry[];
+  areas: ServiceArea[];
+  chatAgents: ChatAgent[];
+  voiceAgents: VoiceAgent[];
+  officeAgents: OfficeAgent[];
+  knowledge: Knowledge[];
+  gaps: Gap[];
+  sessions: AgentSession[];
+  aiUsage: AiUsage;
+  lists: OwnList[];
+  forms: FormDef[];
+  pages: SitePage[];
 }
 
 

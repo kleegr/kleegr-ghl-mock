@@ -1,5 +1,15 @@
 import { create } from 'zustand';
+import { HOME_PLAN } from '@/data/business';
+import { setClock } from '@/data/clock';
 import { generateDemoData } from '@/data/seed';
+import { accountSlice, plainLook, type AccountSlice } from './account';
+import { aiSlice, type AiSlice } from './ai';
+import { automationSlice, type AutomationSlice } from './automations';
+import { nowIso, spoken } from './base';
+import { deskSlice, type DeskSlice } from './desk';
+import { fieldSlice, type FieldSlice } from './field';
+import { moneySlice, type MoneySlice } from './money';
+import { talkSlice, type TalkSlice } from './talk';
 import type {
   Appointment,
   Channel,
@@ -82,6 +92,9 @@ export interface AddTaskInput {
   contactId?: ID;
   priority?: Task['priority'];
   status?: Task['status'];
+  column?: Task['column'];
+  projectId?: ID;
+  steps?: Task['steps'];
 }
 
 export type TaskPatch = Partial<Omit<Task, 'id'>>;
@@ -96,6 +109,8 @@ export interface AddAppointmentInput {
   status?: Appointment['status'];
   location?: string;
   notes?: string;
+  userId?: ID;
+  blocked?: boolean;
 }
 
 export interface StartConversationInput {
@@ -113,7 +128,7 @@ export interface SendMessageOptions {
   bcc?: string[];
 }
 
-interface StoreState extends DemoData {
+export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
   searchOpen: boolean;
@@ -203,6 +218,13 @@ const fresh = (): DemoData => generateDemoData();
 
 export const useStore = create<StoreState>((set, get) => ({
   ...fresh(),
+  ...accountSlice(set, get),
+  ...moneySlice(set, get),
+  ...talkSlice(set, get),
+  ...automationSlice(set, get),
+  ...fieldSlice(set, get),
+  ...aiSlice(set, get),
+  ...deskSlice(set, get),
   mode: 'demo',
   sidebarCollapsed: false,
   searchOpen: false,
@@ -257,8 +279,14 @@ export const useStore = create<StoreState>((set, get) => ({
 
   resetDemo: () => {
     const demoRevision = get().demoRevision + 1;
+    setClock();
     set({
       ...fresh(),
+      plan: HOME_PLAN,
+      look: plainLook(),
+      focus: null,
+      clock: 0,
+      lastTick: Date.now(),
       demoRevision,
       activeTutorialId: null,
       tutorialStep: 0,
@@ -267,11 +295,10 @@ export const useStore = create<StoreState>((set, get) => ({
       helpMode: false,
       activeHelpKey: null,
     });
-    get().pushToast({ title: 'Demo reset', description: 'All data restored to the original seed.', variant: 'success' });
   },
 
   addContact: (input) => {
-    const id = `c_new_${Date.now()}`;
+    const id = makeId('c_new');
     const contact: Contact = {
       id,
       firstName: input.firstName,
@@ -295,7 +322,8 @@ export const useStore = create<StoreState>((set, get) => ({
         : s.companies;
       return { contacts: [contact, ...s.contacts], companies };
     });
-    get().pushToast({ title: 'Contact added', description: `${contact.firstName} ${contact.lastName} was added.`, variant: 'success' });
+    get().pushToast({ title: 'Contact created', description: `${contact.firstName} ${contact.lastName}`.trim(), variant: 'success' });
+    get().emit('contact.created', { contactId: id });
     return contact;
   },
 
@@ -364,6 +392,7 @@ export const useStore = create<StoreState>((set, get) => ({
         target.has(c.id) && !c.tags.includes(clean) ? { ...c, tags: [...c.tags, clean] } : c,
       ),
     }));
+    ids.forEach((contactId) => get().emit('tag.added', { contactId, only: clean }));
   },
 
   removeTagFromContacts: (ids, tag) => {
@@ -384,7 +413,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
   addCompany: (input) => {
     const company: Company = {
-      id: `co_new_${Date.now()}`,
+      id: makeId('co_new'),
       name: input.name.trim(),
       industry: input.industry?.trim() || undefined,
       website: input.website?.trim() || undefined,
@@ -472,7 +501,8 @@ export const useStore = create<StoreState>((set, get) => ({
       bcc: options?.bcc?.length ? [...options.bcc] : undefined,
       body: cleanBody,
       createdAt: new Date().toISOString(),
-      status: 'sent',
+      status: 'delivered',
+      by: get().users.find((u) => u.isCurrentUser)?.id,
     };
     set((s) => ({
       messages: [...s.messages, msg],
@@ -513,6 +543,7 @@ export const useStore = create<StoreState>((set, get) => ({
         contact.id === conv.contactId ? { ...contact, lastActivityAt: msg.createdAt } : contact,
       ),
     }));
+    get().heard(conv.contactId, msg);
     return msg;
   },
 
@@ -552,14 +583,13 @@ export const useStore = create<StoreState>((set, get) => ({
       messages: s.messages.filter((message) => message.conversationId !== conversationId),
     })),
 
-  moveOpportunity: (opportunityId, toStageId) =>
-    set((s) => ({
-      opportunities: s.opportunities.map((o: Opportunity) =>
-        o.id === opportunityId
-          ? { ...o, stageId: toStageId, updatedAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() }
-          : o,
-      ),
-    })),
+  moveOpportunity: (opportunityId, toStageId) => {
+    const s = get(), was = s.opportunities.find((o) => o.id === opportunityId), pipe = s.pipelines.find((p) => p.stages.some((x) => x.id === toStageId));
+    if (!was || !pipe || was.stageId === toStageId) return;
+    const i = pipe.stages.findIndex((x) => x.id === toStageId), last = pipe.stages.length, name = pipe.stages[i].name;
+    const status: Opportunity['status'] = last > 2 && i === last - 2 && !/lost|no\b/i.test(name) ? 'won' : last > 2 && i === last - 1 && !/won|paid|done|yes/i.test(name) ? 'lost' : /^won$/i.test(name) ? 'won' : /^lost$/i.test(name) ? 'lost' : 'open';
+    get().updateOpportunity(opportunityId, { stageId: toStageId, pipelineId: pipe.id, status, lastActivityAt: nowIso() });
+  },
 
   addOpportunity: (input) => {
     const nowIso = new Date().toISOString();
@@ -572,7 +602,7 @@ export const useStore = create<StoreState>((set, get) => ({
       state.users[0]?.id ??
       'u_me';
     const opp: Opportunity = {
-      id: `opp_new_${Date.now()}`,
+      id: makeId('opp_new'),
       name: input.name.trim() || (contact ? `${contact.firstName} ${contact.lastName}` : 'New Opportunity'),
       contactId: input.contactId,
       businessName: input.businessName?.trim() || company?.name,
@@ -591,16 +621,24 @@ export const useStore = create<StoreState>((set, get) => ({
       updatedAt: nowIso,
     };
     set((s) => ({ opportunities: [opp, ...s.opportunities] }));
-    get().pushToast({ title: 'Opportunity created', description: `“${opp.name}” was added (demo session).`, variant: 'success' });
+    get().pushToast({ title: 'Opportunity created', description: opp.name, variant: 'success' });
+    get().emit('deal.created', { contactId: opp.contactId, ref: { kind: 'opportunity', id: opp.id } });
     return opp;
   },
 
-  updateOpportunity: (id, patch) =>
+  updateOpportunity: (id, patch) => {
+    const was = get().opportunities.find((o) => o.id === id);
+    if (!was) return;
     set((s) => ({
       opportunities: s.opportunities.map((o) =>
         o.id === id ? { ...o, ...patch, id: o.id, updatedAt: new Date().toISOString() } : o,
       ),
-    })),
+    }));
+    const ref = { kind: 'opportunity' as const, id };
+    const stage = get().pipelines.flatMap((p) => p.stages).find((x) => x.id === patch.stageId);
+    if (stage && patch.stageId !== was.stageId) get().emit('deal.stage', { contactId: was.contactId, only: stage.name, ref });
+    if (patch.status && patch.status !== was.status && (patch.status === 'won' || patch.status === 'lost')) get().emit(patch.status === 'won' ? 'deal.won' : 'deal.lost', { contactId: was.contactId, ref });
+  },
 
   removeOpportunity: (id) =>
     set((s) => ({ opportunities: s.opportunities.filter((o) => o.id !== id) })),
@@ -625,24 +663,34 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   addAppointment: (input) => {
-    const appt: Appointment = {
-      id: makeId('appt'),
-      ...input,
-      status: input.status ?? 'confirmed',
-    };
+    const appt: Appointment = { id: makeId('appt_new'), userId: 'u_me', ...input, status: input.status ?? 'confirmed', createdAt: nowIso() };
     set((s) => ({ appointments: [...s.appointments, appt].sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)) }));
-    get().pushToast({ title: 'Appointment booked', description: 'Added to the calendar (demo only).', variant: 'success' });
+    if (appt.blocked) return appt;
+    get().pushToast({ title: 'Appointment booked', description: `${appt.title}, ${spoken(appt.startTime)}`, variant: 'success' });
+    get().happened(appt.contactId, 'appointment', `${appt.title}, ${spoken(appt.startTime)}`, { kind: 'appointment', id: appt.id });
+    get().emit('appointment.booked', { contactId: appt.contactId, ref: { kind: 'appointment', id: appt.id }, vars: { when: spoken(appt.startTime), service: appt.title } });
     return appt;
   },
 
-  updateAppointment: (id, patch) =>
+  updateAppointment: (id, patch) => {
+    const was = get().appointments.find((a) => a.id === id);
+    if (!was) return;
     set((s) => ({
       appointments: s.appointments
         .map((appointment) =>
           appointment.id === id ? { ...appointment, ...patch, id: appointment.id } : appointment,
         )
         .sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)),
-    })),
+    }));
+    if (was.blocked) return;
+    const ref = { kind: 'appointment' as const, id }, vars = { when: spoken(patch.startTime ?? was.startTime), service: patch.title ?? was.title };
+    if (patch.startTime && patch.startTime !== was.startTime) get().happened(was.contactId, 'appointment', `Moved to ${vars.when}: ${vars.service}`, ref);
+    if (patch.status && patch.status !== was.status) {
+      if (patch.status === 'cancelled') get().happened(was.contactId, 'appointment', `Cancelled: ${vars.service}, ${vars.when}`, ref);
+      const kind = ({ cancelled: 'appointment.cancelled', no_show: 'appointment.noshow', showed: 'appointment.done' } as const)[patch.status as 'showed'];
+      if (kind) get().emit(kind, { contactId: was.contactId, ref, vars });
+    }
+  },
 
   removeAppointment: (id) =>
     set((s) => ({ appointments: s.appointments.filter((appointment) => appointment.id !== id) })),
@@ -661,17 +709,24 @@ export const useStore = create<StoreState>((set, get) => ({
         'u_me',
       contactId: input.contactId,
       priority: input.priority ?? 'medium',
-      status: input.status ?? 'open',
+      status: input.column === 'done' ? 'completed' : input.status ?? 'open',
+      column: input.column ?? (input.status === 'completed' ? 'done' : 'todo'),
+      projectId: input.projectId,
+      steps: input.steps ?? [],
+      comments: [],
+      createdAt: nowIso(),
     };
     set((s) => ({ tasks: [task, ...s.tasks] }));
-    get().pushToast({ title: 'Task added', description: 'Saved for this demo session.', variant: 'success' });
+    get().pushToast({ title: 'Task added', description: task.title, variant: 'success' });
     return task;
   },
 
   updateTask: (id, patch) =>
     set((s) => ({
       tasks: s.tasks.map((task) =>
-        task.id === id ? { ...task, ...patch, id: task.id } : task,
+        task.id === id
+          ? { ...task, ...patch, id: task.id, ...(patch.column ? { status: patch.column === 'done' ? 'completed' as const : 'open' as const } : patch.status ? { column: patch.status === 'completed' ? 'done' as const : task.column === 'done' ? 'todo' as const : task.column } : {}) }
+          : task,
       ),
     })),
 
@@ -680,9 +735,12 @@ export const useStore = create<StoreState>((set, get) => ({
 
   toggleTask: (taskId) =>
     set((s) => ({
-      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, status: t.status === 'open' ? 'completed' : 'open' } : t)),
+      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, status: t.status === 'open' ? 'completed' : 'open', column: t.status === 'open' ? 'done' : 'todo' } : t)),
     })),
 
   markAllNotificationsRead: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
 }));
+
+/** Once a second: whatever fell due happens (reminders, waits, late bills). */
+if (typeof window !== 'undefined') window.setInterval(() => useStore.getState().tick(), 1000);

@@ -1,0 +1,70 @@
+/** Counting for field services: drive times on the drawn map, what a job's status is, who's free when. Suggestions only, a person decides. */
+import type { Contact, DemoData, ID, Job, JobStatus, Spot, User, Visit } from '@/types';
+import { addDays, at, dayKey, MIN, startOfDay } from '@/data/hours';
+
+type D = Pick<DemoData, 'users' | 'visits' | 'jobs' | 'contacts' | 'appointments' | 'areas' | 'account' | 'invoices' | 'products'>;
+export const km = (a?: Spot, b?: Spot) => (a && b ? Math.round(Math.hypot(a.x - b.x, a.y - b.y) * 4.6) / 10 : 6);
+/** Minutes on the road, on 5. */
+export const drive = (a?: Spot, b?: Spot) => (a && b && a.x === b.x && a.y === b.y ? 0 : Math.max(5, Math.round((km(a, b) * 1.5 + 4) / 5) * 5));
+
+export const jobTotal = (j: Job) => Math.round(j.lines.reduce((t, l) => t + l.qty * l.rate, 0) * 100) / 100;
+export const jobMinutes = (d: Pick<D, 'products'>, j: Job) => j.lines.reduce((t, l) => t + (l.kind === 'service' ? (d.products.find((p) => p.id === l.productId)?.minutes ?? 60) * l.qty : 0), 0) || 60;
+const over = (v: Visit) => v.status === 'completed' || v.status === 'noshow' || v.status === 'cancelled' || v.status === 'invalid';
+/** Nobody types it: the system works it out from the visits and the bills. */
+export function jobStatus(d: Pick<D, 'visits' | 'invoices'>, j: Job): JobStatus {
+  if (j.cancelled) return 'cancelled'; if (j.closed) return 'closed'; if (j.action) return 'action';
+  const v = d.visits.filter((x) => x.jobId === j.id && x.status !== 'cancelled' && x.status !== 'invalid'); if (!v.length) return 'unscheduled';
+  if (v.some((x) => x.status === 'onway' || x.status === 'checkedin')) return 'progress'; if (v.every(over)) return v.some((x) => x.status === 'completed') ? (j.invoiceIds.length ? 'closed' : 'ready') : 'action';
+  return v.some((x) => x.status === 'completed') ? 'progress' : 'scheduled';
+}
+export const money = (d: Pick<D, 'invoices'>, j: Job) => { const l = d.invoices.filter((v) => j.invoiceIds.includes(v.id)), invoiced = l.reduce((t, v) => t + v.total, 0), paid = l.filter((v) => v.status === 'paid').reduce((t, v) => t + v.total, 0); return { invoiced, paid, out: invoiced - paid, left: Math.max(0, jobTotal(j) - invoiced) }; };
+
+export interface Stop { visit: Visit; job?: Job; contact?: Contact; driveBefore: number; kmBefore: number; leave: number; start: number; end: number }
+export const live = (v: Visit) => v.status !== 'cancelled' && v.status !== 'invalid';
+export const visitsOn = (d: Pick<D, 'visits'>, day: number, userId?: ID) => { const k = dayKey(day); return d.visits.filter((v) => live(v) && dayKey(v.start) === k && (!userId || v.userIds.includes(userId))).sort((a, b) => +new Date(a.start) - +new Date(b.start)); };
+/** One person's day in order, with the drive to each stop. */
+export function dayRoute(d: D, user: User, day: number, order?: Visit[]): { stops: Stop[]; drive: number; km: number; home: number; back: number } {
+  let from = user.home, sum = 0, way = 0; const stops = (order ?? visitsOn(d, day, user.id)).map((visit): Stop => { const job = d.jobs.find((j) => j.id === visit.jobId), contact = d.contacts.find((c) => c.id === job?.contactId), m = drive(from, contact?.spot), k = km(from, contact?.spot), start = +new Date(visit.start); from = contact?.spot ?? from; sum += m; way += k; return { visit, job, contact, driveBefore: m, kmBefore: k, leave: start - m * MIN, start, end: +new Date(visit.end) }; });
+  const back = stops.length ? drive(from, user.home) : 0; return { stops, drive: sum + back, km: Math.round((way + (stops.length ? km(from, user.home) : 0)) * 10) / 10, home: stops.length ? stops[stops.length - 1].end + back * MIN : 0, back };
+}
+
+export interface Slot { userId: ID; start: number; end: number; drive: number; best?: boolean; earliest?: boolean }
+/** Who does this work, serves that town, works then and is free, with the drive from the stop before counted in. */
+export function findTimes(d: D, q: { minutes: number; contactId?: ID; serviceIds?: ID[]; from?: number; days?: number; userIds?: ID[]; part?: 'any' | 'morning' | 'afternoon'; except?: ID }): Slot[] {
+  const to = d.contacts.find((c) => c.id === q.contactId)?.spot, out: Slot[] = [], now = Date.now(), first = startOfDay(q.from ?? now);
+  const crew = d.users.filter((u) => u.field && u.status !== 'disabled' && (!q.userIds?.length || q.userIds.includes(u.id)) && (!u.serviceIds?.length || !q.serviceIds?.length || q.serviceIds.every((s) => u.serviceIds!.includes(s))));
+  for (let i = 0; i < (q.days ?? 7); i++) {
+    const day = addDays(first, i), h = d.account.hours[new Date(day).getDay()]; if (!h) continue;
+    for (const u of crew) {
+      if (u.daysOff?.includes(dayKey(day))) continue;
+      const busy = [...visitsOn(d, day, u.id).filter((v) => v.id !== q.except && !v.anytime).map((v) => ({ s: +new Date(v.start), e: +new Date(v.end), at: d.contacts.find((c) => c.id === d.jobs.find((j) => j.id === v.jobId)?.contactId)?.spot })), ...d.appointments.filter((a) => a.userId === u.id && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)).map((a) => ({ s: +new Date(a.startTime), e: +new Date(a.endTime), at: undefined as Spot | undefined }))].sort((a, b) => a.s - b.s);
+      for (let m = h[0]; m + q.minutes <= h[1]; m += 30) {
+        const s = at(day, m), e = s + q.minutes * MIN; if (s < now + 20 * MIN) continue; if (q.part === 'morning' && m >= 720) continue; if (q.part === 'afternoon' && m < 720) continue;
+        const before = [...busy].reverse().find((b) => b.e <= s), after = busy.find((b) => b.s >= s); if (busy.some((b) => b.s < e && b.e > s)) continue;
+        const d1 = drive(before?.at ?? u.home, to); if (before && before.e + d1 * MIN > s) continue; if (after && e + drive(to, after.at) * MIN > after.s) continue; out.push({ userId: u.id, start: s, end: e, drive: d1 });
+      }
+    }
+  }
+  out.sort((a, b) => a.start - b.start || a.drive - b.drive); if (!out.length) return out;
+  const day1 = dayKey(out[0].start), near = out.filter((x) => x.start - out[0].start < 3 * 864e5), best = near.reduce((a, b) => (b.drive + (dayKey(b.start) === day1 ? 0 : 6) < a.drive + (dayKey(a.start) === day1 ? 0 : 6) ? b : a)); best.best = true; out[0].earliest = true; return out;
+}
+
+export interface Plan { userId: ID; day: number; moves: { visitId: ID; start: number; end: number; was: number }[]; before: { drive: number; km: number; home: number }; after: { drive: number; km: number; home: number }; review: ID[] }
+/** The shortest way round for one person and one day. Locked visits keep their hour. */
+export function bestRoute(d: D, user: User, day: number, unlocked: ID[]): Plan {
+  const old = dayRoute(d, user, day), h = d.account.hours[new Date(day).getDay()] ?? [540, 1080], open = at(startOfDay(day), h[0]), shut = at(startOfDay(day), h[1]);
+  const free = old.stops.filter((s) => unlocked.includes(s.visit.id) && s.visit.status === 'pending' && s.visit.userIds.length < 2), fixed = old.stops.filter((s) => !free.includes(s)); let best: { order: Stop[]; starts: number[]; drive: number } | null = null; const review: ID[] = [];
+  const times = (order: Stop[]) => { let t = open, from = user.home, road = 0; const starts: number[] = []; for (const s of order) { const m = drive(from, s.contact?.spot); road += m; let start = Math.ceil((t + (starts.length ? m * MIN : 0)) / (15 * MIN)) * 15 * MIN; if (fixed.includes(s)) { if (start > s.start) return null; start = s.start; } starts.push(start); t = start + (s.end - s.start); from = s.contact?.spot ?? from; } if (t > shut) return null; return { starts, drive: road + drive(from, user.home) }; };
+  const walk = (done: Stop[], left: Stop[]) => { if (!left.length) { const r = times(done); if (r && (!best || r.drive < best.drive)) best = { order: done, ...r }; return; } for (const s of left) if (!(fixed.includes(s) && left.some((x) => fixed.includes(x) && x.start < s.start))) walk([...done, s], left.filter((x) => x !== s)); };
+  walk([], old.stops.slice(0, 7)); const b = best as { order: Stop[]; starts: number[]; drive: number } | null; const was = { drive: old.drive, km: old.km, home: old.home }; if (!b) return { userId: user.id, day, moves: [], before: was, after: was, review: free.map((s) => s.visit.id) };
+  const next = b.order.map((s, i) => ({ ...s.visit, start: new Date(b.starts[i]).toISOString(), end: new Date(b.starts[i] + s.end - s.start).toISOString() })), r = dayRoute(d, user, day, next);
+  return { userId: user.id, day, moves: b.order.map((s, i) => ({ visitId: s.visit.id, start: b.starts[i], end: b.starts[i] + s.end - s.start, was: s.start })).filter((m) => m.start !== m.was), before: was, after: { drive: r.drive, km: r.km, home: r.home }, review };
+}
+/** Somebody isn't coming that day: for each visit, who else could take it, or when else. */
+export function coverFor(d: D, userId: ID, day: number): { visitId: ID; slot?: Slot; sameDay: boolean }[] {
+  const taken: Visit[] = []; return visitsOn(d, day, userId).filter((v) => v.status === 'pending' || v.status === 'onway').map((v) => {
+    const job = d.jobs.find((j) => j.id === v.jobId), with_ = { ...d, visits: [...d.visits.filter((x) => x.id !== v.id && !taken.some((t) => t.id === x.id)), ...taken], users: d.users.filter((u) => u.id !== userId) }, minutes = (+new Date(v.end) - +new Date(v.start)) / MIN;
+    const l = findTimes(with_, { minutes, contactId: job?.contactId, from: day, days: 6 }), today = l.filter((s) => dayKey(s.start) === dayKey(day)), near = today.sort((a, b) => Math.abs(a.start - +new Date(v.start)) + a.drive * MIN - (Math.abs(b.start - +new Date(v.start)) + b.drive * MIN))[0], slot = near ?? l[0];
+    if (slot) taken.push({ ...v, userIds: [slot.userId], start: new Date(slot.start).toISOString(), end: new Date(slot.end).toISOString() }); return { visitId: v.id, slot, sameDay: !!near };
+  });
+}

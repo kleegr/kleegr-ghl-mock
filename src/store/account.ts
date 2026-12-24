@@ -1,0 +1,120 @@
+import type { Account, Focus, FocusKind, ID, Look, Notification, Pipeline, Product, User } from '@/types';
+import { completePlan, HOME_PLAN, type BusinessPlan } from '@/data/business';
+import { clockOffset, realNow, setClock } from '@/data/clock';
+import { COLORS } from '@/data/people';
+import { generateDemoData } from '@/data/seed';
+import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
+
+export interface AccountSlice {
+  /** The business everything is made out of. */
+  plan: BusinessPlan;
+  look: Look;
+  /** What a screen should open, by hand and by the assistant alike. n goes up each time, so the same record can be asked for twice. */
+  focus: Focus | null;
+  /** How far the demo's clock stands from the real one, in ms. 0 = real time. */
+  clock: number;
+
+  /** Turns the whole account into this business in one go. Call it again with more of the plan and it changes in place. What the visitor made himself stays, unless anew. */
+  fitBusiness: (plan: Partial<BusinessPlan>, o?: { anew?: boolean }) => void;
+  setAccount: (patch: Partial<Account>) => void;
+  setLook: (patch: Partial<Look>) => void;
+  /** "Call it Jobs, not Opportunities." */
+  callIt: (word: string, his: string) => void;
+  setFocus: (kind: FocusKind, id?: ID) => void;
+  clearFocus: () => void;
+  /** Moves the demo's clock. Everything that falls due on the way really happens. Nothing = back to now. */
+  moveClock: (to?: number) => void;
+
+  addStaff: (input: Partial<User> & { name: string }) => User;
+  updateStaff: (id: ID, patch: Partial<User>) => void;
+  removeStaff: (id: ID) => void;
+
+  addPipeline: (name: string, steps: string[]) => Pipeline;
+  updatePipeline: (id: ID, patch: Partial<Pipeline>) => void;
+  removePipeline: (id: ID) => void;
+  addStage: (pipelineId: ID, name: string, at?: number) => ID;
+  renameStage: (pipelineId: ID, stageId: ID, name: string) => void;
+  moveStage: (pipelineId: ID, stageId: ID, to: number) => void;
+  /** The cards of that step go to the one before it. */
+  removeStage: (pipelineId: ID, stageId: ID) => void;
+
+  addProduct: (input: Partial<Product> & { name: string }) => Product;
+  updateProduct: (id: ID, patch: Partial<Product>) => void;
+  removeProduct: (id: ID) => void;
+
+  tell: (n: Pick<Notification, 'type' | 'title' | 'body'> & { link?: string }) => void;
+  readNotification: (id: ID) => void;
+}
+
+export const plainLook = (): Look => ({ names: {}, menu: [], pinned: ['/contacts', '/calendars', '/opportunities'] });
+let n = 0;
+
+export const accountSlice = (set: Set, get: Get): AccountSlice => {
+  /** The steps he changed by hand belong to his business from now on. */
+  const keepBoard = (p?: Pipeline) => (p && p.id === get().pipelines[0]?.id ? { plan: { ...get().plan, board: { name: p.name, steps: p.stages.map((s) => s.name) } } } : {});
+  const stages = (id: ID, f: (p: Pipeline) => Pipeline['stages']) => {
+    set((s) => ({ pipelines: s.pipelines.map((p) => (p.id === id ? { ...p, stages: f(p).map((x, order) => ({ ...x, order })) } : p)) }));
+    set(keepBoard(get().pipelines.find((p) => p.id === id)));
+  };
+  return {
+    plan: HOME_PLAN,
+    look: plainLook(),
+    focus: null,
+    clock: 0,
+
+    fitBusiness: (part, o) => {
+      const was = get(), plan = completePlan(o?.anew || was.plan === HOME_PLAN ? part : { ...was.plan, ...part }), next = generateDemoData(plan) as unknown as Record<string, unknown>;
+      if (!o?.anew) {
+        const old = was as unknown as Record<string, unknown>;
+        for (const [key, list] of Object.entries(next)) {
+          const before = old[key]; if (!Array.isArray(list) || !Array.isArray(before)) continue;
+          const have = new Set((list as { id?: string }[]).map((x) => x.id)), mine = (before as { id?: string }[]).filter((x) => x.id && isMade(x.id) && !have.has(x.id)); if (mine.length) next[key] = key === 'messages' ? [...list, ...mine] : [...mine, ...list];
+        }
+        const d = next as unknown as ReturnType<typeof generateDemoData>;
+        d.conversations = d.conversations.map((c) => { const add = d.messages.filter((m) => m.conversationId === c.id && isMade(m.id) && !c.messageIds.includes(m.id)); if (!add.length) return c; const last = add[add.length - 1]; return { ...c, messageIds: [...c.messageIds, ...add.map((m) => m.id)], lastMessageAt: last.createdAt, channel: last.channel, unread: last.direction === 'inbound' }; }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
+        const at = new Map(d.pipelines.flatMap((p) => p.stages.map((s) => [s.id, p] as const))), old1 = was.pipelines;
+        d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
+        d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
+      }
+      set({ ...(next as object), plan, ...(o?.anew ? { look: plainLook(), focus: null } : {}) });
+    },
+    setAccount: (patch) => set((s) => ({ account: { ...s.account, ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? s.users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : s.users })),
+    setLook: (patch) => set((s) => ({ look: { ...s.look, ...patch } })),
+    callIt: (word, his) => set((s) => ({ look: { ...s.look, names: { ...s.look.names, [word]: his } } })),
+    setFocus: (kind, id) => set({ focus: { kind, id, n: ++n } }),
+    clearFocus: () => set({ focus: null }),
+
+    moveClock: (to) => {
+      const goal = to ?? realNow();
+      if (goal > Date.now()) {
+        for (let i = 0; i < 400; i++) { const due = get().nextDue(); if (!due || due > goal) break; if (due > Date.now()) setClock(due); get().tick(); }
+      }
+      setClock(to); set({ clock: clockOffset(), lastTick: Date.now() });
+    },
+
+    addStaff: (input) => {
+      const s = get(), user: User = { email: `${input.name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`, avatarColor: COLORS[s.users.length % COLORS.length], role: 'user', status: 'active', title: 'Team', phone: `(845) 555-01${20 + s.users.length}`, home: { x: 50, y: 50 }, ...input, id: newId('u') };
+      set((x) => ({ users: [...x.users, user], areas: user.field ? x.areas.map((a) => ({ ...a, userIds: [...a.userIds, user.id] })) : x.areas })); return user;
+    },
+    updateStaff: (id, patch) => set((s) => ({ users: replace(s.users, id, patch) })),
+    removeStaff: (id) => set((s) => (s.users.find((u) => u.id === id)?.isCurrentUser ? {} : { users: s.users.filter((u) => u.id !== id), visits: s.visits.map((v) => (v.status === 'pending' ? { ...v, userIds: v.userIds.filter((u) => u !== id) } : v)), appointments: s.appointments.map((a) => (a.userId === id ? { ...a, userId: undefined } : a)), tasks: s.tasks.map((t) => (t.assigneeId === id ? { ...t, assigneeId: 'u_me' } : t)) })),
+
+    addPipeline: (name, steps) => { const p: Pipeline = { id: newId('pipe'), name, stages: steps.map((x, order) => ({ id: newId('st'), name: x, order })) }; set((s) => ({ pipelines: [...s.pipelines, p] })); return p; },
+    updatePipeline: (id, patch) => { set((s) => ({ pipelines: replace(s.pipelines, id, patch) })); set(keepBoard(get().pipelines.find((p) => p.id === id))); },
+    removePipeline: (id) => set((s) => (s.pipelines.length < 2 ? {} : { pipelines: s.pipelines.filter((p) => p.id !== id), opportunities: s.opportunities.filter((o) => o.pipelineId !== id) })),
+    addStage: (pipelineId, name, at) => { const id = newId('st'); stages(pipelineId, (p) => { const l = [...p.stages], end = l.length > 2 && /won|lost|yes|no/i.test(l[l.length - 1].name) ? l.length - 2 : l.length; l.splice(at ?? end, 0, { id, name, order: 0 }); return l; }); return id; },
+    renameStage: (pipelineId, stageId, name) => stages(pipelineId, (p) => p.stages.map((s) => (s.id === stageId ? { ...s, name } : s))),
+    moveStage: (pipelineId, stageId, to) => stages(pipelineId, (p) => { const l = p.stages.filter((s) => s.id !== stageId), it = p.stages.find((s) => s.id === stageId); if (it) l.splice(Math.max(0, Math.min(to, l.length)), 0, it); return l; }),
+    removeStage: (pipelineId, stageId) => {
+      const p = get().pipelines.find((x) => x.id === pipelineId); if (!p || p.stages.length < 2) return; const i = p.stages.findIndex((s) => s.id === stageId), to = p.stages[i ? i - 1 : 1].id;
+      set((s) => ({ opportunities: s.opportunities.map((o) => (o.stageId === stageId ? { ...o, stageId: to } : o)) })); stages(pipelineId, (x) => x.stages.filter((s) => s.id !== stageId));
+    },
+
+    addProduct: (input) => { const p: Product = { price: 0, type: 'one_time', kind: 'service', minutes: 60, category: 'Services', color: COLORS[get().products.length % COLORS.length], ...input, id: newId('prod'), createdAt: nowIso() }; set((s) => ({ products: [p, ...s.products] })); return p; },
+    updateProduct: (id, patch) => set((s) => ({ products: replace(s.products, id, patch) })),
+    removeProduct: (id) => set((s) => ({ products: s.products.filter((p) => p.id !== id) })),
+
+    tell: (x) => set((s) => ({ notifications: [{ ...x, id: newId('n'), createdAt: nowIso(), read: false }, ...s.notifications] })),
+    readNotification: (id) => set((s) => ({ notifications: replace(s.notifications, id, { read: true }) })),
+  };
+};

@@ -1,0 +1,99 @@
+import type { Call, Campaign, Channel, Contact, FocusKind, FormDef, ID, Message, Review } from '@/types';
+import { newId, nowIso, replace, type Get, type Set } from './base';
+
+export interface TalkSlice {
+  /** Writes to a customer, in the chat that's there or a new one. auto = the name of what wrote it by itself. */
+  write: (contactId: ID, body: string, o?: { channel?: Channel; subject?: string; auto?: string; by?: ID; draft?: boolean; ref?: Message['ref']; event?: undefined }) => Message | undefined;
+  /** The customer writes. Everything that waits for an answer notices it. */
+  hear: (contactId: ID, body: string, o?: { channel?: Channel; voice?: number }) => Message;
+  /** A line in the chat about something that happened: booked, paid, signed. */
+  happened: (contactId: ID, event: NonNullable<Message['event']>, body: string, ref?: { kind: FocusKind; id: ID }) => void;
+  /** Sends what the AI wrote, as it is or changed. */
+  sendDraft: (messageId: ID, words?: string) => void;
+  dropDraft: (messageId: ID) => void;
+
+  /** Somebody calls and nobody picks up. */
+  missCall: (contactId: ID, why?: string) => Call;
+  /** A call that was picked up, by a person or by the AI, with every word. */
+  addCall: (input: Omit<Partial<Call>, 'id'> & { contactId: ID }) => Call;
+  updateCall: (id: ID, patch: Partial<Call>) => void;
+
+  addContactNote: (contactId: ID, body: string) => void;
+  removeContactNote: (contactId: ID, noteId: ID) => void;
+
+  addReview: (input: { contactId?: ID; author?: string; rating: number; text: string; source?: Review['source'] }) => Review;
+  answerReview: (id: ID, words: string) => void;
+  suggestReview: (id: ID, words: string) => void;
+  requestReview: (contactId: ID, o?: { words?: string; channel?: 'sms' | 'email'; auto?: string }) => void;
+
+  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content'> & { audience?: string; sendAt?: string }) => Campaign;
+  updateCampaign: (id: ID, patch: Partial<Campaign>) => void;
+  /** To everybody it's for. The numbers grow afterwards. */
+  sendCampaign: (id: ID) => number;
+  removeCampaign: (id: ID) => void;
+  /** Who a campaign is for: "Everybody", "Tag: regular", "From: Google", "Town: Monsey". */
+  audience: (words: string) => Contact[];
+
+  addForm: (input: Pick<FormDef, 'name' | 'fields'> & { thanks?: string }) => FormDef;
+  updateForm: (id: ID, patch: Partial<FormDef>) => void;
+  removeForm: (id: ID) => void;
+  /** A visitor of the website fills it in. Makes the customer too. */
+  submitForm: (id: ID, values: Record<ID, string>) => ID;
+}
+
+export const talkSlice = (set: Set, get: Get): TalkSlice => {
+  const post = (contactId: ID, m: Omit<Message, 'id' | 'conversationId' | 'createdAt' | 'channel'> & { channel?: Channel }): Message => {
+    const s = get(), old = s.conversations.filter((c) => c.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], channel = m.channel ?? (old && old.channel !== 'call' ? old.channel : 'sms'), id = old?.id ?? newId('conv');
+    const msg: Message = { ...m, channel, id: newId('msg'), conversationId: id, createdAt: nowIso() };
+    set((x) => ({
+      messages: [...x.messages, msg], contacts: replace(x.contacts, contactId, { lastActivityAt: msg.createdAt }),
+      conversations: old ? x.conversations.map((c) => (c.id === id ? { ...c, channel: m.event ? c.channel : channel, messageIds: [...c.messageIds, msg.id], lastMessageAt: msg.createdAt, unread: m.direction === 'inbound' ? true : m.event || m.draft || m.auto ? c.unread : false } : c)) : [{ id, contactId, channel, unread: m.direction === 'inbound', starred: false, lastMessageAt: msg.createdAt, assignedTo: x.contacts.find((c) => c.id === contactId)?.ownerId, messageIds: [msg.id] }, ...x.conversations],
+    }));
+    return msg;
+  };
+  const me = () => get().users.find((u) => u.isCurrentUser)?.id;
+  return {
+    write: (contactId, body, o = {}) => { const words = body.trim(); if (!words || !get().contacts.some((c) => c.id === contactId)) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref }); },
+    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice }); get().heard(contactId, m); return m; },
+    happened: (contactId, event, body, ref) => { if (get().contacts.some((c) => c.id === contactId)) post(contactId, { direction: 'outbound', event, body, ref }); },
+    sendDraft: (id, words) => { const m = get().messages.find((x) => x.id === id); if (!m?.draft) return; set((s) => ({ messages: s.messages.map((x) => (x.id === id ? { ...x, draft: undefined, body: words?.trim() || x.body, status: 'delivered', by: me(), createdAt: nowIso() } : x)), conversations: s.conversations.map((c) => (c.id === m.conversationId ? { ...c, unread: false, lastMessageAt: nowIso() } : c)) })); },
+    dropDraft: (id) => set((s) => ({ messages: s.messages.filter((m) => m.id !== id), conversations: s.conversations.map((c) => (c.messageIds.includes(id) ? { ...c, messageIds: c.messageIds.filter((x) => x !== id) } : c)) })),
+
+    missCall: (contactId, why) => {
+      const call: Call = { id: newId('call'), contactId, direction: 'missed', durationSec: 0, createdAt: nowIso(), voicemailTranscript: why }; set((s) => ({ calls: [call, ...s.calls] })); const c = get().contacts.find((x) => x.id === contactId);
+      post(contactId, { direction: 'inbound', channel: 'call', body: 'Missed call', callId: call.id }); get().tell({ type: 'missed_call', title: 'Missed call', body: `${c ? `${c.firstName} ${c.lastName}` : 'Somebody'} called.`, link: '/conversations' });
+      get().emit('call.missed', { contactId, ref: { kind: 'call', id: call.id } }); return call;
+    },
+    addCall: (x) => { const call: Call = { direction: 'inbound', durationSec: 60 + (x.lines?.length ?? 0) * 8, createdAt: nowIso(), ...x, id: newId('call') }; set((s) => ({ calls: [call, ...s.calls] })); post(x.contactId, { direction: call.direction === 'outbound' ? 'outbound' : 'inbound', channel: 'call', body: call.summary ?? 'Call', callId: call.id, auto: call.ai ? 'AI on the phone' : undefined }); if (call.ai) set((s) => ({ sessions: [{ id: newId('ses'), agentId: call.answeredBy ?? s.voiceAgents[0]?.id ?? '', contactId: call.contactId, channel: 'call', at: call.createdAt, minutes: Math.max(1, Math.round(call.durationSec / 60)), messages: call.lines?.length ?? 0, did: call.did ?? [], callId: call.id }, ...s.sessions] })); return call; },
+    updateCall: (id, patch) => set((s) => ({ calls: replace(s.calls, id, patch) })),
+
+    addContactNote: (contactId, body) => { if (body.trim()) set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: me() }, ...(c.notes ?? [])] } : c)) })); },
+    removeContactNote: (contactId, noteId) => set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: c.notes?.filter((n) => n.id !== noteId) } : c)) })),
+
+    addReview: (x) => { const c = x.contactId ? get().contacts.find((y) => y.id === x.contactId) : undefined, r: Review = { id: newId('rev'), source: x.source ?? 'google', rating: Math.min(5, Math.max(1, Math.round(x.rating))) as Review['rating'], author: x.author ?? (c ? `${c.firstName} ${c.lastName}` : 'Somebody'), contactId: x.contactId, text: x.text, createdAt: nowIso(), replied: false }; set((s) => ({ reviews: [r, ...s.reviews], reviewRequests: s.reviewRequests.map((q) => (q.contactId === x.contactId ? { ...q, status: 'reviewed' } : q)) })); get().tell({ type: 'review', title: 'New review', body: `${r.author} gave you ${r.rating} star${r.rating === 1 ? '' : 's'}.`, link: '/reputation' }); if (x.contactId) get().emit('review.received', { contactId: x.contactId, only: String(r.rating), ref: { kind: 'review', id: r.id } }); return r; },
+    answerReview: (id, words) => set((s) => ({ reviews: replace(s.reviews, id, { replied: true, replyText: words.trim(), suggested: undefined }) })),
+    suggestReview: (id, words) => set((s) => ({ reviews: replace(s.reviews, id, { suggested: words.trim() }) })),
+    requestReview: (contactId, o = {}) => { const c = get().contacts.find((x) => x.id === contactId); if (!c || c.dnd) return; set((s) => ({ reviewRequests: [{ id: newId('rr'), contactId, channel: o.channel ?? 'sms', at: nowIso(), auto: o.auto, status: 'sent' }, ...s.reviewRequests] })); get().write(contactId, o.words ?? `Hi ${c.firstName}, how did we do? Two words from you help us a lot.`, { channel: o.channel, auto: o.auto, ref: { kind: 'review', id: contactId } }); },
+
+    addCampaign: (x) => { const c: Campaign = { ...x, id: newId('cmp'), status: x.sendAt ? 'scheduled' : 'draft', audience: x.audience ?? 'Everybody', audienceSize: get().audience(x.audience ?? 'Everybody').length, metrics: {} }; set((s) => ({ campaigns: [c, ...s.campaigns] })); return c; },
+    updateCampaign: (id, patch) => set((s) => ({ campaigns: s.campaigns.map((c) => (c.id === id ? { ...c, ...patch, id, audienceSize: patch.audience ? s.audience(patch.audience).length : patch.audienceSize ?? c.audienceSize } : c)) })),
+    sendCampaign: (id) => {
+      const c = get().campaigns.find((x) => x.id === id); if (!c) return 0; const to = get().audience(c.audience ?? 'Everybody'); if (!to.length) return 0;
+      set((s) => ({ campaigns: replace(s.campaigns, id, { status: 'sent', sentAt: nowIso(), audienceSize: to.length, metrics: { delivered: to.length, openRate: 0, clickRate: 0, replyRate: 0, bounceRate: 0, optOutRate: 0 } }) }));
+      to.forEach((p) => get().write(p.id, c.content.body.replace(/\{\{?\s*(first_name|first|contact\.first_name)\s*\}?\}/g, p.firstName), { channel: c.type === 'email' ? 'email' : 'sms', subject: c.content.subject, auto: c.name })); return to.length;
+    },
+    removeCampaign: (id) => set((s) => ({ campaigns: s.campaigns.filter((c) => c.id !== id) })),
+    audience: (words) => { const w = words.trim().toLowerCase(), v = w.split(':').slice(1).join(':').trim(), l = get().contacts.filter((c) => !c.dnd); if (w.startsWith('tag:')) return l.filter((c) => c.tags.some((t) => t.toLowerCase() === v)); if (w.startsWith('from:')) return l.filter((c) => c.source.toLowerCase() === v); if (w.startsWith('town:')) return l.filter((c) => c.town?.toLowerCase() === v); return l; },
+
+    addForm: (x) => { const f: FormDef = { ...x, id: newId('form'), thanks: x.thanks ?? 'Thank you! You\'ll hear from us today.', rows: [], createdAt: nowIso() }; set((s) => ({ forms: [f, ...s.forms] })); return f; },
+    updateForm: (id, patch) => set((s) => ({ forms: replace(s.forms, id, patch) })),
+    removeForm: (id) => set((s) => ({ forms: s.forms.filter((f) => f.id !== id) })),
+    submitForm: (id, values) => {
+      const f = get().forms.find((x) => x.id === id); if (!f) return ''; const by = (re: RegExp) => { const q = f.fields.find((x) => re.test(x.name)); return q ? (values[q.id] ?? '').trim() : ''; }, name = by(/name/i) || 'Website visitor', phone = by(/phone|number/i), email = by(/mail/i), [first, ...rest] = name.split(/\s+/);
+      const known = get().contacts.find((c) => (phone && c.phone.replace(/\D/g, '') === phone.replace(/\D/g, '')) || `${c.firstName} ${c.lastName}`.toLowerCase() === name.toLowerCase()), c = known ?? get().addContact({ firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : first, email, phone, source: 'Website', tags: ['new'] });
+      set((s) => ({ forms: s.forms.map((x) => (x.id === id ? { ...x, rows: [{ id: newId('fr'), at: nowIso(), contactId: c.id, values }, ...x.rows] } : x)) }));
+      get().hear(c.id, f.fields.filter((q) => values[q.id] && !/name|phone|mail/i.test(q.name)).map((q) => `${q.name.replace(/\?$/, '')}: ${values[q.id]}`).join('\n') || `Filled in "${f.name}"`, { channel: 'webchat' });
+      get().tell({ type: 'new_lead', title: 'New from the website', body: `${name} filled in "${f.name}".`, link: '/conversations' }); get().emit('form.submitted', { contactId: c.id, only: f.name, ref: { kind: 'form', id } }); return c.id;
+    },
+  };
+};

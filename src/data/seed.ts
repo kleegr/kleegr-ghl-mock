@@ -1,746 +1,249 @@
-import type {
-  Appointment,
-  Calendar,
-  Call,
-  Campaign,
-  Company,
-  Contact,
-  Conversation,
-  DemoData,
-  ID,
-  Invoice,
-  LeadSourceDatum,
-  Message,
-  Notification,
-  Opportunity,
-  PhoneNumber,
-  Pipeline,
-  Product,
-  Review,
-  Task,
-  User,
-  Workflow,
-} from '@/types';
-
 /**
- * Deterministic seed generator - Wave 1 / Dev 6 enriched version.
- * Fixed PRNG seed ensures resetDemo() always restores identical state.
+ * Makes a whole account out of one business plan (business.ts). The same plan always gives the
+ * same account, and record number 7 stays record number 7 when the plan changes, so what a
+ * visitor sees changes in place, line by line.
  *
- * WAVE 3 DEMO-CURATED VOLUMES (reduced from the V1 enrichment pass so the demo
- * reads like a tidy, believable account instead of an overloaded data dump):
- *   Contacts 52 | Companies 14 | Conversations 12 | Messages 8-15/thread
- *   Pipelines 4 | Opportunities ~34 | Calendars 3 | Appointments 28
- *   Workflows 5 | Email campaigns 4 | SMS campaigns 3 | Calls 14
- *   Tasks 12 | Reviews 10 | Invoices 7 | Products 15 | Notifications 15 | Phone numbers 3
- *
- * Identity is generic + demo-safe: account "Demo Business", user "Demo User",
- * fictional contact names, @example.com emails, +1 (555) phone numbers only.
+ * Everything is made up. Nothing stands on a Friday afternoon or a Saturday.
  */
+import type {
+  Account, AgentSession, Appointment, Call, Campaign, ChatAgent, Company, Contact, Conversation, DemoData, Estimate, FieldRequest, FormDef,
+  Gap, Invoice, InvoiceLineItem, Job, JobLine, Message, Notification, Opportunity, OwnList, Paper, Pipeline, Product, Project, Review, ReviewRequest,
+  Run, SitePage, Step, Task, Ticket, TimeEntry, Trigger, TriggerKind, User, Visit, VisitStatus, VoiceAgent, Workflow,
+} from '@/types';
+import { completePlan, HOME_PLAN, type BusinessPlan } from './business';
+import { addDays, at, DAY, dayEnd, HOUR, isOpen, MIN, OPEN, startOfDay, weekday, workday } from './hours';
+import { COLORS, COMPANIES, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
+import { chance, int, pick, roll } from './rand';
+import { STEP_LABEL, stepsFromWords, triggerFromWords } from './rules';
 
-function rng(seed: number) {
-  let a = seed;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+const iso = (t: number) => new Date(t).toISOString();
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const sum = (l: InvoiceLineItem[]) => Math.round(l.reduce((t, x) => t + x.qty * x.unitPrice, 0) * 100) / 100;
+const usd = (n: number) => '$' + n.toLocaleString('en-US');
+
+/** Quiet times most owners here want: Sunday to Thursday until 6, Friday until 1. */
+export const QUIET = OPEN;
+
+export function makeAccount(p: BusinessPlan): Account {
+  const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'mybusiness', t = TOWNS.find((x) => x[0] === p.town) ?? [p.town, '10977', 52, 50];
+  return {
+    name: p.name, owner: p.owner, trade: p.trade, logoText: p.name.split(/\s+/).filter((w) => /^[A-Z0-9]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+    phone: '(845) 555-0100', email: `office@${slug}.example.com`, website: `www.${slug}.example.com`, street: '20 Union Road', town: String(t[0]), state: 'NY', zip: String(t[1]), hours: OPEN, timezone: 'America/New_York', color: p.color, work: p.work,
   };
 }
 
-const FIRST = [
-  'Ava','Liam','Maya','Noah','Sofia','Ethan','Isla','Mason','Aria','Leo',
-  'Nora','Kai','Zoe','Owen','Lila','Jude','Ivy','Theo','Ruby','Felix',
-  'Hazel','Milo','Cleo','Arlo','Iris','Reed','June','Cole','Wren','Otis',
-  'Carmen','Blake','Miles','Sage','Rowan','Harper','Finn','Quinn','Piper','Cruz',
-  'Jasper','Violet','Eli','Stella','Dante','Luna','Remy','Nadia','Kit','Bex',
-];
-const LAST = [
-  'Hartwell','Okafor','Lindqvist','Marsh','Delgado','Whitfield','Castellano',
-  'Bramwell','Nakamura','Vance','Ferraro','Holloway','Quintero','Eastwood',
-  'Beaumont','Sandoval','Calloway','Rosseau','Albright','Mercer','Voss',
-  'Pennington','Ashby','Carrick','Lowell','Bishop','Ravensdale','Thorne',
-  'Mcallister','Fairchild','Weston','Osei','Takahashi','Reyes','Nkosi',
-  'Petrov','Laurent','Amaro','Sinclair','Dupont',
-];
-const COMPANY_NAMES = [
-  'Brightline Dental','Peak Form Fitness','Aster Realty Group','Coastal HVAC Co',
-  'Verde Landscaping','Lumen Med Spa','Ironclad Roofing','Nimbus Marketing',
-  'Harbor Law Partners','Sprout Pediatrics','Apex Auto Detail','Willow Wellness',
-  'Granite Home Loans','Tidewater Plumbing','Sienna Salon','Forge Solar',
-  'Maple Co Accounting','Drift Surf School','Pioneer Pest Control','Echo Studio',
-  'Sunrise Orthodontics','Vantage Commercial Cleaning','Blue Ridge Electrical',
-  'Meridian Physical Therapy','Shoreline Insurance','Ember Bakery',
-  'Summit Window Treatments','Cascade Digital Marketing','Redwood Family Chiro',
-  'Lakeside Auto Repair','Prairie Wind Photography','Harborview Eye Care',
-  'Keystone Pool Spa','Wellspring Mental Health','Goldleaf Catering',
-  'Civic Title Escrow','Trailhead CrossFit','Birchwood Landscaping',
-  'Nova Med Aesthetics','Sterling Financial Planning','Horizon Roofing',
-  'Clearview Windows','Compass Property Management','Tidal Wave Car Wash',
-  'Elevation Fitness Studio','Oakhurst Veterinary Clinic','Riviera Med Spa',
-  'Pixel Pine Photography',
-];
-const INDUSTRIES = [
-  'Healthcare','Fitness','Real Estate','Home Services','Legal','Marketing',
-  'Beauty and Wellness','Automotive','Finance','Photography','Education','Veterinary',
-];
-const SOURCES = ['Facebook Ads','Google Ads','Website Form','Referral','Instagram','Cold Outreach','Walk-in','Webinar'];
-const TAGS = ['lead','hot','vip','nurture','newsletter','past-client','no-show','consult-booked','follow-up'];
-// Tags that read like deal labels (separate vocabulary from contact tags).
-const OPP_TAGS = ['hot','warm','cold','priority','referral','inbound','repeat-client','quote-sent','needs-follow-up','price-sensitive'];
-// Used to synthesize a believable business name when a contact has no linked company.
-const BIZ_SUFFIX = ['Group','LLC','& Co','Services','Studio','Partners','Solutions','Co'];
+export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoData {
+  const p = plan === HOME_PLAN ? HOME_PLAN : completePlan(plan), now = Date.now(), today = startOfDay(now), account = makeAccount(p);
+  const past = (key: string, from: number, to: number) => iso(Math.min(now - 5 * MIN, weekday(at(addDays(today, -int(key, from, to)), int(key + 't', 545, 1070)))));
 
-const now = () => Date.now();
-const DAY = 86400000;
-const HOUR = 3600000;
-const iso = (ms: number) => new Date(ms).toISOString();
-
-export function generateDemoData(): DemoData {
-  const r = rng(20260528);
-  const pick = <T>(arr: T[]) => arr[Math.floor(r() * arr.length)];
-  const int = (min: number, max: number) => Math.floor(r() * (max - min + 1)) + min;
-  const chance = (p: number) => r() < p;
-
+  // ── the team ──────────────────────────────────────────────────────────
   const users: User[] = [
-    { id: 'u_me', name: 'Demo User', email: 'demo.user@example.com', avatarColor: '#1f6feb', role: 'admin', phone: '+1 (555) 010-0100', isCurrentUser: true, title: 'Account Admin', status: 'active' },
-    { id: 'u_2', name: 'Priya Raman', email: 'priya.raman@example.com', avatarColor: '#12986a', role: 'user', phone: '+1 (555) 010-0102', title: 'Sales Lead', status: 'active' },
-    { id: 'u_3', name: 'Marcus Bell', email: 'marcus.bell@example.com', avatarColor: '#d99111', role: 'user', phone: '+1 (555) 010-0103', title: 'Account Manager', status: 'active' },
-    { id: 'u_4', name: 'Dana Cole', email: 'dana.cole@example.com', avatarColor: '#7c3aed', role: 'user', phone: '+1 (555) 010-0104', title: 'Support Specialist', status: 'invited' },
+    { id: 'u_me', name: p.owner, email: account.email, avatarColor: '#344054', role: 'admin', phone: account.phone, isCurrentUser: true, title: 'Owner', status: 'active', home: { x: 52, y: 50 } },
+    ...p.staff.map((s, i): User => ({ id: `u_${i + 2}`, name: s.name, email: `${s.name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`, avatarColor: COLORS[(i + 7) % 8 === 7 && !s.field ? 3 : i % 8], role: 'user', phone: `(845) 555-01${10 + i}`, title: s.title, status: 'active', field: s.field, home: [{ x: 40, y: 46 }, { x: 58, y: 40 }, { x: 46, y: 64 }, { x: 64, y: 56 }][i % 4], sees: s.field ? 'no-money' : 'all' })),
   ];
-  const ownerIds = users.map((u) => u.id);
+  const field = users.filter((u) => u.field), office = users.filter((u) => !u.field);
+  field.forEach((u, i) => { u.avatarColor = COLORS[i % COLORS.length]; });
 
-  const companies: Company[] = COMPANY_NAMES.slice(0, 14).map((name, i) => ({
-    id: `co_${i + 1}`,
-    name,
-    industry: pick(INDUSTRIES),
-    website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`,
-    phone: `+1 (555) 0${int(10, 99)}-0${int(100, 999)}`,
-    contactIds: [],
-    createdAt: iso(now() - int(120, 700) * DAY),
-  }));
+  // ── services and products ────────────────────────────────────────────
+  const products: Product[] = [
+    ...p.services.map((s, i): Product => ({ id: `prod_${i + 1}`, name: s.name, price: s.price, type: 'one_time', kind: 'service', minutes: s.minutes, category: s.category ?? 'Services', about: s.about, color: COLORS[i % COLORS.length], createdAt: past(`pr${i}`, 60, 300) })),
+    ...p.products.map((s, i): Product => ({ id: `prod_p${i + 1}`, name: s.name, price: s.price, type: /month|every|plan/i.test(`${s.name} ${s.about ?? ''}`) ? 'recurring' : 'one_time', kind: 'product', about: s.about, category: 'Products', createdAt: past(`pp${i}`, 30, 200) })),
+  ];
+  const S = products.filter((x) => x.kind === 'service'), svc = (i: number) => S[i % S.length], paid = S.filter((x) => x.price > 0), sold = (i: number) => (paid.length ? paid : S)[i % (paid.length || S.length)];
 
-  const contacts: Contact[] = [];
-  for (let i = 0; i < 52; i++) {
-    const first = pick(FIRST);
-    const last = pick(LAST);
-    const company = chance(0.65) ? pick(companies) : undefined;
-    const createdAt = now() - int(0, 180) * DAY;
-    const tags = Array.from(new Set([pick(TAGS), ...(chance(0.5) ? [pick(TAGS)] : [])]));
-    const c: Contact = {
-      id: `c_${i + 1}`,
-      firstName: first,
-      lastName: last,
-      email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
-      phone: `+1 (555) ${int(200, 989)}-${String(int(0, 9999)).padStart(4, '0')}`,
-      companyId: company?.id,
-      tags,
-      source: pick(SOURCES),
-      ownerId: pick(ownerIds),
-      dnd: chance(0.07),
-      createdAt: iso(createdAt),
-      lastActivityAt: iso(createdAt + int(0, 30) * DAY),
-      customFields: { leadScore: int(10, 99), preferredChannel: pick(['SMS', 'Email', 'Phone']) },
+  // ── customers ─────────────────────────────────────────────────────────
+  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(845) 555-02${10 + i}`, contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
+  const TAGS = ['regular', 'new', 'vip', 'referred', 'price sent', 'quiet'];
+  const contacts: Contact[] = PEOPLE.map(([firstName, lastName], i) => {
+    const id = `c_${i + 1}`, town = TOWNS[int(`tw${i}`, 0, TOWNS.length - 1)], co = i % 5 === 3 ? companies[(i * 3) % companies.length] : undefined, made = i < 6 ? int(`cr${i}`, 0, 6) : int(`cr${i}`, 7, 420), createdAt = iso(Math.min(now - 40 * MIN, weekday(at(addDays(today, -made), int(`ct${i}`, 545, 1070)))));
+    co?.contactIds.push(id);
+    return {
+      id, firstName, lastName, email: `${firstName}.${lastName}@example.com`.toLowerCase(), phone: `(845) 555-0${300 + i * 7}`, companyId: co?.id, tags: made < 7 ? ['new'] : Array.from(new Set([pick(`tg${i}`, TAGS.filter((t) => t !== 'new')), ...(chance(`tg2${i}`, 0.3) ? ['regular'] : [])])),
+      source: pick(`so${i}`, SOURCES), ownerId: pick(`ow${i}`, office).id, dnd: i === 28, createdAt, lastActivityAt: iso(Math.min(now - 10 * MIN, Math.max(+new Date(createdAt), +new Date(past(`la${i}`, 0, i % 7 === 5 ? 380 : 60))))),
+      customFields: {}, street: `${int(`st${i}`, 2, 148)} ${pick(`sn${i}`, STREETS)}`, town: town[0], zip: town[1], spot: { x: town[2] + int(`sx${i}`, -5, 5), y: town[3] + int(`sy${i}`, -5, 5) },
+      notes: chance(`nt${i}`, 0.3) ? [{ id: `note_${id}`, body: pick(`nb${i}`, ['Call only after 10.', 'Prefers a text, not a call.', 'Side door. The bell is broken.', 'Ask for a price in writing first.', 'Came through a neighbor.']), at: past(`na${i}`, 3, 90), by: office[1]?.id ?? 'u_me' }] : [],
     };
-    if (company) company.contactIds.push(c.id);
-    contacts.push(c);
-  }
+  });
+  const C = (i: number) => contacts[((i % contacts.length) + contacts.length) % contacts.length];
 
-  const channels: Conversation['channel'][] = [
-    'sms',
-    'email',
-    'whatsapp',
-    'telegram',
-    'instagram',
-    'facebook',
-    'webchat',
-  ];
-  // Coherent, channel-friendly exchanges make each inbox row feel like a real
-  // customer story instead of a shuffled collection of unrelated phrases.
-  const CONVERSATION_SCRIPTS: Array<{ subject: string; turns: Array<{ direction: Message['direction']; body: string }> }> = [
-    { subject: 'Appointment availability', turns: [
-      { direction: 'inbound', body: 'Hi! I saw your ad. Do you have any openings this week?' },
-      { direction: 'outbound', body: 'Absolutely — Thursday at 2:00 or Friday at 10:30 are both open.' },
-      { direction: 'inbound', body: 'Thursday at 2:00 would be perfect. Is the first consultation free?' },
-      { direction: 'outbound', body: 'Yes, the consultation is completely free and usually takes about 30 minutes.' },
-      { direction: 'inbound', body: 'Great. Can you send me the address and anything I should bring?' },
-      { direction: 'outbound', body: 'You’re booked. I just sent the confirmation with the address and preparation notes.' },
-      { direction: 'inbound', body: 'Got it — thank you! I’ll see you Thursday.' },
-    ] },
-    { subject: 'Proposal and implementation timeline', turns: [
-      { direction: 'inbound', body: 'Thanks for yesterday’s call. Could you send the proposal and implementation timeline?' },
-      { direction: 'outbound', body: 'Of course. I’ve attached the recommended plan with a four-week rollout schedule.' },
-      { direction: 'inbound', body: 'The plan looks good. Does the price include team training?' },
-      { direction: 'outbound', body: 'It does — two live training sessions and recordings are included.' },
-      { direction: 'inbound', body: 'Perfect. Our operations lead will review it this afternoon.' },
-      { direction: 'outbound', body: 'Excellent. I can hold the proposed kickoff date through Friday.' },
-      { direction: 'inbound', body: 'Please do. I should have approval for you tomorrow.' },
-    ] },
-    { subject: 'Pricing options', turns: [
-      { direction: 'inbound', body: 'Hi, can you send a quick breakdown of your pricing options?' },
-      { direction: 'outbound', body: 'Happy to. Most teams choose the Growth plan, and I can tailor it to your usage.' },
-      { direction: 'inbound', body: 'We have six users today but may add four more this year.' },
-      { direction: 'outbound', body: 'That fits well. The plan lets you add seats without changing your setup.' },
-      { direction: 'inbound', body: 'Do you offer monthly billing or is it annual only?' },
-      { direction: 'outbound', body: 'Both are available. Annual billing includes a 12% discount.' },
-      { direction: 'inbound', body: 'Nice — send the annual option and I’ll review it with my partner.' },
-    ] },
-    { subject: 'Messaging integration', turns: [
-      { direction: 'inbound', body: 'Can your platform keep our customer messages in one inbox?' },
-      { direction: 'outbound', body: 'Yes. Your team can manage text, email, social messages, WhatsApp, and Telegram together.' },
-      { direction: 'inbound', body: 'Can different reps own separate conversations?' },
-      { direction: 'outbound', body: 'Exactly — you can assign owners, filter team inboxes, and leave private notes.' },
-      { direction: 'inbound', body: 'That would solve a big handoff problem for us.' },
-      { direction: 'outbound', body: 'I can show you the full workflow in a short demo.' },
-      { direction: 'inbound', body: 'Let’s do it. Tuesday afternoon is open.' },
-    ] },
-    { subject: 'Instagram service question', turns: [
-      { direction: 'inbound', body: 'Hi! I found you through the before-and-after post. How long does the process take?' },
-      { direction: 'outbound', body: 'Thanks for reaching out! Most appointments take 45–60 minutes.' },
-      { direction: 'inbound', body: 'Do I need to book far in advance?' },
-      { direction: 'outbound', body: 'Usually a few days is enough. We still have two openings this weekend.' },
-      { direction: 'inbound', body: 'Saturday morning would be ideal.' },
-      { direction: 'outbound', body: 'I can reserve 10:00 AM for you and send the details here.' },
-      { direction: 'inbound', body: 'Yes please — 10:00 works!' },
-    ] },
-    { subject: 'Referral offer', turns: [
-      { direction: 'inbound', body: 'My friend Jordan referred me. Is the referral offer still available?' },
-      { direction: 'outbound', body: 'It is! I can apply the referral credit to your first service.' },
-      { direction: 'inbound', body: 'Great. I’m interested in the premium package.' },
-      { direction: 'outbound', body: 'That package includes the consultation, setup, and 30-day follow-up.' },
-      { direction: 'inbound', body: 'Could I bring my business partner to the consultation?' },
-      { direction: 'outbound', body: 'Absolutely — guests are always welcome.' },
-      { direction: 'inbound', body: 'Perfect. What times are available next Monday?' },
-    ] },
-    { subject: 'Website chat', turns: [
-      { direction: 'inbound', body: 'Hello — I’m comparing providers and have a couple of questions.' },
-      { direction: 'outbound', body: 'Welcome! Tell me what you’re looking for and I’ll point you in the right direction.' },
-      { direction: 'inbound', body: 'Fast setup and good support are the main priorities.' },
-      { direction: 'outbound', body: 'Our guided setup takes about a week, and support is available seven days a week.' },
-      { direction: 'inbound', body: 'Is there a contract?' },
-      { direction: 'outbound', body: 'Monthly plans are flexible, while annual plans include a discount.' },
-      { direction: 'inbound', body: 'That sounds promising. Can someone call me after 3:00 today?' },
-    ] },
-  ];
-
-  const conversations: Conversation[] = [];
-  const messages: Message[] = [];
-  // Conversations use their own random stream so richer message scripts do not
-  // reshuffle seeded opportunities, appointments, tasks, calls, or invoices.
-  const conversationRandom = rng(20260906);
-  const conversationInt = (min: number, max: number) => Math.floor(conversationRandom() * (max - min + 1)) + min;
-  const conversationChance = (probability: number) => conversationRandom() < probability;
-  const conversationPick = <T>(values: T[]) => values[Math.floor(conversationRandom() * values.length)];
-  const contactPool = [...contacts];
-  const convContacts: Contact[] = [];
-  const usedForConv = new Set<string>();
-  for (let i = 0; i < contactPool.length && convContacts.length < 12; i++) {
-    const idx = Math.floor(r() * (contactPool.length - i) + i);
-    const tmp = contactPool[i]; contactPool[i] = contactPool[idx]; contactPool[idx] = tmp;
-    if (!usedForConv.has(contactPool[i].id)) {
-      convContacts.push(contactPool[i]);
-      usedForConv.add(contactPool[i].id);
-    }
-  }
-  convContacts.forEach((contact, i) => {
-    // Preserve the original seed generator's random-state consumption so data
-    // owned by the other demo modules remains stable across this enhancement.
-    r(); // original channel pick
-    const originalTurnCount = int(8, 15);
-    int(0, 6);
-    int(0, 8);
-    for (let turn = 0; turn < originalTurnCount; turn += 1) {
-      r(); // original message-snippet pick
-      int(2, 90);
-    }
-    chance(0.38);
-    chance(0.15);
-    pick(ownerIds);
-
-    // Cycle deterministically so every connected demo channel is visible after
-    // every reset instead of relying on the PRNG to happen to cover them all.
-    const channel = channels[i % channels.length];
-    const convId = `conv_${i + 1}`;
-    const script = CONVERSATION_SCRIPTS[i % CONVERSATION_SCRIPTS.length];
-    const msgIds: ID[] = [];
-    // Leave enough room for the exchange so the final message never lands in
-    // the future on same-day threads.
-    let t = now() - conversationInt(0, 6) * DAY - conversationInt(12, 20) * HOUR;
-    let lastMessageAt = t;
-    script.turns.forEach((turn, m) => {
-      const msgId = `msg_${convId}_${m}`;
-      messages.push({
-        id: msgId,
-        conversationId: convId,
-        direction: turn.direction,
-        channel,
-        subject: channel === 'email' ? (m === 0 ? script.subject : `Re: ${script.subject}`) : undefined,
-        body: turn.body,
-        createdAt: iso(t),
-        status: turn.direction === 'inbound' ? undefined : m < script.turns.length - 2 ? 'read' : 'delivered',
-      });
-      msgIds.push(msgId);
-      lastMessageAt = t;
-      t += conversationInt(2, 90) * 60000;
+  // ── the inbox ─────────────────────────────────────────────────────────
+  const conversations: Conversation[] = [], messages: Message[] = [];
+  p.chats.slice(0, 14).forEach((chat, i) => {
+    const id = `conv_${i + 1}`, contact = C(i), channel = chat.channel ?? (['sms', 'whatsapp', 'email', 'webchat'] as const)[i % 4], end = i < 3 ? now - (12 + i * 47) * MIN : +new Date(past(`cv${i}`, 0, Math.min(9, i))), last = weekday(end), words = chat.words.filter(Boolean), agent = channel === 'webchat';
+    let t = last - words.length * 9 * MIN; const ids: string[] = [];
+    words.forEach((body, k) => {
+      const mid = `msg_${id}_${k}`, out = k % 2 === 1; t = k === words.length - 1 ? last : t + int(`mm${i}${k}`, 2, 12) * MIN;
+      messages.push({ id: mid, conversationId: id, direction: out ? 'outbound' : 'inbound', channel, subject: channel === 'email' ? `${k ? 'Re: ' : ''}${chat.subject ?? 'A question'}` : undefined, body, createdAt: iso(Math.min(t, last)), status: out ? (k < words.length - 2 ? 'read' : 'delivered') : undefined, ...(out ? (agent ? { auto: 'Front desk' } : { by: pick(`mb${i}`, office).id }) : {}) });
+      ids.push(mid);
     });
-    conversations.push({
-      id: convId,
-      contactId: contact.id,
-      channel,
-      unread: i === 0 || i === 5,
-      starred: conversationChance(0.15),
-      lastMessageAt: iso(lastMessageAt),
-      assignedTo: conversationPick(ownerIds),
-      messageIds: msgIds,
-    });
+    conversations.push({ id, contactId: contact.id, channel, unread: words.length % 2 === 1, starred: i === 1 || i === 6, lastMessageAt: iso(last), assignedTo: pick(`ca${i}`, office).id, messageIds: ids });
   });
   conversations.sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
 
-  const pipelines: Pipeline[] = [
-    {
-      id: 'pipe_sales',
-      name: 'Sales Pipeline',
-      stages: [
-        'New Lead', 'Called 1', 'Called 2', 'Called 3', 'Called 4',
-        'Contacted', 'Booked Appointment', 'No Show',
-        'Follow Up Today', 'Follow Up Tomorrow', 'Follow Up This Week',
-        'Waiting on Client', 'Proposal Sent', 'Won', 'Lost',
-      ].map((name, o) => ({ id: `st_s_${o}`, name, order: o })),
-    },
-    {
-      id: 'pipe_onboard',
-      name: 'Onboarding Process',
-      stages: ['New Client', 'Intake Form Sent', 'Kickoff Scheduled', 'Setup In Progress', 'Review / QA', 'Live']
-        .map((name, o) => ({ id: `st_o_${o}`, name, order: o })),
-    },
-    {
-      id: 'pipe_react',
-      name: 'Phone System',
-      stages: ['Request Received', 'Number Selected', 'IVR Setup', 'Test Calls', 'Live']
-        .map((name, o) => ({ id: `st_r_${o}`, name, order: o })),
-    },
-    {
-      id: 'pipe_nurture',
-      name: 'Archive',
-      stages: ['Won', 'Lost', 'Not Qualified', 'Duplicate']
-        .map((name, o) => ({ id: `st_n_${o}`, name, order: o })),
-    },
+  // ── the boards ────────────────────────────────────────────────────────
+  const steps = p.board.steps, pipelines: Pipeline[] = [
+    { id: 'pipe_sales', name: p.board.name, stages: steps.map((name, order) => ({ id: `st_1_${order}`, name, order })) },
+    { id: 'pipe_back', name: 'Bring them back', stages: ['Quiet for a year', 'Wrote to them', 'Answered', 'Won', 'Lost'].map((name, order) => ({ id: `st_2_${order}`, name, order })) },
   ];
-
-  // The Phone System pipeline tracks call handling, not deal value, so it reads
-  // $0.00 in the real portal (cards/stage totals format with cents). Kleegr Sales
-  // keeps real values from "Proposal Sent" onward so the Dashboard pipeline charts
-  // stay alive, while early call/follow-up stages are mostly $0 like the reference.
-  const ZERO_VALUE_PIPELINES = new Set(['pipe_react']);
-  const companyById = new Map(companies.map((co) => [co.id, co]));
-
-  // Relative stage weights per pipeline so the important stages stay populated and
-  // Won/Lost keep a believable (smaller) share. Index order matches the stage order.
-  const STAGE_WEIGHTS: Record<string, number[]> = {
-    //          New Lead C1 C2 C3 C4 Contacted Booked NoShow FU-Today FU-Tmrw FU-Week Waiting Proposal Won Lost
-    pipe_sales:   [14, 10, 8, 5, 3, 7, 6, 4, 8, 6, 6, 5, 5, 5, 4],
-    //            New Intake Kickoff Setup QA Live
-    pipe_onboard: [5, 4, 3, 4, 2, 4],
-    //          Request Number IVR Test Live
-    pipe_react:   [4, 3, 3, 2, 3],
-    //            Won Lost NotQ Dup
-    pipe_nurture: [4, 4, 2, 1],
-  };
-  const weightedStageIndex = (pipelineId: string, stageCount: number): number => {
-    const weights = STAGE_WEIGHTS[pipelineId] ?? Array<number>(stageCount).fill(1);
-    const total = weights.reduce((s, w) => s + w, 0);
-    let roll = r() * total;
-    for (let i = 0; i < weights.length; i++) {
-      roll -= weights[i];
-      if (roll < 0) return i;
-    }
-    return weights.length - 1;
-  };
-
-  const TODAY0 = (() => { const x = new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); })();
-
   const opportunities: Opportunity[] = [];
-  let oppN = 1;
-  // Kleegr Sales is the hero pipeline (50-80); the rest stay smaller. Total ~ 34.
-  const pipelineCounts: Record<string, number> = { pipe_sales: 20, pipe_onboard: 6, pipe_react: 4, pipe_nurture: 4 };
-  pipelines.forEach((p) => {
-    const count = pipelineCounts[p.id] ?? 20;
-    const zeroValue = ZERO_VALUE_PIPELINES.has(p.id);
-    const isArchive = p.id === 'pipe_nurture';
-    for (let i = 0; i < count; i++) {
-      const contact = pick(contacts);
-      const stageIdx = weightedStageIndex(p.id, p.stages.length);
-      const stage = p.stages[stageIdx];
-      const stageName = stage.name;
-      const company = contact.companyId ? companyById.get(contact.companyId) : undefined;
-
-      // -- Status ----------------------------------------------------------
-      let status: Opportunity['status'];
-      if (isArchive) {
-        status = stageName === 'Won' ? 'won' : stageName === 'Lost' ? 'lost' : 'abandoned';
-      } else if (stageName === 'Won') {
-        status = 'won';
-      } else if (stageName === 'Lost') {
-        status = 'lost';
-      } else if (stageName === 'No Show') {
-        status = chance(0.15) ? 'abandoned' : 'open';
-      } else if (p.id === 'pipe_onboard' && stageName === 'Live') {
-        status = chance(0.5) ? 'won' : 'open';
-      } else {
-        status = 'open';
-      }
-
-      // -- Value -----------------------------------------------------------
-      // Phone System is always $0. Elsewhere value attaches as the deal matures:
-      // early call stages are mostly $0; proposals/closed deals always carry value.
-      let monetaryValue: number;
-      if (zeroValue) {
-        monetaryValue = 0;
-      } else if (isArchive) {
-        monetaryValue = int(3, 80) * 100;
-      } else if (p.id === 'pipe_onboard') {
-        monetaryValue = int(7, 60) * 100; // signed clients
-      } else {
-        const early = stageIdx <= 4 || stageName === 'No Show';
-        const closing = stageName === 'Proposal Sent' || stageName === 'Won' || stageName === 'Lost';
-        if (closing) monetaryValue = int(10, 120) * 100;
-        else if (early) monetaryValue = chance(0.65) ? 0 : int(2, 18) * 100;
-        else monetaryValue = chance(0.35) ? 0 : int(5, 40) * 100;
-      }
-
-      // -- Dates -----------------------------------------------------------
-      const created = now() - int(2, 90) * DAY;
-      const updated = Math.min(now(), created + int(0, 20) * DAY);
-      const lastActivityAt = Math.min(now(), Math.max(updated, now() - int(0, 21) * DAY - int(0, 23) * HOUR));
-
-      // Next follow-up only makes sense on the forward-looking stages.
-      let nextFollowUpAt: string | undefined;
-      if (stageName === 'Follow Up Today') nextFollowUpAt = iso(TODAY0 + int(9, 17) * HOUR);
-      else if (stageName === 'Follow Up Tomorrow') nextFollowUpAt = iso(TODAY0 + DAY + int(9, 17) * HOUR);
-      else if (stageName === 'Follow Up This Week') nextFollowUpAt = iso(TODAY0 + int(2, 6) * DAY + int(9, 17) * HOUR);
-      else if (stageName === 'Booked Appointment') nextFollowUpAt = iso(TODAY0 + int(1, 5) * DAY + int(9, 17) * HOUR);
-      else if (stageName === 'Waiting on Client') nextFollowUpAt = iso(TODAY0 + int(2, 9) * DAY + int(9, 17) * HOUR);
-      else if (status === 'open' && chance(0.2)) nextFollowUpAt = iso(TODAY0 + int(1, 10) * DAY + int(9, 17) * HOUR);
-
-      // -- Activity counts -------------------------------------------------
-      const calledMatch = /^Called (\d)$/.exec(stageName);
-      const calls = calledMatch
-        ? Number(calledMatch[1]) + int(0, 1)
-        : stageName === 'New Lead'
-          ? int(0, 1)
-          : stageIdx >= 5
-            ? int(2, 7)
-            : int(0, 3);
-      const appointments = (stageName === 'Booked Appointment' || stageName === 'No Show')
-        ? int(1, 2)
-        : chance(0.25) ? 1 : 0;
-      const activity = {
-        calls,
-        sms: int(0, 5),
-        emails: int(0, 4),
-        notes: int(0, 3),
-        tasks: int(0, 2),
-        appointments,
-      };
-
-      // -- Followers / tags / business name ----------------------------------
-      const followers = chance(0.45)
-        ? Array.from(new Set([pick(ownerIds), ...(chance(0.3) ? [pick(ownerIds)] : [])]))
-        : [];
-      const tags = Array.from(new Set(Array.from({ length: int(0, 3) }, () => pick(OPP_TAGS))));
-      const businessName = company?.name
-        ?? (chance(0.45) ? `${contact.lastName} ${pick(BIZ_SUFFIX)}` : undefined);
-
-      opportunities.push({
-        id: `opp_${oppN++}`,
-        name: zeroValue || isArchive
-          ? `${contact.firstName} ${contact.lastName}`
-          : `${contact.firstName} ${contact.lastName} - ${pick(['Package','Retainer','Setup','Plan','Project','Service','Campaign'])}`,
-        contactId: contact.id,
-        businessName,
-        pipelineId: p.id,
-        stageId: stage.id,
-        monetaryValue,
-        status,
-        ownerId: pick(ownerIds),
-        followers,
-        source: pick(SOURCES),
-        tags,
-        activity,
-        lastActivityAt: iso(lastActivityAt),
-        nextFollowUpAt,
-        createdBy: chance(0.5) ? 'Workflow' : pick(users).name,
-        createdAt: iso(created),
-        updatedAt: iso(updated),
-      });
-    }
-  });
-
-  const calendars: Calendar[] = [
-    { id: 'cal_discovery', name: 'Discovery Call', color: '#1f6feb' },
-    { id: 'cal_demo', name: 'Demo', color: '#12986a' },
-    { id: 'cal_consult', name: 'Consultation', color: '#d99111' },
-  ];
-  const appointments: Appointment[] = [];
-  const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
-  for (let i = 0; i < 28; i++) {
-    const dayOffset = int(-12, 20);
-    const hour = int(8, 17);
-    const cal = pick(calendars);
-    const contact = pick(contacts);
-    const start = startOfToday.getTime() + dayOffset * DAY + hour * HOUR;
-    const past = start < now();
-    appointments.push({
-      id: `appt_${i + 1}`,
-      calendarId: cal.id,
-      contactId: contact.id,
-      title: `${cal.name} - ${contact.firstName} ${contact.lastName}`,
-      startTime: iso(start),
-      endTime: iso(start + 30 * 60000),
-      status: past ? pick(['showed','showed','no_show','cancelled'] as const) : 'confirmed',
-      location: chance(0.55) ? 'Zoom (link in invite)' : 'Office',
+  const deal = (n: number, pipe: Pipeline, step: number, contact: Contact, what: string, amount: number) => {
+    const all = pipe.stages.length, status = step === all - 2 ? 'won' : step === all - 1 ? 'lost' : 'open', created = +new Date(past(`oc${n}`, 2 + step * 3, 12 + step * 9)), touched = Math.max(created, +new Date(past(`ou${n}`, 0, status === 'open' ? 9 : 30)));
+    opportunities.push({
+      id: `opp_${n + 1}`, name: `${contact.firstName} ${contact.lastName}, ${low(what)}`, contactId: contact.id, businessName: companies.find((c) => c.id === contact.companyId)?.name, pipelineId: pipe.id, stageId: pipe.stages[step].id, monetaryValue: amount, status, ownerId: pick(`oo${n}`, office).id, followers: [], source: contact.source, tags: chance(`ot${n}`, 0.3) ? ['in a hurry'] : [],
+      activity: { calls: int(`o1${n}`, 0, 3), sms: int(`o2${n}`, 0, 5), emails: int(`o3${n}`, 0, 3), notes: int(`o4${n}`, 0, 2), tasks: int(`o5${n}`, 0, 1), appointments: step ? 1 : 0 }, lastActivityAt: iso(touched), createdBy: chance(`ob${n}`, 0.4) ? 'By itself' : pick(`od${n}`, office).name, createdAt: iso(created), updatedAt: iso(touched),
     });
+  };
+  const main = pipelines[0], n = main.stages.length, spread = Array.from({ length: 22 }, (_, i) => (i < 4 ? n - 2 : i < 6 ? n - 1 : (i - 6) % (n - 2)));
+  spread.forEach((step, i) => {
+    const own = p.deals[i], s = sold(int(`os${i}`, 0, 30)), q = own ? undefined : s, st = own?.step ? Math.min(n, Math.max(1, own.step)) - 1 : step;
+    deal(i, main, st, C(i * 2 + 1), own?.what ?? q!.name, own?.amount ?? q!.price * (q!.price < 60 ? 5 : 1));
+  });
+  [0, 0, 1, 1, 2, 3].forEach((step, i) => deal(22 + i, pipelines[1], step, C(i * 7 + 5), sold(i).name, sold(i).price));
+
+  // ── the calendar ──────────────────────────────────────────────────────
+  const calendars = p.calendars.slice(0, 4).map((name, i) => ({ id: ['cal_discovery', 'cal_demo', 'cal_consult', 'cal_4'][i], name, color: ['#039be5', '#7b61ff', '#0e9384', '#c4320a'][i] }));
+  const appointments: Appointment[] = [], HOURS = [600, 690, 840, 930, 1020], taken = new Set<string>();
+  for (let i = 0; i < 26; i++) {
+    const day = workday(i < 8 ? -(i % 5) - 1 : i < 12 ? 0 : 1 + ((i - 12) % 8), now), fri = new Date(day).getDay() === 5, who = i % 3 === 2 && office[1] ? office[1] : users[0]; let m = HOURS[(i * 2 + (i > 11 ? 1 : 0)) % HOURS.length]; if (fri) m = [570, 660, 720][i % 3];
+    let key = `${day}-${who.id}-${m}`, k = 0; while (taken.has(key) && k++ < 6) { m = fri ? [570, 630, 690, 735][k % 4] : HOURS[k % HOURS.length]; key = `${day}-${who.id}-${m}`; } if (taken.has(key)) continue; taken.add(key);
+    const contact = C(i * 3 + 2), start = at(day, m), s = svc(i % 3 ? 0 : i), len = Math.min(60, Math.max(30, s.minutes ?? 45)), done = start < now;
+    appointments.push({ id: `appt_${i + 1}`, calendarId: calendars[i % Math.max(1, calendars.length - 1)].id, contactId: contact.id, title: p.visits[i % Math.max(1, p.visits.length)] || s.name, startTime: iso(start), endTime: iso(start + len * MIN), status: done ? (i % 7 === 3 ? 'no_show' : i % 9 === 5 ? 'cancelled' : 'showed') : 'confirmed', location: `${contact.street}, ${contact.town}`, userId: who.id, createdAt: iso(Math.min(now - HOUR, start - int(`ap${i}`, 1, 9) * DAY)) });
   }
   appointments.sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
 
-  /*
-   * Flagship demo workflows - deliberately small so the Automations module
-   * reads like a real, well-run account rather than dozens of shallow fakes.
-   * Enrollment numbers are fixed (not PRNG-drawn) so the totals stay coherent
-   * with the Overview dashboard: 5 live-style workflows (4 published) carry a
-   * combined ~312 lifetime enrollments (matching the trigger-match funnel),
-   * plus one showcase draft (wf_6) that adds 0 enrollments so every dashboard
-   * number stays unchanged. Drafts carry 0 enrollments because they are not
-   * live yet. wf_3 carries a needsReview flag whose lastError matches
-   * OVERVIEW_ERRORS in automationData. wf_6 is the multi-trigger / nested-branch
-   * showcase whose rich template lives in workflowNodes.ts (SHOWCASE_TEMPLATE).
-   */
-  const workflows: Workflow[] = [
-    {
-      id: 'wf_1',
-      name: 'New Lead Speed-to-Lead',
-      status: 'published',
-      enrolled: 96,
-      activeEnrolled: 4,
-      trigger: 'Form Submitted / New Lead Created',
-      category: 'Lead Follow-Up',
-      explanation: 'Instantly follows up with a new lead by SMS and email, assigns a rep, and creates a sales task so the team responds within minutes.',
-      createdAt: 'Feb 03 2026, 9:24 AM',
-      lastUpdatedAt: 'May 21 2026, 2:11 PM',
-    },
-    {
-      id: 'wf_2',
-      name: 'Missed Call Text Back',
-      status: 'published',
-      enrolled: 58,
-      activeEnrolled: 3,
-      trigger: 'Missed Call',
-      category: 'Speed to Lead',
-      explanation: 'Catches missed inbound calls and sends an instant callback text, notifies the assigned rep, and tags the contact so fewer leads fall through the cracks.',
-      createdAt: 'Jan 14 2026, 4:02 PM',
-      lastUpdatedAt: 'May 24 2026, 10:48 AM',
-    },
-    {
-      id: 'wf_3',
-      name: 'Appointment Reminder + No-Show Recovery',
-      status: 'published',
-      enrolled: 88,
-      activeEnrolled: 6,
-      trigger: 'Appointment Booked / Status Changed',
-      category: 'Appointments',
-      explanation: 'Reminds contacts by SMS and email before their appointment, then automatically follows up and re-engages anyone who does not show.',
-      needsReview: true,
-      lastError: 'SMS step failed - invalid phone number - 2 days ago',
-      createdAt: 'Dec 09 2025, 11:30 AM',
-      lastUpdatedAt: 'May 26 2026, 8:15 AM',
-    },
-    {
-      id: 'wf_4',
-      name: 'Review Request After Completed Appointment',
-      status: 'published',
-      enrolled: 70,
-      activeEnrolled: 2,
-      trigger: 'Appointment Status = Showed / Completed',
-      category: 'Reputation',
-      explanation: 'One hour after a completed appointment, asks happy clients for a Google review by SMS and email, then tags them as a review request sent.',
-      createdAt: 'Mar 18 2026, 1:45 PM',
-      lastUpdatedAt: 'May 19 2026, 5:33 PM',
-    },
-    {
-      id: 'wf_5',
-      name: 'Pipeline Stage Follow-Up',
-      status: 'draft',
-      enrolled: 0,
-      activeEnrolled: 0,
-      trigger: 'Opportunity Stage Changed',
-      category: 'Sales Pipeline',
-      explanation: 'Keeps deals moving when they enter the Follow-Up stage: sends a follow-up message, notifies the owner, and adds a second touch two days later.',
-      createdAt: 'Apr 27 2026, 3:08 PM',
-      lastUpdatedAt: 'May 28 2026, 9:52 AM',
-    },
-    {
-      id: 'wf_6',
-      name: 'VIP Lead -> Consult -> Revenue Engine',
-      status: 'draft',
-      enrolled: 0,
-      activeEnrolled: 0,
-      trigger: 'Form Submitted + Opportunity Created (multi-trigger)',
-      category: 'Showcase',
-      explanation: 'Flagship showcase flow: two triggers, an instant welcome, a consult check that branches, a full revenue path on YES, and a multi-step nurture drip with a nested re-engagement check on NO. Built as a draft to demonstrate the deeper builder vision.',
-      createdAt: 'May 30 2026, 10:00 AM',
-      lastUpdatedAt: 'May 31 2026, 4:20 PM',
-    },
-  ];
-
-  const campaigns: Campaign[] = [
-    { id: 'cmp_e1', type: 'email', name: 'March Newsletter', status: 'sent', audienceSize: 2140, sentAt: iso(now() - 9 * DAY), metrics: { delivered: 2098, openRate: 0.42, clickRate: 0.07, bounceRate: 0.02 }, content: { subject: 'Spring updates + a little gift inside', body: 'Hi {{first_name}}, here is what is new this month...' } },
-    { id: 'cmp_e2', type: 'email', name: 'Spring Promo 20 Percent Off', status: 'sent', audienceSize: 1580, sentAt: iso(now() - 4 * DAY), metrics: { delivered: 1551, openRate: 0.51, clickRate: 0.14, bounceRate: 0.018 }, content: { subject: '48 hours only: 20% off', body: 'Our biggest offer of the season...' } },
-    { id: 'cmp_e3', type: 'email', name: 'Re-engagement Sequence', status: 'scheduled', audienceSize: 640, metrics: {}, content: { subject: 'We miss you', body: 'It has been a while - here is 15% to come back.' } },
-    { id: 'cmp_e4', type: 'email', name: 'Webinar Invite', status: 'draft', audienceSize: 0, metrics: {}, content: { subject: 'You are invited', body: 'Join our live session...' } },
-    { id: 'cmp_s1', type: 'sms', name: 'Flash Sale Blast', status: 'sent', audienceSize: 900, sentAt: iso(now() - 2 * DAY), metrics: { delivered: 889, replyRate: 0.06, optOutRate: 0.011 }, content: { body: 'Flash sale today only - reply YES to claim' } },
-    { id: 'cmp_s2', type: 'sms', name: 'Appointment Nudge', status: 'sent', audienceSize: 320, sentAt: iso(now() - 6 * DAY), metrics: { delivered: 318, replyRate: 0.21, optOutRate: 0.003 }, content: { body: 'Reminder: your appt is tomorrow. Reply C to confirm.' } },
-    { id: 'cmp_s3', type: 'sms', name: 'Win-back', status: 'draft', audienceSize: 0, metrics: {}, content: { body: 'We saved your spot - want it back?' } },
-  ];
-
-  const TASK_TITLES = [
-    'Call back about quote','Send proposal','Confirm appointment','Follow up on invoice',
-    'Prep consult notes','Email contract','Check in','Schedule demo',
-    'Send onboarding materials','Review service agreement','Follow up on review request',
-    'Update contact record','Reschedule missed call',
-  ];
-  const tasks: Task[] = Array.from({ length: 12 }, (_, i) => {
-    const contact = pick(contacts);
-    return {
-      id: `task_${i + 1}`,
-      title: `${pick(TASK_TITLES)} - ${contact.firstName}`,
-      dueDate: iso(now() + int(-4, 12) * DAY),
-      assigneeId: pick(ownerIds),
-      contactId: contact.id,
-      priority: pick(['low','medium','high'] as const),
-      status: chance(0.28) ? 'completed' : 'open',
-    };
+  // ── field services: request, job, visit, bill ─────────────────────────
+  const jobs: Job[] = [], visits: Visit[] = [], timeEntries: TimeEntry[] = [], requests: FieldRequest[] = [], invoices: Invoice[] = [], estimates: Estimate[] = [];
+  const CHECK = ['Took a picture before', 'Work done and tried out', 'Place left clean', 'Told the customer what was done'];
+  const pad = (x: number) => String(x).padStart(6, '0'), jobLine = (s: Product, k: string, qty = 1): JobLine => ({ id: `jl_${k}`, productId: s.id, name: s.name, kind: s.kind ?? 'service', qty, rate: s.price });
+  let jn = 0, vn = 0, inv = 1000;
+  const newJob = (contact: Contact, lines: Product[], created: number, extra: Partial<Job> = {}): Job => { const k = ++jn, j: Job = { id: `job_${k}`, number: `JOB-${pad(k)}`, title: lines[0].name, contactId: contact.id, lines: lines.map((s, i) => jobLine(s, `${k}_${i}`)), createdAt: iso(created), createdBy: office[1]?.id ?? 'u_me', notes: [], invoiceIds: [], ...extra }; jobs.push(j); return j; };
+  const newVisit = (j: Job, u: User, start: number, minutes: number, status: VisitStatus) => { const k = ++vn; visits.push({ id: `vis_${k}`, jobId: j.id, title: j.title, start: iso(start), end: iso(start + minutes * MIN), userIds: [u.id], status, notes: [], checklist: CHECK.map((title, i) => ({ id: `ck_${k}_${i}`, title, done: status === 'completed' || (status === 'checkedin' && i === 0), must: i === 1 })) }); if (status === 'completed' || status === 'checkedin') timeEntries.push({ id: `te_${k}`, visitId: `vis_${k}`, userId: u.id, start: iso(start + int(`te${k}`, -4, 6) * MIN), end: status === 'completed' ? iso(start + (minutes + int(`tf${k}`, -12, 14)) * MIN) : undefined }); };
+  const newInvoice = (contact: Contact, items: InvoiceLineItem[], status: Invoice['status'], issued: number, extra: Partial<Invoice> = {}): Invoice => { const total = sum(items), v: Invoice = { id: `inv_${++inv - 1000}`, number: `INV-${inv}`, name: items[0].name, contactId: contact.id, status, issuedAt: iso(issued), dueAt: iso(issued + 14 * DAY), lineItems: items, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(issued + 20 * MIN) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR, weekday(issued + int(`pd${inv}`, 0, 9) * DAY))), paidBy: pick(`pw${inv}`, ['card', 'card', 'check', 'bank'] as const) } : {}), ...extra }; invoices.push(v); return v; };
+  const asItems = (j: Job): InvoiceLineItem[] => j.lines.map((l) => ({ productId: l.productId ?? '', name: l.name, qty: l.qty, unitPrice: l.rate }));
+  const SLOT = [540, 675, 810, 930], FRI = [540, 660];
+  if (field.length) {
+    let c = 0;
+    for (let d = -4; d <= 5; d++) {
+      const day = workday(d, now), fri = new Date(day).getDay() === 5;
+      field.forEach((u, ui) => {
+        const slots = fri ? FRI : SLOT; let free = slots[0];
+        slots.forEach((m, k) => {
+          if (d !== 0 && roll(`fs${d}${ui}${k}`) > (d < 0 ? 0.55 : d < 3 ? 0.62 : 0.35)) return; if (d === 0 && k === 3 && ui !== 1) return; if (m < free) return;
+          const s = svc(int(`fv${d}${ui}${k}`, 0, 5) + (S.length > 5 && ui ? ui : 0)), room = (fri ? 780 : 1080) - m, minutes = Math.min(room, fri ? 100 : 180, Math.max(45, s.minutes ?? 60)), start = at(day, m), end = start + minutes * MIN; free = m + minutes + 15;
+          const status: VisitStatus = end < now ? (d < 0 && roll(`ns${d}${ui}${k}`) > 0.94 ? 'noshow' : 'completed') : start - 20 * MIN < now && now < start ? 'onway' : start <= now ? 'checkedin' : 'pending';
+          const contact = C(10 + c++ * 3), extra = products.find((x) => x.kind === 'product' && x.type === 'one_time'), j = newJob(contact, [s, ...(extra && c % 4 === 1 ? [extra] : [])], start - int(`jc${c}`, 1, 6) * DAY);
+          newVisit(j, u, start, minutes, status);
+          if (status === 'completed' && sum(asItems(j)) > 0 && d < -1) { const v = newInvoice(contact, asItems(j), c % 6 === 0 ? 'overdue' : c % 4 === 0 ? 'sent' : 'paid', d === -2 ? end : end - (c % 6 === 0 ? 22 * DAY : 0), { jobId: j.id }); j.invoiceIds.push(v.id); j.closed = true; }
+          if (status === 'completed' && sum(asItems(j)) === 0) j.closed = true;
+        });
+      });
+    }
+    newJob(C(8), [sold(sold.length + 6)], now - 2 * DAY); newJob(C(16), [svc(1)], now - DAY); newJob(C(21), [svc(4)], now - 6 * DAY, { action: 'The part is here. Call to set a day.' });
+  }
+  [['new', 'It started yesterday. Mornings are best.', 'Website'], ['new', 'Two of them, if there\'s a better price for two.', 'Google'], ['scheduled', 'Come and look first, please.', 'Phone'], ['action', 'Asked for a weekday after 4.', 'Website'], ['converted', 'As soon as possible.', 'Referral'], ['archived', 'Only wanted a price over the phone.', 'Facebook']].forEach(([status, about, from], i) => {
+    const s = svc(i + 1), c = C(i * 4 + 3); requests.push({ id: `req_${i + 1}`, number: `REQ-${pad(i + 1)}`, title: s.name, contactId: c.id, about, status: status as FieldRequest['status'], createdAt: i < 2 ? iso(weekday(now - (50 + i * 190) * MIN)) : past(`rq${i}`, 1, 12), serviceIds: [s.id], from, reason: status === 'archived' ? 'Went with somebody else' : undefined, jobId: status === 'converted' ? jobs[0]?.id : undefined });
   });
 
-  const REVIEW_TEXT_POS = [
-    'Absolutely fantastic service, highly recommend!','The team went above and beyond.',
-    'Quick, friendly, and professional.','Best experience I have had, hands down.',
-    'Super responsive and knowledgeable. Will be back for sure.',
-    '5 stars - could not ask for more. Outstanding team!',
-  ];
-  const REVIEW_TEXT_MID = [
-    'Good overall, a couple of small hiccups.','Solid service, booking was a little slow.',
-    'Pretty happy, would come back.','Good value, took a bit longer than expected.',
-  ];
-  const REVIEW_TEXT_NEG = [
-    'Waited longer than expected.','Communication could be better.',
-    'Had some issues but they did get resolved.',
-  ];
-  const reviews: Review[] = Array.from({ length: 10 }, (_, i) => {
-    const rating = (chance(0.7) ? 5 : chance(0.6) ? 4 : chance(0.6) ? 3 : 2) as Review['rating'];
-    const text = rating >= 4 ? pick(REVIEW_TEXT_POS) : rating === 3 ? pick(REVIEW_TEXT_MID) : pick(REVIEW_TEXT_NEG);
-    return {
-      id: `rev_${i + 1}`,
-      source: chance(0.7) ? 'google' : 'facebook',
-      rating,
-      author: `${pick(FIRST)} ${pick(LAST)[0]}.`,
-      text,
-      createdAt: iso(now() - int(0, 120) * DAY),
-      replied: chance(0.45),
-      replyText: chance(0.45) ? 'Thank you so much for the kind words!' : undefined,
-    };
-  });
+  // ── money ─────────────────────────────────────────────────────────────
+  const item = (s: Product, qty = 1): InvoiceLineItem => ({ productId: s.id, name: s.name, qty, unitPrice: s.price });
+  (['paid', 'sent', 'overdue', 'draft', 'paid', 'paid', 'sent', 'overdue', 'draft', 'paid'] as const).forEach((status, i) => newInvoice(C(i * 5 + 1), [item(sold(i * 2 + 1)), ...(i % 3 === 0 ? [item(sold(i + 2))] : [])], status, +new Date(status === 'overdue' ? past(`iv${i}`, 24, 48) : status === 'paid' ? past(`iv${i}`, 12, 150) : past(`iv${i}`, 0, 8))));
+  const monthly = products.find((x) => x.type === 'recurring'); if (monthly) [4, 11, 19].forEach((i, k) => newInvoice(C(i), [item(monthly, k + 1)], k === 1 ? 'sent' : 'paid', +new Date(past(`rc${k}`, 2, 20)), { recurring: 'monthly', name: `${monthly.name}, ${new Date(now).toLocaleDateString('en-US', { month: 'long' })}` }));
+  invoices.sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt));
+  (['sent', 'accepted', 'draft', 'sent', 'declined', 'invoiced'] as const).forEach((status, i) => { const l = [item(sold(i + 3)), ...(i % 2 ? [item(sold(i))] : [])], issued = +new Date(past(`es${i}`, i, 4 + i * 4)); estimates.push({ id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: C(i * 6 + 2).id, status, issuedAt: iso(issued), validUntil: iso(issued + 30 * DAY), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(issued + 30 * MIN), acceptedAt: status === 'accepted' || status === 'invoiced' ? iso(Math.min(now - HOUR, issued + 2 * DAY)) : undefined }); });
+  const terms = (s: Product) => `${account.name} does the following for you: ${low(s.name)}.\n\nThe price is ${usd(s.price)}. Half is due when you sign, the rest when the work is done.\n\nIf something comes up that wasn't agreed on, we ask you first.`;
+  const papers: Paper[] = (['waiting', 'completed', 'draft', 'waiting', 'completed', 'archived'] as const).map((status, i) => { const s = sold(i + 5), c = C(i * 7 + 4), made = +new Date(past(`pa${i}`, 1 + i, 6 + i * 6)); return { id: `doc_${i + 1}`, title: `Agreement, ${low(s.name)}`, contactId: c.id, status, body: terms(s), value: s.price, createdAt: iso(made), updatedAt: iso(made + HOUR), sentAt: status === 'draft' ? undefined : iso(made + HOUR), signedAt: status === 'completed' || status === 'archived' ? iso(Math.min(now - HOUR, made + DAY)) : undefined, signedName: status === 'completed' || status === 'archived' ? `${c.firstName} ${c.lastName}` : undefined }; });
 
+  // ── calls ─────────────────────────────────────────────────────────────
+  const front = `${account.name}, how can I help?`;
   const calls: Call[] = Array.from({ length: 14 }, (_, i) => {
-    const contact = pick(contacts);
-    const dir = pick(['inbound','outbound','missed','missed'] as const);
-    return {
-      id: `call_${i + 1}`,
-      contactId: contact.id,
-      direction: dir,
-      durationSec: dir === 'missed' ? 0 : int(20, 600),
-      createdAt: iso(now() - int(0, 14) * DAY - int(0, 23) * HOUR),
-      voicemailTranscript: dir === 'missed' && chance(0.4) ? 'Hi, this is a callback about my appointment - please ring me back, thanks!' : undefined,
-    };
-  });
-  calls.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    const c = C(i * 3 + 1), kind = (['inbound', 'missed', 'outbound', 'ai', 'missed', 'inbound'] as const)[i % 6], s = svc(i), id = `call_${i + 1}`, createdAt = i < 2 ? iso(weekday(now - (35 + i * 130) * MIN)) : past(`cl${i}`, 0, 10), who = `${c.firstName} ${c.lastName}`;
+    if (kind === 'missed') return { id, contactId: c.id, direction: 'missed', durationSec: 0, createdAt, did: ['Text went out by itself'] };
+    if (kind === 'ai') return { id, contactId: c.id, direction: 'inbound', durationSec: int(`cd${i}`, 70, 150), createdAt, ai: true, answeredBy: 'va_1', summary: `${who} needs ${low(s.name)} and asked about the price. Booked for the next free morning.`, did: ['Booked an appointment', 'Sent a text with the time'], lines: [{ who: 'us', text: front }, { who: 'caller', text: `Hi, I need ${low(s.name)}. How much is that?` }, { who: 'us', text: 'You\'ll get the exact price from the office today. When can we see you, tomorrow at 9 or at 11?' }, { who: 'caller', text: 'Nine is good.' }, { who: 'us', text: `Tomorrow at 9, ${c.street}. You'll get a text in a minute. Anything else?` }, { who: 'caller', text: 'No, thank you.' }] };
+    return { id, contactId: c.id, direction: kind, durationSec: int(`cd${i}`, 60, 480), createdAt, answeredBy: pick(`cw${i}`, office).id, summary: kind === 'inbound' ? `${who} asked about ${low(s.name)}. Wants a price in writing.` : `Called ${who} back. Will think it over until next week.` };
+  }).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)) as Call[];
 
-  const products: Product[] = [
-    { id: 'prod_1', name: 'Starter Package', price: 499, type: 'one_time' },
-    { id: 'prod_2', name: 'Growth Retainer', price: 1200, type: 'recurring' },
-    { id: 'prod_3', name: 'Setup and Onboarding', price: 750, type: 'one_time' },
-    { id: 'prod_4', name: 'Premium Plan', price: 2500, type: 'recurring' },
-    { id: 'prod_5', name: 'Consultation', price: 150, type: 'one_time' },
-    { id: 'prod_6', name: 'Ad Management', price: 900, type: 'recurring' },
-    { id: 'prod_7', name: 'Social Media Package', price: 650, type: 'recurring' },
-    { id: 'prod_8', name: 'Website Audit', price: 350, type: 'one_time' },
-    { id: 'prod_9', name: 'Email Marketing Add-on', price: 400, type: 'recurring' },
-    { id: 'prod_10', name: 'CRM Setup', price: 1500, type: 'one_time' },
-    { id: 'prod_11', name: 'Reputation Management', price: 300, type: 'recurring' },
-    { id: 'prod_12', name: 'Funnel Build', price: 1200, type: 'one_time' },
-    { id: 'prod_13', name: 'Annual Plan', price: 9600, type: 'one_time' },
-    { id: 'prod_14', name: 'Training Session', price: 200, type: 'one_time' },
-    { id: 'prod_15', name: 'SMS Automation Add-on', price: 250, type: 'recurring' },
+  // ── rules that run by themselves ─────────────────────────────────────
+  type R = { name: string; on: boolean; trigger: [TriggerKind, string, Partial<Trigger>?]; steps: string[]; ran: number };
+  const sent = main.stages[Math.min(2, n - 3)]?.name ?? 'Price sent', first = office[1]?.name.split(' ')[0] ?? 'the office';
+  const READY: R[] = [
+    { name: 'Missed call, text back', on: true, trigger: ['call.missed', 'Somebody calls and nobody picks up'], steps: ['Text: Sorry we missed you, this is {business}. What can we do for you?', 'Wait for an answer, 1 hour', `If he didn't answer, make a task: Call {first} back`], ran: 148 },
+    { name: 'Reminder the day before', on: true, trigger: ['appointment.before', '1 day before an appointment', { minutes: 1440 }], steps: ['Text: Hi {first}, see you {when}. Reply C to confirm, or tell us if it doesn\'t work.'], ran: 312 },
+    { name: "Didn't show up", on: true, trigger: ['appointment.noshow', "Somebody doesn't show up"], steps: ['Wait 1 hour', 'Text: Hi {first}, we missed you today. Want another time?', 'Wait for an answer, 2 days', `If he didn't answer, make a task: Call {first}`], ran: 23 },
+    { name: 'Price sent, no answer', on: true, trigger: ['deal.stage', `A deal moves to ${sent}`, { only: sent }], steps: ['Wait for an answer, 2 days', 'Text: Hi {first}, did you get a chance to look at the price? Any question, just write.', 'Wait for an answer, 4 days', 'Make a task: Call {first} about the price'], ran: 87 },
+    { name: "Bill isn't paid", on: true, trigger: ['invoice.overdue', 'A bill is late', { minutes: 0 }], steps: ['Text: Hi {first}, the bill for {amount} is still open. You can pay right here: {pay}', 'Wait 5 days', 'If it\'s paid, stop', 'Text: Hi {first}, just a reminder about {amount}. If something isn\'t right, tell us.'], ran: 41 },
+    { name: 'Thank you and a review', on: true, trigger: ['appointment.done', 'After an appointment'], steps: ['Wait 2 hours', 'Ask for a review: Hi {first}, how did we do? Two words from you help us a lot.'], ran: 205 },
+    { name: 'New from the website', on: true, trigger: ['form.submitted', 'Somebody fills in the form'], steps: ['Text: Hi {first}, thanks for writing. We\'ll call you today.', `Tell ${first}: new from the website`, 'Make a task: Call {first}'], ran: 64 },
+    ...(field.length ? [{ name: 'On the way', on: true, trigger: ['visit.status', 'A worker presses "On my way"', { only: 'onway' }] as R['trigger'], steps: ['Text: Hi {first}, {worker} is on the way.'], ran: 96 }] : []),
+    { name: 'Quiet for a year', on: false, trigger: ['tag.added', 'Tag "quiet" is added', { only: 'quiet' }], steps: ['Text: Hi {first}, it\'s been a while! Can we do something for you?', 'Wait for an answer, 1 week', 'Take the tag off: quiet'], ran: 0 },
+  ];
+  const redo = (l: Step[], k: string): Step[] => l.map((s, i) => ({ ...s, id: `${k}_${i}`, ...(s.yes ? { yes: redo(s.yes, `${k}_${i}y`) } : {}), ...(s.no ? { no: redo(s.no, `${k}_${i}n`) } : {}) }));
+  const made = (x: R, i: number, id: string): Workflow => ({ id, name: x.name, status: x.on ? 'published' : 'draft', enrolled: x.ran, activeEnrolled: x.on ? int(`wa${i}`, 0, 5) : 0, trigger: x.trigger[1], triggers: [{ id: `${id}_t`, kind: x.trigger[0], label: x.trigger[1], ...x.trigger[2] }], steps: redo(stepsFromWords(x.steps), `${id}_s`), stopOnReply: true, hours: QUIET, createdAt: past(`wc${i}`, 60, 300), lastUpdatedAt: past(`wu${i}`, 1, 50) });
+  const own = p.rules.map((r, i): Workflow => { const t = triggerFromWords(r.when), id = `wf_own_${i + 1}`; return { ...made({ name: r.name, on: r.on ?? true, trigger: [t.kind, r.when, t], steps: r.steps, ran: int(`wr${i}`, 8, 90) }, 20 + i, id), triggers: [{ ...t, id: `${id}_t` }] }; });
+  const workflows = [...own, ...READY.filter((x) => !own.some((o) => o.triggers![0].kind === x.trigger[0])).map((x, i) => made(x, i, `wf_${READY.indexOf(x) + 1}`))];
+  const runs: Run[] = workflows.filter((w) => w.status === 'published').flatMap((w, i) => Array.from({ length: 5 }, (_, k): Run => { const c = C(i * 5 + k * 3), start = +new Date(past(`rn${i}${k}`, k, 2 + k * 2)); return { id: `run_${w.id}_${k}`, workflowId: w.id, contactId: c.id, startedAt: iso(start), endedAt: iso(start + 2 * HOUR), left: [], at: 0, log: (w.steps ?? []).filter((s) => s.kind !== 'if').slice(0, k === 1 ? 1 : 4).map((s, j) => ({ at: iso(start + j * 25 * MIN), step: STEP_LABEL[s.kind], did: s.kind.startsWith('wait') ? (k === 1 ? 'He answered, so it stopped' : 'Waited') : 'Done' })), ended: k === 1 ? 'Customer answered' : undefined }; }));
+  workflows.forEach((w) => { w.activeEnrolled = 0; });
+
+  // ── reviews, campaigns ───────────────────────────────────────────────
+  const reviews: Review[] = p.reviews.slice(0, 12).map((r, i) => { const c = C(i * 3 + 7), rating = Math.min(5, Math.max(1, Math.round(r.stars))) as Review['rating']; return { id: `rev_${i + 1}`, source: i % 4 === 3 ? 'facebook' : 'google', rating, author: `${c.firstName} ${c.lastName}`, contactId: c.id, text: r.words, createdAt: past(`rv${i}`, i * 6, i * 9 + 4), replied: rating >= 4 && i % 3 !== 1, replyText: rating >= 4 && i % 3 !== 1 ? 'Thank you! It was a pleasure.' : undefined }; });
+  const reviewRequests: ReviewRequest[] = Array.from({ length: 9 }, (_, i) => ({ id: `rr_${i + 1}`, contactId: C(i * 3 + 7).id, channel: i % 4 ? 'sms' : 'email', at: past(`rs${i}`, i, i * 3 + 3), auto: 'Thank you and a review', status: (['reviewed', 'sent', 'opened'] as const)[i % 3] }));
+  const everyone = contacts.filter((c) => !c.dnd).length, regular = contacts.filter((c) => c.tags.includes('regular')).length, quiet = contacts.filter((c) => c.tags.includes('quiet')).length;
+  const campaigns: Campaign[] = [
+    { id: 'cmp_1', type: 'email', name: `Time for ${low(svc(1).name)}`, status: 'sent', audience: 'Everybody', audienceSize: everyone, sentAt: past('cp1', 5, 8), metrics: { delivered: everyone - 1, openRate: 0.55, clickRate: 0.14, bounceRate: 0.02 }, content: { subject: `Time for ${low(svc(1).name)}?`, body: `Hi {first},\n\nthis is the season for ${low(svc(1).name)}. Pick a time that's good for you, it takes a minute.\n\n${account.owner}` } },
+    { id: 'cmp_2', type: 'sms', name: 'For our regulars', status: 'sent', audience: 'Tag: regular', audienceSize: regular, sentAt: past('cp2', 12, 16), metrics: { delivered: regular, replyRate: 0.18, optOutRate: 0 }, content: { body: `Hi {first}, you get ${low(svc(2).name)} first. Want a time this week?` } },
+    { id: 'cmp_3', type: 'email', name: 'News from the shop', status: 'scheduled', audience: 'Everybody', audienceSize: everyone, sendAt: iso(at(workday(3, now), 600)), metrics: {}, content: { subject: `News from ${account.name}`, body: 'Hi {first},\n\ntwo things that are new with us this month...' } },
+    { id: 'cmp_4', type: 'sms', name: 'We didn\'t see you for a while', status: 'draft', audience: 'Tag: quiet', audienceSize: quiet, metrics: {}, content: { body: 'Hi {first}, it\'s been a while! Can we do something for you?' } },
   ];
 
-  const invoices: Invoice[] = Array.from({ length: 7 }, (_, i) => {
-    const contact = pick(contacts);
-    const lineCount = int(1, 3);
-    const lineItems = Array.from({ length: lineCount }, () => {
-      const prod = pick(products);
-      const qty = int(1, 2);
-      return { productId: prod.id, name: prod.name, qty, unitPrice: prod.price };
-    });
-    const subtotal = lineItems.reduce((s, li) => s + li.qty * li.unitPrice, 0);
-    const tax = Math.round(subtotal * 0.08);
-    const issued = now() - int(0, 60) * DAY;
-    return {
-      id: `inv_${i + 1}`,
-      number: `INV-${1000 + i}`,
-      contactId: contact.id,
-      status: pick(['paid','paid','sent','draft','overdue'] as const),
-      issuedAt: iso(issued),
-      dueAt: iso(issued + 14 * DAY),
-      lineItems,
-      subtotal,
-      tax,
-      total: subtotal + tax,
-    };
-  });
+  // ── tasks, projects, tickets ─────────────────────────────────────────
+  const projects: Project[] = p.projects.slice(0, 4).map((name, i) => ({ id: `proj_${i + 1}`, name, color: COLORS[(i + 3) % COLORS.length], ownerId: office[i % office.length].id, dueAt: iso(dayEnd(workday(14 + i * 12, now))) }));
+  const COL = ['todo', 'doing', 'todo', 'review', 'backlog', 'todo', 'done', 'doing', 'backlog', 'done'] as const;
+  const tasks: Task[] = Array.from({ length: Math.max(10, p.tasks.length) }, (_, i) => { const title = p.tasks[i % p.tasks.length], column = COL[i % COL.length]; return { id: `task_${i + 1}`, title: i < p.tasks.length ? title : `${title}, ${C(i).lastName}`, dueDate: iso(dayEnd(workday([1, 0, 2, -1, 9, 0, -3, 3, 14, -5][i % 10], now))), assigneeId: users[(i * 2) % users.length].id, contactId: i % 2 ? C(i * 2 + 1).id : undefined, priority: (['high', 'medium', 'medium', 'low'] as const)[i % 4], status: column === 'done' ? 'completed' : 'open', column, projectId: i % 3 === 1 ? projects[i % Math.max(1, projects.length)]?.id : undefined, steps: i % 4 === 0 ? [{ id: `ts_${i}_1`, title: 'Ask for the price', done: true }, { id: `ts_${i}_2`, title: 'Order it', done: false }, { id: `ts_${i}_3`, title: 'Tell the customer', done: false }] : [], comments: [], createdAt: past(`tk${i}`, 1, 20) }; });
+  const tickets: Ticket[] = p.tickets.slice(0, 9).map((title, i) => { const c = C(i * 5 + 2), created = +new Date(past(`ti${i}`, i, i * 2 + 1)), stage = (['open', 'open', 'progress', 'hold', 'resolved', 'progress', 'resolved'] as const)[i % 7]; return { id: `tick_${i + 1}`, number: `${i % 3 === 1 ? 'WA' : 'EM'}-${702301 + i}`, title, contactId: c.id, channel: i % 3 === 1 ? 'whatsapp' : 'email', stage, priority: (['urgent', 'high', 'medium', 'low'] as const)[(i * 3 + (i ? 1 : 0)) % 4], assigneeId: i === 0 ? undefined : office[i % office.length].id, topic: ['Money', 'Work', 'Question'][i % 3], unread: i < 2, createdAt: iso(created), dueAt: iso(created + 2 * DAY), thread: [{ id: `tt_${i}_0`, from: 'customer', body: `Hi, ${low(title)}. Can somebody look at it?`, at: iso(created) }, ...(stage === 'open' ? [] : [{ id: `tt_${i}_1`, from: 'us' as const, body: 'Hi, thanks for writing. I\'m on it and you\'ll hear from me today.', at: iso(Math.min(now - 9 * MIN, created + 40 * MIN)), by: office[i % office.length].id }])], notes: [] }; });
 
-  const notifications: Notification[] = [
-    { id: 'n_1', type: 'new_lead', title: 'New lead', body: 'Ava Hartwell submitted the contact form.', createdAt: iso(now() - 12 * 60000), read: false, link: '/contacts' },
-    { id: 'n_2', type: 'missed_call', title: 'Missed call', body: 'Missed call from +1 (555) 814-2231.', createdAt: iso(now() - 55 * 60000), read: false, link: '/phone' },
-    { id: 'n_3', type: 'appointment', title: 'Appointment booked', body: 'Demo booked for tomorrow at 10:00 AM.', createdAt: iso(now() - 3 * HOUR), read: false, link: '/calendars' },
-    { id: 'n_4', type: 'payment', title: 'Payment received', body: 'Invoice INV-1003 was paid ($1,296).', createdAt: iso(now() - 6 * HOUR), read: true, link: '/payments' },
-    { id: 'n_5', type: 'review', title: 'New 5-star review', body: 'A new Google review just came in.', createdAt: iso(now() - 20 * HOUR), read: true, link: '/reputation' },
-    { id: 'n_6', type: 'new_lead', title: 'New lead', body: 'Maya Delgado filled out the consultation form.', createdAt: iso(now() - 2 * HOUR), read: false, link: '/contacts' },
-    { id: 'n_7', type: 'missed_call', title: 'Missed call', body: 'Missed call from Liam Vance (+1 555 342-7890).', createdAt: iso(now() - 4 * HOUR), read: false, link: '/phone' },
-    { id: 'n_8', type: 'appointment', title: 'Appointment confirmed', body: 'Sofia Nakamura confirmed her Discovery Call for Friday.', createdAt: iso(now() - 5 * HOUR), read: true, link: '/calendars' },
-    { id: 'n_9', type: 'payment', title: 'Payment received', body: 'Invoice INV-1008 was paid ($2,700).', createdAt: iso(now() - 1 * DAY), read: true, link: '/payments' },
-    { id: 'n_10', type: 'review', title: 'New 4-star review', body: 'A new Facebook review from Noah Mercer.', createdAt: iso(now() - 1 * DAY - 2 * HOUR), read: true, link: '/reputation' },
-    { id: 'n_11', type: 'new_lead', title: 'New lead', body: 'Ethan Lowell booked a free consultation.', createdAt: iso(now() - 2 * DAY), read: true, link: '/contacts' },
-    { id: 'n_12', type: 'missed_call', title: 'Missed call', body: 'Missed call from +1 (555) 623-4410.', createdAt: iso(now() - 2 * DAY - 3 * HOUR), read: true, link: '/phone' },
-    { id: 'n_13', type: 'appointment', title: 'No-show recorded', body: 'Reed Bishop did not attend the 3pm Consultation.', createdAt: iso(now() - 3 * DAY), read: true, link: '/calendars' },
-    { id: 'n_14', type: 'payment', title: 'Invoice overdue', body: 'Invoice INV-1015 is now 7 days overdue ($900).', createdAt: iso(now() - 3 * DAY - 4 * HOUR), read: true, link: '/payments' },
-    { id: 'n_15', type: 'new_lead', title: 'New lead', body: 'Zoe Whitfield submitted the website chat form.', createdAt: iso(now() - 4 * DAY), read: true, link: '/contacts' },
+  // ── AI ────────────────────────────────────────────────────────────────
+  const chatAgents: ChatAgent[] = [
+    { id: 'ca_1', name: 'Front desk', channels: ['webchat', 'sms', 'instagram', 'facebook'], mode: 'suggest', calendarId: calendars[0].id, handoverTo: office[1]?.id ?? 'u_me', delay: 5, role: `You answer for ${account.name}. ${p.trade}. Short, friendly, one question at a time.`, goals: ['Find out what the customer needs', `Offer a time for ${low(svc(0).name)}`, 'Take the name, the phone number and the address'], rules: ['Never give a price that isn\'t on the list', 'Somebody is angry: give it to a person right away', 'On Friday after one: say that we answer on Sunday morning'], examples: ['Sure! Is tomorrow at 9 or at 11 better?'], updatedAt: past('ag1', 1, 9),
+      talk: [{ who: 'you', text: 'It should answer people who write from the website and make appointments.' }, { who: 'ai', text: 'Which calendar should it book on?', picks: calendars.map((c) => c.name) }, { who: 'you', text: calendars[0].name }, { who: 'ai', text: 'And who gets the ones it can\'t answer?', picks: users.map((u) => u.name) }, { who: 'you', text: office[1]?.name ?? p.owner }, { who: 'ai', text: `Done. It answers common questions and books on ${calendars[0].name}. Complaints and prices go to ${office[1]?.name ?? p.owner}. For now it only writes the answer, and you press send.` }] },
+  ];
+  const voiceAgents: VoiceAgent[] = [
+    { id: 'va_1', name: 'Phone, when nobody picks up', voice: 'Jessica', greeting: `Thanks for calling ${account.name}. Everybody's with a customer right now, and I can help. This is the office's AI.`, job: `You answer the phone for ${account.name}. ${p.trade}. Take the caller's name, the address and what it's about. Then offer a time on the calendar "${calendars[0].name}".`, rules: ['Never promise a price or an exact arrival time', 'Somebody asks for a person: take a message and say who calls back', 'Water, gas or fire: pass the call on right away'], published: true, answers: 'backup', hours: undefined, calendarId: calendars[0].id, passTo: 'u_me', textAfter: true, updatedAt: past('va1', 1, 12) },
+  ];
+  if (!/plumb|heat|electric|home serv/i.test(p.trade)) voiceAgents[0].rules[2] = 'Something can\'t wait: pass the call on right away';
+  const knowledge = p.faq.map((f, i) => ({ id: `kn_${i + 1}`, q: f.q, a: f.a, from: (i > 2 ? 'website' : 'faq') as 'website' | 'faq' }));
+  const gaps: Gap[] = p.gaps.map((q, i) => ({ id: `gap_${i + 1}`, q, at: past(`gp${i}`, 1, 6), from: i % 2 ? 'Phone call' : 'Website chat', agentId: i % 2 ? 'va_1' : 'ca_1' }));
+  const sessions: AgentSession[] = [
+    ...calls.filter((c) => c.ai).map((c, i): AgentSession => ({ id: `ses_c${i + 1}`, agentId: 'va_1', contactId: c.contactId, channel: 'call', at: c.createdAt, minutes: Math.max(1, Math.round(c.durationSec / 60)), messages: c.lines?.length ?? 0, did: c.did ?? [], callId: c.id })),
+    ...conversations.filter((c) => c.channel === 'webchat').map((c, i): AgentSession => ({ id: `ses_m${i + 1}`, agentId: 'ca_1', contactId: c.contactId, channel: 'webchat', at: c.lastMessageAt, minutes: 6 + i, messages: c.messageIds.length, did: i ? ['Handed over to a person'] : ['Booked an appointment'], conversationId: c.id })),
+  ].sort((a, b) => +new Date(b.at) - +new Date(a.at));
+  const officeAgents = [
+    { id: 'oa_1', name: 'Review request', about: 'Asks for a review when the work is done.', starts: 'A job is marked complete', on: false, runs: [] },
+    { id: 'oa_2', name: 'New deal brief', about: 'Tells you about every new deal: who it is, what they had before, what comes next.', starts: 'A new deal', on: true, runs: [{ at: past('of1', 0, 2), did: `Wrote you about ${opportunities[8]?.name}` }, { at: past('of2', 2, 5), did: `Wrote you about ${opportunities[12]?.name}` }] },
+    { id: 'oa_3', name: 'Morning mail', about: 'Every weekday at 8: today\'s appointments, who waits for an answer, who owes.', starts: 'Every weekday, 8:00 AM', on: true, runs: [{ at: iso(at(workday(-1, now), 480)), did: 'Sent you the morning mail' }] },
+    { id: 'oa_4', name: 'Social media posting', about: 'Writes a post a week and leaves it for you to look at.', starts: 'Every Sunday, 9:00 AM', on: false, runs: [] },
+    { id: 'oa_5', name: 'Email campaign', about: 'Every two weeks: writes the email, you press send.', starts: 'Every 2 weeks', on: false, runs: [] },
   ];
 
-  // Provisioned phone numbers for this demo account (shared foundation type;
-  // consumed by Settings -> Phone Numbers and the global dialer). Demo-safe 555s.
-  const phoneNumbers: PhoneNumber[] = [
-    { id: 'ph_1', number: '+1 (555) 400-1100', label: 'Main Line', type: 'local', status: 'active' },
-    { id: 'ph_2', number: '+1 (555) 400-1101', label: 'Toll Free', type: 'toll_free', status: 'active' },
-    { id: 'ph_3', number: '+1 (555) 400-1102', label: 'Sales', type: 'local', status: 'active' },
-  ];
+  // ── own lists, forms, pages ──────────────────────────────────────────
+  const lists: OwnList[] = p.lists.slice(0, 10).map((l, i) => { const fields = l.fields.map((f, k) => ({ id: `lf_${i + 1}_${k}`, name: f.name, type: f.type ?? 'text', options: f.options })); return { id: `list_${i + 1}`, one: l.one, many: l.many, icon: l.icon ?? 'list', fields, rows: l.rows.map((r, k) => ({ id: `lr_${i + 1}_${k}`, createdAt: past(`lr${i}${k}`, 1, 200), values: Object.fromEntries(fields.map((f, j) => [f.id, f.type === 'customer' && typeof r[j] === 'number' ? C(r[j] as number).id : f.type === 'date' && typeof r[j] === 'number' ? iso(addDays(today, r[j] as number)) : r[j] ?? ''])) })) }; });
+  const forms: FormDef[] = [{ id: 'form_1', name: 'Ask for a price', createdAt: past('fm1', 60, 200), thanks: 'Thank you! You\'ll hear from us today.', fields: [{ id: 'ff_1', name: 'Name', type: 'text', must: true }, { id: 'ff_2', name: 'Phone', type: 'text', must: true }, { id: 'ff_3', name: 'What do you need?', type: 'choice', options: S.slice(0, 6).map((x) => x.name) }, { id: 'ff_4', name: 'Tell us more', type: 'text' }], rows: [0, 1, 2, 3].map((i) => { const c = C(i * 4 + 1); return { id: `fr_${i + 1}`, at: past(`fr${i}`, i, i * 3 + 1), contactId: c.id, values: { ff_1: `${c.firstName} ${c.lastName}`, ff_2: c.phone, ff_3: svc(i + 1).name, ff_4: ['Mornings are best', 'For two', 'Is there parking?', ''][i] } }; }) }];
+  const pages: SitePage[] = [{ id: 'page_1', name: 'Home', slug: '/', published: true, color: p.color, updatedAt: past('pg1', 4, 40), versions: [], blocks: [{ id: 'pb_1', kind: 'top', title: account.name, text: p.trade, button: 'Pick a time' }, { id: 'pb_2', kind: 'services', title: 'What we do' }, { id: 'pb_3', kind: 'reviews', title: 'What people say' }, { id: 'pb_4', kind: 'form', title: 'Ask for a price', formId: 'form_1' }, { id: 'pb_5', kind: 'hours', title: 'When we\'re open' }, { id: 'pb_6', kind: 'foot' }] }];
 
-  const leadSources: LeadSourceDatum[] = SOURCES.map((source) => ({
-    source,
-    value: contacts.filter((c) => c.source === source).length,
-  }));
+  // ── what's new ────────────────────────────────────────────────────────
+  const who = (c: { contactId?: string }) => { const x = contacts.find((y) => y.id === c.contactId); return x ? `${x.firstName} ${x.lastName}` : 'Somebody'; }, miss = calls.find((c) => c.direction === 'missed')!, got = invoices.find((v) => v.status === 'paid')!, lateBill = invoices.find((v) => v.status === 'overdue')!;
+  const notifications: Notification[] = ([
+    ['missed_call', 'Missed call', `${who(miss)} called. The text went out by itself.`, miss.createdAt, false, '/conversations'], ['new_lead', 'New from the website', `${who(requests[0])} asks for ${low(requests[0].title)}.`, requests[0].createdAt, false, '/field-services/requests'],
+    ['payment', 'Payment came in', `${who(got)} paid ${usd(got.total)}.`, got.paidAt ?? got.issuedAt, true, '/payments'], ['review', 'New review', `${reviews[0].author} gave you ${reviews[0].rating} stars.`, reviews[0].createdAt, true, '/reputation'], ['payment', 'A bill is late', `${who(lateBill)}, ${usd(lateBill.total)}.`, past('nf5', 1, 2), true, '/payments'],
+    ['appointment', 'Appointment booked', `${who(appointments[appointments.length - 1])} picked a time online.`, past('nf6', 1, 3), true, '/calendars'],
+  ] as const).map(([type, title, body, createdAt, read, link], i) => ({ id: `n_${i + 1}`, type, title, body, createdAt, read, link })).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
   return {
-    users, companies, contacts, conversations, messages, pipelines, opportunities,
-    calendars, appointments, workflows, campaigns, tasks, reviews, calls, products,
-    invoices, notifications, leadSources, phoneNumbers,
+    account, users, companies, contacts, conversations, messages, pipelines, opportunities, calendars, appointments, workflows, runs, campaigns, tasks, projects, tickets, reviews, reviewRequests, calls, products, invoices, estimates, papers, notifications,
+    leadSources: SOURCES.map((source) => ({ source, value: contacts.filter((c) => c.source === source).length })),
+    phoneNumbers: [{ id: 'ph_1', number: account.phone, label: 'Office', type: 'local', status: 'active' }, { id: 'ph_2', number: '(845) 555-0101', label: 'WhatsApp', type: 'local', status: 'active' }],
+    requests, jobs, visits, timeEntries, areas: [{ id: 'area_1', name: 'Rockland County', radius: 15, spot: { x: 48, y: 48 }, towns: TOWNS.map((t) => t[0]), userIds: field.map((u) => u.id) }],
+    chatAgents, voiceAgents, officeAgents, knowledge, gaps, sessions, aiUsage: { limit: 60, used: [{ name: 'Phone', amount: 11.4 }, { name: 'Chats', amount: 4.15 }, { name: 'Ask AI', amount: 3.6 }, { name: 'Writing', amount: 0.85 }] },
+    lists, forms, pages,
   };
 }
+export { cap, isOpen };
