@@ -20,7 +20,7 @@ export function OwnPhone() {
   const first = useStore((s) => s.account.owner.split(' ')[0]), notes = useStore((s) => s.waNotes), go = useGo(), box = useRef<HTMLDivElement>(null), seen = useRef(notes[notes.length - 1]?.id);
   // something was done: the page shows it. Of two things in one breath the first one counts, the second is read on the phone
   useEffect(() => {
-    const i = notes.findIndex((n) => n.id === seen.current), l = i < 0 ? [] : notes.slice(i + 1); seen.current = notes[notes.length - 1]?.id; const n = l.find((x) => !x.me && x.go && x.go.path !== '/whatsapp' && (x.state === 'done' || x.shows?.kind === 'list' || x.shows?.kind === 'invoice')); if (!n) return;
+    const i = notes.findIndex((n) => n.id === seen.current), l = i < 0 ? [] : notes.slice(i + 1); seen.current = notes[notes.length - 1]?.id; const n = l.find((x) => !x.me && x.go && !(x.go.path === '/whatsapp' && x.go.focus?.[0] === 'contact') && (x.state === 'done' || x.shows?.kind === 'list' || x.shows?.kind === 'invoice')); if (!n) return;
     const turn = [...notes].reverse().find((x) => x.me), before = turn ? notes.slice(notes.indexOf(turn) + 1, notes.indexOf(n)) : []; if (before.some((x) => !x.me && x.go)) return; const t = setTimeout(() => { const [kind, id] = n.go!.focus ?? [], a = kind === 'appointment' ? useStore.getState().appointments.find((x) => x.id === id) : undefined; if (a) go('/calendars', ['day', dayKey(a.startTime)]); else go(n.go!.path, kind === 'task' ? undefined : n.go!.focus); if (id) glow(id); }, 650); return () => clearTimeout(t);
   }, [notes]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

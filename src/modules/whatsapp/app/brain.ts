@@ -138,7 +138,7 @@ let turn = 0;
 /** He sends it, by voice or in writing. It shows as read, the assistant writes, and then it's done. */
 export async function tell(words: string, voice?: Pick<Take, 'secs' | 'wave' | 'url'>): Promise<WaNote[]> {
   const mine = ++turn, typing = (on: boolean) => useWa.setState((s) => ({ typing: { ...s.typing, [AI]: on ? '' : undefined } })), rev = S().visitor;
-  const note = S().addNote({ me: true, body: words || 'Voice message', voice: voice?.secs, wave: voice?.wave }); if (voice?.url) tapes.set(note.id, voice.url); swoosh();
+  const note = S().addNote({ me: true, body: words ? words[0].toUpperCase() + words.slice(1) : 'Voice message', voice: voice?.secs, wave: voice?.wave }); if (voice?.url) tapes.set(note.id, voice.url); swoosh();
   const open = [...S().waNotes].reverse().find((n) => !n.me && n.state === 'waiting');
   await wait(650); S().changeNote(note.id, { read: true }); await wait(350); typing(true); const began = performance.now();
   if (open && /^\s*(yes|yeah|yep|sure|ok|okay|do it|go ahead|please do|send (it|them))\b.{0,24}$/i.test(words)) { await wait(700); typing(false); const n = yes(open.id); return n ? [n] : []; }
