@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { HomeBar } from '@/modules/mine/Mine';
+import { HomeBar, HomeFoot } from '@/modules/mine/Mine';
 import { useStore } from '@/store/useStore';
 import { useShell } from './useShell';
 import { Toaster } from '@/components/ui/Modal';
@@ -53,6 +53,7 @@ export function AppShell() {
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Outlet />
         </main>
+        <HomeFoot />
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
       <Safe small name="parts"><PartsLayer /></Safe>
