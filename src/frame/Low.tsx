@@ -34,7 +34,7 @@ export function Low() {
   useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
   useEffect(() => { setMine(false); setMore(false); setPicked(false); }, [visitor, plays]);
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setPicked(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, []);
-  useEffect(() => { if (!said && !doing) return; setMine(false); setMore(false); setPicked(true); }, [said, doing]);
+  useEffect(() => { if (rest || (!said && !doing)) return; /* the voice that goes to rest changes nothing he opened */ setMine(false); setMore(false); setPicked(true); }, [said, doing]);
   useEffect(() => { const f = (e: PointerEvent) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('#root') && useShow.getState().mode === 'off') { setMine(true); setMore(false); setPicked(true); } }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, []);
   // as on a computer: the menu with its words
   useEffect(() => { const menu = () => { if (useStore.getState().sidebarCollapsed) useStore.setState({ sidebarCollapsed: false }); }; menu(); return useStore.subscribe(menu); }, []);
@@ -46,7 +46,7 @@ export function Low() {
   const phone = v?.guest ? v.line || 'It\'s ringing...' : v?.call ? (v.note ? `${v.call} is on the phone` : `On the phone with ${v.call}`) : '', away = !!v?.away && rest;
   const sentence = phone || (more ? 'What would you like?' : names ? 'What do you do?' : mine ? 'It\'s yours.' : rest ? (v?.paused ? 'Press to go on.' : 'What do you need?') : v.line || v.heard || 'I\'m listening.');
   const low = v?.guest ? `You're the customer now. You're calling ${v.guest}` : v?.call ? v.note || 'Talk, I\'m quiet until you hang up' : away ? 'The internet is away for a moment. Everything here still works, just press.' : more ? '' : plays && story ? story : v?.note || (names ? 'Press it, or just say it.' : v?.loud && v.state === 'listening' ? 'Hold the light while you talk.' : mine ? 'Press anything on the screen.' : 'Touch the screen any time. It\'s yours.');
-  const busy = v?.state === 'thinking' || v?.state === 'hearing' || !!v?.hand, his = (t?.memory.turns ?? []).filter((y) => y.who === 'he').map((y) => y.text), quick = rest ? [] : answers(v.line, bothers()), taps = (quick.length ? quick : busy ? [] : asksNext(kit, his)).filter((x) => x.length < 40).slice(0, 2).filter((x, i, l) => !i || (l[0].length + x.length) * 13.9 < 760); // two only when both stand there whole, with air at the edges
+  const busy = v?.state === 'thinking' || v?.state === 'hearing' || !!v?.hand, his = (t?.memory.turns ?? []).filter((y) => y.who === 'he').map((y) => y.text), quick = rest ? [] : answers(v.line, bothers()), taps = (quick.length ? quick : busy ? [] : asksNext(kit, his)).filter((x) => x.length < 40).slice(0, 2).filter((x, i, l) => !i || (l[0].length + x.length) * 13.9 < 775); // two only when both stand there whole, with air at the edges
   return (
     <Place part="talk" className="fr-low">
       <h2 key={sentence} className={cx('fr-in', names && !more ? 'fr-big' : sentence.length > 64 && 'fr-long')} aria-live="polite">{sentence}</h2>
