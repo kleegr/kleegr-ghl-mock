@@ -13,6 +13,7 @@ const tale = (id: ID) => { let t = tales.get(id); if (!t) tales.set(id, (t = { p
 const shape = (s: Shot) => [...(s.triggers ?? []).map((t) => t.id), ...allSteps(s.steps).map((x) => x.id)].join();
 
 useStore.subscribe((s, was) => {
+  if (s.visitor !== was.visitor) { tales.clear(); count++; hearers.forEach((f) => f()); }
   if (s.workflows === was.workflows || own || s.demoRevision !== was.demoRevision) return;
   for (const w of s.workflows) {
     const old = was.workflows.find((x) => x.id === w.id); if (!old || old === w) continue; const a = shot(old), b = shot(w);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileClock, PanelLeft, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
@@ -38,7 +39,7 @@ function newStep(kind: StepKind): Step {
 }
 
 export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; first: string | null; onBack: () => void }) {
-  const start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
+  const navigate = useNavigate(), start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
   const s = useStore.getState(), me = useStore((x) => x.users.find((u) => u.isCurrentUser)), came = useStore((x) => x.runs.reduce((n, r) => n + (r.workflowId === w.id ? 1 : 0), 0));
   const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [rail, setRail] = useState<Open>(null), [naming, setNaming] = useState<string | null>(null);
   const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), empty = !w.triggers?.length || !w.steps?.length, live = w.status === 'published';
@@ -101,7 +102,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
       </div>
       {tab === 'builder' ? (
         <div className="flex min-h-0 flex-1 gap-2.5 py-2.5 pr-2.5">
-          <Rail workflow={w} open={rail} ai={ai} off={!!week || building || empty} onOpen={(o) => { setAi(false); setRail(o); if (narrow && !trial) setSide(null); }} onAi={() => { setRail(null); setAi(!ai); if (narrow && !trial) setSide(null); }} onNumbers={() => setTab('history')} onWeek={() => { close(); setAi(false); setRail(null); void startWeek(w.id); }} />
+          <Rail workflow={w} open={rail} ai={ai} off={!!week || building || empty} onOpen={(o) => { setAi(false); setRail(o); if (narrow && !trial) setSide(null); }} onAi={() => { setRail(null); setAi(!ai); if (narrow && !trial) setSide(null); }} onNumbers={() => setTab('history')} onWeek={() => { close(); setAi(false); setRail(null); void startWeek(w.id); }} onWatch={() => navigate(`/watch?run=${w.id}`)} />
           {rail && !ai && <RailPanel workflow={w} open={rail} onClose={() => setRail(null)} onPick={(id) => pick(id, 'step')} />}
           {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id) => pick(id, 'step')} />}
           <div className="relative min-w-0 flex-1">

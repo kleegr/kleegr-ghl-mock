@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
+import { useStore } from '@/store/useStore';
 
 /** `aside`: opens by its address, but doesn't stand in the list on top. */
 export interface PathTab { id: string; label: string; count?: number; disabled?: boolean; aside?: boolean }
@@ -59,6 +60,8 @@ export const useShell = create<ShellState>((set) => ({
   own: false,
   setOwn: (own) => set({ own }),
 }));
+/** The next visitor finds nothing open. */
+useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) useShell.setState({ column: null, menuOver: false, changing: false }); });
 
 /**
  * A page says here what it's called and which parts it has. The top bar shows

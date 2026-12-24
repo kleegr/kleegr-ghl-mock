@@ -118,6 +118,7 @@ let on = false;
 export function follow() {
   if (on) return; on = true;
   useStore.subscribe((s, was) => {
+    if (s.visitor !== was.visitor) { asking.order = ''; waiting.clear(); }
     if (s.plan !== was.plan) return; // another business came in
     // right away and not a moment later: the automation that sends the bill looks for it in the same breath
     if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed' && was.papers.some((x) => x.id === p.id && x.status !== 'completed')).forEach((p) => {

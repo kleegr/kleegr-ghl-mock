@@ -23,6 +23,7 @@ let last = useLive.getState().crowd;
 useLive.subscribe((x) => { if (x.crowd) last = x.crowd; });
 /** A rule asked several at once: a moment after the text that set it off, their phones stand on the screen, each one answering for himself. The side by side view shows them by itself. */
 useStore.subscribe((s, was) => {
+  if (s.visitor !== was.visitor) last = null;
   const c = s.crowds[0]; if (s.crowds === was.crowds || !c || c.taken || was.crowds.some((x) => x.id === c.id) || s.demoRevision !== was.demoRevision) return;
   const row = c.rowRef && rows('orders').find((o) => o.id === c.rowRef!.rowId); last = { ids: c.asked, words: c.text, channel: 'sms', said: {}, order: row ? String(row.Order) : undefined, rule: c.id }; const mine = last;
   setTimeout(() => { if (location.pathname === '/watch' || last !== mine || useCall.getState().call) return; Hand.rest(); useLive.setState({ crowd: mine }); }, 1900);

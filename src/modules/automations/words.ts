@@ -79,6 +79,7 @@ export function boxWords(step: Step, s: People): { title: string; line: string }
   if (step.kind === 'wait' || step.kind === 'wait.reply') return { title: stepLine(step).split(',')[0], line: step.kind === 'wait' ? 'Then it goes on' : `Up to ${spell(step.minutes ?? 1440)}` };
   if (step.kind === 'if') return { title: step.label, line: 'Two ways to go on' };
   if (step.kind === 'stop') return { title: 'Stop here', line: 'Nothing more goes out' };
+  if (step.kind === 'list') return { title: step.list ? `Update ${step.list}` : STEP_LABEL.list, line: step.list ? stepLine(step).replace(`${step.list}: `, '') : 'Choose a list' };
   const who = person(s, step.userId), text = step.text || USUAL[step.kind] || '';
   if (step.kind === 'assign') return { title: STEP_LABEL.assign, line: who ?? (text || 'Nobody yet') };
   return { title: who ? `${STEP_LABEL[step.kind]}: ${who.split(' ')[0]}` : STEP_LABEL[step.kind], line: text };

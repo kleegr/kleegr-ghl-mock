@@ -60,6 +60,9 @@ const start = () => {
   return import.meta.env.VITE_PAGE && first ? { initialEntries: [first] } : {};
 };
 
+/** Another visitor, or another business: every page starts fresh, with no half written word, no open window and no filter of the one before. */
+function Anew() { const who = useStore((s) => s.visitor); return <AppShell key={who} />; }
+
 /** The page build is the one we look at: any address can be opened there with kleegrGo('/contacts'). */
 function Reach() { const go = useNavigate(); useEffect(() => { Object.assign(window, { kleegrGo: go }); }, [go]); return null; }
 
@@ -69,7 +72,7 @@ export default function App() {
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
         <Route path="/free-demo" element={<Close />} />
-        <Route element={<Safe name="the whole screen" giveUp={() => useStore.getState().resetDemo()}><AppShell /></Safe>}>
+        <Route element={<Safe name="the whole screen" giveUp={() => useStore.getState().resetDemo()}><Anew /></Safe>}>
         <Route element={<SafePage />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/special" element={<Special />} />

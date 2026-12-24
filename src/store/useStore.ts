@@ -1,3 +1,4 @@
+import { keepFirst, untouched } from './first';
 import { create } from 'zustand';
 import { HOME_PLAN } from '@/data/business';
 import { setClock } from '@/data/clock';
@@ -299,6 +300,7 @@ export const useStore = create<StoreState>((set, get) => ({
     const demoRevision = get().demoRevision + 1;
     setClock();
     set({
+      ...untouched(),
       ...fresh(),
       ...plainParts(),
       ...plainSettings(),
@@ -771,3 +773,4 @@ export const useStore = create<StoreState>((set, get) => ({
 
 /** Once a second: whatever fell due happens (reminders, waits, late bills). */
 if (typeof window !== 'undefined') window.setInterval(() => useStore.getState().tick(), 1000);
+keepFirst(useStore.getState());
