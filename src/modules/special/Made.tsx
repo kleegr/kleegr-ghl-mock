@@ -22,7 +22,7 @@ const Label = ({ tag }: { tag: [string, Tone] }) => <span className={cx('shrink-
 
 export function Made({ special, clashes }: { special: Special; clashes: Clash[] }) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices), tasks = useStore((s) => s.tasks), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
-  const page = useMemo(() => special.page!(rowsOf(useStore.getState())), [special, lists, contacts, appointments, estimates, invoices, tasks]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
+  const page = useMemo(() => { const p = special.page!(rowsOf(useStore.getState())); /* one card that can't be drawn never takes the whole page with it */ return { ...p, beside: (id: string) => { try { return p.beside(id); } catch { return undefined; } } }; }, [special, lists, contacts, appointments, estimates, invoices, tasks]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
   const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string>(), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
   last.current = open; // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
