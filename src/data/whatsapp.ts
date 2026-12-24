@@ -5,7 +5,7 @@
  * is answered: who waits for an answer is told by the inbox alone.
  */
 import type { Contact, Conversation, DemoData, ID, Message, WaNote } from '@/types';
-import { addDays, at, DAY, HOUR, MIN, startOfDay, weekday } from './hours';
+import { addDays, at, DAY, HOUR, MIN, startOfDay, awake, weekday } from './hours';
 import { pick } from './rand';
 
 type Line = { me?: boolean; words: string; voice?: number; auto?: string; by?: ID; from?: string; face?: string; file?: string; ref?: Message['ref']; star?: boolean };
@@ -33,7 +33,7 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
   let n = 0;
   /** One chat, its last word at `end`. Nothing on Friday afternoon or Saturday, nothing ahead of now. */
   const chat = (c: { id: ID } | { group: NonNullable<Conversation['group']>; key: string }, lines: Line[], end: number, more: Partial<Conversation> = {}) => {
-    n += 1; const id = `conv_w${n}`, last = Math.min(weekday(end), now - 4 * MIN), first = last - (lines.length - 1) * 5 * MIN, fits = weekday(first) === first ? 5 * MIN : MIN, contactId = 'id' in c ? c.id : c.key;
+    n += 1; const id = `conv_w${n}`, last = Math.min(weekday(awake(end)), now - 4 * MIN), first = last - (lines.length - 1) * 5 * MIN, fits = weekday(first) === first ? 5 * MIN : MIN, contactId = 'id' in c ? c.id : c.key;
     const l: Message[] = lines.map((x, i) => ({
       id: `msg_w${n}_${i}`, conversationId: id, direction: x.me ? 'outbound' : 'inbound', channel: 'whatsapp', body: x.words, createdAt: iso(last - (lines.length - 1 - i) * fits), status: x.me ? 'read' : undefined, by: x.me && !x.auto ? x.by ?? office.id : undefined, auto: x.auto, voice: x.voice, from: x.from, attachments: x.file ? [x.file] : undefined, ref: x.ref, starred: x.star || undefined,
       reactions: x.face ? [{ emoji: x.face, by: x.me ? contactId : 'me' }] : undefined,

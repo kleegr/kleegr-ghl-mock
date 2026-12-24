@@ -7,7 +7,7 @@ import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
-import { addDays, at, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
+import { addDays, at, awake, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
@@ -58,13 +58,14 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   // ── the inbox ──────────────────────────────────────────────────────────
   const chats = plan.chats as KitChat[], whose = new Map<string, string>(), moved = new Map<string, number>();
   const conversations = d.conversations.map((v) => {
-    const i = Number(v.id.slice(5)) - 1, chat = chats[i]; if (!chat?.who) return v; const last = chat.ago === undefined ? +new Date(v.lastMessageAt) : hours(chat.ago); whose.set(v.id, id(chat.who)); moved.set(v.id, last - +new Date(v.lastMessageAt));
-    return { ...v, contactId: id(chat.who), lastMessageAt: iso(last) };
+    const i = Number(v.id.slice(5)) - 1, chat = chats[i]; if (!chat?.who) return v; const last = weekday(awake(chat.ago === undefined ? +new Date(v.lastMessageAt) : hours(chat.ago))), mine = chat.us?.includes(chat.words.filter(Boolean).length - 1); whose.set(v.id, id(chat.who)); moved.set(v.id, last - +new Date(v.lastMessageAt));
+    return { ...v, contactId: id(chat.who), lastMessageAt: iso(last), ...(chat.us ? { unread: !mine } : {}) };
   }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
   let before = 0, talk = '';
   const messages: Message[] = d.messages.map((m) => {
     if (m.conversationId !== talk) { talk = m.conversationId; before = 0; } const by = moved.get(m.conversationId); if (by === undefined) return m; const n = Number(m.id.split('_').pop()), chat = chats[Number(m.conversationId.slice(5)) - 1], long = chat?.earlier?.[n];
-    const t = Math.max(weekday(long === undefined ? +new Date(m.createdAt) + by : hours((chat.ago ?? 0) + long)), before + 60_000); before = t; return { ...m, createdAt: iso(Math.min(t, now - 60_000)) };
+    const t = Math.max(weekday(long === undefined ? +new Date(m.createdAt) + by : awake(hours((chat.ago ?? 0) + long))), before + 60_000); before = t; const ours = chat?.us ? chat.us.includes(n) : m.direction === 'outbound', turned = ours !== (m.direction === 'outbound');
+    return { ...m, createdAt: iso(Math.min(t, now - 60_000)), ...(turned ? (ours ? { direction: 'outbound' as const, status: 'read' as const, by: user(1) } : { direction: 'inbound' as const, status: undefined, by: undefined, auto: undefined }) : {}) };
   });
 
   // ── WhatsApp: the group of the team, Status, ready answers ─────────────

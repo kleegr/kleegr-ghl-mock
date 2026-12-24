@@ -13,7 +13,7 @@ import { PEOPLE } from '../people';
 
 export type First = string;
 type Value = string | number | boolean;
-export interface KitChat extends PlanChat { who: First; /** Hours since the last message. */ ago?: number; /** Hours before that last one, for the first words of a talk that goes over days. */ earlier?: number[] }
+export interface KitChat extends PlanChat { who: First; /** Hours since the last message. */ ago?: number; /** Hours before that last one, for the first words of a talk that goes over days. */ earlier?: number[]; /** Which of the words are ours, when it isn't every second one: a customer writes twice, or we wrote first. */ us?: number[] }
 export type Line = [what: string, qty: number, price: number];
 export type KitList = PlanList & { fields: { name: string; type?: FieldType; options?: string[]; sum?: string }[]; tell?: { field: string; days: number; to: 'customer' | 'office'; text: string } };
 
