@@ -1,4 +1,5 @@
 import type { Contact, FocusKind, Hours, ID, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
+import { resting } from '@/data/rests';
 import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, remindAt } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { trade } from '@/data/industries/fits';
@@ -216,21 +217,25 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const flat = (v: string) => v.toLowerCase().replace(/[\u2018\u2019]/g, "'"), said = flat(x.vars?.said ?? ''); return t.says.split(/,\s*/).some((k) => k && said.includes(flat(k)));
   }
   /** Things that fall due by the clock alone, between two moments. */
+  /** The moment that's being done, when time went by in one go. */
+  let atNow = 0;
+  /** Unless it rests then. */
+  const begin = (w: Workflow, x: Happening) => { if (!resting(get(), w.id, atNow || Date.now())) start(w, x); };
   function* clocked(from: number, to: number): Generator<{ at: number; run: () => void }> {
     yield* repeatsDue(get, from, to);
     const s = get(), on = s.workflows.filter((w) => w.status === 'published'), before = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => ({ w, m: t.minutes ?? 1440 })));
     const inside = (t: number) => t > from && t <= to;
     for (const a of s.appointments) {
       if (a.status !== 'confirmed' || a.blocked) continue; const st = +new Date(a.startTime), en = +new Date(a.endTime);
-      for (const { w, m } of before) { const due = remindAt(st, m, w.hours ?? s.account.hours ?? OPEN); if (inside(due) && (!a.createdAt || +new Date(a.createdAt) < due)) yield { at: due, run: () => { start(w, { contactId: a.contactId, ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } }); } }; }
+      for (const { w, m } of before) { const due = remindAt(st, m, w.hours ?? s.account.hours ?? OPEN); if (inside(due) && (!a.createdAt || +new Date(a.createdAt) < due)) yield { at: due, run: () => { begin(w, { contactId: a.contactId, ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } }); } }; }
       if (inside(en)) yield { at: en, run: () => get().updateAppointment(a.id, { status: 'showed' }) };
     }
     for (const v of s.invoices) if (v.status === 'sent' && inside(+new Date(v.dueAt))) yield { at: +new Date(v.dueAt), run: () => { set((x) => ({ invoices: replace(x.invoices, v.id, { status: 'overdue' }) })); get().emit('invoice.overdue', { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }); } };
     for (const w of on) for (const t of w.triggers ?? []) {
-      if (t.kind === 'invoice.overdue' && t.minutes) for (const v of s.invoices) { const at = +new Date(v.dueAt) + t.minutes * MIN; if ((v.status === 'sent' || v.status === 'overdue') && inside(at)) yield { at, run: () => { if (get().invoices.find((x) => x.id === v.id)?.status !== 'paid') start(w, { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }); } }; }
-      if (t.kind === 'birthday') for (const c of s.contacts) { const b = new Date(String(c.customFields.Birthday ?? '')), at = +new Date(new Date(to).getFullYear(), b.getMonth(), b.getDate(), 10); if (at && inside(at)) yield { at, run: () => { start(w, { contactId: c.id }); } }; }
-      if (t.kind === 'deal.still') for (const o of s.opportunities) { const at = +new Date(o.updatedAt) + (t.minutes ?? 10080) * MIN; if (o.status === 'open' && inside(at)) yield { at, run: () => { start(w, { contactId: o.contactId, ref: { kind: 'opportunity', id: o.id } }); } }; }
-      if (t.kind === 'list.date') for (const l of s.lists) for (const f of l.fields.filter((x) => x.type === 'date' && (!t.only || same(x.name, t.only)))) for (const r of l.rows) { const at = +new Date(String(r.values[f.id])) - (t.minutes ?? 30 * 1440) * MIN, who = l.fields.find((x) => x.type === 'customer'); if (at && inside(at) && who && r.values[who.id]) yield { at, run: () => { start(w, { contactId: String(r.values[who.id]), ref: { kind: 'row', id: r.id }, vars: { when: new Date(String(r.values[f.id])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) } }); } }; }
+      if (t.kind === 'invoice.overdue' && t.minutes) for (const v of s.invoices) { const at = +new Date(v.dueAt) + t.minutes * MIN; if ((v.status === 'sent' || v.status === 'overdue') && inside(at)) yield { at, run: () => { if (get().invoices.find((x) => x.id === v.id)?.status !== 'paid') begin(w, { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }); } }; }
+      if (t.kind === 'birthday') for (const c of s.contacts) { const b = new Date(String(c.customFields.Birthday ?? '')), at = +new Date(new Date(to).getFullYear(), b.getMonth(), b.getDate(), 10); if (at && inside(at)) yield { at, run: () => { begin(w, { contactId: c.id }); } }; }
+      if (t.kind === 'deal.still') for (const o of s.opportunities) { const at = +new Date(o.updatedAt) + (t.minutes ?? 10080) * MIN; if (o.status === 'open' && inside(at)) yield { at, run: () => { begin(w, { contactId: o.contactId, ref: { kind: 'opportunity', id: o.id } }); } }; }
+      if (t.kind === 'list.date') for (const l of s.lists) for (const f of l.fields.filter((x) => x.type === 'date' && (!t.only || same(x.name, t.only)))) for (const r of l.rows) { const at = +new Date(String(r.values[f.id])) - (t.minutes ?? 30 * 1440) * MIN, who = l.fields.find((x) => x.type === 'customer'); if (at && inside(at) && who && r.values[who.id]) yield { at, run: () => { begin(w, { contactId: String(r.values[who.id]), ref: { kind: 'row', id: r.id }, vars: { when: new Date(String(r.values[f.id])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) } }); } }; }
     }
     for (const l of s.lists) if (l.tell) for (const r of l.rows) { const at = +new Date(String(r.values[l.tell.fieldId])) - l.tell.days * DAY, tell = l.tell, id = whose(s, l, r); if (at && inside(at)) yield { at, run: () => { const c = get().contacts.find((x) => x.id === id), words = tell.text.replace(/\{first\}/g, c?.firstName ?? '').replace(/\{when\}/g, new Date(String(r.values[tell.fieldId])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })); if (tell.to === 'customer' && c) { /* the way he writes himself, not the way the last bill went out */ const v = new Set(get().conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), his = get().messages.filter((m) => v.has(m.conversationId) && m.direction === 'inbound' && m.channel !== 'call' && !m.event).pop()?.channel; get().write(c.id, words, { auto: l.many, channel: his ?? 'sms' }); } else get().tell({ type: 'task', title: l.many, body: words, link: `/lists/${l.id}` }); } }; }
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
@@ -274,7 +279,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       if (!get().contacts.some((c) => c.id === x.contactId)) return; if (kind === 'ticket.created' && within) return; // an automation opened it, so it's taken care of already
       // he answers what a rule just wrote him: that doesn't start the same rule over, whatever words are in it
       const said = kind === 'message.in' && x.ref ? get().messages.filter((m) => m.conversationId === x.ref!.id && m.direction === 'outbound' && !m.event && !m.draft).slice(-1)[0] : undefined, his = said?.auto && Date.now() - +new Date(said.createdAt) < 15 * 60_000 ? said.auto : undefined;
-      for (const w of get().workflows) { if (w.status !== 'published' || (his && w.name === his)) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call'))) continue; start(w, x); }
+      for (const w of get().workflows) { if (w.status !== 'published' || (his && w.name === his) || resting(get(), w.id, atNow || Date.now())) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call'))) continue; start(w, x); }
     },
     heard: (contactId, m) => {
       const s = get(), waiting = s.runs.filter((r) => r.contactId === contactId && open(r));
@@ -293,7 +298,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     stopRun: (id, why) => { const r = get().runs.find((x) => x.id === id); if (r && open(r)) finish(r, why ?? 'Stopped by hand'); },
     tick: () => {
       const now = Date.now(), from = get().lastTick; if (now < from) { set({ lastTick: now }); return; }
-      const due = now > from ? [...clocked(from, now)].sort((a, b) => a.at - b.at) : []; if (now > from) (get() as { lastTick: number }).lastTick = now; /* on purpose without set: a second going by is no reason to draw anything again */ due.forEach((d) => d.run());
+      const due = now > from ? [...clocked(from, now)].sort((a, b) => a.at - b.at) : []; if (now > from) (get() as { lastTick: number }).lastTick = now; /* on purpose without set: a second going by is no reason to draw anything again */ due.forEach((d) => { atNow = d.at; try { d.run(); } finally { atNow = 0; } });
       get().runs.filter((r) => open(r) && r.at <= now && r.id !== get().held && !busy.has(r.id)).sort((a, b) => a.at - b.at).forEach((r) => go(r.id));
     },
     nextDue: () => {

@@ -1,8 +1,12 @@
 /** What the talking assistant can do with automations. The same store actions and the same players as the buttons. */
+import { dayKey } from '@/data/hours';
+import { REST, REST_DAYS, restsOf, type Rest } from '@/data/rests';
 import { allSteps, minutesIn, spell, stepFromWords, STEP_LABEL } from '@/data/rules';
 import { useLive } from '@/people/live';
 import type { Step, Workflow } from '@/types';
+import { newId } from '@/store/base';
 import { fullName } from '@/utils';
+import { readDay, readTime } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
@@ -65,6 +69,15 @@ export const commands: Command[] = [
       for (let i = 0; i < 8 && usePlay.getState().trial?.state === 'waits' && !c.signal.aborted; i++) { const quiet = c.store().runs.find((r) => r.id === usePlay.getState().trial!.runId)?.log.slice(-1)[0]?.step === 'Quiet time'; if (told && !quiet) { await answer(told, 520); told = ''; } else if (quiet || !(await hears(520))) await jump(520); } } finally { if (useLive.getState().mine === p.id) useLive.setState({ mine: was }); }
       const t = usePlay.getState().trial, r = t && c.store().runs.find((x) => x.id === t.runId); if (!r) throw new Problem('The test was closed before it was through.');
       return { did: `tried "${w.name}" with ${fullName(p)}: ${r.log.map((l) => `${l.step}: ${l.did}`).join('; ').replace(/\.$/, '')}${r.ended === 'Customer answered' ? '. The customer answered, so it stopped' : '. That was all of it'}` };
+    } },
+  { name: 'automation.pause', does: 'lets the rules rest for some days, like a holiday or a vacation: nothing new starts then, and afterwards everything goes on by itself. With over: yes the pause is taken out', needs: { 'from?': 'a day, or a day and a time', 'to?': 'a day, or a day and a time', 'name?': 'only this rule, none means all of them', 'over?': 'yes' }, screen: '/automations?tab=global',
+    run(a, c) {
+      const s = c.store(), old = restsOf(s); if (yes(a.over)) { s.setPref(REST, ''); return { did: old.length ? 'the pause is out, everything runs again' : 'nothing was paused' }; }
+      const at = (v: unknown, end: boolean) => { const d = readDay(str(v)), m = readTime(str(v)); if (!d && m === undefined) return undefined; const x = new Date(d ?? Date.now()); if (m === undefined) x.setHours(end ? 24 : 0, 0, 0, 0); else x.setHours(0, m, 0, 0); return x; };
+      const from = at(a.from, false); if (!from) throw new Problem('From which day until which day should they rest?'); const to = at(a.to || a.from, !!a.to || readTime(str(a.from)) === undefined) ?? new Date(+from + 864e5); if (!a.to && +to <= +from) to.setTime(+from + 864e5);
+      if (+to <= +from) throw new Problem('That ends before it begins. Until which day?'); if (+to - +from > REST_DAYS * 864e5) throw new Problem(`At most ${REST_DAYS} days in one go. Until which day?`);
+      const w = a.name ? which(c, a.name) : undefined, local = (d: Date) => `${dayKey(d)}T${d.toTimeString().slice(0, 5)}`, say = (d: Date) => d.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      s.setPref(REST, JSON.stringify([...old.filter((r) => !(+new Date(r.from) < +to && +new Date(r.to) > +from)), { id: newId('rest'), from: local(from), to: local(to), which: w ? [w.id] : [] } satisfies Rest])); return { did: `${w ? `"${w.name}" rests` : 'all the rules rest'} from ${say(from)} until ${say(to)}` };
     } },
   { name: 'automation.week', does: 'lets a week go by, so he sees what goes out by itself while he\'s away, day by day, quiet from Friday to Sunday. With back: yes it\'s today again', needs: { 'name?': 'only this rule, none means all that are on', 'back?': 'yes, back to today' }, looks: true,
     async run(a, c) {

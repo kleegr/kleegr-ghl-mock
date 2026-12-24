@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { REST } from '@/data/rests';
 import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { useFocus } from '@/utils/useFocus';
 import { useTab } from '@/utils/useTab';
 import { Builder } from './builder/Builder';
+import { GlobalSettings } from './GlobalSettings';
 import { Overview } from './Overview';
 import { usePlay } from './play';
 import { WorkflowsList } from './WorkflowsList';
 
-const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }];
+const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }, { id: 'global', label: 'Global Workflow Settings' }];
 
 export function Automations() {
   const navigate = useNavigate(), { workflowId } = useParams<{ workflowId?: string }>(), [params] = useSearchParams();
   const workflow = useStore((s) => (workflowId ? s.workflows.find((w) => w.id === workflowId) : undefined));
+  const rests = useStore((s) => String(s.prefs.find((p) => p.id === REST)?.value ?? ''));
   const [tab, setTab] = useTab('Automations', PARTS), [missing, setMissing] = useState(false);
   const open = (id: ID, part?: string) => navigate(`/automations/workflow/${id}${part ? `?part=${part}` : ''}`);
 
@@ -26,7 +29,7 @@ export function Automations() {
     <div className="h-full" data-tour="automations.page">
       {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => { setTab('workflows'); navigate('/automations'); }} />
         : tab === 'overview' ? <Overview onOpen={open} onList={() => setTab('workflows')} />
-          : <WorkflowsList onOpen={open} missing={missing} />}
+          : tab === 'global' ? <GlobalSettings key={rests} /> : <WorkflowsList onOpen={open} missing={missing} />}
     </div>
   );
 }

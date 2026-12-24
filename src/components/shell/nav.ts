@@ -128,6 +128,7 @@ export const NAV: NavGroup[] = [
     pages: [
       { label: 'Workflows', path: '/automations?tab=workflows', icon: Workflow },
       { label: 'Overview', path: '/automations?tab=overview', icon: Activity },
+      { label: 'Global Workflow Settings', path: '/automations?tab=global', icon: Settings },
     ],
   },
   {
