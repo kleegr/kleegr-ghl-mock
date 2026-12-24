@@ -492,13 +492,42 @@ export interface VoiceAgent {
   id: ID; name: string; voice: string; greeting: string; job: string; rules: string[]; published: boolean;
   /** Only when nobody picks up, or always. */
   answers: 'backup' | 'always'; hours?: Hours; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
+  /** What it was told, and what it made of it. */
+  talk?: ChatAgent['talk'];
 }
 export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' }
 /** Something somebody asked and the AI didn't know. */
 export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; answer?: string }
 export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID }
-export interface OfficeAgent { id: ID; name: string; about: string; starts: string; on: boolean; runs: { at: string; did: string }[] }
+/** One time an office agent worked. text = what it wrote. deed = what waits for a yes. */
+export interface OfficeRun { id?: ID; at: string; did: string; text?: string; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go }
+export interface OfficeAgent { id: ID; name: string; about: string; starts: string; on: boolean; runs: OfficeRun[]; /** Shows it first and waits for a yes. Left out: yes, it asks. */ asks?: boolean }
 export interface AiUsage { limit: number; used: { name: string; amount: number }[] }
+
+/** Where something opens: the page, and the record on it. */
+export interface Go { path: string; focus?: [FocusKind, ID] }
+/** Something the AI wants to do: what, to whom, with which words. It happens when a person says yes. */
+export interface Deed {
+  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent';
+  title: string; to: ID[]; words?: string; at?: string; until?: string; amount?: number; name?: string; ref?: ID; channel?: Channel; phone?: string;
+  /** What "Approve for me" still asks before: messages, money, taking something away. */
+  risk: 'message' | 'money' | 'delete' | 'change';
+}
+/** An answer that was counted, not guessed. */
+export interface Answer {
+  /** What it understood. Empty: nothing. */
+  topic: string;
+  /** One plain sentence, always first. */
+  say: string;
+  lines?: string[];
+  table?: { head: string[]; /** Columns with numbers, at the right. */ right?: number[]; rows: { id: ID; cells: string[]; go?: Go }[] };
+  open?: Go & { label: string };
+  /** Questions that come next, or what it can do when it didn't understand. */
+  next: string[];
+}
+export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
+/** One talk with Ask AI. rev: which visitor it belongs to. from: the ready one it goes on from. */
+export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; rev?: number; from?: ID }
 
 /* ── the account's own lists ─────────────────────────────────────────── */
 export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum';
@@ -508,8 +537,8 @@ export interface OwnList { id: ID; one: string; many: string; icon: string; fiel
 
 /* ── pages and forms ─────────────────────────────────────────────────── */
 export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string }
-export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID }
-export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string }
+export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[] }
+export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string; starred?: boolean; /** The talk that made it. */ talk?: { who: 'you' | 'ai'; text: string }[] }
 
 /* ── the account itself ──────────────────────────────────────────────── */
 export interface Account {
