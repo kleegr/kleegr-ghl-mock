@@ -115,6 +115,14 @@ export interface Message {
   forwarded?: boolean;
   /** In a group: who wrote it. */
   from?: string;
+  /** WhatsApp: a small face under it, and who put it there: 'me', a customer's id, or a name in a group. */
+  reactions?: { emoji: string; by: string }[];
+  /** WhatsApp: kept with a star, pinned on top of the chat, changed after it was sent, taken back, tagged by the team. */
+  starred?: boolean;
+  pinned?: boolean;
+  edited?: boolean;
+  deleted?: boolean;
+  tags?: string[];
   /** The WhatsApp Status this answers. */
   status_?: ID;
 }
@@ -129,7 +137,24 @@ export interface Conversation {
   assignedTo?: ID;
   messageIds: ID[];
   /** A WhatsApp group: its name and who's in it. */
-  group?: { name: string; members: string[] };
+  group?: { name: string; members: string[]; about?: string };
+  /** Only in the WhatsApp app: on top, silent, put away, among the favorites. */
+  pinned?: boolean;
+  muted?: boolean;
+  archived?: boolean;
+  favorite?: boolean;
+}
+
+/** One line in the chat with his own assistant on WhatsApp. It stands apart from the customers' chats. */
+export interface WaNote {
+  id: ID; me: boolean; at: string; body: string;
+  /** A voice note, in seconds, and how loud it was along the way (0 to 1). */
+  voice?: number; wave?: number[];
+  /** What it did or wants to do, and where that stands. */
+  deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go;
+  /** The bill, the task or the hour it made: a small picture of it hangs under the words. */
+  shows?: { kind: Deed['kind'] | 'list'; ids: ID[]; at?: string };
+  picks?: string[]; read?: boolean;
 }
 
 export interface Stage {
@@ -437,6 +462,8 @@ export interface Call {
   summary?: string;
   /** What it did: booked, took a message, sent a text. */
   did?: string[];
+  /** It was a call on WhatsApp. */
+  wa?: boolean;
 }
 
 /** A WhatsApp Status. In the past = it's up or it was, in the future = planned. */
@@ -717,6 +744,7 @@ export interface DemoData extends OfficeData, SettingsData {
   aiUsage: AiUsage;
   lists: OwnList[];
   statuses: WaStatus[];
+  waNotes: WaNote[];
   phoneRules: PhoneRules;
   snippets: Snippet[];
   forms: FormDef[];

@@ -15,6 +15,7 @@ import { moneySlice, type MoneySlice } from './money';
 import { partsSlice, plainParts, type PartsSlice } from './parts';
 import { plainSettings, settingsSlice, type SettingsSlice } from './settings';
 import { talkSlice, type TalkSlice } from './talk';
+import { waSlice, type WaSlice } from './wa';
 import { watchSlice, type WatchSlice } from './watch';
 import type {
   Appointment,
@@ -136,7 +137,7 @@ export interface SendMessageOptions {
   voice?: number;
 }
 
-export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, OfficeSlice, DeskSlice, PhoneSlice, WatchSlice,
+export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, OfficeSlice, DeskSlice, PhoneSlice, WatchSlice, WaSlice,
   PartsSlice, SettingsSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
@@ -241,6 +242,7 @@ export const useStore = create<StoreState>((set, get) => ({
   ...officeSlice(set, get),
   ...phoneSlice(set, get),
   ...watchSlice(set, get),
+  ...waSlice(set, get),
   ...partsSlice(set, get),
   ...settingsSlice(set, get),
   mode: 'demo',

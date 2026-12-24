@@ -7,7 +7,7 @@ for (const shift of days) {
   const t0 = performance.now(), d = m.generateDemoData(), ms = performance.now() - t0; if (!shift) console.log(`made in ${Math.round(ms)} ms:`, Object.entries(d).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k} ${v.length}`).join(', '));
   const ids = (k) => new Set(d[k].map((x) => x.id)), C = ids('contacts'), U = ids('users'), J = ids('jobs');
   for (const [k, v] of Object.entries(d)) if (Array.isArray(v) && v[0]?.id) ok(`${day} ${k} ids once`, new Set(v.map((x) => x.id)).size === v.length);
-  for (const k of ['conversations', 'opportunities', 'appointments', 'invoices', 'estimates', 'papers', 'jobs', 'requests', 'calls', 'runs', 'reviewRequests', 'sessions']) ok(`${day} ${k} customer is there`, d[k].every((x) => C.has(x.contactId)));
+  for (const k of ['conversations', 'opportunities', 'appointments', 'invoices', 'estimates', 'papers', 'jobs', 'requests', 'calls', 'runs', 'reviewRequests', 'sessions']) ok(`${day} ${k} customer is there`, d[k].every((x) => x.group || C.has(x.contactId)));
   ok(`${day} visits`, d.visits.every((v) => J.has(v.jobId) && v.userIds.every((u) => U.has(u))));
   ok(`${day} deals stand on a step`, d.opportunities.every((o) => d.pipelines.find((p) => p.id === o.pipelineId)?.stages.some((s) => s.id === o.stageId)));
   ok(`${day} sums`, d.invoices.concat(d.estimates).every((v) => Math.abs(v.lineItems.reduce((t, l) => t + l.qty * l.unitPrice, 0) - v.total) < 0.01));
