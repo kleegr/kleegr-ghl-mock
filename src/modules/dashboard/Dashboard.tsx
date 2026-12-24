@@ -140,7 +140,7 @@ export function Dashboard() {
           </div>
         ) : (
           <WidgetGrid
-            widgets={widgets} ctx={ctx} pipelines={everything.pipelines} editing={editing}
+            widgets={widgets} ctx={ctx} pipelines={everything.pipelines} editing={editing} touched={widgets.length !== active.widgets.length || widgets.some((w, i) => w.id !== active.widgets[i].id)}
             onReorder={(next) => orderParts(place, next.map((w) => w.id))}
             onChange={patch}
             onRemove={remove}

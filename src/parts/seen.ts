@@ -93,6 +93,7 @@ export function onScreen(root: ParentNode = document.querySelector('[role=dialog
 
 /* ── keeping the page the way he wants it ─────────────────────────── */
 const GONE = 'data-gone';
+const ATTR = ['placeholder', 'aria-label', 'title'] as const, attrs = new Map<Element, Record<string, [string, string]>>();
 let hidden = new Set<Element>(), rules: PartChange[] = [], names: Record<string, string> = {}, screen = '/', frame = 0, watch: MutationObserver | null = null;
 
 export function sweep() {
@@ -103,6 +104,8 @@ export function sweep() {
   const turn = translate(names), want = new Map<Text, string>();
   if (turn) for (const t of texts(document.body)) { const p = t.parentElement; if (!p || p.closest(`${NOT},[data-said],textarea`)) continue; const w = said(t), n = turn(w); if (n !== w) want.set(t, n); }
   for (const r of mine) { if (!r.name || r.out) continue; for (const u of unitsBy(r.seen!)) { const t = u.els.flatMap((e) => texts(e)).find((x) => same(said(x), r.seen!.words)); if (t) want.set(t, said(t).replace(said(t).trim(), r.name)); } }
+  if (turn) document.querySelectorAll('[placeholder],[aria-label],[title]').forEach((e) => { if (e.closest(NOT)) return; for (const a of ATTR) { const v = e.getAttribute(a); if (!v) continue; const old = attrs.get(e)?.[a], was = old && old[1] === v ? old[0] : v, n = turn(was); if (n !== was || old) attrs.set(e, { ...attrs.get(e), [a]: [was, n] }); if (n !== v) e.setAttribute(a, n); } });
+  else if (attrs.size) { attrs.forEach((l, e) => Object.entries(l).forEach(([a, [was, now]]) => { if (e.getAttribute(a) === now) e.setAttribute(a, was); })); attrs.clear(); }
   changed.forEach((c, t) => { if (!want.has(t)) { if (t.nodeValue === c.now) t.nodeValue = c.was; changed.delete(t); } });
   want.forEach((n, t) => { const was = said(t); if (t.nodeValue !== n) t.nodeValue = n; changed.set(t, { was, now: n }); });
   watch?.takeRecords();      // what we did ourselves is no news
@@ -114,5 +117,5 @@ export function keep(at: string, parts: PartChange[], words: Record<string, stri
   screen = at; rules = parts.filter((p) => p.seen); names = words; const busy = rules.length > 0 || Object.keys(names).length > 0;
   if (busy && !watch) { watch = new MutationObserver(soon); watch.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   if (!busy && watch) { watch.disconnect(); watch = null; }
-  if (busy || hidden.size || changed.size) sweep();
+  if (busy || hidden.size || changed.size || attrs.size) sweep();
 }

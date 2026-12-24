@@ -103,5 +103,14 @@ export function nameOf(s: S, list: string, id: ID): string {
 /** The field that names a record: the first one with words in it. */
 export const titleField = (src: Pick<Source, 'fields'>) => src.fields.find((f) => f.type === 'text') ?? src.fields.find((f) => f.type === 'customer' || f.type === 'link') ?? src.fields[0];
 export const titleOf = (s: S, src: Source, r: Rec) => { const f = titleField(src); return f ? show(s, f, r.get(f.id)) : ''; };
+/** The fields of a list that point at another one: a customer, a link, or in a ready trade the same words ("Order" on a shift holds the order's own number). */
+export function pointing(s: S, src: { id: string; fields: ListField[] }, on: string): ListField[] {
+  if (src.id === on) return []; if (on === 'customers') return src.fields.filter((f) => f.type === 'customer');
+  const links = src.fields.filter((f) => f.type === 'link' && f.of === on); if (links.length) return links;
+  const l = s.lists.find((x) => x.id === on), title = l && titleField(l); if (!l || title?.type !== 'text') return []; const names = l.rows.map((r) => r.values[title.id]); if (!names.length || new Set(names).size < names.length) return [];
+  return src.fields.filter((f) => f.type === 'text' && [title.name, l.one].some((n) => n.toLowerCase() === f.name.toLowerCase())).slice(0, 1);
+}
+/** What stands in such a field when it means this record. */
+export const pointer = (s: S, f: ListField, on: string, id: ID): Value => { if (f.type !== 'text') return id; const l = s.lists.find((x) => x.id === on), t = l && titleField(l); return (t && l!.rows.find((r) => r.id === id)?.values[t.id]) ?? id; };
 /** The choices of a field: the ones it says, or whatever stands in it. */
 export const choices = (src: Source, f: ListField): string[] => (f.options?.length ? f.options : [...new Set(src.rows.map((r) => String(r.get(f.id))).filter(Boolean))].slice(0, 9));

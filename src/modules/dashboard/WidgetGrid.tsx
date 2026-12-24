@@ -26,10 +26,19 @@ export interface WidgetGridProps {
   ctx: MetricsCtx;
   pipelines: Pipeline[];
   editing: boolean;
+  /** Not the usual cards any more. */
+  touched?: boolean;
   onReorder: (next: DashWidget[]) => void;
   onChange: (id: string, patch: Partial<DashWidget>) => void;
   onRemove: (id: string) => void;
   onAdd: () => void;
+}
+
+/** A card came in or went out: the ones that stand in one row share what's left of it, so there's no hole. As it usually is: nothing changes. */
+export function inRows(widgets: DashWidget[], touched: boolean): Map<string, number> {
+  const wide = new Map<string, number>(); if (!touched) return wide; let row: DashWidget[] = [], used = 0;
+  const close = () => { const free = 24 - used; if (row.length && free > 0 && used >= 12) { let left = free; row.forEach((w, i) => { const more = i === row.length - 1 ? left : Math.round((free * w.span) / used); left -= more; wide.set(w.id, w.span + more); }); } row = []; used = 0; };
+  for (const w of widgets) { if (used + w.span > 24) close(); row.push(w); used += w.span; } close(); return wide;
 }
 
 export function WidgetGrid(props: WidgetGridProps) {
@@ -56,13 +65,14 @@ export function WidgetGrid(props: WidgetGridProps) {
 
   const activeWidget = activeId ? widgets.find((w) => w.id === activeId) ?? null : null;
 
+  const wide = inRows(widgets, !!props.touched);
   const gridCls = 'grid grid-cols-24 items-stretch gap-4';
 
   if (!editing) {
     return (
       <div className={gridCls}>
         {widgets.map((w) => (
-          <div key={w.id} className={SPAN_CLASS[w.span]}>
+          <div key={w.id} className={cx(SPAN_CLASS[w.span], wide.has(w.id) && 'xl:![grid-column:span_var(--wide)_/_span_var(--wide)]')} style={wide.has(w.id) ? { '--wide': wide.get(w.id) } as React.CSSProperties : undefined}>
             <WidgetCard
               widget={w}
               ctx={ctx}

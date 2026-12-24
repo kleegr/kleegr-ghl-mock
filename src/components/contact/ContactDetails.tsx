@@ -14,6 +14,7 @@ import { SelectField } from '@/components/ui/SelectField';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
 import { dayYear, phoneWords } from '@/components/talk/channels';
+import { Own } from '@/parts/Own';
 
 interface Field { key: string; label: string; value: string; save?: (v: string) => void; pick?: string[]; words?: string; also?: (v: string) => void; kind?: { value: string; save: (v: string) => void } }
 
@@ -103,6 +104,7 @@ export function ContactDetails({ contact, onClose, page }: {
         {tab === 'fields' && (
           <>
             <label className="mt-2 flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search fields and folders" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-muted" /><button onClick={() => setFilled(!filled)} aria-pressed={filled} aria-label="Only fields that are filled in" title="Only fields that are filled in" className={cx(filled && 'text-brand')}><ListFilter size={16} /></button></label>
+            {!q && <Own on="customers" id={contact.id} side />}
             {groups.map((g) => {
               const open = !!q || !shut.includes(g.id);
               return (

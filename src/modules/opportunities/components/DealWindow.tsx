@@ -10,6 +10,7 @@ import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName, moneyCents } from '@/utils';
 import { STATUSES } from '../deals';
+import { Own } from '@/parts/Own';
 import { BIG, Box, Pick, Window } from './Window';
 
 export type Part = 'details' | 'tags' | Extract<RailKey, 'appointments' | 'tasks' | 'notes' | 'payments' | 'documents'>;
@@ -99,6 +100,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
               {show(f.source) && <Box label="Opportunity source"><input className={BIG} value={f.source} onChange={(e) => set({ source: e.target.value })} placeholder="Enter source" /></Box>}
               {show(f.tags.length) && <Box label="Tags" wide><span className="flex gap-2"><input ref={tagBox} autoFocus={start === 'tags'} className={BIG} placeholder="Add tags" onKeyDown={(e) => { const x = e.currentTarget.value.trim().toLowerCase(); if (e.key === 'Enter' && x) { set({ tags: [...new Set([...f.tags, x])] }); e.currentTarget.value = ''; } }} /><Button variant="secondary" className="!h-10" aria-label="Add this tag" onClick={(e) => { e.preventDefault(); const x = tagBox.current?.value.trim().toLowerCase(); if (x) { set({ tags: [...new Set([...f.tags, x])] }); tagBox.current!.value = ''; } }}><Plus size={16} /></Button></span>{chips(f.tags, (x) => x, (x) => set({ tags: f.tags.filter((y) => y !== x) }))}</Box>}
             </div>
+            {deal && <Own on="deals" id={deal.id} className="mt-5" />}
           </div>
         )}
       </div>

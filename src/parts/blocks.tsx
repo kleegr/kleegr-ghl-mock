@@ -16,7 +16,7 @@ import { cx, fullName } from '@/utils';
 import { CHART } from '@/modules/dashboard/charts';
 import { choose, sayOnly } from './fit';
 import { icon } from './icons';
-import { choices, nameOf, show, source, titleField, titleOf, type Rec, type Source, type Value } from './source';
+import { choices, nameOf, pointer, pointing, show, source, titleField, titleOf, type Rec, type Source, type Value } from './source';
 import { dayField, groupField, sumField } from './make';
 import { run } from './press';
 
@@ -182,7 +182,7 @@ export function FormBlock({ src, onDone, words = 'Save' }: { src: Source; onDone
 
 /** Whatever the made part is, drawn into the place it stands in. */
 export function Block({ part, small = true, record }: { part: MadePart; small?: boolean; record?: { source: string; id: string } }) {
-  const only = part.only, at = useSource(part.from, only), rows = at && record ? at.rows.filter((r) => at.src.fields.some((f) => (f.type === 'customer' && record.source === 'customers' ? true : f.type === 'link' && f.of === record.source) && r.get(f.id) === record.id)) : at?.rows ?? [];
+  const only = part.only, at = useSource(part.from, only), now = useStore(), rows = at && record ? at.rows.filter((r) => pointing(now, at.src, record.source).some((f) => r.get(f.id) === pointer(now, f, record.source, record.id))) : at?.rows ?? [];
   if (part.kind === 'button') return <div className="p-4"><MadeButton part={part} record={record} /></div>;
   if (part.kind === 'note') return <p className="whitespace-pre-wrap p-4 text-sm leading-6 text-ink-strong">{part.text}</p>;
   if (!at) return <Nothing words="Its list is gone" />; const p: P = { part, src: at.src, rows, small };

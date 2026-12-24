@@ -5,7 +5,7 @@ import type { ID, ListField, OwnList } from '@/types';
 import { alike, sameWords } from './near';
 import { fieldsFrom, fill, linesFrom, onlyFrom, plainFields } from './fit';
 import { iconFor } from './icons';
-import { source, sourceByWords, titleField, type Source } from './source';
+import { pointing, source, sourceByWords, titleField, type Source } from './source';
 import { plural, single } from './words';
 
 type S = StoreState;
@@ -63,7 +63,7 @@ export function doesFrom(s: S, words: string, name: string): Does {
 const linkName = (src: Source) => src.one;
 /** So that a record knows its lines: the list gets a field that points there, when it has none. */
 function tie(s: () => S, listId: ID, to: string): void {
-  const l = s().lists.find((x) => x.id === listId); if (!l || l.id === to) return; if (l.fields.some((f) => (to === 'customers' ? f.type === 'customer' : f.type === 'link' && f.of === to))) return;
+  const l = s().lists.find((x) => x.id === listId); if (!l || l.id === to) return; if (pointing(s(), l, to).length) return;
   const src = source(s(), to); if (!src) return; const f = s().addListField(listId, to === 'customers' ? { name: 'Customer', type: 'customer' } : { name: linkName(src), type: 'link', of: to }, 1);
   s().lists.find((x) => x.id === listId)!.rows.forEach((r, i) => s().updateRow(listId, r.id, { [f.id]: fill(f, i, s(), l.one) }));
 }
