@@ -170,6 +170,7 @@ list|whose warranty ends before the summer
 |blah blah
 |Tell me a joke
 help|what can you do`.split('\n').map((x) => x.split('|'));
+{ const v = S().invoices.find((x) => x.status === 'sent'), was = v.issuedAt; S().updateInvoice?.(v.id, { issuedAt: new Date(Date.now() - 26 * 36e5).toISOString() }); if (S().invoices.find((x) => x.id === v.id).issuedAt === was) a.useStore.setState((s) => ({ invoices: s.invoices.map((x) => (x.id === v.id ? { ...x, issuedAt: new Date(Date.now() - 26 * 36e5).toISOString() } : x)) })); await run('ask.numbers', { question: 'Who owes me money?' }); const cells = S().askTalks[0].turns[1].answer.table.rows.map((x) => x.cells[3]); ok('one day is "1 day"', cells.includes('1 day') && !cells.includes('1 days'), cells.join(', ')); fresh(); }
 for (const [topic, q] of Q) { r = await a.run('ask.numbers', { question: q }); const t = S().askTalks[0]?.turns; if (!topic) ok(`"${q}": doesn't know, offers three`, !r.ok && r.say.split('?').length > 2, r.did); else ok(`"${q}" is about ${topic}`, r.ok && t[0].text === q && t[1].answer.topic === topic, r.ok ? t[1].answer.topic : r.say); }
 await run('ask.numbers', { question: 'Who owes me money?' }); has('/ask-ai', S().askTalks[0].turns[1].answer.say, 'Open'); const owed = S().invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').reduce((n, v) => n + v.total, 0); ok('the sum is the invoices\' own', S().askTalks[0].turns[1].answer.say.includes(owed.toLocaleString('en-US')), `${owed} ${S().askTalks[0].turns[1].answer.say}`);
 
