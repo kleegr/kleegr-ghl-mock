@@ -17,6 +17,7 @@ import { icon } from '@/parts/icons';
 import { useClose } from '@/modules/close/state';
 import { useLive } from '@/people/live';
 import { Show, useShow } from '@/show/player';
+import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { Tap, Trades, useAi, Voice } from './Tall';
@@ -110,6 +111,9 @@ export function Own({ open }: { open: boolean }) {
   // he says something, or it does something: it has the control again
   useEffect(() => { if (a.doing || a.heard) set({ mine: false }); }, [a.doing, a.heard]);
 
+  useEffect(() => { const c = document.documentElement.classList; c.toggle('tl-signs', signs); return () => c.remove('tl-signs'); }, [signs]);
+  // a business picked: his own page stands there, the one only his trade has
+  useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTimeout(() => go(nowIndustry()?.special ? '/special' : '/'), 60); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [go]);
   const path = useRef(pathname), steps = useSteps(); path.current = pathname; useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
 
   const take = () => { if (plays) { void Show.stop(); return; } a.t?.rest(); set({ mine: true }); };
@@ -119,12 +123,12 @@ export function Own({ open }: { open: boolean }) {
   const back = () => { if (plays) Show.again(1); else if (signs) go('/'); else stepBack(); };
   const over = () => { if (plays) { Show.again(99); return; } startOver(() => { a.t?.next(); useTall.setState({ wall: true }); }); };
   const status = signs ? 'Your free demo' : plays ? (paused ? 'It waits for you' : 'It plays by itself') : ai ? 'The AI has control' : 'You have control';
-  const now = signs ? 'Only Kleegr gets this. Close it, and your Kleegr is back.' : plays ? line || 'Touch anything. It\'s yours.' : ai ? a.doing || (a.ears ? 'It listens to you' : 'It works in Kleegr') : 'Touch anything in Kleegr. The AI waits.';
+  const now = signs ? 'Close it, and your Kleegr is back where it was.' : plays ? line || 'Touch anything. It\'s yours.' : ai ? a.doing || (a.ears ? 'It listens to you' : 'It works in Kleegr') : 'Touch anything in Kleegr. The AI waits.';
 
   return <>
     <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: OWN.top }} className="flex items-center gap-6 bg-white pl-8 pr-4">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between"><img src={logo} alt="Kleegr" className="h-[54px]" /><button type="button" data-ai onClick={() => go('/free-demo')} className="h-[62px] rounded-full bg-brand px-8 text-[25px] font-semibold text-white active:bg-brand-link">Sign up here</button></div>
+        <div className="flex items-center justify-between"><img src={logo} alt="Kleegr" className="h-[48px]" /><button type="button" data-ai onClick={() => go('/free-demo')} className="h-[56px] rounded-full bg-brand px-8 text-[25px] font-semibold text-white active:bg-brand-link">Sign up here</button></div>
         <h1 className="mt-1.5 whitespace-nowrap text-[41px] font-bold leading-[44px] tracking-[-0.022em]">Book your free demo today<br />to receive a <span className="text-brand">$250 Kleegr credit.</span></h1>
         <p className="mt-1.5 whitespace-nowrap text-[17px] leading-[22px] text-ink-muted">Goes toward your setup: 50% of the setup, up to $250.<br />{until()}</p>
         <p className="mt-1.5 whitespace-nowrap text-[20.5px] font-semibold leading-[26px] text-ink">And you&apos;re in the raffle: a free interview with the influencer of your choice.</p>
