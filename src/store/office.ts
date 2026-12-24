@@ -3,6 +3,7 @@ import type { ID, Message, Task, Ticket } from '@/types';
 import type { OfficeData } from '@/data/office';
 import { dayEnd, isOpen, startOfDay, workday } from '@/data/hours';
 import { readDay } from '@/assistant/time';
+import { thanks } from '@/modules/office/write';
 import { newId, nowIso, type Get, type Set } from './base';
 
 type Row<K extends keyof OfficeData> = OfficeData[K][number];
@@ -23,6 +24,11 @@ export interface OfficeSlice {
 
   /** What a customer writes lands in his ticket and opens it again; a WhatsApp message without one makes one. */
   ticketHears: (contactId: ID, m: Message) => void;
+
+  /** What the AI does with a new review: nothing, writes an answer to look at, or answers by itself. */
+  reviewAi: { mode: 'off' | 'suggest' | 'auto'; low: boolean; words: string };
+  setReviewAi: (patch: Partial<OfficeSlice['reviewAi']>) => void;
+  reviewCame: (id: ID) => void;
 
   joinEvent: (eventId: ID, contactId: ID) => boolean;
   checkIn: (eventId: ID, contactId: ID, here?: boolean) => void;
@@ -77,6 +83,14 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
       if (way !== 'whatsapp') return;
       const no = Math.max(702300, ...s.tickets.map((x) => Number(x.number.replace(/\D/g, '')) || 0)) + 1, title = m.body.replace(/\s+/g, ' ').slice(0, 60), made: Ticket = { id: newId('tick'), number: `WA-${no}`, title, contactId, channel: 'whatsapp', stage: 'open', priority: 'medium', unread: true, createdAt: m.createdAt, dueAt: new Date(dayEnd(workday(2))).toISOString(), thread: [line], notes: [] };
       set((z) => ({ tickets: [made, ...z.tickets] }));
+    },
+    reviewAi: { mode: 'suggest', low: true, words: 'Short and warm. Use the first name. Never promise money back.' },
+    setReviewAi: (patch) => set((s) => ({ reviewAi: { ...s.reviewAi, ...patch } })),
+    reviewCame: (id) => {
+      const s = get(), r = s.reviews.find((x) => x.id === id); if (!r || r.replied || s.reviewAi.mode === 'off') return; const words = thanks(r, s.account);
+      // a bad one always waits for a person, unless he said otherwise
+      if (s.reviewAi.mode === 'auto' && (r.rating > 3 || !s.reviewAi.low)) { get().answerReview(id, words); return; }
+      set((z) => ({ reviews: z.reviews.map((x) => (x.id === id ? { ...x, suggested: words } : x)) }));
     },
 
     joinEvent: (id, contactId) => { const e = get().events.find((x) => x.id === id); if (!e || e.guests.length >= e.places || e.guests.some((g) => g.contactId === contactId)) return false; on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: [{ contactId, at: nowIso() }, ...x.guests] } : x))); return true; },

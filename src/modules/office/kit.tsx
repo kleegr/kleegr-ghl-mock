@@ -12,6 +12,26 @@ export function Sheet({ children, gray, tour, className }: { children: ReactNode
   return <div data-tour={tour} className={cx('min-h-full px-4 py-5 sm:px-6', gray ? 'bg-surface-sunken' : 'bg-surface', className)}>{children}</div>;
 }
 
+/** The white row on top of a page: its name, its parts with a blue line, its buttons. Under it the gray ground. */
+export function Page({ title, tabs, active, onTab, right, children, tour, plain }: { title: string; tabs?: { id: string; label: string; count?: number }[]; active?: string; onTab?: (id: string) => void; right?: ReactNode; children: ReactNode; tour?: string; plain?: boolean }) {
+  return (
+    <div data-tour={tour} className="flex min-h-full flex-col bg-surface-sunken">
+      <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-surface px-4 sm:px-6">
+        <h2 className="py-3 text-base font-semibold text-ink">{title}</h2>
+        {tabs && <div className="flex flex-1 gap-1 self-stretch overflow-x-auto">{tabs.map((t) => <button key={t.id} type="button" data-id={`tab_${t.id}`} aria-current={active === t.id ? 'page' : undefined} onClick={() => onTab?.(t.id)} className={cx('-mb-px flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium', active === t.id ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}{!!t.count && <span className="rounded-full bg-brand-soft px-1.5 text-xs text-brand-link">{t.count}</span>}</button>)}</div>}
+        {!tabs && <span className="flex-1" />}
+        {right && <div className="flex flex-wrap items-center gap-2 py-2.5">{right}</div>}
+      </div>
+      <div className={cx('min-h-0 flex-1', plain ? '' : 'p-4 sm:p-6')}>{children}</div>
+    </div>
+  );
+}
+/** One card of a choice: pressed or not. */
+export function Choice({ on, onClick, title, text, children }: { on: boolean; onClick: () => void; title: ReactNode; text?: ReactNode; children?: ReactNode }) {
+  return <button type="button" aria-pressed={on} onClick={onClick} className={cx('w-full rounded-lg border p-4 text-left', on ? 'border-brand bg-brand-soft/50 ring-1 ring-brand' : 'border-line-strong bg-surface hover:bg-surface-sunken')}><span className="flex items-center gap-2 text-sm font-semibold text-ink">{title}</span>{text && <span className="mt-1 block text-13 leading-[18px] text-ink-gray">{text}</span>}{children}</button>;
+}
+export const copy = (words: string, what = 'Copied') => { void navigator.clipboard?.writeText(words).catch(() => undefined); say(what, words.length > 70 ? undefined : words); };
+
 export function Head({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
