@@ -45,7 +45,7 @@ export interface CardsSlice extends CardsData {
   revealDeal: (id: ID) => void;
 }
 
-const first = (): DealList => ({ id: FIRST, name: 'Open opportunities', filters: RUNNING, sort: { by: 'created', up: false } });
+const first = (): DealList => ({ id: FIRST, name: 'Open opportunities', filters: RUNNING, sort: { by: 'urgent', up: false } });
 export const passes = (f: Filters, o: Opportunity, x: Facts) => { if (f.status.length && !f.status.includes(o.status)) return false; const l = f.conds.filter((c) => ready(c, x)); return !l.length || (f.any ? l.some((c) => fits(c, o, x)) : l.every((c) => fits(c, o, x))); };
 export const found = (words: string, o: Opportunity, x: Facts) => {
   const q = words.trim().toLowerCase(), digits = q.replace(/\D/g, ''); if (!q) return true; const c = x.contact(o.contactId);
