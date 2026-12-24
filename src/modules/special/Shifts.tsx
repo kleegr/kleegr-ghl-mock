@@ -34,7 +34,7 @@ export function Shifts({ uses, clashes, below }: { uses: Record<string, string>;
                 return (
                   <article key={o.id} data-id={o.id} data-tour={`special.order.${o.Order}`} onClick={() => setPicked(String(o.Order))} className={cx('flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-3 rounded-xl xl:gap-x-5 border bg-surface px-4 py-3 shadow-xs', no === String(o.Order) ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
                     <div className="w-[84px] shrink-0 xl:w-[92px]"><p className="text-sm font-semibold tabular-nums text-ink">{String(o.From)}</p><p className="text-xs tabular-nums text-ink-gray">to {String(o.To)}</p></div>
-                    <div className="min-w-[130px] flex-1 basis-32"><p className="truncate text-sm font-semibold text-ink">{String(o.Client)}</p><p className="truncate text-13 text-ink-gray">{String(o.Job)}{o['Everybody needs'] !== 'Nothing' ? ', needs the card' : ''}</p>{Number(o['Wants now']) > 0 && <p className="mt-1 inline-block animate-in rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-link">{d.first(o['Who asked'])} asks for {String(o['Wants now'])}</p>}</div>
+                    <div className="min-w-[130px] flex-1 basis-32"><p className="line-clamp-2 text-sm font-semibold leading-5 text-ink">{String(o.Client)}</p><p className="line-clamp-2 text-13 text-ink-gray">{String(o.Job)}{o['Everybody needs'] !== 'Nothing' ? ', needs the card' : ''}</p>{Number(o['Wants now']) > 0 && <p className="mt-1 inline-block animate-in rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-link">{d.first(o['Who asked'])} asks for {String(o['Wants now'])}</p>}</div>
                     <div className="flex min-w-0 flex-[2] basis-60 flex-wrap gap-x-1 gap-y-2">
                       {there.map((s) => <Spot key={s.id} id={s.id} name={d.name(s.Worker)} state={STATE[String(s.Said)] ?? 'no'} bad={bad(o, s.Worker)} />)}
                       {Array.from({ length: left }, (_, i) => <span key={i} className="animate-in"><Spot state="open" /></span>)}
@@ -73,7 +73,7 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
         {on.map((s) => { const card = cards.find((c) => c.Worker === s.Worker && c.Card === o['Everybody needs']), wrong = bad(s.Worker); return (
           <li key={s.id} className={cx('group flex items-center gap-3 rounded-lg px-2 py-2', wrong && 'bg-bad-soft')}>
             <Avatar name={d.name(s.Worker)} size="sm" />
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => go('/contacts', ['contact', String(s.Worker)])}><span className="block truncate text-sm font-medium text-ink">{d.name(s.Worker)}</span><span className={cx('block truncate text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{card ? `Card until ${d.say(card.Ends).split(', ')[1]}` : String(s['Gets there'])}{card && s['Gets there'] ? `, ${low(s['Gets there'])}` : ''}</span></button>
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => go('/contacts', ['contact', String(s.Worker)])}><span className="block truncate text-sm font-medium text-ink">{d.name(s.Worker)}</span><span className={cx('line-clamp-2 text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{card ? `Card until ${d.say(card.Ends).split(', ')[1]}` : String(s['Gets there'])}{card && s['Gets there'] ? `, ${low(s['Gets there'])}` : ''}</span></button>
             <button type="button" aria-label={`Call ${d.first(s.Worker)}`} className="rounded-md p-2 text-ink-gray hover:bg-surface-sunken" onClick={() => void callOut(String(s.Worker), { about: `${dayWord(o.Day)}, ${o.From}, ${o.Client}` })}><Phone className="h-4 w-4" /></button>
             <button type="button" className="rounded-md px-2 py-1.5 text-xs font-semibold text-ink-gray hover:bg-bad-soft hover:text-bad" onClick={() => notComing(no, String(s.Worker))}>{today ? "Didn't come" : "Can't come"}</button>
           </li>); })}
@@ -85,7 +85,7 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
       <ul className="max-h-[420px] overflow-y-auto px-2 pb-3">
         {fits.map((f) => (
           <li key={f.contactId} data-id={`fits_${f.contactId}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-sunken">
-            <Avatar name={f.name} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{f.name}</span><span className={cx('block truncate text-xs', f.but ? 'text-warn' : 'text-ink-gray')}>{f.but ?? f.why.slice(1).join(', ')}</span></span>
+            <Avatar name={f.name} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{f.name}</span><span className={cx('line-clamp-2 text-xs', f.but ? 'text-warn' : 'text-ink-gray')}>{f.but ?? f.why.slice(1).join(', ')}</span></span>
             <button type="button" aria-label={`Put ${f.name} on`} disabled={full} className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => { putOn(no, f.contactId); toast(`${f.name.split(' ')[0]} is on, the text went out`); }}><UserPlus className="h-3.5 w-3.5" />Put on</button>
           </li>))}
         {!fits.length && <li className="px-2 py-2 text-13 text-ink-subtle">Nobody else has what this needs and is free.</li>}
