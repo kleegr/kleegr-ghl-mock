@@ -15,7 +15,7 @@ Object.assign(window, { kleegrTallSet: (design: Design) => useTall.setState({ de
  *  0 the promotion, 258 what goes on, 320 Kleegr, 1250 the control, 1696 the last thing one presses (33 inches), below that one only reads. */
 export const OWN = { top: 258, page: 320, low: 1250, press: 1696 };
 /** Design 9, one light: Kleegr lies there whole, as on a laptop of 1600 x 900, only smaller. */
-export const CALM = { page: 616, low: 1199 };
+export const CALM = { page: 652, low: 1235 };
 /** On the tall glass the browser is 1080 wide, but the page in the middle is a wide one. So what the styles do from a certain width on goes by the page's own width. */
 const was = new Map<CSSMediaRule, string>();
 export function wideAs(w: number) {
@@ -25,7 +25,7 @@ export function wideAs(w: number) {
 /** Where Kleegr's own page stands on the glass, and how big it's drawn. Everything around it is ours, the page itself is the real one. */
 export interface Place { x: number; y: number; w: number; h: number; zoom: number }
 export const place = (d: Design, idle: boolean, wall: boolean, hour = -1, signs = false): Place =>
-  d === 9 ? (signs ? { x: 0, y: CALM.page - 20, w: 1080, h: 1246 - CALM.page, zoom: 1 } : { x: 22, y: CALM.page, w: 1036, h: 583, zoom: 1036 / 1600 })
+  d === 9 ? (signs ? { x: 0, y: CALM.page - 24, w: 1080, h: 1262 - CALM.page, zoom: 1 } : { x: 22, y: CALM.page, w: 1036, h: 583, zoom: 1036 / 1600 })
   : d === 8 ? { x: 0, y: OWN.page, w: 1080, h: OWN.low - OWN.page, zoom: 1.1 }
   : d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
   : d === 5 ? { x: 0, y: DAY.top + (hour < 0 ? DAY.rows : hour + 1) * DAY.row + 6, w: 1080, h: DAY.page, zoom: 1 }
