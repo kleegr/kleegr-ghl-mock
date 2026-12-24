@@ -7,7 +7,7 @@ import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
-import { addDays, at, awake, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
+import { addDays, at, awake, beforeRest, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
@@ -105,7 +105,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const items = (l: Line[]): InvoiceLineItem[] => l.map(([name, qty, unitPrice]) => ({ productId: product(name), name, qty, unitPrice })), sum = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
   const invoices: Invoice[] = k.bills.map(([who, lines, status, ago, more], i) => {
     const l = items(lines), total = sum(l), issued = back(ago, i);
-    return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? Math.min(issued + 14 * DAY, now - DAY) : issued + 14 * DAY), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
+    return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? beforeRest(Math.min(issued + 14 * DAY, now - DAY)) : overRest(issued + 14 * DAY)), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
   });
   const estimates: Estimate[] = k.prices.map(([who, lines, status, ago], i) => {
     const l = items(lines), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';

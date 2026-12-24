@@ -13,7 +13,7 @@ import type {
 } from '@/types';
 import { completePlan, HOME_PLAN, signUpFor, type BusinessPlan, type PlanRule } from './business';
 import { dress, wantsOf } from './industries/dress';
-import { addDays, at, DAY, dayEnd, HOUR, isOpen, MIN, OPEN, overRest, startOfDay, weekday, workday } from './hours';
+import { addDays, at, beforeRest, DAY, dayEnd, HOUR, isOpen, MIN, OPEN, overRest, startOfDay, weekday, workday } from './hours';
 import { officeData } from './office';
 import { COLORS, COMPANIES, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
 import { chance, int, pick, roll } from './rand';
@@ -137,7 +137,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   const newJob = (contact: Contact, lines: Product[], created: number, extra: Partial<Job> = {}): Job => { const k = ++jn, j: Job = { id: `job_${k}`, number: `JOB-${pad(k)}`, title: lines[0].name, contactId: contact.id, lines: lines.map((s, i) => jobLine(s, `${k}_${i}`)), createdAt: iso(weekday(created)), createdBy: office[1]?.id ?? 'u_me', notes: [], invoiceIds: [], ...extra }; jobs.push(j); return j; };
   const newVisit = (j: Job, u: User, start: number, minutes: number, status: VisitStatus) => { const k = ++vn; visits.push({ id: `vis_${k}`, jobId: j.id, title: j.title, start: iso(start), end: iso(start + minutes * MIN), userIds: [u.id], status, notes: [], checklist: CHECK.map((title, i) => ({ id: `ck_${k}_${i}`, title, done: status === 'completed' || (status === 'checkedin' && i === 0), must: i === 1 })) }); if (status === 'completed' || status === 'checkedin') timeEntries.push({ id: `te_${k}`, visitId: `vis_${k}`, userId: u.id, start: iso(start + int(`te${k}`, -4, 6) * MIN), end: status === 'completed' ? iso(start + (minutes + int(`tf${k}`, -12, 14)) * MIN) : undefined }); };
   const last = workday(-1, now), paidOn = (issued: number, k: string) => { const t = weekday(at(addDays(issued, int(k, 0, 9)), int(`${k}m`, 545, 1050))); return t < now - 20 * MIN && t > issued ? t : issued < last ? at(last, int(`${k}l`, 560, 730)) : Math.min(now - 7 * MIN, issued + int(`${k}s`, 15, 50) * MIN); };
-  const newInvoice = (contact: Contact, items: InvoiceLineItem[], status: Invoice['status'], issued: number, extra: Partial<Invoice> = {}): Invoice => { const total = sum(items), v: Invoice = { id: `inv_${++inv - 1000}`, number: `INV-${inv}`, name: items[0].name, contactId: contact.id, status, issuedAt: iso(issued), dueAt: iso(issued + 14 * DAY), lineItems: items, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(issued + 20 * MIN) }), ...(status === 'paid' ? { paidAt: iso(paidOn(issued, `pd${inv}`)), paidBy: pick(`pw${inv}`, ['card', 'card', 'check', 'bank'] as const) } : {}), ...extra }; invoices.push(v); return v; };
+  const newInvoice = (contact: Contact, items: InvoiceLineItem[], status: Invoice['status'], issued: number, extra: Partial<Invoice> = {}): Invoice => { const total = sum(items), v: Invoice = { id: `inv_${++inv - 1000}`, number: `INV-${inv}`, name: items[0].name, contactId: contact.id, status, issuedAt: iso(issued), dueAt: iso(overRest(issued + 14 * DAY)), lineItems: items, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(issued + 20 * MIN) }), ...(status === 'paid' ? { paidAt: iso(paidOn(issued, `pd${inv}`)), paidBy: pick(`pw${inv}`, ['card', 'card', 'check', 'bank'] as const) } : {}), ...extra }; invoices.push(v); return v; };
   const asItems = (j: Job): InvoiceLineItem[] => j.lines.map((l) => ({ productId: l.productId ?? '', name: l.name, qty: l.qty, unitPrice: l.rate }));
   const SLOT = [540, 675, 810, 930], FRI = [540, 660];
   if (field.length) {
@@ -152,7 +152,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
           const status: VisitStatus = end < now ? (d < 0 && roll(`ns${d}${ui}${k}`) > 0.94 ? 'noshow' : 'completed') : start - 20 * MIN < now && now < start ? 'onway' : start <= now ? 'checkedin' : 'pending';
           const contact = C(10 + c++ * 3), extra = products.find((x) => x.kind === 'product' && x.type === 'one_time'), j = newJob(contact, [s, ...(extra && c % 4 === 1 ? [extra] : [])], Math.min(start - int(`jc${c}`, 1, 6) * DAY, now - (3 + c * 5) * HOUR));
           newVisit(j, u, start, minutes, status);
-          if (status === 'completed' && sum(asItems(j)) > 0 && d < -1) { const v = newInvoice(contact, asItems(j), c % 6 === 0 ? 'overdue' : c % 4 === 0 ? 'sent' : 'paid', end + 10 * MIN, { jobId: j.id, ...(c % 6 === 0 ? { dueAt: iso(end + DAY) } : {}) }); j.invoiceIds.push(v.id); j.closed = true; }
+          if (status === 'completed' && sum(asItems(j)) > 0 && d < -1) { const v = newInvoice(contact, asItems(j), c % 6 === 0 ? 'overdue' : c % 4 === 0 ? 'sent' : 'paid', end + 10 * MIN, { jobId: j.id, ...(c % 6 === 0 ? { dueAt: iso(beforeRest(end + DAY)) } : {}) }); j.invoiceIds.push(v.id); j.closed = true; }
           if (status === 'completed' && sum(asItems(j)) === 0) j.closed = true;
         });
       });
