@@ -130,8 +130,8 @@ export class Talk {
     else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
   /** "$38,000 becomes $40,400" is $2,400, and a price that nobody said and that stands nowhere isn't one: then it's asked. */
-  private amounts(a: Record<string, unknown>, known: string) {
-    const his = this.memory.turns.filter((t) => t.who === 'he').slice(-6).map((t) => t.text), k = known.replace(/,/g, '');
+  private amounts(a: Record<string, unknown>, known: string, /** something new gets its price: only he can name it, what stands on the screen is the price of something else */ fresh = false) {
+    const his = this.memory.turns.filter((t) => t.who === 'he').slice(-6).map((t) => t.text), k = fresh ? '' : known.replace(/,/g, '');
     for (const n of Object.keys(a)) {
       if (!/^(price|amount|total|cost|budget)$/.test(n) || a[n] === '' || a[n] === undefined || /%|half|third|quarter|percent/i.test(String(a[n]))) continue; const w = String(a[n]), two = w.match(/([\d$,.]+k?)\s*(?:becomes|->|→|=>|instead|to now)\s*([\d$,.]+k?)/i), x = two ? Math.abs((num(two[2]) ?? 0) - (num(two[1]) ?? 0)) : num(w); if (!x) continue;
       const seen = two ? num(two[2]) ?? 0 : x, there = new RegExp(`(^|\\D)${String(seen).replace('.', '\\.')}(\\D|$)`).test(k) || his.some((t) => t.split(/[,.;]|\band\b|\bfor\b|\bat\b|\bis\b/).some((y) => num(y) === seen)); if (there) a[n] = String(x); else { this.o.log?.('a price nobody said', { [n]: w }); delete a[n]; }
@@ -186,7 +186,7 @@ export class Talk {
         if (x.name === 'start.again') { job.state = 'over'; this.clear(); this.line.know('Everything is as in the beginning again, the look too. Somebody new may stand there: forget the old business.', id); shown.push('new'); continue; }
         if (x.name === 'call.comes-in' && !/himself/i.test(String(x.args.answered ?? '')) && (same(String(x.args.why ?? ''), said) || this.offered > this.lastHe)) { job.state = 'over'; if (!(this.offered > this.lastHe)) { this.offered = performance.now(); this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); } spoke = true; continue; }        // that's his own trouble, no customer says that
         if (/^message\./.test(x.name) && !x.args.channel && /whats ?app/i.test(said)) x.args.channel = 'whatsapp';
-        this.amounts(x.args, `${known} ${did.join(' ')}`); if (x.name === 'business.fit' && x.args.name && this.hisOwn(String(x.args.name))) delete x.args.name;
+        this.amounts(x.args, `${known} ${did.join(' ')}`, x.name === 'house.change'); if (x.name === 'business.fit' && x.args.name && this.hisOwn(String(x.args.name))) delete x.args.name;
         this.before?.(x.name); this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
         if (r.ok) {
           if (x.name === 'business.fit') { if (/before stays/.test(r.did)) this.memory.notes = []; this.memory.biz = Biz.name || this.memory.biz; this.memory.does = Biz.does; }
