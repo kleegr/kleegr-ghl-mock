@@ -4,7 +4,7 @@
  * What really happens (messages, tasks, runs) stands in the store. Here is only what's being shown.
  */
 import { create } from 'zustand';
-import { awake } from '@/people/live';
+import { awake, lent } from '@/people/live';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { ID, Step } from '@/types';
@@ -74,8 +74,9 @@ async function goOn(mine: number, pace: number) {
     if (after && !after.endedAt && after.at > Date.now()) { patch({ state: 'waits' }); return; }
   }
 }
-export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string) {
-  endTrial(); const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return;
+/** `byHand`: he pressed it himself, so he also answers for the customer. When the voice tries one, the customer answers by himself. */
+export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string, byHand?: boolean) {
+  endTrial(); if (byHand) lent.id = contactId; const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return;
   set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); await goOn(mine, pace);
 }
 /** He was asked something and somebody lives in his phone: a few seconds for him, before the hours jump. True when he answered. */
@@ -97,7 +98,13 @@ export async function does(f: () => void, pace = 700) {
   if (waits && !runOf(t)?.waitsForReply) { patch({ done: { ...t.done, [waits]: 'Answered' } }); await goOn(++turn, pace); }
 }
 /** Closes the test. When the clock was moved for it, it goes back, and only the run stays in the history. */
-export function endTrial() { const t = usePlay.getState().trial; turn++; if (!t) return; store().letGo(); store().backToNow([t.runId]); set({ trial: null }); }
+export function endTrial() { const t = usePlay.getState().trial; turn++; lent.id = null; if (!t) return; store().letGo(); store().backToNow([t.runId]); set({ trial: null }); }
+
+/** Something else moved it on while it waited, like stars he gave by himself: the boxes follow. */
+useStore.subscribe((s, was) => {
+  if (s.runs === was.runs) return; const t = usePlay.getState().trial, r = runOf(t), old = was.runs.find((x) => x.id === t?.runId); if (!t || t.state !== 'waits' || !r || r === old || (!r.endedAt && (r.waitsForReply || r.at > Date.now()))) return;
+  const mine = turn, box = old?.left[0]?.id; setTimeout(() => { const now = usePlay.getState().trial; if (mine !== turn || now?.state !== 'waits') return; if (box) patch({ done: { ...now.done, [box]: 'Answered' } }); void goOn(++turn, 700); }, 260);
+});
 
 /** Another business or a new start: nothing goes on playing. */
-useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision) { turn++; set({ trial: null, building: false, remarks: null, eye: null, whole: null }); } });
+useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision) { turn++; lent.id = null; set({ trial: null, building: false, remarks: null, eye: null, whole: null }); } });

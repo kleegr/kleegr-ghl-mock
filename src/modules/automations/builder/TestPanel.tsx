@@ -42,7 +42,7 @@ export function TestPanel({ workflow, onClose }: { workflow: Workflow; onClose: 
   const rows = people.filter((p) => `${fullName(p.c)} ${p.c.phone}`.toLowerCase().includes(words.trim().toLowerCase())).slice(0, 7), picked = who ?? rows[0]?.c.id;
   if (trial) return <Running workflow={workflow} onClose={onClose} />;
   return (
-    <Panel title="Test workflow" onClose={onClose} tour="automations.testPanel" foot={<Button className="w-full" disabled={!picked || !workflow.steps?.length} onClick={() => picked && void startTrial(workflow.id, picked, undefined, writes ? said.trim() || begins[0] : undefined)}><Play size={15} />Start the test</Button>}>
+    <Panel title="Test workflow" onClose={onClose} tour="automations.testPanel" foot={<Button className="w-full" disabled={!picked || !workflow.steps?.length} onClick={() => picked && void startTrial(workflow.id, picked, undefined, writes ? said.trim() || begins[0] : undefined, true)}><Play size={15} />Start the test</Button>}>
       <div className="p-4">
         <p className="text-sm text-ink-muted">Pick a customer. The workflow runs once with this person, box by box, also when it's still a draft.</p>
         <label className="relative mt-3 block"><span className="sr-only">Search customers</span><Search size={16} className="pointer-events-none absolute left-3 top-2.5 text-ink-gray" /><input value={words} onChange={(e) => { setWords(e.target.value); setWho(null); }} placeholder="Search customers" className="field h-9 rounded-md pl-9" /></label>
@@ -67,7 +67,7 @@ function Running({ workflow, onClose }: { workflow: Workflow; onClose: () => voi
 
   return (
     <Panel title={`Test with ${c ? fullName(c) : 'a customer'}`} onClose={onClose} tour="automations.testPanel"
-      foot={over ? <div className="flex gap-2"><Button variant="secondary" onClick={() => c && void startTrial(workflow.id, c.id)}><RotateCcw size={14} />Once more</Button><Button variant="secondary" onClick={endTrial}>Another customer</Button><Button className="ml-auto" onClick={onClose}>Close</Button></div>
+      foot={over ? <div className="flex gap-2"><Button variant="secondary" onClick={() => c && void startTrial(workflow.id, c.id, undefined, said, true)}><RotateCcw size={14} />Once more</Button><Button variant="secondary" onClick={endTrial}>Another customer</Button><Button className="ml-auto" onClick={onClose}>Close</Button></div>
         : waits ? <Button className="w-full" data-tour="automations.jump" onClick={() => void jump()}><FastForward size={16} />Let the time go by</Button>
           : <p className="py-2 text-center text-sm text-ink-gray" aria-live="polite">Running...</p>}>
       <div className="p-4">
