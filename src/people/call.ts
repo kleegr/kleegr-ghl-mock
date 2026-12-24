@@ -11,7 +11,7 @@ import { better, people } from './think';
 import { hash, low, personOf } from './who';
 import { callVoice } from './voice';
 import { click, quiet, ring } from './sound';
-import { either } from './times';
+import { either, timesIn } from './times';
 
 export type By = /** the visitor himself, with his voice or his finger */ 'you' | /** our AI on the phone */ 'ai' | /** one of the office people */ 'office';
 export interface Line { who: 'caller' | 'us'; text: string }
@@ -99,7 +99,7 @@ export function sayable(): string[] {
   const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now || (c.by !== 'you' && !c.guest)) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
   if (c.menu) return s.phoneRules.menu.slice(0, 3).map((m) => `Press ${m.key}: ${m.words}`);
   if (c.guest && !c.lines.some((l) => l.who === 'caller' && !/^Pressed \d/.test(l.text))) { const v = s.products.filter((x) => x.price).slice(0, 2), bill = /bill|pay|invoice/i.test(c.about); return bill ? ['How much do I still owe?', 'Did you get my payment?', 'Can somebody call me back?'] : [personOf(p).asks, v[0] ? `How much is ${oneOf(low(v[0].name.split(',')[0]))}?` : 'What does it cost?', 'How late are you open?']; }
-  if (c.guest) { const last = c.lines[c.lines.length - 1]?.text ?? ''; const l = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(c.contactId, last, 'call', { call: true, manner, said: saidBy('caller') })?.words).filter((x): x is string => !!x); return [...new Set(l.map(spokenWell))].slice(0, 3); }
+  if (c.guest) { const last = c.lines[c.lines.length - 1]?.text ?? '', two = timesIn(last); if (two.length > 1 && /\bor\b.*\?/.test(last)) { const day = two[0].match(/^(.+?) at /i)?.[1], up = (x: string) => x[0].toUpperCase() + x.slice(1); return [`${up(two[0])} is good.`, `${up(/^\d/.test(two[1]) && day ? `${day} at ${two[1]}` : two[1])} is better.`, 'Neither one. What else do you have?']; } const l = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(c.contactId, last, 'call', { call: true, manner, said: saidBy('caller') })?.words).filter((x): x is string => !!x); return [...new Set(l.map(spokenWell))].slice(0, 3); }
   const free = s.freeTimes(s.calendars[0]?.id, 2).map(spoken), bill = s.invoices.find((v) => v.contactId === c.contactId && (v.status === 'sent' || v.status === 'overdue')), next = s.appointments.find((a) => a.contactId === c.contactId && a.status === 'confirmed' && +new Date(a.startTime) > Date.now());
   return n === 0 ? [`Hi ${p.firstName}, ${s.account.owner.split(' ')[0]} from ${s.account.name}. What can we do for you?`, free.length > 1 ? `Hi, I have ${either(free)}. Which is better?` : 'Hi, when can we see you?', bill ? `Hi, the bill for $${bill.total.toLocaleString('en-US')} is still open. Can you take care of it?` : next ? `Hi, you're with us ${spoken(next.startTime)}. Can you confirm that?` : 'Hi, are you happy with everything so far?'] : [free.length > 1 && !c.booked ? `${free[0][0].toUpperCase()}${either(free).slice(1)}, which is better?` : 'Is there anything else?', 'I\'ll send it to you right now.', 'Thank you, have a good day!'];
 }
