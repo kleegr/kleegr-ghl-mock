@@ -17,6 +17,8 @@ async function stayAwake(): Promise<void> {
 }
 
 const HOLD = 5000;
+/** These are really taken away, so the browser has to wait for our word. All the others only listen. */
+const STOPS = new Set(['wheel', 'contextmenu', 'dragstart', 'dragover', 'drop', 'keydown', 'click']);
 /** The logo on top. While the screen still lies on its side there's no such bar: then it's the corner at the top left. */
 const onLogo = (e: PointerEvent) => (e.target instanceof Element && !!e.target.closest('[data-part="top"] img')) || (!document.documentElement.classList.contains('kl-frame') && e.clientX < 90 && e.clientY < 60);
 /** Reload, print, save, find, the history, zoom. F11 stays: that's his people. */
@@ -40,7 +42,7 @@ export function openDoor(): void { useBooth.setState({ door: true }); }
 /** Once, from main.tsx, before the page is drawn. */
 export function lock(): void {
   // on the /check page our own people are at work: nothing is locked there
-  const on = (n: string, f: (e: never) => void) => addEventListener(n, ((e: Event) => { if (booth() && !document.documentElement.classList.contains('kl-check')) f(e as never); }) as EventListener, { capture: true, passive: n !== 'wheel' && n !== 'dragover' && n !== 'drop' && n !== 'contextmenu' && n !== 'dragstart' && n !== 'keydown' && n !== 'click' });
+  const on = (n: string, f: (e: never) => void) => addEventListener(n, ((e: Event) => { if (booth() && !document.documentElement.classList.contains('kl-check')) f(e as never); }) as EventListener, { capture: true, passive: !STOPS.has(n) });
   // full screen wants a real press: a finger counts when it goes up, a mouse when it goes down
   const press = (e: Event) => { if (!e.isTrusted) return; void goFull(); void stayAwake(); }; for (const n of ['pointerup', 'touchend', 'mousedown', 'click', 'keydown']) on(n, press);
   on('pointerdown', (e: PointerEvent) => { letGo(); if (e.isTrusted && onLogo(e)) { from = { x: e.clientX, y: e.clientY }; held = setTimeout(openDoor, HOLD); } }); on('pointerup', letGo); on('pointercancel', letGo); on('pointermove', (e: PointerEvent) => { if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 40) letGo(); });
@@ -58,7 +60,8 @@ export function lock(): void {
   if (booth()) floor(); useBooth.subscribe((s, was) => { document.documentElement.classList.toggle('kl-booth', s.on); if (s.on && !was.on) { floor(); void stayAwake(); Show.atBooth(); } if (!s.on && was.on) { void awake?.release().catch(() => undefined); void leaveFull(); } });
   document.documentElement.classList.toggle('kl-booth', booth()); if (booth()) { void stayAwake(); Show.atBooth(); }
 }
+let laid = false;
 function floor(): void {
-  if (history.state?.kl === 'floor') return; history.replaceState({ kl: 'floor' }, ''); history.pushState({ usr: null, key: 'first', idx: 0 }, '');
+  if (history.state?.kl === 'floor') return; history.replaceState({ kl: 'floor' }, ''); history.pushState({ usr: null, key: 'first', idx: 0 }, ''); if (laid) return; laid = true;
   addEventListener('popstate', (e) => { if (booth() && (e.state as { kl?: string } | null)?.kl === 'floor') { e.stopImmediatePropagation(); history.forward(); } }, { capture: true });
 }
