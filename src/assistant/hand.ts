@@ -1,8 +1,9 @@
 import type { Hand as HandApi, Target } from './types';
+import { real } from '@/frame/eyes';
 
 /* The hand: a pointer that really presses and really types on the real screen, and a ring around what matters. It draws nothing of its own into the system. */
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const shown = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
+const shown = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}$.:@ ]/gu, ' ').replace(/\s+/g, ' ').trim();
 const words = (e: Element) => norm((e as HTMLElement).innerText ?? e.textContent ?? '');
 const PRESS = 'button,a,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],input[type=checkbox],input[type=radio],label,summary,select';
@@ -11,7 +12,7 @@ let root: () => HTMLElement = () => document.body;
 let layer: HTMLElement | null = null, dot: HTMLElement | null = null, ringBox: SVGSVGElement | null = null, ringOf: Element | null = null, frame = 0;
 const at = { x: 0, y: 0, on: false };
 /** The part of the window the system stands in. */
-const view = () => { const r = root().getBoundingClientRect(); return { top: Math.max(0, r.top + (parseFloat(getComputedStyle(root()).paddingTop) || 0)), bottom: Math.min(innerHeight, r.bottom || innerHeight), left: Math.max(0, r.left), right: Math.min(innerWidth, r.right || innerWidth) }; };
+const view = () => { const r = real.rect(root()); return { top: Math.max(0, r.top + (parseFloat(getComputedStyle(root()).paddingTop) || 0)), bottom: Math.min(innerHeight, r.bottom || innerHeight), left: Math.max(0, r.left), right: Math.min(innerWidth, r.right || innerWidth) }; };
 export const Speed = { k: 1 };
 /** Goes up when his finger comes down: whatever the hand was about to do then, it doesn't. */
 let stops = 0;
@@ -52,9 +53,9 @@ export function find(t: Target, within: ParentNode = root()): HTMLElement | null
 }
 async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const end = performance.now() + ms; let e = find(t); while (!e && performance.now() < end) { await wait(40); e = find(t); } return e; }
 async function reach(t: Target): Promise<HTMLElement | null> {
-  const e = await until(t); if (!e) return null; const r = e.getBoundingClientRect();
+  const e = await until(t); if (!e) return null; const r = real.rect(e);
   const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || r.left < v.left || r.right > v.right) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); }
-  const q = e.getBoundingClientRect(); await moveTo(q.left + Math.min(q.width / 2, 140), q.top + Math.min(q.height / 2, 60)); return e;
+  const q = real.rect(e); await moveTo(q.left + Math.min(q.width / 2, 140), q.top + Math.min(q.height / 2, 60)); return e;
 }
 function press(e: HTMLElement) {
   ripple(); const o = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 0 };
@@ -72,7 +73,7 @@ function follow() {
   cancelAnimationFrame(frame); if (!ringBox || !ringOf) return; let next = 0, under = 0;
   const step = () => {
     if (!ringBox || !ringOf) return; if (!ringOf.isConnected || !shown(ringOf)) { ringBox.style.opacity = '0'; ringOf = null; return; }
-    const r = ringOf.getBoundingClientRect();
+    const r = real.rect(ringOf);
     if (performance.now() > next) {      // something opened over it (all products, a window): a ring around nothing says nothing
       const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); next = performance.now() + 200; under = e && !e.closest('#kl-ai,#kl-tab') && !ringOf.contains(e) && !e.contains(ringOf) ? under + 1 : 0;
       if (under > 1) { ringBox.style.opacity = '0'; ringOf = null; return; }
@@ -96,11 +97,11 @@ export const Hand: HandApi & { use: (r: () => HTMLElement) => void; halt: () => 
     const n = Math.max(1, Math.ceil(value.length / 22)); for (let k = n; k < value.length + n; k += n) { if (my !== stops) return false; put(i, value.slice(0, k)); await wait(18 / Speed.k); } return true;
   },
   async drag(from, to) {
-    const my = stops, a = await reach(from), b = await until(to); if (!a || !b || my !== stops) return false; const g = a.cloneNode(true) as HTMLElement; g.classList.add('kl-carried'); const r = a.getBoundingClientRect(); draw(); const k = r.width / (a.offsetWidth || r.width); g.style.cssText += `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${a.offsetWidth || r.width}px;transform-origin:0 0;transform:scale(${k}) rotate(-2deg);box-shadow:0 18px 40px rgba(30,20,90,.35);opacity:.96`; layer!.append(g); a.style.opacity = '.3'; ripple();
-    const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - r.width / 2, y = Math.min(Math.max(q.top + 60, 80), view().bottom - 200), m = g.animate([{ transform: `scale(${k}) rotate(-2deg)` }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${k}) rotate(-2deg)` }], { duration: 480 / Speed.k, easing: 'ease-in-out', fill: 'forwards' });
+    const my = stops, a = await reach(from), b = await until(to); if (!a || !b || my !== stops) return false; const g = a.cloneNode(true) as HTMLElement; g.classList.add('kl-carried'); const r = real.rect(a); draw(); const k = r.width / (a.offsetWidth || r.width); g.style.cssText += `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${a.offsetWidth || r.width}px;transform-origin:0 0;transform:scale(${k}) rotate(-2deg);box-shadow:0 18px 40px rgba(30,20,90,.35);opacity:.96`; layer!.append(g); a.style.opacity = '.3'; ripple();
+    const q = real.rect(b), x = q.left + q.width / 2 - r.width / 2, y = Math.min(Math.max(q.top + 60, 80), view().bottom - 200), m = g.animate([{ transform: `scale(${k}) rotate(-2deg)` }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${k}) rotate(-2deg)` }], { duration: 480 / Speed.k, easing: 'ease-in-out', fill: 'forwards' });
     await Promise.all([moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return my === stops;
   },
-  async ring(t) { const my = stops, e = await until(t, 700); if (!e || my !== stops) return false; draw(); if (!ringBox) return true; const r = e.getBoundingClientRect(); const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40) { e.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
+  async ring(t) { const my = stops, e = await until(t, 700); if (!e || my !== stops) return false; draw(); if (!ringBox) return true; const r = real.rect(e); const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40) { e.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
   rest() { if (dot) dot.style.opacity = '0'; at.on = false; ringOf = null; if (ringBox) ringBox.style.opacity = '0'; cancelAnimationFrame(frame); },
 };
 /** Only the ring goes, the hand stays. */
@@ -109,7 +110,7 @@ export const unring = () => { ringOf = null; if (ringBox) ringBox.style.opacity 
 /** What stands on the screen, in few words, for the AI. */
 export function see(max = 1500): string {
   const v = view(), m = root().querySelector<HTMLElement>('main') || root(), win = [...document.querySelectorAll<HTMLElement>('[role=dialog]')].filter(shown).pop(), box = win || m, one = (e: Element) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
-  const uniq = (l: string[], n: number) => [...new Set(l.filter((x) => x && x.length < 90))].slice(0, n), all = (q: string) => [...box.querySelectorAll<HTMLElement>(q)].filter(shown).filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > v.top && r.top < v.bottom; });
+  const uniq = (l: string[], n: number) => [...new Set(l.filter((x) => x && x.length < 90))].slice(0, n), all = (q: string) => [...box.querySelectorAll<HTMLElement>(q)].filter(shown).filter((e) => { const r = real.rect(e); return r.bottom > v.top && r.top < v.bottom; });
   const out = [win ? 'A window is open: ' + one(win).slice(0, 80) : '', 'Headings: ' + uniq(all('h1,h2,h3').map(one), 8).join(' | '), 'Buttons and tabs: ' + uniq(all('button,[role=tab]').map((e) => one(e) || e.getAttribute('aria-label') || ''), 22).join(' | ')];
   const f = all('input,select,textarea').map((e) => { const l = (e as HTMLInputElement).labels?.[0] || e.closest('label'); return `${(l ? one(l) : (e as HTMLInputElement).placeholder || '').slice(0, 40)}: ${(e as HTMLInputElement).value ? (e.closest('[data-private]') ? 'filled in' : (e as HTMLInputElement).value) : 'empty'}`; }); if (f.length) out.push('Fields: ' + uniq(f, 12).join(' | '));
   const rows = all('[data-id],tbody tr,[data-tour$=".row"],[data-tour$=".card"],[data-tour$="threadItem"]').map((e) => one(e).slice(0, 110)); if (rows.length) out.push('Rows:\n' + uniq(rows, 12).join('\n'));

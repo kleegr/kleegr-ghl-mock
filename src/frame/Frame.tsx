@@ -16,9 +16,12 @@ function Top() {
   const signs = useFrame((s) => s.signs);
   return (
     <Place part="top" className="fr-top">
-      <div className="fr-say"><img src={logo} alt="Kleegr" /><p><b>Book your free demo today to receive a <em>{CREDIT} Kleegr credit.</em></b><small>{SMALL}</small><small>{valid()}</small><span>{RAFFLE}</span></p></div>
-      <button type="button" data-tour="frame.sign_up" aria-pressed={signs} className="fr-sign" onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? 'Back to Kleegr' : 'Sign up here'}</button>
-      <div className="fr-code"><QrArt words={LINK} size={196} /><span>kleegr.com/show</span></div>
+      <div className="fr-say">
+        <img src={logo} alt="Kleegr" />
+        <b>Book your free demo today to receive a <em>{CREDIT} Kleegr credit.</em></b><small>{SMALL}</small><small>{valid()}</small>
+        <div><button type="button" data-tour="frame.sign_up" aria-pressed={signs} className="fr-sign" onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? 'Back to Kleegr' : 'Sign up here'}</button><span>{RAFFLE}</span></div>
+      </div>
+      <div className="fr-code"><QrArt words={LINK} size={316} /><span>Scan it with your phone</span></div>
     </Place>);
 }
 

@@ -19,6 +19,7 @@
  * Generic + data-driven: adding a tutorial requires no changes here.
  */
 
+import { pageSize } from '@/frame/eyes';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -160,8 +161,8 @@ export function TutorialOverlay() {
   if (completionId) return <CompletionCard id={completionId} />;
   if (!active || !flow || !step) return null;
 
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = pageSize().W;
+  const vh = pageSize().H;
   const coach = coachStyle(rect, step.placement ?? 'auto', vw, vh, coachH);
 
   return createPortal(
