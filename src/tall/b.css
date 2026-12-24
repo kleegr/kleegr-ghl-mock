@@ -1,0 +1,24 @@
+/* Design B: one soft light over the whole glass, no line, no frame. The page floats in it like a screen. */
+html.tl.tl-room { background: radial-gradient(120% 42% at 50% 74%, #e6dcff 0, #efe9ff 38%, #f8f6ff 70%, #fff 100%) #fff; }
+html.tl.tl.tl-room body { border-radius: 22px; box-shadow: 0 0 0 1px rgb(60 30 120 / .07), 0 60px 110px -40px rgb(70 30 150 / .34), 0 14px 36px -8px rgb(70 30 150 / .14); transition: box-shadow .8s ease; }
+html.tl.tl.tl-room.tl-lit body { box-shadow: 0 0 0 5px rgb(140 38 242 / .62), 0 0 110px 14px rgb(140 38 242 / .34), 0 60px 120px -40px rgb(70 30 150 / .4); }
+html.tl-room.tl-own [data-tour="close.page"] > main { zoom: 1.5; }
+.tb-credit { background: linear-gradient(92deg, #a01ff0 0, #7b45e6 52%, #5d8fdc 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#tl .tb-soft { height: 72px; padding: 0 34px; border-radius: 999px; background: rgb(255 255 255 / .78); color: #3a2466; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.012em; white-space: nowrap; box-shadow: 0 8px 26px -8px rgb(80 40 160 / .22); }
+#tl .tb-soft:active { background: #fff; transform: scale(.98); }
+#tl .tb-main { background: rgb(140 38 242); color: #fff; box-shadow: 0 12px 30px -10px rgb(140 38 242 / .6); }
+#tl .tb-main:active { background: rgb(118 24 212); }
+#tl .tb-more { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; color: #7a6a9c; }
+.tb-orb { margin-top: 6px; margin-bottom: -10px; }
+/* The names glide by, and fade away at both edges. */
+#tl .tb-glide { display: flex; width: max-content; animation: tb-glide 64s linear infinite; }
+#tl .tb-glide.tb-back { animation-direction: reverse; animation-duration: 76s; }
+#tl :has(> .tb-glide) { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #0000 0, #000 17%, #000 83%, #0000 100%); mask-image: linear-gradient(90deg, #0000 0, #000 17%, #000 83%, #0000 100%); }
+#tl :has(> .tb-glide):active .tb-glide { animation-play-state: paused; }
+@keyframes tb-glide { to { transform: translateX(-50%); } }
+#tl .tb-name { height: 74px; padding: 0 30px; font-size: 40px; line-height: 50px; font-weight: 500; letter-spacing: -.02em; color: #5b5170; white-space: nowrap; }
+#tl .tb-name[aria-pressed=true] { color: rgb(140 38 242); font-weight: 700; }
+/* the keys, without boxes */
+#tl .tb-keys button { border: 0; border-radius: 18px; background: rgb(255 255 255 / .82); }
+#tl .tb-keys button.\!bg-brand { background: rgb(140 38 242); }
+@media (prefers-reduced-motion: reduce) { #tl .tb-glide { animation: none; } }

@@ -31,6 +31,7 @@ import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
 import { callHim, its, price, scenesFor } from './scenes';
 import { Own } from './Own';
+import { Room } from './B';
 import { clockOf, hoursOf, openHour, useDay } from './day';
 import { DAY, place, useTall } from './state';
 import './tall.css';
@@ -44,7 +45,7 @@ function useTalk() {
   return t;
 }
 /** His business: the page turns, and the wall folds away. */
-const pick = (key: string) => { useTall.setState({ wall: false }); if (industryOf(key)) pickBusiness(key); else { const label = TEMPLATES.find((x) => x.key === key)?.short ?? key; const t = talk(); if (t) void t.start('', label); } };
+export const pick = (key: string) => { useTall.setState({ wall: false }); if (industryOf(key)) pickBusiness(key); else { const label = TEMPLATES.find((x) => x.key === key)?.short ?? key; const t = talk(); if (t) void t.start('', label); } };
 
 /** What just happened by itself, for the customer who did something. */
 function useStory() {
@@ -199,14 +200,14 @@ function Six({ open }: { open: boolean }) {
 }
 
 export function Tall() {
-  const { design, wall, talked } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design !== 8), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
+  const { design, wall, talked } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design < 8), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
   // before he picked something the wall stands open too
-  const open = (design === 6 || design === 8) && (plays || wall || !(touched || (design === 8 && talked))), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
+  const open = (design === 6 || design >= 8) && (plays || wall || !(touched || (design >= 8 && talked))), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
   useEffect(() => { if (plays) { setTouched(false); useTall.setState({ talked: false }); } }, [plays]);
-  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && ((design !== 6 && design !== 8) || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
+  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && ((design !== 6 && design < 8) || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);
   useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPrice: price, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
   if (off) return null;
-  return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 8 ? <Own open={open} /> : design === 5 ? <Day /> : design === 7 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
+  return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 8 ? <Own open={open} /> : design === 9 ? <Room open={open} /> : design === 5 ? <Day /> : design === 7 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
 }
