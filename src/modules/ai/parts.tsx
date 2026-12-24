@@ -27,7 +27,7 @@ export function Head({ title, line, children }: { title: string; line: string; c
 }
 /** Covers the menu and the top bar too, as the editors in Kleegr do. */
 export function Whole({ label, className, children, tour }: { label: string; className?: string; children: ReactNode; tour?: string }) {
-  return <section aria-label={label} data-tour={tour} className={cx('absolute inset-0 z-[45] flex min-h-0 bg-surface', className)}>{children}</section>;
+  return <section aria-label={label} data-tour={tour} className={cx('absolute inset-0 z-[45] flex min-h-0', !/\bbg-/.test(className ?? '') && 'bg-surface', className)}>{children}</section>;
 }
 
 export function StatCard({ label, value, line, on, onClick, tour }: { label: string; value: string; line?: string; on?: boolean; onClick?: () => void; tour?: string }) {

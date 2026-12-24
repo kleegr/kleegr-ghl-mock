@@ -87,7 +87,7 @@ export function Payments() {
   const record = (kind: BillKind, id: ID) => ({ id, narrow, onBack: back, onOpen: (x: ID) => open(kind, x), onSend: () => setSending({ kind, id }), onPhone: () => setPhone({ kind, id }) });
 
   return (
-    <div data-tour="payments.page" className={cx('min-h-full', narrow && 'md:pr-[392px]')}>
+    <div data-tour="payments.page" className={cx('min-h-full', shown && 'bg-surface-sunken', narrow && 'md:pr-[392px]')}>
       {shown && 'form' in shown ? <BillForm key={JSON.stringify(shown.form)} start={shown.form} onClose={() => { const f = shown.form; if (f.id) open(f.kind, f.id); else if (f.from) open('estimate', f.from); else if (f.paper) open('paper', f.paper); else back(); }} onSaved={saved} />
         : shown && 'paper' in shown ? <PaperForm key={shown.paper.id ?? 'new'} id={shown.paper.id} onClose={() => (shown.paper.id ? open('paper', shown.paper.id) : back())} onSaved={(id, send) => saved('paper', id, send)} />
         : shown && 'record' in shown && there ? (

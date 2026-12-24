@@ -5,6 +5,7 @@ import { num } from '../num';
 import { same } from '../mind';
 import { Problem, type Args, type Command, type Ctx } from '../types';
 import { focus } from './screen';
+import { workMailOf } from '@/data/addresses';
 
 /* The daily work: people, messages, calendar, deals, tasks, and the sums. Every one reads back out of the store what's true now. */
 const str = (v: unknown) => String(v ?? '').trim();
@@ -38,7 +39,7 @@ const person = (c: Ctx, name: string) => c.store().users.find((u) => u.name.toLo
 /** "Give it to Shloimy": then Shloimy works here now. */
 export function worker(c: Ctx, name: string) {
   const u = person(c, name); if (u) return u; const n = bare(name).replace(/\b\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
-  c.patch({ users: [...s.users, { id, name: n, email: `${n.toLowerCase().replace(/ /g, '.')}@example.com`, avatarColor: '#7c3aed', role: 'user', status: 'active' }] }); return c.store().users.find((x) => x.id === id)!;
+  c.patch({ users: [...s.users, { id, name: n, email: workMailOf(n, s.account.name), avatarColor: '#7c3aed', role: 'user', status: 'active' }] }); return c.store().users.find((x) => x.id === id)!;
 }
 
 /** People that fit his words: "from Monsey", "who came from Google", "no answer since summer". */

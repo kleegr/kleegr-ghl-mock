@@ -8,6 +8,7 @@ import { COMPANIES, PEOPLE, STREETS, TOWNS } from '@/data/people';
 import { fullName } from '@/utils';
 import { alike, sameWords } from './near';
 import { nameOf, show, sourceByWords, source, type Rec, type Source, type Value } from './source';
+import { mailOf } from '@/data/addresses';
 
 type S = StoreState;
 export type NewField = Omit<ListField, 'id'>;
@@ -62,7 +63,7 @@ export function fill(f: NewField, i: number, s: S, one: string): Value {
     case 'picture': case 'signature': case 'sum': return '';
   }
   if (/plate/.test(n)) return `${at(['KTR', 'HMV', 'LWD', 'JBN'])} ${4100 + i * 137}`;
-  if (/phone/.test(n)) return `(845) 555-01${20 + i * 7}`; if (/mail/.test(n)) return `${p(i)[1].toLowerCase()}@example.com`;
+  if (/phone/.test(n)) return `(845) 555-01${20 + i * 7}`; if (/mail/.test(n)) return mailOf(p(i).slice(0, 2).join(' '));
   if (/\b(van|truck|bus|car|vehicle)\b/.test(n)) return /bus/.test(n) ? `Bus ${i + 1}` : /truck/.test(n) ? at(['Truck 1', 'Truck 2', 'Box truck', 'Pickup']) : `Van ${(i % 3) + 1}`;
   if (/\bkey\b/.test(n)) return `Key ${11 + i * 3}`; if (/gate|door code|code/.test(n)) return `#${2400 + i * 311}`;
   if (/address|street|where|location|site|pick ?up|from\b|drop/.test(n)) return `${at(STREETS)}, ${at(TOWNS)[0]}`; if (/town|city|area/.test(n)) return at(TOWNS)[0];
@@ -85,7 +86,7 @@ export function dayFrom(words: string): number | undefined {
 }
 /** Somebody he named who isn't there yet: from now on he is, without any rule running for him. */
 function person(name: string, s: S): string {
-  const w = cap(name).split(/\s+/), c = s.contacts[0], id = newId('c'), at = new Date().toISOString(), n = s.contacts.length, made: Contact = { ...c, id, firstName: w.length > 1 ? w.slice(0, -1).join(' ') : w[0], lastName: w.length > 1 ? w[w.length - 1] : '', email: `${w[w.length - 1].toLowerCase().replace(/[^a-z]/g, '') || 'office'}@example.com`, phone: `(845) 555-01${String(10 + (n % 89)).padStart(2, '0')}`, companyId: undefined, tags: [], notes: [], customFields: {}, dnd: false, source: 'Phone call', createdAt: at, lastActivityAt: at };
+  const w = cap(name).split(/\s+/), c = s.contacts[0], id = newId('c'), at = new Date().toISOString(), n = s.contacts.length, made: Contact = { ...c, id, firstName: w.length > 1 ? w.slice(0, -1).join(' ') : w[0], lastName: w.length > 1 ? w[w.length - 1] : '', email: mailOf(w.join(' ')), phone: `(845) 555-01${String(10 + (n % 89)).padStart(2, '0')}`, companyId: undefined, tags: [], notes: [], customFields: {}, dnd: false, source: 'Phone call', createdAt: at, lastActivityAt: at };
   useStore.setState((x) => ({ contacts: [...x.contacts, made] })); return id;
 }
 /** What he said for a field, the way the field keeps it. */

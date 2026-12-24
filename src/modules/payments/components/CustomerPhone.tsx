@@ -17,6 +17,7 @@ import { cash, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '..
 import { PaperSheet } from './PaperSheet';
 import { Mark } from './Sheet';
 import { SignPad } from './SignPad';
+import { useLive } from '@/people/live';
 
 export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link';
 /** Which of the customer's pages belongs to this record? */
@@ -33,6 +34,8 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
   const account = useStore((s) => s.account), seen = useStore((s) => s.seen), contacts = useStore((s) => s.contacts);
   const record = useStore((s) => (at.kind === 'invoice' ? s.invoices : at.kind === 'estimate' ? s.estimates : at.kind === 'paper' ? s.papers : []).find((x) => x.id === at.id));
   useEffect(() => { if (at.kind !== 'link') seen(at.kind, at.id); }, [at, seen, record?.sentAt]);
+  // the customer's own phone (his texts) steps aside meanwhile
+  useEffect(() => { useLive.setState({ stage: true }); return () => useLive.setState({ stage: false }); }, []);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
 
   const thing = useStore((s) => (at.kind === 'link' ? s.products.find((x) => x.id === at.id)?.name : undefined));

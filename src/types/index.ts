@@ -591,7 +591,7 @@ export interface VoiceAgent {
 export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' }
 /** Something somebody asked and the AI didn't know. */
 export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; answer?: string }
-export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID }
+export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID; /** The words, when they stand nowhere else. */ lines?: { who: 'caller' | 'us'; text: string }[] }
 /** One time an office agent worked. text = what it wrote. deed = what waits for a yes. */
 export interface OfficeRun { id?: ID; at: string; did: string; text?: string; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go }
 export interface OfficeAgent { id: ID; name: string; about: string; starts: string; on: boolean; runs: OfficeRun[]; /** Shows it first and waits for a yes. Left out: yes, it asks. */ asks?: boolean }

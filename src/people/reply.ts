@@ -6,6 +6,7 @@
 import type { Channel, FocusKind, ID, Message } from '@/types';
 import { low, type Person } from './who';
 import { DAY, timesIn } from './times';
+import { mailOf } from '@/data/addresses';
 export { timesIn };
 
 export type Deed = { do: 'pay' | 'sign' | 'yes' | 'book' | 'review'; id: ID } | { do: 'confirm' };
@@ -76,7 +77,7 @@ export function answer(p: Person, h: Heard): Answer {
     if (has(t, /picture|photo|send (me|us) (a|the)|video/)) return say({ warm: ['Sure, one minute, I\'m taking a picture.'], short: ['sending'], careful: ['Of course. From which side do you need it?', 'Here you go, two of them.'], busy: ['Tonight when I\'m home.'], formal: ['I will send it shortly.'] }, 'sends a picture');
     if (has(t, /name|who (am i|is this)|spell/)) return say({ all: [`${p.name}.`, `It's ${p.first}.`] }, 'gave the name');
     if (has(t, /phone|number|reach you|call you/)) return say({ warm: ['Yes, this number is good. After 10 is best!'], short: ['this one'], careful: ['This number, but a text is better.'], busy: ['Text me. I can\'t talk now.'], formal: ['You can reach me on this number.'] }, 'can be reached here');
-    if (has(t, /e-?mail/)) return say({ all: [`${p.first.toLowerCase()}.${p.last.toLowerCase()}@example.com`] }, 'gave the email');
+    if (has(t, /e-?mail/)) return say({ all: [mailOf(`${p.first} ${p.last}`)] }, 'gave the email');
     if (has(t, /how many|how much do you|how big|what size|how long is/)) return say({ warm: ['Let me count... three. Maybe four, if there\'s a better price!'], short: ['3'], careful: ['Three for now. Does the price change with four?'], busy: ['Three.'], formal: ['Three, please.'] }, 'said how many');
     if (has(t, /when|what (day|time)|which day/)) return say({ warm: ['Any morning is good for me, the sooner the better!'], short: ['mornings'], careful: ['Mornings are best. Not Friday, please.'], busy: ['Monday or Tuesday, early.'], formal: ['A weekday morning would suit me best.'] }, 'mornings are best', {});
     if (has(t, /how are you|how'?s (it|everything)|how are things/)) return say({ warm: [`Very good, thank you! ${h.call ? 'And you?' : `By the way, ${low(p.asks.replace(/^(hi|good day)[!,.]? ?/i, ''))}`}`], short: ['good, you?'], all: ['Good, thank you. How can I help you?'] }, 'is fine');

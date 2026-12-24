@@ -242,7 +242,7 @@ function SendWindow({ name, onClose }: { name: string; onClose: () => void }) {
   const pushToast = useStore((s) => s.pushToast);
   const [to, setTo] = useState<string[]>(users.slice(0, 1).map((u) => u.id));
   const [when, setWhen] = useState<(typeof WHEN)[number]['value']>('week');
-  const send = () => { pushToast({ title: when === 'now' ? `${name} sent` : `${name} goes out by itself`, description: 'A demo: no email really leaves.', variant: 'success' }); onClose(); };
+  const send = () => { pushToast({ title: when === 'now' ? `${name} sent` : `${name} goes out by itself`, description: `To ${to.length === 1 ? users.find((u) => u.id === to[0])?.name : `${to.length} people`}`, variant: 'success' }); onClose(); };
   return (
     <Modal open onClose={onClose} title={`Send "${name}"`} size="sm" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={send} disabled={to.length === 0}>{when === 'now' ? 'Send' : 'Save'}</Button></>}>
       <p className="mb-2 text-sm font-medium text-ink-strong">To</p>

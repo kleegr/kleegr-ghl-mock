@@ -1,6 +1,6 @@
 /**
- * Launchpad setup guide. The live Kleegr screen is intentionally spacious and
- * task-led; this demo keeps that structure while using fictional setup state.
+ * Launchpad setup guide: the same spacious list of steps as the live screen. Every button opens
+ * the page where the step gets done.
  */
 import { useState } from 'react';
 import {
@@ -16,6 +16,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
@@ -26,6 +27,8 @@ type SetupTask = {
   description: string;
   action: string;
   tutorial: string;
+  /** The page behind the button. */
+  path: string;
 };
 
 type SetupCategory = {
@@ -41,9 +44,9 @@ const CATEGORIES: SetupCategory[] = [
     label: 'Foundational setup',
     Icon: Settings2,
     tasks: [
-      { id: 'business-profile', title: 'Complete your business profile', description: 'Add the details customers see across messages, invoices, calendars, and pages.', action: 'Open Business Profile', tutorial: 'Complete Your Business Profile' },
-      { id: 'team', title: 'Invite your team and assign roles', description: 'Give each teammate the right workspace access and notification preferences.', action: 'Manage Team', tutorial: 'Invite Your Team' },
-      { id: 'calendar', title: 'Connect your primary calendar', description: 'Keep availability and appointments synchronized from the start.', action: 'Set Up Calendar', tutorial: 'Connect a Calendar' },
+      { id: 'business-profile', title: 'Complete your business profile', description: 'Add the details customers see across messages, invoices, calendars, and pages.', action: 'Open Business Profile', tutorial: 'Complete Your Business Profile', path: '/settings/business' },
+      { id: 'team', title: 'Invite your team and assign roles', description: 'Give each teammate the right workspace access and notification preferences.', action: 'Manage Team', tutorial: 'Invite Your Team', path: '/settings/staff' },
+      { id: 'calendar', title: 'Connect your primary calendar', description: 'Keep availability and appointments synchronized from the start.', action: 'Set Up Calendar', tutorial: 'Connect a Calendar', path: '/settings/calendars' },
     ],
   },
   {
@@ -51,9 +54,9 @@ const CATEGORIES: SetupCategory[] = [
     label: 'Marketing & lead generation',
     Icon: Send,
     tasks: [
-      { id: 'social', title: 'Manage all your social media posts in one place', description: 'Set up the social planner to schedule and manage all your social media posts. Maintain a consistent presence across platforms like Facebook, Instagram, and more.', action: 'Setup Social Planner', tutorial: 'Setup Social Planner' },
-      { id: 'form', title: 'Build a lead capture form', description: 'Create a branded form and route every new lead into the right follow-up.', action: 'Create Form', tutorial: 'Create Your First Form' },
-      { id: 'reviews', title: 'Start collecting customer reviews', description: 'Send a simple branded review request after a successful customer interaction.', action: 'Set Up Reviews', tutorial: 'Launch Review Requests' },
+      { id: 'social', title: 'Manage all your social media posts in one place', description: 'Set up the social planner to schedule and manage all your social media posts. Maintain a consistent presence across platforms like Facebook, Instagram, and more.', action: 'Setup Social Planner', tutorial: 'Setup Social Planner', path: '/marketing/email?tab=social' },
+      { id: 'form', title: 'Build a lead capture form', description: 'Create a branded form and route every new lead into the right follow-up.', action: 'Create Form', tutorial: 'Create Your First Form', path: '/sites?tab=forms' },
+      { id: 'reviews', title: 'Start collecting customer reviews', description: 'Send a simple branded review request after a successful customer interaction.', action: 'Set Up Reviews', tutorial: 'Launch Review Requests', path: '/reputation?tab=requests' },
     ],
   },
   {
@@ -61,9 +64,9 @@ const CATEGORIES: SetupCategory[] = [
     label: 'Sales & conversations',
     Icon: MessageCircle,
     tasks: [
-      { id: 'pipeline', title: 'Customize your opportunity pipeline', description: 'Map the stages your team uses from new lead through closed customer.', action: 'Edit Pipeline', tutorial: 'Build a Sales Pipeline' },
-      { id: 'inbox', title: 'Connect a customer communication channel', description: 'Bring calls, email, text, and social conversations into one shared view.', action: 'View Channels', tutorial: 'Connect Your Inbox' },
-      { id: 'workflow', title: 'Publish a lead follow-up workflow', description: 'Use a ready-made automation to follow up quickly and consistently.', action: 'Open Workflows', tutorial: 'Automate Lead Follow-up' },
+      { id: 'pipeline', title: 'Customize your opportunity pipeline', description: 'Map the stages your team uses from new lead through closed customer.', action: 'Edit Pipeline', tutorial: 'Build a Sales Pipeline', path: '/settings/pipelines' },
+      { id: 'inbox', title: 'Connect a customer communication channel', description: 'Bring calls, email, text, and social conversations into one shared view.', action: 'View Channels', tutorial: 'Connect Your Inbox', path: '/settings/integrations' },
+      { id: 'workflow', title: 'Publish a lead follow-up workflow', description: 'Use a ready-made automation to follow up quickly and consistently.', action: 'Open Workflows', tutorial: 'Automate Lead Follow-up', path: '/automations?tab=workflows' },
     ],
   },
   {
@@ -71,9 +74,9 @@ const CATEGORIES: SetupCategory[] = [
     label: 'Website & monetization',
     Icon: Globe2,
     tasks: [
-      { id: 'domain', title: 'Connect your branded domain', description: 'Use your own web address for pages, forms, calendars, and the client portal.', action: 'Connect Domain', tutorial: 'Connect a Domain' },
-      { id: 'funnel', title: 'Publish your first conversion funnel', description: 'Start with a fictional template and customize every step for your offer.', action: 'Create Funnel', tutorial: 'Launch a Funnel' },
-      { id: 'payments', title: 'Prepare a payment experience', description: 'Style invoices, products, and checkout pages before sharing them with customers.', action: 'Open Payments', tutorial: 'Create a Checkout' },
+      { id: 'domain', title: 'Connect your branded domain', description: 'Use your own web address for pages, forms, calendars, and the client portal.', action: 'Connect Domain', tutorial: 'Connect a Domain', path: '/urls?tab=domains' },
+      { id: 'funnel', title: 'Publish your first conversion funnel', description: 'Start with a template and customize every step for your offer.', action: 'Create Funnel', tutorial: 'Launch a Funnel', path: '/sites?tab=funnels' },
+      { id: 'payments', title: 'Prepare a payment experience', description: 'Style invoices, products, and checkout pages before sharing them with customers.', action: 'Open Payments', tutorial: 'Create a Checkout', path: '/payments?tab=invoices' },
     ],
   },
 ];
@@ -129,7 +132,7 @@ function TaskCard({
       {expanded ? (
         <div className="flex flex-wrap items-end justify-between gap-4 px-14 pb-5">
           <TutorialPreview title={task.tutorial} />
-          <Button size="sm" onClick={onAction}>{task.action}</Button>
+          <Button size="sm" onClick={onAction} data-tour="launchpad.do">{task.action}</Button>
         </div>
       ) : null}
     </article>
@@ -137,7 +140,7 @@ function TaskCard({
 }
 
 export function Launchpad() {
-  const pushToast = useStore((state) => state.pushToast);
+  const navigate = useNavigate(), owner = useStore((state) => state.users.find((u) => u.isCurrentUser)?.name.split(' ')[0] ?? 'there');
   const [activeCategoryId, setActiveCategoryId] = useState('marketing');
   const [expandedTaskId, setExpandedTaskId] = useState('social');
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => new Set(INITIAL_COMPLETED));
@@ -178,12 +181,12 @@ export function Launchpad() {
           <div className="mt-8 rounded-lg border border-brand-line bg-brand-soft p-4">
             <CircleDollarSign size={20} className="text-brand" />
             <p className="mt-2 text-xs font-semibold text-ink">Built to help you launch</p>
-            <p className="mt-1 text-xs leading-4 text-ink-muted">Everything here is fictional demo content and safe to explore.</p>
+            <p className="mt-1 text-xs leading-4 text-ink-muted">A few steps now, and your customers get answers from day one.</p>
           </div>
         </aside>
 
         <section className="min-w-0">
-          <p className="text-sm font-medium text-ink">Hey Avery, here&apos;s your personalized setup list with everything you need to get started.</p>
+          <p className="text-sm font-medium text-ink">Hey {owner}, here&apos;s your personalized setup list with everything you need to get started.</p>
           <div className="mt-8 flex items-center justify-between gap-5">
             <p className="text-xs text-ink-muted">Your {activeCategory.label} Progress.</p>
             <span className="text-xs font-medium text-ink-muted">{progress}%</span>
@@ -200,7 +203,7 @@ export function Launchpad() {
                 expanded={expandedTaskId === task.id}
                 onToggle={() => toggleTask(task.id)}
                 onExpand={() => setExpandedTaskId((current) => current === task.id ? '' : task.id)}
-                onAction={() => pushToast({ title: task.action, description: 'This setup action stays inside the public demo.', variant: 'info' })}
+                onAction={() => navigate(task.path)}
               />
             ))}
           </div>

@@ -12,11 +12,15 @@ import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
 import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
+import { siteOf } from '../addresses';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
 const pad = (x: number) => String(x).padStart(6, '0');
+
+/** What each kind of person of a trade wants, in his own words. */
+export const wantsOf = (kit?: string) => industryOf(kit)?.kit(whenFrom(Date.now())).wants;
 
 export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoData {
   const trade = industryOf(plan.kit); if (!trade) return d;
@@ -37,7 +41,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const user = (i: number) => (d.users[i] ?? d.users[0]).id, day = (n: number) => addDays(today, n);
 
   // ── who is who ─────────────────────────────────────────────────────────
-  const companies: Company[] = k.companies.map(([name, industry], i) => ({ ...(d.companies[i] ?? d.companies[0]), id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(845) 555-02${10 + i}`, contactIds: [] }));
+  const companies: Company[] = k.companies.map(([name, industry], i) => ({ ...(d.companies[i] ?? d.companies[0]), id: `co_${i + 1}`, name, industry, website: `https://${siteOf(name)}`, phone: `(845) 555-02${10 + i}`, contactIds: [] }));
   const firms = new Map(companies.map((c) => [c.name, c])), kind = new Map<string, string>();
   const contacts = d.contacts.map((c) => {
     const [role, firm, fields, tags, note] = whoIs(k, c.firstName), co = firm ? firms.get(firm) : undefined; kind.set(c.id, role); co?.contactIds.push(c.id);

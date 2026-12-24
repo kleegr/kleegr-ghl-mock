@@ -19,7 +19,7 @@ export function Lines({ lines, us, them }: { lines: Said[]; us: string; them: st
 
 export function TalkDrawer({ session, onClose, play }: { session: AgentSession; onClose: () => void; play?: boolean }) {
   const s = useStore(), open = useOpen(), call = s.calls.find((c) => c.id === session.callId), agent = [...s.chatAgents, ...s.voiceAgents].find((a) => a.id === session.agentId)?.name ?? 'AI', who = nameOf(s, session.contactId);
-  const lines: Said[] = call ? (call.lines ?? []).map((l) => ({ who: l.who === 'us' ? 'us' : 'them', text: l.text })) : s.messages.filter((m) => m.conversationId === session.conversationId && !m.event).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)).map((m) => ({ who: m.direction === 'outbound' ? 'us' : 'them', text: m.body }));
+  const lines: Said[] = call || session.lines ? (call?.lines ?? session.lines ?? []).map((l) => ({ who: l.who === 'us' ? 'us' : 'them', text: l.text })) : s.messages.filter((m) => m.conversationId === session.conversationId && !m.event).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)).map((m) => ({ who: m.direction === 'outbound' ? 'us' : 'them', text: m.body }));
   const [shown, setShown] = useState(play ? 1 : lines.length), box = useBottom(shown);
   useEffect(() => { if (shown >= lines.length) return; const t = window.setTimeout(() => setShown((n) => n + 1), lineMs(lines[shown - 1]?.text ?? '')); return () => window.clearTimeout(t); }, [shown, lines.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const over = shown >= lines.length, talk = s.conversations.find((c) => c.id === session.conversationId) ?? s.conversations.find((c) => c.contactId === session.contactId);

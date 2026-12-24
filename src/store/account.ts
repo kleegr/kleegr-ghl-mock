@@ -6,6 +6,7 @@ import { industryOf, lookOf } from '@/data/industries';
 import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
+import { workMailOf } from '@/data/addresses';
 
 export interface AccountSlice {
   /** The business everything is made out of. */
@@ -94,7 +95,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
     },
 
     addStaff: (input) => {
-      const s = get(), user: User = { email: `${input.name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`, avatarColor: COLORS[s.users.length % COLORS.length], role: 'user', status: 'active', title: 'Team', phone: `(845) 555-01${20 + s.users.length}`, home: { x: 50, y: 50 }, ...input, id: newId('u') };
+      const s = get(), user: User = { email: workMailOf(input.name, s.account.name), avatarColor: COLORS[s.users.length % COLORS.length], role: 'user', status: 'active', title: 'Team', phone: `(845) 555-01${20 + s.users.length}`, home: { x: 50, y: 50 }, ...input, id: newId('u') };
       set((x) => ({ users: [...x.users, user], areas: user.field ? x.areas.map((a) => ({ ...a, userIds: [...a.userIds, user.id] })) : x.areas })); return user;
     },
     updateStaff: (id, patch) => set((s) => ({ users: replace(s.users, id, patch) })),

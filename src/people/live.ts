@@ -12,6 +12,7 @@ import { answer, asMail, timesIn, type Answer, type Deed } from './reply';
 import { better, people } from './think';
 import { hash, personOf } from './who';
 import { ping, swoosh } from './sound';
+import { mailOf } from '@/data/addresses';
 
 export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
@@ -161,7 +162,7 @@ export function be(id: ID, app?: App) { drop(id); useLive.setState((s) => ({ min
 /** His first name makes him a customer, with a number that belongs to nobody. We never ask for his real one. */
 export function guest(first: string): Contact {
   const name = first.trim().replace(/[^\p{L}' -]/gu, '').slice(0, 24) || 'You', known = S().contacts.find((c) => isMade(c.id) && !c.lastName && c.firstName.toLowerCase() === name.toLowerCase());
-  const c = known ?? S().addContact({ firstName: name[0].toUpperCase() + name.slice(1), lastName: '', email: `${name.toLowerCase().replace(/[^a-z]+/g, '') || 'you'}@example.com`, phone: '(845) 555-0199', source: 'Walk-in', tags: ['new'] }); be(c.id, 'texts'); return c;
+  const c = known ?? S().addContact({ firstName: name[0].toUpperCase() + name.slice(1), lastName: '', email: mailOf(name), phone: '(845) 555-0199', source: 'Walk-in', tags: ['new'] }); be(c.id, 'texts'); return c;
 }
 /** Three things he could answer, to tap instead of typing. */
 export function ideas(id: ID): string[] {

@@ -11,13 +11,15 @@ import type {
   Run, SitePage, Step, Task, Ticket, TimeEntry, Trigger, TriggerKind, User, Visit, VisitStatus, VoiceAgent, Workflow,
 } from '@/types';
 import { completePlan, HOME_PLAN, signUpFor, type BusinessPlan, type PlanRule } from './business';
-import { dress } from './industries/dress';
+import { dress, wantsOf } from './industries/dress';
 import { addDays, at, DAY, dayEnd, HOUR, isOpen, MIN, OPEN, startOfDay, weekday, workday } from './hours';
 import { officeData } from './office';
 import { COLORS, COMPANIES, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
 import { chance, int, pick, roll } from './rand';
 import { phoneData } from '@/store/phone';
 import { STEP_LABEL, stepsOf, triggerFromWords, pastRuns } from './rules';
+import { withTalks } from './aiTalks';
+import { mailOf, siteOf, workMailOf } from './addresses';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -32,7 +34,7 @@ export function makeAccount(p: BusinessPlan): Account {
   const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'mybusiness', t = TOWNS.find((x) => x[0] === p.town) ?? [p.town, '10977', 52, 50];
   return {
     name: p.name, owner: p.owner, trade: p.trade, logoText: p.name.split(/\s+/).filter((w) => /^[A-Z0-9]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
-    phone: '(845) 555-0100', email: `office@${slug}.example.com`, website: `www.${slug}.example.com`, street: '20 Union Road', town: String(t[0]), state: 'NY', zip: String(t[1]), hours: OPEN, timezone: 'America/New_York', color: p.color, work: p.work,
+    phone: '(845) 555-0100', email: `office@${siteOf(p.name)}`, website: `www.${siteOf(p.name)}`, street: '20 Union Road', town: String(t[0]), state: 'NY', zip: String(t[1]), hours: OPEN, timezone: 'America/New_York', color: p.color, work: p.work,
   };
 }
 
@@ -43,7 +45,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   // ── the team ──────────────────────────────────────────────────────────
   const users: User[] = [
     { id: 'u_me', name: p.owner, email: account.email, avatarColor: '#344054', role: 'admin', phone: account.phone, isCurrentUser: true, title: 'Owner', status: 'active', home: { x: 52, y: 50 } },
-    ...p.staff.map((s, i): User => ({ id: `u_${i + 2}`, name: s.name, email: `${s.name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`, avatarColor: COLORS[(i + 7) % 8 === 7 && !s.field ? 3 : i % 8], role: 'user', phone: `(845) 555-01${10 + i}`, title: s.title, status: 'active', field: s.field, home: [{ x: 40, y: 46 }, { x: 58, y: 40 }, { x: 46, y: 64 }, { x: 64, y: 56 }][i % 4], sees: s.field ? 'no-money' : 'all' })),
+    ...p.staff.map((s, i): User => ({ id: `u_${i + 2}`, name: s.name, email: workMailOf(s.name, p.name), avatarColor: COLORS[(i + 7) % 8 === 7 && !s.field ? 3 : i % 8], role: 'user', phone: `(845) 555-01${10 + i}`, title: s.title, status: 'active', field: s.field, home: [{ x: 40, y: 46 }, { x: 58, y: 40 }, { x: 46, y: 64 }, { x: 64, y: 56 }][i % 4], sees: s.field ? 'no-money' : 'all' })),
   ];
   const field = users.filter((u) => u.field), office = users.filter((u) => !u.field);
   field.forEach((u, i) => { u.avatarColor = COLORS[i % COLORS.length]; });
@@ -56,13 +58,13 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   const S = products.filter((x) => x.kind === 'service'), svc = (i: number) => S[i % S.length], paid = S.filter((x) => x.price > 0), sold = (i: number) => (paid.length ? paid : S)[i % (paid.length || S.length)];
 
   // ── customers ─────────────────────────────────────────────────────────
-  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(${[845, 201][i % 2]}) 555-01${70 + i}`, street: `${int(`cs${i}`, 12, 340)} ${pick(`ca${i}`, STREETS)}`, town: TOWNS[i % TOWNS.length][0], zip: TOWNS[i % TOWNS.length][1], state: 'NY', contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
+  const companies: Company[] = COMPANIES.map(([name, industry], i) => ({ id: `co_${i + 1}`, name, industry, website: `https://${siteOf(name)}`, phone: `(${[845, 201][i % 2]}) 555-01${70 + i}`, street: `${int(`cs${i}`, 12, 340)} ${pick(`ca${i}`, STREETS)}`, town: TOWNS[i % TOWNS.length][0], zip: TOWNS[i % TOWNS.length][1], state: 'NY', contactIds: [], createdAt: past(`co${i}`, 120, 700) }));
   const TAGS = ['regular', 'new', 'vip', 'referred', 'price sent', 'quiet'];
   const contacts: Contact[] = PEOPLE.map(([firstName, lastName], i) => {
     const id = `c_${i + 1}`, town = TOWNS[int(`tw${i}`, 0, TOWNS.length - 1)], co = i % 5 === 3 ? companies[(i * 3) % companies.length] : undefined, made = i < 6 ? int(`cr${i}`, 0, 6) : int(`cr${i}`, 7, 420), createdAt = iso(Math.min(now - 40 * MIN, weekday(at(addDays(today, -made), int(`ct${i}`, 545, 1070)))));
     co?.contactIds.push(id);
     return {
-      id, firstName, lastName, email: `${firstName}.${lastName}@example.com`.toLowerCase(), phone: `(${[845, 845, 718, 845, 347, 929][i % 6]}) 555-01${String(20 + ((i * 7) % 79)).padStart(2, '0')}`, companyId: co?.id, tags: made < 7 ? ['new'] : Array.from(new Set([pick(`tg${i}`, TAGS.filter((t) => t !== 'new')), ...(chance(`tg2${i}`, 0.3) ? ['regular'] : [])])),
+      id, firstName, lastName, email: mailOf(`${firstName} ${lastName}`), phone: `(${[845, 845, 718, 845, 347, 929][i % 6]}) 555-01${String(20 + ((i * 7) % 79)).padStart(2, '0')}`, companyId: co?.id, tags: made < 7 ? ['new'] : Array.from(new Set([pick(`tg${i}`, TAGS.filter((t) => t !== 'new')), ...(chance(`tg2${i}`, 0.3) ? ['regular'] : [])])),
       source: pick(`so${i}`, SOURCES), ownerId: pick(`ow${i}`, office).id, dnd: i === 28, createdAt, lastActivityAt: iso(Math.min(now - 10 * MIN, Math.max(+new Date(createdAt), +new Date(past(`la${i}`, 0, i % 7 === 5 ? 380 : 60))))),
       customFields: {}, street: `${int(`st${i}`, 2, 148)} ${pick(`sn${i}`, STREETS)}`, town: town[0], zip: town[1], spot: { x: town[2] + int(`sx${i}`, -5, 5), y: town[3] + int(`sy${i}`, -5, 5) },
       notes: chance(`nt${i}`, 0.3) ? [{ id: `note_${id}`, body: pick(`nb${i}`, ['Call only after 10.', 'Prefers a text, not a call.', 'Side door. The bell is broken.', 'Ask for a price in writing first.', 'Came through a neighbor.']), at: past(`na${i}`, 3, 90), by: office[1]?.id ?? 'u_me' }] : [],
@@ -271,6 +273,6 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     chatAgents, voiceAgents, officeAgents, knowledge, gaps, sessions, aiUsage: { limit: 60, used: [{ name: 'Phone', amount: 11.4 }, { name: 'Chats', amount: 4.15 }, { name: 'Ask AI', amount: 3.6 }, { name: 'Writing', amount: 0.85 }] },
     lists, forms, pages, ...officeData(p, { contacts, users, products, projects }),
   };
-  return p.kit ? dress(all, p) : all;
+  return p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all);
 }
 export { cap, isOpen };
