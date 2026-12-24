@@ -79,10 +79,10 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
     chat(c, [[
       { words: `Hi, any news about ${it}?` }, { me: true, words: est ? `Yes, just finished it. Here's everything on one page.` : 'We\'re on it. You hear from me before the end of the day.', file: est ? `Estimate ${est.number}.pdf` : undefined }, { words: 'Perfect, thank you', face: '👍' },
     ], [
-      { words: `Good morning, it's about ${it}. Call me when you have a minute?` }, { me: true, words: 'Good morning! I call you at eleven, is that good?' }, { words: 'Perfect' }, { me: true, words: 'Good talking to you. I wrote down everything you said, and it\'s all in your file. Thank you!', face: '👍' },
+      { words: `Good morning, it's about ${it}. Call me when you have a minute?` }, { me: true, words: 'Good morning! I call you in five minutes, is that good?' }, { words: 'Perfect' }, { me: true, words: 'Good talking to you. I wrote down everything you said, and it\'s all in your file. Thank you!', face: '👍' },
     ], [
       { me: true, words: `Hi ${c.firstName}, I have what you asked for about ${it}. When is a good time?` }, { words: 'Tonight after 8' }, { me: true, words: 'Great, I write you at 8.', face: '👍' },
-    ]][k], now - [27 * HOUR, 3.2 * DAY, 6.1 * DAY][k], k === 2 ? { muted: true } : {}); k++;
+    ]][k], k ? weekday(at(addDays(today, k === 1 ? -3 : -6), k === 1 ? 620 : 910)) : now - 27 * HOUR, k === 2 ? { muted: true } : {}); k++;
   }
 
   // ── a second group: a customer together with the people who take care of him ──
