@@ -73,7 +73,7 @@ const Wave = ({ on, size = 72 }: { on: boolean; size?: number }) => <span classN
 export function useAi(most: number) {
   const t = useTalk(), v = t?.get(), rest = !v || v.state === 'rest', again = !!v?.paused, line = rest ? (again ? 'Press to go on.' : 'So, what do you do?') : v.line, heard = v?.note || (rest ? 'Press here and talk' : v.heard ? v.heard : 'I\'m listening');
   const taps = rest ? [] : answers(v.line, tradeButtons().map((x) => x.label), bothers()).slice(0, most);
-  return { t, line, heard, /** his own words, nothing else */ said: rest ? '' : v.heard, rest, taps, doing: v?.doing ?? '', ears: !!v?.ears && !rest };
+  return { t, line, heard, /** his own words, nothing else */ said: rest ? '' : v.heard, rest, taps, /** it still thinks or works */ busy: v?.state === 'thinking' || v?.state === 'hearing' || !!v?.hand, doing: v?.doing ?? '', ears: !!v?.ears && !rest };
 }
 export const Tap = ({ x, t, big }: { x: string; t?: Talk; big?: boolean }) => <button type="button" onClick={() => void t?.type(x)} className={cx('tl-in whitespace-nowrap rounded-full border-2 border-brand-line bg-surface text-left font-semibold text-brand-link active:bg-brand-soft', big ? 'min-h-[72px] px-8 py-3 text-[27px] leading-8' : 'min-h-[60px] px-6 py-2 text-[23px] leading-7')}>{x}</button>;
 

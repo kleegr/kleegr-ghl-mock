@@ -22,6 +22,7 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { Tap, Trades, useAi, Voice } from './Tall';
 import { Did } from './did';
+import { asksNext } from './next';
 import { OWN, useTall } from './state';
 import { showAgain, stepBack, useSteps, watchSteps } from './steps';
 
@@ -96,12 +97,14 @@ function Button({ Icon, label, onClick, on, off }: { Icon: React.ElementType; la
 /** "Tomorrow" is only right on the day of the show itself. */
 const until = () => { const d = new Date(), at = d.getMonth() === 11 ? d.getDate() : 0; return `Valid until ${at === 30 ? 'tomorrow, ' : at === 31 ? 'today, ' : ''}December 31.`; };
 
-/** Only as many answers as stand there whole. */
-const fitting = (l: string[]) => { let n = 0; return l.filter((x) => { const w = x.length * 12.6 + 62; if (n + w > 780) return false; n += w; return true; }); };
+/** Only as many answers as stand there whole, in one line or two. */
+const fitting = (l: string[], rows: number) => { let n = 0, row = 1; return l.filter((x) => { const w = x.length * 11.9 + 64; if (w > 790) return false; if (n + w <= 790) { n += w; return true; } if (row < rows) { row++; n = w; return true; } return false; }); };
 
 export function Own({ open }: { open: boolean }) {
   const a = useAi(3), { mode, line, paused } = useShow(), plays = mode === 'plays', { mine, to, words } = useOwn(), go = useNavigate(), { pathname } = useLocation(), signs = pathname === '/free-demo';
   const kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), x = TEMPLATES.find((t) => t.key === kit || t.also?.some((b) => b.key === kit)), label = to && to !== 'ai' ? to.getAttribute('aria-label') || to.placeholder || '' : '', I = icon(x?.icon), business = useStore((s) => s.account.name);
+  // it has answered and asks nothing: what he can ask next stands there, never while it's still at it
+  const nexts = plays || a.rest || signs || a.busy || !a.line ? [] : asksNext(kit, (a.t?.memory.turns ?? []).filter((y) => y.who === 'he').map((y) => y.text));
   const ai = !plays && !a.rest && !mine;
   // no customer's phone: what he gets and writes is seen in Kleegr's own conversation
   useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep), c = document.documentElement.classList; c.add('tl-own'); return () => { off(); c.remove('tl-own'); useLive.setState({ stage: false }); }; }, []);
@@ -150,8 +153,8 @@ export function Own({ open }: { open: boolean }) {
         <Voice size={to ? 92 : 236} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-4"><p className="line-clamp-1 min-w-0 flex-1 text-[24px] font-medium leading-8 text-ink-muted">{to === 'ai' ? 'You write to the AI' : to ? label : a.heard}</p>{!to && <button type="button" title={business} onClick={() => useTall.setState({ wall: true })} className="flex h-[58px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border-2 border-brand bg-white px-6 text-[24px] font-semibold text-brand-link active:bg-brand-soft"><I size={27} />{x?.short ?? business}<ChevronDown size={24} /></button>}</div>
-          <p className={cx('font-semibold tracking-[-0.02em]', to ? 'line-clamp-1 text-[33px] leading-[42px]' : 'mt-1.5 line-clamp-3 min-h-[100px] text-[44px] leading-[50px]')}>{to ? <>{words}<span className="tl-caret" /></> : a.line}</p>
-          {!to && a.taps.length > 0 && <div className="mt-3 flex h-[60px] gap-2.5 overflow-hidden">{fitting(a.taps).map((y) => <Tap key={y} x={y} t={a.t} />)}</div>}
+          <p className={cx('font-semibold tracking-[-0.02em]', to ? 'line-clamp-1 text-[33px] leading-[42px]' : 'mt-1.5 line-clamp-3 text-[44px] leading-[50px]')}>{to ? <>{words}<span className="tl-caret" /></> : a.line}</p>
+          {!to && (a.taps.length > 0 || nexts.length > 0) && <div className="mt-3 flex flex-wrap gap-2.5">{fitting(a.taps.length ? a.taps : nexts, a.line.length > 66 ? 1 : 2).map((y) => <Tap key={y} x={y} t={a.t} />)}</div>}
         </div>
       </header>}
       {to ? <Keys /> : !open && <div className="mx-6 flex h-[108px] shrink-0 gap-2.5">
