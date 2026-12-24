@@ -1,4 +1,5 @@
 /** The business's own website, the way ITS customers see it. The same view in the editor, on the open page and on the drawn phone. */
+import { useLive } from '@/people';
 import { useState } from 'react';
 import { CalendarCheck, Check, Clock, MapPin, Phone, Star } from 'lucide-react';
 import type { FormDef, ID, SitePage } from '@/types';
@@ -13,7 +14,7 @@ const hour = (m: number) => new Date(2026, 0, 4, 0, m).toLocaleTimeString('en-US
 export const HERE_PHONE = '(845) 555-0188';
 
 export function FormView({ form, color, small, onSent, preview, send: own }: { form: FormDef; color: string; small?: boolean; onSent?: (contactId: ID) => void; preview?: boolean; /** Where it goes, when it isn't one of his forms. */ send?: (values: Record<ID, string>) => string }) {
-  const submit = useStore((s) => s.submitForm), send = (id: ID, x: Record<ID, string>) => (own ? own(x) : submit(id, x)), here = useStore((s) => { for (let i = 88; i < 100; i++) { const n = `(845) 555-01${i}`; if (!s.contacts.some((c) => c.phone === n)) return n; } return HERE_PHONE; });
+  const submit = useStore((s) => s.submitForm), send = (id: ID, x: Record<ID, string>) => (own ? own(x) : submit(id, x)), mine = useLive((x) => x.mine), here = useStore((s) => { const his = s.contacts.find((c) => c.id === mine)?.phone; if (his) return his; for (let i = 88; i < 100; i++) { const n = `(845) 555-01${i}`; if (!s.contacts.some((c) => c.phone === n)) return n; } return HERE_PHONE; });
   const isPhone = (name: string) => /phone|cell/i.test(name), first = () => Object.fromEntries(form.fields.filter((f) => isPhone(f.name)).map((f) => [f.id, here]));
   const [v, setV] = useState<Record<ID, string>>(first), [bad, setBad] = useState<ID[]>([]), [sent, setSent] = useState<string | null>(null), [draw, setDraw] = useState(false);
   const put = (id: ID, x: string) => { setV((o) => ({ ...o, [id]: x })); setBad((b) => b.filter((y) => y !== id)); };
