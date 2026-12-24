@@ -1,4 +1,4 @@
-import { clockOf, dayName, h, money, P, type Cell, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tone, type When } from './kit';
+import { clockOf, dayName, h, lastName, money, P, type Cell, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tone, type When } from './kit';
 
 /**
  * Doctor or dentist. An empty chair is the only thing he can't sell tomorrow. So the page is the day by the hour,
@@ -92,6 +92,8 @@ const kit = (t: When): Kit => {
   const w = t.work, f = t.full, D = days(t), T = table(D.hole);
   const c = (since: string, tags: string[] = [], note?: string, family?: string): Kit['people'][string] => ['Patient', undefined, { 'With us': since, ...(family ? { Family: family } : {}) }, tags, note];
   const visits = [D.one, D.two].flatMap((on, i) => T[i].flatMap((l, k) => l.map(([who, start, long, what]): Kit['dates'][number] => [CHAIRS[k][1], who, what, on, h(start), long * 60, CHAIRS[k][0], ...(i === 0 && who === 'Toby' ? ['cancelled' as const] : [])] as Kit['dates'][number])));
+  /** On the board stands who, then what. */
+  const named = ([who, what, ...more]: (string | number)[]) => [who, `${who} ${lastName(String(who))}, ${low(String(what))}`, ...more] as Kit['boards'][number]['cards'][number];
   return {
     roles: ['Patient', 'New patient', 'Insurance or lab'],
     companies: [['Northern Dental Plan', 'Insurance'], ['Harborview Dental', 'Insurance'], ['Granite Benefits', 'Insurance'], ['White Pine Lab', 'Dental lab'], ['Clover Lane Preschool', 'School']],
@@ -102,9 +104,9 @@ const kit = (t: When): Kit => {
     },
     others: [c('since 2020', ['cleaning']), c('since 2022', ['cleaning']), c('since 2018', ['cleaning']), c('since 2023', ['cleaning'])],
     boards: [
-      { cards: [['Shmuel', 'Crown', 1350, 2, 19, 'What the doctor wrote/' + P('Shmuel')], ['Maria', 'Root canal and a crown', 2450, 2, 6], ['Faigy', 'Two fillings', 480, 2, 4], ['Benzion', 'Bridge, in six parts', 3200, 2, 11], ['Tom', 'Night guard', 450, 2, 16], ['Linda', 'After the first visit', 620, 1, 0], ['Diane', 'Second opinion', 1350, 1, 1], ['Leah', 'Two fillings', 480, 4, 3], ['Dina', 'Filling', 240, 4, 2], ['Zalmen', 'Root canal', 1100, 4, 5], ['Usher', 'Filling', 240, 3, 2], ['Hershy', 'Filling', 240, 3, 1], ['Esty', 'Crown', 1350, 5, 0], ['Pinchas', 'Root canal', 1100, 5, 3], ['Carlos', 'Crown', 1350, 5, 8], ['Shloime', 'Bridge', 3200, 5, 6], ['Chany', 'Crown', 1350, 5, 9], ['Duvid', 'Crown', 1350, 6, 9], ['Rachel', 'Two fillings', 480, 6, 5], ['Naftuli', 'Root canal and a crown', 2450, 6, 17], ['Nancy', 'Filling', 240, 6, 24], ['Steven', 'Three fillings', 720, 7, 12], ['George', 'Bridge', 3200, 7, 21]] },
-      { name: 'New patients', steps: ['Called or wrote', 'Has a first visit', 'Was here', 'Is our patient', 'Went somewhere else'], cards: [['Steven', 'Him and his wife', 340, 1, 2], ['Kevin', 'First visit', 220, 2, 1], ['James', 'First visit', 220, 2, 3], ['Diane', 'Second opinion', 95, 2, 1], ['Linda', 'First visit', 220, 3, 0], ['Sam', 'First visit', 220, 4, 12], ['Patricia', 'First visit', 220, 4, 20], ['Joel', 'Wanted a Saturday night', 220, 5, 15]] },
-      { name: 'Bills with the insurance', steps: ['Goes out', 'Sent', 'They asked something', 'Paid', 'Not covered'], cards: [['Burich', 'Filling', 150, 1, 0], ['Gitty', 'Four cleanings', 555, 2, 6], ['Duvid', 'Crown', 700, 4, 4], ['Rachel', 'Two fillings', 340, 2, 5], ['Naftuli', 'Root canal and a crown', 1500, 3, 9], ['Nancy', 'Filling', 160, 4, 10], ['Angela', 'Pictures, second time', 90, 5, 14]] },
+      { cards: [['Shmuel', 'Crown', 1350, 2, 19], ['Maria', 'Root canal and a crown', 2450, 2, 6], ['Faigy', 'Two fillings', 480, 2, 4], ['Benzion', 'Bridge, in six parts', 3200, 2, 11], ['Tom', 'Night guard', 450, 2, 16], ['Linda', 'After the first visit', 620, 1, 0], ['Diane', 'Second opinion', 1350, 1, 1], ['Leah', 'Two fillings', 480, 4, 3], ['Dina', 'Filling', 240, 4, 2], ['Zalmen', 'Root canal', 1100, 4, 5], ['Usher', 'Filling', 240, 3, 2], ['Hershy', 'Filling', 240, 3, 1], ['Esty', 'Crown', 1350, 5, 0], ['Pinchas', 'Root canal', 1100, 5, 3], ['Carlos', 'Crown', 1350, 5, 8], ['Shloime', 'Bridge', 3200, 5, 6], ['Chany', 'Crown', 1350, 5, 9], ['Duvid', 'Crown', 1350, 6, 9], ['Rachel', 'Two fillings', 480, 6, 5], ['Naftuli', 'Root canal and a crown', 2450, 6, 17], ['Nancy', 'Filling', 240, 6, 24], ['Steven', 'Three fillings', 720, 7, 12], ['George', 'Bridge', 3200, 7, 21]].map(named) },
+      { name: 'New patients', steps: ['Called or wrote', 'Has a first visit', 'Was here', 'Is our patient', 'Went somewhere else'], cards: [['Steven', 'Him and his wife', 340, 1, 2], ['Kevin', 'First visit', 220, 2, 1], ['James', 'First visit', 220, 2, 3], ['Diane', 'Second opinion', 95, 2, 1], ['Linda', 'First visit', 220, 3, 0], ['Sam', 'First visit', 220, 4, 12], ['Patricia', 'First visit', 220, 4, 20], ['Joel', 'Wanted a time after nine at night', 220, 5, 15]].map(named) },
+      { name: 'Bills with the insurance', steps: ['Goes out', 'Sent', 'They asked something', 'Paid', 'Not covered'], cards: [['Burich', 'Filling', 150, 1, 0], ['Gitty', 'Four cleanings', 555, 2, 6], ['Duvid', 'Crown', 700, 4, 4], ['Rachel', 'Two fillings', 340, 2, 5], ['Naftuli', 'Root canal and a crown', 1500, 3, 9], ['Nancy', 'Filling', 160, 4, 10], ['Angela', 'Pictures, second time', 90, 5, 14]].map(named) },
     ],
     dates: [
       ...visits,
@@ -178,6 +180,7 @@ const gives = (s: Slot, who: string): Do[] => { const [, calendar, name, first] 
 /** The next hours that are really free: from that day on, at one chair. */
 const nextFree = (d: Rows, chair: number, from: number, many: number, hours = 1): number[] => { const out: number[] = []; for (let day = from; day < from + 21 && out.length < many; day++) { const wd = new Date(when(day, 12)).getDay(); if (wd > 4) continue; for (const hour of [15, 10, 14, 11, 16, 9]) { const t = when(day, hour); if (t > Date.now() && hour + hours <= 18 && !(hour < LUNCH && hour + hours > LUNCH) && !d.data.appointments.some((a) => a.userId === USERS[chair] && a.status !== 'cancelled' && +new Date(a.startTime) < t + hours * 36e5 && +new Date(a.endTime) > t)) { out.push(t); if (hours > 1 || out.length >= many || out.filter((x) => d.day(new Date(x).toISOString()) === day).length > 1) break; } } } return out; };
 const said = (t: number) => `${dayName(t) === 'tomorrow' || dayName(t) === 'today' ? dayName(t) : new Date(t).toLocaleDateString('en-US', { weekday: 'long', ...(t > Date.now() + 6 * 864e5 ? { month: 'long', day: 'numeric' } : {}) })} at ${clockOf(t).replace(/ ?[AP]M/, '')}`;
+const low = (s: string) => s[0].toLowerCase() + s.slice(1);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const insured = (d: Rows, who: unknown) => d.rows('Insurance of each one').find((x) => x.Patient === who);
 const leftOf = (d: Rows, who: unknown) => { const n = Number(insured(d, who)?.['Left this year'] ?? 0); return n ? `${money(n)} left until ${d.date(insured(d, who)!.Until)}` : ''; };
