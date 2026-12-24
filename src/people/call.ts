@@ -94,7 +94,7 @@ export async function talk(words: string) {
 }
 /** Three things he could say now. */
 export function sayable(): string[] {
-  const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
+  const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now || (c.by !== 'you' && !c.guest)) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
   if (c.menu) return s.phoneRules.menu.slice(0, 3).map((m) => `Press ${m.key}: ${m.words}`);
   if (c.guest && !c.lines.some((l) => l.who === 'caller' && !/^Pressed \d/.test(l.text))) { const v = s.products.filter((x) => x.price).slice(0, 2), bill = /bill|pay|invoice/i.test(c.about); return bill ? ['How much do I still owe?', 'Did you get my payment?', 'Can somebody call me back?'] : [v[0] ? `How much is ${low(v[0].name)}?` : 'What does it cost?', 'When can somebody see me?', 'Until when are you open?']; }
   if (c.guest) { const last = c.lines[c.lines.length - 1]?.text ?? ''; const l = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(c.contactId, last, 'call', { call: true, manner, said: saidBy('caller') })?.words).filter((x): x is string => !!x); return [...new Set(l.map(spokenWell))].slice(0, 3); }
