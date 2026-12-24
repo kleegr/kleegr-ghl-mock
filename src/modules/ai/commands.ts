@@ -5,8 +5,8 @@ import { num } from '@/assistant/num';
 import { look } from '@/assistant/people';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { usedAi } from '@/store/ai';
-import { askHead, canAsk, plainSay } from '@/assistant/ask/head';
-import { toAnswer } from './askLook';
+import { canAsk } from '@/assistant/ask/head';
+import { lookAloud } from './askLook';
 import { answer } from './ask';
 import { PhoneTalk, type Why } from './call';
 import { buildBase, nameFrom } from './knowledge/build';
@@ -98,7 +98,7 @@ export const commands: Command[] = [
   { name: 'ask.numbers', does: 'answers any question about his business, counted from what stands in here: who owes, how many jobs, best customer, what came from Google, what\'s free, who didn\'t answer', needs: { question: 'the question, in his words' }, screen: '/ask-ai', looks: true,
     async run(a, c) {
       const q = str(a.question), s = c.store();
-      if (canAsk()) try { const x = await askHead(q, { before: [], signal: c.signal }), r = toAnswer(x), say = plainSay(x); c.store().addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: say, answer: { ...r, say } }]); return { did: [say, ...x.points, ...(r.table ? [r.table.rows.slice(0, 8).map((y) => y.cells.filter(Boolean).join(', ')).join('; ')] : [])].join('\n'), point: 'ask.answer' }; } catch { /* then it's counted here */ }
+      if (canAsk()) { const x = await lookAloud(q, c.signal); if (x) return { did: `${x.say}${x.behind ? `\n(The lines behind it, only when he asks: ${x.behind})` : ''}`, point: 'ask.answer' }; }
       const r = answer(q, s); if (!r.topic) throw new Problem(`${r.say} I can tell you: ${r.next.slice(0, 3).join(' ')}`); s.addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: r.say, answer: r }]);
       return { did: [r.say, ...(r.lines ?? []), ...(r.table ? [`${r.table.rows.slice(0, 6).map((x) => x.cells.filter(Boolean).join(', ')).join('; ')}${r.table.rows.length > 6 ? ` and ${r.table.rows.length - 6} more` : ''}`] : [])].join('\n'), point: 'ask.answer' };
     } },

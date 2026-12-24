@@ -18,7 +18,11 @@ import { describe, tablesOf } from './tables';
 export interface Turned { who: 'he' | 'you'; text: string }
 export interface Told { say: string; points: string[]; result?: Result; table?: Table; next: string[]; deeds: Deed[]; /** what was looked at, for the test */ looked: string[] }
 /** The hand that carries out what waited for a yes. The assistant puts itself in here (Assistant.tsx). */
-export const Hands = { commands: null as (() => Command[]) | null, run: null as ((name: string, args: Record<string, unknown>) => Promise<{ ok: boolean; did: string; say: string }>) | null };
+export const Hands = {
+  commands: null as (() => Command[]) | null, run: null as ((name: string, args: Record<string, unknown>) => Promise<{ ok: boolean; did: string; say: string }>) | null,
+  /** What was said out loud before, so "and last week?" means something there too. */ talk: null as (() => Turned[]) | null,
+  /** What the last spoken answer offered to do. His next yes does it. */ offer: null as { at: number; yes: () => Promise<string> } | null,
+};
 export const canAsk = () => Brain.ready() && Brain.writes;
 
 /** These belong to the talk out loud, not to a page he writes on. */
