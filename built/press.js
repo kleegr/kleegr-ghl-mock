@@ -1,6 +1,6 @@
 window.errs = []; window.addEventListener('error', (e) => errs.push(String(e.message).slice(0, 160))); const ce = console.error; console.error = (...a) => { errs.push(a.map(String).join(' ').slice(0, 160)); ce(...a); };
 window.pressAll = async (k, ms = 260) => {
-  const S = () => (kleegrStore.getState ? kleegrStore.getState() : kleegrStore), zz = (n) => new Promise((r) => setTimeout(r, n)), out = [], seen = new Set(); await fit(k); kleegrGo('/special'); await zz(500);
+  const S = () => (kleegrStore.getState ? kleegrStore.getState() : kleegrStore), zz = (n) => new Promise((r) => setTimeout(r, n)), out = [], seen = new Set(); await fit(k); await zz(500);
   const snap = () => { const s = S(); return { m: s.messages.length, t: s.tasks.length, a: s.appointments.length, l: JSON.stringify(s.lists).length + ':' + s.lists.reduce((n, l) => n + l.rows.length, 0), i: s.invoices.length, o: JSON.stringify(s.opportunities.map((x) => x.stageId)).length, c: s.calls.length, p: (s.papers ?? s.documents ?? []).length, lj: JSON.stringify(s.lists) }; };
   const press = async (b, where) => { const label = b.dataset.press, key = where + '|' + label; if (seen.has(key) || b.disabled) return false; seen.add(key); const was = snap(), n0 = S().messages.length; b.click(); await zz(ms);
     let picks = ''; const pick = [...document.querySelectorAll('.bg-surface-panel > button[data-press]')]; if (pick.length && snap().lj === was.lj && snap().m === was.m) { picks = pick.map((x) => x.textContent).join('/'); pick[0].click(); await zz(ms); }
@@ -12,4 +12,6 @@ window.pressAll = async (k, ms = 260) => {
 };
 window.tell = (k) => { const s = kleegrStore.getState ? kleegrStore.getState() : kleegrStore, name = (cid) => { const c = s.conversations.find((q) => q.id === cid), p = s.contacts.find((q) => q.id === c?.contactId); return p ? p.firstName : '??'; }; const o = window.done[k], from = o[0]?.from ?? 0, l = s.messages.slice(from), bad = l.filter((m) => /undefined|NaN|\[object|Invalid|\{|null/.test(m.body ?? '')).map((m) => m.body.slice(0, 120));
   return ['## ' + k + ': ' + o.length + ' pressed, ' + o.filter((x) => !x.what).length + ' without a trace: ' + o.filter((x) => !x.what).map((x) => x.where + ' > ' + x.label).join(' ; '), 'bad: ' + bad.join(' | '), 'page: ' + (document.body.innerText.match(/.{0,30}(undefined|NaN|\[object|Invalid Date).{0,30}/g) ?? []).join(' | '), 'errors: ' + errs.splice(0).slice(0, 5).join(' | '), ...l.map((m) => name(m.conversationId) + (m.direction === 'inbound' ? ' < ' : ' > ') + (m.body ?? '').replace(/\n/g, ' ').slice(0, 210))].join('\n'); };
+window.tellB = (k) => tell(k).split('\n').filter((l) => !/RECEIPT|> Paid |> Signed|came in\. Your receipt|> Cancelled|for you: /.test(l)).map((l) => l.slice(0, 165)).join('\n').match(/[\s\S]{1,950}/g);
+window.pickc = (t) => { const b = [...document.querySelectorAll('button[data-id]')].find((b) => b.textContent.includes(t)); b?.click(); return !!b; };
 'ready'
