@@ -10,7 +10,7 @@ export interface Result { ok: boolean; name: string; did: string; say: string; y
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Work {
-  busy = false; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
+  busy = false; /** what it did last, to show it once more */ last?: { name: string; args: Args }; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
   async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
@@ -44,7 +44,7 @@ export class Work {
     try {
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to);
       const d = await c.run(args, this.ctx(signal)); await wait(0); const list = changes(before, this.host.store());
-      if (!c.looks && list.length) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
+      if (!c.looks && list.length) { this.last = { name, args }; this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
       this.busy = false; if (d.point) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', looks: !!c.looks };
     } catch (e) {
@@ -56,6 +56,6 @@ export class Work {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
     this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back: ${l.did}`, say: '', looks: false };
   }
-  forget() { this.past = []; }
+  forget() { this.past = []; this.last = undefined; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
 }

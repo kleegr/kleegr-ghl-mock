@@ -62,7 +62,7 @@ const finds = (): Left => {
   const f = S().forms.find((x) => /build/i.test(x.name)) ?? S().forms[0], v: Record<string, string> = {};
   for (const q of f.fields) v[q.id] = /name/i.test(q.name) ? 'Malka Berger' : /phone/i.test(q.name) ? '(845) 555-0188' : q.type === 'choice' ? q.options?.[1] ?? '' : q.type === 'yesno' ? 'Yes' : '';
   const id = S().submitForm(f.id, v), a = S().appointments.find((x) => x.contactId === id);
-  return { says: a ? `Booked for ${spoken(a.startTime)}, at 9 at night.` : 'Answered, at 9 at night.', page: '/calendars', mark: a?.id };
+  return { says: a ? `Answered and booked: ${spoken(a.startTime).replace(/^./, (x) => x.toUpperCase())}.` : 'Answered right away.', page: '/calendars', mark: a?.id };
 };
 
 /** Written per trade, like the scenes. So far: the contractor. */
@@ -73,7 +73,7 @@ const HOURS: Record<string, Hour[]> = {
     { h: 10, m: 10, what: 'The cabinets are in at Weiss', run: cabinets },
     { h: 11, m: 30, what: 'Yoel calls, everybody is on a job', run: calls },
     { h: 13, m: 15, what: 'Avrumy pays on his phone', run: pays },
-    { h: 15, m: 0, what: 'The town is not coming tomorrow', run: moves },
+    { h: 15, m: 0, what: 'The town\'s inspection is late', run: moves },
     { h: 17, m: 40, what: 'Rachel says yes to her kitchen', run: saysYes },
     { h: 21, m: 0, what: 'Somebody finds you on the website', run: finds },
   ],

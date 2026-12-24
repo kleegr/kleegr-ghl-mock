@@ -30,6 +30,7 @@ import { tradeButtons } from '@/store/industry';
 import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
 import { callHim, its, price, scenesFor } from './scenes';
+import { Own, useOwn } from './Own';
 import { clockOf, hoursOf, openHour, useDay } from './day';
 import { DAY, place, useTall } from './state';
 import './tall.css';
@@ -58,7 +59,7 @@ function Fit({ most, width, className, children }: { most: number; width: number
   return <span className={cx('big block', className)} style={{ height: most * 1.09, lineHeight: `${most * 1.09}px` }}><span ref={el} className="inline-block whitespace-nowrap" style={{ fontSize: size }}>{children}</span></span>;
 }
 
-function Voice({ size }: { size: number }) {
+export function Voice({ size }: { size: number }) {
   const box = useRef<HTMLSpanElement>(null), orb = useRef<Orb>(), t = useTalk();
   useEffect(() => { const c = box.current?.querySelector('canvas'); if (!c) return; orb.current = new Orb(c); orb.current.size(); }, []);
   useEffect(() => { orb.current?.size(); }, [size]);
@@ -69,15 +70,15 @@ function Voice({ size }: { size: number }) {
 const Wave = ({ on, size = 72 }: { on: boolean; size?: number }) => <span className={cx('grid shrink-0 place-items-center rounded-full bg-brand text-white', on && 'kl-ring')} style={{ width: size, height: size }}><svg width={size * 0.5} height={size * 0.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4" /></svg></span>;
 
 /** The AI: what it heard, what it says, and answers to tap when it's too loud to talk. */
-function useAi(most: number) {
+export function useAi(most: number) {
   const t = useTalk(), v = t?.get(), rest = !v || v.state === 'rest', again = !!v?.paused, line = rest ? (again ? 'Press to go on.' : 'So, what do you do?') : v.line, heard = v?.note || (rest ? 'Press here and talk' : v.heard ? v.heard : 'I\'m listening');
   const taps = rest ? [] : answers(v.line, tradeButtons().map((x) => x.label), bothers()).slice(0, most);
   return { t, line, heard, rest, taps, doing: v?.doing ?? '', ears: !!v?.ears && !rest };
 }
-const Tap = ({ x, t, big }: { x: string; t?: Talk; big?: boolean }) => <button type="button" onClick={() => void t?.type(x)} className={cx('tl-in whitespace-nowrap rounded-full border-2 border-brand-line bg-surface text-left font-semibold text-brand-link active:bg-brand-soft', big ? 'min-h-[72px] px-8 py-3 text-[27px] leading-8' : 'min-h-[60px] px-6 py-2 text-[23px] leading-7')}>{x}</button>;
+export const Tap = ({ x, t, big }: { x: string; t?: Talk; big?: boolean }) => <button type="button" onClick={() => void t?.type(x)} className={cx('tl-in whitespace-nowrap rounded-full border-2 border-brand-line bg-surface text-left font-semibold text-brand-link active:bg-brand-soft', big ? 'min-h-[72px] px-8 py-3 text-[27px] leading-8' : 'min-h-[60px] px-6 py-2 text-[23px] leading-7')}>{x}</button>;
 
 /** The 16. The one that's open is blue. */
-function Trades({ way }: { way: 'wall' | 'row' }) {
+export function Trades({ way }: { way: 'wall' | 'row' }) {
   const now = useStore((s) => s.plan.kit), run = useRef<HTMLDivElement>(null), on = TEMPLATES.find((x) => x.key === now || x.also?.some((a) => a.key === now))?.key, wall = way === 'wall';
   useEffect(() => { const r = run.current, b = r?.querySelector<HTMLElement>('[aria-pressed=true]'); if (r && b && !wall) r.scrollTo({ left: b.offsetLeft - 24, behavior: 'smooth' }); }, [on, wall]);
   return (
@@ -171,7 +172,7 @@ function Day() {
         <span className="min-w-0 flex-1 pl-5 pr-8"><span className={cx('block truncate', did ? 'text-[23px] font-medium leading-[29px]' : 'text-[27px] font-medium leading-[34px]', did && !on && 'text-ink-muted')}>{x.what}</span>{did && <span className="tl-in block truncate text-[29px] font-semibold leading-[36px] tracking-[-0.01em]">{did.says}</span>}</span>
       </button>); })}
     <div style={{ left: 0, top: 1536, width: 1080, height: 72 }}><Trades way="row" /></div>
-    <section aria-label="Ask AI" data-ai style={{ left: 16, top: 1612, width: 1048, height: 164 }} className="flex items-center gap-4"><Voice size={164} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[22px] leading-7 text-ink-gray">{plays ? 'Everything here works' : a.heard}</p><p className="line-clamp-2 text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">{plays ? 'Touch any hour. It\'s yours.' : a.line}</p></div>{a.taps.length > 0 && !plays && <div className="flex shrink-0 flex-col items-end gap-2.5 pr-4">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div>}</section>
+    <section aria-label="Ask AI" data-ai style={{ left: 16, top: 1612, width: 1048, height: 164 }} className="flex items-center gap-4"><Voice size={164} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[22px] leading-7 text-ink-gray">{plays ? 'Everything here works' : a.heard}</p><p className="line-clamp-2 text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">{plays ? 'Touch any hour. It\'s yours.' : a.line}</p></div>{a.taps.length > 0 && !plays ? <div className="flex shrink-0 flex-col items-end gap-2.5 pr-4">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div> : <button type="button" onClick={() => void a.t?.start()} className="flex shrink-0 items-center gap-4 pr-6 text-[27px] font-semibold text-brand-link"><Wave on={a.ears} size={84} />{a.ears ? 'Just talk' : 'Or talk'}</button>}</section>
     <Free h={140} sign />
   </>;
 }
@@ -198,14 +199,14 @@ function Six({ open }: { open: boolean }) {
 }
 
 export function Tall() {
-  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), off = !design || pathname === '/free-demo', visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
+  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design !== 8), keys = useOwn((s) => !!s.to), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
   // before he picked something the wall stands open too
-  const open = design === 6 && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
+  const open = (design === 6 || design === 8) && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour, { signs, keys });
   useEffect(() => { if (plays) setTouched(false); }, [plays]);
-  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && (design !== 6 || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
+  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && ((design !== 6 && design !== 8) || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);
   useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPrice: price, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
   if (off) return null;
-  return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 5 ? <Day /> : design === 7 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
+  return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 8 ? <Own open={open} /> : design === 5 ? <Day /> : design === 7 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
 }

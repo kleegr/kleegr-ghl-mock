@@ -29,3 +29,8 @@ html.tl main:has(.tl-wall) { border: 0; border-radius: 0; }
 /* Design 5: the hours and the page under them move together. */
 .tl-hour-row { transition: top .55s cubic-bezier(.3,.8,.3,1), background-color .3s, color .3s; }
 html.tl-day.tl.tl body { transition: top .55s cubic-bezier(.3,.8,.3,1); box-shadow: 0 0 0 3px rgb(140 38 242); }
+/* Version B: his finger on Kleegr, the keys coming up, and the line he writes. */
+#tl > .tl-touch { pointer-events: none; width: 120px; height: 120px; border-radius: 50%; background: rgb(140 38 242 / .22); border: 5px solid rgb(140 38 242 / .85); animation: tl-touch 1.5s ease-out both; }
+@keyframes tl-touch { 0% { transform: scale(.35); opacity: 1; } 25%, 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+.tl-ctl { transition: height .25s ease-out; }
+.tl-caret { display: inline-block; width: 4px; height: .95em; margin-left: 4px; vertical-align: -.12em; background: rgb(var(--brand)); }

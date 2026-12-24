@@ -14,8 +14,8 @@ import { SCENES, type Beat, type Scene } from './scenes';
  * The first touch or the first word ends it. What it did is gone before he sees the page again, and the business that was open stays open for him.
  * At the booth it comes back by itself: a minute without anybody, one "Still there?", then everything is clean and it plays again.
  */
-interface ShowState { mode: 'off' | 'plays' | 'asks'; /** The card between two scenes, and for a moment when somebody takes over. */ card: '' | 'scene' | 'yours'; title: string; under: string; line: string; scene: string; /** How many scenes it has played, for the long run. */ played: number; left: number }
-export const useShow = create<ShowState>(() => ({ mode: 'off', card: '', title: '', under: '', line: '', scene: '', played: 0, left: 0 }));
+interface ShowState { mode: 'off' | 'plays' | 'asks'; /** The card between two scenes, and for a moment when somebody takes over. */ card: '' | 'scene' | 'yours'; title: string; under: string; line: string; scene: string; /** How many scenes it has played, for the long run. */ played: number; left: number; /** Somebody stopped it: it stands still until he lets it go on. */ paused: boolean }
+export const useShow = create<ShowState>(() => ({ mode: 'off', card: '', title: '', under: '', line: '', scene: '', played: 0, left: 0, paused: false }));
 const set = (p: Partial<ShowState>) => useShow.setState(p), get = useShow.getState, S = useStore.getState;
 export const IDLE = 60, ASK = 12;
 
@@ -28,7 +28,7 @@ let booth = false, allowed = true, cast: Scene[] = SCENES;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Waits, and hears at once when somebody takes over. */
-async function rest(ms: number, my: number): Promise<boolean> { const end = performance.now() + ms; while (my === turn) { const left = end - performance.now(); if (left <= 0) return true; await sleep(Math.min(100, left)); } return false; }
+async function rest(ms: number, my: number): Promise<boolean> { let end = performance.now() + ms; while (my === turn) { if (get().paused) { await sleep(100); end += 100; continue; } const left = end - performance.now(); if (left <= 0) return true; await sleep(Math.min(100, left)); } return false; }
 const most = <T,>(p: Promise<T>, ms: number) => Promise.race([p.catch(() => undefined), sleep(ms)]);
 /** A call the show makes itself isn't somebody talking. */
 const talking = () => !!voice && (voice.get().state !== 'rest' || (!!voice.get().call && get().mode !== 'plays'));
@@ -53,21 +53,25 @@ async function run(my: number): Promise<void> {
     const x = cast[at % cast.length]; at++; if (!x) return;
     beatAt = performance.now(); set({ card: 'scene', title: x.title, under: x.under ?? '', scene: x.name, line: '' }); if (!(await rest(420, my))) return; // the card is there, now everything behind it changes
     Hand.rest(); clean(x.trade); nav.go(x.at ?? '/'); if (!(await rest(1300, my))) return; set({ card: '' }); if (!(await rest(350, my))) return;
-    for (const b of x.beats) { await beat(b, my); if (my !== turn) return; }
+    for (const b of x.beats) { while (get().paused && my === turn) await sleep(100); if (my !== turn) return; await beat(b, my); if (my !== turn) return; }
     Hand.rest(); set({ played: get().played + 1 });
   }
 }
 /** A scene that hangs, whatever the reason, gives way to the next one. Counted in the guard's own seconds: a page nobody can see stands still, and that isn't hanging. */
 let seen = 0, stuck = 0;
-function guard() { if (beatAt !== seen) { seen = beatAt; stuck = 0; } else stuck++; if (get().mode === 'plays' && stuck > 60) { note('hung, went on'); turn++; ctl.abort(); ctl = new AbortController(); void run(turn); } }
+function guard() { if (beatAt !== seen || get().paused) { seen = beatAt; stuck = 0; } else stuck++; if (get().mode === 'plays' && stuck > 60) { note('hung, went on'); turn++; ctl.abort(); ctl = new AbortController(); void run(turn); } }
 
 export const Show = {
   /** Plays, from a clean start. */
   begin(scenes?: Scene[]) {
     if (!allowed || talking() || get().mode === 'plays') return; if (scenes) { cast = scenes; at = 0; } if (!cast.length) return;
     work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
-    voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); void run(turn);
+    voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0, paused: false }); void run(turn);
   },
+  /** Stands still, or goes on. */
+  pause(on: boolean) { set({ paused: on }); },
+  /** This scene once more, or so many before it. */
+  again(before = 0) { if (get().mode !== 'plays') return; at = Math.max(0, at - 1 - before); set({ paused: false }); turn++; ctl.abort(); ctl = new AbortController(); void run(turn); },
   /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. */
   async stop(trade?: string) {
     if (get().mode === 'asks') { set({ mode: 'off', left: 0 }); touchedAt = performance.now(); return; } if (get().mode !== 'plays') { if (trade) clean(trade); return; }
@@ -88,7 +92,7 @@ export const Show = {
 /** His finger or a key. The first one in the show only ends it, unless it's on one of the trades or on the AI. */
 function touched(e: Event) {
   if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); if (mode === 'off') { if (card) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-  const t = e.target instanceof Element ? e.target : null; if (t?.closest('#kl-ai,#kl-tab,#kl-team,[data-ai]')) { void Show.stop(); return; }
+  const t = e.target instanceof Element ? e.target : null; if (mode === 'plays' && t?.closest('[data-ctl]')) return; if (t?.closest('#kl-ai,#kl-tab,#kl-team,[data-ai]')) { void Show.stop(); return; }
   if (e.type === 'pointerdown' || e.type === 'keydown') { swallow = performance.now(); void Show.stop(mode === 'plays' ? t?.closest<HTMLElement>('[data-trade]')?.dataset.trade : undefined); } e.preventDefault(); e.stopImmediatePropagation();
 }
 /** The rest of that same touch belongs to it: the click that comes after it presses nothing. */

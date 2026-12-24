@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 
-export type Design = 0 | 4 | 5 | 6 | 7;
+export type Design = 0 | 4 | 5 | 6 | 7 | 8;
 /** Design 5: the eight hours stand from here down, and the page opens under the hour that's open. */
 export const DAY = { top: 204, row: 77, page: 690, rows: 8 };
 interface TallState { design: Design; /** the wall of trades is open (design 6) */ wall: boolean }
@@ -13,8 +13,9 @@ Object.assign(window, { kleegrTallSet: (design: Design) => useTall.setState({ de
 
 /** Where Kleegr's own page stands on the glass, and how big it's drawn. Everything around it is ours, the page itself is the real one. */
 export interface Place { x: number; y: number; w: number; h: number; zoom: number }
-export const place = (d: Design, idle: boolean, wall: boolean, hour = -1): Place =>
-  d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
+export const place = (d: Design, idle: boolean, wall: boolean, hour = -1, /** design 8: the free demo is open, or the keys are out */ o: { signs?: boolean; keys?: boolean } = {}): Place =>
+  d === 8 ? (o.signs ? { x: 0, y: 300, w: 1080, h: 1338, zoom: 1 } : idle || wall ? { x: 0, y: 820, w: 1080, h: 818, zoom: 1 } : { x: 0, y: 510, w: 1080, h: o.keys ? 954 : 1128, zoom: 1 })
+  : d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
   : d === 5 ? { x: 0, y: DAY.top + (hour < 0 ? DAY.rows : hour + 1) * DAY.row + 6, w: 1080, h: DAY.page, zoom: 1 }
   : d === 7 ? { x: 0, y: 1072, w: 1080, h: 692, zoom: 1 }
   : idle || wall ? { x: 0, y: 740, w: 1080, h: 1024, zoom: 1 }

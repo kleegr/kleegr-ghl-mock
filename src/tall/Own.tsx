@@ -1,0 +1,147 @@
+/**
+ * His own layout, version B (design 8): three parts, no customer's phone.
+ *  Top     always there: the code, the promotion, sign up.
+ *  Center  the real Kleegr, as big as it goes, and with it the 16 businesses and the talking.
+ *  Bottom  the control: who has it now, take over, stop, the last step again, back, start over, type.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { create } from 'zustand';
+import { ArrowBigUp, Bot, ChevronDown, Delete, Hand as Finger, Keyboard, Pause, Play, Redo2, RotateCcw, Undo2 } from 'lucide-react';
+import logo from '@/assets/kleegr-logo.svg';
+import { startOver } from '@/assistant/sure';
+import type { Talk } from '@/assistant/talk';
+import { TEMPLATES } from '@/data/industries/templates';
+import { QrArt } from '@/modules/office/QrArt';
+import { icon } from '@/parts/icons';
+import { useLive } from '@/people/live';
+import { Show, useShow } from '@/show/player';
+import { useStore } from '@/store/useStore';
+import { cx } from '@/utils';
+import { Tap, Trades, useAi, Voice } from './Tall';
+import { useTall } from './state';
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
+interface OwnState { /** his finger was on Kleegr last, not the AI */ mine: boolean; /** where the keys write: a field in Kleegr, or to the AI */ to: null | 'ai' | Field; words: string }
+export const useOwn = create<OwnState>(() => ({ mine: false, to: null, words: '' }));
+const set = useOwn.setState;
+const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
+
+/** Writes into a field of the page the way a real key does. */
+function put(e: Field, v: string) {
+  Object.getOwnPropertyDescriptor(e instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')!.set!.call(e, v);
+  e.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function key(k: string) {
+  const { to, words } = useOwn.getState(), was = to === 'ai' ? words : to ? to.value : '', now = k === 'del' ? was.slice(0, -1) : was + k;
+  if (to === 'ai') set({ words: now });
+  else if (to) { put(to, now); set({ words: now }); }
+}
+function done() {
+  const { to, words } = useOwn.getState();
+  set({ to: null, words: '' });
+  if (to === 'ai') { if (words.trim()) void talk()?.type(words.trim()); }
+  else if (to) { const o = { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }; to.dispatchEvent(new KeyboardEvent('keydown', o)); to.dispatchEvent(new KeyboardEvent('keyup', o)); to.blur(); }
+}
+
+const KEY = 'grid h-[62px] min-w-0 flex-1 place-items-center rounded-xl bg-white/[.14] text-[29px] font-medium text-white active:bg-brand';
+function Keys() {
+  const { words, to } = useOwn(), [up, setUp] = useState(true), big = up || !words || /[.?!] $/.test(words);
+  const press = (k: string) => { key(k); setUp(false); }, hold = (e: React.PointerEvent) => e.preventDefault();
+  const one = (k: string, label = k, grow = 1) => <button key={k} type="button" tabIndex={-1} style={{ flexGrow: grow }} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => press(k)} className={KEY}>{label}</button>;
+  const row = (l: string) => l.split('').map((c) => one(big ? c.toUpperCase() : c));
+  return (
+    <div className="flex flex-col gap-2 px-5">
+      <div className="flex gap-2">{'1234567890'.split('').map((c) => one(c))}</div>
+      <div className="flex gap-2">{row('qwertyuiop')}</div>
+      <div className="flex gap-2 px-[4%]">{row('asdfghjkl')}</div>
+      <div className="flex gap-2"><button type="button" tabIndex={-1} aria-label="Big letter" onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => setUp(!up)} className={KEY}><ArrowBigUp size={30} /></button>{row('zxcvbnm')}<button type="button" tabIndex={-1} aria-label="Delete the last one" onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => key('del')} className={KEY}><Delete size={30} /></button></div>
+      <div className="flex gap-2">{one("'")}{one(',')}{one(' ', 'space', 5)}{one('.')}{one('?')}<button type="button" tabIndex={-1} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={done} style={{ flexGrow: 2.4 }} className={cx(KEY, '!bg-brand font-semibold')}>{to === 'ai' ? 'Send' : 'Done'}</button></div>
+    </div>
+  );
+}
+
+/** Where his finger comes down on Kleegr one sees it for a moment. */
+function Touch() {
+  const [at, setAt] = useState<{ x: number; y: number; n: number } | null>(null), n = useRef(0);
+  useEffect(() => {
+    const f = (e: PointerEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!e.isTrusted || !t || !document.getElementById('root')?.contains(t) || useShow.getState().mode !== 'off') return;
+      const r = document.documentElement.getBoundingClientRect(), k = r.width / innerWidth || 1;
+      setAt({ x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k, n: ++n.current });
+      set({ mine: true });
+      const field = t.closest<Field>('input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]),textarea');
+      setTimeout(() => { if (field && document.activeElement === field) set({ to: field, words: field.value }); else if (useOwn.getState().to !== 'ai') set({ to: null }); }, 60);
+    };
+    addEventListener('pointerdown', f, true);
+    return () => removeEventListener('pointerdown', f, true);
+  }, []);
+  return at && <span key={at.n} aria-hidden className="tl-touch" style={{ left: at.x - 60, top: at.y - 60 }} />;
+}
+
+function Button({ Icon, label, onClick, on }: { Icon: React.ElementType; label: string; onClick: () => void; on?: boolean }) {
+  return <button type="button" data-ctl onClick={onClick} aria-pressed={on} className={cx('flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-2xl text-[22px] font-medium leading-7 text-white', on ? 'bg-brand' : 'bg-white/10 active:bg-white/25')}><Icon size={38} strokeWidth={1.9} />{label}</button>;
+}
+
+export function Own({ open }: { open: boolean }) {
+  const a = useAi(3), { mode, line, paused } = useShow(), plays = mode === 'plays', { mine, to, words } = useOwn(), go = useNavigate(), { pathname } = useLocation(), signs = pathname === '/free-demo';
+  const kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), x = TEMPLATES.find((t) => t.key === kit || t.also?.some((b) => b.key === kit)), I = icon(x?.icon), business = useStore((s) => s.account.name);
+  const ai = !plays && !a.rest && !mine;
+  // no customer's phone: what he gets and writes is seen in Kleegr's own conversation
+  useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep); return () => { off(); useLive.setState({ stage: false }); }; }, []);
+  useEffect(() => { set({ mine: false, to: null, words: '' }); }, [visitor, plays]);
+  // he says something, or it does something: it has the control again
+  useEffect(() => { if (a.doing || a.heard) set({ mine: false }); }, [a.doing, a.heard]);
+
+  const take = () => { if (plays) { void Show.stop(); return; } a.t?.rest(); set({ mine: true }); };
+  const give = () => { set({ mine: false }); void a.t?.start(); };
+  const stop = () => { if (plays) Show.pause(!paused); else a.t?.cut(); };
+  const again = () => { if (plays) { Show.again(); return; } const w = a.t?.work, l = w?.last; if (!w || !l || w.busy) return; w.back(); void w.run(l.name, l.args, new AbortController().signal); };
+  const back = () => { if (plays) { Show.again(1); return; } if (signs) { go('/'); return; } if (!a.t?.work.back().ok) go(-1); };
+  const over = () => { if (plays) { Show.again(99); return; } startOver(() => { a.t?.next(); useTall.setState({ wall: true }); }); };
+  const status = plays ? (paused ? 'It waits for you' : 'It plays by itself') : ai ? 'The AI has control' : 'You have control';
+  const now = plays ? line || 'Touch anything. It\'s yours.' : ai ? a.doing || (a.ears ? 'It listens to you' : 'It works in Kleegr') : 'Touch anything in Kleegr. The AI waits.';
+
+  return <>
+    <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: 296 }} className="flex items-center gap-10 bg-[#0b1230] pl-10 pr-7 text-white">
+      <div className="min-w-0 flex-1">
+        <img src={logo} alt="Kleegr" className="h-[50px] brightness-0 invert" />
+        <h1 className="big mt-4 text-[57px] leading-[60px]">Book a free demo.<br />Get a $1,000 credit.</h1>
+        <p className="mt-2.5 text-[23px] leading-[29px] text-[#cbd2e0]">And you&apos;re in the raffle: a free interview with the influencer of your choice.</p>
+      </div>
+      <div className="flex w-[246px] shrink-0 flex-col items-center gap-3">
+        <span className="rounded-2xl bg-white p-2"><QrArt words="https://kleegr.com/show" size={178} /></span>
+        <button type="button" data-ai onClick={() => go('/free-demo')} className="h-[58px] w-full rounded-full bg-brand text-[25px] font-semibold text-white active:bg-[#6f16cc]">Sign up here</button>
+      </div>
+    </section>
+
+    {signs ? null : open ? <>
+      <header data-ai style={{ left: 20, top: 302, width: 1040, height: 140 }} className="flex items-center gap-2"><Voice size={140} /><h2 className="big text-[78px] leading-[84px]">What do you do?</h2><p className="ml-auto pr-3 text-right text-[25px] font-medium leading-8 text-ink-muted">Press it,<br />or just say it.</p></header>
+      <div style={{ left: 20, top: 446, width: 1040, height: 362 }}><Trades way="wall" /></div>
+    </> : <header data-ai aria-live="polite" style={{ left: 12, top: 300, width: 1056, height: 206 }} className="flex items-center gap-4">
+      <Voice size={190} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-4"><p className="line-clamp-1 min-w-0 flex-1 text-[23px] leading-8 text-ink-gray">{to === 'ai' ? 'You write' : a.heard}</p><button type="button" title={business} onClick={() => useTall.setState({ wall: true })} className="flex h-[52px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-brand px-5 text-[22px] font-semibold text-white"><I size={25} />{x?.short ?? business}<ChevronDown size={22} /></button></div>
+        <p className="line-clamp-2 text-[37px] font-semibold leading-[43px] tracking-[-0.02em]">{to === 'ai' ? <>{words}<span className="tl-caret" /></> : a.line}</p>
+        {to !== 'ai' && a.taps.length > 0 && <div className="mt-2.5 flex gap-2.5 overflow-hidden">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} />)}</div>}
+      </div>
+    </header>}
+
+    <section aria-label="Control" style={{ left: 0, bottom: 0, width: 1080, height: to ? 452 : 278 }} className="tl-ctl flex flex-col justify-center gap-4 bg-[#0b1230] text-white">
+      <div className="flex items-center gap-4 px-6">
+        <span className={cx('grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full', ai || plays ? 'bg-brand' : 'bg-[#17a34a]', (ai || (plays && !paused)) && 'kl-ring')}>{ai || plays ? <Bot size={42} strokeWidth={1.8} /> : <Finger size={40} strokeWidth={1.8} />}</span>
+        <div className="min-w-0 flex-1"><p className="text-[36px] font-semibold leading-[42px] tracking-[-0.02em]">{status}</p><p className="truncate text-[23px] leading-8 text-[#cbd2e0]">{now}</p></div>
+        <button type="button" data-ai={plays || undefined} data-ctl onClick={ai || plays ? take : give} className={cx('h-[88px] shrink-0 whitespace-nowrap rounded-full px-11 text-[31px] font-semibold', ai || plays ? 'bg-white text-[#0b1230] active:bg-[#dfe3ee]' : 'bg-brand text-white active:bg-[#6f16cc]')}>{ai || plays ? 'Take over' : 'Let the AI do it'}</button>
+      </div>
+      {to ? <Keys /> : <div className="flex h-[126px] gap-3 px-6">
+        <Button Icon={plays && paused ? Play : Pause} label={plays && paused ? 'Go on' : 'Stop'} onClick={stop} on={plays && paused} />
+        <Button Icon={Redo2} label="Once more" onClick={again} />
+        <Button Icon={Undo2} label="Back" onClick={back} />
+        <Button Icon={RotateCcw} label="Start over" onClick={over} />
+        <Button Icon={Keyboard} label="Type" onClick={() => { if (plays) void Show.stop(); setTimeout(() => set({ to: 'ai', words: '' }), plays ? 900 : 0); useTall.setState({ wall: false }); }} />
+      </div>}
+    </section>
+    <Touch />
+  </>;
+}
