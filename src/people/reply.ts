@@ -36,7 +36,7 @@ export function answer(p: Person, h: Heard): Answer {
   if ((!asks || has(t, /doesn'?t work\? just/)) && has(t, /you'?re (all set|in\b|booked|down for|on the (list|calendar))|you have it|it'?s yours|one is yours|we have you\b/) && !has(t, /reply (c|yes|1)\b|confirm/)) return say({ warm: ['Thank you so much, see you then!'], short: ['great thanks'], careful: ['Thank you. I wrote it down.'], busy: ['Good, thanks.'], formal: ['Thank you. See you then.'] }, 'is coming');
   if (has(t, /reply (c|yes|1)\b|to confirm|please confirm|can you confirm|(see|expect) you (today|tomorrow|on|at|sunday|monday|tuesday|wednesday|thursday|friday)/) && !/ or .*\?/.test(t)) return say({ warm: ['C. Thank you, see you then!'], short: ['C'], careful: ['C. Should I bring anything?'], busy: ['C'], formal: ['Confirmed. See you then.'] }, 'confirmed', { deed: { do: 'confirm' }, time: times[0] });
 
-  const hits = (k: { about: string }) => k.about.split(/[ ,/]+/).filter((x) => x.length > 2 && t.includes(x.toLowerCase())).length, known = [...p.knows].sort((a, b) => hits(b) - hits(a))[0], n = known ? hits(known) : 0;
+  const hits = (k: { about: string }) => k.about.split(/[ ,/]+/).filter((x) => x.length > 2 && new RegExp(`\\b${x.toLowerCase().replace(/[^\w']/g, '')}`).test(t)).length, known = [...p.knows].sort((a, b) => hits(b) - hits(a))[0], n = known ? hits(known) : 0;
   // about one thing that has its own answer: he stays on it
   if (has(t, /supposed to be|didn'?t (come|show)|where are you|we'?re waiting for you/)) return say({ warm: ['Oh no, I\'m so sorry! My ride didn\'t come. I\'m there in twenty minutes.'], short: ['sorry, sick'], careful: ['I\'m sorry. My little one is sick, I should have written.'], busy: ['Sorry. On my way.'], formal: ['I apologize. I am not well today.'] }, 'says why he isn\'t there');
   if (has(t, /missed you (today|yesterday)|want another (time|day)/)) return say({ warm: ['I\'m so sorry, it went right out of my head! Yes, please, any morning this week.'], short: ['sorry! yes, mornings'], careful: ['I\'m sorry, I had it written on the wrong day. Is there something in the morning?'], busy: ['Sorry, hectic day. Yes, early next week.'], formal: ['I apologize. Yes, a weekday morning would suit me.'] }, 'wants another time');
@@ -53,7 +53,6 @@ export function answer(p: Person, h: Heard): Answer {
   if (has(t, /(anything|something) else|is that all|that all\b/)) return say({ warm: ['No, that\'s everything. Thank you so much!'], short: ['no thats it'], careful: ['No, you answered everything. Thank you.'], busy: ['No. Thanks.'], formal: ['No, that is all. Thank you.'] }, 'nothing else', { bye: h.call });
 
   // his own thing, and more than one word brings it up
-  const hits = (k: { about: string }) => k.about.split(/[ ,/]+/).filter((x) => x.length > 2 && new RegExp(`\\b${x.toLowerCase().replace(/[^\w']/g, '')}`).test(t)).length, known = [...p.knows].sort((a, b) => hits(b) - hits(a))[0], n = known ? hits(known) : 0;
   if (n > 1 && !said.includes(known.says)) return { words: known.says, about: known.about };
 
   // not possible, then a time
