@@ -94,7 +94,7 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
     ], now > at(today, 640) ? at(today, 556) : weekday(at(addDays(today, -1), 556)));
   }
   const team = conversations.find((c) => c.id === 'conv_group');
-  if (team) { team.pinned = true; const l = messages.filter((m) => m.conversationId === team.id); l[1]?.body && (l[1].reactions = [{ emoji: '👍', by: 'me' }]); }
+  if (team) { team.pinned = true; const l = messages.filter((m) => m.conversationId === team.id); if (l[0] && +new Date(l[0].createdAt) >= today && now > at(today, 530)) { l.forEach((m, i) => { m.createdAt = new Date(at(today, 484) + i * 4 * MIN).toISOString(); }); team.lastMessageAt = l[l.length - 1].createdAt; } /* "Good morning" stands in the morning, whenever the demo starts */ l[1]?.body && (l[1].reactions = [{ emoji: '👍', by: 'me' }]); }
   else if (staff.length > 2) chat({ group: { name: `${d.account.name}, team`, members: staff.slice(1, 5).map((u) => u.name) }, key: 'group_1' }, [
     { from: staff[1].name, words: `Good morning. ${d.account.work.many} for today are in the calendar.` }, { from: staff[2].name, words: 'Got it, leaving now', face: '👍' }, { from: (staff[3] ?? staff[1]).name, words: `Does anybody have the key for ${d.contacts[8]?.street ?? 'Maple Lane'}?` }, { from: staff[1].name, words: 'It\'s in the office, top drawer' }, { from: (staff[3] ?? staff[1]).name, words: 'Thanks' },
   ], now - 95 * MIN, { pinned: true });

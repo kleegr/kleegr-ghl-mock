@@ -16,7 +16,7 @@ import { AI, OWN_PHONE, useWa } from './state';
 import { Sure } from './ChatList';
 import { VoiceNote } from './VoiceNote';
 
-const YES: Record<string, string> = { remind: 'Yes, send them', sendinvoice: 'Yes, send it', paid: 'Yes, it\'s paid', cancel: 'Yes, cancel it', limit: 'Yes, set it', lost: 'Yes, it\'s lost' };
+const YES: Record<string, string> = { remind: 'Yes, send them', message: 'Yes, send it', sendinvoice: 'Yes, send it', paid: 'Yes, it\'s paid', cancel: 'Yes, cancel it', limit: 'Yes, set it', lost: 'Yes, it\'s lost' };
 /** How long somebody needs to say it. */
 export const secondsFor = (w: string) => Math.max(2, Math.round(w.split(/\s+/).length / 2.7));
 

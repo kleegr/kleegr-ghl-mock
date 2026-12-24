@@ -18,7 +18,8 @@ import { tapes } from './player';
 import { answerInGroup } from './group';
 import { fromLists, tradeAsk } from './lists';
 import { fromTrade, tradeOrder } from './trade';
-import { crew, lastFrom, own, plain, type Own } from './plain';
+import { byDays, crew, lastFrom, later, own, personIn, plain, type Own } from './plain';
+import { teamGroup, toMany } from './who';
 import { AI, useWa } from './state';
 
 type Reply = Omit<WaNote, 'id' | 'at' | 'me'>;
@@ -60,6 +61,8 @@ function doIt(d: Deed): Reply {
   if (d.kind === 'invoice' && go?.focus) { const v = S().invoices.find((x) => x.id === go.focus![1]); if (v) return { body: told(d, r.did), go, deed: { kind: 'sendinvoice', title: `Send ${v.number}`, to: d.to, ref: v.id, words: `Hi ${S().contacts.find((c) => c.id === d.to[0])?.firstName ?? ''}, here's your invoice for ${v.name}, ${usd(v.total)}. You can pay right from your phone.`, risk: 'message' }, state: 'waiting', shows: { kind: 'invoice', ids: [v.id] } }; }
   return { body: told(d, r.did), go, deed: d, state: 'done', shows: shows(d, go) };
 }
+/** Sent to several people at once, after his yes. */
+const toAll = (d: Deed) => { const s = S(), l = d.to.map((id) => s.contacts.find((c) => c.id === id)?.firstName ?? '').filter(Boolean), g = d.name ? teamGroup(s) : undefined, first = (d.words ?? '').replace(/^Hi \{first\}, (about )?/, ''); if (g) { const m = s.waSay(g.id, `${d.name}, ${first}`); if (m) void answerInGroup(g.id, m.id, `${d.name}, ${first}`); } return `Sent to *${l.length} people*, each one in the own chat: ${l.slice(0, 6).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''}.${g ? ` ${d.name} has it in *${g.group!.name}*.` : ''} The answers come in now.`; };
 const ASK: Partial<Record<Deed['kind'], (d: Deed) => string>> = {
   remind: (d) => `That's ${d.to.length} ${d.to.length === 1 ? 'customer' : 'customers'}: ${d.to.slice(0, 4).map((id) => nameOf(S(), id)).join(', ')}${d.to.length > 4 ? ` and ${d.to.length - 4} more` : ''}. Each one gets a friendly text with the own amount and a link to pay. Should I send them?`,
   sendinvoice: (d) => `*${d.title}*\n\nShould I send it?`, paid: (d) => `*${d.title}*\n\nIs that right?`, cancel: (d) => `*${d.title}*\n\nShould I? Nothing is sent to the customer.`, limit: (d) => `*${d.title}*\n\nIs that right?`, lost: (d) => `*${d.title}*\n\nIs that right?`,
@@ -105,7 +108,7 @@ function special(o: Own): Reply {
   if (o.kind === 'hello') { const h = new Date().getHours(); return { body: `Good ${o.part ?? (h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening')} ${s.account.owner.split(' ')[0]}! Tell me what to do, or ask me anything about the business.`, picks: ideas().slice(0, 3) }; }
   if (o.kind === 'answered' || o.kind === 'said') { const m = lastFrom(s, o.id, o.kind === 'said'), who = nameOf(s, o.id), go: Go = { path: '/whatsapp', focus: ['contact', o.id] }; return !m ? { body: `*${who}* never wrote to you.` } : m.direction === 'inbound' ? { body: `${o.kind === 'said' ? '' : 'Yes. '}*${who}* wrote${ago(m.createdAt)}:\n\n_${m.voice ? `Voice note: ${m.body}` : m.body}_`, go, shows: { kind: 'message', ids: [o.id] } } : { body: `*${who}* didn't answer yet. The last word was yours:\n\n_${m.body.slice(0, 160)}_`, go, shows: { kind: 'message', ids: [o.id] }, picks: [`Ask ${who} for an answer`] }; }
   if (o.kind === 'status') { const n = s.contacts.filter((c) => !c.dnd).length; return { body: `${o.instead ? `That's ${n} people, so I'd put it on your *WhatsApp Status*. Everybody sees it, and nobody gets a text he didn't ask for.` : 'Here\'s how it looks.'} Should I post it?`, post: o.words, state: 'waiting', shows: { kind: 'status', ids: [] } }; }
-  const g = s.conversations.find((c) => c.group); if (!g) return { body: 'There\'s no group of the team yet. Open WhatsApp and make one, it takes a moment.' };
+  const g = teamGroup(s); if (!g) return { body: 'There\'s no group of the team yet. Open WhatsApp and make one, it takes a moment.' };
   const m = s.waSay(g.id, o.words); if (m) void answerInGroup(g.id, m.id, o.words); return { body: `I wrote it in *${g.group!.name}*:\n\n_${o.words}_`, go: { path: '/whatsapp', focus: ['conversation', g.id] }, state: 'done', shows: { kind: 'group', ids: [g.id] } };
 }
 const ago = (t: string) => { const d = Math.round((+new Date(new Date().toDateString()) - +new Date(new Date(t).toDateString())) / 864e5); return d < 1 ? ` at ${clock(new Date(t))}` : d === 1 ? ' yesterday' : ` ${d} days ago`; };
@@ -122,10 +125,18 @@ function chosen(said: string): string | undefined {
 }
 const VERBS = /^(text|write|tell|send|remind|add|book|put|schedule|bill|make|call|tag|note|move|cancel|ask|let|invoice)\b/;
 
+/** "Move Klein by two days": his next visit, the same hour. More than one and "everything": he says which. */
+function moveBy(said: string, s: ReturnType<typeof S>): string | Reply | undefined {
+  const m = said.match(/^(?:move|push|delay|postpone|put off|bring)(?: back| off| forward)? (.{2,60}?)(?:'s (?:visit|appointment|meeting))? (?:back |ahead |forward )?((?:by |for )?(?:a couple of|a few|an?|one|two|three|four|five|six|\d+) (?:more )?(?:working |business )?(?:day|week)s?(?: \w+)?)$/i), by = m && byDays(m[2]); if (!m || !by) return undefined;
+  const all = /^(everything|all)\b/i.test(m[1]), who = m[1].replace(/^(everything|all)( (of )?(the )?(visits|appointments|meetings|jobs))?( (with|for|at|of|from))? ?/i, '').replace(/^(the )?(visit|appointment|meeting)s? (with|for|of|at) /i, ''), p = personIn(who, s); if (!p) return undefined;
+  const l = s.appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && !a.blocked && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)), name = nameOf(s, p.id); if (!l.length) return { body: `*${name}* has nothing on the calendar.`, picks: [`Book ${p.lastName || name} tomorrow at 11`] };
+  return all && l.length > 1 ? { body: `*${name}* is on the calendar ${l.length} times:${l.slice(0, 4).map((a) => `\n• ${spoken(a.startTime)}, ${a.title}`).join('')}\n\nThe first one, right?`, picks: [`Move ${name} to ${later(l[0].startTime, by.n)}`] } : `Move ${name} to ${later(l[0].startTime, by.n)}`;
+}
 /** What comes back to these words. Orders are carried out here. */
 export async function reply(words: string): Promise<Reply[]> {
-  const first = clean(words), heard = chosen(first) ?? first, mine = own(heard, S()); if (mine) return [special(mine)]; const said = plain(heard, S()); if (!said) return [{ body: 'I couldn\'t hear that. Hold the button while you speak, and say it once more.', picks: ideas().slice(0, 2) }];
+  const first = clean(words), heard = chosen(first) ?? first, many = toMany(heard, S()); if (many) return [many]; const mine = own(heard, S()); if (mine) return [special(mine)]; const said = plain(heard, S()); if (!said) return [{ body: 'I couldn\'t hear that. Hold the button while you speak, and say it once more.', picks: ideas().slice(0, 2) }];
   const his = await fromTrade(said, S()); if (his) return his;
+  const put = moveBy(said, S()); if (put && typeof put !== 'string') return [put]; if (put) { const x = one(put); if (x) return [x]; }
   const parts = split(said), before = justNow(), whole = parts.length > 1 ? undefined : one(said, before), out: Reply[] = [];
   if (whole) return [whole];
   if (parts.length > 1) { for (const p of parts) { const o = own(p, S()), r = o ? special(o) : one(p, out[out.length - 1] ?? before) ?? counted(plain(p, S())); if (r) out.push(r); if (r && !r.deed && r.picks) break; } if (out.length) return out; const all = one(said); if (all) return [all]; }
@@ -150,7 +161,7 @@ export async function tell(words: string, voice?: Pick<Take, 'secs' | 'wave' | '
   const l = await reply(words); const left = 1150 + Math.min(1100, l.reduce((t, r) => t + r.body.length, 0) * 5) - (performance.now() - began); if (left > 0) await wait(left);
   const out: WaNote[] = []; for (const [i, r] of l.entries()) { if (S().visitor !== rev) break; if (i) { typing(true); await wait(800); } typing(false); out.push(S().addNote({ ...r, me: false })); ping(); } if (mine === turn) typing(false); return out;
 }
-export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n || n.state !== 'waiting') return undefined; if (n.post) { S().changeNote(id, { state: 'done' }); const x = S().addStatus({ words: n.post }); ping(); return S().addNote({ me: false, body: '*It\'s up.* You\'ll see right away who looked at it, and the answers come into your chats.', go: { path: '/whatsapp-status' }, state: 'done', shows: { kind: 'status', ids: [x.id] } }); } if (!n.deed) return undefined; S().changeNote(id, { state: 'done' }); const r = doDeed(n.deed, useStore.getState); ping(); return S().addNote({ me: false, body: n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
+export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n || n.state !== 'waiting') return undefined; if (n.post) { S().changeNote(id, { state: 'done' }); const x = S().addStatus({ words: n.post }); ping(); return S().addNote({ me: false, body: '*It\'s up.* You\'ll see right away who looked at it, and the answers come into your chats.', go: { path: '/whatsapp-status' }, state: 'done', shows: { kind: 'status', ids: [x.id] } }); } if (!n.deed) return undefined; S().changeNote(id, { state: 'done' }); const many = n.deed.kind === 'message' && n.deed.to.length > 1, r = doDeed(n.deed, useStore.getState); if (many) r.go = { path: '/whatsapp', focus: ['contact', n.deed.to[0]] }; ping(); return S().addNote({ me: false, body: many ? toAll(n.deed) : n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
 export function no(id: ID) { S().changeNote(id, { state: 'dropped' }); }
 
 /** What this trade would put on its Status. */

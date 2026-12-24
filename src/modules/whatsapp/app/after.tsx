@@ -3,13 +3,14 @@
  * visit shines on the calendar, the bill in its list. A slim line on top of that page says what was done, shows what the
  * customer writes back, and leads back to the chat. It has its own place, so it covers nothing.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import type { ID, WaNote } from '@/types';
 import { usd } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import { useLive } from '@/people/live';
+import { useOnPage } from '@/people/onpage';
 import { useGo } from '@/components/shell/useGo';
 import { dayKey } from '@/data/hours';
 import { fullName } from '@/utils';
@@ -68,6 +69,8 @@ export function AfterBar() {
   const [read, setRead] = useState(false), back = read ? wrote : undefined; useEffect(() => { setRead(false); if (!here) return; const t = setTimeout(() => setRead(true), 3600); return () => clearTimeout(t); }, [here, after?.id]);
   // he went on to another page: the line goes with the one it belonged to
   useEffect(() => { if (!after) return; const t = setTimeout(() => { if (!here) useWa.setState({ after: null }); }, 900); return () => clearTimeout(t); }, [here, after]);
+  // his answer comes in on this line, so the small message in the corner doesn't say it again (a trade's own page tells that by itself)
+  const his = here && pathname !== '/special' ? after?.who : undefined; useLayoutEffect(() => { if (!his) return; const ids = [his]; useOnPage.setState({ ids }); return () => { if (useOnPage.getState().ids === ids) useOnPage.setState({ ids: [] }); }; }, [his]);
   if (!here || !note) return null; const open = (id: ID) => { useWa.getState().go(id === AI ? AI : S().waChatWith(id)); go('/whatsapp'); };
   return (
     <div data-tour="whatsapp.after" role="status" className="animate-side flex min-h-[60px] shrink-0 items-center gap-3 rounded-tl-xl bg-[#e7f8ee] px-4 py-2 text-[#111b21]">
