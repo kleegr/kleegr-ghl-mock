@@ -2,10 +2,10 @@
  * Chaim's own layout of the tall screen, version A (window.kleegrTall = 4): three parts.
  *   Top     Always there: the code, the free demo, the raffle, a button to sign up.
  *   Center  Kleegr itself, and nothing on it. The AI works in it, and a finger on it takes over.
- *   Bottom  The control, at his hand: the 16 businesses, the AI he talks with, who has the hand, the way back.
+ *   Bottom  The control, at his hand, never lower than 32 inches from the floor: the 16 businesses, the AI he talks with, who has the hand, the way back.
  * No customer's phone: what a customer gets and answers is seen inside Kleegr.
  */
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, Eye, MousePointer2, Pointer, RotateCcw, Undo2, type LucideIcon } from 'lucide-react';
 import { TEMPLATES, templates } from '@/data/industries/templates';
@@ -23,15 +23,20 @@ import { useRows } from './Tall';
 
 const Top = () => (
   <header className="tla-top">
-    <div><p><img src={logo} alt="Kleegr" /><button type="button" data-tour="tall.demo" onClick={() => closing.open({})}>Sign up here</button></p><h1>Book your free demo, get a $1,000 credit.</h1><h2>And you&apos;re in the raffle: a free interview with the influencer of your choice.</h2></div>
-    <span className="tla-code"><QrArt words="https://kleegr.com/show" size={186} /></span>
+    <div><p><img src={logo} alt="Kleegr" /><button type="button" data-tour="tall.demo" onClick={() => closing.open({})}>Sign up here</button></p><h1>Book your free demo, get a <em>$1,000 credit.</em></h1><h2>And you&apos;re in the raffle: a free interview with the influencer of your choice.</h2></div>
+    <span className="tla-code"><QrArt words="https://kleegr.com/show" size={204} /></span>
   </header>
 );
 
-/** One line over Kleegr: what's going on in it. Out of the scene that plays, or out of the store. */
+/** One line over Kleegr: what's going on in it. */
 function Now() {
-  const { mode, line } = useShow(), l = useRows(), x = l[l.length - 1], plays = mode === 'plays', what: ReactNode = plays && line ? line : x ? <><Check size={26} strokeWidth={3} />{x.big}</> : 'This is Kleegr.';
-  return <div className="tla-now"><p key={plays ? line : `${x?.tile} ${x?.small}`}>{what}</p>{plays && <p className="tl-touch"><i />Touch it. It&apos;s yours.</p>}</div>;
+  const { mode, line } = useShow(), who = useControl((x) => x.who), rows = useRows().length, plays = mode === 'plays', what = plays ? line || 'This is Kleegr.' : who === 'you' ? "It's yours. Press anything." : rows ? 'Watch it work.' : 'This is your Kleegr.';
+  return <div className="tla-now"><p key={what}>{what}</p>{(plays || who === 'ai') && <p className="tl-touch"><i />{plays ? "Touch it. It's yours." : 'Touch it to take over'}</p>}</div>;
+}
+/** The lowest strip, too low to press: what Kleegr did by itself, as it happens. */
+function Did() {
+  const l = useRows().slice(-4);
+  return <div className="tla-did">{l.length ? <><h3>Kleegr did this by itself</h3><ul>{l.map((x) => <li key={x.tile}><Check size={28} strokeWidth={3} /><span>{x.big}</span></li>)}</ul></> : <p className="rest">Say it, and it happens.</p>}</div>;
 }
 
 function Businesses({ open }: { open: boolean }) {
@@ -62,5 +67,5 @@ export function ThreeParts() {
   // the phone never comes out: a paper gets signed and an answer comes all the same, and one sees it in Kleegr
   useEffect(() => { useLive.setState({ stage: true }); return useLive.subscribe((s) => { if (!s.stage) useLive.setState({ stage: true }); }); }, []);
   useLayoutEffect(() => { document.documentElement.classList.toggle('tla-open', open); dispatchEvent(new Event('resize')); }, [open]);
-  return <><Top /><Now /><section className={cx('tla-low', open && 'tla-low-open')}><Control /></section></>;
+  return <><Top /><Now /><section className={cx('tla-low', open && 'tla-low-open')}><Control /><Did /></section></>;
 }

@@ -64,32 +64,37 @@ html.kl-t3.kl-below #kl-ai .did,html.kl-t3.kl-below #kl-ai .head{display:none!im
 .tl3 [data-lit]{outline:3px solid #7a2ff0!important;outline-offset:-3px;border-radius:8px;animation:tl-lit 1.2s ease-out}@keyframes tl-lit{from{outline-width:14px;outline-color:#7a2ff000}}
 .tl3>section>div{flex:1;min-height:0;overflow:hidden;container-type:inline-size}
 
-/* 4. Chaim's three parts, version A: the code on top, Kleegr in the middle, the control at the bottom */
-html.kl-t4{--tl-y:296px;--tl-h:1180px;--tla-low:444px}
-html.kl-t4 body{--kl-zoom:1.15}
-.tla-top{position:fixed;left:0;right:0;top:0;height:232px;display:flex;align-items:center;gap:28px;padding:0 24px 0 32px;background:#7a2ff0;color:#fff}
-.tla-top>div{flex:1;min-width:0}.tla-top p{display:flex;align-items:center;justify-content:space-between}.tla-top img{height:50px;width:auto;filter:brightness(0) invert(1)}
-.tla-top button{height:56px;padding:0 28px;border-radius:999px;background:#fff;color:#5b17c4;font-size:23px;font-weight:650}.tla-top button:active{background:#efe8fc}
-.tla-top h1{margin-top:14px;font-size:38px;line-height:46px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.tla-top h2{margin-top:4px;font-size:21px;line-height:28px;font-weight:500;color:#efe6ff;text-wrap:balance}
-.tla-code{flex:none;display:block;padding:6px;border-radius:16px;background:#fff}.tla-code svg{border:0}
-.tla-now{position:fixed;left:0;right:0;top:232px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 32px;background:#f1eafe}
-.tla-now p:first-child{display:flex;align-items:center;gap:12px;min-width:0;white-space:nowrap;font-size:30px;line-height:38px;font-weight:650;letter-spacing:-.015em;color:#121214;animation:kl-in .3s ease-out}.tla-now p svg{color:#067647}.tla-now .tl-touch{margin:0;font-size:24px;white-space:nowrap}
-.tla-low{position:fixed;left:0;right:0;bottom:0;height:var(--tla-low);background:#f8f5fe;border-top:2px solid #e4d8fb}
-html.kl-t4.kl-below #kl-ai{left:0;right:0;bottom:132px;height:310px;border:0;border-radius:0;box-shadow:none;background:none;grid-template-columns:270px 1fr;column-gap:0}
-html.kl-t4.kl-below #kl-ai .orb{width:262px;height:262px;margin-left:8px}
-html.kl-t4.kl-below #kl-ai .say{padding:22px 32px 0 4px}html.kl-t4.kl-below #kl-ai .he{font-size:23px;line-height:30px;min-height:30px;-webkit-line-clamp:1}
-html.kl-t4.kl-below #kl-ai .me{font-size:42px;line-height:49px;margin-top:4px;min-height:98px}html.kl-t4.kl-below #kl-ai .me.long{font-size:32px;line-height:39px}
+/* 4. Chaim's three parts, version A: the code on top, Kleegr in the middle, the control below it.
+   The screen stands on the floor, its lower edge about 27 inches up, about 40 rows an inch: what one presses ends at 1700, below that one only reads. The glass mirrors, so it's light everywhere with strong letters. */
+html.kl-t4{--tl-y:284px;--tl-h:952px}
+html.kl-t4 body{--kl-zoom:1.1}
+.tla-top{position:fixed;left:0;right:0;top:0;height:220px;display:flex;align-items:center;gap:26px;padding:0 20px 0 32px;background:#fff;color:#121214}
+.tla-top>div{flex:1;min-width:0}.tla-top p{display:flex;align-items:center;justify-content:space-between}.tla-top img{height:54px;width:auto}
+.tla-top button{height:62px;padding:0 32px;border-radius:999px;background:#7a2ff0;color:#fff;font-size:25px;font-weight:650}.tla-top button:active{background:#6420cf}
+.tla-top h1{margin-top:12px;font-size:39px;line-height:46px;font-weight:700;letter-spacing:-.022em;white-space:nowrap}.tla-top h1 em{font-style:normal;color:#7a2ff0}.tla-top h2{margin-top:3px;font-size:22px;line-height:28px;font-weight:550;color:#344054;text-wrap:balance}
+.tla-code{flex:none;display:block}.tla-code svg{border:0}
+.tla-now{position:fixed;left:0;right:0;top:220px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 32px;background:#f1eafe}
+.tla-now p:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:32px;line-height:40px;font-weight:650;letter-spacing:-.015em;color:#121214;animation:kl-in .3s ease-out}.tla-now .tl-touch{margin:0;font-size:25px;font-weight:650;white-space:nowrap}
+.tla-low{position:fixed;left:0;right:0;top:1236px;bottom:0;background:#f8f5fe;border-top:2px solid #e4d8fb}
+html.kl-t4.kl-below #kl-ai{left:0;right:0;top:1238px;bottom:auto;height:344px;border:0;border-radius:0;box-shadow:none;background:none;grid-template-columns:262px 1fr;column-gap:0}
+html.kl-t4.kl-below #kl-ai .orb{width:256px;height:256px;margin-left:6px}
+html.kl-t4.kl-below #kl-ai .say{padding:20px 32px 0 4px}html.kl-t4.kl-below #kl-ai .he{font-size:24px;line-height:30px;min-height:30px;-webkit-line-clamp:1;color:#475467}
+html.kl-t4.kl-below #kl-ai .me{font-size:42px;line-height:49px;font-weight:650;margin-top:4px;min-height:98px}html.kl-t4.kl-below #kl-ai .me.long{font-size:32px;line-height:39px}
 html.kl-t4.kl-below #kl-ai .head,html.kl-t4.kl-below #kl-ai .foot,html.kl-t4.kl-below #kl-ai .code{display:none!important}
-html.kl-t4.kl-below #kl-ai .did{display:none}html.kl-t4.kl-below #kl-ai .did:has(.trade){display:flex;margin-top:10px;font-size:20px;flex-wrap:nowrap}html.kl-t4 #kl-ai .did:has(.trade) span{display:none}html.kl-t4 #kl-ai .did .trade{border-color:#c9b3f7;color:#5b17c4;font-weight:600;white-space:nowrap}
-html.kl-t4.kl-below #kl-ai .low{padding:0 32px 14px 4px}html.kl-t4.kl-below #kl-ai .box{height:74px;border-radius:37px;font-size:22px;border-color:#c9b3f7}html.kl-t4.kl-below #kl-ai .wave{width:58px;height:58px}
-.tla-row{position:absolute;left:24px;right:24px;bottom:22px;height:104px;display:grid;grid-template-columns:226px minmax(0,1fr) repeat(3,124px);gap:12px}
+html.kl-t4.kl-below #kl-ai .did{display:none}html.kl-t4.kl-below #kl-ai .did:has(.trade){display:flex;margin-top:12px;font-size:21px;flex-wrap:nowrap}html.kl-t4 #kl-ai .did:has(.trade) span{display:none}html.kl-t4 #kl-ai .did .trade{border-color:#b795f5;color:#5b17c4;font-weight:600;white-space:nowrap}
+html.kl-t4.kl-below #kl-ai .low{padding:0 24px 14px 4px}html.kl-t4.kl-below #kl-ai .box{height:78px;border-radius:39px;font-size:23px;border-color:#b795f5}html.kl-t4.kl-below #kl-ai .wave{width:62px;height:62px}
+.tla-row{position:absolute;left:24px;right:24px;top:350px;height:108px;display:grid;grid-template-columns:226px minmax(0,1fr) repeat(3,124px);gap:12px}
 .tla-row button{border-radius:18px;font-weight:600}
-.tla-mine{display:flex;align-items:center;gap:10px;padding:0 16px;background:#fff;border:2px solid #c9b3f7;color:#3b2a63;font-size:21px;line-height:25px;text-align:left}.tla-mine span{flex:1;min-width:0}.tla-mine svg{flex:none;color:#7a2ff0}
-.tla-who{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:24px;background:#e9defc}.tla-who button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:20px;line-height:24px;color:#5a4a80}.tla-who button[aria-pressed=true]{background:#7a2ff0;color:#fff;box-shadow:0 2px 8px #7a2ff04d}
-.tla-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 6px;background:#fff;border:2px solid #e4d8fb;color:#3b2a63;font-size:17px;line-height:20px}.tla-key svg{color:#7a2ff0}.tla-key:disabled{opacity:.42}.tla-key:active:not(:disabled),.tla-mine:active{background:#f1eafe}
+.tla-mine{display:flex;align-items:center;gap:10px;padding:0 16px;background:#fff;border:2px solid #b795f5;color:#1b1230;font-size:21px;line-height:25px;text-align:left}.tla-mine span{flex:1;min-width:0}.tla-mine svg{flex:none;color:#7a2ff0}
+.tla-who{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:24px;background:#e4d6fc}.tla-who button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:21px;line-height:25px;color:#3b2a63}.tla-who button[aria-pressed=true]{background:#7a2ff0;color:#fff;box-shadow:0 2px 8px #7a2ff04d}
+.tla-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 6px;background:#fff;border:2px solid #d5c2f9;color:#1b1230;font-size:18px;line-height:21px}.tla-key svg{color:#7a2ff0}.tla-key:disabled{opacity:.4}.tla-key:active:not(:disabled),.tla-mine:active{background:#f1eafe}
 /* nobody there: the 16 stand open, and the AI is one line above them */
-.tla-all{position:absolute;left:24px;right:24px;bottom:20px;height:282px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:9px}
-.tla-all button{display:flex;align-items:center;gap:12px;padding:0 16px;border:2px solid #e4d8fb;border-radius:16px;background:#fff;color:#1b1230;font-size:21px;line-height:24px;font-weight:600;text-align:left}.tla-all button svg{flex:none;color:#7a2ff0}.tla-all button[aria-pressed=true]{background:#7a2ff0;border-color:#7a2ff0;color:#fff}.tla-all button[aria-pressed=true] svg{color:#fff}
-html.kl-t4.tla-open.kl-below #kl-ai{bottom:306px;height:134px;grid-template-columns:140px minmax(0,1fr) 400px;grid-template-rows:1fr}
-html.kl-t4.tla-open.kl-below #kl-ai .orb{grid-row:1;width:134px;height:134px;margin-left:12px}html.kl-t4.tla-open.kl-below #kl-ai .say{padding:26px 0 0 14px}html.kl-t4.tla-open.kl-below #kl-ai .me{font-size:40px;line-height:48px;min-height:0;margin-top:0;white-space:nowrap}
-html.kl-t4.tla-open.kl-below #kl-ai .low{grid-column:3;align-self:center;padding:0 24px 0 0}html.kl-t4.tla-open.kl-below #kl-ai .box{height:70px;padding:0 7px 0 24px;font-size:20px}html.kl-t4.tla-open.kl-below #kl-ai .wave{width:56px;height:56px}
+.tla-all{position:absolute;left:24px;right:24px;top:146px;height:312px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.tla-all button{display:flex;align-items:center;gap:12px;padding:0 16px;border:2px solid #d5c2f9;border-radius:16px;background:#fff;color:#121214;font-size:22px;line-height:25px;font-weight:600;text-align:left}.tla-all button svg{flex:none;color:#7a2ff0}.tla-all button[aria-pressed=true]{background:#7a2ff0;border-color:#7a2ff0;color:#fff}.tla-all button[aria-pressed=true] svg{color:#fff}
+html.kl-t4.tla-open.kl-below #kl-ai{height:144px;grid-template-columns:148px minmax(0,1fr) 410px;grid-template-rows:1fr}
+html.kl-t4.tla-open.kl-below #kl-ai .orb{grid-row:1;width:142px;height:142px;margin-left:10px}html.kl-t4.tla-open.kl-below #kl-ai .say{padding:28px 0 0 12px}html.kl-t4.tla-open.kl-below #kl-ai .me{font-size:42px;line-height:50px;min-height:0;margin-top:0;white-space:nowrap}
+html.kl-t4.tla-open.kl-below #kl-ai .low{grid-column:3;align-self:center;padding:0 24px 0 0}html.kl-t4.tla-open.kl-below #kl-ai .box{height:76px;padding:0 7px 0 24px;font-size:20px}html.kl-t4.tla-open.kl-below #kl-ai .wave{width:62px;height:62px}
+/* the lowest strip: only to read */
+.tla-did{position:absolute;left:0;right:0;top:474px;bottom:0;padding:18px 32px 0;background:#fff;border-top:2px solid #e4d8fb}.tla-did h3{font-size:24px;line-height:30px;font-weight:650;color:#7a2ff0}
+.tla-did ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;margin:12px 0 0;padding:0;list-style:none}.tla-did li{display:flex;align-items:center;gap:12px;min-width:0;font-size:29px;line-height:44px;font-weight:600;color:#121214;animation:kl-in .3s ease-out}.tla-did li svg{flex:none;color:#067647}.tla-did li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tla-did .rest{margin-top:42px;font-size:46px;line-height:56px;font-weight:650;letter-spacing:-.02em;text-align:center;color:#121214}
