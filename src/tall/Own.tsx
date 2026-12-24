@@ -53,7 +53,7 @@ function done() {
 }
 
 const KEY = 'grid h-[62px] min-w-0 flex-1 place-items-center rounded-xl border-2 border-brand-line bg-white text-[29px] font-semibold text-ink active:bg-brand active:text-white';
-function Keys() {
+export function Keys() {
   const { words, to } = useOwn(), signs = !!to && to !== 'ai' && inputs().includes(to as HTMLInputElement), mail = signs && /mail/i.test((to as Field).getAttribute('aria-label') ?? ''), [up, setUp] = useState(true), big = !mail && (up || !words || /[.?!] $/.test(words) || (signs && words.endsWith(' ')));
   const press = (k: string) => { key(k); setUp(false); }, hold = (e: React.PointerEvent) => e.preventDefault();
   const one = (k: string, label = k, grow = 1) => <button key={k} type="button" tabIndex={-1} style={{ flexGrow: grow }} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => press(k)} className={KEY}>{label}</button>;
@@ -70,7 +70,7 @@ function Keys() {
 }
 
 /** Where his finger comes down on Kleegr one sees it for a moment. */
-function Touch() {
+export function Touch() {
   const [at, setAt] = useState<{ x: number; y: number; n: number } | null>(null), n = useRef(0);
   useEffect(() => {
     const f = (e: PointerEvent) => {
@@ -94,12 +94,13 @@ function Button({ Icon, label, onClick, on, off }: { Icon: React.ElementType; la
 }
 
 /** "Tomorrow" is only right on the day of the show itself. */
-const until = () => { const d = new Date(), at = d.getMonth() === 11 ? d.getDate() : 0; return `Valid until ${at === 30 ? 'tomorrow, ' : at === 31 ? 'today, ' : ''}December 31.`; };
+export const until = () => { const d = new Date(), at = d.getMonth() === 11 ? d.getDate() : 0; return `Valid until ${at === 30 ? 'tomorrow, ' : at === 31 ? 'today, ' : ''}December 31.`; };
 
 /** Only as many answers as stand there whole, and never one alone: that looks like the only right one. */
 const fitting = (l: string[]) => { let n = 0; const fit = l.filter((x) => { const w = x.length * 12.6 + 62; if (n + w > 780) return false; n += w; return true; }); return fit.length === 1 && n < 540 && fit[0] !== 'Something else' ? [...fit, 'Something else'] : fit; };
 
-export function Own({ open }: { open: boolean }) {
+/** What stands behind every look of his three parts: who has the control, what the keys write into, and what each thing one presses does. */
+export function useControl() {
   const a = useAi(3), { mode, line, paused } = useShow(), plays = mode === 'plays', { mine, to, words } = useOwn(), go = useNavigate(), { pathname } = useLocation(), signs = pathname === '/free-demo';
   const kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), x = TEMPLATES.find((t) => t.key === kit || t.also?.some((b) => b.key === kit)), label = to && to !== 'ai' ? to.getAttribute('aria-label') || to.placeholder || '' : '', I = icon(x?.icon), business = useStore((s) => s.account.name);
   const ai = !plays && !a.rest && !mine;
@@ -125,6 +126,11 @@ export function Own({ open }: { open: boolean }) {
   const status = signs ? 'Your free demo' : plays ? (paused ? 'It waits for you' : 'It plays by itself') : ai ? 'The AI has control' : 'You have control';
   const now = signs ? 'Close it, and your Kleegr is back where it was.' : plays ? line || 'Touch anything. It\'s yours.' : ai ? (a.doing ? 'It works in your Kleegr' : 'It listens to you') : 'Touch anything in Kleegr. The AI waits.';
 
+  return { a, mode, line, paused, plays, mine, to, words, go, signs, x, label, I, business, ai, steps, take, give, stop, again, back, over, status, now, write: () => { if (plays) void Show.stop(); setTimeout(() => set({ to: 'ai', words: '' }), plays ? 900 : 0); useTall.setState({ wall: false }); } };
+}
+
+export function Own({ open }: { open: boolean }) {
+  const { a, line, paused, plays, to, words, go, signs, x, label, I, business, ai, steps, take, give, stop, again, back, over, status, now, write } = useControl();
   return <>
     <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: OWN.top }} className="flex items-center gap-6 bg-white pl-8 pr-4">
       <div className="min-w-0 flex-1">
@@ -160,7 +166,7 @@ export function Own({ open }: { open: boolean }) {
         <Button Icon={Eye} label="Show again" onClick={again} off={!plays && !steps.again} />
         <Button Icon={Undo2} label="Step back" onClick={back} off={!plays && !signs && !steps.back} />
         <Button Icon={RotateCcw} label="Start over" onClick={over} />
-        <Button Icon={Keyboard} label="Type" onClick={() => { if (plays) void Show.stop(); setTimeout(() => set({ to: 'ai', words: '' }), plays ? 900 : 0); useTall.setState({ wall: false }); }} />
+        <Button Icon={Keyboard} label="Type" onClick={write} />
       </div>}
     </section>
     <section aria-label="What Kleegr did" style={{ left: 0, top: OWN.press + 14, width: 1080, height: 1920 - OWN.press - 14 }} className="border-t-2 border-brand-line bg-white px-8 pt-4"><Did signs={signs} /></section>

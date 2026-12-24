@@ -46,3 +46,10 @@ html.tl-own [data-tour="close.page"] > header button { background: #fff; border:
 html.tl-own #root div:has(> span > [aria-label="Which channel to show"]) { gap: 2px; padding-inline: 8px; }
 html.tl-own #root div:has(> span > [aria-label="Which channel to show"]) > h2 { margin-left: 6px; }
 html.tl-own #root div:has(> span > [aria-label="Which channel to show"]) > [aria-label="Search in this talk"] { display: none; }
+/* Design 9, one light. No panel, no line, no frame: only the page, words, and a light from below that is the AI. */
+html.tl.tl-calm { background: #fff; }
+html.tl-calm.tl.tl body { border-radius: 30px; box-shadow: 0 0 0 1px rgb(16 24 40 / .05), 0 60px 110px -40px rgb(76 29 149 / .32), 0 18px 40px -18px rgb(16 24 40 / .16); transition: box-shadow .9s ease; }
+html.tl-calm.tl-lit.tl body { box-shadow: 0 0 0 1px rgb(140 38 242 / .16), 0 0 130px 8px rgb(140 38 242 / .30), 0 60px 110px -40px rgb(76 29 149 / .34); }
+html.tl-calm.tl-signs.tl.tl body { border-radius: 0; box-shadow: none; }
+#tl-air { position: fixed; left: 0; top: 0; width: 1080px; height: 1920px; z-index: -1; pointer-events: none; background: radial-gradient(900px 640px at 50% 108%, rgb(168 122 255 / .55), rgb(196 170 255 / .28) 45%, rgb(255 255 255 / 0) 100%), linear-gradient(#fff, #fff 45%, #fbf9ff); }
+.tl-wheel { -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); touch-action: none; cursor: grab; }
