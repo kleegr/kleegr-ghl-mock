@@ -37,6 +37,7 @@ const onScreen = (words: string) => { const w = words.toLowerCase(), r = documen
 async function beat(b: Beat, my: number): Promise<void> {
   beatAt = performance.now();
   if ('line' in b) { set({ line: b.line }); return; }
+  if ('call' in b) { void Promise.resolve(b.call()).catch(() => undefined); if (b.hold) await rest(b.hold * 1000, my); return; }
   if ('go' in b) { if (nav.path() !== b.go) nav.go(b.go); await rest(300, my); }
   else if ('do' in b) { doing = work!.run(b.do, b.with ?? {}, ctl.signal, () => my === turn).then((r) => { if (!r.ok && my === turn) note(`${b.do}: ${r.say || 'not possible'}`); }); await most(doing, 25_000); }
   else if ('press' in b) { const t = b.near ? { text: b.press, near: b.near } : b.press; for (let i = 0; i < 20 && my === turn && !find(t); i++) await sleep(100); if (my !== turn) return; doing = Hand.click(t).then((ok) => { if (!ok && my === turn) note(`nothing to press: ${b.press}`); }); await most(doing, 5000); }
@@ -86,7 +87,7 @@ export const Show = {
 /** His finger or a key. The first one in the show only ends it, unless it's on one of the trades or on the AI. */
 function touched(e: Event) {
   if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); if (mode === 'off') { if (card) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-  const t = e.target instanceof Element ? e.target : null; if (t?.closest('#kl-ai,#kl-tab,#kl-team')) { void Show.stop(); return; }
+  const t = e.target instanceof Element ? e.target : null; if (t?.closest('#kl-ai,#kl-tab,#kl-team,[data-ai]')) { void Show.stop(); return; }
   if (e.type === 'pointerdown' || e.type === 'keydown') { swallow = performance.now(); void Show.stop(mode === 'plays' ? t?.closest<HTMLElement>('[data-trade]')?.dataset.trade : undefined); } e.preventDefault(); e.stopImmediatePropagation();
 }
 /** The rest of that same touch belongs to it: the click that comes after it presses nothing. */

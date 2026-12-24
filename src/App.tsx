@@ -53,6 +53,8 @@ import { People } from '@/people';
 import { ShowLayer } from '@/show/Show';
 import { Special } from '@/modules/special/Special';
 import { Row } from '@/templates/Row';
+import { Tall } from '@/tall/Tall';
+import { useTall } from '@/tall/state';
 import { Safe, SafePage } from '@/utils/Safe';
 import { useStore } from '@/store/useStore';
 
@@ -71,6 +73,7 @@ function Anew() { const who = useStore((s) => s.visitor); return <AppShell key={
 function Reach() { const go = useNavigate(); useEffect(() => { Object.assign(window, { kleegrGo: go }); }, [go]); return null; }
 
 export default function App() {
+  const tall = useTall((s) => s.design);
   return (
     <Router {...start()}>
       <Routes>
@@ -154,7 +157,7 @@ export default function App() {
       {import.meta.env.VITE_PAGE && <Reach />}
       <div id="kl-people"><Safe small name="people"><People /></Safe></div>
       <Safe small name="free demo door"><CloseDoor /></Safe>
-      <Safe small name="templates"><Row /></Safe>
+      <Safe small name="templates">{tall ? <Tall /> : <Row />}</Safe>
       <Safe small name="assistant"><Assistant /></Safe>
       <Safe small name="the show"><ShowLayer /></Safe>
     </Router>

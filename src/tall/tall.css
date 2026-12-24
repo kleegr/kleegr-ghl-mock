@@ -1,0 +1,18 @@
+/* Only when one of the three designs is on (html.tl). Kleegr's page gets its place on the glass, everything else stands around it. */
+html.tl { overflow: hidden; background: #f9fafb; }
+html.tl.tl body { position: absolute; left: var(--tl-x); top: var(--tl-y); margin: 0; overflow: hidden; transform: scale(var(--tl-z)); transform-origin: 0 0; width: calc(var(--tl-w) / var(--tl-z)); height: calc(var(--tl-h) / var(--tl-z)); min-height: 0; --kl-w: var(--tl-w); --kl-h: var(--tl-h); --vh: calc(var(--tl-h) / 100); }
+html.tl #root { height: 100%; }
+html.tl .h-screen { height: 100% !important; }
+html.tl .min-h-screen { min-height: 100% !important; }
+html.tl #kl-ai, html.tl #kl-tab { display: none !important; }
+html.tl .show-line { display: none; }
+#tl { position: fixed; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 2147480000; pointer-events: none; font-family: Inter, system-ui, sans-serif; color: rgb(var(--ink)); font-size: 14px; line-height: 20px; -webkit-user-select: none; user-select: none; }
+#tl > * { pointer-events: auto; position: absolute; }
+#tl button { touch-action: manipulation; }
+#tl .big { font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
+.tl-in { animation: tl-in .45s cubic-bezier(.2,.9,.25,1.1) both; }
+@keyframes tl-in { from { opacity: 0; transform: translateY(14px); } }
+.tl-call { animation: tl-call 2.2s ease-in-out infinite; }
+@keyframes tl-call { 50% { transform: translateY(-6px); } }
+.tl-row { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tl-in, .tl-call { animation: none; } }

@@ -10,6 +10,8 @@ export type Beat =
   | { press: string; near?: string; hold?: number }
   /** Opens a page. */
   | { go: string; hold?: number }
+  /** Something our own code does. */
+  | { call: () => unknown; hold?: number }
   /** Goes on as soon as these words stand on the screen, after `most` seconds in any case. */
   | { until: string; most?: number; hold?: number }
   /** So many seconds nothing new, so that people can look. */
