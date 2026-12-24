@@ -1,5 +1,5 @@
 import { untouched } from './first';
-import type { Account, Focus, FocusKind, ID, Look, Notification, Pipeline, Product, User } from '@/types';
+import type { Account, DemoData, Focus, FocusKind, ID, Look, Notification, Pipeline, Product, User } from '@/types';
 import { completePlan, HOME_PLAN, type BusinessPlan } from '@/data/business';
 import { clockOffset, realNow, setClock } from '@/data/clock';
 import { COLORS } from '@/data/people';
@@ -8,6 +8,7 @@ import { saidBy, swaps } from './called';
 import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { settingsFor } from './settings';
+import { cardsFor } from './cards';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 import { workMailOf } from '@/data/addresses';
 
@@ -85,7 +86,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
       }
-      set({ ...(o?.anew ? untouched() : {}), ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...settingsFor(was, !!o?.anew, plan.kit !== was.plan.kit || plan.trade !== was.plan.trade), ...(o?.anew ? { focus: null, clock: 0, lastTick: Date.now(), demoRevision: was.demoRevision + 1, visitor: was.visitor + 1 } : {}) });
+      set({ ...(o?.anew ? untouched() : {}), ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...settingsFor(was, !!o?.anew, plan.kit !== was.plan.kit || plan.trade !== was.plan.trade), ...cardsFor(o?.anew ? (next as unknown as DemoData) : { ...(next as unknown as DemoData), made: was.made, ownValues: was.ownValues }, o?.anew ? undefined : was, plan.kit !== was.plan.kit || plan.trade !== was.plan.trade), ...(o?.anew ? { focus: null, clock: 0, lastTick: Date.now(), demoRevision: was.demoRevision + 1, visitor: was.visitor + 1 } : {}) });
     },
     setAccount: (patch) => set((s) => { const kit = industryOf(s.plan.kit), ours = kit && planOf(kit), l = swaps(s.account, { name: patch.name ?? s.account.name, owner: patch.owner ?? s.account.owner }, { name: s.account.name === ours?.name, owner: s.account.owner === ours?.owner });
       const said = l.length ? Object.fromEntries(Object.entries(s).filter(([k, v]) => typeof v === 'object' && !ASIDE.has(k)).map(([k, v]) => [k, saidBy(v, l)])) as Partial<typeof s> : {}, users = (said.users ?? s.users);

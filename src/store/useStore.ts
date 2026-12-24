@@ -7,6 +7,8 @@ import { accountSlice, type AccountSlice } from './account';
 import { aiSlice, type AiSlice } from './ai';
 import { automationSlice, type AutomationSlice } from './automations';
 import { nowIso, spoken } from './base';
+import { stepSince } from './cardRules';
+import { cardsFor, cardsSlice, type CardsSlice } from './cards';
 import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
 import { fieldSlice, type FieldSlice } from './field';
@@ -138,7 +140,7 @@ export interface SendMessageOptions {
 }
 
 export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, OfficeSlice, DeskSlice, PhoneSlice, WatchSlice, WaSlice,
-  PartsSlice, SettingsSlice {
+  PartsSlice, SettingsSlice, CardsSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
   searchOpen: boolean;
@@ -228,9 +230,12 @@ export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlic
   markAllNotificationsRead: () => void;
 }
 
-const fresh = (): DemoData => generateDemoData();
+const fresh = () => { const data: DemoData = generateDemoData(); return { ...data, ...cardsFor(data) }; };
+/** A change on a card doesn't start its days over, only another step does. */
+const stepped = (o: Opportunity, patch: OpportunityPatch, now: string) => ({ stepAt: patch.stageId && patch.stageId !== o.stageId ? now : stepSince(o) });
 
 export const useStore = create<StoreState>((set, get) => ({
+  ...cardsSlice(set, get),
   ...fresh(),
   ...accountSlice(set, get),
   ...moneySlice(set, get),
@@ -663,7 +668,7 @@ export const useStore = create<StoreState>((set, get) => ({
     if (!was) return;
     set((s) => ({
       opportunities: s.opportunities.map((o) =>
-        o.id === id ? { ...o, ...patch, id: o.id, updatedAt: new Date().toISOString() } : o,
+        o.id === id ? { ...o, ...patch, ...stepped(o, patch, nowIso()), id: o.id, updatedAt: nowIso() } : o,
       ),
     }));
     const ref = { kind: 'opportunity' as const, id };
@@ -685,7 +690,7 @@ export const useStore = create<StoreState>((set, get) => ({
     const nowIso = new Date().toISOString();
     set((s) => ({
       opportunities: s.opportunities.map((o) =>
-        target.has(o.id) ? { ...o, ...patch, id: o.id, updatedAt: nowIso } : o,
+        target.has(o.id) ? { ...o, ...patch, ...stepped(o, patch, nowIso), id: o.id, updatedAt: nowIso } : o,
       ),
     }));
   },

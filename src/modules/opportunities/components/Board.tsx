@@ -1,23 +1,28 @@
 /**
  * The board: a column for each stage, 305 wide. A card is dragged with the
  * mouse, or held for a moment with a finger. A press on the name opens the
- * contact, a press on the card opens the window.
+ * contact, a press on the card opens the window. What stands on it, in which
+ * shape, and its colored labels are his own choice (src/store/cards.ts).
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
-import { CalendarPlus, ChevronLeft, ChevronRight, FileText, MessageCircleMore, PhoneCall, SquareCheck, Tag, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
 import { useStore } from '@/store/useStore';
+import type { CardLook, Sign } from '@/store/cards';
+import { labelsOn, say, type Facts } from '@/store/cardRules';
 import { useLit } from '@/people/lit';
 import { Avatar } from '@/components/ui/primitives';
-import { dayYear } from '@/components/talk/channels';
+import { Dots } from '@/modules/office/kit';
 import { spoken } from '@/store/base';
-import { cx, fullName, moneyCents } from '@/utils';
-import { ownerOf, tagsOf, type FieldKey } from '../deals';
+import { cx, moneyCents } from '@/utils';
+import { ownerOf } from '../deals';
 import type { Part } from './DealWindow';
+import { SIGN } from './FieldSide';
+import { Label } from './Label';
 
 export interface BoardProps {
-  pipeline: Pipeline; deals: Opportunity[]; fields: FieldKey[];
+  pipeline: Pipeline; deals: Opportunity[]; look: CardLook; facts: Facts;
   chosen: ID[]; onChoose: (id: ID) => void;
   onOpen: (id: ID, part?: Part) => void; onContact: (contactId: ID, talk?: boolean) => void; onMove: (id: ID, stageId: ID) => void;
 }
@@ -45,7 +50,7 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
   return (
     <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
       <header className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
-        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="grid h-6 w-6 place-items-center text-ink-strong"><ChevronLeft size={16} /></button></p>
+        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
         <p className="text-xs text-ink-gray">{mine.length} {mine.length === 1 ? "opportunity" : "opportunities"} <span className="ml-1.5 font-medium text-ink">{sum}</span></p>
       </header>
       <div ref={setNodeRef} className={cx('min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg pb-2', isOver && 'bg-brand-soft ring-1 ring-inset ring-brand/40')}>
@@ -68,41 +73,39 @@ function Card(p: BoardProps & { deal: Opportunity }) {
       className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come', on || lit ? 'border-brand' : 'border-line', o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
     >
       <Body {...p} />
-      <input type="checkbox" className={cx('tick absolute right-9 top-3.5', !on && 'opacity-0 group-hover:opacity-100 focus:opacity-100')} aria-label={`Choose ${o.name}`} checked={on} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onChange={() => p.onChoose(o.id)} />
+      <input type="checkbox" className={cx('tick absolute top-3.5', p.look.face ? 'right-9' : 'right-2.5', !on && !p.chosen.length && 'opacity-0 group-hover:opacity-100 focus:opacity-100')} aria-label={`Choose ${o.name}`} checked={on} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onChange={() => p.onChoose(o.id)} />
     </div>
   );
 }
 
-function Body({ deal: o, fields, onOpen, onContact }: BoardProps & { deal: Opportunity }) {
-  const users = useStore((s) => s.users);
-  const contact = useStore((s) => s.contacts.find((c) => c.id === o.contactId));
-  const tasks = useStore((s) => s.tasks.filter((t) => t.contactId === o.contactId && t.status !== 'completed').length);
-  const owner = ownerOf(o, users), tags = tagsOf(o, contact), came = useLit((x) => x.card === o.id);
+function Body({ deal: o, look, facts, chosen, onOpen, onContact, onChoose }: BoardProps & { deal: Opportunity }) {
+  const s = useStore.getState(), contact = facts.contact(o.contactId), tags = facts.tagsOf(o), owner = ownerOf(o, facts.data.users), labels = labelsOn(o, facts), came = useLit((x) => x.card === o.id);
   const stop = (press: () => void) => (e: MouseEvent) => { e.stopPropagation(); press(); };
-  const signs: [string, LucideIcon, number, () => void][] = [
-    ['Call', PhoneCall, 0, () => contact && useStore.getState().openDialer(contact.phone)],
-    ['Write', MessageCircleMore, 0, () => onContact(o.contactId, true)],
-    [tags.length ? `Tags: ${tags.join(', ')}` : 'Tags', Tag, tags.length, () => onOpen(o.id, 'tags')],
-    ['Notes', FileText, contact?.notes?.length ?? 0, () => onOpen(o.id, 'notes')],
-    ['Tasks', SquareCheck, tasks, () => onOpen(o.id, 'tasks')],
-    ['Appointments', CalendarPlus, 0, () => onOpen(o.id, 'appointments')],
-  ];
-  const line: Partial<Record<FieldKey, [string, string]>> = {
-    value: ['Value:', moneyCents(o.monetaryValue)], contact: ['Contact:', contact ? fullName(contact) : ''], business: ['Business:', o.businessName ?? ''], source: ['Source:', o.source ?? ''],
-    next: ['Next step:', o.nextFollowUpAt ? dayYear(o.nextFollowUpAt) : ''], created: ['Created on:', dayYear(o.createdAt)], tags: ['Tags:', tags.join(', ')],
+  const signs: Record<Sign, [title: string, n: number, press: () => void]> = {
+    call: ['Call', facts.calls(o), () => contact && s.openDialer(contact.phone)], chat: ['Write', facts.unread(o), () => onContact(o.contactId, true)],
+    tags: [tags.length ? `Tags: ${tags.join(', ')}` : 'Tags', tags.length, () => onOpen(o.id, 'tags')], notes: ['Notes', contact?.notes?.length ?? 0, () => onOpen(o.id, 'notes')],
+    tasks: ['Tasks', facts.tasks(o).length, () => onOpen(o.id, 'tasks')], appointments: ['Appointments', facts.meets(o), () => onOpen(o.id, 'appointments')],
   };
+  const lines = look.fields.map((id) => facts.field(id)).filter((f): f is NonNullable<typeof f> => !!f && !f.hidden).map((f) => ({ f, words: say(f, o), late: !!f.late?.(o) })), shown = look.shape === 'default' ? lines : lines.filter((l) => l.words);
+  const what = (l: (typeof lines)[number]) => l.f.kind === 'tags' && l.words ? <span className="flex flex-wrap gap-1">{tags.map((t) => <span key={t} className="max-w-full truncate rounded-full bg-[#f2f4f7] px-2 text-xs leading-[18px] text-ink-muted">{t}</span>)}</span> : <span className={cx('block truncate', l.late && 'font-medium text-bad')} title={l.words}>{l.words || '-'}</span>;
+  const urgent = !!o.urgent && o.status === 'open', late = !!facts.field('late')?.get(o);
   return (
     <div className="px-2 pb-1.5 pt-2">
       <div className="flex h-7 items-center gap-2">
         <button onClick={stop(() => onContact(o.contactId))} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink hover:underline">{o.name}</button>
-        {fields.includes('owner') && owner && <Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" />}
+        {look.face && owner && <Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" />}
       </div>
-      <dl className="min-h-[50px] space-y-1.5 pb-2 pt-3 text-xs">
-        {came && o.nextFollowUpAt && !fields.includes('next') && <div className="flex animate-in font-semibold text-brand-link"><dt className="w-[115px] shrink-0">Next step:</dt><dd className="min-w-0 truncate">{spoken(+new Date(o.nextFollowUpAt)).replace(/^./, (x) => x.toUpperCase())}</dd></div>}
-        {fields.map((f) => line[f]).filter((x): x is [string, string] => !!x && !!x[1]).map(([k, v]) => <div key={k} className="flex"><dt className="w-[115px] shrink-0 font-medium text-ink-muted">{k}</dt><dd className="min-w-0 truncate text-ink-muted">{v}</dd></div>)}
+      {labels.length > 0 && <div data-tour="opportunities.labels" className="mt-1.5 flex flex-wrap gap-1">{labels.map((t) => <Label key={t.id} tag={t} deal={o} />)}</div>}
+      <dl className={cx('pb-2 text-xs text-ink-muted', look.shape === 'default' ? 'space-y-1.5' : 'space-y-1', labels.length ? 'pt-2' : 'pt-3', look.shape === 'default' && !labels.length && 'min-h-[50px]')}>
+        {came && o.nextFollowUpAt && !look.fields.includes('next') && <div className="flex animate-in font-semibold text-brand-link"><dt className="w-[115px] shrink-0">Next step:</dt><dd className="min-w-0 truncate">{spoken(+new Date(o.nextFollowUpAt)).replace(/^./, (x) => x.toUpperCase())}</dd></div>}
+        {shown.map((l) => look.shape === 'plain' ? <div key={l.f.id}><dt className="sr-only">{l.f.name}</dt><dd className="min-w-0">{what(l)}</dd></div>
+          : <div key={l.f.id} className="flex"><dt className={cx('shrink-0 truncate font-medium', look.shape === 'compact' ? 'mr-1.5 max-w-[115px]' : 'w-[115px] pr-2')} title={l.f.name}>{l.f.name}:</dt><dd className="min-w-0 flex-1">{what(l)}</dd></div>)}
       </dl>
-      <div className="flex items-center gap-2.5 border-t border-line pt-2 text-ink-muted">
-        {signs.map(([label, Icon, n, press]) => <button key={label} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={stop(press)} className="relative grid h-6 w-4 place-items-center hover:text-brand"><Icon size={16} strokeWidth={1.7} />{n > 0 && <span className="absolute -right-2 -top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-brand px-0.5 text-[9px] font-semibold leading-none text-white">{n}</span>}</button>)}
+      <div className="flex items-center gap-2.5 border-t border-line pt-1.5 text-ink-muted">
+        {look.signs.map((k) => { const [label, n, press] = signs[k], [Icon] = SIGN[k]; return <button key={k} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={stop(press)} className="relative grid h-7 w-4 place-items-center before:absolute before:-inset-x-[5px] before:inset-y-0 hover:text-brand"><Icon size={16} strokeWidth={1.7} />{n > 0 && <span className="absolute -right-2 top-0 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-brand px-0.5 text-[9px] font-semibold leading-none text-white">{n}</span>}</button>; })}
+        <span data-tour="opportunities.cardMenu" className="-mr-1 ml-auto" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+          <Dots label={`More for ${o.name}`} items={[...(late ? [{ label: 'See the overdue task', run: () => onOpen(o.id, 'tasks') }] : []), ...(o.status === 'open' && (urgent || !late) ? [{ label: urgent ? 'Not urgent any more' : 'Mark as urgent', run: () => s.markUrgent([o.id], !urgent) }] : []), { label: 'Edit', run: () => onOpen(o.id) }, { label: 'Open the contact', run: () => onContact(o.contactId) }, { label: chosen.includes(o.id) ? 'Unselect' : 'Select', run: () => onChoose(o.id) }]} />
+        </span>
       </div>
     </div>
   );

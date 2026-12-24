@@ -2,10 +2,12 @@
  * Opportunities. One sheet of paper: the pipeline and the buttons on top, the
  * saved lists, the filters, then the board or the table.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronsUpDown, Download, EllipsisVertical, Filter, LayoutGrid, List, Plus, Search, Settings, X, Check } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronsUpDown, Download, EllipsisVertical, Filter, Flame, LayoutGrid, List, Plus, Search, Settings, X, Check } from 'lucide-react';
 import type { ID, Opportunity } from '@/types';
 import { useStore } from '@/store/useStore';
+import { FIRST, RUNNING, type DealList, type Filters } from '@/store/cards';
+import { condWords, factsOf } from '@/store/cardRules';
 import { Button } from '@/components/ui/primitives';
 import { BulkLog, logBulk } from '@/components/BulkLog';
 import { ContactSheet } from '@/components/contact/ContactSheet';
@@ -16,13 +18,15 @@ import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
 import { saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
-import { FIRST, SORTS, STATUSES, countOf, ownerOf, pick, tagsOf, type DealList, type FieldKey } from './deals';
+import { SORTS, STATUSES, countOf, ownerOf, pick } from './deals';
 import { Board } from './components/Board';
 import { DealTable } from './components/DealTable';
 import { DealWindow, type Part } from './components/DealWindow';
 import { Forecast } from './components/Forecast';
 import { PipelineWindow, Pipelines } from './components/Pipelines';
-import { FieldSide, FilterSide } from './components/Sides';
+import { FieldSide } from './components/FieldSide';
+import { FilterSide } from './components/FilterSide';
+import { DealSettings } from './components/SmartTags';
 
 const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }];
 type Menu = 'pipeline' | 'sort' | 'more' | 'stage' | 'owner' | 'status' | null;
@@ -31,23 +35,17 @@ export function Opportunities() {
   const s = useStore();
   const go = useGo();
   const [part, setPart] = useTab('Opportunities', PARTS);
-  const [pipelineId, setPipelineId] = useState(s.pipelines[0]?.id ?? '');
-  const [lists, setLists] = useState<DealList[]>([FIRST]);
-  const [listId, setListId] = useState(FIRST.id);
-  const [words, setWords] = useState('');
-  const [table, setTable] = useState(false);
-  const [fields, setFields] = useState<FieldKey[]>(['value', 'owner']);
   const [chosen, setChosen] = useState<ID[]>([]);
   const [open, setOpen] = useState<{ id?: ID; part?: Part } | null>(null);
   const [sheet, setSheet] = useState<{ id: ID; talk?: boolean } | null>(null);
-  const [side, setSide] = useState<'filters' | 'fields' | 'pipeline' | null>(null);
+  const [side, setSide] = useState<'filters' | 'fields' | 'settings' | 'list' | 'pipeline' | null>(null);
   const [menu, setMenu] = useState<Menu>(null);
 
-  const pipeline = s.pipelines.find((p) => p.id === pipelineId) ?? s.pipelines[0];
-  const list = lists.find((l) => l.id === listId) ?? lists[0];
-  const change = (patch: Partial<DealList>) => setLists(lists.map((l) => (l.id === list.id ? { ...l, ...patch } : l)));
-  const byId = useMemo(() => new Map(s.contacts.map((c) => [c.id, c])), [s.contacts]);
-  const deals = useMemo(() => pick(s.opportunities.filter((o) => o.pipelineId === pipeline?.id), list.filters, list.sort, words, (id) => byId.get(id)), [s.opportunities, pipeline?.id, list, words, byId]);
+  const view = s.boardView[0], { words, table } = view, look = s.cardLook[0], facts = factsOf(s), setPipelineId = (pipeline: ID) => s.setBoard({ pipeline });
+  const pipeline = s.pipelines.find((p) => p.id === view.pipeline) ?? s.pipelines[0], lists = s.dealLists, list = lists.find((l) => l.id === view.list) ?? lists[0];
+  const change = (patch: Partial<DealList>) => s.changeDealList(list.id, patch), filter = (conds: Filters['conds']) => change({ filters: { ...list.filters, conds } });
+  const here = useMemo(() => s.opportunities.filter((o) => o.pipelineId === pipeline?.id), [s.opportunities, pipeline?.id]);
+  const deals = useMemo(() => pick(here, list.filters, list.sort, words, facts), [here, list, words, facts]);
   const picked = chosen.filter((id) => deals.some((o) => o.id === id));
 
   useFocus(['opportunity', 'pipeline'], (id, kind) => {
@@ -57,13 +55,13 @@ export function Opportunities() {
     if (kind === 'opportunity' && deal) { setPipelineId(deal.pipelineId); setOpen({ id }); }
   });
   const lit = useLit((x) => x.card);
-  useEffect(() => { const o = lit && useStore.getState().opportunities.find((x) => x.id === lit); if (o) { setPart('opportunities'); setPipelineId(o.pipelineId); setListId(FIRST.id); setWords(''); setTable(false); setOpen(null); } }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const o = lit && useStore.getState().opportunities.find((x) => x.id === lit); if (o) { setPart('opportunities'); s.showAllDeals(o.pipelineId); s.setBoard({ table: false }); setOpen(null); } }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
 
   if (!pipeline) return null;
   const move = (id: ID, stageId: ID) => { s.moveOpportunity(id, stageId); s.pushToast({ title: `Moved to ${pipeline.stages.find((x) => x.id === stageId)?.name}`, variant: 'success' }); };
   const many = (what: string, press: () => void) => { press(); logBulk('opportunities', what, picked.length); s.pushToast({ title: `${what}: ${picked.length} opportunities`, variant: 'success' }); setChosen([]); setMenu(null); };
-  const toFile = (l: Opportunity[]) => { saveTable('opportunities', [['Opportunity', 'Contact', 'Stage', 'Value', 'Status', 'Owner', 'Tags', 'Created on'], ...l.map((o) => { const c = byId.get(o.contactId); return [o.name, c ? fullName(c) : '', pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '', String(o.monetaryValue), o.status, ownerOf(o, s.users)?.name ?? '', tagsOf(o, c).join(', '), dayYear(o.createdAt)]; })]); s.pushToast({ title: `${l.length} opportunities saved as a file`, variant: 'success' }); };
+  const toFile = (l: Opportunity[]) => { saveTable('opportunities', [['Opportunity', 'Contact', 'Stage', 'Value', 'Status', 'Owner', 'Tags', 'Created on'], ...l.map((o) => { const c = facts.contact(o.contactId); return [o.name, c ? fullName(c) : '', pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '', String(o.monetaryValue), o.status, ownerOf(o, s.users)?.name ?? '', facts.tagsOf(o).join(', '), dayYear(o.createdAt)]; })]); s.pushToast({ title: `${l.length} opportunities saved as a file`, variant: 'success' }); };
 
   const pill = 'flex h-[30px] items-center gap-1.5 rounded-full border border-[#b2ccff] bg-[#eff4ff] px-3 text-sm font-medium text-brand-link hover:bg-brand-soft';
   const pop = 'animate-pop absolute top-full z-30 mt-1 rounded-lg border border-line bg-surface py-1 shadow-pop';
@@ -88,24 +86,25 @@ export function Opportunities() {
                   </span>
                 )}
               </span>
-              <span className="rounded-full bg-[#eff4ff] px-3 text-sm font-medium leading-7 text-brand-link">{deals.length} opportunities</span>
+              <span className="rounded-full bg-[#eff4ff] px-3 text-sm font-medium leading-7 text-brand-link">{deals.length} {deals.length === 1 ? 'opportunity' : 'opportunities'}</span>
               <div className="ml-auto flex items-center gap-2.5">
-                <span data-tour="opportunities.viewToggle" className="mr-1 flex h-[33px] overflow-hidden rounded border border-line-strong">{([[false, LayoutGrid, 'Board'], [true, List, 'List']] as const).map(([v, Icon, label]) => <button key={label} aria-label={label} aria-pressed={table === v} title={label} onClick={() => setTable(v)} className={cx('grid w-9 place-items-center first:border-r first:border-line-strong', table === v ? 'bg-[#eff4ff] text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={16} /></button>)}</span>
+                <span data-tour="opportunities.viewToggle" className="mr-1 flex h-[33px] overflow-hidden rounded border border-line-strong">{([[false, LayoutGrid, 'Board'], [true, List, 'List']] as const).map(([v, Icon, label]) => <button key={label} aria-label={label} aria-pressed={table === v} title={label} onClick={() => s.setBoard({ table: v })} className={cx('grid w-9 place-items-center first:border-r first:border-line-strong', table === v ? 'bg-[#eff4ff] text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={16} /></button>)}</span>
                 <Button size="sm" variant="secondary" className="!text-brand-link" onClick={() => go('/contacts?tab=imports')}><Download size={15} />Import</Button>
                 <Button size="sm" data-tour="opportunities.add" onClick={() => setOpen({})}><Plus size={16} />Add opportunity</Button>
-                <span data-pop className="relative"><button onClick={press('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><EllipsisVertical size={18} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-52')}><button className={row} onClick={() => { setMenu(null); toFile(deals); }}>Save as a file</button><button className={row} onClick={() => { setMenu(null); setPart('pipelines'); }}>Change the pipelines</button></span>}</span>
+                <span data-pop className="relative"><button data-tour="opportunities.more" onClick={press('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><EllipsisVertical size={18} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-56')}><button className={row} onClick={() => { setMenu(null); setSide('settings'); }}>Opportunity settings</button><button className={row} onClick={() => { setMenu(null); toFile(deals); }}>Save as a file</button><button className={row} onClick={() => { setMenu(null); setPart('pipelines'); }}>Change the pipelines</button></span>}</span>
               </div>
             </div>
 
-            <div className="flex h-9 shrink-0 items-stretch gap-2.5 border-b border-line px-6">
-              {lists.map((l) => <span key={l.id} className={cx('flex items-center gap-1 border-b-[3px] text-sm font-medium text-ink-gray', l.id === list.id ? 'border-brand' : 'border-transparent')}><button onClick={() => setListId(l.id)} className="flex h-full items-center gap-1.5 px-2.5"><List size={16} />{l.name}</button>{l.id !== FIRST.id && l.id === list.id && <button aria-label={`Close ${l.name}`} onClick={() => { setLists(lists.filter((x) => x.id !== l.id)); setListId(FIRST.id); }} className="pr-1.5"><X size={13} /></button>}</span>)}
-              <button onClick={() => { const id = `list_${Date.now()}`; setLists([...lists, { ...list, id, name: `My list ${lists.length}` }]); setListId(id); setSide('filters'); }} className="flex items-center gap-1.5 px-1 text-sm font-medium text-ink-gray hover:text-ink"><Plus size={15} className="text-ink" />List</button>
+            <div className="no-bar flex h-9 shrink-0 items-stretch gap-2.5 overflow-x-auto border-b border-line px-6">
+              {lists.map((l) => <span key={l.id} data-id={l.id} className={cx('flex shrink-0 items-center gap-1 border-b-[3px] text-sm font-medium text-ink-gray', l.id === list.id ? 'border-brand' : 'border-transparent')}><button onClick={() => { s.setBoard({ list: l.id }); setChosen([]); }} aria-pressed={l.id === list.id} className="flex h-full items-center gap-1.5 px-2.5"><List size={16} />{l.name}</button>{l.id !== FIRST && l.id === list.id && <button aria-label={`Close ${l.name}`} onClick={() => s.removeDealList(l.id)} className="grid h-full w-7 place-items-center"><X size={14} /></button>}</span>)}
+              <button data-tour="opportunities.newList" onClick={() => setSide('list')} className="flex shrink-0 items-center gap-1.5 px-1 text-sm font-medium text-ink-gray hover:text-ink"><Plus size={15} className="text-ink" />List</button>
             </div>
 
             <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 px-6 py-2">
               {picked.length ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="mr-1 font-medium text-ink">{picked.length} chosen</span>
+                  <Button size="sm" variant="secondary" onClick={() => many('Marked urgent', () => s.markUrgent(picked, true))}><Flame size={14} className="text-bad" />Mark urgent</Button>
                   {([['stage', 'Change stage', pipeline.stages.map((x) => [x.id, x.name])], ['status', 'Change status', STATUSES.map((x) => [x.value, x.label])], ['owner', 'Change owner', s.users.map((u) => [u.id, u.name])]] as [Menu, string, [string, string][]][]).map(([m, label, options]) => (
                     <span key={label} data-pop className="relative"><Button size="sm" variant="secondary" onClick={press(m)}>{label}<ChevronDown size={14} /></Button>{menu === m && <span className={cx(pop, 'left-0 max-h-72 w-52 overflow-y-auto')}>{options.map(([v, l]) => <button key={v} className={row} onClick={() => many(label, () => (m === 'stage' ? picked.forEach((id) => s.moveOpportunity(id, v)) : s.bulkUpdateOpportunities(picked, m === 'owner' ? { ownerId: v } : { status: v as Opportunity['status'] })))}>{l}</button>)}</span>}</span>
                   ))}
@@ -115,30 +114,32 @@ export function Opportunities() {
                 </div>
               ) : (
                 <>
-                  <button onClick={() => setSide('filters')} className={pill}><Filter size={14} />Advanced filters{filters > 0 && ` (${filters})`}</button>
-                  <span data-pop className="relative"><button onClick={press('sort')} className={pill}><ChevronsUpDown size={14} />Sort (1)</button>
-                    {menu === 'sort' && <span className={cx(pop, 'left-0 w-52')}>{SORTS.map(([by, label]) => <button key={by} className={row} onClick={() => change({ sort: { by, up: list.sort.by === by ? !list.sort.up : by === 'name' } })}><span className="flex-1">{label}</span>{list.sort.by === by && <span className="text-13 text-brand">{by === 'name' ? (list.sort.up ? 'A to Z' : 'Z to A') : by === 'value' ? (list.sort.up ? 'lowest first' : 'highest first') : list.sort.up ? 'oldest first' : 'newest first'}</span>}</button>)}</span>}
+                  <button data-tour="opportunities.filters" onClick={() => setSide('filters')} className={pill}><Filter size={14} />Advanced filters{filters > 0 && ` (${filters})`}</button>
+                  <span data-pop className="relative"><button data-tour="opportunities.sort" onClick={press('sort')} className={pill}><ChevronsUpDown size={14} />Sort (1)</button>
+                    {menu === 'sort' && <span className={cx(pop, 'left-0 w-64')}>{SORTS.map(([by, label, usual, turned]) => <button key={by} aria-pressed={list.sort.by === by} className={cx(row, '!h-10', list.sort.by === by && 'bg-[#f2f4f7]')} onClick={() => change({ sort: { by, up: list.sort.by === by ? !list.sort.up : by === 'name' } })}><span className="flex-1">{label}</span>{list.sort.by === by && <span className="text-13 text-brand">{list.sort.up ? turned : usual}</span>}</button>)}</span>}
                   </span>
+                  {list.filters.conds.length > 0 && <span data-tour="opportunities.shownNow" className="flex flex-wrap items-center gap-1.5">{list.filters.conds.map((c, i) => <Fragment key={i}>{i > 0 && list.filters.any && <span className="text-13 text-ink-gray">or</span>}<button onClick={() => filter(list.filters.conds.filter((_, j) => j !== i))} aria-label={`Take out: ${condWords(c, facts)}`} className="flex h-[30px] items-center gap-1.5 rounded-full bg-[#f2f4f7] pl-3 pr-2 text-13 font-medium text-ink-strong hover:bg-line">{condWords(c, facts).replace(/^Smart tag is /, '')}<X size={13} className="text-ink-gray" /></button></Fragment>)}<button onClick={() => filter([])} className="h-[30px] px-1.5 text-13 font-medium text-brand-link">Show all</button></span>}
                 </>
               )}
               <div className="ml-auto flex items-center gap-3">
-                <label className="flex h-9 w-[273px] max-w-full items-center gap-2.5 rounded-lg border border-line px-3 text-ink-strong focus-within:border-brand"><Search size={18} /><input value={words} onChange={(e) => setWords(e.target.value)} placeholder="Search opportunities" aria-label="Search opportunities" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />{words && <button onClick={() => setWords('')} aria-label="Clear"><X size={14} /></button>}</label>
+                <label className="flex h-9 w-[273px] max-w-full items-center gap-2.5 rounded-lg border border-line px-3 text-ink-strong focus-within:border-brand"><Search size={18} /><input value={words} onChange={(e) => s.setBoard({ words: e.target.value })} placeholder="Search opportunities" aria-label="Search opportunities" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />{words && <button onClick={() => s.setBoard({ words: '' })} aria-label="Clear"><X size={14} /></button>}</label>
                 <button data-tour="opportunities.manageFields" onClick={() => setSide('fields')} className="flex h-9 items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"><Settings size={16} />Manage fields</button>
               </div>
             </div>
 
             <div className="min-h-0 flex-1">
               {table
-                ? <DealTable pipeline={pipeline} deals={deals} chosen={chosen} setChosen={setChosen} sort={list.sort} onSort={(sort) => change({ sort })} onOpen={(id) => setOpen({ id })} onContact={(id) => setSheet({ id })} />
-                : <Board pipeline={pipeline} deals={deals} fields={fields} chosen={chosen} onChoose={(id) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} onOpen={(id, p) => setOpen({ id, part: p })} onContact={(id, talk) => setSheet({ id, talk })} onMove={move} />}
+                ? <DealTable pipeline={pipeline} deals={deals} facts={facts} chosen={chosen} setChosen={setChosen} sort={list.sort} onSort={(sort) => change({ sort })} onOpen={(id) => setOpen({ id })} onContact={(id) => setSheet({ id })} />
+                : <Board pipeline={pipeline} deals={deals} look={look} facts={facts} chosen={chosen} onChoose={(id) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} onOpen={(id, p) => setOpen({ id, part: p })} onContact={(id, talk) => setSheet({ id, talk })} onMove={move} />}
             </div>
           </>
         )}
 
       {open && <DealWindow key={open.id ?? 'new'} id={open.id} start={open.part} pipelineId={pipeline.id} onClose={() => setOpen(null)} onFields={() => { setOpen(null); setSide('fields'); }} />}
       {sheet && <ContactSheet id={sheet.id} start={sheet.talk ? 'contact' : 'opportunities'} onClose={() => setSheet(null)} />}
-      {side === 'filters' && <FilterSide value={list.filters} onApply={(f) => change({ filters: f })} onClose={() => setSide(null)} />}
-      {side === 'fields' && <FieldSide value={fields} onApply={setFields} onClose={() => setSide(null)} />}
+      {(side === 'filters' || side === 'list') && <FilterSide naming={side === 'list'} value={list.filters} deals={here} onApply={(f) => change({ filters: f })} onSave={(name, f) => s.addDealList(name, f, list.sort)} onClose={() => setSide(null)} />}
+      {side === 'fields' && <FieldSide onTags={() => setSide('settings')} onClose={() => setSide(null)} />}
+      {side === 'settings' && <DealSettings deals={here.filter((o) => RUNNING.status.includes(o.status))} onFields={() => setSide('fields')} onClose={() => setSide(null)} />}
       {side === 'pipeline' && <PipelineWindow onClose={() => setSide(null)} onMade={setPipelineId} />}
     </div>
   );
