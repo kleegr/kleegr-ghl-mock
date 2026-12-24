@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import logo from '@/assets/kleegr-logo.svg';
 import { Close } from '@/modules/close/Close';
 import { closing } from '@/modules/close';
+import { CREDIT, LINK, RAFFLE, SMALL, valid } from '@/modules/close/offer';
 import { QrArt } from '@/modules/office/QrArt';
 import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
@@ -15,9 +16,9 @@ function Top() {
   const signs = useFrame((s) => s.signs);
   return (
     <Place part="top" className="fr-top">
-      <div className="fr-say"><img src={logo} alt="Kleegr" /><p><b>Book your free demo.<br />Get a <em>$1,000 credit.</em></b><span>And you&apos;re in the raffle: a free interview with the influencer of your choice.</span></p></div>
+      <div className="fr-say"><img src={logo} alt="Kleegr" /><p><b>Book your free demo today to receive a <em>{CREDIT} Kleegr credit.</em></b><small>{SMALL}</small><small>{valid()}</small><span>{RAFFLE}</span></p></div>
       <button type="button" data-tour="frame.sign_up" aria-pressed={signs} className="fr-sign" onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? 'Back to Kleegr' : 'Sign up here'}</button>
-      <div className="fr-code"><QrArt words="https://kleegr.com/show" size={196} /><span>kleegr.com/show</span></div>
+      <div className="fr-code"><QrArt words={LINK} size={196} /><span>kleegr.com/show</span></div>
     </Place>);
 }
 
@@ -29,4 +30,7 @@ function Signs() {
   return signs ? <div className="fixed inset-0 z-[70] bg-surface"><Safe name="free demo"><Close over /></Safe></div> : null;
 }
 
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Signs /></> : null; }
+/** While it plays by itself, the show's own words stand quietly at the foot (show/Show.tsx looks for data-show-line). */
+const Words = () => <Place part="talk" className="fr-words"><div data-show-line /></Place>;
+
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Signs /></> : null; }

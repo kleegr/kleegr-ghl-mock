@@ -1,5 +1,5 @@
 /** What all pages of Commerce are made of, in the sizes of the real one. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
@@ -55,7 +55,7 @@ export function Th({ children, by, sort, onSort, className }: { children?: React
 }
 
 /** Without a sign of its own it's a bill, torn off at the foot. */
-export const RoundIcon = ({ icon: Icon }: { icon?: LucideIcon }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-ink-muted">{Icon ? <Icon size={18} strokeWidth={1.7} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3h7.6A2.2 2.2 0 0 1 16 5.2V17l-2-1.4L12 17l-2-1.4L8 17l-2-1.4L4 17Z" /></svg>}</span>;
+export const RoundIcon = ({ icon: Icon }: { icon?: ComponentType<{ size?: number; strokeWidth?: number }> }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-ink-muted">{Icon ? <Icon size={18} strokeWidth={1.7} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3h7.6A2.2 2.2 0 0 1 16 5.2V17l-2-1.4L12 17l-2-1.4L8 17l-2-1.4L4 17Z" /></svg>}</span>;
 export const Person = ({ name }: { name: string }) => <span className="flex min-w-0 items-center gap-2.5"><Avatar name={name} size="sm" /><span className="truncate text-ink-muted">{name}</span></span>;
 
 export interface MenuItem { label: string; icon?: LucideIcon; onPress: () => void; bad?: boolean; off?: boolean }

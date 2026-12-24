@@ -12,6 +12,7 @@ import { GlobalDialer } from './GlobalDialer';
 import { PartsLayer } from '@/parts/Layer';
 import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
+import { AfterBar } from '@/modules/whatsapp/app/after';
 import { Safe } from '@/utils/Safe';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
@@ -47,6 +48,7 @@ export function AppShell() {
         <HomeBar />
         {!full && !own && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
+        <Safe small name="after a voice note"><AfterBar /></Safe>
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Outlet />

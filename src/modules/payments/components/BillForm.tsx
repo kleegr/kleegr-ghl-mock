@@ -1,7 +1,6 @@
 /** One screen to write an invoice or an estimate, with the paper beside it. Also one price in several invoices. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronLeft, Ellipsis, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
-import { useShell } from '@/components/shell/useShell';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Ellipsis, Plus, Save, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { chargeOf, taxNow } from '@/store/commerce';
 import { cameIn, cut, nextEstimate, nextInvoice, taxOf } from '@/store/money';
@@ -13,6 +12,7 @@ import { cash, EVERY, fieldDay, fromField } from '../lib/words';
 import { CustomerField } from './CustomerField';
 import { AREA, FIELD, Label } from './parts';
 import { isOff, Sheet } from './Sheet';
+import { Part, Writing } from './Writing';
 
 export interface FormStart { kind: 'invoice' | 'estimate'; /** change this one */ id?: ID; contactId?: ID; /** the estimate it's made out of */ from?: ID; /** the signed paper it's for */ paper?: ID; parts?: boolean; every?: Invoice['recurring'] }
 interface LineIn { name: string; qty: string; price: string; productId?: ID }
@@ -34,7 +34,6 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
   const first = old?.number ?? (invoice ? nextInvoice(s.invoices) : nextEstimate(s.estimates)), [no, setNo] = useState(() => first.replace(/\D/g, '')), [issued, setIssued] = useState(() => fieldDay(old?.issuedAt ?? Date.now())), [picking, setPicking] = useState(!contactId);
   const [off, setOff] = useState<string | null>(() => { const l = base?.lineItems.filter(isOff) ?? []; return l.length ? String(round(l.reduce((t, x) => t - x.qty * x.unitPrice, 0))) : null; }), always = taxNow(commerce), [rate, setRate] = useState<string | null>(() => { const x = old ?? from; return x ? (x.taxed ? String(x.taxed.rate) : x.tax ? String(rateOf(x)) : null) : always ? String(always.rate) : null; });
   const [terms, setTerms] = useState(() => !!note), [repeat, setRepeat] = useState(() => !!every);
-  useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
   const [split, setSplit] = useState(!!start.parts), [parts, setParts] = useState<PartIn[]>(() => evenly(3));
 
   const items: { name: string; qty: number; unitPrice: number; productId?: ID }[] = [...lines.filter((l) => l.name.trim() || l.price).map((l) => ({ name: l.name.trim() || 'Item', qty: Number(l.qty) || 0, unitPrice: Number(l.price) || 0, productId: l.productId })), ...(Number(off) > 0 ? [{ name: 'Discount', qty: 1, unitPrice: -Number(off) }] : [])], total = round(items.reduce((t, l) => t + l.qty * l.unitPrice, 0)), same = !!old?.tax && !old.taxed && Number(rate) === rateOf(old) && total === old.subtotal,
@@ -63,14 +62,10 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
 
   const before = items.filter((l) => l.unitPrice >= 0).reduce((t, l) => t + l.qty * l.unitPrice, 0), who = contacts.find((c) => c.id === contactId), word = invoice ? 'invoice' : 'estimate';
   return (
-    <div data-tour="payments.invoiceModal" className="flex h-full min-h-0 flex-col bg-surface">
-      <div className="z-20 grid min-h-[60px] shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-line bg-surface px-4 md:px-6">
-        <button type="button" onClick={onClose} className="flex h-9 items-center gap-1.5 rounded-md pr-2 text-sm font-medium text-ink hover:bg-surface-sunken"><ChevronLeft size={22} />Back</button>
-        <label className="mx-auto flex h-9 w-full max-w-[280px] items-center gap-2.5 rounded-lg border border-line px-3 focus-within:border-brand"><Pencil size={15} className="shrink-0 text-ink-strong" /><input aria-label={invoice ? 'Invoice name' : 'Estimate name'} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder={items[0]?.name ?? `New ${word}`} className="min-w-0 flex-1 bg-transparent text-center text-sm font-medium text-ink outline-none placeholder:text-ink" /><span className="hidden shrink-0 text-13 text-ink-gray md:inline">{(name || items[0]?.name || '').length} / 100</span></label>
-        <div className="flex items-center gap-3">{missing && <span className="hidden text-13 text-ink-gray xl:inline">{missing}</span>}<Button variant="secondary" size="lg" disabled={!!missing} title={missing || undefined} data-tour="payments.save" onClick={() => save(false)}><Save size={16} />Save</Button><Button size="lg" disabled={!!missing} title={missing || undefined} data-tour="payments.invoiceSubmit" onClick={() => save(true)}>{old && old.status !== 'draft' ? 'Send again' : 'Send'}</Button></div>
-      </div>
-      <div className="no-bar min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)]">
-        <div className="space-y-8 p-4 md:p-6 lg:min-h-0 lg:overflow-y-auto">
+    <Writing
+      data-tour="payments.invoiceModal" label={invoice ? 'Invoice name' : 'Estimate name'} name={name} empty={items[0]?.name ?? `New ${word}`} onName={setName} onBack={onClose}
+      buttons={<>{missing && <span className="hidden text-13 text-ink-gray xl:inline">{missing}</span>}<Button variant="secondary" size="lg" disabled={!!missing} title={missing || undefined} data-tour="payments.save" onClick={() => save(false)}><Save size={16} />Save</Button><Button size="lg" disabled={!!missing} title={missing || undefined} data-tour="payments.invoiceSubmit" onClick={() => save(true)}>{old && old.status !== 'draft' ? 'Send again' : 'Send'}</Button></>}
+      left={<>
           <Part title="Business & Customer Information" line={`Add your business and the customer information to this ${word}`}>
             <div className="grid gap-6 sm:grid-cols-2">
               <div><h3 className={SMALL}>Business Information</h3><p className="text-sm font-medium text-ink">{account.name}</p><p className="mt-1 text-sm text-ink-muted">{account.phone}</p><p className="text-sm text-ink-muted">{account.website}</p></div>
@@ -122,17 +117,13 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
             {terms && <Label text="Terms and Conditions" className="mb-3 [&>span]:sr-only"><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Thank you. Questions? Call us." className={AREA} /></Label>}
             {invoice && !split && <><Option label="Repeat this invoice" on={repeat} onFlip={() => { setRepeat(!repeat); setEvery(repeat ? '' : 'monthly'); }} />{repeat && <Every value={every} onChange={(v) => { setEvery(v); if (!v) setRepeat(false); }} />}</>}
           </Part>
-        </div>
-        <div className="border-line bg-surface-sunken p-4 md:p-6 lg:min-h-0 lg:overflow-y-auto lg:border-l">
-          <Sheet className="mx-auto max-w-[640px]" account={account} bill={{ kind, number, name: title, contact: who, items: split && items.length ? [{ productId: '', name: `${title}, ${parts[0].label || 'part 1'}`, qty: 1, unitPrice: amounts[0] }] : items.length ? items.map((l) => ({ ...l, productId: l.productId ?? '' })) : [{ productId: '', name: '', qty: 1, unitPrice: 0 }], subtotal: split ? amounts[0] : total, tax, taxed: !split && !same && taxed ? taxed : undefined, total: split ? amounts[0] : total + tax, issued: +fromField(issued), until: +fromField(split ? parts[0].day : until), note, part: split ? `Part 1 of ${parts.length}` : undefined }} />
-        </div>
-      </div>
-    </div>
+      </>}
+      right={<Sheet className="mx-auto max-w-[640px]" account={account} bill={{ kind, number, name: title, contact: who, items: split && items.length ? [{ productId: '', name: `${title}, ${parts[0].label || 'part 1'}`, qty: 1, unitPrice: amounts[0] }] : items.length ? items.map((l) => ({ ...l, productId: l.productId ?? '' })) : [{ productId: '', name: '', qty: 1, unitPrice: 0 }], subtotal: split ? amounts[0] : total, tax, taxed: !split && !same && taxed ? taxed : undefined, total: split ? amounts[0] : total + tax, issued: +fromField(issued), until: +fromField(split ? parts[0].day : until), note, part: split ? `Part 1 of ${parts.length}` : undefined }} />}
+    />
   );
 }
 
 const SMALL = 'mb-3 text-sm font-semibold text-ink', LINK = 'block py-1.5 text-sm font-medium text-brand-link hover:underline', GRID = 'grid grid-cols-[minmax(0,1fr)_64px_84px_36px] items-center gap-2 md:grid-cols-[minmax(0,1fr)_104px_72px_92px_36px]', NUMBER = '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none';
-const Part = ({ title, line, children }: { title: string; line: string; children: ReactNode }) => <section><h2 className="text-base font-semibold text-ink">{title}</h2><p className="mb-4 mt-0.5 text-sm text-ink-muted">{line}</p>{children}</section>;
 const Row = ({ name, strong, onOut, children }: { name: string; strong?: boolean; onOut?: () => void; children: ReactNode }) => <div className="flex min-h-9 items-center justify-between gap-3"><dt className={cx('flex items-center gap-2 text-ink', strong && 'font-semibold')}>{name}{onOut && <button type="button" aria-label={`Take out the ${name.toLowerCase()}`} onClick={onOut} className="grid h-6 w-6 place-items-center rounded text-ink-gray hover:bg-surface-sunken hover:text-bad"><X size={14} /></button>}</dt><dd className={cx('flex items-center gap-3 text-right text-ink', strong && 'font-semibold')}>{children}</dd></div>;
 const Little = ({ label, sign, value, onChange }: { label: string; sign: string; value: string; onChange: (v: string) => void }) => <span className="relative w-24"><input aria-label={label} type="number" min="0" step="any" autoFocus value={value} onChange={(e) => onChange(e.target.value)} className={cx(FIELD, NUMBER, 'h-9 pl-3 pr-7 text-right')} /><span className="pointer-events-none absolute right-2.5 top-2 text-sm text-ink-gray">{sign}</span></span>;
 const Option = ({ label, on, onFlip }: { label: string; on: boolean; onFlip: () => void }) => <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-ink"><input type="checkbox" className="tick" checked={on} onChange={onFlip} />{label}</label>;

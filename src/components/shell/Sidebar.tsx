@@ -65,7 +65,7 @@ export function Sidebar() {
 
   const shut = narrow ? !menuOver : collapsed, peek = stir > 0 && shut && !editing;      // comes out by itself while the assistant changes it
   const folded = !editing && !peek && shut;
-  useEffect(() => { if (!stir) return; const t = setTimeout(() => useShell.setState({ stir: 0, column: null }), FOLD + GO + SEE); return () => clearTimeout(t); }, [stir]);
+  useEffect(() => { if (!stir) return; const own = useShell.getState().column, t = setTimeout(() => useShell.setState((x) => ({ stir: 0, column: x.column === own ? null : x.column })), FOLD + GO + SEE); return () => clearTimeout(t); }, [stir]);      // what opened since then stays open
   const lines = useStir(groups, (g) => g.id, stir, peek ? FOLD : 80), tops = useStir(pinned, (p) => p.path, stir, peek ? FOLD : 80);
   const place = findPlace(pathname, page?.active ?? null, [...groups, settings]);
   const toggle = () => { setColumn(null); if (narrow) setMenuOver(!menuOver); else toggleSidebar(); };

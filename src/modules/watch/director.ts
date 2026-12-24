@@ -57,7 +57,7 @@ export const paidWork = () => { const l = S().products.filter((p) => p.price > 0
 /** "Hershy" is the Hershy who's there; somebody new keeps the name as it stands. */
 const known = (name: string) => { const c = byName(name) ?? S().contacts.find((x) => x.firstName.toLowerCase() === name.trim().toLowerCase()); return c ? full(c) : name; };
 /** "Monday 6:10 AM": the next one, or now when it's just been. */
-function momentOf(words?: string): number | undefined {
+export function momentOf(words?: string): number | undefined {
   const m = words?.match(/(sun|mon|tue|wed|thu|fri|sat)\w*\s+(\d{1,2}):(\d\d)\s*(am|pm)/i); if (!m) return undefined; const day = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[1].toLowerCase()), h = (Number(m[2]) % 12) + (/pm/i.test(m[4]) ? 12 : 0);
   for (let i = 0; i < 9; i++) { const d = new Date(); d.setDate(d.getDate() + i); d.setHours(h, Number(m[3]), 0, 0); if (d.getDay() === day && +d > Date.now() - 10 * 36e5) return +d > Date.now() ? +d : undefined; } return undefined;
 }

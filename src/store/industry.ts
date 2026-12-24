@@ -2,6 +2,7 @@
  * Lane 7. The ready trades on the real store: open one, ask which one is open, and put people
  * on an order or take them off, with everything that hangs on it.
  */
+import { setClock } from '@/data/clock';
 import { clashes, figures, findIndustry, industryOf, planOf, INDUSTRIES, type Industry } from '@/data/industries';
 import { rowsOf } from '@/data/industries/kit';
 import { trade } from '@/data/industries/fits';
@@ -12,6 +13,7 @@ const S = () => useStore.getState();
 /** Turns the whole system into this trade, clean, nothing left of the one before. By key ("staffing") or by his own words. `name` puts his own name on it. */
 export function openIndustry(said: string, own: { name?: string; owner?: string; town?: string } = {}): Industry | undefined {
   const x = industryOf(said) ?? findIndustry(said); if (!x) return undefined;
+  setClock(); // first today, then his days: they count from now, also when the last one was somewhere in next week
   const mine = Object.fromEntries(Object.entries(own).filter(([, v]) => v)); S().fitBusiness({ ...planOf(x), ...mine }, { anew: true }); return x;
 }
 export const nowIndustry = () => industryOf(S().plan.kit);

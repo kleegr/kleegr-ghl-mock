@@ -67,17 +67,24 @@ function field(t: Target): HTMLElement | null {
 }
 
 function follow() {
-  cancelAnimationFrame(frame); if (!ringBox || !ringOf) return;
+  cancelAnimationFrame(frame); if (!ringBox || !ringOf) return; let next = 0, under = 0;
   const step = () => {
     if (!ringBox || !ringOf) return; if (!ringOf.isConnected || !shown(ringOf)) { ringBox.style.opacity = '0'; ringOf = null; return; }
-    const r = ringOf.getBoundingClientRect(), g = 9, x = r.left - g, y = r.top - g, w = r.width + g * 2, h = r.height + g * 2, c = Math.min(18, h / 2);
+    const r = ringOf.getBoundingClientRect();
+    if (performance.now() > next) {      // something opened over it (all products, a window): a ring around nothing says nothing
+      const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); next = performance.now() + 200; under = e && !e.closest('#kl-ai,#kl-tab') && !ringOf.contains(e) && !e.contains(ringOf) ? under + 1 : 0;
+      if (under > 1) { ringBox.style.opacity = '0'; ringOf = null; return; }
+    }
+    const g = 9, x = r.left - g, y = r.top - g, w = r.width + g * 2, h = r.height + g * 2, c = Math.min(18, h / 2);
     ringBox.querySelector('path')!.setAttribute('d', `M${x + c} ${y} H${x + w - c} Q${x + w} ${y} ${x + w} ${y + c} V${y + h - c} Q${x + w} ${y + h} ${x + w - c} ${y + h} H${x + c} Q${x} ${y + h} ${x} ${y + h - c} V${y + c} Q${x} ${y} ${x + c} ${y}`); frame = requestAnimationFrame(step);
   }; step();
 }
 
-export const Hand: HandApi & { use: (r: () => HTMLElement) => void } = {
+export const Hand: HandApi & { use: (r: () => HTMLElement) => void; tap: (t: Target) => Promise<boolean> } = {
   use: (r) => { root = r; },
   async point(t) { return !!(await reach(t)); },
+  /** Only for the eye: the finger goes there and one sees the press, but nothing is pressed. */
+  async tap(t) { const e = await reach(t); if (!e) return false; await wait(60 / Speed.k); ripple(); await wait(160 / Speed.k); return true; },
   async click(t) { const e = await reach(t); if (!e) return false; await wait(60 / Speed.k); press(e); await wait(90 / Speed.k); return true; },
   async fill(t, value) {
     await until(t); const e = field(t); if (!e) return false; await reach(e); ripple(); e.focus({ preventScroll: true });
@@ -90,7 +97,7 @@ export const Hand: HandApi & { use: (r: () => HTMLElement) => void } = {
     const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - r.width / 2, y = Math.min(Math.max(q.top + 60, 80), view().bottom - 200), m = g.animate([{ transform: `scale(${k}) rotate(-2deg)` }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${k}) rotate(-2deg)` }], { duration: 480 / Speed.k, easing: 'ease-in-out', fill: 'forwards' });
     await Promise.all([moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return true;
   },
-  async ring(t) { const e = await until(t, 700); if (!e) return false; draw(); const r = e.getBoundingClientRect(); const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40) { e.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
+  async ring(t) { const e = await until(t, 700); if (!e) return false; draw(); if (!ringBox) return true; const r = e.getBoundingClientRect(); const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40) { e.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
   rest() { if (dot) dot.style.opacity = '0'; at.on = false; ringOf = null; if (ringBox) ringBox.style.opacity = '0'; cancelAnimationFrame(frame); },
 };
 /** Only the ring goes, the hand stays. */

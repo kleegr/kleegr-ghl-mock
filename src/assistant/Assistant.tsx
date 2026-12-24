@@ -16,7 +16,7 @@ import { near } from './trades';
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
 let panel: Panel | null = null, asked = false;
 /** The scene that was playing when he touched the screen or said something. */
-const played = { at: -1e9, what: '' }; useShow.subscribe((s, was) => { if (was.mode === 'plays' && s.mode !== 'plays') { played.at = performance.now(); played.what = [was.title, was.under].filter(Boolean).join(', '); } });
+const played = { at: -1e9, what: '' }; useShow.subscribe((s, was) => { if (was.mode === 'plays' && s.mode !== 'plays') { played.at = performance.now(); played.what = was.title; } });
 /** A test puts its own line and brain in here before the page starts. */
 interface Stand { line: Line; phone?: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void }
 export function Assistant() {

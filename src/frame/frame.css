@@ -21,9 +21,13 @@ html.kl-frame #kl-turn{top:calc(var(--fr-page-y)*var(--fr-k));width:100vw;height
 
 /* on top: the code and the promotion */
 .fr-top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:36px;padding:0 40px;background:#fff;border-bottom:1px solid #e4e7ec}
-.fr-say img{height:50px;width:auto;display:block}.fr-say p{margin:18px 0 0}.fr-say b{display:block;font-size:35px;line-height:41px;font-weight:700;letter-spacing:-.022em}.fr-say em{font-style:normal;color:#7a2ff0}.fr-say p span{display:block;margin-top:8px;max-width:470px;font-size:19px;line-height:25px;color:#475467}
+.fr-say img{height:50px;width:auto;display:block}.fr-say p{margin:14px 0 0}.fr-say b{display:block;max-width:560px;font-size:33px;line-height:38px;font-weight:700;letter-spacing:-.022em;text-wrap:balance}.fr-say small{display:block;font-size:15px;line-height:20px;color:#667085}.fr-say b+small{margin-top:5px}.fr-say em{font-style:normal;color:#7a2ff0}.fr-say p span{display:block;margin-top:7px;font-size:19px;line-height:25px;font-weight:600;color:#3b2a63}
 .fr-sign{height:72px;padding:0 30px;border:0;border-radius:20px;background:#7a2ff0;color:#fff;font:650 23px/28px Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap}.fr-sign:active{background:#6420cf}.fr-sign[aria-pressed=true]{background:#f1eafe;color:#5b17c4}
 .fr-code{text-align:center;font-size:18px;line-height:24px;font-weight:650;color:#3b2a63}.fr-code svg{display:block}
 
 /* his keyboard, over the bottom part while he fills in */
 .fr-keys{z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;gap:20px;padding:26px 30px 0;background:#efe8fc;border-top:1px solid #e3d9f8;animation:kl-in .22s ease-out}.fr-keys .fr-now{display:flex;align-items:center;gap:20px;min-height:64px}.fr-keys .fr-now p{flex:1;min-width:0;font-size:20px;line-height:26px;font-weight:600;color:#6a5f80}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:32px;line-height:38px;font-weight:650;color:#1b1230;min-height:38px}
+
+/* the show's words, below what one presses */
+.fr-words{pointer-events:none;background:none;z-index:2147482400}.fr-words>div{position:absolute;left:40px;right:40px;top:338px}
+.fr-words .show-in{color:#121214;grid-template-columns:1fr auto;gap:6px 20px;padding-top:18px;border-top:1px solid #e3d9f8}.fr-words .show-who{font-size:23px;color:#475467}.fr-words .show-touch{font-size:23px;color:#5b17c4;font-weight:600}.fr-words .show-touch i{background:#7a2ff0}.fr-words .show-line{grid-column:1/-1;grid-row:2;font-size:46px;line-height:54px;text-align:left;white-space:normal;text-wrap:balance}
