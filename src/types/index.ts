@@ -659,6 +659,35 @@ export interface Paper {
   /** What was drawn with the finger, as an svg path in a 300 x 90 box. */
   signature?: string;
   signedName?: string;
+  /** Written in the editor: piece by piece. Without them it's only the text in `body`. */
+  pieces?: PaperPiece[];
+  /** Who else signs it, and whether one waits for the other. */
+  more?: ID[];
+  order?: boolean;
+  signs?: { by: ID; name: string; at: string; signature?: string }[];
+  /** What happens with the money once it's signed. */
+  pay?: { every?: 'monthly'; now?: boolean; send?: boolean; auto?: boolean; parts?: { name: string; percent: number }[] };
+  mail?: { from?: string; email?: string; subject?: string };
+  look?: { ground?: string; side?: number };
+  values?: { name: string; value: string }[];
+  /** The bill that came out of it by itself. */
+  invoiceId?: ID;
+}
+/** One piece of a paper, one under the other. "break" starts a new page. */
+export interface PaperPiece {
+  id: ID;
+  kind: 'heading' | 'text' | 'list' | 'image' | 'video' | 'table' | 'products' | 'break' | 'signature' | 'field' | 'date' | 'initials' | 'check' | 'card';
+  text?: string;
+  align?: 'center' | 'right';
+  bold?: boolean;
+  italic?: boolean;
+  rows?: string[][];
+  items?: InvoiceLineItem[];
+  /** A picture of the Media Storage, or "logo". */
+  photo?: string;
+  must?: boolean;
+  /** What the customer put in. */
+  answer?: string;
 }
 
 /* ── field services ──────────────────────────────────────────────────── */
