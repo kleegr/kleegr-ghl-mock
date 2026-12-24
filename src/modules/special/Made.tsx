@@ -45,7 +45,8 @@ function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; p
       <span className="min-w-[150px] flex-1 basis-44"><span className="flex items-center gap-1.5 text-sm font-semibold text-ink">{bad && <CircleAlert className="h-4 w-4 shrink-0 text-bad" />}<span className="truncate">{c.title}</span></span>{c.under && <span className="block truncate text-13 text-ink-gray">{c.under}</span>}{c.done && <span className="mt-1.5 block max-w-[220px]"><Bar now={c.done[0]} of={c.done[1]} /></span>}</span>
       {c.people && <span className="flex min-w-0 flex-[2] basis-56 flex-wrap gap-x-1 gap-y-2">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
       {c.dots && <Dots l={c.dots} />}
-      {c.facts?.map(([k, v]) => <span key={k} className="hidden w-[104px] shrink-0 2xl:block"><span className="block truncate text-xs text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}
+      {/* what doesn't fit beside an open phone wraps out of sight, and the price stays where it is */}
+      {!!c.facts?.length && <span className="flex h-9 min-w-0 basis-0 flex-wrap justify-end gap-x-3 gap-y-4 overflow-hidden" style={{ flexGrow: 0.7 * c.facts.length }}>{c.facts.map(([k, v]) => <span key={k} className="w-[104px] shrink-0"><span className="block truncate text-xs text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}</span>}
       {(c.sum || c.tag) && <span className={cx('flex shrink-0 flex-col items-end gap-1', c.dots && 'min-w-[108px]')}>{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span>}
     </button>
   );
