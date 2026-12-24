@@ -92,6 +92,7 @@ export function fill(f: NewField, i: number, s: S, one: string, taken: Value[] =
   if (/phone/.test(n)) return `(845) 555-01${20 + i * 7}`; if (/mail/.test(n)) return mailOf(p(i).slice(0, 2).join(' '));
   if (/\b(van|truck|bus|car|vehicle)\b/.test(n)) return /bus/.test(n) ? `Bus ${i + 1}` : /truck/.test(n) ? at(['Truck 1', 'Truck 2', 'Box truck', 'Pickup']) : `Van ${(i % 3) + 1}`;
   if (/\bkey\b/.test(n)) return `Key ${11 + i * 3}`; if (/gate|door code|code/.test(n)) return `#${2400 + i * 311}`;
+  if (/^(ordered |rented |comes |bought |got )?from (whom|who)\b|who (brings|sells|delivers|rents)/.test(n)) return at(HELPERS);
   if (/address|street|where|location|site|pick ?up|from\b|drop/.test(n)) return `${at(STREETS)}, ${at(TOWNS)[0]}`; if (/town|city|area/.test(n)) return at(TOWNS)[0];
   if (/company|supplier|vendor|hauler|from whom/.test(n)) return at(HELPERS); if (/store/.test(n)) return at(COMPANIES)[0];
   if (/number|\bno\b|#|\bid\b/.test(n)) return `${one.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'NR'}-${1041 + i * 17}`;
