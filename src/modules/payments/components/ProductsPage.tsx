@@ -4,12 +4,11 @@ import { Button } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import type { ID, Product } from '@/types';
 import { cx } from '@/utils';
-import { cash } from '../lib/words';
+import { cash, when } from '../lib/words';
 import { hasLink } from '../lib/links';
 import { Bar, CELL, Dots, Filters, Find, Nothing, PageTop, ROW, Sure, Table, TableCard, Th, Ticks, usePages, type Sort } from './parts';
 import { ImportWindow, ProductWindow } from './ProductWindow';
 
-const when = (iso?: string) => (iso ? `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '');
 type Kind = NonNullable<Product['kind']>;
 
 export function ProductsPage({ open, show, onOpen, onLink }: { /** This row has to be in view. */ show?: ID; /** The one whose window is open; 'new' for a new one. */ open?: ID | 'new'; onOpen: (id?: ID | 'new') => void; onLink: (id: ID) => void }) {

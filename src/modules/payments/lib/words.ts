@@ -6,6 +6,8 @@ export type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red';
 export interface State { text: string; tone: Tone }
 
 export const cash = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+/** "Dec 22 at 5:18 PM" */
+export const when = (iso?: string) => (iso ? `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '');
 export const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 export const dayTime = (iso: string | number) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** Whole days from today to that day: 0 today, 1 tomorrow, -3 three days ago. */

@@ -1,9 +1,10 @@
 /** What all pages of Commerce are made of, in the sizes of the real one. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Calendar, EllipsisVertical, FileText, ListFilter, Search, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, EllipsisVertical, FileText, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
+import { saveTable } from '@/utils/saveFile';
 import { fieldDay, type State, type Tone } from '../lib/words';
 
 export function PageTop({ title, more, line, children }: { title: string; more?: string; line: string; children?: ReactNode }) {
@@ -119,6 +120,8 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
     </div>
   );
 }
+/** The list as a table file, behind the Filters. */
+export const SaveList = ({ name, rows }: { name: string; rows: () => string[][] }) => <button type="button" aria-label={`Download the ${name}`} title="Download as CSV" onClick={() => saveTable(name.replace(/ /g, '-'), rows())} className="grid h-10 w-12 shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><ArrowDownToLine size={17} /></button>;
 export const Ticks = <T extends string>({ title, options, value, onChange }: { title: string; options: { id: T; label: string }[]; value: T[]; onChange: (v: T[]) => void }) => (
   <fieldset><legend className="mb-2 text-sm font-medium text-ink">{title}</legend><div className="space-y-2.5">{options.map((o) => <label key={o.id} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={value.includes(o.id)} onChange={() => onChange(value.includes(o.id) ? value.filter((x) => x !== o.id) : [...value, o.id])} />{o.label}</label>)}</div></fieldset>
 );

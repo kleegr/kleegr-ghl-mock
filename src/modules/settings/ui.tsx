@@ -18,7 +18,7 @@ export const Sheet = ({ children, className }: { children: ReactNode; className?
 
 export function Tabs<T extends string>({ tabs, on, onPick, label }: { tabs: [T, string][]; on: T; onPick: (t: T) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="mt-4 flex gap-6 overflow-x-auto border-b border-line">
+    <div role="tablist" aria-label={label} className="no-bar mt-4 flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map(([id, name]) => <button key={id} role="tab" aria-selected={on === id} onClick={() => onPick(id)} className={cx('-mb-px h-10 shrink-0 border-b-2 text-sm font-medium', on === id ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{name}</button>)}
     </div>
   );

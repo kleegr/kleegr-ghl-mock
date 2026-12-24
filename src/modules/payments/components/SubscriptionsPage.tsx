@@ -1,36 +1,42 @@
-import { useState } from 'react';
-import { CirclePause, CirclePlay, FileText, Plus, Repeat, Send } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CirclePause, CirclePlay, FileText, Plus, Send } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { nextBill, plainName, repeating } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
-import { cash, day, EVERY, invoiceState, nameOf } from '../lib/words';
-import { CELL, Dots, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SumCard, Sure, Table, TableCard, Th, usePages } from './parts';
-
-/** What a repeating bill makes in a month. */
-const monthly = (v: Invoice) => (v.recurring === 'weekly' ? (v.total * 52) / 12 : v.recurring === 'yearly' ? v.total / 12 : v.total);
+import { processorOf } from '../lib/billing';
+import { cash, day, EVERY, nameOf } from '../lib/words';
+import { Bar, CELL, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person, Pill, ROW, SaveList, Sure, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
 /** Everything that's billed again and again: one line for each customer and thing, with the newest invoice behind it. */
 export function SubscriptionsPage({ onOpen, onNew }: { onOpen: (invoice: ID) => void; onNew: () => void }) {
   const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), update = useStore((s) => s.updateInvoice), again = useStore((s) => s.billAgain), toast = useStore((s) => s.pushToast), [stop, setStop] = useState<ID>();
-  const rows = repeating(invoices).sort((a, b) => Number(!!a.stoppedAt) - Number(!!b.stoppedAt) || nextBill(a) - nextBill(b)), on = rows.filter((v) => !v.stoppedAt), pages = usePages(rows), stopping = rows.find((v) => v.id === stop), next = on[0];
+  const account = useStore((s) => s.account), [find, setFind] = useState(''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [states, setStates] = useState<('on' | 'off')[]>([]), [sort, setSort] = useState<Sort>({ key: 'state', down: false });
+  const all = useMemo(() => repeating(invoices), [invoices]);
+  /** The day the first one of them went out. */
+  const made = (v: Invoice) => invoices.reduce((t, x) => (x.recurring && x.contactId === v.contactId && plainName(x) === plainName(v) && x.issuedAt < t ? x.issuedAt : t), v.issuedAt);
+  const rows = useMemo(() => {
+    const q = find.trim().toLowerCase(), by = (v: Invoice) => (sort.key === 'who' ? nameOf(contacts, v.contactId).toLowerCase() : sort.key === 'amount' ? v.total : sort.key === 'made' ? +new Date(made(v)) : Number(!!v.stoppedAt) * 1e15 + nextBill(v));
+    return all.filter((v) => (!q || `${nameOf(contacts, v.contactId)} ${plainName(v)} ${v.number}`.toLowerCase().includes(q)) && inside(made(v), span) && (!states.length || states.includes(v.stoppedAt ? 'off' : 'on'))).sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1); });
+  }, [all, invoices, contacts, find, span, states, sort]);
+  const pages = usePages(rows), th = { sort, onSort: setSort }, stopping = all.find((v) => v.id === stop);
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <PageTop title="Subscriptions" line="Customers who are billed again and again, by itself"><Button size="lg" onClick={onNew} data-tour="payments.createRepeating"><Plus size={17} />New</Button></PageTop>
-      <div className="grid gap-3 sm:grid-cols-3"><SumCard label={`Each month, ${on.length} active`} value={cash(on.reduce((t, v) => t + monthly(v), 0))} /><SumCard label="In a year" value={cash(on.reduce((t, v) => t + monthly(v) * 12, 0))} /><SumCard label="Next one goes out" value={next ? new Date(nextBill(next)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'None'} /></div>
-      <TableCard bare data-tour="payments.subscriptionList">
+      <PageTop title="Subscriptions" line="Keep track of customer subscriptions"><Button size="lg" onClick={onNew} data-tour="payments.createRepeating"><Plus size={17} />Add Subscription</Button></PageTop>
+      <TableCard data-tour="payments.subscriptionList">
+        <Bar><Dates value={span} onChange={(v) => { setSpan(v); pages.toFirst(); }} /><div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto"><Find value={find} onChange={(v) => { setFind(v); pages.toFirst(); }} label="Search subscriptions" /><Filters count={states.length ? 1 : 0} onClear={() => setStates([])}><Ticks title="Status" options={[{ id: 'on', label: 'Active' }, { id: 'off', label: 'Cancelled' }]} value={states} onChange={(v) => { setStates(v); pages.toFirst(); }} /></Filters><SaveList name="subscriptions" rows={() => [['Provider', 'Customer', 'Source', 'Created', 'Amount', 'Every', 'Status'], ...rows.map((v) => [processorOf(account), nameOf(contacts, v.contactId), plainName(v), day(made(v)), cash(v.total), v.recurring ? EVERY[v.recurring] : '', v.stoppedAt ? 'Cancelled' : 'Active'])]} /></div></Bar>
         <Table>
-          <thead><tr><Th>What</Th><Th className="hidden sm:table-cell">Customer</Th><Th>Amount</Th><Th className="hidden md:table-cell">Next invoice</Th><Th className="hidden lg:table-cell">Last invoice</Th><Th>Status</Th><Th className="w-12" /></tr></thead>
+          <thead><tr><Th className="hidden md:table-cell">Provider</Th><Th by="who" {...th}>Customer</Th><Th>Source</Th><Th by="made" {...th} className="hidden sm:table-cell">Created</Th><Th by="amount" {...th}>Amount</Th><Th>Status</Th><Th className="w-12" /></tr></thead>
           <tbody>
-            {!rows.length && <Nothing cols={7} title="Nothing repeats yet" line="Make an invoice and choose how often it repeats." />}
+            {!rows.length && <Nothing cols={7} title={all.length ? 'No data found' : 'No subscriptions to show yet'} line={all.length ? 'Nothing fits this search.' : 'Make an invoice and choose how often it repeats.'} />}
             {pages.shown.map((v, i) => (
               <tr key={v.id} data-id={v.id} data-tour="payments.subscriptionRow" onClick={() => onOpen(v.id)} className={ROW}>
-                <td className={CELL}><span className="flex items-center gap-3"><RoundIcon icon={Repeat} /><span><button type="button" className="block text-left text-sm font-medium text-ink">{plainName(v)}</button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, v.contactId)}</span></span></span></td>
-                <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, v.contactId)} /></td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap font-medium text-ink md:table-cell')}>{processorOf(account)}</td>
+                <td className={CELL}><Person name={nameOf(contacts, v.contactId)} /></td>
+                <td className={CELL}><button type="button" className="block text-left text-ink">{plainName(v)}</button><span className="block text-xs text-ink-gray">Last one {v.number}</span></td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted sm:table-cell')}>{day(made(v))}<span className="block text-xs text-ink-gray">{v.stoppedAt ? `Cancelled ${day(v.stoppedAt)}` : `Next ${day(nextBill(v))}`}</span></td>
                 <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(v.total)}<span className="block text-xs font-normal text-ink-gray">{v.recurring && EVERY[v.recurring]}</span></td>
-                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{v.stoppedAt ? 'None' : day(nextBill(v))}</td>
-                <td className={cx(CELL, 'hidden lg:table-cell')}><span className="flex items-center gap-2 whitespace-nowrap text-ink-muted">{v.number}<Pill state={invoiceState(v)} /></span></td>
                 <td className={CELL}><Pill state={v.stoppedAt ? { text: 'Cancelled', tone: 'gray' } : { text: 'Active', tone: 'green' }} /></td>
                 <td className="pr-2 align-middle"><Dots label={`More for ${plainName(v)}`} up={i > 5 && i > pages.shown.length - 5} items={[
                   { label: 'Open the last invoice', icon: FileText, onPress: () => onOpen(v.id) }, !v.stoppedAt && { label: 'Send the next one now', icon: Send, onPress: () => { const n = again(v.id); if (n) toast({ title: 'Sent', description: `${n.number} to ${nameOf(contacts, v.contactId)}`, variant: 'success' }); } },
