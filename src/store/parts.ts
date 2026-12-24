@@ -122,7 +122,8 @@ export const partsSlice = (set: Set, get: Get): PartsSlice => {
 
 type Named = { id: ID; many: string };
 /** By its address in the menu ("/payments?tab=coupons", "field") or by its words ("Marketing", "the funnel"). */
-const pieceOf = (said: string): PartInfo | undefined => {
+const pieceOf = (said: string, lists: Named[]): PartInfo | undefined => {
+  const mine = lists.find((l) => said === `/lists/${l.id}` || l.many.toLowerCase() === said.toLowerCase()); if (mine) return { id: `menu.crm//lists/${mine.id}`, name: mine.many, kind: 'list', where: 'in the menu, under CRM' };      // the menu may not have drawn them yet
   const all = allParts(), at = said.startsWith('/') ? all.find((p) => p.id.startsWith('menu.') && keyOf(p.id) === said) : all.find((p) => p.id === `menu/${said}`);
   return at ?? (said.startsWith('/') ? undefined : sameWords(all, said, (p) => p.name));
 };
@@ -144,7 +145,7 @@ export function partsFor(was: PartsData, shape: Shape | null, anew: boolean, lis
   if (!shape) return { pins: was.pins.filter(there) };
   const mine: PartsData = anew ? plainParts() : { parts: was.parts.filter((c) => !c.trade), made: was.made.filter((m) => !m.trade), ownValues: was.ownValues, dashboards: was.dashboards, pins: was.pins };
   const brought = new Map<string, PartChange>(), bring = (p: PartInfo | undefined, patch: Partial<PartChange>) => { if (p && !(patch.out && p.fixed)) brought.set(p.id, { ...(brought.get(p.id) ?? { id: p.id, usual: p.name, where: p.where, kind: p.kind, trade: true }), ...patch }); };
-  Object.entries(shape.names ?? {}).forEach(([w, name]) => bring(wordPart(w), { name })); shape.out?.forEach((x) => bring(pieceOf(x), { out: true })); shape.call?.forEach(([x, name]) => bring(pieceOf(x), { name }));
+  Object.entries(shape.names ?? {}).forEach(([w, name]) => bring(wordPart(w), { name })); shape.out?.forEach((x) => bring(pieceOf(x, lists), { out: true })); shape.call?.forEach(([x, name]) => bring(pieceOf(x, lists), { name }));
   const pin = (shape.pin ?? []).map((x) => (x === 'special' ? '/special' : x.startsWith('/') ? x : sameWords(lists, x, (l) => l.many)?.id)).filter((x): x is string => !!x).map((x) => (x.startsWith('/') ? x : `/lists/${x}`));
   const pins = [...(pin.some((x) => !x.startsWith('/lists/')) ? pin : [...mine.pins.map((p) => p.id), ...pin]), ...(anew && !pin.some((x) => x.startsWith('/lists/')) ? lists.filter((l) => !Object.values(shape.names ?? {}).includes(l.many)).slice(0, 2).map((l) => `/lists/${l.id}`) : [])];
   return {

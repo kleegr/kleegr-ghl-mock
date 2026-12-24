@@ -1,5 +1,5 @@
 import { Ear } from './ear';
-import { Server } from './server';
+import { Server, type Role } from './server';
 
 /* The open line to the voice: it listens, talks and hands work over, all at the same time. Another voice can be put in: it only has to do what `Line` says. */
 export interface LineEvents {
@@ -11,7 +11,7 @@ export interface LineEvents {
 export interface Line {
   readonly on: boolean; /** seconds this one may last */ readonly max: number;
   /** '' when it's open, else why not: mic, off, device, day, money, voice, net */
-  open(before: { role: 'user' | 'assistant' | 'developer'; content: string }[], ev: LineEvents, /** somebody else on this line, a customer who picks up */ as?: { role: string; voice: string }): Promise<string>;
+  open(before: { role: 'user' | 'assistant' | 'developer'; content: string }[], ev: LineEvents, /** somebody else on this line, a customer who picks up */ as?: Role): Promise<string>;
   /** says it, in its own words */ tell(t: string, id?: string | null): void;
   /** knows it from now on, and says nothing */ know(t: string, id?: string | null): void;
   /** does it from now on */ rule(t: string): void;
@@ -37,7 +37,7 @@ export class LiveLine implements Line {
   constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.pass, this.used(), false, true); }); }
   private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
 
-  async open(before: { role: string; content: string }[], ev: LineEvents, as?: { role: string; voice: string }): Promise<string> {
+  async open(before: { role: string; content: string }[], ev: LineEvents, as?: Role): Promise<string> {
     if (this.shut) await this.shut; if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
     const ear = await Ear.open(); if (!ear) return 'mic'; this.ear = ear;
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;

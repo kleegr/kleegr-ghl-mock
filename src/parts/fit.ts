@@ -45,7 +45,7 @@ export function fieldsFrom(words: string, s: S): NewField[] {
   });
 }
 /** Where such a thing can stand: a permit gets approved, a ride leaves. */
-const STANDS: [RegExp, string[]][] = [[/permit|licen[cs]e|certificate|application|claim/i, ['Applied', 'Approved', 'Expired']], [/inspection/i, ['Booked', 'Passed', 'Failed']], [/ride|delivery|trip|route|pick ?up/i, ['Planned', 'On the way', 'Done']], [/order|material|part/i, ['Ordered', 'On the way', 'Here']], [/loan|rental|tool|key|equipment/i, ['Here', 'Out', 'Being fixed']]];
+const STANDS: [RegExp, string[]][] = [[/permit|licen[cs]e|certificate|application|claim/i, ['Applied', 'Approved', 'Expired']], [/inspection/i, ['Booked', 'Passed', 'Failed']], [/ride|delivery|trip|route|pick ?up/i, ['Planned', 'On the way', 'Done']], [/order|material|part/i, ['Ordered', 'On the way', 'Here']], [/dumpster|rental|scaffold/i, ['Ordered', 'Stands there', 'Picked up']], [/loan|tool|key|equipment/i, ['Here', 'Out', 'Being fixed']]];
 export const standsFor = (one: string, l: NewField[]): NewField[] => { const o = STANDS.find(([re]) => re.test(one))?.[1]; return o ? l.map((f) => (f.type === 'choice' && f.name.toLowerCase() === 'status' && f.options?.join() === 'New,In work,Done' ? { ...f, options: o } : f)) : l; };
 /** When he only says a name. */
 export const plainFields = (one: string): NewField[] => [{ name: one, type: 'text' }, { name: 'Customer', type: 'customer' }, { name: 'Date', type: 'date' }, { name: 'Status', type: 'choice', options: ['New', 'In work', 'Done'] }];
@@ -115,11 +115,16 @@ export function valueFrom(f: NewField, words: string, s: S): Value {
 /** "Van 1 | Yossi | Lipa ; Van 2 | Shaya | Moshe". Nothing said: made up. */
 export function linesFrom(words: string | undefined, fields: NewField[], s: S, one: string, least = 5): Value[][] {
   const said = cut(words ?? '').slice(0, 20).map((l) => { const v = l.split(/\s*\|\s*/); return fields.map((f, i): Value => (v[i] ? valueFrom(f, v[i], s) : '')); });
-  const more = Math.max(0, least - said.length); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => forward(fields.map((f) => fill(f, i + said.length, s, one)), fields)).map((l, i) => agree(l[0] === '' && fields[0].type === 'text' ? [`${cap(one)} ${i + 1 + said.length}`, ...l.slice(1)] : l, fields, s)))];
+  const more = Math.max(0, least - said.length); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => forward(fields.map((f) => fill(f, i + said.length, s, one)), fields, i + said.length)).map((l, i) => agree(l[0] === '' && fields[0].type === 'text' ? [`${cap(one)} ${i + 1 + said.length}`, ...l.slice(1)] : l, fields, s)))];
 }
 /** What comes first goes last: the second date of a line is after the first. */
-function forward(line: Value[], fields: NewField[]): Value[] {
-  let before = 0; return line.map((v, i) => { if (fields[i].type !== 'date' || !v) return v; let d = +new Date(String(v)); if (before && d <= before) d = workday(0, addDays(startOfDay(before), 4)) + 12 * 36e5; before = d; return new Date(d).toISOString(); });
+function forward(line: Value[], fields: NewField[], row: number): Value[] {
+  let before = 0; const dates = fields.filter((f) => f.type === 'date').length, today = startOfDay(Date.now());
+  const l = line.map((v, i) => { if (fields[i].type !== 'date' || !v) return v; let d = +new Date(String(v)); if (before && d <= before) d = workday(0, addDays(startOfDay(before), 4)) + 12 * 36e5; before = d; return new Date(d).toISOString(); });
+  if (dates < 2) return l.map((v, i) => { const o = fields[i].options, old = o?.find((x) => /expired|late|overdue/i.test(x)); return fields[i].type === 'choice' && old && v === old && before > today ? o![0] : v; });
+  // two dates: one line is over, one runs right now, the others come, and where it stands says so
+  let k = 0; const shift = row === 1 ? [-9, -2] : row === 0 ? [-3, 2] : undefined, out = l.map((v, i) => (fields[i].type === 'date' && shift && k < 2 ? new Date(workday(0, addDays(today, shift[k++])) + 12 * 36e5).toISOString() : v));
+  return out.map((v, i) => (fields[i].type === 'choice' && /^status$/i.test(fields[i].name) && fields[i].options ? fields[i].options![row === 1 ? fields[i].options!.length - 1 : row === 0 ? Math.min(1, fields[i].options!.length - 1) : 0] : v));
 }
 /** Lines nobody said are ours to move: a counter of "what goes this week" that shows 0 says nothing to him. */
 const ours = new Set<string>();

@@ -10,6 +10,8 @@ function call<T extends Count>(o: Record<string, unknown>, now = false): Promise
 async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
   try { const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive }); return (r.headers.get('content-type') || '').includes('json') ? ((await r.json()) as T) : ({ ok: false, why: 'none' } as T); } catch { return { ok: false, why: 'net' } as T; }
 }
+/** Another voice than our own on the line: a customer who picks up, or the business's phone AI. */
+export interface Role { role: string; voice: string; kind?: 'office' | 'person' }
 export const Server = {
   count: null as Count | null,
   /** May this device talk? Opened once with #booth, while the server lets devices in, it becomes one of ours. */
@@ -17,7 +19,7 @@ export const Server = {
     const mine = location.hash === '#booth'; if (mine) history.replaceState(null, '', location.pathname + location.search);
     this.count = await call<Count>({ do: mine ? 'device' : 'look' }); return this.count.ok;
   },
-  async start(sdp: string, input: { role: string; content: string }[], as?: { role: string; voice: string }): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: Role): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };

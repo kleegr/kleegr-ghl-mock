@@ -14,7 +14,7 @@ import type { Command, Host } from './types';
 
 /* The conversation. The voice listens and talks by itself, he may cut in, jump, correct, go quiet. When something has to happen it hands over: the working brain reads the talk, its lines are carried out on the screen one after the other, and what stands there afterwards goes back to the voice. So "it's booked" is only ever told to it after it is. */
 export type State = 'rest' | 'listening' | 'hearing' | 'thinking' | 'talking';
-export interface View { state: State; heard: string; line: string; doing: string; ears: boolean; note: string; hand: boolean; /** the line is closed, the talk is still there */ paused: boolean; /** he's on the phone with somebody, and our own voice is out of the line */ call: string; /** listens only while a finger holds the button */ loud: boolean }
+export interface View { state: State; heard: string; line: string; doing: string; ears: boolean; note: string; hand: boolean; /** the line is closed, the talk is still there */ paused: boolean; /** he's on the phone with somebody, and our own voice is out of the line */ call: string; /** he plays his own customer: whose phone AI he talks to */ guest: string; /** listens only while a finger holds the button */ loud: boolean }
 export interface Options { trade?: (does: string) => string | undefined; fresh: () => void; log?: (what: string, data?: unknown) => void }
 
 /** What stands on the card when the voice can't be reached. The only ready sentences in here. */
@@ -38,7 +38,7 @@ interface Job { text: string; name: string; state: 'waits' | 'runs' | 'over'; dr
 interface Turn { id: string; ctl: AbortController; begun: boolean; over: boolean; jobs: Job[]; /** lines that wait for their turn */ queue: Row[]; /** he said no to something in it */ cut: boolean }
 
 export class Talk {
-  view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '' };
+  view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '', guest: '' };
   memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private all: Command[]; private lists = new Map<string, string>();
   /** The hands for the brain, without those of another trade: a shorter list is a faster answer. */
   private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, listing(this.all.filter((c) => { const own = OWN[c.name.split('.')[0]]; return !own || own === v; }))); return this.lists.get(k)!; }
@@ -67,7 +67,7 @@ export class Talk {
     if (my !== this.run) { if (!why) void this.line.close(); return; }
     if (why) { this.o.log?.('no line', why); this.set({ state: 'rest', note: WHY[why] || WHY.voice, paused: again }); if (again) this.wait(); return; }
     this.set({ state: 'listening', ears: true, loud: Ear.loud }); if (this.view.loud) this.line.mic(false); this.lastHe = this.lastYou = 0; const old = before.map((b) => `${b.role === 'user' ? 'He' : b.role === 'assistant' ? 'You' : '[screen]'}: ${b.content.slice(0, 200)}`);
-    this.line.rule(trade ? `He just pressed "${trade}" on the screen: that's his business, and the whole system turned into it in front of him this second. A hello in two words, half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.` : after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : back ? `The line was gone for a second. Don't mention it. The last words were:\n${old.slice(-4).join('\n')}\nGo right on from there, in one short sentence.` : again ? `He's back at the screen after a short break. The last words were:\n${old.slice(-5).join('\n')}\nGo on from there in one short sentence.` : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
+    this.line.rule(trade ? `He just pressed "${trade}" on the screen: that's his business, and the whole system turned into it in front of him this second. A hello in two words, half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.` : after.startsWith('GUEST.') ? `${after.slice(7)}\nHe hung up. You're yourself again, the helper at the booth, not that phone AI. First words: "That was your phone AI." Then in half a sentence what it did for him while he talked, out of the lines above, and one short question that grows out of it. Don't greet him, and don't say the call over again.` : after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : back ? `The line was gone for a second. Don't mention it. The last words were:\n${old.slice(-4).join('\n')}\nGo right on from there, in one short sentence.` : again ? `He's back at the screen after a short break. The last words were:\n${old.slice(-5).join('\n')}\nGo on from there in one short sentence.` : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
     // the older things come when it's already talking: told first, it would start with one of them
     const rest = () => { if (my !== this.run || !this.line.on) return; if (old.length) this.line.know(`Before that, all of it said and done already, so don't say it again:\n${old.slice(-24).join('\n').slice(-3500)}`); this.line.know(this.memory.does && offersNow() ? offersNow() : brief(this.host.store())); }; if (old.length) this.after('older', 2600, rest); else rest();
     this.after('last', Math.max(20, this.line.max - 40) * 1000, () => this.line.rule('Time is nearly up for this talk. Finish what you two are at in one or two sentences, and tell him kleegr.com/show if he wants his own.')); this.after('max', this.line.max * 1000, () => this.rest()); this.alive();
@@ -179,12 +179,14 @@ export class Talk {
   /** Noise from the hall keeps nobody's talk open for long: its own words, work, or a finger do. */
   private alive(least = QUIET) { if (!this.line.on) return; const to = performance.now() + least; if (to < this.until) return; this.until = to; this.after('quiet', least, () => { if (this.turns.some((x) => !x.over)) { this.until = 0; this.alive(); return; } this.rest(); }); } private until = 0;
   /** Somebody else is on the phone with him: our line closes for that long, after its last word. */
-  async away(who: string, listens = false): Promise<void> {
-    if (this.view.call) return this.going; this.set({ call: who, note: listens ? 'Just listen' : '' }); if (this.view.state === 'rest') return; this.going = (async () => { for (let i = 0; i < 15 && this.line.level() > 0.04; i++) await pause(80); this.run++; this.halt(); await this.line.close(); this.set({ state: 'rest', ears: false, hand: false, loud: false, line: '', heard: '' }); })(); return this.going;
+  async away(who: string, listens = false, guest = ''): Promise<void> {
+    if (this.view.call) return this.going; this.set({ call: who, guest, note: listens ? 'Just listen' : '' }); if (this.view.state === 'rest') return; this.going = (async () => { for (let i = 0, calm = 0; i < (guest ? 40 : 15) && calm < (guest ? 5 : 1); i++) { calm = this.line.level() > 0.04 ? 0 : calm + 1; await pause(80); } this.run++; this.halt(); await this.line.close(); this.set({ state: 'rest', ears: false, hand: false, loud: false, line: '', heard: '' }); })(); return this.going;
   }
+  /** What the other voice says while he's on the phone, big on the card: in a loud hall he reads it. */
+  other(words: string) { if (this.view.call && this.view.line !== words) this.set({ line: tail(words) }); }
   private going: Promise<void> = Promise.resolve();
   /** He hung up. Our voice comes back and knows what was said. */
-  async back(what: string): Promise<void> { if (!this.view.call) return; await this.going; this.set({ call: '', note: '' }); if (what) this.memory.turns.push({ who: 'screen', text: `the call: ${what}` }); if (this.memory.turns.length < 2) return; this.set({ paused: true }); await this.start(what || 'The call is over.'); }
+  async back(what: string): Promise<void> { if (!this.view.call) return; await this.going; this.set({ call: '', guest: '', note: '', line: '' }); if (what) this.memory.turns.push({ who: 'screen', text: `the call: ${what}` }); if (this.memory.turns.length < 2) return; this.set({ paused: true }); await this.start(what || 'The call is over.'); }
   /** Did this talk have to do with him just now? */
   with(name: string) { const n = name.split(' ')[0]; return this.memory.turns.slice(-8).some((x) => x.text.includes(name) || (n.length > 2 && new RegExp(`\\b${n}\\b`).test(x.text))); }
   /** Something came in by itself: a customer answered, somebody said yes. It knows it at once, and says it when nobody is talking. */
@@ -202,7 +204,7 @@ export class Talk {
   /** Nobody there for a minute: the screen asks once, and only then it's for the next one. */ left: () => void = () => this.next();
   private wait() { this.after('left', LEFT, () => { if (this.line.on || this.view.call) this.wait(); else this.left(); }); }
   /** The next person: nothing of this one stays. */
-  next() { this.run++; this.halt(); void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '' }); }
+  next() { this.run++; this.halt(); void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '', guest: '' }); }
   /** Somebody touches the system himself: hands off, and the voice gets to know what's open now. */
   touched() { if (!this.line.on) { this.wait(); return; } Hand.rest(); this.alive(); this.after('touch', 900, () => { const p = this.where(); if (p === this.seen) return; this.seen = p; this.line.know(`He pressed something himself. Open on the screen now: ${p}`); }); }
 }
