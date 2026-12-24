@@ -1,5 +1,6 @@
 /** Stands once in the app: the phone beside the page, the call window, and what makes the people answer. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Smartphone, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { CallWindow } from './CallWindow';
@@ -23,6 +24,9 @@ function usePage() {
 }
 /** What mustn't be covered: a page marks it with data-keep. */
 const KEEP = '[data-keep],[data-tour="special.beside"]';
+/** A side column that the phone may stand on: the talk beside it is what counts, and keeps its width. */
+const UNDER = '[data-under],[data-tour="conversations.contactContext"]';
+const hasUnder = () => [...document.querySelectorAll(UNDER)].some((e) => e.getBoundingClientRect().width > 270);
 /** The spot at the bottom where the phone covers the least of it. right = from the right edge, over = how much it still covers. */
 function spot(W: number, H: number, w: number, h: number, edge: number): { right: number; over: number } {
   const zoom = (document.body.getBoundingClientRect().width || W) / W, keep = [...document.querySelectorAll(KEEP)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ l: r.left / zoom, r: r.right / zoom, t: r.top / zoom, b: r.bottom / zoom }));
@@ -37,14 +41,15 @@ function spot(W: number, H: number, w: number, h: number, edge: number): { right
  */
 export function People() {
   const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), crowd = useLive((s) => (s.stage ? null : s.crowd)), dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
-  const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 });
+  const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 }), [under, setUnder] = useState(false), { pathname } = useLocation();
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
-  const out = !!phone && !!who && !small && !stage, tall = H > W * 1.2 && H > 1100, edge = Math.max(panel, dialer && !tall ? 336 : 0), room = out && !crowd && !tall && !edge && W >= 1410;
+  const out = !!phone && !!who && !small && !stage, tall = H > W * 1.2 && H > 1100, edge = Math.max(panel, dialer && !tall ? 336 : 0), room = out && !crowd && !tall && !edge && !under && W >= 1410;
   const size = tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || !!call);
+  useLayoutEffect(() => { if (out) setUnder(hasUnder()); }, [out, pathname, phone?.n, W]);
   // the page makes room
   useLayoutEffect(() => { const e = box.current; if (!e || !below) { setHigh(0); return; } const read = () => setHigh(e.offsetHeight); read(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(read); o.observe(e); return () => o.disconnect(); }, [below, !crowd]);
   useLayoutEffect(() => { const r = document.getElementById('root'); if (!r) return; r.style.setProperty('--kl-right', room ? `${w + 32}px` : '0px'); r.style.setProperty('--kl-below', below && high ? `${high + 24}px` : '0px'); }, [room, w, below, high]);
-  useLayoutEffect(() => { if (out && !crowd && !tall && !room) setAt(spot(W, H, w + (call ? 340 : 0), 620 * size + 40, edge && edge + w + (call ? 340 : 0) + 24 < W ? edge + 12 : 12)); }, [out, !crowd, tall, room, W, H, edge, !call, phone?.n]);
+  useLayoutEffect(() => { if (out && !crowd && !tall && !room) setAt(spot(W, H, w + (call ? 340 : 0), 620 * size + 40, edge && edge + w + (call ? 340 : 0) + 24 < W ? edge + 12 : 12)); }, [out, !crowd, tall, room, W, H, edge, !call, phone?.n, pathname]);
   // read, and nothing more is coming: it steps aside
   if (call && phone) called.current = phone.n; const wait = called.current === phone?.n ? 3500 : tall || room ? 10_000 : at.over ? 5000 : 7000;
   useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId)) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
