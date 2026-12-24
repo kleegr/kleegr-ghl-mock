@@ -1,11 +1,11 @@
 /* The working brain beside the voice. One function, so another one can be put in: it gets what stands now and answers in lines, while they come. */
 export interface AskFail { code: string; text: string }
-export interface AskOptions { /** 'do' = the next step in the talk, 'office' = his whole made-up office */ kind?: 'do' | 'office'; /** the commands, the same every time, so they cost next to nothing */ list?: string; /** ms allowed until the first words, and for all of it */ first?: number; all?: number; onText?: (t: string) => void; signal?: AbortSignal }
-export type Think = (now: string, o: { kind: 'do' | 'office'; list: string; signal: AbortSignal; onText: (t: string) => void }) => Promise<string>;
+export interface AskOptions { /** 'do' = the next step in the talk, 'office' = his whole made-up office, 'ask' = Ask AI in writing */ kind?: 'do' | 'office' | 'ask'; /** the commands, the same every time, so they cost next to nothing */ list?: string; /** ms allowed until the first words, and for all of it */ first?: number; all?: number; onText?: (t: string) => void; signal?: AbortSignal }
+export type Think = (now: string, o: { kind: 'do' | 'office' | 'ask'; list: string; signal: AbortSignal; onText: (t: string) => void }) => Promise<string>;
 
 /** What it used, for the count of what a talk cost. */
 export const Used = { in: 0, cached: 0, out: 0 };
-export const Brain = { think: null as Think | null, ready() { return !!this.think; } };
+export const Brain = { think: null as Think | null, /** Ask AI in writing may use it too. */ writes: false, ready() { return !!this.think; } };
 
 export async function ask(now: string, o: AskOptions = {}): Promise<{ text: string; first: number; ms: number }> {
   if (!Brain.think) throw { code: 'off', text: '' } as AskFail;

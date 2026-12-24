@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Globe, Mail, Plus } from 'lucide-react';
 import { useStore } from '@/store/useStore';
+import { siteOf } from '@/data/addresses';
 import { usePagePath } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
@@ -15,14 +16,13 @@ export function Email() {
   const [tab, setTab] = useState<Tab>('service'); usePagePath('Email', TABS.map(([id, label]) => ({ id, label })), tab, (t) => setTab(t as Tab));
   return <Sheet><h1 className="text-2xl font-semibold text-ink">Email Services</h1><Tabs label="Email Services" tabs={TABS} on={tab} onPick={setTab} /><div className="mt-6">{tab === 'service' ? <Service /> : tab === 'reply' ? <Reply /> : <Numbers />}</div></Sheet>;
 }
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'mybusiness';
 function Service() {
   const account = useStore((s) => s.account), say = useStore((s) => s.pushToast), [on, setOn] = usePref('email.service', 'kleegr'), [own, setOwn] = usePref('email.own', ''), [domain, setDomain] = usePref('email.domain', ''), [open, setOpen] = useState<'service' | 'domain' | null>(null), [words, setWords] = useState('');
   const tile = (id: string, name: string, line: string) => <button key={id} data-id={id} aria-pressed={on === id} onClick={() => setOn(id)} className={cx('flex min-w-[280px] items-center gap-4 rounded-lg border px-6 py-5 text-left', on === id ? 'border-brand-line bg-brand-soft' : 'border-line-strong hover:bg-surface-sunken')}><Mail size={22} className={on === id ? 'text-brand' : 'text-ink-gray'} /><span><b className={cx('block text-base font-medium', on === id ? 'text-brand-link' : 'text-ink')}>{name}</b><span className="text-sm text-ink-muted">{line}</span></span></button>;
   return (
     <div data-tour="settings.configSection">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-ink">Email Service</h2><p className="mt-0.5 text-sm text-ink-muted">Send through Kleegr, or through a service of your own.</p></div><Button size="lg" data-tour="settings.addConfig" onClick={() => { setWords(own); setOpen('service'); }}><Plus size={17} />Add Service</Button></div>
-      <Card title="Select Default Provider" right={<Button variant="secondary" size="lg" onClick={() => { setWords(domain || `mail.${slug(account.name)}.example.com`); setOpen('domain'); }}><Globe size={16} />Dedicated Domain</Button>}>
+      <Card title="Select Default Provider" right={<Button variant="secondary" size="lg" onClick={() => { setWords(domain || `mail.${siteOf(account.name)}`); setOpen('domain'); }}><Globe size={16} />Dedicated Domain</Button>}>
         <div className="flex flex-wrap gap-4">{tile('kleegr', 'Kleegr Email', domain || 'Ready, nothing to set up')}{own && tile('own', own, 'Your own service')}</div>
         <div className="mt-6">{domain ? <Note>Your emails go out from {domain}.</Note> : <Note>With a domain of your own, emails go out in your name and land in fewer spam folders.</Note>}</div>
       </Card>

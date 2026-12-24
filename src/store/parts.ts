@@ -1,7 +1,8 @@
 import type { DashboardConfig } from '@/modules/dashboard/dashboardData';
 import { initialDashboards } from '@/modules/dashboard/dashboardData';
-import { allParts, keyOf, partId, placeOf, type PartInfo, type PartKind } from '@/parts/registry';
+import { allParts, keyOf, partById, partId, placeOf, type PartInfo, type PartKind } from '@/parts/registry';
 import { sameWords } from '@/parts/near';
+import { menuRest, USUAL } from '@/parts/uses';
 import type { ID, Look } from '@/types';
 import { newId, replace, type Get, type Set } from './base';
 
@@ -14,6 +15,8 @@ export interface PartChange {
   id: string;
   out?: boolean;
   name?: string;
+  /** Another sign than the usual one (parts/icons.ts). */
+  icon?: string;
   order?: string[];
   usual: string;
   where: string;
@@ -58,16 +61,16 @@ export interface MadePart {
 /** What stands in a made field, on one record. */
 export interface OwnValue { id: string; partId: ID; recordId: ID; value: string | number | boolean }
 
-export interface PartsData { parts: PartChange[]; made: MadePart[]; ownValues: OwnValue[]; dashboards: DashboardConfig[]; /** The pages under PINNED, by address. */ pins: { id: string }[] }
+export interface PartsData { parts: PartChange[]; made: MadePart[]; ownValues: OwnValue[]; dashboards: DashboardConfig[]; /** The pages under PINNED, by address. */ pins: { id: string }[]; /** All of Kleegr stands in the menu, not only what he uses. */ menuWhole: boolean; /** How his trade brought them, so there's a way back to its usual layout. */ brought: PartChange[] }
 /** What a ready business brings along: what its owner doesn't need, his words, his own pieces. */
-export interface Shape { /** A ready trade is open: the first screen counts his first board only, so its sums fit with his own numbers. */ board?: boolean; out?: string[]; names?: Record<string, string>; make?: Omit<MadePart, 'id' | 'trade'>[]; /** What stands under PINNED: a page's address, or the name of one of its lists. Lists aren't said: the first two. */ pin?: string[]; /** One page under another name. */ call?: [string, string][] }
+export interface Shape { /** A ready trade is open: the first screen counts his first board only, so its sums fit with his own numbers. */ board?: boolean; /** The lines of the menu he works with every day: a page's address, or the id of a line without pages. The rest waits under All products. */ uses?: string[]; out?: string[]; names?: Record<string, string>; make?: Omit<MadePart, 'id' | 'trade'>[]; /** What stands under PINNED: a page's address, or the name of one of its lists. Lists aren't said: the first two. */ pin?: string[]; /** One page under another name. */ call?: [string, string][] }
 
 /** His words for ours stand in the same list, as "word/Opportunities", so they can be taken back like everything else. */
 export const wordPart = (word: string): PartInfo => ({ id: `word/${word}`, name: word, kind: 'section', where: 'everywhere' });
 let heard: PartChange[] | null = null, words: Record<string, string> = {};
 export const hisWords = (s: { parts: PartChange[] }): Record<string, string> => { if (s.parts !== heard) { heard = s.parts; const l = s.parts.filter((c) => c.name && c.id.startsWith('word/')); if (l.length || Object.keys(words).length) words = Object.fromEntries(l.map((c) => [c.usual, c.name!])); } return words; };
 
-export const plainParts = (): PartsData => ({ parts: [], made: [], ownValues: [], dashboards: initialDashboards(), pins: ['/contacts', '/calendars', '/opportunities'].map((id) => ({ id })) });
+export const plainParts = (): PartsData => ({ parts: [], made: [], ownValues: [], dashboards: initialDashboards(), pins: ['/contacts', '/calendars', '/opportunities'].map((id) => ({ id })), menuWhole: false, brought: [] });
 
 export interface PartsSlice extends PartsData {
   /** Which dashboard is open. */
@@ -78,6 +81,8 @@ export interface PartsSlice extends PartsData {
   putBack: (ids?: string | string[]) => void;
   /** Nothing = its usual name. */
   renamePart: (part: PartInfo, name?: string, seen?: SeenAt) => void;
+  /** Another sign in the menu. Nothing = its usual one. */
+  signPart: (part: PartInfo, icon?: string) => void;
   /** The whole order of a place, all keys in a row. */
   orderParts: (place: string, keys: string[]) => void;
   /** Everything as it usually is; what he made himself goes too. */
@@ -87,12 +92,16 @@ export interface PartsSlice extends PartsData {
   removeMade: (id: ID) => void;
   setOwnValue: (partId: ID, recordId: ID, value: string | number | boolean) => void;
   pin: (path: string, on?: boolean) => void;
+  /** The whole menu, or only what he uses again. */
+  showWhole: (on: boolean) => void;
+  /** The menu the way his trade brought it. */
+  usualMenu: () => void;
   changeDashboard: (id: string, patch: Partial<DashboardConfig>) => void;
   addDashboard: (d: DashboardConfig) => void;
   removeDashboard: (id: string) => void;
 }
 
-const said = (c: PartChange) => c.out || c.name || c.order;
+const said = (c: PartChange) => c.out || c.name || c.order || c.icon;
 export const partsSlice = (set: Set, get: Get): PartsSlice => {
   const put = (p: Pick<PartInfo, 'id' | 'name' | 'where' | 'kind'>, patch: Partial<PartChange>) => set((s) => {
     const was = s.parts.find((c) => c.id === p.id), now: PartChange = { usual: p.name, where: p.where, kind: p.kind, ...was, ...patch, id: p.id }; delete now.trade;
@@ -105,9 +114,13 @@ export const partsSlice = (set: Set, get: Get): PartsSlice => {
     takeOut: (part, seen) => (Array.isArray(part) ? part : [part]).filter((p) => !p.fixed).forEach((p) => put(p, { out: true, ...(seen ? { seen } : {}) })),
     putBack: (ids) => set((s) => { const want = ids === undefined ? null : new Set(Array.isArray(ids) ? ids : [ids]); return { parts: s.parts.map((c) => (c.out && (!want || want.has(c.id)) ? { ...c, out: undefined } : c)).filter(said) }; }),
     renamePart: (p, name, seen) => put(p, { name: name?.trim() && name.trim() !== p.name ? name.trim() : undefined, ...(seen ? { seen } : {}) }),
+    signPart: (p, icon) => put(p, { icon }),
     orderParts: (place, order) => put({ id: partId(place, '*'), name: 'the order', where: allParts().find((p) => placeOf(p.id) === place)?.where ?? '', kind: 'section' }, { order }),
     usualParts: () => set(() => plainParts()),
     pin: (path, on = true) => set((s) => ({ pins: on ? (s.pins.some((p) => p.id === path) ? s.pins : [...s.pins, { id: path }]) : s.pins.filter((p) => p.id !== path) })),
+
+    showWhole: (menuWhole) => set({ menuWhole }),
+    usualMenu: () => set((s) => ({ menuWhole: false, parts: [...s.parts.filter((c) => !c.id.startsWith('menu')), ...s.brought.filter((c) => c.id.startsWith('menu'))] })),
 
     addMade: (x) => { const m: MadePart = { ...x, id: newId('made') }; set((s) => ({ made: [...s.made, m] })); return m; },
     changeMade: (id, patch) => set((s) => ({ made: replace(s.made, id, patch) })),
@@ -130,10 +143,10 @@ const pieceOf = (said: string, lists: Named[]): PartInfo | undefined => {
 /** The older way to say it: { names, menu: [{ path, hidden }], pinned }. */
 export const shapeOf = (l: Partial<Look>): Shape => ({ names: l.names, out: l.menu?.filter((m) => m.hidden).map((m) => m.path), pin: l.pinned, call: l.menu?.filter((m) => m.label).map((m) => [m.path, m.label!]) });
 /** What this business brings along: the ready trade's shape, and over it what the plan itself says. Null: the same as before, so what he put back stays back. */
-export const shapeNow = (plan: { kit?: string; parts?: Shape }, was: { kit?: string; parts?: Shape }, anew: boolean, trade: (key: string) => Partial<Look> | undefined): Shape | null => {
+export const shapeNow = (plan: { kit?: string; parts?: Shape; trade?: string; staff?: { field?: boolean }[] }, was: { kit?: string; parts?: Shape }, anew: boolean, trade: (key: string) => Partial<Look> | undefined): Shape | null => {
   if (!anew && plan.kit === was.kit && plan.parts === was.parts) return null;
-  const a = shapeOf((plan.kit && trade(plan.kit)) || {}), b = plan.parts ?? {};
-  return { board: !!plan.kit, names: { ...a.names, ...b.names }, out: [...(a.out ?? []), ...(b.out ?? [])], pin: b.pin ?? a.pin, make: b.make };
+  const kit = plan.kit ? trade(plan.kit) : undefined, a = shapeOf(kit || {}), b = plan.parts ?? {};
+  return { board: !!plan.kit, uses: b.uses ?? kit?.uses ?? USUAL(plan), names: { ...a.names, ...b.names }, out: [...(a.out ?? []), ...(b.out ?? [])], pin: b.pin ?? a.pin, make: b.make };
 };
 
 /**
@@ -143,13 +156,13 @@ export const shapeNow = (plan: { kit?: string; parts?: Shape }, was: { kit?: str
 export function partsFor(was: PartsData, shape: Shape | null, anew: boolean, lists: Named[]): Partial<PartsData> {
   const there = (p: { id: string }) => !p.id.startsWith('/lists/') || lists.some((l) => p.id === `/lists/${l.id}`);
   if (!shape) return { pins: was.pins.filter(there) };
-  const mine: PartsData = anew ? plainParts() : { parts: was.parts.filter((c) => !c.trade), made: was.made.filter((m) => !m.trade), ownValues: was.ownValues, dashboards: was.dashboards, pins: was.pins };
+  const mine: PartsData = anew ? plainParts() : { parts: was.parts.filter((c) => !c.trade), made: was.made.filter((m) => !m.trade), ownValues: was.ownValues, dashboards: was.dashboards, pins: was.pins, menuWhole: was.menuWhole, brought: [] };
   const brought = new Map<string, PartChange>(), bring = (p: PartInfo | undefined, patch: Partial<PartChange>) => { if (p && !(patch.out && p.fixed)) brought.set(p.id, { ...(brought.get(p.id) ?? { id: p.id, usual: p.name, where: p.where, kind: p.kind, trade: true }), ...patch }); };
-  Object.entries(shape.names ?? {}).forEach(([w, name]) => bring(wordPart(w), { name })); shape.out?.forEach((x) => bring(pieceOf(x, lists), { out: true })); shape.call?.forEach(([x, name]) => bring(pieceOf(x, lists), { name }));
+  Object.entries(shape.names ?? {}).forEach(([w, name]) => bring(wordPart(w), { name })); if (shape.uses) menuRest([...shape.uses, ...(shape.pin ?? []).filter((x) => x.startsWith('/'))]).forEach((id) => bring(partById(id), { out: true })); shape.out?.filter((x) => !shape.uses || x.startsWith('/lists/') || !(x.startsWith('/') || partById(`menu/${x}`))).forEach((x) => bring(pieceOf(x, lists), { out: true })); shape.call?.forEach(([x, name]) => bring(pieceOf(x, lists), { name }));
   const pin = (shape.pin ?? []).map((x) => (x === 'special' ? '/special' : x.startsWith('/') ? x : sameWords(lists, x, (l) => l.many)?.id)).filter((x): x is string => !!x).map((x) => (x.startsWith('/') ? x : `/lists/${x}`));
   const pins = [...(pin.some((x) => !x.startsWith('/lists/')) ? pin : [...mine.pins.map((p) => p.id), ...pin]), ...(anew && !pin.some((x) => x.startsWith('/lists/')) ? lists.filter((l) => !Object.values(shape.names ?? {}).includes(l.many)).slice(0, 2).map((l) => `/lists/${l.id}`) : [])];
   return {
-    parts: [...[...brought.values()].filter((b) => !mine.parts.some((c) => c.id === b.id)), ...mine.parts], ownValues: mine.ownValues, dashboards: shape.board ? mine.dashboards.map((d) => ({ ...d, widgets: d.widgets.map((w) => (w.pipelineId === 'all' ? { ...w, pipelineId: 'pipe_sales' } : w)) })) : mine.dashboards,
+    parts: [...[...brought.values()].filter((b) => !mine.parts.some((c) => c.id === b.id)), ...mine.parts], ownValues: mine.ownValues, menuWhole: mine.menuWhole, brought: [...brought.values()], dashboards: shape.board ? mine.dashboards.map((d) => ({ ...d, widgets: d.widgets.map((w) => (w.pipelineId === 'all' ? { ...w, pipelineId: 'pipe_sales' } : w)) })) : mine.dashboards,
     pins: [...new Set(pins)].map((id) => ({ id })).filter(there),
     made: [...(shape.make ?? []).map((m, i): MadePart => ({ ...m, id: `made_trade_${i + 1}`, trade: true })), ...mine.made],
   };

@@ -1,5 +1,6 @@
 /** Saying in words what an automation does: for the screens and for the talking assistant alike. */
 import { allSteps, spell, STEP_LABEL, stepLine, TRIGGERS } from '@/data/rules';
+import { testLabel } from '@/data/spoken';
 import type { DemoData, ID, Run, Step, Trigger, Workflow } from '@/types';
 import { TALKS } from './kinds';
 
@@ -8,8 +9,11 @@ export const PILLS: [key: string, label: string][] = [
   ['first', 'First name'], ['name', 'Full name'], ['when', 'Date and time'], ['service', 'What it\'s about'], ['amount', 'Amount'], ['pay', 'Link to pay'], ['worker', 'Who comes'], ['business', 'Your business'], ['owner', 'Your name'],
 ];
 
+/** What only the run itself puts in. */
+const HEARD: [string, string][] = [['said', 'What he wrote'], ['stars', 'How many stars'], ['review', 'What he wrote'], ['sum', 'Amount']];
+
 /** "Hi {first}" as somebody reads it who never saw a bracket: "Hi [first name]". Only for looking at, not for changing. */
-export const plain = (s: string) => s.replace(/\{(\w+)\}/g, (all, k: string) => { const p = PILLS.find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : all; });
+export const plain = (s: string) => s.replace(/\{(\w+)\}/g, (all, k: string) => { const p = [...PILLS, ...HEARD].find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : all; });
 
 export const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -24,7 +28,8 @@ const VISIT: Record<string, string> = { onway: 'A worker is on the way', checked
 const CHANNEL: Record<string, string> = { sms: 'by text', whatsapp: 'on WhatsApp', email: 'by email', webchat: 'on the website', facebook: 'on Facebook', instagram: 'on Instagram' };
 
 /** The sentence for a trigger that was picked, not said. */
-export function triggerLine(t: Trigger): string {
+export const triggerLine = (t: Trigger): string => `${bare(t)}${t.closed ? " while we're closed" : ''}`;
+function bare(t: Trigger): string {
   const late = t.minutes ? spell(t.minutes) : '';
   switch (t.kind) {
     case 'call.missed': return 'Somebody calls and nobody picks up';
@@ -34,7 +39,7 @@ export function triggerLine(t: Trigger): string {
     case 'appointment.cancelled': return 'Somebody cancels an appointment';
     case 'appointment.done': return 'After an appointment';
     case 'visit.status': return VISIT[t.only ?? ''] ?? 'A visit changes';
-    case 'job.status': return 'A job is closed';
+    case 'job.status': return t.says ? `A job with "${t.says}" is done` : 'A job is done';
     case 'request.created': return 'A new request comes in';
     case 'invoice.sent': return 'An invoice goes out';
     case 'invoice.paid': return 'An invoice is paid';
@@ -49,7 +54,7 @@ export function triggerLine(t: Trigger): string {
     case 'deal.won': return 'A deal is won';
     case 'deal.lost': return 'A deal is lost';
     case 'deal.still': return `A deal stands still for ${late || '1 week'}`;
-    case 'message.in': return t.only ? `A customer writes ${CHANNEL[t.only] ?? t.only}` : 'A customer writes';
+    case 'message.in': return `${t.fresh ? 'Somebody new' : 'A customer'} writes${t.says ? ` "${t.says.split(/,\s*/).slice(0, 2).join('" or "')}"` : ''}${t.only ? ` ${CHANNEL[t.only] ?? t.only}` : ''}`;
     case 'tag.added': return t.only ? `Tag "${t.only}" is added` : 'A tag is added';
     case 'list.date': return `${late || '30 days'} before a date in ${t.only ? `"${t.only}"` : 'a list'}`;
     case 'birthday': return "It's a customer's birthday";
@@ -59,28 +64,23 @@ export function triggerLine(t: Trigger): string {
 }
 
 /** The sentence for a condition that was picked, not said. */
-export function testLine(t: NonNullable<Step['test']>): string {
-  const v = t.value ? `"${t.value}"` : '...';
-  switch (t.of) {
-    case 'answered': return t.not ? "The customer didn't answer" : 'The customer answered';
-    case 'paid': return t.not ? "It isn't paid yet" : "It's paid";
-    case 'tag': return t.not ? `Isn't tagged ${v}` : `Is tagged ${v}`;
-    case 'says': return t.not ? `Didn't write ${v}` : `Wrote ${v}`;
-    case 'source': return t.not ? `Didn't come from ${t.value || '...'}` : `Came from ${t.value || '...'}`;
-    default: return t.not ? `${v} doesn't stand in tags or notes` : `${v} stands in tags or notes`;
-  }
-}
+export const testLine = testLabel;
 
 type People = Pick<DemoData, 'users'>;
 const person = (s: People, id?: ID) => s.users.find((u) => u.id === id)?.name;
 
+/** How much of the price goes on the invoice. */
+export const shareLine = (what?: string): string => { const n = what?.match(/(\d+)\s*%/)?.[1], name = what?.replace(/[,:]?\s*\d+\s*%.*$/, ''); return !what ? 'What\'s still open' : !n ? what : `${name || 'First part'}, ${n}% of the price`; };
+
 /** Name and second line on a box. */
 export function boxWords(step: Step, s: People): { title: string; line: string } {
-  if (step.kind === 'wait' || step.kind === 'wait.reply') return { title: stepLine(step).split(',')[0], line: step.kind === 'wait' ? 'Then it goes on' : `Up to ${spell(step.minutes ?? 1440)}` };
+  if (step.kind === 'wait' || step.kind === 'wait.reply') return { title: step.before ? 'Wait' : stepLine(step).split(',')[0], line: step.before ? stepLine(step).replace(/^Wait u/, 'U') : step.kind === 'wait' ? 'Then it goes on' : `Up to ${spell(step.minutes ?? 1440)}` };
   if (step.kind === 'if') return { title: step.label, line: 'Two ways to go on' };
   if (step.kind === 'stop') return { title: 'Stop here', line: 'Nothing more goes out' };
   if (step.kind === 'list') return { title: step.list ? `Update ${step.list}` : STEP_LABEL.list, line: step.list ? stepLine(step).replace(`${step.list}: `, '') : 'Choose a list' };
   const who = person(s, step.userId), text = step.text || USUAL[step.kind] || '';
+  if (step.kind === 'invoice' && step.what) return { title: STEP_LABEL.invoice, line: `${shareLine(step.what)}. ${text}` };
+  if (step.kind === 'appointment') return { title: STEP_LABEL.appointment, line: text || 'The first free time on the calendar' };
   if (step.kind === 'assign') return { title: STEP_LABEL.assign, line: who ?? (text || 'Nobody yet') };
   return { title: who ? `${STEP_LABEL[step.kind]}: ${who.split(' ')[0]}` : STEP_LABEL[step.kind], line: text };
 }
@@ -88,7 +88,7 @@ export function boxWords(step: Step, s: People): { title: string; line: string }
 const small = (s: string) => (/^[A-Z][a-z' ]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const stepWords = (x: Step, s: People): string => {
   if (x.kind === 'if') { const yes = (x.yes ?? []).map((y) => stepWords(y, s)), no = (x.no ?? []).map((y) => stepWords(y, s)); return `${/^(if|only|unless|when)\b/i.test(x.label) ? small(x.label) : `if ${small(x.label)}`}${yes.length ? `: ${yes.join(', then ')}` : ''}${no.length ? `${yes.length ? '; ' : ': '}otherwise: ${no.join(', then ')}` : ''}`; }
-  const b = boxWords(x, s); return x.kind === 'stop' ? 'stop' : x.kind.startsWith('wait') ? small(stepLine(x)) : `${small(b.title)}${b.line && x.kind !== 'ai' ? ` "${b.line}"` : ''}`;
+  const b = boxWords(x, s); if (x.kind === 'invoice' && x.what) return `send an invoice, ${small(shareLine(x.what))}${x.text ? `, "${x.text}"` : ''}`; if (x.kind === 'appointment' && !x.text) return `${small(b.title)}, ${small(b.line)}`; return x.kind === 'stop' ? 'stop' : x.kind.startsWith('wait') ? small(stepLine(x)) : `${small(b.title)}${b.line && x.kind !== 'ai' ? ` "${b.line}"` : ''}`;
 };
 /** One line for each step of the main way. */
 export const linesOf = (w: Workflow, s: People): string[] => (w.steps ?? []).map((x) => { const t = stepWords(x, s); return t[0].toUpperCase() + t.slice(1); });

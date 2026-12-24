@@ -82,7 +82,7 @@ const hisWay = (s: S, w: string) => translate(hisWords(s))?.(w) ?? w;
 function tie(s: () => S, listId: ID, to: string): void {
   const l = s().lists.find((x) => x.id === listId); if (!l || l.id === to) return; if (pointing(s(), l, to).length) return;
   const src = source(s(), to); if (!src) return; const f = s().addListField(listId, to === 'customers' ? { name: 'Customer', type: 'customer' } : { name: linkName(src), type: 'link', of: to }, 1);
-  s().lists.find((x) => x.id === listId)!.rows.forEach((r, i) => s().updateRow(listId, r.id, { [f.id]: fill(f, i, s(), l.one) }));
+  s().lists.find((x) => x.id === listId)!.rows.forEach((r, i) => s().updateRow(listId, r.id, { [f.id]: fill(f, i, s(), l.one, Object.values(r.values)) }));
 }
 /** The field that sorts lines into groups. */
 export const groupField = (src: Pick<Source, 'fields'>) => src.fields.find((f) => f.type === 'choice') ?? src.fields.find((f) => f.type === 'yesno') ?? src.fields.find((f) => f.type === 'link' || f.type === 'customer');
@@ -100,7 +100,7 @@ function make(get: () => S, a: Ask): Built {
   if (kind === 'field') {
     const on = said.find((p) => p.startsWith('on:')) ?? 'on:customers', id = on.slice(3), src = source(get(), id)!, [f] = fieldsFrom(a.fields || (/:/.test(name) ? name : `${name}${a.does ? `: ${a.does}` : ''}`), get()), field = { ...f, name: f.name || name };
     if (src.own && src.fields.some((x) => x.name.toLowerCase() === field.name.toLowerCase())) return { did: `${src.many} have a field "${field.name}" already`, path: src.path, id: src.fields.find((x) => x.name.toLowerCase() === field.name.toLowerCase())!.id, listId: id, made };
-    if (src.own) { const n = get().addListField(id, field); get().lists.find((l) => l.id === id)!.rows.forEach((r, i) => get().updateRow(id, r.id, { [n.id]: fill(n, i, get(), src.one) })); return { did: `${src.many} have a field "${n.name}" now`, path: src.path, id: n.id, listId: id, made }; }
+    if (src.own) { const n = get().addListField(id, field); get().lists.find((l) => l.id === id)!.rows.forEach((r, i) => get().updateRow(id, r.id, { [n.id]: fill(n, i, get(), src.one, Object.values(r.values)) })); return { did: `${src.many} have a field "${n.name}" now`, path: src.path, id: n.id, listId: id, made }; }
     const had = get().made.some((x) => x.kind === 'field' && x.place === on && x.name.toLowerCase() === field.name.toLowerCase()), m = put({ kind, name: field.name, place: on, icon: iconFor(field.name), field: { type: field.type, options: field.options } }); if (!had) src.rows.forEach((r, i) => { if (i < 60 && field.type !== 'yesno') get().setOwnValue(m.id, r.id, fill(field, i, get(), src.one)); });
     return { did: had ? `the field "${field.name}" is there already, on every ${src.one.toLowerCase()}` : `there's a field "${field.name}" on every ${src.one.toLowerCase()} now`, path: src.path, id: m.id, made };
   }
@@ -114,7 +114,7 @@ function make(get: () => S, a: Ask): Built {
   let id = a.from ? sourceByWords(get(), a.from) : undefined; if (a.from && !id && !a.fields) throw new Unclear(`There's no list called ${a.from}. What should stand in it?`);
   // his trade has such a list already ("Permits and inspections"): that one gets what he wants besides, and no second one comes
   const there = !id && a.fields ? get().lists.find((l) => single(l.one.toLowerCase()) === single(name.toLowerCase()) || alike(l.many, name) > 0.85) : undefined, came: string[] = [];
-  if (there) { id = there.id; for (const f of fieldsFrom(a.fields!, get())) { if (sameWords(there.fields, f.name, (x) => x.name, 0.6) || (f.type === 'choice' && f.name === 'Status' && there.fields.some((x) => x.type === 'choice')) || (f.type === 'customer' && there.fields.some((x) => x.type === 'customer'))) continue; const n = get().addListField(id, f), src = source(get(), id)!; src.rows.forEach((r, i) => get().updateRow(id!, r.id, { [n.id]: ofWhom(get(), src, r.id, n) ?? fill(n, i, get(), there.one) })); came.push(n.name); } }
+  if (there) { id = there.id; for (const f of fieldsFrom(a.fields!, get())) { if (sameWords(there.fields, f.name, (x) => x.name, 0.6) || (f.type === 'choice' && f.name === 'Status' && there.fields.some((x) => x.type === 'choice')) || (f.type === 'customer' && there.fields.some((x) => x.type === 'customer'))) continue; const n = get().addListField(id, f), src = source(get(), id)!; src.rows.forEach((r, i) => get().updateRow(id!, r.id, { [n.id]: ofWhom(get(), src, r.id, n) ?? fill(n, i, get(), there.one, get().lists.find((l) => l.id === id)!.rows.find((x) => x.id === r.id)?.values ? Object.values(get().lists.find((l) => l.id === id)!.rows.find((x) => x.id === r.id)!.values) : []) })); came.push(n.name); } }
   if (!id && !a.fields) { const own = get().lists.find((l) => alike(l.many, name) > 0.85 || alike(l.one, name) > 0.85); id = own?.id ?? (a.kind || a.only || a.by || a.sum ? sourceByWords(get(), name) : undefined); }
   let fresh: OwnList | undefined;
   if (!id) {
@@ -146,7 +146,7 @@ export function change(get: () => S, c: Change): Built {
   if (notOurs(c.name, c.add)) throw new Unclear(TEAM);
   const s = get(), listId = s.lists.find((l) => alike(l.many, c.what) > 0.7 || alike(l.one, c.what) > 0.7)?.id ?? (() => { const x = sourceByWords(s, c.what); return s.lists.some((l) => l.id === x) ? x : undefined; })(), m = madeByWords(s, c.what), did: string[] = [];
   if (!listId && !m) throw new Unclear(`I don't see ${c.what}.`); const id = listId ?? (m && s.lists.some((l) => l.id === m.from) ? m.from : undefined), list = () => get().lists.find((l) => l.id === id)!;
-  if (c.add) { if (!id) throw new Unclear('That one has no lines of its own. Which list should get it?'); for (const f of fieldsFrom(c.add, get())) { const n: ListField = get().addListField(id, f); list().rows.forEach((r, i) => get().updateRow(id, r.id, { [n.id]: ofWhom(get(), source(get(), id)!, r.id, n) ?? fill(n, i, get(), list().one) })); did.push(`has ${n.name}`); } }
+  if (c.add) { if (!id) throw new Unclear('That one has no lines of its own. Which list should get it?'); for (const f of fieldsFrom(c.add, get())) { const n: ListField = get().addListField(id, f); list().rows.forEach((r, i) => get().updateRow(id, r.id, { [n.id]: ofWhom(get(), source(get(), id)!, r.id, n) ?? fill(n, i, get(), list().one, Object.values(r.values)) })); did.push(`has ${n.name}`); } }
   if (c.take) { if (!id) throw new Unclear(`There's no ${c.take} in it.`); for (const w of c.take.split(/\s*[;,]\s*/)) { const f = sameWords(list().fields, w, (x) => x.name, 0.5); if (!f) throw new Unclear(`There's no ${w} in ${list().many}. There's ${list().fields.map((x) => x.name).join(', ')}.`); get().removeListField(id, f.id); did.push(`${f.name} is out`); } }
   if (c.name) { if (listId) get().updateList(listId, { many: cap(plural(single(c.name))), one: cap(single(c.name)), icon: iconFor(c.name) }); else get().changeMade(m!.id, { name: cap(c.name) }); did.push(`is called ${cap(c.name)}`); }
   if (c.kind || c.only || c.by || c.sum) {

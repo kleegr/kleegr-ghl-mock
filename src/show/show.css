@@ -1,7 +1,20 @@
 .show-card { opacity: 0; transition: opacity .34s ease; }
 .show-card-on { opacity: 1; }
-.show-dot { animation: show-dot 1.6s ease-in-out infinite; }
-.show-line { animation: show-in .5s ease both; }
+/* the strip below the page: the page gets that much shorter, so nothing is covered */
+html.kl-show { --kl-show: 84px; }
+html.kl-show.kl-tall { --kl-show: 150px; }
+html.kl-show:not(.kl-on) body { height: calc(100vh - var(--kl-show)) !important; overflow: hidden; transform: translateZ(0); /* what is fixed in the page, like a phone, ends where the page ends */ }
+html.kl-show.kl-on body { height: calc((var(--kl-h) - var(--kl-show)) / var(--kl-zoom, 1)) !important; --vh: calc((var(--kl-h) - var(--kl-show)) / var(--kl-zoom, 1) / 100) !important; }
+.show-strip { position: fixed; left: 0; top: calc(var(--kl-h, 100vh) - var(--kl-show)); z-index: 2147480400; box-sizing: border-box; width: var(--kl-w, 100vw); height: var(--kl-show); padding: 0 28px; background: linear-gradient(100deg, #2a1266, #1b1145 60%, #16204f); }
+.show-strip, .show-in { display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr); align-items: center; gap: 24px; color: #fff; font-family: Inter, "Segoe UI", system-ui, sans-serif; pointer-events: none; user-select: none; }
+.show-who { font-size: 22px; font-weight: 650; white-space: nowrap; }
+.show-line { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 650; letter-spacing: -.015em; text-align: center; white-space: nowrap; animation: show-in .32s ease both; }
+.show-touch { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 18px; font-weight: 500; white-space: nowrap; color: #d9d2f5; }
+.show-touch i { width: 10px; height: 10px; border-radius: 50%; background: #7cc4ff; animation: show-dot 1.6s ease-in-out infinite; }
+html.kl-tall .show-strip { grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 6px 20px; align-content: center; padding: 0 36px; }
+html.kl-tall .show-strip .show-line { grid-column: 1 / -1; grid-row: 2; font-size: 50px; text-align: left; }
+html.kl-tall .show-strip .show-who { font-size: 27px; }
+html.kl-tall .show-strip .show-touch { font-size: 24px; }
 @keyframes show-dot { 50% { transform: scale(1.7); opacity: .45; } }
-@keyframes show-in { from { transform: translateY(16px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .show-dot, .show-line { animation: none; } .show-card { transition: none; } }
+@keyframes show-in { from { transform: translateY(10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .show-touch i, .show-line { animation: none; } .show-card { transition: none; } }

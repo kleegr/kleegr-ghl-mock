@@ -1,4 +1,5 @@
 /** Small pieces of the WhatsApp app, with the sizes and the colors of the real one. */
+import { createPortal } from 'react-dom';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Contact, Message } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -104,11 +105,11 @@ export function useSpot() { const root = useContext(Box); return (x: number, y: 
 export interface Item { label: string; icon?: React.ReactNode; bad?: boolean; line?: boolean; on: () => void }
 /** A menu at the finger. It stays inside the app. */
 export function Float({ at, onClose, top, items, label, wide }: { at: { x: number; y: number }; onClose: () => void; top?: React.ReactNode; items: Item[]; label: string; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null), spot = useSpot(), [p, setP] = useState<{ left: number; top: number; max?: number } | null>(null);
+  const ref = useRef<HTMLDivElement>(null), spot = useSpot(), app = useContext(Box), [p, setP] = useState<{ left: number; top: number; max?: number } | null>(null);
   // the finger is measured from the corner of the app, the menu lies in a part of it
   useLayoutEffect(() => { const e = ref.current, box = e?.offsetParent as HTMLElement | null; if (!e || !box) return; const r = box.getBoundingClientRect(), o = spot(r.left, r.top), W = box.offsetWidth, H = box.offsetHeight, w = e.offsetWidth, h = e.offsetHeight; setP({ left: Math.max(8, Math.min(at.x - o.x, W - w - 8)), top: Math.max(8, Math.min(at.y - o.y, H - h - 8)), max: H - 16 }); }, [at.x, at.y, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
-  return (
+  const menu = (
     <div className="absolute inset-0 z-50" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
       <div ref={ref} style={{ left: p?.left ?? at.x, top: p?.top ?? at.y, visibility: p ? 'visible' : 'hidden', maxHeight: p?.max }} className="wa-pop no-bar absolute flex flex-col gap-1.5 overflow-y-auto">
         {top}
@@ -118,6 +119,8 @@ export function Float({ at, onClose, top, items, label, wide }: { at: { x: numbe
       </div>
     </div>
   );
+  // it lies on the whole app, never inside the small row that opened it
+  return app?.current ? createPortal(menu, app.current) : menu;
 }
 /** A small window in the middle of the app; on a narrow screen it comes from below. */
 export function Sheet({ title, onClose, children, foot, tall }: { title: string; onClose: () => void; children: React.ReactNode; foot?: React.ReactNode; tall?: boolean }) {

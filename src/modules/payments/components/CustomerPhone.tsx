@@ -1,6 +1,6 @@
 /**
  * What the customer has in the hand: an invoice to pay, an estimate to say yes or no to, a paper to
- * sign, or the page of something to buy. Whatever is pressed here changes the store, so the office
+ * sign, the page of something to buy, or the cart that was left behind. Whatever is pressed here changes the store, so the office
  * beside it shows it in the same second. It stands over the page without covering it all.
  *
  *   <CustomerPhone kind="invoice" id={invoice.id} onClose={() => setPhone(null)} />
@@ -9,21 +9,25 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
-import { cameIn, cut, dueOf } from '@/store/money';
+import { cameIn, dueOf } from '@/store/money';
+import { quote, taxNow, taxWords, type Way } from '@/store/commerce';
 import { knownAs } from '@/store/base';
 import type { ID, InvoiceLineItem } from '@/types';
+import { cardsOn } from '../lib/billing';
+import { goodsOf } from '../lib/made';
 import { cx } from '@/utils';
 import { cash, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '../lib/words';
+import { CodeField, WayField } from './CheckoutBits';
 import { PaperSheet } from './PaperSheet';
 import { Mark } from './Sheet';
 import { SignPad } from './SignPad';
 import { useLive } from '@/people/live';
 
-export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link';
+export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link' | 'cart';
 /** Which of the customer's pages belongs to this record? */
 export function phoneKind(id: ID | undefined): PhoneKind | undefined {
   const s = useStore.getState(), has = (l: { id: ID }[]) => l.some((x) => x.id === id);
-  return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : undefined;
+  return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : has(s.checkouts) ? 'cart' : undefined;
 }
 /** The card is made up and already there: nobody types a number of a real one anywhere. */
 const CARD = { last: '4242', until: '08/29' };
@@ -32,8 +36,9 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
   const [at, setAt] = useState({ kind, id });
   useEffect(() => setAt({ kind, id }), [kind, id]);
   const account = useStore((s) => s.account), seen = useStore((s) => s.seen), contacts = useStore((s) => s.contacts);
-  const record = useStore((s) => (at.kind === 'invoice' ? s.invoices : at.kind === 'estimate' ? s.estimates : at.kind === 'paper' ? s.papers : []).find((x) => x.id === at.id));
-  useEffect(() => { if (at.kind !== 'link') seen(at.kind, at.id); }, [at, seen, record?.sentAt]);
+  const record = useStore((s) => (at.kind === 'invoice' ? s.invoices : at.kind === 'estimate' ? s.estimates : at.kind === 'paper' ? s.papers : at.kind === 'cart' ? s.checkouts : []).find((x) => x.id === at.id));
+  const sentAt = record && 'sentAt' in record ? record.sentAt : undefined;
+  useEffect(() => { if (at.kind !== 'link' && at.kind !== 'cart') seen(at.kind, at.id); }, [at, seen, sentAt]);
   // the customer's own phone (his texts) steps aside meanwhile
   useEffect(() => { useLive.setState({ stage: true }); return () => useLive.setState({ stage: false }); }, []);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
@@ -49,11 +54,12 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
       <div className="flex min-h-0 flex-1 flex-col rounded-[44px] bg-[#101828] p-[9px] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)]">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[36px] bg-surface">
           <div className="relative flex h-10 shrink-0 items-center justify-between px-6 text-xs font-semibold text-ink"><span>{new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, '')}</span><span className="absolute left-1/2 top-2 h-6 w-24 -translate-x-1/2 rounded-full bg-[#101828]" /><span className="flex items-center gap-1"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></span></div>
-          <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `buy/${slug(thing)}` : at.kind}</span></div>
+          <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `buy/${slug(thing)}` : at.kind === 'cart' ? 'checkout' : at.kind}</span></div>
           {at.kind === 'invoice' && <PayPage key={at.id} id={at.id} />}
           {at.kind === 'estimate' && <AnswerPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
           {at.kind === 'paper' && <SignPage key={at.id} id={at.id} />}
           {at.kind === 'link' && <BuyPage key={at.id} id={at.id} />}
+          {at.kind === 'cart' && <CartPage key={at.id} id={at.id} />}
         </div>
       </div>
     </aside>,
@@ -71,6 +77,7 @@ const Top = () => { const a = useStore((s) => s.account); return <div className=
 const Lines = ({ items }: { items: InvoiceLineItem[] }) => <ul className="mt-5 divide-y divide-line rounded-xl border border-line px-4">{items.map((l, i) => <li key={i} className="flex justify-between gap-3 py-3 text-sm"><span className="min-w-0 text-ink">{l.name}{l.qty !== 1 && <span className="text-ink-gray"> × {l.qty}</span>}</span><span className="shrink-0 font-medium text-ink">{cash(l.qty * l.unitPrice)}</span></li>)}</ul>;
 const Row = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={cx('flex justify-between gap-3', strong ? 'text-base font-semibold text-ink' : 'text-sm text-ink-muted')}><span>{a}</span><span className={strong ? undefined : 'text-ink'}>{b}</span></div>;
 const Result = ({ good, title, line }: { good: boolean; title: string; line: string }) => <div className="mt-8 text-center" data-tour="payments.phoneResult"><span className={cx('mx-auto grid h-16 w-16 place-items-center rounded-full', good ? 'bg-good-soft text-[#12b76a]' : 'bg-[#f2f4f7] text-ink-gray')}>{good ? <CheckCircle2 size={34} /> : <XCircle size={34} />}</span><p className="mt-4 text-xl font-semibold text-ink">{title}</p><p className="mt-1 text-sm text-ink-muted">{line}</p></div>;
+const NoCards = () => { const a = useStore((s) => s.account); return <p className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-[13px] leading-[18px] text-ink-muted" data-tour="payments.phoneNoCards">Paying by card isn't possible right now. Call {a.phone}.</p>; };
 const NotYet = ({ what }: { what: string }) => <p className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-[13px] leading-[18px] text-ink-muted">This {what} wasn't sent yet. The customer can answer once it is.</p>;
 
 /** The card that's already there, and the second it takes. */
@@ -89,17 +96,20 @@ function CardStep({ amount, name, onPaid, onBack }: { amount: number; name: stri
 }
 
 function PayPage({ id }: { id: ID }) {
-  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), [card, setCard] = useState(false);
+  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), can = useStore((s) => cardsOn(s.account)), codes = useStore((s) => s.commerce.link.code), mayStop = useStore((s) => s.commerce.repeats.stop), { takeCoupon, payWithGift, updateInvoice } = useStore.getState(), [card, setCard] = useState(false), [stop, setStop] = useState(false);
   if (!v) return <Page><Result good={false} title="This invoice isn't there any more" line="Ask the office for a new one." /></Page>;
   const name = nameOf(contacts, v.contactId), due = dueOf(v), paid = v.status === 'paid', came = cameIn(v);
   if (card && !paid) return <CardStep amount={due} name={name} onBack={() => setCard(false)} onPaid={() => { pay(v.id, 'card'); setCard(false); toast({ title: 'Payment came in', description: `${name} paid ${cash(due)}`, variant: 'success' }); }} />;
   return (
-    <Page foot={paid ? undefined : v.status === 'draft' ? <NotYet what="invoice" /> : <Press tour="payments.phonePay" onPress={() => setCard(true)}>Pay {cash(due)}</Press>}>
+    <Page foot={paid ? undefined : v.status === 'draft' ? <NotYet what="invoice" /> : !can ? <NoCards /> : <Press tour="payments.phonePay" onPress={() => setCard(true)}>Pay {cash(due)}</Press>}>
       <Top />
       {paid ? <Result good title="Paid, thank you!" line={`${cash(v.total)}${v.paidBy ? ` by ${HOW[v.paidBy].toLowerCase()}` : ''}${v.paidAt ? `, ${dayTime(v.paidAt)}` : ''}`} /> : <><p className="mt-6 text-sm text-ink-gray">{came > 0 ? 'Still open' : 'Amount due'}</p><p className="text-4xl font-semibold leading-[48px] tracking-tight text-ink">{cash(due)}</p><p className={cx('text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{isLate(v) ? 'Was due' : 'Due'} {day(v.dueAt)}</p></>}
       <Lines items={v.lineItems} />
-      <div className="mt-4 space-y-2">{v.tax > 0 && <Row a="Tax" b={cash(v.tax)} />}<Row a="Total" b={cash(v.total)} strong />{came > 0 && !paid && <Row a="Paid so far" b={cash(came)} />}<Row a="Invoice" b={v.number} />{v.part && <Row a="Part" b={`${v.part.no} of ${v.part.all}`} />}</div>
+      <div className="mt-4 space-y-2">{v.tax > 0 && <Row a={taxWords(v.taxed)} b={cash(v.tax)} />}<Row a="Total" b={cash(v.total)} strong />{came > 0 && !paid && <Row a="Paid so far" b={cash(came)} />}<Row a="Invoice" b={v.number} />{v.part && <Row a="Part" b={`${v.part.no} of ${v.part.all}`} />}</div>
+      {codes && !paid && v.status !== 'draft' && <CodeField items={v.lineItems} contactId={v.contactId} coupon={!v.coupon} onCoupon={(c) => takeCoupon(v.id, c.code)} onGift={(g) => payWithGift(g.code, v.id)} />}
       {v.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{v.note}</p>}
+      {v.recurring && mayStop && !v.stoppedAt && (stop ? <div className="mt-5 rounded-xl border border-line p-4 text-center"><p className="text-sm font-medium text-ink">Cancel it? There won't be another bill.</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => setStop(false)} className="h-11 flex-1 rounded-lg border border-line-strong text-sm font-semibold text-ink-strong">Keep it</button><button type="button" data-tour="payments.phoneStopSure" onClick={() => { updateInvoice(v.id, { stoppedAt: new Date().toISOString() }); setStop(false); toast({ title: 'Subscription cancelled', description: `${name}, ${v.name}`, variant: 'info' }); }} className="h-11 flex-1 rounded-lg border border-line-strong text-sm font-semibold text-bad">Cancel it</button></div></div> : <button type="button" data-tour="payments.phoneStop" onClick={() => setStop(true)} className="mt-5 h-11 w-full text-sm font-medium text-ink-muted underline">Cancel this subscription</button>)}
+      {v.recurring && v.stoppedAt && <p className="mt-5 text-center text-sm text-ink-muted">Cancelled. There won't be another bill.</p>}
     </Page>
   );
 }
@@ -118,7 +128,7 @@ function AnswerPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) 
       <Top />
       {yes ? <Result good title="You said yes" line={e.acceptedAt ? dayTime(e.acceptedAt) : e.name} /> : no ? <Result good={false} title="You said no" line={e.declinedAt ? dayTime(e.declinedAt) : e.name} /> : <><p className="mt-6 text-sm text-ink-gray">Price for {e.name}</p><p className="text-4xl font-semibold leading-[48px] tracking-tight text-ink">{cash(e.total)}</p><p className={cx('text-sm', over ? 'font-medium text-bad' : 'text-ink-muted')}>{over ? 'Was good until' : 'Good until'} {day(e.validUntil)}</p></>}
       <Lines items={e.lineItems} />
-      <div className="mt-4 space-y-2">{e.tax > 0 && <Row a="Tax" b={cash(e.tax)} />}<Row a="Total" b={cash(e.total)} strong /><Row a="Estimate" b={e.number} /></div>
+      <div className="mt-4 space-y-2">{e.tax > 0 && <Row a={taxWords(e.taxed)} b={cash(e.tax)} />}<Row a="Total" b={cash(e.total)} strong /><Row a="Estimate" b={e.number} /></div>
       {e.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{e.note}</p>}
     </Page>
   );
@@ -136,26 +146,56 @@ function SignPage({ id }: { id: ID }) {
   );
 }
 
+/** What a purchase comes to, with shipping, a code and a gift card. */
+function useQuote(items: InvoiceLineItem[], contactId: ID | undefined) {
+  const s = useStore(), goods = goodsOf(s.products, s.plan.kit ?? s.plan.trade).some((p) => items.some((l) => l.productId === p.id)), c = s.commerce, ways = goods ? [...(c.pickup.on ? ['pickup'] : []), ...(c.shipping.on ? c.shipping.rates.map((r) => r.id) : [])] : [];
+  const [way, setWay] = useState<Way>(), [code, setCode] = useState<string>(), [gift, setGift] = useState<string>(), picked = way && ways.includes(way) ? way : ways[0], o = { code, gift, way: picked }, q = quote(s, items, { ...o, contactId });
+  const bits = <>
+    {ways.length > 0 && <WayField ways={ways} value={picked} sum={q.sum} onChange={setWay} />}
+    {c.link.code && <CodeField items={items} contactId={contactId} coupon={!code} onCoupon={(x) => { setCode(x.code); return undefined; }} onGift={(g) => { setGift(g.code); return undefined; }} />}
+    {(q.ship > 0 || q.off > 0 || q.tax > 0 || q.gift > 0) && <div className="mt-5 space-y-2 border-t border-line pt-4" data-tour="payments.phoneSums"><Row a="Subtotal" b={cash(q.sum)} />{q.ship > 0 && <Row a="Shipping" b={cash(q.ship)} />}{q.off > 0 && <Row a={`Coupon ${code}`} b={`-${cash(q.off)}`} />}{q.tax > 0 && <Row a={taxWords(taxNow(c))} b={cash(q.tax)} />}<Row a="Total" b={cash(q.total)} strong />{q.gift > 0 && <Row a={`Gift card ${gift}`} b={`-${cash(q.gift)}`} />}{q.gift > 0 && <Row a="To pay" b={cash(q.due)} />}</div>}
+  </>;
+  return { q, o, bits };
+}
+
+/** The cart somebody left: it's all still in there. */
+function CartPage({ id }: { id: ID }) {
+  const x = useStore((s) => s.checkouts.find((y) => y.id === id)), v = useStore((s) => s.invoices.find((y) => y.id === x?.orderId)), contacts = useStore((s) => s.contacts), can = useStore((s) => cardsOn(s.account)), words = useStore((s) => s.commerce.link), buy = useStore((s) => s.finishCheckout), toast = useStore((s) => s.pushToast), [card, setCard] = useState(false), { q, o, bits } = useQuote(x?.items ?? [], x?.contactId);
+  if (!x) return <Page><Result good={false} title="This cart isn't there any more" line="Ask the office." /></Page>;
+  if (v) return <Page><Top /><Result good title={words.thanks || 'Paid, thank you!'} line={`${v.name}, ${cash(v.total)}`} /><Lines items={v.lineItems} /><div className="mt-4 space-y-2">{v.tax > 0 && <Row a={taxWords(v.taxed)} b={cash(v.tax)} />}<Row a="Total" b={cash(v.total)} strong /><Row a="Order" b={v.number} /></div></Page>;
+  const name = nameOf(contacts, x.contactId), paid = () => { const made = buy(id, o); setCard(false); if (made) toast({ title: 'New order', description: `${name}, ${made.name}, ${cash(made.total)}`, variant: 'success' }); };
+  if (card) return <CardStep amount={q.due} name={name} onBack={() => setCard(false)} onPaid={paid} />;
+  return (
+    <Page foot={!can && q.due > 0 ? <NoCards /> : <Press tour="payments.phoneBuy" onPress={() => (q.due > 0 ? setCard(true) : paid())}>{q.due > 0 ? `Pay ${cash(q.due)}` : 'Place the order'}</Press>}>
+      <Top />
+      <p className="mt-6 text-xl font-semibold text-ink">Your cart</p><p className="mt-0.5 text-sm text-ink-muted">It's all still here.</p>
+      <Lines items={x.items} />
+      {bits}
+    </Page>
+  );
+}
+
 function BuyPage({ id }: { id: ID }) {
   const p = useStore((s) => s.products.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), first = contacts[12] ?? contacts[0], [name, setName] = useState(first ? `${first.firstName} ${first.lastName}` : ''), [phone, setPhone] = useState(first?.phone ?? ''), [qty, setQty] = useState(1), [card, setCard] = useState(false), [bill, setBill] = useState<ID>();
-  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast);
+  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast), words = useStore((s) => s.commerce.link), can = useStore((s) => cardsOn(s.account)), who = knownAs(contacts, name, phone)?.id, { q, o, bits } = useQuote(p ? [{ productId: p.id, name: p.name, qty, unitPrice: p.price }] : [], who);
   if (!p) return <Page><Result good={false} title="This page isn't there any more" line="Ask the office." /></Page>;
-  const sum = cut(p.price * qty, [1])[0];
+  const sum = q.due;
   const paid = () => {
     const words = name.trim().split(/\s+/), same = knownAs(contacts, name, phone);
-    const c = same ?? addContact({ firstName: words.length > 1 ? words.slice(0, -1).join(' ') : '', lastName: words[words.length - 1], phone, email: '', source: 'Payment link', tags: ['new'] }), made = buy(p.id, c.id, qty);
-    setCard(false); setBill(made?.id); toast({ title: 'Payment came in', description: `${name.trim()} bought ${p.name}, ${cash(sum)}`, variant: 'success' });
+    const c = same ?? addContact({ firstName: words.length > 1 ? words.slice(0, -1).join(' ') : '', lastName: words[words.length - 1], phone, email: '', source: 'Payment link', tags: ['new'] }), made = buy(p.id, c.id, qty, o);
+    setCard(false); setBill(made?.id); toast({ title: 'Payment came in', description: `${name.trim()} bought ${p.name}, ${cash(made?.total ?? sum)}`, variant: 'success' });
   };
   if (card) return <CardStep amount={sum} name={name} onBack={() => setCard(false)} onPaid={paid} />;
-  if (v) return <Page><Top /><Result good title="Paid, thank you!" line={`${v.name}, ${cash(v.total)}`} /><div className="mt-6 space-y-2"><Row a="Receipt" b={v.number} /><Row a="Paid" b={dayTime(v.paidAt ?? v.issuedAt)} /></div></Page>;
+  if (v) return <Page><Top /><Result good title={words.thanks || 'Paid, thank you!'} line={`${v.name}, ${cash(v.total)}`} /><div className="mt-6 space-y-2"><Row a="Receipt" b={v.number} /><Row a="Paid" b={dayTime(v.paidAt ?? v.issuedAt)} /></div></Page>;
   return (
-    <Page foot={p.link === false ? <p className="text-center text-sm text-ink-muted">This page is switched off.</p> : <Press tour="payments.phoneBuy" off={!name.trim() || !phone.trim()} onPress={() => setCard(true)}>Buy for {cash(sum)}</Press>}>
+    <Page foot={p.link === false ? <p className="text-center text-sm text-ink-muted">This page is switched off.</p> : !can && sum > 0 ? <NoCards /> : <Press tour="payments.phoneBuy" off={!name.trim() || !phone.trim()} onPress={() => (sum > 0 ? setCard(true) : paid())}>{sum > 0 ? `${words.button.trim() || 'Buy for'} ${cash(sum)}` : 'Place the order'}</Press>}>
       <Top />
       <div className="mt-5 grid h-28 place-items-center rounded-xl text-4xl font-semibold" style={{ background: `${p.color ?? '#155eef'}1a`, color: p.color ?? '#155eef' }}>{p.name[0]}</div>
       <p className="mt-4 text-lg font-semibold text-ink">{p.name}</p>{p.about && <p className="mt-0.5 text-sm text-ink-muted">{p.about}</p>}
-      <div className="mt-3 flex items-center justify-between"><p className="text-2xl font-semibold text-ink">{cash(p.price)}{p.type === 'recurring' && <span className="text-sm font-normal text-ink-gray"> a month</span>}</p><div className="flex items-center rounded-lg border border-line-strong"><button type="button" aria-label="One less" disabled={qty < 2} onClick={() => setQty(qty - 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label="How many">{qty}</span><button type="button" aria-label="One more" disabled={qty > 98} onClick={() => setQty(qty + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Plus size={16} /></button></div></div>
+      <div className="mt-3 flex items-center justify-between"><p className="text-2xl font-semibold text-ink">{cash(p.price)}{p.type === 'recurring' && <span className="text-sm font-normal text-ink-gray"> a month</span>}</p>{words.qty && <div className="flex items-center rounded-lg border border-line-strong"><button type="button" aria-label="One less" disabled={qty < 2} onClick={() => setQty(qty - 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label="How many">{qty}</span><button type="button" aria-label="One more" disabled={qty > 98} onClick={() => setQty(qty + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Plus size={16} /></button></div>}</div>
       <label className="mt-5 block text-sm font-medium text-ink">Your name<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
       <label className="mt-3 block text-sm font-medium text-ink">Your phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
+      {bits}
     </Page>
   );
 }

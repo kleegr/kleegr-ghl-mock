@@ -1,10 +1,10 @@
 import { callVoice, people, useCall, useLive } from '@/people';
-import { useShow } from '@/show/player';
 import { useStore } from '@/store/useStore';
 import { fullName } from './people';
 import { ask } from './brain';
 import { clean } from './mind';
 import { LiveLine, type Line } from './line';
+import { ruleBrain } from '@/modules/automations/brain';
 import type { Talk } from './talk';
 import type { Store } from './types';
 
@@ -16,11 +16,13 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   talk.phone = line; let sound: AudioContext | null = null, playing: AudioBufferSourceNode | null = null, t: ReturnType<typeof setTimeout> | undefined;
   callVoice.use({
     async open(c) {
-      await talk.away(who(), false); let mine = '', his = '', bye = false, over = false; const last = (s: string) => clean(s, 600);
-      const flush = (which: 'he' | 'it') => { if (which === 'he' && his.trim()) { c.heard(last(his), true); his = ''; } if (which === 'it' && mine.trim()) { bye ||= BYE.test(mine); c.spoken(last(mine), true); mine = ''; } }, end = (why: string) => { if (over) return; over = true; clearTimeout(t); flush('he'); flush('it'); void line.close(); c.ended(why); };
+      await talk.away(who(), false); let mine = '', his = '', bye = false, over = false, idle: ReturnType<typeof setTimeout> | undefined, leaving = false; const last = (s: string) => clean(s, 600);
+      const flush = (which: 'he' | 'it') => { if (which === 'he' && his.trim()) { c.heard(last(his), true); his = ''; } if (which === 'it' && mine.trim()) { bye ||= BYE.test(mine); c.spoken(last(mine), true); mine = ''; } }, end = (why: string) => { if (over) return; over = true; clearTimeout(t); clearTimeout(idle); flush('he'); flush('it'); void line.close(); c.ended(why); };
       const later = () => { clearTimeout(t); t = setTimeout(() => { if (line.level() > 0.04) { later(); return; } flush('it'); flush('he'); if (bye) end('bye'); }, 1100); };
-      const why = await line.open([], { heard: (x) => { his += x; c.heard(last(his), false); later(); }, spoken: (x) => { if (his && /[.!?]\s*$/.test(his)) flush('he'); mine += x; c.spoken(last(mine), false); later(); }, hand: (id) => { if (!c.act) { line.know('Nobody is behind you. Say it yourself, or say you have to look.', id); return; } const said = [his, mine].filter(Boolean).join(' '); void c.act(last(said)).catch(() => '').then((did) => line.tell(did || 'It didn\'t go in. Ask him once more what he needs or which time.', id)); }, gone: end }, { role: c.role, voice: VOICES[c.kind === 'office' ? 'office' : c.voice], kind: c.kind });
-      if (why) return false; line.rule(`The phone rang and you pick up right now. Say${c.kind === 'office' ? ' exactly this' : ''}: "${c.first}" Then wait for him.`); return true;
+      // Nobody says a word for 25 seconds: he says hello once more and hangs up, a line is never left open.
+      const still = () => { if (leaving) return; clearTimeout(idle); idle = setTimeout(() => { leaving = true; line.tell('It has been quiet on the line for a long time. Say only: "Hello? I can\'t hear you. Call me back, okay? Bye."'); idle = setTimeout(() => end('bye'), 9000); }, 25_000); };
+      const why = await line.open([], { heard: (x) => { still(); his += x; c.heard(last(his), false); later(); }, spoken: (x) => { still(); if (his && /[.!?]\s*$/.test(his)) flush('he'); mine += x; c.spoken(last(mine), false); later(); }, hand: (id) => { if (!c.act) { line.know('Nobody is behind you. Say it yourself, or say you have to look.', id); return; } const said = [his, mine].filter(Boolean).join(' '); void c.act(last(said)).catch(() => '').then((did) => line.tell(did || 'It didn\'t go in. Ask him once more what he needs or which time.', id)); }, gone: end }, { role: c.role, voice: VOICES[c.kind === 'office' ? 'office' : c.voice], kind: c.kind });
+      if (why) return false; line.rule(`The phone rang and you pick up right now. Say${c.kind === 'office' ? ' exactly this' : ''}: "${c.first}" Then wait for him.`); still(); return true;
     },
     mic: (on) => line.mic(on),
     close: () => { clearTimeout(t); void line.close(); },
@@ -34,7 +36,6 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   });
   const who = () => { const id = useCall.getState().call?.contactId, p = store().contacts.find((x) => x.id === id); return p ? fullName(p) : 'the phone'; };
   useCall.subscribe((s, was) => {
-    if (useShow.getState().mode === 'plays' || !people.pace) return; // a call the show plays, or one that's over in a blink: nobody was on the phone with him
     if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest, s.call.guest ? store().account.name : '');
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
     if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'GUEST. He played his own customer and called his business, and the phone AI picked up' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
@@ -52,6 +53,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
       if (!ids.length || !rule) tell(words, talk.with(fullName(p)));
     }
   });
+  ruleBrain.use(async (prompt) => (await ask(prompt, { kind: 'office', first: 5500, all: 6400 })).text);
   people.think = async (a) => (await ask(`You write what one made-up customer answers, nothing else: only the words, no quotation marks, no name in front.
 Who: ${a.who.name}. Manner: ${a.who.manner}. Wants: ${a.who.wants}. The business: ${a.business.name}, ${a.business.trade}.
 The talk so far:\n${a.talk.map((x) => `${x.who === 'us' ? 'the business' : 'the customer'}: ${x.text}`).join('\n')}

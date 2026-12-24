@@ -5,18 +5,19 @@ import { Button } from '@/components/ui/primitives';
 import { allSteps } from '@/data/rules';
 import { useStore } from '@/store/useStore';
 import type { Workflow } from '@/types';
-import { buildSlowly, lookAt, usePlay } from '../play';
+import { hearWell } from '../brain';
+import { buildSlowly, lookAt, seeAll, usePlay } from '../play';
 import { Panel } from '../shared';
-import { changeByWords, hearRule, type Remark } from '../understand';
+import { changeByWords, type Remark } from '../understand';
 import { linesOf, plain } from '../words';
 
 /** Beside the ground: says what it understood and what not, changes the workflow by a sentence, and reads it out in plain words. */
 export function AiPanel({ workflow, onClose, onPick }: { workflow: Workflow; onClose: () => void; onPick: (id: string) => void }) {
   const s = useStore(), remarks = usePlay((p) => (p.remarks?.id === workflow.id ? p.remarks : null)), building = usePlay((p) => p.building), [words, setWords] = useState(''), [talk, setTalk] = useState<{ said: string; did: string; remarks: Remark[] }[]>([]);
   const who = s.users.find((u) => !u.isCurrentUser && !u.field)?.name.split(' ')[0] ?? 'the team', empty = !workflow.triggers?.length && !workflow.steps?.length, waits = allSteps(workflow.steps).some((x) => x.kind.startsWith('wait'));
-  const change = (said: string) => {
+  const change = async (said: string) => {
     if (!said.trim() || building) return; setWords('');
-    if (empty) { const p = hearRule(said); s.updateWorkflow(workflow.id, { triggers: p.trigger ? [p.trigger] : [], ...(workflow.name.startsWith('New workflow') ? { name: p.name } : {}), ...(p.hours ? { hours: p.hours } : {}) }); usePlay.setState({ remarks: { id: workflow.id, list: p.remarks, said } }); void buildSlowly(workflow.id, p.steps); return; }
+    if (empty) { const p = await hearWell(said); s.updateWorkflow(workflow.id, { triggers: p.trigger ? [p.trigger] : [], ...(workflow.name.startsWith('New workflow') ? { name: p.name } : {}), ...(p.hours ? { hours: p.hours } : {}), ...(p.goesOn ? { stopOnReply: false } : {}) }); usePlay.setState({ remarks: { id: workflow.id, list: p.remarks, said } }); await buildSlowly(workflow.id, p.steps); seeAll(workflow.id); return; }
     const r = changeByWords(workflow.id, said); if (r.at) lookAt(r.at); setTalk((t) => [...t.slice(-5), { said, did: r.did, remarks: r.remarks }]);
   };
   const hire = (r: Remark) => {
@@ -30,12 +31,12 @@ export function AiPanel({ workflow, onClose, onPick }: { workflow: Workflow; onC
     <Panel side="left" width="w-[320px]" title="Workflow AI" icon={<Stars size={20} className="text-ai" />} onClose={onClose} tour="automations.aiPanel">
       <div className="p-4">
         <p className="text-base font-semibold text-ink">{empty ? 'What should happen by itself?' : 'What would you like to change?'}</p>
-        <form className="mt-2.5 rounded-xl border border-line-strong p-2.5 focus-within:border-[#9e77ed] focus-within:ring-2 focus-within:ring-[#9e77ed]/20" onSubmit={(e) => { e.preventDefault(); change(words); }}>
+        <form className="mt-2.5 rounded-xl border border-line-strong p-2.5 focus-within:border-[#9e77ed] focus-within:ring-2 focus-within:ring-[#9e77ed]/20" onSubmit={(e) => { e.preventDefault(); void change(words); }}>
           <label className="sr-only" htmlFor="ai-words">Say what to change</label>
-          <textarea id="ai-words" rows={3} value={words} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); change(words); } }} placeholder={empty ? 'When somebody ...' : 'Describe changes to your workflow...'} className="w-full resize-none border-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />
+          <textarea id="ai-words" rows={3} value={words} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void change(words); } }} placeholder={empty ? 'When somebody ...' : 'Describe changes to your workflow...'} className="w-full resize-none border-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />
           <div className="flex justify-end"><button type="submit" aria-label="Do it" disabled={!words.trim() || building} className="grid h-8 w-8 place-items-center rounded-full bg-[#7c32f5] text-white disabled:bg-[#d6bbfb]"><ArrowUp size={16} /></button></div>
         </form>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">{ideas.map((x) => <button key={x} type="button" disabled={building} onClick={() => change(x)} className="rounded-full border border-[#e9d7fe] bg-[#faf5ff] px-2.5 py-1 text-left text-[13px] text-ai hover:bg-[#f4ebff]">{x}</button>)}</div>
+        <div className="mt-2.5 flex flex-wrap gap-1.5">{ideas.map((x) => <button key={x} type="button" disabled={building} onClick={() => void change(x)} className="rounded-full border border-[#e9d7fe] bg-[#faf5ff] px-2.5 py-1 text-left text-[13px] text-ai hover:bg-[#f4ebff]">{x}</button>)}</div>
         {remarks && <div className="mt-4"><p className="text-[13px] text-ink-gray">You said: {remarks.said}</p><Said list={remarks.list} /></div>}
         {talk.map((t, i) => <div key={i} className="mt-4"><p className="text-[13px] text-ink-gray">You said: {t.said}</p>{t.did && <p className="mt-1 flex gap-2 text-sm text-ink"><Check size={15} className="mt-0.5 shrink-0 text-good" />{t.did[0].toUpperCase() + t.did.slice(1)}</p>}<Said list={t.remarks} /></div>)}
 

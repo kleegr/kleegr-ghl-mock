@@ -7,16 +7,19 @@ import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
-import { addDays, at, DAY, dayEnd, HOUR, MIN, startOfDay, weekday } from '../hours';
+import { addDays, at, awake, beforeRest, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
 import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
 import { siteOf } from '../addresses';
+import { helloIn } from '../hello';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
+/** What a rule said back then: the name in it, and what nobody can know any more left out, the whole sentence. */
+const bare = (text: string, first: string) => { const s = text.replace(/\{first\}/g, first); return s.split(/(?<=[.!?])\s+/).filter((x) => !/\{[\w ]+\}/.test(x)).join(' ').trim() || s.replace(/[\s:,]*\{[\w ]+\}/g, '').trim(); };
 const pad = (x: number) => String(x).padStart(6, '0');
 
 /** What each kind of person of a trade wants, in his own words. */
@@ -55,16 +58,18 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   // ── the inbox ──────────────────────────────────────────────────────────
   const chats = plan.chats as KitChat[], whose = new Map<string, string>(), moved = new Map<string, number>();
   const conversations = d.conversations.map((v) => {
-    const i = Number(v.id.slice(5)) - 1, chat = chats[i]; if (!chat?.who) return v; const last = chat.ago === undefined ? +new Date(v.lastMessageAt) : hours(chat.ago); whose.set(v.id, id(chat.who)); moved.set(v.id, last - +new Date(v.lastMessageAt));
-    return { ...v, contactId: id(chat.who), lastMessageAt: iso(last) };
+    const i = Number(v.id.slice(5)) - 1, chat = chats[i]; if (!chat?.who) return v; const last = weekday(awake(chat.ago === undefined ? +new Date(v.lastMessageAt) : hours(chat.ago))), mine = chat.us?.includes(chat.words.filter(Boolean).length - 1); whose.set(v.id, id(chat.who)); moved.set(v.id, last - +new Date(v.lastMessageAt));
+    return { ...v, contactId: id(chat.who), lastMessageAt: iso(last), ...(chat.us ? { unread: !mine } : {}) };
   }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
+  let before = 0, talk = '';
   const messages: Message[] = d.messages.map((m) => {
-    const by = moved.get(m.conversationId); if (by === undefined) return m; const n = Number(m.id.split('_').pop()), chat = chats[Number(m.conversationId.slice(5)) - 1], long = chat?.earlier?.[n];
-    return { ...m, createdAt: iso(weekday(long === undefined ? +new Date(m.createdAt) + by : hours((chat.ago ?? 0) + long))) };
+    if (m.conversationId !== talk) { talk = m.conversationId; before = 0; } const by = moved.get(m.conversationId); if (by === undefined) return m; const n = Number(m.id.split('_').pop()), chat = chats[Number(m.conversationId.slice(5)) - 1], long = chat?.earlier?.[n];
+    const t = Math.max(weekday(long === undefined ? +new Date(m.createdAt) + by : awake(hours((chat.ago ?? 0) + long))), before + 60_000); before = t; const ours = chat?.us ? chat.us.includes(n) : m.direction === 'outbound', turned = ours !== (m.direction === 'outbound');
+    return { ...m, createdAt: iso(Math.min(t, now - 60_000)), ...(turned ? (ours ? { direction: 'outbound' as const, status: 'read' as const, by: user(1) } : { direction: 'inbound' as const, status: undefined, by: undefined, auto: undefined }) : {}) };
   });
 
   // ── WhatsApp: the group of the team, Status, ready answers ─────────────
-  const group = conversations.find((c) => c.id === 'conv_group'); if (group) { group.group = { name: k.group.name, members: Array.from(new Set(k.group.words.map(([w]) => d.users[w]?.name ?? me.owner))) }; let n = 0; const t0 = hours(1.6); messages.forEach((m, i) => { if (m.conversationId !== 'conv_group') return; const x = k.group.words[n]; messages[i] = { ...m, body: x?.[1] ?? m.body, from: d.users[x?.[0] ?? 1]?.name ?? m.from, createdAt: iso(t0 - (k.group.words.length - n++) * 4 * MIN) }; }); group.lastMessageAt = iso(t0 - 4 * MIN); }
+  const group = conversations.find((c) => c.id === 'conv_group'); if (group) { group.group = { name: k.group.name, members: Array.from(new Set(k.group.words.map(([w]) => d.users[w]?.name ?? me.owner))) }; let n = 0; const t0 = hours(1.6); messages.forEach((m, i) => { if (m.conversationId !== 'conv_group') return; const x = k.group.words[n]; messages[i] = { ...m, body: x?.[1] ?? m.body, from: d.users[x?.[0] ?? 1]?.name ?? m.from, createdAt: iso(t0 - (k.group.words.length - n++) * 4 * MIN) }; }); for (; n < k.group.words.length; n++) { const id = `msg_group_${n}`, x = k.group.words[n]; messages.push({ id, conversationId: 'conv_group', direction: 'inbound', channel: 'whatsapp', body: x[1], from: d.users[x[0]]?.name, createdAt: iso(t0 - (k.group.words.length - n) * 4 * MIN) }); group.messageIds.push(id); } group.lastMessageAt = iso(t0 - 4 * MIN); }
   const statuses = d.statuses.map((x) => ({ ...x, replies: x.replies.map((r) => { const m = messages.find((y) => y.status_ === x.id), who = m && whose.get(m.conversationId); return who ? { ...r, contactId: who, at: m.createdAt } : r; }) }));
   const snippets = k.snippets.map(([name, body], i) => ({ id: `snip_${i + 1}`, name, body }));
 
@@ -100,11 +105,11 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const items = (l: Line[]): InvoiceLineItem[] => l.map(([name, qty, unitPrice]) => ({ productId: product(name), name, qty, unitPrice })), sum = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
   const invoices: Invoice[] = k.bills.map(([who, lines, status, ago, more], i) => {
     const l = items(lines), total = sum(l), issued = back(ago, i);
-    return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? Math.min(issued + 14 * DAY, now - DAY) : issued + 14 * DAY), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
+    return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? beforeRest(Math.min(issued + 14 * DAY, now - DAY)) : overRest(issued + 14 * DAY)), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
   });
   const estimates: Estimate[] = k.prices.map(([who, lines, status, ago], i) => {
     const l = items(lines), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';
-    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(issued + 30 * DAY), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
+    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(overRest(issued + 30 * DAY)), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
   });
   const papers: Paper[] = k.papers.map((x, i) => {
     const made = back(x.ago, i + 9), signed = x.status === 'completed' || x.status === 'archived';
@@ -114,13 +119,47 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   // ── jobs out in the field ──────────────────────────────────────────────
   const jobs: Job[] = [], visits: Visit[] = [], timeEntries: TimeEntry[] = [];
   (k.jobs ?? []).forEach((x, i) => {
-    const n = i + 1, made = back(x.ago, i + 2); jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title: x.lines[0][0], contactId: id(x.who), lines: x.lines.map(([name, qty, rate], j) => ({ id: `jl_${n}_${j}`, productId: product(name) || undefined, name, kind: 'service' as const, qty, rate })), createdAt: iso(made), createdBy: user(1), notes: x.note ? [{ id: `jn_${n}`, body: x.note, at: iso(made), by: user(1) }] : [], invoiceIds: [], ...(x.closed ? { closed: true } : {}), ...(x.action ? { action: x.action } : {}) });
+    const n = i + 1, made = back(x.ago, i + 2); jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title: x.lines[0][0], contactId: id(x.who), lines: x.lines.map(([name, qty, rate], j) => ({ id: `jl_${n}_${j}`, productId: product(name) || undefined, name, kind: 'service' as const, qty, rate })), createdAt: iso(weekday(made)), createdBy: user(1), notes: x.note ? [{ id: `jn_${n}`, body: x.note, at: iso(made), by: user(1) }] : [], invoiceIds: [], ...(x.closed ? { closed: true } : {}), ...(x.action ? { action: x.action } : {}) });
     x.visits.forEach(([staff, on, minute, len]) => {
-      const v = visits.length + 1, start = place(100 + staff, on, minute, len), end = start + len * MIN, status: VisitStatus = end < now ? 'completed' : start <= now ? 'checkedin' : start - 25 * MIN < now ? 'onway' : 'pending';
+      const v = visits.length + 1, same = appointments.find((a) => a.userId === user(staff) && a.contactId === id(x.who) && +new Date(a.startTime) === at(day(on), minute)), start = same ? +new Date(same.startTime) : place(staff, on, minute, len), end = start + len * MIN, status: VisitStatus = end < now ? 'completed' : start <= now ? 'checkedin' : start - 25 * MIN < now ? 'onway' : 'pending';
       visits.push({ id: `vis_${v}`, jobId: `job_${n}`, title: x.lines[0][0], start: iso(start), end: iso(end), userIds: [user(staff)], status, notes: [], checklist: (x.check ?? ['Took a picture before', 'Work done and tried out', 'Place left clean', 'Told the customer what was done']).map((title, j) => ({ id: `ck_${v}_${j}`, title, done: status === 'completed' || (status === 'checkedin' && j === 0), must: j === 1 })) });
       if (status === 'completed' || status === 'checkedin') timeEntries.push({ id: `te_${v}`, visitId: `vis_${v}`, userId: user(staff), start: iso(start + ((v * 3) % 9) * MIN), end: status === 'completed' ? iso(end - ((v * 5) % 14) * MIN) : undefined });
     });
   });
+
+  // Whatever else stands on the calendar of somebody who goes out is a visit too, and a bill for work belongs to the job it was for.
+  if (k.jobs) {
+    const steps = ['Took a picture before', 'Work done and tried out', 'Place left clean', 'Told the customer what was done'], goesOut = new Set(d.users.filter((u) => u.field).map((u) => u.id)), services = d.products.filter((x) => x.kind === 'service'), words = (w: string): string[] => w.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+    const serviceFor = (title: string) => { const w = words(title), looks = services.find((x) => /comes and looks|comes out|come and look|walk-through|first look/i.test(x.name)); if (/^(look|measure|walk)/i.test(title) && looks) return looks; const best = services.map((x) => ({ x, n: words(x.name).filter((y) => w.includes(y)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.x; return best && best.price > 1000 && looks && !/new|goes in|put in/i.test(title) ? looks : best ?? looks; };
+    const add = (title: string, contactId: string, made: number, start: number, end: number, who: string, lines: { name: string; qty: number; rate: number; productId?: string }[], more: Partial<Job> = {}, status?: VisitStatus) => {
+      const n = jobs.length + 1, v = visits.length + 1, st: VisitStatus = status ?? (end < now ? 'completed' : start <= now ? 'checkedin' : start - 25 * MIN < now ? 'onway' : 'pending');
+      jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title, contactId, lines: lines.map((l, j) => ({ id: `jl_${n}_${j}`, kind: 'service' as const, ...l })), createdAt: iso(weekday(made)), createdBy: user(1), notes: [], invoiceIds: [], ...more });
+      visits.push({ id: `vis_${v}`, jobId: `job_${n}`, title, start: iso(start), end: iso(end), userIds: [who], status: st, notes: [], checklist: steps.map((t, j) => ({ id: `ck_${v}_${j}`, title: t, done: st === 'completed' || (st === 'checkedin' && j === 0), must: j === 1 })) });
+      if (st === 'completed' || st === 'checkedin') timeEntries.push({ id: `te_${v}`, visitId: `vis_${v}`, userId: who, start: iso(start + ((v * 3) % 9) * MIN), end: st === 'completed' ? iso(end - ((v * 5) % 14) * MIN) : undefined });
+      return jobs[n - 1];
+    };
+    const free = (who: string, a: number, b: number) => !visits.some((v) => v.userIds.includes(who) && +new Date(v.start) < b && +new Date(v.end) > a);
+    const jobOf = new Map<string, string>(jobs.map((j) => [j.id, j.contactId]));
+    appointments.filter((x) => goesOut.has(x.userId ?? '') && x.status !== 'cancelled' && !/gives back|gets the key/i.test(x.title)).forEach((x) => {
+      const start = +new Date(x.startTime), end = +new Date(x.endTime ?? x.startTime); if (visits.some((v) => jobOf.get(v.jobId) === x.contactId && Math.abs(+new Date(v.start) - start) < 14 * HOUR) || !free(x.userId!, start, end)) return;
+      const p = serviceFor(x.title), j = add(x.title.split(', ')[0], x.contactId, Math.min(+new Date(x.createdAt ?? x.startTime), start - HOUR), start, end, x.userId!, [{ name: p?.name ?? x.title, qty: 1, rate: /inspect/i.test(x.title) ? 0 : p?.price ?? 0, ...(p ? { productId: p.id } : {}) }], x.status !== 'no_show' && (end < now - 2 * DAY || (end < now && /inspect/i.test(x.title))) ? { closed: true } : {}, x.status === 'no_show' ? 'noshow' : undefined); jobOf.set(j.id, x.contactId);
+    });
+    invoices.filter((v) => !v.recurring && v.status !== 'draft' && !/half|third|deposit|to start|first payment|\brent\b|management/i.test(`${v.name} ${v.lineItems[0]?.name}`)).forEach((v, i) => {
+      const name = v.lineItems[0]?.name ?? '', mine = jobs.filter((j) => j.contactId === v.contactId && !j.invoiceIds.length && visits.some((y) => y.jobId === j.id && +new Date(y.start) < now && Math.abs(+new Date(y.start) - +new Date(v.issuedAt)) < 6 * DAY)), who = [...goesOut][i % Math.max(1, goesOut.size)] ?? user(0), then = startOfDay(weekday(+new Date(v.issuedAt) - DAY)), start = [540, 630, 480, 660, 420].map((m) => at(then, m)).find((t) => free(who, t, t + 80 * MIN));
+      const j = mine.find((x) => x.lines.some((l) => l.name === name)) ?? (serviceFor(name) && start && v.total < 12000 ? add(name, v.contactId, start - 2 * DAY, start, start + 80 * MIN, who, v.lineItems.map((l) => ({ name: l.name, qty: l.qty, rate: l.unitPrice, ...(l.productId ? { productId: l.productId } : {}) })), { closed: true }) : undefined);
+      if (j) { v.jobId = j.id; j.invoiceIds.push(v.id); }
+    });
+    // A day out there is full: whoever goes out has his next house, at whatever hour somebody looks. Short work, for people who were customers before.
+    const short = services.filter((x) => x.price > 0 && x.price <= 900 && (x.minutes ?? 60) <= 120 && (x.minutes ?? 60) >= 30 && !/plan|month|year|deposit|plus|\bfee\b|application/i.test(x.name)), today = startOfDay(now), last = new Date(now).getDay() === 5 ? 780 : Math.min(1230, Math.max(1050, minuteOf(now) + 170)), seen = new Set(visits.filter((v) => Math.abs(+new Date(v.start) - now) < 3 * DAY).map((v) => jobOf.get(v.jobId) ?? jobs.find((j) => j.id === v.jobId)?.contactId));
+    const known = Array.from(new Set([...invoices.map((v) => v.contactId), ...estimates.map((v) => v.contactId), ...jobs.map((j) => j.contactId)])).filter((c) => !seen.has(c)); let turn = 0;
+    if (short.length > 2 && new Date(now).getDay() !== 6) [...goesOut].forEach((who, w) => {
+      const now0 = minuteOf(now), late = now0 > 900; if (late && w > 1 && now0 > 1050) return; // in the evening two of them are still out
+      for (let m = late ? Math.floor((now0 - 330) / 15) * 15 + w * 30 : 480 + w * 30, left = late ? 4 : 3; m < last && left && known.length;) {
+        const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > last + 30 || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
+        const c = known.shift()!, j = add(p.name.split(',')[0], c, weekday(now - DAY - (turn % 3) * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }]); jobOf.set(j.id, c); turn++; left--; m += len + 45;
+      }
+    });
+  }
 
   // ── calls ──────────────────────────────────────────────────────────────
   const calls = k.calls.map((x, i): Call => {
@@ -152,11 +191,11 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w): typeof w => ({ ...w, status: w.id.startsWith('wf_own_') && rules[Number(w.id.slice(7)) - 1]?.on === false ? 'draft' : 'published' })).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
   /** Who an automation is about: the workers when it talks of them, otherwise the ones who pay. */
   const about = (text: string) => k.roles.slice(1).find((r) => new RegExp(`\\b${r}`, 'i').test(text));
-  const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: s.text.replace(/\{first\}/g, pool[(i * 3) % pool.length].firstName).replace(/\{\w+\}/g, '...') } : l; }) }; });
+  const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: bare(s.text, pool[(i * 3) % pool.length].firstName) } : l; }) }; });
 
   // ── the AI at the desk ─────────────────────────────────────────────────
   const chatAgents = d.chatAgents.map((a, i) => (i ? a : { ...a, role: k.desk.chat, goals: k.desk.goals, rules: k.desk.chatRules, examples: k.desk.examples }));
-  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: k.desk.hello, job: k.desk.job, rules: k.desk.rules }));
+  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: helloIn(me.name, plan.kit, d.account.trade), job: k.desk.job.split(trade.plan.name).join(me.name), rules: k.desk.rules }));
   const sessions = [
     ...calls.filter((c) => c.ai).map((c, i) => ({ id: `ses_c${i + 1}`, agentId: 'va_1', contactId: c.contactId, channel: 'call' as const, at: c.createdAt, minutes: Math.max(1, Math.round(c.durationSec / 60)), messages: c.lines?.length ?? 0, did: c.did ?? [], callId: c.id })),
     ...conversations.filter((c) => c.channel === 'webchat').map((c, i) => ({ id: `ses_m${i + 1}`, agentId: 'ca_1', contactId: c.contactId, channel: 'webchat' as const, at: c.lastMessageAt, minutes: 6 + i, messages: c.messageIds.length, did: i ? ['Handed over to a person'] : ['Booked an appointment'], conversationId: c.id })),

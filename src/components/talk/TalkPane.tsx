@@ -15,6 +15,8 @@ import { CHANNEL, clock, dayYear } from './channels';
 import { MessageBox } from './MessageBox';
 import { Thread } from './Thread';
 import { useLive } from '@/people/live';
+import { useTalkOpen } from '@/people/beside';
+import { usePhonesOff } from '@/people/phones';
 
 const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event: 'What happened' } as const;
 type Kind = keyof typeof KINDS;
@@ -43,8 +45,9 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
   const [menu, setMenu] = useState<'channel' | 'more' | 'show' | null>(null);
   const [hide, setHide] = useState<Kind[]>([]);
   const [asking, setAsking] = useState(false);
-  /** Only chats show that somebody is typing; texts and emails never do. */
-  const typing = useLive((x) => x.typing[contact.id] !== undefined) && (talk?.channel === 'whatsapp' || talk?.channel === 'webchat');
+  /** Beside his phone only chats show that somebody is typing. Without the phone this is where one sees it, for texts too; an email never does. */
+  const phone = !usePhonesOff(), typing = useLive((x) => x.typing[contact.id] !== undefined) && (phone ? talk?.channel === 'whatsapp' || talk?.channel === 'webchat' : talk?.channel !== 'email'), does = useLive((x) => (phone ? undefined : x.sheet[contact.id]));
+  useTalkOpen(contact.id);
   const [newFrom, setNewFrom] = useState<ID | undefined>();
 
   // Opening a talk reads it. The first new message keeps its blue line until the next visit.
@@ -123,7 +126,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
           </div>
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
           {sum && <Summary contact={contact} onClose={() => setSum(false)} />}
-          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m)))} newFrom={newFrom} find={find ?? undefined} typing={typing} />
+          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
           <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
       )}

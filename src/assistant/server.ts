@@ -1,23 +1,42 @@
+import { realNow } from '@/data/clock';
 import { Used, type Think } from './brain';
 
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
 export interface Count { ok: boolean; why?: string; left?: number; minutesToday?: number; today?: number; total?: number; talks?: number }
 export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string }
-let pass = ''; const done = new Set<string>();
+let pass = '', wrote = { pass: '', till: 0 }; const done = new Set<string>();
 /** One after the other: the count travels with the answer, so two at once would lose one of them. */
 let row: Promise<unknown> = Promise.resolve();
+/** This device was let in once: then the card stands there even when nobody answers right now. */
+const OURS = 'kl.ours', mark = (yes: boolean) => { try { if (yes) localStorage.setItem(OURS, '1'); else localStorage.removeItem(OURS); } catch { /* only for now */ } };
+/** On a bad line nothing hangs: looking gives up after 5 seconds, opening after 10. */
+const PATIENCE: Record<string, number> = { look: 5000, start: 10_000, end: 10_000 };
 function call<T extends Count>(o: Record<string, unknown>, now = false): Promise<T> { if (now) return send<T>(o, true); const r = row.then(() => send<T>(o)); row = r; return r; }
 async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
-  try { const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive }); return (r.headers.get('content-type') || '').includes('json') ? ((await r.json()) as T) : ({ ok: false, why: 'none' } as T); } catch { return { ok: false, why: 'net' } as T; }
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), PATIENCE[String(o.do)] ?? 5000);
+  try {
+    const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
+    if ((r.headers.get('content-type') || '').includes('json')) { const j = (await r.json()) as T; Server.there = true; return j; } // anything else isn't us: no such door here, or the sign-in page of a Wi-Fi
+    Server.there = r.status === 404 || r.status === 405; return { ok: false, why: Server.there ? 'none' : 'net' } as T;
+  } catch { Server.there = false; return { ok: false, why: 'net' } as T; } finally { clearTimeout(t); }
 }
 /** Another voice than our own on the line: a customer who picks up, or the business's phone AI. */
 export interface Role { role: string; voice: string; kind?: 'office' | 'person' }
+/** What writing used since the server last counted it. */
+const Wrote = { in: 0, cached: 0, out: 0 };
+/** A pass for the brain without a voice line: Ask AI in writing. While a talk is open, its own pass does. */
+async function mine(): Promise<{ pass: string; by: typeof Used }> {
+  if (pass) return { pass, by: Used }; if (wrote.pass && realNow() < wrote.till) return { pass: wrote.pass, by: Wrote };
+  const t = { ...Wrote }, r = await call<Opened>({ do: 'write', think: t }); if (r.pass) { Server.count = r; Wrote.in -= t.in; Wrote.cached -= t.cached; Wrote.out -= t.out; wrote = { pass: r.pass, till: realNow() + 4 * 60_000 }; } return { pass: r.pass || '', by: Wrote };
+}
 export const Server = {
   count: null as Count | null,
+  /** Did our own server answer the last time? */ there: true,
+  /** One of our own screens, even while nobody answers. */ get ours() { try { return localStorage.getItem(OURS) === '1'; } catch { return false; } },
   /** May this device talk? Opened once with #booth, while the server lets devices in, it becomes one of ours. */
   async look(): Promise<boolean> {
     const mine = location.hash === '#booth'; if (mine) history.replaceState(null, '', location.pathname + location.search);
-    this.count = await call<Count>({ do: mine ? 'device' : 'look' }); return this.count.ok;
+    this.count = await call<Count>({ do: mine ? 'device' : 'look' }); if (this.count.ok) mark(true); else if (this.count.why === 'device') mark(false); return this.count.ok;
   },
   async start(sdp: string, input: { role: string; content: string }[], as?: Role): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
@@ -26,9 +45,12 @@ export const Server = {
 
 /** The lines of the working brain, as they come. The last line is what it used. */
 export const think: Think = async (now, o) => {
-  const r = await fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass }), signal: o.signal }); if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
+  const post = (p: string) => fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p }), signal: o.signal });
+  let w = o.kind === 'ask' ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
+  let r = await post(w.pass); if (r.status === 403 && o.kind === 'ask') { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once
+  if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
   const rd = r.body.getReader(), dec = new TextDecoder(); let all = '';
   for (;;) { const { done, value } = await rd.read(); if (done) break; all += dec.decode(value, { stream: true }); const cut = all.indexOf('\u0000'); o.onText(cut < 0 ? all : all.slice(0, cut)); }
   const cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
-  Used.in += u.in || 0; Used.cached += u.cached || 0; Used.out += u.out || 0; return all.slice(0, cut).trimEnd();
+  w.by.in += u.in || 0; w.by.cached += u.cached || 0; w.by.out += u.out || 0; return all.slice(0, cut).trimEnd();
 };

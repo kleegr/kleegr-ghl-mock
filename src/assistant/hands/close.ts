@@ -1,9 +1,9 @@
 import { Problem, type Command } from '../types';
 
 /* The free demo. The page itself comes from src/modules/close (lane 11): here is only what the voice can do with it. What he says about himself goes onto that page and nowhere else, not into the made-up customers and not into the talk. */
-export interface Closing { open(x: { way: 'type' | 'link' | 'code'; name?: string; phone?: string; email?: string }): string | Promise<string>; close?(): void }
+export interface Closing { open(x: { way: 'type' | 'link' | 'code'; name?: string; phone?: string; email?: string }): string | Promise<string>; close?(): void; /** Empties it: somebody new. */ forget?(): void }
 const page = Object.values(import.meta.glob('../../modules/close/index.ts', { eager: true }) as Record<string, { closing?: Closing }>)[0]?.closing;
-export const forgetClose = () => page?.close?.();
+export const forgetClose = () => { page?.forget?.(); page?.close?.(); };
 const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 
 export const commands: Command[] = page ? [

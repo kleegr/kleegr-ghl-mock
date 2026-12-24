@@ -215,6 +215,10 @@ export interface Opportunity {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  /** When it came to the step it stands at now. None = nothing changed on it since `updatedAt`. */
+  stepAt?: string;
+  /** Marked by hand: this one can't wait. */
+  urgent?: boolean;
   customFields?: Record<string, string | number | boolean>;
 }
 
@@ -262,6 +266,8 @@ export interface Trigger {
   says?: string;
   /** Only somebody new: nothing of his stands on the board yet. */
   fresh?: boolean;
+  /** Only while the office is closed: "when a customer writes at night". */
+  closed?: boolean;
 }
 
 export type StepKind =
@@ -276,8 +282,10 @@ export interface Step {
   /** The words that go out, the tag, the task. {first} {business} {service} {when} {amount} are filled in. */
   text?: string;
   minutes?: number;
+  /** "Wait": until so long before the appointment, instead of so long from now. */
+  before?: boolean;
   /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom'; value?: string; not?: boolean };
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
   userId?: ID;
@@ -402,6 +410,12 @@ export interface Task {
   dealId?: ID;
   /** What happened to it, newest last. */
   log?: { at: string; words: string }[];
+  tags?: string[];
+  followers?: ID[];
+  /** Time somebody wrote down or clocked, in minutes. */
+  time?: { id: ID; by: ID; minutes: number; at: string }[];
+  clockIn?: string;
+  starred?: boolean;
 }
 
 export interface Project {
@@ -412,6 +426,8 @@ export interface Project {
   contactId?: ID;
   dueAt?: string;
   about?: string;
+  /** The small sign on its tile. */
+  sign?: string;
   status?: 'planning' | 'active' | 'on_hold' | 'completed';
 }
 
@@ -472,6 +488,8 @@ export interface Call {
   did?: string[];
   /** It was a call on WhatsApp. */
   wa?: boolean;
+  /** What the caller wants on something he already has with us. It waits for a yes of the office. */
+  ask?: { words: string; under?: string; list?: ID; row?: ID; field?: ID; was?: number; to?: number; /** A new line in that list, by the names of its fields. */ add?: Record<string, string | number | boolean>; cancel?: ID; /** The field that says what he wants now, on the line itself. It has its own yes there. */ wish?: ID; /** What the yes says on its button. */ yes?: string; /** The yes is a call to him. */ call?: boolean; /** There's nothing to say no to: the other button calls him. */ no?: 'call'; /** What he gets as a text after the yes. */ thanks: string; done?: 'yes' | 'no' };
 }
 
 /** A WhatsApp Status. In the past = it's up or it was, in the future = planned. */
@@ -506,7 +524,7 @@ export interface Product {
   link?: boolean;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank'; at: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -526,7 +544,7 @@ export interface Invoice {
   total: number;
   name?: string;
   paidAt?: string;
-  paidBy?: 'card' | 'check' | 'cash' | 'bank';
+  paidBy?: Payment['how'];
   sentAt?: string;
   /** One of several bills for the same price. */
   part?: { of: ID; no: number; all: number; label?: string };
@@ -542,6 +560,44 @@ export interface Invoice {
   note?: string;
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
+  /** It came as an order: from where, how it gets to the customer, and when it went out. */
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string };
+  /** The rate that `tax` was counted with. It's counted again when the items change. */
+  taxed?: { name: string; rate: number };
+  /** The coupon that was taken off. Its amount stands as a line of its own. */
+  coupon?: ID;
+}
+
+/* ── the shop's side of Commerce ─────────────────────────────────────── */
+export type OrderFrom = 'shop' | 'link' | 'gift';
+/** Something off with a code. How often it was used is counted out of the bills. */
+export interface Coupon {
+  id: ID; name: string; code: string; kind: 'percent' | 'amount'; off: number; on: boolean; starts: string; ends?: string;
+  /** Only for these products. None = for everything. */
+  productIds?: ID[];
+  /** How many times in all. */
+  limit?: number;
+  /** One time for each customer. */
+  once?: boolean;
+}
+/** What's left on it is always counted: the amount less what it paid. */
+export interface GiftCard { id: ID; code: string; contactId: ID; amount: number; soldAt: string; until?: string; /** The bill it was sold with. */ invoiceId?: ID; words?: string; off?: boolean; uses: { invoiceId: ID; amount: number; at: string }[] }
+/** Somebody put things in the cart and left. */
+export interface Checkout { id: ID; contactId: ID; items: InvoiceLineItem[]; from: OrderFrom; at: string; reminders: string[]; /** Came back and bought. */ orderId?: ID }
+/** Everything under Commerce > Commerce Settings. */
+export interface CommerceSettings {
+  receipts: { on: boolean; title: string; prefix: string; start: number; fromName: string; fromEmail: string; subject: string; words: string };
+  /** `auto`: it goes on every new invoice and estimate. */
+  taxes: { id: ID; name: string; rate: number; auto: boolean }[];
+  /** The first four ring the bell in the office, the last two write the customer. */
+  notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean };
+  shipping: { on: boolean; rates: { id: ID; name: string; price: number; /** Nothing to pay from this sum on. */ freeFrom?: number }[] };
+  pickup: { on: boolean; words: string };
+  /** Empty = the business's own address. */
+  origin: { name: string; street: string; town: string; zip: string };
+  repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean };
+  charges: { id: ID; name: string; amount: number; percent: boolean }[];
+  link: { button: string; thanks: string; qty: boolean; code: boolean };
 }
 
 export interface Estimate {
@@ -564,6 +620,9 @@ export interface Estimate {
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;
+  /** Who made it. */
+  by?: ID;
+  taxed?: Invoice['taxed'];
 }
 
 /** A paper to sign. */
@@ -596,13 +655,16 @@ export interface Job {
   /** Only these two are said by a person; everything else the system works out itself. */
   closed?: boolean; cancelled?: boolean; action?: string;
   notes: Note[]; requestId?: ID; estimateId?: ID; invoiceIds: ID[];
-  checklist?: { id: ID; title: string; done: boolean; must?: boolean }[];
+  /** Checklists put on this job by hand, besides the ones its services bring. */
+  lists?: ID[];
 }
+/** One point of a checklist on a visit. value = what was written, picked or the date. */
+export interface CheckItem { id: ID; title: string; done: boolean; must?: boolean; kind?: 'check' | 'text' | 'choice' | 'date'; options?: string[]; value?: string; list?: ID }
 export type JobStatus = 'unscheduled' | 'scheduled' | 'progress' | 'action' | 'ready' | 'closed' | 'cancelled';
 export type VisitStatus = 'pending' | 'onway' | 'checkedin' | 'completed' | 'noshow' | 'cancelled' | 'invalid';
 export interface Visit {
   id: ID; jobId: ID; title: string; start: string; end: string; anytime?: boolean; userIds: ID[];
-  status: VisitStatus; notes: Note[]; checklist: { id: ID; title: string; done: boolean; must?: boolean }[];
+  status: VisitStatus; /** The team's own word for that state, when it isn't the usual one. */ label?: ID; notes: Note[]; checklist: CheckItem[];
 }
 export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
 export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }
@@ -610,7 +672,8 @@ export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot;
 /* ── AI ──────────────────────────────────────────────────────────────── */
 export interface ChatAgent {
   id: ID; name: string; channels: Channel[]; mode: 'off' | 'suggest' | 'auto';
-  calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
+  /** Which knowledge base it answers from. None = the first one. */
+  kb?: ID; calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
   /** The talk that made it. */
   talk: { who: 'you' | 'ai'; text: string; picks?: string[] }[];
   /** Him as the customer, trying it out. */
@@ -620,13 +683,17 @@ export interface ChatAgent {
 export interface VoiceAgent {
   id: ID; name: string; voice: string; greeting: string; job: string; rules: string[]; published: boolean;
   /** Only when nobody picks up, or always. */
-  answers: 'backup' | 'always'; hours?: Hours; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
+  answers: 'backup' | 'always'; hours?: Hours; kb?: ID; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
   /** What it was told, and what it made of it. */
   talk?: ChatAgent['talk'];
 }
-export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' }
+export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' | 'text' | 'table'; /** Which knowledge base. None = the first one. */ base?: ID }
+/** One of several knowledge bases. No name = the business's own. links = the pages it read; none = all that are published. */
+export interface KnowledgeBase { id: ID; name: string; createdAt: string; updatedAt: string; links?: ID[] }
+/** A text, a table or a file in a knowledge base. A file that isn't plain text has no words here, and so nothing is answered from it. */
+export interface KnowledgeDoc { id: ID; base: ID; kind: 'text' | 'table' | 'file'; title: string; text?: string; head?: string[]; rows?: string[][]; size?: number; at: string }
 /** Something somebody asked and the AI didn't know. */
-export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; answer?: string }
+export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; /** The knowledge base that was asked, when it wasn't an agent. */ base?: ID; answer?: string }
 export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID; /** The words, when they stand nowhere else. */ lines?: { who: 'caller' | 'us'; text: string }[] }
 /** One time an office agent worked. text = what it wrote. deed = what waits for a yes. */
 export interface OfficeRun { id?: ID; at: string; did: string; text?: string; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go }
@@ -637,7 +704,8 @@ export interface AiUsage { limit: number; used: { name: string; amount: number }
 export interface Go { path: string; focus?: [FocusKind, ID] }
 /** Something the AI wants to do: what, to whom, with which words. It happens when a person says yes. */
 export interface Deed {
-  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent';
+  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent' | 'do';
+  /** For 'do': one of the assistant's commands, carried out on the screen after the yes. */ run?: { name: string; args: Record<string, unknown> };
   title: string; to: ID[]; words?: string; at?: string; until?: string; amount?: number; name?: string; ref?: ID; channel?: Channel; phone?: string;
   /** What "Approve for me" still asks before: messages, money, taking something away. */
   risk: 'message' | 'money' | 'delete' | 'change';
@@ -654,7 +722,7 @@ export interface Answer {
   /** Questions that come next, or what it can do when it didn't understand. */
   next: string[];
 }
-export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
+export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[]; /** Still looking: what it looks into right now. */ busy?: string }
 /** One talk with Ask AI. rev: which visitor it belongs to. from: the ready one it goes on from. */
 export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; rev?: number; from?: ID }
 
@@ -678,13 +746,14 @@ export interface Account {
   /** One piece of work, in his words: job, order, case. */
   work: { one: string; many: string };
   /** How it bills: days until due, the line at the foot, where card money goes, the program for the books. */
-  billing?: { dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string } };
+  billing?: { dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string }; /** All that are connected. `processor` is the one new card payments go to. */ connected?: string[]; /** What's taken by hand. None = all three. */ byHand?: ('cash' | 'check' | 'bank')[] };
 }
 /** What `setLook` takes: his words, what isn't in his menu, what's pinned. Kept in the store's `parts` and `pins` (src/store/parts.ts). */
 export interface Look {
   names: Record<string, string>;
   menu: { path: string; label?: string; hidden?: boolean }[];
   pinned: string[];
+  uses?: string[];
 }
 /** 'phone' = what the customer sees of an invoice, an estimate or a paper. Its id is that record's id. */
 export type FocusKind =
@@ -692,7 +761,9 @@ export type FocusKind =
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
   | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd' | 'status'
   /** Field services. The id is a person and a day, "u_3|2026-12-29": that day's route, that person's phone. */
-  | 'route' | 'worker' | 'course' | 'event' | 'login' | 'report';
+  | 'route' | 'worker' | 'setting' | 'course' | 'event' | 'login' | 'report'
+  /** Commerce. An order is an invoice that came by itself, its id is that invoice's. */
+  | 'order' | 'checkout' | 'coupon' | 'giftcard';
 export interface Focus { kind: FocusKind; id?: ID; n: number }
 
 export interface Notification {
@@ -757,6 +828,9 @@ export interface DemoData extends OfficeData, SettingsData {
   snippets: Snippet[];
   forms: FormDef[];
   pages: SitePage[];
+  coupons: Coupon[];
+  giftCards: GiftCard[];
+  checkouts: Checkout[];
 }
 
 

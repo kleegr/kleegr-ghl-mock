@@ -20,6 +20,7 @@
  * re-renders when badge positions actually change.
  */
 
+import { pageSize } from '@/frame/eyes';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '@/store/useStore';
@@ -41,8 +42,8 @@ const MARGIN = 2; // keep badges this far inside the viewport
 /** Place container/section badges top-left and control badges top-right so a
  *  container's badge does not collide with its own child-control badges. */
 function badgePosition(tier: HelpTier, r: DOMRect): { top: number; left: number } {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = pageSize().W;
+  const vh = pageSize().H;
   const topRight = tier === 'control';
   const rawLeft = topRight ? r.left + r.width - BADGE + 5 : r.left - 5;
   const rawTop = r.top - 5;
@@ -74,8 +75,8 @@ export function HelpBadgeLayer({ onSelect }: { onSelect: (key: string) => void }
       const nodes = document.querySelectorAll<HTMLElement>('[data-tour]');
       const seen = new Set<string>();
       const next: BadgeItem[] = [];
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = pageSize().W;
+      const vh = pageSize().H;
 
       nodes.forEach((el) => {
         const key = el.getAttribute('data-tour');

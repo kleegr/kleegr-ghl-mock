@@ -13,10 +13,12 @@ import { templates } from '@/data/industries/templates';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import type { Talk } from '@/assistant/talk';
+import { PATH, useHome } from '@/modules/mine';
+import { noFrame, useFrame } from '@/frame/parts';
 
 const CSS = `
 html.kl-row{--kl-top:60px}html.kl-row.kl-tall{--kl-top:122px}
-html.kl-row #root{height:100%;box-sizing:border-box;padding-top:var(--kl-top)}html.kl-row body{height:100%}html.kl-row:not(.kl-on) body{height:100vh;overflow:hidden}html.kl-row .h-screen{height:100%!important}html.kl-row .min-h-screen{min-height:100%!important}
+html.kl-row #root{height:100%;box-sizing:border-box;padding-top:var(--kl-top)}html.kl-row body{height:100%}html.kl-row:not(.kl-on):not(.kl-frame) body{height:100vh;overflow:hidden}html.kl-row .h-screen{height:100%!important}html.kl-row .min-h-screen{min-height:100%!important}
 html.kl-row body .fixed.inset-0,html.kl-row body .fixed.inset-y-0,html.kl-row body .fixed.inset-2{top:var(--kl-top)}html.kl-row body .fixed.top-4{top:calc(1rem + var(--kl-top))}html.kl-row body .fixed.top-\\[52px\\]{top:calc(52px + var(--kl-top))}
 #kl-row{position:fixed;left:0;top:0;z-index:2147480500;box-sizing:border-box;width:var(--kl-w,100vw);height:var(--kl-top);display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(100deg,#2a1266,#1b1145 60%,#16204f);font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #kl-row .run{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain}#kl-row .run::-webkit-scrollbar{display:none}
@@ -34,15 +36,18 @@ export function pickBusiness(key: string): void {
   const t = talk(); if (t) void t.pick(x.label); else openIndustry(key);
 }
 
-const isTall = () => innerHeight > innerWidth * 1.3;
+// a phone is tall too, but there one row to push along is enough
+const isTall = () => innerWidth >= 600 && innerHeight > innerWidth * 1.3;
 export function Row() {
-  const { pathname } = useLocation(), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
-  const list = templates(), off = pathname === '/free-demo', on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;
+  const { pathname } = useLocation(), low = useFrame((s) => s.on), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
+  const list = templates(), home = useHome((s) => !!s.version), off = home || (pathname === '/free-demo' && !low) || pathname === PATH,      // at home it's his own business, not a choice of sixteen
+    on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;
   useLayoutEffect(() => {
     if (!document.getElementById('kl-row-css')) { const s = document.createElement('style'); s.id = 'kl-row-css'; s.textContent = CSS; document.head.append(s); }
     const size = () => { const t = isTall(); setTall(t); document.documentElement.classList.toggle('kl-tall', t); }; size(); addEventListener('resize', size); return () => removeEventListener('resize', size);
   }, []);
   useLayoutEffect(() => { const c = document.documentElement.classList; c.toggle('kl-row', !off); dispatchEvent(new Event('resize')); return () => { c.remove('kl-row'); }; }, [off]);
+  useLayoutEffect(() => { noFrame(home || pathname === PATH); }, [home, pathname]);
   // the assistant comes a moment later than the page; without it nobody is there to tell another business to
   useEffect(() => { let n = 0; const t = setInterval(() => { if (talk()) setAi(true); if (talk() || ++n > 40) clearInterval(t); }, 400); return () => clearInterval(t); }, []);
   // the one that's open stands where one sees it; a new visitor finds the row from the start
@@ -61,7 +66,7 @@ export function Row() {
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4" /></svg>Another business?
     </button>);
   return createPortal(
-    <nav id="kl-row" aria-label="Pick a business" data-tour="templates">
+    <nav id="kl-row" className={low ? 'kl-row-low' : undefined} aria-label="Pick a business" data-tour="templates">
       <div className="run" ref={run} onScroll={() => setTwo(undefined)}>
         {list.map((t) => (
           <button key={t.key} type="button" data-key={t.key} aria-pressed={t.key === on} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (t.key !== on) pickBusiness(t.key); setTwo(t.also && t.also.filter((a) => industryOf(a.key)).length > 1 ? { key: t.key, x: r.left } : undefined); }}>

@@ -14,9 +14,12 @@ export const people = {
   think: null as null | ((ask: Ask) => Promise<string>),
   /** How fast everything goes: 1 = like people, 0 = at once (for tests). */
   pace: 1,
+  /** The screen plays by itself: only the ready words, nobody is asked anything, so a whole day costs nothing. */
+  ready: false,
 };
 /** The AI's words when they come in time, otherwise our own. */
 export async function better(ask: Ask, ms = 4000): Promise<string> {
+  if (people.ready) return ask.plain;
   if (!people.think) return ask.plain;
   try { const t = await Promise.race([people.think(ask), new Promise<string>((r) => setTimeout(() => r(''), ms))]); return t.trim() || ask.plain; } catch { return ask.plain; }
 }

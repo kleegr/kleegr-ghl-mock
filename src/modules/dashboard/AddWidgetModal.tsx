@@ -60,7 +60,7 @@ export function AddWidgetModal({
             No widgets match “{q}”.
           </p>
         ) : (
-          <div className="max-h-[55vh] space-y-5 overflow-y-auto pr-1">
+          <div className="max-h-[min(55vh,500px)] space-y-5 overflow-y-auto pr-1">
             {groups.map((group) => (
               <section key={group.category}>
                 <p className="mb-2 text-xs font-semibold text-ink-subtle">

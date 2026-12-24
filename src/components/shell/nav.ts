@@ -1,8 +1,8 @@
 import { trade } from '@/data/industries/fits';
 import {
   Activity, AudioLines, BarChart3, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
-  Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
-  Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
+  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, WalletCards, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
+  Hammer, HeartPulse, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
@@ -53,6 +53,7 @@ export const NAV: NavGroup[] = [
       { label: 'Voice AI', path: '/ai/voice', icon: AudioLines },
       { label: 'Conversation AI', path: '/ai/conversation', icon: MessageCircle, tour: 'nav.aiAgents' },
       { label: 'Agent Logs', path: '/ai/logs', icon: ScrollText },
+      { label: 'Agent Health', path: '/ai/health', icon: HeartPulse },
       { label: 'Knowledge Base', path: '/ai/knowledge', icon: BookOpen },
       { label: 'AI Usage', path: '/ai/usage', icon: AreaChart },
     ],
@@ -103,11 +104,12 @@ export const NAV: NavGroup[] = [
           { label: 'Forecast', path: '/opportunities?tab=forecast' },
           { label: 'Pipeline', path: '/opportunities?tab=pipelines' },
           { label: 'Bulk Actions', path: '/opportunities?tab=bulk' },
+          { label: 'Opportunity Settings', path: '/opportunities?tab=settings' },
         ],
       },
       { label: 'Companies', path: '/contacts?tab=companies', icon: Building2 },
       // What only his trade has (lane 7). Its name comes from the trade; it stands in the menu by the pins on top.
-      { label: 'Tradepages', path: '/special', icon: Star, soon: true },
+      { label: 'Your business', path: '/special', icon: Star, soon: true },
       {
         label: 'Calendars', path: '/calendars', icon: Calendar, tour: 'nav.calendars',
         children: [
@@ -127,6 +129,7 @@ export const NAV: NavGroup[] = [
     pages: [
       { label: 'Workflows', path: '/automations?tab=workflows', icon: Workflow },
       { label: 'Overview', path: '/automations?tab=overview', icon: Activity },
+      { label: 'Global Workflow Settings', path: '/automations?tab=global', icon: Settings },
     ],
   },
   {
@@ -209,16 +212,21 @@ export const NAV: NavGroup[] = [
         label: 'Invoices & Estimates', path: '/payments?tab=invoices', icon: Receipt,
         children: [
           { label: 'All Invoices', path: '/payments?tab=invoices' },
+          { label: 'Recurring Invoices', path: '/payments?tab=recurring' },
           { label: 'Estimates', path: '/payments?tab=estimates' },
           { label: 'Accounting Sync', path: '/payments?tab=books' },
         ],
       },
       { label: 'Documents & Contracts', path: '/documents', icon: FileSignature, children: [{ label: 'All Documents & Contracts', path: '/documents' }] },
+      { label: 'Orders', path: '/payments?tab=orders', icon: ShoppingBag, children: [{ label: 'Order List', path: '/payments?tab=orders' }, { label: 'Abandoned Checkouts', path: '/payments?tab=abandoned' }] },
+      { label: 'Coupons', path: '/payments?tab=coupons', icon: TicketPercent },
       { label: 'Subscriptions', path: '/payments?tab=subscriptions', icon: Repeat },
       { label: 'Payment Links', path: '/payments?tab=links', icon: Link2 },
       { label: 'Transactions', path: '/payments?tab=transactions', icon: CreditCard },
       { label: 'Products', path: '/payments?tab=products', icon: Package },
+      { label: 'Gift Cards', path: '/payments?tab=gift-cards', icon: Gift },
       { label: 'Commerce Settings', path: '/payments?tab=settings', icon: Settings },
+      { label: 'Payment Integrations', path: '/payments?tab=integrations', icon: WalletCards },
     ],
   },
   {

@@ -64,6 +64,9 @@ const AM: Record<string, string> = { do: 'do', are: 'am', have: 'have', did: 'di
 /** A question nobody wrote a rule for: the answer at least fits its grammar, so it's never beside the point. */
 export function plainly(q: string, say: Say, money = false): ReturnType<Say> {
   const no = (about = 'says nothing changed') => say({ warm: ['No, nothing. Thank you for asking!'], short: ['no nothing'], careful: ['No, nothing I know of.'], busy: ['No.'], formal: ['No, nothing. Thank you.'] }, about);
+  // "Should he bring the new handles too?"
+  const b = q.match(/^(?:so |and |then )?(?:should|shall) (?:we|i|he|she|they|[a-z]+) (?:also )?(bring|take|leave|send|order|paint|fix|change|clean|pack|print) (?:the|your|a|an|some|one|it|them|that|those|both|new|old)\b\s?(.*?)( out| off| down| up| away| back)?( too| also| along| as well| for you| with (?:him|her|us|them))?\W*\?/);
+  if (b && !/\bor\b/.test(q)) { const it = `${b[1]} ${/[^s]s$/.test(b[2]) || /\b(them|both|those)\b/.test(q) ? 'them' : 'it'}${b[3] ?? ''}${/too|also|as well/.test(b[4] ?? '') ? ' too' : ''}`; return say({ warm: [`Yes please, ${it}!`], short: ['yes please'], careful: [`Yes, please ${it}. It doesn't cost extra, right?`], busy: [`Yes, ${it}.`], formal: [`Yes, please ${it}.`] }, 'said yes'); }
   const go = (about = 'said yes') => say({ warm: ['Yes, please go ahead!'], short: ['yes'], careful: [money ? 'Yes, if the price stays the same.' : 'Yes, that\'s good for me.'], busy: ['Yes. Go ahead.'], formal: ['Yes, please go ahead.'] }, about);
   if (/\b(any(thing|body|one|thing else)?|something)\b/.test(q) && !/^(can|could|would|will|should|may)\b/.test(q)) return no('says no');
   if (/(\byes|ok with you|okay with you|do you agree|go ahead|approve[ds]?|is (that|this) (ok|okay|good|fine)|alright|all right)\W*\?/.test(q) || /^(so |and |then )?(should|shall|may|can|could) (i|we)\??$/.test(q)) return go();

@@ -20,7 +20,7 @@ const end = (w: string) => (/[.?!]$/.test(w) ? w : `${w}.`);
 export function toYou(words: string): string {
   let w = words.trim().replace(/^(that|to say( that)?|saying( that)?|and say( that)?|:|,)\s*/i, '');
   if (/^(if|whether) /i.test(w)) w = w.replace(/^(if|whether) (he|she|they) (can|could|wants?|needs?|has|have|is|are|will) ?/i, (_a, _b, _c, v: string) => (/wants?|needs?|has|have/i.test(v) ? `do you ${v.replace(/s$/i, '').replace(/^ha$/i, 'have')} ` : `${v.replace(/^is$/i, 'are')} you `)).replace(/[.?]*$/, '?');
-  else if (/^to (call|come|send|bring|pay|write|text|pick|sign|confirm|check|look|answer|let|give|be|leave|wait) /i.test(`${w} `)) w = w.replace(/^to /i, 'please ');
+  else if (/^to (call|come|send|bring|pay|write|text|pick|sign|confirm|check|look|answer|let|give|be|leave|wait|move|open|close|stop|wear|park|clean|take|keep|get|make|go|stay|put|use|fill|return|read|ring|meet|start|finish|order|buy|measure|try|remember|watch|turn) /i.test(`${w} `)) w = w.replace(/^to /i, 'please ');
   else if (/^(about|for) /i.test(w)) w = `a quick word ${w}`;
   w = w.replace(/\b(he|she|they)('s| is| are|'re) /gi, "you're ").replace(/\b(he|she|they) (should|has to|needs to|must) /gi, 'please ').replace(/\b(he|she) (has|needs|wants|owes)\b/gi, (_a, _p, v: string) => `you ${v.replace(/^has$/i, 'have').replace(/s$/i, '')}`).replace(/\b(he|she|they|him|them)\b/gi, 'you').replace(/\b(his|her|their)\b/gi, 'your');
   return end(cap(w.trim()));
@@ -102,7 +102,8 @@ export function doDeed(d: Deed, get: () => State): { did: string; go?: Go } {
   const s = get(), id = d.to[0], name = id ? nameOf(s, id) : '', talk = () => { const v = get().conversations.filter((x) => x.contactId === id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]; return v ? { path: '/conversations', focus: ['conversation', v.id] } as Go : undefined; };
   const again = <T extends { id: ID }>(l: T[]) => l.find((x) => x.id === d.ref);
   switch (d.kind) {
-    case 'message': { const m = s.write(id, d.words ?? '', { channel: d.channel }); return { did: m ? `Sent to ${name}.` : 'It wasn\'t sent.', go: talk() }; }
+    case 'do': return { did: '' };
+    case 'message': if (d.to.length > 1) { let k = 0; for (const c of d.to) { const p = get().contacts.find((x) => x.id === c); if (p && get().write(c, (d.words ?? '').replace(/\{first\}/g, p.firstName || p.lastName), { channel: d.channel })) k++; } return { did: `Sent to ${k} ${k === 1 ? 'person' : 'people'}.`, go: { path: '/conversations' } }; } else { const m = s.write(id, d.words ?? '', { channel: d.channel }); return { did: m ? `Sent to ${name}.` : 'It wasn\'t sent.', go: talk() }; }
     case 'remind': { let k = 0; const all = unpaid(s).filter((v) => d.to.includes(v.contactId)); for (const c of d.to) { const l = all.filter((v) => v.contactId === c), p = s.contacts.find((x) => x.id === c); if (!l.length || !p) continue; s.sendInvoice(l[0].id, { words: (d.words ?? '').replace(/\{first\}/g, p.firstName || p.lastName).replace(/\{amount\}/g, usd(l.reduce((t, v) => t + v.total, 0))) }); k++; } return { did: `Reminder sent to ${k} ${k === 1 ? 'customer' : 'customers'}.`, go: { path: '/conversations' } }; }
     case 'review': s.requestReview(id, { words: d.words }); return { did: `${name} was asked for a review.`, go: { path: '/reputation?tab=requests' } };
     case 'book': { const cal = s.calendars.find((x) => x.name === d.name) ?? s.calendars[0], a = s.addAppointment({ calendarId: cal.id, contactId: id, title: d.name ?? cal.name, startTime: d.at!, endTime: d.until! }); return { did: `${name} is in for ${spoken(a.startTime)}: ${a.title}.`, go: { path: '/calendars', focus: ['appointment', a.id] } }; }

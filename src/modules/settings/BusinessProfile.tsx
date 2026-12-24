@@ -45,7 +45,7 @@ export function BusinessProfile() {
   return (
     <Sheet>
       <div data-tour="settings.businessProfile">
-        <Head title="Business Profile Settings" line="Manage your business profile information & settings" />
+        <Head big title="Business Profile Settings" line="Manage your business profile information & settings" />
         <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
           <div className="space-y-5">
             <Card title="General Information" foot={button(() => ({ name: f.name.trim(), email: f.email, phone: f.phone, website: f.website, trade: f.trade }), !!f.name.trim())}>

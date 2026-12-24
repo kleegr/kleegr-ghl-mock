@@ -12,6 +12,7 @@
  * callback wired up in HelpProvider, which reuses the store's `startTutorial`.
  */
 
+import { pageSize } from '@/frame/eyes';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, GraduationCap, PanelRight, Clock3 } from 'lucide-react';
@@ -46,8 +47,8 @@ function anchorRectFor(key: string): DOMRect | null {
 }
 
 function computePos(rect: DOMRect | null, popH: number): Pos {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = pageSize().W;
+  const vh = pageSize().H;
   const center = (): Pos => ({
     top: Math.max(GAP, vh / 2 - popH / 2),
     left: Math.max(GAP, vw / 2 - POP_W / 2),

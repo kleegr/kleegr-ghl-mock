@@ -8,6 +8,7 @@ import type { FieldType, ID, ListField } from '@/types';
 import { valueOf } from '@/data/sums';
 import { fullName } from '@/utils';
 import { hisWords } from '@/store/parts';
+import { whose as whoseRow } from '@/store/whose';
 import { single } from './words';
 
 export type Value = string | number | boolean;
@@ -67,7 +68,7 @@ export function source(s: S, id: string): Source | undefined {
   const l = s.lists.find((x) => x.id === id);
   if (l) return {
     id, one: l.one, many: l.many, icon: l.icon, fields: l.fields, own: true, path: `/lists/${l.id}`, focus: 'row',
-    rows: l.rows.map((r) => { const c = l.fields.find((f) => f.type === 'customer'); return { id: r.id, contactId: c ? String(r.values[c.id] ?? '') : undefined, get: (f) => { const x = l.fields.find((y) => y.id === f); return x ? valueOf(l, r, x) : ''; } }; }),
+    rows: l.rows.map((r) => ({ id: r.id, contactId: whoseRow(s, l, r), get: (f) => { const x = l.fields.find((y) => y.id === f); return x ? valueOf(l, r, x) : ''; } })),
     set: (rowId, field, value) => s.updateRow(l.id, rowId, { [field]: value }),
   };
   const o = OURS[id]; if (!o) return undefined; const set = o.set;

@@ -43,7 +43,7 @@ export function DayBoard(p: Props) {
 function Row({ d, day, u, from, to, hour, side, filters, roads, picked, target, what, onPick, staffMenu }: Props & { u: User | null; from: number; to: number; hour: number; side: number }) {
   const id = laneId(day, u?.id ?? null), lane: LaneData = { day, userId: u?.id ?? null, from, to, flow: 'x' }, open = !!d.account.hours[new Date(day).getDay()], off = !!u?.daysOff?.includes(dayKey(day)), { setNodeRef } = useDroppable({ id, data: lane, disabled: !open || off });
   const list = shown(d, day, u?.id ?? null, filters), timed = stack(list.filter((v) => !v.anytime)), any = list.filter((v) => v.anytime), x = (m: number) => ((m - from) / 60) * hour, mark = target?.lane === id ? target : null;
-  const other = u ? d.appointments.filter((a) => a.userId === u.id && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)) : [], route = u && roads ? dayRoute(d, u, day).stops : [], deep = Math.max(1, ...timed.map((t) => t.of)), low = 8 + deep * 48;
+  const other = u ? d.appointments.filter((a) => a.userId === u.id && a.status !== 'cancelled' && !d.visits.some((v) => v.start === a.startTime && v.userIds.includes(u.id)) /* the same thing, once */ && dayKey(a.startTime) === dayKey(day)) : [], route = u && roads ? dayRoute(d, u, day).stops : [], deep = Math.max(1, ...timed.map((t) => t.of)), low = 8 + deep * 48;
   return (
     <div className="flex min-h-[104px] flex-1 border-b border-line last:border-b-0" style={{ minHeight: Math.max(104, low + (any.length ? 34 : 0) + 8) }}>
       <div className="sticky left-0 z-10 shrink-0 border-r border-[#d5deee] bg-surface p-2.5" style={{ width: side }} data-id={u?.id}>

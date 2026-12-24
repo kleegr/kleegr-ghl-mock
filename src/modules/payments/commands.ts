@@ -1,4 +1,4 @@
-import type { Contact, Estimate, Invoice, Paper, Payment } from '@/types';
+import type { Checkout, Contact, Coupon, Estimate, GiftCard, Invoice, Paper, Payment } from '@/types';
 import { ask } from '@/assistant/hands/more';
 import { focus } from '@/assistant/hands/screen';
 import { num } from '@/assistant/num';
@@ -6,9 +6,11 @@ import { fullName } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx, type Target } from '@/assistant/types';
 import { weekday } from '@/data/hours';
+import { cartSum, checkoutWords, couponState, giftLeft, giftState, offWords, orderFrom, ordersOf, thingsIn, usesOf } from '@/store/commerce';
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
+import { thingsOf } from './components/OrdersPage';
 import { STARTS } from './lib/papers';
-import { day, EVERY, HOW, isLate, isOpen, VIA } from './lib/words';
+import { day, EVERY, FROM, HOW, isLate, isOpen, VIA } from './lib/words';
 
 /* Money by talking: the same store actions as the buttons, so chats, automations and notifications follow by themselves. */
 const str = (v: unknown) => String(v ?? '').trim();
@@ -59,6 +61,11 @@ const theirPaper = (c: Ctx, a: Args, ok: (d: Paper) => boolean = () => true) => 
 /** Whoever said "no messages" gets none, not from here either. */
 const mayGet = (c: Ctx, id: string) => { const p = person(c, id); if (p?.dnd) throw new Problem(`${fullName(p)} asked not to get messages.`); };
 
+const order = (c: Ctx, v: Invoice) => `${named(c, v.contactId)}, ${thingsIn(thingsOf(v))}, ${dollars(v.total)}, ${v.status === 'paid' ? 'paid' : 'not paid yet'}, ${FROM[orderFrom(v)!].toLowerCase()}, ${day(v.issuedAt)}${v.order?.done ? '' : ', not sent out yet'}`;
+const couponLine = (c: Ctx, id: string) => { const x = c.store().coupons.find((y) => y.id === id)!, l = c.store().invoices, n = usesOf(x, l).length, st = couponState(x, l); return `${x.code}, ${offWords(x)} off${x.productIds?.length ? ` ${c.store().products.filter((p) => x.productIds!.includes(p.id)).map((p) => p.name).join(' and ')}` : ''}, ${st === 'scheduled' ? `starts ${day(x.starts)}` : st === 'active' ? 'on' : st}${x.ends ? `, until ${day(x.ends)}` : ''}${n ? `, used ${n} times` : ''}`; };
+const theCoupon = (c: Ctx, words: string): Coupon => { const w = words.toLowerCase().replace(/[^a-z0-9]/g, ''), l = c.store().coupons, hit = l.find((x) => x.code.toLowerCase() === w) ?? l.find((x) => w.length > 2 && (x.code.toLowerCase().includes(w) || x.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w))) ?? (l.length === 1 && !w ? l[0] : undefined); if (!hit) throw new Problem(l.length ? `Which coupon: ${l.slice(0, 4).map((x) => x.code).join(', ')}?` : 'There\'s no coupon yet. Should I make one?'); return hit; };
+const cart = (c: Ctx, x: Checkout) => `${named(c, x.contactId)}, ${thingsIn(x.items)}, ${dollars(cartSum(x))}`;
+
 export const commands: Command[] = [
   { name: 'invoice.make', does: 'makes an invoice', needs: { who: 'name', 'what?': 'what for, his words, or a name from the price list', 'amount?': "when it's one thing", 'lines?': 'several things: "spring 280, remote 60"', 'due?': 'when to pay: "in 30 days", "Tuesday"', 'every?': 'week, month or year when it repeats by itself' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), days = due(a.due), p = c.make(str(a.who)), v = c.store().addInvoice({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined, dueInDays: days, recurring: every(a.every) }); await focus(c, 'invoice', v.id, at(v.id)); return { did: line(c, v.id), point: 'payments.sheet' }; } },
@@ -84,10 +91,11 @@ export const commands: Command[] = [
     async run(a, c) { const v = theirs(c, a), w = str(a.amount).toLowerCase(), part = /^(a |one )?half$/.test(w) ? cents(v.total / 2) : /^(a |one )?third$/.test(w) ? cents(v.total / 3) : num(a.amount), open = dueOf(v); if (part && part > open + 0.001) throw new Problem(`Only ${dollars(open)} is open on that one.`); c.store().payInvoice(v.id, how(a.how), part); await focus(c, 'invoice', v.id, at(v.id)); return { did: `${line(c, v.id)}, by ${HOW[how(a.how)].toLowerCase()}`, point: 'payments.due' }; } },
   { name: 'invoice.remind', does: 'writes a reminder about money, to one customer or to everybody invoice.owing shows', needs: { 'who?': 'name, none means everybody who owes', 'days?': 'only later than so many days', 'without?': 'whom to leave out', 'words?': 'the text, friendly', 'sure?': 'yes, only after he heard how many and said yes' }, screen: '/payments',
     async run(a, c) {
-      const not = a.without ? c.find(str(a.without)).id : '', l = (a.who ? c.store().invoices.filter((v) => v.contactId === theirs(c, a).contactId && isOpen(v)) : c.store().invoices.filter((v) => isOpen(v) && v.contactId !== not && age(v) >= (num(a.days) || 0))).filter((v) => !person(c, v.contactId)?.dnd); if (!l.length) throw new Problem(a.who ? 'Nothing is open there.' : 'Nobody owes anything.');
+      const not = a.without ? c.find(str(a.without)).id : '', l = (a.who ? c.store().invoices.filter((v) => v.contactId === theirs(c, a).contactId && isOpen(v)) : c.store().invoices.filter((v) => isOpen(v) && v.contactId !== not && age(v) >= (num(a.days) || 0))).filter((v) => !person(c, v.contactId)?.dnd).sort((x, y) => +new Date(x.issuedAt) - +new Date(y.issuedAt)); if (!l.length) throw new Problem(a.who ? 'Nothing is open there.' : 'Nobody owes anything.');
       const people = [...new Set(l.map((v) => v.contactId))].map((id) => person(c, id)).filter((p): p is Contact => !!p); ask(people, 'That goes to', a.sure); await focus(c, 'invoice', 'owing', at(l[0].id));
       const out = people.map((p) => { const his = l.filter((v) => v.contactId === p.id), all = cents(his.reduce((t, v) => t + dueOf(v), 0)); his.slice(1).forEach((v) => c.store().updateInvoice(v.id, { reminders: [...(v.reminders ?? []), new Date().toISOString()] })); c.store().sendInvoice(his[0].id, { words: `${str(a.words) || `Hi ${p.firstName || p.lastName}, just a friendly reminder.`} ${his.map((v) => (his.length > 1 ? `${v.number} ${dollars(dueOf(v))}` : v.number)).join(', ')}, ${his.length > 1 ? 'together ' : ''}${dollars(all)}. Tap here to pay.` }); return `${fullName(p)} ${dollars(all)}`; });
-      return { did: `reminder to ${out.length}: ${out.join(', ')}`, point: at(l[0].id) };
+      const first = c.store().invoices.filter(isOpen).sort((x, y) => +new Date(x.issuedAt) - +new Date(y.issuedAt)).slice(0, 10);      // the list opens with the ten oldest
+      return { did: `reminder to ${out.length}: ${out.join(', ')}`, point: first.some((v) => v.id === l[0].id) ? at(l[0].id) : 'payments.invoiceList' };
     } },
   { name: 'invoice.owing', does: 'shows who owes money, how much and how long', needs: { 'days?': 'only later than so many days', 'without?': 'whom to leave out' }, screen: '/payments', looks: true,
     async run(a, c) { const min = num(a.days) || 0, not = a.without ? c.find(str(a.without)).id : '', l = c.store().invoices.filter((v) => isOpen(v) && v.contactId !== not && age(v) >= min).sort((x, y) => +new Date(x.issuedAt) - +new Date(y.issuedAt)); await focus(c, 'invoice', 'owing', 'payments.invoiceList'); return { did: l.length ? `${l.length} owe together ${dollars(cents(l.reduce((t, v) => t + dueOf(v), 0)))}: ${l.slice(0, 6).map((v) => `${named(c, v.contactId)} ${dollars(dueOf(v))}, ${age(v)} days`).join('; ')}` : 'nobody owes', point: 'payments.summary' }; } },
@@ -124,5 +132,35 @@ export const commands: Command[] = [
       if (!p || yes(a.new)) { if (price === undefined) throw new Problem(yes(a.new) ? `What does ${str(a.what)} cost?` : `${str(a.what)} isn't on the price list. What does it cost?`); return show(s.addProduct({ name: Up(str(a.name) || str(a.what)), price, minutes: minutes ?? 60 }).id); }
       if (fit.length > 1 && p.name.toLowerCase() !== w) throw new Problem(`Which one: ${fit.slice(0, 4).map((x) => x.name).join(', ')}?`); if (price === undefined && !a.name && !minutes) throw new Problem(`${p.name} is ${dollars(p.price)}. What should it be?`);
       s.updateProduct(p.id, { ...(price !== undefined ? { price } : {}), ...(a.name ? { name: Up(str(a.name)) } : {}), ...(minutes ? { minutes } : {}), updatedAt: new Date().toISOString() }); return show(p.id);
+    } },
+
+  { name: 'order.list', does: 'shows the orders from the store and the payment links, or the carts people left behind before they paid', needs: { 'who?': 'only this customer', 'left?': 'yes, for the carts that were left behind', 'open?': 'yes, only what still has to go out or isn\'t paid' }, screen: '/payments', looks: true,
+    async run(a, c) {
+      const s = c.store(), id = a.who ? c.find(str(a.who)).id : ''; if (yes(a.left)) { const l = s.checkouts.filter((x) => !x.orderId && (!id || x.contactId === id)); await focus(c, 'checkout', l[0]?.id ?? '', 'payments.checkoutList'); return { did: l.length ? `${l.length} left a cart behind, together ${dollars(cents(l.reduce((t, x) => t + cartSum(x), 0)))}: ${l.slice(0, 4).map((x) => `${cart(c, x)}${x.reminders.length ? ', reminded already' : ''}`).join('; ')}` : 'nobody left a cart behind', point: 'payments.checkoutList' }; }
+      const all = ordersOf(s.invoices).filter((v) => (!id || v.contactId === id) && (!yes(a.open) || !v.order?.done || v.status !== 'paid')).sort((x, y) => +new Date(y.issuedAt) - +new Date(x.issuedAt)); await focus(c, 'order', id && all.length === 1 ? all[0].id : '', 'payments.orderList');
+      return { did: all.length ? `${all.length} order${all.length === 1 ? '' : 's'}, together ${dollars(cents(all.reduce((t, v) => t + v.total, 0)))}: ${all.slice(0, 4).map((v) => order(c, v)).join('; ')}` : 'no orders yet', point: id && all.length === 1 ? 'payments.orderDetail' : 'payments.orderList' };
+    } },
+  { name: 'coupon.make', does: 'makes a coupon, a code that takes something off when customers pay', needs: { off: 'how much: "10%", "$20"', 'code?': 'the code he wants', 'what?': 'what it\'s for, his words: "new customers"', 'only?': 'only for this product or service', 'until?': 'the last day', 'once?': 'yes, one time for each customer' }, screen: '/payments',
+    async run(a, c) {
+      const s = c.store(), n = num(str(a.off).replace(/%|percent/gi, '')), percent = !/\$|dollar/i.test(str(a.off)) && (/%|percent/i.test(str(a.off)) || (n ?? 0) <= 50); if (!n || n < 0) throw new Problem('How much should come off?'); if (percent && n > 100) throw new Problem('More than a hundred percent doesn\'t go.');
+      const w = str(a.only).toLowerCase(), p = w ? s.products.find((x) => x.name.toLowerCase() === w) ?? s.products.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())) : undefined; if (w && !p) throw new Problem(`${str(a.only)} isn't on the price list.`);
+      const last = a.until ? readDay(str(a.until)) : null; if (a.until && !last) throw new Problem(`Which day is that, ${str(a.until)}?`); const what = str(a.what) || (p ? p.name : 'Something off'), root = (str(a.code) || `${(what.match(/[a-z]{3,}/gi) ?? ['SAVE']).at(-1)}${Math.round(n)}`).toUpperCase().replace(/[^A-Z0-9]/g, ''); let code = root, i = 2; while (s.coupons.some((x) => x.code === code)) { if (a.code) throw new Problem(`There's a coupon ${code} already. Which code should it be?`); code = `${root}${'ABCDEFGH'[i++ - 2] ?? i}`; }
+      const x = s.addCoupon({ name: Up(what), code, kind: percent ? 'percent' : 'amount', off: n, productIds: p ? [p.id] : undefined, ends: last ? new Date(last.setHours(17, 0, 0, 0)).toISOString() : undefined, once: yes(a.once) || undefined }); await focus(c, 'coupon', `list:${x.id}`, at(x.id)); return { did: couponLine(c, x.id), point: at(x.id) };
+    } },
+  { name: 'coupon.switch', does: 'turns a coupon off or on again', needs: { which: 'its code or its name', 'on?': 'yes to turn it on, no to turn it off' }, screen: '/payments',
+    async run(a, c) { const x = theCoupon(c, str(a.which)), on = a.on === undefined || a.on === '' ? !x.on : yes(a.on); c.store().updateCoupon(x.id, { on }); await focus(c, 'coupon', `list:${x.id}`, at(x.id)); return { did: couponLine(c, x.id), point: at(x.id) }; } },
+  { name: 'giftcard.sell', does: 'sells a gift card to a customer: it\'s paid, and the customer gets the code', needs: { who: 'name', amount: 'how much is on it', 'how?': 'card, check, cash or bank', 'words?': 'a few words with it', 'by?': 'text, email or whatsapp' }, screen: '/payments',
+    async run(a, c) { const n = num(a.amount); if (!n || n <= 0) throw new Problem('How much should be on it?'); const p = c.make(str(a.who)), g = c.store().sellGift({ contactId: p.id, amount: n, how: how(a.how) as 'card', words: str(a.words) || undefined, by: by(a.by) }), told = c.store().messages.some((m) => m.ref?.id === g.id); await focus(c, 'giftcard', g.id, at(g.id)); return { did: `gift card ${g.code} for ${fullName(p)}, ${dollars(g.amount)}, paid by ${HOW[how(a.how)].toLowerCase()}${told ? `, the code went out ${via(c, g.id)}` : ', the code did not go out'}`, point: 'payments.giftDetail' }; } },
+  { name: 'giftcard.use', does: 'pays a customer\'s open invoice with the gift card, all of it or as much as is on it', needs: { who: 'whose card it is', 'code?': 'the code, when he says it', 'which?': 'which invoice: its number or words out of it', 'amount?': 'only when it isn\'t all' }, screen: '/payments',
+    async run(a, c) {
+      const s = c.store(), p = c.find(str(a.who)), k = str(a.code).toUpperCase().replace(/[^A-Z0-9]/g, ''), l = s.giftCards.filter((g) => (k ? g.code.replace(/[^A-Z0-9]/g, '') === k : g.contactId === p.id)), g: GiftCard | undefined = l.find((x) => giftState(x) === 'active') ?? l[0]; if (!g) throw new Problem(k ? 'I don\'t know that code.' : `${fullName(p)} has no gift card.`); if (giftState(g) !== 'active') throw new Problem(giftLeft(g) <= 0 ? `Nothing is left on ${g.code}.` : `${g.code} isn't good any more.`);
+      const v = theirs(c, { who: a.who, which: a.which }), was = giftLeft(g), no = s.payWithGift(g.code, v.id, num(a.amount)); if (no) throw new Problem(no); const left = giftLeft(c.store().giftCards.find((x) => x.id === g.id)!); await focus(c, 'invoice', v.id, at(v.id)); return { did: `${dollars(cents(was - left))} paid with ${g.code}, ${dollars(left)} left on it. ${line(c, v.id)}`, point: 'payments.due' };
+    } },
+  { name: 'checkout.remind', does: 'writes somebody who left a full cart behind, or all of them, with the way back to it', needs: { 'who?': 'name, none means everybody who wasn\'t reminded yet', 'coupon?': 'a coupon to go along, its code', 'words?': 'the text, when he says it himself', 'how?': 'text, email or whatsapp', 'sure?': 'yes, only after he heard how many and said yes' }, screen: '/payments',
+    async run(a, c) {
+      const s = c.store(), p = a.who ? c.find(str(a.who)) : undefined; if (p) mayGet(c, p.id); const l = s.checkouts.filter((x) => !x.orderId && !person(c, x.contactId)?.dnd && (p ? x.contactId === p.id : !x.reminders.length)); if (!l.length) throw new Problem(p ? `${fullName(p)} left nothing in the cart.` : 'Everybody who left a cart was reminded already.');
+      const code = a.coupon ? theCoupon(c, str(a.coupon)) : undefined; if (code && couponState(code, s.invoices) !== 'active') throw new Problem(`${code.code} isn't on right now.`); ask([...new Set(l.map((x) => x.contactId))].map((id) => person(c, id)!), 'That goes to', a.sure);
+      for (const x of l) { const who = person(c, x.contactId)!; c.store().remindCheckout(x.id, { channel: by(a.how), coupon: code?.id, words: a.words ? `${str(a.words)} ${checkoutWords(who.firstName || who.lastName, x, s.account.website, code).replace(/^Hi [^,]*, y/, 'Y')}` : undefined }); }
+      await focus(c, 'checkout', l[0].id, at(l[0].id)); return { did: `reminder to ${l.length}: ${l.slice(0, 5).map((x) => cart(c, x)).join('; ')}${code ? `, with ${code.code}, ${offWords(code)} off` : ''}`, point: at(l[0].id) };
     } },
 ];

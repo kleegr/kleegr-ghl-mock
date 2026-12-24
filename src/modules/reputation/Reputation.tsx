@@ -85,7 +85,7 @@ function Reviews({ open }: { open: ID | null }) {
 }
 function One({ r, on }: { r: Review; on: boolean }) {
   const account = useStore((s) => s.account), { answerReview, suggestReview, addTicket } = useStore.getState(), go = useGo(), [write, setWrite] = useState(false), [words, setWords] = useState(''), [n, setN] = useState(0), editing = write || !!r.suggested, value = write ? words : r.suggested ?? '';
-  const ai = () => { suggestReview(r.id, thanks(r, account, n)); setN(n + 1); setWrite(false); };
+  const ai = () => { let k = n, t = thanks(r, account, k); for (let i = 0; i < 4 && t === r.suggested; i++) t = thanks(r, account, ++k); suggestReview(r.id, t); setN(k + 1); setWrite(false); }; // always another one than what stands there
   return (
     <article data-id={r.id} className={cx('rounded-lg border bg-surface p-4 shadow-card', on ? 'border-brand ring-2 ring-brand/20' : 'border-line')}>
       <div className="flex items-start gap-3"><Avatar name={r.author} /><div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 text-sm"><b className="font-semibold text-ink">{r.author}</b><Pill>{r.source === 'google' ? 'Google' : 'Facebook'}</Pill>{!r.replied && <Pill tone="orange">Waits for an answer</Pill>}</p><p className="mt-1 flex items-center gap-2 text-xs text-ink-gray"><Stars n={r.rating} />{day(r.createdAt)}</p><p className="mt-2 text-[15px] leading-6 text-ink-strong">{r.text}</p></div>

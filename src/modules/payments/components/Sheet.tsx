@@ -1,11 +1,12 @@
-/** The paper itself: an invoice or an estimate with the business's own name and color. */
-import type { Account, Contact, InvoiceLineItem } from '@/types';
+/** The paper itself: an invoice or an estimate, laid out like the real one: black on white, one thin line in the business's color. */
+import { taxWords } from '@/store/commerce';
+import type { Account, Contact, InvoiceLineItem, Invoice } from '@/types';
 import { cx } from '@/utils';
-import { cash, day, onColor } from '../lib/words';
+import { cash, longDay, onColor } from '../lib/words';
 
 export interface SheetData {
   kind: 'invoice' | 'estimate'; number: string; name: string; contact?: Contact; items: InvoiceLineItem[];
-  subtotal: number; tax: number; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; part?: string;
+  subtotal: number; tax: number; /** What the tax is called and how much. */ taxed?: Invoice['taxed']; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; /** when it was paid or answered */ stampAt?: string; part?: string;
 }
 
 /** The small square mark every business has: its letters on its color. */
@@ -14,39 +15,39 @@ export const Mark = ({ account, size = 48 }: { account: Account; size?: number }
 );
 
 export const addressOf = (a: Pick<Account, 'street' | 'town' | 'state' | 'zip'>) => [a.street, [a.town, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean);
+/** Money taken off stands under the subtotal, not between the things he sells. */
+export const isOff = (l: Pick<InvoiceLineItem, 'unitPrice'>) => l.unitPrice < 0;
 
 export function Sheet({ account, bill, className }: { account: Account; bill: SheetData; className?: string }) {
-  const c = bill.contact, invoice = bill.kind === 'invoice', due = Math.max(0, bill.total - (bill.came ?? 0));
+  const c = bill.contact, invoice = bill.kind === 'invoice', due = Math.max(0, bill.total - (bill.came ?? 0)), paid = bill.stamp === 'Paid', items = bill.items.filter((l) => !isOff(l)), off = bill.items.filter(isOff), before = items.reduce((t, l) => t + l.qty * l.unitPrice, 0);
+  const head = 'py-3 text-xs font-bold uppercase tracking-wide text-ink', sum = 'flex items-baseline justify-between gap-6 border-b border-line py-2.5 last:border-0';
   return (
-    <article className={cx('relative overflow-hidden rounded-lg border border-line bg-surface text-sm text-ink shadow-card', className)} data-tour="payments.sheet">
-      <div className="h-2" style={{ background: account.color }} />
-      <div className="p-6 md:p-8">
-        <header className="flex items-start justify-between gap-5">
-          <div className="flex min-w-0 flex-1 gap-3.5">
-            <Mark account={account} />
-            <div className="min-w-0 leading-5"><p className="text-base font-semibold text-ink">{account.name}</p>{addressOf(account).map((l) => <p key={l} className="text-ink-muted">{l}</p>)}<p className="text-ink-muted">{account.phone}</p><p className="break-all text-ink-muted">{account.email}</p></div>
-          </div>
-          <div className="shrink-0 text-right"><p className="text-2xl font-semibold" style={{ color: account.color }}>{invoice ? 'Invoice' : 'Estimate'}</p><p className="mt-1 text-ink-muted">{bill.number}</p>{bill.part && <p className="mt-0.5 text-ink-muted">{bill.part}</p>}</div>
-        </header>
-        <div className="mt-7 flex flex-wrap justify-between gap-5">
-          <div className="min-w-0 leading-5"><p className="mb-1 text-xs font-medium text-ink-gray">{invoice ? 'Bill to' : 'For'}</p>{c ? <><p className="font-semibold">{`${c.firstName} ${c.lastName}`.trim()}</p>{c.street && <p className="text-ink-muted">{c.street}</p>}{c.town && <p className="text-ink-muted">{[c.town, c.zip].filter(Boolean).join(' ')}</p>}<p className="text-ink-muted">{c.phone}</p></> : <p className="text-ink-gray">No customer chosen yet</p>}</div>
-          <dl className="grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 self-start"><dt className="text-ink-gray">Issue date</dt><dd className="text-right">{day(bill.issued)}</dd><dt className="text-ink-gray">{invoice ? 'Due date' : 'Valid until'}</dt><dd className="text-right">{day(bill.until)}</dd></dl>
-        </div>
-        <table className="mt-7 w-full">
-          <thead><tr className="border-b border-line-strong text-left text-xs font-medium text-ink-gray"><th className="py-2 pr-3 font-medium">Item</th><th className="w-12 px-2 py-2 text-right font-medium">Qty</th><th className="w-24 px-2 py-2 text-right font-medium">Price</th><th className="w-24 py-2 pl-2 text-right font-medium">Amount</th></tr></thead>
-          <tbody>{bill.items.map((l, i) => <tr key={i} className="border-b border-line"><td className="py-3 pr-3">{l.name || <span className="text-ink-subtle">New line</span>}</td><td className="px-2 text-right text-ink-muted">{l.qty}</td><td className="px-2 text-right text-ink-muted">{cash(l.unitPrice)}</td><td className="pl-2 text-right font-medium">{cash(l.qty * l.unitPrice)}</td></tr>)}</tbody>
-        </table>
-        <div className="mt-5 flex items-end justify-between gap-4">
-          <div className="min-w-0 flex-1">{bill.stamp && <span className={cx('inline-block -rotate-6 rounded-md border-2 px-3 py-1 text-lg font-bold', bill.stamp === 'Declined' ? 'border-bad text-bad' : 'border-good text-good')}>{bill.stamp}</span>}</div>
-          <dl className="w-64 space-y-2">
-            {(bill.tax > 0 || bill.items.length > 1) && <div className="flex justify-between"><dt className="text-ink-gray">Subtotal</dt><dd>{cash(bill.subtotal)}</dd></div>}
-            {bill.tax > 0 && <div className="flex justify-between"><dt className="text-ink-gray">Tax</dt><dd>{cash(bill.tax)}</dd></div>}
-            <div className="flex justify-between text-base font-semibold"><dt>Total</dt><dd>{cash(bill.total)}</dd></div>
-            {!!bill.came && <><div className="flex justify-between"><dt className="text-ink-gray">Paid</dt><dd>{cash(bill.came)}</dd></div><div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><dt>Amount due</dt><dd>{cash(due)}</dd></div></>}
-          </dl>
-        </div>
-        {bill.note && <p className="mt-7 whitespace-pre-line border-t border-line pt-4 text-ink-muted">{bill.note}</p>}
+    <article className={cx('relative rounded border border-line bg-surface p-5 text-sm leading-[21px] text-ink-muted shadow-card md:px-7 md:pb-8 md:pt-6', className)} data-tour="payments.sheet">
+      <header className="border-b border-[#9ca3af] pb-1.5 text-right"><p className="text-[28px] font-bold leading-9 tracking-tight text-black">{invoice ? 'INVOICE' : 'ESTIMATE'}</p></header>
+      <div className="flex items-start justify-between gap-5 border-b border-line pb-3 pt-4">
+        <Mark account={account} size={56} />
+        <div className="min-w-0 text-right"><p className="text-lg leading-7 text-black">{account.name}</p><p>{account.phone}</p>{addressOf(account).map((l) => <p key={l}>{l}</p>)}<p className="break-all">{account.email}</p></div>
       </div>
+      <div className="grid grid-cols-[minmax(190px,1.4fr)_repeat(auto-fit,minmax(126px,1fr))] gap-x-4 gap-y-4 pt-5">
+        <div className="min-w-0"><p className="font-semibold text-ink">Billed to</p>{c ? <><p>{`${c.firstName} ${c.lastName}`.trim()}</p>{c.phone && <p>{c.phone}</p>}{c.email && <p className="break-all">{c.email}</p>}{c.street && <p>{c.street}</p>}{c.town && <p>{[c.town, c.zip].filter(Boolean).join(' ')}</p>}</> : <p>No customer chosen yet</p>}</div>
+        <div><p className="font-semibold text-ink">{invoice ? 'Invoice No' : 'Estimate No'}</p><p>{bill.number}</p>{bill.part && <p>{bill.part}</p>}</div>
+        <div className="space-y-3"><div><p className="font-semibold text-ink">Issue Date</p><p>{longDay(bill.issued)}</p></div><div><p className="font-semibold text-ink">{invoice ? 'Due Date' : 'Expiry Date'}</p><p>{longDay(bill.until)}</p></div></div>
+      </div>
+      <table className="mt-7 w-full">
+        <thead><tr className="border-b-2 text-left" style={{ borderColor: account.color }}><th className={head}>Item name</th><th className={cx(head, 'w-24 text-right')}>Price</th><th className={cx(head, 'w-14 text-center')}>Qty</th><th className={cx(head, 'w-28 text-right')}>Subtotal</th></tr></thead>
+        <tbody>{items.map((l, i) => <tr key={i} className="align-top"><td className="py-2.5 pr-3 text-ink">{l.name || <span className="text-ink-subtle">New line</span>}</td><td className="py-2.5 text-right">{cash(l.unitPrice)}</td><td className="py-2.5 text-center">{l.qty}</td><td className="py-2.5 text-right">{cash(l.qty * l.unitPrice)}</td></tr>)}</tbody>
+      </table>
+      <div className="mt-3 flex justify-end border-t border-line-strong">
+        <dl className="w-full max-w-[300px]">
+          <div className={sum}><dt className="font-semibold text-ink">Subtotal</dt><dd>{cash(before)}</dd></div>
+          {off.map((l, i) => <div key={i} className={sum}><dt className="font-semibold text-ink">{l.name || 'Discount'}</dt><dd>- {cash(-l.qty * l.unitPrice)}</dd></div>)}
+          {bill.tax > 0 && <div className={sum}><dt className="font-semibold text-ink">{taxWords(bill.taxed)}</dt><dd>{cash(bill.tax)}</dd></div>}
+          {!!bill.came && !paid && <><div className={sum}><dt className="font-semibold text-ink">Total</dt><dd>{cash(bill.total)}</dd></div><div className={sum}><dt className="font-semibold text-ink">Amount Paid</dt><dd>{cash(bill.came)}</dd></div></>}
+          <div className={cx(sum, 'text-base font-semibold text-black')}><dt>{paid ? 'Amount Paid' : 'Amount Due'} (USD)</dt><dd>{cash(paid || !invoice ? bill.total : due)}</dd></div>
+        </dl>
+      </div>
+      {bill.stamp && <div className={cx('mt-5 rounded-sm px-4 py-7 text-center', bill.stamp === 'Declined' ? 'bg-bad-soft' : 'bg-[#ecfdf3]')}><p className="text-xl font-semibold uppercase text-black">{bill.stamp}</p>{bill.stampAt && <p className="mt-0.5">({bill.stamp === 'Paid' ? 'Completed on' : 'Answered on'}: {longDay(bill.stampAt)} {new Date(bill.stampAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })})</p>}</div>}
+      {bill.note && <p className="mt-6 whitespace-pre-line border-t border-line pt-4">{bill.note}</p>}
     </article>
   );
 }
