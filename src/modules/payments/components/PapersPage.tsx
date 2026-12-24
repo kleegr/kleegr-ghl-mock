@@ -31,7 +31,7 @@ export function PapersPage({ onOpen, onNew, onEdit, onSend, onPhone, onSettings 
             {!rows.length && <Nothing cols={6} title="No data found" line={view.find || view.span.from || view.span.to ? 'Nothing fits this search.' : view.tab === 'draft' ? 'Press New to write one.' : undefined} />}
             {pages.shown.map((d, i) => (
               <tr key={d.id} data-id={d.id} data-tour="payments.documentRow" onClick={() => onOpen(d.id)} className={ROW}>
-                <td className={cx(CELL, 'w-[38%] max-w-0')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{d.title}</button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, d.contactId)}</span></span></span></td>
+                <td className={cx(CELL, 'w-[38%] max-w-0')}><span className="flex min-w-0 items-center gap-3"><RoundIcon icon={FileText} /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{d.title}</button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, d.contactId)}</span></span></span></td>
                 <td className={CELL}><Pill state={paperState(d)} /></td>
                 <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, d.contactId)} /></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{dayTime(d.updatedAt)}</td>

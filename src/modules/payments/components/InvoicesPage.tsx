@@ -8,7 +8,7 @@ import { cx } from '@/utils';
 import { cash, day, invoiceState, isLate, isOpen, nameOf } from '../lib/words';
 import { useKept } from '../lib/useKept';
 import { copyInvoice, DeleteInvoice } from './InvoiceRecord';
-import { Bar, CELL, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
+import { Bar, CELL, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SaveList, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
 type Group = 'draft' | 'due' | 'paid' | 'late';
 const groupOf = (v: Invoice): Group => (v.status === 'draft' ? 'draft' : v.status === 'paid' ? 'paid' : isLate(v) ? 'late' : 'due');
@@ -56,6 +56,7 @@ export function InvoicesPage(on: Props) {
               <div className="grid grid-cols-2 gap-2"><Label text="From $"><input type="number" min="0" value={view.min} onChange={(e) => put({ min: e.target.value })} className={FIELD} /></Label><Label text="To $"><input type="number" min="0" value={view.max} onChange={(e) => put({ max: e.target.value })} className={FIELD} /></Label></div>
               <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={view.repeats} onChange={() => put({ repeats: !view.repeats })} />Only repeating ones</label>
             </Filters>
+            <SaveList name="invoices" rows={() => [['Invoice Name', 'Invoice Number', 'Customer', 'Issue Date', 'Amount', 'Status'], ...rows.map((v) => [v.name ?? '', v.number, nameOf(contacts, v.contactId), day(v.issuedAt), cash(v.total), invoiceState(v).text])]} />
           </div>
         </Bar>
         <Table>
