@@ -43,9 +43,9 @@ export function Watch() {
   if (!wf) return <div ref={box} />;
   return (
     <div ref={box} className="relative flex flex-col overflow-hidden bg-surface-sunken" style={{ zoom, width: size.w / zoom, height: size.h / zoom }} data-tour="watch.page">
-      <Head wf={wf} done={done} choices={choices} />
+      <Head wf={wf} done={done} choices={choices} tall={tall} />
       <div className={cx('grid min-h-0 flex-1 gap-4 px-5 pb-5', tall ? 'grid-cols-[306px_1fr]' : 'grid-cols-[306px_232px_1fr]')}>
-        <div className={cx('grid min-h-0 gap-4', tall ? 'grid-rows-[minmax(0,1.05fr)_minmax(0,1fr)]' : 'contents')}>
+        <div className={cx('grid min-h-0 gap-4', tall ? 'grid-rows-[minmax(0,1.22fr)_minmax(0,1fr)]' : 'contents')}>
           <div className="flex min-h-0 items-start justify-center"><HisPhone /></div>
           <Steps wf={wf} next={next} />
         </div>
@@ -58,12 +58,12 @@ export function Watch() {
   );
 }
 
-function Head({ wf, done, choices }: { wf: Workflow; done: Thing[]; choices: Workflow[] }) {
+function Head({ wf, done, choices, tall }: { wf: Workflow; done: Thing[]; choices: Workflow[]; tall: boolean }) {
   const w = useWatch(), n = done.length, over = w.took > 0, name = w.who.split(' ')[0], secs = Math.max(1, Math.round(w.took / 1000)), moved = useStore((s) => s.clock) > 3e6;
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-4 pt-4">
       <div className="min-w-0 flex-1 basis-[420px]" aria-live="polite">
-        <h1 className="truncate text-[28px] font-semibold leading-9 text-ink" data-tour="watch.title">{w.since ? <>{name} {nowWords(wf)}. <span className="text-brand"><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> {n === 1 ? 'thing' : 'things'} happened.</span></> : `${startOf(wf)?.label ?? wf.name}. Watch what happens.`}</h1>
+        <h1 className={cx('font-semibold text-ink', tall ? 'min-h-[76px] text-[31px] leading-[38px]' : 'truncate text-[28px] leading-9')} data-tour="watch.title">{w.since ? <>{name} {nowWords(wf)}. <span className={cx('text-brand', tall && 'block')}><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> {n === 1 ? 'thing' : 'things'} happened.</span></> : <>{startOf(wf)?.label ?? wf.name}. <span className={cx(tall && 'block')}>Watch what happens.</span></>}</h1>
         <p className="mt-0.5 text-[15px] text-ink-muted">{over ? `Nobody touched it. ${w.burst} of them in ${secs} second${secs === 1 ? '' : 's'}.${moved ? ` Now it's ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}` : w.since ? 'By itself, all at the same time.' : wf.triggers?.[0]?.label}</p>
       </div>
       <div className="flex items-center gap-2">
