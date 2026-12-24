@@ -1,6 +1,5 @@
 import { dayName, clock } from './time';
 import { fullName } from './people';
-import { PEOPLE } from '@/data/people';
 import type { Command, Store } from './types';
 
 /* What the working brain gets to see, and how its answer is read. It answers in lines, so the hand starts on the first one while the rest is still coming. What it and the voice are told lies on the server, not in here. */
@@ -99,9 +98,9 @@ ${biz ? '' : `NAME [1]: a name such a business around here could have, two or th
 BOARD [1]: one word for what goes over his board: Orders, Rides, Students, Rentals, Cases, whatever fits
 CALENDAR [3]: a kind of appointment he has, two or three words
 STEP [${steps}]: a step it goes through here, in his words, one to three words, no comma. First the new ones, the second last is where it's won and finished, the last where it's lost, in his words
-JOB [10]: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at. The customers are, line by line: ${[...Array(10).keys()].map((i) => PEOPLE[i * 2 + 1].join(' ')).join(', ')}
-OWN [1]: the one list only this trade keeps, what its owner looks at first in the morning. Four parts with | between: many | one | what the first column is called | the other columns, each as name = kind, with ; between. The other columns are 4 or 5: first "Customer = customer", last where it stands, with the choices and / between them. No second column with a person. Kinds: customer, date, money, number, text, or choices. Not the same word as the board
-ROW [9]: one line of that list: first which one it is, in words, then the values of the other columns in their order, with | between. Customer: the number of one of them: ${PEOPLE.slice(1, 21).map((x, i) => `${i + 1} ${x.join(' ')}`).join(', ')}. What stands there fits the name: Angela, Tom, Carlos, Linda, Kevin, Maria and James have nothing Jewish. Date: how many days from today, only the number, like 0, 3, 12 or -2
+JOB [10]: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at
+OWN [1]: the one list only this trade keeps, what its owner looks at first in the morning. Eight parts with | between: many | one | the first column | a column with a day | a column with a word that matters in this trade | a column with a number | a column with money | where it can stand, three to five, with / between. A part that doesn't fit this trade is only -
+ROW [9]: one line of that list, six parts: which one, in words | days from today, only the number, like 0, 3, 12 or -2 | the word | the number | dollars, only the number | where it stands
 VISIT [8]: what for, two to five words
 CHAT [5]: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back. Each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first
 TASK [5]: something for him or his people to do today, at most 7 words
@@ -112,6 +111,6 @@ RULE [3]: a name | when it starts, in plain words | step; step; step. What he'd 
 This is how it looks, out of a boat rental:
 SERVICE: Pontoon, half a day | 280
 SERVICE: Kayak, one hour | 25
-OWN: Boats out | Boat | Boat | Customer = customer; Back on = date; People = number; Deposit = money; Stands at = Booked/On the water/Back/Late
-ROW: Blue pontoon, 10 seats | 4 | 2 | 8 | 200 | Booked
-ROW: Two kayaks | 11 | 0 | 2 | 50 | On the water`;
+OWN: Boats out | Boat | Boat | Back on | Captain | People | Deposit | Booked/On the water/Back/Late
+ROW: Blue pontoon, 10 seats | 2 | Moshe | 8 | 200 | Booked
+ROW: Two kayaks | 0 | no captain | 2 | 50 | On the water`;

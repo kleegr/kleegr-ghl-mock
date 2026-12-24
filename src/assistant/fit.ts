@@ -14,25 +14,29 @@ const one = (w: string) => (/ies$/i.test(w) ? w.replace(/ies$/i, 'y') : /(ss|x|c
 /** "3", "in 3 days", "tomorrow" and even a whole date: days from today. What makes no sense gets a day that does. */
 const days = (v: string, at: number) => { const t = v.trim().toLowerCase(), n = /^\D{0,8}-?\d{1,3}(\s*days?.*)?$/.test(t) ? Number(t.match(/-?\d+/)![0]) : NaN; return /^today|^tonight/.test(t) ? 0 : /^tomorrow/.test(t) ? 1 : /^yesterday/.test(t) ? -1 : Number.isFinite(n) && Math.abs(n) < 400 ? n : [1, 0, 3, 5, 2, 7, -1, 12, 4][at % 9]; };
 
+/** Shabbos, a kiddush, challah: that's never Kevin Howard's order. The numbers are the customers' places in people.ts. */
+const HIS = /shabb|kiddush|mitzvah|\bbris|\bshul\b|purim|pesach|passover|sukk|chanuk|hanuk|torah|hebrew|yahrz|challah|kugel|rabbi|yeshiva|cheder|kosher|simcha|siddur|sheva/i, JEWS = [1, 7, 12, 3, 9, 15, 6, 13, 19], OTHERS = [11, 2, 5, 8, 14, 17];
+/** The first lines go to customers one after the other: the ones with a Jewish word trade places with a plain one where the customer isn't. */
+const seat = <T,>(l: T[] | undefined, words: (x: T) => string, not: number[]): T[] | undefined => { if (!l) return l; const r = [...l]; for (const i of not) if (r[i] && HIS.test(words(r[i]))) { const j = r.findIndex((x, k) => !not.includes(k) && !HIS.test(words(x))); if (j >= 0) [r[i], r[j]] = [r[j], r[i]]; } return r; };
+
 export class Fitter {
   p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false; private own: PlanList | null = null; /** where each column stands in his lines */ private at: number[] = []; private named: boolean;
   constructor(base: Partial<BusinessPlan>, put: (p: Partial<BusinessPlan>) => void, named = false) { this.p = { ...base }; this.put = put; this.named = !!named; }
   read(text: string, done: boolean) {
     const all = text.split('\n'), end = done ? all.length : all.length - 1;
-    for (; this.from < end; this.from++) { const m = all[this.from].match(NAMES); if (!m) continue; const k = m[1].toUpperCase(); if (k !== this.last && /^(JOB|ROW|VISIT|TASK)$/.test(this.last) && this.new) { this.new = false; this.put(this.p); } this.last = k; this.line(k, m[2].split('|').map((x) => clean(x, k === 'OWN' ? 400 : 160))); }
+    for (; this.from < end; this.from++) { const m = all[this.from].match(NAMES); if (!m) continue; const k = m[1].toUpperCase(); if (k !== this.last && /^(JOB|ROW|VISIT|TASK)$/.test(this.last) && this.new) { this.new = false; this.put(this.p); } this.last = k; this.line(k, m[2].split('|').map((x) => clean(x, k === 'OWN' ? 400 : 160).replace(/Shabbat/g, 'Shabbos').replace(/shabbat/g, 'Shabbos'))); }
     if (done && this.new) this.put(this.p);
   }
   private line(k: string, w: string[]) {
     const p = this.p; if (!w[0]) return; this.new = true;
     if (k === 'NAME') { if (!this.named) p.name = w[0].replace(/["“”.]/g, '').slice(0, 40); }
     else if (k === 'OWN') {
-      const at = w.findIndex((x, i) => i > 0 && x.includes('=')), heads = at < 0 ? [] : w.slice(1, at), cols = at < 0 ? [] : w.slice(at).join('; ').split(/;\s*/).map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0]);
-      const kept = cols.map((c, i) => ({ c, i })).filter((x) => !/phone/i.test(x.c[0])).slice(0, 6), fields = kept.map(({ c: [name, kind = 'text'] }): PlanList['fields'][number] => (/^customer$/i.test(kind) ? { name, type: 'customer' } : /^date$/i.test(kind) ? { name, type: 'date' } : /^(money|price)$/i.test(kind) ? { name, type: 'money' } : /^number$/i.test(kind) ? { name, type: 'number' } : kind.includes('/') ? { name, type: 'choice', options: kind.split('/').map((o) => o.trim()).filter(Boolean).slice(0, 7) } : { name, type: 'text' }));
-      const single = (heads[0] || one(w[0])).slice(0, 24); const titled = fields[0]?.type !== 'text'; if (titled) fields.unshift({ name: (heads[1] || single).slice(0, 24), type: 'text' });
-      this.at = titled ? [0, ...kept.map((x) => x.i + 1)] : kept.map((x) => x.i);
-      if (fields.length > 2) this.own = { many: w[0].slice(0, 24), one: single, icon: 'list', fields, rows: [] };
+      const none = (x?: string) => !x || /^\W*$|^(none|no)$/i.test(x), at = w.findIndex((x, i) => i > 2 && x.includes('/')), stands = at > 0 ? w[at] : 'New/Open/Done', name = (i: number) => (i < (at > 0 ? at : w.length) ? w[i] : ''), single = (none(w[1]) ? one(w[0]) : w[1]).slice(0, 24);
+      const all: [PlanList['fields'][number], number][] = [[{ name: none(w[2]) ? single : w[2], type: 'text' }, 0], [{ name: 'Customer', type: 'customer' }, -1], [{ name: name(3), type: 'date' }, 1], [{ name: name(4), type: 'text' }, 2], [{ name: name(5), type: 'number' }, 3], [{ name: name(6), type: 'money' }, 4], [{ name: 'Stands at', type: 'choice', options: stands.replace(/^[^:/]*:/, '').split('/').map((o) => o.trim()).filter(Boolean).slice(0, 6) }, 5]];
+      const kept = all.filter(([f]) => !none(f.name) && !/phone/i.test(f.name)); this.at = kept.map(([, i]) => i); this.own = { many: w[0].slice(0, 24), one: single, icon: 'list', fields: kept.map(([f]) => ({ ...f, name: f.name.slice(0, 24) })), rows: [] };
     } else if (k === 'ROW' && this.own) {
-      const at = this.own.rows.length, short = w.length <= Math.max(...this.at) && this.at[1] === 1 && /^\d+$/.test(w[0]) ? 1 : 0, r = this.own.fields.map((f, i): string | number => { const v = w[this.at[i] - short] ?? '', n = Number(String(v).replace(/[^\d.-]/g, '')); return f.type === 'customer' ? Math.min(20, Math.max(1, Math.round(n) || at + 1)) : f.type === 'date' ? days(v, at) : f.type === 'money' || f.type === 'number' ? n || 0 : f.type === 'choice' ? f.options!.find((o) => o.toLowerCase() === v.toLowerCase()) ?? f.options![at % f.options!.length] : i === 0 && !/[a-z]{2}/i.test(v) ? this.p.services?.[at % (this.p.services.length || 1)]?.name ?? v : v; }); this.own.rows.push(r); p.lists = [this.own];
+      const own = this.own, n = own.rows.length, what = w[0], stand = own.fields[own.fields.length - 1].options!, last = w.findIndex((x, i) => i > 0 && stand.some((o) => o.toLowerCase() === x.toLowerCase()));
+      own.rows.push(own.fields.map((f, i): string | number => { const v = w[this.at[i]] ?? '', x = Number(v.replace(/[^\d.]/g, '')) || 0; return f.type === 'customer' ? (HIS.test(what) || n % 3 !== 1 ? JEWS[n % JEWS.length] : OTHERS[n % OTHERS.length]) : f.type === 'date' ? days(v, n) : f.type === 'choice' ? stand.find((o) => o.toLowerCase() === (w[last] ?? v).toLowerCase()) ?? stand[n % stand.length] : f.type === 'text' ? (i ? v.replace(/^\W+$/, '') : /[a-z]{2}/i.test(v) ? v : this.p.services?.[n % (this.p.services.length || 1)]?.name ?? v) : x; })); p.lists = [own];
     } else if (k === 'ASK') p.asks = w[0]; else if (k === 'KNOW') { if (w[1]) p.faq = [...(p.faq || []), { q: w[0], a: w[1] }]; }
     else if (k === 'SERVICE') p.services = [...(p.services || []), { name: w[0], price: money(w[1]), minutes: 60 }];
     else if (k === 'BOARD') { p.work = { one: one(w[0].slice(0, 24)), many: w[0].slice(0, 24) }; p.board = { name: w[0].slice(0, 24), steps: p.board?.steps || [] }; }
@@ -47,15 +51,16 @@ export class Fitter {
   }
 }
 
+const seated = (p: Partial<BusinessPlan>): Partial<BusinessPlan> => ({ ...p, deals: seat(p.deals, (x) => x.what, [2, 5, 8]), chats: seat(p.chats, (x) => x.words.join(' '), [2]) });
 const whole = (p: Partial<BusinessPlan>) => (p.services?.length || 0) > 3 && (p.board?.steps.length || 0) > 4 && (p.deals?.length || 0) > 5 && (p.lists?.[0]?.rows.length || 0) > 4 && (p.faq?.length || 0) > 2;
 let running: AbortController | null = null;
 /** Runs beside the talk, never waited for. `open` says when nothing else is changing data, so "take that back" never takes back a piece of this. The first go is the next business with nothing old in it. */
 export function fit(f: Fit, h: Pick<Host, 'store'>, o: { base?: Partial<BusinessPlan>; onDone?: (ok: boolean) => void; open?: () => boolean; /** something of his stands there now: 1 = his board, 2 = everything */ step?: (n: 1 | 2) => void } = {}): void {
   running?.abort(); const ctl = (running = new AbortController()), open = o.open || (() => true); let first = true;
-  const w = new Fitter({ trade: f.does, ...(f.biz ? { name: f.biz } : {}), ...o.base }, (p) => { if ((p.board?.steps.length || 0) < 5) p = { ...p, board: undefined }; h.store().fitBusiness(p, { anew: first && !h.store().contacts.some((c) => /_new_/.test(c.id)) }); if (first) setTimeout(() => o.step?.(1), 60); first = false; }, !!f.biz);
+  const w = new Fitter({ trade: f.does, ...(f.biz ? { name: f.biz } : {}), ...o.base }, (p) => { p = seated(p); if ((p.board?.steps.length || 0) < 5) p = { ...p, board: undefined }; h.store().fitBusiness(p, { anew: first && !h.store().contacts.some((c) => /_new_/.test(c.id)) }); if (first) setTimeout(() => o.step?.(1), 60); first = false; }, !!f.biz);
   const free = async () => { while (!open() && !ctl.signal.aborted) await new Promise((r) => setTimeout(r, 40)); return !ctl.signal.aborted; };
   // Now and then it writes one line of each kind instead of all: then it's asked once more, and what's there stays until the full one is.
-  const go = (again: boolean): Promise<void> => { const r = again ? new Fitter({ ...w.p, services: undefined, calendars: undefined, board: undefined, deals: undefined, visits: undefined, chats: undefined, tasks: undefined, reviews: undefined, rules: undefined, faq: undefined, lists: undefined }, (p) => { if (whole(p)) h.store().fitBusiness(p); }, true) : w;
+  const go = (again: boolean): Promise<void> => { const r = again ? new Fitter({ ...w.p, services: undefined, calendars: undefined, board: undefined, deals: undefined, visits: undefined, chats: undefined, tasks: undefined, reviews: undefined, rules: undefined, faq: undefined, lists: undefined }, (p) => { if (whole(p)) h.store().fitBusiness(seated(p)); }, true) : w;
     return ask(make(f.biz || (again && w.p.name) || '', f.does, f.notes, 7, again), { kind: 'office', signal: ctl.signal, first: 20000, all: 60000, onText: (t) => { if (!ctl.signal.aborted && open()) r.read(t, false); } }).then(async (x) => { if (!(await free())) return; r.read(x.text, true); if (!whole(r.p) && !again) return go(true); o.step?.(2); o.onDone?.(true); }); };
   go(false).catch(() => { if (!ctl.signal.aborted) o.onDone?.(false); });
 }
