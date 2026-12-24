@@ -16,6 +16,7 @@ import { withUs } from '@/data/answers';
 import { firstWords } from '@/data/hello';
 import { hellos, reasonsFor } from './reasons';
 import { sendsPaper } from './papers';
+import { phones } from './phones';
 import { isOpen } from './mine';
 import { deskNow, deskRole, follow, fresh, helloNow, hisAnswer, hourIn, moveCard, turn, type Notes } from './desk';
 
@@ -179,7 +180,7 @@ async function book(id: string, words: string) {
   s.addAppointment({ calendarId: cal.id, contactId: c.contactId, title: cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() }); patch({ booked: t }); did(`Booked ${spoken(t)}`);
 }
 function voiceFor(id: string, role: string, first: string, voice: 'woman' | 'man', kind: 'office' | 'person' = 'person') {
-  const put_ = (who: Line['who']) => (words: string, done: boolean) => { if (!on(id)) return; if (!done) { patch({ now: { who, text: words } }); return; } if (who === 'caller' && kind === 'office') listen(id, words); useCall.setState((s) => (s.call?.id === id ? { call: { ...s.call, now: undefined, lines: [...s.call.lines, { who, text: words }] } } : {})); if (kind !== 'office') void book(id, words); else if (who === 'us' && /you'?re in for/i.test(words)) { const t = hourIn(now()!.desk ?? fresh(), words).at; if (t) { put(id, t); text(id); } } };
+  const put_ = (who: Line['who']) => (words: string, done: boolean) => { if (!on(id)) return; if (!done) { patch({ now: { who, text: words } }); return; } if (who === 'caller' && kind === 'office') listen(id, words); useCall.setState((s) => (s.call?.id === id ? { call: { ...s.call, now: undefined, lines: [...s.call.lines, { who, text: words }] } } : {})); if (kind !== 'office') void book(id, words); else if (who === 'us' && timesIn(words).length > 1 && /\?\s*$/.test(words)) { /* the hours she really says are the ones that light up */ const n = now()!.desk, l = n ? timesIn(words).slice(0, 2).map((x) => hourIn(n, x).at).filter((x): x is number => !!x) : []; if (n && l.length > 1) patch({ desk: { ...n, offers: l } }); } else if (who === 'us' && /you'?re in for/i.test(words)) { const t = hourIn(now()!.desk ?? fresh(), words).at; if (t) { put(id, t); text(id); } } };
   const office = kind === 'office'; return { role, first, voice, kind, ...(office ? { act: (said: string) => act(id, said) } : {}), heard: put_(office ? 'caller' : 'us'), spoken: put_(office ? 'us' : 'caller'), ended: () => { if (on(id)) finish('done'); } };
 }
 /** Our phone AI, for the real voice, when the visitor calls in as a customer. */
@@ -205,6 +206,8 @@ function finish(why: string) {
   // he said he sends the new card: a moment after the call it's there. With a real voice we go by what was said
   if (p && c.state === 'talks' && (/^sends the new/.test(c.got ?? '') || (c.voice && lines.some((l) => l.who === 'us' && /card|insurance|paper/i.test(l.text)) && lines.some((l) => l.who === 'caller' && /\b(picture|photo|send)\b/i.test(l.text))))) sendsPaper(c.contactId, 'sms', 3800);
   const over: LiveCall = { ...c, did: [...c.did, ...(after ? ['Text went out'] : [])], lines, now: undefined, state: 'over', seconds, ended: why }; useCall.setState({ call: over, last: { ...over, summary, callId } });
+  // he was his own customer only for this call: without a phone in his hand he's himself again, and what we wrote him stands in the corner
+  if (c.guest && phones.off && useLive.getState().mine === c.contactId) setTimeout(() => { if (useLive.getState().mine === c.contactId && now()?.id !== c.id) useLive.setState({ mine: null }); }, 4300);
   // it goes away by itself, never under his finger, and never with a yes that still waits in it
   const t0 = performance.now(), away = () => { if (now()?.id !== c.id) return; const ask = !c.guest && callId ? S().calls.find((x) => x.id === callId) : undefined, held = typeof document !== 'undefined' && /* a finger leaves "hover" behind on what it touched last */ typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches && !!document.querySelector('[data-tour="phone.call"]:hover,[data-tour="phone.bar"]:hover'); if ((held || (ask && isOpen(ask))) && performance.now() - t0 < 60_000) { setTimeout(away, 1500); return; } useCall.setState({ call: null, open: false }); }; setTimeout(away, 4200);
 }
