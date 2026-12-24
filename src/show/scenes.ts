@@ -18,6 +18,8 @@ export type Beat = Then & (
   | { take: string }
   /** Puts somebody's phone beside the page. */
   | { phone: string }
+  /** Opens the talk with somebody. */
+  | { talk: string }
   /** Opens a page. */
   | { go: string }
   /** Goes on as soon as these words stand on the screen, after `most` seconds in any case. */
@@ -52,17 +54,17 @@ export const SCENES: Scene[] = [
     { line: 'Sunday, 9:20 PM.' }, { at: 0.9, press: 'Weiss, kitchen' },
     { at: 2.5, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
     { at: 6, line: 'He has an answer already.' },
-    { at: 10.5, press: 'Write the price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign' },
-    { until: '$39,850', most: 9, line: 'Signed. $39,850.', hold: 3 },
-    { at: 22, press: 'Move', near: 'Sink', hold: 0.7 }, { press: 'A day', hold: 0.7 }, { press: 'Move it and tell them' },
-    { at: 27, line: 'Everybody knows. Nobody called.' },
+    { at: 10.5, press: 'special.price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign' },
+    { until: 'Signed. Thank you', most: 10, line: 'Signed. $39,850.', hold: 3 },
+    { at: 21, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.' },
+    { at: 26, line: 'Everybody knows. Nobody called.' },
   ] },
   { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/special', star: 'Hershy Braun', long: 31, beats: [
     { line: 'Monday, 6:10 AM.' },
     { at: 2.5, writes: 'Hershy Braun', words: "my back, I can't today", by: 'whatsapp' },
     { at: 4.5, line: "One can't come." }, { at: 7, line: 'Eight asked. In one second.' },
     { at: 15, take: 'Zalmen Fischer', line: 'Full again.' },
-    { at: 21, go: '/conversations', line: 'The client hears who comes instead.' }, { do: 'draft.send' },
+    { at: 20, talk: 'Joel Klein', line: 'The client hears who comes instead.', hold: 1.8 }, { press: 'Send', near: 'suggests an answer' },
   ] },
   { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', long: 46, beats: [
     { line: 'Monday, 4 PM. The cabinets are in.' },
@@ -92,7 +94,7 @@ export const SCENES: Scene[] = [
   { name: 'insurance, one million short', trade: 'insurance', title: 'Insurance', page: '/special', turn: 1, long: 30, beats: [
     { line: "He's one million short." },
     { at: 5, press: 'Raise it to', line: 'You press once.' },
-    { until: 'Done, Carlos', most: 16, line: 'Asked. Signed. Sent.', hold: 3 },
+    { until: 'Signed. Thank you', most: 14, line: 'Asked. Signed. Sent.', hold: 3 },
     { at: 23, row: true, line: 'Which one is yours?' },
   ] },
   { name: 'property managers, the painter', trade: 'property-management', title: 'Property managers', page: '/special', turn: 2, long: 31, beats: [

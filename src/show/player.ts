@@ -39,7 +39,10 @@ const onScreen = (words: string) => { const w = words.toLowerCase(), r = documen
 
 const person = (name: string) => S().contacts.find((c) => `${c.firstName} ${c.lastName}`.trim() === name) ?? S().contacts.find((c) => c.firstName === name.split(' ')[0]);
 /** Another hour, at once and quietly: what falls due on the way happens, but no phone lights up for it. */
-function setClock(words: string) { const t = momentOf(words); if (!t) return; useLive.setState({ hush: true }); S().moveClock(t); setTimeout(() => useLive.setState({ hush: false }), 1200); }
+function setClock(words: string) {
+  const t = momentOf(words); if (!t) return; const rest = () => S().runs.filter((r) => !r.endedAt && r.contactId !== S().pace.who).forEach((r) => S().stopRun(r.id, 'Over'));
+  rest(); useLive.setState({ hush: true }); S().moveClock(t); rest(); setTimeout(() => useLive.setState({ hush: false }), 1200); // what thirty others would get on the way isn't this story
+}
 /** The businesses on top, wherever they stand. */
 const tradeButton = (key: string) => document.querySelector<HTMLElement>(`[data-trade="${key}"],#kl-row button[data-key="${key}"]`);
 async function wake(my: number) { for (const b of document.querySelectorAll<HTMLElement>('[data-trade],#kl-row button[data-key]')) { if (my !== turn) return; b.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.09)', filter: 'brightness(1.9)' }, { transform: 'none', filter: 'none' }], { duration: 620, easing: 'ease-out' }); if (!(await rest(190, my))) return; } }
@@ -48,6 +51,7 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   if (b.at && !(await rest(t0 + b.at * 1000 - performance.now(), my))) return; beatAt = performance.now(); if (b.line !== undefined && !('until' in b)) set({ line: b.line });
   const pressing = async (t: Target) => { for (let i = 0; i < 25 && my === turn && !find(t); i++) await sleep(100); if (my !== turn) return; doing = Hand.click(t).then((ok) => { if (!ok && my === turn) note(`nothing to press: ${JSON.stringify(b)}`); }); await most(doing, 5000); };
   if ('go' in b) { if (nav.path() !== b.go) nav.go(b.go); await rest(300, my); }
+  else if ('talk' in b) { const c = person(b.talk); if (c) { S().setFocus('contact', c.id); nav.go('/conversations'); await rest(500, my); } }
   else if ('do' in b) { doing = work!.run(b.do, b.with ?? {}, ctl.signal, () => my === turn).then((r) => { if (!r.ok && my === turn) note(`${b.do}: ${r.say || 'not possible'}`); }); await most(doing, 25_000); unring(); }
   else if ('press' in b) await pressing(b.near ? { text: b.press, near: b.near } : b.press);
   else if ('take' in b) { const c = person(b.take); if (c) await pressing({ id: `ask_${c.id}`, text: c.firstName }); }
