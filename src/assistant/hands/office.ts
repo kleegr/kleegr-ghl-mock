@@ -1,0 +1,151 @@
+import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
+import { clock, dayName, spoken } from '../time';
+import { bare, fullName, look } from '../people';
+import { num } from '../num';
+import { Problem, type Args, type Command, type Ctx } from '../types';
+import { focus } from './screen';
+
+/* The daily work: people, messages, calendar, deals, tasks, and the sums. Every one reads back out of the store what's true now. */
+const str = (v: unknown) => String(v ?? '').trim();
+const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const amount = num;
+const at = (iso: string) => { const d = new Date(iso); return `${dayName(d)} ${clock(d)}`; };
+const CH: Record<string, Channel> = { text: 'sms', sms: 'sms', email: 'email', mail: 'email', whatsapp: 'whatsapp', instagram: 'instagram', facebook: 'facebook', website: 'webchat', chat: 'webchat', webchat: 'webchat' };
+const channel = (v: unknown, or: Channel = 'sms'): Channel => CH[str(v).toLowerCase().split(/[ -]/)[0]] || or;
+const label: Record<Channel, string> = { sms: 'text', email: 'email', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', webchat: 'website chat', telegram: 'Telegram', call: 'call' };
+
+const talkOf = (c: Ctx, p: Contact) => c.store().conversations.filter((x) => x.contactId === p.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
+const visits = (c: Ctx, p: Contact) => c.store().appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && +new Date(a.endTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
+function visit(c: Ctx, a: Args): [Contact, Appointment] {
+  const p = c.find(str(a.who)), l = visits(c, p); if (!l.length) throw new Problem(`${fullName(p)} isn't on the calendar.`); if (l.length === 1) return [p, l[0]];
+  const w = str(a.which || a.what).toLowerCase(), one = w && l.find((x) => `${x.title} ${at(x.startTime)}`.toLowerCase().includes(w)); return [p, one || l[0]];
+}
+const board = (c: Ctx, name?: unknown) => { const s = c.store(), w = str(name).toLowerCase(); return (w && s.pipelines.find((x) => x.name.toLowerCase().includes(w))) || s.pipelines[0]; };
+function stage(stages: Stage[], words: string): Stage {
+  const w = words.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').trim(), same = stages.find((x) => x.name.toLowerCase() === w) || stages.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())); if (same) return same;
+  const has = w.split(/\s+/).filter((x) => x.length > 3), near = stages.map((x) => ({ x, n: has.filter((h) => x.name.toLowerCase().includes(h.slice(0, 5))).length })).sort((a, b) => b.n - a.n)[0]; if (near?.n) return near.x;
+  throw new Problem(`There's no step called ${words}. There's ${stages.slice(0, 5).map((x) => x.name).join(', ')}.`);
+}
+function deal(c: Ctx, a: Args): Opportunity {
+  const s = c.store(), w = str(a.who || a.deal || a.which), low = w.toLowerCase(), open = s.opportunities.filter((o) => o.status === 'open' || a.any); const byName = open.filter((o) => o.name.toLowerCase().includes(low) && low); if (byName.length === 1) return byName[0];
+  const p = c.find(w), mine = open.filter((o) => o.contactId === p.id); if (!mine.length) throw new Problem(`${fullName(p)} has no open deal. Should I start one?`, { name: 'deal.add', args: { who: fullName(p) } }); return mine.sort((x, y) => +new Date(y.updatedAt) - +new Date(x.updatedAt))[0];
+}
+const dealLine = (c: Ctx, id: string) => { const s = c.store(), o = s.opportunities.find((x) => x.id === id)!, p = s.pipelines.find((x) => x.id === o.pipelineId); return `${o.name}, ${dollars(o.monetaryValue)}, ${p?.stages.find((x) => x.id === o.stageId)?.name || ''}${o.status === 'open' || new RegExp(o.status, 'i').test(p?.stages.find((x) => x.id === o.stageId)?.name || '') ? '' : ', ' + o.status}`; };
+const person = (c: Ctx, name: string) => c.store().users.find((u) => u.name.toLowerCase().split(' ').some((x) => x === bare(name).toLowerCase().split(' ')[0])) || (/^(me|myself|i|mine)$/i.test(name) ? c.store().users.find((u) => u.isCurrentUser) : undefined);
+/** "Give it to Shloimy": then Shloimy works here now. */
+export function worker(c: Ctx, name: string) {
+  const u = person(c, name); if (u) return u; const n = bare(name).replace(/\b\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
+  c.patch({ users: [...s.users, { id, name: n, email: `${n.toLowerCase().replace(/ /g, '.')}@example.com`, avatarColor: '#7c3aed', role: 'user', status: 'active' }] }); return c.store().users.find((x) => x.id === id)!;
+}
+
+/** People that fit his words: "from Monsey", "who came from Google", "no answer since summer". */
+export function filter(all: Contact[], a: Args): Contact[] {
+  const w = str(a.words || a.from || a.tag || a.which).toLowerCase(); if (!w) return all;
+  const days = w.match(/(\d+)\s*(day|week|month)/), quiet = /quiet|no answer|didn'?t|haven'?t|not (bought|been)|since/.test(w) && days ? Number(days[1]) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[days[2]] : 0; if (quiet) return all.filter((c) => Date.now() - +new Date(c.lastActivityAt) > quiet * 864e5);
+  const k = w.replace(/\b(everybody|everyone|all|the|from|who|came|customers?|people|in|with|tag(ged)?|over|through)\b/g, ' ').split(/\s+/).filter((x) => x.length > 2);
+  return all.filter((c) => { const t = `${fullName(c)} ${c.tags.join(' ')} ${c.source} ${Object.values(c.customFields).join(' ')}`.toLowerCase(); return k.every((x) => t.includes(x)); });
+}
+
+export const commands: Command[] = [
+  // ── people ─────────────────────────────────────────────
+  { name: 'contact.add', does: 'puts a new customer in', needs: { name: 'as he said it', 'phone?': '', 'from?': 'where he came from', 'note?': 'what he wants, in his words' }, screen: '/contacts',
+    async run(a, c) {
+      const said = str(a.name || a.who), n = bare(said); if (!n) throw new Problem('What\'s the name?'); const l = look(n, c.store().contacts); if (l.hit && l.sure) { await focus(c, 'contact', l.hit.id, { text: fullName(l.hit) }); return { did: `${fullName(l.hit)} was in here already, open now` }; }
+      const p = c.make(said, true); if (a.phone || a.from || a.note) c.store().updateContact(p.id, { ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.from ? { source: str(a.from) } : {}), ...(a.note ? { customFields: { ...p.customFields, Note: str(a.note) } } : {}) });
+      return { did: `${fullName(p)} is in${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + a.note : ''}`, point: { text: fullName(p) } };
+    } },
+  { name: 'contact.open', does: 'opens one customer with everything about him', needs: { who: 'name' }, screen: '/contacts', looks: true,
+    async run(a, c) { const p = c.find(str(a.who)); await focus(c, 'contact', p.id, { text: fullName(p) }); const v = visits(c, p)[0], o = c.store().opportunities.find((x) => x.contactId === p.id && x.status === 'open'); return { did: `${fullName(p)} is open. Came from ${p.source}. ${v ? `Next: ${v.title}, ${at(v.startTime)}. ` : 'Nothing on the calendar. '}${o ? `Deal: ${dealLine(c, o.id)}` : 'No open deal'}` }; } },
+  { name: 'contact.change', does: 'changes what stands about a customer', needs: { who: 'name', 'name?': 'new name', 'phone?': '', 'email?': '', 'city?': '', 'note?': '', 'messages?': 'no, when he should never get one again' }, screen: '/contacts',
+    async run(a, c) {
+      const p = c.find(str(a.who)), n = bare(str(a.name)).split(' '), extra: Record<string, string> = {}; if (a.city) extra.City = str(a.city); if (a.note) extra.Note = str(a.note);
+      c.store().updateContact(p.id, { ...(n[0] ? (n.length > 1 ? { firstName: n.slice(0, -1).join(' '), lastName: n[n.length - 1] } : { lastName: n[0] }) : {}), ...(a.messages ? { dnd: /no|never|stop/i.test(str(a.messages)) } : {}), ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.email ? { email: str(a.email) } : {}), ...(Object.keys(extra).length ? { customFields: { ...p.customFields, ...extra } } : {}) });
+      const q = c.store().contacts.find((x) => x.id === p.id)!; await focus(c, 'contact', q.id, { text: fullName(q) }); return { did: `${fullName(q)}: ${['name', 'phone', 'email', 'city', 'note', 'messages'].filter((k) => a[k]).map((k) => (k === 'messages' ? (q.dnd ? 'gets no messages anymore' : 'gets messages again') : `${k} ${a[k]}`)).join(', ')}` };
+    } },
+  { name: 'contact.tag', does: 'puts a tag on a customer, or on all that fit', needs: { 'who?': 'name', 'words?': 'or which ones, like "from Google"', tag: '' }, screen: '/contacts',
+    run(a, c) { const l = a.who ? [c.find(str(a.who))] : filter(c.store().contacts, { words: a.words }); if (!l.length) throw new Problem('Nobody fits that.'); c.store().addTagToContacts(l.map((x) => x.id), str(a.tag)); return { did: `tag "${a.tag}" on ${l.length === 1 ? fullName(l[0]) : l.length + ' customers'}` }; } },
+  { name: 'contact.list', does: 'finds the customers that fit: from Google, from Monsey, with a tag, quiet for 60 days', needs: { words: 'which ones, in his words' }, screen: '/contacts', looks: true,
+    run(a, c) { const l = filter(c.store().contacts, a); if (!l.length) throw new Problem('Nobody fits that.'); return { did: `${l.length} fit: ${l.slice(0, 6).map(fullName).join(', ')}${l.length > 6 ? ' and more' : ''}` }; } },
+
+  // ── messages ───────────────────────────────────────────
+  { name: 'message.send', does: 'writes to a customer, it stands in the conversation at once', needs: { who: 'name', words: 'the whole message, written nicely', 'channel?': 'text, email or whatsapp' }, screen: '/conversations',
+    async run(a, c) {
+      const p = c.make(str(a.who)), old = talkOf(c, p), ch = channel(a.channel, old && old.channel !== 'call' ? old.channel : 'sms'), body = str(a.words || a.text); if (!body) throw new Problem('What should it say?');
+      if (p.dnd) throw new Problem(`${fullName(p)} asked not to get messages. I'd leave it.`);
+      let id = old?.id; if (old) c.store().sendMessage(old.id, body, { channel: ch }); else id = c.store().startConversation({ contactId: p.id, channel: ch, body }).id;
+      await focus(c, 'conversation', id!, { text: fullName(p) }); return { did: `${label[ch]} to ${fullName(p)}: "${body}"`, point: { text: body.slice(0, 60) } };
+    } },
+  { name: 'message.comes-in', does: 'a customer writes, so he sees what happens then', needs: { who: 'name', words: 'what the customer writes, short, in the customer\'s own way', 'channel?': 'text, whatsapp, email, website chat' }, screen: '/conversations',
+    async run(a, c) {
+      const p = c.make(str(a.who)), body = str(a.words), old = talkOf(c, p), ch = channel(a.channel, old && old.channel !== 'call' ? old.channel : 'sms'); let id = old?.id;
+      if (old) c.store().appendInboundReply(old.id, body, ch);
+      else { const v = c.store().startConversation({ contactId: p.id, channel: ch, body }); id = v.id; c.patch({ messages: c.store().messages.map((m) => (m.conversationId === v.id ? { ...m, direction: 'inbound', status: undefined } : m)) }); }
+      c.store().setConversationUnread(id!, true); await focus(c, 'conversation', id!, { text: fullName(p) }); return { did: `${fullName(p)} wrote on ${label[ch]}: "${body}"`, point: { text: body.slice(0, 60) } };
+    } },
+  { name: 'message.waiting', does: 'shows who still waits for an answer', screen: '/conversations', looks: true,
+    run(_a, c) { const s = c.store(), l = s.conversations.filter((x) => x.unread); return { did: l.length ? `${l.length} are waiting: ${l.slice(0, 5).map((x) => { const p = s.contacts.find((y) => y.id === x.contactId), m = s.messages.filter((y) => y.conversationId === x.id).pop(); return `${p ? fullName(p) : '?'}: "${(m?.body || '').slice(0, 60)}"`; }).join('; ')}` : 'nobody is waiting' }; } },
+
+  // ── calendar ───────────────────────────────────────────
+  { name: 'calendar.book', does: 'puts somebody on the calendar. When the time is taken it says so and offers two others', needs: { who: 'name', 'when?': 'in his words: tuesday at ten', 'what?': 'what for, his words', 'minutes?': '', 'with?': 'who of his people goes', 'place?': '' }, screen: '/calendars',
+    async run(a, c) {
+      const w = c.when(str(a.when), { minutes: amount(a.minutes) }), p = c.make(str(a.who)), s = c.store(), what = str(a.what), cal = s.calendars.find((x) => what && what.toLowerCase().includes(x.name.toLowerCase())) || s.calendars[0], u = a.with ? worker(c, str(a.with)) : undefined;
+      const v = c.store().addAppointment({ calendarId: cal.id, contactId: p.id, title: what || cal.name, startTime: w.start.toISOString(), endTime: w.end.toISOString(), location: str(a.place) || undefined, notes: u ? `With ${u.name}` : undefined });
+      await focus(c, 'appointment', v.id, { text: what || cal.name }); return { did: `${fullName(p)}, ${spoken(w.start)}, ${v.title}${u ? ', with ' + u.name : ''}${w.picked ? '. No hour was said, so this is the next open one' : ''}`, point: { id: v.id, text: v.title } };
+    } },
+  { name: 'calendar.move', does: 'moves an appointment, or changes who goes', needs: { who: 'name', 'when?': 'new time in his words', 'with?': 'who goes now, or nobody', 'which?': 'when he has more than one' }, screen: '/calendars',
+    async run(a, c) {
+      const [p, v] = visit(c, a), was = new Date(v.startTime), none = /^(nobody|no ?one|none)$/i.test(str(a.with)), u = a.with && !none ? worker(c, str(a.with)) : undefined, w = a.when ? c.when(str(a.when), { minutes: Math.round((+new Date(v.endTime) - +was) / 6e4), except: v.id, was }) : null;
+      c.store().updateAppointment(v.id, { ...(w ? { startTime: w.start.toISOString(), endTime: w.end.toISOString() } : {}), ...(u ? { notes: `With ${u.name}` } : none ? { notes: undefined } : {}) }); await focus(c, 'appointment', v.id, { text: v.title });
+      return { did: `${fullName(p)}${w ? ` is now ${spoken(w.start)}` : `, ${spoken(was)}`}${u ? ', with ' + u.name : none ? ', nobody goes yet' : ''}${w ? `, was ${spoken(was)}` : ''}${w?.picked ? `. ${clock(was)} is taken there, so it's the nearest open one` : ''}`, point: { id: v.id, text: v.title } };
+    } },
+  { name: 'calendar.cancel', does: 'takes an appointment off', needs: { who: 'name', 'which?': '' }, screen: '/calendars',
+    run(a, c) { const [p, v] = visit(c, a); c.store().updateAppointment(v.id, { status: 'cancelled' }); return { did: `${fullName(p)}, ${spoken(new Date(v.startTime))}, is cancelled` }; } },
+  { name: 'calendar.show', does: 'reads what stands on a day', needs: { 'when?': 'a day, today when he said none' }, screen: '/calendars', looks: true,
+    async run(a, c) { const d = day(c, str(a.when) || 'today'), l = on(c, d); await focus(c, 'day', key(d), { text: String(d.getDate()) }); return { did: `${dayName(d)}: ${l.length ? l.map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${clock(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ') : 'nothing'}` }; } },
+  { name: 'calendar.free', does: 'finds the next free hour', needs: { 'when?': 'around when', 'minutes?': '' }, screen: '/calendars', looks: true,
+    run(a, c) { const w = c.when(str(a.when), { minutes: amount(a.minutes) }); return { did: `free: ${spoken(w.start)}` }; } },
+
+  // ── deals ──────────────────────────────────────────────
+  { name: 'deal.add', does: 'a new deal, job or order on the board', needs: { who: 'name', 'what?': 'his words', 'amount?': '', 'step?': '' }, screen: '/opportunities',
+    async run(a, c) { const p = c.make(str(a.who)), b = board(c, a.board), st = a.step ? stage(b.stages, str(a.step)) : b.stages[0], o = c.store().addOpportunity({ name: `${p.lastName}, ${str(a.what) || 'new'}`, contactId: p.id, pipelineId: b.id, stageId: st.id, monetaryValue: amount(a.amount) || 0, source: p.source }); await c.hand.ring({ id: o.id }); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
+  { name: 'deal.move', does: 'moves a deal to another step', needs: { who: 'name', step: 'a step that stands on the board' }, screen: '/opportunities',
+    async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to)); await c.hand.drag({ id: o.id }, { text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
+  { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
+    run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${c.store().contacts.find((x) => x.id === o.contactId)?.lastName || ''}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
+  { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
+  { name: 'deal.lost', does: 'the deal is lost', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
+
+  // ── to dos ─────────────────────────────────────────────
+  { name: 'task.add', does: 'a to do for him or one of his people', needs: { what: 'his words', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words' }, screen: '/productivity',
+    async run(a, c) {
+      const u = a.who ? worker(c, str(a.who)) : c.store().users.find((x) => x.isCurrentUser), p = a.about ? look(str(a.about), c.store().contacts).hit : undefined, d = a.when ? soft(c, str(a.when)) : new Date(new Date().setHours(17, 0, 0, 0));
+      const t: Task = c.store().addTask({ title: str(a.what), dueDate: d.toISOString(), assigneeId: u?.id, contactId: p?.id }); return { did: `to do for ${u?.name || 'you'}: ${t.title}, ${at(t.dueDate)}`, point: { text: t.title } };
+    } },
+  { name: 'task.change', does: 'changes a to do: its words, the day, or who does it', needs: { what: 'its words now', 'words?': 'new words', 'when?': 'new day', 'who?': 'who does it now' }, screen: '/productivity',
+    run(a, c) { const w = str(a.what).toLowerCase(), t = c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); const u = a.who ? worker(c, str(a.who)) : undefined; c.store().updateTask(t.id, { ...(a.words ? { title: str(a.words) } : {}), ...(a.when ? { dueDate: soft(c, str(a.when)).toISOString() } : {}), ...(u ? { assigneeId: u.id } : {}) }); const n = c.store().tasks.find((x) => x.id === t.id)!, who = c.store().users.find((x) => x.id === n.assigneeId); return { did: `to do for ${who?.name || 'you'}: ${n.title}, ${at(n.dueDate)}`, point: { text: n.title } }; } },
+  { name: 'task.done', does: 'a to do is done', needs: { what: 'its words' }, screen: '/productivity',
+    run(a, c) { const w = str(a.what).toLowerCase(), t = c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); c.store().toggleTask(t.id); return { did: `done: ${t.title}` }; } },
+
+  // ── sums: the store counts, never the AI ───────────────
+  { name: 'numbers.count', does: 'counts and adds up. Say a number only after this. of: deals, invoices, customers, appointments, messages', needs: { of: '', 'status?': 'open, won, lost, paid, unpaid', 'step?': 'a step of the board', 'who?': 'a customer', 'without?': 'a customer to leave out', 'days?': 'the last so many days', 'share?': 'a part: third, half, 20%', 'by?': 'source, person or step: who has the most' }, looks: true,
+    run(a, c) { return { did: count(c, a) }; } },
+];
+
+function close(c: Ctx, a: Args, status: 'won' | 'lost') { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId), st = b?.stages.find((x) => x.name.toLowerCase() === status) || b?.stages[b.stages.length - (status === 'won' ? 2 : 1)]; c.store().updateOpportunity(o.id, { status, ...(st ? { stageId: st.id } : {}) }); return { did: dealLine(c, o.id), point: { id: o.id } }; }
+const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const sameDay = (c: Ctx, d: Date) => on(c, d);
+const on = (c: Ctx, d: Date) => c.store().appointments.filter((x) => x.status !== 'cancelled' && key(new Date(x.startTime)) === key(d)).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime));
+/** A day, also when it's full or closed. */
+export function day(c: Ctx, words: string): Date { if (/today|now/i.test(words)) return new Date(); if (/tomorrow/i.test(words)) return new Date(Date.now() + 864e5); const i = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].findIndex((x) => new RegExp('\\b' + x, 'i').test(words)); if (i >= 0) { const d = new Date(); d.setDate(d.getDate() + ((i - d.getDay() + 7) % 7 || (/next/i.test(words) ? 7 : 0))); return d; } return soft(c, words); }
+function soft(c: Ctx, words: string): Date { try { return c.when(words).start; } catch { return new Date(new Date(Date.now() + 864e5).setHours(10, 0, 0, 0)); } }
+function count(c: Ctx, a: Args): string {
+  const s = c.store(), of = str(a.of || a.what).toLowerCase(), st = str(a.status).toLowerCase(), days = amount(a.days), since = days ? Date.now() - days * 864e5 : 0, who = a.who ? c.find(str(a.who)).id : '', not = a.without ? c.find(str(a.without)).id : '';
+  if (a.by) { const by = str(a.by).toLowerCase(), l = /cust|cont|people|sent/.test(of) || /source|from/.test(by) ? s.contacts.map((x) => [x.source, 1] as const) : s.opportunities.filter((o) => o.status === 'open' && o.pipelineId === board(c, a.board).id).map((o) => [/step|stage/.test(by) ? s.pipelines.flatMap((p) => p.stages).find((x) => x.id === o.stageId)?.name || '' : s.users.find((u) => u.id === o.ownerId)?.name || '', 1] as const), m = new Map<string, number>(); l.forEach(([k, n]) => m.set(k, (m.get(k) || 0) + n)); return [...m].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, n]) => `${k}: ${n}`).join(', '); }
+  const mine = (x: { contactId: string }) => (!who || x.contactId === who) && (!not || x.contactId !== not), part = (n: number) => { const w = str(a.share).toLowerCase(), k = /third/.test(w) ? 1 / 3 : /half/.test(w) ? 0.5 : /quarter/.test(w) ? 0.25 : Number((w.match(/([\d.]+)\s*%/) || [])[1]) / 100; return k > 0 ? `, ${str(a.share)} of that is ${dollars(n * k)}` : ''; };
+  if (/invoice|bill|owe|money/.test(of)) { const l = s.invoices.filter((x) => mine(x) && +new Date(x.issuedAt) >= since && (!st ? true : /unpaid|open|owe|owing|due|not/.test(st) ? x.status !== 'paid' && x.status !== 'draft' : x.status === st)), n = l.reduce((t, x) => t + x.total, 0); return `${l.length} invoices${st ? ' ' + st : ''}, together ${dollars(n)}${part(n)}${l.length && l.length < 6 ? ': ' + l.map((x) => { const p = s.contacts.find((y) => y.id === x.contactId); return `${p ? fullName(p) : ''} ${dollars(x.total)}`; }).join(', ') : ''}`; }
+  if (/customer|contact|people|client/.test(of)) { const l = filter(s.contacts, { words: a.words }).filter((x) => +new Date(x.createdAt) >= since); return `${l.length} customers${days ? ` new in ${days} days` : ''}`; }
+  if (/appoint|visit|calendar|booking/.test(of)) { const l = s.appointments.filter((x) => mine(x) && x.status !== 'cancelled' && +new Date(x.startTime) >= (since || Date.now())); return `${l.length} appointments${since ? '' : ' coming up'}`; }
+  if (/message|chat|text/.test(of)) return `${s.messages.filter((m) => +new Date(m.createdAt) >= since).length} messages, ${s.conversations.filter((x) => x.unread).length} waiting for an answer`;
+  const b = board(c, a.board), step = a.step ? stage(b.stages, str(a.step)) : null, l = s.opportunities.filter((o) => o.pipelineId === b.id && mine(o) && +new Date(o.createdAt) >= since && (step ? o.stageId === step.id : true) && (st ? o.status === st : step ? true : o.status === 'open')), n = l.reduce((t, o) => t + o.monetaryValue, 0);
+  return `${l.length} ${st || 'open'} deals${step ? ` at "${step.name}"` : ''}, together ${dollars(n)}${part(n)}`;
+}

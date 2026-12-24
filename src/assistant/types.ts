@@ -1,0 +1,77 @@
+import type { useStore } from '@/store/useStore';
+import type { Contact } from '@/types';
+
+export type Store = ReturnType<typeof useStore.getState>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Args = Record<string, any>;
+
+/** Where the hand goes: a data-tour key, a record (data-id), or words that stand on the screen. */
+export type Target = string | { id: string; /** when the record has no mark on the screen yet */ text?: string; near?: string } | { text: string; near?: string } | HTMLElement;
+
+export interface Done {
+  /** What is true now, read back out of the store: "Klein, Tuesday 2:00 PM, boiler check". */
+  did: string;
+  point?: Target;
+}
+/** It didn't happen. `say` is spoken out loud, with a way on. */
+export class Problem extends Error {
+  say: string;
+  /** What to do when he answers yes to it. */
+  yes?: { name: string; args: Args };
+  constructor(say: string, yes?: { name: string; args: Args }) { super(say); this.name = 'Problem'; this.say = say; this.yes = yes; }
+}
+
+export interface Command {
+  /** area.verb, small letters: calendar.book */
+  name: string;
+  /** One plain sentence for the AI. */
+  does: string;
+  /** What it needs. A ? at the end of the name = may be missing. */
+  needs?: Record<string, string>;
+  /** The address it opens first. */
+  screen?: string | ((a: Args) => string);
+  /** Comes back with what really changed, or throws a Problem. */
+  run: (a: Args, c: Ctx) => Promise<Done> | Done;
+  /** Not open to clients yet: the honest sentence to say instead. */
+  off?: string;
+  /** Changes nothing, so there's nothing to take back. */
+  looks?: boolean;
+}
+
+export interface When { start: Date; end: Date; /** He named no time, so this one was picked: say it out loud. */ picked?: boolean }
+
+export interface Ctx {
+  /** Always fresh: call it again after a change. */
+  store: () => Store;
+  /** Changes data straight in the store, where there's no action for it. */
+  patch: (p: Partial<Store>) => void;
+  /** The contact he means. Throws a Problem when there's none, or only one that sounds alike. */
+  find: (name: string) => Contact;
+  /** The one he means, or a new contact with that name. Only for adding, booking and new deals. */
+  make: (name: string, /** also when somebody sounds alike */ anew?: boolean) => Contact;
+  /** The time he said, or a Problem with the reason and two free ones. Never another time without a word. */
+  when: (words: string, o?: { minutes?: number; except?: string; was?: Date }) => When;
+  go: (path: string) => Promise<void>;
+  hand: Hand;
+  signal: AbortSignal;
+}
+
+export interface Hand {
+  point: (t: Target) => Promise<boolean>;
+  click: (t: Target) => Promise<boolean>;
+  fill: (label: Target, value: string) => Promise<boolean>;
+  drag: (from: Target, to: Target) => Promise<boolean>;
+  ring: (t: Target) => Promise<boolean>;
+  rest: () => void;
+}
+
+/** What runs the page. The engine never touches React or the router itself, so it can be tried without them. */
+export interface Host {
+  store: () => Store;
+  /** Changes data straight in the store, without a small message on top. */
+  patch: (p: Partial<Store>) => void;
+  go: (path: string) => void;
+  path: () => string;
+  /** The part of the page the system lives in. */
+  root: () => HTMLElement;
+}

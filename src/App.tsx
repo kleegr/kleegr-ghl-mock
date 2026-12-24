@@ -26,6 +26,7 @@ import { Launchpad } from '@/modules/launchpad/Launchpad';
 import { Memberships } from '@/modules/memberships/Memberships';
 import { MobileApp } from '@/modules/mobile/MobileApp';
 import { Placeholder } from '@/modules/placeholder/Placeholder';
+import { Assistant } from '@/assistant/Assistant';
 
 /** Inside another page the address can't change, so the router keeps it to itself there. */
 const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      <Assistant />
     </Router>
   );
 }

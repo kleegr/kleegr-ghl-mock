@@ -1,0 +1,32 @@
+import type { Store } from './types';
+
+/* "No, take that back": only what the last command changed, record by record. What a person did with a finger in between stays. */
+type Rec = { id: string };
+type Change = { key: string; added: string[]; was: Rec[]; gone: { rec: Rec; at: number }[]; now: Record<string, Rec> };
+const lists = (s: Store) => Object.entries(s).filter(([, v]) => Array.isArray(v) && (!v.length || (typeof v[0] === 'object' && v[0] && 'id' in v[0]))) as [string, Rec[]][];
+const SKIP = new Set(['toasts']);
+
+export const picture = (s: Store): Record<string, Rec[]> => Object.fromEntries(lists(s).filter(([k]) => !SKIP.has(k)));
+export function changes(before: Record<string, Rec[]>, s: Store): Change[] {
+  const out: Change[] = [], after = picture(s);
+  for (const [key, a] of Object.entries(after)) {
+    const b = before[key] || []; if (a === b) continue;
+    const B = new Map(b.map((x) => [x.id, x])), A = new Map(a.map((x) => [x.id, x])), c: Change = { key, added: [], was: [], gone: [], now: {} };
+    for (const x of a) { const y = B.get(x.id); if (!y) c.added.push(x.id); else if (y !== x) { c.was.push(y); c.now[x.id] = x; } }
+    b.forEach((x, at) => { if (!A.has(x.id)) c.gone.push({ rec: x, at }); });
+    if (c.added.length || c.was.length || c.gone.length) out.push(c);
+  }
+  return out;
+}
+export function undo(list: Change[], s: Store): Partial<Store> {
+  const p: Record<string, Rec[]> = {};
+  for (const c of list) {
+    let a = [...((s as unknown as Record<string, Rec[]>)[c.key] || [])]; const add = new Set(c.added);
+    a = a.filter((x) => !add.has(x.id)).map((x) => { const w = c.was.find((y) => y.id === x.id); if (!w) return x; const n = c.now[x.id] as Record<string, unknown>, now = x as Record<string, unknown>, back: Record<string, unknown> = { ...now };
+      for (const k of new Set([...Object.keys(w), ...Object.keys(n)])) if (n[k] !== (w as Record<string, unknown>)[k] && now[k] === n[k]) back[k] = (w as Record<string, unknown>)[k];      // only the fields the command changed, and only if nobody changed them since
+      return back as Rec; });
+    for (const g of c.gone) if (!a.some((x) => x.id === g.rec.id)) a.splice(Math.min(g.at, a.length), 0, g.rec);
+    p[c.key] = a;
+  }
+  return p as Partial<Store>;
+}

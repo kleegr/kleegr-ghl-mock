@@ -1,0 +1,28 @@
+import { Used, type Think } from './brain';
+
+/* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
+export interface Count { ok: boolean; why?: string; left?: number; minutesToday?: number; today?: number; total?: number; talks?: number }
+export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string }
+let pass = '';
+async function call<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
+  try { const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive }); return (r.headers.get('content-type') || '').includes('json') ? ((await r.json()) as T) : ({ ok: false, why: 'none' } as T); } catch { return { ok: false, why: 'net' } as T; }
+}
+export const Server = {
+  count: null as Count | null,
+  /** May this device talk? The address with the booth's code makes it one of ours, once. */
+  async look(): Promise<boolean> {
+    const code = (location.hash.match(/booth=([\w-]{20,})/) || [])[1]; if (code) history.replaceState(null, '', location.pathname + location.search);
+    this.count = await call<Count>(code ? { do: 'device', code } : { do: 'look' }); return this.count.ok;
+  },
+  async start(sdp: string, input: { role: string; content: string }[]): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input }); if (r.ok) pass = r.pass || ''; return r; },
+  async end(seconds: number | undefined, closed: boolean): Promise<void> { if (!pass) return; const p = pass; pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, true); if (r.ok) this.count = r; },
+};
+
+/** The lines of the working brain, as they come. The last line is what it used. */
+export const think: Think = async (now, o) => {
+  const r = await fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass }), signal: o.signal }); if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
+  const rd = r.body.getReader(), dec = new TextDecoder(); let all = '';
+  for (;;) { const { done, value } = await rd.read(); if (done) break; all += dec.decode(value, { stream: true }); const cut = all.indexOf('\u0000'); o.onText(cut < 0 ? all : all.slice(0, cut)); }
+  const cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
+  Used.in += u.in || 0; Used.cached += u.cached || 0; Used.out += u.out || 0; return all.slice(0, cut).trimEnd();
+};

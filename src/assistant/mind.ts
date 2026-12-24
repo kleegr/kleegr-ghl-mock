@@ -1,0 +1,93 @@
+import { dayName, clock } from './time';
+import { fullName } from './people';
+import type { Command, Store } from './types';
+
+/* What the working brain gets to see, and how its answer is read. It answers in lines, so the hand starts on the first one while the rest is still coming. What it and the voice are told lies on the server, not in here. */
+export interface Turn { who: 'he' | 'you' | 'screen'; text: string }
+export interface Memory { biz: string; does: string; notes: string[]; turns: Turn[] }
+export const blank = (): Memory => ({ biz: '', does: '', notes: [], turns: [] });
+
+const day = (iso: string) => { const d = new Date(iso); return `${dayName(d)} ${clock(d)}`; };
+/** The office in few words: only what somebody would ask about. */
+export function tell(s: Store): string {
+  const who = (id?: string) => { const c = s.contacts.find((x) => x.id === id); return c ? fullName(c) : '?'; }, now = Date.now(), out: string[] = [];
+  const soon = s.appointments.filter((a) => +new Date(a.endTime) > now && a.status !== 'cancelled').slice(0, 12); out.push('Calendar: ' + (soon.map((a) => `${who(a.contactId)}, ${a.title}, ${day(a.startTime)}`).join('; ') || 'empty'));
+  const p = s.pipelines[0]; if (p) { const st = Object.fromEntries(p.stages.map((x) => [x.id, x.name])); out.push(`Board "${p.name}", steps: ${p.stages.map((x) => x.name).join(', ')}`); out.push('Deals: ' + s.opportunities.filter((o) => o.pipelineId === p.id && o.status === 'open').slice(0, 14).map((o) => `${o.name} (${who(o.contactId)}), $${o.monetaryValue}, ${st[o.stageId] || ''}`).join('; ')); }
+  const wait = s.conversations.filter((c) => c.unread).slice(0, 6); out.push('Waiting for an answer: ' + (wait.map((c) => { const m = s.messages.filter((x) => x.conversationId === c.id).pop(); return `${who(c.contactId)} on ${c.channel}: "${(m?.body || '').slice(0, 80)}"`; }).join('; ') || 'nobody'));
+  const inv = s.invoices.slice(0, 10); if (inv.length) out.push('Invoices: ' + inv.map((i) => `${i.number} ${who(i.contactId)} $${i.total} ${i.status}`).join('; '));
+  const r = s.workflows.slice(0, 8); if (r.length) out.push('Rules that run by themselves: ' + r.map((x) => `${x.name} (${x.status === 'published' ? 'on' : 'off'})`).join(', '));
+  const t = s.tasks.filter((x) => x.status === 'open').slice(0, 6); if (t.length) out.push('To do: ' + t.map((x) => x.title).join('; '));
+  out.push('Customers: ' + s.contacts.slice(0, 40).map(fullName).join(', ')); out.push('Team: ' + s.users.map((u) => u.name).join(', '));
+  return out.join('\n');
+}
+const has = (n: Record<string, string>, may: boolean) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${v})` : '')).join(', ');
+export const listing = (c: Command[]) => c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false) ? ' Needs ' + has(x.needs || {}, false) + '.' : ''}${has(x.needs || {}, true) ? ' May have ' + has(x.needs || {}, true) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`).join('\n');
+
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; more?: boolean; under: string[]; why?: string }
+export function now(o: Now): string {
+  const m = o.memory, last = [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
+  return `THIS MOMENT
+It's ${new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.
+His business: ${m.biz || 'he hasn\'t said its name'}. What it does: ${m.does || 'not known yet, the system isn\'t his yet'}.${m.notes.length ? '\nKnown about him: ' + m.notes.join('; ') : ''}${o.trade ? '\nHow people in a trade near his talk (only a help): ' + o.trade : ''}
+IN THE SYSTEM NOW
+${tell(o.store)}
+ON THE SCREEN NOW (${o.path})
+${o.screen}
+UNDER WAY: ${o.under.join(' | ') || 'nothing'}
+THE TALK
+${talk || '(nothing yet)'}
+
+${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+}
+
+type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING';
+export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string };
+const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING)\**\s*:?\**\s*(.*)$/i;
+/** Reads the lines that are finished. `done` = the answer is complete, so the last one counts too. */
+export function read(text: string, from: number, done: boolean): { lines: Line[]; next: number } {
+  const all = text.split('\n'), end = done ? all.length : all.length - 1, out: Line[] = [];
+  for (let i = from; i < end; i++) {
+    const l = all[i].trim(); if (!l || /^```/.test(l)) continue; const m = l.match(LINE);
+    if (!m) continue;
+    const kind = m[1].toUpperCase() as Line['kind'], rest = m[2].trim();
+    if (kind === 'DO') { const d = rest.match(/^([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d) out.push({ kind: 'DO', name: d[1].toLowerCase(), args: json(d[2]), text: rest }); }
+    else out.push({ kind: kind as 'ASK', text: clean(rest) });
+  }
+  return { lines: out, next: Math.max(from, end) };
+}
+function json(s?: string): Record<string, unknown> {
+  if (!s) return {}; const t = s.slice(0, s.lastIndexOf('}') + 1) || s + '}';
+  const keys = (v: Record<string, unknown>) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/\W+$/, ''), x]));
+  for (const x of [t, t.replace(/[“”]/g, '"'), t.replace(/,\s*}/g, '}'), t.replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":').replace(/'/g, '"')]) try { const v = JSON.parse(x); if (v && typeof v === 'object' && !Array.isArray(v)) return keys(v as Record<string, unknown>); } catch { /* the next way */ }
+  return {};
+}
+/** Only short, clean words are ever shown or spoken. The names that never stand on this screen come scrambled. */
+const NEVER = new RegExp(atob('aGlnaC4/bGV2ZWx8XGJnaGxcYnxsZWFkLj9jb25uZWN0b3J8bXNnc25kcg=='), 'i');
+export const never = (s: string) => NEVER.test(s);
+export function clean(s: string, max = 260): string {
+  const t = String(s ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/https?:\/\/\S+/g, '').replace(/[*_`#<>{}|]/g, '').replace(/\s+/g, ' ').trim().replace(/^"(.*)"$/, '$1');
+  if (NEVER.test(t)) return ''; return t.length > max ? t.slice(0, max).replace(/\s\S*$/, '') : t;
+}
+/** Amounts and promises it may say: the real prices, and what stands in the system or came from him. */
+export function honest(s: string, known: string): boolean {
+  const k = known.replace(/,/g, '');
+  for (const m of s.matchAll(/\$\s?([\d,.]*\d)/g)) { const n = m[1].replace(/,/g, '').replace(/\.00$/, ''); if (!['97', '197', '497', '29'].includes(n) && !new RegExp(`(^|\\D)${n.replace('.', '\\.')}(\\D|$)`).test(k)) return false; }
+  for (const m of s.matchAll(/(\d+)\s?(%|percent)/g)) if (m[1] !== '25' && !new RegExp(`(^|\\D)${m[1]}\\s?%`).test(known)) return false;
+  return !/guarantee|unlimited|never miss|for free|completely free|hundred percent/i.test(s);
+}
+
+/** The second question to the AI, beside the talk: his whole office, made up out of what he said. */
+export const make = (biz: string, does: string, notes: string[], steps: number) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
+The business: ${biz || 'no name yet'}. What it does, in the owner's own words: "${does}".${notes.length ? ' He also said: ' + notes.join('; ') + '.' : ''}
+Around New York, many customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices fitting the work: a leaking faucet isn't $4,000 and a kitchen isn't $400. No percent, no real companies, nothing on Friday afternoon or Saturday, nothing not fit for a child.
+Answer only with these lines, in this order, no other words:
+SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
+BOARD: one word for what goes over his board: Jobs, Orders, Rentals, Cases        (1 line)
+CALENDAR: a kind of appointment he has, two or three words        (2 or 3 lines)
+STEP: a step a job or an order goes through here, in his words, one to three words, no comma        (${steps} lines, first the new ones. The second last is where it's won and finished, the last where it's lost, in his words)
+JOB: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at        (10 lines)
+VISIT: what for, two to five words        (8 lines)
+CHAT: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back        (5 lines, each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first)
+TASK: something for him or his people to do today, at most 7 words        (5 lines)
+REVIEW: 5, 4 or 2 | what the customer wrote, at most 16 words        (3 lines)
+RULE: a name | when it starts, in plain words | step; step; step        (3 lines, what he'd want to happen by itself)`;

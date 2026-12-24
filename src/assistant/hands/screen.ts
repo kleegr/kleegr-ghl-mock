@@ -1,0 +1,59 @@
+import { Problem, type Command, type Ctx, type Target } from '../types';
+
+/* Places in the menu, with the words people say for them. */
+export const PLACES: [path: string, name: string, words: RegExp][] = [
+  ['/', 'Dashboard', /\b(dashboard|start page|overview|main page|home)\b/],
+  ['/conversations', 'Conversations', /\b(conversations?|inbox|messages?|texts?|chats?|whatsapps?|emails?|who('s| is) waiting)\b/],
+  ['/calendars', 'Calendars', /\b(calendars?|appointments?|schedule|bookings?|free (time|on|at)|week|slots?)\b/],
+  ['/contacts', 'Contacts', /\b(contacts?|customers?|clients?|people|patients|tenants|students)\b/],
+  ['/opportunities', 'Opportunities', /\b(opportunit\w+|deals?|pipelines?|board|quotes?|leads?|sales)\b/],
+  ['/payments', 'Payments', /\b(quickbooks|payments?|invoices?|bills?|owes?|owing|money|paid|products|prices|estimates?)\b/],
+  ['/automations', 'Automations', /\b(automations?|by itself|automatic(ally)?|follow.?ups?|reminders?|workflows?)\b/],
+  ['/ai-agents', 'AI Agents', /\b(ai agents?|agents?|receptionist|answer(s|ing)? the phone|picks? up)\b/],
+  ['/ask-ai', 'Ask AI', /\b(ask ai)\b/],
+  ['/ai-studio', 'AI Studio', /\b(ai studio)\b/],
+  ['/reputation', 'Reputation', /\b(reviews?|reputation|stars)\b/],
+  ['/marketing/email', 'Email campaigns', /\b(campaigns?|newsletters?|marketing|email blast)\b/],
+  ['/marketing/sms', 'Text campaigns', /\b(text (blast|campaign)|sms campaign|mass text)\b/],
+  ['/sites', 'Sites', /\b(websites?|sites?|landing pages?|funnels?|forms?)\b/],
+  ['/productivity', 'Productivity', /\b(tasks?|to.?dos?|projects?|productivity)\b/],
+  ['/tickets', 'Tickets', /\b(tickets?|complaints?)\b/],
+  ['/phone', 'Phone', /\b(phone|calls?|voicemails?|recordings?)\b/],
+  ['/reporting', 'Reporting', /\b(reports?|reporting|numbers|how (did|are) we)\b/],
+  ['/documents', 'Documents', /\b(documents?|contracts?|sign(ing|ature)?)\b/],
+  ['/memberships', 'Memberships', /\b(memberships?|courses?|lessons)\b/],
+  ['/media', 'Media', /\b(media|photos|pictures|files)\b/],
+  ['/settings/my-staff', 'My staff', /\b(staff|my team|logins?|permissions)\b/],
+  ['/settings', 'Settings', /\b(settings)\b/],
+];
+export function place(words: string): [string, string] | null {
+  const w = ' ' + words.toLowerCase().trim() + ' ', named = PLACES.find(([p, n]) => w.trim() === n.toLowerCase() || w.trim() === p); if (named) return [named[0], named[1]];
+  let best: [string, string] | null = null, at = 1e9; for (const [p, n, r] of PLACES) { const m = w.match(r); if (m && m.index! < at) { at = m.index!; best = [p, n]; } } return best;
+}
+
+/** Opens exactly that record: over the store when it can, else with the hand on the screen. */
+export async function focus(c: Ctx, kind: string, id: string, or: Target): Promise<void> {
+  const s = c.store() as unknown as { setFocus?: (k: string, i?: string) => void };
+  if (s.setFocus) { s.setFocus(kind, id); await new Promise((r) => setTimeout(r, 60)); return; }
+  if (kind === 'appointment' || kind === 'day') { const v = c.store().appointments.find((x) => x.id === id); await turnTo(c, new Date(v ? v.startTime : id + 'T12:00')); return; }
+  if (!(await c.hand.click({ id }))) await c.hand.click(or);
+}
+/** Turns the calendar to the week of that day, the way a person does: today, then on. */
+async function turnTo(c: Ctx, to: Date) {
+  const sunday = (d: Date) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return +x; }, n = Math.round((sunday(to) - sunday(new Date())) / (7 * 864e5)); const q = (s: string) => [...document.querySelectorAll<HTMLElement>('#root button')].find((b) => b.getAttribute('aria-label') === s || b.innerText.trim() === s);
+  q('Today')?.click(); await new Promise((r) => setTimeout(r, 60)); const b = q(n > 0 ? 'Next period' : 'Previous period'); if (!n || !b || Math.abs(n) > 26) return; await c.hand.click(b); for (let i = 1; i < Math.abs(n); i++) { q(n > 0 ? 'Next period' : 'Previous period')?.click(); await new Promise((r) => setTimeout(r, 90)); } await new Promise((r) => setTimeout(r, 120));
+}
+
+export const commands: Command[] = [
+  // these two are done by the talk itself
+  { name: 'take.back', does: 'takes the last thing back that you changed, or the last few', needs: { 'steps?': 'how many of the things you did, 1 when he means the last one' }, run: () => ({ did: '' }) },
+  { name: 'start.again', does: 'everything as in the beginning, for a new person or when he wants to start over', run: () => ({ did: '' }) },
+  { name: 'screen.open', does: 'opens a place: ' + PLACES.map((x) => x[1]).join(', '), needs: { where: 'its name' }, looks: true,
+    async run(a, c) { const p = place(String(a.where || '')); if (!p) throw new Problem(`I don't have a page called ${String(a.where || 'that')}.`); await c.go(p[0]); return { did: `${p[1]} is open` }; } },
+  { name: 'screen.point', does: 'circles something that stands on the screen now, to show it to him', needs: { what: 'its words, exactly as on the screen' }, looks: true,
+    async run(a, c) { const ok = await c.hand.ring({ text: String(a.what || '') }); if (!ok) throw new Problem(''); return { did: `circled "${a.what}"` }; } },
+  { name: 'screen.press', does: 'presses a button, tab or line that stands on the screen, when no other command does it', needs: { words: 'exactly as on the screen', 'near?': 'words beside it, when there are several' },
+    async run(a, c) { const w = String(a.words || ''); if (/\b(sign out|log ?out|reset demo)\b/i.test(w)) throw new Problem("That one I leave alone."); if (!(await c.hand.click({ text: w, near: a.near ? String(a.near) : undefined }))) throw new Problem(`I don't see "${w}" here.`); return { did: `pressed "${w}"` }; } },
+  { name: 'screen.fill', does: 'types into a field that stands on the screen, when no other command does it', needs: { field: 'its name on the screen', value: 'what to type' },
+    async run(a, c) { if (!(await c.hand.fill({ text: String(a.field || '') }, String(a.value ?? '')))) throw new Problem(`I don't see a field called ${a.field}.`); return { did: `${a.field}: ${a.value}` }; } },
+];
