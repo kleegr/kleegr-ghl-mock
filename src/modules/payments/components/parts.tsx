@@ -21,8 +21,8 @@ export function PageTop({ title, more, line, children }: { title: string; more?:
 
 /** "2 Invoice(s) in Draft" and the sum. A press shows only those. */
 export function SumCard({ label, value, on, onPress }: { label: string; value: string; on?: boolean; onPress?: () => void }) {
-  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10' : 'text-[28px] leading-10 2xl:text-4xl')}>{value}</p></>);
-  const box = 'block w-full rounded-lg border p-5 text-left shadow-card 2xl:p-6';
+  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10 max-[480px]:text-lg' : 'text-[28px] leading-10 max-[480px]:text-xl 2xl:text-4xl')}>{value}</p></>);
+  const box = 'block w-full rounded-lg border p-5 text-left shadow-card max-[480px]:p-4 2xl:p-6';
   return onPress
     ? <button type="button" aria-pressed={!!on} onClick={onPress} className={cx(box, 'transition-colors', on ? 'border-[#2970ff] bg-[#f5f8ff]' : 'border-line bg-surface hover:border-line-strong')}>{inside}</button>
     : <div className={cx(box, 'border-line bg-surface')}>{inside}</div>;

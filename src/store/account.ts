@@ -3,12 +3,16 @@ import type { Account, Focus, FocusKind, ID, Look, Notification, Pipeline, Produ
 import { completePlan, HOME_PLAN, type BusinessPlan } from '@/data/business';
 import { clockOffset, realNow, setClock } from '@/data/clock';
 import { COLORS } from '@/data/people';
-import { industryOf, lookOf } from '@/data/industries';
+import { industryOf, lookOf, planOf } from '@/data/industries';
+import { saidBy, swaps } from './called';
 import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { settingsFor } from './settings';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 import { workMailOf } from '@/data/addresses';
+
+/** What doesn't hold his name: the plan makes it new each time, the parts are his own words. */
+const ASIDE = new Set(['plan', 'account', 'parts', 'made', 'brought', 'pins', 'focus']);
 
 export interface AccountSlice {
   /** The business everything is made out of. */
@@ -67,7 +71,8 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
 
     fitBusiness: (part, o) => {
       if (o?.anew) setClock();
-      const was = get(), plan = completePlan(o?.anew || was.plan === HOME_PLAN ? part : { ...was.plan, ...part }), next = generateDemoData(plan) as unknown as Record<string, unknown>;
+      const was = get(), plan = completePlan(o?.anew || was.plan === HOME_PLAN ? part : { ...was.plan, ...part }), kit = industryOf(plan.kit), ours = kit && planOf(kit),
+        next = saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []);      // a ready trade says his name, not ours
       if (!o?.anew) {
         const old = was as unknown as Record<string, unknown>;
         for (const [key, list] of Object.entries(next)) {
@@ -82,7 +87,9 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
       }
       set({ ...(o?.anew ? untouched() : {}), ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...settingsFor(was, !!o?.anew, plan.kit !== was.plan.kit || plan.trade !== was.plan.trade), ...(o?.anew ? { focus: null, clock: 0, lastTick: Date.now(), demoRevision: was.demoRevision + 1, visitor: was.visitor + 1 } : {}) });
     },
-    setAccount: (patch) => set((s) => ({ account: { ...s.account, ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? s.users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : s.users })),
+    setAccount: (patch) => set((s) => { const kit = industryOf(s.plan.kit), ours = kit && planOf(kit), l = swaps(s.account, { name: patch.name ?? s.account.name, owner: patch.owner ?? s.account.owner }, { name: s.account.name === ours?.name, owner: s.account.owner === ours?.owner });
+      const said = l.length ? Object.fromEntries(Object.entries(s).filter(([k, v]) => typeof v === 'object' && !ASIDE.has(k)).map(([k, v]) => [k, saidBy(v, l)])) as Partial<typeof s> : {}, users = (said.users ?? s.users);
+      return { ...said, account: { ...saidBy(s.account, l), ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : users }; }),
     setLook: (look) => set((s) => partsFor(s, shapeOf(look), false, s.lists)),
     callIt: (word, his) => get().renamePart(wordPart(word), his),
     setFocus: (kind, id) => set({ focus: { kind, id, n: ++n } }),
