@@ -12,6 +12,8 @@ type Line = { me?: boolean; words: string; voice?: number; auto?: string; by?: I
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
 /** "Stern, bathroom" is about the bathroom. */
+/** "Boiler" is the boiler, "Union Road 3L" stays, and "Before it sells" is no thing at all. */
+const theThing = (x: string) => (/\d|^\w+ [A-Z]/.test(x) ? x : /^(before|after|in|on|at|until|next|when|for|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(x) ? 'the job' : `the ${low(x).replace(/^(an?|the|my|our) /, '')}`);
 const about = (name: string) => { const [, ...rest] = name.split(', '); return rest.length ? rest.join(', ') : ''; };
 
 /** What a happy customer says, in his trade. `not`: people who are in the contacts, but aren't customers. */
@@ -73,7 +75,7 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
   }
   k = 0;
   for (const o of d.opportunities.filter((x) => x.status === 'open' && about(x.name))) {
-    const c = free.find((x) => x.id === o.contactId && !used.has(x.id)); if (!c || k > 2) continue; take(c); const it = low(about(o.name)), est = d.estimates.find((e) => e.contactId === c.id && e.status !== 'draft');
+    const c = free.find((x) => x.id === o.contactId && !used.has(x.id)); if (!c || k > 2) continue; take(c); const it = theThing(about(o.name)), est = d.estimates.find((e) => e.contactId === c.id && e.status !== 'draft');
     chat(c, [[
       { words: `Hi, any news about ${it}?` }, { me: true, words: est ? `Yes, just finished it. Here's everything on one page.` : 'We\'re on it. You hear from me before the end of the day.', file: est ? `Estimate ${est.number}.pdf` : undefined }, { words: 'Perfect, thank you', face: '👍' },
     ], [
