@@ -1,0 +1,25 @@
+/** The little window for our own people: the Kleegr logo on top, held for five seconds. A visitor never sees it. */
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import type { Talk } from '@/assistant/talk';
+import { Show } from '@/show/player';
+import { useStore } from '@/store/useStore';
+import { setBooth, useBooth } from './flag';
+
+const shut = () => useBooth.setState({ door: false });
+/** Everything fresh, and it plays by itself again. */
+export function startOver(): void { shut(); const t = (window as unknown as { klTalk?: Talk }).klTalk; if (t) t.next(); else useStore.getState().resetDemo(); Show.begin(); }
+
+export function WayOut() {
+  const open = useBooth((s) => s.door); useEffect(() => { if (!open) return; const t = setTimeout(shut, 20_000); return () => clearTimeout(t); }, [open]);
+  if (!open) return null;
+  return createPortal(
+    <div className="bo-door" role="dialog" aria-modal="true" aria-label="For our team" onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
+      <section><h2>For our team</h2>
+        <button type="button" onClick={() => { location.href = '/check'; }}>Check page<small>Touch, sound, microphone, internet</small></button>
+        <button type="button" onClick={startOver}>Start over<small>Everything fresh, and it plays by itself</small></button>
+        <button type="button" onClick={() => setBooth(false)}>Leave full screen<small>To come back: Check page, then Start the show. Opened by the shortcut? Then Alt and F4 closes it</small></button>
+        <button type="button" className="go" onClick={shut}>Back to the show</button>
+      </section>
+    </div>, document.documentElement);
+}

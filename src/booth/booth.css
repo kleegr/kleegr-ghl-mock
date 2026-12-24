@@ -1,0 +1,35 @@
+/* While the booth is on: no zoom with two fingers, no swiping out of the page, no marked words. */
+html.kl-booth{touch-action:pan-x pan-y;overscroll-behavior:none}
+html.kl-booth body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.kl-booth body :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text}
+html.kl-booth [data-part=top] img{touch-action:none;-webkit-user-drag:none}
+
+/* what he writes, above the keys */
+.fr-keys .fr-now b{white-space:pre}
+.fr-caret{display:inline-block;width:3px;height:30px;margin:0 1px -4px;border-radius:2px;background:#7a2ff0;animation:bo-caret 1s steps(2,jump-none) infinite}
+@keyframes bo-caret{to{opacity:.15}}
+
+/* the window for our own people */
+.bo-door{position:fixed;inset:0;z-index:2147483200;display:grid;place-items:center;background:#1b123099;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1b1230}
+.bo-door section{box-sizing:border-box;width:min(560px,92vw);max-height:94vh;overflow:auto;display:grid;gap:12px;padding:28px;border-radius:24px;background:#fff}
+.bo-door h2{margin:0 0 4px;font-size:26px;line-height:32px;font-weight:700}
+.bo-door button{min-height:64px;padding:12px 20px;border:2px solid #ded3f5;border-radius:16px;background:#fff;color:#1b1230;font:600 20px/26px Inter,"Segoe UI",system-ui,sans-serif;text-align:left}
+.bo-door button:active{background:#f1eafe}.bo-door button.go{border-color:#7a2ff0;background:#7a2ff0;color:#fff;text-align:center}
+.bo-door small{display:block;font-weight:400;font-size:15px;line-height:21px;color:#6a5f80}
+
+/* /check: everything is a part of one size, so it stands on any screen */
+.ck,.ck-touch{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1b1230;font-size:clamp(14px,calc(.75vw + .6vh),36px);line-height:1.4;background:#f8f5fe;-webkit-user-select:none;user-select:none}
+.ck{box-sizing:border-box;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:1em;padding:1.4em max(1.4em,calc((100vw - 62em)/2)) 0}
+.ck header{display:flex;align-items:center;gap:1.6em}.ck header img{height:3em}.ck h1{margin:0;font-size:2em;line-height:1.2;font-weight:700;letter-spacing:-.02em}.ck p{margin:0}.ck header p{color:#6a5f80;font-size:1.1em}
+.ck ol{flex:1;display:flex;flex-direction:column;gap:.6em;margin:0;padding:0;list-style:none}
+.ck-row{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1.1em;padding:.9em 1.1em;border:2px solid #ece4fb;border-radius:1.1em;background:#fff}.ck-row[data-now=good]{border-color:#a6e3c4}.ck-row[data-now=bad]{border-color:#fda29b;background:#fffbfa}
+.ck-dot{flex:none;display:grid;place-items:center;width:2.6em;height:2.6em;border-radius:50%;background:#e9e3f5;color:#fff}.ck-dot svg{width:1.5em;height:1.5em}.ck-row[data-now=good] .ck-dot{background:#079455}.ck-row[data-now=bad] .ck-dot{background:#d92d20}.ck-row[data-now=run] .ck-dot{background:#c9b4f2}
+.ck-say{flex:1 1 16em;min-width:0}.ck h2{margin:0;font-size:1.3em;line-height:1.3;font-weight:650}.ck-say p{color:#3b2a63}
+.ck-do{display:flex;flex-wrap:wrap;align-items:center;gap:.5em}
+.ck-b{min-height:2.9em;padding:.4em 1.3em;border:2px solid #ded3f5;border-radius:.9em;background:#fff;color:#3b2a63;font:600 1.05em/1.3 Inter,"Segoe UI",system-ui,sans-serif;touch-action:manipulation}.ck-b:active{background:#f1eafe}.ck-b:disabled{opacity:.45}.ck-b[aria-pressed=true]{border-color:#7a2ff0;color:#5b17c4;background:#f1eafe}.ck-main{border-color:#7a2ff0;background:#7a2ff0;color:#fff}.ck-main:active{background:#6420cf}
+.ck-mics{display:flex;flex-wrap:wrap;gap:.4em}.ck-mics .ck-b{font-size:.9em}.ck-bar{display:block;width:9em;height:.8em;border-radius:1em;background:#e9e3f5;overflow:hidden}.ck-bar i{display:block;height:100%;background:#079455;transform-origin:0 50%;transform:scaleX(.02)}
+.ck footer{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1.4em;padding:1em 0 1.2em;background:#f8f5fe}.ck footer .ck-b{flex:1 1 14em;min-height:3.4em;font-size:1.5em}.ck footer p{flex:1 1 18em;color:#6a5f80}
+.ck-touch{position:fixed;inset:0;touch-action:none}.ck-touch>button{position:absolute;display:grid;place-items:center;width:5em;height:5em;border:.3em solid #7a2ff0;border-radius:50%;background:#fff;color:#fff;touch-action:none}
+.ck-touch>button[data-hit]{border-color:#079455;background:#079455}.ck-touch>button svg{width:2.4em;height:2.4em}.ck-touch>i{position:absolute;width:1.4em;height:1.4em;margin:-.7em 0 0 -.7em;border-radius:50%;background:#d92d20;pointer-events:none}
+.ck-touch>div{position:absolute;left:8%;right:8%;top:24%;text-align:center;font-size:1.5em;font-weight:600;pointer-events:none}.ck-touch>div p{margin:0}.ck-touch>div span{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em;margin-top:.8em;pointer-events:auto}.ck-touch>div .ck-b{font-size:.75em}
+@media (prefers-reduced-motion:reduce){.fr-caret{animation:none}}

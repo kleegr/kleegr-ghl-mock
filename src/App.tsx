@@ -54,6 +54,7 @@ import { ShowLayer } from '@/show/Show';
 import { Special } from '@/modules/special/Special';
 import { Row } from '@/templates/Row';
 import { Frame } from '@/frame/Frame';
+import { Booth, Door } from '@/booth';
 import { Safe, SafePage } from '@/utils/Safe';
 import { useStore } from '@/store/useStore';
 
@@ -73,6 +74,7 @@ function Reach() { const go = useNavigate(); useEffect(() => { Object.assign(win
 
 export default function App() {
   return (
+    <Door>
     <Router {...start()}>
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
@@ -159,6 +161,8 @@ export default function App() {
       <Safe small name="frame"><Frame /></Safe>
       <Safe small name="assistant"><Assistant /></Safe>
       <Safe small name="the show"><ShowLayer /></Safe>
+      <Safe small name="booth"><Booth /></Safe>
     </Router>
+    </Door>
   );
 }

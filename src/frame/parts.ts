@@ -5,11 +5,14 @@
  * His screen stands on the floor (his photo): the picture goes from about 27 to 75 inches above it. So the bottom part begins high, what one
  * presses stands at its upper edge, and below about 1700 there's nothing to press. The glass mirrors: light grounds, strong letters.
  * Each piece gets its place as --fr-<name>-y and --fr-<name>-h (in units of 1080), --fr-k is how much bigger the screen really is.
+ * Is the screen too low for all of it (the browser's own bars, a squarer screen), everything gets smaller together and stands in the middle:
+ * --fr-x is what's free at the left then. LEAST is how high Kleegr's own page has to be at least.
  */
 import { create } from 'zustand';
+import { booth, useBooth } from '@/booth/flag';
 
 export interface Piece { part: string; high?: number }
-export const WIDE = 1080;
+export const WIDE = 1080, LEAST = 760;
 export const LAYOUT: Piece[] = [{ part: 'top', high: 256 }, { part: 'page' }, { part: 'trades', high: 134 }, { part: 'talk', high: 576 }];
 /** What belongs to the bottom part, together: the keyboard comes up over it. */
 export const LOW = ['trades', 'talk'];
@@ -19,15 +22,15 @@ export const framed = () => useFrame.getState().on;
 
 /** At home, on his own phone, it isn't a booth. */
 let away = false;
-const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth * 1.3 && innerWidth >= 700 && !away;
+const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth * 1.3 && (innerWidth >= 700 || booth()) && !away; // at the booth also when Windows shows everything twice as big: then a page sees only 540
 /** Without the assistant nobody is there to talk to: its place goes to the page. */
 const talks = () => document.documentElement.classList.contains('kl-on');
 
 export function place(): void {
   if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
-  const k = innerWidth / WIDE, H = innerHeight / k, l = LAYOUT.map((p) => ({ ...p, high: p.part === 'talk' && !talks() ? 0 : p.high })), rest = Math.max(400, H - l.reduce((n, p) => n + (p.high ?? 0), 0)), set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
-  h.style.setProperty('--fr-k', String(k)); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } set('low', from, H - from);
+  const l = LAYOUT.map((p) => ({ ...p, high: p.part === 'talk' && !talks() ? 0 : p.high })), fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), k = Math.min(innerWidth / WIDE, innerHeight / (fixed + LEAST)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
+  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } set('low', from, H - from);
 }
 /** Not a booth (his own version at home). */
 export const noFrame = (x: boolean) => { away = x; place(); };
-if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement?.classList) { place(); addEventListener('resize', place); }
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement?.classList) { place(); addEventListener('resize', place); useBooth.subscribe(place); }
