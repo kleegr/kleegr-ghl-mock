@@ -54,3 +54,8 @@ html.tl-calm.tl-signs.tl.tl body { border-radius: 0; box-shadow: none; }
 #tl-air { position: fixed; left: 0; top: 0; width: 1080px; height: 1920px; z-index: -1; pointer-events: none; background: radial-gradient(900px 640px at 50% 108%, rgb(168 122 255 / .55), rgb(196 170 255 / .28) 45%, rgb(255 255 255 / 0) 100%), linear-gradient(#fff, #fff 45%, #fbf9ff); }
 .tl-wheel { -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); touch-action: none; cursor: grab; }
 .tl-sun { -webkit-mask-image: radial-gradient(circle closest-side, #000 46%, rgb(0 0 0 / .5) 54%, rgb(0 0 0 / .16) 63%, transparent 92%); mask-image: radial-gradient(circle closest-side, #000 46%, rgb(0 0 0 / .5) 54%, rgb(0 0 0 / .16) 63%, transparent 92%); }
+/* Design 9: also the keys and the form have no lines and no plate under them. */
+#tl [data-soft] button { border-color: transparent; border-radius: 18px; background: rgb(255 255 255 / .85); box-shadow: 0 1px 2px rgb(76 29 149 / .10); }
+#tl [data-soft] button:active, #tl [data-soft] button:last-child[class*="!bg-brand"] { background: rgb(var(--brand)); }
+html.tl-calm.tl-signs.tl.tl body, html.tl-calm.tl-signs #root, html.tl-calm.tl-signs [data-tour="close.page"] { background: transparent !important; }
+html.tl-calm [data-tour="close.page"] > header button { border: 0; border-radius: 999px; background: #f4eeff; }

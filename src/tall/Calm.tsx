@@ -18,16 +18,23 @@ import { CALM, useTall } from './state';
 import { pick, Voice } from './Tall';
 
 const N = TEMPLATES.length, ROW = 78;
-/** The 16 as a wheel, like the hours on a phone's alarm: it stands on the business that Kleegr shows right now, once in a while it turns all the way round, a finger turns it, a tap picks. */
+/** The 16 as a wheel, like the hours on a phone's alarm: it stands on the business that Kleegr shows right now, once in a while it turns all the way round, a finger turns it, a tap picks. Moved by hand and not by the browser, so it's also smooth without a good graphics card. */
 function Wheel() {
-  const kit = useStore((s) => s.plan.kit), now = Math.max(0, TEMPLATES.findIndex((t) => t.key === kit || t.also?.some((b) => b.key === kit))), [at, setAt] = useState(now), [held, setHeld] = useState(false), [round, setRound] = useState(false), d = useRef<{ y: number; at: number; far: boolean; t: number } | null>(null), left = useRef(0);
-  useEffect(() => setAt((a) => a + ((((now - a) % N) + N + N / 2) % N) - N / 2), [now]);
-  useEffect(() => { let n = 0; const i = setInterval(() => { if (d.current || Date.now() - left.current < 9000) return; if (n >= N) { n = 0; left.current = Date.now(); setRound(false); return; } n++; setRound(true); setAt((a) => Math.round(a) + 1); }, 600); left.current = Date.now(); return () => clearInterval(i); }, []);
-  const end = () => { if (!d.current) return; d.current = null; left.current = Date.now(); setHeld(false); setAt((a) => Math.round(a)); };
+  const kit = useStore((s) => s.plan.kit), now = Math.max(0, TEMPLATES.findIndex((t) => t.key === kit || t.also?.some((b) => b.key === kit))), [at, setAt] = useState(now), w = useRef({ at: now, goal: now, round: false, calm: Date.now(), hold: null as null | { y: number; at: number }, far: false }), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const c = w.current; c.round = false; c.goal = Math.round(c.at); while ((((c.goal - now) % N) + N) % N) c.goal++; c.calm = Date.now(); }, [now]);
+  useEffect(() => {
+    let f = 0, last = performance.now(); const tick = (t: number) => {
+      const c = w.current, dt = Math.min(0.3, (t - last) / 1000), was = c.at; last = t;
+      if (!c.hold) { if (c.round) { c.at = Math.min(c.goal, c.at + dt / 0.7); if (c.at >= c.goal) { c.round = false; c.calm = Date.now(); } } else { c.at += (c.goal - c.at) * (1 - Math.exp(-dt * 7)); if (Math.abs(c.goal - c.at) < 0.004) c.at = c.goal; if (c.at === c.goal && Date.now() - c.calm > 20000) { c.round = true; while ((((c.goal - now) % N) + N) % N) c.goal++; if (c.goal - c.at < 1) c.goal += N; } } }
+      if (c.at !== was) setAt(c.at); f = requestAnimationFrame(tick);
+    }; f = requestAnimationFrame(tick); return () => cancelAnimationFrame(f);
+  }, [now]);
+  const end = () => { const c = w.current; if (!c.hold) return; c.hold = null; if (c.far) c.goal = Math.round(c.at); c.calm = Date.now(); };
   return (
-    <div role="group" aria-label="Pick your business" data-tour="templates" className="tl-wheel relative h-full w-full" onPointerDown={(e) => { setRound(false); d.current = { y: e.clientY, at, far: false, t: Date.now() }; }} onPointerMove={(e) => { const k = d.current; if (!k) return; const dy = (e.clientY - k.y) / (document.documentElement.getBoundingClientRect().width / 1080 || 1); if (Math.abs(dy) > 12) { k.far = true; setHeld(true); } if (k.far) setAt(k.at - dy / ROW); }} onPointerUp={() => { const far = d.current?.far; end(); if (far) left.current = Date.now(); }} onPointerLeave={end}>
+    <div ref={box} role="group" aria-label="Pick your business" data-tour="templates" className="tl-wheel relative h-full w-full" onPointerDown={(e) => { const c = w.current; c.round = false; c.goal = Math.round(c.at); c.far = false; c.hold = { y: e.clientY, at: c.at }; }} onPointerUp={end} onPointerLeave={end} onPointerCancel={end}
+      onPointerMove={(e) => { const c = w.current; if (!c.hold) return; const dy = (e.clientY - c.hold.y) / (document.documentElement.getBoundingClientRect().width / 1080 || 1); if (Math.abs(dy) > 14) c.far = true; if (c.far) { c.at = c.hold.at - dy / ROW; setAt(c.at); } }}>
       {TEMPLATES.map((t, i) => { const o = ((((i - at) % N) + N + N / 2) % N) - N / 2, f = Math.abs(o); return (
-        <button key={t.key} type="button" data-key={t.key} data-trade={t.key} aria-pressed={i === now} tabIndex={f > 2.5 ? -1 : 0} onClick={() => { if (Date.now() - left.current < 40 && held) return; pick(t.key); }} className="absolute left-1/2 top-1/2 whitespace-nowrap px-10 font-semibold tracking-[-0.03em]" style={{ height: ROW, lineHeight: `${ROW}px`, marginTop: -ROW / 2, fontSize: 64, transform: `translate(-50%, ${o * ROW}px) scale(${Math.max(0.5, 1 - f * 0.2)})`, opacity: f > 2.6 ? 0 : Math.max(0.1, 1 - f * 0.42), pointerEvents: f > 2.6 ? 'none' : undefined, color: i === now ? 'rgb(var(--brand))' : 'rgb(var(--ink))', transition: held ? 'none' : round ? 'transform .6s linear, opacity .6s linear' : 'transform .7s cubic-bezier(.3,.8,.3,1), opacity .7s, color .4s' }}>{t.short}</button>); })}
+        <button key={t.key} type="button" data-key={t.key} data-trade={t.key} aria-pressed={i === now} tabIndex={f > 2.5 ? -1 : 0} onClick={() => { if (!w.current.far) pick(t.key); }} className="absolute left-1/2 top-1/2 whitespace-nowrap px-10 font-semibold tracking-[-0.03em]" style={{ height: ROW, lineHeight: `${ROW}px`, marginTop: -ROW / 2, fontSize: 64, transform: `translate(-50%, ${o * ROW}px) scale(${Math.max(0.5, 1 - f * 0.2)})`, opacity: Math.max(0.08, 1 - f * 0.42), visibility: f > 2.7 ? 'hidden' : undefined, color: i === now ? 'rgb(var(--brand))' : 'rgb(var(--ink))' }}>{t.short}</button>); })}
     </div>);
 }
 
@@ -53,7 +60,7 @@ export function Calm({ open }: { open: boolean }) {
       <p className="mt-1 text-[17px] leading-[23px] text-ink-gray">Goes toward your setup: 50% of the setup, up to $250.<br />{until()}</p>
     </section>
 
-    {to ? <section aria-label="Write" style={{ left: 0, top: 1230, width: 1080, height: 470 }} className="flex flex-col justify-end gap-4"><p className="px-10 text-center text-[34px] font-semibold leading-[42px]">{words || <span className="text-ink-gray">{to === 'ai' ? 'Write to the AI' : label}</span>}<span className="tl-caret" /></p><Keys /></section>
+    {to ? <section aria-label="Write" data-soft style={{ left: 0, top: 1230, width: 1080, height: 470 }} className="flex flex-col justify-end gap-4"><p className="px-10 text-center text-[34px] font-semibold leading-[42px]">{words || <span className="text-ink-gray">{to === 'ai' ? 'Write to the AI' : label}</span>}<span className="tl-caret" /></p><Keys /></section>
       : signs ? null
       : open ? <section aria-label="Your business" data-ai style={{ left: 0, top: CALM.low + 50, width: 1080, height: 480 }} className="flex flex-col items-center">
         <h2 className="text-[40px] font-medium leading-[52px] tracking-[-0.02em] text-ink-muted">What do you do?</h2>

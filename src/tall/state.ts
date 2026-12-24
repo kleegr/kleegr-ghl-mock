@@ -25,7 +25,7 @@ export function wideAs(w: number) {
 /** Where Kleegr's own page stands on the glass, and how big it's drawn. Everything around it is ours, the page itself is the real one. */
 export interface Place { x: number; y: number; w: number; h: number; zoom: number }
 export const place = (d: Design, idle: boolean, wall: boolean, hour = -1, signs = false): Place =>
-  d === 9 ? (signs ? { x: 0, y: CALM.page - 20, w: 1080, h: 1236 - CALM.page, zoom: 1.08 } : { x: 22, y: CALM.page, w: 1036, h: 583, zoom: 1036 / 1600 })
+  d === 9 ? (signs ? { x: 0, y: CALM.page - 20, w: 1080, h: 1246 - CALM.page, zoom: 1 } : { x: 22, y: CALM.page, w: 1036, h: 583, zoom: 1036 / 1600 })
   : d === 8 ? { x: 0, y: OWN.page, w: 1080, h: OWN.low - OWN.page, zoom: 1.1 }
   : d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
   : d === 5 ? { x: 0, y: DAY.top + (hour < 0 ? DAY.rows : hour + 1) * DAY.row + 6, w: 1080, h: DAY.page, zoom: 1 }
