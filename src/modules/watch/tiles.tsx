@@ -95,7 +95,7 @@ function Days({ mine }: B) {
 
 function Bubbles({ l }: { l: Message[] }) {
   const since = useWatch((s) => s.since);
-  return <div className="flex min-h-0 flex-1 flex-col justify-end gap-1.5 overflow-hidden">{l.map((m) => m.event ? <p key={m.id} className="text-center text-xs text-ink-gray">{m.body}</p> : <div key={m.id} className={cx('max-w-[90%]', since > 0 && +new Date(m.createdAt) >= since && 'watch-bubble', m.direction === 'outbound' ? 'self-end' : 'self-start')}><p className={cx('rounded-lg px-2.5 py-1.5 text-13', m.direction === 'outbound' ? 'bg-brand text-white' : 'bg-[#f2f4f7] text-ink')}><span className="line-clamp-4">{m.body}</span></p>{m.auto && <p className="mt-0.5 text-right text-11 text-ink-gray">By itself: {m.auto}</p>}</div>)}</div>;
+  return <div data-said className="flex min-h-0 flex-1 flex-col justify-end gap-1.5 overflow-hidden">{l.map((m) => m.event ? <p key={m.id} className="text-center text-xs text-ink-gray">{m.body}</p> : <div key={m.id} className={cx('max-w-[90%]', since > 0 && +new Date(m.createdAt) >= since && 'watch-bubble', m.direction === 'outbound' ? 'self-end' : 'self-start')}><p className={cx('rounded-lg px-2.5 py-1.5 text-13', m.direction === 'outbound' ? 'bg-brand text-white' : 'bg-[#f2f4f7] text-ink')}><span className="line-clamp-4">{m.body}</span></p>{m.auto && <p className="mt-0.5 text-right text-11 text-ink-gray">By itself: {m.auto}</p>}</div>)}</div>;
 }
 function Talk() {
   const { contactId } = useWatch(), all = useStore((s) => s.messages), talks = useStore((s) => s.conversations), mine = new Set(talks.filter((c) => c.contactId === contactId).map((c) => c.id));

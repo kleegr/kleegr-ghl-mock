@@ -88,6 +88,9 @@ body {
   @keyframes column-in { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
+/* While he books his real free demo, no made-up phone stands beside it. */
+.kl-real #kl-people { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-in, .animate-pop, .animate-side, .animate-column { animation: none; }
 }

@@ -137,7 +137,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
                   {fresh > 0 && <span className="grid h-5 min-w-[18px] shrink-0 place-items-center rounded bg-brand px-1 text-xs font-medium text-white">{fresh}</span>}
                 </div>
                 <div className="pointer-events-none relative mt-1.5 flex items-center gap-2 pl-[26px]">
-                  <span className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</span>
+                  <span data-said className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</span>
                   <button onClick={() => toggleConversationStar(talk.id)} aria-label={talk.starred ? `Take the star off ${name}` : `Star ${name}`} aria-pressed={!!talk.starred} className="pointer-events-auto grid h-6 w-6 shrink-0 place-items-center text-ink-gray"><Star size={14} className={cx(talk.starred && 'fill-[#fdb022] text-[#fdb022]')} /></button>
                 </div>
               </div>

@@ -30,6 +30,7 @@ import { ManagedAgents } from '@/modules/ai/ManagedAgents';
 import { Knowledge } from '@/modules/ai/Knowledge';
 import { AgentLogs } from '@/modules/ai/AgentLogs';
 import { AIUsage } from '@/modules/ai/AIUsage';
+import { Close, CloseDoor } from '@/modules/close/Close';
 import { UrlRedirects } from '@/modules/urls/UrlRedirects';
 import { Launchpad } from '@/modules/launchpad/Launchpad';
 import { Memberships } from '@/modules/memberships/Memberships';
@@ -66,6 +67,8 @@ export default function App() {
   return (
     <Router {...start()}>
       <Routes>
+        {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
+        <Route path="/free-demo" element={<Close />} />
         <Route element={<Safe name="the whole screen" giveUp={() => useStore.getState().resetDemo()}><AppShell /></Safe>}>
         <Route element={<SafePage />}>
           <Route path="/" element={<Dashboard />} />
@@ -139,7 +142,8 @@ export default function App() {
         </Route>
       </Routes>
       {import.meta.env.VITE_PAGE && <Reach />}
-      <Safe name="people"><People /></Safe>
+      <div id="kl-people"><Safe name="people"><People /></Safe></div>
+      <CloseDoor />
       <Safe name="assistant"><Assistant /></Safe>
     </Router>
   );
