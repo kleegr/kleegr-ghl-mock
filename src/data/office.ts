@@ -1,0 +1,92 @@
+/** Everything of the office and marketing pages, made out of the same business plan. Made up; nothing on a Friday afternoon or a Saturday. */
+import type { Contact, FormDef, ID, Product, Project, User } from '@/types';
+import type { BusinessPlan } from './business';
+import { at, DAY, MIN, startOfDay, weekday, workday } from './hours';
+import { chance, int, pick } from './rand';
+
+export interface Doc { id: ID; kind: 'doc' | 'sop'; title: string; body: string; steps?: string[]; by: ID; updatedAt: string }
+export interface Goal { id: ID; name: string; dueAt: string; projectIds: ID[]; target: number; now: number; unit: string }
+export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube' | 'pinterest' | 'threads' | 'tiktok';
+export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number }
+export interface TriggerLink { id: ID; name: string; to: string; clicks: { contactId: ID; at: string }[] }
+export interface MediaFile { id: ID; name: string; folder: string; kind: 'picture' | 'pdf' | 'sheet' | 'video'; kb: number; at: string; contactId?: ID }
+export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: { id: ID; title: string; minutes: number; text: string }[]; students: { contactId: ID; at: string; done: ID[] }[]; createdAt: string }
+export interface Group { id: ID; name: string; about: string; members: ID[]; posts: { id: ID; by: ID; text: string; at: string; likes: number; answers: { id: ID; by: ID; text: string; at: string }[] }[] }
+export interface OfficeEvent { id: ID; name: string; about: string; place: string; at: string; places: number; price: number; guests: { contactId: ID; at: string; here?: boolean }[] }
+export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?: string }
+export interface SavedReport { id: ID; name: string; parts: string[]; createdAt: string }
+export interface QrCode { id: ID; name: string; to: string; scans: number }
+export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string }
+export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string }
+export interface Timer { id: ID; name: string; ends: string; color: string }
+
+
+export interface OfficeData {
+  docs: Doc[]; goals: Goal[]; posts: SocialPost[]; links: TriggerLink[]; files: MediaFile[]; courses: Course[]; groups: Group[]; events: OfficeEvent[];
+  portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; surveys: FormDef[];
+}
+
+const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+
+export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: User[]; products: Product[]; projects: Project[] }): OfficeData {
+  const now = Date.now(), today = startOfDay(now), iso = (t: number) => new Date(t).toISOString(), C = (i: number) => x.contacts[i % x.contacts.length], office = x.users.filter((u) => !u.field);
+  const past = (key: string, from: number, to: number) => iso(Math.min(now - 7 * MIN, weekday(at(today - int(key, from, to) * DAY + 3 * 3600e3, int(`${key}t`, 545, 1050))))), soon = (days: number, minute: number) => iso(at(workday(days, now), minute));
+  const S = x.products.filter((s) => s.kind === 'service'), s = (i: number) => S[i % S.length], n = (i: number) => low(s(i).name), one = low(p.work.one), many = low(p.work.many), town = p.town, last = office[1]?.name.split(' ')[0] ?? 'the office';
+
+  const docs: Doc[] = ([
+    ['doc', 'What we charge', S.slice(0, 8).map((q) => `${q.name}: ${q.price ? `$${q.price.toLocaleString('en-US')}` : 'no charge'}`).join('\n'), undefined],
+    ['doc', 'Questions customers ask', p.faq.map((q) => `${q.q}\n${q.a}`).join('\n\n'), undefined],
+    ['sop', 'Somebody calls for the first time', 'So that nobody gets lost between the phone and the board.', ['Ask for the name and what it\'s about', `Put it on the board "${p.board.name}"`, 'Offer two times, not "when is good for you?"', 'Send the time by text before you hang up']],
+    ['sop', 'A customer isn\'t happy', 'First listen, then write it down, then fix it.', ['Open a ticket while you\'re on the phone', `Give it to ${last}`, 'Say when he hears from us, and keep it', 'Call after it\'s done, not only text']],
+    ['sop', 'Friday, before we close', 'Half an hour, at 12:30.', ['Every message answered', `Sunday's ${many} have a person and an hour`, 'Phones go to the AI from one o\'clock', 'Lights, alarm, doors']],
+  ] as const).map(([kind, title, body, steps], i) => ({ id: `docu_${i + 1}`, kind, title, body, steps: steps ? [...steps] : undefined, by: office[i % office.length].id, updatedAt: past(`dc${i}`, 2, 60) }));
+
+  const goals: Goal[] = [
+    { id: 'goal_1', name: `50 ${many} in a month`, dueAt: soon(20, 1080), projectIds: [], target: 50, now: int('g1', 28, 44), unit: many },
+    { id: 'goal_2', name: p.projects[0] ?? 'New website', dueAt: soon(32, 1080), projectIds: x.projects.slice(0, 1).map((q) => q.id), target: 100, now: 0, unit: '%' },
+    { id: 'goal_3', name: '100 reviews', dueAt: soon(60, 1080), projectIds: [], target: 100, now: int('g3', 61, 84), unit: 'reviews' },
+  ];
+
+  const POST: [string, Place[], string?][] = [
+    [`Monday special: ${n(1)}. Three places left this week. Write us "Monday" and it's yours.`, ['facebook', 'instagram'], s(1).name],
+    [`Before and after: ${n(2)} in ${town}. One day, and it looks like new.`, ['instagram', 'facebook', 'google'], s(2).name],
+    [`"${p.reviews[0]?.words ?? 'They texted me the minute it was ready.'}" Thank you! That made our week.`, ['facebook', 'google']],
+    [`Did you know? You can pick your own time, also at eleven at night. The link is in our profile.`, ['instagram', 'threads']],
+    [`How long does ${n(3)} take? About ${s(3).minutes && s(3).minutes! >= 120 ? `${Math.round(s(3).minutes! / 60)} hours` : `${s(3).minutes ?? 45} minutes`}. Come in, we have time on Sunday.`, ['facebook', 'google'], s(3).name],
+    [`We're looking for one more person for the office in ${town}. Do you know somebody?`, ['linkedin', 'facebook']],
+    [`Open on Sunday from nine. ${s(0).name}: call or write, we answer the same day.`, ['google', 'facebook'], s(0).name],
+    [`New this month: ${n(4)}. Ask us what it costs, you get the price in writing.`, ['instagram', 'facebook'], s(4).name],
+  ];
+  const posts: SocialPost[] = POST.map(([text, to, picture], i) => ({ id: `post_${i + 1}`, text, to, picture, status: i === 6 ? 'draft' : 'planned', at: i < 3 ? iso(at(workday([-5, -3, -1][i], now), [660, 1020, 720][i])) : soon([1, 2, 4, 6, 8][i - 3], [630, 720, 660, 600, 1020][i - 3]), likes: i < 3 ? int(`pl${i}`, 14, 96) : 0, answers: i < 3 ? int(`pc${i}`, 1, 14) : 0 }));
+
+  const links: TriggerLink[] = ([['Pick a time', '/book'], ['Price list', '/prices'], [`Offer: ${n(1)}`, '/sign-up']] as const).map(([name, to], i) => ({ id: `link_${i + 1}`, name, to, clicks: Array.from({ length: 5 + i * 3 }, (_, k) => ({ contactId: C(k * 3 + i).id, at: past(`lk${i}${k}`, k, k * 2 + 2) })) }));
+
+  const F: [string, string, MediaFile['kind'], number][] = [['Logo.png', 'Logo', 'picture', 48], ['Logo, white.png', 'Logo', 'picture', 41], [`${s(1).name}, before.jpg`, 'Pictures', 'picture', 1840], [`${s(1).name}, after.jpg`, 'Pictures', 'picture', 2110], [`${s(2).name}.jpg`, 'Pictures', 'picture', 1660], [`${s(3).name}.jpg`, 'Pictures', 'picture', 1490], ['Price list.pdf', 'Papers', 'pdf', 212], ['Agreement, blank.pdf', 'Papers', 'pdf', 164], ['Insurance letter.pdf', 'Papers', 'pdf', 98], [`Old customers.xlsx`, 'Papers', 'sheet', 76], ['Walk through the shop.mp4', 'Videos', 'video', 18400]];
+  const files: MediaFile[] = F.map(([name, folder, kind, kb], i) => ({ id: `file_${i + 1}`, name, folder, kind, kb, at: past(`fi${i}`, i * 3, i * 9 + 5), contactId: folder === 'Pictures' ? C(i * 2 + 1).id : undefined }));
+
+  const lesson = (id: string, title: string, minutes: number, text: string) => ({ id, title, minutes, text });
+  const learner = (k: string, l: { id: ID }[], count: number, from: number) => Array.from({ length: count }, (_, i) => ({ contactId: C(from + i * 3).id, at: past(`${k}${i}`, 4, 60), done: l.slice(0, int(`${k}d${i}`, 0, l.length)).map((q) => q.id) }));
+  const l1 = [lesson('ls_1', 'Welcome, and how this works', 4, `Short lessons, one a day. At the end you know more about ${n(1)} than most people.`), lesson('ls_2', `What you should know before ${n(1)}`, 9, 'Three questions to ask before you say yes, and the two answers that should worry you.'), lesson('ls_3', 'What it really costs', 7, 'What is in the price, what isn\'t, and what you can leave out.'), lesson('ls_4', 'How to keep it good for years', 11, 'Five minutes a month. A list to print out is under this lesson.'), lesson('ls_5', 'Questions people asked us', 6, p.faq.map((q) => `${q.q} ${q.a}`).join('\n'))];
+  const l2 = [lesson('ls_6', 'Your first day', 8, `Where things are, who does what, and who you ask. ${last} knows everything.`), lesson('ls_7', 'How we talk to customers', 12, 'Say the name. Offer two times. Never leave somebody without the next step.'), lesson('ls_8', `How a ${one} goes through the board`, 10, `The steps: ${p.board.steps.slice(0, -2).join(', ')}.`), lesson('ls_9', 'Friday, and before a Yom Tov', 5, 'What has to be done by one o\'clock, and what the AI does after that.')];
+  const courses: Course[] = [
+    { id: 'course_1', name: `${s(1).name}: what every customer should know`, about: 'Free for our customers. Five short lessons.', price: 0, published: true, lessons: l1, students: learner('c1', l1, 9, 2), createdAt: past('cc1', 60, 200) },
+    { id: 'course_2', name: 'New at our place', about: 'For everybody who starts here. The first week in four lessons.', price: 0, published: true, lessons: l2, students: learner('c2', l2, 4, 11), createdAt: past('cc2', 60, 200) },
+  ];
+  const groups: Group[] = [{ id: 'group_1', name: `Customers of ${p.name}`, about: 'Ask, answer, and be the first to hear what\'s new.', members: Array.from({ length: 18 }, (_, i) => C(i * 2 + 1).id), posts: [
+    { id: 'gp_1', by: 'u_me', text: `We have a few hours free on Monday for ${n(0)}. First come, first served.`, at: past('gp1', 1, 2), likes: 7, answers: [{ id: 'ga_1', by: C(3).id, text: 'Is ten o\'clock still open?', at: past('ga1', 1, 1) }, { id: 'ga_2', by: 'u_me', text: 'It is. I\'ll text you the link.', at: past('ga2', 0, 1) }] },
+    { id: 'gp_2', by: C(5).id, text: `Who had ${n(2)} done last year? Did it hold up?`, at: past('gp2', 4, 6), likes: 3, answers: [{ id: 'ga_3', by: C(9).id, text: 'We did, and it\'s like new. Worth it.', at: past('ga3', 3, 4) }] },
+    { id: 'gp_3', by: 'u_me', text: 'The new price list is under Files. Nothing went up.', at: past('gp3', 9, 12), likes: 12, answers: [] }] }];
+  const guest = (k: string, count: number, from: number) => Array.from({ length: count }, (_, i) => ({ contactId: C(from + i * 2).id, at: past(`${k}${i}`, 1, 14) }));
+  const events: OfficeEvent[] = [
+    { id: 'ev_1', name: 'Open house', about: `Come in, look around, ask what you want. Coffee and cake are on us.`, place: `20 Union Road, ${town}`, at: soon(7, 1110), places: 40, price: 0, guests: guest('e1', 17, 1) },
+    { id: 'ev_2', name: `Evening about ${n(2)}`, about: 'One hour, and time for questions.', place: `20 Union Road, ${town}`, at: soon(14, 1140), places: 24, price: 18, guests: guest('e2', 9, 4) },
+  ];
+  const portal: PortalLogin[] = Array.from({ length: 11 }, (_, i) => ({ id: `pl_${i + 1}`, contactId: C(i * 3 + 1).id, invitedAt: past(`po${i}`, 10, 90), lastAt: chance(`pv${i}`, 0.75) ? past(`pw${i}`, 0, 9) : undefined }));
+  const reports: SavedReport[] = [{ id: 'rep_1', name: 'Sunday morning', parts: ['money', 'deals', 'sources', 'people'], createdAt: past('rp1', 20, 60) }];
+  const qrCodes: QrCode[] = [['On the counter: pick a time', '/book', 74], ['On the bill: a review', '/review', 131], ['At the door: sign up', '/sign-up', 48]].map(([name, to, scans], i) => ({ id: `qr_${i + 1}`, name: String(name), to: String(to), scans: Number(scans) }));
+  const blog: BlogPost[] = [[`Three questions before ${n(1)}`, `Most people ask what it costs. That's the second question.\n\nThe first one is: do I need it now? The third one: what happens if I wait a year?\n\nCall us and we tell you honestly, also when the answer is "not yet".`], [`What ${n(2)} looks like from start to end`, `You call. We offer two times. You get the price in writing before anything starts.\n\nThen it's our turn, and you get a text when it's done.`], ['Why we text before we come', 'Because nobody likes to wait at home all morning. Such a small thing.']].map(([title, body], i) => ({ id: `blog_${i + 1}`, title, body, published: i < 2, at: past(`bl${i}`, i * 14 + 3, i * 20 + 9) }));
+  const ads: Ad[] = ([['google', `${s(1).name} in ${town}`, 25, true], ['facebook', `${s(2).name}, before and after`, 15, true], ['google', `${s(0).name}, this week`, 20, false]] as const).map(([place, name, budget, on], i) => { const days = [21, 12, 30][i], seen = budget * days * int(`as${i}`, 38, 55), clicks = Math.round(seen * [0.041, 0.018, 0.036][i]), leads = Math.max(2, Math.round(clicks * 0.06)); return { id: `ad_${i + 1}`, name, place, budget, on, spent: Math.round(budget * days * 0.94), seen, clicks, leads, words: `${name}. The price in writing, before anything starts. Call or pick a time.` }; });
+  const timers: Timer[] = [{ id: 'timer_1', name: `Offer: ${n(1)}`, ends: soon(5, 1080), color: p.color }];
+  const mark = ['Very good', 'Good', 'So so', 'Not good'], surveys: FormDef[] = [{ id: 'survey_1', name: 'How did we do?', createdAt: past('sv1', 40, 120), thanks: 'Thank you! We read every one.', button: 'Send', fields: [{ id: 'sv_1', name: 'Your name', type: 'text' }, { id: 'sv_2', name: 'How was it?', type: 'choice', options: mark, must: true }, { id: 'sv_3', name: 'Did we come on time?', type: 'yesno' }, { id: 'sv_4', name: 'Anything we should do better?', type: 'text' }], rows: Array.from({ length: 12 }, (_, i) => { const c = C(i * 4 + 2); return { id: `sr_${i + 1}`, at: past(`sr${i}`, i, i * 3 + 2), contactId: c.id, values: { sv_1: `${c.firstName} ${c.lastName}`, sv_2: pick(`sm${i}`, [mark[0], mark[0], mark[0], mark[1], mark[1], mark[2]]), sv_3: chance(`so${i}`, 0.85) ? 'Yes' : 'No', sv_4: i % 4 === 1 ? 'A text when you\'re running late.' : '' } }; }) }];
+  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, surveys };
+}

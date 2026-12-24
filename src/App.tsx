@@ -19,6 +19,7 @@ import { Integrations } from '@/modules/integrations/Integrations';
 import { Media } from '@/modules/media/Media';
 import { Settings } from '@/modules/settings/Settings';
 import { Guides } from '@/modules/guides/Guides';
+import { Tickets } from '@/modules/tickets/Tickets';
 import { Productivity } from '@/modules/productivity/Productivity';
 import { AIAgents } from '@/modules/ai/AIAgents';
 import { AIStudio } from '@/modules/ai/AIStudio';
@@ -70,7 +71,7 @@ export default function App() {
               "/tasks" is still declared here). */}
           <Route path="/tasks" element={<Navigate to="/productivity" replace />} />
           <Route path="/productivity" element={<Productivity />} />
-          <Route path="/tickets" element={<Productivity />} />
+          <Route path="/tickets" element={<Tickets />} />
           <Route path="/integrations" element={<Integrations />} />
           <Route path="/media" element={<Media />} />
           <Route path="/settings" element={<Settings />} />

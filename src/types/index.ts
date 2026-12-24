@@ -1,5 +1,7 @@
 // The shapes of everything in the demo. All of it is made up; dates are ISO and always relative to today.
 
+import type { OfficeData } from '@/data/office';
+
 export type ID = string;
 
 export interface User {
@@ -341,7 +343,7 @@ export interface Task {
   dueDate: string;
   assigneeId: ID;
   contactId?: ID;
-  priority: 'low' | 'medium' | 'high';
+  priority: 'low' | 'medium' | 'high' | 'urgent';
   status: 'open' | 'completed';
   /** Column on the board; done = completed. */
   column?: 'backlog' | 'todo' | 'doing' | 'review' | 'done';
@@ -349,6 +351,11 @@ export interface Task {
   steps?: { id: ID; title: string; done: boolean }[];
   comments?: Note[];
   createdAt?: string;
+  /** Comes back by itself when it's done. */
+  repeats?: 'daily' | 'weekly' | 'monthly';
+  dealId?: ID;
+  /** What happened to it, newest last. */
+  log?: { at: string; words: string }[];
 }
 
 export interface Project {
@@ -359,6 +366,7 @@ export interface Project {
   contactId?: ID;
   dueAt?: string;
   about?: string;
+  status?: 'planning' | 'active' | 'on_hold' | 'completed';
 }
 
 export interface Ticket {
@@ -377,6 +385,12 @@ export interface Ticket {
   /** What the customer wrote and what we answered; notes stand apart. */
   thread: { id: ID; from: 'customer' | 'us'; body: string; at: string; by?: ID }[];
   notes: Note[];
+  kind?: 'question' | 'incident' | 'problem' | 'request';
+  tags?: string[];
+  followers?: ID[];
+  steps?: { id: ID; title: string; done: boolean }[];
+  /** Out of sight until then. */
+  snoozedUntil?: string;
 }
 
 export interface Review {
@@ -425,7 +439,7 @@ export interface PhoneRules {
   voicemail: boolean; voicemailWords: string; record: boolean; timeout: number; /** Everybody at once, or one after the other. */ ring: 'all' | 'turn'; afterHours: 'ai' | 'voicemail'; whatsappReply: string; declineWhatsapp: boolean; /** They never see a Status. */ neverShow: ID[]; /** When "Add to queue" posts. */ postTimes: { day: number; min: number }[];
   /** "Press 1 for..." */ menu: { key: string; words: string; to: string }[];
 }
-export interface Snippet { id: ID; name: string; body: string }
+export interface Snippet { id: ID; name: string; body: string; /** Nothing = a text. */ kind?: 'sms' | 'email'; used?: number }
 
 export interface Product {
   id: ID;
@@ -594,7 +608,7 @@ export interface LeadSourceDatum {
   value: number;
 }
 
-export interface DemoData {
+export interface DemoData extends OfficeData {
   users: User[];
   companies: Company[];
   contacts: Contact[];

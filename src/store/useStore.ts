@@ -9,6 +9,7 @@ import { nowIso, spoken } from './base';
 import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
 import { fieldSlice, type FieldSlice } from './field';
+import { officeSlice, type OfficeSlice } from './office';
 import { moneySlice, type MoneySlice } from './money';
 import { partsSlice, plainParts, type PartsSlice } from './parts';
 import { talkSlice, type TalkSlice } from './talk';
@@ -98,6 +99,10 @@ export interface AddTaskInput {
   column?: Task['column'];
   projectId?: ID;
   steps?: Task['steps'];
+  repeats?: Task['repeats'];
+  dealId?: ID;
+  /** No word at the corner, when several are made at once. */
+  quiet?: boolean;
 }
 
 export type TaskPatch = Partial<Omit<Task, 'id'>>;
@@ -134,7 +139,7 @@ export interface SendMessageOptions {
   voice?: number;
 }
 
-export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice, PhoneSlice, WatchSlice,
+export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, OfficeSlice, DeskSlice, PhoneSlice, WatchSlice,
   PartsSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
@@ -232,6 +237,7 @@ export const useStore = create<StoreState>((set, get) => ({
   ...fieldSlice(set, get),
   ...aiSlice(set, get),
   ...deskSlice(set, get),
+  ...officeSlice(set, get),
   ...phoneSlice(set, get),
   ...watchSlice(set, get),
   ...partsSlice(set, get),
@@ -725,12 +731,14 @@ export const useStore = create<StoreState>((set, get) => ({
       status: input.column === 'done' ? 'completed' : input.status ?? 'open',
       column: input.column ?? (input.status === 'completed' ? 'done' : 'todo'),
       projectId: input.projectId,
+      repeats: input.repeats,
+      dealId: input.dealId,
       steps: input.steps ?? [],
       comments: [],
       createdAt: nowIso(),
     };
     set((s) => ({ tasks: [task, ...s.tasks] }));
-    get().pushToast({ title: 'Task added', description: task.title, variant: 'success' });
+    if (!input.quiet) get().pushToast({ title: 'Task added', description: task.title, variant: 'success' });
     return task;
   },
 
@@ -746,10 +754,7 @@ export const useStore = create<StoreState>((set, get) => ({
   removeTask: (id) =>
     set((s) => ({ tasks: s.tasks.filter((task) => task.id !== id) })),
 
-  toggleTask: (taskId) =>
-    set((s) => ({
-      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, status: t.status === 'open' ? 'completed' : 'open', column: t.status === 'open' ? 'done' : 'todo' } : t)),
-    })),
+  toggleTask: (taskId) => get().moveTask(taskId, get().tasks.find((t) => t.id === taskId)?.status === 'open' ? 'done' : 'todo'),
 
   markAllNotificationsRead: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),

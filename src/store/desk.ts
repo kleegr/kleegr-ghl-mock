@@ -1,5 +1,5 @@
 import type { ID, ListField, ListRow, OwnList, PageBlock, Project, SitePage, Ticket } from '@/types';
-import { DAY } from '@/data/hours';
+import { DAY, dayEnd, workday } from '@/data/hours';
 import { newId, nowIso, replace, type Get, type Set } from './base';
 
 type NewField = Omit<ListField, 'id'>;
@@ -41,7 +41,7 @@ export const deskSlice = (set: Set, get: Get): DeskSlice => {
   const page = (id: ID, f: (p: SitePage) => Partial<SitePage>, words: string) => set((s) => ({ pages: s.pages.map((p) => (p.id === id ? { ...p, versions: [{ at: nowIso(), words, blocks: p.blocks, color: p.color, dark: p.dark }, ...p.versions].slice(0, 30), ...f(p), updatedAt: nowIso() } : p)) }));
   const put = <T,>(l: T[], x: T, at?: number) => { const n = [...l]; n.splice(at === undefined ? n.length : Math.max(0, Math.min(at, n.length)), 0, x); return n; };
   return {
-    addTicket: (x) => { const no = Math.max(702300, ...get().tickets.map((t) => Number(t.number.replace(/\D/g, '')) || 0)) + 1, channel = x.channel ?? 'internal', t: Ticket = { number: `${{ email: 'EM', whatsapp: 'WA', internal: 'IN' }[channel]}-${no}`, channel, stage: 'open', priority: 'medium', unread: true, createdAt: nowIso(), dueAt: new Date(Date.now() + 2 * DAY).toISOString(), thread: [], notes: [], ...x, id: newId('tick') }; set((s) => ({ tickets: [t, ...s.tickets] })); if (t.contactId) { get().tell({ type: 'ticket', title: 'New ticket', body: t.title, link: '/tickets' }); get().emit('ticket.created', { contactId: t.contactId, ref: { kind: 'ticket', id: t.id } }); } return t; },
+    addTicket: (x) => { const no = Math.max(702300, ...get().tickets.map((t) => Number(t.number.replace(/\D/g, '')) || 0)) + 1, channel = x.channel ?? 'internal', t: Ticket = { number: `${{ email: 'EM', whatsapp: 'WA', internal: 'IN' }[channel]}-${no}`, channel, stage: 'open', priority: 'medium', unread: true, createdAt: nowIso(), dueAt: new Date(dayEnd(workday(2))).toISOString(), thread: [], notes: [], ...x, id: newId('tick') }; set((s) => ({ tickets: [t, ...s.tickets] })); if (t.contactId) { get().tell({ type: 'ticket', title: 'New ticket', body: t.title, link: '/tickets' }); get().emit('ticket.created', { contactId: t.contactId, ref: { kind: 'ticket', id: t.id } }); } return t; },
     updateTicket: (id, patch) => set((s) => ({ tickets: replace(s.tickets, id, patch) })),
     replyTicket: (id, body) => { const t = get().tickets.find((x) => x.id === id); if (!t || !body.trim()) return; set((s) => ({ tickets: replace(s.tickets, id, { unread: false, stage: t.stage === 'open' ? 'progress' : t.stage, thread: [...t.thread, { id: newId('tt'), from: 'us', body: body.trim(), at: nowIso(), by: 'u_me' }] }) })); if (t.contactId && t.channel !== 'internal') get().write(t.contactId, body, { channel: t.channel === 'whatsapp' ? 'whatsapp' : 'email', subject: `${t.number}: ${t.title}` }); },
     noteTicket: (id, body) => { if (body.trim()) set((s) => ({ tickets: s.tickets.map((t) => (t.id === id ? { ...t, notes: [...t.notes, { id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }] } : t)) })); },

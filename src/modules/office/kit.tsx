@@ -3,6 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { MoreVertical, Search, X } from 'lucide-react';
 import { cx } from '@/utils';
+import { useStore } from '@/store/useStore';
+
+/** The short word at the corner that something is done. */
+export const say = (title: string, description?: string) => useStore.getState().pushToast({ title, description, variant: 'success' });
 
 export function Sheet({ children, gray, tour, className }: { children: ReactNode; gray?: boolean; tour?: string; className?: string }) {
   return <div data-tour={tour} className={cx('min-h-full px-4 py-5 sm:px-6', gray ? 'bg-surface-sunken' : 'bg-surface', className)}>{children}</div>;
