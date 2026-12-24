@@ -6,7 +6,7 @@ import { place } from './hands/screen';
 import { Biz } from './hands/business';
 import { forgetPeople } from './hands/people';
 import { forgetClose } from './hands/close';
-import { offersNow, tradeNow } from './ready';
+import { offersNow, tradeNow, nowView } from './ready';
 import { stopFit } from './fit';
 import { Work } from './work';
 import type { Line } from './line';
@@ -23,6 +23,8 @@ const WHY: Record<string, string> = { mic: 'The microphone is closed. Allow it, 
 const QUIET = 40_000, LEFT = 60_000;
 /** He tells what goes wrong by him. */
 const TROUBLE = /\b(nobody|no one|never|forgets?|forgot|miss(es|ed)?|late|cancels?|cancell?ed|lost|loses?|chas(e|ing)|headache|problem|trouble|mess|doesn't|don't (come|call|pay|answer|know|show)|can't|waits?|waiting|no idea|at night|all day|drives? me)\b/i;
+/** Commands that only one trade has, by the first part of their name. */
+const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
 /** They show a place or go on beside the talk, so there's nothing to report as done. */
 /** He says go. */
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
@@ -37,13 +39,16 @@ interface Turn { id: string; ctl: AbortController; begun: boolean; over: boolean
 
 export class Talk {
   view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '' };
-  memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private list: string;
+  memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private all: Command[]; private lists = new Map<string, string>();
+  /** The hands for the brain, without those of another trade: a shorter list is a faster answer. */
+  private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, listing(this.all.filter((c) => { const own = OWN[c.name.split('.')[0]]; return !own || own === v; }))); return this.lists.get(k)!; }
+
   /** The line of whoever picks up, for tests. */ phone: Line | null = null;
   /** Something on top of the page that's over once the next thing happens. */ before?: (command: string) => void;
   private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private lastHe = 0; private lastYou = 0; private sentence = ''; private just = new Map<string, number>(); private lastAsk = -1e9; private opening = false; private seen = '';
 
   constructor(host: Host, commands: Command[], line: Line, o: Options) {
-    this.host = host; this.o = o; this.line = line; this.list = listing(commands); this.work = new Work(host, commands); Biz.open = () => !this.work.busy;
+    this.host = host; this.o = o; this.line = line; this.all = commands; this.work = new Work(host, commands); Biz.open = () => !this.work.busy;
     Biz.onFit = (ok) => { if (!ok || !this.line.on) return; this.line.know(`The whole system is his business now: his services, steps, jobs and customers' messages. ${offersNow() || brief(this.host.store())}`); };
   }
   subscribe = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
