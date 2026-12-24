@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { Check, Copy, Pencil, Plus, Send, Smartphone } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/primitives';
+import { usd } from '@/store/base';
+import { useStore } from '@/store/useStore';
+import type { ID, Product } from '@/types';
+import { cx } from '@/utils';
+import { hasLink, linkOf } from '../lib/links';
+import { cash, nameOf } from '../lib/words';
+import { CustomerField } from './CustomerField';
+import { AREA, CELL, Dots, FIELD, Label, Nothing, PageTop, ROW, RoundIcon, Table, TableCard, Th, usePages } from './parts';
+
+/** Pages where anybody can buy one thing: they stand on the price list, so the price is always the one from there. */
+export function LinksPage({ onPhone, onProduct }: { onPhone: (id: ID) => void; onProduct: (id: ID) => void }) {
+  const products = useStore((s) => s.products), invoices = useStore((s) => s.invoices), account = useStore((s) => s.account), update = useStore((s) => s.updateProduct), toast = useStore((s) => s.pushToast), [making, setMaking] = useState(false), [sending, setSending] = useState<ID>(), [copied, setCopied] = useState<ID>();
+  const rows = products.filter((p) => hasLink(p) || p.link === false), pages = usePages(rows), sold = (p: Product) => invoices.filter((v) => v.link === p.id);
+  const copy = (p: Product) => {
+    const text = `https://${linkOf(account, p)}`, done = () => { setCopied(p.id); setTimeout(() => setCopied(undefined), 1600); }, byHand = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } finally { t.remove(); } done(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, byHand); else byHand();
+  };
+  return (
+    <div className="space-y-6 p-4 md:p-6">
+      <PageTop title="Payment Links" line="Create a page for one thing and send the link: whoever opens it can pay right there."><Button size="lg" onClick={() => setMaking(true)} data-tour="payments.createLink"><Plus size={17} />Create payment link</Button></PageTop>
+      <TableCard data-tour="payments.linkList">
+        <Table>
+          <thead><tr><Th>Name</Th><Th>Price</Th><Th className="hidden md:table-cell">Link</Th><Th className="hidden sm:table-cell">Paid here</Th><Th>On</Th><Th className="w-12" /></tr></thead>
+          <tbody>
+            {!rows.length && <Nothing cols={6} title="No payment links yet" line="Make one for anything on your price list." />}
+            {pages.shown.map((p, i) => { const l = sold(p), on = p.link !== false; return (
+              <tr key={p.id} data-id={p.id} data-tour="payments.linkRow" onClick={() => onPhone(p.id)} className={ROW}>
+                <td className={CELL}><span className="flex items-center gap-3"><RoundIcon /><button type="button" className="text-left text-sm font-medium text-ink">{p.name}</button></span></td>
+                <td className={cx(CELL, 'whitespace-nowrap text-ink')}>{cash(p.price)}{p.type === 'recurring' && <span className="text-ink-gray"> a month</span>}</td>
+                <td className={cx(CELL, 'hidden md:table-cell')}><button type="button" aria-label={`Copy the link of ${p.name}`} onClick={(e) => { e.stopPropagation(); copy(p); }} className="inline-flex h-9 max-w-[280px] items-center gap-2 rounded-md border border-line bg-surface-sunken px-2.5 text-[13px] text-ink-muted hover:border-line-strong"><span className="truncate">{linkOf(account, p)}</span>{copied === p.id ? <Check size={14} className="shrink-0 text-good" /> : <Copy size={14} className="shrink-0" />}</button></td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted sm:table-cell')}>{l.length ? `${l.length}, ${cash(l.reduce((t, v) => t + v.total, 0))}` : 'Nothing yet'}</td>
+                <td className={CELL}><button type="button" role="switch" aria-checked={on} aria-label={`Payment link of ${p.name}`} onClick={(e) => { e.stopPropagation(); update(p.id, { link: !on }); }} className={cx('relative h-6 w-11 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all', on ? 'left-[22px]' : 'left-0.5')} /></button></td>
+                <td className="pr-2 align-middle"><Dots label={`More for ${p.name}`} up={i > 5 && i > pages.shown.length - 5} items={[{ label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(p.id) }, on && { label: 'Send to a customer', icon: Send, onPress: () => setSending(p.id) }, { label: 'Copy the link', icon: Copy, onPress: () => copy(p) }, { label: 'Change name or price', icon: Pencil, onPress: () => onProduct(p.id) }]} /></td>
+              </tr>); })}
+          </tbody>
+        </Table>
+        {pages.foot}
+      </TableCard>
+      {making && <MakeLink onClose={() => setMaking(false)} onDone={(p) => { update(p.id, { link: true }); setMaking(false); toast({ title: 'Payment link is on', description: linkOf(account, p), variant: 'success' }); onPhone(p.id); }} />}
+      {sending && <SendLink id={sending} onClose={() => setSending(undefined)} />}
+    </div>
+  );
+}
+
+function MakeLink({ onClose, onDone }: { onClose: () => void; onDone: (p: Product) => void }) {
+  const free = useStore((s) => s.products).filter((p) => !hasLink(p) && p.price > 0), [id, setId] = useState(free[0]?.id ?? ''), p = free.find((x) => x.id === id);
+  return (
+    <Modal open onClose={onClose} title="Create payment link" size="sm" footer={<><Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button><Button size="lg" disabled={!p} data-tour="payments.makeLink" onClick={() => p && onDone(p)}>Create</Button></>}>
+      {free.length ? <Label text="What can they buy?" hint="Name and price come from your price list."><select value={id} onChange={(e) => setId(e.target.value)} className={FIELD}>{free.map((x) => <option key={x.id} value={x.id}>{x.name}, {cash(x.price)}</option>)}</select></Label> : <p className="text-sm text-ink-muted">Everything on your price list has a link already.</p>}
+    </Modal>
+  );
+}
+
+function SendLink({ id, onClose }: { id: ID; onClose: () => void }) {
+  const p = useStore((s) => s.products.find((x) => x.id === id)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), write = useStore((s) => s.write), toast = useStore((s) => s.pushToast), [to, setTo] = useState(''), [words, setWords] = useState(p ? `Here's the link for ${p.name}, ${usd(p.price)}. You can pay right there: ${linkOf(account, p)}` : ''), c = contacts.find((x) => x.id === to);
+  if (!p) return null;
+  return (
+    <Modal open onClose={onClose} title={`Send the link for ${p.name}`} footer={<><Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button><Button size="lg" disabled={!c || c.dnd || !words.trim()} data-tour="payments.sendLinkNow" onClick={() => { write(to, words, { channel: 'sms', ref: { kind: 'product', id } }); toast({ title: 'Sent', description: `${p.name} to ${nameOf(contacts, to)}`, variant: 'success' }); onClose(); }}>Send by text</Button></>}>
+      <div className="min-h-[340px] space-y-4"><CustomerField value={to} onChange={setTo} />{c?.dnd && <p className="rounded-lg bg-warn-soft px-3 py-2.5 text-sm text-warn">{nameOf(contacts, to)} asked not to get messages.</p>}<Label text="Message"><textarea rows={4} value={words} onChange={(e) => setWords(e.target.value)} className={AREA} /></Label></div>
+    </Modal>
+  );
+}

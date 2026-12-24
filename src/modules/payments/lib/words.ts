@@ -1,0 +1,49 @@
+import type { Contact, Estimate, ID, Invoice, Paper, Payment } from '@/types';
+import { DAY, startOfDay } from '@/data/hours';
+import { cameIn } from '@/store/money';
+
+export type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red';
+export interface State { text: string; tone: Tone }
+
+export const cash = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+export const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+export const dayTime = (iso: string | number) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+/** Whole days from today to that day: 0 today, 1 tomorrow, -3 three days ago. */
+export const daysTo = (iso: string | number) => Math.round((startOfDay(+new Date(iso)) - startOfDay(Date.now())) / DAY);
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+
+export const HOW: Record<Payment['how'], string> = { card: 'Card', check: 'Check', cash: 'Cash', bank: 'Bank transfer' };
+export const EVERY: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
+
+export const isOpen = (v: Invoice) => v.status === 'sent' || v.status === 'overdue';
+/** The day it has to be paid decides, also when that day was changed. */
+export const isLate = (v: Invoice) => isOpen(v) && +new Date(v.dueAt) < Date.now();
+export const isPart = (v: Invoice) => v.status !== 'paid' && cameIn(v) > 0;
+
+export function invoiceState(v: Invoice): State {
+  if (v.status === 'draft') return { text: 'Draft', tone: 'gray' };
+  if (v.status === 'paid') return { text: 'Paid', tone: 'green' };
+  const n = daysTo(v.dueAt);
+  if (isLate(v)) return { text: n < 0 ? `${days(-n)} overdue` : 'Overdue', tone: 'red' };
+  if (isPart(v)) return { text: 'Partially paid', tone: 'orange' };
+  return { text: n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due in ${days(n)}`, tone: 'blue' };
+}
+export function estimateState(e: Estimate): State {
+  if (e.status === 'sent' && +new Date(e.validUntil) < Date.now()) return { text: 'Expired', tone: 'orange' };
+  return ({ draft: { text: 'Draft', tone: 'gray' }, sent: { text: 'Sent', tone: 'blue' }, accepted: { text: 'Accepted', tone: 'green' }, declined: { text: 'Declined', tone: 'red' }, invoiced: { text: 'Invoiced', tone: 'green' } } as Record<Estimate['status'], State>)[e.status];
+}
+export const paperState = (d: Paper): State => ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status];
+
+export const nameOf = (contacts: Contact[], id: ID) => { const c = contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : 'No customer'; };
+/** "maplehill.example/pay" without the front. */
+export const host = (website: string) => website.replace(/^https?:\/\//, '').replace(/\/$/, '');
+export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** White or dark words, whatever reads on this color. */
+export function onColor(hex: string): string {
+  const n = parseInt(hex.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16) || 0, light = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+  return light > 160 ? '#101828' : '#ffffff';
+}
+/** The day in a date field, "2026-12-29", in the viewer's own time. */
+export const fieldDay = (t: number | string) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const fromField = (s: string) => new Date(`${s}T17:00:00`);
