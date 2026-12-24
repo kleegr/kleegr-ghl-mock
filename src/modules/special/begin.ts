@@ -21,7 +21,7 @@ function hear() {
   // one of them has it: his talk stays, the others know
   useLive.subscribe((s, was) => { const c = s.crowd, t = useTalk.getState(); if (!c?.taken || was.crowd?.taken || !t.ids.includes(c.taken)) return; const n = c.ids.filter((x) => c.said[x] && x !== c.taken && !c.got?.includes(x)).length; useTalk.setState({ ids: t.ids.filter((x) => x === c.taken || c.got?.includes(x) || !c.ids.includes(x)), note: n > 1 ? 'The others who answered know it\'s gone.' : undefined }); });
   useStore.subscribe((s, was) => {
-    if (s.demoRevision !== rev || s.visitor !== was.visitor) { rev = s.demoRevision; pend = undefined; until = 0; useTalk.setState({ from: s.messages.length, ids: [] }, true); return; }
+    if (s.demoRevision !== rev || s.visitor !== was.visitor) { rev = s.demoRevision; pend = undefined; until = 0; useTalk.setState({ from: -1 /* no talk yet: the first press of a new business starts one, with its card */, ids: [] }, true); return; }
     if (s.messages === was.messages || s.messages.length <= was.messages.length) return; const now = performance.now();
     for (const m of s.messages.slice(was.messages.length)) {
       if (m.event || m.draft || m.channel === 'call') continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, t = useTalk.getState(); if (!id || !s.contacts.some((c) => c.id === id)) continue;

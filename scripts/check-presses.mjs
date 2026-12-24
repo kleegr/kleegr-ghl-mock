@@ -1,6 +1,6 @@
 /** Lane 7. Every button on the own page of every trade, pressed once on the real store: nothing breaks, also on a card that's gone from the list, and nothing lands in the next trade. */
 import { load, ok, end } from './lib/load.mjs';
-const m = await load(`export * from './src/data/industries/index.ts'; export { useStore } from './src/store/useStore.ts'; export { openIndustry } from './src/store/industry.ts'; export { run, pageNow, cardsOf } from './src/modules/special/doing.ts'; export * as people from './src/people/live.ts'; export { people as P } from './src/people/think.ts'; export { rowsOf } from './src/data/industries/kit.ts'; export { setClock } from './src/data/clock.ts';`);
+const m = await load(`export * from './src/data/industries/index.ts'; export { useStore } from './src/store/useStore.ts'; export { openIndustry } from './src/store/industry.ts'; export { run, pageNow, cardsOf } from './src/modules/special/doing.ts'; export * as people from './src/people/live.ts'; export { people as P } from './src/people/think.ts'; export { rowsOf } from './src/data/industries/kit.ts'; export { setClock } from './src/data/clock.ts'; export { begin, useTalk } from './src/modules/special/begin.ts';`);
 const S = () => m.useStore.getState(), wait = (n) => new Promise((r) => setTimeout(r, n)); m.setClock?.(+new Date('2026-12-30T10:20')); 
 m.P.pace = 0; m.people.start();
 for (const x of m.INDUSTRIES.filter((y) => !process.argv[2] || process.argv.slice(2).includes(y.key))) {
@@ -16,4 +16,6 @@ for (const x of m.INDUSTRIES.filter((y) => !process.argv[2] || process.argv.slic
 }
 // an answer that's still under way when he opens another business stays behind
 m.P.pace = 0.05; m.openIndustry('salon-spa'); await wait(30); { const p = m.pageNow(), l = m.cardsOf(p).flatMap((c) => (p.beside(c.id)?.press ?? []).filter((q) => q.does.some((y) => y.back)).map((q) => [q, c.id])); l.slice(0, 4).forEach(([q, id]) => m.run(q.does, id)); await wait(20); } m.openIndustry('retail'); const n0 = S().messages.length; await wait(3200); ok('an answer from the business before doesn\'t land in this one', S().messages.length === n0, S().messages.slice(n0).map((y) => y.body).join(' | '));
+// what's answered stands in the card it was asked from, also when it's the very first press after a business opened
+for (const k of ['real-estate', 'medical-dental', 'salon-spa']) { m.P.pace = 0; m.begin('x'); m.openIndustry(k); await wait(10); const p = m.pageNow(), hit = m.cardsOf(p).map((c) => [c.id, (p.beside(c.id)?.press ?? []).find((q) => !q.off && q.does.some((y) => 'ask' in y || 'text' in y))]).find(([, q]) => q); m.begin(hit[0]); m.run(hit[1].does, hit[0]); await wait(60); const t = m.useTalk.getState(); ok(`${k}: the answers stand in the card that was pressed`, t.ids.length > 0 && t.place === hit[0], JSON.stringify(t)); }
 end('every button on the own pages');
