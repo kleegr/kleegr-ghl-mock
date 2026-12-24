@@ -1,10 +1,11 @@
 /**
- * Commerce: invoices, estimates, papers to sign, prices, payments. Everything is read out of the store
+ * Commerce: invoices, estimates, papers to sign, orders, coupons, gift cards, prices, payments. Everything is read out of the store
  * and changed through its actions, so a press by hand and an order to the assistant do the same.
  *
  * Addresses: `/payments?tab=estimates` opens a part, `?open=<id>` a record, `?phone=<id>` what the customer
- * sees of it, `?new=invoice|parts|estimate|paper|product` an empty form. `/documents` = the papers.
- * From other screens: `setFocus('invoice' | 'estimate' | 'document' | 'product' | 'phone', id)`.
+ * sees of it, `?new=invoice|parts|estimate|paper|product|coupon|gift` an empty form. `/documents` = the papers.
+ * `?tab=settings&part=charges` opens one page of the settings.
+ * From other screens: `setFocus('invoice' | 'estimate' | 'document' | 'product' | 'phone' | 'order' | 'checkout' | 'coupon' | 'giftcard', id)`.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -13,57 +14,63 @@ import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { cx } from '@/utils';
 import { useFocus } from '@/utils/useFocus';
+import { AbandonedPage } from './components/AbandonedPage';
 import { BillForm, type FormStart } from './components/BillForm';
 import { BooksPage } from './components/BooksPage';
+import { CouponsPage } from './components/CouponsPage';
 import { CustomerPhone, phoneKind, type PhoneKind } from './components/CustomerPhone';
 import { EstimateRecord } from './components/EstimateRecord';
 import { EstimatesPage } from './components/EstimatesPage';
+import { GiftCardsPage } from './components/GiftCardsPage';
+import { IntegrationsPage } from './components/IntegrationsPage';
 import { InvoiceRecord } from './components/InvoiceRecord';
 import { InvoicesPage, OWING } from './components/InvoicesPage';
 import { LinksPage } from './components/LinksPage';
+import { OrderRecord } from './components/OrderRecord';
+import { OrdersPage } from './components/OrdersPage';
 import { PaperForm } from './components/PaperForm';
 import { PaperRecord } from './components/PaperRecord';
 import { PapersPage } from './components/PapersPage';
 import { PayWindow } from './components/PayWindow';
 import { ProductsPage } from './components/ProductsPage';
 import { SendWindow, type BillKind } from './components/SendWindow';
-import { SettingsPage } from './components/SettingsPage';
+import { isPart, SettingsPage } from './components/SettingsPage';
 import { SubscriptionsPage } from './components/SubscriptionsPage';
 import { TransactionsPage } from './components/TransactionsPage';
 import { keep } from './lib/useKept';
 
 const TABS = [
-  { id: 'invoices', label: 'All Invoices' }, { id: 'estimates', label: 'Estimates' }, { id: 'documents', label: 'Documents & Contracts' }, { id: 'subscriptions', label: 'Subscriptions' }, { id: 'links', label: 'Payment Links' },
-  { id: 'transactions', label: 'Transactions' }, { id: 'products', label: 'Products' }, { id: 'books', label: 'Accounting Sync' }, { id: 'settings', label: 'Commerce Settings' },
+  { id: 'invoices', label: 'All Invoices' }, { id: 'estimates', label: 'Estimates' }, { id: 'books', label: 'Accounting Sync' }, { id: 'documents', label: 'Documents & Contracts' }, { id: 'orders', label: 'Order List' }, { id: 'abandoned', label: 'Abandoned Checkouts' }, { id: 'coupons', label: 'Coupons' }, { id: 'subscriptions', label: 'Subscriptions' }, { id: 'links', label: 'Payment Links' },
+  { id: 'transactions', label: 'Transactions' }, { id: 'products', label: 'Products' }, { id: 'gift-cards', label: 'Gift Cards' }, { id: 'settings', label: 'Commerce Settings' }, { id: 'integrations', label: 'Payment Integrations' },
 ];
 const TAB: Record<BillKind, string> = { invoice: 'invoices', estimate: 'estimates', paper: 'documents' };
 /** What stands in the page now: a record, a form, or neither (then it's the list of the part). */
-type Shown = { record: BillKind; id: ID } | { form: FormStart } | { paper: { id?: ID } } | null;
-const recordKind = (id?: ID | null): BillKind | undefined => { const k = phoneKind(id ?? undefined); return k === 'link' ? undefined : k; };
+type Shown = { record: BillKind; id: ID } | { order: ID } | { form: FormStart } | { paper: { id?: ID } } | null;
+const recordKind = (id?: ID | null): BillKind | undefined => { const k = phoneKind(id ?? undefined); return k === 'link' || k === 'cart' ? undefined : k; };
 
 function fromAddress(search: string, papers: boolean) {
   const q = new URLSearchParams(search), phone = q.get('phone'), id = q.get('open') ?? phone, kind = recordKind(id), fresh = q.get('new'), tab = q.get('tab');
   const shown: Shown = kind && id ? { record: kind, id } : fresh === 'invoice' || fresh === 'estimate' ? { form: { kind: fresh } } : fresh === 'parts' ? { form: { kind: 'invoice', parts: true } } : fresh === 'paper' ? { paper: {} } : null;
   const product = fresh === 'product' ? 'new' as const : useStore.getState().products.find((p) => p.id === q.get('open'))?.id;
-  const what = phoneKind(phone ?? undefined);
-  return { shown, product, phone: what ? { kind: what, id: phone! } : null, tab: kind ? TAB[kind] : what === 'link' ? 'links' : product ? 'products' : tab && TABS.some((t) => t.id === tab) ? tab : papers ? 'documents' : 'invoices' };
+  const what = phoneKind(phone ?? undefined), item = fresh === 'coupon' || fresh === 'gift' ? 'new' as const : undefined, part = q.get('part');
+  return { shown, product, item, part: isPart(part) ? part! : 'receipts', phone: what ? { kind: what, id: phone! } : null, tab: kind ? TAB[kind] : fresh === 'coupon' ? 'coupons' : fresh === 'gift' ? 'gift-cards' : what === 'link' ? 'links' : what === 'cart' ? 'abandoned' : product ? 'products' : tab && TABS.some((t) => t.id === tab) ? tab : papers ? 'documents' : 'invoices' };
 }
 
 export function Payments() {
   const { pathname, search, key } = useLocation(), go = useNavigate(), papers = pathname.startsWith('/documents'), [first] = useState(() => fromAddress(search, papers));
-  const [tab, setTabState] = useState(first.tab), [shown, setShown] = useState<Shown>(first.shown), [phone, setPhone] = useState<{ kind: PhoneKind; id: ID } | null>(first.phone), [product, setProduct] = useState<ID | 'new' | undefined>(first.product), [sending, setSending] = useState<{ kind: BillKind; id: ID } | null>(null), [paying, setPaying] = useState<ID | null>(null), [owing, setOwing] = useState(0), [inList, setInList] = useState<{ id: ID; n: number }>();
-  const there = useStore((s) => (!shown || !('record' in shown) ? true : (shown.record === 'invoice' ? s.invoices : shown.record === 'estimate' ? s.estimates : s.papers).some((x) => x.id === shown.id)));
+  const [tab, setTabState] = useState(first.tab), [shown, setShown] = useState<Shown>(first.shown), [phone, setPhone] = useState<{ kind: PhoneKind; id: ID } | null>(first.phone), [product, setProduct] = useState<ID | 'new' | undefined>(first.product), [item, setItem] = useState<ID | 'new' | undefined>(first.item), [part, setPart] = useState(first.part), [sending, setSending] = useState<{ kind: BillKind; id: ID } | null>(null), [paying, setPaying] = useState<ID | null>(null), [owing, setOwing] = useState(0), [inList, setInList] = useState<{ id: ID; n: number }>();
+  const there = useStore((s) => (shown && 'order' in shown ? s.invoices.some((x) => x.id === shown.order) : !shown || !('record' in shown) ? true : (shown.record === 'invoice' ? s.invoices : shown.record === 'estimate' ? s.estimates : s.papers).some((x) => x.id === shown.id)));
 
   /** Another part: whatever was open closes. The papers have an address of their own. */
   const setTab = (id: string, keep: Shown = null) => {
-    setTabState(id); setShown(keep); setPhone(null); setProduct(undefined); setSending(null); setPaying(null);
+    setTabState(id); setShown(keep); setPhone(null); setProduct(undefined); setItem(undefined); setSending(null); setPaying(null); if (id !== tab) setPart('receipts');
     if (id === 'documents' && !papers) go('/documents'); else if (id !== 'documents' && papers) go('/payments');
   };
-  const [last, setLast] = useState({ key, pathname }), close = () => { setShown(null); setPhone(null); };
+  const [last, setLast] = useState({ key, pathname }), close = () => { setShown(null); setPhone(null); setItem(undefined); };
   if (key !== last.key) {
     setLast({ key, pathname }); const wanted = new URLSearchParams(search).get('tab');
-    if (/[?&](open|phone|new)=/.test(search)) { const a = fromAddress(search, papers); setTabState(a.tab); setShown(a.shown); setPhone(a.phone); setProduct(a.product); }
-    else if (!papers && wanted && TABS.some((t) => t.id === wanted)) { setTabState(wanted); close(); setProduct(undefined); }
+    if (/[?&](open|phone|new)=/.test(search)) { const a = fromAddress(search, papers); setTabState(a.tab); setShown(a.shown); setPhone(a.phone); setProduct(a.product); setItem(a.item); }
+    else if (!papers && wanted && TABS.some((t) => t.id === wanted)) { setTabState(wanted); close(); setProduct(undefined); setPart(fromAddress(search, papers).part); }
     else if (papers !== (tab === 'documents')) { setTabState(papers ? 'documents' : 'invoices'); close(); }
     else if (papers && pathname === last.pathname) close();      // the menu's own line, pressed while a paper is open
   }
@@ -73,11 +80,15 @@ export function Payments() {
 
   const open = (record: BillKind, id: ID) => { if (TAB[record] !== tab) setTab(TAB[record], { record, id }); else { setShown({ record, id }); setPhone(null); } };
   const asCustomer = (record: BillKind, id: ID) => { open(record, id); setPhone({ kind: record, id }); };
-  useFocus(['invoice', 'estimate', 'document', 'product', 'phone'], (id, kind) => {
+  const openOrder = (id: ID) => { setTab('orders', { order: id }); };
+  useFocus(['invoice', 'estimate', 'document', 'product', 'phone', 'order', 'checkout', 'coupon', 'giftcard'], (id, kind) => {
+    if (kind === 'order') { setTab('orders', id && useStore.getState().invoices.some((v) => v.id === id) ? { order: id } : null); return; }
+    if (kind === 'checkout') { setTab('abandoned'); return; }
+    if (kind === 'coupon' || kind === 'giftcard') { setTab(kind === 'coupon' ? 'coupons' : 'gift-cards'); if (id && !id.startsWith('list:')) setItem(id); return; }      // "list:<id>" = its line in the list
     if (kind === 'invoice' && (!id || id === 'owing')) { setTab('invoices'); if (id) { keep('invoices', OWING); setOwing((n) => n + 1); } return; }
     if (kind === 'product') { setTab('products'); if (id?.startsWith('list:')) setInList((was) => ({ id: id.slice(5), n: (was?.n ?? 0) + 1 })); else if (id) setProduct(id); return; }      // "list:<id>" = its line in the list
     const what = recordKind(id); if (id && what) { if (kind === 'phone') asCustomer(what, id); else open(what, id); return; }
-    if (kind === 'phone' && phoneKind(id) === 'link') { setTab('links'); setPhone({ kind: 'link', id: id! }); return; }
+    const page = kind === 'phone' ? phoneKind(id) : undefined; if (page === 'link' || page === 'cart') { setTab(page === 'link' ? 'links' : 'abandoned'); setPhone({ kind: page, id: id! }); return; }
     setTab(kind === 'estimate' ? 'estimates' : kind === 'document' ? 'documents' : 'invoices');
   });
 
@@ -94,15 +105,21 @@ export function Payments() {
           shown.record === 'invoice' ? <InvoiceRecord key={shown.id} {...record('invoice', shown.id)} onEdit={() => { setPhone(null); setShown({ form: { kind: 'invoice', id: shown.id } }); }} onPay={() => setPaying(shown.id)} />
           : shown.record === 'estimate' ? <EstimateRecord key={shown.id} {...record('estimate', shown.id)} onEdit={() => { setPhone(null); setShown({ form: { kind: 'estimate', id: shown.id } }); }} onInvoice={(id) => open('invoice', id)} onParts={() => { setPhone(null); setShown({ form: { kind: 'invoice', from: shown.id, parts: true } }); }} />
           : <PaperRecord key={shown.id} {...record('paper', shown.id)} onEdit={() => { setPhone(null); setShown({ paper: { id: shown.id } }); }} onInvoice={() => { setPhone(null); setShown({ form: { kind: 'invoice', paper: shown.id } }); }} />)
-        : tab === 'estimates' ? <EstimatesPage {...row('estimate')} onNew={() => setShown({ form: { kind: 'estimate' } })} onEdit={(id) => setShown({ form: { kind: 'estimate', id } })} onInvoice={(id) => open('invoice', id)} onSettings={() => setTab('settings')} />
-        : tab === 'documents' ? <PapersPage {...row('paper')} onNew={() => setShown({ paper: {} })} onEdit={(id) => setShown({ paper: { id } })} onSettings={() => setTab('settings')} />
+        : shown && 'order' in shown && there ? <OrderRecord key={shown.order} id={shown.order} onBack={back} onInvoice={() => open('invoice', shown.order)} onSend={() => setSending({ kind: 'invoice', id: shown.order })} />
+        : tab === 'estimates' ? <EstimatesPage {...row('estimate')} onNew={() => setShown({ form: { kind: 'estimate' } })} onEdit={(id) => setShown({ form: { kind: 'estimate', id } })} onInvoice={(id) => open('invoice', id)} onSettings={() => { setTab('settings'); setPart('look'); }} />
+        : tab === 'documents' ? <PapersPage {...row('paper')} onNew={() => setShown({ paper: {} })} onEdit={(id) => setShown({ paper: { id } })} onSettings={() => { setTab('settings'); setPart('look'); }} />
+        : tab === 'orders' ? <OrdersPage onOpen={(id) => { setShown({ order: id }); setPhone(null); }} onInvoice={(id) => open('invoice', id)} />
+        : tab === 'abandoned' ? <AbandonedPage onPhone={(id) => setPhone({ kind: 'cart', id })} onOrder={openOrder} />
+        : tab === 'coupons' ? <CouponsPage open={item} onOpen={setItem} />
+        : tab === 'gift-cards' ? <GiftCardsPage open={item} onOpen={setItem} onInvoice={(id) => open('invoice', id)} />
+        : tab === 'integrations' ? <IntegrationsPage />
         : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} />
         : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
         : tab === 'transactions' ? <TransactionsPage onOpen={(id) => open('invoice', id)} />
         : tab === 'products' ? <ProductsPage key={`list${inList?.n ?? 0}`} show={inList?.id} open={product} onOpen={setProduct} onLink={(id) => { setTab('links'); setPhone({ kind: 'link', id }); }} />
         : tab === 'books' ? <BooksPage onOpen={(id) => open('invoice', id)} />
-        : tab === 'settings' ? <SettingsPage />
-        : <InvoicesPage key={`list${owing}`} {...row('invoice')} onNew={() => setShown({ form: { kind: 'invoice' } })} onEdit={(id) => setShown({ form: { kind: 'invoice', id } })} onPay={setPaying} onSettings={() => setTab('settings')} />}
+        : tab === 'settings' ? <SettingsPage part={part} onPart={(id) => { setPart(id); setPhone(null); }} onPhone={(id) => setPhone({ kind: 'link', id })} />
+        : <InvoicesPage key={`list${owing}`} {...row('invoice')} onNew={() => setShown({ form: { kind: 'invoice' } })} onEdit={(id) => setShown({ form: { kind: 'invoice', id } })} onPay={setPaying} onSettings={() => { setTab('settings'); setPart('look'); }} />}
       {sending && <SendWindow key={`send ${sending.id}`} {...sending} onClose={() => setSending(null)} />}
       {paying && <PayWindow key={`pay ${paying}`} id={paying} onClose={() => setPaying(null)} />}
       {phone && <CustomerPhone {...phone} onClose={() => setPhone(null)} />}

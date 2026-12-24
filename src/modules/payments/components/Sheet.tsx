@@ -1,11 +1,12 @@
 /** The paper itself: an invoice or an estimate, laid out like the real one: black on white, one thin line in the business's color. */
-import type { Account, Contact, InvoiceLineItem } from '@/types';
+import { taxWords } from '@/store/commerce';
+import type { Account, Contact, InvoiceLineItem, Invoice } from '@/types';
 import { cx } from '@/utils';
 import { cash, longDay, onColor } from '../lib/words';
 
 export interface SheetData {
   kind: 'invoice' | 'estimate'; number: string; name: string; contact?: Contact; items: InvoiceLineItem[];
-  subtotal: number; tax: number; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; /** when it was paid or answered */ stampAt?: string; part?: string;
+  subtotal: number; tax: number; /** What the tax is called and how much. */ taxed?: Invoice['taxed']; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; /** when it was paid or answered */ stampAt?: string; part?: string;
 }
 
 /** The small square mark every business has: its letters on its color. */
@@ -40,7 +41,7 @@ export function Sheet({ account, bill, className }: { account: Account; bill: Sh
         <dl className="w-full max-w-[300px]">
           <div className={sum}><dt className="font-semibold text-ink">Subtotal</dt><dd>{cash(before)}</dd></div>
           {off.map((l, i) => <div key={i} className={sum}><dt className="font-semibold text-ink">{l.name || 'Discount'}</dt><dd>- {cash(-l.qty * l.unitPrice)}</dd></div>)}
-          {bill.tax > 0 && <div className={sum}><dt className="font-semibold text-ink">Tax</dt><dd>{cash(bill.tax)}</dd></div>}
+          {bill.tax > 0 && <div className={sum}><dt className="font-semibold text-ink">{taxWords(bill.taxed)}</dt><dd>{cash(bill.tax)}</dd></div>}
           {!!bill.came && !paid && <><div className={sum}><dt className="font-semibold text-ink">Total</dt><dd>{cash(bill.total)}</dd></div><div className={sum}><dt className="font-semibold text-ink">Amount Paid</dt><dd>{cash(bill.came)}</dd></div></>}
           <div className={cx(sum, 'text-base font-semibold text-black')}><dt>{paid ? 'Amount Paid' : 'Amount Due'} (USD)</dt><dd>{cash(paid || !invoice ? bill.total : due)}</dd></div>
         </dl>

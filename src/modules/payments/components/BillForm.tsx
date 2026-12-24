@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, Ellipsis, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
-import { cameIn, cut, nextEstimate, nextInvoice } from '@/store/money';
+import { chargeOf, taxNow } from '@/store/commerce';
+import { cameIn, cut, nextEstimate, nextInvoice, taxOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import { DAY, weekday } from '@/data/hours';
 import type { ID, Invoice } from '@/types';
@@ -22,20 +23,22 @@ const daysUntil = (day: string) => (+fromField(day) - Date.now()) / DAY;
 const evenly = (n: number): PartIn[] => Array.from({ length: n }, (_, i) => ({ label: i === 0 ? 'to start' : i === n - 1 ? 'at the end' : n === 3 ? 'halfway' : `part ${i + 1}`, share: 100 / n, day: inDays(i * 30) }));
 const round = (n: number) => Math.round(n * 100) / 100;
 
+const rateOf = (x: { tax: number; subtotal: number }) => Math.round((x.tax / x.subtotal) * 1e5) / 1e3;
 export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClose: () => void; onSaved: (kind: 'invoice' | 'estimate', id: ID, send: boolean) => void }) {
   const { kind } = start, invoice = kind === 'invoice', s = useStore.getState(), old = start.id ? (invoice ? s.invoices : s.estimates).find((x) => x.id === start.id) : undefined, from = start.from ? s.estimates.find((x) => x.id === start.from) : undefined, paper = s.papers.find((x) => x.id === start.paper), about = paper?.title.replace(/^(Agreement|Extra), /, '') ?? '', title0 = about && about[0].toUpperCase() + about.slice(1);
   const base = old ?? from ?? (paper && { contactId: paper.contactId, name: title0, note: undefined, lineItems: [{ productId: '', name: title0, qty: 1, unitPrice: paper.value ?? 0 }] });
-  const account = useStore((x) => x.account), contacts = useStore((x) => x.contacts), products = useStore((x) => x.products), toast = useStore((x) => x.pushToast), bill = account.billing;
+  const commerce = useStore((x) => x.commerce), account = useStore((x) => x.account), contacts = useStore((x) => x.contacts), products = useStore((x) => x.products), toast = useStore((x) => x.pushToast), bill = account.billing;
   const [contactId, setContact] = useState(base?.contactId ?? start.contactId ?? ''), [name, setName] = useState(base?.name ?? ''), [note, setNote] = useState(base?.note ?? (old ? '' : bill?.note ?? ''));
   const [lines, setLines] = useState<LineIn[]>(() => base?.lineItems.filter((l) => !isOff(l)).map((l) => ({ name: l.name, qty: String(l.qty), price: String(l.unitPrice), productId: l.productId || undefined })) ?? [EMPTY]);
   const [until, setUntil] = useState(() => (old ? fieldDay('dueAt' in old ? old.dueAt : old.validUntil) : inDays(invoice ? bill?.dueDays ?? 14 : 30))), [every, setEvery] = useState<Invoice['recurring'] | ''>((old as Invoice | undefined)?.recurring ?? start.every ?? '');
   const first = old?.number ?? (invoice ? nextInvoice(s.invoices) : nextEstimate(s.estimates)), [no, setNo] = useState(() => first.replace(/\D/g, '')), [issued, setIssued] = useState(() => fieldDay(old?.issuedAt ?? Date.now())), [picking, setPicking] = useState(!contactId);
-  const [off, setOff] = useState<string | null>(() => { const l = base?.lineItems.filter(isOff) ?? []; return l.length ? String(round(l.reduce((t, x) => t - x.qty * x.unitPrice, 0))) : null; }), [rate, setRate] = useState<string | null>(() => (old?.tax ? String(Math.round((old.tax / old.subtotal) * 1e5) / 1e3) : null));
+  const [off, setOff] = useState<string | null>(() => { const l = base?.lineItems.filter(isOff) ?? []; return l.length ? String(round(l.reduce((t, x) => t - x.qty * x.unitPrice, 0))) : null; }), always = taxNow(commerce), [rate, setRate] = useState<string | null>(() => { const x = old ?? from; return x ? (x.taxed ? String(x.taxed.rate) : x.tax ? String(rateOf(x)) : null) : always ? String(always.rate) : null; });
   const [terms, setTerms] = useState(() => !!note), [repeat, setRepeat] = useState(() => !!every);
   useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
   const [split, setSplit] = useState(!!start.parts), [parts, setParts] = useState<PartIn[]>(() => evenly(3));
 
-  const items: { name: string; qty: number; unitPrice: number; productId?: ID }[] = [...lines.filter((l) => l.name.trim() || l.price).map((l) => ({ name: l.name.trim() || 'Item', qty: Number(l.qty) || 0, unitPrice: Number(l.price) || 0, productId: l.productId })), ...(Number(off) > 0 ? [{ name: 'Discount', qty: 1, unitPrice: -Number(off) }] : [])], total = round(items.reduce((t, l) => t + l.qty * l.unitPrice, 0)), tax = split ? 0 : old?.tax && Number(rate) === Math.round((old.tax / old.subtotal) * 1e5) / 1e3 && total === old.subtotal ? old.tax : round((total * (Number(rate) || 0)) / 100);
+  const items: { name: string; qty: number; unitPrice: number; productId?: ID }[] = [...lines.filter((l) => l.name.trim() || l.price).map((l) => ({ name: l.name.trim() || 'Item', qty: Number(l.qty) || 0, unitPrice: Number(l.price) || 0, productId: l.productId })), ...(Number(off) > 0 ? [{ name: 'Discount', qty: 1, unitPrice: -Number(off) }] : [])], total = round(items.reduce((t, l) => t + l.qty * l.unitPrice, 0)), same = !!old?.tax && !old.taxed && Number(rate) === rateOf(old) && total === old.subtotal,
+    taxed = Number(rate) > 0 ? { name: [old?.taxed, from?.taxed, always, ...commerce.taxes].find((t) => t?.rate === Number(rate))?.name ?? 'Tax', rate: Number(rate) } : null, tax = split ? 0 : same ? old!.tax : taxOf(total, taxed), keep = same ? undefined : taxed;
   const number = no ? `${invoice ? 'INV' : 'EST'}-${no}` : first, taken = number !== old?.number && (invoice ? s.invoices : s.estimates).some((x) => x.number === number);
   const title = name.trim() || items[0]?.name || (invoice ? 'Invoice' : 'Estimate'), shares = parts.reduce((t, p) => t + p.share, 0), even = Math.abs(shares - 100) < 0.06, amounts = useMemo(() => cut(total, parts.map((p) => p.share)), [total, parts]);
   const missing = !contactId ? 'Choose a customer' : !items.length || !items.every((l) => l.qty > 0) ? 'Put in what it\'s for' : total < 0 ? 'The discount is more than the price' : taken ? `${number} is taken already` : split && !even ? `The parts make ${round(shares)}%` : split && total <= 0 ? 'Put in a price' : old && invoice && total + tax < cameIn(old as Invoice) ? `${cash(cameIn(old as Invoice))} came in already` : '';
@@ -44,15 +47,16 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
   const lineName = (i: number, v: string) => { const p = products.find((x) => x.name.toLowerCase() === v.trim().toLowerCase()), was = products.find((x) => x.id === lines[i].productId); line(i, p ? { name: p.name, productId: p.id, ...(!lines[i].price || Number(lines[i].price) === was?.price ? { price: String(p.price) } : {}) } : { name: v, productId: undefined }); };
   const fromList = (id: ID) => { const p = products.find((x) => x.id === id); if (p) setLines((l) => [...l.filter((x) => x.name || x.price), { name: p.name, qty: '1', price: String(p.price), productId: p.id }]); };
 
+  const charge = (id: ID) => { const c = commerce.charges.find((x) => x.id === id); if (c) setLines((l) => [...l.filter((x) => x.name || x.price), { name: c.percent ? `${c.name}, ${c.amount}%` : c.name, qty: '1', price: String(chargeOf(c, total)) }]); };
   const save = (send: boolean) => {
     if (missing) return; let id = start.id ?? '';
-    if (old && invoice) s.updateInvoice(id, { contactId, name: title, items, dueAt: fromField(until).toISOString(), recurring: every || undefined, note: note.trim() || undefined, ...((old as Invoice).status === 'overdue' && +fromField(until) > Date.now() ? { status: 'sent' as const } : {}) });
-    else if (old) s.updateEstimate(id, { contactId, name: title, items, validUntil: fromField(until).toISOString(), note: note.trim() || undefined });
-    else if (!invoice) { id = s.addEstimate({ contactId, name: title, items, note: note.trim() || undefined }).id; s.updateEstimate(id, { validUntil: fromField(until).toISOString() }); }
+    if (old && invoice) s.updateInvoice(id, { contactId, name: title, items, tax: keep, dueAt: fromField(until).toISOString(), recurring: every || undefined, note: note.trim() || undefined, ...((old as Invoice).status === 'overdue' && +fromField(until) > Date.now() ? { status: 'sent' as const } : {}) });
+    else if (old) s.updateEstimate(id, { contactId, name: title, items, tax: keep, validUntil: fromField(until).toISOString(), note: note.trim() || undefined });
+    else if (!invoice) { id = s.addEstimate({ contactId, name: title, items, tax: taxed, note: note.trim() || undefined }).id; s.updateEstimate(id, { validUntil: fromField(until).toISOString() }); }
     else if (split) { const made = s.splitInvoice({ contactId, name: title, total, jobId: from?.jobId, parts: parts.map((p) => ({ share: p.share, label: p.label.trim() || undefined, inDays: daysUntil(p.day) })) }); if (note.trim()) made.forEach((v) => s.updateInvoice(v.id, { note: note.trim() })); id = made[0].id; }
-    else id = s.addInvoice({ contactId, name: title, items, dueInDays: daysUntil(until), recurring: every || undefined, note: note.trim() || undefined, jobId: from?.jobId }).id;
-    // The number, the day it was written and the tax, when he changed them.
-    if (!split) { const more = { ...(number !== first ? { number } : {}), ...(issued !== fieldDay(old?.issuedAt ?? Date.now()) ? { issuedAt: fromField(issued).toISOString() } : {}), ...(tax !== (old?.tax ?? 0) ? { tax } : {}) }; if (Object.keys(more).length) (invoice ? s.updateInvoice : s.updateEstimate)(id, more); if (tax !== (old?.tax ?? 0)) (invoice ? s.updateInvoice : s.updateEstimate)(id, { items }); }
+    else id = s.addInvoice({ contactId, name: title, items, tax: taxed, dueInDays: daysUntil(until), recurring: every || undefined, note: note.trim() || undefined, jobId: from?.jobId }).id;
+    // The number and the day it was written, when he changed them.
+    if (!split) { const more = { ...(number !== first ? { number } : {}), ...(issued !== fieldDay(old?.issuedAt ?? Date.now()) ? { issuedAt: fromField(issued).toISOString() } : {}) }; if (Object.keys(more).length) (invoice ? s.updateInvoice : s.updateEstimate)(id, more); }
     if (from) s.updateEstimate(from.id, { status: 'invoiced', invoiceId: id });
     toast({ title: old ? 'Saved' : split ? `${parts.length} invoices made` : invoice ? 'Invoice made' : 'Estimate made', description: `${title}, ${cash(total + tax)}`, variant: 'success' }); onSaved(kind, id, send);
   };
@@ -102,11 +106,12 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <Button variant="secondary" size="lg" data-tour="payments.addLine" onClick={() => setLines((l) => [...l, EMPTY])}><Plus size={16} />Add more items</Button>
               <label><span className="sr-only">Add from your services and products</span><select value="" onChange={(e) => fromList(e.target.value)} data-tour="payments.addFromList" className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-strong shadow-xs"><option value="">Choose from your products</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}, {cash(p.price)}</option>)}</select></label>
+              {commerce.charges.length > 0 && <label className="sm:col-span-2"><span className="sr-only">Add a charge</span><select value="" onChange={(e) => charge(e.target.value)} data-tour="payments.addCharges" className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-strong shadow-xs"><option value="">Add a charge</option>{commerce.charges.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.percent ? `${c.amount}%` : cash(c.amount)}</option>)}</select></label>}
             </div>
             <dl className="mt-5 text-sm md:pr-12">
               <Row name="Subtotal" strong>{cash(before)}</Row>
               {off === null ? <button type="button" onClick={() => setOff('')} className={LINK}>Add Discount</button> : <Row name="Discount" onOut={() => setOff(null)}><Little label="Discount" sign="$" value={off} onChange={setOff} /><span className="w-24">- {cash(Number(off) || 0)}</span></Row>}
-              {!split && (rate === null ? <button type="button" onClick={() => setRate('')} className={LINK}>Add Tax</button> : <Row name="Tax" onOut={() => setRate(null)}><Little label="Tax in percent" sign="%" value={rate} onChange={setRate} /><span className="w-24">{cash(tax)}</span></Row>)}
+              {!split && (rate === null ? <button type="button" onClick={() => setRate('')} className={LINK}>Add Tax</button> : <Row name={taxed?.name ?? 'Tax'} onOut={() => setRate(null)}><Little label="Tax in percent" sign="%" value={rate} onChange={setRate} /><span className="w-24">{cash(tax)}</span></Row>)}
               <div className="mt-2 border-t border-line pt-3"><Row name="Amount Due" strong>{cash(total + tax)}</Row></div>
               {invoice && !old && !split && <button type="button" data-tour="payments.schedule" onClick={() => { setSplit(true); setEvery(''); setRepeat(false); setRate(null); }} className={LINK}>Add Payment Schedule</button>}
             </dl>
@@ -119,7 +124,7 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
           </Part>
         </div>
         <div className="border-line bg-surface-sunken p-4 md:p-6 lg:min-h-0 lg:overflow-y-auto lg:border-l">
-          <Sheet className="mx-auto max-w-[640px]" account={account} bill={{ kind, number, name: title, contact: who, items: split && items.length ? [{ productId: '', name: `${title}, ${parts[0].label || 'part 1'}`, qty: 1, unitPrice: amounts[0] }] : items.length ? items.map((l) => ({ ...l, productId: l.productId ?? '' })) : [{ productId: '', name: '', qty: 1, unitPrice: 0 }], subtotal: split ? amounts[0] : total, tax, total: split ? amounts[0] : total + tax, issued: +fromField(issued), until: +fromField(split ? parts[0].day : until), note, part: split ? `Part 1 of ${parts.length}` : undefined }} />
+          <Sheet className="mx-auto max-w-[640px]" account={account} bill={{ kind, number, name: title, contact: who, items: split && items.length ? [{ productId: '', name: `${title}, ${parts[0].label || 'part 1'}`, qty: 1, unitPrice: amounts[0] }] : items.length ? items.map((l) => ({ ...l, productId: l.productId ?? '' })) : [{ productId: '', name: '', qty: 1, unitPrice: 0 }], subtotal: split ? amounts[0] : total, tax, taxed: !split && !same && taxed ? taxed : undefined, total: split ? amounts[0] : total + tax, issued: +fromField(issued), until: +fromField(split ? parts[0].day : until), note, part: split ? `Part 1 of ${parts.length}` : undefined }} />
         </div>
       </div>
     </div>

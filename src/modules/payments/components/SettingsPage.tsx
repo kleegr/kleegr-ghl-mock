@@ -1,39 +1,41 @@
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { useStore } from '@/store/useStore';
-import type { Account } from '@/types';
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import type { ID } from '@/types';
 import { cx } from '@/utils';
-import { PROCESSORS, processorOf } from '../lib/billing';
-import { AREA, Box, FIELD, Label, PageTop } from './parts';
-import { Sheet } from './Sheet';
+import { Charges, LinkLook, Repeats, Team, Customers } from './settings/Rest';
+import { Look } from './settings/Look';
+import { Receipts } from './settings/Receipts';
+import { Origin, Pickup, Shipping } from './settings/Shipping';
+import { AutoTax, TaxRates } from './settings/Taxes';
 
-const COLORS = ['#1f6f54', '#155eef', '#1b2a5c', '#6e54a4', '#b54708', '#a4123f', '#0e7490', '#344054'];
+interface Entry { id: string; label: string; under?: { id: string; label: string }[] }
+/** The column at the left, in the order of the real one. The last one is ours. */
+const LIST: Entry[] = [
+  { id: 'receipts', label: 'Receipts' },
+  { id: 'taxes', label: 'Taxes', under: [{ id: 'rates', label: 'Tax rates' }, { id: 'auto-tax', label: 'Automatic taxes' }] },
+  { id: 'notifications', label: 'Notifications', under: [{ id: 'team', label: 'Team' }, { id: 'customers', label: 'Customers' }] },
+  { id: 'delivery', label: 'Shipping & delivery', under: [{ id: 'shipping', label: 'Shipping' }, { id: 'pickup', label: 'Pickup in store' }, { id: 'origin', label: 'Shipping origin' }] },
+  { id: 'subscriptions', label: 'Subscriptions' }, { id: 'charges', label: 'Miscellaneous Charges' }, { id: 'link', label: 'Payment Link Customization' }, { id: 'look', label: 'Invoice look' },
+];
+export const isPart = (id?: string | null) => !!id && LIST.some((x) => x.id === id || x.under?.some((y) => y.id === id));
 
-/** How the papers look and how the billing goes. Each field counts the moment it's changed. */
-export function SettingsPage() {
-  const account = useStore((s) => s.account), set = useStore((s) => s.setAccount), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), workflows = useStore((s) => s.workflows), turn = useStore((s) => s.switchWorkflow), setFocus = useStore((s) => s.setFocus), go = useNavigate();
-  const v = invoices.find((x) => x.status === 'sent') ?? invoices[0], bill = account.billing ?? {}, put = (p: Account['billing']) => set({ billing: { ...bill, ...p } }), late = workflows.find((w) => w.triggers?.some((t) => t.kind === 'invoice.overdue')), on = late?.status === 'published';
-  const text = (label: string, key: 'name' | 'phone' | 'email' | 'street' | 'town' | 'zip', className?: string) => <Label text={label} className={className}><input value={account[key]} onChange={(e) => set({ [key]: e.target.value })} className={FIELD} /></Label>;
+export function SettingsPage({ part, onPart, onPhone }: { part: string; onPart: (id: string) => void; onPhone: (product: ID) => void }) {
+  const home = LIST.find((x) => x.under?.some((y) => y.id === part) || x.id === part), at = home?.id === part && home.under ? home.under[0].id : part, [open, setOpen] = useState<string[]>(() => (home?.under ? [home.id] : ['delivery']));
+  const row = 'flex w-full items-center justify-between gap-2 rounded-sm px-6 text-left text-sm', press = (x: Entry) => { if (!x.under) return onPart(x.id); setOpen((l) => (l.includes(x.id) ? l.filter((y) => y !== x.id) : [...l, x.id])); };
   return (
-    <div className="min-h-full space-y-6 bg-surface-sunken p-4 md:p-6">
-      <PageTop title="Commerce Settings" line="How your invoices, estimates and papers look, and what happens by itself" />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(400px,46%)]">
-        <div className="space-y-5">
-          <Box title="On your papers">
-            <div className="grid gap-4 md:grid-cols-2">{text('Business name', 'name', 'md:col-span-2')}{text('Phone', 'phone')}{text('Email', 'email')}{text('Street', 'street', 'md:col-span-2')}{text('Town', 'town')}{text('ZIP', 'zip')}</div>
-            <p className="mb-2 mt-4 text-sm font-medium text-ink">Your color</p>
-            <div className="flex flex-wrap items-center gap-2.5" data-tour="payments.color">{COLORS.map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={account.color.toLowerCase() === c} onClick={() => set({ color: c })} className={cx('h-9 w-9 rounded-full border-2 border-white', account.color.toLowerCase() === c ? 'ring-2 ring-brand' : 'ring-1 ring-line')} style={{ background: c }} />)}<label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-sm font-medium text-ink-strong">Other<input type="color" value={account.color} onChange={(e) => set({ color: e.target.value })} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" /></label></div>
-          </Box>
-          <Box title="Every new invoice">
-            <div className="space-y-4"><Label text="Has to be paid"><select value={bill.dueDays ?? 14} onChange={(e) => put({ dueDays: Number(e.target.value) })} className={FIELD} data-tour="payments.dueDays"><option value={0}>The same day</option>{[7, 14, 30, 60].map((n) => <option key={n} value={n}>In {n} days</option>)}</select></Label><Label text="The line at the foot"><textarea rows={2} value={bill.note ?? ''} placeholder="Thank you. Questions? Call us." onChange={(e) => put({ note: e.target.value || undefined })} className={AREA} /></Label></div>
-          </Box>
-          {late && <Box title="Reminders" right={<button type="button" role="switch" aria-checked={on} aria-label="Send reminders by themselves" data-tour="payments.reminders" onClick={() => turn(late.id, !on)} className={cx('relative h-6 w-11 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-all', on ? 'left-[22px]' : 'left-0.5')} /></button>}>
-            <p className="text-sm text-ink-muted">{on ? 'When an invoice is late, a reminder goes out by itself, and it stops when it\'s paid.' : 'Nothing goes out by itself when an invoice is late.'}</p>
-            <button type="button" onClick={() => { setFocus('workflow', late.id); go('/automations'); }} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-link">Open "{late.name}"<ArrowRight size={15} /></button>
-          </Box>}
-          <Box title="Card payments"><Label text="Go to your own account at" hint="The money goes straight there. Cash and checks you mark by hand."><select value={processorOf(account)} onChange={(e) => put({ processor: e.target.value })} className={FIELD} data-tour="payments.processor">{PROCESSORS.map((p) => <option key={p}>{p}</option>)}</select></Label></Box>
+    <div className="p-4 md:p-6">
+      <h1 className="text-2xl font-semibold leading-8 text-ink" data-tour="payments.tabs">Settings</h1>
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(230px,320px)_minmax(0,1fr)] lg:gap-10">
+        <nav aria-label="Commerce Settings" data-tour="payments.settingsList" className="lg:sticky lg:top-6">
+          {LIST.map((x) => { const unfolded = !!x.under && open.includes(x.id); return (
+            <div key={x.id}>
+              <button type="button" aria-expanded={x.under ? unfolded : undefined} aria-current={!x.under && at === x.id ? 'page' : undefined} onClick={() => press(x)} className={cx(row, 'h-[53px]', !x.under && at === x.id ? 'bg-[#e8effd] font-medium text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{x.label}{x.under && (unfolded ? <ChevronUp size={16} className="text-ink-strong" /> : <ChevronDown size={16} className="text-ink-strong" />)}</button>
+              {unfolded && x.under!.map((y) => <button key={y.id} type="button" aria-current={at === y.id ? 'page' : undefined} onClick={() => onPart(y.id)} className={cx(row, 'h-[53px] !pl-12', at === y.id ? 'bg-[#e8effd] font-medium text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{y.label}</button>)}
+            </div>); })}
+        </nav>
+        <div className="min-w-0" data-tour="payments.settingsPage">
+          {at === 'rates' ? <TaxRates /> : at === 'auto-tax' ? <AutoTax onRates={() => onPart('rates')} /> : at === 'team' ? <Team /> : at === 'customers' ? <Customers onReceipts={() => onPart('receipts')} /> : at === 'shipping' ? <Shipping /> : at === 'pickup' ? <Pickup /> : at === 'origin' ? <Origin /> : at === 'subscriptions' ? <Repeats /> : at === 'charges' ? <Charges /> : at === 'link' ? <LinkLook onPhone={onPhone} /> : at === 'look' ? <Look /> : <Receipts />}
         </div>
-        {v && <div className="lg:sticky lg:top-6"><Sheet account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact: contacts.find((c) => c.id === v.contactId), items: v.lineItems, subtotal: v.subtotal, tax: v.tax, total: v.total, issued: v.issuedAt, until: v.dueAt, note: bill.note }} /></div>}
       </div>
     </div>
   );

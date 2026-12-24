@@ -516,7 +516,7 @@ export interface Product {
   link?: boolean;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank'; at: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -536,7 +536,7 @@ export interface Invoice {
   total: number;
   name?: string;
   paidAt?: string;
-  paidBy?: 'card' | 'check' | 'cash' | 'bank';
+  paidBy?: Payment['how'];
   sentAt?: string;
   /** One of several bills for the same price. */
   part?: { of: ID; no: number; all: number; label?: string };
@@ -552,6 +552,44 @@ export interface Invoice {
   note?: string;
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
+  /** It came as an order: from where, how it gets to the customer, and when it went out. */
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string };
+  /** The rate that `tax` was counted with. It's counted again when the items change. */
+  taxed?: { name: string; rate: number };
+  /** The coupon that was taken off. Its amount stands as a line of its own. */
+  coupon?: ID;
+}
+
+/* ── the shop's side of Commerce ─────────────────────────────────────── */
+export type OrderFrom = 'shop' | 'link' | 'gift';
+/** Something off with a code. How often it was used is counted out of the bills. */
+export interface Coupon {
+  id: ID; name: string; code: string; kind: 'percent' | 'amount'; off: number; on: boolean; starts: string; ends?: string;
+  /** Only for these products. None = for everything. */
+  productIds?: ID[];
+  /** How many times in all. */
+  limit?: number;
+  /** One time for each customer. */
+  once?: boolean;
+}
+/** What's left on it is always counted: the amount less what it paid. */
+export interface GiftCard { id: ID; code: string; contactId: ID; amount: number; soldAt: string; until?: string; /** The bill it was sold with. */ invoiceId?: ID; words?: string; off?: boolean; uses: { invoiceId: ID; amount: number; at: string }[] }
+/** Somebody put things in the cart and left. */
+export interface Checkout { id: ID; contactId: ID; items: InvoiceLineItem[]; from: OrderFrom; at: string; reminders: string[]; /** Came back and bought. */ orderId?: ID }
+/** Everything under Commerce > Commerce Settings. */
+export interface CommerceSettings {
+  receipts: { on: boolean; title: string; prefix: string; start: number; fromName: string; fromEmail: string; subject: string; words: string };
+  /** `auto`: it goes on every new invoice and estimate. */
+  taxes: { id: ID; name: string; rate: number; auto: boolean }[];
+  /** The first four ring the bell in the office, the last two write the customer. */
+  notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean };
+  shipping: { on: boolean; rates: { id: ID; name: string; price: number; /** Nothing to pay from this sum on. */ freeFrom?: number }[] };
+  pickup: { on: boolean; words: string };
+  /** Empty = the business's own address. */
+  origin: { name: string; street: string; town: string; zip: string };
+  repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean };
+  charges: { id: ID; name: string; amount: number; percent: boolean }[];
+  link: { button: string; thanks: string; qty: boolean; code: boolean };
 }
 
 export interface Estimate {
@@ -574,6 +612,9 @@ export interface Estimate {
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;
+  /** Who made it. */
+  by?: ID;
+  taxed?: Invoice['taxed'];
 }
 
 /** A paper to sign. */
@@ -688,7 +729,7 @@ export interface Account {
   /** One piece of work, in his words: job, order, case. */
   work: { one: string; many: string };
   /** How it bills: days until due, the line at the foot, where card money goes, the program for the books. */
-  billing?: { dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string } };
+  billing?: { dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string }; /** All that are connected. `processor` is the one new card payments go to. */ connected?: string[]; /** What's taken by hand. None = all three. */ byHand?: ('cash' | 'check' | 'bank')[] };
 }
 /** What `setLook` takes: his words, what isn't in his menu, what's pinned. Kept in the store's `parts` and `pins` (src/store/parts.ts). */
 export interface Look {
@@ -703,7 +744,9 @@ export type FocusKind =
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
   | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd' | 'status'
   /** Field services. The id is a person and a day, "u_3|2026-12-29": that day's route, that person's phone. */
-  | 'route' | 'worker' | 'course' | 'event' | 'login' | 'report';
+  | 'route' | 'worker' | 'course' | 'event' | 'login' | 'report'
+  /** Commerce. An order is an invoice that came by itself, its id is that invoice's. */
+  | 'order' | 'checkout' | 'coupon' | 'giftcard';
 export interface Focus { kind: FocusKind; id?: ID; n: number }
 
 export interface Notification {
@@ -768,6 +811,9 @@ export interface DemoData extends OfficeData, SettingsData {
   snippets: Snippet[];
   forms: FormDef[];
   pages: SitePage[];
+  coupons: Coupon[];
+  giftCards: GiftCard[];
+  checkouts: Checkout[];
 }
 
 
