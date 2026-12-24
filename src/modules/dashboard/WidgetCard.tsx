@@ -41,6 +41,7 @@ export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove
     <section
       aria-label={meta.title}
       data-widget={widget.kind}
+      data-id={widget.kind === 'made' ? widget.id : undefined}
       data-part={`${place}/${widget.id}`}
       className={cx('flex h-full flex-col rounded-lg border border-line bg-surface shadow-card', dragging && 'opacity-60', editing && 'border-brand-line')}
     >
