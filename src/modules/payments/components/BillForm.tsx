@@ -143,12 +143,12 @@ function Parts({ parts, amounts, total, shares, even, onChange }: { parts: PartI
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-gray">Start with{[['Half and half', () => evenly(2)], ['Three thirds', () => evenly(3)], ['50, 25, 25', () => evenly(3).map((p, i) => ({ ...p, share: i ? 25 : 50 }))]].map(([label, make]) => <button key={label as string} type="button" onClick={() => onChange((make as () => PartIn[])())} className="h-8 rounded-full border border-line-strong px-3 text-[13px] font-medium text-ink-strong hover:bg-surface-sunken">{label as string}</button>)}</div>
       <div className="space-y-2.5">
         {parts.map((p, i) => (
-          <div key={i} className="grid grid-cols-[minmax(0,1fr)_84px_36px] items-center gap-2 md:grid-cols-[minmax(0,1fr)_84px_104px_140px_36px]">
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)_84px_36px] items-center gap-2 xl:grid-cols-[minmax(0,1fr)_84px_104px_140px_36px]">
             <input aria-label={`Name of part ${i + 1}`} value={p.label} placeholder={`Part ${i + 1}`} onChange={(e) => put(i, { label: e.target.value })} className={cx(FIELD, 'order-1')} />
             <span className="relative order-2"><input aria-label={`Share of part ${i + 1} in percent`} type="number" min="1" max="100" step="any" value={round(p.share)} onChange={(e) => put(i, { share: Number(e.target.value) || 0 })} className={cx(FIELD, 'pl-2 pr-6')} /><span className="pointer-events-none absolute right-2.5 top-2.5 text-sm text-ink-gray">%</span></span>
-            <span className="order-4 text-sm font-medium text-ink md:order-3 md:text-right" data-tour="payments.partAmount">{cash(amounts[i])}</span>
-            <input aria-label={`Due date of part ${i + 1}`} type="date" value={p.day} onChange={(e) => e.target.value && put(i, { day: e.target.value })} className={cx(FIELD, 'order-5 col-span-2 px-2 md:order-4 md:col-span-1')} />
-            <button type="button" aria-label={`Take out part ${i + 1}`} disabled={parts.length < 3} onClick={() => onChange(parts.filter((_, k) => k !== i))} className="order-3 grid h-9 w-9 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-bad disabled:opacity-40 md:order-5"><Trash2 size={16} /></button>
+            <span className="order-4 text-sm font-medium text-ink xl:order-3 xl:text-right" data-tour="payments.partAmount">{cash(amounts[i])}</span>
+            <input aria-label={`Due date of part ${i + 1}`} type="date" value={p.day} onChange={(e) => e.target.value && put(i, { day: e.target.value })} className={cx(FIELD, 'order-5 col-span-2 px-2 xl:order-4 xl:col-span-1')} />
+            <button type="button" aria-label={`Take out part ${i + 1}`} disabled={parts.length < 3} onClick={() => onChange(parts.filter((_, k) => k !== i))} className="order-3 grid h-9 w-9 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-bad disabled:opacity-40 xl:order-5"><Trash2 size={16} /></button>
           </div>
         ))}
       </div>
