@@ -31,6 +31,10 @@ interface ShellState {
   /** The way to change a page by hand is open (src/parts/Changer.tsx). */
   changing: boolean;
   setChanging: (on: boolean) => void;
+  /** Something in the menu changes by itself right now (the assistant did it): the menu comes out, one sees it happen, and it folds again. */
+  stir: number;
+  /** Say it just before the menu changes. `group`: only pages inside that one. */
+  stirMenu: (group?: string) => void;
   /** A page that takes everything, like the workflow builder: no menu, no top bar. */
   full: boolean;
   setFull: (full: boolean) => void;
@@ -55,13 +59,15 @@ export const useShell = create<ShellState>((set) => ({
   setMenuOver: (menuOver) => set({ menuOver }),
   changing: false,
   setChanging: (changing) => set({ changing, column: null, menuOver: false }),
+  stir: 0,
+  stirMenu: (group) => set((s) => ({ stir: s.stir + 1, column: group ?? null })),
   full: false,
   setFull: (full) => set({ full }),
   own: false,
   setOwn: (own) => set({ own }),
 }));
 /** The next visitor finds nothing open. */
-useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) useShell.setState({ column: null, menuOver: false, changing: false }); });
+useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) useShell.setState({ column: null, menuOver: false, changing: false, stir: 0 }); });
 
 /**
  * A page says here what it's called and which parts it has. The top bar shows

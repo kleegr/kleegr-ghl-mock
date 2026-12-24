@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useStore } from '@/store/useStore';
 import { arrange } from '@/parts/use';
 import { tellPart } from '@/parts/registry';
 import { icon } from '@/parts/icons';
+import { waits } from '@/parts/uses';
 import { hiddenFor } from '@/store/settings';
 import { hisWords, type MadePart, type PartChange } from '@/store/parts';
 import type { OwnList } from '@/types';
-import { NAV, SETTINGS_NAV, pageOf, visibleGroups, visiblePages, type NavGroup, type NavPage } from './nav';
+import { NAV, SETTINGS_NAV, findPlace, pageOf, visibleGroups, visiblePages, type NavGroup, type NavPage } from './nav';
 
 export function useAccount(): { name: string; short: string } {
   const account = useStore((s) => s.account);
@@ -35,28 +36,39 @@ const own = (lists: OwnList[], made: MadePart[]): NavPage[] => [
 ];
 
 const groupsOf = (p: NavPage) => NAV.filter((g) => g.pages.some((x) => x.path === p.path)).map((g) => g.id);
-export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], pins: { id: string }[], /** what the person it's looked at as may not open */ closed: string[] = []) {
+export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], pins: { id: string }[], /** what the person it's looked at as may not open */ closed: string[] = [], /** also what waits under All products */ whole = false) {
+  if (whole) parts = parts.filter((c) => !waits(c));
   const may = (p: { path: string }) => !closed.includes(p.path);
   const named = <T extends { label: string }>(x: T, label: string): T => ({ ...x, label }), words = hisWords({ parts }), his = <T extends { label: string }>(x: T): T => (words[x.label] ? named(x, words[x.label]) : x);
   const inside = (g: NavGroup, pages: NavPage[]): NavPage[] => arrange(`menu.${g.id}`, pages.map(his), parts, (p) => p.path, named)
     .map((p) => (p.children ? { ...p, children: arrange(`menu.${g.id}`, p.children.map(his), parts.filter((c) => c.id !== `menu.${g.id}/${p.path}`), (c) => c.path, named) } : p));
   const group = (g: NavGroup): NavGroup => {
     const pages = visiblePages(g).filter(may); if (g.id === 'crm') { const at = pages.findIndex((p) => p.path === '/calendars'); pages.splice(at + 1, 0, ...own(lists, made)); }      // the account's own lists stand after Calendars, as in the real one
-    return { ...g, pages: inside(g, pages) };
+    const sign = parts.find((c) => c.icon && c.id === `menu/${g.id}`)?.icon; return { ...g, ...(sign ? { icon: icon(sign) } : {}), pages: inside(g, pages) };
   };
   const groups = arrange('menu', visibleGroups().filter((g) => !closed.includes(g.id)).map(his), parts, (g) => g.id, named).map(group).filter((g) => g.path || g.pages.length > 0), settings = closed.includes('settings') ? { ...his(SETTINGS_NAV), pages: [] } : group(his(SETTINGS_NAV));
   const crm = own(lists, made), out = (path: string) => parts.some((c) => c.out && c.id.endsWith(`/${path}`) && c.id.startsWith('menu.'));
-  const pinned = pins.map((x) => groups.flatMap((g) => g.pages).find((p) => p.path === x.id) ?? crm.find((p) => p.path === x.id) ?? pageOf(x.id)).filter((p): p is NavPage => !!p && !out(p.path) && may(p) && !groupsOf(p).some((g) => closed.includes(g))).map(his);
+  const line = (path: string): NavPage | undefined => { const g = groups.find((y) => y.path === path) ?? (path.includes('?') ? undefined : groups.find((y) => y.pages.some((p) => p.path.split('?')[0] === path))); return g && (g.path ? { label: g.label, path: g.path, icon: g.icon } : g.pages.find((p) => p.path.split('?')[0] === path)); };
+  const pinned = pins.map((x) => groups.flatMap((g) => g.pages).find((p) => p.path === x.id) ?? line(x.id) ?? crm.find((p) => p.path === x.id) ?? pageOf(x.id)).filter((p): p is NavPage => !!p && !out(p.path) && may(p) && !groupsOf(p).some((g) => closed.includes(g))).map(his);
   return { groups, settings, pinned };
 }
 
-export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: NavPage[]; name: (page: NavPage) => string; word: (usual: string) => string } {
-  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|'));
+export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: NavPage[]; all: NavGroup[]; name: (page: NavPage) => string; word: (usual: string) => string } {
+  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole);
   return useMemo(() => {
     lists.forEach((l) => tellPart({ id: `menu.crm//lists/${l.id}`, name: l.many, kind: 'list', where: 'in the menu, under CRM' }));
-    const m = menuOf(parts, lists, made, pins, closed ? closed.split('|') : []), all = m.groups.flatMap((g) => g.pages);
-    return { ...m, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
-  }, [parts, lists, made, pins, closed]);
+    const shut = closed ? closed.split('|') : [], m = menuOf(parts, lists, made, pins, shut, whole), rest = menuOf(parts, lists, made, pins, shut, true).groups, all = rest.flatMap((g) => g.pages);
+    return { ...m, all: rest, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
+  }, [parts, lists, made, pins, closed, whole]);
+}
+
+/** He opens a page that waited under All products, or the assistant does: from then on it stands in his menu. */
+export function useComesIn(pathname: string, tab: string | null) {
+  const parts = useStore((s) => s.parts), whole = useStore((s) => s.menuWhole), putBack = useStore((s) => s.putBack);
+  useEffect(() => {
+    if (whole) return; const at = findPlace(pathname, tab); if (!at) return;
+    const id = at.page ? `menu.${at.group.id}/${at.page.path}` : `menu/${at.group.id}`; if (parts.some((c) => c.id === id && waits(c))) putBack(id);
+  }, [pathname, tab, parts, whole, putBack]);
 }
 
 export { pageOf as pageByPath } from './nav';

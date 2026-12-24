@@ -693,6 +693,7 @@ export interface Look {
   names: Record<string, string>;
   menu: { path: string; label?: string; hidden?: boolean }[];
   pinned: string[];
+  uses?: string[];
 }
 /** 'phone' = what the customer sees of an invoice, an estimate or a paper. Its id is that record's id. */
 export type FocusKind =
