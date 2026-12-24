@@ -204,9 +204,9 @@ export const propertyManagement: Industry = {
     { kind: 'argument', say: 'a tenant says nobody told him he\'s behind. want to answer him?', does: 'Four reminders with their dates, and his own answer to one of them.', opens: '/conversations', then: 'should the fifth one go to somebody else?' },
     { kind: 'only by you', say: 'an owner calls: how is my building doing? how long do you look for that?', does: 'One line for each building, and a text to the owner in three sentences.', opens: 'special', then: 'should he get it by itself every Sunday?' },
     { kind: 'money', say: 'which leases end before spring?', does: 'The list, the closest one on top, with the paper for another year.', opens: 'special', then: 'how much more do you ask when somebody stays?' },
-    { kind: 'quiet', say: 'somebody loved an apartment 16 days ago and never wrote again', does: 'Diane, the apartment she saw, a text.', opens: '/opportunities', then: 'who else waits for three bedrooms?' },
+    { kind: 'quiet', say: 'somebody loved an apartment over two weeks ago and never wrote again', does: 'Diane, the apartment she saw, a text.', opens: '/opportunities', then: 'who else waits for three bedrooms?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman loved 3L at Union Road 16 days ago and didn\'t write again. It\'s still empty.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman loved 3L at Union Road over two weeks ago and didn\'t write again. It\'s still empty.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green in Linden Court 2C says nobody told him he\'s behind.', proof: 'Four reminders with their dates, by text and email, and his own call five days ago where he said he looks into it.' },
   careful: 'Kleegr bills the tenants and shows what came in. The owner\'s yearly statement comes out of his books. It doesn\'t check credit, and court papers stay with a lawyer.',
 };

@@ -220,11 +220,11 @@ export const mortgage: Industry = {
     { kind: 'hole', say: 'a closing moved by a few days. did anybody move the lock?', does: 'The lock ends five days before they close. One press, and the bank gets the mail with both dates.', opens: 'special', then: 'should that be checked every time a closing moves?' },
     { kind: 'only by you', say: 'how many times did you ask for the same pay stub?', does: 'Three times. Now one text with everything that\'s missing, by name, and it stops the minute it\'s here.', opens: 'special', then: 'should it ask by itself every two days until it comes?' },
     { kind: 'argument', say: 'he says nobody told him that the rate can go up while he waits', does: 'What he signed on his phone 41 days ago: "it can go up and it can go down, every day. I want to wait."', opens: '/documents', then: 'should everybody who waits sign that?' },
-    { kind: 'quiet', say: 'she got your letter 23 days ago, up to $720,000. did she buy with somebody else?', does: 'Diane\'s letter, and a text that asks how it\'s going with the houses.', opens: 'special', then: 'ask everybody who has a letter, every two weeks?' },
+    { kind: 'quiet', say: 'she got your letter over three weeks ago, up to $720,000. did she buy with somebody else?', does: 'Diane\'s letter, and a text that asks how it\'s going with the houses.', opens: 'special', then: 'ask everybody who has a letter, every two weeks?' },
     { kind: 'money', say: 'a realtor sent you five people until august, and then nobody', does: 'Bracha, five loans, nothing since. A text from you, not from an office.', opens: 'special', then: 'want to hear it when a realtor is quiet for two months?' },
     { kind: 'runs out', say: 'they stand in the house at 8:40 in the evening and need a letter', does: 'Eli, 12 Maple Avenue, $620,000. The letter for exactly this house, and it doesn\'t say that more is possible.', opens: 'special', then: 'who may send a letter in the evening, only you?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got a letter for up to $720,000 23 days ago, and nobody heard from her since.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got a letter for up to $720,000 over three weeks ago, and nobody heard from her since.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says nobody told him that the rate can go up while he waits.', proof: 'The paper he signed on his phone 41 days ago: "Until I lock it, it can go up and it can go down, every day. I want to wait."' },
   careful: 'Kleegr isn\'t the program where the loan is made: it doesn\'t send a loan to the bank and doesn\'t pull credit. It knows no rates. Never name a rate, a monthly payment or if somebody gets a loan. A realtor hears only if it\'s on time.',
 };

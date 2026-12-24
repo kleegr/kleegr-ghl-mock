@@ -14,11 +14,9 @@ function install() {
   if (installed) return;
   installed = true;
   const now = () => Real.now() + offset;
-  globalThis.Date = new Proxy(Real, {
-    construct: (t, args, nt) => Reflect.construct(t, args.length ? args : [now()], nt === globalThis.Date ? t : nt),
-    apply: () => new Real(now()).toString(),
-    get: (t, key) => (key === 'now' ? now : Reflect.get(t, key)),
-  }) as DateConstructor;
+  // a plain function and not a proxy: a business that opens makes thousands of dates, and through a proxy each one takes many times as long
+  const Demo = function (...a: unknown[]) { return !new.target ? new Real(now()).toString() : a.length ? new (Real as unknown as new (...x: unknown[]) => Date)(...a) : new Real(now()); } as unknown as DateConstructor;
+  Object.defineProperty(Demo, 'prototype', { value: Real.prototype }); Object.assign(Demo, { now, parse: Real.parse, UTC: Real.UTC }); globalThis.Date = Demo;
 }
 
 /** Sets the demo's time. No argument: back to the real one. */

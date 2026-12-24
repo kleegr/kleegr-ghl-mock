@@ -241,9 +241,9 @@ export const accounting: Industry = {
     { kind: 'only by you', say: 'who are you waiting for, and for which paper exactly?', does: 'Every return, what\'s in and what isn\'t, by name. One text that names the two that are missing.', opens: 'special', then: 'should it ask by itself 45 days before?' },
     { kind: 'argument', say: 'he got a penalty and says you never told him about the payment. want to answer him?', does: 'The text from back then, with the amount and the day, and his own answer: "ok. I do it this week".', opens: '/conversations', then: 'should everybody hear it ten days before?' },
     { kind: 'money', say: 'who gets his books late, and costs you double in march?', does: 'Three businesses, what you wait for from each.', opens: '/lists/Monthly books', then: 'who has a company and no monthly books at all?' },
-    { kind: 'quiet', say: 'a new client got your letter 18 days ago and never signed', does: 'Diane\'s letter, a text in his words.', opens: '/opportunities', then: 'should every letter ask by itself after three days?' },
+    { kind: 'quiet', say: 'a new client got your letter two and a half weeks ago and never signed', does: 'Diane\'s letter, a text in his words.', opens: '/opportunities', then: 'should every letter ask by itself after three days?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got the letter to sign 18 days ago, $620, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got the letter to sign two and a half weeks ago, $620, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green got a penalty of $118 for a late payment and says nobody told him.', proof: 'The WhatsApp from before the day, with the amount and the date, and his own answer: "ok. I do it this week".' },
   careful: 'Kleegr isn\'t tax software: the return itself and the 8879 stay there. It can\'t see the IRS or a refund. No social security numbers in texts or forms.',
 };

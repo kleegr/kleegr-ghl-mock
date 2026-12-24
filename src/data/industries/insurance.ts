@@ -183,9 +183,9 @@ export const insurance: Industry = {
     { kind: 'argument', say: 'a client says he told you about the new driver. want to answer him?', does: 'He did tell us. And he signed that he doesn\'t want him on it. With the date.', opens: '/payments?tab=documents', then: 'put the son on now?' },
     { kind: 'money', say: 'who has the car with you and the house somewhere else?', does: 'The list, and one text that asks for the first page.', opens: 'special', then: 'write to all of them this week?' },
     { kind: 'only by you', say: 'whose price went up the most, and does he know it already?', does: 'Last year beside this year, and a text before the letter comes.', opens: 'special', then: 'should that go out by itself 60 days before?' },
-    { kind: 'quiet', say: 'somebody got one price for house and car 19 days ago, $410 less than she pays, and never answered', does: 'Diane\'s price, a text in his words.', opens: '/opportunities', then: 'should every price ask by itself after three days?' },
+    { kind: 'quiet', say: 'somebody got one price for house and car almost three weeks ago, $410 less than she pays, and never answered', does: 'Diane\'s price, a text in his words.', opens: '/opportunities', then: 'should every price ask by itself after three days?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got one price for house and car 19 days ago, $3,180, $410 less than she pays, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got one price for house and car almost three weeks ago, $3,180, $410 less than she pays, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says he told the office in the summer that his son drives, and that it\'s their mistake he isn\'t on the policy.', proof: 'A paper with his signature from 155 days ago: the price with the son, $1,140, and "I don\'t want him on the policy now."' },
   careful: 'Policies don\'t come in from the carriers by themselves: they come from a file or by hand. Kleegr asks the carriers by email and puts the answers side by side, it doesn\'t fetch prices from the carriers\' own sites. Never say that something is covered.',
 };

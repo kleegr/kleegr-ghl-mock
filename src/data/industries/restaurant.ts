@@ -204,11 +204,11 @@ export const restaurant: Industry = {
     { kind: 'hole', say: 'the kitchen cooks for 80 tomorrow. last night she wrote that they\'re 90', does: 'One press: the sheet, the kitchen list, one more table, and the bill. And she hears that it arrived.', opens: 'special', then: 'who has to hear it first when a number changes?' },
     { kind: 'only by you', say: 'how many pounds of ribs do you need tomorrow?', does: 'Counted from every party of the day. The number changes, the pounds change.', opens: 'special', then: 'should the meat order go out from that?' },
     { kind: 'argument', say: 'he won\'t pay $900 for the dessert table, he thought it\'s in the price', does: 'The sheet he signed on his phone 34 days ago: "Dessert table: not in the price, $9 a head. You want it: yes."', opens: '/documents', then: 'which extra makes you the most trouble?' },
-    { kind: 'quiet', say: 'you hold the garden room for a birthday, and she didn\'t answer for 16 days', does: 'Diane, 40 people, $2,280. A text that asks if something isn\'t right.', opens: 'special', then: 'after how many days do you let a room go?' },
+    { kind: 'quiet', say: 'you hold the garden room for a birthday, and she didn\'t answer for over two weeks', does: 'Diane, 40 people, $2,280. A text that asks if something isn\'t right.', opens: 'special', then: 'after how many days do you let a room go?' },
     { kind: 'money', say: 'who had a party here last january? are they coming again?', does: 'Three of them, with room, people and menu. One text, and the same evening is held.', opens: 'special', then: 'should that go out by itself after eleven months?' },
     { kind: 'runs out', say: 'who tonight can\'t have nuts, and does the chef know it?', does: 'Every allergy of the next seven days, with one press to the kitchen.', opens: 'special', then: 'want them printed on top of every sheet?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got the sheet for a birthday, 40 people, $2,280, 16 days ago. The Garden room is held, and nobody heard from her.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got the sheet for a birthday, 40 people, $2,280, over two weeks ago. The Garden room is held, and nobody heard from her.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green won\'t pay $900 for the dessert table and says nobody told him that it\'s extra.', proof: 'The party sheet he signed on his phone 34 days ago: "Dessert table: not in the price, $9 a head. You want it: yes."' },
   careful: 'Kleegr isn\'t the cash register: it doesn\'t know what\'s eaten at which table and doesn\'t print to the kitchen. The pounds are counted from his own list. It never says that something has no nuts, the chef does.',
 };

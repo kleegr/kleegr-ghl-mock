@@ -224,7 +224,7 @@ export const construction: Industry = {
     { kind: 'quiet', say: 'somebody got a price for an attic three weeks ago and never answered. want to write her?', does: 'Diane\'s estimate, a text in his words, and a rule for the next one.', opens: '/opportunities', then: 'should every estimate ask by itself after four days?' },
     { kind: 'only by you', say: 'dumpsters, keys, the neighbor who complains: what do you still write on paper?', does: 'It gets built, and it stands on the house.', opens: 'special', then: 'and this side here, do you need it?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got an estimate for the attic 23 days ago, $31,500, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got an estimate for the attic over three weeks ago, $31,500, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says he never said yes to the heated floor. The last bill is $10,280 and not $8,750.', proof: 'Two signed papers, $1,150 and $380, and his own words on WhatsApp 19 days ago: "ok do it, I signed. my wife is happy".' },
   careful: 'Not a program for plans and not for counting material. The town\'s site isn\'t connected: somebody marks when an inspection passed. Pictures stand on the customer\'s card.',
 };

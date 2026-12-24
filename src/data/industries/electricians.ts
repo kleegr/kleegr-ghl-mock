@@ -205,9 +205,9 @@ export const electricians: Industry = {
     { kind: 'argument', say: 'a customer wants $400 for meat, because nobody told him that the power goes off. want to answer him?', does: 'The text from the day before, and his own answer: "I\'ll keep the freezer closed."', opens: '/conversations', then: 'should that text go out by itself before every job?' },
     { kind: 'money', say: 'which bills only wait for the inspector?', does: 'Three jobs, what\'s open on each, and the bill that goes out the day it passes.', opens: 'special', then: 'and who\'s late with the first part?' },
     { kind: 'only by you', say: 'a lawyer calls about a panel you did three years ago. how long do you look for the permit?', does: 'The name, the number, the town, the day it passed.', opens: '/lists/Permits', then: 'whose panels are older than 1985?' },
-    { kind: 'quiet', say: 'somebody got a price for a charger and a panel 17 days ago and never answered', does: 'Diane\'s panel, the picture she sent, the price, a text in his words.', opens: '/opportunities', then: 'offer the panel now and the charger in the spring?' },
+    { kind: 'quiet', say: 'somebody got a price for a charger and a panel two and a half weeks ago and never answered', does: 'Diane\'s panel, the picture she sent, the price, a text in his words.', opens: '/opportunities', then: 'offer the panel now and the charger in the spring?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for a new panel and a car charger 17 days ago, $5,750, and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for a new panel and a car charger two and a half weeks ago, $5,750, and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says nobody told him that the power goes off, and wants $400 for the meat in his freezer.', proof: 'The paper he signed says from 8 to about 2, a text went out the day before, and he answered: "Good. I\'ll keep the freezer closed."' },
   careful: 'The town\'s and the power company\'s sites aren\'t connected: the office asks by mail or phone and writes in what they say. Kleegr doesn\'t know the code, the electrician does.',
 };

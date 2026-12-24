@@ -203,10 +203,10 @@ export const onlineStore: Industry = {
     { kind: 'only by you', say: 'how many people ask you every day: where is my order?', does: 'Every parcel by day, and the one nobody saw for a week. A new one goes out before she asks again.', opens: 'special', then: 'should they hear it before they ask?' },
     { kind: 'argument', say: 'he says it never came and wants his $64 back', does: 'His own message from nine days ago: "It came! The whole kitchen smells of lavender."', opens: '/conversations', then: 'how often does that happen in a month?' },
     { kind: 'money', say: 'three people\'s soap must be empty by now. who asks them?', does: 'One question, "the same again?". Yes is enough, and it stands on the packing table.', opens: 'special', then: 'should that go out by itself, six weeks after?' },
-    { kind: 'quiet', say: '120 boxes for a company, $3,480, and since 17 days nothing', does: 'Diane\'s price, and a text that offers a picture with their name on the box.', opens: '/opportunities', then: 'who else asked for many and went quiet?' },
+    { kind: 'quiet', say: '120 boxes for a company, $3,480, and for two and a half weeks nothing', does: 'Diane\'s price, and a text that offers a picture with their name on the box.', opens: '/opportunities', then: 'who else asked for many and went quiet?' },
     { kind: 'runs out', say: 'which one of your things runs out before the new ones come?', does: 'Lavender soap, counted from what goes in a week. One mail asks if a part can come earlier.', opens: 'special', then: 'want to hear it two weeks before?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman asked for 120 gift boxes for the company, $3,480. The price went out 17 days ago, and nobody heard from her.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman asked for 120 gift boxes for the company, $3,480. The price went out two and a half weeks ago, and nobody heard from her.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says order 1166 never came and wants $64 back.', proof: 'His own message nine days ago: "It came! The whole kitchen smells of lavender." The parcel was at the side door at 2:14 PM.' },
   careful: 'Orders come in from his store, Kleegr connects to Shopify. Where a parcel is comes from the carrier. Kleegr doesn\'t print labels and gives no money back by itself. No discount as the first word.',
 };

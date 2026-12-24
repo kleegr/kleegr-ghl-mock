@@ -196,11 +196,11 @@ export const retail: Industry = {
     { kind: 'hole', say: 'her size came in days ago, there\'s a yellow note on it, and nobody called her. the wedding is sunday', does: 'One WhatsApp: it\'s here, in a 7, in navy, and until when you keep it. She writes back when she comes.', opens: 'special', then: 'should that go out by itself every time something comes in?' },
     { kind: 'only by you', say: 'nine people asked for black tights in a 12 this month. did you know?', does: 'What people asked for and you didn\'t have, by how often. One press orders it.', opens: 'special', then: 'what else did they ask for?' },
     { kind: 'argument', say: 'he wants $125 back for a coat from seven weeks ago, and nobody told him about 14 days', does: 'The receipt on his phone from that day, with the 14 days on it, and his answer: "ok thanks".', opens: '/conversations', then: 'should every receipt go to the phone?' },
-    { kind: 'quiet', say: 'a school asked for sixty sets, got your price 16 days ago, and then nothing', does: 'Patricia\'s price, $2,940, and a text that asks if they want to see one first.', opens: '/opportunities', then: 'who else got a price and never answered?' },
+    { kind: 'quiet', say: 'a school asked for sixty sets, got your price over two weeks ago, and then nothing', does: 'Patricia\'s price, $2,940, and a text that asks if they want to see one first.', opens: '/opportunities', then: 'who else got a price and never answered?' },
     { kind: 'runs out', say: 'the shoes lie behind the counter until today. does she still want them?', does: 'One text. If she says yes, you keep them a week longer.', opens: 'special', then: 'want it to ask by itself the day before?' },
     { kind: 'money', say: '$367 of store credit lies in your drawer. do they remember?', does: 'Five people, how much and until when.', opens: '/lists/Store credit', then: 'who didn\'t buy anything since summer?' },
   ],
-  quiet: { who: 'Patricia', facts: 'Patricia Doyle from Hillside School got a price for sixty sets, $2,940, 16 days ago and didn\'t answer.' },
+  quiet: { who: 'Patricia', facts: 'Patricia Doyle from Hillside School got a price for sixty sets, $2,940, over two weeks ago and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green wants $125 back for a coat he bought 49 days ago, and says nobody told him about 14 days.', proof: 'The receipt on his phone from the day he bought it: "Changing it: 14 days, with the tag on. After that you get store credit." His answer: "ok thanks".' },
   careful: 'Kleegr isn\'t the register and doesn\'t count what\'s on the shelf. It keeps the people, their sizes and what they wait for.',
 };

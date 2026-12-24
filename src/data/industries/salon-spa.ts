@@ -240,7 +240,7 @@ export const wigSalon: Industry = {
     { kind: 'runs out', say: 'a box lies on the shelf for four weeks. do you still know whose it is?', does: 'What waits over a week, whose it is, and one text that asks if you should send it over.', opens: 'special', then: 'want it to ask by itself after a week?' },
     { kind: 'money', say: 'who should have come for a wash and didn\'t?', does: 'Everybody by her own rhythm, four weeks or six, and one press writes her.', opens: 'special', then: 'should it write two days before, by itself?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman tried two on 23 days ago, asked what the deposit is for the longer one, $3,200, and didn\'t write since.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman tried two on over three weeks ago, asked what the deposit is for the longer one, $3,200, and didn\'t write since.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says his wife\'s was cut much too short, and she never said two inches.', proof: 'His own message from nine days ago, before the cut: "My wife says two, and layers at the sides. She\'s next to me". And our answer: "Two inches and layers. I wrote it on the box."' },
   careful: 'Kleegr doesn\'t know by itself that a box is ready: somebody presses it, or moves the card. No pictures of people, not made and not asked for.',
 };

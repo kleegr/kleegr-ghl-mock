@@ -7,7 +7,9 @@ import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { guard } from '@/utils/Safe';
 import { boot } from '@/booth';
+import { quickWords } from '@/utils/quick';
 
+quickWords();
 applyTheme();
 boot(); // before anything on the page listens
 

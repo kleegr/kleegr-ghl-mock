@@ -223,7 +223,7 @@ export const soloContractor: Industry = {
     { kind: 'quiet', say: 'eleven things on her list, a whole day of work, and she never answered', does: 'Diane\'s list, the price, a text in his words.', opens: '/opportunities', then: 'offer her half a day?' },
     { kind: 'only by you', say: 'who has your long ladder?', does: 'Three tools, who has them, since when. One press asks for it.', opens: 'special', then: 'what did you pay for a faucet the last time?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for a whole day, eleven things, $880, 12 days ago and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for a whole day, eleven things, $880, almost two weeks ago and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says the tile behind the tap cracked when Motty was there, and doesn\'t pay the $360.', proof: 'His own WhatsApp from before the visit: "The tile behind it has a crack already, don\'t touch that one."' },
   careful: 'Receipts are written in or photographed by him, the store\'s register isn\'t connected. The drive times are written in, there\'s no live map. The AI on the phone never says a price.',
 };
