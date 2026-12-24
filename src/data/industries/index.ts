@@ -14,12 +14,13 @@ import { mortgage } from './mortgage';
 import { medicalDental } from './medical-dental';
 import { propertyManagement } from './property-management';
 import { realEstate } from './real-estate';
+import { restaurant } from './restaurant';
 import { retail } from './retail';
 import { soloContractor } from './solo-contractor';
 import { wigSalon } from './salon-spa';
 import { staffing } from './staffing';
 
-export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon, autoRepair, lawFirm, mortgage];
+export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon, autoRepair, lawFirm, mortgage, restaurant];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 
