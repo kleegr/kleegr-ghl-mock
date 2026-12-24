@@ -208,6 +208,7 @@ export const staffing: Industry = {
   plan, kit,
   names: { Opportunities: 'Orders', Contacts: 'Clients and workers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'All orders on the board', 'Won revenue': 'Done and billed' },
   away: ['/lists/list_1', '/lists/list_2', 'field', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
+  uses: ['/conversations', '/contacts', '/calendars', '/payments?tab=invoices', '/documents', 'whatsapp'],
   top: ['special', '/opportunities', '/contacts', '/conversations'],
   special: {
     name: 'Shifts', icon: 'users', view: 'shifts', below,

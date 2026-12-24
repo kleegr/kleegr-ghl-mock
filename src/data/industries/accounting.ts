@@ -223,6 +223,7 @@ export const accounting: Industry = {
   words: ['accounting', 'accountant', 'accountants', 'cpa', 'bookkeeping', 'bookkeeper', 'taxes', 'tax returns', 'tax office', 'tax preparer', 'returns', 'books'],
   plan, kit, names: { Opportunities: 'Returns', Contacts: 'Clients', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Returns on the board', 'Won revenue': 'Filed and paid' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
+  uses: ['/conversations', '/contacts', '/calendars', '/documents', '/payments?tab=invoices', 'tasks'],
   top: ['special', '/conversations', '/contacts', '/calendars', '/opportunities'],
   special: {
     name: 'Who are we waiting for', icon: 'calculator', view: 'dates', about: 'Every return by the day it\'s due, with what\'s in and what isn\'t: the letter, the papers, the books, the next payment, a letter that needs an answer. Beside it the papers by name, and what else belongs to the same person.',

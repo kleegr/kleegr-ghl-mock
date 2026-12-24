@@ -190,6 +190,7 @@ export const construction: Industry = {
   plan, kit,
   names: { Opportunities: 'Jobs', Contacts: 'Customers and subs', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Offers and signed jobs', 'Won revenue': 'Done and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=blogs', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=subscriptions'],
+  uses: ['/opportunities', '/calendars', '/conversations', '/contacts', '/payments?tab=invoices', '/documents', 'tasks'],
   top: ['special', '/opportunities', '/calendars', '/contacts'],
   special: {
     name: 'Houses', icon: 'worker', view: 'phases', below,

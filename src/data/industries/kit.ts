@@ -134,6 +134,8 @@ export interface Industry {
   /** His words for ours, what isn't in his menu, what stands on top. */
   names: Record<string, string>;
   away: string[];
+  /** "Only what he uses": what stands in his menu from the start, by the address or the id in components/shell/nav.ts. His own page, his lists, the dashboard and the settings always stand there. Everything else comes in the moment he asks for it. */
+  uses?: string[];
   top: string[];
   special: Special;
   numbers: (d: Rows) => Figure[];

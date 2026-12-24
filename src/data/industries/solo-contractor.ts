@@ -203,6 +203,7 @@ export const soloContractor: Industry = {
   words: ['handyman', 'solo contractor', 'one man', 'by myself', 'on my own', 'repairs', 'small jobs', 'fix things', 'just me', 'only me', 'self employed', 'one man and a van', 'odd jobs', 'small plumbing'],
   plan, kit, names: { Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Jobs on the board', 'Won revenue': 'Done and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
+  uses: ['/calendars', '/conversations', '/contacts', '/payments?tab=invoices', '/reputation'],
   top: ['special', '/conversations', '/calendars', '/opportunities', '/contacts'],
   special: {
     name: 'My day', icon: 'truck', view: 'cases', about: 'His stops, one after the other, with the drive, the price and what to take along. Beside each: what he bought for it, what\'s left for him, and the small things she once told him about. Under it the work that never got a bill, the prices nobody answered, and who has his ladder.',

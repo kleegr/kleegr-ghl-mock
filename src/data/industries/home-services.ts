@@ -192,6 +192,7 @@ export const homeServices: Industry = {
   words: ['heating', 'cooling', 'hvac', 'plumbing', 'plumber', 'plumbers', 'boiler', 'boilers', 'furnace', 'air conditioning', 'ac', 'home services', 'drain', 'drains', 'water heater', 'heating and air'],
   plan, kit, names: { Opportunities: 'Jobs', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'New units on the board', 'Won revenue': 'Put in and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards'],
+  uses: ['/field-services/schedule', '/calendars', '/conversations', '/contacts', '/payments?tab=invoices', 'tickets'],
   top: ['special', 'field', '/calendars', '/conversations', '/contacts'],
   special: {
     name: 'Units', icon: 'flame', view: 'units', about: 'Every boiler, air conditioner and water heater in every house, with its age, its number, its warranty and its next service. What needs an eye stands on top.',
