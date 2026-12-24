@@ -181,10 +181,9 @@ export function Sidebar() {
               <div className="space-y-px">
                 {lines.filter(([g]) => !g.own).map(([g, way]) => <Stirs key={g.id} way={way}>{row(g)}</Stirs>)}
               </div>
-              <div className="my-2 h-px bg-line" />
-              <div className="space-y-px">
+              {lines.some(([g]) => g.own) && <><div className="my-2 h-px bg-line" /><div className="space-y-px">
                 {lines.filter(([g]) => g.own).map(([g, way]) => <Stirs key={g.id} way={way}>{row(g)}</Stirs>)}
-              </div>
+              </div></>}
               {settings.pages.length > 0 && <><div className="my-2 h-px bg-line" /><GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} /></>}
             </nav>
             <button onClick={edit} aria-label="Edit the menu" className="mb-3 ml-auto mr-3 flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink-strong hover:bg-surface-sunken"><SquarePen size={12} strokeWidth={1.8} />Edit</button>
