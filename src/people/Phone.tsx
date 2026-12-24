@@ -28,6 +28,7 @@ export function Phone({ contactId, size = 'big', app: fixed, className }: { cont
   useEffect(() => setOwn(null), [live?.n, contactId]);
   const list = talked.filter((m) => appOf(m.channel) === app), apps = APPS.filter((a) => a.id === app || talked.some((m) => appOf(m.channel) === a.id) || (mine && a.id !== 'chat')), scroll = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = scroll.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: list.length ? 'smooth' : 'auto' }); }, [list.length, typing, app, contactId, sheet]);
+  useEffect(() => { const el = scroll.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; }); o.observe(el); return () => o.disconnect(); }, [app, contactId, !!sheet]); // answers to tap take room away: the last message stays in sight
   if (!contact) return null; const name = `${contact.firstName} ${contact.lastName}`.trim(), wa = app === 'whatsapp';
   const W = small ? 'w-[168px] h-[300px] rounded-[26px] p-[5px]' : 'w-[306px] h-[620px] max-h-full rounded-[46px] p-[9px]';
   return (

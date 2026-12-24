@@ -16,6 +16,7 @@ import { HisPhone } from './HisPhone';
 import { TileCard } from './tiles';
 import './watch.css';
 import { useTall } from '@/tall/state';
+import { useShow } from '@/show/player';
 
 export const STEP_ICON: Record<StepKind, [LucideIcon, string, string]> = {
   sms: [MessageCircle, '#ebfbf1', '#067647'], whatsapp: [MessageCircle, '#ebfbf1', '#067647'], email: [Mail, '#ebfbf1', '#067647'], notify: [Bell, '#fff6ed', '#c4320a'], review: [Star, '#fffaeb', '#b54708'], wait: [Clock, '#f5f2ff', '#5925dc'], 'wait.reply': [Clock, '#f5f2ff', '#5925dc'], if: [GitBranch, '#eff4ff', '#155eef'],
@@ -124,14 +125,15 @@ function useSpark(box: React.RefObject<HTMLDivElement>, next: Step | undefined, 
 /** Lane 2 of the tall screen, design 4: no phone and no head, the six pages take the whole width. The automation runs across the top. */
 const WALL = 1.24;
 function Wall({ box, size, wf, next, tiles, done }: { box: React.RefObject<HTMLDivElement>; size: { w: number; h: number }; wf: Workflow; next?: Step; tiles: Tile[]; done: Thing[] }) {
-  const w = useWatch(), runs = useStore((s) => s.runs), run = runsOf({ runs }, w).find((r) => r.workflowId === wf.id), log = new Map((run?.log ?? []).filter((l) => l.id).map((l) => [l.id!, l])), steps = way(wf.steps ?? [], log, w.words).filter((s) => s.kind !== 'stop').slice(0, 5), setFull = useShell((s) => s.setFull);
+  const w = useWatch(), runs = useStore((s) => s.runs), run = runsOf({ runs }, w).find((r) => r.workflowId === wf.id), log = new Map((run?.log ?? []).filter((l) => l.id).map((l) => [l.id!, l])), steps = way(wf.steps ?? [], log, w.words).filter((s) => s.kind !== 'stop').slice(0, 5), setFull = useShell((s) => s.setFull), all = useStore((s) => s.workflows), plays = useShow((s) => s.mode === 'plays');
   useLayoutEffect(() => { setFull(true); return () => setFull(false); }, [setFull]);
   return (
-    <div ref={box} className="watch-tall relative flex flex-col overflow-hidden bg-surface-sunken" style={{ zoom: WALL, width: size.w / WALL, height: size.h / WALL }} data-tour="watch.page">
-      <div className="flex shrink-0 items-center gap-2 px-4 pb-3 pt-1">
-        <div data-step="start" className={cx('relative min-w-0 flex-[1.9] rounded-2xl rounded-bl-md border px-3.5 py-2', w.since ? 'border-brand-line bg-brand-soft' : 'border-line bg-surface')}><p className="text-xs font-medium text-ink-gray">{w.who.split(' ')[0]}</p><p className="line-clamp-2 text-[15px] font-medium leading-[19px] text-ink">{w.words || wf.triggers?.[0]?.label}</p></div>
+    <div ref={box} className="tl-wall watch-tall relative flex flex-col overflow-hidden bg-surface-sunken" style={{ zoom: WALL, width: size.w / WALL, height: size.h / WALL }} data-tour="watch.page">
+      {!w.since && !plays ? <div className="flex h-[76px] shrink-0 items-center gap-2 px-4 pb-3 pt-1">{watchable({ workflows: all }).slice(0, 3).map((x) => <button key={x.id} type="button" onClick={() => void watch.start({ workflowId: x.id })} className="flex h-[62px] min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-brand px-4 text-left text-[16px] font-semibold leading-5 text-white active:bg-brand-link"><PlayIcon size={18} className="shrink-0 fill-white" />{x.show?.label ?? startOf(x)?.label ?? x.name}</button>)}</div>
+      : <div className="flex shrink-0 items-center gap-2 px-4 pb-3 pt-1">
+        <button type="button" onClick={() => watch.pick(wf.id)} data-step="start" className={cx('relative min-w-0 flex-[1.9] rounded-2xl text-left rounded-bl-md border px-3.5 py-2', w.since ? 'border-brand-line bg-brand-soft' : 'border-line bg-surface')}><p className="text-xs font-medium text-ink-gray">{w.who.split(' ')[0]}</p><p className="line-clamp-2 text-[15px] font-medium leading-[19px] text-ink">{w.words || wf.triggers?.[0]?.label}</p></button>
         {steps.map((s) => { const [Icon, bg, color] = STEP_ICON[s.kind], ok = log.has(s.id), here = next?.id === s.id; return <div key={s.id} data-step={s.id} className={cx('relative flex h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border bg-surface px-1 shadow-card', here ? 'watch-lit border-brand' : ok ? 'border-brand-line' : 'border-line')}><span className="relative grid h-7 w-7 place-items-center rounded-md" style={{ background: bg, color }}><Icon size={16} />{ok && <span className="watch-check absolute -right-2 -top-1.5 grid h-[17px] w-[17px] place-items-center rounded-full bg-good text-white"><Check size={11} strokeWidth={4} /></span>}</span><span className={cx('w-full truncate text-center text-xs', ok || here ? 'font-semibold text-ink' : 'text-ink-muted')}>{stepName(s)}</span></div>; })}
-      </div>
+      </div>}
       <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-3 px-4 pb-3">{tiles.map((t) => <TileCard key={t} tile={t} mine={done.filter((x) => x.tile === t)} next={(!!next && TILE[next.kind] === t) || (w.phase === 'pick' && t === (wf.show?.price ? 'papers' : 'crowd'))} />)}</div>
       <TimeGoesBy />
     </div>

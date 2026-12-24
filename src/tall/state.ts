@@ -12,7 +12,7 @@ Object.assign(window, { kleegrTallSet: (design: Design) => useTall.setState({ de
 /** Where Kleegr's own page stands on the glass, and how big it's drawn. Everything around it is ours, the page itself is the real one. */
 export interface Place { x: number; y: number; w: number; h: number; zoom: number }
 export const place = (d: Design, idle: boolean, wall: boolean): Place =>
-  d === 4 ? { x: 0, y: 330, w: 1080, h: 956, zoom: 1 }
+  d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
   : d === 5 ? { x: 0, y: 1072, w: 1080, h: 692, zoom: 1 }
   : idle || wall ? { x: 0, y: 740, w: 1080, h: 1024, zoom: 1 }
   : { x: 0, y: 372, w: 1080, h: 1392, zoom: 1 };

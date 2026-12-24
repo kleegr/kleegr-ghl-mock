@@ -16,3 +16,7 @@ html.tl .show-line { display: none; }
 @keyframes tl-call { 50% { transform: translateY(-6px); } }
 .tl-row { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tl-in, .tl-call { animation: none; } }
+
+html.tl main:has(.tl-wall) { border: 0; border-radius: 0; }
+.tl-wall .watch-prices { flex-direction: row; margin-top: 6px; }
+.tl-wall .watch-prices button { flex: 1; height: 74px; font-size: 21px; }

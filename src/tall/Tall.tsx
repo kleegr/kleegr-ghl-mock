@@ -18,8 +18,10 @@ import { turn } from '@/assistant/turn';
 import { TEMPLATES } from '@/data/industries/templates';
 import { industryOf } from '@/data/industries';
 import { useLive } from '@/people/live';
+import { Phone } from '@/people/Phone';
+import { watch } from '@/modules/watch';
 import { HisPhone } from '@/modules/watch/HisPhone';
-import { nowWords, startOf, things, useWatch } from '@/modules/watch/director';
+import { nowWords, startOf, things, useWatch, type Thing } from '@/modules/watch/director';
 import { QrArt } from '@/modules/office/QrArt';
 import { icon } from '@/parts/icons';
 import { Show, useShow } from '@/show/player';
@@ -27,7 +29,7 @@ import { useStore } from '@/store/useStore';
 import { tradeButtons } from '@/store/industry';
 import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
-import { scenesFor } from './scenes';
+import { atHis, its, scenesFor } from './scenes';
 import { place, useTall } from './state';
 import './tall.css';
 
@@ -42,10 +44,21 @@ function useTalk() {
 /** His business: the page turns, and the wall folds away. */
 const pick = (key: string) => { useTall.setState({ wall: false }); if (industryOf(key)) pickBusiness(key); else { const label = TEMPLATES.find((x) => x.key === key)?.short ?? key; const t = talk(); if (t) void t.start('', label); } };
 
+/** The same in a few words, to read from two steps away. */
+const brief = (x: Thing, first: string) => { const [a, ...b] = x.did.split(': ');
+  if (x.tile === 'talk') return `${first} has an answer`; if (x.tile === 'bell') return a.replace(/ hears$/, ' knows'); if (x.tile === 'tasks') return `Task: ${x.did.split(', ')[0]}`; if (x.tile === 'list' && /^New in /.test(a)) return `${a}: ${b.join(': ').split(', ').slice(2).join(', ') || b.join(': ')}`; return b.length ? a : x.did; };
+
 /** What just happened by itself, for the customer who did something. */
 function useStory() {
   const w = useWatch(), s = useStore(), wf = s.workflows.find((x) => x.id === w.workflowId) ?? s.workflows.find((x) => x.show), done = useMemo(() => things(s, w), [s, w]), first = w.who.split(' ')[0];
   return { w, wf, done, first, began: w.since > 0, did: w.since ? `${first} ${nowWords(wf)}.` : `${wf?.show?.label ?? startOf(wf)?.label ?? wf?.name ?? ''}.`, asks: w.phase === 'pick' };
+}
+
+/** One line that's as big as its place allows, so nobody's name gets cut off. */
+function Fit({ most, width, className, children }: { most: number; width: number; className?: string; children: React.ReactNode }) {
+  const el = useRef<HTMLSpanElement>(null), [size, setSize] = useState(most);
+  useLayoutEffect(() => { const e = el.current; if (!e) return; e.style.fontSize = `${most}px`; const n = Math.min(most, Math.floor((most * width) / Math.max(1, e.offsetWidth))); e.style.fontSize = `${n}px`; setSize(n); });
+  return <span className={cx('big block', className)} style={{ height: most * 1.09, lineHeight: `${most * 1.09}px` }}><span ref={el} className="inline-block whitespace-nowrap" style={{ fontSize: size }}>{children}</span></span>;
 }
 
 function Voice({ size }: { size: number }) {
@@ -92,37 +105,43 @@ const Logo = ({ h, className }: { h: number; className?: string }) => <img src={
 function Four() {
   const { w, done, did, began, asks, first } = useStory(), { pathname } = useLocation(), go = useNavigate(), a = useAi(3), business = useStore((s) => s.account.name), plays = useShow((s) => s.mode === 'plays'), n = done.length, on = pathname === '/watch';
   return <>
-    <header style={{ left: 40, top: 0, width: 1000, height: 330 }} className="flex flex-col justify-center" aria-live="polite">
-      <p className="mb-3 flex items-center gap-5 text-[27px] font-medium leading-8 text-ink-muted"><Logo h={46} />{on ? `${business}${began ? `, ${new Date(w.since).toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(w.since).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}` : business}</p>
-      {on ? <><h1 className="big text-[76px] leading-[82px]" style={{ textWrap: 'nowrap' }}>{did}</h1>
-        <p className="big text-[76px] leading-[86px] text-brand" style={{ textWrap: 'nowrap' }}>{!began ? 'Watch.' : asks ? <><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> done. You say the price.</> : <><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> things, by themselves.</>}</p></>
-        : <><h1 className="big text-[76px] leading-[84px]">This is his real page.</h1><button type="button" onClick={() => go('/watch')} className="mt-3 self-start rounded-full bg-brand px-8 py-4 text-[27px] font-semibold text-white">Back to {first || 'all six'}</button></>}
+    <header style={{ left: 40, top: 0, width: 1000, height: 300 }} className="flex flex-col justify-center" aria-live="polite">
+      <p className="mb-2.5 flex items-center gap-5 text-[27px] font-medium leading-8 text-ink-muted"><Logo h={46} />{on ? `${business}${began ? `, ${new Date(w.since).toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(w.since).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}` : business}</p>
+      {on ? <><Fit most={88} width={1000}>{did}</Fit>
+        <Fit most={88} width={1000} className="text-brand">{!began || !n ? 'Watch.' : asks ? <><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> things done. You say the price.</> : w.pressed ? <>One press, <b key={n} className="watch-count font-semibold tabular-nums">{n}</b> things done.</> : <><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> {n === 1 ? 'thing' : 'things'}, all by {n === 1 ? 'itself' : 'themselves'}.</>}</Fit></>
+        : <><Fit most={88} width={1000}>This is the real page.</Fit><button type="button" onClick={() => go('/watch')} className="mt-3 self-start rounded-full bg-brand px-8 py-4 text-[27px] font-semibold text-white">Back to {first || 'all six'}</button></>}
     </header>
-    <div style={{ left: 0, top: 1304, width: 1080, height: 88 }}><Trades way="row" /></div>
-    <section aria-label="Ask AI" data-ai style={{ left: 24, top: 1412, width: 1032, height: 326 }} className="flex items-center gap-4 overflow-hidden rounded-3xl border border-line bg-surface pr-8 shadow-pop">
-      <Voice size={290} />
-      <div className="min-w-0 flex-1"><p className="line-clamp-1 text-[25px] leading-8 text-ink-gray">{plays ? 'Touch it. It\'s yours.' : a.heard}</p><p className="mt-1.5 text-[42px] font-semibold leading-[50px] tracking-[-0.02em]">{a.line}</p>
-        {a.taps.length ? <div className="mt-4 flex flex-wrap gap-2.5">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div> : <button type="button" onClick={() => void a.t?.start()} className="mt-5 flex items-center gap-4 text-[27px] font-semibold text-brand-link"><Wave on={a.ears} />{a.ears ? 'Just talk' : 'Press and talk'}</button>}</div>
+    <div style={{ left: 0, top: 1356, width: 1080, height: 86 }}><Trades way="row" /></div>
+    <section aria-label="Ask AI" data-ai style={{ left: 24, top: 1460, width: 1032, height: 290 }} className="flex items-center gap-4 overflow-hidden rounded-3xl border border-line bg-surface pr-8 shadow-pop">
+      <Voice size={262} />
+      <div className="min-w-0 flex-1"><p className="line-clamp-1 text-[25px] leading-8 text-ink-gray">{plays ? 'Everything here works' : a.heard}</p><p className={cx('mt-1 font-semibold tracking-[-0.02em]', plays ? 'text-[56px] leading-[64px]' : 'line-clamp-3 text-[38px] leading-[45px]')}>{plays ? 'Touch it. It\'s yours.' : a.line}</p>
+        {a.taps.length ? <div className="mt-4 flex flex-wrap gap-2.5">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div> : <button type="button" onClick={() => void a.t?.start()} className="mt-4 flex items-center gap-4 text-[27px] font-semibold text-brand-link"><Wave on={a.ears} />{a.ears ? 'Just talk' : 'Press and talk'}</button>}</div>
     </section>
-    <Free h={158} />
+    <Free h={150} />
   </>;
 }
 
 /** Design 5. */
 function Five() {
-  const { w, done, did, began, asks, first } = useStory(), a = useAi(2), plays = useShow((s) => s.mode === 'plays'), seen = done.slice(-5), mine = useLive((s) => !!s.mine && s.mine === w.contactId);
+  const { w, done, did, began, asks, first } = useStory(), a = useAi(2), plays = useShow((s) => s.mode === 'plays'), seen = done.slice(-6), mine = useLive((s) => !!s.mine && s.mine === w.contactId);
   // the phone stands here, so the page keeps its own away
   useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep); return () => { off(); useLive.setState({ stage: false }); }; }, []);
+  // nobody plays and nobody started anything: it's a real phone, he takes it. What he writes starts the same things
+  const contact = useStore((s) => s.contacts.some((c) => c.id === w.contactId)), wf = useStore((s) => s.workflows.find((x) => x.show)?.id);
+  useEffect(() => { if (!plays && !began && w.workflowId !== wf && wf) { watch.pick(wf); atHis(); } }, [plays, began, wf, w.workflowId]);
+  useEffect(() => { if (!mine || began) return; useStore.getState().setPace({ ms: 560, who: w.contactId, stop: false }); const since = Date.now() - 5; return useStore.subscribe((s, was) => { if (s.messages === was.messages) return; const m = s.messages.find((x) => x.direction === 'inbound' && +new Date(x.createdAt) >= since && s.conversations.find((c) => c.id === x.conversationId)?.contactId === w.contactId); if (m) useWatch.setState({ since, phase: 'running', scene: 'messages' }); }); }, [mine, began, w.contactId]);
+  // the phone is drawn new when it becomes his: the finger is still in the same field
+  useEffect(() => { if (mine && !began) setTimeout(() => document.getElementById(`pw_${w.contactId}`)?.focus({ preventScroll: true }), 60); }, [mine]); // eslint-disable-line react-hooks/exhaustive-deps
   const talks = !a.rest;
   return <>
-    <div style={{ left: 36, top: 30, width: 444, height: 900 }}><div style={{ zoom: 1.45 }}><HisPhone /></div></div>
+    <div style={{ left: 36, top: 30, width: 444, height: 900 }}><div style={{ zoom: 1.45 }}>{!plays && !began && contact ? <Phone contactId={w.contactId!} app="whatsapp" /> : <HisPhone />}</div></div>
     <div style={{ left: 520, top: 34, width: 526, height: 896 }} className="flex flex-col">
       <Logo h={56} className="self-start" />
-      <h1 className="big mt-6 text-[62px] leading-[66px]" aria-live="polite">{mine ? 'You\'re the customer now.' : did}</h1>
-      <p className="mt-2 text-[29px] font-semibold leading-9 text-brand">{!began ? 'Watch what your Kleegr does.' : asks ? 'Kleegr did this. You say the price.' : 'Kleegr did this by itself:'}</p>
-      <ul className="mt-5 min-h-0 flex-1 space-y-3.5 overflow-hidden">{seen.map((x) => <li key={x.n} className="tl-in flex items-start gap-3.5 text-[27px] leading-[33px]"><span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-good text-white"><Check size={21} strokeWidth={3} /></span><span className="line-clamp-2 font-medium">{x.did}</span></li>)}
+      <h1 className="big mt-6 text-[70px] leading-[72px]" aria-live="polite">{mine ? `You're ${first} now.` : did}</h1>
+      <p className="mt-2 text-[29px] font-semibold leading-9 text-brand">{!began ? (mine ? 'Write what a customer writes you.' : 'Watch what your Kleegr does.') : asks ? 'Kleegr did this. You say the price.' : 'Kleegr did this by itself:'}</p>
+      <ul className="mt-5 min-h-0 flex-1 space-y-3.5 overflow-hidden">{seen.map((x) => <li key={x.n} className="tl-in flex items-start gap-3.5 text-[27px] leading-[33px]"><span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-good text-white"><Check size={21} strokeWidth={3} /></span><span className="line-clamp-2 font-medium">{brief(x, first)}</span></li>)}
         {!began && !mine && <li className="tl-call mt-4 flex items-center gap-4 text-[29px] font-semibold leading-9 text-ink"><span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-full bg-brand text-white"><Hand size={36} /></span>Take the phone. Write something.</li>}</ul>
-      <section aria-label="Ask AI" data-ai className="flex shrink-0 items-center gap-2 rounded-3xl border border-line bg-surface py-2 pr-6 shadow-pop"><Voice size={176} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[20px] leading-7 text-ink-gray">{plays ? 'Touch it. It\'s yours.' : a.heard}</p><p className={cx('font-semibold tracking-[-0.015em]', talks && a.line.length > 60 ? 'text-[25px] leading-[31px]' : 'text-[31px] leading-[37px]')}>{a.line}</p></div></section>
+      <section aria-label="Ask AI" data-ai className="flex shrink-0 items-center gap-2 rounded-3xl border border-line bg-surface py-2 pr-6 shadow-pop"><Voice size={176} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[20px] leading-7 text-ink-gray">{plays ? 'Everything here works' : a.heard}</p><p className={cx('font-semibold tracking-[-0.015em]', talks && a.line.length > 60 ? 'text-[25px] leading-[31px]' : 'text-[31px] leading-[37px]')}>{plays ? 'Touch it. It\'s yours.' : a.line}</p></div></section>
       {a.taps.length > 0 && <div className="mt-3 flex shrink-0 flex-wrap gap-2">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div>}
     </div>
     <div style={{ left: 0, top: 962, width: 1080, height: 88 }}><Trades way="row" /></div>
@@ -140,10 +159,10 @@ function Six({ open }: { open: boolean }) {
     <Free h={140} />
   </>;
   return <>
-    <header data-ai style={{ left: 12, top: 0, width: 1044, height: 362 }} className="flex items-start gap-3 pt-5" aria-live="polite"><Voice size={250} />
-      <div className="flex min-w-0 flex-1 flex-col pt-3"><div className="flex items-center justify-between gap-4"><p className="line-clamp-1 min-w-0 text-[25px] leading-8 text-ink-gray">{a.heard}</p><button type="button" onClick={() => useTall.setState({ wall: true })} className="flex h-[60px] shrink-0 items-center gap-3 rounded-full border-2 border-brand bg-brand-soft px-6 text-[23px] font-semibold text-brand-link" title={business}><I size={26} />{x?.short ?? business}<ChevronDown size={24} /></button></div>
-        <p className="mt-3 line-clamp-3 text-[43px] font-semibold leading-[51px] tracking-[-0.02em]">{a.line}</p>
-        <div className="mt-5 flex flex-wrap gap-3">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} big />)}</div></div></header>
+    <header data-ai style={{ left: 12, top: 0, width: 1044, height: 362 }} className="flex items-center gap-3" aria-live="polite"><Voice size={250} />
+      <div className="flex min-w-0 flex-1 flex-col"><p className="line-clamp-1 text-[25px] leading-8 text-ink-gray">{a.heard}</p>
+        <p className="mt-2 line-clamp-3 min-h-[156px] text-[44px] font-semibold leading-[52px] tracking-[-0.02em]">{a.line}</p>
+        <div className="mt-4 flex items-start gap-3">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} />)}<button type="button" onClick={() => useTall.setState({ wall: true })} className="ml-auto flex h-[60px] shrink-0 items-center gap-3 rounded-full bg-brand px-6 text-[23px] font-semibold text-white" title={business}><I size={26} />{x?.short ?? business}<ChevronDown size={24} /></button></div></div></header>
     <Free h={140} />
   </>;
 }
@@ -153,9 +172,10 @@ export function Tall() {
   // before he picked something the wall stands open too
   const open = design === 6 && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open);
   useEffect(() => { if (plays) setTouched(false); }, [plays]);
+  const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && design !== 6) useStore.setState({ toasts: [] }); }, [toasts, design]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);
-  useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
+  useEffect(() => { if (!design) return; Object.assign(window, { kleegrTallStory: its, kleegrTallPlay: () => Show.begin(scenesFor(design)), kleegrTallOpen: (x: boolean) => { setTouched(!x); useTall.setState({ wall: x }); } }); if ((window as { kleegrShow?: unknown }).kleegrShow && !started.current) { started.current = true; setTimeout(() => Show.begin(scenesFor(design)), 1200); } }, [design]);
   if (off) return null;
   return createPortal(<div id="tl">{design === 4 ? <Four /> : design === 5 ? <Five /> : <Six open={open} />}</div>, document.documentElement);
 }
