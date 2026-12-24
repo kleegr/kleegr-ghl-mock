@@ -12,17 +12,18 @@ export function Sheet({ children, gray, tour, className }: { children: ReactNode
   return <div data-tour={tour} className={cx('min-h-full px-4 py-5 sm:px-6', gray ? 'bg-surface-sunken' : 'bg-surface', className)}>{children}</div>;
 }
 
-/** The white row on top of a page: its name, its parts with a blue line, its buttons. Under it the gray ground. */
+/** A page. Parts of its own stand in a white row on top, with a blue line, as in Emails and Reviews. Without parts there is no row: the path in the top bar says where one is, and what the page can do stands at the right, above it. */
 export function Page({ title, tabs, active, onTab, right, children, tour, plain }: { title: string; tabs?: { id: string; label: string; count?: number }[]; active?: string; onTab?: (id: string) => void; right?: ReactNode; children: ReactNode; tour?: string; plain?: boolean }) {
   return (
-    <div data-tour={tour} className="flex min-h-full flex-col bg-surface-sunken">
-      <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-surface px-4 sm:px-6">
-        <h2 className="py-3 text-base font-semibold text-ink">{title}</h2>
-        {tabs && <div className="flex flex-1 gap-1 self-stretch overflow-x-auto overflow-y-hidden">{tabs.map((t) => <button key={t.id} type="button" data-id={`tab_${t.id}`} aria-current={active === t.id ? 'page' : undefined} onClick={() => onTab?.(t.id)} className={cx('-mb-px flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium', active === t.id ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}{!!t.count && <span className="rounded-full bg-brand-soft px-1.5 text-xs text-brand-link">{t.count}</span>}</button>)}</div>}
-        {!tabs && <span className="flex-1" />}
-        {right && <div className="flex flex-wrap items-center gap-2 py-2.5">{right}</div>}
-      </div>
-      <div className={cx('min-h-0 flex-1', plain ? '' : 'p-4 sm:p-6')}>{children}</div>
+    <div data-tour={tour} className={cx('flex min-h-full flex-col', tabs ? 'bg-surface-sunken' : 'bg-surface')}>
+      {tabs ? (
+        <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line bg-surface px-4">
+          <h1 className="py-3 text-15 font-semibold text-ink">{title}</h1>
+          <div className="flex flex-1 gap-1 self-stretch overflow-x-auto overflow-y-hidden">{tabs.map((t) => <button key={t.id} type="button" data-id={`tab_${t.id}`} aria-current={active === t.id ? 'page' : undefined} onClick={() => onTab?.(t.id)} className={cx('-mb-px flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium', active === t.id ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}{!!t.count && <span className="rounded-full bg-brand-soft px-1.5 text-xs text-brand-link">{t.count}</span>}</button>)}</div>
+          {right && <div className="flex flex-wrap items-center gap-2 py-2.5">{right}</div>}
+        </div>
+      ) : right ? <div className="flex flex-wrap items-center gap-2 px-4 pt-5 sm:px-5"><h1 className="mr-auto text-xl font-semibold text-ink">{title}</h1>{right}</div> : <h1 className="sr-only">{title}</h1>}
+      <div className={cx('min-h-0 flex-1', plain ? '' : 'p-4 sm:p-5')}>{children}</div>
     </div>
   );
 }
@@ -36,7 +37,7 @@ export function Head({ title, sub, children }: { title: ReactNode; sub?: ReactNo
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold leading-7 text-ink">{title}</h2>
+        <h2 className="text-xl font-semibold leading-7 text-ink">{title}</h2>
         {sub && <p className="mt-0.5 text-sm text-ink-gray">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

@@ -87,7 +87,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
         {strip(Eye, tidy ? 'Show the last words' : 'Hide the last words', () => setTidy(!tidy), tidy)}
       </nav>
 
-      <div data-tour="conversations.list" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel md:my-2 md:ml-2 md:w-[218px] md:flex-none md:rounded-l-lg md:border-y md:border-l md:border-line xl:w-[300px]">
+      <div data-tour="conversations.list" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel md:my-2 md:ml-2 md:w-[248px] md:flex-none md:rounded-l-lg md:border-y md:border-l md:border-line xl:w-[300px]">
         <div className="flex h-[52px] shrink-0 items-center gap-1 pl-4 pr-3">
           <h2 className="min-w-0 flex-1 truncate text-base font-medium text-ink">{TITLE[look]}</h2>
           <button onClick={onNew} aria-label="New message" className={cx(small, 'md:hidden')}><MessageCirclePlus size={18} /></button>
@@ -133,11 +133,12 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
                   <input type="checkbox" aria-label={`Choose ${name}`} checked={ticked.includes(talk.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, talk.id] : ticked.filter((x) => x !== talk.id))} className="tick pointer-events-auto" />
                   <Face name={name} channel={talk.channel} size={24} />
                   <span className="ml-1 min-w-0 flex-1 truncate text-sm font-bold text-ink-muted">{name}</span>
-                  <span className="shrink-0 text-xs text-ink-muted">{day(talk.lastMessageAt)}</span>
+                  <span className="shrink-0 text-xs text-ink-muted md:hidden xl:inline">{day(talk.lastMessageAt)}</span>
                   {fresh > 0 && <span className="grid h-5 min-w-[18px] shrink-0 place-items-center rounded bg-brand px-1 text-xs font-medium text-white">{fresh}</span>}
                 </div>
                 <div className="pointer-events-none relative mt-1.5 flex items-center gap-2 pl-[26px]">
                   <span data-said className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</span>
+                  <span className="hidden shrink-0 text-xs text-ink-muted md:inline xl:hidden">{day(talk.lastMessageAt)}</span>
                   <button onClick={() => toggleConversationStar(talk.id)} aria-label={talk.starred ? `Take the star off ${name}` : `Star ${name}`} aria-pressed={!!talk.starred} className="pointer-events-auto grid h-6 w-6 shrink-0 place-items-center text-ink-gray"><Star size={14} className={cx(talk.starred && 'fill-[#fdb022] text-[#fdb022]')} /></button>
                 </div>
               </div>
