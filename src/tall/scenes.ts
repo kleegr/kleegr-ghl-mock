@@ -1,6 +1,8 @@
 import type { Scene } from '@/show/scenes';
 import { useStore } from '@/store/useStore';
 import { useWatch, watch } from '@/modules/watch';
+import { callIn } from '@/people/call';
+import { guest, useLive } from '@/people/live';
 import { nowIndustry } from '@/store/industry';
 import type { Design } from './state';
 
@@ -13,8 +15,12 @@ export const its = async () => {
   await watch.start({ workflowId: w.id });
 };
 export const price = () => { const w = useWatch.getState(), p = useStore.getState().workflows.find((x) => x.id === w.workflowId)?.show?.price; if (p) watch.price(p[1]); };
+/** A new customer calls, Kleegr picks up, and the hour lands in the calendar. */
+const oneCalls = () => { const s = useStore.getState(); s.setPhoneRules?.({ menu: [] }); const c = s.addContact({ firstName: 'Yoel', lastName: 'Kahan', email: '', phone: '(845) 555-0173', source: 'Phone', tags: [] }); void callIn(c.id, { answered: 'ai' }); };
+/** The visitor presses the green button: he's the customer. */
+export const callHim = () => { useStore.getState().setPhoneRules?.({ menu: [] }); const id = useLive.getState().mine ?? guest('New caller').id; return callIn(id, { guest: true, answered: 'ai' }); };
 /** What plays while nobody's there. Same stories in all three, each on the pages that design shows. */
-export const scenesFor = (d: Design): Scene[] => [
+export const scenesFor = (d: Design): Scene[] => d === 5 ? (['construction', 'home-services', 'electricians'] as const).map((trade) => ({ name: `a call, ${trade}`, trade, title: { construction: 'Contractors', 'home-services': 'Home services', electricians: 'Electricians' }[trade], under: 'A customer calls', at: '/calendars', beats: [{ hold: 1.5 }, { call: oneCalls }, { hold: 50 }] })) : [
   { name: 'the change', trade: 'construction', title: 'Contractors', under: 'Sunday, 9:20 PM', at: d === 4 ? '/watch' : '/special', beats: d === 4 ? [{ hold: 2 }, { call: its }, { until: 'What does it cost?', most: 16, hold: 2.5 }, { press: '$1,900', hold: 12 }] : [{ hold: 2 }, { call: its }, { hold: 10 }, { call: price }, { hold: 14 }] },
   { name: 'staffing', trade: 'staffing', title: 'Staffing', under: 'Monday, 6:10 AM', at: d === 4 ? '/watch' : '/special', beats: [{ hold: 2 }, { call: its }, { hold: 14 }] },
   { name: 'heat', trade: 'home-services', title: 'Home services', under: '', at: d === 4 ? '/watch' : '/special', beats: [{ hold: 2 }, { call: its }, { hold: 14 }] },

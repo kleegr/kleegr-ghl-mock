@@ -2,13 +2,13 @@
  * Three ways the whole tall screen could look (lane 2 of the tall screen). What stands here is only how the parts stand together:
  * the page is the real Kleegr, the phone is the customer's own phone, what "happened by itself" is read out of the store.
  *  4  Everything at once: one sentence to read from far, and six Kleegr pages that fill up together.
- *  5  The big phone: the customer's phone stands on top, his Kleegr lies under it like a laptop.
+ *  5  Call your own business: the phone is the biggest thing, Kleegr picks up, every word stands there in big letters, and the hour lands in his calendar under it.
  *  6  What do you do? The question and the 16 answers stand on top. One tap, the wall folds away and Kleegr is his.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, Hand } from 'lucide-react';
+import { Check, ChevronDown, Phone as Handset } from 'lucide-react';
 import logo from '@/assets/kleegr-logo.svg';
 import type { Talk } from '@/assistant/talk';
 import { Orb } from '@/assistant/orb';
@@ -17,11 +17,10 @@ import { bothers } from '@/assistant/ready';
 import { turn } from '@/assistant/turn';
 import { TEMPLATES } from '@/data/industries/templates';
 import { industryOf } from '@/data/industries';
-import { useLive } from '@/people/live';
+import { guest, useLive } from '@/people/live';
+import { sayable, talk as sayIt, useCall } from '@/people/call';
 import { Phone } from '@/people/Phone';
-import { watch } from '@/modules/watch';
-import { HisPhone } from '@/modules/watch/HisPhone';
-import { nowWords, startOf, things, useWatch, type Thing } from '@/modules/watch/director';
+import { nowWords, startOf, things, useWatch } from '@/modules/watch/director';
 import { QrArt } from '@/modules/office/QrArt';
 import { icon } from '@/parts/icons';
 import { Show, useShow } from '@/show/player';
@@ -29,7 +28,7 @@ import { useStore } from '@/store/useStore';
 import { tradeButtons } from '@/store/industry';
 import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
-import { atHis, its, price, scenesFor } from './scenes';
+import { callHim, its, price, scenesFor } from './scenes';
 import { place, useTall } from './state';
 import './tall.css';
 
@@ -43,10 +42,6 @@ function useTalk() {
 }
 /** His business: the page turns, and the wall folds away. */
 const pick = (key: string) => { useTall.setState({ wall: false }); if (industryOf(key)) pickBusiness(key); else { const label = TEMPLATES.find((x) => x.key === key)?.short ?? key; const t = talk(); if (t) void t.start('', label); } };
-
-/** The same in a few words, to read from two steps away. */
-const brief = (x: Thing, first: string) => { const [a, ...b] = x.did.split(': ');
-  if (x.tile === 'talk') return `${first} has an answer`; if (x.tile === 'bell') return a.replace(/ hears$/, ' knows'); if (x.tile === 'tasks') return `Task: ${x.did.split(', ')[0]}`; if (x.tile === 'list' && /^New in /.test(a)) return `${a}: ${b.join(': ').split(', ').slice(2).join(', ') || b.join(': ')}`; return b.length ? a : x.did; };
 
 /** What just happened by itself, for the customer who did something. */
 function useStory() {
@@ -122,34 +117,37 @@ function Four() {
   </>;
 }
 
-/** Design 5. */
+/** Design 5. The biggest thing is the phone, and what one does with it: he calls his own business, and Kleegr picks up. */
+const TRY = ['How much, just about?', 'When can you come?', 'Are you a robot?'];
 function Five() {
-  const { w, done, did, began, asks, first } = useStory(), a = useAi(2), plays = useShow((s) => s.mode === 'plays'), seen = done.slice(-6), mine = useLive((s) => !!s.mine && s.mine === w.contactId);
+  const a = useAi(2), plays = useShow((s) => s.mode === 'plays'), business = useStore((s) => s.account.name), { call, last } = useCall(), mine = useLive((s) => s.mine), t = useTalk();
+  const kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), who = useStore((s) => s.contacts.find((c) => c.id === (call?.contactId ?? mine ?? last?.contactId))?.id ?? s.contacts[0]?.id);
   // the phone stands here, so the page keeps its own away
   useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep); return () => { off(); useLive.setState({ stage: false }); }; }, []);
-  // nobody plays and nobody started anything: it's a real phone, he takes it. What he writes starts the same things
-  const contact = useStore((s) => s.contacts.some((c) => c.id === w.contactId)), wf = useStore((s) => s.workflows.find((x) => x.show)?.id);
-  useEffect(() => { if (!plays && !began && w.workflowId !== wf && wf) { watch.pick(wf); atHis(); } }, [plays, began, wf, w.workflowId]);
-  useEffect(() => { if (!mine || began) return; useStore.getState().setPace({ ms: 560, who: w.contactId, stop: false }); const since = Date.now() - 5; return useStore.subscribe((s, was) => { if (s.messages === was.messages) return; const m = s.messages.find((x) => x.direction === 'inbound' && +new Date(x.createdAt) >= since && s.conversations.find((c) => c.id === x.conversationId)?.contactId === w.contactId); if (m) useWatch.setState({ since, phase: 'running', scene: 'messages' }); }); }, [mine, began, w.contactId]);
-  // the phone is drawn new when it becomes his: the finger is still in the same field
-  useEffect(() => { if (mine && !began) setTimeout(() => document.getElementById(`pw_${w.contactId}`)?.focus({ preventScroll: true }), 60); }, [mine]); // eslint-disable-line react-hooks/exhaustive-deps
-  const talks = !a.rest;
+  // before anybody calls it's an empty phone, his own
+  useEffect(() => { if (!plays && !useLive.getState().mine) guest('New caller'); }, [plays, kit, visitor]);
+  const talks = !!call && call.state !== 'rings', lines = call ? [...call.lines, ...(call.now ? [call.now] : [])] : [], taps = call?.guest ? sayable() : [], did = call?.did ?? [], over = !call && !!last && last.contactId === who && !plays, box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const e = box.current; if (e) e.scrollTop = e.scrollHeight; }, [lines.length, call?.now?.text, taps.length]);
+  const go = () => { t?.rest(); void callHim(); };
   return <>
-    <div style={{ left: 36, top: 30, width: 444, height: 900 }}><div style={{ zoom: 1.45 }}>{!plays && !began && contact ? <Phone contactId={w.contactId!} app="whatsapp" /> : <HisPhone />}</div></div>
-    <div style={{ left: 520, top: 34, width: 526, height: 896 }} className="flex flex-col">
-      <Logo h={56} className="self-start" />
-      <h1 className="big mt-6 text-[70px] leading-[72px]" aria-live="polite">{mine ? `You're ${first} now.` : did}</h1>
-      <p className="mt-2 text-[29px] font-semibold leading-9 text-brand">{!began ? (mine ? 'Write what a customer writes you.' : 'Watch what your Kleegr does.') : asks ? 'Kleegr did this. You say the price.' : 'Kleegr did this by itself:'}</p>
-      <ul className="mt-5 min-h-0 flex-1 space-y-3.5 overflow-hidden">{seen.map((x) => <li key={x.n} className="tl-in flex items-start gap-3.5 text-[27px] leading-[33px]"><span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-good text-white"><Check size={21} strokeWidth={3} /></span><span className="line-clamp-2 font-medium">{brief(x, first)}</span></li>)}
-        {!began && !mine && <li className="tl-call mt-4 flex items-center gap-4 text-[29px] font-semibold leading-9 text-ink"><span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-full bg-brand text-white"><Hand size={36} /></span>Take the phone. Write something.</li>}</ul>
-      <section aria-label="Ask AI" data-ai className="flex shrink-0 items-center gap-2 rounded-3xl border border-line bg-surface py-2 pr-6 shadow-pop"><Voice size={176} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[20px] leading-7 text-ink-gray">{plays ? 'Everything here works' : a.heard}</p><p className={cx('font-semibold tracking-[-0.015em]', talks && a.line.length > 60 ? 'text-[25px] leading-[31px]' : 'text-[31px] leading-[37px]')}>{plays ? 'Touch it. It\'s yours.' : a.line}</p></div></section>
-      {a.taps.length > 0 && <div className="mt-3 flex shrink-0 flex-wrap gap-2">{a.taps.map((x) => <Tap key={x} x={x} t={a.t} />)}</div>}
+    <div style={{ left: 36, top: 30, width: 444, height: 900 }} className="tl-five"><div style={{ zoom: 1.45 }}>{who && <Phone contactId={who} />}</div></div>
+    <div style={{ left: 520, top: 34, width: 532, height: 896 }} className="flex flex-col">
+      <Logo h={56} className="shrink-0 self-start" />
+      <h1 className="big mt-5 shrink-0 text-[74px] leading-[76px]" style={{ textWrap: 'nowrap' }}>Call your own<br />business.</h1>
+      <p className="mt-3 shrink-0 text-[31px] font-semibold leading-9 text-brand">{call?.state === 'rings' ? 'It\'s ringing...' : talks ? 'Kleegr picked up, all by itself.' : over ? 'Nobody in the office touched it.' : 'Kleegr picks up, all by itself.'}</p>
+      {talks ? <div ref={box} data-said className="no-bar mt-5 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">{lines.slice(-7).map((l, i) => <p key={`${call!.lines.length}-${i}`} className={cx('max-w-[92%] rounded-3xl px-5 py-3 text-[26px] font-medium leading-[33px]', l.who === 'us' ? 'self-start rounded-bl-md bg-brand text-white' : 'self-end rounded-br-md border border-line-strong bg-surface text-ink')}>{l.text}</p>)}</div>
+        : over ? <ul className="mt-6 min-h-0 flex-1 space-y-4 overflow-hidden">{[...last!.did, 'Every word is written down', ...(last!.booked ? ['The text is on the phone'] : [])].map((x) => <li key={x} className="tl-in flex items-center gap-4 text-[29px] font-medium leading-9"><Tick />{x}</li>)}</ul>
+        : <div className="mt-6 min-h-0 flex-1"><p className="text-[23px] leading-8 text-ink-gray">Ask what your customers ask:</p>{TRY.map((x) => <p key={x} className="mt-2 text-[31px] font-semibold leading-[42px]">&ldquo;{x}&rdquo;</p>)}</div>}
+      {talks && did.length > 0 && <ul className="mt-3 shrink-0 space-y-2">{did.slice(-2).map((x) => <li key={x} className="tl-in flex items-center gap-3.5 text-[28px] font-semibold leading-9"><Tick />{x}</li>)}</ul>}
+      {taps.length > 0 && <div className="mt-3 flex shrink-0 flex-col items-end gap-2.5">{taps.map((x) => <button key={x} type="button" onClick={() => void sayIt(x)} className="tl-in rounded-3xl rounded-br-md border-2 border-brand-line bg-surface px-6 py-3 text-right text-[25px] font-semibold leading-8 text-brand-link active:bg-brand-soft">{x}</button>)}</div>}
+      {(plays || !call) && <button type="button" onClick={go} className={cx('mt-4 flex h-[112px] shrink-0 items-center justify-center gap-5 rounded-full bg-[#17a34a] px-6 text-[31px] font-semibold text-white active:bg-[#12813a]', !call && 'kl-ring')}><Handset size={38} className="shrink-0 fill-white" strokeWidth={0} /><span className="truncate">{plays ? 'Your turn. Call.' : over ? 'Call again' : `Call ${business.split(' ').slice(0, 2).join(' ')}`}</span></button>}
+      {!call && !plays && <section aria-label="Ask AI" data-ai className="mt-4 flex shrink-0 items-center gap-1 rounded-3xl border border-line bg-surface py-1 pr-6 shadow-pop"><Voice size={132} /><div className="min-w-0 flex-1"><p className="line-clamp-1 text-[19px] leading-6 text-ink-gray">{a.heard}</p><p className={cx('font-semibold', a.line.length > 40 ? 'text-[23px] leading-[29px]' : 'text-[28px] leading-[34px]')}>{a.line}</p></div></section>}
     </div>
     <div style={{ left: 0, top: 962, width: 1080, height: 88 }}><Trades way="row" /></div>
     <Free h={140} />
-    <span className="sr-only">{first}</span>
   </>;
 }
+const Tick = () => <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-good text-white"><Check size={23} strokeWidth={3} /></span>;
 
 /** Design 6. */
 function Six({ open }: { open: boolean }) {
