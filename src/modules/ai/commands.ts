@@ -7,6 +7,8 @@ import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { usedAi } from '@/store/ai';
 import { answer } from './ask';
 import { PhoneTalk, type Why } from './call';
+import { buildBase, nameFrom } from './knowledge/build';
+import { inBase, named, openGaps, QUOTA } from './knowledge/look';
 import { buildOffice, nextRun, runOffice } from './office';
 import { addressOf, backTo, makePage, servicesIn, tellPage } from './page';
 import { MODES } from './parts';
@@ -18,6 +20,11 @@ const phone = (a: Args) => /\b(phone|calls?|voice|picks? up|ring)/.test(`${low(a
 /** The agent he means: the phone one, one by its name, or the one that answers the chats. */
 function chatAgent(c: Ctx, a: Args): ChatAgent { const l = c.store().chatAgents, w = low(a.which), x = (w && l.find((y) => y.name.toLowerCase().includes(w) || w.includes(y.name.toLowerCase()))) || l[0]; if (!x) throw new Problem('There\'s no agent for the chats yet. Should I make one?', { name: 'agent.new', args: {} }); return x; }
 function voiceAgent(c: Ctx, a: Args): VoiceAgent { const l = c.store().voiceAgents, w = low(a.which), x = (w && l.find((y) => y.name.toLowerCase() === w)) || l.find((y) => y.published) || l[0]; if (!x) throw new Problem('There\'s no agent for the phone yet.'); return x; }
+/** The knowledge base he means, by its name. Without a name: none. */
+function baseIn(c: Ctx, v: unknown) {
+  const w = low(v).replace(/\b(knowledge ?base|knowledge|base|the|my|our|for|one|called|about)\b/g, ' ').replace(/\s+/g, ' ').trim(), l = c.store().bases; if (!w) return undefined;
+  const x = l.find((b) => named(c.store(), b).toLowerCase() === w) ?? l.find((b) => { const n = named(c.store(), b).toLowerCase(); return n.includes(w) || w.includes(n); }); if (!x) throw new Problem(`There's no knowledge base called ${str(v)}.${l.length ? ` There's ${l.slice(0, 4).map((b) => named(c.store(), b)).join(', ')}.` : ''}`); return x;
+}
 const works = (c: Ctx) => { const u = c.store().aiUsage; if (usedAi(u) >= u.limit) throw new Problem(`The AI stopped: the limit of ${usd(u.limit)} for this month is reached. Raise it to ${usd(u.limit + 40)}?`, { name: 'ai.limit', args: { amount: u.limit + 40 } }); };
 const modeOf = (w: string): ChatAgent['mode'] | undefined => (/auto|by itself|alone|\bon\b|full/.test(w) ? 'auto' : /sugg|draft|write|press|check|first/.test(w) ? 'suggest' : /\boff\b|stop/.test(w) ? 'off' : undefined);
 
@@ -58,11 +65,26 @@ export const commands: Command[] = [
       const r = new PhoneTalk(c.store, v.id, why, { who, serviceId: service?.id }).play().finish(); if (!r) throw new Problem('The caller hung up before saying anything.');
       await focus(c, 'call', r.callId, { text: r.summary }); return { did: `${r.summary} What it did: ${r.did.join(', ') || 'answered the question'}` };
     } },
-  { name: 'knowledge.add', does: 'teaches the AI an answer, so it knows it from now on, in the chats and on the phone. Without a question it answers the newest one it couldn\'t', needs: { answer: 'his answer', 'question?': 'the question it belongs to' }, screen: '/ai/knowledge',
+  { name: 'knowledge.add', does: 'teaches the AI an answer, so it knows it from now on, in the chats and on the phone. Without a question it answers the newest one it couldn\'t', needs: { answer: 'his answer', 'question?': 'the question it belongs to', 'base?': 'the knowledge base, when he names one' }, screen: '/ai/knowledge',
     async run(a, c) {
       const s = c.store(), text = str(a.answer), q = str(a.question), open = s.gaps.filter((g) => !g.answer), words = (w: string) => new Set(w.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((x) => x.length > 3)), near = q ? open.find((g) => { const x = words(q), y = words(g.q); return [...x].filter((z) => y.has(z)).length >= Math.max(1, Math.ceil(Math.min(x.size, y.size) * 0.6)); }) : open[0]; if (!text) throw new Problem('What\'s the answer?');
-      if (!q && !near) throw new Problem('Which question is that the answer to?'); let k: Knowledge | undefined; if (near) { s.answerGap(near.id, text); k = c.store().knowledge.find((x) => x.q === near.q); } else k = s.addKnowledge(/[?]$/.test(q) ? q : `${q[0].toUpperCase()}${q.slice(1)}?`, text);
+      if (!q && !near) throw new Problem('Which question is that the answer to?'); let k: Knowledge | undefined; if (near) { s.answerGap(near.id, text); k = c.store().knowledge.find((x) => x.q === near.q); } else k = s.addKnowledge(/[?]$/.test(q) ? q : `${q[0].toUpperCase()}${q.slice(1)}?`, text, undefined, baseIn(c, a.base)?.id);
       await focus(c, 'knowledge', k!.id, { text: k!.q }); const agent = c.store().chatAgents[0], now = agent && c.store().tryAgent(agent.id, k!.q).text, left = c.store().gaps.filter((g) => !g.answer).length; return { did: `it knows now: "${k!.q}" "${k!.a}"${now && now.includes(text.replace(/[.!]$/, '')) ? ', and answers it like that' : ''}. ${left ? `${left} ${left === 1 ? 'question' : 'questions'} still without an answer` : 'Nothing is without an answer now'}`, point: { text: k!.q } };
+    } },
+  { name: 'knowledge.make', does: 'makes a new knowledge base, out of what he says and what stands here already: his services, his business, his web pages. An agent can be told to answer from it', needs: { 'name?': 'what it\'s called', 'words?': 'what the agents should know, in his words', 'from?': 'services, business or website', 'agent?': 'chats or phone, when that one should answer from it' }, screen: '/ai/knowledge',
+    async run(a, c) {
+      const words = str(a.words), from = low(a.from), take = { services: /serv|price|product|all|every/.test(from), business: /business|address|hours|about|all|every/.test(from), website: /web|site|page|all|every/.test(from) }, name = str(a.name), any = take.services || take.business || take.website;
+      if (!name && !words && !any) throw new Problem('What should it be about?'); if (c.store().bases.length >= QUOTA) throw new Problem(`There are ${QUOTA} already, that's the most. Take one out first.`); if (name && c.store().bases.some((b) => named(c.store(), b).toLowerCase() === name.toLowerCase())) throw new Problem(`There's one called ${name} already.`);
+      const id = words || any ? buildBase(words, take, name || nameFrom(words)).id : c.store().addBase(name).id, who = low(a.agent); let uses = ''; if (who) { if (phone({ which: who })) { const v = voiceAgent(c, {}); c.store().updateVoiceAgent(v.id, { kb: id }); uses = v.name; } else { const g = chatAgent(c, { which: who }); c.store().updateChatAgent(g.id, { kb: id }); uses = g.name; } }
+      const s = c.store(), b = s.bases.find((x) => x.id === id)!, k = inBase(s, id), n = k.knowledge.length; await focus(c, 'knowledge', id, { text: named(s, b) });
+      return { did: `${named(s, b)} is there${n ? `, with ${n} ${n === 1 ? 'question and its answer' : 'questions and answers'}` : ''}${k.texts.length ? `${n ? ' and' : ', with'} a text of yours` : ''}${n || k.texts.length ? '' : ', still empty'}.${uses ? ` ${uses} answers from it now.` : ''}`, point: 'knowledge.page' };
+    } },
+  { name: 'knowledge.open', does: 'opens the knowledge bases, or one of them, or looks up in them what they say about something', needs: { 'which?': 'its name', 'question?': 'what to look up' }, screen: '/ai/knowledge', looks: true,
+    async run(a, c) {
+      const s = c.store(), b = baseIn(c, a.which), q = str(a.question); if (q) { const r = s.askBases(q, b?.id), at = r.from && s.bases.find((x) => x.id === r.from!.base); if (r.known && at) await focus(c, 'knowledge', r.from!.entry ?? at.id, { text: named(s, at) }); return { did: r.known ? `${r.text}${at ? ` It stands in ${named(s, at)}, under "${r.from!.what}"` : ''}` : `nothing in there about "${q}"` }; }
+      if (!b) { await focus(c, 'knowledge', '', { text: 'Knowledge base' }); return { did: `${s.bases.length} of ${QUOTA}: ${s.bases.map((x) => `${named(s, x)}${openGaps(s, x.id).length ? ` (${openGaps(s, x.id).length} without an answer)` : ''}`).join(', ') || 'none yet'}`, point: 'knowledge.bases' }; }
+      const k = inBase(s, b.id), n = openGaps(s, b.id).length; await focus(c, 'knowledge', b.id, { text: named(s, b) }); const has = [[k.faq.length, 'question', 'questions'], [k.web.length, 'answer from the website', 'answers from the website'], [k.texts.length, 'text', 'texts'], [k.tables.length, 'table', 'tables'], [k.files.length, 'file', 'files']].filter(([x]) => x).map(([x, one, many]) => `${x} ${x === 1 ? one : many}`);
+      return { did: `${named(s, b)}: ${has.join(', ') || 'still empty'}${n ? `, and ${n} ${n === 1 ? 'question' : 'questions'} without an answer` : ''}`, point: 'knowledge.page' };
     } },
   { name: 'knowledge.gaps', does: 'shows what customers asked and the AI couldn\'t answer', screen: '/ai/knowledge', looks: true,
     async run(_a, c) { const l = c.store().gaps.filter((g) => !g.answer); await focus(c, 'gap', l[0]?.id ?? '', { text: 'Knowledge gaps' }); return { did: l.length ? `${l.length} without an answer: ${l.slice(0, 5).map((g) => `"${g.q}"`).join(', ')}` : 'it could answer everything so far' }; } },

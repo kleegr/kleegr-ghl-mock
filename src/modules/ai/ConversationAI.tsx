@@ -1,15 +1,16 @@
 /** Conversation AI: what the agents in the chats did, and the list of them. One agent opens over the whole window. */
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, Copy, LayoutGrid, List, MessageCircle, Plus, Trash2 } from 'lucide-react';
-import { Badge, Button, EmptyState, Tabs } from '@/components/ui/primitives';
+import { Copy, LayoutGrid, List, MessageCircle, Pencil, Plus, Power, PowerOff, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
+import { Button, EmptyState, Tabs } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { Modal } from '@/components/ui/Modal';
 import { useStore } from '@/store/useStore';
 import { useFocus } from '@/utils/useFocus';
 import { useTab } from '@/utils/useTab';
 import { cx } from '@/utils';
-import type { ChatAgent } from '@/types';
+import type { ChatAgent, ID } from '@/types';
+import { AgentList } from './AgentList';
 import { nameOf } from './askRead';
 import { ChatAgentPage } from './ChatAgentPage';
 import { TalkDrawer } from './TalkDrawer';
@@ -27,7 +28,7 @@ export function ConversationAI() {
   return (
     <div data-tour="aiAgents.page" className="px-6 pb-10 pt-6">
       <Head title="Conversation AI Agents" line="Create And Manage Multiple Agents For Your Business">
-        <Button variant="secondary" className="rounded-lg" onClick={() => navigate('/ai/knowledge')} data-tour="ai.knowledge"><BookOpen size={15} />Manage Knowledge Base</Button>
+        <Button variant="secondary" className="rounded-lg" onClick={() => navigate('/ai/knowledge')} data-tour="ai.knowledge"><SquareArrowOutUpRight size={15} />Manage Knowledge Base</Button>
         <Button className="rounded-lg" onClick={create} data-tour="ai.createAgent"><Plus size={16} />Create Agent</Button>
       </Head>
       <Tabs tabs={TABS} active={tab} onChange={setTab} className="mt-5" />
@@ -70,9 +71,9 @@ function Board() {
 }
 
 function Agents() {
-  const s = useStore(), navigate = useNavigate(), [q, setQ] = useState(''), [view, setView] = useState<'list' | 'cards'>('list'), [gone, setGone] = useState<ChatAgent | null>(null), l = s.chatAgents.filter((a) => a.name.toLowerCase().includes(q.toLowerCase()));
+  const s = useStore(), navigate = useNavigate(), [q, setQ] = useState(''), [view, setView] = useState<'list' | 'cards'>('list'), [gone, setGone] = useState<ID[]>([]), l = s.chatAgents.filter((a) => a.name.toLowerCase().includes(q.toLowerCase()));
   const marks = (a: ChatAgent) => <span className="flex gap-1.5">{a.channels.map((c) => <ChannelMark key={c} channel={c} />)}{!a.channels.length && <span className="text-13 text-ink-gray">None yet</span>}</span>, open = (a: ChatAgent) => navigate(`/ai/conversation/${a.id}`);
-  const copy = (a: ChatAgent) => s.addChatAgent({ ...a, name: `${a.name}, copy`, mode: 'off' });
+  const copy = (a: ChatAgent) => s.addChatAgent({ ...a, name: `${a.name}, copy`, mode: 'off' }), mode = (ids: ID[], m: ChatAgent['mode']) => ids.forEach((id) => s.updateChatAgent(id, { mode: m })), nothing = <EmptyState title={q ? 'No agent with that name' : 'No agents yet'} body={q ? undefined : 'Press Create Agent and say what it should do.'} />;
   return (
     <div className="mt-5">
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2.5">
@@ -80,21 +81,12 @@ function Agents() {
         <SearchBox value={q} onChange={setQ} label="Search agents" className="w-60" />
       </div>
       {view === 'list' ? (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-          <table className="w-full" data-tour="ai.agentsList"><thead><tr>{['Agent Name', 'Status', 'Type', 'Assigned channels', 'Last Updated', ''].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
-            <tbody>{l.map((a) => (
-              <tr key={a.id} data-id={a.id} onClick={() => open(a)} className="cursor-pointer hover:bg-surface-sunken">
-                <td className={cx(TD, 'font-medium')}>{a.name}</td><td className={TD}><ModePill mode={a.mode} /></td><td className={TD}>Prompt based</td><td className={TD}>{marks(a)}</td><td className={cx(TD, 'whitespace-nowrap')}>{onDate(a.updatedAt)}, {atHour(a.updatedAt)}</td>
-                <td className={cx(TD, 'whitespace-nowrap text-right')} onClick={(e) => e.stopPropagation()}><button type="button" aria-label={`Copy ${a.name}`} title="Copy" onClick={() => copy(a)} className="rounded p-2 text-ink-gray hover:bg-line hover:text-ink"><Copy size={16} /></button><button type="button" aria-label={`Delete ${a.name}`} title="Delete" onClick={() => setGone(a)} className="rounded p-2 text-ink-gray hover:bg-bad-soft hover:text-bad"><Trash2 size={16} /></button></td>
-              </tr>))}
-              {!l.length && <tr><td colSpan={6}><EmptyState title={q ? 'No agent with that name' : 'No agents yet'} body={q ? undefined : 'Press Create Agent and say what it should do.'} /></td></tr>}
-            </tbody></table>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((a) => <button key={a.id} type="button" data-id={a.id} onClick={() => open(a)} className="rounded-lg border border-line bg-surface p-4 text-left shadow-card hover:border-line-strong"><span className="flex items-center gap-3"><Face name={a.name} /><span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{a.name}</span><ModePill mode={a.mode} /></span><span className="mt-3 line-clamp-2 block text-13 text-ink-gray">{a.role}</span><span className="mt-3 block">{marks(a)}</span></button>)}</div>
-      )}
-      <p className="mt-3 text-13 text-ink-gray">{l.length} {l.length === 1 ? 'agent' : 'agents'}</p>
-      <Modal open={!!gone} onClose={() => setGone(null)} title={`Delete ${gone?.name ?? ''}?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone(null)}>Cancel</Button><Button variant="danger" onClick={() => { s.removeChatAgent(gone!.id); setGone(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">It stops answering at once. The talks it had stay in the inbox.</p></Modal>
+        <AgentList rows={l} tour="ai.agentsList" onOpen={open} empty={nothing} head={['Agent Name', 'Status', 'Type', 'Assigned channels', 'Last Updated']}
+          cells={(a) => <><td className={cx(TD, 'font-medium')}>{a.name}</td><td className={TD}><ModePill mode={a.mode} /></td><td className={TD}>Prompt based</td><td className={TD}>{marks(a)}</td><td className={cx(TD, 'whitespace-nowrap')}>{onDate(a.updatedAt)}, {atHour(a.updatedAt)}</td></>}
+          items={(a) => [{ label: 'Open', icon: Pencil, onPick: () => open(a) }, a.mode === 'off' ? { label: 'Turn on', icon: Power, onPick: () => mode([a.id], 'auto') } : { label: 'Turn off', icon: PowerOff, onPick: () => mode([a.id], 'off') }, { label: 'Copy', icon: Copy, onPick: () => copy(a) }, { label: 'Delete', icon: Trash2, danger: true, onPick: () => setGone([a.id]) }]}
+          bulk={[{ label: 'Turn on', onPick: (ids) => mode(ids, 'auto') }, { label: 'Turn off', tour: 'ai.bulk.off', onPick: (ids) => mode(ids, 'off') }, { label: 'Delete', bad: true, onPick: setGone }]} />
+      ) : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((a) => <button key={a.id} type="button" data-id={a.id} onClick={() => open(a)} className="rounded-lg border border-line bg-surface p-4 text-left shadow-card hover:border-line-strong"><span className="flex items-center gap-3"><Face name={a.name} /><span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{a.name}</span><ModePill mode={a.mode} /></span><span className="mt-3 line-clamp-2 block text-13 text-ink-gray">{a.role}</span><span className="mt-3 block">{marks(a)}</span></button>)}{!l.length && nothing}</div>}
+      {gone.length > 0 && <Modal open onClose={() => setGone([])} title={gone.length === 1 ? `Delete ${s.chatAgents.find((a) => a.id === gone[0])?.name ?? ''}?` : `Delete ${gone.length} agents?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone([])}>Cancel</Button><Button variant="danger" onClick={() => { gone.forEach((id) => s.removeChatAgent(id)); setGone([]); }}>Delete</Button></>}><p className="text-sm text-ink-muted">{gone.length === 1 ? 'It stops' : 'They stop'} answering at once. The talks {gone.length === 1 ? 'it' : 'they'} had stay in the inbox.</p></Modal>}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useStore } from '@/store/useStore';
 import { box, Confirm, Customer, Dots, Field, Panel, Pill, type Item } from './bits';
 import { AddressFields } from './ContactPicker';
 import { FindTime } from './FindTime';
+import { JobLists } from './JobLists';
 import { LineEditor, type Draft } from './LineEditor';
 import { FieldMap } from './map/FieldMap';
 import { Status } from './Status';
@@ -22,7 +23,7 @@ import { address, cash, clock, date, hours, INVOICE, JOB, many, month, nameOf, s
 
 /** One job: who, where, what, its visits, and the money on the right. */
 export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
-  const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [drop, setDrop] = useState<Visit | null>(null);
+  const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean; part?: 'checklist' } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [drop, setDrop] = useState<Visit | null>(null);
   useEffect(() => setTitle(job?.title ?? ''), [job?.title]);
   useEffect(() => { useShell.getState().setOwn(true); return () => useShell.getState().setOwn(false); }, []);
   if (!job) return null;
@@ -68,6 +69,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
                 </div>))}
               {!visits.length && !plan && <p className="text-sm text-ink-gray">No visits yet.</p>}
             </Panel>
+            <JobLists job={job} onOpen={(v) => setVisit({ id: v, part: 'checklist' })} />
             <History job={job} />
           </div>
           <div className="space-y-3">
@@ -90,7 +92,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
         </div>
       </div>
       {find && <FindTime jobId={id} onClose={() => setFind(false)} />}
-      {visit && <VisitPanel key={visit.id} id={visit.id} edit={visit.edit} onClose={() => setVisit(null)} />}
+      {visit && <VisitPanel key={visit.id} id={visit.id} edit={visit.edit} part={visit.part} onClose={() => setVisit(null)} />}
       {drop && <DropVisit v={drop} onClose={() => setDrop(null)} />}
       {gone && <Gone job={job} what={gone} onClose={() => setGone(null)} onDone={() => { if (gone === 'delete') onBack(); }} />}
     </div>

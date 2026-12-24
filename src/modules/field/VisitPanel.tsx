@@ -8,6 +8,7 @@ import { jobTotal, money } from '@/store/fieldMath';
 import { cx } from '@/utils';
 import { box, Confirm, Customer, Dot, Drawer, Face, Tick } from './bits';
 import { NEXT, Status } from './Status';
+import { Ticks } from './Ticks';
 import { TimeForm } from './TimeForm';
 import { act, useField, useNow } from './useField';
 import { areaName, leaves, over, windowOf } from './visit';
@@ -85,10 +86,6 @@ function Notes({ v }: { v: Visit }) {
   );
 }
 
-/** Also stands on the worker's phone. */
-export function Ticks({ v, big }: { v: Visit; big?: boolean }) {
-  return <>{v.checklist.map((c) => <Tick key={c.id} on={c.done} onChange={() => act().tickVisit(v.id, c.id)} tour="field.check" className={cx('border-b border-line last:border-b-0', big ? 'min-h-[44px]' : 'min-h-[42px]')}><span className={c.done ? 'text-ink-gray line-through' : ''}>{c.title}</span>{c.must && <span className="ml-1 text-xs text-bad" title="Has to be ticked">*</span>}</Tick>)}</>;
-}
 function Checklist({ v }: { v: Visit }) {
   const done = v.checklist.filter((c) => c.done).length;
   return <div><When v={v} /><h3 className="mt-4 text-sm font-semibold text-ink">Checklist</h3>{v.checklist.length ? <><p className="mb-2 mt-0.5 text-13 text-ink-gray">{done} of {many(v.checklist.length, 'item')} done</p><span className="mb-2 block h-1.5 overflow-hidden rounded-full bg-line"><i className="block h-full rounded-full bg-[#12b76a] transition-[width]" style={{ width: `${(done / v.checklist.length) * 100}%` }} /></span><Ticks v={v} /></> : <p className="mt-1 text-sm text-ink-gray">No checklist applies to this visit. They're made in Field Services Settings.</p>}</div>;

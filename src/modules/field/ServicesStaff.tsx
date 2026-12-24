@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, MapPin, Package, Pencil, Plus, Search, Trash2, User as Person, Wrench } from 'lucide-react';
+import { Ban, MapPin, Package, Pencil, Plus, Search, Trash2, Upload, User as Person, Wrench } from 'lucide-react';
 import type { ID, Product, ServiceArea, User } from '@/types';
 import { addDays, dayKey, startOfDay } from '@/data/hours';
 import { TOWNS } from '@/data/people';
@@ -10,17 +10,18 @@ import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { cx } from '@/utils';
 import { box, Confirm, Face, Field, Group, Head, Seg, Switch, Tick } from './bits';
+import { Import } from './Import';
 import { List, Two } from './List';
 import { FieldMap } from './map/FieldMap';
 import { Side } from './Side';
 import { act, useField } from './useField';
 import { cash, first, many, shortDay, span } from './words';
 
-const TABS = [{ id: 'staff', label: 'Staff' }, { id: 'areas', label: 'Service areas' }, { id: 'services', label: 'Services' }, { id: 'addons', label: 'Add-ons' }];
+const TABS = [{ id: 'staff', label: 'Staff' }, { id: 'areas', label: 'Service areas' }, { id: 'services', label: 'Services' }, { id: 'addons', label: 'Add-ons' }, { id: 'import', label: 'Import' }];
 
 export function ServicesStaff() {
   const [tab, setTab] = useTab('Services & staff', TABS);
-  return <Side active={tab} onPick={setTab} groups={[{ name: 'Coverage & staff', items: [{ id: 'staff', label: 'Staff', icon: Person }, { id: 'areas', label: 'Service areas', icon: MapPin }] }, { name: 'Catalog', items: [{ id: 'services', label: 'Services', icon: Wrench }, { id: 'addons', label: 'Add-ons', icon: Package }] }]}>{tab === 'staff' ? <Staff /> : tab === 'areas' ? <Areas /> : <Catalog key={tab} kind={tab === 'services' ? 'service' : 'product'} />}</Side>;
+  return <Side active={tab} onPick={setTab} groups={[{ name: 'Coverage & staff', items: [{ id: 'staff', label: 'Staff', icon: Person }, { id: 'areas', label: 'Service areas', icon: MapPin }] }, { name: 'Catalog', items: [{ id: 'services', label: 'Services', icon: Wrench }, { id: 'addons', label: 'Add-ons', icon: Package }, { id: 'import', label: 'Import', icon: Upload }] }]}>{tab === 'staff' ? <Staff /> : tab === 'areas' ? <Areas /> : tab === 'import' ? <Import onShow={setTab} /> : <Catalog key={tab} kind={tab === 'services' ? 'service' : 'product'} />}</Side>;
 }
 const Find = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <span className="relative"><Search size={15} className="absolute left-3 top-[11px] text-ink-gray" /><input aria-label="Search" placeholder="Search" value={value} onChange={(e) => onChange(e.target.value)} className="field h-9 w-[180px] rounded-md pl-9" /></span>;
 

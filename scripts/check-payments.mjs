@@ -8,7 +8,7 @@ import { ok, end } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
 
 const started = page('/payments'); // the row of businesses on top is drawn onto <html>: this stand-in for a browser needs a little more for that
-Object.assign(HTMLElement.prototype, { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, append(...l) { l.forEach((x) => this.appendChild(x)); } }); { const send = globalThis.dispatchEvent; globalThis.dispatchEvent = (e) => (e instanceof Event ? true : send(e)); }
+Object.assign(HTMLElement.prototype, { append(...l) { l.forEach((x) => this.appendChild(x)); } }); { const send = globalThis.dispatchEvent; globalThis.dispatchEvent = (e) => (e instanceof Event ? true : send(e)); }
 const p = await started, S = p.useStore.getState, cash = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' }), has = (what, ...w) => w.forEach((x) => ok(`${what}: "${x}" stands there`, p.has(x), p.words().slice(280, 1500)));
 const inv = (id) => S().invoices.find((v) => v.id === id), newest = () => S().invoices[0], talk = (id) => { const v = S().conversations.filter((c) => c.contactId === id).map((c) => c.id); return S().messages.filter((m) => v.includes(m.conversationId)); }, sum = (l) => Math.round(l.reduce((a, b) => a + b, 0) * 100) / 100;
 const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, e.message.slice(0, 1200)); } const bad = p.mistakes.splice(0).filter((m) => !/<nav> +html/.test(m)); if (bad.length) { ok(`${name}: no complaint from React`, false, bad.join(' | ')); } };
@@ -40,7 +40,7 @@ await step('change, copy, delete', async () => {
 });
 await step('discount, tax, number, repeats', async () => {
   await anew('/payments?new=invoice'); await p.type('Customer', 'Joel Klein'); await p.type('Item 1', 'Boiler'); await p.type('Price 1', '1000'); await p.press('Add Discount'); await p.type('Discount', '100'); await p.press('Add Tax'); await p.type('Tax in percent', '8.375'); has('counted', 'Amount Due$975.38'.slice(0, 10), '$975.38', '- $100.00');
-  const free = p.field('Invoice Number') ?? p.all('input').find((e) => /^\d{4}$/.test(e.value)); ok('the next number', !!free); await p.press('payments.save'); const v = newest(); ok('in the store', v.subtotal === 900 && v.tax === 75.38 && v.total === 975.38, JSON.stringify([v.subtotal, v.tax, v.total])); has('on the paper', 'Discount', 'Tax', '$975.38');
+  const free = p.field('Invoice Number') ?? p.all('input').find((e) => /^\d{4}$/.test(e.value)); ok('the next number', !!free); await p.press('payments.save'); const v = newest(); ok('in the store', v.subtotal === 900 && v.tax === 75.38 && v.total === 975.38, JSON.stringify([v.subtotal, v.tax, v.total])); has('on the paper', 'Discount', 'tax, 8.375%', '$975.38');
   await p.press('payments.edit'); ok('comes back the same', p.field('Discount').value === '100' && p.field('Tax in percent').value === '8.376' || p.field('Tax in percent').value === '8.375', p.field('Tax in percent').value); await p.type('Price 1', '2000'); await p.press('payments.save'); ok('tax goes along', Math.abs(inv(v.id).tax - 159.14) < 0.03 && inv(v.id).subtotal === 1900, JSON.stringify([inv(v.id).tax, inv(v.id).subtotal]));
 });
 await step('one price in three', async () => {

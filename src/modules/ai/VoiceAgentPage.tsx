@@ -1,7 +1,7 @@
 /** One phone agent, over the whole window: its job in plain words, what it may do, and a call to try it. Deploy says when it picks up. */
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, Clock, MessageSquareText, Mic, Pencil, PhoneCall, PhoneForwarded, Plus, Rocket, ScrollText, Wrench } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronDown, Clock, MessageSquareText, Mic, Pencil, PhoneCall, PhoneForwarded, Plus, Rocket, ScrollText, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { usePagePath } from '@/components/shell/useShell';
@@ -10,6 +10,7 @@ import { useFocus } from '@/utils/useFocus';
 import type { Hours, ID, VoiceAgent } from '@/types';
 import { cx } from '@/utils';
 import { Chip, OnOff, Switch, useOpen, Whole } from './parts';
+import { KnowledgePick } from './knowledge/Pick';
 import { TalkDrawer } from './TalkDrawer';
 import { TestCall } from './TestCall';
 
@@ -75,7 +76,7 @@ function Actions({ agent, set }: { agent: VoiceAgent; set: Set }) {
         <p className="mb-2 mt-4 text-xs font-semibold uppercase text-ink-gray">After the call</p>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line p-2.5 text-sm text-ink"><span className="inline-flex items-center gap-2"><MessageSquareText size={14} className="text-brand" />Text the caller the time</span><OnOff label="Text the caller after the call" on={agent.textAfter} onChange={(textAfter) => set({ textAfter })} tour="voice.textAfter" /></div>
       </Fold>
-      <Fold title="Knowledge Base" line="What it answers from"><button type="button" onClick={() => open({ path: '/ai/knowledge' })} className="inline-flex items-center gap-2 text-sm font-medium text-brand-link hover:underline"><BookOpen size={15} />{s.knowledge.length} questions and answers, {s.products.length} prices</button></Fold>
+      <Fold title="Knowledge Base" line="What it answers from"><KnowledgePick agent={agent} onChange={(kb) => set({ kb })} /></Fold>
       <Fold title="Post-Call" line="What's left of a call"><p className="text-13 leading-5 text-ink-muted">Every word, a summary and what it did stand in the inbox with the customer, and in the logs.</p><button type="button" onClick={() => open({ path: '/ai/logs' })} className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-brand-link hover:underline"><ScrollText size={15} />{calls} {calls === 1 ? 'call' : 'calls'} so far</button></Fold>
     </div>
   );

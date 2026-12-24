@@ -18,7 +18,7 @@ class Target0 {
   addEventListener(type, f, o) { const capture = typeof o === 'boolean' ? o : !!o?.capture; (this.ears ??= []).push({ type, f, capture }); }
   removeEventListener(type, f, o) { const capture = typeof o === 'boolean' ? o : !!o?.capture; this.ears = (this.ears ?? []).filter((e) => !(e.type === type && e.f === f && e.capture === capture)); }
   hear(e, capture) { for (const x of [...(this.ears ?? [])]) if (x.type === e.type && x.capture === capture && !e.still) { e.currentTarget = this; typeof x.f === 'function' ? x.f.call(this, e) : x.f.handleEvent(e); } }
-  dispatchEvent(e) { if (!(e instanceof Event0)) e = new Event0(e.type, { detail: e.detail, bubbles: false }); const way = []; for (let n = this; n; n = n.parentNode) way.push(n); way.push(globalThis.window); e.target ??= this; globalThis.event = e; for (const n of [...way].reverse()) if (!e.stopped) n.hear?.(e, true); for (const n of e.bubbles ? way : way.slice(0, 1)) if (!e.stopped) n.hear?.(e, false); globalThis.event = undefined; return !e.defaultPrevented; }
+  dispatchEvent(e) { if (!(e instanceof Event0) && e.constructor?.name === 'CustomEvent') e = new Event0(e.type, { detail: e.detail, bubbles: false }); const way = []; for (let n = this; n; n = n.parentNode) way.push(n); way.push(globalThis.window); e.target ??= this; globalThis.event = e; for (const n of [...way].reverse()) if (!e.stopped) n.hear?.(e, true); for (const n of e.bubbles ? way : way.slice(0, 1)) if (!e.stopped) n.hear?.(e, false); globalThis.event = undefined; return !e.defaultPrevented; }
 }
 class Node0 extends Target0 {
   constructor(type) { super(); this.nodeType = type; this.childNodes = []; this.parentNode = null; }

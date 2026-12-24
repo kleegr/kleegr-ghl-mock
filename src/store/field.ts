@@ -1,7 +1,8 @@
 import type { FieldRequest, ID, Invoice, Job, JobLine, ServiceArea, TimeEntry, Visit, VisitStatus } from '@/types';
 import { dayKey, MIN, nextOpen } from '@/data/hours';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
-import { areaOf, bestRoute, coverFor, jobMinutes, money, PLAIN_RULES, rulesOf, servicesOf, VISIT_WORDS, type FieldRules, type Plan } from './fieldMath';
+import { areaOf, bestRoute, coverFor, jobMinutes, jobTotal, live, money, over, servicesOf, type Plan } from './fieldMath';
+import { fillNote, labelsOf, onJob, PLAIN_RULES, rulesOf, STATUSES, usualLabel, VISIT_WORDS, type Checklist, type FieldRules, type Label, type OfficeNote } from './fieldRules';
 
 export { VISIT_WORDS };
 
@@ -24,14 +25,18 @@ export interface FieldSlice {
   /** Everything on the job, or only what isn't billed yet. */
   invoiceJob: (id: ID) => Invoice | undefined;
 
-  addVisit: (x: { jobId: ID; start: number; minutes?: number; userIds: ID[]; title?: string; anytime?: boolean; tell?: boolean }) => Visit;
+  /** said = the time in the words the customer picked: "Tuesday between 9 AM and 12 PM". */
+  addVisit: (x: { jobId: ID; start: number; minutes?: number; userIds: ID[]; title?: string; anytime?: boolean; tell?: boolean; said?: string }) => Visit;
   updateVisit: (id: ID, patch: Partial<Visit>) => void;
   /** Another hour, another person (null = nobody yet), or both. The customer hears it when tell is on. */
   moveVisit: (id: ID, to: { start?: number; userId?: ID | null; tell?: boolean }) => void;
   /** Writes the customer the time as it stands now. False when he doesn't want messages. */
   tellVisit: (id: ID) => boolean;
-  setVisitStatus: (id: ID, status: VisitStatus) => void;
+  /** label = the team's own word for it, when it isn't the usual one. */
+  setVisitStatus: (id: ID, status: VisitStatus, label?: ID) => void;
   tickVisit: (id: ID, itemId: ID) => void;
+  /** Writes, picks or dates a point of the checklist. Nothing = open again. */
+  fillVisit: (id: ID, itemId: ID, value: string) => void;
   addVisitNote: (id: ID, body: string) => void;
   removeVisit: (id: ID) => void;
 
@@ -55,6 +60,13 @@ export interface FieldSlice {
 
   fieldRules: FieldRules;
   setFieldRules: (patch: Partial<Omit<FieldRules, 'rev'>>) => void;
+  /** The words for the states, in their order. The first of a state is the usual one; a visit keeps the word it had. */
+  setLabels: (list: Label[]) => void;
+  /** Makes or changes a checklist. Visits that are still to come get it at once. */
+  putChecklist: (c: Omit<Checklist, 'id'> & { id?: ID }) => Checklist;
+  dropChecklist: (id: ID) => void;
+  /** Puts a list on this one job too. */
+  attachChecklist: (jobId: ID, listId: ID) => void;
 }
 
 export const fieldSlice = (set: Set, get: Get): FieldSlice => {
@@ -63,12 +75,23 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
   const jobOf = (v?: Visit) => get().jobs.find((j) => j.id === v?.jobId);
   const clockOf = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   /** "Tuesday at 2:00 PM", or with an arrival window "Tuesday between 2:00 PM and 2:30 PM". */
+  const day = (t: number) => spoken(t).replace(/ at .*$/, '');
   const promised = (t: number) => { const w = rulesOf(get()).window; return w ? `${spoken(t).replace(/ at .*$/, '')} between ${clockOf(t)} and ${clockOf(t + w * MIN)}` : spoken(t); };
-  const items = (j?: Job): Visit['checklist'] => { const mine = servicesOf(j); return rulesOf(get()).checklists.filter((l) => l.for === 'all' || l.for.some((p) => mine.includes(p))).flatMap((l) => l.items.map((x) => ({ id: newId('ck'), title: x.title, done: false, must: x.must }))); };
+  const items = (j?: Job): Visit['checklist'] => rulesOf(get()).checklists.filter((l) => onJob(l, j)).flatMap(fresh);
+  const fresh = (l: Checklist): Visit['checklist'] => l.items.map((x) => ({ ...x, id: newId('ck'), done: false, list: l.id }));
+  /** A list as it is now on a visit that's still to come: what was done already stays done. */
+  const renew = (v: Visit, l: Checklist, was: Checklist | undefined, on: boolean): Visit => {
+    const mine = (c: Visit['checklist'][number]) => c.list === l.id || (!c.list && !!was?.items.some((i) => i.title === c.title)), old = v.checklist.filter(mine), at = v.checklist.findIndex(mine); if (!on && !old.length) return v;
+    const now = on ? fresh(l).map((x, i) => { const had = old.find((c) => c.title === l.items[i].title) ?? old.find((c) => c.title === was?.items.find((y) => y.id === l.items[i].id)?.title); return had ? { ...x, id: had.id, done: had.done, value: had.value } : x; }) : old.filter((c) => c.done), rest = v.checklist.filter((c) => !mine(c));
+    return { ...v, checklist: at < 0 ? [...rest, ...now] : [...rest.slice(0, at), ...now, ...rest.slice(at)] };
+  };
+  const ahead = (v: Visit) => v.status === 'pending' || v.status === 'onway' || v.status === 'checkedin';
+  const office = (kind: OfficeNote, j: Job, title: string, body: string) => { if (rulesOf(get()).office[kind]) get().tell({ type: 'job', title, body: `${body}, ${nameOf(j.contactId)}`, link: '/field-services/jobs' }); };
+  const nameOf = (id: ID) => { const c = get().contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : 'somebody'; };
   const wants = (contactId?: ID) => { const c = get().contacts.find((x) => x.id === contactId); return !!c && !c.dnd; };
   const names = (ids: ID[]) => ids.map((i) => get().users.find((u) => u.id === i)?.name.split(' ')[0]).filter(Boolean).join(' and ');
   return {
-    addRequest: (x) => { const r: FieldRequest = { id: newId('req'), number: `REQ-${next(get().requests)}`, about: '', serviceIds: [], status: 'new', createdAt: nowIso(), ...x }; set((s) => ({ requests: [r, ...s.requests] })); get().tell({ type: 'job', title: 'New request', body: x.title, link: '/field-services/requests' }); get().emit('request.created', { contactId: x.contactId, ref: { kind: 'request', id: r.id } }); return r; },
+    addRequest: (x) => { const r: FieldRequest = { id: newId('req'), number: `REQ-${next(get().requests)}`, about: '', serviceIds: [], status: 'new', createdAt: nowIso(), ...x }; set((s) => ({ requests: [r, ...s.requests] })); if (rulesOf(get()).office.request) get().tell({ type: 'job', title: 'New request', body: x.title, link: '/field-services/requests' }); get().emit('request.created', { contactId: x.contactId, ref: { kind: 'request', id: r.id } }); return r; },
     updateRequest: (id, patch) => set((s) => ({ requests: replace(s.requests, id, patch) })),
     removeRequest: (id) => set((s) => ({ requests: s.requests.filter((r) => r.id !== id) })),
     jobFromRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const j = get().addJob({ contactId: r.contactId, title: r.title, lines: r.serviceIds.map((p) => ({ productId: p, name: '' })), requestId: id }); set((s) => ({ requests: replace(s.requests, id, { status: 'converted', jobId: j.id }) })); return j; },
@@ -85,22 +108,25 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
 
     addVisit: (x) => {
       const j = get().jobs.find((y) => y.id === x.jobId), minutes = x.minutes ?? (j ? jobMinutes(get(), j) : 60), v: Visit = { id: newId('vis'), jobId: x.jobId, title: x.title ?? j?.title ?? 'Visit', start: new Date(x.start).toISOString(), end: new Date(x.start + minutes * MIN).toISOString(), anytime: x.anytime, userIds: x.userIds, status: 'pending', notes: [], checklist: items(j) };
-      set((s) => ({ visits: [...s.visits, v], jobs: j?.action ? replace(s.jobs, j.id, { action: undefined }) : s.jobs })); if (j) { get().happened(j.contactId, 'job', `${v.title}, ${spoken(x.start)}${x.userIds.length ? `, with ${names(x.userIds)}` : ''}`, { kind: 'visit', id: v.id }); if (x.tell && wants(j.contactId) && !get().workflows.some((w) => w.status === 'published' && w.triggers?.some((t) => t.kind === 'visit.scheduled'))) get().write(j.contactId, `You're in for ${promised(x.start)}${x.userIds.length ? `, ${names(x.userIds)} is coming` : ''}. You'll get a text when we're on the way.`, { auto: 'Field services' }); get().emit('visit.scheduled', { contactId: j.contactId, ref: { kind: 'visit', id: v.id }, vars: { when: spoken(x.start), worker: names(x.userIds), service: v.title } }); } return v;
+      set((s) => ({ visits: [...s.visits, v], jobs: j?.action ? replace(s.jobs, j.id, { action: undefined }) : s.jobs })); if (j) { get().happened(j.contactId, 'job', `${v.title}, ${spoken(x.start)}${x.userIds.length ? `, with ${names(x.userIds)}` : ''}`, { kind: 'visit', id: v.id }); const note = rulesOf(get()).notes.scheduled, when = x.said ?? (x.anytime ? day(x.start) : promised(x.start)); if (x.tell && note.on && wants(j.contactId) && !get().workflows.some((w) => w.status === 'published' && w.triggers?.some((t) => t.kind === 'visit.scheduled'))) get().write(j.contactId, fillNote(note.text, { when, worker: names(x.userIds), service: v.title, first: get().contacts.find((c) => c.id === j.contactId)?.firstName }), { auto: 'Field services', channel: note.by }); get().emit('visit.scheduled', { contactId: j.contactId, ref: { kind: 'visit', id: v.id }, vars: { when: x.said ?? (x.anytime ? day(x.start) : spoken(x.start)), worker: names(x.userIds), service: v.title } }); } return v;
     },
     updateVisit: (id, patch) => set((s) => ({ visits: replace(s.visits, id, patch) })),
     moveVisit: (id, to) => {
       const v = get().visits.find((x) => x.id === id); if (!v) return; const len = +new Date(v.end) - +new Date(v.start), start = to.start ?? +new Date(v.start), users = to.userId === null ? [] : to.userId ? [to.userId, ...v.userIds.slice(1).filter((u) => u !== to.userId)] : v.userIds;
       set((s) => ({ visits: replace(s.visits, id, { start: new Date(start).toISOString(), end: new Date(start + len).toISOString(), userIds: users, ...(v.status === 'onway' ? { status: 'pending' as const } : {}), ...(to.start !== undefined ? { anytime: undefined } : {}) }) })); if (to.tell) get().tellVisit(id);
     },
-    tellVisit: (id) => { const v = get().visits.find((x) => x.id === id), j = jobOf(v); if (!v || !j || !wants(j.contactId)) return false; get().write(j.contactId, `Small change: ${names(v.userIds) || 'we'} will be there ${promised(+new Date(v.start))}. Is that all right?`, { auto: 'Field services' }); return true; },
-    setVisitStatus: (id, status) => {
-      const v = get().visits.find((x) => x.id === id), j = jobOf(v); if (!v || v.status === status) return; set((s) => ({ visits: replace(s.visits, id, { status }) }));
-      if (status === 'checkedin') v.userIds.forEach((u) => get().startTimer(id, u)); if (status === 'completed' || status === 'noshow') v.userIds.forEach((u) => get().stopTimer(id, u));
+    tellVisit: (id) => { const v = get().visits.find((x) => x.id === id), j = jobOf(v), note = rulesOf(get()).notes.moved; if (!v || !j || !note.on || !wants(j.contactId)) return false; get().write(j.contactId, fillNote(note.text, { when: v.anytime ? day(+new Date(v.start)) : promised(+new Date(v.start)), worker: names(v.userIds), service: v.title, first: get().contacts.find((c) => c.id === j.contactId)?.firstName }), { auto: 'Field services', channel: note.by }); return true; },
+    setVisitStatus: (id, status, word) => {
+      const v = get().visits.find((x) => x.id === id), j = jobOf(v), rules = rulesOf(get()), label = word && word !== usualLabel(rules, status).id ? word : undefined; if (!v || (v.status === status && v.label === label)) return; set((s) => ({ visits: replace(s.visits, id, { status, label }) })); if (v.status === status) return;
+      if (status === 'checkedin' && rules.clock) v.userIds.forEach((u) => get().startTimer(id, u)); if (status === 'completed' || status === 'noshow') v.userIds.forEach((u) => get().stopTimer(id, u));
       if (j) { if (status === 'completed') get().happened(j.contactId, 'job', `${v.title}: done`, { kind: 'visit', id }); get().emit('visit.status', { contactId: j.contactId, only: status, ref: { kind: 'visit', id }, vars: { worker: names(v.userIds), when: spoken(v.start), service: v.title } }); if (status === 'completed') get().emit('appointment.done', { contactId: j.contactId, ref: { kind: 'visit', id } }); }
+      if (j && status === 'completed') { office('completed', j, 'Visit completed', v.title); const mine = get().visits.filter((x) => x.jobId === j.id && live(x)); if (rules.billDone && jobTotal(j) > 0 && mine.every(over)) get().invoiceJob(j.id); }
+      if (j && status === 'noshow') office('noshow', j, 'Nobody was there', v.title); if (j && status === 'cancelled') office('cancelled', j, 'Visit cancelled', v.title);
       // "On my way" is pressed by a person, now. Tomorrow morning it wouldn't be true any more, so it doesn't wait for the quiet hours to end.
       if (j && status === 'onway' && nextOpen(Date.now(), get().account.hours) > Date.now()) { const late = get().runs.filter((r) => !r.endedAt && r.ref?.id === id && r.left.length === 1 && r.at > Date.now()); if (late.length) { set((s) => ({ runs: s.runs.map((r) => (late.some((l) => l.id === r.id) ? { ...r, at: Date.now(), rush: true } : r)) })); get().tick(); } }
     },
     tickVisit: (id, item) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, checklist: v.checklist.map((c) => (c.id === item ? { ...c, done: !c.done } : c)) } : v)) })),
+    fillVisit: (id, item, value) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, checklist: v.checklist.map((c) => (c.id === item ? { ...c, value: value.trim() ? value : undefined, done: !!value.trim() } : c)) } : v)) })),
     addVisitNote: (id, body) => { if (body.trim()) set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...v.notes] } : v)) })); },
     removeVisit: (id) => set((s) => ({ visits: s.visits.filter((v) => v.id !== id), timeEntries: s.timeEntries.filter((t) => t.visitId !== id) })),
 
@@ -126,5 +152,16 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
 
     fieldRules: PLAIN_RULES,
     setFieldRules: (patch) => set((s) => ({ fieldRules: { ...rulesOf(s), ...patch, rev: s.demoRevision } })),
+    setLabels: (list) => {
+      const was = rulesOf(get()), l = labelsOf({ words: was.words, labels: list }).map((x) => ({ ...x, name: (list.find((y) => y.id === x.id)?.name ?? x.name).trim() || VISIT_WORDS[x.of] })), words = { ...was.words }; STATUSES.forEach((of) => { words[of] = l.find((x) => x.of === of)!.name; });
+      const now = { ...was, words, labels: l, rev: get().demoRevision };
+      set((s) => ({ fieldRules: now, visits: s.visits.map((v) => { const id = v.label ?? usualLabel(was, v.status).id, there = l.some((x) => x.id === id && x.of === v.status), label = there && id !== usualLabel(now, v.status).id ? id : undefined; return label === v.label ? v : { ...v, label }; }) }));
+    },
+    putChecklist: (c) => {
+      const rules = rulesOf(get()), was = rules.checklists.find((x) => x.id === c.id), l: Checklist = { ...c, id: c.id || newId('cl') }; get().setFieldRules({ checklists: was ? rules.checklists.map((x) => (x.id === l.id ? l : x)) : [...rules.checklists, l] });
+      set((s) => ({ visits: s.visits.map((v) => (ahead(v) ? renew(v, l, was, onJob(l, s.jobs.find((j) => j.id === v.jobId))) : v)) })); return l;
+    },
+    dropChecklist: (id) => { get().setFieldRules({ checklists: rulesOf(get()).checklists.filter((x) => x.id !== id) }); set((s) => ({ jobs: s.jobs.map((j) => (j.lists?.includes(id) ? { ...j, lists: j.lists.filter((x) => x !== id) } : j)) })); },
+    attachChecklist: (jobId, listId) => { const l = rulesOf(get()).checklists.find((x) => x.id === listId), j = get().jobs.find((x) => x.id === jobId); if (!l || !j || onJob(l, j)) return; set((s) => ({ jobs: replace(s.jobs, jobId, { lists: [...(j.lists ?? []), listId] }), visits: s.visits.map((v) => (v.jobId === jobId && ahead(v) ? renew(v, l, undefined, true) : v)) })); },
   };
 };

@@ -1,7 +1,7 @@
 /** One chat agent, over the whole window. Left: tell it what to do, or try it as a customer. Right: what it is now. */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarDays, Check, ChevronDown, FlaskConical, Inbox, MessageSquareText, Pencil, Plus, RotateCcw, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronDown, FlaskConical, Inbox, MessageSquareText, Pencil, Plus, RotateCcw, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { Modal } from '@/components/ui/Modal';
@@ -14,6 +14,7 @@ import { cx } from '@/utils';
 import { waiting } from './ask';
 import { nameOf } from './askRead';
 import { tryReply, tryWords } from './tries';
+import { KnowledgePick } from './knowledge/Pick';
 import { AGENT_CHANNELS, ChannelMark, channelName, Chip, Face, MODES, Pill, Switch, TalkField, useBottom, useOpen, Whole } from './parts';
 
 /** Opens on what was done last: told something, or tried. */
@@ -126,7 +127,7 @@ function Settings({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
           <div><p className="flex items-center gap-2 text-sm text-ink"><UserRound size={15} className="text-brand" />Human Handover</p><SelectField label="Who gets what it can't answer" className="ml-6 mt-1.5 w-56" value={agent.handoverTo ?? ''} onChange={(v) => set({ handoverTo: v || undefined })} options={[{ value: '', label: 'Nobody yet' }, ...s.users.map((u) => ({ value: u.id, label: `Goes to ${u.name}` }))]} /></div>
         </div></Row>
         <Row label="Reply delay"><label className="inline-flex items-center gap-2 text-sm text-ink-muted"><input type="number" min={0} max={600} value={agent.delay} onChange={(e) => set({ delay: Math.max(0, Math.min(600, Number(e.target.value) || 0)) })} className="field w-20" aria-label="Reply delay in seconds" />Seconds</label></Row>
-        <Row label="Knowledge base"><button type="button" onClick={() => open({ path: '/ai/knowledge' })} className="inline-flex h-8 items-center gap-2 rounded-md border border-line-strong bg-surface px-2.5 text-13 font-medium text-ink-strong hover:bg-surface-sunken"><BookOpen size={14} />{s.knowledge.length} questions and answers</button>{s.gaps.some((g) => !g.answer) && <button type="button" onClick={() => open({ path: '/ai/knowledge?tab=gaps' })} className="ml-3 text-13 font-medium text-brand-link hover:underline">{s.gaps.filter((g) => !g.answer).length} it couldn't answer</button>}</Row>
+        <Row label="Knowledge base"><KnowledgePick agent={agent} onChange={(kb) => set({ kb })} /></Row>
         <div className="border-t border-line" />
         <Row label="Rules"><div className="space-y-2" data-tour="ai.rules">
           {agent.rules.map((r) => <div key={r}><Chip label={`Take out: ${r}`} onRemove={() => set({ rules: agent.rules.filter((x) => x !== r) })}>{r}</Chip></div>)}

@@ -647,13 +647,16 @@ export interface Job {
   /** Only these two are said by a person; everything else the system works out itself. */
   closed?: boolean; cancelled?: boolean; action?: string;
   notes: Note[]; requestId?: ID; estimateId?: ID; invoiceIds: ID[];
-  checklist?: { id: ID; title: string; done: boolean; must?: boolean }[];
+  /** Checklists put on this job by hand, besides the ones its services bring. */
+  lists?: ID[];
 }
+/** One point of a checklist on a visit. value = what was written, picked or the date. */
+export interface CheckItem { id: ID; title: string; done: boolean; must?: boolean; kind?: 'check' | 'text' | 'choice' | 'date'; options?: string[]; value?: string; list?: ID }
 export type JobStatus = 'unscheduled' | 'scheduled' | 'progress' | 'action' | 'ready' | 'closed' | 'cancelled';
 export type VisitStatus = 'pending' | 'onway' | 'checkedin' | 'completed' | 'noshow' | 'cancelled' | 'invalid';
 export interface Visit {
   id: ID; jobId: ID; title: string; start: string; end: string; anytime?: boolean; userIds: ID[];
-  status: VisitStatus; notes: Note[]; checklist: { id: ID; title: string; done: boolean; must?: boolean }[];
+  status: VisitStatus; /** The team's own word for that state, when it isn't the usual one. */ label?: ID; notes: Note[]; checklist: CheckItem[];
 }
 export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
 export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }
@@ -661,7 +664,8 @@ export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot;
 /* ── AI ──────────────────────────────────────────────────────────────── */
 export interface ChatAgent {
   id: ID; name: string; channels: Channel[]; mode: 'off' | 'suggest' | 'auto';
-  calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
+  /** Which knowledge base it answers from. None = the first one. */
+  kb?: ID; calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
   /** The talk that made it. */
   talk: { who: 'you' | 'ai'; text: string; picks?: string[] }[];
   /** Him as the customer, trying it out. */
@@ -671,13 +675,17 @@ export interface ChatAgent {
 export interface VoiceAgent {
   id: ID; name: string; voice: string; greeting: string; job: string; rules: string[]; published: boolean;
   /** Only when nobody picks up, or always. */
-  answers: 'backup' | 'always'; hours?: Hours; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
+  answers: 'backup' | 'always'; hours?: Hours; kb?: ID; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
   /** What it was told, and what it made of it. */
   talk?: ChatAgent['talk'];
 }
-export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' }
+export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' | 'text' | 'table'; /** Which knowledge base. None = the first one. */ base?: ID }
+/** One of several knowledge bases. No name = the business's own. links = the pages it read; none = all that are published. */
+export interface KnowledgeBase { id: ID; name: string; createdAt: string; updatedAt: string; links?: ID[] }
+/** A text, a table or a file in a knowledge base. A file that isn't plain text has no words here, and so nothing is answered from it. */
+export interface KnowledgeDoc { id: ID; base: ID; kind: 'text' | 'table' | 'file'; title: string; text?: string; head?: string[]; rows?: string[][]; size?: number; at: string }
 /** Something somebody asked and the AI didn't know. */
-export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; answer?: string }
+export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID; /** The knowledge base that was asked, when it wasn't an agent. */ base?: ID; answer?: string }
 export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID; /** The words, when they stand nowhere else. */ lines?: { who: 'caller' | 'us'; text: string }[] }
 /** One time an office agent worked. text = what it wrote. deed = what waits for a yes. */
 export interface OfficeRun { id?: ID; at: string; did: string; text?: string; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go }
@@ -705,7 +713,7 @@ export interface Answer {
   /** Questions that come next, or what it can do when it didn't understand. */
   next: string[];
 }
-export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
+export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
 /** One talk with Ask AI. rev: which visitor it belongs to. from: the ready one it goes on from. */
 export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; rev?: number; from?: ID }
 
@@ -744,7 +752,7 @@ export type FocusKind =
   | 'workflow' | 'run' | 'review' | 'task' | 'project' | 'ticket' | 'request' | 'job' | 'visit' | 'agent' | 'voice' | 'office' | 'gap' | 'knowledge' | 'list' | 'row'
   | 'page' | 'form' | 'product' | 'campaign' | 'call' | 'staff' | 'phone' | 'notification' | 'crowd' | 'status'
   /** Field services. The id is a person and a day, "u_3|2026-12-29": that day's route, that person's phone. */
-  | 'route' | 'worker' | 'course' | 'event' | 'login' | 'report'
+  | 'route' | 'worker' | 'setting' | 'course' | 'event' | 'login' | 'report'
   /** Commerce. An order is an invoice that came by itself, its id is that invoice's. */
   | 'order' | 'checkout' | 'coupon' | 'giftcard';
 export interface Focus { kind: FocusKind; id?: ID; n: number }
