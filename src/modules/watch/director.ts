@@ -9,7 +9,7 @@ import { useStore, type StoreState } from '@/store/useStore';
 import { allSteps } from '@/data/rules';
 import { awake, be, takeOne, useLive } from '@/people/live';
 import { OPEN, remindAt } from '@/data/hours';
-import { usd } from '@/store/base';
+import { spoken, usd } from '@/store/base';
 import { follow as lists, priceIt } from '@/modules/special/acts';
 
 export type Scene = 'messages' | 'form' | 'call' | 'pay' | 'estimate';
@@ -72,10 +72,20 @@ function whoFor(kind?: TriggerKind): Contact | undefined {
   const l = s.opportunities.filter((o) => o.status === 'open' && o.pipelineId === board().id && live.some((x) => x.id === o.stageId) && o.monetaryValue > 0).sort((a, b) => near(a.stageId) - near(b.stageId) || (kind === 'invoice.paid' ? 0 : b.monetaryValue - a.monetaryValue));
   for (const o of l) { const c = s.contacts.find((x) => x.id === o.contactId); if (c && !c.dnd && s.opportunities.filter((x) => x.contactId === c.id && x.status === 'open').length === 1) return c; } return s.contacts.find((c) => !c.dnd);
 }
+/** For everything that doesn't begin with somebody doing something: whose appointment, whose late bill, whose date on a list. */
+function occasion(w?: Workflow): { contactId: ID; ref?: Run['ref']; vars?: Run['vars'] } | undefined {
+  const s = S(), t = w?.triggers?.[0], now = Date.now(), ok = (id: ID) => s.contacts.some((c) => c.id === id && !c.dnd); if (!t || startOf(w)) return undefined;
+  if (/^appointment/.test(t.kind)) { const l = s.appointments.filter((a) => !a.blocked && ok(a.contactId) && a.status !== 'cancelled').sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)), a = (/before|booked/.test(t.kind) ? l.find((x) => +new Date(x.startTime) > now + 6 * 36e5) : [...l].reverse().find((x) => +new Date(x.endTime) < now)) ?? l[0]; return a && { contactId: a.contactId, ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } }; }
+  if (/^invoice/.test(t.kind)) { const v = s.invoices.find((x) => x.status === 'overdue' && ok(x.contactId)) ?? s.invoices.find((x) => x.status === 'sent' && ok(x.contactId)); return v && { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }; }
+  if (/^deal/.test(t.kind)) { const stage = s.pipelines.flatMap((p) => p.stages).find((x) => t.only && x.name.toLowerCase() === t.only.toLowerCase())?.id, o = s.opportunities.find((x) => x.status === 'open' && x.stageId === stage && ok(x.contactId)) ?? s.opportunities.find((x) => x.status === 'open' && ok(x.contactId)); return o && { contactId: o.contactId, ref: { kind: 'opportunity', id: o.id } }; }
+  if (t.kind === 'list.date') for (const l of s.lists) { const f = l.fields.find((x) => x.type === 'date' && (!t.only || x.name.toLowerCase() === t.only.toLowerCase())), who = l.fields.find((x) => x.type === 'customer'), r = f && who && [...l.rows].filter((x) => x.values[f.id] && +new Date(String(x.values[f.id])) > now && ok(String(x.values[who.id]))).sort((a, b) => +new Date(String(a.values[f.id])) - +new Date(String(b.values[f.id])))[0]; if (f && who && r) return { contactId: String(r.values[who.id]), ref: { kind: 'row', id: r.id }, vars: { when: new Date(String(r.values[f.id])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) } }; }
+  if (t.kind === 'document.signed') { const d = s.papers.find((x) => ok(x.contactId)); return d && { contactId: d.contactId, ref: { kind: 'document', id: d.id } }; }
+  return undefined;
+}
 /** Who does it and what he says, when nobody said it. */
 export function castFor(w?: Workflow): { who: string; words: string; paper?: Work } {
   const s = S(), kind = w?.triggers?.[0]?.kind, sure = kind === 'form.submitted' || kind === 'message.in' || kind === 'call.missed';
-  const paper = kind === 'estimate.accepted' || kind === 'invoice.paid', who = (w?.show?.who && known(w.show.who)) ?? (sure ? MADE_UP.find((n) => !byName(n)) : undefined) ?? full(whoFor(kind) ?? s.contacts[0]);
+  const paper = kind === 'estimate.accepted' || kind === 'invoice.paid', who = (w?.show?.who && known(w.show.who)) ?? (sure ? MADE_UP.find((n) => !byName(n)) : undefined) ?? full(s.contacts.find((c) => c.id === occasion(w)?.contactId) ?? whoFor(kind) ?? s.contacts[0]);
   return { who, ...(paper ? { paper: workOf(byName(who), kind!, w?.show?.amount) } : { paper: undefined }), words: w?.show?.words ?? (kind === 'message.in' ? `Hi, I need ${low(paidWork()?.name ?? 'an appointment')}. How soon can you?` : kind === 'form.submitted' ? ((o) => o?.find((x) => x === paidWork()?.name) ?? o?.[0])(whatOf(signUpForm(w))?.options) ?? paidWork()?.name ?? '' : '') };
 }
 
@@ -151,7 +161,7 @@ async function act(w: Workflow, play: Play, id: number): Promise<boolean> {
   } else if (kind === 'invoice.paid') {
     const c = person('Phone'), job = workOf(c, kind, w.show?.amount), v = S().invoices.find((x) => x.contactId === c.id && (x.status === 'sent' || x.status === 'overdue') && x.total === job.total) ?? S().addInvoice({ contactId: c.id, name: job.name, items: [{ name: job.name, unitPrice: job.total }], status: 'sent' });
     set({ contactId: c.id, refId: v.id }); if (!(await rest(2200, id))) return false; begin(c); set({ fresh: false, paidId: v.id }); S().payInvoice(v.id, 'card'); if (!(await rest(900, id))) return false; set({ scene: 'messages' });
-  } else { const c = person('Phone'); if (!(await rest(700, id))) return false; begin(c); S().tryWorkflow(w.id, c.id, { real: true, vars: { said: play.words ?? '' } }); }
+  } else { const c = person('Phone'); if (!(await rest(700, id))) return false; begin(c); set({ fresh: false }); const o = occasion(w); S().tryWorkflow(w.id, c.id, { real: true, ref: o?.contactId === c.id ? o.ref : undefined, vars: { ...(o?.contactId === c.id ? o.vars : {}), said: play.words ?? '' } }); }
   if (!runs()) S().tryWorkflow(w.id, get().contactId!, { real: true, vars: { said: play.words ?? '' } }); // it's off, or its words didn't fit: he wants to see it anyway
   return id === turn;
 }
