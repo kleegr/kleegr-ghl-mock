@@ -26,7 +26,7 @@ function hear() {
     for (const m of s.messages.slice(was.messages.length)) {
       if (m.event || m.draft || m.channel === 'call') continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, t = useTalk.getState(); if (!id || !s.contacts.some((c) => c.id === id)) continue;
       if (m.direction === 'inbound') { if (t.ids.includes(id)) until = now + 5000; continue; }
-      if (pend && now - pend.at < 600) { if (t.from !== pend.from) until = 0, useTalk.setState({ place: pend.place, box: pend.box, from: pend.from, ids: [id] }, true); else if (!t.ids.includes(id)) useTalk.setState({ ids: [...t.ids, id] }); }
+      if (pend && now - pend.at < 600) { if (t.from !== pend.from) until = 0, useTalk.setState({ place: pend.place, box: pend.box, /* the same talk goes on in the same card */ from: pend.place && t.place === pend.place && t.ids.length === 1 && t.ids[0] === id ? t.from : pend.from, ids: [id] }, true); else if (!t.ids.includes(id)) useTalk.setState({ ids: [...t.ids, id] }); }
       else if (now < until && !t.ids.includes(id)) useTalk.setState({ ids: [...t.ids, id] });
     }
   });
