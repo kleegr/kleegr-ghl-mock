@@ -43,7 +43,7 @@ export function find(t: Target, within: ParentNode = root()): HTMLElement | null
   let best: HTMLElement | null = null, score = 0;
   for (const e of all('button,a,[role],label,input,select,textarea,td,th,li,h1,h2,h3,h4,p,span,div')) {
     const w = words(e) || norm(e.getAttribute('aria-label') || (e as HTMLInputElement).placeholder || ''); if (!w || w.length > text.length + 90 || !w.includes(text)) continue;
-    let s = text.length / w.length; if (w === text) s += 1; if (e.matches(PRESS)) s += 0.7; if (near) { let p: HTMLElement | null = e, ok = false; for (let i = 0; i < 6 && p; i++, p = p.parentElement) if (words(p).includes(near)) { ok = true; s += (6 - i) * 0.1; break; } if (!ok) s -= 1; }
+    let s = text.length / w.length; if (w === text) s += 1; if (e.matches(PRESS)) s += 0.7; if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0) s -= 0.3; /* the short one in a list, cut off: the whole one is meant */ if (near) { let p: HTMLElement | null = e, ok = false; for (let i = 0; i < 6 && p; i++, p = p.parentElement) if (words(p).includes(near)) { ok = true; s += (6 - i) * 0.1; break; } if (!ok) s -= 1; }
     if (s > score) { score = s; best = e; }
   }
   return best;

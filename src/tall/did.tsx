@@ -33,5 +33,5 @@ export function useRows(): { tile: Tile; big: ReactNode; small: string }[] {
 export function Did() {
   const l = useRows().slice(-4);
   if (!l.length) return <p className="pt-[62px] text-center text-[46px] font-semibold leading-[56px] tracking-[-0.02em]">Say it, and it happens.</p>;
-  return <><h3 className="text-[24px] font-semibold leading-[30px] text-brand-link">Kleegr did this by itself</h3><ul className="mt-3 grid grid-cols-2 gap-x-8 gap-y-2.5">{l.map((x) => <li key={x.tile} className="tl-in flex min-w-0 items-center gap-3 text-[29px] font-semibold leading-[44px]"><Check size={28} strokeWidth={3} className="shrink-0 text-good" /><span className="truncate">{x.big}</span></li>)}</ul></>;
+  return <><h3 className="text-[24px] font-semibold leading-[30px] text-brand-link">Kleegr did this by itself</h3><ul className="mt-3 grid grid-cols-2 gap-x-8 gap-y-2.5">{l.map((x) => <li key={x.tile} className="tl-in flex min-w-0 items-center gap-3 text-[29px] font-semibold leading-[44px]"><Check size={28} strokeWidth={3} className="shrink-0 text-good" /><span className="truncate">{x.tile === 'tasks' && typeof x.big === 'string' ? x.big.split(',')[0] : x.big}</span></li>)}</ul></>;
 }

@@ -73,7 +73,7 @@ const Wave = ({ on, size = 72 }: { on: boolean; size?: number }) => <span classN
 export function useAi(most: number) {
   const t = useTalk(), v = t?.get(), rest = !v || v.state === 'rest', again = !!v?.paused, line = rest ? (again ? 'Press to go on.' : 'So, what do you do?') : v.line, heard = v?.note || (rest ? 'Press here and talk' : v.heard ? v.heard : 'I\'m listening');
   const taps = rest ? [] : answers(v.line, tradeButtons().map((x) => x.label), bothers()).slice(0, most);
-  return { t, line, heard, rest, taps, doing: v?.doing ?? '', ears: !!v?.ears && !rest };
+  return { t, line, heard, /** his own words, nothing else */ said: rest ? '' : v.heard, rest, taps, doing: v?.doing ?? '', ears: !!v?.ears && !rest };
 }
 export const Tap = ({ x, t, big }: { x: string; t?: Talk; big?: boolean }) => <button type="button" onClick={() => void t?.type(x)} className={cx('tl-in whitespace-nowrap rounded-full border-2 border-brand-line bg-surface text-left font-semibold text-brand-link active:bg-brand-soft', big ? 'min-h-[72px] px-8 py-3 text-[27px] leading-8' : 'min-h-[60px] px-6 py-2 text-[23px] leading-7')}>{x}</button>;
 
@@ -199,10 +199,10 @@ function Six({ open }: { open: boolean }) {
 }
 
 export function Tall() {
-  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design !== 8), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
+  const { design, wall, talked } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design !== 8), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
   // before he picked something the wall stands open too
-  const open = (design === 6 || design === 8) && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
-  useEffect(() => { if (plays) setTouched(false); }, [plays]);
+  const open = (design === 6 || design === 8) && (plays || wall || !(touched || (design === 8 && talked))), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
+  useEffect(() => { if (plays) { setTouched(false); useTall.setState({ talked: false }); } }, [plays]);
   const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && ((design !== 6 && design !== 8) || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);
   useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('tl', !!design); for (const [k, v] of [['x', p.x], ['y', p.y], ['w', p.w], ['h', p.h]] as const) r.style.setProperty(`--tl-${k}`, `${v}px`); r.style.setProperty('--tl-z', String(p.zoom)); dispatchEvent(new Event('resize')); }, [design, p.x, p.y, p.w, p.h, p.zoom]);

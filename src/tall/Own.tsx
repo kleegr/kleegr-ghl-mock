@@ -108,7 +108,7 @@ export function Own({ open }: { open: boolean }) {
   // signing up takes the whole middle: right to his name, and the keys come up at the bottom
   useEffect(() => { if (!signs) { set({ to: null, words: '' }); return; } useClose.getState().put({ step: 'who' }); a.t?.still(true); const t = setTimeout(() => { const e = inputs().find((y) => !y.value); if (e) { e.focus(); set({ mine: true, to: e, words: e.value }); } }, 450); return () => { clearTimeout(t); a.t?.still(false); }; }, [signs]); // eslint-disable-line react-hooks/exhaustive-deps
   // he says something, or it does something: it has the control again
-  useEffect(() => { if (a.doing || a.heard) set({ mine: false }); }, [a.doing, a.heard]);
+  useEffect(() => { if (a.rest || !(a.doing || a.said)) return; set({ mine: false }); useTall.setState({ talked: true }); }, [a.doing, a.said, a.rest]);
 
   const path = useRef(pathname), steps = useSteps(); path.current = pathname; useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
 
@@ -117,9 +117,9 @@ export function Own({ open }: { open: boolean }) {
   const stop = () => { if (plays) Show.pause(!paused); else a.t?.cut(); };
   const again = () => { if (plays) Show.again(); else showAgain(); };
   const back = () => { if (plays) Show.again(1); else if (signs) go('/'); else stepBack(); };
-  const over = () => { if (plays) { Show.again(99); return; } startOver(() => { a.t?.next(); useTall.setState({ wall: true }); }); };
+  const over = () => { if (plays) { Show.again(99); return; } startOver(() => { a.t?.next(); useTall.setState({ wall: true, talked: false }); }); };
   const status = signs ? 'Your free demo' : plays ? (paused ? 'It waits for you' : 'It plays by itself') : ai ? 'The AI has control' : 'You have control';
-  const now = signs ? 'Only Kleegr gets this. Close it, and your Kleegr is back.' : plays ? line || 'Touch anything. It\'s yours.' : ai ? a.doing || (a.ears ? 'It listens to you' : 'It works in Kleegr') : 'Touch anything in Kleegr. The AI waits.';
+  const now = signs ? 'Only Kleegr gets this. Close it, and your Kleegr is back.' : plays ? line || 'Touch anything. It\'s yours.' : ai ? (a.doing ? 'It works in your Kleegr' : 'It listens to you') : 'Touch anything in Kleegr. The AI waits.';
 
   return <>
     <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: OWN.top }} className="flex items-center gap-6 bg-white pl-8 pr-4">
