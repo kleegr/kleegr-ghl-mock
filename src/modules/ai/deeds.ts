@@ -20,7 +20,7 @@ const end = (w: string) => (/[.?!]$/.test(w) ? w : `${w}.`);
 export function toYou(words: string): string {
   let w = words.trim().replace(/^(that|to say( that)?|saying( that)?|and say( that)?|:|,)\s*/i, '');
   if (/^(if|whether) /i.test(w)) w = w.replace(/^(if|whether) (he|she|they) (can|could|wants?|needs?|has|have|is|are|will) ?/i, (_a, _b, _c, v: string) => (/wants?|needs?|has|have/i.test(v) ? `do you ${v.replace(/s$/i, '').replace(/^ha$/i, 'have')} ` : `${v.replace(/^is$/i, 'are')} you `)).replace(/[.?]*$/, '?');
-  else if (/^to (call|come|send|bring|pay|write|text|pick|sign|confirm|check|look|answer|let|give|be|leave|wait) /i.test(`${w} `)) w = w.replace(/^to /i, 'please ');
+  else if (/^to (call|come|send|bring|pay|write|text|pick|sign|confirm|check|look|answer|let|give|be|leave|wait|move|open|close|stop|wear|park|clean|take|keep|get|make|go|stay|put|use|fill|return|read|ring|meet|start|finish|order|buy|measure|try|remember|watch|turn) /i.test(`${w} `)) w = w.replace(/^to /i, 'please ');
   else if (/^(about|for) /i.test(w)) w = `a quick word ${w}`;
   w = w.replace(/\b(he|she|they)('s| is| are|'re) /gi, "you're ").replace(/\b(he|she|they) (should|has to|needs to|must) /gi, 'please ').replace(/\b(he|she) (has|needs|wants|owes)\b/gi, (_a, _p, v: string) => `you ${v.replace(/^has$/i, 'have').replace(/s$/i, '')}`).replace(/\b(he|she|they|him|them)\b/gi, 'you').replace(/\b(his|her|their)\b/gi, 'your');
   return end(cap(w.trim()));

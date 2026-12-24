@@ -79,10 +79,10 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
     chat(c, [[
       { words: `Hi, any news about ${it}?` }, { me: true, words: est ? `Yes, just finished it. Here's everything on one page.` : 'We\'re on it. You hear from me before the end of the day.', file: est ? `Estimate ${est.number}.pdf` : undefined }, { words: 'Perfect, thank you', face: '👍' },
     ], [
-      { words: `Good morning, it's about ${it}. Call me when you have a minute?` }, { me: true, words: 'Good morning! I call you at eleven, is that good?' }, { words: 'Perfect' }, { me: true, words: 'Good talking to you. I wrote down everything you said, and it\'s all in your file. Thank you!', face: '👍' },
+      { words: `Good morning, it's about ${it}. Call me when you have a minute?` }, { me: true, words: 'Good morning! I call you in five minutes, is that good?' }, { words: 'Perfect' }, { me: true, words: 'Good talking to you. I wrote down everything you said, and it\'s all in your file. Thank you!', face: '👍' },
     ], [
       { me: true, words: `Hi ${c.firstName}, I have what you asked for about ${it}. When is a good time?` }, { words: 'Tonight after 8' }, { me: true, words: 'Great, I write you at 8.', face: '👍' },
-    ]][k], now - [27 * HOUR, 3.2 * DAY, 6.1 * DAY][k], k === 2 ? { muted: true } : {}); k++;
+    ]][k], k ? weekday(at(addDays(today, k === 1 ? -3 : -6), k === 1 ? 620 : 910)) : now - 27 * HOUR, k === 2 ? { muted: true } : {}); k++;
   }
 
   // ── a second group: a customer together with the people who take care of him ──
@@ -94,7 +94,7 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
     ], now > at(today, 640) ? at(today, 556) : weekday(at(addDays(today, -1), 556)));
   }
   const team = conversations.find((c) => c.id === 'conv_group');
-  if (team) { team.pinned = true; const l = messages.filter((m) => m.conversationId === team.id); l[1]?.body && (l[1].reactions = [{ emoji: '👍', by: 'me' }]); }
+  if (team) { team.pinned = true; const l = messages.filter((m) => m.conversationId === team.id); if (l[0] && +new Date(l[0].createdAt) >= today && now > at(today, 530)) { l.forEach((m, i) => { m.createdAt = new Date(at(today, 484) + i * 4 * MIN).toISOString(); }); team.lastMessageAt = l[l.length - 1].createdAt; } /* "Good morning" stands in the morning, whenever the demo starts */ l[1]?.body && (l[1].reactions = [{ emoji: '👍', by: 'me' }]); }
   else if (staff.length > 2) chat({ group: { name: `${d.account.name}, team`, members: staff.slice(1, 5).map((u) => u.name) }, key: 'group_1' }, [
     { from: staff[1].name, words: `Good morning. ${d.account.work.many} for today are in the calendar.` }, { from: staff[2].name, words: 'Got it, leaving now', face: '👍' }, { from: (staff[3] ?? staff[1]).name, words: `Does anybody have the key for ${d.contacts[8]?.street ?? 'Maple Lane'}?` }, { from: staff[1].name, words: 'It\'s in the office, top drawer' }, { from: (staff[3] ?? staff[1]).name, words: 'Thanks' },
   ], now - 95 * MIN, { pinned: true });

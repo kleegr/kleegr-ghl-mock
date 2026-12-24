@@ -89,7 +89,7 @@ export const SIGN = 'M12 58 C 30 18, 44 18, 40 52 S 58 72, 72 40 S 92 28, 96 54 
 /** Really does it, in the store. The visitor's own press comes through here too. */
 export function act(id: ID, d: Deed, o: { pick?: number; stars?: number; words?: string; signature?: string } = {}): string {
   const s = S(), c = contact(id); if (!c) return '';
-  if (d.do === 'pay') { const v = s.invoices.find((x) => x.id === d.id); if (v && v.status !== 'paid') s.payInvoice(v.id, 'card'); return 'paid'; }
+  if (d.do === 'pay') { if (s.checkouts.some((x) => x.id === d.id)) { s.finishCheckout(d.id); return 'paid'; } const v = s.invoices.find((x) => x.id === d.id); if (v && v.status !== 'paid') s.payInvoice(v.id, 'card'); return 'paid'; }
   if (d.do === 'sign') { s.signPaper(d.id, { signature: o.signature ?? SIGN }); return 'signed'; }
   if (d.do === 'yes') { s.answerEstimate(d.id, true); return 'yes'; }
   if (d.do === 'review') { const p = personOf(c), stars = o.stars ?? (p.manner === 'careful' ? 4 : 5); s.addReview({ contactId: id, rating: stars, text: o.words ?? s.plan.reviews.find((r) => r.stars === stars && !s.reviews.some((x) => x.text === r.words))?.words ?? { warm: 'Such nice people. They wrote back in a minute, and everything was the way they said.', short: 'good work, fair price', careful: 'Good work. I waited a day longer than planned, but they told me before.', busy: 'Quick, no headaches.', formal: 'Reliable, clear in writing, and on time.' }[p.manner] }); return 'reviewed'; }
@@ -121,7 +121,7 @@ let lastShown = 0;
 
 function arrives(m: Message) {
   const s = S(), id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (!id || !c || c.dnd) return;
-  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (live.hush && !mine && !crowd && id !== live.star) return; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
+  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (live.hush && !mine && !crowd && id !== live.star) return; if (waiting > 14 && !mine) return; if (live.sheet[id] && !mine && !crowd && (m.auto || m.channel === 'email')) return; /* he's just paying or signing: the receipt that goes out by itself doesn't cut off what he says about it */ drop(id); const now = performance.now();
   if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && (now - lastShown > 7000 || (phones.off && (live.small || !m.auto))))) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });

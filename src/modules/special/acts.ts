@@ -110,14 +110,19 @@ export function wouldMove(job: string, step: string, days: number): Moved[] {
   return l.slice(i).filter((x) => x['Stands at'] !== 'Done').map((x) => ({ step: x, from: shift(String(x.From), days), to: shift(String(x.To), days) }));
 }
 const shift = (iso: string, days: number) => new Date(workday(days, startOfDay(+new Date(iso)))).toISOString();
+/** What stands on the calendar for such a step ("Cabinets come in", the customer, that same day) goes to the new day with it, the hour stays. */
+export function visitsWith(l: Moved[]): { id: ID; title: string; start: string; end: string }[] {
+  if (!l.length) return []; const d = read(), his = site(String(l[0].step.Job))?.Customer, stems = (t: unknown) => low(String(t)).split(/[^a-z]+/).filter((w) => w.length > 2 && w !== 'and').map((w) => w.replace(/s$/, ''));
+  return l.flatMap((m) => S().appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && (a.contactId === his || a.contactId === m.step.Who) && d.day(a.startTime) === d.day(m.step.From) && stems(m.step.Step).some((w) => stems(a.title).includes(w))).map((a) => { const by = (d.day(m.from) - d.day(m.step.From)), go = (t: string) => { const x = new Date(t); x.setDate(x.getDate() + by); return x.toISOString(); }; return { id: a.id, title: a.title, start: go(a.startTime), end: go(a.endTime) }; }));
+}
 /** Who has to know: the ones on those steps, and the customer. */
 export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
   if (!l.length) return []; const d = read(), s = site(String(l[0].step.Job)), out = new Map<ID, string>(), house = String(l[0].step.Job).split(',')[0];
-  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${low(String(m.step.Step))} is now ${dayWord(m.from)}. Does that work for you?`); }
+  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${low(String(m.step.Step))} ${/s$/.test(String(m.step.Step)) && !/^(close|take|dig|hang|put)\b/i.test(String(m.step.Step)) ? 'are' : 'is'} now ${dayWord(m.from)}. Does that work for you?`); }
   if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, one day changes: "${low(String(l[0].step.Step))}" is now ${dayWord(l[0].from)}, not ${dayWord(l[0].step.From)}. ${l.length > 1 ? 'Everything after it moves along, and e' : 'E'}verybody who works there knows.`); return [...out].map(([id, words]) => ({ id, words }));
 }
 export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
-  const l = wouldMove(job, step, days), who = whoHasToKnow(l); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;
+  const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;
 }
 /** A step is done: the bill that hangs on it goes out, and the next one hears that he can come. */
 export function stepDone(job: string, step: string): { bill?: string; next?: string } {

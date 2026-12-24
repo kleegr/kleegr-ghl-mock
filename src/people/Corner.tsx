@@ -3,6 +3,7 @@
  * page shows what went out to him, that he got it, that he's writing, and then his words. Is his talk open on the
  * page already, everything happens there and the corner stays empty.
  */
+import { cartSum } from '@/store/commerce';
 import { useMemo, useState } from 'react';
 import { CalendarCheck, Check, CheckCheck, CreditCard, Eye, FileText, Mic, Send, Star, X } from 'lucide-react';
 import type { ID, Message } from '@/types';
@@ -25,9 +26,9 @@ export function Tick({ m }: { m: Message }) { return m.status === 'sent' ? <><Ch
 
 /** He opens what he got, pays, signs, picks an hour or gives his stars, and one watches him do it. */
 export function Does({ contactId, sheet, className }: { contactId: ID; sheet: Sheet; className?: string }) {
-  const s = useStore.getState(), first = useStore((x) => x.contacts.find((c) => c.id === contactId)?.firstName) || 'He', v = sheet.kind === 'pay' ? s.invoices.find((x) => x.id === sheet.id) : undefined, free = useMemo(() => useStore.getState().freeTimes(useStore.getState().calendars[0]?.id, 4), []), step = sheet.step, done = step === 2;
-  const it = { pay: 'the invoice', yes: 'the estimate', sign: 'the paper', book: 'the free hours', review: 'the page for the review', confirm: 'it' }[sheet.kind], Icon = done ? Check : step === 0 ? Eye : { pay: CreditCard, yes: FileText, sign: FileText, book: CalendarCheck, review: Star, confirm: Check }[sheet.kind];
-  const says = step === 0 ? `${first} opened ${it}` : done ? { pay: `Paid${v ? ` ${usd(v.total)}` : ''}`, yes: `${first} said yes`, sign: 'Signed', book: sheet.pick !== undefined && free[sheet.pick] ? `Booked ${spoken(free[sheet.pick])}` : 'Booked', review: 'Five stars', confirm: 'Yes' }[sheet.kind] : { pay: `${first} is paying`, yes: `${first} presses "Yes, go ahead"`, sign: `${first} is signing`, book: `${first} picks an hour`, review: `${first} gives his stars`.replace('his stars', 'stars'), confirm: `${first} says yes` }[sheet.kind];
+  const s = useStore.getState(), first = useStore((x) => x.contacts.find((c) => c.id === contactId)?.firstName) || 'He', cart = sheet.kind === 'pay' ? s.checkouts.find((x) => x.id === sheet.id) : undefined, v = sheet.kind === 'pay' ? (cart ? { total: cartSum(cart) } : s.invoices.find((x) => x.id === sheet.id)) : undefined, free = useMemo(() => useStore.getState().freeTimes(useStore.getState().calendars[0]?.id, 4), []), step = sheet.step, done = step === 2;
+  const it = { pay: cart ? 'the cart' : 'the invoice', yes: 'the estimate', sign: 'the paper', book: 'the free hours', review: 'the page for the review', confirm: 'it' }[sheet.kind], Icon = done ? Check : step === 0 ? Eye : { pay: CreditCard, yes: FileText, sign: FileText, book: CalendarCheck, review: Star, confirm: Check }[sheet.kind];
+  const says = step === 0 ? `${first} opened ${it}` : done ? { pay: `${cart ? 'Ordered and paid' : 'Paid'}${v ? ` ${usd(v.total)}` : ''}`, yes: `${first} said yes`, sign: 'Signed', book: sheet.pick !== undefined && free[sheet.pick] ? `Booked ${spoken(free[sheet.pick])}` : 'Booked', review: 'Five stars', confirm: 'Yes' }[sheet.kind] : { pay: `${first} is paying`, yes: `${first} presses "Yes, go ahead"`, sign: `${first} is signing`, book: `${first} picks an hour`, review: `${first} gives his stars`.replace('his stars', 'stars'), confirm: `${first} says yes` }[sheet.kind];
   return (
     <div data-tour="people.does" aria-live="polite" className={cx('rounded-lg border px-3 py-2.5 text-sm transition-colors', done ? 'border-transparent bg-good-soft text-ink' : 'border-line bg-surface text-ink-strong', className)}>
       <span className="flex items-center gap-2"><Icon size={16} className={done ? 'text-good' : 'text-brand'} /><b key={says} className="animate-in font-semibold">{says}</b>{step === 1 && sheet.kind !== 'sign' && sheet.kind !== 'review' && <Dots className="ml-auto text-ink-gray" />}</span>

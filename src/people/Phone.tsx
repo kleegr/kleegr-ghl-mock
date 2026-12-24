@@ -1,9 +1,10 @@
 /** The customer's own phone, drawn on the screen: texts, WhatsApp, mail, a call, and the page behind a link. Everything on it is the same data as in the inbox. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, BatteryFull, CalendarCheck, Check, CheckCheck, ChevronLeft, CreditCard, FileText, Mail, MessageCircle, MessageSquare, Mic, MicOff, Pause, Phone as Handset, PhoneOff, Play, Signal, Star, Wifi } from 'lucide-react';
-import type { ID, Message, WaStatus } from '@/types';
+import type { ID, Invoice, Message, WaStatus } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
+import { cartSum } from '@/store/commerce';
 import { clockTime, cx } from '@/utils';
 import { act, appOf, be, ideas, useLive, writes, type App, type Sheet } from './live';
 import { callIn, hangUp, mute, sayable, talk, useCall } from './call';
@@ -71,7 +72,7 @@ function OpenStory({ contactId, s, typing, mine }: { contactId: ID; s: WaStatus;
 
 const cut = (w: string) => (w.length > 74 ? `${w.slice(0, 70).replace(/\s\S*$/, '')}...` : w);
 const LINK = /((?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.example\.com\/?\S*)/g;
-const BUTTON: Record<string, [string, React.ElementType, Sheet['kind']]> = { invoice: ['Pay', CreditCard, 'pay'], estimate: ['Look at the price', FileText, 'yes'], document: ['Read and sign', FileText, 'sign'], day: ['Pick a time', CalendarCheck, 'book'], review: ['Write a review', Star, 'review'] };
+const BUTTON: Record<string, [string, React.ElementType, Sheet['kind']]> = { invoice: ['Pay', CreditCard, 'pay'], checkout: ['Finish the order', CreditCard, 'pay'], estimate: ['Look at the price', FileText, 'yes'], document: ['Read and sign', FileText, 'sign'], day: ['Pick a time', CalendarCheck, 'book'], review: ['Write a review', Star, 'review'] };
 
 function Bubble({ m, wa, small, contactId, mine }: { m: Message; wa: boolean; small: boolean; contactId: ID; mine: boolean }) {
   // on HIS phone he stands on the right and the business on the left
@@ -114,7 +115,7 @@ function Field({ contactId, app, typing, mine }: { contactId: ID; app: App; typi
 /** The page behind a link: pay, say yes, sign, pick a time, review. */
 function Page({ contactId, sheet, mine }: { contactId: ID; sheet: Sheet; mine: boolean }) {
   const s = useStore.getState(), account = useStore((x) => x.account), set = useLive((x) => x.setSheet), [stars, setStars] = useState(5), [words, setWords] = useState(''), [line, setLine] = useState(''), free = useMemo(() => useStore.getState().freeTimes(useStore.getState().calendars[0]?.id, 4), []), [pick, setPick] = useState<number | undefined>(sheet.pick), chosen = sheet.pick ?? pick;
-  const v = sheet.kind === 'pay' ? s.invoices.find((x) => x.id === sheet.id) : undefined, e = sheet.kind === 'yes' ? s.estimates.find((x) => x.id === sheet.id) : undefined, d = sheet.kind === 'sign' ? s.papers.find((x) => x.id === sheet.id) : undefined, done = sheet.step === 2, lines = v?.lineItems ?? e?.lineItems;
+  const cart = sheet.kind === 'pay' ? s.checkouts.find((x) => x.id === sheet.id) : undefined, v = sheet.kind === 'pay' ? (cart ? { id: cart.id, name: 'Your cart', total: cartSum(cart), lineItems: cart.items } as Pick<Invoice, 'id' | 'name' | 'total' | 'lineItems'> : s.invoices.find((x) => x.id === sheet.id)) : undefined, e = sheet.kind === 'yes' ? s.estimates.find((x) => x.id === sheet.id) : undefined, d = sheet.kind === 'sign' ? s.papers.find((x) => x.id === sheet.id) : undefined, done = sheet.step === 2, lines = v?.lineItems ?? e?.lineItems;
   const go = () => { if (sheet.step) return; set(contactId, { ...sheet, step: 1, pick: chosen }); setTimeout(() => { act(contactId, { do: sheet.kind, id: sheet.id } as never, { pick: chosen, stars, words: words.trim() || undefined, signature: line || undefined }); set(contactId, { ...sheet, step: 2, pick: chosen }); }, 650); setTimeout(() => set(contactId), 2600); };
   const label = { pay: `Pay ${usd(v?.total ?? 0)}`, yes: 'Yes, go ahead', sign: 'Sign', book: 'Book', review: 'Post', confirm: 'OK' }[sheet.kind], ok = { pay: 'Paid. Thank you!', yes: 'Thank you! We\'ll be in touch.', sign: 'Signed. Thank you!', book: `You're in: ${chosen !== undefined && free[chosen] ? spoken(free[chosen]) : ''}`, review: 'Thank you!', confirm: 'OK' }[sheet.kind];
   return (
