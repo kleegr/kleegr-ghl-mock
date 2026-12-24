@@ -9,10 +9,10 @@ async function call<T extends Count>(o: Record<string, unknown>, keepalive = fal
 }
 export const Server = {
   count: null as Count | null,
-  /** May this device talk? The address with the booth's code makes it one of ours, once. */
+  /** May this device talk? Opened once with #booth, while the server lets devices in, it becomes one of ours. */
   async look(): Promise<boolean> {
-    const code = (location.hash.match(/booth=([\w-]{20,})/) || [])[1]; if (code) history.replaceState(null, '', location.pathname + location.search);
-    this.count = await call<Count>(code ? { do: 'device', code } : { do: 'look' }); return this.count.ok;
+    const mine = location.hash === '#booth'; if (mine) history.replaceState(null, '', location.pathname + location.search);
+    this.count = await call<Count>({ do: mine ? 'device' : 'look' }); return this.count.ok;
   },
   async start(sdp: string, input: { role: string; content: string }[]): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input }); if (r.ok) pass = r.pass || ''; return r; },
   async end(seconds: number | undefined, closed: boolean): Promise<void> { if (!pass) return; const p = pass; pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, true); if (r.ok) this.count = r; },
