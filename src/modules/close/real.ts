@@ -8,6 +8,8 @@
  *                  { do: 'home', to, version }                                    -> { ok }   his own Kleegr by text
  *   A booking carries `version` too: when the answer says `home: true`, the link to his own Kleegr went out with it.
  */
+import { useClose } from './state';
+
 export interface Choices { workers: string[]; trades: string[]; systems: string[] }
 export interface Booking { name: string; phone: string; email: string; workers: string; trade: string; system: string; at: string }
 type Answer = { ok: boolean; why?: string } & Partial<Choices> & { times?: string[]; at?: string; home?: boolean };
@@ -32,4 +34,4 @@ export const real = {
   book: async (b: Booking) => send({ do: 'book', ...b, version: await version(b.name, b.phone, b.email) }),
   link: (to: string, by: 'text' | 'email') => send({ do: 'link', to, by }),
 };
-if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrClose: real });
+if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrClose: Object.assign(real, { state: useClose.getState }) });

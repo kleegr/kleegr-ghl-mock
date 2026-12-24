@@ -121,7 +121,7 @@ export function makePage(words: string): Said {
 }
 
 // ── a change ──────────────────────────────────────────────────────────────
-interface Work { page: SitePage; s: StoreState; n: number }
+interface Work { page: SitePage; s: StoreState; n: number; /** The part he just spoke of: "it". */ it?: Kind }
 type Got = { page?: SitePage; say: string; ok?: boolean; back?: boolean; publish?: boolean };
 const isPart = (b: PageBlock, k: Kind) => b.kind === k, body = (p: SitePage) => p.blocks.filter((b) => b.kind !== 'top' && b.kind !== 'foot');
 const name = (b: PageBlock) => PARTS.find(([k]) => k === b.kind)![2], own = (b: PageBlock) => (b.kind === 'text' && b.title ? `"${b.title}"` : name(b));
@@ -150,6 +150,15 @@ function one(raw: string, w: Work): Got | undefined {
   if (/\b(go|put it|take it|take that|bring it) back\b(?! (to |on )?(the )?(top|in))|\bundo\b|\blike (it was )?before\b|\bthe way it was\b|\bchange it back\b/.test(q)) return { back: true, say: '' };
   if (/\b(unpublish|take it (offline|down)|not public|off the internet)\b/.test(q)) return { page: { ...p, published: false }, say: 'It\'s off the web again. Only you see it.', ok: true };
   if (/\bpublish|\bput it (live|online|on the (web|internet))|\bgo live\b|\bmake it (live|public)\b|\bput it out\b/.test(q)) return { publish: true, page: { ...p, published: true }, say: `It's live at ${addressOf(p, w.s)}.`, ok: true };
+
+  // two parts change places
+  if (/\b(swap|switch|exchange|change places|trade places)\b/.test(q)) { const l = partsIn(q).map((k) => p.blocks.find((b) => b.kind === k && k !== 'top' && k !== 'foot')).filter(Boolean) as PageBlock[]; if (l.length === 2) { const [a, b] = l; return { page: { ...p, blocks: p.blocks.map((x) => (x === a ? b : x === b ? a : x)) }, say: `${Cap(own(a))} and ${own(b)} changed places.`, ok: true }; } }
+  // under the headline: the line below it, never the headline itself
+  const below = raw.match(/^(?:please )?(?:write|say|put|add)(?: this| that)? (?:right )?(?:under|below|underneath) (?:the |my |our )?(?:headline|title|top|name)\b\s*[:,]?\s+"?(.+?)"?$/i) ?? raw.match(/^(?:right )?(?:under|below|underneath) (?:the |my |our )?(?:headline|title|top|name)\b,? (?:write|say|put|it (?:should|must) say)\s*:?\s+"?(.+?)"?$/i);
+  if (below && top && !/^(?:a |an |the |our |my )?(?:\w+ )?(?:pictures?|photos?|forms?|buttons?|reviews|hours|services|prices?)\b.{0,20}$/i.test(below[1])) { const t = text(below[1]).replace(/([^.!?])$/, '$1.'); return { page: patch(p, top.id, { text: t }), say: `Under the title it says "${t}"`, ok: true }; }
+  // "call it": the part he just spoke of
+  const named = w.it && raw.match(/\b(?:call it|title it|name it|and it should say|write over it|write on it)\s*:?\s+"?(.+?)"?$/i), its = named && p.blocks.find((b) => b.kind === w.it);
+  if (named && its) { const t = text(named[1]); return { page: patch(p, its.id, its.kind === 'button' ? { button: t } : { title: t }), say: `Over ${own(its).replace(/^"|"$/g, '')} it says "${t}" now.`, ok: true }; }
 
   // his own words, first: they may hold any other word
   let m = raw.match(/\binstead of "?(.+?)"? (?:write|put|say|it should say) "?(.+?)"?$/i) ?? raw.match(/\b(?:replace|change) "(.+?)" (?:with|to|by|into) "?(.+?)"?$/i); if (m) { const [, a, b] = m, hit = p.blocks.find((x) => [x.title, x.text, x.button].some((t) => t?.toLowerCase().includes(a.toLowerCase()))); if (!hit) return { say: `I don't see "${a}" on the page.` }; const swap = (t?: string) => t?.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), () => b); return { page: patch(p, hit.id, { title: swap(hit.title), text: swap(hit.text), button: swap(hit.button) }), say: `It says "${b}" now.`, ok: true }; }
@@ -209,7 +218,7 @@ function one(raw: string, w: Work): Got | undefined {
 }
 /** "Make it blue and put the price on top": two orders. What stands in quotes, or after "write", stays whole. */
 export function orders(words: string): string[] {
-  const w = clean(words).replace(/^(?:ok(?:ay)?|now|and|please|can you|could you|yes|good|nice|great)[, ]+/i, ''), kept: string[] = [], hid = w.replace(/"[^"]*"/g, (x) => { kept.push(x); return `§${kept.length - 1}§`; }).replace(/\b(take|get|cut|throw|put|move|bring) ((?:the |our |my )?[\w ]{3,24}?) and ((?:the |our |my )?[\w]{3,14}(?: [\w]{3,14})?) (out|off|away|down|up)\b/gi, '$1 $2 & $3 $4'), free = hid.search(/\b(write|say(?:s|ing)?|title to|should (?:be|say|read)|call it|mention|tell them)\b/i), head = free < 0 ? hid : hid.slice(0, free), tail = free < 0 ? '' : hid.slice(free);
+  const w = clean(words).replace(/^(?:ok(?:ay)?|now|and|please|can you|could you|yes|good|nice|great)[, ]+/i, ''), kept: string[] = [], hid = w.replace(/"[^"]*"/g, (x) => { kept.push(x); return `§${kept.length - 1}§`; }).replace(/\b(swap|switch|exchange) (.+?) (?:and|with) (?=the |our |my |\w+$)/i, '$1 $2 & ').replace(/\b(take|get|cut|throw|put|move|bring) ((?:the |our |my )?[\w ]{3,24}?) and ((?:the |our |my )?[\w]{3,14}(?: [\w]{3,14})?) (out|off|away|down|up)\b/gi, '$1 $2 & $3 $4'), free = hid.search(/\b(write|say(?:s|ing)?|title to|should (?:be|say|read)|call it|mention|tell them)\b/i), head = free < 0 ? hid : hid.slice(0, free), tail = free < 0 ? '' : hid.slice(free);
   const l = head.split(/,(?!\d{3})\s*(?:and |then |also )?|;\s*|\.\s+|\s+then\s+|\s+and (?=(?:then|also|make|put|take|move|add|change|remove|with|without|bigger|smaller|darker|lighter|in|let|they|it|give|show|write|call|the|a|our|my|ask|delete|publish|have)\b)/i).map((x) => x.trim()).filter(Boolean); if (tail) { const glue = l.length && !/[,;.]\s*$|\band\s*$/i.test(head) ? l.pop() ?? '' : ''; l.push(`${glue} ${tail}`.trim()); }
   // "remove the reviews and the hours": the second one goes out too
   const m = l.map((x) => x.replace(/^(?:and|then|also)\s+|\s+and$/gi, '').replace(/§(\d+)§/g, (_, i) => kept[Number(i)])).filter(Boolean); return m.map((x, i) => (i && /^(the|our|my|all)( \w+){1,3}$/i.test(x) && /^(remove|delete|hide|drop|lose|skip)\b/i.test(m[i - 1]) ? `remove ${x}` : x));
@@ -226,14 +235,26 @@ export function backTo(id: ID, version?: number): Said {
   const st = useStore.getState(), p = st.pages.find((x) => x.id === id); if (!p) return { say: 'That page is gone.' }; const i = version ?? before(p); if (i < 0) return { id, say: 'This is how it was in the beginning.' };
   const was = version === undefined ? p.versions[i].words : undefined; st.pageBack(id, i); const now = useStore.getState().pages.find((x) => x.id === id)!; now.blocks.forEach((b) => b.kind === 'form' && syncForm(b)); return { id, say: was ? `It's back to how it was before "${was}".` : 'It\'s back to that version.' };
 }
+/** Wishes one mustn't cut at the commas: "leave only the top, the form and our phone number", "We also come at night, put that where people see it". */
+function wholeWish(words: string, w: Work): (Got & { rest?: string }) | undefined {
+  const p = w.page, top = p.blocks.find((b) => b.kind === 'top'), only = words.match(/\b(?:(?:leave|keep) (?:only|just)|(?:only|just) (?:leave|keep)|nothing but|(?:i|we) only (?:want|need))\b (.+)$/i);
+  if (only) {
+    const cut = only[1].search(/[,;.]?\s+(?:and |then )(?=(?:make|put|move|change|write|add|let|call)\b)/i), named = (cut < 0 ? only[1] : only[1].slice(0, cut)).toLowerCase(), keep = new Set<Kind>(partsIn(named)); if (/\b(phone|number|address|where we are)\b/.test(named)) keep.add('foot'); keep.delete('top');
+    const gone = body(p).filter((b) => !keep.has(b.kind)); if ((keep.size || /\btop\b|headline|title/.test(named)) && gone.length) { const left = p.blocks.filter((b) => !gone.includes(b)), works = left.some((b) => b.kind === 'booking' || b.kind === 'form'), stay = left.filter((b) => b.kind !== 'top').map(own); return { page: { ...p, blocks: works ? left : left.map((b) => (b === top ? { ...b, button: undefined } : b)) }, say: `Only ${list(['the top', ...stay])} ${stay.length ? 'are' : 'is'} left.`, ok: true, rest: cut < 0 ? '' : only[1].slice(cut).replace(/^[,;.\s]*(?:and|then) /i, '') }; }
+  }
+  const told = words.match(/^(.{6,120}?)[,.;:]?\s+(?:and |so |please )*(?:put|write|show|say|add) (?:that|this|it)(?: down| in)?(?: big| somewhere)? (?:where (?:people|everybody|everyone|they|customers|one|you) (?:can |will )?sees?(?: it| that)?|on (?:the )?(?:page|top|website|site)|there|big|at the top|in big letters)$/i);
+  if (told && top && !partsIn(told[1].toLowerCase()).length) { const t = text(told[1].replace(/^(?:tell (?:people|them|everybody) (?:that )?|that )/i, '')).replace(/([^.!?])$/, '$1.'), was = (top.text ?? '').trim(); return { page: patch(p, top.id, { text: was ? `${was.replace(/([^.!?])$/, '$1.')} ${t}` : t }), say: `It stands right under the title now: "${t}"`, ok: true }; }
+  return undefined;
+}
 /** Changes the page by his words, all in one step he can go back from. */
 export function tellPage(id: ID, words: string): Said & { ok: boolean } {
   let st = useStore.getState(); const bare = st.pages.find((x) => x.id === id); if (!bare) return { ok: false, say: 'That page is gone.' };
   // a form from elsewhere: the page notes what it asks, so going back can put it right again
   if (bare.blocks.some((b) => b.kind === 'form' && !b.fields) && !/\b(back|undo)\b/i.test(words)) { st.changePage(id, { blocks: bare.blocks.map((b) => (b.kind === 'form' && !b.fields ? { ...b, fields: st.forms.find((x) => x.id === b.formId)?.fields } : b)) }); st = useStore.getState(); } const first = st.pages.find((x) => x.id === id)!;
-  const w: Work = { page: first, s: st, n: 0 }, said: string[] = [], lost: string[] = [], l = orders(words); let back = false, ok = false;
+  const w: Work = { page: first, s: st, n: 0 }, said: string[] = [], lost: string[] = []; let l = orders(words), back = false, ok = false;
   if (/yiddish|hebrew/i.test(words)) { const say = 'I write in English. Press Visual edits and type any text the way you want it.'; talked(id, [{ who: 'you', text: clean(words) }, { who: 'ai', text: say }]); return { id, ok: false, say }; }
-  for (const x of l) { const r = one(x, w); if (!r) { lost.push(x); continue; } if (r.back) { back = true; continue; } if (r.page) w.page = r.page; ok ||= !!r.ok; said.push(r.say); }
+  const whole = wholeWish(clean(words), w); if (whole) { w.page = whole.page!; ok = true; said.push(whole.say); l = whole.rest ? orders(whole.rest) : []; }
+  for (const x of l) { const r = one(x, w), of = partsIn(` ${x.toLowerCase()} `).find((k) => k !== 'top' && k !== 'text'); if (of) w.it = of; if (!r) { lost.push(x); continue; } if (r.back) { back = true; continue; } if (r.page) w.page = r.page; ok ||= !!r.ok; said.push(r.say); }
   const kinds = new Set(w.page.blocks.map((b) => b.kind)), line = kinds.has('booking') ? BOOK : kinds.has('form') ? WRITE : ''; w.page = w.page === first ? first : { ...w.page, blocks: w.page.blocks.map((b) => (b.kind === 'top' && b.text && (b.text.includes(BOOK) || b.text.includes(WRITE)) ? { ...b, text: b.text.replace(BOOK, line).replace(WRITE, line).trim() } : b)) };
   if (back) { const r = backTo(id); said.unshift(r.say); ok = true; } else if (w.page !== first) {
     const next = { ...w.page, blocks: w.page.blocks.map((b) => (b.kind === 'form' && !b.formId ? { ...b, formId: st.addForm({ name: first.name, fields: b.fields! }).id } : b)) }, look = next.blocks !== first.blocks && JSON.stringify(next.blocks) !== JSON.stringify(first.blocks) || next.color !== first.color || !!next.dark !== !!first.dark;
