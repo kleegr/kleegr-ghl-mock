@@ -93,7 +93,7 @@ function Agents() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((a) => <button key={a.id} type="button" data-id={a.id} onClick={() => open(a)} className="rounded-lg border border-line bg-surface p-4 text-left shadow-card hover:border-line-strong"><span className="flex items-center gap-3"><Face name={a.name} /><span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{a.name}</span><ModePill mode={a.mode} /></span><span className="mt-3 line-clamp-2 block text-13 text-ink-gray">{a.role}</span><span className="mt-3 block">{marks(a)}</span></button>)}</div>
       )}
-      <p className="mt-3 text-13 text-ink-gray">{l.length} {l.length === 1 ? 'agent' : 'agents'} <Badge className="ml-1">A new one starts off</Badge></p>
+      <p className="mt-3 text-13 text-ink-gray">{l.length} {l.length === 1 ? 'agent' : 'agents'}</p>
       <Modal open={!!gone} onClose={() => setGone(null)} title={`Delete ${gone?.name ?? ''}?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone(null)}>Cancel</Button><Button variant="danger" onClick={() => { s.removeChatAgent(gone!.id); setGone(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">It stops answering at once. The talks it had stay in the inbox.</p></Modal>
     </div>
   );

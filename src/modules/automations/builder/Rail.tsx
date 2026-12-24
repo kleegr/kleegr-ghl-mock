@@ -25,7 +25,7 @@ export function Rail({ workflow: w, open, ai, off, onOpen, onAi, onNumbers, onWe
   return (
     <nav aria-label="Tools" className="flex w-[52px] shrink-0 flex-col items-center gap-[7px] overflow-y-auto pt-2">
       {items.map(([label, Icon, run, on]) => <button key={label} type="button" aria-label={label} title={label} aria-pressed={!!on} disabled={off && label === 'See a week go by'} data-tour={label === 'See a week go by' ? 'automations.week' : undefined} onClick={run} className={sign(on)}><Icon size={18} strokeWidth={1.8} /></button>)}
-      <button type="button" aria-label="Workflow AI" title="Workflow AI" aria-pressed={ai} data-tour="automations.ai" onClick={onAi} className={cx(sign(), 'text-ai', ai && 'bg-[#f4ebff]')}><Stars size={19} /></button>
+      <button type="button" aria-label="Workflow AI" title="Workflow AI" aria-pressed={ai} data-tour="automations.ai" onClick={onAi} className={cx('grid h-9 w-9 place-items-center rounded-lg text-ai hover:bg-[#f4ebff]', ai && 'bg-[#f4ebff]')}><Stars size={19} /></button>
     </nav>
   );
 }
