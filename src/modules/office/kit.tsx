@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { MoreVertical, Search, X } from 'lucide-react';
 import { cx } from '@/utils';
 import { useStore } from '@/store/useStore';
+import { place } from './Pop';
 
 /** The short word at the corner that something is done. */
 export const say = (title: string, description?: string) => useStore.getState().pushToast({ title, description, variant: 'success' });
@@ -94,14 +95,14 @@ export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'No
 
 export interface MenuItem { label: string; run: () => void; bad?: boolean }
 export function Dots({ items, label = 'More', children }: { items: MenuItem[]; label?: string; children?: ReactNode }) {
-  const [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null), [at, setAt] = useState({ x: 0, y: 0 });
-  useLayoutEffect(() => { if (!open || !button.current) return; const b = button.current.getBoundingClientRect(), h = items.length * 36 + 12; setAt({ x: Math.max(8, Math.min(b.right - 200, innerWidth - 208)), y: b.bottom + h > innerHeight ? b.top - h - 4 : b.bottom + 4 }); }, [open, items.length]);
+  const [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null), layer = useRef<HTMLDivElement>(null), [at, setAt] = useState({ x: 0, y: 0 });
+  useLayoutEffect(() => { if (!open || !button.current) return; const b = place(button.current, layer.current!), h = items.length * 36 + 12; setAt({ x: Math.max(8, Math.min(b.right - 200, b.W - 208)), y: b.bottom + h > b.H ? b.top - h - 4 : b.bottom + 4 }); }, [open, items.length]);
   if (!items.length) return null;
   return (
     <>
       <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={children ? undefined : 'inline-grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-ink'}>{children ?? <MoreVertical size={16} />}</button>
       {open && createPortal(
-        <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)}>
+        <div ref={layer} className="fixed left-0 top-0 z-[55] h-full w-full" onClick={() => setOpen(false)}>
           <div role="menu" style={{ left: at.x, top: at.y }} className="animate-pop absolute w-[200px] rounded-lg border border-line bg-surface p-1.5 shadow-pop">
             {items.map((i) => <button key={i.label} role="menuitem" type="button" onClick={i.run} className={cx('flex h-9 w-full items-center rounded-md px-2.5 text-left text-sm font-medium hover:bg-surface-sunken', i.bad ? 'text-bad' : 'text-ink-strong')}>{i.label}</button>)}
           </div>

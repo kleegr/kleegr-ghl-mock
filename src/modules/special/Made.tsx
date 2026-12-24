@@ -10,15 +10,15 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
-import { cardsOf, run } from './doing';
+import { cardsOf, picked, run } from './doing';
 
 const SOFT: Record<Tone, string> = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', blue: 'bg-brand-soft text-brand-link', quiet: 'bg-surface-panel text-ink-gray' };
 const DOT: Record<Tone, string> = { good: 'bg-good', warn: 'bg-warn', bad: 'bg-bad', blue: 'bg-brand', quiet: 'bg-line-strong' };
 const Label = ({ tag }: { tag: [string, Tone] }) => <span className={cx('shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', SOFT[tag[1]])}>{tag[0]}</span>;
 
 export function Made({ special, clashes }: { special: Special; clashes: Clash[] }) {
-  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), estimates = useStore((s) => s.estimates), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
-  const page = useMemo(() => special.page!(rowsOf(useStore.getState())), [special, lists, contacts, appointments, estimates]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
+  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices), tasks = useStore((s) => s.tasks), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
+  const page = useMemo(() => special.page!(rowsOf(useStore.getState())), [special, lists, contacts, appointments, estimates, invoices, tasks]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
   const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string>(), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
   last.current = open; // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
@@ -45,10 +45,7 @@ function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; p
       {c.people && <span className="flex min-w-0 flex-[2] basis-56 flex-wrap gap-x-1 gap-y-2">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
       {c.dots && <Dots l={c.dots} />}
       {c.facts?.map(([k, v]) => <span key={k} className="hidden w-[104px] shrink-0 2xl:block"><span className="block truncate text-xs text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}
-      {c.dots ? (c.sum || c.tag) && <span className="flex min-w-[108px] shrink-0 flex-col items-end gap-1">{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span> : <>
-        {c.sum && <span className="min-w-[64px] shrink-0 text-right text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}
-        {c.tag && <span className="flex shrink-0 justify-end xl:min-w-[104px]"><Label tag={c.tag} /></span>}
-      </>}
+      {(c.sum || c.tag) && <span className={cx('flex shrink-0 flex-col items-end gap-1', c.dots && 'min-w-[108px]')}>{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span>}
     </button>
   );
 }
@@ -65,12 +62,12 @@ function Box({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; pi
 const CELL: Record<Tone | 'open', string> = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad ring-1 ring-bad', blue: 'bg-brand-soft text-brand-link', quiet: 'bg-surface-panel text-ink-gray', open: 'border border-dashed border-line-strong text-ink-subtle' };
 function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: (id: string) => boolean; pick: (id: string) => void }) {
   const cols = { gridTemplateColumns: `minmax(112px,1.6fr) repeat(${grid.cols.length}, minmax(44px,1fr))` };
-  const cell = (c: Cell, i: number) => { const bad = c.bad || (!!c.id && wrong(c.id)), look = cx('flex min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 text-left', c.tone || bad ? CELL[bad ? 'bad' : c.tone!] : '', c.id && open === c.id && 'ring-2 ring-brand'), words = <><span className="block truncate text-xs font-semibold">{c.words}</span>{c.under && <span className="block truncate text-11 opacity-80">{c.under}</span>}</>; return c.id ? <button key={i} type="button" data-id={c.id} onClick={() => pick(c.id!)} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</button> : <span key={i} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</span>; };
+  const cell = (row: string) => (c: Cell, i: number) => { const bad = c.bad || (!!c.id && wrong(c.id)), look = cx('flex min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 text-left', c.tone || bad ? CELL[bad ? 'bad' : c.tone!] : '', c.id && open === c.id && 'ring-2 ring-brand'), words = <><span className="block truncate text-xs font-semibold">{c.words}</span>{c.under && <span className="block truncate text-11 opacity-80">{c.under}</span>}</>; return c.words || c.id ? <button key={i} type="button" data-id={c.id} onClick={() => pick(c.id ?? row)} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</button> : <span key={i} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</span>; };
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface p-3 shadow-xs">
       <div className="min-w-[560px] space-y-1.5">
         <div className="grid gap-1.5 pb-1" style={cols}><span />{grid.cols.map(([w, u], i) => <span key={i} className="min-w-0 px-1 text-center"><span className="block truncate text-xs font-semibold text-ink-strong">{w}</span>{u && <span className="block truncate text-11 text-ink-subtle">{u}</span>}</span>)}</div>
-        {grid.rows.map((r, i) => <div key={r.id} className={r.group && r.group !== grid.rows[i - 1]?.group ? 'pt-1.5' : ''}>{r.group && r.group !== grid.rows[i - 1]?.group && <h2 className="pb-1.5 pl-1.5 text-13 font-semibold text-ink">{r.group}</h2>}<div className="grid items-stretch gap-1.5 border-t border-line pt-1.5" style={cols}><button type="button" data-id={r.id} onClick={() => pick(r.id)} className={cx('min-w-0 rounded-lg px-1.5 py-1 text-left hover:bg-surface-sunken', open === r.id && 'bg-brand-soft')}><span className="block truncate text-13 font-semibold text-ink">{r.title}</span>{r.under && <span className="block truncate text-11 text-ink-gray">{r.under}</span>}</button>{r.cells.map(cell)}</div></div>)}
+        {grid.rows.map((r, i) => <div key={r.id} className={r.group && r.group !== grid.rows[i - 1]?.group ? 'pt-1.5' : ''}>{r.group && r.group !== grid.rows[i - 1]?.group && <h2 className="pb-1.5 pl-1.5 text-13 font-semibold text-ink">{r.group}</h2>}<div className="grid items-stretch gap-1.5 border-t border-line pt-1.5" style={cols}><button type="button" data-id={r.id} onClick={() => pick(r.id)} className={cx('min-w-0 rounded-lg px-1.5 py-1 text-left hover:bg-surface-sunken', open === r.id && 'bg-brand-soft')}><span className="block truncate text-13 font-semibold text-ink">{r.title}</span>{r.under && <span className="block truncate text-11 text-ink-gray">{r.under}</span>}</button>{r.cells.map(cell(r.id))}</div></div>)}
       </div>
     </div>
   );
@@ -92,8 +89,9 @@ function Beside({ id, side, close }: { id?: string; side: Side; close: () => voi
   );
 }
 function Button({ p, small }: { p: Press; small?: boolean }) {
-  const toast = useSay();
-  return <button type="button" data-press={p.label} disabled={p.off} onClick={(e) => { e.stopPropagation(); run(p.does); toast(p.say); }} className={cx(p.main && !p.off ? pressMain : press, small && 'h-8 px-2.5 text-xs')}>{p.label}</button>;
+  const toast = useSay(), [asks, setAsks] = useState(false), look = cx(p.main && !p.off ? pressMain : press, small && 'h-8 px-2.5 text-xs');
+  if (asks && p.pick) return <span className="flex w-full flex-wrap gap-1.5 rounded-lg bg-surface-panel p-2">{p.pick.map((w) => <button key={w} type="button" data-press={w} onClick={(e) => { e.stopPropagation(); setAsks(false); run(picked(p.does, w)); toast(p.say); }} className={cx(press, 'h-9 px-3 text-13')}>{w}</button>)}</span>;
+  return <button type="button" data-press={p.label} disabled={p.off} onClick={(e) => { e.stopPropagation(); if (p.pick) { setAsks(true); return; } run(p.does); toast(p.say); }} className={look}>{p.label}</button>;
 }
 export function Rows({ part }: { part: Part }) {
   const d = useStore((s) => s.contacts), name = (id: unknown) => { const c = d.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; };

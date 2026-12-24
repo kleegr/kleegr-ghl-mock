@@ -402,6 +402,12 @@ export interface Task {
   dealId?: ID;
   /** What happened to it, newest last. */
   log?: { at: string; words: string }[];
+  tags?: string[];
+  followers?: ID[];
+  /** Time somebody wrote down or clocked, in minutes. */
+  time?: { id: ID; by: ID; minutes: number; at: string }[];
+  clockIn?: string;
+  starred?: boolean;
 }
 
 export interface Project {
@@ -412,6 +418,8 @@ export interface Project {
   contactId?: ID;
   dueAt?: string;
   about?: string;
+  /** The small sign on its tile. */
+  sign?: string;
   status?: 'planning' | 'active' | 'on_hold' | 'completed';
 }
 

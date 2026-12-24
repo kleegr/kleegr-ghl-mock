@@ -32,7 +32,7 @@ const asking = { order: '' };
 export function askWhoCan(no: string, only?: ID[], most = 8): number {
   const o = order(no); if (!o) return 0; const had = new Set(seatsOf(no).filter((x) => x.Said === 'Asked').map((x) => String(x.Worker))), ids = (only ?? whoFits(no).map((x) => x.contactId).filter((id) => !had.has(id))).slice(0, most); if (!ids.length) return 0;
   asking.order = String(no); ids.forEach((id) => setSeat(no, id, 'Asked'));
-  askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?'); return ids.length;
+  askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?', undefined, undefined, Math.max(1, Number(o['Asks for']) - Number(o.Has))); return ids.length;
 }
 /** Puts somebody on, and he hears where and when. */
 export function putOn(no: string, id: ID, tell = true) {
@@ -47,6 +47,16 @@ export function notComing(no: string, id: ID) {
   const said: Record<string, string> = { sms: 'You\'re off for {day}, {first}. Tell us when you can work again. Feel better!', note: 'Couldn\'t come {day}, the office took him off' }, steps = w?.steps?.map((x) => (said[x.kind] ? { ...x, text: said[x.kind] } : x));
   if (w && steps?.length) S().runSteps(steps, { contactId: id, name: w.name, ref: { kind: 'row', id: o.id } }); setSeat(no, id, 'No');
 }
+/** The order that comes next for this client, whoever of them calls. */
+export const orderFrom = (contactId: ID): Row | undefined => { const d = read(), firm = S().companies.find((c) => c.id === S().contacts.find((x) => x.id === contactId)?.companyId)?.name; return rows('orders').filter((o) => d.day(o.Day) > 0 && (o['Who asked'] === contactId || (!!firm && o.Client === firm))).sort((a, b) => d.day(a.Day) - d.day(b.Day))[0]; };
+/** The client wants more people, or fewer: on the phone, by text, wherever. It stands on the order and waits for the office's yes, the number doesn't change yet. */
+export function wantsNow(no: string, asks: number): Row | undefined { const o = order(no); if (!o || asks < 1 || asks === Number(o['Asks for'])) return o; put('orders', o.id, { 'Wants now': asks }); S().tell({ type: 'task', title: `${o.Client}, ${dayWord(o.Day)}`, body: `${read().first(o['Who asked'])} asks for ${asks} instead of ${o['Asks for']}. Say yes on the order.`, link: '/special' }); return order(no); }
+/** The office says yes to another number: the places open, and the client's text goes out, or is written and waits. */
+export function asksFor(no: string, asks: number, wait = false) {
+  const o = order(no); if (!o || asks < 1) return undefined; const was = Number(o['Asks for']), n = (x: number) => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][x] ?? String(x);
+  put('orders', o.id, { 'Asks for': asks, 'Wants now': '' }); if (asks !== was) S().write(String(o['Who asked']), `Hi ${read().first(o['Who asked'])}, ${dayWord(o.Day)} is ${n(asks)} instead of ${n(was)} now, it's written down. ${asks > was ? `You get the names as soon as all ${n(asks)} are set.` : 'The others hear from us today.'}`, { draft: wait }); return order(no);
+}
+export const notNow = (no: string) => { const o = order(no); if (o) put('orders', o.id, { 'Wants now': '' }); };
 /** Who on this order doesn't have what everybody there needs, on that day. */
 export function without(no: string): { id: ID; name: string; card: string; words: string }[] {
   const o = order(no), needs = String(o?.['Everybody needs'] ?? 'Nothing'); if (!o || needs === 'Nothing') return []; const d = read(), cards = rows('cards');
@@ -135,7 +145,8 @@ export function follow() {
   useLive.subscribe((s, was) => {
     const c = s.crowd, no = asking.order; if (!no || !c) return;
     if (c.said !== was.crowd?.said) Object.entries(c.said).filter(([id, k]) => k === 'no' && was.crowd?.said[id] !== 'no').forEach(([id]) => setSeat(no, id, 'No'));
-    if (c.taken && !was.crowd?.taken) { const o = order(no), full = o && Number(o.Has) + 1 >= Number(o['Asks for']); setSeat(no, c.taken, 'Yes'); if (full) c.ids.filter((id) => id !== c.taken && c.said[id] !== 'no').forEach((id) => { const r = seatsOf(no).find((x) => x.Worker === id && x.Said === 'Asked'), l = listOf('seats'); if (r && l) S().removeRow(l.id, r.id); }); asking.order = full ? '' : no; }
+    if (c.got !== was.crowd?.got) (c.got ?? []).filter((id) => !was.crowd?.got?.includes(id)).forEach((id) => setSeat(no, id, 'Yes'));
+    if (c.taken && !was.crowd?.taken) { const o = order(no), full = o && Number(o.Has) + 1 >= Number(o['Asks for']); setSeat(no, c.taken, 'Yes'); if (full) c.ids.filter((id) => id !== c.taken && !c.got?.includes(id) && c.said[id] !== 'no').forEach((id) => { const r = seatsOf(no).find((x) => x.Worker === id && x.Said === 'Asked'), l = listOf('seats'); if (r && l) S().removeRow(l.id, r.id); }); asking.order = full ? '' : no; }
   });
 }
 export const ago = (iso: string | number | boolean) => Math.round((Date.now() - +new Date(String(iso))) / DAY);

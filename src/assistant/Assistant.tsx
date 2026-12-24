@@ -10,11 +10,13 @@ import { LiveLine, type Line } from './line';
 import { Panel } from './panel';
 import { Server, think } from './server';
 import { Talk } from './talk';
-import { Show } from '@/show/player';
+import { Show, useShow } from '@/show/player';
 import { near } from './trades';
 
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
 let panel: Panel | null = null, asked = false;
+/** The scene that was playing when he touched the screen or said something. */
+const played = { at: -1e9, what: '' }; useShow.subscribe((s, was) => { if (was.mode === 'plays' && s.mode !== 'plays') { played.at = performance.now(); played.what = [was.title, was.under].filter(Boolean).join(', '); } });
 /** A test puts its own line and brain in here before the page starts. */
 interface Stand { line: Line; phone?: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void }
 export function Assistant() {
@@ -27,7 +29,7 @@ export function Assistant() {
       const talk = new Talk(
         { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body },
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
-        { trade: near, log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: true, searchOpen: false, dialerOpen: false, toasts: [] }); } },
+        { trade: near, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: true, searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
       Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();
       addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });

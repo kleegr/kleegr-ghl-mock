@@ -21,7 +21,7 @@ export const secondsFor = (w: string) => Math.max(2, Math.round(w.split(/\s+/).l
 
 export function AiChat({ wide, phone }: { wide: boolean; /** On his own phone, drawn beside the page. */ phone?: boolean }) {
   const notes = useStore((s) => s.waNotes), kit = useStore((s) => s.plan.kit), rev = useStore((s) => s.demoRevision), typing = useWa((s) => s.typing[AI] !== undefined), draft = useWa((s) => s.drafts[AI] ?? ''), own = useLive((s) => s.own), go = useGo(), scroll = useRef<HTMLDivElement>(null), end = useRef(true), [deaf, setDeaf] = useState(false), [far, setFar] = useState(false);
-  const list = useMemo(() => ideas(), [kit, rev, notes.length === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => ideas(), [kit, rev, notes.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const said = new Set(notes.filter((n) => n.me).map((n) => n.body)), left = list.filter((x) => !said.has(x)), type = (v: string) => useWa.setState((s) => ({ drafts: { ...s.drafts, [AI]: v } }));
   const down = useCallback((smooth = true) => { const e = scroll.current; if (e) e.scrollTo({ top: e.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); }, []);
   useLayoutEffect(() => { down(false); const t = setTimeout(() => down(false), 60); return () => clearTimeout(t); }, [down]);
@@ -41,10 +41,10 @@ export function AiChat({ wide, phone }: { wide: boolean; /** On his own phone, d
       {deaf && <p role="status" className="wa-new mx-4 mb-1 rounded-xl bg-white px-4 py-2.5 text-center text-[14px] text-[#54656f] shadow-sm">The microphone is off here. Tap one of these voice notes, or type.</p>}
       {!typing && left.length > 0 && (
         <div data-tour="whatsapp.notes" className={cx('no-bar flex shrink-0 gap-2 px-3 pb-1 pt-1 md:px-4', phone ? 'overflow-x-auto' : 'overflow-x-auto md:flex-wrap')} aria-label="Voice notes that lie ready">
-          {left.slice(0, phone ? 5 : 3).map((x) => <button type="button" key={x} onClick={() => speak(x)} className={cx('flex min-h-[44px] items-center gap-2.5 rounded-[22px] bg-white py-1.5 pl-1.5 pr-4 text-left text-[14px] leading-[18px] text-[#111b21] shadow-[0_1px_1px_rgba(11,20,26,.16)] hover:bg-[#f5f6f6]', phone ? 'w-[230px] shrink-0' : 'w-[264px] shrink-0 md:w-auto md:max-w-[360px] md:shrink')}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e7f8ee] text-[#1daa61]"><Ico d="mic" size={18} /></span><span className="line-clamp-2">{x}</span></button>)}
+          {left.slice(0, phone ? 6 : 3).map((x) => <button type="button" key={x} onClick={() => speak(x)} className={cx('flex min-h-[44px] items-center gap-2.5 rounded-[22px] bg-white py-1.5 pl-1.5 pr-4 text-left text-[14px] leading-[18px] text-[#111b21] shadow-[0_1px_1px_rgba(11,20,26,.16)] hover:bg-[#f5f6f6]', phone ? 'w-[230px] shrink-0' : 'w-[264px] shrink-0 md:w-auto md:max-w-[360px] md:shrink')}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e7f8ee] text-[#1daa61]"><Ico d="mic" size={18} /></span><span className="line-clamp-2">{x}</span></button>)}
         </div>
       )}
-      <Box big value={draft} onValue={type} tour="whatsapp.ai" placeholder={!canHear() ? 'Type a message' : phone ? 'Hold and speak' : 'Hold the button and speak'} onSend={() => { const w = draft.trim(); type(''); end.current = true; void tell(w); }} onVoice={(t) => void tell(t.words, t)} onDeaf={() => setDeaf(true)} />
+      <Box big auto value={draft} onValue={type} tour="whatsapp.ai" placeholder={!canHear() ? 'Type a message' : phone ? 'Hold and speak' : 'Hold the button and speak'} onSend={() => { const w = draft.trim(); type(''); end.current = true; void tell(w); }} onVoice={(t) => void tell(t.words, t)} onDeaf={() => setDeaf(true)} />
     </section>
   );
 }

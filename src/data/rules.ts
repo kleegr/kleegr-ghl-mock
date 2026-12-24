@@ -88,17 +88,18 @@ export function stepFromWords(line: string): Step {
   if (cond) {
     const neg = /^(unless|not)/.test(cond[1]), body = w.slice(w.length - cond[2].length), [testWords, rest] = cutCondition(body), test = testWords.toLowerCase(), named = quoted(testWords);
     const not = /\b(no|not|didn'?t|doesn'?t|hasn'?t|don'?t|isn'?t|nobody)\b/.test(test) !== neg;
-    const t: Step['test'] = /answer|repl|wrote|write|respon/.test(test) ? { of: 'answered', not } : /pa(id|y|ys)\b/.test(test) ? { of: 'paid', not } : /tag/.test(test) ? { of: 'tag', value: named ?? test.replace(/.*tag(ged)?\s*(as|with)?/, '').trim(), not } : /says?|asks?/.test(test) ? { of: 'says', value: named ?? test.replace(/.*(says?|asks?)\s*(about|for)?/, '').trim(), not } : /from (google|facebook|instagram|website|referral)/.test(test) ? { of: 'source', value: test.match(/from (\w+)/)?.[1], not } : { of: 'custom', value: test.replace(/^\s*(he|she|it|they)('s| is| are)?\s*/, '').trim(), not };
+    const heardNo = /\b(says?|answers?|writes?|repl(?:y|ies))\s+["“]?(no|yes|he can'?t|can'?t|stop|c)\b/.exec(test), t: Step['test'] = heardNo ? { of: 'says', value: /^(yes|c)$/.test(heardNo[2]) ? 'yes' : heardNo[2] === 'stop' ? 'stop' : 'no', not: neg !== /(n'?t|\bnot)\s+(say|answer|write|reply)/.test(test) } : /answer|repl|wrote|write|respon/.test(test) ? { of: 'answered', not } : /pa(id|y|ys)\b/.test(test) ? { of: 'paid', not } : /tag/.test(test) ? { of: 'tag', value: named ?? test.replace(/.*tag(ged)?\s*(as|with)?/, '').trim(), not } : /says?|asks?/.test(test) ? { of: 'says', value: named ?? test.replace(/.*(says?|asks?)\s*(about|for)?/, '').trim(), not } : /from (google|facebook|instagram|website|referral)/.test(test) ? { of: 'source', value: test.match(/from (\w+)/)?.[1], not } : { of: 'custom', value: test.replace(/^\s*(he|she|it|they)('s| is| are)?\s*/, '').trim(), not };
     // "not when it's family" alone means: then nothing happens
     if (neg && !rest) return make('if', { label: `If ${testWords.trim()}`, test: { ...t, not: !not }, yes: [make('stop')], no: [] });
     return make('if', { label: w[0].toUpperCase() + w.slice(1, w.length - body.length).trimEnd() + (body.startsWith(' ') ? '' : ' ') + ` ${testWords.trim()}`.replace(/^\s+/, ' '), test: t, yes: rest ? [stepFromWords(rest)] : [], no: [] });
   }
   if (/^wait\b|^after\b|^give (him|her|them) (a|one|two|\d)/.test(low)) return /answer|repl/.test(low) ? make('wait.reply', { minutes: m ?? 1440 }) : make('wait', { minutes: m ?? 1440 });
   if (/^(stop|end|that'?s it|nothing)/.test(low)) return make('stop');
+  if (/^(cancel|take off|call off)\b.*\b(appointment|visit|time|booking)\b/.test(low)) return make('appointment', { label: 'Cancel the appointment', text: 'cancel' });
   const how = low.match(/^(?:send (?:him|her|them|the customer)? ?(?:a |an )?)?(text|sms|e-?mail|whats ?app)\b/); // how it goes out counts more than what it's about
   if (how) return make(/mail/.test(how[1]) ? 'email' : /whats/.test(how[1]) ? 'whatsapp' : 'sms', { text: said ?? words(w) });
   if (/^(draft|write)\b.*\b(wait|don'?t send|he sends|i send|you send|press send)/.test(low)) return make('draft', { text: said });
-  if (/^ask (several|everybody|everyone|all|\d+|up to|the (others|rest|first))\b/.test(low)) return make('crowd', { text: said, max: Number(low.match(/\d+/)?.[0]) || 8 });
+  if (/^ask (who(ever)?\b(?! (he|she|it|they) )|several|everybody|everyone|all|\d+|up to|the (others|rest|first|ones))\b/.test(low)) return make('crowd', { text: said, max: Number(low.match(/\d+/)?.[0]) || 8 });
   const list = w.match(/^change (?:the )?(?:list )?([^:]+):\s*(.+)$/i);
   if (list && /[=+-]/.test(list[2])) return make('list', { list: list[1].trim(), set: Object.fromEntries(list[2].split(/,\s*/).map((x) => x.match(/^(.+?)\s*([=+-].*)$/)).filter((x): x is RegExpMatchArray => !!x).map((x) => [x[1].trim(), x[2].replace(/^=\s*/, '=')])) });
   if (/^(book|put (him|her|them) (in|on the calendar))\b/.test(low) && !/link/.test(low)) return make('appointment', { text: said });
@@ -129,7 +130,7 @@ function words(w: string): string {
 /** One sentence in its pieces: "text him ..., wait 2 days and if he didn't answer call him". What stands in quotes stays in one piece. */
 export function partsOf(all: string): string[] {
   const kept: string[] = [], bare = all.replace(/"[^"]*"|“[^”]*”/g, (q) => `\u0001${kept.push(q) - 1}\u0002`);
-  const pieces = /[;\n]/.test(bare) ? bare.split(/[;\n]+/) : bare.split(new RegExp([
+  const pieces = /[;\n]|\s\/(\s|$)/.test(bare) ? bare.split(/[;\n]+|\s+\/(?=\s|$)/) : bare.split(new RegExp([
     '(?:,\\s*|\\s+)(?:and )?then\\s+(?!\\d)', `(?:,\\s*(?:and\\s+)?|\\.\\s+)(?=(?:if|unless|${DO})\\b(?!\\s+us\\b))`,
     '\\s+and\\s+(?=(?:(?:tag|move|give|text|email|make|write|call)\\s+(?:him|her|them|it|the|a|an)|tell|notify|wait)\\b(?!\\s+us\\b))',
     '\\s+(?:and\\s+)?(?=wait\\s+(?:an?|one|two|three|four|five|six|seven|ten|half|up to|for|\\d+)\\b)',

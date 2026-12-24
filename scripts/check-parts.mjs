@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Takes pieces out, brings them back, makes new ones from words, and looks each time whether the page and the store say the same. No browser. */
 import { app } from './lib/app.mjs';
-const a = await app({ translate: '@/parts/words' }), S = () => a.useStore.getState(); let bad = 0, n = 0; const quiet = console.error; console.error = () => {};
+const a = await app({ translate: '@/parts/words', openIndustry: '@/store/industry' }), S = () => a.useStore.getState(); let bad = 0, n = 0; const quiet = console.error; console.error = () => {};
 const ok = (what, good, saw = '') => { n++; if (!good) { bad++; console.log(`WRONG ${what}${saw ? `: ${String(saw).slice(0, 400)}` : ''}`); } else if (process.env.SHOW) console.log(`ok    ${what}${saw ? `: ${String(saw).slice(0, 260)}` : ''}`); };
 const run = async (name, args) => { const r = await a.run(name, args); return r; };
 const menu = () => a.words('/').split('Pinned')[1]?.split('Edit')[0] ?? '';
@@ -56,4 +56,9 @@ says({ Contacts: 'Clients', Invoices: 'Payments due' }, [['Add contact', 'Add cl
 // only what Kleegr itself can do is built; for the rest there's one sentence, and nothing stands there afterwards
 for (const [name, more] of [['Stock', {}], ['Inventory', { fields: 'Part; How many: number' }], ['Parts', { fields: 'Part; In stock: number' }], ['Truck tracking', {}], ['Payroll', {}], ['Where are my trucks', { kind: 'list' }], ['Loyalty points', { kind: 'counter' }], ['Cash register', {}], ['MLS', {}]]) { const was = JSON.stringify([S().lists.length, S().made.length]), r = await a.run('part.make', { name, ...more }); ok(`"${name}" isn't built`, !r.ok && r.say === 'Our team can build that for you.' && was === JSON.stringify([S().lists.length, S().made.length]), r.say || r.did); }
 for (const name of ['Permits', 'Tools', 'Vans', 'Tickets of the drivers', 'Material to order', 'Paychecks we owe back'].slice(0, 5)) { const r = await a.run('part.make', { name }); ok(`"${name}" is built`, r.ok, r.say); await a.run('take.back', {}); }
+// "Driver" and "Passenger" are people this business really has, and never the same one twice in a line
+for (const [kit, fields, role] of [['staffing', 'Van; Driver: worker; Passenger: worker; Leaves; Order: link', 'Worker'], ['staffing', 'Van; Driver; Who; Leaves; Order', 'Worker'], ['construction', 'Truck; Driver; Helper; Leaves', '']]) {
+  a.openIndustry(kit); const r = await a.run('part.make', { name: 'Rides', fields }), l = S().lists.find((x) => x.many === 'Rides'), [d, w] = [l.fields[1].id, l.fields[2].id], one = (id) => S().contacts.find((c) => c.id === id) ?? S().users.find((u) => u.id === id);
+  ok(`${kit}: two different people on every ride`, r.ok && l.rows.every((x) => one(x.values[d]) && one(x.values[w]) && x.values[d] !== x.values[w]), JSON.stringify(l.rows[0].values)); if (role) ok(`${kit}: they're his workers`, l.rows.every((x) => one(x.values[d]).customFields?.type === role && one(x.values[w]).customFields?.type === role)); else ok(`${kit}: they're his team`, l.rows.every((x) => S().users.some((u) => u.id === x.values[d])));
+}
 console.error = quiet; console.log(`${n} looked at, ${bad} wrong`); process.exit(bad ? 1 : 0);

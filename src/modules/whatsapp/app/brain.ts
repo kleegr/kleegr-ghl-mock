@@ -16,6 +16,7 @@ import { ping, swoosh } from '@/people/sound';
 import type { Take } from './hear';
 import { tapes } from './player';
 import { answerInGroup } from './group';
+import { fromLists, tradeAsk } from './lists';
 import { crew, lastFrom, own, plain, type Own } from './plain';
 import { AI, useWa } from './state';
 
@@ -129,6 +130,7 @@ export async function reply(words: string): Promise<Reply[]> {
   if (/^(remind|text|write) (them|everybody|everyone)( all)?/i.test(said)) { const r = one('Remind everybody who owes me money'); if (r) return [r]; }
   if (/^(thanks|thank you|great|perfect|good job|nice|wow)\b/i.test(said) && said.length < 40) return [{ body: 'With pleasure. Anything else, just say it. 👍' }];
   if (/^(who are you|what can you do|help)\b/i.test(said)) return [{ body: 'I\'m your assistant. I see your whole Kleegr, so ask me anything about it, or tell me what to do: book, write, bill, remind.', picks: ideas().slice(0, 3) }];
+  const listed = fromLists(said, S()); if (listed) return [listed];
   const p = plain(said, S()), q = counted(p) ?? counted(asked(p)); if (q) return [q];
   if (waBrain.think) { const r = await Promise.race([waBrain.think(said).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 7000))]); if (r?.say) return [{ body: r.say, go: r.go }]; }
   return [{ body: 'I didn\'t get that one. Say it once more with the name and what I should do, for example:', picks: ideas().slice(0, 3) }];
@@ -138,7 +140,7 @@ let turn = 0;
 /** He sends it, by voice or in writing. It shows as read, the assistant writes, and then it's done. */
 export async function tell(words: string, voice?: Pick<Take, 'secs' | 'wave' | 'url'>): Promise<WaNote[]> {
   const mine = ++turn, typing = (on: boolean) => useWa.setState((s) => ({ typing: { ...s.typing, [AI]: on ? '' : undefined } })), rev = S().visitor;
-  const note = S().addNote({ me: true, body: words || 'Voice message', voice: voice?.secs, wave: voice?.wave }); if (voice?.url) tapes.set(note.id, voice.url); swoosh();
+  const note = S().addNote({ me: true, body: words ? words[0].toUpperCase() + words.slice(1) : 'Voice message', voice: voice?.secs, wave: voice?.wave }); if (voice?.url) tapes.set(note.id, voice.url); swoosh();
   const open = [...S().waNotes].reverse().find((n) => !n.me && n.state === 'waiting');
   await wait(650); S().changeNote(note.id, { read: true }); await wait(350); typing(true); const began = performance.now();
   if (open && /^\s*(yes|yeah|yep|sure|ok|okay|do it|go ahead|please do|send (it|them))\b.{0,24}$/i.test(words)) { await wait(700); typing(false); const n = yes(open.id); return n ? [n] : []; }
@@ -146,18 +148,22 @@ export async function tell(words: string, voice?: Pick<Take, 'secs' | 'wave' | '
   const l = await reply(words); const left = 1150 + Math.min(1100, l.reduce((t, r) => t + r.body.length, 0) * 5) - (performance.now() - began); if (left > 0) await wait(left);
   const out: WaNote[] = []; for (const [i, r] of l.entries()) { if (S().visitor !== rev) break; if (i) { typing(true); await wait(800); } typing(false); out.push(S().addNote({ ...r, me: false })); ping(); } if (mine === turn) typing(false); return out;
 }
-export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n || n.state !== 'waiting') return undefined; if (n.post) { S().changeNote(id, { state: 'done' }); const x = S().addStatus({ words: n.post }); ping(); return S().addNote({ me: false, body: '*It\'s up.* You\'ll see right away who looked at it, and the answers come in here.', go: { path: '/whatsapp-status' }, state: 'done', shows: { kind: 'status', ids: [x.id] } }); } if (!n.deed) return undefined; S().changeNote(id, { state: 'done' }); const r = doDeed(n.deed, useStore.getState); ping(); return S().addNote({ me: false, body: n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
+export function yes(id: ID): WaNote | undefined { const n = S().waNotes.find((x) => x.id === id); if (!n || n.state !== 'waiting') return undefined; if (n.post) { S().changeNote(id, { state: 'done' }); const x = S().addStatus({ words: n.post }); ping(); return S().addNote({ me: false, body: '*It\'s up.* You\'ll see right away who looked at it, and the answers come into your chats.', go: { path: '/whatsapp-status' }, state: 'done', shows: { kind: 'status', ids: [x.id] } }); } if (!n.deed) return undefined; S().changeNote(id, { state: 'done' }); const r = doDeed(n.deed, useStore.getState); ping(); return S().addNote({ me: false, body: n.deed.kind === 'sendinvoice' ? `Sent to *${nameOf(S(), n.deed.to[0])}*. I tell you when it's paid.` : n.deed.kind === 'remind' ? `*${r.did.replace(/\.$/, '')}.* I tell you who pays.` : r.did, go: r.go, deed: n.deed, state: 'done', shows: shows(n.deed, r.go) }); }
 export function no(id: ID) { S().changeNote(id, { state: 'dropped' }); }
 
+/** What this trade would put on its Status. */
+const POSTS: Record<string, string> = { staffing: 'we need four people for Sunday morning', insurance: 'we check your policy for free this week', 'property-management': 'a three bedroom on Main Street is open from the first', accounting: 'we start with the 2026 returns, send your papers right here' };
+/** And what it tells the next customer. */
+const TELLS: Record<string, string> = { staffing: 'to send me a picture of the card', insurance: 'that the new price is here', 'property-management': 'that the plumber comes Sunday morning', accounting: 'that the return is ready to sign' };
 /** Voice notes that lie ready, out of his own customers and days, so every one of them works. */
 export function ideas(): string[] {
-  const s = S(), busy = new Set(s.appointments.filter((a) => a.status === 'confirmed' && +new Date(a.startTime) > Date.now()).map((a) => a.contactId)), last = s.contacts.filter((c) => c.lastName && !c.dnd), only = (id: ID) => { const c = last.find((x) => x.id === id); return c && last.filter((x) => x.lastName === c.lastName).length === 1 ? c.lastName : c ? `${c.firstName} ${c.lastName}` : ''; };
+  const s = S(), kit = s.plan.kit ?? '', busy = new Set(s.appointments.filter((a) => a.status === 'confirmed' && +new Date(a.startTime) > Date.now()).map((a) => a.contactId)), last = s.contacts.filter((c) => c.lastName && !c.dnd), only = (id: ID) => { const c = last.find((x) => x.id === id); return c && last.filter((x) => x.lastName === c.lastName).length === 1 ? c.lastName : c ? `${c.firstName} ${c.lastName}` : ''; };
   const hot = s.opportunities.filter((o) => o.status === 'open' && last.some((c) => c.id === o.contactId)), who = hot.find((o) => !busy.has(o.contactId)) ?? hot[0], free = s.freeTimes(s.calendars[0]?.id, 14, 45, 2).filter((x, i) => i > 1 && new Date(x).getMinutes() === 0);
-  const owes = s.invoices.some((v) => v.status === 'overdue' || v.status === 'sent'), next = s.appointments.filter((a) => a.status === 'confirmed' && !a.blocked && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)).find((a) => last.some((c) => c.id === a.contactId)), sold = s.products.find((p) => p.price && p.price > 60 && p.price < 3000 && !/^(somebody|look|come)/i.test(p.name)), payer = s.invoices.find((v) => last.some((c) => c.id === v.contactId))?.contactId, man = s.users.find((u) => !u.isCurrentUser)?.name.split(' ')[0];
+  const owes = s.invoices.some((v) => v.status === 'overdue' || v.status === 'sent'), next = s.appointments.filter((a) => a.status === 'confirmed' && !a.blocked && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)).find((a) => last.some((c) => c.id === a.contactId)), sold = s.products.find((p) => p.price && p.price > 60 && p.price < 3000 && !/^(somebody|look|come|i come|no )|,/i.test(p.name)), payer = s.invoices.find((v) => last.some((c) => c.id === v.contactId))?.contactId, man = s.users.find((u) => !u.isCurrentUser)?.name.split(' ')[0];
   const day = (n: number) => s.appointments.some((a) => a.status === 'confirmed' && !a.blocked && dayKey(a.startTime) === dayKey(addDays(Date.now(), n)) && +new Date(a.endTime) > Date.now()), hour = (d: Date) => clock(d).replace(':00', '').replace(/ ([AP])M/, (_x, a: string) => (d.getHours() > 7 && d.getHours() < 19 ? '' : ` ${a.toLowerCase()}m`)).trim();
   const put = who && free.map((x) => `Put ${only(who.contactId)} in for ${dayName(new Date(x))} at ${hour(new Date(x))}`).find((x) => readDeed(x, s)?.deed?.kind === 'book');
   return [
-    ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(owes ? ['Who still owes me money?'] : []), ...(next ? [`Tell ${only(next.contactId)} that we're running fifteen minutes late`] : []),
+    ...(who && put ? [`${put}, and let ${only(who.contactId)} know`] : []), ...(tradeAsk(s) ? [tradeAsk(s)!] : []), `Post a Status that ${POSTS[kit] ?? 'we have two openings this week'}`, ...(owes ? ['Who still owes me money?'] : []), ...(next ? [`Tell ${only(next.contactId)} ${TELLS[kit] ?? 'that we\'re running fifteen minutes late'}`] : []),
     ...(sold && payer ? [`Make a bill for ${only(payer)}, ${sold.price} dollars for ${sold.name.toLowerCase()}`] : []), day(0) ? 'How does today look?' : day(1) ? 'How does tomorrow look?' : 'Who is waiting for an answer?', ...(man ? [`Remind ${man} to call the supplier tomorrow at 10`] : []),
   ];
 }

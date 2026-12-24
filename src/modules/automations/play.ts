@@ -4,6 +4,7 @@
  * What really happens (messages, tasks, runs) stands in the store. Here is only what's being shown.
  */
 import { create } from 'zustand';
+import { awake } from '@/people/live';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { ID, Step } from '@/types';
@@ -72,6 +73,11 @@ async function goOn(mine: number, pace: number) {
 export async function startTrial(workflowId: ID, contactId: ID, pace = 700) {
   endTrial(); const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true }); if (!run) return;
   set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); await goOn(mine, pace);
+}
+/** He was asked something and somebody lives in his phone: a few seconds for him, before the hours jump. True when he answered. */
+export async function hears(pace = 700, most = 9000): Promise<boolean> {
+  const t = usePlay.getState().trial, r = runOf(t); if (!t || !r?.waitsForReply || t.state !== 'waits' || !awake()) return false; const box = r.left[0]?.id, mine = turn, end = performance.now() + most;
+  while (mine === turn && performance.now() < end) { const now = runOf(t); if (!now) return false; if (now.endedAt || !now.waitsForReply) { if (box) patch({ done: { ...usePlay.getState().trial!.done, [box]: 'Answered' } }); await goOn(++turn, pace); return true; } await rest(120); } return false;
 }
 /** Lets the time go by until it goes on. */
 export async function jump(pace = 700) { const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || t.state !== 'waits') return; if (r.at > Date.now()) store().goAhead(r.at); await goOn(++turn, pace); }
