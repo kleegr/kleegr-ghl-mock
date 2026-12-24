@@ -88,10 +88,12 @@ export type Tag = [words: string, tone: Tone];
 export type Do =
   | { text: string; to: Value; how?: Channel; subject?: string; draft?: boolean; /** What he answers, when a number has to fit. */ back?: string; /** Goes on when he wrote back, and not with a no. */ then?: Do[] }
   | { ask: string; all: ID[]; /** Everybody who says yes comes, nobody has to be picked. */ every?: boolean; then?: Do[]; row?: ID; in?: string }
-  /** row "new": the line that was added just before. */
-  | { set: Record<string, Value>; in: string; row: ID }
+  /** row "new": the line that was added just before. A customer's id: the line he stands on. */
+  | { set: Record<string, Value>; in: string; row: ID; /** Only that line of his, when he has several. */ where?: Record<string, Value> }
   | { add: Record<string, Value>; in: string }
   | { off: ID; in: string }
+  /** That hour is open again: an appointment, or the next one a customer has after that time. */
+  | { free: Value; after?: number }
   | { sign: string; body: string; to: Value; value?: number; text: string; then?: Do[] }
   | { bill: string; lines: Line[]; to: Value; text: string; /** Takes the place of the open bills he has: one bill with everything. */ instead?: boolean; then?: Do[] }
   | { price: string; lines: Line[]; to: Value; text: string }
@@ -109,10 +111,10 @@ export interface Press { /** First he taps which one: {pick} in the words is wha
 export interface Card { id: ID; title: string; under?: string; at?: string; atUnder?: string; tag?: Tag; bad?: boolean; sum?: string; people?: { name?: string; id?: ID; state?: 'yes' | 'asked' | 'no' | 'open'; bad?: boolean }[]; dots?: [words: string, tone: Tone][]; done?: [now: number, of: number]; facts?: [string, string][] }
 export interface Group { title: string; under?: string; cards: Card[] }
 export interface Cell { id?: ID; words?: string; under?: string; tone?: Tone | 'open'; bad?: boolean; span?: number }
-export interface Grid { cols: [words: string, under?: string][]; rows: { id: ID; /** A small headline above the first row of each. */ group?: string; title: string; under?: string; cells: Cell[] }[] }
+export interface Grid { /** Hours stand at the left, not names. */ narrow?: boolean; title?: string; cols: [words: string, under?: string][]; rows: { id: ID; /** A small headline above the first row of each. */ group?: string; title: string; under?: string; cells: Cell[] }[] }
 export interface Part { head: string; none?: string; rows: { id?: ID; title: string; under?: string; who?: Value; tag?: Tag; bad?: boolean; done?: boolean; press?: Press[] }[] }
 export interface Beside { title: string; under?: string; who?: Value; facts?: [string, string][]; press?: Press[]; parts: Part[] }
-export interface Page { /** What the small marks on the lines are, from left to right. */ marks?: string; groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }
+export interface Page { /** The table stands under the cards. */ under?: boolean; /** What the small marks on the lines are, from left to right. */ marks?: string; groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }
 
 export type OfferKind = 'hole' | 'argument' | 'runs out' | 'quiet' | 'only by you' | 'money';
 /** Something that happens to him, not a feature. `say` is an idea, never read out word by word. */
@@ -137,6 +139,8 @@ export interface Industry {
   /** "Only what he uses": what stands in his menu from the start, by the address or the id in components/shell/nav.ts. His own page, his lists, the dashboard and the settings always stand there. Everything else comes in the moment he asks for it. */
   uses?: string[];
   top: string[];
+  /** Several people work side by side all day: his calendar opens as the day, one column for each. */
+  byDay?: boolean;
   special: Special;
   numbers: (d: Rows) => Figure[];
   clash: (d: Rows) => Clash[];

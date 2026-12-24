@@ -24,13 +24,14 @@ export function Made({ special, clashes }: { special: Special; clashes: Clash[] 
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
     <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} side={side} close={() => setPicked(undefined)} />}>
-        {page.grid && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
+        {page.grid && !page.under && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
         {page.groups?.map((g, i) => (
           <section key={g.title}>
             <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink"><span>{g.title}</span>{g.under && <span className="text-13 font-normal text-ink-subtle">{g.under}</span>}{page.marks && !i && <span className="ml-auto text-xs font-normal text-ink-subtle">{page.marks}</span>}</h2>
             <div className={boxes ? 'grid gap-3' : 'space-y-2'} style={boxes ? { gridTemplateColumns: 'repeat(auto-fill, minmax(264px, 1fr))' } : undefined}>{g.cards.map((c) => (boxes ? <Box key={c.id} c={c} open={open === c.id} bad={c.bad || wrong(c.id)} pick={() => setPicked(c.id)} /> : <Line key={c.id} c={c} open={open === c.id} bad={c.bad || wrong(c.id)} pick={() => setPicked(c.id)} />))}</div>
             {!g.cards.length && <p className="text-13 text-ink-subtle">Nothing here right now.</p>}
           </section>))}
+        {page.grid && page.under && <section data-part={page.grid.title}>{page.grid.title && <h2 className="mb-2 text-sm font-semibold text-ink">{page.grid.title}</h2>}<Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} /></section>}
     </Columns>
   );
 }
@@ -61,7 +62,7 @@ function Box({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; pi
 }
 const CELL: Record<Tone | 'open', string> = { good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad ring-1 ring-bad', blue: 'bg-brand-soft text-brand-link', quiet: 'bg-surface-panel text-ink-gray', open: 'border border-dashed border-line-strong text-ink-subtle' };
 function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: (id: string) => boolean; pick: (id: string) => void }) {
-  const cols = { gridTemplateColumns: `minmax(112px,1.6fr) repeat(${grid.cols.length}, minmax(44px,1fr))` };
+  const cols = { gridTemplateColumns: `${grid.narrow ? '64px' : 'minmax(112px,1.6fr)'} repeat(${grid.cols.length}, minmax(44px,1fr))` };
   const cell = (row: string) => (c: Cell, i: number) => { const bad = c.bad || (!!c.id && wrong(c.id)), look = cx('flex min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 text-left', c.tone || bad ? CELL[bad ? 'bad' : c.tone!] : '', c.id && open === c.id && 'ring-2 ring-brand'), words = <><span className="block truncate text-xs font-semibold">{c.words}</span>{c.under && <span className="block truncate text-11 opacity-80">{c.under}</span>}</>; return c.words || c.id ? <button key={i} type="button" data-id={c.id} onClick={() => pick(c.id ?? row)} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</button> : <span key={i} style={{ gridColumn: `span ${c.span ?? 1}` }} className={look}>{words}</span>; };
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface p-3 shadow-xs">

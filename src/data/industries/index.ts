@@ -8,11 +8,13 @@ import { construction } from './construction';
 import { electricians } from './electricians';
 import { homeServices } from './home-services';
 import { insurance } from './insurance';
+import { medicalDental } from './medical-dental';
 import { propertyManagement } from './property-management';
+import { realEstate } from './real-estate';
 import { soloContractor } from './solo-contractor';
 import { staffing } from './staffing';
 
-export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting];
+export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 

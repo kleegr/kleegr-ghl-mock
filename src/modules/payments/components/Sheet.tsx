@@ -27,7 +27,7 @@ export function Sheet({ account, bill, className }: { account: Account; bill: Sh
         <Mark account={account} size={56} />
         <div className="min-w-0 text-right"><p className="text-lg leading-7 text-black">{account.name}</p><p>{account.phone}</p>{addressOf(account).map((l) => <p key={l}>{l}</p>)}<p className="break-all">{account.email}</p></div>
       </div>
-      <div className="grid grid-cols-2 gap-x-5 gap-y-4 pt-5 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-5 gap-y-4 pt-5">
         <div className="min-w-0"><p className="font-semibold text-ink">Billed to</p>{c ? <><p>{`${c.firstName} ${c.lastName}`.trim()}</p>{c.phone && <p>{c.phone}</p>}{c.email && <p className="break-all">{c.email}</p>}{c.street && <p>{c.street}</p>}{c.town && <p>{[c.town, c.zip].filter(Boolean).join(' ')}</p>}</> : <p>No customer chosen yet</p>}</div>
         <div><p className="font-semibold text-ink">{invoice ? 'Invoice No' : 'Estimate No'}</p><p>{bill.number}</p>{bill.part && <p>{bill.part}</p>}</div>
         <div className="space-y-3"><div><p className="font-semibold text-ink">Issue Date</p><p>{longDay(bill.issued)}</p></div><div><p className="font-semibold text-ink">{invoice ? 'Due Date' : 'Expiry Date'}</p><p>{longDay(bill.until)}</p></div></div>

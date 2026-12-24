@@ -6,6 +6,7 @@ import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { useShell } from '@/components/shell/useShell';
 import { useFocus } from '@/utils/useFocus';
+import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
 import { savePdf, saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
@@ -15,6 +16,7 @@ import { BookWindow } from './components/BookWindow';
 import { Details } from './components/Details';
 import { Grid, type Column } from './components/Grid';
 import { ManageView, EVERYTHING, type Shown } from './components/ManageView';
+import { nowIndustry } from '@/store/industry';
 import { Month } from './components/Month';
 import { MeetingCalendars } from './MeetingCalendars';
 
@@ -25,7 +27,7 @@ export function Calendars() {
   const s = useStore();
   const tiny = useShell((x) => x.tiny);
   const [part, setPart] = useTab('Calendars', PARTS);
-  const [view, setView] = useState<View>(tiny ? 'day' : 'week');
+  const [view, setView] = useState<View>(() => (tiny || nowIndustry()?.byDay ? 'day' : 'week'));
   const [anchor, setAnchor] = useState(() => midnight(Date.now()));
   const [kind, setKind] = useState<'Meetings' | 'Services'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);
@@ -41,6 +43,9 @@ export function Calendars() {
     else if (what === 'day' && id && /^\d{4}-\d\d-\d\d/.test(id)) setAnchor(midnight(+new Date(`${id.slice(0, 10)}T12:00`)));
     else if (id === 'book') setBook({});
   });
+
+  const lit = useLit(), litAt = lit.hours[0] ?? +new Date(s.appointments.find((a) => a.id === lit.visit)?.startTime ?? 0);
+  useEffect(() => { if (!litAt) return; setPart('calendar'); setOpen(null); setBook(null); setKind('Meetings'); setShown(EVERYTHING); setPanel(false); if (view === 'month') setView('week'); setAnchor(midnight(litAt)); }, [litAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visits = /visit|service|repair|install|job/i;
   const days = useMemo(() => daysOf(view, anchor), [view, anchor]);

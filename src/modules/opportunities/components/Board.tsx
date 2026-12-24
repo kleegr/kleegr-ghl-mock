@@ -3,13 +3,15 @@
  * mouse, or held for a moment with a finger. A press on the name opens the
  * contact, a press on the card opens the window.
  */
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { CalendarPlus, ChevronLeft, ChevronRight, FileText, MessageCircleMore, PhoneCall, SquareCheck, Tag, type LucideIcon } from 'lucide-react';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
 import { useStore } from '@/store/useStore';
+import { useLit } from '@/people/lit';
 import { Avatar } from '@/components/ui/primitives';
 import { dayYear } from '@/components/talk/channels';
+import { spoken } from '@/store/base';
 import { cx, fullName, moneyCents } from '@/utils';
 import { ownerOf, tagsOf, type FieldKey } from '../deals';
 import type { Part } from './DealWindow';
@@ -56,11 +58,14 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
 function Card(p: BoardProps & { deal: Opportunity }) {
   const o = p.deal, on = p.chosen.includes(o.id);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: o.id });
+  // it just came in from the phone
+  const lit = useLit((x) => x.card === o.id), box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { if (lit) box.current?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, [lit, o.stageId]);
   return (
     <div
-      ref={setNodeRef} {...attributes} {...listeners} data-id={o.id} data-tour="opportunities.card" aria-label={`Open ${o.name}`}
+      ref={(e) => { setNodeRef(e); box.current = e; }} {...attributes} {...listeners} data-id={o.id} data-tour="opportunities.card" aria-label={`Open ${o.name}`}
       onClick={() => p.onOpen(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.onOpen(o.id); }}
-      className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', on ? 'border-brand' : 'border-line', o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
+      className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come', on || lit ? 'border-brand' : 'border-line', o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
     >
       <Body {...p} />
       <input type="checkbox" className={cx('tick absolute right-9 top-3.5', !on && 'opacity-0 group-hover:opacity-100 focus:opacity-100')} aria-label={`Choose ${o.name}`} checked={on} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onChange={() => p.onChoose(o.id)} />
@@ -72,7 +77,7 @@ function Body({ deal: o, fields, onOpen, onContact }: BoardProps & { deal: Oppor
   const users = useStore((s) => s.users);
   const contact = useStore((s) => s.contacts.find((c) => c.id === o.contactId));
   const tasks = useStore((s) => s.tasks.filter((t) => t.contactId === o.contactId && t.status !== 'completed').length);
-  const owner = ownerOf(o, users), tags = tagsOf(o, contact);
+  const owner = ownerOf(o, users), tags = tagsOf(o, contact), came = useLit((x) => x.card === o.id);
   const stop = (press: () => void) => (e: MouseEvent) => { e.stopPropagation(); press(); };
   const signs: [string, LucideIcon, number, () => void][] = [
     ['Call', PhoneCall, 0, () => contact && useStore.getState().openDialer(contact.phone)],
@@ -93,6 +98,7 @@ function Body({ deal: o, fields, onOpen, onContact }: BoardProps & { deal: Oppor
         {fields.includes('owner') && owner && <Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" />}
       </div>
       <dl className="min-h-[50px] space-y-1.5 pb-2 pt-3 text-xs">
+        {came && o.nextFollowUpAt && !fields.includes('next') && <div className="flex animate-in font-semibold text-brand-link"><dt className="w-[115px] shrink-0">Next step:</dt><dd className="min-w-0 truncate">{spoken(+new Date(o.nextFollowUpAt)).replace(/^./, (x) => x.toUpperCase())}</dd></div>}
         {fields.map((f) => line[f]).filter((x): x is [string, string] => !!x && !!x[1]).map(([k, v]) => <div key={k} className="flex"><dt className="w-[115px] shrink-0 font-medium text-ink-muted">{k}</dt><dd className="min-w-0 truncate text-ink-muted">{v}</dd></div>)}
       </dl>
       <div className="flex items-center gap-2.5 border-t border-line pt-2 text-ink-muted">

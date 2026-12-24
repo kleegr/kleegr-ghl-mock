@@ -1,6 +1,6 @@
 /** Words that stand in many places and get changed in one: the phone number, the hours, this month's offer. */
 import { useState } from 'react';
-import { EllipsisVertical, FolderPlus, Plus } from 'lucide-react';
+import { EllipsisVertical, FolderPlus, Plus, Folder, KeyRound, Tag, Type } from 'lucide-react';
 import { valueOfCustom, type CustomValue } from '@/data/settings';
 import { useStore } from '@/store/useStore';
 import { usePagePath } from '@/components/shell/useShell';
@@ -21,7 +21,7 @@ export function Values() {
       <section data-tour="settings.configSection" aria-label="Values" className="mt-4 rounded-lg border border-line p-4">
         <div className="mb-3 flex items-center justify-between gap-3">{folder ? <button onClick={() => setFolder('')} className="text-sm font-medium text-brand-link hover:underline">Folder: {folder}, show all</button> : <span />}<Find value={q} onChange={setQ} placeholder="Search values" className="!h-8" /></div>
         {tab === 'folders' ? <Grid rows={folders.map((id) => ({ id }))} empty="No folders yet." high={44} onOpen={(x) => { setFolder(x.id); setTab('all'); }} cols={[{ name: 'Folder' }, { name: 'Values', width: '140px' }]} draw={(x) => [<b key="n" className="font-medium text-ink">{x.id}</b>, s.customValues.filter((v) => v.folder === x.id).length]} />
-          : <Grid rows={rows} empty="No value like that." high={42} cols={[{ name: 'Name', width: '22%' }, { name: 'Folder', width: '14%' }, { name: 'Key', width: '28%' }, { name: 'Value' }, { name: 'More', right: true, width: '70px' }]} draw={(v) => [
+          : <Grid rows={rows} empty="No value like that." high={42} bulk={['Delete', (ids) => { ids.forEach((id) => s.removeCustomValue(id)); s.pushToast({ title: `${ids.length === 1 ? 'One value is' : `${ids.length} values are`} out`, variant: 'success' }); }]} cols={[{ name: 'Name', width: '20%', icon: Tag }, { name: 'Folder', width: '14%', icon: Folder }, { name: 'Key', width: '29%', icon: KeyRound }, { name: 'Value', icon: Type }, { name: 'More', right: true, width: '46px', blank: true }]} draw={(v) => [
             <b key="n" className="block truncate font-medium text-ink">{v.name}</b>, v.folder, <span key="k" className="flex items-center gap-2"><code className="truncate text-13">{key('custom_values', v.name)}</code><CopyIt text={key('custom_values', v.name)} label={`Copy the key of ${v.name}`} /></span>, <button key="v" onClick={() => setForm(v)} title="Change" className="block w-full truncate text-left hover:text-brand-link">{valueOfCustom(v, s.account)}</button>,
             <Popover key="m" open={open === v.id} setOpen={(x) => setOpen(x ? v.id : '')} width="w-40" trigger={<Sign label={`More about ${v.name}`} onPress={() => setOpen(open === v.id ? '' : v.id)}><EllipsisVertical size={16} /></Sign>}><div className="py-1 text-left">{([['Edit', () => setForm(v)], ['Delete', () => { s.removeCustomValue(v.id); s.pushToast({ title: `${v.name} is out`, variant: 'success' }); }]] as [string, () => void][]).map(([w, f]) => <button key={w} onClick={() => { setOpen(''); f(); }} className="flex h-9 w-full items-center px-3 text-sm text-ink-strong hover:bg-surface-sunken">{w}</button>)}</div></Popover>,
           ]} />}

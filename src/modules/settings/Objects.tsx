@@ -25,10 +25,10 @@ const TYPES: FieldType[] = ['text', 'choice', 'date', 'money', 'number', 'yesno'
 export function Objects() {
   usePagePath('Object Settings'); const s = useStore(), go = useNavigate(), [open, setOpen] = useState(''), [adding, setAdding] = useState(false), [out, setOut] = useState('');
   const card = (id: string, name: string, line: string, I: LucideIcon, path: string, more: [string, () => void][]) => (
-    <article key={id} data-id={id} className="flex items-center gap-4 rounded-lg border border-line px-4 py-4 hover:border-brand-line">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><I size={22} strokeWidth={1.7} /></span>
-      <button onClick={() => go(path)} className="min-w-0 flex-1 text-left"><b className="block truncate text-base font-semibold text-ink">{name}</b><span className="block truncate text-sm text-ink-gray">{line}</span></button>
-      <Popover open={open === id} setOpen={(x) => setOpen(x ? id : '')} width="w-44" trigger={<Sign label={`More about ${name}`} onPress={() => setOpen(open === id ? '' : id)}><EllipsisVertical size={18} /></Sign>}><div className="py-1">{more.map(([w, f]) => <button key={w} onClick={() => { setOpen(''); f(); }} className="flex h-9 w-full items-center px-3 text-sm text-ink-strong hover:bg-surface-sunken">{w}</button>)}</div></Popover>
+    <article key={id} data-id={id} className="flex h-[97px] overflow-hidden rounded-lg border border-line shadow-xs hover:border-brand-line">
+      <span className="grid w-[58px] shrink-0 place-items-center border-r border-line"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#d1e0ff] text-brand ring-4 ring-[#eff4ff]"><I size={16} strokeWidth={1.9} /></span></span>
+      <button onClick={() => go(path)} className="flex min-w-0 flex-1 flex-col items-start px-3.5 pt-4 text-left"><b className="block max-w-full truncate text-[15px] font-semibold text-ink">{name}</b><span className="mt-0.5 line-clamp-2 text-sm text-ink-gray">{line}</span></button>
+      <span className="pr-2 pt-2.5"><Popover open={open === id} setOpen={(x) => setOpen(x ? id : '')} width="w-44" trigger={<Sign label={`More about ${name}`} onPress={() => setOpen(open === id ? '' : id)}><EllipsisVertical size={18} /></Sign>}><div className="py-1">{more.map(([w, f]) => <button key={w} onClick={() => { setOpen(''); f(); }} className="flex h-9 w-full items-center px-3 text-sm text-ink-strong hover:bg-surface-sunken">{w}</button>)}</div></Popover></span>
     </article>
   );
   const gone = s.lists.find((l) => l.id === out);
