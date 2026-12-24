@@ -39,7 +39,7 @@
 /* Writes questions into Ask AI the way a visitor would, one after the other in one chat, and gives back what stands there. klAskQ('Staffing', ['...', '...']) */
 window.klAskQ = async (trade, list, fresh = true) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = []; window.klAsked = window.klAsked || [];
-  const btn = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === trade); if (trade) { if (!btn) return 'no button ' + trade; btn.click(); await wait(1200); klTalk.rest(); await wait(500); }
+  if (trade) { klTalk.host.go('/watch?trade=' + trade); for (let i = 0; i < 40 && window.klTrade !== trade; i++) { await wait(150); if (location.pathname === '/watch' && i > 8) window.klTrade = trade; } klTalk.host.go('/ask-ai'); await wait(900); }
   if (!/ask-ai/.test(location.pathname)) { klTalk.host.go('/ask-ai'); await wait(900); }
   for (const q of list) {
     if (fresh) { document.querySelector('[data-tour="ask.new"]')?.click(); await wait(250); }
@@ -49,6 +49,6 @@ window.klAskQ = async (trade, list, fresh = true) => {
     if (!x) { out.push({ q, ms, why: 'counted without the head', say: [...document.querySelectorAll('[data-tour="ask.answer"]')].pop()?.innerText.slice(0, 200) }); continue; }
     out.push({ q, ms, say: x.say, points: x.points, rows: x.result ? x.result.rows.length + ': ' + x.result.rows.slice(0, 5).map((r) => r.cells.join(', ')).join(' / ') : '', deeds: x.deeds.map((d) => d.title + (d.words ? ': ' + d.words : '') + (d.run ? ' ' + d.run.name + ' ' + JSON.stringify(d.run.args) : '')), next: x.next, looked: x.looked });
   }
-  return (window.klOut = out);
+  out.push({ q: 'IN ' + klTalk.host.store().account.name }); return (window.klOut = out);
 };
 window.klTxt = (o, looked) => JSON.stringify(o.map((x) => [x.q, x.ms, x.say, x.points, x.rows, x.deeds, x.why, looked ? x.looked : x.looked?.length])).replace(/[=&?;{}"\\]/g, ' ');
