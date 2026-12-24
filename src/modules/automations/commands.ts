@@ -1,12 +1,16 @@
 /** What the talking assistant can do with automations. The same store actions and the same players as the buttons. */
+import { dayKey } from '@/data/hours';
+import { REST, REST_DAYS, restsOf, type Rest } from '@/data/rests';
 import { allSteps, minutesIn, spell, stepFromWords, STEP_LABEL } from '@/data/rules';
 import { useLive } from '@/people/live';
 import type { Step, Workflow } from '@/types';
+import { newId } from '@/store/base';
 import { fullName } from '@/utils';
+import { readDay, readTime } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
-import { answer, buildSlowly, endTrial, hears, jump, lookAt, startTrial, usePlay } from './play';
+import { answer, buildSlowly, endTrial, hears, jump, lookAt, seeAll, startTrial, usePlay } from './play';
 import { changeByWords, findPlace, findStep, hearParts, hearSteps, type Remark } from './understand';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords } from './words';
@@ -27,11 +31,11 @@ async function show(c: Ctx, id: string) { await c.go(`/automations/workflow/${id
 const lines = (v: unknown): string[] | string => { const s = str(v); return /[;\n]/.test(s) ? s.split(/\s*[;\n]\s*/).filter(Boolean) : s; };
 
 export const commands: Command[] = [
-  { name: 'automation.make', does: 'makes a rule that runs by itself, box by box in front of his eyes, or changes the steps of the one with that name. A new one is a draft until he says switch it on', needs: { 'name?': 'short', when: 'what starts it, his words', steps: 'the steps, with ; between: "text them: Sorry we missed you; wait 1 hour; if they didn\'t answer, tell Rivky"', 'on?': 'yes, only when he said to switch it on' },
+  { name: 'automation.make', does: 'makes a rule that runs by itself, box by box in front of his eyes, or changes the steps of the one with that name. A new one is a draft until he says switch it on', needs: { 'name?': 'short', when: 'what starts it, his words', steps: 'every step he said, in his order, with ; between. A text to a customer is always a whole good text that you write, never his order repeated: "text: Hi {first}, we got it. What can we do for you?; wait 2 hours for an answer; if he didn\'t answer, task for Rivky: Call {first}; wait 2 hours for an answer; if he still didn\'t answer, tell Yossi: Didn\'t answer us, please call". Also: "if less than 4 stars, tell me: ...", "if he says yes, ...", "otherwise ...", "unless it\'s an emergency", "ask for a review", "invoice for 50%", "book him on the calendar", "wait 1 year"', 'on?': 'yes, only when he said to switch it on' },
     async run(a, c) {
       const when = str(a.when).replace(/^(when(ever)?|if)\s+/i, ''), plan = hearParts(when, str(a.steps)), { remarks, steps } = plan, old = a.name ? c.store().workflows.find((w) => w.name.toLowerCase() === str(a.name).toLowerCase()) : undefined;
       if (!steps.length) throw new Problem(remarks.length ? `${remarks[0].text} What should happen then?` : 'What should happen then?');
-      if (old) { c.store().updateWorkflow(old.id, { steps: [], ...(plan.hours ? { hours: plan.hours } : {}), ...(plan.trigger ? { triggers: [plan.trigger] } : {}) }); await show(c, old.id); await buildSlowly(old.id, steps, 380, c.signal); if (a.on !== undefined) c.store().switchWorkflow(old.id, yes(a.on)); return { did: read(c, old.id) + said(remarks) }; }
+      if (old) { c.store().updateWorkflow(old.id, { steps: [], ...(plan.hours ? { hours: plan.hours } : {}), ...(plan.trigger ? { triggers: [plan.trigger] } : {}), ...(plan.goesOn ? { stopOnReply: false } : {}) }); await show(c, old.id); await buildSlowly(old.id, steps, 380, c.signal); seeAll(old.id); if (a.on !== undefined) c.store().switchWorkflow(old.id, yes(a.on)); return { did: read(c, old.id) + said(remarks) }; }
       const first = steps.find((x) => !x.kind.startsWith('wait')) ?? steps[0], name = str(a.name) || `${plan.name.split(',')[0]}, ${first.label.replace(/^Send an? /, '').toLowerCase()}`, id = await build({ ...plan, steps }, str(a.when), (x) => show(c, x), { name, on: yes(a.on), pace: 380, signal: c.signal });
       return { did: `rule ${read(c, id)}${said(remarks)}`, point: { id } };
     } },
@@ -43,7 +47,7 @@ export const commands: Command[] = [
   { name: 'automation.step', does: 'changes one step of a rule: puts one in, changes it, moves it, takes it out. Also the hours, or what else starts it', needs: { 'name?': 'none means the one that\'s open', do: 'add, change, move, remove, or say for a whole sentence of his', 'step?': 'which one: "the text", "the second wait", "step 3"', 'words?': 'the new step or the new words: "wait 3 days", "tell Rivky", "not when it\'s family"', 'where?': '"before the text", "after the wait", "first", "at the end", "if yes", "if no", or up / down when it moves' },
     async run(a: Args, c) {
       const w = which(c, a.name), what = str(a.do).toLowerCase(), words = str(a.words), id = w.id, put = c.store(), here = (x: Step | undefined): Step => { if (x) return x; throw new Problem(`I don't see that step. There's ${allSteps(w.steps).map((s) => STEP_LABEL[s.kind].toLowerCase()).join(', ') || 'none yet'}.`); }; await show(c, id);
-      if (/add|put|in\b|new/.test(what)) { const remarks: Remark[] = [], steps = hearSteps(lines(words || a.step), remarks); if (!steps.length) throw new Problem(remarks[0]?.text ?? 'What should the step do?'); const where = findPlace(w, str(a.where)) ?? (/^(not|unless|only)\b/i.test(words) ? { first: true } : {}); let at = where, one = ''; for (const x of steps) { const y = c.store().addStep(id, x, at); one ||= y.id; at = { after: y.id }; } lookAt(one); return { did: read(c, id) + said(remarks), point: { id: one } }; }
+      if (/add|put|in\b|new/.test(what)) { const remarks: Remark[] = [], steps = hearSteps(lines(words || a.step), remarks, w.triggers?.[0]); if (!steps.length) throw new Problem(remarks[0]?.text ?? 'What should the step do?'); const where = findPlace(w, str(a.where)) ?? (/^(not|unless|only)\b/i.test(words) ? { first: true } : {}); let at = where, one = ''; for (const x of steps) { const y = c.store().addStep(id, x, at); one ||= y.id; at = { after: y.id }; } lookAt(one); return { did: read(c, id) + said(remarks), point: { id: one } }; }
       if (/remove|delete|take|out/.test(what)) { const x = here(findStep(w, str(a.step) || words)); put.removeStep(id, x.id); return { did: `took it out. ${read(c, id)}` }; }
       if (/move/.test(what)) {
         const x = here(findStep(w, str(a.step) || words)), to = str(a.where).toLowerCase(); if (/^(up|down|higher|lower)/.test(to)) put.moveStep(id, x.id, /up|higher/.test(to) ? -1 : 1); else { const place = findPlace(w, to) ?? (/end|last/.test(to) ? {} : undefined); if (!place || place.after === x.id) throw new Problem('Where should it go? Before or after which step?'); put.removeStep(id, x.id); put.addStep(id, x, place); }
@@ -52,7 +56,7 @@ export const commands: Command[] = [
       if (/change|make|edit/.test(what) && (a.step || words)) {
         const x = findStep(w, str(a.step)) ?? (a.step ? undefined : findStep(w, words)), m = minutesIn(words);
         if (x?.kind.startsWith('wait') && m) { put.updateStep(id, x.id, { minutes: m }); lookAt(x.id); return { did: `it waits ${spell(m)} now. ${read(c, id)}`, point: { id: x.id } }; }
-        if (x && words) { const fresh = stepFromWords(words), same = !/^(text|send|email|whatsapp|tell|wait|tag|make|move|give|ask|if|stop)\b/i.test(words); if (same && x.kind !== 'if') put.updateStep(id, x.id, { text: words[0].toUpperCase() + words.slice(1) }); else { const [y] = hearSteps([words], []); put.updateStep(id, x.id, { ...(y ?? fresh), id: x.id }); } lookAt(x.id); return { did: read(c, id), point: { id: x.id } }; }
+        if (x && words) { const fresh = stepFromWords(words), same = !/^(text|send|email|whatsapp|tell|wait|tag|make|move|give|ask|if|stop)\b/i.test(words); if (same && x.kind !== 'if') put.updateStep(id, x.id, { text: words[0].toUpperCase() + words.slice(1) }); else { const [y] = hearSteps([words], [], w.triggers?.[0]); put.updateStep(id, x.id, { ...(y ?? fresh), id: x.id }); } lookAt(x.id); return { did: read(c, id), point: { id: x.id } }; }
       }
       const r = changeByWords(id, words || str(a.step)); if (!r.did) throw new Problem(r.remarks[0]?.text ?? "I didn't get what should change."); if (r.at) lookAt(r.at); return { did: `${r.did}. ${read(c, id)}${said(r.remarks)}`, ...(r.at ? { point: { id: r.at } } : {}) };
     } },
@@ -65,6 +69,15 @@ export const commands: Command[] = [
       for (let i = 0; i < 8 && usePlay.getState().trial?.state === 'waits' && !c.signal.aborted; i++) { const quiet = c.store().runs.find((r) => r.id === usePlay.getState().trial!.runId)?.log.slice(-1)[0]?.step === 'Quiet time'; if (told && !quiet) { await answer(told, 520); told = ''; } else if (quiet || !(await hears(520))) await jump(520); } } finally { if (useLive.getState().mine === p.id) useLive.setState({ mine: was }); }
       const t = usePlay.getState().trial, r = t && c.store().runs.find((x) => x.id === t.runId); if (!r) throw new Problem('The test was closed before it was through.');
       return { did: `tried "${w.name}" with ${fullName(p)}: ${r.log.map((l) => `${l.step}: ${l.did}`).join('; ').replace(/\.$/, '')}${r.ended === 'Customer answered' ? '. The customer answered, so it stopped' : '. That was all of it'}` };
+    } },
+  { name: 'automation.pause', does: 'lets the rules rest for some days, like a holiday or a vacation: nothing new starts then, and afterwards everything goes on by itself. With over: yes the pause is taken out', needs: { 'from?': 'a day, or a day and a time', 'to?': 'a day, or a day and a time', 'name?': 'only this rule, none means all of them', 'over?': 'yes' }, screen: '/automations?tab=global',
+    run(a, c) {
+      const s = c.store(), old = restsOf(s); if (yes(a.over)) { s.setPref(REST, ''); return { did: old.length ? 'the pause is out, everything runs again' : 'nothing was paused' }; }
+      const at = (v: unknown, end: boolean) => { const d = readDay(str(v)), m = readTime(str(v)); if (!d && m === undefined) return undefined; const x = new Date(d ?? Date.now()); if (m === undefined) x.setHours(end ? 24 : 0, 0, 0, 0); else x.setHours(0, m, 0, 0); return x; };
+      const from = at(a.from, false); if (!from) throw new Problem('From which day until which day should they rest?'); const to = at(a.to || a.from, !!a.to || readTime(str(a.from)) === undefined) ?? new Date(+from + 864e5); if (!a.to && +to <= +from) to.setTime(+from + 864e5);
+      if (+to <= +from) throw new Problem('That ends before it begins. Until which day?'); if (+to - +from > REST_DAYS * 864e5) throw new Problem(`At most ${REST_DAYS} days in one go. Until which day?`);
+      const w = a.name ? which(c, a.name) : undefined, local = (d: Date) => `${dayKey(d)}T${d.toTimeString().slice(0, 5)}`, say = (d: Date) => d.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      s.setPref(REST, JSON.stringify([...old.filter((r) => !(+new Date(r.from) < +to && +new Date(r.to) > +from)), { id: newId('rest'), from: local(from), to: local(to), which: w ? [w.id] : [] } satisfies Rest])); return { did: `${w ? `"${w.name}" rests` : 'all the rules rest'} from ${say(from)} until ${say(to)}` };
     } },
   { name: 'automation.week', does: 'lets a week go by, so he sees what goes out by itself while he\'s away, day by day, quiet from Friday to Sunday. With back: yes it\'s today again', needs: { 'name?': 'only this rule, none means all that are on', 'back?': 'yes, back to today' }, looks: true,
     async run(a, c) {

@@ -33,6 +33,7 @@ import { PaperRecord } from './components/PaperRecord';
 import { PapersPage } from './components/PapersPage';
 import { PayWindow } from './components/PayWindow';
 import { ProductsPage } from './components/ProductsPage';
+import { RecurringPage } from './components/RecurringPage';
 import { SendWindow, type BillKind } from './components/SendWindow';
 import { isPart, SettingsPage } from './components/SettingsPage';
 import { SubscriptionsPage } from './components/SubscriptionsPage';
@@ -40,7 +41,7 @@ import { TransactionsPage } from './components/TransactionsPage';
 import { keep } from './lib/useKept';
 
 const TABS = [
-  { id: 'invoices', label: 'All Invoices' }, { id: 'estimates', label: 'Estimates' }, { id: 'books', label: 'Accounting Sync' }, { id: 'documents', label: 'Documents & Contracts' }, { id: 'orders', label: 'Order List' }, { id: 'abandoned', label: 'Abandoned Checkouts' }, { id: 'coupons', label: 'Coupons' }, { id: 'subscriptions', label: 'Subscriptions' }, { id: 'links', label: 'Payment Links' },
+  { id: 'invoices', label: 'All Invoices' }, { id: 'recurring', label: 'Recurring Invoices' }, { id: 'estimates', label: 'Estimates' }, { id: 'books', label: 'Accounting Sync' }, { id: 'documents', label: 'Documents & Contracts' }, { id: 'orders', label: 'Order List' }, { id: 'abandoned', label: 'Abandoned Checkouts' }, { id: 'coupons', label: 'Coupons' }, { id: 'subscriptions', label: 'Subscriptions' }, { id: 'links', label: 'Payment Links' },
   { id: 'transactions', label: 'Transactions' }, { id: 'products', label: 'Products' }, { id: 'gift-cards', label: 'Gift Cards' }, { id: 'settings', label: 'Commerce Settings' }, { id: 'integrations', label: 'Payment Integrations' },
 ];
 const TAB: Record<BillKind, string> = { invoice: 'invoices', estimate: 'estimates', paper: 'documents' };
@@ -113,6 +114,7 @@ export function Payments() {
         : tab === 'coupons' ? <CouponsPage open={item} onOpen={setItem} />
         : tab === 'gift-cards' ? <GiftCardsPage open={item} onOpen={setItem} onInvoice={(id) => open('invoice', id)} />
         : tab === 'integrations' ? <IntegrationsPage />
+        : tab === 'recurring' ? <RecurringPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} onEdit={(id) => setShown({ form: { kind: 'invoice', id } })} onSettings={() => { setTab('settings'); setPart('subscriptions'); }} />
         : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} />
         : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
         : tab === 'transactions' ? <TransactionsPage onOpen={(id) => open('invoice', id)} />

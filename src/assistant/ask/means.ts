@@ -9,19 +9,19 @@ const MEANS: Record<string, Record<string, string>> = {
     'Rates': 'what a client pays an hour and what we pay the worker',
   },
   construction: {
-    'Houses': 'the jobs we build right now. "When do we finish" = we_said. paid of all_together',
+    'Houses': 'the jobs we build right now. "When do we finish" = we_said, and take the last until of its open steps along: when that\'s later, say so. Late = we_said is before today and a step isn\'t Done. Nobody late: say that, and which one is in danger (attention, a town look that has no day before its step). What we made on a house: what it cost us doesn\'t stand in here, only the price and what he paid, say exactly that',
     'Steps': 'the plan of each house, step by step. A step runs from begins until until. Working on a day = begins on or before it AND until on or after it. who = the sub, empty = our own crew (who_runs_it in houses). Who works on a day = the steps of that day AND visits_on_the_road that day',
     'Changes': 'something extra the customer wanted. Not signed = No price yet and Waits for his yes. Price 0 = no price yet',
     'Permits and inspections': 'what the town has to give or look at. We wait for the town = Asked for and Day is set. has_to_be_there_before = the step that can\'t start without it',
-    'Payments': 'the bill of each house in parts. Not paid = Sent and Late. Later = it doesn\'t go out yet',
+    'Payments': 'the bill of each house in parts. What the houses owe him = Sent and Late, only these. Later = it didn\'t go out yet, nobody owes it, that\'s "still to bill"',
     'Coming in': 'what was ordered for a house',
     'Insurance of the subs': 'the insurance paper of each sub, good through "ends"',
   },
   'home-services': {
     'Units': 'the boilers, heaters and air conditioners at the customers. in_since = the year it was put in: old = 12 years and more. warranty_ends = the maker pays until then, maker_knows no = the maker wasn\'t told yet what broke',
-    'What we did': 'every visit at a unit that\'s done. The same unit twice in a short time = it hurts',
+    'What we did': 'every visit at a unit that\'s done, how many times were we there = count these. This winter = since December 1. The same unit twice in a short time = it hurts',
     'House plans': 'customers who pay every month. visits_paid = visits a year that are in it, visits_used = how many they got. Didn\'t get a visit = visits_used 0',
-    'Parts on the way': 'parts we ordered, for = the customer who waits, from = who sells it',
+    'Parts on the way': 'parts we ordered, for = the customer who waits, begins = who sells it. Didn\'t come yet = Ordered and On the way, Here = it\'s here',
     'Licenses and trucks': 'our own papers',
   },
   electricians: {
@@ -61,7 +61,7 @@ const MEANS: Record<string, Record<string, string>> = {
   },
   'medical-dental': {
     'Visits': 'the day in the chairs. Can\'t come = that hour is open. his_part = what he pays himself',
-    'Wants to come sooner': 'who takes a time that opens up. Got a time = settled',
+    'Wants to come sooner': 'who takes a time that opens up, can_come says when it suits them. Who could take a certain time = the ones whose can_come fits it, leave out the ones it doesn\'t suit. Got a time = settled',
     'What the doctor wrote': 'work the doctor planned. Nobody booked it = Plan is out and Said yes. His part = price minus insurance_pays_about',
     'Checkups': 'who is due to come again',
     'Insurance of each one': 'what the plan still pays this year, gone after "until"',

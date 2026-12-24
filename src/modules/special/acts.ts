@@ -47,6 +47,8 @@ export function notComing(no: string, id: ID) {
   const said: Record<string, string> = { sms: 'You\'re off for {day}, {first}. Tell us when you can work again. Feel better!', note: 'Couldn\'t come {day}, the office took him off' }, steps = w?.steps?.map((x) => (said[x.kind] ? { ...x, text: said[x.kind] } : x));
   if (w && steps?.length) S().runSteps(steps, { contactId: id, name: w.name, ref: { kind: 'row', id: o.id } }); setSeat(no, id, 'No');
 }
+/** The client needs fewer: he stays home, and hears it kindly. */
+export function stayHome(no: string, id: ID) { const o = order(no); if (!o) return; setSeat(no, id, 'No'); S().write(id, `Hi ${read().first(id)}, ${o.Client} needs fewer people ${/^(today|tomorrow)$/.test(dayWord(o.Day)) ? dayWord(o.Day) : `on ${dayWord(o.Day)}`}, so you're off. I'm sorry! The next place that fits you is yours first.`); }
 /** The order that comes next for this client, whoever of them calls. */
 export const orderFrom = (contactId: ID): Row | undefined => { const d = read(), firm = S().companies.find((c) => c.id === S().contacts.find((x) => x.id === contactId)?.companyId)?.name; return rows('orders').filter((o) => d.day(o.Day) > 0 && (o['Who asked'] === contactId || (!!firm && o.Client === firm))).sort((a, b) => d.day(a.Day) - d.day(b.Day))[0]; };
 /** The client wants more people, or fewer: on the phone, by text, wherever. It stands on the order and waits for the office's yes, the number doesn't change yet. */

@@ -4,6 +4,7 @@ import { fullName } from './people';
 import { ask } from './brain';
 import { clean } from './mind';
 import { LiveLine, type Line } from './line';
+import { ruleBrain } from '@/modules/automations/brain';
 import type { Talk } from './talk';
 import type { Store } from './types';
 
@@ -50,6 +51,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
       if (!ids.length || !rule) tell(words, talk.with(fullName(p)));
     }
   });
+  ruleBrain.use(async (prompt) => (await ask(prompt, { kind: 'office', first: 5500, all: 6400 })).text);
   people.think = async (a) => (await ask(`You write what one made-up customer answers, nothing else: only the words, no quotation marks, no name in front.
 Who: ${a.who.name}. Manner: ${a.who.manner}. Wants: ${a.who.wants}. The business: ${a.business.name}, ${a.business.trade}.
 The talk so far:\n${a.talk.map((x) => `${x.who === 'us' ? 'the business' : 'the customer'}: ${x.text}`).join('\n')}

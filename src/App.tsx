@@ -29,6 +29,7 @@ import { ConversationAI } from '@/modules/ai/ConversationAI';
 import { VoiceAI } from '@/modules/ai/VoiceAI';
 import { ManagedAgents } from '@/modules/ai/ManagedAgents';
 import { Knowledge } from '@/modules/ai/Knowledge';
+import { AgentHealth } from '@/modules/ai/AgentHealth';
 import { AgentLogs } from '@/modules/ai/AgentLogs';
 import { AIUsage } from '@/modules/ai/AIUsage';
 import { Close, CloseDoor } from '@/modules/close/Close';
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/ai/conversation" element={<ConversationAI />} />
           <Route path="/ai/conversation/:agentId" element={<ConversationAI />} />
           <Route path="/ai/logs" element={<AgentLogs />} />
+          <Route path="/ai/health" element={<AgentHealth />} />
           <Route path="/ai/usage" element={<AIUsage />} />
           <Route path="/ai/knowledge" element={<Knowledge />} />
           <Route path="/ai-studio" element={<AIStudio />} />

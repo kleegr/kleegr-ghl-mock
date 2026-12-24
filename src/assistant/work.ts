@@ -48,15 +48,15 @@ export class Work {
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(args.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
-    this.busy = true; const before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false });
+    this.busy = true; const before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
     try {
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = await c.run(args, this.ctx(signal, step)); await wait(0); const list = changes(before, this.host.store());
-      if (!c.looks && list.length) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
+      if (!c.looks && list.length && !gone()) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
       this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', looks: !!c.looks };
     } catch (e) {
-      if (e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
+      if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay
       return e instanceof Problem ? bad(e.say, e.yes, !!c.looks) : bad("That one didn't work.");
     } finally { this.busy = false; if (this.now === step) this.now = null; }

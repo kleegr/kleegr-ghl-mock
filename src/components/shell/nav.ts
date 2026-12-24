@@ -2,7 +2,7 @@ import { trade } from '@/data/industries/fits';
 import {
   Activity, AudioLines, BarChart3, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, WalletCards, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
-  Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
+  Hammer, HeartPulse, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
@@ -53,6 +53,7 @@ export const NAV: NavGroup[] = [
       { label: 'Voice AI', path: '/ai/voice', icon: AudioLines },
       { label: 'Conversation AI', path: '/ai/conversation', icon: MessageCircle, tour: 'nav.aiAgents' },
       { label: 'Agent Logs', path: '/ai/logs', icon: ScrollText },
+      { label: 'Agent Health', path: '/ai/health', icon: HeartPulse },
       { label: 'Knowledge Base', path: '/ai/knowledge', icon: BookOpen },
       { label: 'AI Usage', path: '/ai/usage', icon: AreaChart },
     ],
@@ -127,6 +128,7 @@ export const NAV: NavGroup[] = [
     pages: [
       { label: 'Workflows', path: '/automations?tab=workflows', icon: Workflow },
       { label: 'Overview', path: '/automations?tab=overview', icon: Activity },
+      { label: 'Global Workflow Settings', path: '/automations?tab=global', icon: Settings },
     ],
   },
   {
@@ -209,6 +211,7 @@ export const NAV: NavGroup[] = [
         label: 'Invoices & Estimates', path: '/payments?tab=invoices', icon: Receipt,
         children: [
           { label: 'All Invoices', path: '/payments?tab=invoices' },
+          { label: 'Recurring Invoices', path: '/payments?tab=recurring' },
           { label: 'Estimates', path: '/payments?tab=estimates' },
           { label: 'Accounting Sync', path: '/payments?tab=books' },
         ],

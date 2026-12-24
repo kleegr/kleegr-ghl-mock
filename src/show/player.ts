@@ -55,10 +55,8 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   else if ('talk' in b) { const c = person(b.talk); const v = c && S().conversations.find((x) => x.contactId === c.id); if (v) { S().setFocus('conversation', v.id); nav.go('/conversations'); await rest(500, my); } else note(`no talk with ${b.talk}`); }
   else if ('do' in b) { doing = work!.run(b.do, b.with ?? {}, ctl.signal, () => my === turn).then((r) => { if (!r.ok && my === turn) note(`${b.do}: ${r.say || 'not possible'}`); }); await most(doing, 25_000); unring(); }
   else if ('press' in b) await pressing(b.near ? { text: b.press, near: b.near } : b.press);
-  else if ('take' in b) { const c = person(b.take); if (c) await pressing({ id: `ask_${c.id}`, text: c.firstName }); }
   else if ('fill' in b) { doing = Hand.fill(b.into, b.fill).then((ok) => { if (!ok && my === turn) note(`nowhere to write: ${b.into}`); }); await most(doing, 5000); }
-  else if ('writes' in b) { const c = person(b.writes); if (c) { useLive.getState().show(c.id, b.by === 'whatsapp' ? 'whatsapp' : b.by === 'email' ? 'mail' : 'texts'); void writes(c.id, b.words, { channel: b.by ?? 'sms' }); } else note(`nobody called ${b.writes}`); }
-  else if ('phone' in b) { const c = person(b.phone); if (c) { useLive.setState((x) => { const sheet = { ...x.sheet }; delete sheet[c.id]; return { sheet }; }); useLive.getState().show(c.id); } }
+  else if ('writes' in b) { const c = person(b.writes); if (c) { void writes(c.id, b.words, { channel: b.by ?? 'sms' }); } else note(`nobody called ${b.writes}`); }
   else if ('clock' in b) setClock(b.clock, 3000);
   else if ('row' in b) void wake(my);
   else if ('top' in b) document.querySelectorAll('#root *').forEach((e) => { if (e.scrollTop > 0 && e.clientHeight > 300 && !e.closest('[data-tour^="people"]')) e.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -88,14 +86,14 @@ export const Show = {
   begin(scenes?: Scene[]) {
     if (!allowed || talking() || get().mode === 'plays') return; if (scenes) { cast = scenes; at = 0; } if (!cast.length) return;
     work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
-    voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); void run(turn);
+    voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); useLive.setState({ stage: true }); void run(turn);
   },
   /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. */
   async stop(trade?: string) {
     if (get().mode === 'asks') { set({ mode: 'off', left: 0 }); touchedAt = performance.now(); return; } if (get().mode !== 'plays') { if (trade) clean(trade); return; }
     const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: 'yours', line: '' }); Hand.rest();
     Speed.k = 60; people.pace = 0.01; await most(doing, 1200); Speed.k = 1; people.pace = PACE; people.ready = false; if (my !== turn) return;
-    clean(was); nav.go(was ? '/special' : '/'); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my !== turn) return; if (was && nav.path() === '/') nav.go('/special'); set({ card: '' });
+    useLive.setState({ stage: false }); clean(was); nav.go(was ? '/special' : '/'); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my !== turn) return; if (was && nav.path() === '/') nav.go('/special'); set({ card: '' });
   },
   /** Only for one who opened his own version at home: nothing plays over it. */
   allow(on: boolean) { allowed = on; if (!on && get().mode !== 'off') { turn++; ctl.abort(); Hand.rest(); set({ mode: 'off', card: '', left: 0 }); } },
@@ -129,6 +127,7 @@ export function watchTheRoom(): () => void {
     if (m === 'off' && booth && allowed && performance.now() - touchedAt > IDLE * 1000) { set({ mode: 'asks', left: ASK }); return; }
     if (m === 'asks') { const left = get().left - 1; if (left > 0) set({ left }); else { set({ mode: 'off', left: 0 }); Show.begin(); } }
   }, 1000);
-  const off = useStore.subscribe((s, was) => { if (s.toasts !== was.toasts) Show.quiet(); });
-  return () => { off(); clearInterval(t); first.forEach((n) => removeEventListener(n, touched, true)); after.forEach((n) => removeEventListener(n, rest1, true)); };
+  // everything one sees happens inside Kleegr: no phone comes up beside it while it plays
+  const off = useStore.subscribe((s, was) => { if (s.toasts !== was.toasts) Show.quiet(); }), dark = useLive.subscribe((x) => { if (!x.stage && get().mode === 'plays') useLive.setState({ stage: true }); });
+  return () => { off(); dark(); clearInterval(t); first.forEach((n) => removeEventListener(n, touched, true)); after.forEach((n) => removeEventListener(n, rest1, true)); };
 }

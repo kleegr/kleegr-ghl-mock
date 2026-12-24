@@ -84,7 +84,7 @@ await step('from other pages', async () => {
 
 await step('any business', async () => {
   await p.do(() => S().fitBusiness({ name: 'Bright Path School', owner: 'Leah Gross', trade: 'A small school', services: [{ name: 'Tuition, one child', price: 850, minutes: 60 }, { name: 'Bus', price: 120, minutes: 30 }], products: [] }, { anew: true }));
-  for (const tab of ['invoices', 'estimates', 'documents', 'orders', 'abandoned', 'coupons', 'subscriptions', 'links', 'transactions', 'products', 'gift-cards', 'books', 'settings', 'integrations']) { await p.go(tab === 'documents' ? '/documents' : `/payments?tab=${tab}`); const w = p.words(p.find('payments.page')); ok(`a school, ${tab}`, w.length > 60 && !/undefined|NaN|\[object|Invalid Date|boiler|plumb|heater|thermostat/i.test(w), w); if (process.env.SHOW) console.log(`  ${tab}: ${w.slice(0, 260)}`); }
+  for (const tab of ['invoices', 'recurring', 'estimates', 'documents', 'orders', 'abandoned', 'coupons', 'subscriptions', 'links', 'transactions', 'products', 'gift-cards', 'books', 'settings', 'integrations']) { await p.go(tab === 'documents' ? '/documents' : `/payments?tab=${tab}`); const w = p.words(p.find('payments.page')); ok(`a school, ${tab}`, w.length > 60 && !/undefined|NaN|\[object|Invalid Date|boiler|plumb|heater|thermostat/i.test(w), w); if (process.env.SHOW) console.log(`  ${tab}: ${w.slice(0, 260)}`); }
 });
 
 /* ── by the assistant ── */

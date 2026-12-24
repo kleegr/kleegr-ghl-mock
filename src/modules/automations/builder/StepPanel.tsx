@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { STEP_LABEL } from '@/data/rules';
+import { starsLine } from '@/data/spoken';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, Workflow } from '@/types';
 import { cx, fullName } from '@/utils';
@@ -14,7 +15,8 @@ import { CrowdFields, ListFields, onLists } from './ListFields';
 import type { BoxDeeds } from './Boxes';
 
 type Test = NonNullable<Step['test']>;
-const OF: { value: Test['of']; label: string }[] = [{ value: 'answered', label: 'The customer answered' }, { value: 'paid', label: 'The invoice is paid' }, { value: 'tag', label: 'The customer has a tag' }, { value: 'says', label: 'The customer wrote a word' }, { value: 'source', label: 'Where the customer came from' }, { value: 'custom', label: 'Something in tags or notes' }];
+const OF: { value: Test['of']; label: string }[] = [{ value: 'answered', label: 'The customer answered' }, { value: 'paid', label: 'The invoice is paid' }, { value: 'tag', label: 'The customer has a tag' }, { value: 'says', label: 'The customer wrote a word' }, { value: 'source', label: 'Where the customer came from' }, { value: 'stars', label: 'How many stars the customer gave' }, { value: 'amount', label: 'How much it\'s about' }, { value: 'booked', label: 'The customer booked' }, { value: 'signed', label: 'It\'s signed' }, { value: 'us', label: 'One of us wrote back' }, { value: 'new', label: 'It\'s a new customer' }, { value: 'closed', label: 'We\'re closed right now' }, { value: 'custom', label: 'Something in tags or notes' }];
+const STARS = ['<2', '<3', '<4', '<5', '=5', '>=4', '>=3'], FIRST: Partial<Record<Test['of'], string>> = { stars: '<4', amount: '>500', says: '', custom: '' };
 
 /** Everything about one box, changed right where it stands. */
 export function StepPanel({ workflow, step, first, last, deeds, onClose }: { workflow: Workflow; step: Step; first: boolean; last: boolean; deeds: Omit<BoxDeeds, 'pick'>; onClose: () => void }) {
@@ -42,12 +44,14 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
             {somebody && <div><p className="mb-1.5 text-[13px] text-ink-gray">{fullName(somebody)} would get</p><p className="w-fit max-w-full whitespace-pre-line rounded-2xl rounded-bl-sm bg-[#f2f4f7] px-3 py-2 text-sm text-ink">{s.wordsFor(somebody.id, text || USUAL[kind] || '', workflow.id)}</p></div>}
           </>
         )}
-        {(kind === 'wait' || kind === 'wait.reply') && <><TimeField label={kind === 'wait' ? 'Wait' : 'Wait for an answer, at most'} minutes={step.minutes ?? 1440} onChange={(minutes) => change({ minutes })} /><p className="text-sm text-ink-gray">{kind === 'wait' ? 'Then the next step comes.' : workflow.stopOnReply ? 'When the customer answers, this workflow stops for them. When nothing comes, it goes on with the next step.' : 'It goes on when the customer answers, or when the time is up.'}</p></>}
+        {(kind === 'wait' || kind === 'wait.reply') && <>{kind === 'wait' && <div role="group" aria-label="From when" className="flex gap-1 rounded-lg bg-[#f2f4f7] p-1">{[false, true].map((before) => <button key={String(before)} type="button" aria-pressed={!!step.before === before} onClick={() => change({ before: before || undefined })} className={cx('min-h-9 flex-1 rounded-md px-2 py-1.5 text-[13px]', !!step.before === before ? 'bg-surface font-medium text-ink shadow-xs' : 'text-ink-muted')}>{before ? 'Until before the appointment' : 'So long from now'}</button>)}</div>}<TimeField label={kind !== 'wait' ? 'Wait for an answer, at most' : step.before ? 'How long before the appointment' : 'Wait'} minutes={step.minutes ?? 1440} onChange={(minutes) => change({ minutes })} /><p className="text-sm text-ink-gray">{kind === 'wait' ? (step.before ? 'It waits until the appointment is that close, then the next step comes.' : 'Then the next step comes.') : workflow.stopOnReply ? 'When the customer answers, this workflow stops for them. When nothing comes, it goes on with the next step.' : 'It goes on when the customer answers, or when the time is up.'}</p></>}
         {kind === 'if' && (
           <>
-            <div><span className={LABEL}>What to look at</span><SelectField label="What to look at" tall value={test.of} options={OF} onChange={(of) => retest({ of, value: of === 'tag' ? tags[0] : of === 'source' ? sources[0] : of === 'answered' || of === 'paid' ? undefined : '' })} className="w-full" /></div>
+            <div><span className={LABEL}>What to look at</span><SelectField label="What to look at" tall value={test.of} options={OF} onChange={(of) => retest({ of, value: of === 'tag' ? tags[0] : of === 'source' ? sources[0] : FIRST[of] })} className="w-full" /></div>
             {test.of === 'tag' && <LineField label="Which tag" value={test.value ?? ''} options={tags} onChange={(value) => retest({ value })} />}
             {test.of === 'source' && <LineField label="From where" value={test.value ?? ''} options={sources} onChange={(value) => retest({ value })} />}
+            {test.of === 'stars' && <div><span className={LABEL}>How many</span><SelectField label="How many" tall value={test.value ?? '<4'} options={[...new Set([...STARS, test.value ?? '<4'])].map((value) => ({ value, label: starsLine(value) }))} onChange={(value) => retest({ value })} className="w-full" /></div>}
+            {test.of === 'amount' && <div><span className={LABEL}>How much</span><div className="flex items-center gap-2"><SelectField label="More or less" tall value={(test.value ?? '>')[0]} options={[{ value: '>', label: 'More than' }, { value: '<', label: 'Less than' }]} onChange={(x) => retest({ value: `${x}${(test.value ?? '>500').slice(1)}` })} className="flex-1" /><input aria-label="Dollars" type="number" min={0} value={Number((test.value ?? '>500').slice(1)) || ''} onChange={(e) => retest({ value: `${(test.value ?? '>')[0]}${Math.max(0, Number(e.target.value) || 0)}` })} className="field h-10 w-28" /></div></div>}
             {(test.of === 'says' || test.of === 'custom') && <LineField label="Which word" value={test.value ?? ''} placeholder={test.of === 'says' ? 'price' : 'family'} onChange={(value) => retest({ value })} />}
             <div role="group" aria-label="Which way round" className="flex gap-1 rounded-lg bg-[#f2f4f7] p-1">{[false, true].map((not) => <button key={String(not)} type="button" aria-pressed={!!test.not === not} onClick={() => retest({ not })} className={cx('min-h-9 flex-1 rounded-md px-2 py-1.5 text-[13px]', !!test.not === not ? 'bg-surface font-medium text-ink shadow-xs' : 'text-ink-muted')}>{testLine({ ...test, not })}</button>)}</div>
             <p className="text-sm text-ink-gray">When this is so, it goes the way of "Yes". Otherwise the way of "No". Put steps in with the + on each side.</p>

@@ -6,6 +6,8 @@ import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
 import { Button, EmptyState } from '@/components/ui/primitives';
 import { TRIGGERS } from '@/data/rules';
+import { resting } from '@/data/rests';
+import { usePref } from '@/modules/settings/usePref';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
@@ -27,6 +29,7 @@ const groupsOf = (w: Workflow) => (w.triggers ?? []).map((t) => TRIGGERS.find((x
 export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: string) => void; missing: boolean }) {
   const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), removeWorkflow = useStore((s) => s.removeWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
+  const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
   const kept = useKept(), [folder, setFolder] = useState(''), [naming, setNaming] = useState<'folder' | 'list' | null>(null), [order, setOrder] = useState<'new' | 'name'>('new'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
   const [show, setShow] = useState<Show>('all'), [words, setWords] = useState(''), [group, setGroup] = useState(''), [page, setPage] = useState(0), [filter, setFilter] = useState(false);
   const [making, setMaking] = useState<'new' | 'ai' | null>(null), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
@@ -50,7 +53,7 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
           <h1 className="mr-auto text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" className={big} onClick={() => setNaming('folder')}><FolderPlus size={16} />Create folder</Button>
-            <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>
+            {ai && <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>}
             <Button className={big} onClick={() => setMaking('new')} data-tour="automations.addButton"><Plus size={17} />Create workflow</Button>
           </div>
         </div>
@@ -98,7 +101,7 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
                   <tr key={w.id} data-id={w.id} data-tour="automations.row" onClick={() => !gone && onOpen(w.id)} className="h-[64px] cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken">
                     <td className="pl-5" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="tick" aria-label={`Choose ${w.name}`} checked={sel.includes(w.id)} onChange={() => setSel(sel.includes(w.id) ? sel.filter((x) => x !== w.id) : [...sel, w.id])} /></td>
                     <td className="px-3"><button type="button" disabled={gone} onClick={(e) => { e.stopPropagation(); onOpen(w.id); }} className="flex max-w-full items-center gap-2 text-left text-sm text-ink hover:text-brand-link"><span className="min-w-0 truncate">{w.name}</span>{!gone && <ExternalLink size={14} className="shrink-0 text-ink-gray" />}</button></td>
-                    <td className="px-3"><button type="button" data-tour="automations.publishToggle" disabled={gone || (!live && empty)} onClick={(e) => { e.stopPropagation(); switchWorkflow(w.id, !live); }} aria-label={live ? `Switch off ${w.name}` : `Switch on ${w.name}`} title={live ? 'Press to switch it off' : 'Press to switch it on'}><StatusPill on={live} /></button></td>
+                    <td className="px-3"><button type="button" data-tour="automations.publishToggle" disabled={gone || (!live && empty)} onClick={(e) => { e.stopPropagation(); switchWorkflow(w.id, !live); }} aria-label={live ? `Switch off ${w.name}` : `Switch on ${w.name}`} title={live ? 'Press to switch it off' : 'Press to switch it on'}>{live && resting(all, w.id) ? <span className="inline-flex h-6 items-center rounded-full bg-warn-soft px-2 text-13 font-medium text-warn" title={`Paused until ${new Date(resting(all, w.id)!.to).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`}>Paused</span> : <StatusPill on={live} />}</button></td>
                     {([['history', Math.max(w.enrolled, n.all)], ['active', n.now]] as const).map(([part, value]) => <td key={part} className="px-3"><button type="button" disabled={gone} onClick={(e) => { e.stopPropagation(); onOpen(w.id, part); }} className="min-w-8 text-left text-sm font-medium tabular-nums text-brand hover:underline" aria-label={`${value} ${part === 'active' ? 'active' : 'enrolled'} in ${w.name}`}>{value}</button></td>)}
                     <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'md:table-cell')}>{longDate(w.lastUpdatedAt)}</td>
                     <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'lg:table-cell')}>{longDate(w.createdAt ?? w.lastUpdatedAt)}</td>

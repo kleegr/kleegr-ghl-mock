@@ -266,6 +266,8 @@ export interface Trigger {
   says?: string;
   /** Only somebody new: nothing of his stands on the board yet. */
   fresh?: boolean;
+  /** Only while the office is closed: "when a customer writes at night". */
+  closed?: boolean;
 }
 
 export type StepKind =
@@ -280,8 +282,10 @@ export interface Step {
   /** The words that go out, the tag, the task. {first} {business} {service} {when} {amount} are filled in. */
   text?: string;
   minutes?: number;
+  /** "Wait": until so long before the appointment, instead of so long from now. */
+  before?: boolean;
   /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom'; value?: string; not?: boolean };
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
   userId?: ID;

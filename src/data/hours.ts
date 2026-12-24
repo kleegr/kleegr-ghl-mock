@@ -37,6 +37,13 @@ export function workday(n: number, from = Date.now(), hours: Hours = OPEN): numb
   for (let left = Math.abs(n); left > 0;) { day = addDays(day, n < 0 ? -1 : 1); if (open()) left--; }
   return day;
 }
+/** From Friday at one until Sunday morning nothing happens, and no clock stands there either: it goes on on Sunday at eight. */
+export const overRest = (t: number): number => { const g = new Date(t).getDay(); return g === 6 ? at(addDays(startOfDay(t), 1), 480) : g === 5 && minuteOf(t) >= 780 ? at(addDays(startOfDay(t), 2), 480) : t; };
+/** The clock between two moments, 0 to 1, for showing how time goes by: Friday at one is followed by Sunday morning. */
+export function clockBetween(from: number, to: number): (part: number) => number {
+  const rests: [number, number][] = []; for (let d = startOfDay(from); d <= to; d = addDays(d, 1)) if (new Date(d).getDay() === 5) { const a = Math.max(from, at(d, 780)), b = Math.min(to, at(addDays(d, 2), 480)); if (b > a) rests.push([a, b]); }
+  const len = to - from - rests.reduce((n, [a, b]) => n + b - a, 0); return (part) => rests.reduce((t, [a, b]) => (t >= a ? t + b - a : t), from + len * part);
+}
 /** The end of that working day: 5 PM, on Friday noon. */
 export const dayEnd = (day: number) => at(startOfDay(day), new Date(day).getDay() === 5 ? 720 : 1020);
 /** Nothing that people do lands between Friday afternoon and Saturday night: it goes back to Friday morning. */

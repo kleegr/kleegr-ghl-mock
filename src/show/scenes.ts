@@ -3,6 +3,7 @@
  * every line is something the AI's hands can do (all the commands stand in COMMANDS.md), somebody who writes from his phone, or the hand pressing what stands on the screen.
  * Each story starts clean, in its own trade and at its own hour. A line that can't be done is left out and it goes on, so a story never gets stuck.
  * The stories were thought out by the ideas lane (IDEAS-2.md, part 7): one press, and the rest goes by itself.
+ * No customer's phone (his word, ORDER.md A12): what a customer writes, pays or signs is seen where it lands in Kleegr.
  */
 export interface Then { /** Not before this second of the story. */ at?: number; /** So many seconds nothing new afterwards, so that people can look. */ hold?: number; /** The big words below, from this moment on. Six words at most. */ line?: string }
 export type Beat = Then & (
@@ -12,13 +13,9 @@ export type Beat = Then & (
   | { press: string; near?: string }
   /** The hand writes something into a field. */
   | { fill: string; into: string }
-  /** A customer or a worker writes, one sees it being typed on his phone. */
+  /** A customer or a worker writes: it comes in where the talk with him stands. */
   | { writes: string; words: string; by?: 'sms' | 'whatsapp' | 'email' }
-  /** The hand takes this one out of the eight phones. */
-  | { take: string }
-  /** Puts somebody's phone beside the page. */
-  | { phone: string }
-  /** Opens the talk with somebody. */
+  /** Opens the talk with somebody, in Conversations. */
   | { talk: string }
   /** Opens a page. */
   | { go: string }
@@ -52,21 +49,22 @@ export interface Scene {
 }
 
 export const SCENES: Scene[] = [
-  { name: 'contractors, the sink', trade: 'construction', title: 'Contractors', when: 'Sunday 9:20 PM', page: '/special', star: 'Shmuel Weiss', long: 37, beats: [
-    { line: 'Sunday, 9:20 PM.' }, { at: 0.9, press: 'Weiss, kitchen' },
-    { at: 2.5, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
-    { at: 6, line: 'He has an answer already.' },
-    { at: 10.5, press: 'special.price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign', hold: 0.8 }, { top: true },
+  { name: 'contractors, the sink', trade: 'construction', title: 'Contractors', when: 'Sunday 9:20 PM', page: '/conversations', star: 'Shmuel Weiss', long: 41, beats: [
+    { talk: 'Shmuel Weiss', line: 'Sunday, 9:20 PM.' },
+    { at: 1.2, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
+    { at: 7, line: 'He has an answer already.' },
+    { at: 12, go: '/special', line: 'One thing is yours: the price.' }, { press: 'Weiss, kitchen', hold: 0.6 },
+    { press: 'special.price' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign', hold: 0.8 }, { top: true },
     { until: '$1,850 in signed changes', most: 10, line: 'Signed. $39,850.', hold: 3 },
-    { at: 21, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.' },
-    { at: 26, line: 'Everybody knows. Nobody called.' },
+    { at: 26, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.', hold: 3 },
+    { at: 31, talk: 'Shmuel Weiss', line: 'Everybody knows. Nobody called.' },
   ] },
-  { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/special', star: 'Hershy Braun', long: 33, beats: [
+  { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/watch', long: 34, beats: [
     { line: 'Monday, 6:10 AM.' },
-    { at: 2.5, writes: 'Hershy Braun', words: "my back, I can't today", by: 'whatsapp' },
-    { at: 4.5, line: "One can't come." }, { at: 7, line: 'Eight asked. In one second.' },
-    { at: 15, take: 'Zalmen Fischer', line: 'Full again.' },
-    { at: 20, talk: 'Joel Klein', line: 'The client hears who comes instead.', hold: 1.8 }, { press: 'Send', near: 'suggests an answer', hold: 1.2 }, { go: '/special' }, { phone: 'Joel Klein' },
+    { at: 1.5, do: 'watch.open', with: { start: "can't come" }, line: "One can't come." },
+    { line: 'Eight asked. In one second.' }, { until: 'Take', most: 9, hold: 3.5 },
+    { press: 'Take', line: 'You pick one.' }, { until: 'full again', most: 6, line: 'Full again.', hold: 3 },
+    { press: 'Send', near: 'Joel', line: 'The client hears who comes instead.' },
   ] },
   { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', long: 46, beats: [
     { line: 'Monday, 4 PM. The cabinets are in.' },
@@ -78,7 +76,7 @@ export const SCENES: Scene[] = [
     { at: 23, line: "That wasn't there a minute ago." },
     { at: 27, do: 'part.make', with: { name: 'Dumpsters out now', kind: 'counter', from: 'Dumpsters', only: 'Picked up: no', where: 'dashboard' }, hold: 3 },
     { at: 32, do: 'list.remind', with: { list: 'Dumpsters', field: 'Comes', days: '1', to: 'customer', words: 'Hi {first}, the dumpster comes tomorrow morning. Please keep the driveway free.' }, line: 'And it texts by itself.' },
-    { at: 35, clock: 'Tuesday 12:00 PM', line: 'The next day, noon.' }, { phone: 'Shmuel Weiss' }, { until: 'dumpster comes tomorrow', most: 8, line: 'Nobody pressed anything.' },
+    { at: 35, clock: 'Tuesday 12:00 PM', line: 'The next day, noon.' }, { talk: 'Shmuel Weiss' }, { until: 'dumpster comes tomorrow', most: 8, line: 'Nobody pressed anything.' },
   ] },
   { name: 'home services, no heat', trade: 'home-services', title: 'Home services', when: 'Monday 5:50 AM', page: '/watch', turn: 1, long: 41, beats: [
     { line: 'Monday, 5:50 AM.' },
@@ -86,22 +84,22 @@ export const SCENES: Scene[] = [
     { at: 7, line: "Everybody's asleep." },
     { until: 'running now', most: 12, line: "It's warm. Nobody drove.", hold: 4 },
     { at: 19, go: '/special', line: 'This boiler broke twice.' },
-    { at: 24, press: 'Write the claim', line: 'The claim is out.' },
-    { until: 'pay nothing', most: 10, line: 'The maker pays.' },
+    { at: 24, press: 'Write the claim', line: 'The claim is out.', hold: 1.5 }, { talk: 'George' },
+    { until: 'you pay nothing', most: 10, line: 'The maker pays.' },
   ] },
   { name: 'electricians, the permit', trade: 'electricians', title: 'Electricians', page: '/special', turn: 2, long: 31, beats: [
     { line: 'Monday the power goes off.' }, { at: 1.2, press: 'Weiss, panel' }, { at: 5, line: 'And the permit?' },
-    { at: 8, press: 'Ask the town now' }, { until: 'approved', most: 12, line: 'Approved. Everybody knows.' },
+    { at: 8, press: 'Ask the town now' }, { until: 'E-2301', most: 12, line: 'Approved. Everybody knows.' },
   ] },
   { name: 'insurance, one million short', trade: 'insurance', title: 'Insurance', page: '/special', turn: 1, long: 30, beats: [
     { line: "He's one million short." },
     { at: 5, press: 'Raise it to', line: 'You press once.' },
-    { until: 'Signed. Thank you', most: 14, line: 'Asked. Signed. Sent.', hold: 3 },
-    { at: 23, row: true, line: 'Which one is yours?' },
+    { at: 9, talk: 'Carlos Rivera' }, { until: 'Signed: Raise', most: 12, line: 'Asked. Signed. Sent.' },
+    { at: 22, go: '/special', hold: 1 }, { at: 25, row: true, line: 'Which one is yours?' },
   ] },
   { name: 'property managers, the painter', trade: 'property-management', title: 'Property managers', page: '/special', turn: 2, long: 31, beats: [
     { line: 'Two tenants. No painter.' }, { at: 5, press: 'Set the painter', line: 'One press.', hold: 5 },
-    { at: 13, press: 'Apartment 1B', hold: 1 }, { press: 'Another 12' }, { until: 'Signed. Thank you', most: 9, line: 'Another year. Signed.', hold: 2 }, { phone: 'Joel Klein', hold: 2.5 },
+    { at: 13, press: 'Apartment 1B', hold: 1 }, { press: 'Another 12', hold: 0.8 }, { talk: 'Joel Klein' }, { until: 'Another year together', most: 9, line: 'Another year. Signed.', hold: 3 },
     { at: 26, row: true, line: 'Which one is yours?' },
   ] },
 ];
