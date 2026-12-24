@@ -1,0 +1,36 @@
+/** The assistant's hands for people and what they may see. */
+import { Problem, type Command, type Ctx } from '@/assistant/types';
+import { alike, sameWords } from '@/parts/near';
+import { AREAS, rightsOf, type Area } from '@/store/settings';
+import type { User } from '@/types';
+
+const str = (v: unknown) => String(v ?? '').trim();
+const ME = /^(me|mine|myself|my own|the owner|back|i)$/i;
+function person(c: Ctx, words: string): User {
+  const all = c.store().users.filter((u) => !u.isCurrentUser), w = words.replace(/^(my|the|our)\s+/i, ''), hit = sameWords(all, w, (u) => u.name, 0.6) ?? all.find((u) => u.name.toLowerCase().split(' ').includes(w.toLowerCase())) ?? all.find((u) => alike(w, u.title ?? '') > 0.5) ?? (/driver|worker|technician|crew|guys?|team|people|helper/i.test(w) ? all.find((u) => u.field && u.role !== 'admin') : /secretary|office|girl|desk/i.test(w) ? all.find((u) => !u.field && u.role !== 'admin') : undefined);
+  if (!hit) throw new Problem(`There's nobody called ${words}. On the team: ${all.map((u) => u.name.split(' ')[0]).join(', ')}.`); return hit;
+}
+/** "money" is more than one area: invoices, reports, what a deal is worth. */
+const MONEY = ['invoices', 'reporting', 'opportunities.4', 'dashboard.3', 'field.3'];
+const ALSO: [RegExp, string][] = [[/customer|client|contact|patient/i, 'contacts'], [/calendar|appointment/i, 'calendars'], [/message|inbox|text|chat/i, 'conversations'], [/report|number/i, 'reporting'], [/invoice|payment|bill/i, 'invoices'], [/marketing|campaign|review/i, 'marketing'], [/website|form|site/i, 'sites'], [/board|deal|job|order|opportunit/i, 'opportunities'], [/setting/i, 'settings'], [/task|project/i, 'tasks'], [/automation|workflow/i, 'automation'], [/ticket/i, 'tickets'], [/phone|call|recording/i, 'phone'], [/schedule|visit|field/i, 'field'], [/dashboard/i, 'dashboard']];
+function areas(words: string): { ids: string[]; names: string[] } {
+  const ids: string[] = [], names: string[] = [];
+  for (const w of words.split(/\s*(?:;|,|\band\b)\s*/i).filter(Boolean)) {
+    if (/money|price|profit|what .*(make|worth)/i.test(w)) { ids.push(...MONEY); names.push('the money'); continue; }
+    const a: Area | undefined = AREAS.find((x) => alike(w, x.label) > 0.8) ?? AREAS.find((x) => x.id === ALSO.find(([re]) => re.test(w))?.[1]); if (!a) throw new Problem(`I don't know a part called ${w}. There's ${AREAS.slice(4, 12).map((x) => x.label).join(', ')}.`);
+    ids.push(a.id); names.push(a.label);
+  }
+  return { ids, names };
+}
+
+export const commands: Command[] = [
+  { name: 'staff.may', does: 'he asks whether his people see everything ("can I hide the money from my driver?", "she should only see her own customers"): says what one person may open and what not. It holds at once', needs: { who: 'the name, or what the person does: driver, secretary', 'hide?': 'what this person shouldn\'t see: money, customers, reports, settings... with ; between', 'show?': 'what this person may see again', 'own?': 'yes = only what\'s given to this person' }, screen: '/settings/staff',
+    async run(a, c) {
+      const u = person(c, str(a.who)), s = c.store(), r = rightsOf(s, u), hide = str(a.hide) ? areas(str(a.hide)) : undefined, show = str(a.show) ? areas(str(a.show)) : undefined, own = str(a.own) ? /yes|true|only|own/i.test(str(a.own)) : undefined;
+      if (!hide && !show && own === undefined) throw new Problem(`What shouldn't ${u.name.split(' ')[0]} see?`); if (u.role === 'admin' && hide) s.updateStaff(u.id, { role: 'user' });
+      s.setRights(u.id, { off: [...new Set([...r.off.filter((x) => !show?.ids.some((i) => x === i || x.startsWith(`${i}.`))), ...(hide?.ids ?? [])])], ...(own !== undefined ? { only: own } : {}) }); await c.go(`/settings/staff/${u.id}?tab=rights`);
+      return { did: [hide && `${u.name} doesn't see ${hide.names.join(', ')} any more`, show && `${u.name} sees ${show.names.join(', ')} again`, own !== undefined && (own ? `${u.name} sees only what's given to that person` : `${u.name} sees everybody's customers again`)].filter(Boolean).join('. '), point: { id: u.id } };
+    } },
+  { name: 'staff.see', does: 'shows him the system the way one of his people sees it, with the short menu. who = me brings his own view back', needs: { who: 'the name, or what the person does. "me" = back to his own' },
+    async run(a, c) { const s = c.store(); if (ME.test(str(a.who))) { s.setViewAs(''); return { did: 'back to his own view, everything is there again' }; } const u = person(c, str(a.who)); s.setViewAs(u.id); await c.go('/'); return { did: `this is what ${u.name} sees when signed in` }; } },
+];

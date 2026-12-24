@@ -17,7 +17,6 @@ import { Reporting } from '@/modules/reporting/Reporting';
 import { Payments } from '@/modules/payments/Payments';
 import { Phone } from '@/modules/phone/Phone';
 import { Statuses } from '@/modules/whatsapp/Statuses';
-import { Integrations } from '@/modules/integrations/Integrations';
 import { Media } from '@/modules/media/Media';
 import { Settings } from '@/modules/settings/Settings';
 import { Guides } from '@/modules/guides/Guides';
@@ -94,10 +93,11 @@ export default function App() {
           <Route path="/tasks" element={<Navigate to="/productivity" replace />} />
           <Route path="/productivity" element={<Productivity />} />
           <Route path="/tickets" element={<Tickets />} />
-          <Route path="/integrations" element={<Integrations />} />
+          <Route path="/integrations" element={<Navigate replace to="/settings/integrations" />} />
           <Route path="/media" element={<Media />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/:section" element={<Settings />} />
+          <Route path="/settings/staff/:id" element={<Settings />} />
           <Route path="/guides" element={<Guides />} />
           {/* Kleegr workspaces reproduced with fictional, demo-safe content. */}
           <Route path="/launchpad" element={<Launchpad />} />

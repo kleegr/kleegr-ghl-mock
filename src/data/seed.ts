@@ -5,6 +5,7 @@
  *
  * Everything is made up. Nothing stands on a Friday afternoon or a Saturday.
  */
+import { settingsData } from './settings';
 import type {
   Account, AgentSession, Appointment, Call, Campaign, ChatAgent, Company, Contact, Conversation, DemoData, Estimate, FieldRequest, FormDef,
   Gap, Invoice, InvoiceLineItem, Job, JobLine, Message, Notification, Opportunity, OwnList, Paper, Pipeline, Product, Project, Review, ReviewRequest,
@@ -269,7 +270,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     phoneNumbers: [{ id: 'ph_1', number: account.phone, label: 'Office', type: 'local', status: 'active', forward: 'Everybody in the office', timeout: 20 }, { id: 'ph_2', number: '(845) 555-0101', label: 'WhatsApp', type: 'local', status: 'active', timeout: 20 }], ...phoneData(p, { contacts, conversations, messages, calls, staff: office }),
     requests, jobs, visits, timeEntries, areas: [{ id: 'area_1', name: 'Rockland County', radius: 15, spot: { x: 48, y: 48 }, towns: TOWNS.map((t) => t[0]), userIds: field.map((u) => u.id) }],
     chatAgents, voiceAgents, officeAgents, knowledge, gaps, sessions, aiUsage: { limit: 60, used: [{ name: 'Phone', amount: 11.4 }, { name: 'Chats', amount: 4.15 }, { name: 'Ask AI', amount: 3.6 }, { name: 'Writing', amount: 0.85 }] },
-    lists, forms, pages, ...officeData(p, { contacts, users, products, projects }),
+    lists, forms, pages, ...officeData(p, { contacts, users, products, projects }), ...settingsData(),
   };
   return p.kit ? dress(all, p) : all;
 }

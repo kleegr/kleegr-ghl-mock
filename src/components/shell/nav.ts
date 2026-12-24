@@ -1,6 +1,6 @@
 import { trade } from '@/data/industries/fits';
 import {
-  Activity, AudioLines, BarChart3, BookOpen, Bot, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
+  Activity, AudioLines, BarChart3, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
   Hammer, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
@@ -116,8 +116,9 @@ export const NAV: NavGroup[] = [
           { label: 'Appointment List', path: '/calendars?tab=appointments' },
         ],
       },
-      { label: 'Custom Fields', path: '/settings/custom-fields', icon: FormInput },
-      { label: 'Custom Values', path: '/settings/custom-values', icon: Braces },
+      { label: 'Custom Fields', path: '/settings/fields', icon: FormInput },
+      { label: 'Custom Values', path: '/settings/values', icon: Braces },
+      { label: 'Object Settings', path: '/settings/objects', icon: Boxes },
       { label: 'Onboardings', path: '/onboardings', icon: Briefcase, tour: 'nav.onboardings', soon: true },
     ],
   },
@@ -247,14 +248,19 @@ export const SETTINGS_NAV: NavGroup = {
   pages: [
     { label: 'Business Profile', path: '/settings/business', icon: Building2 },
     { label: 'Users', path: '/settings/staff', icon: Users },
-    { label: 'Pipelines', path: '/settings/pipelines', icon: Target },
-    { label: 'Calendars', path: '/settings/calendars', icon: Calendar },
-    { label: 'Phone System', path: '/settings/phones', icon: Phone },
-    { label: 'Calls', path: '/phone', icon: Phone },
-    { label: 'Integrations', path: '/settings/integrations', icon: Plug },
-    { label: 'Marketplace Apps', path: '/integrations', icon: Store, tour: 'nav.integrations' },
-    { label: 'Notifications', path: '/settings/notifications', icon: SlidersHorizontal },
+    {
+      label: 'Communications', path: '/settings/phones', icon: Phone,
+      children: [
+        { label: 'Phone System', path: '/settings/phones' },
+        { label: 'Calls', path: '/phone' },
+        { label: 'Email', path: '/settings/email' },
+        { label: 'WhatsApp', path: '/settings/whatsapp' },
+      ],
+    },
+    { label: 'Integrations', path: '/settings/integrations', icon: Plug, tour: 'nav.integrations' },
+    { label: 'Preference Management Hub', path: '/settings/preferences', icon: SlidersHorizontal },
     { label: 'Import', path: '/contacts?tab=imports', icon: Import },
+    { label: 'Audit Logs', path: '/settings/log', icon: ScrollText },
     { label: 'Guides', path: '/guides', icon: BookOpen, tour: 'nav.guides', soon: true },
   ],
 };

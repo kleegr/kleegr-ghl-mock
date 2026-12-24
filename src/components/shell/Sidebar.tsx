@@ -103,7 +103,7 @@ export function Sidebar() {
               {groups.filter((g) => !g.own).map(icon)}
               <Line />
               {groups.filter((g) => g.own).map(icon)}
-              <Icon item={settings} on={groupOn(settings)} onPress={() => press(settings)} />
+              {settings.pages.length > 0 && <Icon item={settings} on={groupOn(settings)} onPress={() => press(settings)} />}
             </nav>
             <button onClick={() => setEditing(true)} aria-label="Edit the menu" title="Edit" className="my-2.5 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken"><SquarePen size={13} strokeWidth={1.6} /></button>
           </>
@@ -152,8 +152,7 @@ export function Sidebar() {
               <div className="space-y-px">
                 {groups.filter((g) => g.own).map(row)}
               </div>
-              <div className="my-2 h-px bg-line" />
-              <GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} />
+              {settings.pages.length > 0 && <><div className="my-2 h-px bg-line" /><GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} /></>}
             </nav>
             <button onClick={() => setEditing(true)} aria-label="Edit the menu" className="mb-3 ml-auto mr-3 flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink-strong hover:bg-surface-sunken"><SquarePen size={12} strokeWidth={1.8} />Edit</button>
           </>

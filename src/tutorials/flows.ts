@@ -670,7 +670,7 @@ export const TUTORIAL_FLOWS: TutorialFlow[] = [
     steps: [
       {
         id: 'open',
-        route: '/integrations',
+        route: '/settings/integrations',
         target: 'integrations.cards',
         title: 'Connected accounts',
         body: 'This screen is where you link external tools to Kleegr. Find the email account card to connect your inbox.',
@@ -680,16 +680,9 @@ export const TUTORIAL_FLOWS: TutorialFlow[] = [
         id: 'connect',
         target: 'integrations.connectOutlook',
         title: 'Connect your email',
-        body: 'Use Connect to run the secure sign-in.',
+        body: 'Press Connect, sign in, and your mail and calendar stay in step from then on.',
         placement: 'bottom',
         advanceOn: 'click',
-      },
-      {
-        id: 'inbox',
-        target: 'integrations.outlookInbox',
-        title: 'Browse your inbox',
-        body: 'Your connected inbox renders right here, with folders, a message list, and a reading pane — all without leaving Kleegr.',
-        placement: 'top',
       },
     ],
   },

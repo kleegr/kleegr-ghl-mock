@@ -138,6 +138,7 @@ if (!flowsSrc || !defsSrc || !registrySrc || !appSrc) {
 
 // App routes (quoted path="..." declarations)
 const appRoutes = new Set(allMatches(appSrc, /path="([^"]+)"/g));
+appRoutes.has = (p) => [...appRoutes].some((r) => r === p || (r.includes('/:') && new RegExp(`^${r.replace(/:[^/]+/g, '[^/]+')}$`).test(p)));      // "/settings/:section" covers "/settings/integrations"
 
 // Parse flows
 const flowBlocks = objectBlocks(arrayBody(flowsSrc, 'TUTORIAL_FLOWS'));

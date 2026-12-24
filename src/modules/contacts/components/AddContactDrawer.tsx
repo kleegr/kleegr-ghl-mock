@@ -63,7 +63,7 @@ export function AddContactDrawer({ open, onClose, onCreated }: { open: boolean; 
     >
       <div data-tour="contacts.addModal" className="space-y-3">
         <div>
-          <p className="mb-1.5 flex items-center justify-between text-sm font-semibold text-ink-strong">Contact image<button onClick={() => { onClose(); go('/settings/custom-fields'); }} className="flex items-center gap-1 text-13 font-medium text-brand-link hover:underline">Customize form<ExternalLink size={13} /></button></p>
+          <p className="mb-1.5 flex items-center justify-between text-sm font-semibold text-ink-strong">Contact image<button onClick={() => { onClose(); go('/settings/fields'); }} className="flex items-center gap-1 text-13 font-medium text-brand-link hover:underline">Customize form<ExternalLink size={13} /></button></p>
           <button onClick={() => file.current?.click()} aria-label="Choose a picture" className="relative block h-16 w-16 rounded-full bg-[#f2f4f7] text-ink-gray hover:bg-surface-behind">{picture ? <img src={picture} alt="" className="h-full w-full rounded-full object-cover" /> : <User size={28} className="mx-auto" />}<Pencil size={14} className="absolute bottom-0.5 right-0.5 rounded bg-surface text-ink" /></button>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) setPicture(URL.createObjectURL(x)); }} />
         </div>

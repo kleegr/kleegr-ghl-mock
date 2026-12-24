@@ -152,7 +152,7 @@ export function ContactsView() {
           </span>
           <span data-pop className="relative">
             <button onClick={open('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><EllipsisVertical size={17} /></button>
-            {menu === 'more' && <span className={cx(pop, 'right-0 w-52')} onClick={() => setMenu(null)}><button className={pick} onClick={() => save(found, cols, get)}><Upload size={15} />Export</button><button className={pick} onClick={() => setView('smart-lists')}><List size={15} />Manage smart lists</button><button className={pick} onClick={() => setTwins(true)}><Copy size={15} />Manage duplicates</button><button className={pick} onClick={() => go('/settings/custom-fields')}><User size={15} />Contact settings</button></span>}
+            {menu === 'more' && <span className={cx(pop, 'right-0 w-52')} onClick={() => setMenu(null)}><button className={pick} onClick={() => save(found, cols, get)}><Upload size={15} />Export</button><button className={pick} onClick={() => setView('smart-lists')}><List size={15} />Manage smart lists</button><button className={pick} onClick={() => setTwins(true)}><Copy size={15} />Manage duplicates</button><button className={pick} onClick={() => go('/settings/fields')}><User size={15} />Contact settings</button></span>}
           </span>
         </div>
       </div>
