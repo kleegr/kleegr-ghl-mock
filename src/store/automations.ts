@@ -211,6 +211,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     heard: (contactId, m) => {
       const s = get(), waiting = s.runs.filter((r) => r.contactId === contactId && open(r));
       for (const r of waiting) { const w = s.workflows.find((x) => x.id === r.workflowId); if (r.waitsForReply && !w?.stopOnReply) { patchRun(r.id, { waitsForReply: false, left: r.left.slice(1), at: Date.now(), log: [...r.log, { at: nowIso(), step: 'Answer', did: m.body.slice(0, 80) }] }); go(r.id); } else if (w?.stopOnReply && (r.log.some((l) => /text|email|whatsapp|review|link/i.test(l.step)) || r.waitsForReply)) { patchRun(r.id, { log: [...r.log, { at: nowIso(), step: 'Answer', did: m.body.slice(0, 80) }] }); finish(get().runs.find((x) => x.id === r.id)!, 'Customer answered'); } }
+      { const s = get(), l = s.messages.filter((x) => x.conversationId === m.conversationId && x.direction === 'outbound' && !x.event && !x.draft), q = l[l.length - 1]; if (q && (q.ref?.kind === 'crowd' || q.auto === 'Who can?') && Date.now() - +new Date(q.createdAt) < 9e5) return; } // he answers "who can come?": the office picks, no agent and no other automation jumps in
       get().emit('message.in', { contactId, only: m.channel, ref: { kind: 'conversation', id: m.conversationId }, vars: { said: m.body } }); get().agentTurn(contactId, m);
     },
     tryWorkflow: (id, contactId, o) => { const w = get().workflows.find((x) => x.id === id); return w ? start(w, { contactId, ref: o?.ref, vars: o?.vars }, !o?.real) : undefined; },

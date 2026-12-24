@@ -37,10 +37,17 @@ export function hangIn(talk: Talk, store: () => Store): void {
     if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'He was the customer on this call' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
   });
   talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
+  /** He hears it as soon as nobody is in the middle of something. */
+  const firstYes = new WeakSet<string[]>(), tell = (words: string, aloud: boolean, tries = 0) => { if (talk.work.busy && tries < 12) { setTimeout(() => tell(words, aloud, tries + 1), 700); return; } talk.news(words, aloud); };
   // What customers write by themselves, so the voice never talks past it.
   useStore.subscribe((s, was) => {
     if (s.messages === was.messages || s.demoRevision !== was.demoRevision || s.plan !== was.plan) return; const old = new Set(was.messages.map((m) => m.id)), l = useLive.getState();
-    for (const m of s.messages) { if (old.has(m.id) || m.direction !== 'inbound' || m.event) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue; const q = l.crowd?.ids.includes(p.id) ? l.crowd : null, first = !!q && !Object.values(q.said).includes('yes'); if (talk.work.busy || Date.now() - +new Date(m.createdAt) > 20_000) continue; talk.news(`${fullName(p)} answered: "${m.body.slice(0, 160)}"`, (!q && talk.with(fullName(p))) || (first && /\b(yes|sure|ok|okay|yep|i can)\b/i.test(m.body))); }
+    for (const m of s.messages) {
+      if (old.has(m.id) || m.direction !== 'inbound' || m.event || Date.now() - +new Date(m.createdAt) > 20_000) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue;
+      const rule = s.crowds.find((x) => Date.now() - +new Date(x.at) < 90_000), ids = l.crowd?.ids ?? rule?.asked ?? [], q = ids.includes(p.id), can = /\b(yes|yep|sure|gladly|i can)\b/i.test(m.body), words = `${fullName(p)} answered: "${m.body.slice(0, 160)}"`;
+      if (q) { if (!(l.crowd?.taken || rule?.taken) && can) { tell(words, !firstYes.has(ids)); firstYes.add(ids); } continue; }      // eight answer at once: only the first yes is worth a word
+      if (!ids.length || !rule) tell(words, talk.with(fullName(p)));
+    }
   });
   people.think = async (a) => (await ask(`You write what one made-up customer answers, nothing else: only the words, no quotation marks, no name in front.
 Who: ${a.who.name}. Manner: ${a.who.manner}. Wants: ${a.who.wants}. The business: ${a.business.name}, ${a.business.trade}.
