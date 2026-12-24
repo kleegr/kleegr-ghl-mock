@@ -84,6 +84,7 @@ export const paperWords = (c: Named, d: Paper) => `Hi ${c?.firstName || 'there'}
 
 export const moneySlice = (set: Set, get: Get): MoneySlice => {
   const who = (id: ID) => { const c = get().contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}` : 'Customer'; };
+  const subject = (o: { channel?: SendBy } | undefined, words: string) => (o?.channel === 'email' ? `${words}, ${get().account.name}` : undefined);
   const person = (id: ID) => get().contacts.find((x) => x.id === id);
   return {
     addInvoice: (x) => {
@@ -99,7 +100,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     sendInvoice: (id, o) => {
       const v = get().invoices.find((x) => x.id === id); if (!v) return; const first = v.status === 'draft', words = o?.words ?? invoiceWords(person(v.contactId), v);
       set((s) => ({ invoices: replace(s.invoices, id, first ? { status: 'sent', sentAt: nowIso() } : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
-      get().write(v.contactId, words, { channel: o?.channel, ref: { kind: 'invoice', id } });
+      get().write(v.contactId, words, { channel: o?.channel, subject: subject(o, `Invoice ${v.number}`), ref: { kind: 'invoice', id } });
       if (first) get().emit('invoice.sent', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(v.total) } });
     },
     payInvoice: (id, how = 'card', amount) => {
@@ -124,7 +125,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       set((s) => ({ estimates: [e, ...s.estimates], requests: x.requestId ? replace(s.requests, x.requestId, { estimateId: e.id, status: 'converted' }) : s.requests })); return e;
     },
     updateEstimate: (id, { items, ...patch }) => set((s) => ({ estimates: s.estimates.map((v) => (v.id === id ? { ...v, ...patch, ...(items ? sums(lines(items), v.tax) : {}), id: v.id } : v)) })),
-    sendEstimate: (id, o) => { const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, { status: e.status === 'draft' ? 'sent' : e.status, sentAt: nowIso() }) })); get().write(e.contactId, o?.words ?? estimateWords(person(e.contactId), e), { channel: o?.channel, ref: { kind: 'estimate', id } }); get().emit('estimate.sent', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); },
+    sendEstimate: (id, o) => { const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, { status: e.status === 'draft' ? 'sent' : e.status, sentAt: nowIso() }) })); get().write(e.contactId, o?.words ?? estimateWords(person(e.contactId), e), { channel: o?.channel, subject: subject(o, `Estimate ${e.number}`), ref: { kind: 'estimate', id } }); get().emit('estimate.sent', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); },
     answerEstimate: (id, yes) => {
       const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, yes ? { status: 'accepted', acceptedAt: nowIso() } : { status: 'declined', declinedAt: nowIso() }) })); get().happened(e.contactId, 'estimate', `${yes ? 'Said yes to' : 'Said no to'} ${e.number}, ${usd(e.total)}`, { kind: 'estimate', id });
       if (yes) { get().tell({ type: 'payment', title: 'Estimate accepted', body: `${who(e.contactId)} said yes to ${usd(e.total)}.`, link: '/payments' }); get().emit('estimate.accepted', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); } else get().tell({ type: 'payment', title: 'Estimate declined', body: `${who(e.contactId)} said no to ${usd(e.total)}.`, link: '/payments' });
@@ -134,7 +135,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
 
     addPaper: (x) => { const d: Paper = { ...x, id: newId('doc'), status: 'draft', createdAt: nowIso(), updatedAt: nowIso() }; set((s) => ({ papers: [d, ...s.papers] })); return d; },
     updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...patch, updatedAt: nowIso() }) })),
-    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, ref: { kind: 'document', id } }); },
+    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, subject: subject(o, d.title), ref: { kind: 'document', id } }); },
     signPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: 'completed', signedAt: nowIso(), updatedAt: nowIso(), signature: o?.signature, signedName: o?.name ?? who(d.contactId) }) })); get().happened(d.contactId, 'document', `Signed: ${d.title}`, { kind: 'document', id }); get().tell({ type: 'payment', title: 'Paper signed', body: `${who(d.contactId)} signed "${d.title}".`, link: '/documents' }); get().emit('document.signed', { contactId: d.contactId, ref: { kind: 'document', id } }); },
     removePaper: (id) => set((s) => ({ papers: s.papers.filter((d) => d.id !== id) })),
 

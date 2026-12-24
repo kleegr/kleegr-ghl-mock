@@ -61,13 +61,14 @@ export function Payments() {
   };
   const [last, setLast] = useState({ key, pathname }), close = () => { setShown(null); setPhone(null); };
   if (key !== last.key) {
-    setLast({ key, pathname });
+    setLast({ key, pathname }); const wanted = new URLSearchParams(search).get('tab');
     if (/[?&](open|phone|new)=/.test(search)) { const a = fromAddress(search, papers); setTabState(a.tab); setShown(a.shown); setPhone(a.phone); setProduct(a.product); }
+    else if (!papers && wanted && TABS.some((t) => t.id === wanted)) { setTabState(wanted); close(); setProduct(undefined); }
     else if (papers !== (tab === 'documents')) { setTabState(papers ? 'documents' : 'invoices'); close(); }
     else if (papers && pathname === last.pathname) close();      // the menu's own line, pressed while a paper is open
   }
   const ready = useRef(false);      // at the first draw the address was read already
-  usePagePath(papers ? 'Documents & Contracts' : 'Commerce', TABS, tab, (id) => { if (ready.current) setTab(id); });
+  usePagePath(papers ? 'Documents & Contracts' : 'Commerce', papers ? [] : TABS, papers ? null : tab, (id) => { if (ready.current) setTab(id); });
   useEffect(() => { ready.current = true; }, []);
 
   const open = (record: BillKind, id: ID) => { if (TAB[record] !== tab) setTab(TAB[record], { record, id }); else { setShown({ record, id }); setPhone(null); } };
@@ -96,14 +97,14 @@ export function Payments() {
         : tab === 'estimates' ? <EstimatesPage {...row('estimate')} onNew={() => setShown({ form: { kind: 'estimate' } })} onEdit={(id) => setShown({ form: { kind: 'estimate', id } })} onInvoice={(id) => open('invoice', id)} />
         : tab === 'documents' ? <PapersPage {...row('paper')} onNew={() => setShown({ paper: {} })} onEdit={(id) => setShown({ paper: { id } })} onSettings={() => setTab('settings')} />
         : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} />
-        : tab === 'links' ? <LinksPage onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
+        : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
         : tab === 'transactions' ? <TransactionsPage onOpen={(id) => open('invoice', id)} />
         : tab === 'products' ? <ProductsPage key={`list${inList?.n ?? 0}`} show={inList?.id} open={product} onOpen={setProduct} onLink={(id) => { setTab('links'); setPhone({ kind: 'link', id }); }} />
         : tab === 'books' ? <BooksPage onOpen={(id) => open('invoice', id)} />
         : tab === 'settings' ? <SettingsPage />
         : <InvoicesPage key={`list${owing}`} {...row('invoice')} onNew={() => setShown({ form: { kind: 'invoice' } })} onEdit={(id) => setShown({ form: { kind: 'invoice', id } })} onPay={setPaying} onSettings={() => setTab('settings')} />}
-      {sending && <SendWindow key={sending.id} {...sending} onClose={() => setSending(null)} />}
-      {paying && <PayWindow key={paying} id={paying} onClose={() => setPaying(null)} />}
+      {sending && <SendWindow key={`send ${sending.id}`} {...sending} onClose={() => setSending(null)} />}
+      {paying && <PayWindow key={`pay ${paying}`} id={paying} onClose={() => setPaying(null)} />}
       {phone && <CustomerPhone {...phone} onClose={() => setPhone(null)} />}
     </div>
   );

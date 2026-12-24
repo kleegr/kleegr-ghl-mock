@@ -19,7 +19,7 @@ export function SubscriptionsPage({ onOpen, onNew }: { onOpen: (invoice: ID) => 
     <div className="space-y-6 p-4 md:p-6">
       <PageTop title="Subscriptions" line="Customers who are billed again and again, by itself"><Button size="lg" onClick={onNew} data-tour="payments.createRepeating"><Plus size={17} />New</Button></PageTop>
       <div className="grid gap-3 sm:grid-cols-3"><SumCard label={`Each month, ${on.length} active`} value={cash(on.reduce((t, v) => t + monthly(v), 0))} /><SumCard label="In a year" value={cash(on.reduce((t, v) => t + monthly(v) * 12, 0))} /><SumCard label="Next one goes out" value={next ? new Date(nextBill(next)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'None'} /></div>
-      <TableCard data-tour="payments.subscriptionList">
+      <TableCard bare data-tour="payments.subscriptionList">
         <Table>
           <thead><tr><Th>What</Th><Th className="hidden sm:table-cell">Customer</Th><Th>Amount</Th><Th className="hidden md:table-cell">Next invoice</Th><Th className="hidden lg:table-cell">Last invoice</Th><Th>Status</Th><Th className="w-12" /></tr></thead>
           <tbody>

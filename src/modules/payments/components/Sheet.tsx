@@ -21,19 +21,19 @@ export function Sheet({ account, bill, className }: { account: Account; bill: Sh
     <article className={cx('relative overflow-hidden rounded-lg border border-line bg-surface text-sm text-ink shadow-card', className)} data-tour="payments.sheet">
       <div className="h-2" style={{ background: account.color }} />
       <div className="p-6 md:p-8">
-        <header className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex min-w-0 gap-3.5">
+        <header className="flex items-start justify-between gap-5">
+          <div className="flex min-w-0 flex-1 gap-3.5">
             <Mark account={account} />
             <div className="min-w-0 leading-5"><p className="text-base font-semibold text-ink">{account.name}</p>{addressOf(account).map((l) => <p key={l} className="text-ink-muted">{l}</p>)}<p className="text-ink-muted">{account.phone}</p><p className="break-all text-ink-muted">{account.email}</p></div>
           </div>
-          <div className="text-right"><p className="text-2xl font-semibold" style={{ color: account.color }}>{invoice ? 'Invoice' : 'Estimate'}</p><p className="mt-1 text-ink-muted">{bill.number}</p>{bill.part && <p className="mt-0.5 text-ink-muted">{bill.part}</p>}</div>
+          <div className="shrink-0 text-right"><p className="text-2xl font-semibold" style={{ color: account.color }}>{invoice ? 'Invoice' : 'Estimate'}</p><p className="mt-1 text-ink-muted">{bill.number}</p>{bill.part && <p className="mt-0.5 text-ink-muted">{bill.part}</p>}</div>
         </header>
         <div className="mt-7 flex flex-wrap justify-between gap-5">
           <div className="min-w-0 leading-5"><p className="mb-1 text-xs font-medium text-ink-gray">{invoice ? 'Bill to' : 'For'}</p>{c ? <><p className="font-semibold">{`${c.firstName} ${c.lastName}`.trim()}</p>{c.street && <p className="text-ink-muted">{c.street}</p>}{c.town && <p className="text-ink-muted">{[c.town, c.zip].filter(Boolean).join(' ')}</p>}<p className="text-ink-muted">{c.phone}</p></> : <p className="text-ink-gray">No customer chosen yet</p>}</div>
           <dl className="grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 self-start"><dt className="text-ink-gray">Issue date</dt><dd className="text-right">{day(bill.issued)}</dd><dt className="text-ink-gray">{invoice ? 'Due date' : 'Valid until'}</dt><dd className="text-right">{day(bill.until)}</dd></dl>
         </div>
         <table className="mt-7 w-full">
-          <thead><tr className="border-b border-line-strong text-left text-xs font-medium text-ink-gray"><th className="py-2 pr-3 font-medium">Item</th><th className="w-14 px-2 py-2 text-right font-medium">Qty</th><th className="w-28 px-2 py-2 text-right font-medium">Price</th><th className="w-28 py-2 pl-2 text-right font-medium">Amount</th></tr></thead>
+          <thead><tr className="border-b border-line-strong text-left text-xs font-medium text-ink-gray"><th className="py-2 pr-3 font-medium">Item</th><th className="w-12 px-2 py-2 text-right font-medium">Qty</th><th className="w-24 px-2 py-2 text-right font-medium">Price</th><th className="w-24 py-2 pl-2 text-right font-medium">Amount</th></tr></thead>
           <tbody>{bill.items.map((l, i) => <tr key={i} className="border-b border-line"><td className="py-3 pr-3">{l.name || <span className="text-ink-subtle">New line</span>}</td><td className="px-2 text-right text-ink-muted">{l.qty}</td><td className="px-2 text-right text-ink-muted">{cash(l.unitPrice)}</td><td className="pl-2 text-right font-medium">{cash(l.qty * l.unitPrice)}</td></tr>)}</tbody>
         </table>
         <div className="mt-5 flex items-end justify-between gap-4">

@@ -20,8 +20,8 @@ export function PageTop({ title, more, line, children }: { title: string; more?:
 
 /** "2 Invoice(s) in Draft" and the sum. A press shows only those. */
 export function SumCard({ label, value, on, onPress }: { label: string; value: string; on?: boolean; onPress?: () => void }) {
-  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10' : 'text-[28px] leading-10 xl:text-4xl')}>{value}</p></>);
-  const box = 'block w-full rounded-lg border p-5 text-left shadow-card xl:p-6';
+  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10' : 'text-[28px] leading-10 2xl:text-4xl')}>{value}</p></>);
+  const box = 'block w-full rounded-lg border p-5 text-left shadow-card 2xl:p-6';
   return onPress
     ? <button type="button" aria-pressed={!!on} onClick={onPress} className={cx(box, 'transition-colors', on ? 'border-[#2970ff] bg-[#f5f8ff]' : 'border-line bg-surface hover:border-line-strong')}>{inside}</button>
     : <div className={cx(box, 'border-line bg-surface')}>{inside}</div>;
@@ -30,7 +30,8 @@ export function SumCard({ label, value, on, onPress }: { label: string; value: s
 const TONE: Record<Tone, string> = { gray: 'border-line-strong bg-surface-sunken text-ink-strong', blue: 'border-brand-line bg-brand-soft text-brand-link', green: 'border-[#abefc6] bg-good-soft text-good', orange: 'border-[#fedf89] bg-warn-soft text-warn', red: 'border-[#fecdca] bg-bad-soft text-bad' };
 export const Pill = ({ state }: { state: State }) => <span className={cx('inline-flex h-6 items-center whitespace-nowrap rounded-full border px-2 text-xs font-medium', TONE[state.tone])}>{state.text}</span>;
 
-export const TableCard = ({ children, ...rest }: { children: ReactNode; [data: `data-${string}`]: string | undefined }) => <div className="rounded-lg border border-line bg-surface shadow-card" {...rest}>{children}</div>;
+/** `bare`: the table's gray head is the first thing in it, so it takes the round corners. */
+export const TableCard = ({ children, bare, ...rest }: { children: ReactNode; bare?: boolean; [data: `data-${string}`]: string | undefined | boolean }) => <div className={cx('rounded-lg border border-line bg-surface shadow-card', bare && '[&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg')} {...rest}>{children}</div>;
 export const Bar = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3 p-4">{children}</div>;
 /** Slides sideways only where it's really narrow: a menu of a row has to stand over the edge. */
 export const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto md:overflow-visible"><table className="w-full border-collapse text-sm">{children}</table></div>;

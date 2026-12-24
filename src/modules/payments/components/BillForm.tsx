@@ -57,7 +57,7 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
         <h1 className="text-base font-semibold text-ink">{old ? `Change ${old.number}` : invoice ? 'New invoice' : 'New estimate'}</h1>
         <div className="ml-auto flex items-center gap-3">{missing && <span className="hidden text-sm text-ink-gray md:inline">{missing}</span>}<Button variant="secondary" disabled={!!missing} data-tour="payments.save" onClick={() => save(false)}>{old ? 'Save' : 'Save as draft'}</Button><Button disabled={!!missing} data-tour="payments.invoiceSubmit" onClick={() => save(true)}>{old && old.status !== 'draft' ? 'Save and send again' : 'Save and send'}</Button></div>
       </div>
-      <div className="grid items-start gap-5 p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_minmax(420px,560px)]">
+      <div className="grid items-start gap-5 p-4 md:p-6 2xl:grid-cols-[minmax(0,1fr)_minmax(420px,540px)]">
         <div className="space-y-5">
           <Box className="space-y-4">
             <CustomerField value={contactId} onChange={setContact} />
@@ -96,7 +96,7 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
           {invoice && old && <Box title="How it's billed"><Every value={every} onChange={setEvery} /></Box>}
           <Box><Label text="A line at the foot"><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Thank you. Questions? Call us." className={AREA} /></Label></Box>
         </div>
-        <div className="lg:sticky lg:top-[80px]">
+        <div className="2xl:sticky 2xl:top-[80px]">
           <Sheet account={account} bill={{ kind, number, name: title, contact: contacts.find((c) => c.id === contactId), items: split && items.length ? [{ productId: '', name: `${title}, ${parts[0].label || 'part 1'}`, qty: 1, unitPrice: amounts[0] }] : items.length ? items.map((l) => ({ ...l, productId: l.productId ?? '' })) : [{ productId: '', name: '', qty: 1, unitPrice: 0 }], subtotal: split ? amounts[0] : total, tax, total: split ? amounts[0] : total + tax, issued: old?.issuedAt ?? Date.now(), until: +fromField(split ? parts[0].day : until), note, part: split ? `Part 1 of ${parts.length}` : undefined }} />
         </div>
       </div>

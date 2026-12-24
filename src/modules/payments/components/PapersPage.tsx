@@ -24,7 +24,7 @@ export function PapersPage({ onOpen, onNew, onEdit, onSend, onPhone, onSettings 
       <PageTop title="Documents & Contracts" line="Manage and oversee all documents & contracts created for your business."><Button variant="secondary" size="lg" onClick={onSettings}><Settings size={17} />Settings</Button><Button size="lg" className="px-9" onClick={onNew} data-tour="payments.createDocument"><Plus size={17} />New</Button></PageTop>
       <div className="flex flex-wrap items-center justify-between gap-3"><Dates value={view.span} onChange={(span) => put({ span })} /><Find value={view.find} onChange={(find) => put({ find })} label="Search documents" /></div>
       <Tabs tabs={TABS.map((t) => ({ ...t, count: fit.filter((d) => d.status === t.id).length }))} active={view.tab} onChange={(tab) => put({ tab: tab as Paper['status'] })} />
-      <TableCard data-tour="payments.documentList">
+      <TableCard bare data-tour="payments.documentList">
         <Table>
           <thead><tr><Th by="title" {...th}>Title</Th><Th>Status</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="changed" {...th} className="hidden md:table-cell">Date modified</Th><Th by="value" {...th}>Value</Th><Th className="w-12" /></tr></thead>
           <tbody>

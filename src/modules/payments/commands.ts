@@ -5,9 +5,10 @@ import { num } from '@/assistant/num';
 import { fullName } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx, type Target } from '@/assistant/types';
+import { weekday } from '@/data/hours';
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
 import { STARTS } from './lib/papers';
-import { day, EVERY, HOW, isLate, isOpen } from './lib/words';
+import { day, EVERY, HOW, isLate, isOpen, VIA } from './lib/words';
 
 /* Money by talking: the same store actions as the buttons, so chats, automations and notifications follow by themselves. */
 const str = (v: unknown) => String(v ?? '').trim();
@@ -20,7 +21,8 @@ const person = (c: Ctx, id: string) => c.store().contacts.find((x) => x.id === i
 const named = (c: Ctx, id: string) => { const p = person(c, id); return p ? fullName(p) : 'no customer'; };
 const at = (id: string): Target => ({ id });
 const by = (v: unknown): SendBy | undefined => (/whats/i.test(str(v)) ? 'whatsapp' : /mail/i.test(str(v)) ? 'email' : /text|sms/i.test(str(v)) ? 'sms' : undefined);
-const BY: Record<SendBy, string> = { sms: 'by text', email: 'by email', whatsapp: 'on WhatsApp' };
+/** How the last word about it really went out. */
+const via = (c: Ctx, id: string) => { const m = c.store().messages.filter((x) => x.ref?.id === id && !x.event).at(-1); return m ? VIA[m.channel] : ''; };
 
 const what = (l: { name: string; qty: number }[]) => l.map((x) => (x.qty > 1 ? `${x.qty} x ` : '') + x.name).join(' and ');
 const invoice = (c: Ctx, id: string) => c.store().invoices.find((x) => x.id === id)!;
@@ -65,10 +67,10 @@ export const commands: Command[] = [
       const v = theirs(c, a), first = v.lineItems[0], off = num(a.off), days = due(a.due), old = v.lineItems.map((x) => ({ ...x })), n = num(a.amount);
       const l = a.more ? [...old, ...items(c, { ...a, lines: a.lines })] : off ? [...old, { name: 'Discount', qty: 1, unitPrice: -Math.min(off, v.total), productId: '' }] : n !== undefined ? [{ productId: first.productId, name: a.what ? Up(str(a.what)) : v.lineItems.length > 1 ? v.name ?? first.name : first.name, qty: 1, unitPrice: n }] : a.what ? [{ ...first, name: Up(str(a.what)) }, ...old.slice(1)] : old;
       if (cents(l.reduce((t, x) => t + (x.qty ?? 1) * x.unitPrice, 0)) + v.tax < cameIn(v)) throw new Problem(`${dollars(cameIn(v))} came in on that one already.`);
-      c.store().updateInvoice(v.id, { items: l, ...(a.what && !a.more && l.length === 1 ? { name: l[0].name } : {}), ...(days !== undefined ? { dueAt: new Date(Date.now() + days * 864e5).toISOString(), ...(v.status === 'overdue' && days > 0 ? { status: 'sent' as const } : {}) } : {}) }); await focus(c, 'invoice', v.id, at(v.id)); return { did: line(c, v.id), point: 'payments.sheet' };
+      c.store().updateInvoice(v.id, { items: l, ...(a.what && !a.more && l.length === 1 ? { name: l[0].name } : {}), ...(days !== undefined ? { dueAt: new Date(weekday(Date.now() + days * 864e5)).toISOString(), ...(v.status === 'overdue' && days > 0 ? { status: 'sent' as const } : {}) } : {}) }); await focus(c, 'invoice', v.id, at(v.id)); return { did: line(c, v.id), point: 'payments.sheet' };
     } },
   { name: 'invoice.send', does: 'sends the invoice with a button to pay. The customer pays on the phone himself', needs: { who: 'name', 'words?': 'the text that goes with it', 'how?': 'text, email or whatsapp' }, screen: '/payments',
-    async run(a, c) { const w = theirs(c, a), v = w.status !== 'draft' && c.store().focus?.id !== w.id && !a.which && !a.number ? c.store().invoices.find((x) => x.contactId === w.contactId && x.status === 'draft') ?? w : w, was = v.status; mayGet(c, v.contactId); c.store().sendInvoice(v.id, { channel: by(a.how), words: a.words ? `${str(a.words)} ${v.number}, ${dollars(dueOf(v))}. Tap here to pay.` : undefined }); await focus(c, 'invoice', v.id, at(v.id)); return { did: `${line(c, v.id)}, ${was === 'draft' ? 'went out' : 'sent once more'} ${BY[by(a.how) ?? 'sms']} with a button to pay`, point: 'payments.happened' }; } },
+    async run(a, c) { const w = theirs(c, a), v = w.status !== 'draft' && c.store().focus?.id !== w.id && !a.which && !a.number ? c.store().invoices.find((x) => x.contactId === w.contactId && x.status === 'draft') ?? w : w, was = v.status; mayGet(c, v.contactId); c.store().sendInvoice(v.id, { channel: by(a.how), words: a.words ? `${str(a.words)} ${v.number}, ${dollars(dueOf(v))}. Tap here to pay.` : undefined }); await focus(c, 'invoice', v.id, at(v.id)); return { did: `${line(c, v.id)}, ${was === 'draft' ? 'went out' : 'sent once more'} ${via(c, v.id)} with a button to pay`, point: 'payments.happened' }; } },
   { name: 'invoice.parts', does: 'one price in several bills that add up to it: "a third, a third, a third", "half now, half at the end"', needs: { who: 'name', 'amount?': 'the whole price, none when there\'s an estimate with it', 'what?': 'what for', 'parts?': 'like "third, third, third" or "50%, 25%, 25%", equal ones when he said only how many', 'names?': 'what each is for, with ; between: "deposit; cabinets come; finished"' }, screen: '/payments',
     async run(a, c) {
       const all = num(a.amount), from = all ? undefined : c.store().estimates.find((e) => e.contactId === c.find(str(a.who)).id && e.status !== 'invoiced' && e.status !== 'declined'), price = all ?? from?.total; if (!price) throw new Problem('How much is it all together?');
@@ -98,7 +100,7 @@ export const commands: Command[] = [
   { name: 'estimate.make', does: 'makes an estimate, a price before the work starts', needs: { who: 'name', 'what?': 'what for', 'amount?': "when it's one thing", 'lines?': 'several things: "cabinets 30000, counter 8000"' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), p = c.make(str(a.who)), e = c.store().addEstimate({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: offer(c, e.id), point: 'payments.sheet' }; } },
   { name: 'estimate.send', does: 'sends the estimate, the customer says yes or no on the phone', needs: { who: 'name', 'words?': 'the text that goes with it', 'how?': 'text, email or whatsapp' }, screen: '/payments',
-    async run(a, c) { const e = theirOffer(c, a, (x) => x.status === 'draft' || x.status === 'sent'); mayGet(c, e.contactId); c.store().sendEstimate(e.id, { channel: by(a.how), words: a.words ? `${str(a.words)} ${e.number}, ${dollars(e.total)}. Tap here to look it over.` : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: `${offer(c, e.id)}, went out ${BY[by(a.how) ?? 'sms']}`, point: 'payments.happened' }; } },
+    async run(a, c) { const e = theirOffer(c, a, (x) => x.status === 'draft' || x.status === 'sent'); mayGet(c, e.contactId); c.store().sendEstimate(e.id, { channel: by(a.how), words: a.words ? `${str(a.words)} ${e.number}, ${dollars(e.total)}. Tap here to look it over.` : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: `${offer(c, e.id)}, went out ${via(c, e.id)}`, point: 'payments.happened' }; } },
   { name: 'estimate.yes', does: 'the customer said yes to the estimate, or no', needs: { who: 'name', 'answer?': 'no, when he said no' }, screen: '/payments',
     async run(a, c) { const e = theirOffer(c, a, (x) => x.status === 'draft' || x.status === 'sent'); c.store().answerEstimate(e.id, !/^n/i.test(str(a.answer))); await focus(c, 'estimate', e.id, at(e.id)); return { did: offer(c, e.id), point: 'payments.happened' }; } },
   { name: 'estimate.invoice', does: 'turns the estimate into an invoice of the same amount', needs: { who: 'name' }, screen: '/payments',

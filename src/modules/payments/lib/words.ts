@@ -1,4 +1,4 @@
-import type { Contact, Estimate, ID, Invoice, Paper, Payment } from '@/types';
+import type { Channel, Contact, Estimate, ID, Invoice, Paper, Payment } from '@/types';
 import { DAY, startOfDay } from '@/data/hours';
 import { cameIn } from '@/store/money';
 
@@ -33,6 +33,9 @@ export function estimateState(e: Estimate): State {
   return ({ draft: { text: 'Draft', tone: 'gray' }, sent: { text: 'Sent', tone: 'blue' }, accepted: { text: 'Accepted', tone: 'green' }, declined: { text: 'Declined', tone: 'red' }, invoiced: { text: 'Invoiced', tone: 'green' } } as Record<Estimate['status'], State>)[e.status];
 }
 export const paperState = (d: Paper): State => ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status];
+
+/** How something went out, for "Sent by text". */
+export const VIA: Record<Channel, string> = { sms: 'by text', email: 'by email', whatsapp: 'on WhatsApp', facebook: 'on Facebook', instagram: 'on Instagram', telegram: 'on Telegram', webchat: 'in the website chat', call: 'by phone' };
 
 export const nameOf = (contacts: Contact[], id: ID) => { const c = contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}`.trim() : 'No customer'; };
 /** "maplehill.example/pay" without the front. */

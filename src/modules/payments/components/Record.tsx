@@ -6,7 +6,7 @@ import { Avatar, Button } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import type { FocusKind, ID } from '@/types';
 import { cx } from '@/utils';
-import { dayTime, nameOf, type State } from '../lib/words';
+import { dayTime, nameOf, VIA, type State } from '../lib/words';
 import { Box, Pill } from './parts';
 
 export function RecordTop({ title, number, state, onBack, children }: { title: string; number?: string; state: State; onBack: () => void; children: ReactNode }) {
@@ -40,7 +40,7 @@ export function Happened({ list }: { list: Event[] }) {
 /** How it went out, read out of the chat: "by text", "by email". */
 export function useSentBy(id: ID) {
   const messages = useStore((s) => s.messages), mine = messages.filter((m) => m.ref?.id === id && !m.event && m.direction === 'outbound');
-  return (at?: string) => { const m = at && mine.find((x) => Math.abs(+new Date(x.createdAt) - +new Date(at)) < 5000); return m ? ({ email: ' by email', whatsapp: ' on WhatsApp' } as Record<string, string>)[m.channel] ?? ' by text' : ''; };
+  return (at?: string) => { const m = at && mine.find((x) => Math.abs(+new Date(x.createdAt) - +new Date(at)) < 5000); return m ? ` ${VIA[m.channel]}` : ''; };
 }
 
 export function CustomerBox({ id }: { id: ID }) {

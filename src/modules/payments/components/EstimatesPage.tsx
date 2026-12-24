@@ -12,7 +12,7 @@ import { Bar, CELL, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person
 type Status = Estimate['status'];
 interface View { find: string; span: Span; only: Status[]; sort: Sort }
 const ALL: View = { find: '', span: { from: '', to: '' }, only: [], sort: { key: 'issued', down: true } };
-const CARDS: { label: string; only: Status[] }[] = [{ label: 'in Draft', only: ['draft'] }, { label: 'waiting for an answer', only: ['sent'] }, { label: 'Accepted', only: ['accepted', 'invoiced'] }, { label: 'Declined', only: ['declined'] }];
+const CARDS: { label: string; only: Status[] }[] = [{ label: 'in Draft', only: ['draft'] }, { label: 'Sent', only: ['sent'] }, { label: 'Accepted', only: ['accepted', 'invoiced'] }, { label: 'Declined', only: ['declined'] }];
 
 export function EstimatesPage({ onOpen, onNew, onEdit, onSend, onPhone, onInvoice }: { onOpen: (id: ID) => void; onNew: () => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPhone: (id: ID) => void; onInvoice: (id: ID) => void }) {
   const estimates = useStore((s) => s.estimates), contacts = useStore((s) => s.contacts), toInvoice = useStore((s) => s.invoiceFromEstimate), [view, setView] = useKept<View>('estimates', ALL), [gone, setGone] = useState<ID>();

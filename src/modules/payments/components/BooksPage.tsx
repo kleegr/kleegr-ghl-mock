@@ -27,7 +27,7 @@ export function BooksPage({ onOpen }: { onOpen: (id: ID) => void }) {
       ) : (
         <>
           <Box className="flex items-center gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-good-soft text-good"><BookOpenCheck size={21} /></span><div><p className="text-base font-semibold text-ink">Connected to {books.to}</p><p className="text-sm text-ink-muted">Since {day(books.since)}. {over.length} invoices are over there, {cash(over.reduce((t, v) => t + v.total, 0))}. {invoices.length - over.length} draft{invoices.length - over.length === 1 ? ' stays' : 's stay'} here.</p></div></Box>
-          <TableCard data-tour="payments.booksList">
+          <TableCard bare data-tour="payments.booksList">
             <Table>
               <thead><tr><Th>Invoice name</Th><Th className="hidden md:table-cell">Invoice number</Th><Th className="hidden sm:table-cell">Customer</Th><Th>Amount</Th><Th>In {books.to}</Th></tr></thead>
               <tbody>
