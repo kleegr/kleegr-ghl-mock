@@ -13,6 +13,8 @@ const at = { x: 0, y: 0, on: false };
 /** The part of the window the system stands in. */
 const view = () => { const r = root().getBoundingClientRect(); return { top: Math.max(0, r.top + (parseFloat(getComputedStyle(root()).paddingTop) || 0)), bottom: Math.min(innerHeight, r.bottom || innerHeight), left: Math.max(0, r.left), right: Math.min(innerWidth, r.right || innerWidth) }; };
 export const Speed = { k: 1 };
+/** Goes up when his finger comes down: whatever the hand was about to do then, it doesn't. */
+let stops = 0;
 
 function draw() {
   if (layer?.isConnected) return;
@@ -80,24 +82,25 @@ function follow() {
   }; step();
 }
 
-export const Hand: HandApi & { use: (r: () => HTMLElement) => void; tap: (t: Target) => Promise<boolean> } = {
+export const Hand: HandApi & { use: (r: () => HTMLElement) => void; halt: () => void; tap: (t: Target) => Promise<boolean> } = {
+  /** His finger is on it. */ halt() { stops++; layer?.querySelectorAll('.kl-carried').forEach((g) => g.remove()); this.rest(); },
   use: (r) => { root = r; },
   async point(t) { return !!(await reach(t)); },
   /** Only for the eye: the finger goes there and one sees the press, but nothing is pressed. */
-  async tap(t) { const e = await reach(t); if (!e) return false; await wait(60 / Speed.k); ripple(); await wait(160 / Speed.k); return true; },
-  async click(t) { const e = await reach(t); if (!e) return false; await wait(60 / Speed.k); press(e); await wait(90 / Speed.k); return true; },
+  async tap(t) { const my = stops, e = await reach(t); if (!e || my !== stops) return false; await wait(60 / Speed.k); ripple(); await wait(160 / Speed.k); return true; },
+  async click(t) { const my = stops, e = await reach(t); if (!e || my !== stops) return false; await wait(60 / Speed.k); if (my !== stops) return false; press(e); await wait(90 / Speed.k); return true; },
   async fill(t, value) {
-    await until(t); const e = field(t); if (!e) return false; await reach(e); ripple(); e.focus({ preventScroll: true });
+    const my = stops; await until(t); const e = field(t); if (!e || my !== stops) return false; await reach(e); if (my !== stops) return false; ripple(); e.focus({ preventScroll: true });
     if (e instanceof HTMLSelectElement) { const w = norm(value), o = [...e.options].find((x) => norm(x.text) === w) || [...e.options].find((x) => norm(x.text).includes(w)); if (!o) return false; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(e, o.value); e.dispatchEvent(new Event('change', { bubbles: true })); return true; }
     const i = e as HTMLInputElement; if (/^(date|time|number|datetime-local|color|range)$/.test(i.type)) { put(i, value); return true; }
-    const n = Math.max(1, Math.ceil(value.length / 22)); for (let k = n; k < value.length + n; k += n) { put(i, value.slice(0, k)); await wait(18 / Speed.k); } return true;
+    const n = Math.max(1, Math.ceil(value.length / 22)); for (let k = n; k < value.length + n; k += n) { if (my !== stops) return false; put(i, value.slice(0, k)); await wait(18 / Speed.k); } return true;
   },
   async drag(from, to) {
-    const a = await reach(from), b = await until(to); if (!a || !b) return false; const g = a.cloneNode(true) as HTMLElement, r = a.getBoundingClientRect(); draw(); const k = r.width / (a.offsetWidth || r.width); g.style.cssText += `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${a.offsetWidth || r.width}px;transform-origin:0 0;transform:scale(${k}) rotate(-2deg);box-shadow:0 18px 40px rgba(30,20,90,.35);opacity:.96`; layer!.append(g); a.style.opacity = '.3'; ripple();
+    const my = stops, a = await reach(from), b = await until(to); if (!a || !b || my !== stops) return false; const g = a.cloneNode(true) as HTMLElement; g.classList.add('kl-carried'); const r = a.getBoundingClientRect(); draw(); const k = r.width / (a.offsetWidth || r.width); g.style.cssText += `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${a.offsetWidth || r.width}px;transform-origin:0 0;transform:scale(${k}) rotate(-2deg);box-shadow:0 18px 40px rgba(30,20,90,.35);opacity:.96`; layer!.append(g); a.style.opacity = '.3'; ripple();
     const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - r.width / 2, y = Math.min(Math.max(q.top + 60, 80), view().bottom - 200), m = g.animate([{ transform: `scale(${k}) rotate(-2deg)` }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${k}) rotate(-2deg)` }], { duration: 480 / Speed.k, easing: 'ease-in-out', fill: 'forwards' });
-    await Promise.all([moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return true;
+    await Promise.all([moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return my === stops;
   },
-  async ring(t) { const e = await until(t, 700); if (!e) return false; draw(); if (!ringBox) return true; const r = e.getBoundingClientRect(); const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40) { e.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
+  async ring(t) { const my = stops, e = await until(t, 700); if (!e || my !== stops) return false; draw(); if (!ringBox) return true; const r = e.getBoundingClientRect(); const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40) { e.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
   rest() { if (dot) dot.style.opacity = '0'; at.on = false; ringOf = null; if (ringBox) ringBox.style.opacity = '0'; cancelAnimationFrame(frame); },
 };
 /** Only the ring goes, the hand stays. */
@@ -108,7 +111,7 @@ export function see(max = 1500): string {
   const v = view(), m = root().querySelector<HTMLElement>('main') || root(), win = [...document.querySelectorAll<HTMLElement>('[role=dialog]')].filter(shown).pop(), box = win || m, one = (e: Element) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
   const uniq = (l: string[], n: number) => [...new Set(l.filter((x) => x && x.length < 90))].slice(0, n), all = (q: string) => [...box.querySelectorAll<HTMLElement>(q)].filter(shown).filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > v.top && r.top < v.bottom; });
   const out = [win ? 'A window is open: ' + one(win).slice(0, 80) : '', 'Headings: ' + uniq(all('h1,h2,h3').map(one), 8).join(' | '), 'Buttons and tabs: ' + uniq(all('button,[role=tab]').map((e) => one(e) || e.getAttribute('aria-label') || ''), 22).join(' | ')];
-  const f = all('input,select,textarea').map((e) => { const l = (e as HTMLInputElement).labels?.[0] || e.closest('label'); return `${(l ? one(l) : (e as HTMLInputElement).placeholder || '').slice(0, 40)}: ${(e as HTMLInputElement).value || 'empty'}`; }); if (f.length) out.push('Fields: ' + uniq(f, 12).join(' | '));
+  const f = all('input,select,textarea').map((e) => { const l = (e as HTMLInputElement).labels?.[0] || e.closest('label'); return `${(l ? one(l) : (e as HTMLInputElement).placeholder || '').slice(0, 40)}: ${(e as HTMLInputElement).value ? (e.closest('[data-private]') ? 'filled in' : (e as HTMLInputElement).value) : 'empty'}`; }); if (f.length) out.push('Fields: ' + uniq(f, 12).join(' | '));
   const rows = all('[data-id],tbody tr,[data-tour$=".row"],[data-tour$=".card"],[data-tour$="threadItem"]').map((e) => one(e).slice(0, 110)); if (rows.length) out.push('Rows:\n' + uniq(rows, 12).join('\n'));
   return out.filter(Boolean).join('\n').slice(0, max);
 }
