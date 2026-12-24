@@ -1,7 +1,8 @@
 /**
  * The row on top of the screen: the 16 businesses, one tap and the whole system is that one. It isn't a part of Kleegr's
- * page and doesn't look like one: it's the dark strip with the glowing drawings out of the show's videos, and it stands
- * outside of the page (on <html>), so nothing in there can cover it and the page below stays exactly the real one.
+ * page and doesn't look like one: a dark violet strip with plain words on it (no drawings, he doesn't like them), and it
+ * stands outside of the page (on <html>), so nothing in there can cover it and the page below stays exactly the real one.
+ * On the tall screen all of them stand there at once, in two lines; on a wide one it's one line that moves with the finger.
  * What stands in it: data/industries/templates.ts. Whoever isn't in it presses "Another business?" and tells the AI.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -13,29 +14,18 @@ import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import type { Talk } from '@/assistant/talk';
 
-const DRAWN = import.meta.glob('../assets/trades/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>;
-const OTHER: Record<string, string> = { house: 'stair' };
-const drawing = (sign: string) => DRAWN[`../assets/trades/${sign}.webp`] ?? DRAWN[`../assets/trades/${OTHER[sign]}.webp`];
-
 const CSS = `
-html.kl-row{--kl-top:104px}html.kl-row.kl-tall{--kl-top:140px}
+html.kl-row{--kl-top:60px}html.kl-row.kl-tall{--kl-top:122px}
 html.kl-row #root{height:100%;box-sizing:border-box;padding-top:var(--kl-top)}html.kl-row body{height:100%}html.kl-row:not(.kl-on) body{height:100vh;overflow:hidden}html.kl-row .h-screen{height:100%!important}html.kl-row .min-h-screen{min-height:100%!important}
 html.kl-row body .fixed.inset-0,html.kl-row body .fixed.inset-y-0,html.kl-row body .fixed.inset-2{top:var(--kl-top)}html.kl-row body .fixed.top-4{top:calc(1rem + var(--kl-top))}html.kl-row body .fixed.top-\\[52px\\]{top:calc(52px + var(--kl-top))}
-#kl-row{position:fixed;left:0;top:0;z-index:2147480500;width:var(--kl-w,100vw);height:104px;display:flex;background:#0c0e22;color:#c8cdea;font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
-html.kl-tall #kl-row{height:140px}
-#kl-row .run{flex:1;min-width:0;display:flex;gap:4px;padding:0 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}#kl-row .run::-webkit-scrollbar{display:none}
-#kl-row button{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:102px;height:100%;padding:0 2px 9px;border:0;background:none;color:inherit;font:500 12.5px/16px Inter,"Segoe UI",system-ui,sans-serif;cursor:pointer;touch-action:pan-x;-webkit-tap-highlight-color:transparent}
-#kl-row button img{width:92px;height:69px;object-fit:contain;margin-bottom:3px;opacity:.82;transition:opacity .2s,transform .2s;pointer-events:none}#kl-row button:hover img{opacity:1}#kl-row button:active img{transform:scale(.94)}
-#kl-row button span{white-space:nowrap}
-#kl-row button[aria-pressed=true]{color:#fff;font-weight:650}#kl-row button[aria-pressed=true] img{opacity:1;transform:scale(1.06)}
-#kl-row button[aria-pressed=true]::before{content:"";position:absolute;inset:5px 0 4px;border-radius:14px;background:radial-gradient(90% 80% at 50% 40%,#7c3aed66,#7c3aed14);box-shadow:inset 0 0 0 1.5px #a78bfa}
-#kl-row button>*{position:relative}
-html.kl-tall #kl-row button{width:146px;padding-bottom:12px;font-size:16px;line-height:20px}html.kl-tall #kl-row button img{width:124px;height:93px;margin-bottom:4px}
-#kl-row .else{width:118px;background:linear-gradient(180deg,#15183a,#0c0e22);box-shadow:-1px 0 0 #ffffff14}html.kl-tall #kl-row .else{width:166px}
-#kl-row .else i{display:grid;place-items:center;width:46px;height:46px;margin-bottom:12px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 26%,#9ee7ff,#6f8bff 34%,#6d35f0 66%,#2a1a86)}html.kl-tall #kl-row .else i{width:62px;height:62px;margin-bottom:15px}
-#kl-row .two{position:fixed;display:flex;gap:6px;padding:6px;border-radius:16px;background:#15183a;box-shadow:0 14px 34px #0c0e2280,inset 0 0 0 1px #ffffff1f}
-html #kl-row .two button{width:auto;height:52px;padding:0 20px;border-radius:12px;justify-content:center;font-size:16px;background:#ffffff14}html #kl-row .two button[aria-pressed=true]::before{inset:0;border-radius:12px}
-@media (prefers-reduced-motion:reduce){#kl-row button img{transition:none}}`;
+#kl-row{position:fixed;left:0;top:0;z-index:2147480500;box-sizing:border-box;width:var(--kl-w,100vw);height:var(--kl-top);display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(100deg,#2a1266,#1b1145 60%,#16204f);font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#kl-row .run{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain}#kl-row .run::-webkit-scrollbar{display:none}
+#kl-row button{flex:none;height:40px;padding:0 14px;border:0;border-radius:999px;background:#ffffff1a;color:#fff;font:500 14px/20px Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:pan-x;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}#kl-row button:hover{background:#ffffff2e}#kl-row button:active{background:#ffffff47}
+#kl-row button[aria-pressed=true]{background:#fff;color:#4c1fb3;font-weight:650}
+#kl-row .else{display:flex;align-items:center;gap:8px;background:none;box-shadow:inset 0 0 0 1.5px #ffffff8c}#kl-row .else svg{flex:none}
+html.kl-tall #kl-row{padding:0 10px}html.kl-tall #kl-row .run{flex-wrap:wrap;align-content:center;justify-content:center;gap:8px 7px}html.kl-tall #kl-row button{height:46px;padding:0 13px;font-size:16px}html.kl-tall #kl-row .else{background:none}
+#kl-row .two{position:fixed;display:flex;gap:6px;padding:7px;border-radius:999px;background:#1b1145;box-shadow:0 14px 34px #0c0e2266}
+@media (prefers-reduced-motion:reduce){#kl-row button{transition:none}}`;
 
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
 /** One tap: his business. When the assistant is there it knows it and says a word, without it the page just turns. */
@@ -66,17 +56,20 @@ export function Row() {
   }, [off]);
   if (off || !list.length) return null;
   const faces = (list.find((t) => t.key === two?.key)?.also ?? []).filter((a) => industryOf(a.key));
+  const other = ai && (
+    <button type="button" className="else" onClick={() => { setTwo(undefined); dispatchEvent(new CustomEvent('kl-template', { detail: { key: '' } })); void talk()?.pick(''); }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4" /></svg>Another business?
+    </button>);
   return createPortal(
     <nav id="kl-row" aria-label="Pick a business" data-tour="templates">
       <div className="run" ref={run} onScroll={() => setTwo(undefined)}>
         {list.map((t) => (
           <button key={t.key} type="button" data-key={t.key} aria-pressed={t.key === on} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (t.key !== on) pickBusiness(t.key); setTwo(t.also && t.also.filter((a) => industryOf(a.key)).length > 1 ? { key: t.key, x: r.left } : undefined); }}>
-            <img src={drawing(t.sign)} alt="" draggable={false} /><span>{t.short}</span>
+            {t.short}
           </button>))}
+        {tall && other}
       </div>
-      {ai && <button type="button" className="else" onClick={() => { setTwo(undefined); dispatchEvent(new CustomEvent('kl-template', { detail: { key: '' } })); void talk()?.pick(''); }}>
-        <i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 5v14M21 10v4" /></svg></i><span>Another business?</span>
-      </button>}
-      {two && faces.length > 1 && <div className="two" style={{ left: Math.max(8, two.x), top: tall ? 146 : 110 }}>{faces.map((a) => <button key={a.key} type="button" aria-pressed={a.key === now} onClick={() => { if (a.key !== now) pickBusiness(a.key); setTwo(undefined); }}><span>{a.short}</span></button>)}</div>}
+      {!tall && other}
+      {two && faces.length > 1 && <div className="two" style={{ left: Math.max(8, two.x), top: tall ? 126 : 64 }}>{faces.map((a) => <button key={a.key} type="button" aria-pressed={a.key === now} onClick={() => { if (a.key !== now) pickBusiness(a.key); setTwo(undefined); }}>{a.short}</button>)}</div>}
     </nav>, document.documentElement);
 }
