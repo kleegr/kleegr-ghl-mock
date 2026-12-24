@@ -1,8 +1,8 @@
 /**
- * His own layout, version B (design 8): three parts, no customer's phone.
+ * His own layout (design 8): three parts, no customer's phone.
  *  Top     always there: the code, the promotion, sign up.
- *  Center  the real Kleegr, as big as it goes, and with it the 16 businesses and the talking.
- *  Bottom  the control: who has it now, take over, stop, the last step again, back, start over, type.
+ *  Center  only the real Kleegr, as big as it goes. Nothing lies on it.
+ *  Bottom  the 16 businesses, the talking, and the control: who has it now, take over, stop, the last step again, back, start over, type.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -14,12 +14,13 @@ import type { Talk } from '@/assistant/talk';
 import { TEMPLATES } from '@/data/industries/templates';
 import { QrArt } from '@/modules/office/QrArt';
 import { icon } from '@/parts/icons';
+import { useClose } from '@/modules/close/state';
 import { useLive } from '@/people/live';
 import { Show, useShow } from '@/show/player';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { Tap, Trades, useAi, Voice } from './Tall';
-import { useTall } from './state';
+import { bottomOf, useTall } from './state';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 interface OwnState { /** his finger was on Kleegr last, not the AI */ mine: boolean; /** where the keys write: a field in Kleegr, or to the AI */ to: null | 'ai' | Field; words: string }
@@ -35,10 +36,14 @@ function put(e: Field, v: string) {
 function key(k: string) {
   const { to, words } = useOwn.getState(), was = to === 'ai' ? words : to ? to.value : '', now = k === 'del' ? was.slice(0, -1) : was + k;
   if (to === 'ai') set({ words: now });
-  else if (to) { put(to, now); set({ words: now }); }
+  else if (to) { put(to, now); set({ words: to.value }); }
 }
+const inputs = () => [...document.querySelectorAll<HTMLInputElement>('#root [data-tour^="close."]')].filter((e) => e.tagName === 'INPUT');
+/** Signing up: the next box that's still empty, and when all are full the keys go down. */
+function next(e: Field) { const l = inputs(), i = l.indexOf(e as HTMLInputElement), n = [...l.slice(i + 1), ...l.slice(0, Math.max(0, i))].find((x) => !x.value); if (n) { n.focus(); set({ to: n, words: '' }); } else { e.blur(); set({ to: null, words: '' }); } }
 function done() {
   const { to, words } = useOwn.getState();
+  if (to && to !== 'ai' && inputs().includes(to as HTMLInputElement)) { next(to); return; }
   set({ to: null, words: '' });
   if (to === 'ai') { if (words.trim()) void talk()?.type(words.trim()); }
   else if (to) { const o = { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }; to.dispatchEvent(new KeyboardEvent('keydown', o)); to.dispatchEvent(new KeyboardEvent('keyup', o)); to.blur(); }
@@ -46,7 +51,7 @@ function done() {
 
 const KEY = 'grid h-[62px] min-w-0 flex-1 place-items-center rounded-xl bg-white/[.14] text-[29px] font-medium text-white active:bg-brand';
 function Keys() {
-  const { words, to } = useOwn(), [up, setUp] = useState(true), big = up || !words || /[.?!] $/.test(words);
+  const { words, to } = useOwn(), signs = !!to && to !== 'ai' && inputs().includes(to as HTMLInputElement), mail = signs && /mail/i.test((to as Field).getAttribute('aria-label') ?? ''), [up, setUp] = useState(true), big = !mail && (up || !words || /[.?!] $/.test(words) || (signs && words.endsWith(' ')));
   const press = (k: string) => { key(k); setUp(false); }, hold = (e: React.PointerEvent) => e.preventDefault();
   const one = (k: string, label = k, grow = 1) => <button key={k} type="button" tabIndex={-1} style={{ flexGrow: grow }} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => press(k)} className={KEY}>{label}</button>;
   const row = (l: string) => l.split('').map((c) => one(big ? c.toUpperCase() : c));
@@ -56,7 +61,7 @@ function Keys() {
       <div className="flex gap-2">{row('qwertyuiop')}</div>
       <div className="flex gap-2 px-[4%]">{row('asdfghjkl')}</div>
       <div className="flex gap-2"><button type="button" tabIndex={-1} aria-label="Big letter" onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => setUp(!up)} className={KEY}><ArrowBigUp size={30} /></button>{row('zxcvbnm')}<button type="button" tabIndex={-1} aria-label="Delete the last one" onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => key('del')} className={KEY}><Delete size={30} /></button></div>
-      <div className="flex gap-2">{one("'")}{one(',')}{one(' ', 'space', 5)}{one('.')}{one('?')}<button type="button" tabIndex={-1} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={done} style={{ flexGrow: 2.4 }} className={cx(KEY, '!bg-brand font-semibold')}>{to === 'ai' ? 'Send' : 'Done'}</button></div>
+      <div className="flex gap-2">{mail ? <>{one('@')}{one('.com', '.com', 1.6)}</> : <>{one("'")}{one(',')}</>}{one(' ', 'space', 5)}{one('.')}{one('?')}<button type="button" tabIndex={-1} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={done} style={{ flexGrow: 2.4 }} className={cx(KEY, '!bg-brand font-semibold')}>{to === 'ai' ? 'Send' : signs ? 'Next' : 'Done'}</button></div>
     </div>
   );
 }
@@ -81,16 +86,21 @@ function Touch() {
 }
 
 function Button({ Icon, label, onClick, on }: { Icon: React.ElementType; label: string; onClick: () => void; on?: boolean }) {
-  return <button type="button" data-ctl onClick={onClick} aria-pressed={on} className={cx('flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-2xl text-[22px] font-medium leading-7 text-white', on ? 'bg-brand' : 'bg-white/10 active:bg-white/25')}><Icon size={38} strokeWidth={1.9} />{label}</button>;
+  return <button type="button" data-ctl onClick={onClick} aria-pressed={on} className={cx('flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl text-[21px] font-medium leading-7 text-white', on ? 'bg-brand' : 'bg-white/10 active:bg-white/25')}><Icon size={34} strokeWidth={1.9} />{label}</button>;
 }
+
+/** Only as many answers as stand there whole. */
+const fitting = (l: string[]) => { let n = 0; return l.filter((x) => { const w = x.length * 12.6 + 62; if (n + w > 800) return false; n += w; return true; }); };
 
 export function Own({ open }: { open: boolean }) {
   const a = useAi(3), { mode, line, paused } = useShow(), plays = mode === 'plays', { mine, to, words } = useOwn(), go = useNavigate(), { pathname } = useLocation(), signs = pathname === '/free-demo';
-  const kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), x = TEMPLATES.find((t) => t.key === kit || t.also?.some((b) => b.key === kit)), I = icon(x?.icon), business = useStore((s) => s.account.name);
+  const kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), x = TEMPLATES.find((t) => t.key === kit || t.also?.some((b) => b.key === kit)), label = to && to !== 'ai' ? to.getAttribute('aria-label') || to.placeholder || '' : '', I = icon(x?.icon), business = useStore((s) => s.account.name);
   const ai = !plays && !a.rest && !mine;
   // no customer's phone: what he gets and writes is seen in Kleegr's own conversation
-  useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep); return () => { off(); useLive.setState({ stage: false }); }; }, []);
+  useEffect(() => { const keep = () => { if (!useLive.getState().stage) useLive.setState({ stage: true }); }; keep(); const off = useLive.subscribe(keep), c = document.documentElement.classList; c.add('tl-own'); return () => { off(); c.remove('tl-own'); useLive.setState({ stage: false }); }; }, []);
   useEffect(() => { set({ mine: false, to: null, words: '' }); }, [visitor, plays]);
+  // signing up takes the whole middle: right to his name, and the keys come up at the bottom
+  useEffect(() => { if (!signs) { set({ to: null, words: '' }); return; } useClose.getState().put({ step: 'who' }); a.t?.still(true); const t = setTimeout(() => { const e = inputs().find((y) => !y.value); if (e) { e.focus(); set({ mine: true, to: e, words: e.value }); } }, 450); return () => { clearTimeout(t); a.t?.still(false); }; }, [signs]); // eslint-disable-line react-hooks/exhaustive-deps
   // he says something, or it does something: it has the control again
   useEffect(() => { if (a.doing || a.heard) set({ mine: false }); }, [a.doing, a.heard]);
 
@@ -100,15 +110,15 @@ export function Own({ open }: { open: boolean }) {
   const again = () => { if (plays) { Show.again(); return; } const w = a.t?.work, l = w?.last; if (!w || !l || w.busy) return; w.back(); void w.run(l.name, l.args, new AbortController().signal); };
   const back = () => { if (plays) { Show.again(1); return; } if (signs) { go('/'); return; } if (!a.t?.work.back().ok) go(-1); };
   const over = () => { if (plays) { Show.again(99); return; } startOver(() => { a.t?.next(); useTall.setState({ wall: true }); }); };
-  const status = plays ? (paused ? 'It waits for you' : 'It plays by itself') : ai ? 'The AI has control' : 'You have control';
-  const now = plays ? line || 'Touch anything. It\'s yours.' : ai ? a.doing || (a.ears ? 'It listens to you' : 'It works in Kleegr') : 'Touch anything in Kleegr. The AI waits.';
+  const status = signs ? 'Your free demo' : plays ? (paused ? 'It waits for you' : 'It plays by itself') : ai ? 'The AI has control' : 'You have control';
+  const now = signs ? 'Only Kleegr gets this. Close it, and your Kleegr is back.' : plays ? line || 'Touch anything. It\'s yours.' : ai ? a.doing || (a.ears ? 'It listens to you' : 'It works in Kleegr') : 'Touch anything in Kleegr. The AI waits.';
 
   return <>
     <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: 296 }} className="flex items-center gap-10 bg-[#0b1230] pl-10 pr-7 text-white">
       <div className="min-w-0 flex-1">
         <img src={logo} alt="Kleegr" className="h-[50px] brightness-0 invert" />
         <h1 className="big mt-4 text-[57px] leading-[60px]">Book a free demo.<br />Get a $1,000 credit.</h1>
-        <p className="mt-2.5 text-[23px] leading-[29px] text-[#cbd2e0]">And you&apos;re in the raffle: a free interview with the influencer of your choice.</p>
+        <p className="mt-2.5 text-[24px] leading-[30px] text-[#cbd2e0]" style={{ textWrap: 'balance' }}>And you&apos;re in the raffle: win a free interview with the influencer of your choice.</p>
       </div>
       <div className="flex w-[246px] shrink-0 flex-col items-center gap-3">
         <span className="rounded-2xl bg-white p-2"><QrArt words="https://kleegr.com/show" size={178} /></span>
@@ -116,31 +126,29 @@ export function Own({ open }: { open: boolean }) {
       </div>
     </section>
 
-    {signs ? null : open ? <>
-      <header data-ai style={{ left: 20, top: 302, width: 1040, height: 140 }} className="flex items-center gap-2"><Voice size={140} /><h2 className="big text-[78px] leading-[84px]">What do you do?</h2><p className="ml-auto pr-3 text-right text-[25px] font-medium leading-8 text-ink-muted">Press it,<br />or just say it.</p></header>
-      <div style={{ left: 20, top: 446, width: 1040, height: 362 }}><Trades way="wall" /></div>
-    </> : <header data-ai aria-live="polite" style={{ left: 12, top: 300, width: 1056, height: 206 }} className="flex items-center gap-4">
-      <Voice size={190} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-4"><p className="line-clamp-1 min-w-0 flex-1 text-[23px] leading-8 text-ink-gray">{to === 'ai' ? 'You write' : a.heard}</p><button type="button" title={business} onClick={() => useTall.setState({ wall: true })} className="flex h-[52px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-brand px-5 text-[22px] font-semibold text-white"><I size={25} />{x?.short ?? business}<ChevronDown size={22} /></button></div>
-        <p className="line-clamp-2 text-[37px] font-semibold leading-[43px] tracking-[-0.02em]">{to === 'ai' ? <>{words}<span className="tl-caret" /></> : a.line}</p>
-        {to !== 'ai' && a.taps.length > 0 && <div className="mt-2.5 flex gap-2.5 overflow-hidden">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} />)}</div>}
-      </div>
-    </header>}
-
-    <section aria-label="Control" style={{ left: 0, bottom: 0, width: 1080, height: to ? 452 : 278 }} className="tl-ctl flex flex-col justify-center gap-4 bg-[#0b1230] text-white">
-      <div className="flex items-center gap-4 px-6">
-        <span className={cx('grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full', ai || plays ? 'bg-brand' : 'bg-[#17a34a]', (ai || (plays && !paused)) && 'kl-ring')}>{ai || plays ? <Bot size={42} strokeWidth={1.8} /> : <Finger size={40} strokeWidth={1.8} />}</span>
-        <div className="min-w-0 flex-1"><p className="text-[36px] font-semibold leading-[42px] tracking-[-0.02em]">{status}</p><p className="truncate text-[23px] leading-8 text-[#cbd2e0]">{now}</p></div>
-        <button type="button" data-ai={plays || undefined} data-ctl onClick={ai || plays ? take : give} className={cx('h-[88px] shrink-0 whitespace-nowrap rounded-full px-11 text-[31px] font-semibold', ai || plays ? 'bg-white text-[#0b1230] active:bg-[#dfe3ee]' : 'bg-brand text-white active:bg-[#6f16cc]')}>{ai || plays ? 'Take over' : 'Let the AI do it'}</button>
-      </div>
-      {to ? <Keys /> : <div className="flex h-[126px] gap-3 px-6">
-        <Button Icon={plays && paused ? Play : Pause} label={plays && paused ? 'Go on' : 'Stop'} onClick={stop} on={plays && paused} />
-        <Button Icon={Redo2} label="Once more" onClick={again} />
-        <Button Icon={Undo2} label="Back" onClick={back} />
-        <Button Icon={RotateCcw} label="Start over" onClick={over} />
-        <Button Icon={Keyboard} label="Type" onClick={() => { if (plays) void Show.stop(); setTimeout(() => set({ to: 'ai', words: '' }), plays ? 900 : 0); useTall.setState({ wall: false }); }} />
-      </div>}
+    <section aria-label="Control" style={{ left: 0, bottom: 0, width: 1080, height: bottomOf(open, !!to) }} className="tl-ctl flex flex-col justify-end bg-[#0b1230] pb-5 text-white">
+      {open && !to ? <>
+        <header data-ai className="flex flex-1 items-center gap-1 pl-3 pr-7"><Voice size={140} /><h2 className="big text-[74px] leading-[80px]">What do you do?</h2><p className="ml-auto text-right text-[24px] font-medium leading-8 text-[#cbd2e0]">Press it,<br />or just say it.</p></header>
+        <div className="tl-dark mx-6 h-[344px] shrink-0"><Trades way="wall" /></div>
+      </> : <header data-ai aria-live="polite" className="flex min-h-0 flex-1 items-center gap-3 pl-2 pr-6">
+        <Voice size={to ? 130 : 200} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-4"><p className="line-clamp-1 min-w-0 flex-1 text-[23px] leading-8 text-[#cbd2e0]">{to === 'ai' ? 'You write to the AI' : to ? label : a.heard}</p>{!to && <button type="button" title={business} onClick={() => useTall.setState({ wall: true })} className="flex h-[56px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-brand px-6 text-[24px] font-semibold text-white"><I size={27} />{x?.short ?? business}<ChevronDown size={24} /></button>}</div>
+          <p className={cx('font-semibold tracking-[-0.02em]', to ? 'line-clamp-1 text-[33px] leading-[42px]' : 'line-clamp-2 min-h-[88px] text-[38px] leading-[44px]')}>{to ? <>{words}<span className="tl-caret" /></> : a.line}</p>
+          {!to && <div className="mt-2.5 flex h-[60px] gap-2.5 overflow-hidden">{fitting(a.taps).map((y) => <Tap key={y} x={y} t={a.t} />)}</div>}
+        </div>
+      </header>}
+      {to ? <Keys /> : <>
+        <div className="mx-6 mt-4 flex shrink-0 items-center gap-3.5"><span className={cx('h-4 w-4 shrink-0 rounded-full', ai || plays ? 'bg-[#a855f7]' : 'bg-[#22c55e]', (ai || (plays && !paused)) && 'tl-dot')} /><p className="shrink-0 text-[25px] font-semibold leading-8">{status}</p><p className="truncate text-[23px] leading-8 text-[#cbd2e0]">{now}</p></div>
+        <div className="mx-6 mt-3 flex h-[104px] shrink-0 gap-2.5">
+          <button type="button" data-ai={plays || undefined} data-ctl onClick={ai || plays ? take : give} className={cx('flex h-full w-[252px] shrink-0 items-center justify-center gap-3 rounded-2xl text-[29px] font-semibold', ai || plays ? 'bg-white text-[#0b1230] active:bg-[#dfe3ee]' : 'bg-brand text-white active:bg-[#6f16cc]')}>{ai || plays ? <><Finger size={34} />Take over</> : <><Bot size={34} />AI, go on</>}</button>
+          <Button Icon={plays && paused ? Play : Pause} label={plays && paused ? 'Go on' : 'Stop'} onClick={stop} on={plays && paused} />
+          <Button Icon={Redo2} label="Once more" onClick={again} />
+          <Button Icon={Undo2} label="Back" onClick={back} />
+          <Button Icon={RotateCcw} label="Start over" onClick={over} />
+          <Button Icon={Keyboard} label="Type" onClick={() => { if (plays) void Show.stop(); setTimeout(() => set({ to: 'ai', words: '' }), plays ? 900 : 0); useTall.setState({ wall: false }); }} />
+        </div>
+      </>}
     </section>
     <Touch />
   </>;
