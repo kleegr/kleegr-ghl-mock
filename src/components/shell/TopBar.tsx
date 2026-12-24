@@ -43,7 +43,7 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
         {items.length > 0 && <ChevronDown size={12} strokeWidth={2.4} className="shrink-0 text-ink-subtle" />}
       </button>
       {open && (
-        <div role="menu" className="animate-in absolute left-0 top-full z-50 mt-1 max-h-[70vh] w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
+        <div role="menu" className="animate-in absolute left-0 top-full z-50 mt-1 max-h-[min(70vh,560px)] w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
           {items.map((item) => (
             <button key={item.label} role="menuitem" onClick={() => { setOpen(false); item.go(); }} className={cx('flex h-[34px] w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-ink-strong hover:bg-surface-sunken', item.on && 'bg-brand-soft')}>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>{item.on && <Check size={15} className="shrink-0 text-brand" />}
