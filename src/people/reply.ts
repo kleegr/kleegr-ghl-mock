@@ -25,6 +25,7 @@ export function answer(p: Person, h: Heard): Answer {
   const say = (l: Parameters<typeof pick>[2], about: string, more: Partial<Answer> = {}): Answer => ({ words: pick(p, said, l), about, ...more }), quiet = (about = ''): Answer => ({ about });
   const met = (re: RegExp) => said.some((x) => re.test(x));
 
+  if (/^voice note$/i.test(w)) return say({ warm: ['Just heard it, thank you!'], short: ['heard it, ok'], careful: ['I listened to it. That\'s clear now.'], busy: ['Can you write it? I can\'t listen now.'], formal: ['Thank you, I listened to your message.'] }, 'heard the voice note');
   // what stands behind a link comes first: he does it
   if (h.ref?.kind === 'review' || has(t, /leave (us )?a review|how did we do|two words from you|review/)) return say({ warm: ['Done! You were wonderful, thank you.', 'My pleasure, just wrote one.'], short: ['done', 'wrote one'], careful: ['I did. I wrote what I liked, and one small thing.'], busy: ['Done.'], formal: ['I have left a review. Thank you.'] }, 'left a review', { deed: { do: 'review', id: h.ref?.id ?? '' } });
   const sign = find('document'); if (sign && (h.ref?.kind === 'document' || has(t, /\bsign\b|paper|agreement|contract/))) return say({ warm: ['Signed! Looking forward.'], short: ['signed'], careful: ['Read it through. Signed.'], busy: ['Signed.'], formal: ['The agreement is signed. Thank you.'] }, 'signed the paper', { deed: { do: 'sign', id: sign } });

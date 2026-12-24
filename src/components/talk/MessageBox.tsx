@@ -3,7 +3,7 @@
  * channel, who it goes to, and the small tools under the words.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Clock, Delete, DollarSign, Eye, FileText, Maximize2, Minimize2, Minus, Paperclip, Send, Smile, Tag, X, Zap, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Clock, Delete, DollarSign, Eye, FileText, Maximize2, Mic, Minimize2, Minus, Paperclip, Send, Smile, Tag, X, Zap, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -13,12 +13,6 @@ import { CHANNEL, phoneWords } from './channels';
 import { useLater } from './later';
 
 const SMILES = ['👍', '😊', '🎉', '✅', '👋', '🙌', '🙏', '⏰', '📍', '🔧', '⭐', '💙'];
-const READY = [
-  { name: 'On my way', words: "Hi {{contact.first_name}}, we're on the way to you. See you soon." },
-  { name: 'Which day works', words: 'Hi {{contact.first_name}}, thanks for writing! Which day works best for you this week?' },
-  { name: 'After the job', words: 'Thank you {{contact.first_name}}! Is everything the way you wanted it?' },
-  { name: 'Friendly reminder', words: 'Hi {{contact.first_name}}, just a reminder about the open invoice. You can pay right from your phone.' },
-];
 const VALUES = [['First name', '{{contact.first_name}}'], ['Last name', '{{contact.last_name}}'], ['Phone', '{{contact.phone}}'], ['Our business name', '{{location.name}}'], ['Our phone', '{{location.phone}}']] as const;
 
 type Tool = 'smile' | 'ready' | 'link' | 'value' | null;
@@ -28,6 +22,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   onSent: (body: string, channel: Channel) => void; onNote: (body: string) => void;
 }) {
   const account = useStore((s) => s.account);
+  const ready_ = useStore((s) => s.snippets);
   const pushToast = useStore((s) => s.pushToast);
   const waiting = useLater((s) => s.list).filter((l) => l.contactId === contact.id);
   const first: Channel = usual === 'call' ? 'sms' : usual;
@@ -42,15 +37,20 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const [tool, setTool] = useState<Tool>(null);
   const [menu, setMenu] = useState<'channel' | 'send' | null>(null);
   const [pay, setPay] = useState(false);
+  /** WhatsApp: the message this one answers, and a voice note that's being recorded. */
+  const [to, setTo] = useState<string | null>(null);
+  const [rec, setRec] = useState<number | null>(null);
+  const answers = useStore((s) => (to ? s.messages.find((m) => m.id === to) : undefined));
+  useEffect(() => { if (rec === null) return; const t = window.setTimeout(() => setRec(rec + 1), 1000); return () => window.clearTimeout(t); }, [rec]);
   const field = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setText(''); setSubject(''); setFiles([]); setNote(false); setOpen(false); setTool(null); }, [contact.id]);
+  useEffect(() => { setText(''); setSubject(''); setFiles([]); setNote(false); setOpen(false); setTool(null); setTo(null); setRec(null); }, [contact.id]);
   useEffect(() => { setChannel(first); }, [contact.id, first]);
   useEffect(() => { if (open) field.current?.focus(); }, [open, note, channel]);
   useEffect(() => {
-    const answer = (e: Event) => { const d = (e as CustomEvent<{ channel?: Channel; subject?: string }>).detail; setOpen(true); setNote(false); if (d?.channel) setChannel(d.channel); if (d?.subject) setSubject(/^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`); };
+    const answer = (e: Event) => { const d = (e as CustomEvent<{ channel?: Channel; subject?: string; replyTo?: string }>).detail; setOpen(true); setNote(false); if (d?.channel) setChannel(d.channel); setTo(d?.replyTo ?? null); if (d?.subject) setSubject(/^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`); };
     window.addEventListener('talk-answer', answer);
     return () => window.removeEventListener('talk-answer', answer);
   }, []);
@@ -63,7 +63,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
 
   const email = channel === 'email' && !note;
   const channels = [...new Set<Channel>(['sms', 'whatsapp', 'email', first])];
-  const fill = (s: string) => s.replace(/\{\{contact\.first_name\}\}/g, contact.firstName).replace(/\{\{contact\.last_name\}\}/g, contact.lastName).replace(/\{\{contact\.phone\}\}/g, phoneWords(contact.phone)).replace(/\{\{location\.name\}\}/g, account.name).replace(/\{\{location\.phone\}\}/g, phoneWords(account.phone));
+  const fill = (s: string) => s.replace(/\{\{contact\.first_name\}\}|\{first\}/g, contact.firstName).replace(/\{\{contact\.last_name\}\}/g, contact.lastName).replace(/\{\{contact\.phone\}\}/g, phoneWords(contact.phone)).replace(/\{\{location\.name\}\}/g, account.name).replace(/\{\{location\.phone\}\}/g, phoneWords(account.phone));
   const site = `https://${(account.website || 'your-site.example').replace(/^https?:\/\//, '').replace(/\/$/, '')}`;
   const LINKS = [['Book a time', `${site}/book`], ['Pay online', `${site}/pay`], ['Leave a review', `${site}/review`]] as const;
   const put = (words: string) => { setText((t) => (t && !/\s$/.test(t) ? `${t} ${words}` : t + words)); setTool(null); field.current?.focus(); };
@@ -77,11 +77,15 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
     else {
       const s = useStore.getState();
       const talk = s.conversations.filter((c) => c.contactId === contact.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
-      if (talk) s.sendMessage(talk.id, words, { channel, subject: email ? subject || undefined : undefined, attachments: files, cc: email && cc ? cc.split(',').map((x) => x.trim()).filter(Boolean) : undefined });
+      if (talk) s.sendMessage(talk.id, words, { channel, subject: email ? subject || undefined : undefined, attachments: files, replyTo: channel === 'whatsapp' && to ? to : undefined, cc: email && cc ? cc.split(',').map((x) => x.trim()).filter(Boolean) : undefined });
       else s.write(contact.id, words, { channel, subject: email ? subject || undefined : undefined });
       onSent(words, channel);
     }
-    setText(''); setSubject(''); setFiles([]); setMenu(null);
+    setText(''); setSubject(''); setFiles([]); setMenu(null); setTo(null);
+  };
+  const sendVoice = () => {
+    const s = useStore.getState(), long = Math.max(1, rec ?? 1), talk = s.conversations.filter((c) => c.contactId === contact.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
+    if (talk) s.sendMessage(talk.id, 'Voice note', { channel: 'whatsapp', voice: long }); setRec(null); onSent('Voice note', 'whatsapp');
   };
   const tomorrow = () => { const d = new Date(Date.now() + 86_400_000); if (d.getDay() === 6) d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime(); };
 
@@ -146,6 +150,8 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
                 <label className="flex h-9 items-center gap-2 border-b border-line px-3 text-13 font-medium text-ink">Subject<input value={subject} onChange={(e) => setSubject(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm font-normal outline-none" /></label>
               </>
             )}
+            {answers && channel === 'whatsapp' && !note && <p className="mx-3 mt-2 flex items-center gap-2 rounded border-l-4 border-[#1faf55] bg-surface-sunken px-2 py-1 text-13 text-ink-muted"><span className="min-w-0 flex-1 truncate"><span className="block text-xs font-medium text-[#1a8f47]">{answers.direction === 'outbound' ? 'You' : answers.from ?? contact.firstName}</span>{answers.body}</span><button onClick={() => setTo(null)} aria-label="Don't quote it"><X size={14} /></button></p>}
+            {rec !== null && <p className="mx-3 mt-2 flex items-center gap-3 rounded bg-bad-soft px-3 py-2 text-sm text-bad"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-bad" />Recording {Math.floor(rec / 60)}:{String(rec % 60).padStart(2, '0')}<button onClick={() => setRec(null)} className="ml-auto text-13 font-medium text-ink-muted">Cancel</button><button onClick={sendVoice} className="rounded bg-brand px-3 py-1 text-13 font-semibold text-white">Send</button></p>}
             <textarea
               ref={field} value={text} onChange={(e) => setText(e.target.value)} aria-label="Message"
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !email) { e.preventDefault(); send(); } }}
@@ -157,7 +163,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
               {tool && (
                 <div data-pop className="animate-pop absolute bottom-full left-2 z-30 mb-1 w-72 rounded-lg border border-line bg-surface p-1.5 shadow-pop">
                   {tool === 'smile' && <div className="grid grid-cols-6">{SMILES.map((s) => <button key={s} onClick={() => put(s)} className="grid h-10 place-items-center rounded text-lg hover:bg-surface-sunken">{s}</button>)}</div>}
-                  {tool === 'ready' && READY.map((r) => <button key={r.name} onClick={() => put(fill(r.words))} className="block w-full rounded px-2 py-1.5 text-left hover:bg-surface-sunken"><span className="block text-sm font-medium text-ink">{r.name}</span><span className="block truncate text-13 text-ink-gray">{fill(r.words)}</span></button>)}
+                  {tool === 'ready' && ready_.map((r) => <button key={r.id} onClick={() => put(fill(r.body))} className="block w-full rounded px-2 py-1.5 text-left hover:bg-surface-sunken"><span className="block text-sm font-medium text-ink">{r.name}</span><span className="block truncate text-13 text-ink-gray">{fill(r.body)}</span></button>)}
                   {tool === 'link' && LINKS.map(([name, link]) => <button key={name} onClick={() => put(link)} className="block w-full rounded px-2 py-1.5 text-left hover:bg-surface-sunken"><span className="block text-sm font-medium text-ink">{name}</span><span className="block truncate text-13 text-ink-gray">{link}</span></button>)}
                   {tool === 'value' && VALUES.map(([name, v]) => <button key={v} onClick={() => put(v)} className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left hover:bg-surface-sunken"><span className="text-sm text-ink">{name}</span><span className="truncate text-xs text-ink-gray">{fill(v)}</span></button>)}
                 </div>
@@ -169,6 +175,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
                 {toolButton(Zap, 'Links', flip('link'), tool === 'link')}
                 {toolButton(Tag, 'Values', flip('value'), tool === 'value')}
                 {toolButton(DollarSign, 'Ask for a payment', () => setPay(true))}
+                {channel === 'whatsapp' && !note && toolButton(Mic, 'Voice note', () => setRec(rec === null ? 0 : null), rec !== null)}
                 {toolButton(Delete, 'Wipe', () => { setText(''); setFiles([]); })}
               </span>
               <span className="flex h-full items-center border-l border-line px-3">{sendButton}</span>

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays, Check, CheckCheck, ChevronDown, ChevronUp, EllipsisVertical, FileText, Hammer, Lock, Maximize2, Mic, Paperclip, Pause, PhoneIncoming,
-  PhoneMissed, PhoneOutgoing, Play, Receipt, Reply, Sparkles, Star, Target, Ticket, Trash2, FormInput, type LucideIcon,
+  PhoneMissed, PhoneOutgoing, Play, Receipt, Reply, Sparkles, Star, Target, Ticket, Trash2, FormInput, Forward, type LucideIcon,
 } from 'lucide-react';
 import type { Call, Contact, FocusKind, ID, Message, Note } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -80,6 +80,8 @@ export function Thread({ contact, messages, newFrom, find, typing }: {
   );
 }
 
+const useStatus = (id?: ID) => useStore((s) => (id ? s.statuses.find((x) => x.id === id) : undefined));
+
 function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: Message[] }) {
   const users = useStore((s) => s.users);
   const account = useStore((s) => s.account.name);
@@ -91,12 +93,17 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
   const ours = m.direction === 'outbound';
   const writer = users.find((u) => u.id === m.by)?.name ?? account;
   const quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined;
+  const status = useStatus(m.status_);
+  const jump = () => { const el = document.querySelector(`[data-id="${m.replyTo}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.classList.add('bg-brand-soft'); window.setTimeout(() => el?.classList.remove('bg-brand-soft'), 1200); };
   return (
     <div className={cx('mb-3 flex gap-2.5', ours ? 'flex-row-reverse' : 'flex-row')}>
-      <Face name={ours ? writer : fullName(contact)} channel={m.channel} />
+      <Face name={ours ? writer : m.from ?? fullName(contact)} channel={m.channel} />
       <div className={cx('flex min-w-0 max-w-[76%] flex-col', ours ? 'items-end' : 'items-start')}>
         <div className={cx('rounded px-3 py-2 text-sm text-ink shadow-xs', ours ? 'rounded-tr-none bg-[#eaeffc]' : 'rounded-tl-none bg-surface-behind')}>
-          {quoted && <p className="mb-1.5 max-w-[320px] truncate border-l-2 border-ink-subtle bg-white/60 px-2 py-1 text-13 text-ink-muted">{quoted.body || 'Voice note'}</p>}
+          {m.from && !ours && <p className="mb-0.5 text-xs font-semibold text-[#0e7090]">{m.from}</p>}
+          {m.forwarded && <p className="mb-0.5 flex items-center gap-1 text-xs italic text-ink-gray"><Forward size={12} />Forwarded</p>}
+          {status && <p className="mb-1.5 flex max-w-[320px] items-center gap-2 overflow-hidden rounded border-l-4 border-[#1faf55] bg-white/70 pl-2 text-13 text-ink-muted"><span className="min-w-0 flex-1 py-1"><span className="block text-xs font-medium text-[#1a8f47]">Your Status</span><span className="block truncate">{status.words}</span></span><span className="h-10 w-10 shrink-0" style={{ background: status.color }} /></p>}
+          {quoted && <button type="button" onClick={jump} className="mb-1.5 block max-w-[320px] truncate rounded border-l-4 border-[#1faf55] bg-white/70 px-2 py-1 text-left text-13 text-ink-muted"><span className="block text-xs font-medium text-[#1a8f47]">{quoted.direction === 'outbound' ? 'You' : quoted.from ?? contact.firstName}</span>{quoted.body || 'Voice note'}</button>}
           {m.voice ? <VoiceNote seconds={m.voice} words={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
           {m.attachments?.map((a) => <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
         </div>
@@ -119,6 +126,7 @@ function Foot({ m, ours, writer }: { m: Message; ours: boolean; writer: string }
 
 function Dots({ m, writer }: { m: Message; writer: string }) {
   const [open, setOpen] = useState(false);
+  const [passing, setPassing] = useState(false);
   const pushToast = useStore((s) => s.pushToast);
   const addTask = useStore((s) => s.addTask);
   const contactId = useStore((s) => s.conversations.find((c) => c.id === m.conversationId)?.contactId);
@@ -129,12 +137,26 @@ function Dots({ m, writer }: { m: Message; writer: string }) {
       <button onClick={() => setOpen(!open)} aria-label="More about this message" className="grid h-5 w-4 place-items-center rounded hover:bg-surface-behind"><EllipsisVertical size={13} /></button>
       {open && (
         <span className="animate-pop absolute bottom-full right-0 z-20 mb-1 block w-48 rounded-lg border border-line bg-surface py-1 shadow-pop">
+          {m.channel === 'whatsapp' && <><button className={row} onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel: 'whatsapp', replyTo: m.id } })); }}>Reply</button><button className={row} onClick={() => { setOpen(false); setPassing(true); }}>Forward</button></>}
           <button className={row} onClick={() => { void navigator.clipboard?.writeText(m.body).catch(() => {}); setOpen(false); pushToast({ title: 'Copied', variant: 'success' }); }}>Copy the words</button>
           <button className={row} onClick={() => { addTask({ title: `Follow up: ${m.body.slice(0, 48)}`, dueDate: new Date(Date.now() + 86_400_000).toISOString(), contactId }); setOpen(false); pushToast({ title: 'Task made for tomorrow', variant: 'success' }); }}>Make a task of it</button>
           <span className="block border-t border-line px-3 py-2 text-xs text-ink-gray">{m.direction === 'inbound' ? 'Came in' : `From ${m.auto ?? writer}`}, {dayYear(m.createdAt)}</span>
         </span>
       )}
+      {passing && <PassOn m={m} onClose={() => setPassing(false)} />}
     </span>
+  );
+}
+
+/** Forward: the same words to somebody else, on WhatsApp. */
+function PassOn({ m, onClose }: { m: Message; onClose: () => void }) {
+  const contacts = useStore((s) => s.contacts), [q, setQ] = useState(''), { write, pushToast } = useStore.getState();
+  const l = contacts.filter((c) => !c.dnd && fullName(c).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 7);
+  return (
+    <Modal open onClose={onClose} title="Forward to" size="sm">
+      <input autoFocus aria-label="Name" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name" className="field h-10" />
+      <div className="mt-2">{l.map((c) => <button key={c.id} onClick={() => { write(c.id, m.body || 'Voice note', { channel: 'whatsapp', forwarded: true }); pushToast({ title: `Forwarded to ${fullName(c)}`, variant: 'success' }); onClose(); }} className="flex h-11 w-full items-center gap-3 rounded px-2 text-left text-sm text-ink hover:bg-surface-sunken"><Avatar name={fullName(c)} size="xs" />{fullName(c)}</button>)}</div>
+    </Modal>
   );
 }
 
@@ -218,7 +240,7 @@ function VoiceNote({ seconds, words: said }: { seconds: number; words: string })
   return <span className="block"><span className="mb-1 flex items-center gap-1 text-xs text-ink-gray"><Mic size={12} />Voice note</span><Player seconds={seconds} play={play} />{said && <span className="mt-1.5 block max-w-[320px] text-13 text-ink-muted">"{said}"</span>}</span>;
 }
 
-function CallLine({ call, contact }: { call: Call; contact: Contact }) {
+export function CallLine({ call, contact }: { call: Call; contact: Contact }) {
   const users = useStore((s) => s.users);
   const agent = useStore((s) => s.voiceAgents.find((a) => a.id === call.answeredBy)?.name);
   const account = useStore((s) => s.account.name);

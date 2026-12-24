@@ -127,6 +127,9 @@ export interface SendMessageOptions {
   attachments?: string[];
   cc?: string[];
   bcc?: string[];
+  /** WhatsApp: the message it answers, or a voice note in seconds. */
+  replyTo?: ID;
+  voice?: number;
 }
 
 export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, DeskSlice, PhoneSlice {
@@ -501,6 +504,8 @@ export const useStore = create<StoreState>((set, get) => ({
       attachments: options?.attachments?.length ? [...options.attachments] : undefined,
       cc: options?.cc?.length ? [...options.cc] : undefined,
       bcc: options?.bcc?.length ? [...options.bcc] : undefined,
+      replyTo: options?.replyTo,
+      voice: options?.voice,
       body: cleanBody,
       createdAt: new Date().toISOString(),
       status: 'delivered',

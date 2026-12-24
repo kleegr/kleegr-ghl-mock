@@ -17,6 +17,9 @@ const TITLE: Record<Look, string> = { team: 'Team inbox', mine: 'My inbox', wait
 
 export interface Row { talk: Conversation; contact: Contact; last?: Message; fresh: number }
 
+/** A WhatsApp group stands in the list like a person, with its own name. */
+const groupAs = (t: Conversation): Contact => ({ id: t.contactId, firstName: t.group!.name, lastName: '', email: '', phone: `${t.group!.members.length + 1} people`, tags: [], source: 'WhatsApp', ownerId: '', dnd: false, createdAt: t.lastMessageAt, lastActivityAt: t.lastMessageAt, customFields: {} });
+
 export function useRows(): Row[] {
   const talks = useStore((s) => s.conversations);
   const contacts = useStore((s) => s.contacts);
@@ -26,7 +29,7 @@ export function useRows(): Row[] {
     messages.forEach((m) => { const l = by.get(m.conversationId); if (l) l.push(m); else by.set(m.conversationId, [m]); });
     const people = new Map(contacts.map((c) => [c.id, c]));
     return talks.flatMap((talk) => {
-      const contact = people.get(talk.contactId);
+      const contact = people.get(talk.contactId) ?? (talk.group ? groupAs(talk) : undefined);
       if (!contact) return [];
       const l = (by.get(talk.id) ?? []).filter((m) => !m.draft).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
       let fresh = 0;

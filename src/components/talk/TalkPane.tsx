@@ -3,7 +3,7 @@
  * everything that happened), the customer's name with the small tools, the
  * thread and the box to write in.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, EllipsisVertical, Mail, MailOpen, PhoneCall, Search, Settings, Star, Trash2, X } from 'lucide-react';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -14,21 +14,11 @@ import { cx, fullName, money } from '@/utils';
 import { CHANNEL, clock, dayYear } from './channels';
 import { MessageBox } from './MessageBox';
 import { Thread } from './Thread';
+import { useLive } from '@/people/live';
 
 const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event: 'What happened' } as const;
 type Kind = keyof typeof KINDS;
 const kindOf = (m: Message): Kind => (m.event ? 'event' : m.callId ? 'call' : m.channel === 'email' ? 'email' : 'words');
-
-/** What a customer writes back when somebody here wrote to them: short, and it fits what was asked. */
-function answerTo(words: string): string {
-  const w = words.toLowerCase();
-  if (/\?/.test(w) && /(day|time|when|morning|afternoon|monday|tuesday|wednesday|thursday|sunday)/.test(w)) return 'Tuesday morning works for me.';
-  if (/(invoice|bill|pay|deposit)/.test(w)) return 'Got it, I\'ll take care of it today.';
-  if (/(price|quote|estimate|\$)/.test(w)) return 'Thanks. Let me talk it over at home and I\'ll get back to you.';
-  if (/(on (the|my|our) way|see you)/.test(w)) return 'Great, the door is open.';
-  if (/\?/.test(w)) return 'Yes, please.';
-  return 'Thank you!';
-}
 
 export function TalkPane({ contact, onBack, onDeleted, page }: {
   contact: Contact; onBack?: () => void; onDeleted?: () => void;
@@ -42,7 +32,7 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
   const talk = mine[0];
   const ids = useMemo(() => new Set(mine.map((c) => c.id)), [mine]);
   const messages = useMemo(() => all.filter((m) => ids.has(m.conversationId)), [all, ids]);
-  const { toggleConversationStar, setConversationUnread, markConversationRead, removeConversation, appendInboundReply, addContactNote, openDialer, pushToast } = useStore.getState();
+  const { toggleConversationStar, setConversationUnread, markConversationRead, removeConversation, addContactNote, openDialer, pushToast } = useStore.getState();
 
   const [part, setPart] = useState<'talk' | 'activity'>('talk');
   const [only, setOnly] = useState<Channel | null>(null);
@@ -51,13 +41,13 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
   const [menu, setMenu] = useState<'channel' | 'more' | 'show' | null>(null);
   const [hide, setHide] = useState<Kind[]>([]);
   const [asking, setAsking] = useState(false);
-  const [typing, setTyping] = useState(0);
+  /** Only chats show that somebody is typing; texts and emails never do. */
+  const typing = useLive((x) => x.typing[contact.id] !== undefined) && (talk?.channel === 'whatsapp' || talk?.channel === 'webchat');
   const [newFrom, setNewFrom] = useState<ID | undefined>();
-  const timers = useRef<number[]>([]);
 
   // Opening a talk reads it. The first new message keeps its blue line until the next visit.
   useEffect(() => {
-    setPart('talk'); setOnly(null); setFind(null); setSum(false); setTyping(0);
+    setPart('talk'); setOnly(null); setFind(null); setSum(false);
     if (!talk?.unread) { setNewFrom(undefined); return; }
     const inOrder = useStore.getState().messages.filter((m) => ids.has(m.conversationId)).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
     let at = inOrder.length;
@@ -65,14 +55,10 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
     setNewFrom(inOrder[at]?.id);
     markConversationRead(talk.id);
   }, [contact.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
 
-  const sent = (body: string, channel: Channel) => {
-    const id = useStore.getState().conversations.filter((c) => c.contactId === contact.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.id;
-    if (!id || channel === 'email') return;
-    timers.current.push(window.setTimeout(() => setTyping((n) => n + 1), 900), window.setTimeout(() => { setTyping((n) => Math.max(0, n - 1)); appendInboundReply(id, answerTo(body), channel); markConversationRead(id); }, 3200));
-  };
+  // A talk that's open gets read a moment after something new came in.
+  useEffect(() => { if (!talk?.unread || part !== 'talk') return; const t = window.setTimeout(() => markConversationRead(talk.id), 2500); return () => window.clearTimeout(t); }, [talk?.id, talk?.unread, talk?.lastMessageAt, part]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const used = [...new Set(messages.map((m) => m.channel))];
   const tool = 'grid h-8 w-8 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-behind';
@@ -136,8 +122,8 @@ export function TalkPane({ contact, onBack, onDeleted, page }: {
           </div>
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
           {sum && <Summary contact={contact} onClose={() => setSum(false)} />}
-          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m)))} newFrom={newFrom} find={find ?? undefined} typing={typing > 0} />
-          <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={sent} onNote={(b) => addContactNote(contact.id, b)} />
+          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m)))} newFrom={newFrom} find={find ?? undefined} typing={typing} />
+          <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
       )}
 
