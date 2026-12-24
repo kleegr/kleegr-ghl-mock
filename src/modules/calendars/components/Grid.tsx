@@ -27,7 +27,7 @@ export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]
 
   // somebody is on the phone: the hours he's offered, then the one he took
   const lit = useLit(), first = (mins.length ? here[mins.indexOf(Math.min(...mins))] : undefined) ?? list.find((a) => a.id === lit.visit)?.startTime, seen = first ? +new Date(first) : 0;
-  useEffect(() => { const b = box.current, i = columns.findIndex((c) => sameDay(c.day, seen)); if (b && seen && i >= 0) b.scrollTo({ top: Math.max(0, minuteOf(seen) * perMin - (lit.hours.length > 1 && hour < fits ? 20 : 130)), left: Math.max(0, 74 + ((b.scrollWidth - 74) / columns.length) * (i + 0.5) - b.clientWidth / 2), behavior: 'smooth' }); }, [seen, columns[0]?.id, hour]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const b = box.current, i = columns.findIndex((c) => sameDay(c.day, seen)); if (b && seen && i >= 0) b.scrollTo({ top: Math.max(0, minuteOf(seen) * perMin - (lit.hours.length > 1 && hour < fits ? 20 : Math.min(130, Math.max(12, (b.clientHeight - 90) * 0.3)) /* little room beside a call on a laptop: still in sight */)), left: Math.max(0, 74 + ((b.scrollWidth - 74) / columns.length) * (i + 0.5) - b.clientWidth / 2), behavior: 'smooth' }); }, [seen, columns[0]?.id, hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = columns.some((c) => sameDay(c.day, now));
   const start = (a: Appointment) => (e: Press<HTMLButtonElement>) => { if (e.pointerType !== 'mouse' || e.button) return; const w = e.currentTarget.closest('[data-col]')!.clientWidth; e.currentTarget.setPointerCapture(e.pointerId); setPull({ a, x: e.clientX, y: e.clientY, dx: 0, dy: 0, w }); };
   const drop = (col: number) => {
