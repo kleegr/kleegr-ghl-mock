@@ -1,0 +1,118 @@
+/**
+ * Lane 7. What a trade has beyond its BusinessPlan: its own people, boards, lists, papers, calls,
+ * numbers, and the one thing only that trade has. One file per trade makes one `Industry`.
+ *
+ * People are called by their first name: every first name of people.ts is there once.
+ * Days are days from today (0 today, -3 three days back). `When` gives the working ones.
+ * Everything is made up. Nothing on a Friday afternoon or a Saturday.
+ */
+import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType } from '@/types';
+import type { BusinessPlan, PlanChat, PlanList } from '../business';
+import { addDays, DAY, startOfDay, workday } from '../hours';
+import { PEOPLE } from '../people';
+
+export type First = string;
+type Value = string | number | boolean;
+export interface KitChat extends PlanChat { who: First; /** Hours since the last message. */ ago?: number }
+export type Line = [what: string, qty: number, price: number];
+export type KitList = PlanList & { fields: { name: string; type?: FieldType; options?: string[]; sum?: string }[]; tell?: { field: string; days: number; to: 'customer' | 'office'; text: string } };
+
+/** A trade's plan. Same shape as lane 2's, with who wrote each chat and sums in lists. */
+export type KitPlan = Omit<BusinessPlan, 'chats' | 'lists'> & { chats: KitChat[]; lists: KitList[] };
+
+export interface Kit {
+  /** Kinds of people in his contacts. The first one pays him. */
+  roles: string[];
+  companies: [name: string, trade: string][];
+  people: Record<First, [role: string, company?: string, fields?: Record<string, Value>, tags?: string[], note?: string]>;
+  /** The first board takes its name and steps from the plan. `days`: nothing happened on it for so long. `tie`: the row it belongs to, "Orders/1048". */
+  boards: { name?: string; steps?: string[]; cards: [who: First, what: string, amount: number, step: number, days?: number, tie?: string][] }[];
+  dates: [calendar: number, who: First, what: string, day: number, minute: number, minutes: number, staff: number, status?: Appointment['status']][];
+  bills: [who: First, lines: Line[], status: Invoice['status'], ago: number, more?: { name?: string; monthly?: boolean }][];
+  prices: [who: First, lines: Line[], status: 'draft' | 'sent' | 'accepted' | 'declined' | 'invoiced', ago: number][];
+  papers: { title: string; who: First; status: Paper['status']; ago: number; value?: number; body: string }[];
+  /** `ago` in hours. */
+  calls: { who: First; kind: 'inbound' | 'missed' | 'outbound' | 'ai'; ago: number; sec?: number; about?: string; lines?: string[]; did?: string[]; voicemail?: string }[];
+  tickets: { title: string; who: First; via: Ticket['channel']; stage: Ticket['stage']; how: Ticket['priority']; topic: string; staff?: number; ago: number; words: string[]; note?: string }[];
+  tasks: [what: string, who: First | '', project: number, staff: number, column: Task['column'], day: number, how?: Task['priority'], steps?: string[]][];
+  /** Projects of the plan, in the same order: whose they are and what they're about. */
+  projects?: [who: First | '', staff: number, day: number, about: string][];
+  forms: { name: string; thanks: string; fields: { name: string; type: FieldType; options?: string[]; must?: boolean }[]; rows: [who: First, ago: number, ...values: string[]][] }[];
+  campaigns: { how: 'sms' | 'email'; name: string; status: 'sent' | 'scheduled' | 'draft'; to: string /* a tag, a kind of people, or Everybody */; day: number; subject?: string; words: string }[];
+  /** Jobs with their visits, when he has people out in the field. */
+  jobs?: { who: First; lines: Line[]; ago: number; note?: string; action?: string; closed?: boolean; check?: string[]; visits: [staff: number, day: number, minute: number, minutes: number][] }[];
+  desk: { hello: string; job: string; rules: string[]; chat: string; goals: string[]; chatRules: string[]; examples: string[] };
+  page: { title: string; text: string; button: string; what: string; form: string };
+  /** Ready automations this trade doesn't have. */
+  without?: string[];
+}
+
+export type View = 'shifts' | 'phases' | 'units' | 'dates' | 'cases' | 'board' | 'items' | 'classes';
+/** The one thing only this trade has. The records stand in his own lists; this says how they're shown together. */
+export interface Special {
+  /** What it's called in the menu. */
+  name: string;
+  icon: string;
+  view: View;
+  /** Where it stands: always in the menu, and on the first screen too. */
+  about: string;
+  /** Which of his lists plays which part. */
+  uses: Record<string, string>;
+  /** What can be done on it, with the words on the button. */
+  acts: { name: string; does: string }[];
+}
+export type OfferKind = 'hole' | 'argument' | 'runs out' | 'quiet' | 'only by you' | 'money';
+/** Something that happens to him, not a feature. `say` is an idea, never read out word by word. */
+export interface Offer { kind: OfferKind; say: string; does: string; opens: string; then: string }
+/** Two records that don't go together. Found by looking, so it's gone when he fixes it. */
+export interface Clash { facts: string; records: { kind: FocusKind; id: ID }[] }
+export interface Figure { label: string; value: string; under?: string; opens: string; good?: boolean }
+
+export interface Industry {
+  key: string;
+  /** On the button he can press. */
+  label: string;
+  group: string;
+  words: string[];
+  /** On our website it's called like this. */
+  site?: string;
+  plan: (t: When) => KitPlan;
+  kit: (t: When) => Kit;
+  /** His words for ours, what isn't in his menu, what stands on top. */
+  names: Record<string, string>;
+  away: string[];
+  top: string[];
+  special: Special;
+  numbers: (d: Rows) => Figure[];
+  clash: (d: Rows) => Clash[];
+  offers: Offer[];
+  /** The one who went quiet, and the argument with its proof. */
+  quiet: { who: First; facts: string };
+  argument: { who: First; facts: string; proof: string };
+  /** Where the assistant would say something that isn't true. */
+  careful: string;
+}
+
+// ── helpers for the trade files ──────────────────────────────────────────
+export interface When { /** Days until the next Monday, at least one. */ mon: number; /** The Monday of the last whole week, before this one. */ last: number; /** Days until the next one of that weekday (0 Sunday), at least one. */ next: (weekday: number) => number; /** The working day so many ahead or back, as days from today. */ work: (n: number) => number; /** "Monday, January 4" */ say: (day: number) => string; short: (day: number) => string }
+export function whenFrom(now = Date.now()): When {
+  const today = startOfDay(now), wd = new Date(today).getDay(), next = (d: number) => ((d - wd + 6) % 7) + 1, on = (day: number) => new Date(addDays(today, day));
+  return { mon: next(1), last: wd ? -wd - 6 : -6, next, work: (n) => Math.round((workday(n, now) - today) / DAY), say: (day) => on(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), short: (day) => on(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
+}
+/** Whose turn in the pool he is, for a "customer" field in a list. */
+export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
+export const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+export const h = (hour: number, min = 0) => hour * 60 + min;
+
+/** His lists as plain rows: rows('Orders')[0].Day. Works on the made account and on the store alike. */
+export type Row = Record<string, Value> & { id: ID };
+export interface Rows { rows: (list: string) => Row[]; name: (contactId: Value) => string; first: (contactId: Value) => string; data: Pick<DemoData, 'lists' | 'contacts' | 'opportunities' | 'invoices' | 'pipelines' | 'conversations' | 'messages' | 'papers' | 'appointments'>; day: (v: Value) => number; say: (v: Value) => string }
+export function rowsOf(data: Rows['data'], now = Date.now()): Rows {
+  const who = (id: Value) => data.contacts.find((c) => c.id === id), t = whenFrom(now), day = (v: Value) => Math.round((startOfDay(+new Date(String(v))) - startOfDay(now)) / DAY);
+  return {
+    data, day, say: (v) => t.say(day(v)),
+    rows: (many) => { const l = data.lists.find((x) => x.many.toLowerCase() === many.toLowerCase()); return (l?.rows ?? []).map((r) => ({ ...Object.fromEntries(l!.fields.map((f) => [f.name, r.values[f.id] ?? ''])), id: r.id })) as Row[]; },
+    name: (id) => { const c = who(id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; }, first: (id) => who(id)?.firstName ?? '',
+  };
+}
+export type { Channel };

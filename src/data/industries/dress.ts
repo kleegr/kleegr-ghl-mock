@@ -1,0 +1,170 @@
+/**
+ * Lane 7. Puts a trade's own people, boards, papers, calls and numbers over the account that
+ * seed.ts made. It runs at the end of seed.ts, so it also holds when the visitor changes his
+ * name, his steps or his services later on.
+ */
+import type {
+  Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
+} from '@/types';
+import type { BusinessPlan } from '../business';
+import { addDays, at, DAY, dayEnd, HOUR, MIN, startOfDay, weekday } from '../hours';
+import { COLORS } from '../people';
+import { STEP_LABEL } from '../rules';
+import { industryOf } from './index';
+import { P, whenFrom, type KitChat, type KitList, type Line } from './kit';
+
+const iso = (t: number) => new Date(t).toISOString();
+const cents = (n: number) => Math.round(n * 100) / 100;
+const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
+const pad = (x: number) => String(x).padStart(6, '0');
+
+export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoData {
+  const trade = industryOf(plan.kit); if (!trade) return d;
+  const now = Date.now(), today = startOfDay(now), when = whenFrom(now), k = trade.kit(when), me = d.account;
+  const C = (first: string) => d.contacts[P(first)], id = (first: string) => C(first).id, whole = (first: string) => `${C(first).firstName} ${C(first).lastName}`;
+  /** So many days back, at an hour people work, never in the future. */
+  const back = (ago: number, seed: number) => Math.min(now - 9 * MIN, weekday(at(addDays(today, -ago), 560 + ((seed * 137) % 460))));
+  const hours = (ago: number) => weekday(now - Math.max(0.15, ago) * HOUR);
+  /** The hour a trade asks for, or the nearest one that works: nobody at two places, nothing on Friday after one, nothing on Saturday. */
+  const busy: Record<string, [number, number][]> = {}, place = (who: number, on: number, minute: number, len: number): number => {
+    for (let n = 0; n < 8; n++) {
+      const day = addDays(today, on + n), wd = new Date(day).getDay(), close = wd === 5 ? 780 : 1260; if (wd === 6) continue;
+      const free = (m: number) => m + len <= close && !(busy[who] ??= []).some(([a, b]) => at(day, m) < b && at(day, m + len) > a), m = free(minute) ? minute : [540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870, 900, 930, 960, 990, 1020].find(free);
+      if (m !== undefined) { busy[who].push([at(day, m), at(day, m + len)]); return at(day, m); }
+    }
+    return at(addDays(today, on), minute);
+  };
+  const user = (i: number) => (d.users[i] ?? d.users[0]).id, day = (n: number) => addDays(today, n);
+
+  // ── who is who ─────────────────────────────────────────────────────────
+  const companies: Company[] = k.companies.map(([name, industry], i) => ({ ...(d.companies[i] ?? d.companies[0]), id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(845) 555-02${10 + i}`, contactIds: [] }));
+  const firms = new Map(companies.map((c) => [c.name, c])), kind = new Map<string, string>();
+  const contacts = d.contacts.map((c) => {
+    const [role, firm, fields, tags, note] = k.people[c.firstName] ?? [k.roles[0]], co = firm ? firms.get(firm) : undefined; kind.set(c.id, role); co?.contactIds.push(c.id);
+    const fresh = !!tags?.includes('new'), was = +new Date(c.createdAt), made = fresh ? back(P(c.firstName) % 6, P(c.firstName)) : was > now - 45 * DAY ? was - (90 + (P(c.firstName) % 7) * 41) * DAY : was, chat = (plan.chats as KitChat[]).find((x) => x.who === c.firstName);
+    return { ...c, dnd: !!tags?.includes('no texts'), createdAt: iso(weekday(made)), lastActivityAt: iso(chat?.ago !== undefined ? hours(chat.ago) : Math.max(weekday(made), Math.min(now - HOUR, +new Date(c.lastActivityAt)))), companyId: co?.id, tags: Array.from(new Set([role.toLowerCase(), ...(tags ?? [])])), customFields: { ...(k.roles.length > 1 ? { Kind: role } : {}), ...(fields ?? {}) }, notes: note ? [{ id: `note_${c.id}`, body: note, at: iso(back(6 + (P(c.firstName) % 40), P(c.firstName))), by: user(1) }] : [] };
+  });
+  const payers = contacts.filter((c) => kind.get(c.id) === k.roles[0]), payer = (i: number) => payers[i % payers.length].id;
+  /** Records of the ready part keep their customer when he's one who pays, otherwise the next one who does. */
+  const toPayer = (contactId: string, i: number) => (kind.get(contactId) === k.roles[0] ? contactId : payer(i));
+
+  // ── the inbox ──────────────────────────────────────────────────────────
+  const chats = plan.chats as KitChat[], whose = new Map<string, string>(), moved = new Map<string, number>();
+  const conversations = d.conversations.map((v) => {
+    const i = Number(v.id.slice(5)) - 1, chat = chats[i]; if (!chat?.who) return v; const last = chat.ago === undefined ? +new Date(v.lastMessageAt) : hours(chat.ago); whose.set(v.id, id(chat.who)); moved.set(v.id, last - +new Date(v.lastMessageAt));
+    return { ...v, contactId: id(chat.who), lastMessageAt: iso(last) };
+  }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
+  const messages: Message[] = d.messages.map((m) => (moved.get(m.conversationId) ? { ...m, createdAt: iso(weekday(+new Date(m.createdAt) + moved.get(m.conversationId)!)) } : m));
+
+  // ── his own lists ──────────────────────────────────────────────────────
+  const lists = d.lists.map((l, i) => {
+    const own = plan.lists[i] as KitList | undefined; if (!own || own.many !== l.many) return l;
+    const fields = l.fields.map((f, j) => ({ ...f, ...(own.fields[j]?.sum ? { sum: own.fields[j].sum } : {}) })), tell = own.tell && fields.find((f) => f.name === own.tell!.field);
+    return { ...l, fields, ...(tell ? { tell: { fieldId: tell.id, days: own.tell!.days, to: own.tell!.to, text: own.tell!.text } } : {}) };
+  });
+  const rowId = (tie?: string) => { const [many, first] = (tie ?? '').split('/'), l = lists.find((x) => x.many === many); return l?.rows.find((r) => String(r.values[l.fields[0].id]) === first)?.id; };
+
+  // ── the boards ─────────────────────────────────────────────────────────
+  const pipelines: Pipeline[] = [], opportunities: Opportunity[] = [];
+  k.boards.forEach((b, bi) => {
+    const pipe: Pipeline = bi === 0 ? d.pipelines[0] : { id: `pipe_${bi + 1}`, name: b.name!, stages: b.steps!.map((name, order) => ({ id: `st_${bi + 1}_${order}`, name, order })) }, n = pipe.stages.length; pipelines.push(pipe);
+    b.cards.forEach(([who, what, amount, step, days, tie], i) => {
+      const s = Math.min(n, Math.max(1, step)) - 1, c = contacts[P(who)], q = bi * 40 + i, status = s === n - 2 ? 'won' : s === n - 1 ? 'lost' : 'open', touched = back(days ?? (status === 'open' ? (i * 3) % 6 : 4 + ((i * 7) % 24)), q), row = rowId(tie);
+      opportunities.push({
+        id: `opp_${opportunities.length + 1}`, name: what, contactId: c.id, businessName: companies.find((x) => x.id === c.companyId)?.name, pipelineId: pipe.id, stageId: pipe.stages[s].id, monetaryValue: cents(amount), status, ownerId: c.ownerId, followers: [], source: c.source, tags: [],
+        activity: { calls: q % 3, sms: (q * 2) % 5, emails: q % 2, notes: (q * 5) % 3, tasks: q % 4 === 1 ? 1 : 0, appointments: s ? 1 : 0 }, lastActivityAt: iso(touched), createdBy: q % 3 === 0 ? 'By itself' : d.users[1]?.name ?? me.owner, createdAt: iso(Math.min(touched, back((days ?? 3) + 4 + s * 3, q + 3))), updatedAt: iso(touched), ...(row ? { customFields: { row } } : {}),
+      });
+    });
+  });
+
+  // ── the calendar ───────────────────────────────────────────────────────
+  const appointments: Appointment[] = k.dates.map(([cal, who, title, on, minute, len, staff, status], i) => {
+    const start = place(staff, on, minute, len), c = contacts[P(who)], done = start + len * MIN < now;
+    return { id: `appt_${i + 1}`, calendarId: d.calendars[Math.min(cal, d.calendars.length - 1)].id, contactId: c.id, title, startTime: iso(start), endTime: iso(start + len * MIN), status: status ?? (done ? 'showed' : 'confirmed'), location: companies.find((x) => x.id === c.companyId)?.name ?? `${c.street}, ${c.town}`, userId: user(staff), createdAt: iso(Math.min(now - HOUR, weekday(start - (2 + (i % 6)) * DAY))) } as Appointment;
+  }).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
+
+  // ── money ──────────────────────────────────────────────────────────────
+  const product = (name: string) => d.products.find((x) => name === x.name)?.id ?? d.products.find((x) => name.toLowerCase().includes(x.name.toLowerCase().split(',')[0]))?.id ?? '';
+  const items = (l: Line[]): InvoiceLineItem[] => l.map(([name, qty, unitPrice]) => ({ productId: product(name), name, qty, unitPrice })), sum = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
+  const invoices: Invoice[] = k.bills.map(([who, lines, status, ago, more], i) => {
+    const l = items(lines), total = sum(l), issued = back(ago, i);
+    return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? Math.min(issued + 14 * DAY, now - DAY) : issued + 14 * DAY), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
+  });
+  const estimates: Estimate[] = k.prices.map(([who, lines, status, ago], i) => {
+    const l = items(lines), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';
+    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(issued + 30 * DAY), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
+  });
+  const papers: Paper[] = k.papers.map((x, i) => {
+    const made = back(x.ago, i + 9), signed = x.status === 'completed' || x.status === 'archived';
+    return { id: `doc_${i + 1}`, title: x.title, contactId: id(x.who), status: x.status, body: x.body, value: x.value, createdAt: iso(made), updatedAt: iso(made), sentAt: x.status === 'draft' ? undefined : iso(made), signedAt: signed ? iso(Math.min(now - HOUR / 2, weekday(made + 5 * HOUR))) : undefined, signedName: signed ? whole(x.who) : undefined } as Paper;
+  });
+
+  // ── jobs out in the field ──────────────────────────────────────────────
+  const jobs: Job[] = [], visits: Visit[] = [], timeEntries: TimeEntry[] = [];
+  (k.jobs ?? []).forEach((x, i) => {
+    const n = i + 1, made = back(x.ago, i + 2); jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title: x.lines[0][0], contactId: id(x.who), lines: x.lines.map(([name, qty, rate], j) => ({ id: `jl_${n}_${j}`, productId: product(name) || undefined, name, kind: 'service' as const, qty, rate })), createdAt: iso(made), createdBy: user(1), notes: x.note ? [{ id: `jn_${n}`, body: x.note, at: iso(made), by: user(1) }] : [], invoiceIds: [], ...(x.closed ? { closed: true } : {}), ...(x.action ? { action: x.action } : {}) });
+    x.visits.forEach(([staff, on, minute, len]) => {
+      const v = visits.length + 1, start = place(100 + staff, on, minute, len), end = start + len * MIN, status: VisitStatus = end < now ? 'completed' : start <= now ? 'checkedin' : start - 25 * MIN < now ? 'onway' : 'pending';
+      visits.push({ id: `vis_${v}`, jobId: `job_${n}`, title: x.lines[0][0], start: iso(start), end: iso(end), userIds: [user(staff)], status, notes: [], checklist: (x.check ?? ['Took a picture before', 'Work done and tried out', 'Place left clean', 'Told the customer what was done']).map((title, j) => ({ id: `ck_${v}_${j}`, title, done: status === 'completed' || (status === 'checkedin' && j === 0), must: j === 1 })) });
+      if (status === 'completed' || status === 'checkedin') timeEntries.push({ id: `te_${v}`, visitId: `vis_${v}`, userId: user(staff), start: iso(start + ((v * 3) % 9) * MIN), end: status === 'completed' ? iso(end - ((v * 5) % 14) * MIN) : undefined });
+    });
+  });
+
+  // ── calls ──────────────────────────────────────────────────────────────
+  const calls = k.calls.map((x, i): Call => {
+    const base = { id: `call_${i + 1}`, contactId: id(x.who), createdAt: iso(hours(x.ago)) };
+    if (x.kind === 'missed') return { ...base, direction: 'missed', durationSec: x.voicemail ? 18 : 0, did: x.did ?? ['Text went out by itself'], ...(x.voicemail ? { voicemailTranscript: x.voicemail } : {}) };
+    const lines = x.lines?.map((text, j) => ({ who: (x.kind === 'outbound' ? j % 2 : (j + 1) % 2) ? ('us' as const) : ('caller' as const), text }));
+    return { ...base, direction: x.kind === 'outbound' ? 'outbound' : 'inbound', durationSec: x.sec ?? 90 + ((i * 61) % 240), summary: x.about, did: x.did, lines, ...(x.kind === 'ai' ? { ai: true, answeredBy: 'va_1' } : { answeredBy: user(1 + (i % Math.max(1, Math.min(2, d.users.length - 1)))) }) };
+  }).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+
+  // ── tasks, projects, tickets ───────────────────────────────────────────
+  const projects: Project[] = plan.projects.slice(0, 4).map((name, i) => { const x = k.projects?.[i]; return { id: `proj_${i + 1}`, name, color: COLORS[(i + 3) % COLORS.length], ownerId: user(x?.[1] ?? i % 3), dueAt: iso(dayEnd(weekday(day(x?.[2] ?? 14 + i * 12)))), ...(x?.[0] ? { contactId: id(x[0]) } : {}), ...(x?.[3] ? { about: x[3] } : {}) }; });
+  const tasks: Task[] = k.tasks.map(([title, who, project, staff, column, on, how, steps], i) => ({ id: `task_${i + 1}`, title, dueDate: iso(dayEnd(weekday(day(on)))), assigneeId: user(staff), contactId: who ? id(who) : undefined, priority: how ?? 'medium', status: column === 'done' ? 'completed' : 'open', column, projectId: projects[project]?.id, steps: (steps ?? []).map((t, j) => ({ id: `ts_${i}_${j}`, title: t.replace(/^✓ ?/, ''), done: t.startsWith('✓') })), comments: [], createdAt: iso(back(3 + (i % 12), i)) } as Task));
+  const tickets: Ticket[] = k.tickets.map((x, i) => {
+    const last = x.words.length - 1, created = back(x.ago, i + 4) - last * 25 * MIN;
+    return { id: `tick_${i + 1}`, number: `${{ email: 'EM', whatsapp: 'WA', internal: 'IN' }[x.via]}-${702301 + i}`, title: x.title, contactId: id(x.who), channel: x.via, stage: x.stage, priority: x.how, assigneeId: x.staff === undefined ? undefined : user(x.staff), topic: x.topic, unread: last % 2 === 0, createdAt: iso(created), dueAt: iso(weekday(created + 2 * DAY)), thread: x.words.map((body, j) => ({ id: `tt_${i}_${j}`, from: j % 2 ? ('us' as const) : ('customer' as const), body, at: iso(Math.min(now - 6 * MIN, created + j * 25 * MIN)), ...(j % 2 ? { by: user(x.staff ?? 1) } : {}) })), notes: x.note ? [{ id: `tn_${i}`, body: x.note, at: iso(Math.min(now - 5 * MIN, created + HOUR)), by: user(1) }] : [] } as Ticket;
+  });
+
+  // ── forms, page, campaigns ─────────────────────────────────────────────
+  const forms: FormDef[] = k.forms.map((f, i) => ({ id: `form_${i + 1}`, name: f.name, createdAt: iso(back(90 + i * 20, i)), thanks: f.thanks, fields: f.fields.map((x, j) => ({ id: `ff_${i + 1}_${j}`, name: x.name, type: x.type, options: x.options, must: x.must })), rows: f.rows.map(([who, ago, ...values], r) => ({ id: `fr_${i + 1}_${r}`, at: iso(back(ago, r + i)), contactId: id(who), values: Object.fromEntries(f.fields.map((_, j) => [`ff_${i + 1}_${j}`, j === 0 ? whole(who) : j === 1 ? C(who).phone : values[j - 2] ?? ''])) })) }));
+  const pages: SitePage[] = d.pages.map((p, i) => (i ? p : { ...p, blocks: [{ id: 'pb_1', kind: 'top', title: k.page.title, text: k.page.text, button: k.page.button }, { id: 'pb_2', kind: 'services', title: k.page.what }, { id: 'pb_3', kind: 'reviews', title: 'What people say' }, { id: 'pb_4', kind: 'form', title: k.page.form, formId: forms.find((f) => f.name === k.page.form)?.id ?? forms[0]?.id }, { id: 'pb_5', kind: 'hours', title: "When we're open" }, { id: 'pb_6', kind: 'foot' }] }));
+  const campaigns: Campaign[] = k.campaigns.map((x, i) => {
+    const to = contacts.filter((c) => !c.dnd && (x.to === 'Everybody' || c.tags.includes(x.to.toLowerCase()))).length, sent = x.status === 'sent', on = x.day < 0 ? back(-x.day, i + 1) : at(startOfDay(weekday(day(x.day))), 600);
+    return { id: `cmp_${i + 1}`, type: x.how, name: x.name, status: x.status, audience: x.to === 'Everybody' ? 'Everybody' : `Tag: ${x.to.toLowerCase()}`, audienceSize: to, ...(sent ? { sentAt: iso(on) } : x.status === 'scheduled' ? { sendAt: iso(on) } : {}), metrics: !sent ? {} : x.how === 'email' ? { delivered: to, openRate: 0.5 + (i % 3) * 0.08, clickRate: 0.12, bounceRate: 0 } : { delivered: to, replyRate: 0.2 + (i % 3) * 0.1, optOutRate: 0 }, content: { subject: x.subject, body: x.words } } as Campaign;
+  });
+
+  // ── what runs by itself ────────────────────────────────────────────────
+  const workflows = d.workflows.filter((w) => !k.without?.includes(w.name)), kept = new Set(workflows.map((w) => w.id));
+  /** Who an automation is about: the workers when it talks of them, otherwise the ones who pay. */
+  const about = (text: string) => k.roles.slice(1).find((r) => new RegExp(`\\b${r}`, 'i').test(text));
+  const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: s.text.replace(/\{first\}/g, pool[(i * 3) % pool.length].firstName).replace(/\{\w+\}/g, '...') } : l; }) }; });
+
+  // ── the AI at the desk ─────────────────────────────────────────────────
+  const chatAgents = d.chatAgents.map((a, i) => (i ? a : { ...a, role: k.desk.chat, goals: k.desk.goals, rules: k.desk.chatRules, examples: k.desk.examples }));
+  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: k.desk.hello, job: k.desk.job, rules: k.desk.rules }));
+  const sessions = [
+    ...calls.filter((c) => c.ai).map((c, i) => ({ id: `ses_c${i + 1}`, agentId: 'va_1', contactId: c.contactId, channel: 'call' as const, at: c.createdAt, minutes: Math.max(1, Math.round(c.durationSec / 60)), messages: c.lines?.length ?? 0, did: c.did ?? [], callId: c.id })),
+    ...conversations.filter((c) => c.channel === 'webchat').map((c, i) => ({ id: `ses_m${i + 1}`, agentId: 'ca_1', contactId: c.contactId, channel: 'webchat' as const, at: c.lastMessageAt, minutes: 6 + i, messages: c.messageIds.length, did: i ? ['Handed over to a person'] : ['Booked an appointment'], conversationId: c.id })),
+  ].sort((a, b) => +new Date(b.at) - +new Date(a.at));
+  const gaps = d.gaps.map((g) => g);
+  const officeAgents = d.officeAgents.map((o) => (o.id === 'oa_2' ? { ...o, runs: o.runs.map((r, i) => ({ ...r, did: `Wrote you about ${opportunities[i * 3 + 1]?.name ?? 'a new one'}` })) } : o));
+
+  // ── reviews and what's new ─────────────────────────────────────────────
+  const reviews = d.reviews.map((r, i) => { const who = r.contactId ? toPayer(r.contactId, i * 2 + 1) : payer(i), c = contacts.find((x) => x.id === who)!; return { ...r, contactId: who, author: `${c.firstName} ${c.lastName}` }; });
+  const reviewRequests = d.reviewRequests.map((r, i) => ({ ...r, contactId: toPayer(r.contactId, i * 2 + 1) }));
+  const say = (contactId?: string) => { const c = contacts.find((x) => x.id === contactId); return c ? `${c.firstName} ${c.lastName}` : 'Somebody'; }, miss = calls.find((c) => c.direction === 'missed'), got = invoices.find((v) => v.status === 'paid'), late = invoices.find((v) => v.status === 'overdue'), wrote = conversations.find((c) => c.unread), next = appointments.find((a) => +new Date(a.startTime) > now), row = forms[0]?.rows[0];
+  const notifications = [
+    miss && { type: 'missed_call' as const, title: 'Missed call', body: `${say(miss.contactId)} called. The text went out by itself.`, createdAt: miss.createdAt, read: false, link: '/conversations' },
+    row && { type: 'new_lead' as const, title: 'New from the website', body: `${say(row.contactId)} sent in "${forms[0].name}".`, createdAt: row.at, read: false, link: '/contacts' },
+    got && { type: 'payment' as const, title: 'Payment came in', body: `${say(got.contactId)} paid ${usd(got.total)}.`, createdAt: got.paidAt!, read: true, link: '/payments' },
+    late && { type: 'payment' as const, title: 'A bill is late', body: `${say(late.contactId)}, ${usd(late.total)}.`, createdAt: iso(back(1, 3)), read: true, link: '/payments' },
+    wrote && { type: 'ticket' as const, title: 'Waits for an answer', body: `${say(wrote.contactId)} wrote.`, createdAt: wrote.lastMessageAt, read: false, link: '/conversations' },
+    next && { type: 'appointment' as const, title: 'Coming up', body: `${next.title}, ${say(next.contactId)}.`, createdAt: iso(back(1, 8)), read: true, link: '/calendars' },
+  ].flatMap((x, i) => (x ? [{ ...x, id: `n_${i + 1}` }] : [])).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+
+  return {
+    ...d, companies, contacts, conversations, messages, lists, pipelines, opportunities, appointments, invoices, estimates, papers, calls, projects, tasks, tickets, forms, pages, campaigns, workflows, runs, chatAgents, voiceAgents, sessions, gaps, officeAgents, reviews, reviewRequests, notifications,
+    jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => ({ ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}) })) : [], areas: k.jobs ? d.areas : [],
+  };
+}

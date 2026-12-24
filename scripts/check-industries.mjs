@@ -1,0 +1,31 @@
+/** Lane 7. Every ready trade, on every day of the week: links lead somewhere, sums are right, nobody at two places, nothing on Friday afternoon or Saturday, one clash and no more, no words of another trade. `node scripts/check-industries.mjs staffing` looks at one; SAY=1 prints what it finds in numbers and clashes. */
+import { load, ok, end } from './lib/load.mjs';
+const only = process.argv[2];
+const m = await load(`import {setClock} from './src/data/clock.ts'; export * from './src/data/seed.ts'; export * from './src/data/industries/index.ts'; export {setClock};`);
+const quiet = (iso) => { const x = new Date(iso); return x.getDay() === 6 || (x.getDay() === 5 && x.getHours() * 60 + x.getMinutes() > 780); };
+for (const x of m.INDUSTRIES.filter((i) => !only || i.key === only)) {
+  for (let shift = 0; shift < 7; shift++) for (const hour of shift ? [11] : [8, 11, 16]) {
+    const base = new Date(); base.setHours(hour, 20, 0, 0); m.setClock(+base + shift * 864e5); const day = `${x.key} ${new Date(Date.now()).toLocaleDateString('en-US', { weekday: 'short' })}`, now = Date.now();
+    const plan = m.planOf(x), d = m.generateDemoData(plan), ids = (k) => new Set(d[k].map((y) => y.id)), C = ids('contacts'), U = ids('users'), J = ids('jobs');
+    for (const [k, v] of Object.entries(d)) if (Array.isArray(v) && v[0]?.id) ok(`${day} ${k} ids once`, new Set(v.map((y) => y.id)).size === v.length);
+    for (const k of ['conversations', 'opportunities', 'appointments', 'invoices', 'estimates', 'papers', 'jobs', 'requests', 'calls', 'runs', 'reviewRequests', 'sessions', 'tickets']) ok(`${day} ${k} customer is there`, d[k].every((y) => C.has(y.contactId)));
+    ok(`${day} people are there`, [...d.appointments.map((a) => a.userId), ...d.tasks.map((t) => t.assigneeId), ...d.visits.flatMap((v) => v.userIds)].every((u) => U.has(u)));
+    ok(`${day} visits`, d.visits.every((v) => J.has(v.jobId)));
+    ok(`${day} deals stand on a step`, d.opportunities.every((o) => d.pipelines.find((p) => p.id === o.pipelineId)?.stages.some((s) => s.id === o.stageId)));
+    ok(`${day} sums`, d.invoices.concat(d.estimates).every((v) => Math.abs(v.lineItems.reduce((t, l) => t + l.qty * l.unitPrice, 0) - v.total) < 0.011));
+    const hit = [...d.appointments.flatMap((a) => [a.startTime, a.endTime]), ...d.visits.flatMap((a) => [a.start, a.end]), ...d.messages.map((y) => y.createdAt), ...d.calls.map((y) => y.createdAt), ...d.tasks.map((y) => y.dueDate), ...d.tickets.flatMap((t) => t.thread.map((y) => y.at))].filter(quiet); ok(`${day} nothing Friday afternoon or Saturday`, !hit.length, `${hit.length} ${hit[0]}`);
+    const ahead = [...d.messages, ...d.calls, ...d.contacts, ...d.papers].filter((y) => +new Date(y.createdAt) > now); ok(`${day} nothing from the future`, !ahead.length, ahead[0]?.id);
+    ok(`${day} messages in order`, d.conversations.every((c) => { const l = c.messageIds.map((i) => +new Date(d.messages.find((y) => y.id === i).createdAt)); return l.every((t, i) => !i || l[i - 1] <= t); }));
+    for (const [name, l] of [['visits', d.visits.map((v) => [v.userIds[0], v.start, v.end, v.id])], ['appointments', d.appointments.filter((a) => a.status !== 'cancelled').map((a) => [a.userId, a.startTime, a.endTime, a.title])]]) { const by = {}; for (const [u, a, b, t] of l) (by[u] ??= []).push([+new Date(a), +new Date(b), t]); const two = Object.values(by).flatMap((z) => z.sort((a, b) => a[0] - b[0]).flatMap((y, i) => (i && z[i - 1][1] > y[0] ? [`${z[i - 1][2]} / ${y[2]}`] : []))); ok(`${day} ${name}: nobody at two places`, !two.length, two[0]); }
+    ok(`${day} own lists keep their fields`, d.lists.length === plan.lists.length && d.lists.length <= 10 && d.lists.every((l) => l.rows.every((r) => l.fields.every((f) => f.type !== 'customer' || !r.values[f.id] || C.has(r.values[f.id])))));
+    const bad = m.clashes(x, d); ok(`${day} one clash, no more`, bad.length === 1, bad.map((b) => b.facts).join(' | ')); ok(`${day} the clash leads somewhere`, bad.every((b) => b.records.length > 1));
+    const figs = m.figures(x, d); ok(`${day} numbers`, figs.length >= 3 && figs.every((f) => f.value && !/NaN|undefined/.test(f.value + (f.under ?? ''))));
+    if (!shift && hour === 11) {
+      if (process.env.SAY) { console.log(x.label, bad.map((b) => b.facts), figs.map((f) => `${f.label}: ${f.value} (${f.under})`)); console.log(Object.entries(d).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k} ${v.length}`).join(', ')); }
+      const text = JSON.stringify([d, x]); ok(`${x.key} the maker's name is nowhere`, !/highlevel|gohigh|leadconnector|\bghl\b/i.test(text)); ok(`${x.key} no long dashes`, !/[\u2013\u2014]/.test(text)); ok(`${x.key} nothing broken`, !/undefined|NaN|\[object/.test(text), text.match(/.{40}(undefined|NaN|\[object).{20}/)?.[0]);
+      ok(`${x.key} everybody has a place`, d.contacts.every((c) => c.tags.length));
+      const home = ['boiler', 'plumb', 'drain', 'thermostat', 'furnace', 'maple hill'], own = JSON.stringify([x.plan.toString(), x.words, x.group]).toLowerCase(), left = home.filter((w) => JSON.stringify(d).toLowerCase().includes(w) && !own.includes(w)); ok(`${x.key} nothing left of the home business`, !left.length, left.join(', '));
+    }
+  }
+}
+m.setClock(); end('ready trades');

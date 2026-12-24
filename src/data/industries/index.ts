@@ -1,0 +1,24 @@
+/**
+ * Lane 7. Every trade, ready in full. `openIndustry` turns the whole system into one of them,
+ * `findIndustry` hears which one he means.
+ */
+import { rowsOf, whenFrom, type Industry, type KitPlan, type Rows } from './kit';
+import { staffing } from './staffing';
+
+export const INDUSTRIES: Industry[] = [staffing];
+const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
+export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
+
+/** "I have a place that sends out workers": the trade whose words he used, the longest one first. */
+export function findIndustry(said: string): Industry | undefined {
+  const s = ` ${said.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `; let best: Industry | undefined, score = 0;
+  for (const x of INDUSTRIES) for (const w of [x.key.replace(/-/g, ' '), x.label.toLowerCase(), ...x.words]) if (s.includes(` ${w.toLowerCase()} `) || (w.length > 4 && s.includes(` ${w.toLowerCase()}s `))) if (w.length > score) { best = x; score = w.length; }
+  return best;
+}
+/** The plan that makes the whole account. `kit` tells seed.ts whose own things go over it. */
+export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => ({ ...x.plan(whenFrom(now)), kit: x.key });
+export const lookOf = (x: Industry) => ({ names: x.names, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top });
+/** What doesn't go together right now, his numbers right now. Both out of the records, never written down. */
+export const clashes = (x: Industry | undefined, d: Rows['data']) => (x ? x.clash(rowsOf(d)) : []);
+export const figures = (x: Industry | undefined, d: Rows['data']) => (x ? x.numbers(rowsOf(d)) : []);
+export type { Industry, Special, Offer, Clash, Figure, View } from './kit';

@@ -11,6 +11,7 @@ import type {
   Run, SitePage, Step, Task, Ticket, TimeEntry, Trigger, TriggerKind, User, Visit, VisitStatus, VoiceAgent, Workflow,
 } from '@/types';
 import { completePlan, HOME_PLAN, signUpFor, type BusinessPlan } from './business';
+import { dress } from './industries/dress';
 import { addDays, at, DAY, dayEnd, HOUR, isOpen, MIN, OPEN, startOfDay, weekday, workday } from './hours';
 import { COLORS, COMPANIES, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
 import { chance, int, pick, roll } from './rand';
@@ -241,7 +242,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     ['appointment', 'Appointment booked', `${who(appointments[appointments.length - 1])} picked a time online.`, past('nf6', 1, 3), true, '/calendars'],
   ] as const).map(([type, title, body, createdAt, read, link], i) => ({ id: `n_${i + 1}`, type, title, body, createdAt, read, link })).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
-  return {
+  const all: DemoData = {
     account, users, companies, contacts, conversations, messages, pipelines, opportunities, calendars, appointments, workflows, runs, campaigns, tasks, projects, tickets, reviews, reviewRequests, calls, products, invoices, estimates, papers, notifications,
     leadSources: SOURCES.map((source) => ({ source, value: contacts.filter((c) => c.source === source).length })),
     phoneNumbers: [{ id: 'ph_1', number: account.phone, label: 'Office', type: 'local', status: 'active', forward: 'Everybody in the office', timeout: 20 }, { id: 'ph_2', number: '(845) 555-0101', label: 'WhatsApp', type: 'local', status: 'active', timeout: 20 }], ...phoneData(p, { contacts, conversations, messages, calls, staff: office }),
@@ -249,5 +250,6 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     chatAgents, voiceAgents, officeAgents, knowledge, gaps, sessions, aiUsage: { limit: 60, used: [{ name: 'Phone', amount: 11.4 }, { name: 'Chats', amount: 4.15 }, { name: 'Ask AI', amount: 3.6 }, { name: 'Writing', amount: 0.85 }] },
     lists, forms, pages,
   };
+  return p.kit ? dress(all, p) : all;
 }
 export { cap, isOpen };
