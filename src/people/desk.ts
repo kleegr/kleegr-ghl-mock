@@ -8,7 +8,7 @@ import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
 import { baseFor, baseOf } from '@/store/ai';
-import { ROBOT, declines, withUs } from '@/data/answers';
+import { PERSON, ROBOT, declines, wantsPerson, withUs } from '@/data/answers';
 import { helloIn, isOurs } from '@/data/hello';
 import { either, timesIn } from './times';
 import { low } from './who';
@@ -124,10 +124,6 @@ export const fresh = (): Notes => ({ title: '', got: {}, offers: [], gap: 0, pri
 export interface Turn { line: string; bye?: boolean; /** He took this hour. */ at?: number; did?: string[] }
 
 const BOSS = /\b(speak|talk|get|give|want|put|connect|transfer|pass)\b.{0,24}\b(boss|owner|manager|human|real person|person|somebody real|someone|somebody|representative|operator|OWNER)\b/i;
-/** Not the owner by name, just somebody who isn't a machine. */
-export const PERSON = new RegExp([/\b(speak|talk|get|give|want|need|put|connect|transfer|pass)\b.{0,24}\b(a human|human being|real (person|human)|a person|person|somebody real|somebody|someone|representative|operator)\b|^(a |an? real )?(human|person|representative|operator|agent)( please)?[.!?]*$/.source, /\b(somebody|someone|anybody|anyone|person|human|man|woman) (who'?s |that'?s )?(real|alive|human)\b.{0,24}\b(call|phone|speak|talk|help|answer)\b/.source, /\b(can|could|will|would|have|let|get|tell|should|please have) (a |an? real )?(somebody|someone|person|human|anybody)( real| else| from the office)? (please |just )?(call|phone|ring|speak to|talk to) me\b(?!.{0,20}\b(when|if|before|once|as soon)\b)/.source].join('|'), 'i');
-/** "I do not talk to machines." */
-const NOBOTS = /\b(do not|don'?t|won'?t|will not|not going to|can'?t|hate to|never) (want to |like to |like |wanna )?(talk|talking|speak|speaking|deal|dealing) (to|with) (a |an |the |any |your |this |these |those |another )?(machine|robot|computer|bot|ai|recording)s?\b/i;
 /** Who in the office picks up the phone. */
 const office = () => { const s = S(), l = s.users.filter((u) => !u.field && u.status !== 'invited' && u.status !== 'disabled' && u.name !== s.account.owner); return (l.find((u) => !u.isCurrentUser) ?? l[0] ?? s.users[0])?.name.split(' ')[0] ?? boss(); };
 /** When somebody can call him back: today while there's time, and never on Friday afternoon or Saturday. */
@@ -189,7 +185,7 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   if (GAS.re.test(t) && /gas|smoke|fire|burn|spark/.test(t) && !n.said911) { n.said911 = n.answered = true; n.title = 'Danger'; did.push('Everybody in the office knows'); s.addTask({ title: `Now: ${c.firstName || 'a caller'} smells gas or smoke`, contactId: id, dueDate: new Date().toISOString() } as Parameters<typeof s.addTask>[0]); return out(GAS.end as string); }
   if (n.said911) return out('Good. Somebody from here calls you in a minute.', { bye: true });
   // he wants a person: no talking him out of it. The truth when he asks for that too, then who calls him, and it stands on that list this minute
-  if ((PERSON.test(t) || (NOBOTS.test(t) && /\b(call|phone|speak|talk to|get|give|somebody|someone|anybody)\b.*\b(me|real|human|person|somebody|someone)\b/.test(t.replace(NOBOTS, '')))) && !/\b(am i|is this|are you) .{0,12}(talking|speaking) (to|with)\b/.test(t)) {
+  if (wantsPerson(t)) {
     const truth = ROBOT.test(t.replace(PERSON, '')) || /robot|bot\b|machine|computer/.test(t) ? 'Yes, I\'m the office\'s AI. ' : ''; if (n.person) return out(`${truth}${n.person} knows already, the phone rings in a few minutes. Anything I should add?`);
     n.person = office(); n.title ||= 'Wants to talk to a person'; s.addTask({ title: `Call back now: ${/^(you|new|caller)?$/i.test(c.firstName) ? '' : `${`${c.firstName} ${c.lastName}`.trim()}, `}${c.phone}`, contactId: id, dueDate: new Date().toISOString() } as Parameters<typeof s.addTask>[0]); did.push(`On ${n.person}'s list: call back now`);
     return out(`${truth || 'Sure. '}I'm telling ${n.person}, and you get a call in a few minutes. What should I say it's about?`);
