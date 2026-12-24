@@ -52,25 +52,28 @@ function His({ m, big }: { m: Message; big?: boolean }) {
   );
 }
 
-/** What stands in the corner: our last words to him and everything since. */
+/** What stands in the corner: what we wrote him in the last minute or so and everything since, five lines at most. Is the newest thing older, then that alone. */
 function since(messages: Message[], talks: Set<ID>): Message[] {
-  const l = messages.filter((m) => talks.has(m.conversationId) && !m.draft && m.channel !== 'call').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)); let at = l.length - 1; while (at >= 0 && !(l[at].direction === 'outbound' && !l[at].event)) at--;
-  const after = l.slice(at + 1).filter((m) => !m.event || +new Date(m.createdAt) > Date.now() - 6e4), ours = at >= 0 ? l[at] : undefined, old = ours && after[0] && +new Date(after[0].createdAt) - +new Date(ours.createdAt) > 10 * 6e4;
-  return [...(ours && !old ? [ours] : []), ...after.slice(-3)];
+  const l = messages.filter((m) => talks.has(m.conversationId) && !m.draft && m.channel !== 'call').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)), end = l[l.length - 1]; if (!end) return [];
+  const near = l.filter((m) => +new Date(end.createdAt) - +new Date(m.createdAt) < 75_000), first = near.findIndex((m) => m.direction === 'outbound' && !m.event), from = first < 0 ? near.slice(-2) : near.slice(first);
+  // only his answer is new: what he answers to stands above it, when it isn't from yesterday
+  const at = first < 0 ? l.length - from.length - 1 : -1, ours = at >= 0 && l[at].direction === 'outbound' && !l[at].event && +new Date(end.createdAt) - +new Date(l[at].createdAt) < 10 * 6e4 ? [l[at]] : [];
+  return [...ours, ...from].slice(-5);
 }
 
 export function Corner({ contactId, zoom = 1 }: { contactId: ID; zoom?: number }) {
   const contact = useStore((s) => s.contacts.find((c) => c.id === contactId)), talks = useStore((s) => s.conversations), messages = useStore((s) => s.messages), typing = useLive((s) => s.typing[contactId] !== undefined), sheet = useLive((s) => s.sheet[contactId]), mine = useLive((s) => s.mine === contactId), go = useGo(), [t, setT] = useState('');
   const l = useMemo(() => since(messages, new Set(talks.filter((c) => c.contactId === contactId && !c.group).map((c) => c.id))), [messages, talks, contactId]), last = l[l.length - 1]; if (!contact || !last) return null;
+  const lastEvent = l.reduce((at, m, i) => (m.event ? i : at), -1), shown = sheet?.step === 2 && lastEvent >= 0;   // done: the signature stands where the line about it comes to stand
   const name = nameOf(contact), offers = mine && last.direction === 'outbound' && !sheet ? ideas(contactId) : [], open = () => { go('/conversations', ['conversation', contactId]); useLive.getState().fold(true); }, say = (w: string) => { if (w.trim()) void writes(contactId, w, { at_once: true }); setT(''); };
   return (
     <section data-tour="people.corner" aria-label={`Talk with ${name}`} style={zoom === 1 ? undefined : { zoom }} className="animate-side pointer-events-auto flex w-[368px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3"><Face name={name} channel={last.channel} /><button type="button" onClick={open} className="min-w-0 flex-1 text-left"><b className="block truncate text-[15px] font-semibold leading-5 text-ink">{mine ? `${name}, that's you` : name}</b><span className="block truncate text-xs text-ink-gray">{CHANNEL[last.channel].label}, {clock(last.createdAt)}</span></button><button type="button" onClick={open} className="h-8 shrink-0 rounded border border-line-strong px-3 text-13 font-semibold text-ink-strong hover:bg-surface-sunken">Open</button><button type="button" data-tour="people.cornerClose" aria-label="Close" onClick={() => (mine ? useLive.getState().hide() : useLive.getState().fold(true))} className="-mr-1.5 grid h-8 w-7 shrink-0 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><X size={16} /></button></header>
       <div className="space-y-2.5 px-4 py-3">
-        {l.map((m, i) => (m.event ? <p key={m.id} className="animate-in flex items-center gap-2 text-13 font-medium text-ink-strong"><Check size={15} className="shrink-0 text-good" />{m.body}</p>
+        {l.map((m, i) => (m.event && sheet && shown && i === lastEvent ? <Does key="does" contactId={contactId} sheet={sheet} /> : m.event ? <p key={m.id} className="animate-in flex items-center gap-2 text-13 font-medium text-ink-strong"><Check size={15} className="shrink-0 text-good" />{m.body}</p>
           : m.direction === 'inbound' ? <His key={m.id} m={m} big={i === l.length - 1} />
           : <div key={m.id} className="flex flex-col items-end"><div className="max-w-[88%] rounded-lg rounded-tr-none bg-[#eaeffc] px-3 py-2 text-13 text-ink"><p className="line-clamp-3 whitespace-pre-wrap break-words">{m.body}</p></div><span className="mt-1 flex items-center gap-1 text-xs text-ink-gray"><Tick m={m} /></span></div>))}
-        {sheet && <Does contactId={contactId} sheet={sheet} />}
+        {sheet && !shown && <Does key="does" contactId={contactId} sheet={sheet} />}
         {typing && <div data-tour="people.typing" aria-live="polite" className="animate-in flex items-center gap-2 text-13 text-ink-muted"><Avatar name={name} size="xs" /><span className="inline-flex h-8 items-center rounded-lg rounded-tl-none bg-surface-behind px-3 text-ink-muted"><Dots /></span>{contact.firstName || name} is writing</div>}
       </div>
       {offers.length > 0 && <div className="flex flex-col gap-1.5 border-t border-line px-4 pb-3 pt-3">{offers.map((o) => <button type="button" key={o} onClick={() => say(o)} className="min-h-9 rounded-lg border border-brand-line px-3 py-1.5 text-left text-sm text-brand-link hover:bg-brand-soft">{o}</button>)}<form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); say(t); }}><input className="field h-9" aria-label="Your answer" placeholder="Your answer" value={t} onChange={(e) => setT(e.target.value)} /><button type="submit" aria-label="Send your answer" className="grid h-9 w-10 shrink-0 place-items-center rounded bg-brand text-white"><Send size={15} /></button></form></div>}
