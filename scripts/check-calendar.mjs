@@ -40,6 +40,9 @@ async function book(c, name, o = {}) {
   const a = S().appointments.find((x) => x.online && x.id.includes('_new_') && S().contacts.find((y) => y.id === x.contactId)?.firstName === name && (!c || x.calendarId === c.id)); if (!a && !o.visit) throw new Error(`${name} isn't on the calendar: ${p.words().slice(-700)}`); return a;
 }
 
+/** Days of work and thousands of dollars: nobody books that for a Tuesday, somebody comes and looks first. */
+const big = (x) => (x.minutes ?? 0) >= 480 && x.price >= 2500;
+
 const TRADES = (process.env.TRADE ?? 'salon-spa,law-firm,construction').split(',');
 for (const trade of TRADES) {
   await open(trade); const team = S().users.filter((u) => u.status !== 'disabled'), two = team.slice(0, 2), at = (s) => `${trade}, ${s}`;
@@ -82,7 +85,7 @@ for (const trade of TRADES) {
   });
 
   await step(at('services with several workers, paid in full'), async () => {
-    const all = S().products.filter((x) => x.kind === 'service'), some = [...all.filter((x) => x.price > 0 && (x.minutes || 30) <= 480)].slice(0, 2), c = await make('service', 'In the office', async () => { for (const x of all) await tick(x.name, some.includes(x)); for (const u of team) await tick(u.name, two.includes(u)); await p.choose('Payment while booking', 'The full price'); }); ok('its services', c.serviceIds.join() === some.map((x) => x.id).join(), c.serviceIds.join());
+    const all = S().products.filter((x) => x.kind === 'service'), some = [...all.filter((x) => x.price > 0 && (x.minutes || 30) <= 480 && !big(x))].slice(0, 2), c = await make('service', 'In the office', async () => { for (const x of all) await tick(x.name, some.includes(x)); for (const u of team) await tick(u.name, two.includes(u)); await p.choose('Payment while booking', 'The full price'); }); ok('its services', c.serviceIds.join() === some.map((x) => x.id).join(), c.serviceIds.join());
     const x = some[0], due = x.price + (S().commerce.taxes.filter((t) => t.auto).length ? NaN : 0), a = await book(c, 'Perl', { service: x.name, whom: two[1].name, pays: due ? `$${due.toLocaleString('en-US')}` : "You're paying now" }), v = S().invoices.find((y) => y.id === a.invoiceId); ok('the one he picked, as long as the service takes', a.userId === two[1].id && a.serviceId === x.id && +D(a.endTime) - +D(a.startTime) === (x.minutes || 30) * MIN, JSON.stringify(a)); ok('paid whole', v?.status === 'paid' && v.subtotal === x.price && !a.left && v.lineItems[0].productId === x.id, JSON.stringify(v)); has('thank you', `with ${two[1].name}`);
     await p.go('/'); await p.go('/book/in-the-office'); for (const y of all) ok(`only its own services: ${y.name}`, !!p.all(`[data-id="${y.id}"]`).length === some.includes(y));
   });
@@ -93,6 +96,11 @@ for (const trade of TRADES) {
     if (crew) { const v = S().visits.at(-1); ok('somebody goes out: a visit', S().visits.length === n + 1 && v.online && v.title === s.name, JSON.stringify(v)); has('the green line', 'It stands on the schedule', 'Calendar', 'Conversation'); await p.press('Calendar'); const b = p.all(`[data-id="${v.id}"]`)[0]; ok('and it stands in the calendar', b && p.words(b).includes(s.name) && p.words(b).includes('Yanky'), `${p.at()} ${v.start} ${JSON.stringify(S().focus)} ${p.all('[data-tour="calendars.appointmentChip"]').map((x) => p.words(x)).join(' | ')}`); await p.press(b); ok('one press opens it on the schedule', /schedule/.test(p.at()), p.at()); }
     else ok('on the calendar of that name', a.serviceId === s.id && cal(S().calendars.find((c) => c.id === a.calendarId).name), JSON.stringify(a));
     ok('the rule that starts with a booking ran here too', S().runs.filter((x) => x.workflowId === rule.id).length === r + 1); await p.wait(1700); const who = S().contacts.find((x) => x.firstName === 'Yanky'), t = talk(who.id).filter((m) => m.direction === 'outbound' && !m.event); ok('one text, not two', t.length === 1 && /You're in, Yanky/.test(t[0].body), t.map((m) => m.body).join(' | '));
+  });
+
+  if (S().products.some((x) => x.kind === 'service' && big(x))) await step(at('a big one starts with a first look'), async () => {
+    const s = S().products.find((x) => x.kind === 'service' && big(x)), bills = S().invoices.length, before = S().visits.length; await p.go('/'); await p.go('/book'); has('what it says', 'We come and look first, 1 hour', `From $${s.price.toLocaleString('en-US')}`);
+    const a = await book(undefined, 'Shmiel', { path: '/book', service: s.name, visit: true }), v = S().visits.length > before ? S().visits.at(-1) : undefined, words = `First look, ${s.name.toLowerCase()}`; ok('an hour, and it says what it is', (a ?? v)?.title === words && (a ? +D(a.endTime) - +D(a.startTime) : +D(v.end) - +D(v.start)) === 60 * MIN, JSON.stringify(a ?? v)); ok('no bill', S().invoices.length === bills); has('thank you', words);
   });
 
   await step(at('nothing when we rest'), async () => {
