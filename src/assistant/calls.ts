@@ -1,4 +1,5 @@
 import { callVoice, people, useCall, useLive } from '@/people';
+import { useShow } from '@/show/player';
 import { useStore } from '@/store/useStore';
 import { fullName } from './people';
 import { ask } from './brain';
@@ -35,7 +36,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   useCall.subscribe((s, was) => {
     if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest, s.call.guest ? store().account.name : '');
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
-    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'GUEST. He played his own customer and called his business, and the phone AI picked up' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
+    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p && useShow.getState().mode !== 'plays' ? `${l.guest ? 'GUEST. He played his own customer and called his business, and the phone AI picked up' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
   });
   talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
   /** He hears it as soon as nobody is in the middle of something. */

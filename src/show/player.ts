@@ -30,7 +30,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Waits, and hears at once when somebody takes over. */
 async function rest(ms: number, my: number): Promise<boolean> { const end = performance.now() + ms; while (my === turn) { const left = end - performance.now(); if (left <= 0) return true; await sleep(Math.min(100, left)); } return false; }
 const most = <T,>(p: Promise<T>, ms: number) => Promise.race([p.catch(() => undefined), sleep(ms)]);
-const talking = () => !!voice && (voice.get().state !== 'rest' || !!voice.get().call);
+/** A call the show makes itself isn't somebody talking. */
+const talking = () => !!voice && (voice.get().state !== 'rest' || (!!voice.get().call && get().mode !== 'plays'));
 const clean = (trade?: string) => { useLive.getState().hide(); if (trade) openIndustry(trade); else S().resetDemo(); useStore.setState({ toasts: [] }); work?.forget(); };
 const onScreen = (words: string) => { const w = words.toLowerCase(), r = document.getElementById('root'); return !!r && r.innerText.toLowerCase().includes(w); };
 
