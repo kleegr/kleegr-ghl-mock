@@ -16,6 +16,8 @@ import { useGo } from '@/components/shell/useGo';
 import { Stars } from '@/components/shell/TopBar';
 import { cx, fullName } from '@/utils';
 import { AskCard } from '@/people/Yes';
+import { Does } from '@/people/Corner';
+import type { Sheet } from '@/people/live';
 import { PaperAsk, PaperPicture } from '@/people/Paper';
 import { Face, clock, day, dayYear } from './channels';
 
@@ -32,10 +34,10 @@ const HOME: Partial<Record<FocusKind, string>> = {
 
 const words = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
 
-export function Thread({ contact, messages, newFrom, find, typing }: {
+export function Thread({ contact, messages, newFrom, find, typing, does }: {
   contact: Contact; messages: Message[];
   /** The first message that wasn't read yet: a blue line stands above it. */
-  newFrom?: ID; find?: string; typing?: boolean;
+  newFrom?: ID; find?: string; typing?: boolean; /** He has what we sent him open: he pays, signs, picks an hour. */ does?: Sheet;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const q = find?.trim().toLowerCase();
@@ -45,7 +47,9 @@ export function Thread({ contact, messages, newFrom, find, typing }: {
   ].filter((i) => !q || (i.kind === 'message' ? i.m.body : i.n.body).toLowerCase().includes(q)).sort((a, b) => +new Date(a.at) - +new Date(b.at)), [messages, contact.notes, q]);
 
   // Always at the newest line, also when the box below grows.
-  useEffect(() => { const el = box.current; if (el) el.scrollTop = el.scrollHeight; }, [contact.id, items.length, typing]);
+  useEffect(() => { const el = box.current; if (el) el.scrollTop = el.scrollHeight; }, [contact.id, items.length, typing, does]);
+  // what comes in while the talk is open slides in, what was there before stands still
+  const old = useRef<{ of: ID; ids: Set<ID> }>(); if (old.current?.of !== contact.id) old.current = { of: contact.id, ids: new Set(items.map((i) => i.id)) }; const had = old.current.ids;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -66,17 +70,18 @@ export function Thread({ contact, messages, newFrom, find, typing }: {
         const pill = d !== before;
         before = d;
         return (
-          <div key={i.id} data-id={i.id}>
+          <div key={i.id} data-id={i.id} className={had.has(i.id) || q ? undefined : 'kl-in'}>
             {pill && <p className="my-4 flex justify-center"><span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[#f2f4f7] px-2.5 text-13 font-medium text-ink-strong"><CalendarDays size={14} className="text-ink-gray" />{d === day(new Date().toISOString()) ? 'Today' : d}</span></p>}
             {i.id === newFrom && <p className="my-3 flex items-center gap-2 text-sm font-medium text-[#2970ff]"><span className="ml-2">New</span><span className="h-px flex-1 bg-[#b2ccff]" /></p>}
             <Safe small name="message" at={i.kind === 'message' ? `${i.m.status} ${i.m.draft}` : ''}>{i.kind === 'note' ? <NoteLine note={i.n} contactId={contact.id} /> : <MessageLine m={i.m} contact={contact} all={messages} />}</Safe>
           </div>
         );
       })}
+      {does && <div className="mb-3 flex gap-2.5"><Face name={fullName(contact)} /><Does contactId={contact.id} sheet={does} className="w-[300px] max-w-[76%]" /></div>}
       {typing && (
         <div className="mb-3 flex items-end gap-2" aria-live="polite">
           <Avatar name={fullName(contact)} size="sm" />
-          <span aria-label={`${contact.firstName} is typing`} className="flex h-9 items-center gap-1 rounded bg-surface-behind px-3">{[0, 1, 2].map((n) => <span key={n} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink-gray" style={{ animationDelay: `${n * 0.15}s` }} />)}</span>
+          <span aria-label={`${contact.firstName} is typing`} className="flex h-9 items-center gap-1 rounded bg-surface-behind px-3">{[0, 1, 2].map((n) => <span key={n} className="kl-dot h-1.5 w-1.5 rounded-full bg-ink-gray" style={{ animationDelay: `${n * 0.15}s` }} />)}</span>
         </div>
       )}
     </div>

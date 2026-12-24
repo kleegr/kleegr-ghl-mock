@@ -14,6 +14,8 @@ import { hash, personOf } from './who';
 import { ping, swoosh } from './sound';
 import { mailOf } from '@/data/addresses';
 import { phone as toPapers, sendsPaper } from './papers';
+import { backTo } from './backs';
+import { phones } from './phones';
 
 export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
@@ -57,7 +59,7 @@ export const useLive = create<LiveState>((set) => ({
   hide: () => set({ phone: null, mine: null }),
   fold: (small) => set({ small }),
   setSheet: (contactId, sheet) => set((s) => ({ sheet: { ...s.sheet, [contactId]: sheet } })),
-  closeCrowd: () => set({ crowd: null }),
+  closeCrowd: () => set((s) => (phones.off ? { crowd: null, small: s.mine ? s.small : true } : { crowd: null })),
 }));
 
 const S = () => useStore.getState(), L = () => useLive.getState();
@@ -148,7 +150,7 @@ const STEPS: [Way, number][] = [['yes', 2600], ['asks', 4400], ['maybe', 6200], 
 type Ask = 'work' | 'view' | 'slot';
 export const askOf = (words: string): Ask => (/want to see (it|the (house|apartment))|come and (see|look)|see it (today|tomorrow|on|this)|\b(apartment|bedrooms?|house)\b.*\b(see|look|free)\b/i.test(words) ? 'view' : /shift|work\b|worker|loading|packing|kitchen|forklift|front desk|\bcan you\?|help (us )?out|cover for/i.test(words) ? 'work' : 'slot');
 const TALK: Record<Ask, Record<Exclude<Way, ''>, string[]> & { late: string[] }> = {
-  work: { yes: ['yes i can', 'Yes, gladly! Thank you for thinking of me.', 'Yes! Send me the address please.'], asks: ['who is this?', 'how much is it?', 'for how long?'], maybe: ['only after 10, is that ok?', 'I can, but only until 3'], no: ['can\'t, sorry', 'not this time, sorry'], late: ['just saw this, is it still open?', 'I can if you still need somebody'] },
+  work: { yes: ['yes i can', 'Yes, gladly! Thank you for thinking of me.', 'Yes! Send me the address please.'], asks: ['who is this?', 'how much is it?', 'for how long?'], maybe: ['half an hour later, is that ok?', 'I can, but I have to leave an hour earlier'], no: ['can\'t, sorry', 'not this time, sorry'], late: ['just saw this, is it still open?', 'I can if you still need somebody'] },
   view: { yes: ['Yes! We\'d love to see it.', 'yes, we\'ll be there', 'Yes please. Can I bring my mother?'], asks: ['which floor is it?', 'is the heat in the rent?', 'when can we move in?'], maybe: ['We can only come at 7, is that ok?', 'yes, but ten minutes later is better'], no: ['we found something already, thank you', 'too small for us, thanks'], late: ['just saw this, can we still come?', 'Yes! Sorry, I was driving.'] },
   slot: { yes: ['yes, I\'ll take it!', 'Yes please, put me in.', 'yes that\'s perfect'], asks: ['how much is it?', 'how long does it take?'], maybe: ['can it be half an hour later?', 'yes, but I have to leave after an hour, ok?'], no: ['can\'t that day, sorry', 'not this time, thank you'], late: ['just saw this, is it still free?', 'Is it still open? I\'d take it.'] },
 };
@@ -156,7 +158,12 @@ function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
   const at = crowd.ids.indexOf(id), [kind, ms] = STEPS[at % STEPS.length], sort = askOf(m.body), ways = kind ? (at % 8 === 7 ? TALK[sort].late : at % 8 === 5 ? TALK[sort].yes.slice(1) : at % 8 === 0 ? TALK[sort].yes.slice(0, 1) : TALK[sort][kind]) : [], back = sort === 'view' && !/\bhouse\b/i.test(m.body) ? undefined : S().plan.askBack, l = kind === 'asks' && back?.length ? [back[at % back.length]] : ways; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
   const day = m.body.match(/\b(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday)\b/i)?.[0], plain = kind === 'no' && sort !== 'view' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
   const words = better({ who: personOf(c), kind: 'message', channel: m.channel, words: m.body, talk: [], about: { yes: 'he can', maybe: 'he can, with a condition', no: 'he can\'t', asks: 'he asks something back first' }[kind], plain, business: { name: S().account.name, trade: S().account.trade } }, 2200);
-  later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));
+  later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); if (kind === 'asks') answersBack(id, m, w, crowd, sort, at); }); }));
+}
+/** "How many hours is it?" gets its answer, by itself, and then he says yes. */
+function answersBack(id: ID, m: Message, asks: string, crowd: Crowd, sort: Ask, n: number) {
+  const b = backTo(asks, m.body, sort, n), open = () => still(m) && !!L().crowd && L().crowd!.ids === crowd.ids && !L().crowd!.taken; if (!b) return;
+  later(id, 1700, () => { if (!open()) return; S().write(id, b.ours, { channel: m.channel, auto: 'AI answers' }); /* a moment later: the text that arrives clears what he was about to do */ setTimeout(() => later(id, 2600, () => { if (!open()) return; types(id, b.his, () => { if (!open()) return; S().hear(id, b.his, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: 'yes' } } } : {})); }); }), 30); });
 }
 /** One text to several people. They answer one after the other, each like himself. {first} is filled in. */
 export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string, order?: string, /** Everybody who can comes, nobody is picked. */ every?: boolean, /** So many are needed. */ places?: number) {
