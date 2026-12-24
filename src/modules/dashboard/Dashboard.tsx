@@ -20,8 +20,9 @@ import { AddWidgetModal } from './AddWidgetModal';
 import { Popover } from './Popover';
 import { Summary } from './Summary';
 
-const BTN = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50';
-const SQUARE = cx(BTN, 'w-9 px-0');
+const BASE = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50';
+const BTN = `${BASE} px-3.5`;
+const SQUARE = `${BASE} w-9`;
 const ROW = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
 
 type Window = 'summary' | 'note' | 'send' | 'add' | null;

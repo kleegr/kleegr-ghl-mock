@@ -83,7 +83,7 @@ export function ShareRing({ share, size = 210 }: { share: number; size?: number 
 }
 
 /** Round steps for a scale that begins at zero. */
-function scale(max: number, steps = 5): number[] {
+function scale(max: number, steps = 7): number[] {
   if (max <= 0) return [0, 1000];
   const raw = max / steps;
   const ten = 10 ** Math.floor(Math.log10(raw));
@@ -107,7 +107,7 @@ export function LyingBars({ rows, className }: { rows: { label: string; value: n
         ))}
       </div>
       <div className="relative mt-3 h-4">
-        {marks.map((m, i) => <span key={m} className={cx('absolute -translate-x-1/2 text-xs text-ink-gray', marks.length > 6 && i % 2 === 1 && 'hidden xl:inline')} style={{ left: `${(m / end) * 100}%` }}>{tick(m)}</span>)}
+        {marks.map((m, i) => <span key={m} className={cx('absolute -translate-x-1/2 text-xs text-ink-gray', marks.length > 5 && i % 2 === 1 && 'hidden xl:inline')} style={{ left: `${(m / end) * 100}%` }}>{tick(m)}</span>)}
       </div>
     </div>
   );
