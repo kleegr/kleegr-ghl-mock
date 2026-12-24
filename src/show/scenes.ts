@@ -1,51 +1,103 @@
 /**
  * What the screen plays by itself while nobody touches it, on the real pages and with the real engine. Nothing here is a picture or a video:
- * every line is something the AI's hands can do (all the commands stand in COMMANDS.md), or the hand pressing what stands on the screen.
- * Each scene starts clean, in its own trade. A line that can't be done is left out and it goes on, so a scene never gets stuck.
+ * every line is something the AI's hands can do (all the commands stand in COMMANDS.md), somebody who writes from his phone, or the hand pressing what stands on the screen.
+ * Each story starts clean, in its own trade and at its own hour. A line that can't be done is left out and it goes on, so a story never gets stuck.
+ * The stories were thought out by the ideas lane (IDEAS-2.md, part 7): one press, and the rest goes by itself.
  */
-export type Beat =
+export interface Then { /** Not before this second of the story. */ at?: number; /** So many seconds nothing new afterwards, so that people can look. */ hold?: number; /** The big words below, from this moment on. Six words at most. */ line?: string }
+export type Beat = Then & (
   /** One of the AI's commands, with what it needs: { do: 'watch.open', with: { start: "can't come" } }. */
-  | { do: string; with?: Record<string, unknown>; hold?: number }
+  | { do: string; with?: Record<string, unknown> }
   /** The hand goes there and presses it: the words on the button, and near which other words when there are several. A data-tour name works too. */
-  | { press: string; near?: string; hold?: number }
+  | { press: string; near?: string }
+  /** The hand writes something into a field. */
+  | { fill: string; into: string }
+  /** A customer or a worker writes, one sees it being typed on his phone. */
+  | { writes: string; words: string; by?: 'sms' | 'whatsapp' | 'email' }
+  /** The hand takes this one out of the eight phones. */
+  | { take: string }
+  /** Puts somebody's phone beside the page. */
+  | { phone: string }
   /** Opens a page. */
-  | { go: string; hold?: number }
+  | { go: string }
   /** Goes on as soon as these words stand on the screen, after `most` seconds in any case. */
-  | { until: string; most?: number; hold?: number }
-  /** So many seconds nothing new, so that people can look. */
-  | { hold: number }
-  /** The small line at the bottom says this from now on. */
-  | { line: string };
+  | { until: string; most?: number }
+  /** The clock goes there at once, quietly: "Tuesday 11:59 AM". */
+  | { clock: string }
+  /** The businesses on top light up, one after the other. */
+  | { row: true }
+  /** Nothing but the words, or the time that passes. */
+  | { say?: true });
 export interface Scene {
   name: string;
   /** Its key in data/industries. One of his 16, ask before another one is used. */
   trade: string;
-  /** Stands big for a second while the business changes: "A staffing agency". And the line under it: "Monday, 6:10 AM". */
-  title: string; under?: string;
+  /** What one reads the whole time, so that one knows at once which business it is. */
+  title: string;
+  /** The hour it plays at, and the first words: "Sunday 9:20 PM". Nothing = now. */
+  when?: string;
   /** The page it begins on. Nothing = the first page. */
-  at?: string;
+  page?: string;
+  /** Whose automation goes step after step, at a pace one can follow. */
+  star?: string;
+  /** Two stories that take turns: the first one plays in the odd rounds, the second one in the even ones. */
+  turn?: 1 | 2;
+  /** How long it takes, in seconds. */
+  long: number;
   beats: Beat[];
 }
 
 export const SCENES: Scene[] = [
-  {
-    name: 'staffing, 6:10 AM', trade: 'staffing', title: 'A staffing agency', under: 'Monday, 6:10 AM', at: '/special', beats: [
-      { hold: 3 },
-      { do: 'watch.open', with: { start: "can't come" } },
-      { until: 'press Take', most: 22, hold: 2.5 },
-      { press: 'Take', hold: 4 },
-      { press: 'Send', near: 'Joel Klein', hold: 4 },
-      { go: '/special', hold: 4 },
-    ],
-  },
-  {
-    name: 'construction, the sink', trade: 'construction', title: 'A construction company', under: 'Sunday, 9:20 PM', at: '/special', beats: [
-      { hold: 3 },
-      { do: 'watch.open', with: { start: 'changes his mind' } },
-      { until: 'only you know the price', most: 22, hold: 2 },
-      { press: '$1,900', hold: 1 },
-      { until: 'Signed', most: 16, hold: 5 },
-      { go: '/special', hold: 4 },
-    ],
-  },
+  { name: 'contractors, the sink', trade: 'construction', title: 'Contractors', when: 'Sunday 9:20 PM', page: '/special', star: 'Shmuel Weiss', long: 37, beats: [
+    { line: 'Sunday, 9:20 PM.' },
+    { at: 2.5, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
+    { at: 6, line: 'He has an answer already.' },
+    { at: 10.5, press: 'Write the price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign' },
+    { until: '$39,850', most: 9, line: 'Signed. $39,850.', hold: 3 },
+    { at: 22, press: 'Move', near: 'Sink', hold: 0.7 }, { press: 'A day', hold: 0.7 }, { press: 'Move it and tell them' },
+    { at: 27, line: 'Everybody knows. Nobody called.' },
+  ] },
+  { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/special', star: 'Hershy Braun', long: 31, beats: [
+    { line: 'Monday, 6:10 AM.' },
+    { at: 2.5, writes: 'Hershy Braun', words: "my back, I can't today", by: 'whatsapp' },
+    { at: 4.5, line: "One can't come." }, { at: 7, line: 'Eight asked. In one second.' },
+    { at: 15, take: 'Zalmen Fischer', line: 'Full again.' },
+    { at: 21, go: '/conversations', line: 'The client hears who comes instead.' }, { do: 'draft.send' },
+  ] },
+  { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', long: 46, beats: [
+    { line: 'Monday, 4 PM. The cabinets are in.' },
+    { at: 4, press: 'Mark Cabinets as done' },
+    { at: 9, until: '$25,', most: 5, line: 'Paid. Before the truck was gone.' },
+    { at: 14, line: 'What do you still write on paper?', hold: 1.6 },
+    { at: 17.5, line: '\u201cMy dumpsters. Which house, what size.\u201d', hold: 1.4 },
+    { do: 'part.make', with: { name: 'Dumpsters', fields: 'House; Customer: customer; Size: 10 yard, 20 yard, 30 yard; Comes: date; Picked up: yes/no', rows: 'Weiss | Shmuel Weiss | 20 yard | Wednesday | no ; Moskowitz | Chany Moskowitz | 30 yard | Thursday | no', where: 'menu' } },
+    { at: 23, line: "That wasn't there a minute ago." },
+    { at: 27, do: 'part.make', with: { name: 'Dumpsters out now', kind: 'counter', from: 'Dumpsters', only: 'Picked up: no', where: 'dashboard' }, hold: 3 },
+    { at: 32, do: 'list.remind', with: { list: 'Dumpsters', field: 'Comes', days: '1', to: 'customer', words: 'Hi {first}, the dumpster comes tomorrow morning. Please keep the driveway free.' }, line: 'And it texts by itself.' },
+    { at: 35.5, phone: 'Shmuel Weiss' }, { clock: 'Tuesday 11:59 AM', line: 'Tuesday, noon. Nobody pressed anything.' },
+  ] },
+  { name: 'home services, no heat', trade: 'home-services', title: 'Home services', when: 'Monday 5:50 AM', page: '/watch', turn: 1, long: 41, beats: [
+    { line: 'Monday, 5:50 AM.' },
+    { at: 2.5, do: 'watch.open', with: { start: 'no heat' } },
+    { at: 7, line: "Everybody's asleep." },
+    { until: 'running now', most: 12, line: "It's warm. Nobody drove.", hold: 4 },
+    { at: 19, go: '/special', line: 'This boiler broke twice.' },
+    { at: 24, press: 'Write the claim', line: 'The claim is out.' },
+    { until: 'pay nothing', most: 10, line: 'The maker pays.' },
+  ] },
+  { name: 'electricians, the permit', trade: 'electricians', title: 'Electricians', page: '/special', turn: 2, long: 31, beats: [
+    { line: 'Monday the power goes off.' }, { at: 5, line: 'And the permit?' },
+    { at: 8, press: 'Ask the town now' }, { until: 'approved', most: 12, line: 'Approved. Everybody knows.' },
+  ] },
+  { name: 'insurance, one million short', trade: 'insurance', title: 'Insurance', page: '/special', turn: 1, long: 30, beats: [
+    { line: "He's one million short." },
+    { at: 5, press: 'Raise it to', line: 'You press once.' },
+    { until: 'Done, Carlos', most: 16, line: 'Asked. Signed. Sent.', hold: 3 },
+    { at: 23, row: true, line: 'Which one is yours?' },
+  ] },
+  { name: 'property managers, the painter', trade: 'property-management', title: 'Property managers', page: '/special', turn: 2, long: 31, beats: [
+    { line: 'Two tenants. No painter.' }, { at: 5, press: 'Set the painter', line: 'One press.', hold: 5 },
+    { at: 13, press: 'Apartment 1B', hold: 1 }, { press: 'Another 12' }, { until: 'Another year together', most: 9, line: 'Another year. Signed.', hold: 3 },
+    { at: 26, row: true, line: 'Which one is yours?' },
+  ] },
 ];

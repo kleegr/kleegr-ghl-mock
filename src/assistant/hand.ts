@@ -75,9 +75,11 @@ function follow() {
   }; step();
 }
 
-export const Hand: HandApi & { use: (r: () => HTMLElement) => void } = {
+export const Hand: HandApi & { use: (r: () => HTMLElement) => void; tap: (t: Target) => Promise<boolean> } = {
   use: (r) => { root = r; },
   async point(t) { return !!(await reach(t)); },
+  /** Only for the eye: the finger goes there and one sees the press, but nothing is pressed. */
+  async tap(t) { const e = await reach(t); if (!e) return false; await wait(60 / Speed.k); ripple(); await wait(160 / Speed.k); return true; },
   async click(t) { const e = await reach(t); if (!e) return false; await wait(60 / Speed.k); press(e); await wait(90 / Speed.k); return true; },
   async fill(t, value) {
     await until(t); const e = field(t); if (!e) return false; await reach(e); ripple(); e.focus({ preventScroll: true });
