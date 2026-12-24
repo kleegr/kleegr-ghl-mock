@@ -9,7 +9,7 @@ import { spoken } from '@/store/base';
 import { openThings, talkWith, useLive, wouldSay } from './live';
 import { better, people } from './think';
 import { hash, low, personOf } from './who';
-import { callVoice } from './voice';
+import { callVoice, openVoice } from './voice';
 import { click, quiet, ring } from './sound';
 import { either, timesIn } from './times';
 import { withUs } from '@/data/answers';
@@ -72,7 +72,7 @@ export function roleOf(id: ID, about = ''): string {
 export async function callOut(contactId: ID, o: { by?: By; about?: string; lines?: string[]; wa?: boolean } = {}): Promise<LiveCall['id']> {
   const c = contact(contactId); if (!c) return ''; hangUp(); const id = `live_${++seq}`, by = o.by ?? 'you', p = personOf(c);
   useCall.setState({ open: true, call: { id, contactId, way: 'out', by, state: 'rings', lines: [], voice: false, muted: false, held: false, guest: false, did: [], about: o.about ?? '', wa: o.wa } }); useLive.getState().show(contactId, o.wa ? 'whatsapp' : undefined); ring('out');
-  const wantsVoice = by === 'you' && callVoice.now ? callVoice.now.open(voiceFor(id, roleOf(contactId, reasonsFor(c, o.about)[0]?.say ?? o.about), HELLO[p.manner], p.voice)).catch(() => false) : Promise.resolve(false);
+  const wantsVoice = by === 'you' && callVoice.now ? openVoice(voiceFor(id, roleOf(contactId, reasonsFor(c, o.about)[0]?.say ?? o.about), HELLO[p.manner], p.voice)) : Promise.resolve(false);
   await wait(3000 + hash(contactId) * 14); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
   if (!(await say(id, 'caller', HELLO[p.manner]))) return id;
   if (by === 'you' && !o.lines?.length) return id;      // his turn
@@ -121,7 +121,7 @@ export async function callIn(contactId: ID, o: { why?: string; answered?: By | '
   useCall.setState({ open: true, call: { id, contactId, way: 'in', by: by === 'nobody' ? 'office' : by, state: 'rings', lines: [], voice: false, muted: false, held: false, guest: !!o.guest, did: [], about: '', why: o.why, wa: o.wa } }); useLive.getState().show(contactId, o.wa ? 'whatsapp' : undefined); ring('in');
   if (by === 'you') { await wait((s.phoneRules?.timeout ?? 20) * 1000); if (on(id) && now()!.state === 'rings') await nobody(id, o.why); return id; }
   if (by === 'nobody') { await wait(6500); if (on(id)) await nobody(id, o.why); return id; }
-  const wantsVoice = o.guest && by === 'ai' && callVoice.now ? callVoice.now.open(voiceFor(id, officeRole(), greet, 'woman')).catch(() => false) : Promise.resolve(false);
+  const wantsVoice = o.guest && by === 'ai' && callVoice.now ? openVoice(voiceFor(id, officeRole(), greet, 'woman')) : Promise.resolve(false);
   await wait(4200); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
   if (o.lines?.length) { for (const l of o.lines) { if (!(await say(id, l.who, l.text))) return id; } note(o.why ?? ''); const at = [...o.lines].reverse().find((l) => l.who === 'us' && /you'?re in|see you|booked/i.test(l.text)); if (at) await book(id, at.text); if (on(id)) finish('done'); return id; }
   const menu = s.phoneRules?.menu ?? []; if (menu.length > 1) { if (!(await say(id, 'us', `Thank you for calling ${s.account.name}. ${menu.map((m) => `Press ${m.key} ${m.words}.`).join(' ')}`))) return id; if (o.guest) { patch({ menu: true }); return id; } const key = menu.find((m) => /new|appoint|book/i.test(m.words)) ?? menu[0]; if (!(await say(id, 'caller', `Pressed ${key.key}`, false))) return id; }
@@ -129,7 +129,7 @@ export async function callIn(contactId: ID, o: { why?: string; answered?: By | '
   const why = o.why ?? personOf(c).asks; void (async () => { if (await say(id, 'caller', spokenWell(why))) await ourTurn(id, why); })(); return id;
 }
 /** The visitor takes the call that's ringing. */
-export async function pickUp() { const c = now(); if (!c || c.state !== 'rings') return; quiet(); click(); patch({ state: 'talks', since: performance.now(), by: 'you' }); const p = personOf(contact(c.contactId)!); if (callVoice.now && (await callVoice.now.open(voiceFor(c.id, roleOf(c.contactId, c.why).replace('Somebody from there calls you, and you pick up the phone.', `You call them. You say: ${c.why ?? p.asks}`), c.why ?? p.asks, p.voice)).catch(() => false))) { patch({ voice: true }); return; } await say(c.id, 'caller', spokenWell(c.why ?? p.asks)); }
+export async function pickUp() { const c = now(); if (!c || c.state !== 'rings') return; quiet(); click(); patch({ state: 'talks', since: performance.now(), by: 'you' }); const p = personOf(contact(c.contactId)!); if (callVoice.now && (await openVoice(voiceFor(c.id, roleOf(c.contactId, c.why).replace('Somebody from there calls you, and you pick up the phone.', `You call them. You say: ${c.why ?? p.asks}`), c.why ?? p.asks, p.voice)))) { patch({ voice: true }); return; } await say(c.id, 'caller', spokenWell(c.why ?? p.asks)); }
 /** Our phone AI's turn: it answers out of the account, offers times, books, says goodbye. The other side goes on by itself unless it's the visitor. */
 async function ourTurn(id: string, heard: string, turn = 0): Promise<void> {
   const c = now(); if (!c || !on(id)) return; const s = S(), agent = s.voiceAgents.find((a) => a.published) ?? s.voiceAgents[0], ours = saidBy('us'), first = ours.length <= 1; let line = '', bye = false;

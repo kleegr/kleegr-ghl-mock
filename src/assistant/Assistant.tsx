@@ -15,7 +15,7 @@ import { near } from './trades';
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
 let panel: Panel | null = null, asked = false;
 /** A test puts its own line and brain in here before the page starts. */
-interface Stand { line: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void }
+interface Stand { line: Line; phone?: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void }
 export function Assistant() {
   const go = useNavigate(), at = useLocation(), path = useRef('/'), nav = useRef(go);
   path.current = at.pathname; nav.current = go;
@@ -31,7 +31,7 @@ export function Assistant() {
       Ear.speaks = () => Math.max(talk.line.level(), talk.phone?.level() ?? 0); Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();
       addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });
       addEventListener('kl-hold', (e) => talk.still(!!(e as CustomEvent).detail));
-      hangIn(talk, useStore.getState); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); Object.assign(window, { klTalk: talk, klHear: Ear }); if (stand) Object.assign(window, { klStore: useStore });
+      hangIn(talk, useStore.getState, stand?.phone); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); Object.assign(window, { klTalk: talk, klHear: Ear }); if (stand) Object.assign(window, { klStore: useStore });
     });
   }, []);
   return null;

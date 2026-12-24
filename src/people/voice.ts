@@ -15,3 +15,9 @@ export interface CallVoice {
   hush?: () => void;
 }
 export const callVoice = { now: null as CallVoice | null, use(v: CallVoice | null) { this.now = v; } };
+/** Opens the line for a call, and never lets a phone ring forever: a microphone nobody allowed or a dead net counts as no voice, and a line that comes too late is closed again. */
+export function openVoice(c: VoiceCall, most = 9000): Promise<boolean> {
+  const v = callVoice.now; if (!v) return Promise.resolve(false); let late = false;
+  const open = v.open({ ...c, heard: (t, d) => { if (!late) c.heard(t, d); }, spoken: (t, d) => { if (!late) c.spoken(t, d); }, ended: (why) => { if (!late) c.ended(why); } }).then((ok) => { if (ok && late) v.close(); return ok; }, () => false);
+  return Promise.race([open, new Promise<boolean>((r) => setTimeout(() => r(false), most))]).then((ok) => { late = !ok; return ok; });
+}

@@ -3,7 +3,7 @@ import { useStore } from '@/store/useStore';
 import { fullName } from './people';
 import { ask } from './brain';
 import { clean } from './mind';
-import { LiveLine } from './line';
+import { LiveLine, type Line } from './line';
 import type { Talk } from './talk';
 import type { Store } from './types';
 
@@ -11,8 +11,8 @@ import type { Store } from './types';
 const VOICES = { woman: 'coral', man: 'ash', office: 'sage' } as const, BYE = /\b(bye|good ?bye|talk to you|have a good (day|one))\b/i;
 const HOW = { woman: 'A normal woman on the phone at home, warm, a little busy. Not acting.', man: 'A normal man on the phone at work, warm, a little busy. Not acting.', office: 'A friendly office voice on the phone, clear and calm.' } as const;
 
-export function hangIn(talk: Talk, store: () => Store): void {
-  const line = (talk.phone = new LiveLine()); let sound: AudioContext | null = null, playing: AudioBufferSourceNode | null = null, t: ReturnType<typeof setTimeout> | undefined;
+export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine()): void {
+  talk.phone = line; let sound: AudioContext | null = null, playing: AudioBufferSourceNode | null = null, t: ReturnType<typeof setTimeout> | undefined;
   callVoice.use({
     async open(c) {
       await talk.away(who(), false); let mine = '', his = '', bye = false, over = false; const last = (s: string) => clean(s, 600);
