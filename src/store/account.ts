@@ -10,6 +10,7 @@ import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { settingsFor } from './settings';
 import { cardsFor } from './cards';
+import { madeAhead, makeAhead } from './ahead';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 import { workMailOf } from '@/data/addresses';
 
@@ -59,6 +60,11 @@ export interface AccountSlice {
 
 let n = 0;
 
+/** Everything a business has, out of its plan, with his name in it. */
+const dataOf = (plan: BusinessPlan) => { const kit = industryOf(plan.kit), ours = kit && planOf(kit); return saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []); };
+const aheadName = (p: BusinessPlan) => `${p.kit}|${p.name}|${p.owner}|${p.town}|${p.trade}`;
+export const planAhead = (part: () => Partial<BusinessPlan>) => makeAhead(() => { const plan = completePlan(part()); return { of: aheadName(plan), data: dataOf(plan) }; });
+
 export const accountSlice = (set: Set, get: Get): AccountSlice => {
   /** The steps he changed by hand belong to his business from now on. */
   const keepBoard = (p?: Pipeline) => (p && p.id === get().pipelines[0]?.id ? { plan: { ...get().plan, board: { name: p.name, steps: p.stages.map((s) => s.name) } } } : {});
@@ -74,7 +80,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
     fitBusiness: (part, o) => {
       if (o?.anew) setClock();
       const was = get(), plan = completePlan(o?.anew || was.plan === HOME_PLAN ? part : { ...was.plan, ...part }), kit = industryOf(plan.kit), ours = kit && planOf(kit),
-        next = saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []);      // a ready trade says his name, not ours
+        next = ((o?.anew && madeAhead(aheadName(plan))) || dataOf(plan)) as Record<string, unknown>;      // a ready trade says his name, not ours
       if (!o?.anew) {
         const old = was as unknown as Record<string, unknown>;
         for (const [key, list] of Object.entries(next)) {

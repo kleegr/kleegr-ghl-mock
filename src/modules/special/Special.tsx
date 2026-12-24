@@ -15,12 +15,12 @@ import { shownStyle, useShown } from './shown';
 
 export function Special() {
   const x = useIndustry(), lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices);
-  const box = useRef<HTMLDivElement>(null), lit = useShown((s) => s.ids); useEffect(follow, []); useEffect(() => { if (box.current) box.current.scrollTop = 0; }, [x?.key]);
+  const box = useRef<HTMLDivElement>(null), lit = useShown((s) => s.ids); useEffect(follow, []);
   const data = useMemo(() => { const s = useStore.getState(); return { bad: clashes(x, s), numbers: figures(x, s) }; }, [x, lists, contacts, estimates, invoices]);
   if (!x) return <div className="p-8 text-sm text-ink-gray">Say what your business does, and what only you have stands here.</div>;
   const v = x.special, below = v.below?.(rowsOf(useStore.getState()));
   return (
-    <div ref={box} data-tour="special" onClickCapture={(e) => { useShown.getState().rest(); const b = (e.target as HTMLElement).closest?.('button'), at = b?.closest<HTMLElement>('[data-talk]')?.dataset.talk, box = at && !b?.closest('aside') ? b?.closest<HTMLElement>('[data-part]')?.dataset.part : undefined; if (b && b.dataset.press !== 'Take' && (at || b.dataset.press)) begin(at, false, box); }} className="h-full overflow-y-auto">
+    <div key={x.key} ref={box} data-tour="special" onClickCapture={(e) => { useShown.getState().rest(); const b = (e.target as HTMLElement).closest?.('button'), at = b?.closest<HTMLElement>('[data-talk]')?.dataset.talk, box = at && !b?.closest('aside') ? b?.closest<HTMLElement>('[data-part]')?.dataset.part : undefined; if (b && b.dataset.press !== 'Take' && (at || b.dataset.press)) begin(at, false, box); }} className="h-full overflow-y-auto">
       {lit.length > 0 && <style>{shownStyle(lit)}</style>}
       <h1 className="sr-only">{v.name}</h1>
       <div className="mx-auto max-w-[1500px] space-y-5 p-5">

@@ -7,6 +7,7 @@ import { clashes, figures, findIndustry, industryOf, planOf, INDUSTRIES, type In
 import { rowsOf } from '@/data/industries/kit';
 import { trade } from '@/data/industries/fits';
 import type { ID, OwnList } from '@/types';
+import { planAhead } from './account';
 import { useStore } from './useStore';
 
 const S = () => useStore.getState();
@@ -18,6 +19,8 @@ export function openIndustry(said: string, own: { name?: string; owner?: string;
   setClock(); // first today, then his days: they count from now, also when the last one was somewhere in next week
   const mine = Object.fromEntries(Object.entries(own).filter(([, v]) => v)); S().fitBusiness({ ...planOf(x), ...mine }, { anew: true }); just = Object.values(own).some(Boolean) ? undefined : { key: x.key, rev: S().demoRevision, messages: S().messages, lists: S().lists, plan: S().plan, clock: S().clock, at: performance.now() }; return x;
 }
+/** Gets this one ready while something else is on the screen. */
+export const readyIndustry = (key: string) => { const x = industryOf(key); if (x) planAhead(() => planOf(x)); };
 export const nowIndustry = () => industryOf(S().plan.kit);
 /** For a screen: the trade that's open. */
 export const useIndustry = () => industryOf(useStore((s) => s.plan.kit));
