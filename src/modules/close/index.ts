@@ -1,0 +1,19 @@
+/** How the rest opens the close: `closing.open({ way: 'link', phone })`. What he says about himself goes onto that page and nowhere else. */
+import { digits, isMail, isPhone, phoneLook, useClose, type Typed } from './state';
+
+export interface Way { way?: 'link' | 'type' | 'code'; name?: string; phone?: string; email?: string }
+export const PATH = '/free-demo';
+const says = (v?: string) => String(v ?? '').trim();
+export const closing = {
+  open({ way = 'code', name, phone, email }: Way = {}): string {
+    const tel = digits(says(phone)), mail = says(email).toLowerCase().replace(/\s+at\s+/, '@').replace(/\s+dot\s+/g, '.').replace(/\s/g, ''), okTel = isPhone(tel), okMail = isMail(mail), p: Partial<Typed> = {};
+    if (says(name)) p.name = says(name); if (okTel) p.phone = tel; if (okMail) p.email = mail; if (way === 'link' && (okTel || okMail)) { p.to = okTel ? tel : mail; p.by = okTel ? 'text' : 'email'; }
+    const s = useClose.getState(); s.put({ ...p, wanted: Date.now(), step: way === 'type' ? (s.step === 'about' || s.step === 'when' ? s.step : 'who') : 'ways' });
+    if ((says(phone) && !okTel) || (says(email) && !okMail)) return 'The page is open, but that number or address isn\'t complete. He says it again or types it in';
+    if (way === 'type') return 'The page is open for him to fill in: name, phone, email, his business, a time. He presses Book himself';
+    return p.to ? `${okTel ? phoneLook(tel) : mail} stands there. He looks at it and presses Send it himself` : 'Three ways stand there: right here, the link by text or email, or the code to scan';
+  },
+  close() { useClose.getState().clear(); useClose.getState().put({ wanted: -Date.now() }); },
+};
+/** Told to whoever listens, without his number in it. */
+export const told = (ok: boolean, what: string) => window.dispatchEvent(new CustomEvent('kl-close', { detail: { ok, what } }));

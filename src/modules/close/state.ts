@@ -4,8 +4,8 @@ import { create } from 'zustand';
 export interface Typed { name: string; phone: string; email: string; to: string; by: 'text' | 'email'; workers: string; trade: string; system: string; at: string }
 export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent';
 const empty: Typed = { name: '', phone: '', email: '', to: '', by: 'text', workers: '', trade: '', system: '', at: '' };
-export const useClose = create<Typed & { step: Step; touched: number; put: (p: Partial<Typed & { step: Step }>) => void; clear: () => void }>()((set) => ({
-  ...empty, step: 'ways', touched: Date.now(),
+export const useClose = create<Typed & { step: Step; touched: number; /** Somebody asked for the page just now. */ wanted: number; put: (p: Partial<Typed & { step: Step; wanted: number }>) => void; clear: () => void }>()((set) => ({
+  ...empty, step: 'ways', touched: Date.now(), wanted: 0,
   put: (p) => set({ ...p, touched: Date.now() }),
   clear: () => set({ ...empty, step: 'ways', touched: Date.now() }),
 }));
