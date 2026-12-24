@@ -14,6 +14,7 @@ import { click, quiet, ring } from './sound';
 import { either, timesIn } from './times';
 import { withUs } from '@/data/answers';
 import { hellos, reasonsFor } from './reasons';
+import { sendsPaper } from './papers';
 
 export type By = /** the visitor himself, with his voice or his finger */ 'you' | /** our AI on the phone */ 'ai' | /** one of the office people */ 'office';
 export interface Line { who: 'caller' | 'us'; text: string }
@@ -79,7 +80,7 @@ export async function callOut(contactId: ID, o: { by?: By; about?: string; lines
   const ours = o.lines?.length ? o.lines : outLines(c, o.about); void playOut(id, ours); return id;
 }
 async function playOut(id: string, ours: string[]) {
-  for (const l of ours) { if (!(await say(id, 'us', l))) return; const t = await theirs(id, l); if (now()?.way === 'out') patch({ got: now()?.got ?? t.about }); else note(t.about); await wait(350); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (t.bye) break; }
+  for (const l of ours) { if (!(await say(id, 'us', l))) return; const t = await theirs(id, l); if (now()?.way === 'out') patch({ got: /^sends the new/.test(t.about) ? t.about : now()?.got ?? t.about }); else note(t.about); await wait(350); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (t.bye) break; }
   if (on(id)) { if (await say(id, 'us', 'Thank you. Have a good day!')) await say(id, 'caller', 'You too, bye.'); if (on(id)) finish('done'); }
 }
 /** What our side says when nobody wrote it down. */
@@ -96,7 +97,7 @@ export async function talk(words: string) {
   if (c.menu) { const m = S().phoneRules.menu, key = m.find((x) => w.includes(x.key)) ?? m[0]; patch({ menu: false }); if (await say(id, 'caller', `Pressed ${key.key}`, false)) { note(key.words.replace(/^(for|about) /, '')); await say(id, 'us', S().voiceAgents[0]?.greeting ?? 'How can I help?'); } return; }
   if (c.guest) { if (await say(id, 'caller', w, false)) void ourTurn(id, w); return; }
   if (!(await say(id, 'us', w, false))) return; if (c.way === 'out' && !/^(hi|hello)[^a-z]*\w*[.!]?$/i.test(w)) { const p = contact(c.contactId), why = p && hellos(p, c.about).find((x) => w.toLowerCase().includes(x.say.toLowerCase().slice(0, 24))); if (!c.lines.some((l) => l.who === 'us')) patch({ about: why ? why.about : `"${gist(w)}"` }); }
-  const t = await theirs(id, w); if (c.way === 'out') patch({ got: now()?.got ?? (/^(is fine|said (goodbye|thanks)|ended|nothing else)$/.test(t.about) ? undefined : t.about) }); else note(t.about); if (!(await say(id, 'caller', t.text))) return; if (t.time && !withUs(contact(c.contactId)?.tags ?? [])) await book(id, t.time); if (t.bye && on(id)) { await wait(500); finish('done'); }
+  const t = await theirs(id, w); if (c.way === 'out') patch({ got: /^sends the new/.test(t.about) ? t.about : now()?.got ?? (/^(is fine|said (goodbye|thanks)|ended|nothing else)$/.test(t.about) ? undefined : t.about) }); else note(t.about); if (!(await say(id, 'caller', t.text))) return; if (t.time && !withUs(contact(c.contactId)?.tags ?? [])) await book(id, t.time); if (t.bye && on(id)) { await wait(500); finish('done'); }
 }
 /** "a boiler tune-up", but "drain cleaning". */
 const oneOf = (x: string) => (/(ing|s|work|service|care|help)$/i.test(x) ? x : `${/^[aeiou]/i.test(x) ? 'an' : 'a'} ${x}`);
@@ -171,6 +172,8 @@ function finish(why: string) {
   const c = now(); if (!c || c.state === 'over') return; quiet(); if (c.voice) callVoice.now?.close(); callVoice.now?.hush?.(); click(); const s = S(), p = contact(c.contactId), seconds = c.since ? Math.max(6, Math.round((performance.now() - c.since) / 1000), Math.round(c.lines.reduce((t, l) => t + l.text.length, 0) / 13)) : 0, name = p ? `${p.firstName} ${p.lastName}`.trim() : 'Somebody', lines = c.now ? [...c.lines, c.now] : c.lines; let callId: ID | undefined;
   const summary = c.way === 'out' && p && c.state === 'talks' ? `Called ${name}${c.about ? (c.about.startsWith('"') ? `: ${c.about}` : ` about ${c.about}`) : ''}.${c.booked ? ` ${p.firstName || name} takes ${spoken(c.booked)}.` : c.got && !/^(is fine|said goodbye|ended)$/.test(c.got) ? ` ${p.firstName || name} ${c.got}.` : ''}` : why === 'nobody' ? `${name} called and nobody picked up.` : `${name} ${c.booked ? `takes ${spoken(c.booked)}.` : c.about ? `${/^(asked|took|said|wants|is|can|will|gave|sends|did|paid|confirmed|accepted|comes|waits|nothing|mornings)/.test(c.about) ? c.about : `called about: ${gist(c.about)}`}.` : lines.length > 1 ? 'talked with us.' : 'hung up.'}${c.why && c.booked ? ` It was about: ${gist(c.why)}.` : ''}`;
   if (p) { if (why === 'nobody') { const m = lines.filter((l) => l.who === 'caller').map((l) => l.text).join(' '); const k = s.missCall(c.contactId, m || undefined); callId = k.id; if (m || c.wa) s.updateCall(k.id, { ...(m ? { durationSec: 0, lines, summary, did: ['Left a message'] } : {}), wa: c.wa }); } else if (c.state === 'talks') { const k: Call = s.addCall({ contactId: c.contactId, direction: c.way === 'out' ? 'outbound' : 'inbound', ai: c.by === 'ai', answeredBy: c.by === 'ai' ? s.voiceAgents[0]?.id : 'u_me', durationSec: seconds, lines: s.phoneRules?.record === false ? undefined : lines, summary, did: c.did, wa: c.wa }); callId = k.id; const a = s.voiceAgents[0]; if (c.booked && (c.by !== 'ai' || a?.textAfter !== false)) s.write(c.contactId, `Hi ${p.firstName || p.lastName}, you're in for ${spoken(c.booked)}. See you then! ${s.account.name}`, { channel: 'sms', auto: c.by === 'ai' ? 'AI on the phone' : 'After the call' }); } }
+  // he said he sends the new card: a moment after the call it's there. With a real voice we go by what was said
+  if (p && c.state === 'talks' && (/^sends the new/.test(c.got ?? '') || (c.voice && lines.some((l) => l.who === 'us' && /card|insurance|paper/i.test(l.text)) && lines.some((l) => l.who === 'caller' && /\b(picture|photo|send)\b/i.test(l.text))))) sendsPaper(c.contactId, 'sms', 3800);
   const over: LiveCall = { ...c, lines, now: undefined, state: 'over', seconds, ended: why }; useCall.setState({ call: over, last: { ...over, summary, callId } });
   setTimeout(() => { if (now()?.id === c.id) useCall.setState({ call: null, open: false }); }, 4200);
 }

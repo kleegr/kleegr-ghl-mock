@@ -105,6 +105,8 @@ export interface Message {
   draft?: boolean;
   /** A suggested answer that gives him this hour: sent, it stands on the calendar. */
   takes?: number;
+  /** A picture of his new card or insurance paper: what it is, where it stands in the lists, the date it had and the new one. done = the new date is in. */
+  paper?: { thing: string; name: string; list: ID; row: ID; field: ID; was: string; until: string; done?: 'in' };
   /** A line about something that happened, not a message. */
   event?: 'appointment' | 'invoice' | 'estimate' | 'document' | 'deal' | 'job' | 'review' | 'ticket' | 'form';
   /** What the line or the button belongs to. */

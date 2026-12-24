@@ -5,7 +5,7 @@ export interface TalkSlice {
   /** Writes to a customer, in the chat that's there or a new one. auto = the name of what wrote it by itself. */
   write: (contactId: ID, body: string, o?: { channel?: Channel; subject?: string; auto?: string; by?: ID; draft?: boolean; ref?: Message['ref']; event?: undefined; attachments?: string[]; replyTo?: ID; forwarded?: boolean }) => Message | undefined;
   /** The customer writes. Everything that waits for an answer notices it. */
-  hear: (contactId: ID, body: string, o?: { channel?: Channel; voice?: number; subject?: string; replyTo?: ID; status?: ID }) => Message;
+  hear: (contactId: ID, body: string, o?: { channel?: Channel; voice?: number; subject?: string; replyTo?: ID; status?: ID; attachments?: string[]; paper?: Message['paper'] }) => Message;
   /** A line in the chat about something that happened: booked, paid, signed. */
   happened: (contactId: ID, event: NonNullable<Message['event']>, body: string, ref?: { kind: FocusKind; id: ID }) => void;
   /** Sends what the AI wrote, as it is or changed. */
@@ -54,7 +54,7 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
   const me = () => get().users.find((u) => u.isCurrentUser)?.id;
   return {
     write: (contactId, body, o = {}) => { const words = body.trim(); if (!words || !get().contacts.some((c) => c.id === contactId)) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded }); },
-    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status }); if (o.status) set((s) => ({ statuses: s.statuses.map((x) => (x.id === o.status ? { ...x, replies: [...x.replies, { contactId, at: m.createdAt, words: m.body }] } : x)) })); get().heard(contactId, m); get().ticketHears(contactId, m); return m; },
+    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status, attachments: o.attachments, paper: o.paper }); if (o.status) set((s) => ({ statuses: s.statuses.map((x) => (x.id === o.status ? { ...x, replies: [...x.replies, { contactId, at: m.createdAt, words: m.body }] } : x)) })); get().heard(contactId, m); get().ticketHears(contactId, m); return m; },
     happened: (contactId, event, body, ref) => { if (get().contacts.some((c) => c.id === contactId)) post(contactId, { direction: 'outbound', event, body, ref }); },
     sendDraft: (id, words) => { const m = get().messages.find((x) => x.id === id); if (!m?.draft) return; const who = get().conversations.find((c) => c.id === m.conversationId)?.contactId, cal = get().calendars[0];
       // the answer says "you're in for Monday at 9": then he is, on the calendar too

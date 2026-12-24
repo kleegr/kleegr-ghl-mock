@@ -13,6 +13,7 @@ import { better, people } from './think';
 import { hash, personOf } from './who';
 import { ping, swoosh } from './sound';
 import { mailOf } from '@/data/addresses';
+import { phone as toPapers, sendsPaper } from './papers';
 
 export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
@@ -105,6 +106,7 @@ export function writes(id: ID, words: string, o: { channel?: Channel; voice?: nu
     if (o.at_once || !people.pace) send(); else { drop(id); types(id, words, send); }
   });
 }
+toPapers.his = (id) => useLive.getState().mine === id; toPapers.seen = (id, ch) => { const l = useLive.getState(); if (!l.mine) l.show(id, appOf(ch)); swoosh(); };
 const bump = (id: ID) => useLive.setState((s) => (s.phone?.contactId === id ? { phone: { ...s.phone, n: s.phone.n + 1 } } : {}));
 
 // ── a message arrives ─────────────────────────────────────────────────────
@@ -121,7 +123,7 @@ function arrives(m: Message) {
   const p = personOf(c), all = talkWith(id).filter((x) => !x.event && x.channel !== 'call'), said = all.filter((x) => x.direction === 'inbound').map((x) => x.body), sinceUs = all.filter((x) => x.direction === 'outbound' && x.auto).length; if (m.auto && sinceUs > 14) return;
   const a = answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) return;
   const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
-  const says = () => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); } }); }); };
+  const says = () => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); if (/^sends the new/.test(a.about)) sendsPaper(id, m.channel, 2600); } }); }); };
   if (a.deed && a.deed.do !== 'confirm') {
     const d = a.deed; later(id, start, () => { if (!still(m)) return; L().setSheet(id, { kind: d.do, id: d.id, step: 0 }); });
     later(id, start + 1500, () => { if (!still(m)) return; const pick = hash(id) % 3; L().setSheet(id, { kind: d.do, id: d.id, step: 1, pick }); });

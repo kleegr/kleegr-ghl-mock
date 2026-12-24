@@ -5,6 +5,7 @@ import { bare, fullName } from '@/assistant/people';
 import { focus } from '@/assistant/hands/screen';
 import { be, guest, guestSays, talkWith, useLive, writes, type App } from './live';
 import { callIn, callOut, hangUp, pickUp, talk, useCall, type Line } from './call';
+import { long, takePaper, waiting } from './papers';
 import { personOf } from './who';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|true|sure|ok|1)/i.test(str(v));
@@ -16,6 +17,9 @@ const open = async (c: Ctx, p: Contact) => { const v = chat(c, p.id); if (v) awa
 
 export const commands: Command[] = [
   { name: 'crowd.close', does: 'puts the phones of the people who were asked away', looks: true, run() { live().closeCrowd(); return { did: 'the phones are away' }; } },
+
+  { name: 'paper.put-in', does: 'somebody sent a picture of his new card or insurance paper: puts the new date into his records. Only when he says yes to it, and only when a picture came', needs: { 'who?': 'whose card, when more than one is waiting' },
+    run(a, c) { const l = waiting(str(a.who) ? c.find(str(a.who)).id : undefined), m = l[0]; if (!m?.paper) throw new Problem('Nobody sent a new card or paper that waits.'); if (l.length > 1 && !str(a.who)) throw new Problem(`${l.length} are waiting: ${l.map((x) => x.paper!.name).join(', ')}. Which one?`); const p = m.paper; takePaper(m.id); return { did: `${p.name}'s ${p.thing.toLowerCase()} is good until ${long(p.until)} now` }; } },
 
   // ── he's the customer ──
   { name: 'customer.be', does: 'gives him the phone of one of his customers or workers: from now on HE is that person, writes and answers there with his finger or his voice, and sees what happens in the office. "Be the one who cancels"', needs: { who: 'whose phone', 'words?': 'only when he already said what to write', 'channel?': 'text, whatsapp or email' }, screen: '/conversations',

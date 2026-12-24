@@ -5,6 +5,7 @@ import { avatarColor } from '@/components/ui/primitives';
 import type { Clash, Figure } from '@/data/industries';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
+import { PaperCame } from '@/people/Paper';
 
 /** "special" is this page, "/lists/Cards" his list with that name, everything else an address. */
 export function useOpen() {
@@ -28,6 +29,7 @@ export function Warning({ clash, action }: { clash: Clash; action?: ReactNode })
   return (
     <div data-tour="special.clash" role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-ink">
       <CircleAlert className="h-5 w-5 shrink-0 text-bad" /><span className="min-w-0 flex-1 basis-60">{clash.facts}</span>{action}
+      <PaperCame rows={clash.records.filter((r) => r.kind === 'row').map((r) => r.id)} />
     </div>
   );
 }

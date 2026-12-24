@@ -7,6 +7,7 @@ import { spoken } from '@/store/base';
 import { clockTime, cx } from '@/utils';
 import { act, appOf, be, ideas, useLive, writes, type App, type Sheet } from './live';
 import { callIn, hangUp, mute, sayable, talk, useCall } from './call';
+import { PaperPicture } from './Paper';
 import { Story } from './Story';
 import { upFor } from './status';
 
@@ -80,7 +81,7 @@ function Bubble({ m, wa, small, contactId, mine }: { m: Message; wa: boolean; sm
       <div className={cx('max-w-[84%] whitespace-pre-wrap break-words', small ? 'rounded-lg px-2 py-1 text-[10px] leading-[13px]' : 'rounded-[18px] px-3 py-2 text-[14px] leading-[19px]', wa ? (his ? 'bg-[#d9fdd3]' : 'bg-white shadow-[0_1px_0_rgb(0_0_0/0.08)]') : his ? 'bg-[#34a853] text-white' : 'bg-[#e9e9ee]', his ? 'rounded-br-[5px]' : 'rounded-bl-[5px]')}>
         {(quote || status) && <span className={cx('mb-1 block rounded-md border-l-[3px] border-[#1faf55] bg-black/5 px-2 py-1', small ? 'text-[9px]' : 'text-[12px] leading-4')}>{cut(quote?.body ?? status?.words ?? '')}</span>}
         {m.voice ? <span className="flex items-center gap-2"><Play size={16} fill="currentColor" /><Waves n={22} /><span className="text-[11px]">0:{String(m.voice).padStart(2, '0')}</span></span> : m.body.split(LINK).map((x, i) => (i % 2 ? <span key={i} className={cx('underline', his ? '' : 'text-[#2563eb]')}>{x}</span> : x))}
-        {m.attachments?.map((a) => <span key={a} className="mt-1 flex items-center gap-1.5 rounded-lg bg-black/5 px-2 py-1 text-[12px]"><FileText size={13} />{a}</span>)}
+        {m.paper ? <span className="mt-1.5 block"><PaperPicture p={m.paper} width={small ? 96 : 206} /></span> : m.attachments?.map((a) => <span key={a} className="mt-1 flex items-center gap-1.5 rounded-lg bg-black/5 px-2 py-1 text-[12px]"><FileText size={13} />{a}</span>)}
         {b && Icon && <button type="button" onClick={() => { if (!mine) be(contactId); useLive.getState().setSheet(contactId, { kind: b[2], id: m.ref!.id, step: 0 }); }} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-[14px] font-semibold text-[#2563eb] shadow-sm"><Icon size={15} />{b[0]}</button>}
         {!small && wa && <span className="float-right ml-2 mt-1.5 flex items-center gap-0.5 text-[10px] leading-3 text-black/45">{clockTime(m.createdAt)}{his && <CheckCheck size={12} className="text-[#34b7f1]" />}</span>}
       </div>
@@ -88,7 +89,7 @@ function Bubble({ m, wa, small, contactId, mine }: { m: Message; wa: boolean; sm
   );
 }
 function Letter({ m, from, small }: { m: Message; from: string; small: boolean }) {
-  return <div className={cx('animate-in rounded-xl border border-black/10 bg-white', small ? 'p-1.5 text-[9px] leading-3' : 'p-3 text-[13px] leading-[19px]')}><div className="flex justify-between gap-2"><b className="truncate">{from}</b><span className="shrink-0 text-black/45">{clockTime(m.createdAt)}</span></div>{m.subject && <p className="font-semibold">{m.subject}</p>}<p className="mt-1 whitespace-pre-wrap text-black/75">{small ? m.body.slice(0, 70) : m.body}</p></div>;
+  return <div className={cx('animate-in rounded-xl border border-black/10 bg-white', small ? 'p-1.5 text-[9px] leading-3' : 'p-3 text-[13px] leading-[19px]')}><div className="flex justify-between gap-2"><b className="truncate">{from}</b><span className="shrink-0 text-black/45">{clockTime(m.createdAt)}</span></div>{m.subject && <p className="font-semibold">{m.subject}</p>}<p className="mt-1 whitespace-pre-wrap text-black/75">{small ? m.body.slice(0, 70) : m.body}</p>{m.paper && !small && <span className="mt-2 block"><PaperPicture p={m.paper} /></span>}</div>;
 }
 export function Waves({ n = 30, on = 0, className = 'bg-current' }: { n?: number; on?: number; className?: string }) { return <span className="flex h-5 flex-1 items-center gap-[2px]">{Array.from({ length: n }, (_, i) => <span key={i} className={cx('w-[2px] rounded-full', className)} style={{ height: `${22 + Math.abs(Math.sin(i * 1.9) * Math.cos(i * 0.7)) * 78}%`, opacity: on ? (i / n < on ? 1 : 0.35) : 0.75 }} />)}</span>; }
 

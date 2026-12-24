@@ -15,6 +15,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useGo } from '@/components/shell/useGo';
 import { Stars } from '@/components/shell/TopBar';
 import { cx, fullName } from '@/utils';
+import { PaperAsk, PaperPicture } from '@/people/Paper';
 import { Face, clock, day, dayYear } from './channels';
 
 type Item = { id: ID; at: string } & ({ kind: 'message'; m: Message } | { kind: 'note'; n: Note });
@@ -106,8 +107,9 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
           {status && <p className="mb-1.5 flex max-w-[320px] items-center gap-2 overflow-hidden rounded border-l-4 border-[#1faf55] bg-white/70 pl-2 text-13 text-ink-muted"><span className="min-w-0 flex-1 py-1"><span className="block text-xs font-medium text-[#1a8f47]">Your Status</span><span className="block truncate">{status.words}</span></span><span className="h-10 w-10 shrink-0" style={{ background: status.color }} /></p>}
           {quoted && <button type="button" onClick={jump} className="mb-1.5 block max-w-[320px] truncate rounded border-l-4 border-[#1faf55] bg-white/70 px-2 py-1 text-left text-13 text-ink-muted"><span className="block text-xs font-medium text-[#1a8f47]">{quoted.direction === 'outbound' ? 'You' : quoted.from ?? contact.firstName}</span>{quoted.body || 'Voice note'}</button>}
           {m.voice ? <VoiceNote seconds={m.voice} words={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
-          {m.attachments?.map((a) => <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
+          {m.paper ? <span className="mt-1.5 block"><PaperPicture p={m.paper} /></span> : m.attachments?.map((a) => <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
         </div>
+        {m.paper && !ours && <PaperAsk m={m} className="mt-1.5 w-[300px] max-w-full" />}
         <Foot m={m} ours={ours} writer={writer} />
       </div>
     </div>
@@ -208,7 +210,7 @@ function Email({ m, contact }: { m: Message; contact: Contact }) {
         <button onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm text-ink">{from}</span>{!open && <span className="block truncate text-sm text-ink-muted">{m.body}</span>}</button>
         <span className="flex shrink-0 items-center gap-2 text-13 text-ink-muted">{m.auto && <Sparkles size={13} className="text-ai" aria-label={m.auto} />}{clock(m.createdAt)}<button onClick={() => window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel: 'email', subject: m.subject } }))} aria-label="Answer this email" className="hover:text-ink"><Reply size={16} /></button><Dots m={m} writer={name} /></span>
       </div>
-      {open && <div className="whitespace-pre-wrap border-t border-line px-4 py-4 text-sm leading-6 text-ink">{m.cc?.length ? <p className="mb-2 text-13 text-ink-gray">Cc: {m.cc.join(', ')}</p> : null}{m.body}{m.attachments?.map((a) => <p key={a} className="mt-3 flex items-center gap-1.5 text-13"><Paperclip size={13} />{a}</p>)}</div>}
+      {open && <div className="whitespace-pre-wrap border-t border-line px-4 py-4 text-sm leading-6 text-ink">{m.cc?.length ? <p className="mb-2 text-13 text-ink-gray">Cc: {m.cc.join(', ')}</p> : null}{m.body}{m.paper ? <span className="mt-3 block space-y-2"><PaperPicture p={m.paper} /><PaperAsk m={m} className="max-w-[320px]" /></span> : m.attachments?.map((a) => <p key={a} className="mt-3 flex items-center gap-1.5 text-13"><Paperclip size={13} />{a}</p>)}</div>}
       <Modal open={big} onClose={() => setBig(false)} title={m.subject ?? 'Email'} size="lg"><p className="mb-4 flex items-center gap-3 text-sm text-ink-muted"><Avatar name={name} size="sm" />{from}<span className="ml-auto">{dayYear(m.createdAt)}, {clock(m.createdAt)}</span></p><p className="whitespace-pre-wrap text-sm leading-6 text-ink">{m.body}</p></Modal>
     </div>
   );
