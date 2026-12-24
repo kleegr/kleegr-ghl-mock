@@ -208,7 +208,7 @@ export const IMPORT_TARGET_FIELDS = [
   { id: 'source', label: 'Source' },
   { id: 'tags', label: 'Tags' },
   { id: 'company', label: 'Company' },
-  { id: '__skip', label: '— Do not import —' },
+  { id: '__skip', label: 'Do not import' },
 ];
 
 export interface ImportColumn {
@@ -220,23 +220,23 @@ export interface ImportColumn {
 
 /** A demo-safe sample file — what a user would see after “uploading” a CSV. */
 export const SAMPLE_IMPORT = {
-  fileName: 'contacts_import_sample.csv',
-  rowCount: 24,
+  fileName: 'customers.csv',
+  rowCount: 5,
   columns: [
     { csvHeader: 'First Name', suggested: 'firstName', sample: 'Jordan' },
     { csvHeader: 'Last Name', suggested: 'lastName', sample: 'Avery' },
     { csvHeader: 'Email Address', suggested: 'email', sample: 'jordan.avery@example.com' },
-    { csvHeader: 'Mobile', suggested: 'phone', sample: '+1 (555) 248-1190' },
+    { csvHeader: 'Mobile', suggested: 'phone', sample: '(845) 555-0141' },
     { csvHeader: 'Lead Source', suggested: 'source', sample: 'Website Form' },
     { csvHeader: 'Labels', suggested: 'tags', sample: 'lead; newsletter' },
-    { csvHeader: 'Business', suggested: 'company', sample: 'Northwind Trading Co' },
+    { csvHeader: 'Business', suggested: 'company', sample: 'Hillcrest Realty' },
     { csvHeader: 'Internal Note', suggested: '__skip', sample: 'imported batch 7' },
   ] as ImportColumn[],
   preview: [
-    { firstName: 'Jordan', lastName: 'Avery', email: 'jordan.avery@example.com', phone: '+1 (555) 248-1190', source: 'Website Form' },
-    { firstName: 'Sasha', lastName: 'Lindgren', email: 'sasha.lindgren@example.com', phone: '+1 (555) 771-0034', source: 'Referral' },
-    { firstName: 'Mateo', lastName: 'Cordova', email: 'mateo.cordova@example.com', phone: '+1 (555) 410-2287', source: 'Google Ads' },
-    { firstName: 'Priya', lastName: 'Nandakumar', email: 'priya.n@example.com', phone: '+1 (555) 902-6651', source: 'Walk-in' },
-    { firstName: 'Devon', lastName: 'Mwangi', email: 'devon.mwangi@example.com', phone: '+1 (555) 338-7712', source: 'Instagram' },
+    { firstName: 'Jordan', lastName: 'Avery', email: 'jordan.avery@example.com', phone: '(845) 555-0141', source: 'Website Form' },
+    { firstName: 'Sasha', lastName: 'Lindgren', email: 'sasha.lindgren@example.com', phone: '(845) 555-0163', source: 'Referral' },
+    { firstName: 'Mateo', lastName: 'Cordova', email: 'mateo.cordova@example.com', phone: '(718) 555-0117', source: 'Google Ads' },
+    { firstName: 'Priya', lastName: 'Nandakumar', email: 'priya.n@example.com', phone: '(347) 555-0129', source: 'Walk-in' },
+    { firstName: 'Devon', lastName: 'Mwangi', email: 'devon.mwangi@example.com', phone: '(845) 555-0188', source: 'Instagram' },
   ],
 };

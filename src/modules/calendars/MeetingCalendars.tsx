@@ -6,14 +6,12 @@ import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { Drawer, Field, INPUT_CLS } from '@/components/ui/Drawer';
 import { SelectField } from '@/components/ui/SelectField';
-import { Switch } from '@/components/contact/ContactDetails';
 import { clock } from '@/components/talk/channels';
 import { cx } from '@/utils';
+import { Availability, Preferences } from './components/Rules';
 import { TYPES, dropCalendar, long, moreOf, saveCalendar, setMore, useMore, type More } from './more';
 
 const COLORS = ['#039be5', '#7b61ff', '#0e9384', '#c4320a', '#fb8c00', '#d53f8c', '#33691e', '#616161'];
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 export function MeetingCalendars() {
   const s = useStore();
@@ -67,10 +65,7 @@ export function MeetingCalendars() {
         </div>
       )}
       {part === 'preferences' && <Preferences />}
-      {part === 'hours' && (
-        <div data-tour="calendars.availability" className="mt-7 max-w-[640px]"><h2 className="text-base font-semibold text-ink">Working hours</h2><p className="mt-1 text-sm text-ink-gray">Nobody can book outside of these. Time zone: America/New_York.</p>
-          <div className="mt-4 divide-y divide-line rounded-lg border border-line">{DAYS.map((d, i) => { const h = s.account.hours[i], set = (v: [number, number] | null) => s.setAccount({ hours: { ...s.account.hours, [i]: v } }); return <div key={d} className="flex min-h-[56px] flex-wrap items-center gap-4 px-4 text-sm text-ink-strong"><Switch label={d} on={!!h} onFlip={() => set(h ? null : [540, 1020])} /><span className="w-24 font-medium">{d}</span>{h ? ([0, 1] as const).map((n) => <input key={n} type="time" step={900} aria-label={`${d}, ${n ? 'until' : 'from'}`} value={hhmm(h[n])} onChange={(e) => { const [x, y] = e.target.value.split(':').map(Number); if (Number.isNaN(x)) return; const v: [number, number] = [h[0], h[1]]; v[n] = x * 60 + y; if (v[0] < v[1]) set(v); }} className="field !h-9 !w-32" />) : <span className="text-ink-gray">Closed</span>}</div>; })}</div></div>
-      )}
+      {part === 'hours' && <Availability />}
       <Drawer open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit calendar' : 'New calendar'} footer={<>{edit?.id && s.calendars.length > 1 && <button onClick={() => { dropCalendar(edit.id!); setEdit(null); s.pushToast({ title: 'Calendar deleted', variant: 'success' }); }} className="mr-auto flex items-center gap-1.5 text-sm font-medium text-bad"><Trash2 size={15} />Delete</button>}<Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit?.name.trim()} onClick={save}>{edit?.id ? 'Save' : 'Create'}</Button></>}>
         {edit && <div className="space-y-4">
           <Field label="Calendar name" need><input autoFocus className={INPUT_CLS} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Free estimate" /></Field>
@@ -82,22 +77,6 @@ export function MeetingCalendars() {
           <div><p className="text-sm font-semibold text-ink-strong">Color</p><span className="mt-2 flex gap-2">{COLORS.map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={edit.color === c} onClick={() => setEdit({ ...edit, color: c })} className={cx('h-7 w-7 rounded', edit.color === c && 'ring-2 ring-brand ring-offset-2')} style={{ background: c }} />)}</span></div>
         </div>}
       </Drawer>
-    </div>
-  );
-}
-
-function Preferences() {
-  const s = useStore();
-  const [v, setV] = useState({ ahead: '2', days: '60', between: '0', remind: true, change: true });
-  const set = (p: Partial<typeof v>) => { setV({ ...v, ...p }); s.pushToast({ title: 'Saved', variant: 'success' }); };
-  const row = (label: string, line: string, el: React.ReactNode) => <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4"><span><span className="block text-sm font-medium text-ink">{label}</span><span className="text-13 text-ink-gray">{line}</span></span>{el}</div>;
-  return (
-    <div data-tour="calendars.preferences" className="mt-7 max-w-[720px] divide-y divide-line rounded-lg border border-line">
-      {row('Shortest notice', 'How long before a customer can still book', <SelectField label="Shortest notice" className="w-40" value={v.ahead} options={[['1', '1 hour'], ['2', '2 hours'], ['24', '1 day'], ['48', '2 days']].map(([value, label]) => ({ value, label }))} onChange={(ahead) => set({ ahead })} />)}
-      {row('How far ahead', 'The last day a customer can pick', <SelectField label="How far ahead" className="w-40" value={v.days} options={[['14', '2 weeks'], ['30', '1 month'], ['60', '2 months'], ['180', '6 months']].map(([value, label]) => ({ value, label }))} onChange={(days) => set({ days })} />)}
-      {row('Time between two appointments', 'Kept free after each one', <SelectField label="Time between" className="w-40" value={v.between} options={[['0', 'None'], ['15', '15 min'], ['30', '30 min'], ['60', '1 hour']].map(([value, label]) => ({ value, label }))} onChange={(between) => set({ between })} />)}
-      {row('Reminders', 'A text the day before and an hour before', <Switch label="Reminders" on={v.remind} onFlip={() => set({ remind: !v.remind })} />)}
-      {row('Customers can move or cancel', 'With the link in their confirmation', <Switch label="Customers can move or cancel" on={v.change} onFlip={() => set({ change: !v.change })} />)}
     </div>
   );
 }

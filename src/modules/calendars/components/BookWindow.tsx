@@ -37,12 +37,12 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
   const length = custom ? last : minutes;
 
   const slots = useMemo(() => {
-    const h = hoursOf(day); if (!h) return [];
+    const h = hoursOf(day); if (!h || s.users.find((u) => u.id === userId)?.daysOff?.includes(field(day))) return [];
     const busy = s.appointments.filter((a) => a.id !== edit?.id && a.status !== 'cancelled' && a.userId === userId && sameDay(a.startTime, day));
     const out: number[] = [];
     for (let m = h[0]; m + minutes <= h[1]; m += 30) { const from = +at(day, m); if (from > Date.now() && !busy.some((a) => +new Date(a.startTime) < from + minutes * MIN && +new Date(a.endTime) > from)) out.push(m); }
     return out;
-  }, [day, userId, minutes, s.appointments, s.account.hours]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [day, userId, minutes, s.appointments, s.account.hours, s.users]); // eslint-disable-line react-hooks/exhaustive-deps
   const from = custom ? minute ?? 540 : minute !== null && slots.includes(minute) ? minute : slots[0];
   const words = (m: number) => `${clockWords(at(day, m))} \u2013 ${clockWords(at(day, m + length))}`;
   const found = q.trim() ? s.contacts.filter((c) => `${fullName(c)} ${c.email} ${c.phone.replace(/\D/g, '')}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : s.contacts.slice(0, 6);

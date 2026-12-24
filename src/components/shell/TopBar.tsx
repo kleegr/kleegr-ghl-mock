@@ -145,9 +145,8 @@ export function TopBar() {
           <button onClick={() => setMenuOver(!menuOver)} aria-label="Open navigation" data-tour="topbar.mobileNav" className={ICON}><Menu size={18} /></button>
         )}
         <Path />
-        <span className="ml-auto hidden shrink-0 text-xs text-ink-subtle md:inline">Demo, made-up data</span>
 
-        <div ref={cluster} className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
+        <div ref={cluster} className="ml-auto flex shrink-0 items-center gap-1">
           <button onClick={askAi} data-tour="topbar.askAi" className="mr-1 flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-medium text-ai hover:bg-ai-soft">
             <Stars />Ask AI
           </button>
