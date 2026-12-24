@@ -47,9 +47,16 @@ export function CallWindow({ className }: { className?: string }) {
 }
 
 /** The visitor plays his own customer: every word stands on his phone, and here, at the bottom of his system, only who it is, what it's about and what's done already. So he sees the page behind it work. */
-export function CallBar() {
+export function CallBar({ beside }: { beside?: boolean }) {
   const call = useCall((s) => s.call), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), agents = useStore((s) => s.voiceAgents), secs = useSeconds(call?.state === 'over' ? undefined : call?.since); if (!call || !contact) return null;
   const name = `${contact.firstName} ${contact.lastName}`.trim(), over = call.state === 'over', rings = call.state === 'rings', says = call.now ?? call.lines[call.lines.length - 1], did = call.did.slice(-3);
+  if (beside) return (
+    <section data-tour="phone.bar" aria-label="Call" className="animate-in pointer-events-auto mb-2 w-[340px] overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+      <div className="flex items-center gap-3 px-5 pt-5"><span className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ai-soft text-ai', rings && 'kl-ring')}>{rings ? <PhoneIncoming size={22} /> : <Bot size={24} />}</span><span className="min-w-0 flex-1 text-sm leading-5 text-ink-muted"><span className="block truncate">{rings ? 'Somebody calls' : over ? 'Call ended' : `${agents.find((a) => a.published)?.voice ?? 'AI'}, AI on the phone`}</span><span className="block tabular-nums">{rings ? contact.phone : over ? `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}` : secs}</span></span>{!over && !rings && <span className="flex h-7 w-14 shrink-0 items-center text-brand">{call.now ? <Waves n={10} /> : null}</span>}{over && <button type="button" aria-label="Close" onClick={hangUp} className="grid h-10 w-10 place-items-center rounded-lg text-ink-gray hover:bg-surface-sunken"><X size={20} /></button>}</div>
+      <b key={call.title} className={cx('block px-5 pb-5 pt-3 text-[32px] font-semibold leading-[38px] text-ink', call.title && 'animate-in')}>{call.title || (/^you$/i.test(name) ? 'New number' : name)}</b>
+      {call.did.length > 0 && <ul className="space-y-2.5 border-t border-line bg-surface-panel px-5 py-4 text-[17px] leading-6 text-ink-strong">{call.did.slice(-6).map((d) => <li key={d} className="animate-in flex gap-2.5"><span className="font-semibold text-good">✓</span><span className="min-w-0">{d}</span></li>)}</ul>}
+    </section>
+  );
   return (
     <div className="pointer-events-none fixed bottom-4 left-4 z-40 flex justify-center" style={{ right: 'calc(var(--kl-right, 0px) + 16px)' }}>
       <section data-tour="phone.bar" aria-label="Call" className="animate-in pointer-events-auto w-[720px] max-w-full overflow-hidden rounded-xl border border-line bg-surface shadow-pop">

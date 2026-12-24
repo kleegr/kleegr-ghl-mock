@@ -11,6 +11,7 @@ import { useStore } from '@/store/useStore';
 import { useLit } from '@/people/lit';
 import { Avatar } from '@/components/ui/primitives';
 import { dayYear } from '@/components/talk/channels';
+import { spoken } from '@/store/base';
 import { cx, fullName, moneyCents } from '@/utils';
 import { ownerOf, tagsOf, type FieldKey } from '../deals';
 import type { Part } from './DealWindow';
@@ -76,7 +77,7 @@ function Body({ deal: o, fields, onOpen, onContact }: BoardProps & { deal: Oppor
   const users = useStore((s) => s.users);
   const contact = useStore((s) => s.contacts.find((c) => c.id === o.contactId));
   const tasks = useStore((s) => s.tasks.filter((t) => t.contactId === o.contactId && t.status !== 'completed').length);
-  const owner = ownerOf(o, users), tags = tagsOf(o, contact);
+  const owner = ownerOf(o, users), tags = tagsOf(o, contact), came = useLit((x) => x.card === o.id);
   const stop = (press: () => void) => (e: MouseEvent) => { e.stopPropagation(); press(); };
   const signs: [string, LucideIcon, number, () => void][] = [
     ['Call', PhoneCall, 0, () => contact && useStore.getState().openDialer(contact.phone)],
@@ -97,6 +98,7 @@ function Body({ deal: o, fields, onOpen, onContact }: BoardProps & { deal: Oppor
         {fields.includes('owner') && owner && <Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" />}
       </div>
       <dl className="min-h-[50px] space-y-1.5 pb-2 pt-3 text-xs">
+        {came && o.nextFollowUpAt && !fields.includes('next') && <div className="flex animate-in font-semibold text-brand-link"><dt className="w-[115px] shrink-0">Next step:</dt><dd className="min-w-0 truncate">{spoken(+new Date(o.nextFollowUpAt)).replace(/^./, (x) => x.toUpperCase())}</dd></div>}
         {fields.map((f) => line[f]).filter((x): x is [string, string] => !!x && !!x[1]).map(([k, v]) => <div key={k} className="flex"><dt className="w-[115px] shrink-0 font-medium text-ink-muted">{k}</dt><dd className="min-w-0 truncate text-ink-muted">{v}</dd></div>)}
       </dl>
       <div className="flex items-center gap-2.5 border-t border-line pt-2 text-ink-muted">

@@ -155,7 +155,7 @@ async function ourTurn(id: string, heard: string, n = 0): Promise<void> {
 function put(id: string, t: number) {
   const c = now(); if (!c || c.id !== id || c.booked) return; const s = S(), n = c.desk, at = deskNow().topics[n?.topic ?? -1]?.cal ?? 0, cal = (at ? s.calendars[at] : s.calendars.find((x) => x.id === s.voiceAgents[0]?.calendarId)) ?? s.calendars[0]; if (!cal) return;
   if (n?.move) s.updateAppointment(n.move, { startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() }); else s.addAppointment({ calendarId: cal.id, contactId: c.contactId, title: n?.title || cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() });
-  if (n) moveCard(n); patch({ booked: t }); did(`${n?.move ? 'Moved to' : 'Booked'} ${spoken(t)}`);
+  if (n) moveCard(n, t); patch({ booked: t }); did(`${n?.move ? 'Moved to' : 'Booked'} ${spoken(t)}`);
 }
 /** "You're in for tomorrow at ten": the text is there before the visitor hangs up. Anybody else gets it a second after the call. */
 function text(id: string) { const c = now(), p = c && contact(c.contactId), s = S(); if (!c || c.id !== id || !p || !c.guest || !c.booked || c.texted || (c.by === 'ai' && s.voiceAgents[0]?.textAfter === false)) return; patch({ texted: true }); s.write(c.contactId, `Hi ${p.firstName || p.lastName || 'there'}, you're in for ${spoken(c.booked)}. See you then! ${s.account.name}`, { channel: c.wa ? 'whatsapp' : 'sms', auto: c.by === 'ai' ? 'AI on the phone' : 'After the call' }); did('Text went out'); }

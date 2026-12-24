@@ -76,7 +76,8 @@ export function People() {
       {crowd && <div ref={box} className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd size={tall ? Math.min(1.25, (0.56 * H - 70) / 676) : undefined} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
       {!crowd && (call || own || (many && aside) || (phone && who && !stage)) && (
         <div ref={box} className="pointer-events-none fixed z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3" style={wrap}>
-          {call && !(call.guest && call.by === 'ai' && !tall) && !(call.wa && pathname === '/whatsapp') && <Safe small name="call"><CallWindow className="pointer-events-auto mb-2" /></Safe>}
+          {call?.guest && call.by === 'ai' && tall && <Safe small name="call"><CallBar beside /></Safe>}
+          {call && !(call.guest && call.by === 'ai') && !(call.wa && pathname === '/whatsapp') && <Safe small name="call"><CallWindow className="pointer-events-auto mb-2" /></Safe>}
           {own && <div style={size === 1 ? undefined : { zoom: size }} className="flex max-h-full min-h-0"><Safe small name="phone"><OwnPhone /></Safe></div>}
           {out && (
             <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center" onPointerEnter={() => { over.current = true; }} onPointerLeave={() => { over.current = false; }}>
