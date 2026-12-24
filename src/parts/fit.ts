@@ -72,6 +72,8 @@ const HELPERS = ['Valley Supply', 'Ramapo Rentals', 'Hudson Hauling', 'Tri-Count
 const TICKS: [RegExp, string[]][] = [[/punch/i, ['Touch up the paint', 'Door doesn\'t close right', 'One handle is missing', 'Clean the windows', 'Take the last pictures']], [/safety|truck|van|tool/i, ['Ladder', 'First aid kit', 'Gloves and glasses', 'Fire extinguisher', 'Papers in the van']], [/./, ['Call the customer', 'Look over the order', 'Take pictures', 'Clean up', 'Send the bill']]];
 export const ticksFor = (name: string): string[] => TICKS.find(([re]) => re.test(name))![1];
 const NOTES = ['Call before.', 'Side door.', 'Asked for the morning.', 'Waiting for an answer.', 'All good.', 'Needs one more.'];
+/** A dumpster has yards, a scaffold has feet, a shirt has neither. */
+const SIZES: [RegExp, string[]][] = [[/dumpster|container|roll ?off|bin\b/i, ['10 yard', '20 yard', '30 yard', '20 yard']], [/scaffold|ladder|lift|pipe|beam|board|fence|rug|carpet|cable|hose/i, ['12 ft', '8 ft', '20 ft', '16 ft']], [/window|door|cabinet|table|frame|sign|panel|glass|screen/i, ['36 x 80', '30 x 60', '24 x 36', '48 x 72']], [/truck|van\b|box/i, ['16 ft', '12 ft', '26 ft', '16 ft']], [/unit|apartment|room|office|house|space/i, ['850 sq ft', '1,200 sq ft', '640 sq ft', '1,050 sq ft']]];
 /** One value that fits the field's name, for line i. */
 export function fill(f: NewField, i: number, s: S, one: string, taken: Value[] = []): Value {
   const free = <T extends { id: string }>(l: T[], k: number): string => { for (let j = 0; j < l.length; j++) { const x = l[(k + j) % l.length]; if (!taken.includes(x.id)) return x.id; } return ''; };
@@ -94,7 +96,7 @@ export function fill(f: NewField, i: number, s: S, one: string, taken: Value[] =
   if (/company|supplier|vendor|hauler|from whom/.test(n)) return at(HELPERS); if (/store/.test(n)) return at(COMPANIES)[0];
   if (/number|\bno\b|#|\bid\b/.test(n)) return `${one.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'NR'}-${1041 + i * 17}`;
   if (/driver|helper|worker|crew|sub|plumber|electrician|inspector|teacher|\bwho\b|person|aide|name|by\b|rider|passenger/.test(n)) { for (let j = 0; ; j++) { const x = p(i + n.length + j).join(' '); if (!taken.includes(x) || j > 9) return x; } }
-  if (/hour|time|leaves|arrives|starts|be there/.test(n)) return at(['7:00 AM', '6:30 AM', '8:15 AM', '2:00 PM']); if (/size/.test(n)) return at(['10 yard', '20 yard', '30 yard', '20 yard']); if (/color/.test(n)) return at(['White', 'Walnut', 'Navy', 'Natural oak']);
+  if (/hour|time|leaves|arrives|starts|be there/.test(n)) return at(['7:00 AM', '6:30 AM', '8:15 AM', '2:00 PM']); if (/size/.test(n)) return at(SIZES.find(([w]) => w.test(one))?.[1] ?? ['Small', 'Medium', 'Large', 'Medium']); if (/color/.test(n)) return at(['White', 'Walnut', 'Navy', 'Natural oak']);
   if (/note|comment|reason|about|remark/.test(n)) return at(NOTES);
   const made = (s.products.filter((x) => x.kind !== 'product').map((x) => x.name)); if (/what|item|material|service|work|for\b|type|kind/.test(n) && made.length) return at(made, i + 1);
   return n === one.toLowerCase() ? `${cap(one)} ${i + 1}` : '';      // nothing fits: better empty than something that says nothing

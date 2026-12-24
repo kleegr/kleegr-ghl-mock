@@ -67,12 +67,12 @@ function field(t: Target): HTMLElement | null {
 }
 
 function follow() {
-  cancelAnimationFrame(frame); if (!ringBox || !ringOf) return; let n = 0, under = 0;
+  cancelAnimationFrame(frame); if (!ringBox || !ringOf) return; let next = 0, under = 0;
   const step = () => {
     if (!ringBox || !ringOf) return; if (!ringOf.isConnected || !shown(ringOf)) { ringBox.style.opacity = '0'; ringOf = null; return; }
     const r = ringOf.getBoundingClientRect();
-    if (++n % 12 === 0) {      // something opened over it (all products, a window): a ring around nothing says nothing
-      const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); under = e && !e.closest('#kl-ai,#kl-tab') && !ringOf.contains(e) && !e.contains(ringOf) ? under + 1 : 0;
+    if (performance.now() > next) {      // something opened over it (all products, a window): a ring around nothing says nothing
+      const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); next = performance.now() + 200; under = e && !e.closest('#kl-ai,#kl-tab') && !ringOf.contains(e) && !e.contains(ringOf) ? under + 1 : 0;
       if (under > 1) { ringBox.style.opacity = '0'; ringOf = null; return; }
     }
     const g = 9, x = r.left - g, y = r.top - g, w = r.width + g * 2, h = r.height + g * 2, c = Math.min(18, h / 2);
