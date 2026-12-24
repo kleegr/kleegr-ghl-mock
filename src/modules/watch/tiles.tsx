@@ -47,13 +47,13 @@ function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   if (tile === 'calendar') { const a = s.appointments.find((x) => x.id === id); return <>{a ? spoken(a.startTime).replace(/^./, (x) => x.toUpperCase()) : 'Booked'}</>; }
   if (tile === 'talk') return <>{mine.length > 1 ? `${mine.length} texts went out` : 'A text went out'}</>;
   if (tile === 'tasks') { const t = s.tasks.find((x) => x.id === id); return <>For {first(s.users.find((u) => u.id === t?.assigneeId)?.name)}</>; }
-  if (tile === 'bell') return <>{first(s.account.owner)} knows</>;
+  if (tile === 'bell') { const u = s.users.find((x) => x.name === s.account.owner); return <>{first(s.account.owner)}{u?.title === 'Owner' ? ', the owner,' : ''} knows</>; };
   if (tile === 'invoices') { const v = s.invoices.find((x) => x.id === id); return <>{v ? `${usd(v.total)} ${v.status === 'paid' ? 'paid' : 'went out'}` : last.did}</>; }
   if (tile === 'reviews') { const r = s.reviews.find((x) => x.contactId === useWatch.getState().contactId && +new Date(x.createdAt) >= useWatch.getState().since); return <>{r ? `${r.rating} stars came in` : 'Asked for a review'}</>; }
   if (tile === 'crowd') { const c = s.crowds.find((x) => x.id === id), yes = c ? crowdAnswers(c, s).filter((x) => isYes(x.answer)).length : 0; return <>{c?.taken ? `${names(s.contacts.find((x) => x.id === c.taken))} is in` : `${c?.asked.length} asked${yes ? `, ${yes} can` : ''}`}</>; }
   if (tile === 'draft') return <>{s.messages.find((m) => m.id === id)?.draft ? 'You press Send' : 'Sent'}</>;
   if (tile === 'contacts') return <>{mine.some((x) => /is in your contacts$/.test(x.did)) ? (s.contacts.find((x) => x.id === id)?.tags.includes('worker') ? 'New worker' : s.contacts.find((x) => x.id === id)?.tags.includes('client') ? 'New client' : 'New customer') : 'Card updated'}</>;
-  if (tile === 'mate') { const c = s.contacts.find((x) => x.id === s.conversations.find((v) => v.messageIds.includes(id ?? ''))?.contactId); return <>{c ? `${c.firstName} knows` : 'He knows'}</>; }
+  if (tile === 'mate') { const c = s.contacts.find((x) => x.id === s.conversations.find((v) => v.messageIds.includes(id ?? ''))?.contactId); const does = String(c?.customFields?.['What he does'] ?? '').toLowerCase(); return <>{c ? `${c.firstName}${does ? `, the ${does},` : ''} knows` : 'He knows'}</>; }
   if (tile === 'papers') return <>{last.did}</>;
   if (tile === 'list') { const q = seats(s.lists.find((l) => l.rows.some((r) => r.id === id)), id); if (q) return <>{q.has < q.needs ? `Only ${q.has} of ${q.needs}` : `${q.has} of ${q.needs}, full again`}</>; }
   return <>{/^New in /.test(last.did) ? last.did.split(':')[0] : last.did}</>;

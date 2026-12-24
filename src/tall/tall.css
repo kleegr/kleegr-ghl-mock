@@ -7,6 +7,8 @@ html.tl .min-h-screen { min-height: 100% !important; }
 html.tl #kl-ai, html.tl #kl-tab { display: none !important; }
 html.tl .show-line { display: none; }
 #tl { position: fixed; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 2147480000; pointer-events: none; font-family: Inter, system-ui, sans-serif; color: rgb(var(--ink)); font-size: 14px; line-height: 20px; -webkit-user-select: none; user-select: none; }
+/* What stands around Kleegr's page is in Kleegr's purple, as in the videos. The page itself keeps its blue. */
+#tl { --brand: 140 38 242; --brand-link: 118 24 212; --brand-soft: 246 239 255; --brand-line: 214 187 251; --brand-off: 214 187 251; }
 #tl > * { pointer-events: auto; position: absolute; }
 #tl button { touch-action: manipulation; }
 #tl .big { font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }

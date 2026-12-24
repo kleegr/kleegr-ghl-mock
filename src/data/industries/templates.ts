@@ -24,6 +24,6 @@ export const TEMPLATES: Template[] = [
   { key: 'e-commerce', short: 'Online store', sign: 'cart', icon: 'package' },
   { key: 'retail', short: 'Stores', sign: 'storefront', icon: 'bag' },
   { key: 'restaurant', short: 'Restaurants', sign: 'dome', icon: 'food' },
-  { key: 'salon-spa', short: 'Salons', sign: 'dryer', icon: 'scissors' },
+  { key: 'salon-spa', short: 'Wig salon', sign: 'dryer', icon: 'scissors' },
 ];
 export const templates = () => TEMPLATES.filter((t) => industryOf(t.key));
