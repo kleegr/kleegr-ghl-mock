@@ -16,8 +16,8 @@ export function Special() {
   const v = x.special;
   return (
     <div data-tour="special" className="h-full overflow-y-auto">
+      <h1 className="sr-only">{v.name}</h1>
       <div className="mx-auto max-w-[1500px] space-y-5 p-5">
-        <h1 className="sr-only">{v.name}</h1>
         <Figures list={data.numbers} />
         {data.bad.map((c) => <Warning key={c.facts} clash={c} />)}
         {v.view === 'shifts' ? <Shifts uses={v.uses} clashes={data.bad} /> : v.view === 'phases' ? <Phases uses={v.uses} clashes={data.bad} /> : null}

@@ -28,7 +28,7 @@ export const toneOf = (src: Source, f: ListField, v: Value) => {
   if (/draft|archiv|low/.test(w)) return TONE[4]; if (/wait|applied|pending|watch|hold|progress|in work|sent/.test(w)) return TONE[1]; return TONE[Math.max(0, choices(src, f).indexOf(String(v))) % 5];
 };
 export const Pill = ({ tone, children }: { tone: string; children: ReactNode }) => <span className={cx('inline-flex h-[22px] max-w-full items-center truncate rounded-full px-2 text-xs font-medium', tone)}>{children}</span>;
-const late = (f: ListField, v: Value) => f.type === 'date' && !!v && +new Date(String(v)) < startOfDay(Date.now()) && !/install|since|issued|created|applied|made|last|sent|start/i.test(f.name);
+const late = (f: ListField, v: Value) => f.type === 'date' && !!v && +new Date(String(v)) < startOfDay(Date.now()) && /\b(ends?|expires?|expiry|until|due|runs? out|valid|deadline|renew|has to|last day|warranty)\b/i.test(f.name);
 
 /** The store, its list and the lines that fit. */
 export function useSource(id: string | undefined, only?: MadePart['only']) {

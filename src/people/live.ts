@@ -130,7 +130,7 @@ const WAYS: Kind[] = [
   ['', 0, []], ['yes', 10_400, ['Yes, gladly! Thank you for thinking of me.', 'Yes! Send me the address please.']], ['asks', 12_600, ['how much is it?', 'for how long?']], ['yes', 17_000, ['just saw this, is it still open?', 'I can if you still need somebody']],
 ];
 function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
-  const [kind, ms, l] = WAYS[crowd.ids.indexOf(id) % WAYS.length]; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
+  const [kind, ms, ways] = WAYS[crowd.ids.indexOf(id) % WAYS.length], back = S().plan.askBack, l = kind === 'asks' && back?.length ? [back[crowd.ids.indexOf(id) % back.length]] : ways; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
   const day = timesIn(m.body)[0]?.split(' ')[0], plain = kind === 'no' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
   const words = better({ who: personOf(c), kind: 'message', channel: m.channel, words: m.body, talk: [], about: { yes: 'he can', maybe: 'he can, with a condition', no: 'he can\'t', asks: 'he asks something back first' }[kind], plain, business: { name: S().account.name, trade: S().account.trade } }, 2200);
   later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));

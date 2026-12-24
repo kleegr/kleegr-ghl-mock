@@ -1,6 +1,8 @@
 /** "Call it Jobs, not Opportunities": the new word stands everywhere, in one and in many, big and small. */
 const ODD: [string, string][] = [['children', 'child'], ['people', 'person'], ['men', 'man'], ['women', 'woman'], ['families', 'family']];
-export const single = (w: string): string => { const odd = ODD.find(([m]) => w.toLowerCase().endsWith(m)); if (odd) { const k = w.length - odd[0].length, s = odd[1]; return w.slice(0, k) + (w[k] === w[k].toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s); } return /ies$/i.test(w) ? w.slice(0, -3) + (w.endsWith('S') ? 'Y' : 'y') : /(ss|x|ch|sh)es$/i.test(w) ? w.slice(0, -2) : /[^s]s$/i.test(w) ? w.slice(0, -1) : w; };
+/** "Clients and workers" is one name for two kinds: one of them is a "Client or worker". */
+const BOTH = / and /;
+export const single = (w: string): string => { if (BOTH.test(w)) return w.split(BOTH).map(single).join(' or '); const odd = ODD.find(([m]) => w.toLowerCase().endsWith(m)); if (odd) { const k = w.length - odd[0].length, s = odd[1]; return w.slice(0, k) + (w[k] === w[k].toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s); } return /ies$/i.test(w) ? w.slice(0, -3) + (w.endsWith('S') ? 'Y' : 'y') : /(ss|x|ch|sh)es$/i.test(w) ? w.slice(0, -2) : /[^s]s$/i.test(w) ? w.slice(0, -1) : w; };
 export const plural = (w: string): string => { const odd = ODD.find(([, s]) => w.toLowerCase().endsWith(s)); if (odd) { const k = w.length - odd[1].length, m = odd[0]; return w.slice(0, k) + (w[k] === w[k].toUpperCase() ? m[0].toUpperCase() + m.slice(1) : m); } return /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/i.test(w) ? (/[^s]s$/i.test(w) ? w : w + 'es') : w + 's'; };
 /** Words of ours that mean the same thing. */
 const ALSO: Record<string, string[]> = { opportunities: ['Deals'], contacts: [], conversations: [], appointments: [] };
@@ -10,7 +12,7 @@ let last: Record<string, string> | null = null, made: ((s: string) => string) | 
 export function translate(names: Record<string, string>): ((s: string) => string) | null {
   if (names === last) return made; last = names; const map = new Map<string, string>();
   for (const [from, to] of Object.entries(names)) {
-    if (!to || from === to) continue; const many = big(plural(single(from))), his = to.trim(), hisMany = big(plural(single(his))), hisOne = big(single(his));
+    if (!to || from === to) continue; const many = big(plural(single(from))), his = to.trim(), hisMany = BOTH.test(his) ? big(his) : big(plural(single(his))), hisOne = big(single(his));
     for (const w of [many, ...(ALSO[many.toLowerCase()] ?? [])]) { const one = single(w); for (const [a, b] of [[w, hisMany], [one, hisOne]]) { map.set(a, b); map.set(low(a), low(b)); map.set(a.toUpperCase(), b.toUpperCase()); } }
   }
   if (!map.size) return (made = null);

@@ -62,7 +62,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         ))}
         <button onClick={() => setOpen('view')} className="flex h-10 items-center gap-1 px-2.5 text-sm font-medium text-ink-strong hover:text-brand"><Plus size={15} />List</button>
         {now && <button onClick={() => { s.removeMade(now.id); setView('all'); }} aria-label={`Take the view ${now.name} away`} title="Take this view away" className="ml-auto grid h-8 w-8 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><Trash2 size={15} /></button>}
-        {list.tell && <span className={cx('flex items-center gap-1.5 text-xs text-ink-gray', !now && 'ml-auto')}><BellRing size={13} className="text-brand" />{list.tell.days} days before "{list.fields.find((f) => f.id === list.tell!.fieldId)?.name}", {list.tell.to === 'customer' ? 'a text to the customer' : 'a note to the office'}</span>}
+        {list.tell && <span className={cx('flex items-center gap-1.5 text-xs text-ink-gray', !now && 'ml-auto')}><BellRing size={13} className="text-brand" />{list.tell.days} days before "{list.fields.find((f) => f.id === list.tell!.fieldId)?.name}", {list.tell.to === 'customer' ? 'a text goes out' : 'a note to the office'}</span>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-6 py-3">
         <Popover open={pop === 'filter'} setOpen={(v) => setPop(v ? 'filter' : null)} align="left" width="w-72" trigger={<button onClick={() => setPop(pop === 'filter' ? null : 'filter')} className={cx(pill, only.length ? 'border border-brand-line bg-brand-soft text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><ListFilter size={15} />Filters{only.length ? ` (${only.length})` : ''}</button>}>

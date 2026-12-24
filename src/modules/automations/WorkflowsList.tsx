@@ -93,6 +93,8 @@ function NewWorkflowModal({ open, onClose }: { open: boolean; onClose: () => voi
 }
 
 /* -- main list -- */
+/** "Dec 24 2026, 9:15 AM", as the list shows it. */
+const stamp = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} ${d.getFullYear()}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
 export function WorkflowsList({
   tab,
   onTabChange,
@@ -249,8 +251,8 @@ export function WorkflowsList({
             {rows.map((wf) => {
               const ts = demoTimestamps(wf.id);
               const active = wf.activeEnrolled ?? demoActiveEnrolled(wf.id, wf.enrolled);
-              const updated = wf.lastUpdatedAt ?? ts.updated;
-              const created = wf.createdAt ?? ts.created;
+              const updated = wf.lastUpdatedAt ? stamp(wf.lastUpdatedAt) : ts.updated;
+              const created = wf.createdAt ? stamp(wf.createdAt) : ts.created;
               return (
                 <tr key={wf.id} data-tour="automations.row" className="group border-b border-line/70 hover:bg-surface-sunken">
                   <td className="px-4 py-3.5"><input type="checkbox" className="h-4 w-4 rounded border-line" aria-label={`Select ${wf.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>

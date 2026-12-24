@@ -37,6 +37,7 @@ const plan = (t: When): KitPlan => {
       { name: 'Kitchen and serving', price: 25, minutes: 420, category: 'By the hour', about: 'Per hour, with a food handler card.' }, { name: 'Front desk', price: 32, minutes: 480, category: 'By the hour', about: 'Per hour. A day, a week, or until your own is back.' }, { name: 'Morning helper', price: 24, minutes: 300, category: 'By the hour', about: 'Per hour, for schools and preschools.' }, { name: 'Site clean-up', price: 28, minutes: 480, category: 'By the hour', about: 'Per hour.' },
       { name: 'Find me somebody to keep', price: 4500, minutes: 45, category: 'Hiring', about: 'You hire him yourself. Somebody new for free if he leaves within 60 days.' },
     ],
+    askBack: ['is there a ride?', 'how many hours is it?', 'only Monday or all week?'],
     products: [{ name: 'Van to the job', price: 45, about: 'A van a day, up to 7 people.' }],
     board: { name: 'Orders', steps: ['New order', 'Looking for people', 'Waiting for a yes', 'Filled', 'Done and billed', 'Cancelled'] },
     calendars: ['Interviews', 'Client visits', 'Papers and cards', 'Office'],

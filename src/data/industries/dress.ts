@@ -142,7 +142,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   });
 
   // ── what runs by itself ────────────────────────────────────────────────
-  const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
+  const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w): typeof w => ({ ...w, status: 'published' })).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
   /** Who an automation is about: the workers when it talks of them, otherwise the ones who pay. */
   const about = (text: string) => k.roles.slice(1).find((r) => new RegExp(`\\b${r}`, 'i').test(text));
   const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: s.text.replace(/\{first\}/g, pool[(i * 3) % pool.length].firstName).replace(/\{\w+\}/g, '...') } : l; }) }; });

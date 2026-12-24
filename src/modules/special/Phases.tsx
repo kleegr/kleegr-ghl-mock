@@ -33,12 +33,12 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
                 <div className="relative" style={{ height: Math.max(1, lanes.count) * 30 }}>
                   {weeks.slice(1).map((w) => <span key={w.at} className="absolute inset-y-0 w-px bg-line" style={{ left: at(w.at) }} />)}
                   <span className="absolute -bottom-1 -top-1 z-10 w-0.5 bg-brand/70" style={{ left: at(0.5) }} aria-label="Today" />
-                  {seen.map((x) => { const a = Math.max(FROM, d.day(x.From)), b = Math.min(FROM + DAYS, d.day(x.To) + 1), bad = badRow(x.id); return (
-                    <span key={x.id} data-id={x.id} title={`${x.Step}${x.Who ? `, ${d.name(x.Who)}` : ''}`} style={{ left: at(a), width: `max(${((b - a) / DAYS) * 100}%, ${bad ? 104 : 30}px)`, top: (lanes.of.get(x.id) ?? 0) * 30 }} className={cx('absolute flex h-[26px] items-center gap-1 overflow-hidden rounded-md border px-1.5 text-11 font-medium', bad ? 'z-20 border-bad bg-bad-soft text-bad' : LOOK[String(x['Stands at'])] ?? LOOK.Set)}>{bad && <CircleAlert className="h-3.5 w-3.5 shrink-0" />}<span className="truncate">{String(x.Step)}</span></span>); })}
+                  {seen.map((x) => { const a = Math.max(FROM, d.day(x.From)), b = Math.min(FROM + DAYS, d.day(x.To) + 1), bad = badRow(x.id), out = !bad && wide(x) > b - a, look = LOOK[String(x['Stands at'])] ?? LOOK.Set; return (
+                    <span key={x.id} data-id={x.id} title={`${x.Step}${x.Who ? `, ${d.name(x.Who)}` : ''}`} style={{ left: at(a), width: `max(${((b - a) / DAYS) * 100}%, ${bad ? 124 : 12}px)`, top: (lanes.of.get(x.id) ?? 0) * 30 }} className={cx('absolute flex h-[26px] items-center gap-1 rounded-md border text-11 font-medium', !out && 'overflow-hidden px-1.5', bad ? 'z-20 border-bad bg-bad-soft text-bad' : look)}>{bad && <CircleAlert className="h-3.5 w-3.5 shrink-0" />}<span className={out ? 'absolute left-full top-1/2 ml-1.5 -translate-y-1/2 whitespace-nowrap text-ink-muted' : 'truncate'}>{String(x.Step)}</span></span>); })}
                   {!seen.length && <p className="pt-1 text-13 text-ink-subtle">{mine.some((x) => d.day(x.From) > 0) ? `Starts ${dayWord(mine.find((x) => d.day(x.From) > 0)!.From)}` : 'Handed over'}</p>}
                 </div>
                 <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-panel">{parts.map((p) => <span key={p.id} title={`${p.Part}, ${currency(Number(p.Amount))}, ${String(p['Stands at']).toLowerCase()}`} style={{ width: `${(Number(p.Amount) / all) * 100}%` }} className={cx('border-r-2 border-white last:border-0', p['Stands at'] === 'Paid' ? 'bg-good' : p['Stands at'] === 'Late' ? 'bg-bad' : p['Stands at'] === 'Sent' ? 'bg-warn' : 'bg-line-strong')} />)}</div>
-                <p className="mt-1.5 text-xs text-ink-gray">{currency(Number(s.Paid))} paid{parts.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late').map((p) => `, ${currency(Number(p.Amount))} ${p['Stands at'] === 'Late' ? 'late' : 'sent'}`).join('')}{Number(s.Changes) ? `, ${currency(Number(s.Changes))} in changes he signed` : ''}</p>
+                <p className="mt-1.5 text-xs text-ink-gray">{currency(Number(s.Paid))} paid{parts.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late').map((p) => `, ${currency(Number(p.Amount))} ${p['Stands at'] === 'Late' ? 'late' : 'sent'}`).join('')}{Number(s.Changes) ? `, ${currency(Number(s.Changes))} in signed changes` : ''}</p>
               </article>
             );
           })}
@@ -48,8 +48,10 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
     </div>
   );
 }
-/** Steps that touch each other stand under each other. */
-function lanesOf(l: Row[], d: D) { const end: number[] = [], of = new Map<string, number>(); for (const x of l) { const a = d.day(x.From); let i = end.findIndex((e) => e <= a); if (i < 0) i = end.push(0) - 1; end[i] = Math.max(d.day(x.To) + 1, a + 6); of.set(x.id, i); } return { of, count: end.length }; }
+/** How many days wide its name is, about (a day is some 17 points here). */
+const wide = (x: Row) => (String(x.Step).length * 6.4 + 14) / 17;
+/** Steps that touch each other stand under each other, with room for the name of a short one beside it. */
+function lanesOf(l: Row[], d: D) { const end: number[] = [], of = new Map<string, number>(); for (const x of l) { const a = Math.max(FROM, d.day(x.From)), b = d.day(x.To) + 1; let i = end.findIndex((e) => e <= a); if (i < 0) i = end.push(0) - 1; end[i] = b - a >= wide(x) ? b + 0.4 : b + wide(x); of.set(x.id, i); } return { of, count: end.length }; }
 
 function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: Record<string, string>; steps: Row[]; pays: Row[]; bad: (id: string) => boolean; close: () => void }) {
   const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState(false), [moving, setMoving] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
@@ -58,7 +60,7 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
     <aside data-tour="special.beside" className="w-full shrink-0 rounded-xl border border-line bg-surface pb-3 shadow-xs xl:sticky xl:top-0 xl:w-[380px]">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3"><div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{job}</h3><button type="button" className="text-13 text-brand-link" onClick={() => go('/contacts', ['contact', String(s.Customer)])}>{d.name(s.Customer)}</button><span className="text-13 text-ink-gray">, {String(s['Who runs it'])} runs it, we said {d.say(s['We said']).split(', ')[1]}</span></div><button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken xl:hidden"><X className="h-4 w-4" /></button></header>
       <dl className="grid grid-cols-3 gap-2 border-b border-line px-4 py-3 text-13">{[['Price', Number(s.Price)], ['Changes', Number(s.Changes)], ['All together', Number(s.Price) + Number(s.Changes)]].map(([k, v]) => <div key={String(k)}><dt className="text-ink-gray">{k}</dt><dd className="text-sm font-semibold tabular-nums text-ink">{currency(Number(v))}</dd></div>)}</dl>
-      <div className="border-b border-line px-4 py-3">{change ? <Change job={job} done={(w) => { setChange(false); if (w) toast(w); }} /> : <button type="button" data-tour="special.change" className={pressMain} onClick={() => setChange(true)}><PenLine className="h-4 w-4" />He wants a change</button>}</div>
+      <div className="border-b border-line px-4 py-3">{change ? <Change job={job} done={(w) => { setChange(false); if (w) toast(w); }} /> : <button type="button" data-tour="special.change" className={pressMain} onClick={() => setChange(true)}><PenLine className="h-4 w-4" />Write a change</button>}</div>
       <Head>Steps</Head>
       <ul className="px-2">
         {steps.map((x) => { const st = String(x['Stands at']), wrong = bad(x.id); return (
