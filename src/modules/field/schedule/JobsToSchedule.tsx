@@ -10,14 +10,14 @@ import { useField, type FieldData } from '../useField';
 import { cash, date, many, nameOf, span } from '../words';
 import type { What } from './drag';
 
-export const waiting = (d: FieldData) => d.jobs.filter((j) => { const s = jobStatus(d, j); return s === 'unscheduled' || (s === 'action' && !d.visits.some((v) => v.jobId === j.id && v.status === 'pending')); }).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+export const waiting = (d: FieldData) => d.jobs.filter((j) => jobStatus(d, j) === 'unscheduled' || (!!j.action && !j.closed && !j.cancelled && !d.visits.some((v) => v.jobId === j.id && v.status === 'pending'))).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
 /** Jobs without a day. Pull one onto a worker's day, or let the system find the time. */
 export function JobsToSchedule({ onClose, onFind }: { onClose: () => void; onFind: (jobId: ID) => void }) {
   const d = useField(), l = waiting(d), days = [...new Set(l.map((j) => dayKey(j.createdAt)))];
   return (
     <div className="flex h-full min-h-0 flex-col rounded-[10px] border border-line bg-surface" data-tour="field.waiting">
-      <div className="flex items-start justify-between px-4 pb-2 pt-3.5"><div><h2 className="text-base font-semibold text-ink">Jobs to schedule</h2><p className="text-13 text-ink-gray">{many(l.length, 'unscheduled job')}</p></div><button type="button" aria-label="Close" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><X size={17} /></button></div>
+      <div className="flex items-start justify-between px-4 pb-2 pt-3.5"><div><h2 className="text-base font-semibold text-ink">Jobs to schedule</h2><p className="text-13 text-ink-gray">{many(l.length, 'job')} without a day</p></div><button type="button" aria-label="Close" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><X size={17} /></button></div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
         {!l.length && <p className="py-10 text-center text-sm text-ink-gray">Every job has a day.</p>}
         {days.map((k) => <section key={k}><h3 className="mb-2 mt-3 text-xs font-medium uppercase text-ink-gray">Created {date(`${k}T12:00`)}</h3>{l.filter((j) => dayKey(j.createdAt) === k).map((j) => <Card key={j.id} j={j} d={d} onFind={() => onFind(j.id)} />)}</section>)}

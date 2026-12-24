@@ -23,7 +23,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
   const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [drop, setDrop] = useState<Visit | null>(null);
   useEffect(() => setTitle(job?.title ?? ''), [job?.title]);
   if (!job) return null;
-  const status = jobStatus(d, job), m = money(d, job), total = jobTotal(job), visits = d.visits.filter((v) => v.jobId === id).sort((a, b) => +new Date(a.start) - +new Date(b.start)), area = areaOf(d, c), dirty = title.trim() !== job.title && !!title.trim(), out = status === 'cancelled' || !!job.closed, waits = visits.some((v) => !over(v));
+  const status = jobStatus(d, job), m = money(d, job), total = jobTotal(job), visits = d.visits.filter((v) => v.jobId === id).sort((a, b) => +new Date(a.start) - +new Date(b.start)), area = areaOf(d, c), dirty = title.trim() !== job.title && !!title.trim(), out = status === 'cancelled' || !!job.closed, waits = visits.some((v) => !over(v)), missed = [...visits].reverse().find((v) => v.status === 'noshow');
   const save = () => { if (dirty) act().updateJob(id, { title: title.trim() }); };
   const items: Item[] = [...(job.closed || job.cancelled ? [{ label: 'Open again', icon: RotateCcw, onPick: () => act().updateJob(id, { closed: false, cancelled: false }) }] : [{ label: 'Close job', about: waits ? 'Not while visits are open' : undefined, icon: Lock, onPick: () => { if (!waits) act().updateJob(id, { closed: true, action: undefined }); } }, { label: 'Cancel job', icon: XCircle, onPick: () => setGone('cancel') }]).filter((x) => !(x.label === 'Close job' && waits)), { label: 'Delete job', icon: Trash2, danger: true, line: true, onPick: () => setGone('delete') }];
   const keep = () => { if (lines) act().updateJob(id, { lines: lines.filter((l) => l.name.trim() && l.qty > 0) as JobLine[] }); setLines(null); };
@@ -37,6 +37,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
         {job.action && <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#fedf89] bg-warn-soft px-4 py-3 text-sm text-warn"><span className="flex-1 font-medium">{job.action}</span><Button size="sm" variant="secondary" data-tour="field.job.actionDone" onClick={() => act().updateJob(id, { action: undefined })}>Done</Button></div>}
+        {status === 'action' && !job.action && <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#fedf89] bg-warn-soft px-4 py-3 text-sm text-warn"><span className="flex-1 font-medium">{missed ? `Nobody was there on ${shortDay(missed.start)}. It needs another day.` : 'It needs another day.'}</span><Button size="sm" data-tour="field.job.again" onClick={() => setFind(true)}>Find a time</Button></div>}
         <div className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-3">
             <Panel title="Contact details" tour="field.job.contact">

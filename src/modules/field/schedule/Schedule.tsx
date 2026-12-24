@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay, pointerWithin, type Modifier } from '@dnd-kit/core';
 import { Ban, CalendarX2, ChevronLeft, ChevronRight, Inbox, Map as MapIcon, MoreVertical, Plus, Route as RouteIcon, Smartphone, UserCheck, UserX, Wrench, X } from 'lucide-react';
 import type { ID, User, Visit } from '@/types';
@@ -36,19 +37,20 @@ const straight: Modifier = ({ transform }) => { const k = scale(); return { ...t
 const readDay = (id?: string): [ID, number] => { const [u, k] = (id ?? '').split('|'); return [u, k ? startOfDay(+new Date(`${k}T12:00`)) : workday(0)]; };
 
 export function Schedule() {
-  const d = useField(), now = useNow(), go = useGo(), root = useRef<HTMLDivElement>(null);
+  const d = useField(), now = useNow(), go = useGo(), root = useRef<HTMLDivElement>(null), [params] = useSearchParams(), part = params.get('tab');
   const [day, setDay] = useState(() => workday(0, Date.now(), d.account.hours)), [view, setView] = useState<'day' | 'week'>('day'), [filters, setFilters] = useState<Filters>({ status: 'all', area: 'all', hidden: [] }), [roads, setRoads] = useState(true);
-  const [map, setMap] = useState(true), [side, setSide] = useState<'jobs' | 'phone' | null>(null), [phone, setPhone] = useState<ID>(''), [route, setRoute] = useState<{ user: ID; ready?: boolean } | null>(null);
+  const [map, setMap] = useState(true), [side, setSide] = useState<'jobs' | 'phone' | null>(part === 'jobs' ? 'jobs' : null), [phone, setPhone] = useState<ID>(''), [route, setRoute] = useState<{ user: ID; ready?: boolean } | null>(null);
   const [picked, setPicked] = useState<ID>(), [panel, setPanel] = useState<{ id: ID; edit?: boolean } | null>(null), [asked, setAsked] = useState<Asked>(null), [find, setFind] = useState<ID | null>(null), [sick, setSick] = useState<ID | null>(null), [news, setNews] = useState<News | null>(null);
   usePagePath('Schedule');
+  useEffect(() => { if (part === 'jobs') setSide('jobs'); }, [part]);
 
   const show = (t: number | string) => setDay(startOfDay(+new Date(t)));
-  useFocus(['visit', 'day', 'route', 'worker'], (id, kind) => {
-    const v = kind === 'visit' ? act().visits.find((x) => x.id === id) : undefined;
+  useFocus(['visit', 'job', 'day', 'route', 'worker'], (id, kind) => {
+    const v = kind === 'visit' ? act().visits.find((x) => x.id === id) : kind === 'job' ? act().visits.filter((x) => x.jobId === id).sort((a, b) => +new Date(b.start) - +new Date(a.start))[0] : undefined;
     setPanel(null); setAsked(null); setSick(null);
     if (kind === 'route') { const [u, t] = readDay(id); setDay(t); setRoute({ user: u, ready: true }); return; } setRoute(null);
     if (kind === 'worker') { const [u, t] = readDay(id); setDay(t); setView('day'); setPhone(u); setSide('phone'); setPicked(undefined); act().setFieldRules({ phoneSeen: true }); return; }
-    if (v) { show(v.start); setFilters({ status: 'all', area: 'all', hidden: [] }); setPicked(v.id); return; } if (kind === 'day' && id) { show(`${id}T12:00`); setView('day'); setPicked(undefined); }
+    if (v) { show(v.start); setFilters({ status: 'all', area: 'all', hidden: [] }); setPicked(v.id); return; } if (kind === 'job') { setSide('jobs'); return; } if (kind === 'day' && id) { show(`${id}T12:00`); setView('day'); setPicked(undefined); }
   });
   useEffect(() => { if (!news) return; const t = window.setTimeout(() => setNews(null), 14_000); return () => window.clearTimeout(t); }, [news]);
 

@@ -82,6 +82,12 @@ export function closed(d: Pick<D, 'account'>, start: number, end: number): strin
   if (!h) return `${name} is closed.`; if (start < at(startOfDay(start), h[0])) return `${name} starts at ${clock(h[0])}.`; if (end > at(startOfDay(start), h[1])) return `${name} is only until ${clock(h[1])}.`; return '';
 }
 
+/** The drive there, when it fits between what stands before and after. */
+function room(u: User, busy: Busy[], s: number, e: number, to?: Spot): number | undefined {
+  if (busy.some((b) => b.s < e && b.e > s)) return undefined; const before = [...busy].reverse().find((b) => b.e <= s), after = busy.find((b) => b.s >= s), way = drive(before?.at ?? u.home, to);
+  return (before && before.e + way * MIN > s) || (after && e + drive(to, after.at) * MIN > after.s) ? undefined : way;
+}
+
 export interface Slot { userId: ID; start: number; end: number; drive: number; best?: boolean; earliest?: boolean }
 /** Who does this work, serves that town, works then and is free, with the drive from the stop before counted in. */
 export function findTimes(d: D, q: { minutes: number; contactId?: ID; serviceIds?: ID[]; from?: number; days?: number; userIds?: ID[]; part?: 'any' | 'morning' | 'afternoon'; except?: ID }): Slot[] {
@@ -94,8 +100,7 @@ export function findTimes(d: D, q: { minutes: number; contactId?: ID; serviceIds
       const busy = busyOn(d, u.id, day, q.except);
       for (let m = h[0]; m + q.minutes <= h[1]; m += rules.step) {
         const s = at(day, m), e = s + q.minutes * MIN; if (s < now + rules.lead * MIN) continue; if (q.part === 'morning' && m >= 720) continue; if (q.part === 'afternoon' && m < 720) continue;
-        const before = [...busy].reverse().find((b) => b.e <= s), after = busy.find((b) => b.s >= s); if (busy.some((b) => b.s < e && b.e > s)) continue;
-        const d1 = drive(before?.at ?? u.home, to); if (before && before.e + d1 * MIN > s) continue; if (after && e + drive(to, after.at) * MIN > after.s) continue; out.push({ userId: u.id, start: s, end: e, drive: d1 });
+        const way = room(u, busy, s, e, to); if (way !== undefined) out.push({ userId: u.id, start: s, end: e, drive: way });
       }
     }
   }
@@ -119,7 +124,10 @@ export function bestRoute(d: D, user: User, day: number, unlocked: ID[]): Plan {
 export function coverFor(d: D, userId: ID, day: number): { visitId: ID; slot?: Slot; sameDay: boolean }[] {
   const taken: Visit[] = []; return visitsOn(d, day, userId).filter((v) => v.status === 'pending' || v.status === 'onway').map((v) => {
     const job = d.jobs.find((j) => j.id === v.jobId), with_ = { ...d, visits: [...d.visits.filter((x) => x.id !== v.id && !taken.some((t) => t.id === x.id)), ...taken], users: d.users.filter((u) => u.id !== userId) }, minutes = (+new Date(v.end) - +new Date(v.start)) / MIN;
-    const l = findTimes(with_, { minutes, contactId: job?.contactId, serviceIds: servicesOf(job), from: day, days: 6 }), today = l.filter((s) => dayKey(s.start) === dayKey(day)), near = today.sort((a, b) => Math.abs(a.start - +new Date(v.start)) + a.drive * MIN - (Math.abs(b.start - +new Date(v.start)) + b.drive * MIN))[0], slot = near ?? l[0];
+    const to = d.contacts.find((c) => c.id === job?.contactId), s = +new Date(v.start), e = +new Date(v.end), services = servicesOf(job);
+    // the same hour with somebody else is best: then the customer notices nothing
+    const same = s < Date.now() ? undefined : with_.users.filter((u) => isCrew(u) && does(u, services) && goesThere(d, to, u.id) && !u.daysOff?.includes(dayKey(day))).map((u) => ({ userId: u.id, start: s, end: e, drive: room(u, busyOn(with_, u.id, day), s, e, to?.spot) })).filter((x): x is Slot => x.drive !== undefined).sort((a, b) => a.drive - b.drive)[0];
+    const l = same ? [] : findTimes(with_, { minutes, contactId: job?.contactId, serviceIds: services, from: day, days: 6 }), today = l.filter((x) => dayKey(x.start) === dayKey(day)), near = same ?? today.sort((a, b) => Math.abs(a.start - s) + a.drive * MIN - (Math.abs(b.start - s) + b.drive * MIN))[0], slot = near ?? l[0];
     if (slot) taken.push({ ...v, userIds: [slot.userId], start: new Date(slot.start).toISOString(), end: new Date(slot.end).toISOString() }); return { visitId: v.id, slot, sameDay: !!near };
   });
 }
