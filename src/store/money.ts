@@ -1,5 +1,5 @@
 import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, Paper, Payment } from '@/types';
-import { DAY, weekday } from '@/data/hours';
+import { DAY, overRest, weekday } from '@/data/hours';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 
@@ -146,7 +146,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     removeInvoice: (id) => set((s) => ({ invoices: s.invoices.filter((v) => v.id !== id), estimates: s.estimates.map((e) => (e.invoiceId === id ? { ...e, status: 'accepted' as const, invoiceId: undefined } : e)), jobs: s.jobs.map((j) => (j.invoiceIds.includes(id) ? { ...j, invoiceIds: j.invoiceIds.filter((x) => x !== id) } : j)) })),
 
     addEstimate: (x) => {
-      const e: Estimate = { id: newId('est'), number: nextEstimate(get().estimates), name: x.name ?? x.items[0]?.name ?? 'Estimate', contactId: x.contactId, status: 'draft', issuedAt: nowIso(), validUntil: new Date(Date.now() + 30 * DAY).toISOString(), ...taxed(lines(x.items), x.tax === undefined ? taxNow(get().commerce) : x.tax), requestId: x.requestId, jobId: x.jobId, note: x.note, by: get().users.find((u) => u.isCurrentUser)?.id };
+      const e: Estimate = { id: newId('est'), number: nextEstimate(get().estimates), name: x.name ?? x.items[0]?.name ?? 'Estimate', contactId: x.contactId, status: 'draft', issuedAt: nowIso(), validUntil: new Date(overRest(Date.now() + 30 * DAY)).toISOString(), ...taxed(lines(x.items), x.tax === undefined ? taxNow(get().commerce) : x.tax), requestId: x.requestId, jobId: x.jobId, note: x.note, by: get().users.find((u) => u.isCurrentUser)?.id };
       set((s) => ({ estimates: [e, ...s.estimates], requests: x.requestId ? replace(s.requests, x.requestId, { estimateId: e.id, status: 'converted' }) : s.requests })); return e;
     },
     updateEstimate: (id, { items, tax, ...patch }) => set((s) => ({ estimates: s.estimates.map((v) => (v.id === id ? { ...v, ...patch, ...(items || tax !== undefined ? again(v, items, tax) : {}), id: v.id } : v)) })),

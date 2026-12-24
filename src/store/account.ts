@@ -5,6 +5,7 @@ import { clockOffset, realNow, setClock } from '@/data/clock';
 import { COLORS } from '@/data/people';
 import { industryOf, lookOf, planOf } from '@/data/industries';
 import { saidBy, swaps } from './called';
+import { overRest } from '@/data/hours';
 import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { settingsFor } from './settings';
@@ -99,7 +100,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
     moveClock: (to) => {
       const goal = to ?? realNow();
       if (goal > Date.now()) {
-        for (let i = 0; i < 400; i++) { const due = get().nextDue(); if (!due || due > goal) break; if (due > Date.now()) setClock(due); get().tick(); }
+        for (let i = 0; i < 400; i++) { const due = get().nextDue(); if (!due || due > goal) break; if (due > Date.now()) setClock(Math.min(goal, overRest(due))); get().tick(); }
       }
       setClock(to); set({ clock: clockOffset(), lastTick: Date.now() });
     },

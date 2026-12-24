@@ -9,7 +9,7 @@ import type { Contact, ID, Run, Step, TriggerKind, Workflow } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
 import { allSteps } from '@/data/rules';
 import { awake, be, takeOne, useLive } from '@/people/live';
-import { OPEN, remindAt } from '@/data/hours';
+import { clockBetween, OPEN, overRest, remindAt } from '@/data/hours';
 import { spoken, usd } from '@/store/base';
 import { follow as lists, priceIt } from '@/modules/special/acts';
 
@@ -139,10 +139,10 @@ function nextFor(id: ID): number | undefined {
   const ahead = l.filter((t) => t > now + 1000 && t < now + 21 * 864e5); return ahead.length ? Math.min(...ahead) : undefined;
 }
 /** Days go by on the clock, and whatever falls due on the way really happens, for everybody. */
-async function passTime(to: number, id: number) {
-  const from = Date.now(), was = S().runs.reduce((n, r) => n + (r.contactId === get().contactId ? 0 : r.log.length), 0), len = Math.min(3200, 1300 + Math.log2(1 + (to - from) / 36e5) * 330) * (get().slow ? 1.5 : 1), t0 = performance.now();
+async function passTime(till: number, id: number) {
+  const from = Date.now(), to = overRest(till), clock = clockBetween(from, to), was = S().runs.reduce((n, r) => n + (r.contactId === get().contactId ? 0 : r.log.length), 0), len = Math.min(3200, 1300 + Math.log2(1 + (to - from) / 36e5) * 330) * (get().slow ? 1.5 : 1), t0 = performance.now();
   set({ phase: 'time', shown: from, others: 0 });
-  for (;;) { const k = Math.min(1, (performance.now() - t0) / len), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; set({ shown: from + (to - from) * e }); if (k >= 1) break; await sleep(33); if (id !== turn) return; }
+  for (;;) { const k = Math.min(1, (performance.now() - t0) / len), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; set({ shown: clock(e) }); if (k >= 1) break; await sleep(33); if (id !== turn) return; }
   useLive.setState({ hush: true }); S().moveClock(to + 400); setTimeout(() => useLive.setState({ hush: false }), 1200); set({ phase: 'running', shown: 0, others: S().runs.reduce((n, r) => n + (r.contactId === get().contactId ? 0 : r.log.length), 0) - was });
 }
 

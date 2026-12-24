@@ -9,7 +9,7 @@ import { Panel } from './shared';
 import { count, endWeek, goOnWeek, startWeek, stopWeek, useWeek, type WeekLine } from './week';
 
 const LOOK: Record<WeekLine['kind'], string> = { came: 'text-ink-muted', out: 'text-ink', team: 'text-ink', quiet: 'text-ink-gray' };
-/** A Saturday lies between the two moments. */
+/** The two days it's quiet lie between the two moments. */
 const restBetween = (a: number, b: number) => { for (let d = startOfDay(a); d <= b; d = addDays(d, 1)) if (new Date(d).getDay() === 6) return true; return false; };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
@@ -17,9 +17,9 @@ export function WeekPanel() {
   const week = useWeek((s) => s.week), contacts = useStore((s) => s.contacts), workflows = useStore((s) => s.workflows), conversations = useStore((s) => s.conversations), setFocus = useStore((s) => s.setFocus), navigate = useNavigate(), end = useRef<HTMLDivElement>(null);
   const length = week?.lines.length ?? 0;
   useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [length, week?.state]);
-  const days = useMemo(() => (week ? Array.from({ length: 8 }, (_, i) => addDays(startOfDay(week.from), i)) : []), [week?.from]); // eslint-disable-line react-hooks/exhaustive-deps
+  const days = useMemo(() => (week ? Array.from({ length: 8 }, (_, i) => addDays(startOfDay(week.from), i)).filter((d) => new Date(d).getDay() !== 6) : []), [week?.from]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!week) return null;
-  const one = workflows.find((w) => w.id === week.workflowId), today = dayKey(week.now), now = new Date(week.now), n = count(week), rest = now.getDay() === 6 || (now.getDay() === 5 && now.getHours() >= 13);
+  const one = workflows.find((w) => w.id === week.workflowId), today = dayKey(week.now), now = new Date(week.now), n = count(week), rest = restBetween(week.lines[length - 1]?.at ?? week.from, week.now);
   const read = (l: WeekLine) => { const v = conversations.find((c) => c.contactId === l.who); if (!v) return; stopWeek(); setFocus('conversation', v.id); navigate('/conversations'); };
 
   return (
@@ -32,7 +32,7 @@ export function WeekPanel() {
       }>
       <div className="sticky top-0 z-10 border-b border-line bg-surface px-4 pb-3 pt-3">
         <p className="flex items-baseline justify-between gap-2" aria-live="off"><span className="text-xl font-semibold text-ink">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span><span className="text-sm tabular-nums text-ink-muted">{now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></p>
-        <div className="mt-2.5 grid grid-cols-8 gap-1">
+        <div className="mt-2.5 grid grid-cols-7 gap-1">
           {days.map((d) => { const k = dayKey(d), past = k < today; return <div key={k} className="text-center"><div className={cx('h-1.5 rounded-full', k === today ? 'bg-brand' : past ? 'bg-brand-line' : 'bg-line')} /><span className={cx('mt-1 block text-xs', k === today ? 'font-semibold text-brand-link' : 'text-ink-gray')}>{new Date(d).toLocaleDateString('en-US', { weekday: 'short' })}</span></div>; })}
         </div>
       </div>

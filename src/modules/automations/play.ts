@@ -74,8 +74,8 @@ async function goOn(mine: number, pace: number) {
     if (after && !after.endedAt && after.at > Date.now()) { patch({ state: 'waits' }); return; }
   }
 }
-export async function startTrial(workflowId: ID, contactId: ID, pace = 700) {
-  endTrial(); const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true }); if (!run) return;
+export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string) {
+  endTrial(); const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return;
   set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); await goOn(mine, pace);
 }
 /** He was asked something and somebody lives in his phone: a few seconds for him, before the hours jump. True when he answered. */
@@ -90,6 +90,11 @@ export async function answer(words: string, pace = 700) {
   const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || !words.trim()) return; const waits = r.waitsForReply && r.left[0]?.id;
   store().hear(t.contactId, words); hush(); if (waits) patch({ done: { ...t.done, [waits]: 'Answered' } });
   if (t.state === 'waits' && (runOf(t)?.endedAt || (runOf(t)?.at ?? 0) <= Date.now())) await goOn(++turn, pace);
+}
+/** The customer or one of us does something else: gives stars, pays, writes back. What waited for it goes on. */
+export async function does(f: () => void, pace = 700) {
+  const t = usePlay.getState().trial, waits = runOf(t)?.waitsForReply && runOf(t)?.left[0]?.id; if (!t) return; f(); hush();
+  if (waits && !runOf(t)?.waitsForReply) { patch({ done: { ...t.done, [waits]: 'Answered' } }); await goOn(++turn, pace); }
 }
 /** Closes the test. When the clock was moved for it, it goes back, and only the run stays in the history. */
 export function endTrial() { const t = usePlay.getState().trial; turn++; if (!t) return; store().letGo(); store().backToNow([t.runId]); set({ trial: null }); }

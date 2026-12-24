@@ -5,7 +5,7 @@
  */
 import type { ID, Run, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import type { PlanStep } from './business';
-import { DAY, MIN, nextOpen } from './hours';
+import { DAY, MIN, nextOpen, overRest } from './hours';
 
 let seq = 0;
 const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString(36)}`;
@@ -187,10 +187,10 @@ export function pastRuns(w: Workflow, who: (n: number) => ID, now: number, seed 
       if (s.kind === 'stop') break;
       if (s.kind === 'if') { left.shift(); const yes = s.test?.of === 'answered' ? !!s.test.not : dice(n + 11, 2) === 0; put(s.label, yes ? 'Yes' : 'No'); left.unshift(...((yes ? s.yes : s.no) ?? [])); continue; }
       if (s.kind === 'wait' || s.kind === 'wait.reply') {
-        const reply = s.kind === 'wait.reply', answer = t + (20 + dice(n + 5, 200)) * MIN; put(s.label, 'Waited');
-        if (reply && dice(n + 9, 5) < 2 && answer < now && answer < t + long) { t = answer; put('Answer', 'Wrote back'); return { ...base, left: [], at: 0, endedAt: new Date(t).toISOString(), ended: 'Customer answered' }; }
-        if (t + long > now) return { ...base, left: reply ? left : left.slice(1), at: t + long, waitsForReply: reply || undefined };
-        t += long; if (reply) put(s.label, 'No answer'); left.shift(); continue;
+        const reply = s.kind === 'wait.reply', answer = overRest(t + (20 + dice(n + 5, 200)) * MIN), then = overRest(t + long); put(s.label, 'Waited');
+        if (reply && dice(n + 9, 5) < 2 && answer < now && answer < then) { t = answer; put('Answer', 'Wrote back'); return { ...base, left: [], at: 0, endedAt: new Date(t).toISOString(), ended: 'Customer answered' }; }
+        if (then > now) return { ...base, left: reply ? left : left.slice(1), at: then, waitsForReply: reply || undefined };
+        t = then; if (reply) put(s.label, 'No answer'); left.shift(); continue;
       }
       const open = nextOpen(t, w.hours); if (open > now) return { ...base, left, at: open }; t = open; put(STEP_LABEL[s.kind], 'Done'); left.shift();
     }

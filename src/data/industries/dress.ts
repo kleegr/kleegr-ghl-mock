@@ -7,7 +7,7 @@ import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
-import { addDays, at, DAY, dayEnd, HOUR, MIN, startOfDay, weekday } from '../hours';
+import { addDays, at, DAY, dayEnd, HOUR, MIN, overRest, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
@@ -108,7 +108,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   });
   const estimates: Estimate[] = k.prices.map(([who, lines, status, ago], i) => {
     const l = items(lines), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';
-    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(issued + 30 * DAY), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
+    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(overRest(issued + 30 * DAY)), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
   });
   const papers: Paper[] = k.papers.map((x, i) => {
     const made = back(x.ago, i + 9), signed = x.status === 'completed' || x.status === 'archived';
@@ -118,7 +118,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   // ── jobs out in the field ──────────────────────────────────────────────
   const jobs: Job[] = [], visits: Visit[] = [], timeEntries: TimeEntry[] = [];
   (k.jobs ?? []).forEach((x, i) => {
-    const n = i + 1, made = back(x.ago, i + 2); jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title: x.lines[0][0], contactId: id(x.who), lines: x.lines.map(([name, qty, rate], j) => ({ id: `jl_${n}_${j}`, productId: product(name) || undefined, name, kind: 'service' as const, qty, rate })), createdAt: iso(made), createdBy: user(1), notes: x.note ? [{ id: `jn_${n}`, body: x.note, at: iso(made), by: user(1) }] : [], invoiceIds: [], ...(x.closed ? { closed: true } : {}), ...(x.action ? { action: x.action } : {}) });
+    const n = i + 1, made = back(x.ago, i + 2); jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title: x.lines[0][0], contactId: id(x.who), lines: x.lines.map(([name, qty, rate], j) => ({ id: `jl_${n}_${j}`, productId: product(name) || undefined, name, kind: 'service' as const, qty, rate })), createdAt: iso(weekday(made)), createdBy: user(1), notes: x.note ? [{ id: `jn_${n}`, body: x.note, at: iso(made), by: user(1) }] : [], invoiceIds: [], ...(x.closed ? { closed: true } : {}), ...(x.action ? { action: x.action } : {}) });
     x.visits.forEach(([staff, on, minute, len]) => {
       const v = visits.length + 1, same = appointments.find((a) => a.userId === user(staff) && a.contactId === id(x.who) && +new Date(a.startTime) === at(day(on), minute)), start = same ? +new Date(same.startTime) : place(staff, on, minute, len), end = start + len * MIN, status: VisitStatus = end < now ? 'completed' : start <= now ? 'checkedin' : start - 25 * MIN < now ? 'onway' : 'pending';
       visits.push({ id: `vis_${v}`, jobId: `job_${n}`, title: x.lines[0][0], start: iso(start), end: iso(end), userIds: [user(staff)], status, notes: [], checklist: (x.check ?? ['Took a picture before', 'Work done and tried out', 'Place left clean', 'Told the customer what was done']).map((title, j) => ({ id: `ck_${v}_${j}`, title, done: status === 'completed' || (status === 'checkedin' && j === 0), must: j === 1 })) });
@@ -132,7 +132,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     const serviceFor = (title: string) => { const w = words(title), looks = services.find((x) => /comes and looks|comes out|come and look|walk-through|first look/i.test(x.name)); if (/^(look|measure|walk)/i.test(title) && looks) return looks; const best = services.map((x) => ({ x, n: words(x.name).filter((y) => w.includes(y)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.x; return best && best.price > 1000 && looks && !/new|goes in|put in/i.test(title) ? looks : best ?? looks; };
     const add = (title: string, contactId: string, made: number, start: number, end: number, who: string, lines: { name: string; qty: number; rate: number; productId?: string }[], more: Partial<Job> = {}, status?: VisitStatus) => {
       const n = jobs.length + 1, v = visits.length + 1, st: VisitStatus = status ?? (end < now ? 'completed' : start <= now ? 'checkedin' : 'pending');
-      jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title, contactId, lines: lines.map((l, j) => ({ id: `jl_${n}_${j}`, kind: 'service' as const, ...l })), createdAt: iso(made), createdBy: user(1), notes: [], invoiceIds: [], ...more });
+      jobs.push({ id: `job_${n}`, number: `JOB-${pad(n)}`, title, contactId, lines: lines.map((l, j) => ({ id: `jl_${n}_${j}`, kind: 'service' as const, ...l })), createdAt: iso(weekday(made)), createdBy: user(1), notes: [], invoiceIds: [], ...more });
       visits.push({ id: `vis_${v}`, jobId: `job_${n}`, title, start: iso(start), end: iso(end), userIds: [who], status: st, notes: [], checklist: steps.map((t, j) => ({ id: `ck_${v}_${j}`, title: t, done: st === 'completed' || (st === 'checkedin' && j === 0), must: j === 1 })) });
       if (st === 'completed' || st === 'checkedin') timeEntries.push({ id: `te_${v}`, visitId: `vis_${v}`, userId: who, start: iso(start + ((v * 3) % 9) * MIN), end: st === 'completed' ? iso(end - ((v * 5) % 14) * MIN) : undefined });
       return jobs[n - 1];

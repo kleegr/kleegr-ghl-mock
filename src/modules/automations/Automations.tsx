@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { REST } from '@/data/rests';
 import { useStore } from '@/store/useStore';
@@ -22,8 +22,9 @@ export function Automations() {
 
   useFocus(['workflow', 'run'], (id, kind) => { if (!id) return; if (kind === 'workflow') open(id); else { const r = useStore.getState().runs.find((x) => x.id === id); if (r) open(r.workflowId, 'history'); } });
   useEffect(() => { usePlay.setState({ open: workflow?.id ?? null }); return () => usePlay.setState({ open: null }); }, [workflow?.id]);
-  // An address of one that's gone: back to the list, and it says so there.
-  useEffect(() => { if (workflowId && !workflow) { setMissing(true); navigate('/automations', { replace: true }); } else if (workflow) setMissing(false); }, [workflowId, workflow, navigate]);
+  // An address of one that's gone: back to the list, and it says so there. Not when another business was picked: that one has its own.
+  const business = useStore((s) => s.demoRevision), was = useRef(business);
+  useEffect(() => { if (was.current !== business) { was.current = business; setMissing(false); if (workflowId && !workflow) navigate('/automations', { replace: true }); return; } if (workflowId && !workflow) { setMissing(true); navigate('/automations', { replace: true }); } else if (workflow) setMissing(false); }, [workflowId, workflow, navigate, business]);
 
   return (
     <div className="h-full" data-tour="automations.page">
