@@ -19,7 +19,7 @@ export function Memberships() {
   const [tab, setTab] = useState('portal'), [open, setOpen] = useState<ID | null>(null);
   useFocus(['course', 'login', 'event'], (id, kind) => { setTab(kind === 'course' ? 'courses' : kind === 'event' ? 'events' : 'portal'); setOpen(kind !== 'login' || useStore.getState().contacts.some((c) => c.id === id) ? id ?? null : null); });
   usePagePath('Client Apps', TABS, tab, (t) => { setTab(t); setOpen(null); });
-  return <Page title={TABS.find((t) => t.id === tab)?.label ?? ''}><div className="mx-auto max-w-[1180px]">{tab === 'portal' && <Portal open={open} setOpen={setOpen} />}{tab === 'courses' && <Courses key={open ?? ''} first={open} />}{tab === 'communities' && <Groups />}{tab === 'events' && <Events key={open ?? ''} first={open} />}{tab === 'credentials' && <Certificates />}</div></Page>;
+  return <Page title={TABS.find((t) => t.id === tab)?.label ?? ''}><div>{tab === 'portal' && <Portal open={open} setOpen={setOpen} />}{tab === 'courses' && <Courses key={open ?? ''} first={open} />}{tab === 'communities' && <Groups />}{tab === 'events' && <Events key={open ?? ''} first={open} />}{tab === 'credentials' && <Certificates />}</div></Page>;
 }
 
 function Courses({ first }: { first: ID | null }) {

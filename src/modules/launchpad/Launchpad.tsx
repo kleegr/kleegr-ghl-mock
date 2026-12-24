@@ -43,10 +43,10 @@ export function Launchpad() {
   const done = useMemo(() => new Set(now.jobs.filter((j) => j.done(s)).map((j) => j.id)), [now, s]), share = Math.round((done.size / now.jobs.length) * 100);
   return (
     <div className="min-h-full bg-surface px-5 py-5" data-tour="launchpad.page">
-      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[256px_minmax(0,1fr)]">
         <aside>
           <h1 className="text-15 font-medium text-ink">Setup Guide</h1>
-          <nav aria-label="Setup guide" className="mt-6 rounded-lg bg-surface-sunken p-1">{PARTS.map((p) => <button key={p.id} type="button" aria-current={p.id === part ? 'true' : undefined} onClick={() => { setPart(p.id); setOpen(p.jobs.find((j) => !j.done(s))?.id ?? ''); }} className={cx('flex h-[37px] w-full items-center gap-2.5 rounded px-3 text-left text-sm font-semibold', p.id === part ? 'bg-surface text-brand-link' : 'text-ink-gray hover:text-ink')}><p.icon size={17} className="shrink-0" />{p.label}</button>)}</nav>
+          <nav aria-label="Setup guide" className="mt-6 rounded-lg bg-surface-sunken p-1">{PARTS.map((p) => <button key={p.id} type="button" aria-current={p.id === part ? 'true' : undefined} onClick={() => { setPart(p.id); setOpen(p.jobs.find((j) => !j.done(s))?.id ?? ''); }} className={cx('flex h-[37px] w-full items-center gap-2.5 whitespace-nowrap rounded px-3 text-left text-sm font-semibold', p.id === part ? 'bg-surface text-brand-link' : 'text-ink-gray hover:text-ink')}><p.icon size={17} className="shrink-0" />{p.label}</button>)}</nav>
         </aside>
         <section className="min-w-0">
           <p className="text-15 font-medium text-ink">Hey {s.account.owner.split(' ')[0]}, here's your personalized setup list with everything you need to get started.</p>

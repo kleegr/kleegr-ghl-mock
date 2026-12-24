@@ -22,7 +22,7 @@ export function Marketing({ type }: { type: 'email' | 'sms' }) {
   useFocus('campaign', (id) => { const p = posts.find((x) => x.id === id), c = campaigns.find((x) => x.id === id); setTab(p ? 'social' : c?.type === 'sms' ? 'texts' : 'emails'); setFocus(id ?? null); });
   return (
     <Page title={TABS.find((t) => t.id === tab)?.label ?? 'Marketing'}>
-      <div className="mx-auto max-w-[1240px]">
+      <div>
         {tab === 'social' && <Social key={focus ?? 's'} open={posts.find((p) => p.id === focus) ?? null} clear={() => setFocus(null)} />}{tab === 'emails' && <Emails key={`e${focus}`} type="email" open={focus} clear={() => setFocus(null)} />}{tab === 'texts' && <Emails key={`t${focus}`} type="sms" open={focus} clear={() => setFocus(null)} />}{tab === 'ads' && <Ads />}{tab === 'brands' && <Brand />}{tab === 'snippets' && <Snippets />}{tab === 'trigger-links' && <Links />}{tab === 'timers' && <Timers />}
       </div>
     </Page>

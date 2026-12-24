@@ -20,8 +20,8 @@ export function Reputation() {
   usePagePath('Reputation', TABS, tab, setTab);
   useFocus('review', (id) => { setTab('reviews'); setOpen(id ?? null); });
   return (
-    <Page tour="reputation.page" title="Reputation" tabs={TABS.map((t) => (t.id === 'reviews' ? { ...t, count: waiting } : t))} active={tab} onTab={setTab} right={<Button data-tour="reputation.requestButton" onClick={() => setAsk(true)}><Send size={15} />Send Review Request</Button>}>
-      <div className="mx-auto max-w-[1180px]">
+    <Page tour="reputation.page" title={tab === 'overview' ? 'Overview' : tab === 'reviews' && waiting ? `Reviews (${waiting} to answer)` : TABS.find((t) => t.id === tab)!.label} tabs={tab === 'overview' ? [{ id: 'overview', label: 'My Stats' }] : undefined} active={tab} onTab={setTab} right={<Button data-tour="reputation.requestButton" onClick={() => setAsk(true)}><Send size={15} />Send Review Request</Button>}>
+      <div>
         {tab === 'overview' && <Overview go={setTab} />}{tab === 'requests' && <Requests ask={() => setAsk(true)} />}{tab === 'reviews' && <Reviews open={open} />}{tab === 'testimonials' && <Clips />}{tab === 'widgets' && <Widgets />}{tab === 'listings' && <Listings />}{tab === 'gbp' && <Google />}{tab === 'settings' && <Settings />}
       </div>
       {ask && <Ask onClose={() => setAsk(false)} />}
