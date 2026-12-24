@@ -1,3 +1,4 @@
+import { contactsMoved, dealMoved } from './owners';
 import { keepFirst, untouched } from './first';
 import { create } from 'zustand';
 import { HOME_PLAN } from '@/data/business';
@@ -357,7 +358,8 @@ export const useStore = create<StoreState>((set, get) => ({
     return contact;
   },
 
-  updateContact: (id, patch) =>
+  updateContact: (id, patch) => {
+    const owner = get().contacts.find((c) => c.id === id)?.ownerId;
     set((s) => {
       const companyChanged = Object.prototype.hasOwnProperty.call(patch, 'companyId');
       const nextCompanyId =
@@ -386,7 +388,9 @@ export const useStore = create<StoreState>((set, get) => ({
             }))
           : s.companies,
       };
-    }),
+    });
+    if (patch.ownerId && patch.ownerId !== owner) set((s) => contactsMoved(s, [id], patch.ownerId!));
+  },
 
   removeContacts: (ids) => {
     const target = new Set(ids);
@@ -439,6 +443,7 @@ export const useStore = create<StoreState>((set, get) => ({
     set((s) => ({
       contacts: s.contacts.map((c) => (target.has(c.id) ? { ...c, ownerId } : c)),
     }));
+    set((s) => contactsMoved(s, ids, ownerId));
   },
 
   addCompany: (input) => {
@@ -671,6 +676,7 @@ export const useStore = create<StoreState>((set, get) => ({
         o.id === id ? { ...o, ...patch, ...stepped(o, patch, nowIso()), id: o.id, updatedAt: nowIso() } : o,
       ),
     }));
+    if (patch.ownerId && patch.ownerId !== was.ownerId) set((s) => dealMoved(s, was, patch.ownerId!));
     const ref = { kind: 'opportunity' as const, id };
     const stage = get().pipelines.flatMap((p) => p.stages).find((x) => x.id === patch.stageId);
     if (stage && patch.stageId !== was.stageId) get().emit('deal.stage', { contactId: was.contactId, only: stage.name, ref });
