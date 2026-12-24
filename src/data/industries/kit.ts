@@ -111,7 +111,7 @@ export interface Press { /** First he taps which one: {pick} in the words is wha
 export interface Card { id: ID; title: string; under?: string; at?: string; atUnder?: string; tag?: Tag; bad?: boolean; sum?: string; people?: { name?: string; id?: ID; state?: 'yes' | 'asked' | 'no' | 'open'; bad?: boolean }[]; dots?: [words: string, tone: Tone][]; done?: [now: number, of: number]; facts?: [string, string][] }
 export interface Group { title: string; under?: string; cards: Card[] }
 export interface Cell { id?: ID; words?: string; under?: string; tone?: Tone | 'open'; bad?: boolean; span?: number }
-export interface Grid { cols: [words: string, under?: string][]; rows: { id: ID; /** A small headline above the first row of each. */ group?: string; title: string; under?: string; cells: Cell[] }[] }
+export interface Grid { /** Hours stand at the left, not names. */ narrow?: boolean; cols: [words: string, under?: string][]; rows: { id: ID; /** A small headline above the first row of each. */ group?: string; title: string; under?: string; cells: Cell[] }[] }
 export interface Part { head: string; none?: string; rows: { id?: ID; title: string; under?: string; who?: Value; tag?: Tag; bad?: boolean; done?: boolean; press?: Press[] }[] }
 export interface Beside { title: string; under?: string; who?: Value; facts?: [string, string][]; press?: Press[]; parts: Part[] }
 export interface Page { /** What the small marks on the lines are, from left to right. */ marks?: string; groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }
