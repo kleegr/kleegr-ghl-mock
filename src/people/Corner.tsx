@@ -52,10 +52,10 @@ function His({ m, big }: { m: Message; big?: boolean }) {
   );
 }
 
-/** What stands in the corner: what we wrote him in the last minute or so and everything since, five lines at most. Is the newest thing older, then that alone. */
+/** What stands in the corner: what he asked and what we wrote him in the last minute or so, and everything since, five lines at most. Is the newest thing older, then that alone. */
 function since(messages: Message[], talks: Set<ID>): Message[] {
   const l = messages.filter((m) => talks.has(m.conversationId) && !m.draft && m.channel !== 'call').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)), end = l[l.length - 1]; if (!end) return [];
-  const near = l.filter((m) => +new Date(end.createdAt) - +new Date(m.createdAt) < 75_000), first = near.findIndex((m) => m.direction === 'outbound' && !m.event), from = first < 0 ? near.slice(-2) : near.slice(first);
+  const near = l.filter((m) => +new Date(end.createdAt) - +new Date(m.createdAt) < 75_000), out = near.findIndex((m) => m.direction === 'outbound' && !m.event), first = out > 0 && near[out - 1].direction === 'inbound' && !near[out - 1].event ? out - 1 : out, from = first < 0 ? near.slice(-2) : near.slice(first);
   // only his answer is new: what he answers to stands above it, when it isn't from yesterday
   const at = first < 0 ? l.length - from.length - 1 : -1, ours = at >= 0 && l[at].direction === 'outbound' && !l[at].event && +new Date(end.createdAt) - +new Date(l[at].createdAt) < 10 * 6e4 ? [l[at]] : [];
   return [...ours, ...from].slice(-5);
