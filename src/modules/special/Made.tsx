@@ -1,6 +1,7 @@
 /** Lane 7. The own page of every trade but two: what its file says, drawn as rows by day, as cards, or as a table with days or hours on top. What's open stands beside it, with what can be done. */
 import { useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, CircleAlert, X } from 'lucide-react';
+import { Mine } from '@/parts/Own';
 import { useGo } from '@/components/shell/useGo';
 import { Avatar } from '@/components/ui/primitives';
 import type { Clash } from '@/data/industries';
@@ -22,7 +23,7 @@ export function Made({ special, clashes }: { special: Special; clashes: Clash[] 
   last.current = open; // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
-    <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} side={side} close={() => setPicked(undefined)} />}>
+    <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} side={side} close={() => setPicked(undefined)} />}>
         {page.grid && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
         {page.groups?.map((g) => (
           <section key={g.title}>
@@ -72,7 +73,7 @@ function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: 
     </div>
   );
 }
-function Beside({ side, close }: { side: Side; close: () => void }) {
+function Beside({ id, side, close }: { id?: string; side: Side; close: () => void }) {
   const go = useGo();
   return (
     <aside data-tour="special.beside" className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
@@ -84,6 +85,7 @@ function Beside({ side, close }: { side: Side; close: () => void }) {
       {!!side.facts?.length && <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-b border-line px-4 py-3">{side.facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="truncate text-xs text-ink-gray">{k}</dt><dd className="text-sm font-medium text-ink">{v}</dd></div>)}</dl>}
       {!!side.press?.length && <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">{side.press.map((p) => <Button key={p.label} p={p} />)}</div>}
       {side.parts.map((p) => <Rows key={p.head} part={p} />)}
+      <Mine id={id} className="px-4 pt-3" />
     </aside>
   );
 }

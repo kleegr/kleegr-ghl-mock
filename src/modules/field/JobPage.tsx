@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarPlus, CheckCircle2, ChevronDown, Eye, FileText, Lock, Mail, MapPin, Pencil, Phone, Plus, RotateCcw, Search, Trash2, Users, XCircle } from 'lucide-react';
+import { Own } from '@/parts/Own';
 import type { ID, Job, JobLine, Message, Visit } from '@/types';
 import { areaOf, inArea, jobMinutes, jobStatus, jobTotal, money } from '@/store/fieldMath';
 import { useGo } from '@/components/shell/useGo';
@@ -83,6 +84,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
                   {v.status !== 'paid' && <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant={v.status === 'draft' ? 'primary' : 'secondary'} data-tour="field.job.sendInvoice" onClick={() => act().sendInvoice(v.id)}>{v.status === 'draft' ? 'Send' : 'Remind'}</Button><Button size="sm" variant="secondary" data-tour="field.job.paid" onClick={() => act().payInvoice(v.id, 'check')}>Paid by check</Button></div>}</div>))}
             </Panel>
             <Notes job={job} />
+            <Own on="jobs" id={job.id} />
             {(job.estimateId || job.requestId) && <Panel title="Linked records">{job.requestId && <button type="button" className="block text-sm text-brand-link hover:underline" onClick={() => go('/field-services/requests', ['request', job.requestId!])}>{d.requests.find((r) => r.id === job.requestId)?.number ?? 'Request'}, request</button>}{job.estimateId && <button type="button" className="mt-1 block text-sm text-brand-link hover:underline" onClick={() => go('/payments?tab=invoices', ['estimate', job.estimateId!])}>{d.estimates.find((e) => e.id === job.estimateId)?.number ?? 'Estimate'}, estimate</button>}</Panel>}
           </div>
         </div>

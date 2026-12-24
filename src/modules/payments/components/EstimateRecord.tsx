@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CirclePlus, Copy, Eye, Pencil, Receipt, Send, Smartphone, SplitSquareHorizontal, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import type { Estimate, ID } from '@/types';
@@ -39,6 +40,7 @@ export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onP
             <p className="mt-1 text-sm text-ink-muted">{e.acceptedAt ? `The customer said yes ${day(e.acceptedAt)}` : e.declinedAt || e.status === 'declined' ? `The customer said no${e.declinedAt ? ` ${day(e.declinedAt)}` : ''}` : `Good until ${day(e.validUntil)}`}</p>
             {open && <><p className="mt-4 border-t border-line pt-4 text-sm text-ink-muted">Told you by phone or in person?</p><div className="mt-2.5 flex gap-2"><Button variant="secondary" className="flex-1" data-tour="payments.saidYes" onClick={() => answer(e.id, true)}><ThumbsUp size={15} />Yes</Button><Button variant="secondary" className="flex-1" data-tour="payments.saidNo" onClick={() => answer(e.id, false)}><ThumbsDown size={15} />No</Button></div></>}
           </Box>
+          <Own on="estimates" id={id} />
           <Happened list={[{ at: e.issuedAt, words: 'Made', icon: CirclePlus }, { at: e.sentAt, words: `Sent${sentBy(e.sentAt)}`, icon: Send }, { at: e.seenAt, words: 'Customer opened it', icon: Eye }, { at: e.acceptedAt, words: 'Customer said yes', icon: ThumbsUp, good: true }, { at: e.declinedAt, words: 'Customer said no', icon: ThumbsDown }, { at: bill?.issuedAt, words: `Became ${bill?.number}`, icon: Receipt, good: true }]} />
           <CustomerBox id={e.contactId} />
         </>}

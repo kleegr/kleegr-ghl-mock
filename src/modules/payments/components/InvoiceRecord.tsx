@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Banknote, Bell, CirclePlus, Copy, Eye, Pencil, Send, Smartphone, Trash2 } from 'lucide-react';
+import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { cameIn, dueOf, nextBill, paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -49,6 +50,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
               <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm"><div className="flex justify-between"><dt className="text-ink-gray">Together</dt><dd className="font-medium">{cash(parts.reduce((t, p) => t + p.total, 0))}</dd></div><div className="flex justify-between"><dt className="text-ink-gray">Paid</dt><dd>{cash(parts.reduce((t, p) => t + cameIn(p), 0))}</dd></div><div className="flex justify-between"><dt className="text-ink-gray">Still open</dt><dd>{cash(parts.reduce((t, p) => t + dueOf(p), 0))}</dd></div></dl>
             </Box>
           )}
+          <Own on="invoices" id={id} />
           <Happened list={[
             { at: v.issuedAt, words: v.link ? 'Bought over a payment link' : 'Made', icon: CirclePlus }, { at: v.sentAt, words: `Sent${sentBy(v.sentAt)}`, icon: Send }, { at: v.seenAt, words: 'Customer opened it', icon: Eye },
             ...(v.reminders ?? []).map((at) => ({ at, words: `Reminder sent${sentBy(at)}`, icon: Bell })), ...pays.map((p) => ({ at: p.at, words: `${cash(p.amount)} paid by ${HOW[p.how].toLowerCase()}`, icon: Banknote, good: true })), { at: v.stoppedAt, words: 'Stopped repeating', icon: CirclePlus },

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, Check, Clock, Contact as Card, MessageSquareText, Plus, Send, Trash2, X } from 'lucide-react';
+import { Own } from '@/parts/Own';
 import type { ID, Ticket } from '@/types';
 import { useStore } from '@/store/useStore';
 import { newId } from '@/store/base';
@@ -50,6 +51,7 @@ export function TicketWindow({ id, onClose, full }: { id: ID; onClose: () => voi
           <L t="Topic"><select className={S} value={t.topic ?? ''} onChange={(e) => set({ topic: e.target.value || undefined })}><option value="">None</option>{[...new Set([...TOPICS, ...(t.topic ? [t.topic] : [])])].map((x) => <option key={x}>{x}</option>)}</select></L>
           <L t="Due Date"><input type="date" className={cx(S, over(t) && '!border-red-300 !text-red-600')} value={t.dueAt ? dayKey(t.dueAt) : ''} onChange={(e) => { const [y, m, d] = e.target.value.split('-').map(Number); set({ dueAt: y ? new Date(y, m - 1, d, 17).toISOString() : undefined }); }} /></L>
           <div><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Followers</span><div className="flex flex-wrap items-center gap-1.5">{t.followers?.map((x) => <button key={x} type="button" aria-label={`${name(x)} doesn't follow any more`} onClick={() => set({ followers: t.followers!.filter((y) => y !== x) })}><Who id={x} size={24} /></button>)}<select aria-label="Add a follower" value="" onChange={(e) => set({ followers: [...(t.followers ?? []), e.target.value] })} className={cx(S, '!w-auto')}><option value="">Add</option>{users.filter((u) => !t.followers?.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div></div>
+          <Own on="tickets" id={t.id} side />
         </aside>
         <section className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 gap-1 border-b border-gray-200 px-3">{([['thread', own ? 'Task' : 'Thread'], ['steps', `Tasks${t.steps?.length ? ` (${t.steps.length})` : ''}`]] as const).map(([k, v]) => <button key={k} type="button" onClick={() => setTab(k)} className={cx('h-10 border-b-2 px-3 text-[12.5px] font-semibold', tab === k ? 'border-[#1e3a6e] text-[#1e3a6e]' : 'border-transparent text-gray-500')}>{v}</button>)}<span className="flex-1" />{c && <span className="self-center truncate text-[12px] text-gray-500">{fullName(c)}{!own && `, ${wa ? c.phone : c.email}`}</span>}</div>

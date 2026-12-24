@@ -6,7 +6,7 @@ import { findPlace, visibleGroups } from '@/components/shell/nav';
 import { menuOf } from '@/components/shell/useMenu';
 import { wordPart } from '@/store/parts';
 import type { ListField } from '@/types';
-import { build, change, Unclear, type Ask } from './make';
+import { build, dayField, change, Unclear, type Ask } from './make';
 import { fieldsFrom, valueFrom } from './fit';
 import { findParts, madeInfo, outNow, type Hit } from './find';
 import { alike, sameWords } from './near';
@@ -116,9 +116,9 @@ export const commands: Command[] = [
     async run(a, c) { const s = c.store(), l = s.lists.find((x) => x.id === sourceByWords(s, str(a.list))); if (!l) throw new Problem(`There's no list ${str(a.list)}.`); const src = source(s, l.id)!, r = sameWords(src.rows, str(a.which), (x) => src.fields.map((f) => show(s, f, x.get(f.id))).join(', '), 0.3); if (!r) throw new Problem(`I don't see ${str(a.which)} in ${l.many}.`); const t = nameOf(s, l.id, r.id); await c.go(`/lists/${l.id}`); s.removeRow(l.id, r.id); return { did: `${t} is out of ${l.many}` }; } },
   { name: 'list.remind', does: 'one of his own lists speaks up by itself: so many days before a date in it, the customer gets a text or the office a note', needs: { list: 'its name', 'field?': 'which date', days: 'how many days before', to: 'customer or office', 'words?': 'what it says, {first} = first name' },
     async run(a, c) {
-      const s = c.store(), l = s.lists.find((x) => x.id === sourceByWords(s, str(a.list))); if (!l) throw new Problem(`There's no list ${str(a.list)}.`); const dates = l.fields.filter((f) => f.type === 'date'), f = (str(a.field) && sameWords(dates, str(a.field), (x) => x.name, 0.4)) || dates[0]; if (!f) throw new Problem(`${l.many} have no date in them. Should I put one in?`, { name: 'part.change', args: { what: l.many, add: 'Date: date' } });
+      const s = c.store(), l = s.lists.find((x) => x.id === sourceByWords(s, str(a.list))); if (!l) throw new Problem(`There's no list ${str(a.list)}.`); const dates = l.fields.filter((f) => f.type === 'date'), f = (str(a.field) && sameWords(dates, str(a.field), (x) => x.name, 0.4)) || dayField(l); if (!f) throw new Problem(`${l.many} have no date in them. Should I put one in?`, { name: 'part.change', args: { what: l.many, add: 'Date: date' } });
       const days = Math.max(0, Math.round(Number(str(a.days).match(/\d+/)?.[0] ?? 1) * (/week/i.test(str(a.days)) ? 7 : /month/i.test(str(a.days)) ? 30 : 1))), to = /office|me|us|team/i.test(str(a.to)) ? ('office' as const) : ('customer' as const); if (to === 'customer' && !l.fields.some((x) => x.type === 'customer')) throw new Problem(`There's no customer in ${l.many}, so the office gets it.`, { name: 'list.remind', args: { ...a, to: 'office' } });
-      s.updateList(l.id, { tell: { fieldId: f.id, days, to, text: str(a.words) || (to === 'customer' ? `Hi {first}, a reminder: ${f.name.toLowerCase()} in ${days} days.` : `${l.one}: ${f.name.toLowerCase()} in ${days} days`) } }); await c.go(`/lists/${l.id}`); return { did: `${days} days before "${f.name}" the ${to} hears about it, by itself` };
+      s.updateList(l.id, { tell: { fieldId: f.id, days, to, text: str(a.words) || (to === 'customer' ? `Hi {first}, a reminder: ${f.name.toLowerCase()} ${days === 1 ? 'tomorrow' : `in ${days} days`}.` : `${l.one}: ${f.name.toLowerCase()} ${days === 1 ? 'tomorrow' : `in ${days} days`}`) } }); await c.go(`/lists/${l.id}`); return { did: `${days === 1 ? 'a day' : `${days} days`} before "${f.name}" the ${to} hears about it, by itself` };
     } },
 ];
 /** The page of a list needs a moment before something on it can be pointed at. */

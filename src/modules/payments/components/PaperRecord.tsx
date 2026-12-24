@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Archive, ArchiveRestore, CirclePlus, Copy, Eye, Pencil, PenLine, Receipt, Send, Smartphone, Trash2 } from 'lucide-react';
+import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import type { ID, Paper } from '@/types';
@@ -35,6 +36,7 @@ export function PaperRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPhon
         main={<PaperSheet account={account} paper={d} customer={name} />}
         side={<>
           <Box title="Signature" right={<Pill state={paperState(d)} />}><p className="text-sm text-ink-muted">{d.signedAt ? `${d.signedName ?? name} signed ${day(d.signedAt)}.` : d.sentAt ? `Waiting for ${name} since ${day(d.sentAt)}.` : `${name} signs on the phone, with the finger.`}</p>{!!d.value && <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm"><span className="text-ink-gray">Value</span><span className="font-medium text-ink">{cash(d.value)}</span></p>}</Box>
+          <Own on="papers" id={id} />
           <Happened list={[{ at: d.createdAt, words: 'Made', icon: CirclePlus }, { at: d.sentAt, words: `Sent${sentBy(d.sentAt)}`, icon: Send }, { at: d.seenAt, words: 'Customer opened it', icon: Eye }, { at: d.signedAt, words: `Signed by ${d.signedName ?? name}`, icon: PenLine, good: true }]} />
           <CustomerBox id={d.contactId} />
         </>}

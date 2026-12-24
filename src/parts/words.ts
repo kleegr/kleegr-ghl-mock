@@ -33,7 +33,7 @@ export function translate(names: Record<string, string>): ((s: string) => string
   return (made = (s) => (ADDRESS.test(s) ? s : s.replace(re, (all, a: string | undefined, w: string, at: number) => {
     const n = map.get(w)!, before = s.slice(0, at), after = s.slice(at + all.length);
     if (n.one && !a && (DOING.test(before) || (n.one === 'contact' && REACH.test(after)) || (n.one === 'deal' && /^ with\b/.test(after)))) return all;
-    if (n.words && /^ [a-z]/i.test(after) && !/^ (is|was|has|and|or|to|from|in|for|with|that|by|at|on)\b/.test(after)) return all;   // "Payment due number" is no name
+    if (n.words && /^ [a-z]/i.test(after) && !/^ (is|was|has|and|or|to|from|in|for|with|that|by|at|on|now|already|here|too|gets|has)\b/.test(after)) return all;   // "Payment due number" is no name
     return (a ? a[0] + (/^[aeiou]/i.test(n.to) ? 'n ' : ' ') : '') + n.to;
   })));
 }

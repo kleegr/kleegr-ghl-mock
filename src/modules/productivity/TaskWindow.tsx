@@ -1,6 +1,7 @@
 /** One task, opened: what it says and the steps on the left, what people wrote and what happened on the right. And the window for a new one. */
 import { useState } from 'react';
 import { ArrowUp, Check, Paperclip, Plus, Sparkles, X } from 'lucide-react';
+import { Own } from '@/parts/Own';
 import type { ID, Task } from '@/types';
 import { useStore } from '@/store/useStore';
 import { newId } from '@/store/base';
@@ -40,6 +41,7 @@ export function TaskWindow({ id, onClose }: { id: ID; onClose: () => void }) {
           <h4 className={cx(LABEL, 'mb-2 mt-6')}>Steps{steps.length ? `, ${steps.filter((x) => x.done).length} of ${steps.length}` : ''}</h4>
           <div className="space-y-1">{steps.map((x) => <div key={x.id} className="group flex items-center gap-2.5 rounded-lg px-1 py-1.5 hover:bg-[#F9FAFB]"><button type="button" aria-label={x.title} onClick={() => editTask(t.id, { steps: steps.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)) }, x.done ? undefined : `Step done: ${x.title}`)} className={cx('grid h-[18px] w-[18px] shrink-0 place-items-center rounded border-2', x.done ? 'border-[#16A34A] bg-[#16A34A] text-white' : 'border-[#D1D5DB] text-transparent')}><Check size={11} strokeWidth={4} /></button><span className={cx('flex-1 text-[13px]', x.done ? 'text-[#9CA3AF] line-through' : 'text-[#111827]')}>{x.title}</span><button type="button" aria-label={`Take away: ${x.title}`} onClick={() => editTask(t.id, { steps: steps.filter((y) => y.id !== x.id) })} className="text-[#9CA3AF] opacity-0 hover:text-[#DC2626] focus:opacity-100 group-hover:opacity-100"><X size={14} /></button></div>)}
             <div className="flex items-center gap-2"><input value={step} onChange={(e) => setStep(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addStep()} aria-label="New step" placeholder="Add a step" className="h-9 flex-1 rounded-lg border border-transparent bg-[#F9FAFB] px-3 text-[13px] outline-none focus:border-[#93C5FD] focus:bg-white" /><button type="button" onClick={addStep} aria-label="Add the step" className="grid h-9 w-9 place-items-center rounded-lg bg-[#F0F5FF] text-[#2563EB]"><Plus size={16} /></button></div></div>
+          <Own on="tasks" id={t.id} className="mt-6" />
           {!!papers.length && <><h4 className={cx(LABEL, 'mb-2 mt-6')}>Files of this customer</h4><div className="space-y-1.5">{papers.map((f) => <p key={f.id} className="flex items-center gap-2 text-[13px] text-[#374151]"><Paperclip size={14} className="text-[#9CA3AF]" />{f.name}</p>)}</div></>}
         </div>
         <div className="flex min-h-[420px] w-[360px] min-w-[300px] flex-col border-l border-[#E5E7EB] bg-[#F9FAFB] max-[880px]:w-full">

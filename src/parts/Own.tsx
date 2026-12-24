@@ -6,6 +6,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Plus, type LucideIcon } from 'lucide-react';
+import { isMade } from '@/store/base';
 import { useStore, type StoreState } from '@/store/useStore';
 import type { MadePart } from '@/store/parts';
 import { useGo } from '@/components/shell/useGo';
@@ -57,8 +58,8 @@ export function useOwn(on: string) {
   const s = useStore(), { made, parts, lists } = s;
   return useMemo(() => { const mine = made.filter((m) => m.place === `on:${on}` && !isOut({ parts }, m.id)); return { fields: mine.filter((m) => m.kind === 'field'), buttons: mine.filter((m) => m.kind === 'button'), blocks: mine.filter((m) => m.kind !== 'field' && m.kind !== 'button'), lists: listsOn(s, on).filter((l) => !parts.some((c) => c.out && c.id === `menu.crm//lists/${l.id}`)) }; }, [made, lists, parts, on]); // eslint-disable-line react-hooks/exhaustive-deps
 }
-export function Own({ on, id, className, buttons = true, side }: { on: string; id: string; className?: string; /** false when the page puts the buttons somewhere else (OwnButtons) */ buttons?: boolean; /** stands in the narrow column beside a record */ side?: boolean }) {
-  const own = useOwn(on), s = useStore(), go = useGo(); if (!own.fields.length && !(buttons && own.buttons.length) && !own.blocks.length && !own.lists.length) return null;
+export function Own({ on, id, className, buttons = true, side, mine }: { on: string; id: string; className?: string; /** without the lists his trade came with */ mine?: boolean; /** false when the page puts the buttons somewhere else (OwnButtons) */ buttons?: boolean; /** stands in the narrow column beside a record */ side?: boolean }) {
+  const all = useOwn(on), own = mine ? { ...all, lists: all.lists.filter((l) => isMade(l.id)) } : all, s = useStore(), go = useGo(); if (!own.fields.length && !(buttons && own.buttons.length) && !own.blocks.length && !own.lists.length) return null;
   const src = own.lists.map((l) => source(s, l.id)!), many = src.length > 3, full = many ? src.filter((x) => linesOn(s, x, on, id).length) : src, none = many ? src.filter((x) => !full.includes(x)) : [];      // with many lists, the ones without a line here are only named
   return (
     <div className={cx(!side && 'space-y-3', className)}>
@@ -69,6 +70,12 @@ export function Own({ on, id, className, buttons = true, side }: { on: string; i
       {none.length > 0 && <p className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 text-13 text-ink-gray', side && 'mt-3 px-1')}>Add to{none.map((x) => <button key={x.id} onClick={() => { const f = pointing(s, x, on)[0], r = s.addRow(x.id, { [f.id]: pointer(s, f, on, id) }); go(`${x.path}?row=${r.id}`); }} className="font-medium text-brand-link hover:underline">{x.many}</button>)}</p>}
     </div>
   );
+}
+/** On the page only his trade has: the pieces he made himself, on whatever line is open there. What his trade has anyway stands there already. */
+export function Mine({ id, className }: { id?: string; className?: string }) {
+  const list = useStore((s) => s.lists.find((l) => l.rows.some((r) => r.id === id))), update = useStore((s) => s.updateRow), row = list?.rows.find((r) => r.id === id); if (!list || !row) return null;
+  const his = isMade(list.id) ? [] : list.fields.filter((f) => isMade(f.id) && f.type !== 'sum');
+  return <>{his.length > 0 && <div className={cx('grid gap-3', className)} data-part={`own/fields-${list.id}`}>{his.map((f) => <div key={f.id} data-id={f.id}><Input f={f} value={row.values[f.id] ?? ''} onChange={(v) => update(list.id, row.id, { [f.id]: v })} /></div>)}</div>}<Own on={list.id} id={row.id} mine className={className} /></>;
 }
 export function OwnButtons({ on, id }: { on: string; id: string }) {
   const own = useOwn(on); return own.buttons.length ? <div className="flex flex-wrap gap-2">{own.buttons.map((m) => <MadeButton key={m.id} part={m} record={{ source: on, id }} />)}</div> : null;

@@ -71,16 +71,21 @@ export function source(s: S, id: string): Source | undefined {
     set: (rowId, field, value) => s.updateRow(l.id, rowId, { [field]: value }),
   };
   const o = OURS[id]; if (!o) return undefined; const set = o.set;
-  const fields = o.fields.map((f) => (f.type === 'choice' && !f.options ? { ...f, options: undefined } : f)), rows = o.rows(s).map((r) => ({ id: r.id, contactId: r.contactId, get: (f: string) => r.v[f] ?? '' }));
+  const whose = o.fields.some((f) => f.type === 'customer'), fields = [...o.fields.map((f) => (f.type === 'choice' && !f.options ? { ...f, options: undefined } : f)), ...(whose ? [F('town', 'Town')] : [])], rows = o.rows(s).map((r) => ({ id: r.id, contactId: r.contactId, get: (f: string) => r.v[f] ?? (f === 'town' && whose ? s.contacts.find((c) => c.id === r.contactId)?.town ?? '' : '') }));
   return { id, one: o.one, many: o.many, icon: o.icon, path: o.path, focus: o.focus, fields, rows, set: set ? (rowId, f, v) => set(s, rowId, f, v) : undefined };
 }
 /** Which list does he mean? His own ones first, by name. */
 export function sourceByWords(s: S, words: string): string | undefined {
   const w = words.toLowerCase().replace(/^(the|my|our|all|every|each)\s+/, '').trim(), one = single(w); if (!w) return undefined;
-  const mine = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === w || single(n.toLowerCase()) === one)) ?? s.lists.find((l) => w.includes(l.one.toLowerCase()) || w.includes(l.many.toLowerCase())); if (mine) return mine.id;
+  const mine = [...s.lists].reverse().find((l) => l.many.toLowerCase() === w) ?? s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === w || single(n.toLowerCase()) === one)) ?? s.lists.find((l) => w.includes(l.one.toLowerCase()) || w.includes(l.many.toLowerCase())); if (mine) return mine.id;
   const his = Object.entries(hisWords(s)).find(([, n]) => single(n.toLowerCase()) === one); if (his) { const id = OUR_LISTS.find((x) => OURS[x].many === his[0]); if (id) return id; }
   if (single(s.account.work.many.toLowerCase()) === one) return s.jobs.length ? 'jobs' : 'deals';
   return OUR_LISTS.find((id) => id === w || OURS[id].one.toLowerCase() === one) ?? OUR_LISTS.find((id) => OURS[id].words.test(w));
+}
+/** "On the job": in a trade whose own page is about jobs (the houses of a builder), it's one of those and not a card on the board. */
+export function recordByWords(s: S, words: string): string | undefined {
+  const w = single(words.toLowerCase().replace(/^(the|my|our|all|every|each|a|an)\s+/, '').trim()), of = s.lists.find((l) => l.fields[0]?.type === 'text' && l.fields[0].name.toLowerCase() === w && l.many.toLowerCase() !== w && l.one.toLowerCase() !== w && l === s.lists[0]);
+  return of?.id ?? sourceByWords(s, words);
 }
 /** What a value says to a person. */
 export function show(s: S, f: ListField, v: Value): string {

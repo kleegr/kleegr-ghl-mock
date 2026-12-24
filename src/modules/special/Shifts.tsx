@@ -1,6 +1,7 @@
 /** Staffing, home care: every order with a round spot for each person asked for, and beside it who fits. */
 import { useMemo, useState } from 'react';
 import { CalendarClock, Mail, MessageSquare, Phone, UserPlus, X } from 'lucide-react';
+import { Mine } from '@/parts/Own';
 import { callOut } from '@/people';
 import { useGo } from '@/components/shell/useGo';
 import { Avatar } from '@/components/ui/primitives';
@@ -73,6 +74,7 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
         {!on.length && <li className="px-2 py-2 text-13 text-ink-subtle">Nobody yet.</li>}
       </ul>
       {asked.length > 0 && <><h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">Asked, no answer yet</h4><ul className="px-2">{asked.map((s) => <li key={s.id} className="flex items-center gap-3 px-2 py-2"><Avatar name={d.name(s.Worker)} size="sm" /><span className="min-w-0 flex-1 truncate text-sm text-ink">{d.name(s.Worker)}</span><button type="button" className="text-xs font-semibold text-brand-link" onClick={() => putOn(no, String(s.Worker))}>He said yes</button></li>)}</ul></>}
+      <Mine id={o.id} className="px-4 pt-3" />
       <h4 className="flex items-center gap-2 px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray"><CalendarClock className="h-4 w-4" />Fits, and free that day</h4>
       <ul className="max-h-[420px] overflow-y-auto px-2 pb-3">
         {fits.map((f) => (

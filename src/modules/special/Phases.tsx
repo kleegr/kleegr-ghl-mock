@@ -1,5 +1,6 @@
 /** Construction: every house as one line of steps on their days, its money under it, and what's in the way beside it. */
 import { useMemo, useState } from 'react';
+import { Mine } from '@/parts/Own';
 import { ArrowRight, Check, CircleAlert, Hammer, PenLine, Stamp, Truck, X } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import type { Clash } from '@/data/industries';
@@ -80,6 +81,7 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
       {changes.length > 0 && <><Head>Changes</Head><ul className="px-4 text-sm">{changes.map((c) => <li key={c.id} data-id={c.id} className="flex flex-wrap items-center gap-2 py-1.5"><span className="min-w-0 flex-1 text-ink">{String(c.What)}</span><span className="tabular-nums text-ink-muted">{Number(c.Price) ? currency(Number(c.Price)) : ''}</span><span className={cx('rounded-full px-2 py-0.5 text-11 font-semibold', c['Stands at'] === 'Signed' ? 'bg-good-soft text-good' : c['Stands at'] === 'He said no' ? 'bg-surface-panel text-ink-gray' : 'bg-warn-soft text-warn')}>{String(c['Stands at'])}</span>{c['Stands at'] === 'No price yet' && (pricing === c.id ? <Change job={job} row={c.id} is={String(c.What)} done={(w) => { setPricing(undefined); if (w) toast(w); }} /> : <button type="button" className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => setPricing(c.id)}>Write the price</button>)}</li>)}</ul></>}
       <Head>Payments</Head>
       <ul className="px-4 text-sm">{pays.map((p) => <li key={p.id} data-id={p.id} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1"><span className="block truncate text-ink">{String(p.Part)}</span><span className="block text-xs text-ink-gray">{p['Stands at'] === 'Later' ? `Goes out after: ${low(p['Goes out after'])}` : ''}</span></span><span className="tabular-nums text-ink">{currency(Number(p.Amount))}</span><span className={cx('w-12 text-right text-xs font-semibold', p['Stands at'] === 'Paid' ? 'text-good' : p['Stands at'] === 'Late' ? 'text-bad' : p['Stands at'] === 'Sent' ? 'text-warn' : 'text-ink-subtle')}>{String(p['Stands at'])}</span></li>)}</ul>
+      <Mine id={s.id} className="px-4 pt-4" />
       </div></div>
     </aside>
   );

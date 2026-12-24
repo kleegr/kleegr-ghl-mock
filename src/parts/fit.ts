@@ -7,7 +7,7 @@ import { DAY, addDays, startOfDay, workday } from '@/data/hours';
 import { COMPANIES, PEOPLE, STREETS, TOWNS } from '@/data/people';
 import { fullName } from '@/utils';
 import { alike, sameWords } from './near';
-import { nameOf, show, sourceByWords, source, type Rec, type Source, type Value } from './source';
+import { nameOf, recordByWords, show, sourceByWords, source, type Rec, type Source, type Value } from './source';
 import { mailOf } from '@/data/addresses';
 
 type S = StoreState;
@@ -27,6 +27,8 @@ function guess(name: string, s: S): Partial<NewField> {
   if (/\b(price|cost|fee|amount|total|deposit|rent|budget|pay|rate|salary|commission|balance|owes?)\b/.test(n)) return { type: 'money' };
   if (/\b(how many|qty|quantity|count|hours|seats|places|rooms|beds|people|boxes|size in|weight|miles)\b/.test(n)) return { type: 'number' };
   if (/\b(photo|picture|image)s?\b/.test(n)) return { type: 'picture' }; if (/\bsignature\b/.test(n)) return { type: 'signature' };
+  if (/^(status|stage|state|where it stands)$/.test(n)) return { type: 'choice', options: ['New', 'In work', 'Done'] }; if (/^condition$/.test(n)) return { type: 'choice', options: ['Good', 'Needs work', 'Broken'] }; if (/^(priority|urgency)$/.test(n)) return { type: 'choice', options: ['High', 'Normal', 'Low'] };
+  if (/\b(paid|pays) (by|with|how)\b|payment method/.test(n)) return { type: 'choice', options: ['Check', 'Card', 'Cash', 'Bank transfer'] }; if (/^(leaves|leaves at|starts at|time|at what time|arrives|be there)$/.test(n)) return { type: 'text' };
   if (/^(customer|client|contact|for whom|patient|tenant|homeowner)$/.test(n)) return { type: 'customer' };
   const of = s.lists.find((l) => alike(l.one, name) > 0.85)?.id ?? (/^(job|jobs)$/.test(n) ? 'jobs' : /^(deal|opportunity)$/.test(n) ? 'deals' : /^(invoice|bill)$/.test(n) ? 'invoices' : ''); if (of) return { type: 'link', of };
   return { type: 'text' };
@@ -37,17 +39,25 @@ export function fieldsFrom(words: string, s: S): NewField[] {
     const i = x.indexOf(':'), name = cap((i < 0 ? x : x.slice(0, i)).trim()), is = i < 0 ? '' : x.slice(i + 1).trim(), t = is.toLowerCase(); if (!is) return { name, type: 'text', ...guess(name, s) };
     const known = TYPES.find(([re]) => re.test(t)); if (known) return { name, type: known[1] };
     if (/^(sum|=|counted)/.test(t) || /\[[^\]]+\]\s*[-+*/x]/.test(t)) return { name, type: 'sum', sum: is.replace(/^(sum|=|counted)\s*(of)?\s*/i, '') };
-    const of = /^(link|goes with|belongs to|from the|one of)\b/.test(t) ? sourceByWords(s, t.replace(/^(link|goes with|belongs to|from the|one of)( the)?( to)?/, '').trim() || name) : !/[,/]| or /.test(t) ? sourceByWords(s, is) : undefined;
+    const of = /^(link|goes with|belongs to|from the|one of)\b/.test(t) ? recordByWords(s, t.replace(/^(link|goes with|belongs to|from the|one of)( the)?( to)?/, '').trim() || name) : !/[,/]| or /.test(t) ? sourceByWords(s, is) : undefined;
     if (of) return of === 'customers' ? { name, type: 'customer' } : { name, type: 'link', of };
     const options = cut(is.replace(/^(choice|choose|one of|options?)\s*:?\s*/i, ''), /\s*(?:,|\/|\bor\b)\s*/).map(cap); return options.length > 1 ? { name, type: 'choice', options } : { name, type: 'text', ...guess(name, s) };
   });
 }
+/** Where such a thing can stand: a permit gets approved, a ride leaves. */
+const STANDS: [RegExp, string[]][] = [[/permit|licen[cs]e|certificate|application|claim/i, ['Applied', 'Approved', 'Expired']], [/inspection/i, ['Booked', 'Passed', 'Failed']], [/ride|delivery|trip|route|pick ?up/i, ['Planned', 'On the way', 'Done']], [/order|material|part/i, ['Ordered', 'On the way', 'Here']], [/loan|rental|tool|key|equipment/i, ['Here', 'Out', 'Being fixed']]];
+export const standsFor = (one: string, l: NewField[]): NewField[] => { const o = STANDS.find(([re]) => re.test(one))?.[1]; return o ? l.map((f) => (f.type === 'choice' && f.name.toLowerCase() === 'status' && f.options?.join() === 'New,In work,Done' ? { ...f, options: o } : f)) : l; };
 /** When he only says a name. */
 export const plainFields = (one: string): NewField[] => [{ name: one, type: 'text' }, { name: 'Customer', type: 'customer' }, { name: 'Date', type: 'date' }, { name: 'Status', type: 'choice', options: ['New', 'In work', 'Done'] }];
 
 /* ── lines that look real ────────────────────────────────────────── */
 const PAST = /install|start|since|issued|applied|received|bought|born|ordered|sent|last|made|opened|picked/i;
 const AHEAD = [2, 5, 9, 14, 21, 33, 48, 75], BACK = [-3, -8, -15, -26, -41, -70, -120, -200];
+/** Whom a business orders from. */
+const HELPERS = ['Valley Supply', 'Ramapo Rentals', 'Hudson Hauling', 'Tri-County Supply', 'Route 59 Rentals'];
+/** What stands on a list to tick off. */
+const TICKS: [RegExp, string[]][] = [[/punch/i, ['Touch up the paint', 'Door doesn\'t close right', 'One handle is missing', 'Clean the windows', 'Take the last pictures']], [/safety|truck|van|tool/i, ['Ladder', 'First aid kit', 'Gloves and glasses', 'Fire extinguisher', 'Papers in the van']], [/./, ['Call the customer', 'Look over the order', 'Take pictures', 'Clean up', 'Send the bill']]];
+export const ticksFor = (name: string): string[] => TICKS.find(([re]) => re.test(name))![1];
 const NOTES = ['Call before.', 'Side door.', 'Asked for the morning.', 'Waiting for an answer.', 'All good.', 'Needs one more.'];
 /** One value that fits the field's name, for line i. */
 export function fill(f: NewField, i: number, s: S, one: string): Value {
@@ -67,13 +77,13 @@ export function fill(f: NewField, i: number, s: S, one: string): Value {
   if (/\b(van|truck|bus|car|vehicle)\b/.test(n)) return /bus/.test(n) ? `Bus ${i + 1}` : /truck/.test(n) ? at(['Truck 1', 'Truck 2', 'Box truck', 'Pickup']) : `Van ${(i % 3) + 1}`;
   if (/\bkey\b/.test(n)) return `Key ${11 + i * 3}`; if (/gate|door code|code/.test(n)) return `#${2400 + i * 311}`;
   if (/address|street|where|location|site|pick ?up|from\b|drop/.test(n)) return `${at(STREETS)}, ${at(TOWNS)[0]}`; if (/town|city|area/.test(n)) return at(TOWNS)[0];
-  if (/company|supplier|vendor|store|lender|insurer/.test(n)) return at(COMPANIES)[0];
+  if (/company|supplier|vendor|hauler|from whom/.test(n)) return at(HELPERS); if (/store/.test(n)) return at(COMPANIES)[0];
   if (/number|\bno\b|#|\bid\b/.test(n)) return `${one.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'NR'}-${1041 + i * 17}`;
   if (/driver|helper|worker|crew|sub|plumber|electrician|inspector|teacher|\bwho\b|person|aide|name|by\b|rider|passenger/.test(n)) return p(i + n.length).join(' ');
-  if (/hour|time/.test(n)) return at(['7:00 AM', '6:30 AM', '8:15 AM', '2:00 PM']); if (/size/.test(n)) return at(['10 yard', '20 yard', '30 yard', '20 yard']); if (/color/.test(n)) return at(['White', 'Walnut', 'Navy', 'Natural oak']);
+  if (/hour|time|leaves|arrives|starts|be there/.test(n)) return at(['7:00 AM', '6:30 AM', '8:15 AM', '2:00 PM']); if (/size/.test(n)) return at(['10 yard', '20 yard', '30 yard', '20 yard']); if (/color/.test(n)) return at(['White', 'Walnut', 'Navy', 'Natural oak']);
   if (/note|comment|reason|about|remark/.test(n)) return at(NOTES);
   const made = (s.products.filter((x) => x.kind !== 'product').map((x) => x.name)); if (/what|item|material|service|work|for\b|type|kind/.test(n) && made.length) return at(made, i + 1);
-  return n === one.toLowerCase() || i > 5 ? `${one} ${i + 1}` : `${cap(one)} ${i + 1}`;
+  return n === one.toLowerCase() ? `${cap(one)} ${i + 1}` : '';      // nothing fits: better empty than something that says nothing
 }
 /** "in 5 days", "Tuesday", "Jan 14", "this month" */
 export function dayFrom(words: string): number | undefined {
@@ -105,12 +115,27 @@ export function valueFrom(f: NewField, words: string, s: S): Value {
 /** "Van 1 | Yossi | Lipa ; Van 2 | Shaya | Moshe". Nothing said: made up. */
 export function linesFrom(words: string | undefined, fields: NewField[], s: S, one: string, least = 5): Value[][] {
   const said = cut(words ?? '').slice(0, 20).map((l) => { const v = l.split(/\s*\|\s*/); return fields.map((f, i): Value => (v[i] ? valueFrom(f, v[i], s) : '')); });
-  const more = Math.max(0, least - said.length); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => fields.map((f) => fill(f, i + said.length, s, one))).map((l) => agree(l, fields, s)))];
+  const more = Math.max(0, least - said.length); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => forward(fields.map((f) => fill(f, i + said.length, s, one)), fields)).map((l, i) => agree(l[0] === '' && fields[0].type === 'text' ? [`${cap(one)} ${i + 1 + said.length}`, ...l.slice(1)] : l, fields, s)))];
+}
+/** What comes first goes last: the second date of a line is after the first. */
+function forward(line: Value[], fields: NewField[]): Value[] {
+  let before = 0; return line.map((v, i) => { if (fields[i].type !== 'date' || !v) return v; let d = +new Date(String(v)); if (before && d <= before) d = workday(0, addDays(startOfDay(before), 4)) + 12 * 36e5; before = d; return new Date(d).toISOString(); });
+}
+/** Lines nobody said are ours to move: a counter of "what goes this week" that shows 0 says nothing to him. */
+const ours = new Set<string>();
+export const madeUp = (l: OwnList, from = 0) => l.rows.slice(from).forEach((r) => ours.add(r.id));
+export function someFit(s: S, listId: string, only: Only[]): void {
+  const src = source(s, listId), l = s.lists.find((x) => x.id === listId); if (!src || !l || choose(s, src, only).length) return; const free = l.rows.filter((r) => ours.has(r.id)).slice(0, l.rows.length > 5 ? 3 : 2);
+  for (const o of only) {
+    const f = l.fields.find((x) => x.id === o.field); if (!f || f.type === 'sum') continue; const today = startOfDay(Date.now());
+    const tries: Value[] = f.type === 'date' ? Array.from({ length: 90 }, (_, i) => workday(0, addDays(today, i < 45 ? i + 1 : 44 - i)) + 12 * 36e5).map((d) => new Date(d).toISOString()) : f.type === 'choice' ? f.options ?? [] : f.type === 'yesno' ? [true, false] : f.type === 'money' || f.type === 'number' ? [1, 3, 8, 40, 200, 900, 2500, 8000, 25000] : []; const good = [...new Set(tries)].filter((v) => fits(s, f, v, o.is)); if (!good.length) return;
+    free.forEach((r, i) => { const v = good[i % good.length], patch: Record<string, Value> = { [f.id]: v }; if (f.type === 'date') { let d = +new Date(String(v)); for (const x of l.fields.slice(0, l.fields.indexOf(f)).reverse()) if (x.type === 'date' && +new Date(String(r.values[x.id])) >= d) { d = workday(0, addDays(startOfDay(d), -4)) + 12 * 36e5; patch[x.id] = new Date(d).toISOString(); } } s.updateRow(listId, r.id, patch); });
+  }
 }
 /** The town, street and phone of a line are those of its customer. */
 function agree(line: Value[], fields: NewField[], s: S): Value[] {
-  const k = fields.findIndex((f) => f.type === 'customer'), c = k < 0 ? undefined : s.contacts.find((x) => x.id === line[k]); if (!c) return line;
-  return line.map((v, i) => { const n = fields[i].name.toLowerCase(); if (fields[i].type !== 'text') return v; return /^(town|city|area)$/.test(n) ? c.town ?? v : /^phone/.test(n) ? c.phone : /^e.?mail/.test(n) ? c.email : /^(address|street|job ?site|site|location|where)$/.test(n) && c.street ? `${c.street}, ${c.town}` : v; });
+  const k = fields.findIndex((f) => f.type === 'customer'), c = k < 0 ? undefined : s.contacts.find((x) => x.id === line[k]), town = fields.some((f) => /^(town|city)$/i.test(f.name)); if (!c) return town ? line.map((v, i) => (fields[i].type === 'text' && /street|address|site|where|location/i.test(fields[i].name) ? String(v).split(', ')[0] : v)) : line;
+  return line.map((v, i) => { const n = fields[i].name.toLowerCase(); if (fields[i].type !== 'text') return v; return /^(town|city|area)$/.test(n) ? c.town ?? v : /^phone/.test(n) ? c.phone : /^e.?mail/.test(n) ? c.email : /^(address|street|job ?site|site|location|where)$/.test(n) && c.street ? (town ? c.street : `${c.street}, ${c.town}`) : v; });
 }
 
 /* ── which ones ──────────────────────────────────────────────────── */
