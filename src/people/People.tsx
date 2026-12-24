@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 import { Smartphone, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { CallWindow } from './CallWindow';
-import { useCall } from './call';
+import { callIn, callOut, useCall } from './call';
 import { Crowd } from './Crowd';
 import { Phone } from './Phone';
-import { start, useLive } from './live';
+import { askMany, be, guest, start, useLive } from './live';
 
 const CSS = `@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
+// The page build is the one we try things on.
+if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut } });
 export function People() {
   const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), crowd = useLive((s) => s.crowd), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
   useEffect(() => start(), []);

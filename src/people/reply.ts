@@ -5,17 +5,14 @@
  */
 import type { Channel, FocusKind, ID, Message } from '@/types';
 import { low, type Person } from './who';
+import { DAY, timesIn } from './times';
+export { timesIn };
 
 export type Deed = { do: 'pay' | 'sign' | 'yes' | 'book' | 'review'; id: ID } | { do: 'confirm' };
 export interface Answer { /** Nothing = he leaves it at that. */ words?: string; deed?: Deed; /** The time he took, in our words. */ time?: string; /** The call is over for him. */ bye?: boolean; /** What it was about, for the summary. */ about: string }
 export interface Heard { words: string; channel: Channel; ref?: Message['ref']; auto?: string; /** Everything he said before, newest last. */ said: string[]; /** Everything we said before, newest last. */ ours?: string[]; call?: boolean; /** What's open on his name. */ open?: { kind: FocusKind; id: ID }[] }
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const DAY = '(?:today|tonight|tomorrow|(?:next |this )?(?:sunday|monday|tuesday|wednesday|thursday|friday))';
-const TIME = new RegExp(`\\b${DAY}(?:,? (?:in the )?(?:morning|afternoon|evening))?(?:,? (?:at|from|between|around)? ?\\d{1,2}(?::\\d{2})?(?: ?(?:am|pm))?(?! ?(?:%|\\$|people|workers|hours|days|minutes))\\b)?|\\b(?:at )?\\d{1,2}(?::\\d{2})? ?(?:am|pm)\\b|\\b\\d{1,2}:\\d{2}\\b|\\bat \\d{1,2}\\b|\\bor (?:at )?\\d{1,2}\\b(?! ?(?:people|workers|hours|days|minutes))`, 'gi');
-/** Every time that's named. "You'll hear today. Monday at 2 or at 4?" means the last two. */
-export const timesIn = (s: string) => { const l = (s.match(TIME) ?? []).map((t) => t.replace(/^(or at |or |at )/i, '').trim()), exact = l.filter((t) => /\d/.test(t)); return exact.length ? exact : l; };
-
 /** One of these, in his manner, that he didn't say yet. */
 function pick(p: Person, said: string[], l: Partial<Record<Person['manner'], string[]>> & { all?: string[] }): string {
   const mine = [...(l[p.manner] ?? []), ...(l.all ?? []), ...Object.values(l).flat()] as string[], was = said.map((x) => x.toLowerCase());
