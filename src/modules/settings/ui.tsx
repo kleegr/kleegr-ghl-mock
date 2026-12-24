@@ -101,6 +101,6 @@ export function CopyIt({ text, label }: { text: string; label: string }) {
   const say = useStore((s) => s.pushToast);
   return <button type="button" aria-label={label} title="Copy" onClick={(e) => { e.stopPropagation(); void navigator.clipboard?.writeText(text).catch(() => {}); say({ title: 'Copied', variant: 'success' }); }} className="shrink-0 text-ink-gray hover:text-ink"><Copy size={14} /></button>;
 }
-export const key = (group: string, name: string) => `{{${group}.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}}}`;
+export const key = (group: string, name: string) => `{{${group}.${name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}}}`;
 /** 9:00 AM, 9:30 AM ... */
 export const TIMES: [string, string][] = Array.from({ length: 32 }, (_, i) => { const m = 360 + i * 30, h = Math.floor(m / 60); return [String(m), `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`]; });
