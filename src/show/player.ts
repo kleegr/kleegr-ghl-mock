@@ -55,8 +55,9 @@ async function run(my: number): Promise<void> {
     Hand.rest(); set({ played: get().played + 1 });
   }
 }
-/** A scene that hangs, whatever the reason, gives way to the next one. */
-function guard() { if (get().mode === 'plays' && performance.now() - beatAt > 60_000) { note('hung, went on'); turn++; ctl.abort(); ctl = new AbortController(); void run(turn); } }
+/** A scene that hangs, whatever the reason, gives way to the next one. Counted in the guard's own seconds: a page nobody can see stands still, and that isn't hanging. */
+let seen = 0, stuck = 0;
+function guard() { if (beatAt !== seen) { seen = beatAt; stuck = 0; } else stuck++; if (get().mode === 'plays' && stuck > 60) { note('hung, went on'); turn++; ctl.abort(); ctl = new AbortController(); void run(turn); } }
 
 export const Show = {
   /** Plays, from a clean start. */
