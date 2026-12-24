@@ -32,6 +32,8 @@ function Names({ list, back }: { list: typeof TEMPLATES; back?: boolean }) {
   const now = useStore((s) => s.plan.kit), row = (hidden: boolean) => <div aria-hidden={hidden} className="flex shrink-0">{list.map((x) => { const on = x.key === now || !!x.also?.some((a) => a.key === now); return <button key={x.key} type="button" tabIndex={hidden ? -1 : 0} data-key={x.key} data-trade={x.key} aria-pressed={on} onClick={() => pick(x.key)} className="tb-name">{x.short}</button>; })}</div>;
   return <div className={cx('tb-glide', back && 'tb-back')}>{row(false)}{row(true)}</div>;
 }
+/** Sixteen in two rows. The last one leads, so the first ones stand clear of the edge when the names come. */
+const half = (odd: number) => { const l = TEMPLATES.filter((_, i) => i % 2 === odd); return [l[l.length - 1], ...l.slice(0, -1)]; };
 const Soft = ({ x, go, main }: { x: string; go: () => void; main?: boolean }) => <button type="button" data-ctl onClick={go} className={cx('tb-soft tl-in', main && 'tb-main')}>{x}</button>;
 
 export function Room({ open }: { open: boolean }) {
@@ -50,7 +52,7 @@ export function Room({ open }: { open: boolean }) {
 
   const give = () => { set({ mine: false }); void a.t?.start(); }, close = (f: () => void) => () => { setMore(false); f(); };
   const said = (a.t?.memory.turns ?? []).filter((y) => y.who === 'he').map((y) => y.text), next = a.busy || !a.line ? [] : asksNext(kit, said), taps = (a.taps.length ? a.taps : next).filter((x) => x.length < 34).slice(0, 2);
-  const names = open && !to && !signs, sentence = names ? 'What do you do?' : signs ? 'Your free demo' : mine ? 'It\'s yours.' : a.line, low = names ? 'Press it, or just say it.' : signs ? '' : mine ? 'Press anything on the screen.' : 'Touch the screen any time. It\'s yours.';
+  const names = open && !to && !signs, sentence = names ? 'What do you do?' : signs ? 'Your free demo' : more ? 'What now?' : mine ? 'It\'s yours.' : a.line, low = names ? 'Press it, or just say it.' : signs ? '' : more ? '' : mine ? 'Press anything on the screen.' : 'Touch the screen any time. It\'s yours.';
 
   return <>
     <section aria-label="Free demo" style={{ left: 0, top: 0, width: 1080, height: ROOM.page - 20 }}>
@@ -67,9 +69,9 @@ export function Room({ open }: { open: boolean }) {
       {to ? <div className="tb-keys mt-6 w-full"><p className="mb-5 h-[52px] text-center text-[40px] font-semibold leading-[52px] tracking-[-0.02em]">{words}<span className="tl-caret" /></p><Keys /></div> : <>
         <div data-ai className="tb-orb"><Voice size={360} /></div>
         <h2 key={sentence} data-ai className={cx('tl-in mx-14 text-center font-semibold tracking-[-0.03em]', names ? 'text-[84px] leading-[92px]' : sentence.length > 64 ? 'line-clamp-3 text-[46px] leading-[54px]' : 'line-clamp-2 text-[62px] leading-[70px]')} style={{ textWrap: 'balance' }}>{sentence}</h2>
-        {names ? <div className="mt-5 w-full"><Names list={TEMPLATES.filter((_, i) => i % 2 === 0)} /><Names list={TEMPLATES.filter((_, i) => i % 2 === 1)} back /></div>
-          : <div className="mt-8 flex h-[72px] items-center gap-4">{signs ? null : more ? <>{steps.back && <Soft x="One step back" go={close(stepBack)} />}{steps.again && <Soft x="Show again" go={close(showAgain)} />}<Soft x="Type" go={close(() => { if (plays) void Show.stop(); set({ to: 'ai', words: '' }); })} /><Soft x="Another business" go={close(() => useTall.setState({ wall: true }))} /><Soft x="Start over" go={close(() => startOver(() => { a.t?.next(); useTall.setState({ wall: true, talked: false }); }))} /></>
-            : <>{mine ? <Soft main x="AI, go on" go={give} /> : taps.map((x) => <Soft key={x} x={x} go={() => void a.t?.type(x)} />)}<button type="button" data-ctl aria-label="More" onClick={() => setMore(true)} className="tb-more"><Ellipsis size={34} /></button></>}</div>}
+        {names ? <div className="mt-5 w-full"><Names list={half(0)} /><Names list={half(1)} back /></div>
+          : <div className="mt-8 flex max-w-[980px] flex-wrap items-center justify-center gap-4">{signs ? null : more ? <>{steps.back && <Soft x="One step back" go={close(stepBack)} />}{steps.again && <Soft x="Show again" go={close(showAgain)} />}<Soft x="Type" go={close(() => { if (plays) void Show.stop(); set({ to: 'ai', words: '' }); })} /><Soft x="Another business" go={close(() => useTall.setState({ wall: true }))} /><Soft x="Start over" go={close(() => startOver(() => { a.t?.next(); useTall.setState({ wall: true, talked: false }); }))} /></>
+            : <>{mine ? <Soft main x="AI, go on" go={give} /> : taps.map((x) => <Soft key={x} x={x} go={() => void a.t?.type(x)} />)}</>}{!signs && <button type="button" data-ctl aria-label="More" aria-expanded={more} onClick={() => setMore(!more)} className="tb-more"><Ellipsis size={34} /></button>}</div>}
         <p className="absolute bottom-[64px] text-[27px] font-medium leading-9 text-ink-gray">{low}</p>
       </>}
     </section>
