@@ -163,7 +163,7 @@ export function Own({ open }: { open: boolean }) {
         <Button Icon={Keyboard} label="Type" onClick={() => { if (plays) void Show.stop(); setTimeout(() => set({ to: 'ai', words: '' }), plays ? 900 : 0); useTall.setState({ wall: false }); }} />
       </div>}
     </section>
-    <section aria-label="What Kleegr did" style={{ left: 0, top: OWN.press + 14, width: 1080, height: 1920 - OWN.press - 14 }} className="border-t-2 border-brand-line bg-white px-8 pt-4"><Did /></section>
+    <section aria-label="What Kleegr did" style={{ left: 0, top: OWN.press + 14, width: 1080, height: 1920 - OWN.press - 14 }} className="border-t-2 border-brand-line bg-white px-8 pt-4"><Did signs={signs} /></section>
     <Touch />
   </>;
 }
