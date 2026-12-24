@@ -3,6 +3,7 @@
  * the automations and the assistant are the real ones, nothing of them is changed. window.kleegrTall = 1, 2 or 3 before the page starts.
  *   1  He holds the customer's phone: his system on top, a phone as big as he can press at hand height, and what happened beside it.
  *   2  Kleegr itself, a quarter bigger than on a computer, nearly the whole screen. One line to talk to below it, the rest only comes when it happens.
+ *   4  Chaim's own: three parts (Three.tsx).
  *   3  Everything at once: three real pages over each other that all move at the same time, and everything to press at one place below.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -23,6 +24,7 @@ import { useLive } from '@/people/live';
 import { useShow } from '@/show/player';
 import { cx } from '@/utils';
 import logo from '@/assets/kleegr-logo.svg';
+import { ThreeParts } from './Three';
 import './tall.css';
 
 export const way = (): number => Number((window as { kleegrTall?: number }).kleegrTall) || 0;
@@ -110,5 +112,5 @@ export function Tall() {
   // what a small message would say stands on the pages here already
   const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (n === 3 && toasts) useStore.setState({ toasts: [] }); }, [n, toasts]);
   if (!n) return null;
-  return createPortal(<div id="kl-tall" className="kl-tall-layer">{n === 1 ? <One /> : n === 2 ? <Two /> : <Three />}</div>, document.documentElement);
+  return createPortal(<div id="kl-tall" className="kl-tall-layer">{n === 1 ? <One /> : n === 2 ? <Two /> : n === 3 ? <Three /> : <ThreeParts />}</div>, document.documentElement);
 }

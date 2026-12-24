@@ -2,7 +2,7 @@ import { changes, picture, undo } from './back';
 import { Hand } from './hand';
 import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
-import { Problem, type Args, type Command, type Ctx, type Host } from './types';
+import { Problem, type Args, type Command, type Ctx, type Host, type Target } from './types';
 import { mailOf } from '@/data/addresses';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
@@ -10,7 +10,7 @@ export interface Result { ok: boolean; name: string; did: string; say: string; y
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Work {
-  busy = false; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
+  busy = false; /** The last thing it did, where it stands, for "Show me again". */ last: { did: string; path: string; point?: Target } | null = null; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
   async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
@@ -40,12 +40,12 @@ export class Work {
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(args.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
-    this.busy = true; const before = picture(this.host.store()), path = this.host.path();
+    this.busy = true; this.step?.(); const before = picture(this.host.store()), path = this.host.path();
     try {
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to);
       const d = await c.run(args, this.ctx(signal)); await wait(0); const list = changes(before, this.host.store());
       if (!c.looks && list.length) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
-      this.busy = false; if (d.point) { await wait(60); void Hand.ring(d.point); }
+      this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', looks: !!c.looks };
     } catch (e) {
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay
@@ -56,6 +56,8 @@ export class Work {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
     this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back: ${l.did}`, say: '', looks: false };
   }
-  forget() { this.past = []; }
+  /** Goes there once more and circles it. Nothing is done twice. */
+  async again(): Promise<boolean> { const l = this.last; if (!l || this.busy) return false; await this.open(l.path); return l.point ? Hand.ring(l.point) : true; }
+  forget() { this.past = []; this.last = null; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
 }
