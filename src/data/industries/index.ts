@@ -13,9 +13,10 @@ import { propertyManagement } from './property-management';
 import { realEstate } from './real-estate';
 import { retail } from './retail';
 import { soloContractor } from './solo-contractor';
+import { wigSalon } from './salon-spa';
 import { staffing } from './staffing';
 
-export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail];
+export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 
