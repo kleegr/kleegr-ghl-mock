@@ -24,7 +24,7 @@ export type Beat = Then & (
   | { go: string }
   /** Goes on as soon as these words stand on the screen, after `most` seconds in any case. */
   | { until: string; most?: number }
-  /** The clock goes there at once, quietly: "Tuesday 11:59 AM". */
+  /** The clock goes there at once, quietly: "Tuesday 12:00 PM", three seconds before it, so that one sees the hour come. */
   | { clock: string }
   /** Back up to where the page begins, so one sees what changed there. */
   | { top: true }
@@ -61,12 +61,12 @@ export const SCENES: Scene[] = [
     { at: 21, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.' },
     { at: 26, line: 'Everybody knows. Nobody called.' },
   ] },
-  { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/special', star: 'Hershy Braun', long: 31, beats: [
+  { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/special', star: 'Hershy Braun', long: 33, beats: [
     { line: 'Monday, 6:10 AM.' },
     { at: 2.5, writes: 'Hershy Braun', words: "my back, I can't today", by: 'whatsapp' },
     { at: 4.5, line: "One can't come." }, { at: 7, line: 'Eight asked. In one second.' },
     { at: 15, take: 'Zalmen Fischer', line: 'Full again.' },
-    { at: 20, talk: 'Joel Klein', line: 'The client hears who comes instead.', hold: 1.8 }, { press: 'Send', near: 'suggests an answer' },
+    { at: 20, talk: 'Joel Klein', line: 'The client hears who comes instead.', hold: 1.8 }, { press: 'Send', near: 'suggests an answer', hold: 1.2 }, { go: '/special' }, { phone: 'Joel Klein' },
   ] },
   { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', long: 46, beats: [
     { line: 'Monday, 4 PM. The cabinets are in.' },
@@ -78,7 +78,7 @@ export const SCENES: Scene[] = [
     { at: 23, line: "That wasn't there a minute ago." },
     { at: 27, do: 'part.make', with: { name: 'Dumpsters out now', kind: 'counter', from: 'Dumpsters', only: 'Picked up: no', where: 'dashboard' }, hold: 3 },
     { at: 32, do: 'list.remind', with: { list: 'Dumpsters', field: 'Comes', days: '1', to: 'customer', words: 'Hi {first}, the dumpster comes tomorrow morning. Please keep the driveway free.' }, line: 'And it texts by itself.' },
-    { at: 35.5, phone: 'Shmuel Weiss' }, { clock: 'Tuesday 11:59 AM', line: 'Tuesday, noon. Nobody pressed anything.' },
+    { at: 35, clock: 'Tuesday 12:00 PM', line: 'The next day, noon.' }, { phone: 'Shmuel Weiss' }, { until: 'dumpster comes tomorrow', most: 8, line: 'Nobody pressed anything.' },
   ] },
   { name: 'home services, no heat', trade: 'home-services', title: 'Home services', when: 'Monday 5:50 AM', page: '/watch', turn: 1, long: 41, beats: [
     { line: 'Monday, 5:50 AM.' },

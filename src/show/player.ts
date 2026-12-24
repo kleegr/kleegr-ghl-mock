@@ -39,8 +39,8 @@ const onScreen = (words: string) => { const w = words.toLowerCase(), r = documen
 
 const person = (name: string) => S().contacts.find((c) => `${c.firstName} ${c.lastName}`.trim() === name) ?? S().contacts.find((c) => c.firstName === name.split(' ')[0]);
 /** Another hour, at once and quietly: what falls due on the way happens, but no phone lights up for it. */
-function setClock(words: string) {
-  const t = momentOf(words); if (!t) return; const rest = () => S().runs.filter((r) => !r.endedAt && r.contactId !== S().pace.who).forEach((r) => S().stopRun(r.id, 'Over'));
+function setClock(words: string, before = 0) {
+  const t = (momentOf(words) ?? 0) - before; if (t <= 0) return; const rest = () => S().runs.filter((r) => !r.endedAt && r.contactId !== S().pace.who).forEach((r) => S().stopRun(r.id, 'Over'));
   rest(); useLive.setState({ hush: true }); S().moveClock(t); rest(); setTimeout(() => useLive.setState({ hush: false }), 1200); // what thirty others would get on the way isn't this story
 }
 /** The businesses on top, wherever they stand. */
@@ -58,7 +58,7 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   else if ('fill' in b) { doing = Hand.fill(b.into, b.fill).then((ok) => { if (!ok && my === turn) note(`nowhere to write: ${b.into}`); }); await most(doing, 5000); }
   else if ('writes' in b) { const c = person(b.writes); if (c) { useLive.getState().show(c.id, b.by === 'whatsapp' ? 'whatsapp' : b.by === 'email' ? 'mail' : 'texts'); void writes(c.id, b.words, { channel: b.by ?? 'sms' }); } else note(`nobody called ${b.writes}`); }
   else if ('phone' in b) { const c = person(b.phone); if (c) useLive.getState().show(c.id); }
-  else if ('clock' in b) setClock(b.clock);
+  else if ('clock' in b) setClock(b.clock, 3000);
   else if ('row' in b) void wake(my);
   else if ('top' in b) document.querySelectorAll('#root *').forEach((e) => { if (e.scrollTop > 0 && e.clientHeight > 300 && !e.closest('[data-tour^="people"]')) e.scrollTo({ top: 0, behavior: 'smooth' }); });
   else if ('until' in b) { const end = performance.now() + (b.most ?? 15) * 1000; while (my === turn && performance.now() < end && !onScreen(b.until)) await sleep(150); if (my !== turn) return; if (!onScreen(b.until)) note(`never came: ${b.until}`); else if (b.line !== undefined) set({ line: b.line }); }
