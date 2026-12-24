@@ -36,13 +36,23 @@ export async function look(talkId: ID, turnId: ID, words: string, before: Turned
     for (const d of x.deeds) { const id = S().addAskTurns(S().askTalks.find((t) => t.id === talkId), [{ who: 'ai', text: '', deed: d, state: 'waiting' }]), t = S().askTalks.find((y) => y.id === id)?.turns.slice(-1)[0]; if (t && !asks(d, S())) carryOut(talkId, t.id, d); }
   } catch { if (S().demoRevision === rev) other(); }
 }
+/** Asked out loud: it stands on the page the same way, and what it offers waits for his yes, pressed or said. */
+export async function lookAloud(words: string, signal?: AbortSignal): Promise<{ say: string; behind: string } | null> {
+  const S = useStore.getState, rev = S().demoRevision, id = S().addAskTurns(undefined, [{ who: 'you', text: words }, { who: 'ai', text: '', busy: 'Looking' }]), turn = S().askTalks.find((t) => t.id === id)!.turns.slice(-1)[0].id, put = (p: Partial<AskTurn>) => S().updateAskTurn(id, turn, p); Hands.offer = null;
+  try {
+    const x = await askHead(words, { before: Hands.talk?.() ?? [], onLook: (w) => put({ busy: w }), signal }); if (S().demoRevision !== rev || signal?.aborted) { S().removeAskTalk(id); return null; } const a = toAnswer(x); put({ busy: undefined, text: x.say, answer: a });
+    const cards = x.deeds.map((d) => { S().addAskTurns(S().askTalks.find((t) => t.id === id), [{ who: 'ai', text: '', deed: d, state: 'waiting' }]); return { d, turn: S().askTalks.find((t) => t.id === id)!.turns.slice(-1)[0].id }; });
+    if (cards.length) Hands.offer = { at: Date.now(), yes: async () => { const did: string[] = []; for (const c of cards) { if (S().askTalks.find((t) => t.id === id)?.turns.find((t) => t.id === c.turn)?.state !== 'waiting') continue; did.push(await carried(id, c.turn, c.d)); } return did.filter(Boolean).join('. '); } };
+    return { say: [x.say, ...x.points].join(' '), behind: a.table && a.table.rows.length > 1 ? a.table.rows.slice(0, 8).map((r) => r.cells.filter(Boolean).join(', ')).join('; ') : '' };
+  } catch (e) { S().removeAskTalk(id); if (signal?.aborted) throw e; return null; }
+}
 /** The yes was there: what the store does itself is done at once, a command of the assistant happens on the screen in front of him. */
-export function carryOut(talkId: ID, turnId: ID, deed: Deed): string {
-  const S = useStore.getState; if (deed.kind !== 'do') { const d = doDeed(deed, S); S().updateAskTurn(talkId, turnId, { deed, state: 'done', text: d.did, go: d.go }); return d.did; }
+export function carryOut(talkId: ID, turnId: ID, deed: Deed): string { let now = ''; void carried(talkId, turnId, deed, (x) => { now = x; }); return now; }
+async function carried(talkId: ID, turnId: ID, deed: Deed, first?: (said: string) => void): Promise<string> {
+  const S = useStore.getState; if (deed.kind !== 'do') { const d = doDeed(deed, S); S().updateAskTurn(talkId, turnId, { deed, state: 'done', text: d.did, go: d.go }); first?.(d.did); return d.did; }
   if (!Hands.run || !deed.run) { S().updateAskTurn(talkId, turnId, { state: 'dropped', text: 'That didn\'t work just now. Nothing was changed.' }); return ''; }
-  S().updateAskTurn(talkId, turnId, { deed, busy: 'Doing it' }); const c = Hands.commands?.().find((x) => x.name === deed.run!.name), args = { ...deed.run.args, ...(c?.needs && 'sure?' in c.needs ? { sure: true } : {}) };
-  void Hands.run(deed.run.name, args).then((r) => S().updateAskTurn(talkId, turnId, { busy: undefined, state: r.ok ? 'done' : 'dropped', text: r.ok ? up(r.did) : r.say || 'That didn\'t work. Nothing was changed.' }));
-  return deed.title;
+  S().updateAskTurn(talkId, turnId, { deed, busy: 'Doing it' }); first?.(deed.title); const c = Hands.commands?.().find((x) => x.name === deed.run!.name), args = { ...deed.run.args, ...(c?.needs && 'sure?' in c.needs ? { sure: true } : {}) };
+  const r = await Hands.run(deed.run.name, args), text = r.ok ? up(r.did) : r.say || 'That didn\'t work. Nothing was changed.'; S().updateAskTurn(talkId, turnId, { busy: undefined, state: r.ok ? 'done' : 'dropped', text }); return text;
 }
 
 /** What an answer out of the lists understands besides the list's own words. */

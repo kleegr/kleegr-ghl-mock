@@ -18,7 +18,11 @@ import { describe, tablesOf } from './tables';
 export interface Turned { who: 'he' | 'you'; text: string }
 export interface Told { say: string; points: string[]; result?: Result; table?: Table; next: string[]; deeds: Deed[]; /** what was looked at, for the test */ looked: string[] }
 /** The hand that carries out what waited for a yes. The assistant puts itself in here (Assistant.tsx). */
-export const Hands = { commands: null as (() => Command[]) | null, run: null as ((name: string, args: Record<string, unknown>) => Promise<{ ok: boolean; did: string; say: string }>) | null };
+export const Hands = {
+  commands: null as (() => Command[]) | null, run: null as ((name: string, args: Record<string, unknown>) => Promise<{ ok: boolean; did: string; say: string }>) | null,
+  /** What was said out loud before, so "and last week?" means something there too. */ talk: null as (() => Turned[]) | null,
+  /** What the last spoken answer offered to do. His next yes does it. */ offer: null as { at: number; yes: () => Promise<string> } | null,
+};
 export const canAsk = () => Brain.ready() && Brain.writes;
 
 /** These belong to the talk out loud, not to a page he writes on. */
@@ -95,7 +99,7 @@ export async function askHead(words: string, o: HeadOptions): Promise<Told> {
     const a = lines((await ask(now, { kind: 'ask', list, first: 12_000, all: 26_000, signal: o.signal })).text), q = a.filter((l) => l.k === 'SQL').slice(0, 5); why = '';
     if (q.length && round < 4) {
       const fresh = [...new Set(q.map((l) => l.t.replace(/[;\s]*(#[^']*)?$/, '')))].filter((x) => !got.some((g) => g.r && g.sql === x)); if (!fresh.length && !a.some((l) => l.k === 'SAY')) { why = 'All of that stands above already. Answer now with SAY.'; continue; }
-      const mine = fresh.map((sql) => { try { return { sql, r: run(sql, tables) }; } catch (e) { return { sql, why: (e as Error).message.slice(0, 400) }; } }), names = [...new Set(mine.flatMap((g) => (g.r ? tables.filter((t) => new RegExp(`\\b(from|join)\\s+"?${t.key}\\b`, 'i').test(g.sql)).map((t) => t.name) : [])))];
+      const mine = fresh.map((sql) => { try { return { sql, r: run(sql, tables) }; } catch (e) { return { sql, why: (e as Error).message.slice(0, 400) }; } }), names = [...new Set(mine.flatMap((g) => (g.r ? tables.filter((t) => new RegExp(`\\b(from|join)\\s+"?${t.key}\\b`, 'i').test(g.sql)).map((t) => ({ 'his numbers': 'your first page', attention: 'what needs you', 'who works when': 'the week' })[t.name] ?? t.name) : [])))];
       if (names.length) o.onLook?.(`Looking in ${names.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' and $1')}`); got.push(...mine); looked.push(...mine.map((g) => `${g.sql}  >  ${g.r ? g.r.rows.length : g.why}`)); if ((round < 3 && mine.length) || !a.some((l) => l.k === 'SAY')) continue;
     }
     let say = a.filter((l) => l.k === 'SAY').map((l) => tidy(l.t)).join(' '), points = a.filter((l) => l.k === 'POINT').map((l) => tidy(l.t)).filter((t) => t.length > 8).slice(0, 4); const shown = [...got].reverse().find((g) => g.r?.rows.length && g.r.cols.some((c) => c.kind === 'person'))?.r, at = shown?.cols.findIndex((c) => c.kind === 'person') ?? -1, doing = a.filter((l) => l.k === 'DO').map((l) => deedOf(l.t, s, all, shown ? shown.rows.map((x) => String(x.cells[at] ?? '')).filter(Boolean) : [], shown ? shown.cols.flatMap((c, i) => (c.kind === 'money' ? [shown.rows.map((x) => Number(x.cells[i]))] : [])) : [])), bad = doing.filter((d): d is string => typeof d === 'string'), deeds = doing.filter((d): d is Deed => typeof d !== 'string').slice(0, 6);
