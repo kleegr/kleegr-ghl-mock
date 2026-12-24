@@ -1,422 +1,169 @@
-import { useState, useMemo } from 'react';
-import { Star, MessageSquareReply, Send } from 'lucide-react';
+/** Reputation: the stars, asking for a review, answering, showing them on the website, and being right everywhere on the internet. */
+import { useMemo, useState } from 'react';
+import { Check, Copy, Mail, MessageSquare, Pause, Play, QrCode as Qr, RefreshCw, Search, Send, Sparkles, Star, Wand2 } from 'lucide-react';
+import type { ID, Review } from '@/types';
 import { useStore } from '@/store/useStore';
-import { Button, Badge, Card, Tabs } from '@/components/ui/primitives';
-import { ModuleHeader, type ModuleHeaderTab } from '@/components/shell/ModuleHeader';
-import { MiniStat } from '@/components/tables/SimpleTable';
-import { Modal } from '@/components/ui/Modal';
-import { relativeTime, fullName, cx } from '@/utils';
-import type { Review } from '@/types';
+import { nowIso } from '@/store/base';
+import { usePagePath } from '@/components/shell/useShell';
+import { useGo } from '@/components/shell/useGo';
+import { useFocus } from '@/utils/useFocus';
+import { Avatar, Button } from '@/components/ui/primitives';
+import { cx, fullName } from '@/utils';
+import { AREA, Box, Choice, copy, day, dayTime, Dots, Drawer, Field, INPUT, Page, Pill, say, Switch, Table } from '../office/kit';
+import { QrArt } from '../office/QrArt';
+import { describe, thanks } from '../office/write';
+import { Stars } from '../sites/SiteView';
 
-type RatingFilter = 'all' | '5' | '4' | '3' | '2' | '1';
-type SourceFilter = 'all' | 'google' | 'facebook';
-type ReplyFilter = 'all' | 'replied' | 'unreplied';
-
-const REPUTATION_TABS: ModuleHeaderTab[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'requests', label: 'Requests' },
-  { id: 'reviews', label: 'Reviews' },
-  { id: 'testimonials', label: 'Video Testimonials' },
-  { id: 'widgets', label: 'Widgets' },
-  { id: 'listings', label: 'Listings' },
-  { id: 'gbp', label: 'GBP Optimization' },
-  { id: 'settings', label: 'Settings' },
-];
-
-function Stars({ n, size = 14 }: { n: number; size?: number }) {
+const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'requests', label: 'Requests' }, { id: 'reviews', label: 'Reviews' }, { id: 'testimonials', label: 'Video Testimonials' }, { id: 'widgets', label: 'Widgets' }, { id: 'listings', label: 'Listings' }, { id: 'gbp', label: 'GBP Optimization' }, { id: 'settings', label: 'Settings' }];
+export function Reputation() {
+  const [tab, setTab] = useState('overview'), [ask, setAsk] = useState(false), [open, setOpen] = useState<ID | null>(null), waiting = useStore((s) => s.reviews.filter((r) => !r.replied).length);
+  usePagePath('Reputation', TABS, tab, setTab);
+  useFocus('review', (id) => { setTab('reviews'); setOpen(id ?? null); });
   return (
-    <span className="flex gap-0.5">
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} size={size} className={cx(i < n ? 'fill-warn text-warn' : 'text-line')} />
-      ))}
-    </span>
+    <Page tour="reputation.page" title="Reputation" tabs={TABS.map((t) => (t.id === 'reviews' ? { ...t, count: waiting } : t))} active={tab} onTab={setTab} right={<Button data-tour="reputation.requestButton" onClick={() => setAsk(true)}><Send size={15} />Send Review Request</Button>}>
+      <div className="mx-auto max-w-[1180px]">
+        {tab === 'overview' && <Overview go={setTab} />}{tab === 'requests' && <Requests ask={() => setAsk(true)} />}{tab === 'reviews' && <Reviews open={open} />}{tab === 'testimonials' && <Clips />}{tab === 'widgets' && <Widgets />}{tab === 'listings' && <Listings />}{tab === 'gbp' && <Google />}{tab === 'settings' && <Settings />}
+      </div>
+      {ask && <Ask onClose={() => setAsk(false)} />}
+    </Page>
   );
 }
 
-const SOURCE_LABEL: Record<Review['source'], string> = {
-  google: 'Google',
-  facebook: 'Facebook',
-};
-
-const SOURCE_COLOR: Record<Review['source'], string> = {
-  google: 'bg-[#4285F4]',
-  facebook: 'bg-brand',
-};
-
-export function Reputation() {
-  const reviews = useStore((s) => s.reviews);
-  const contacts = useStore((s) => s.contacts);
-  const pushToast = useStore((s) => s.pushToast);
-  const [primaryTab, setPrimaryTab] = useState('overview');
-  const [overviewTab, setOverviewTab] = useState('my-stats');
-
-  // Filters
-  const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
-  const [replyFilter, setReplyFilter] = useState<ReplyFilter>('all');
-
-  // Modals
-  const [detailReview, setDetailReview] = useState<Review | null>(null);
-  const [replyText, setReplyText] = useState('');
-  const [requestOpen, setRequestOpen] = useState(false);
-
-  // Request form
-  const [reqContact, setReqContact] = useState('');
-  const [reqChannel, setReqChannel] = useState<'sms' | 'email'>('sms');
-
-  // Derived stats
-  const avg = (reviews.reduce((s, r) => s + r.rating, 0) / (reviews.length || 1)).toFixed(1);
-  const replied = reviews.filter((r) => r.replied).length;
-  const dist = [5, 4, 3, 2, 1].map((star) => ({
-    star,
-    count: reviews.filter((r) => r.rating === star).length,
-  }));
-  const thisMonth = reviews.filter(
-    (r) => Date.now() - +new Date(r.createdAt) < 30 * 86400000,
-  ).length;
-
-  // Filtered reviews
-  const filtered = useMemo(() => {
-    return reviews.filter((r) => {
-      if (ratingFilter !== 'all' && r.rating !== Number(ratingFilter)) return false;
-      if (sourceFilter !== 'all' && r.source !== sourceFilter) return false;
-      if (replyFilter === 'replied' && !r.replied) return false;
-      if (replyFilter === 'unreplied' && r.replied) return false;
-      return true;
-    });
-  }, [reviews, ratingFilter, sourceFilter, replyFilter]);
-
-  const ratingTabs = [
-    { id: 'all', label: 'All', count: reviews.length },
-    ...([5, 4, 3, 2, 1] as const).map((star) => ({
-      id: String(star),
-      label: `${star}★`,
-      count: reviews.filter((r) => r.rating === star).length,
-    })),
-  ];
-
-  const sourceTabs = [
-    { id: 'all', label: 'All sources' },
-    { id: 'google', label: 'Google' },
-    { id: 'facebook', label: 'Facebook' },
-  ];
-
-  const replyTabs = [
-    { id: 'all', label: 'All' },
-    { id: 'unreplied', label: 'Unreplied', count: reviews.filter((r) => !r.replied).length },
-    { id: 'replied', label: 'Replied', count: replied },
-  ];
-
-  const selectedContact = contacts.find((c) => c.id === reqContact);
-  const reviewRequestMsg =
-    reqChannel === 'sms'
-      ? `Hi${selectedContact ? ` ${selectedContact.firstName}` : ''}! We'd love your feedback. Please leave us a review: https://g.page/review-demo`
-      : `Subject: We'd love your feedback\n\nHi${selectedContact ? ` ${selectedContact.firstName}` : ''},\n\nThank you for your business! If you have a moment, we'd really appreciate a quick review.\n\nhttps://g.page/review-demo\n\nThanks!`;
-
-  function handleRequestSubmit() {
-    pushToast({
-      title: `Review request sent via ${reqChannel.toUpperCase()}`,
-      description: 'Demo only — no real message was sent.',
-      variant: 'success',
-    });
-    setRequestOpen(false);
-    setReqContact('');
-    setReqChannel('sms');
-  }
-
-  function handleReplySubmit() {
-    pushToast({ title: 'Reply posted', description: 'Demo only — not sent to any review platform.', variant: 'success' });
-    setDetailReview(null);
-    setReplyText('');
-  }
-
+function Overview({ go }: { go: (t: string) => void }) {
+  const reviews = useStore((s) => s.reviews), asked = useStore((s) => s.reviewRequests), n = reviews.length, mean = n ? reviews.reduce((a, r) => a + r.rating, 0) / n : 0, done = reviews.filter((r) => r.replied).length;
+  const months = useMemo(() => Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const l = reviews.filter((r) => { const x = new Date(r.createdAt); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }); return { name: d.toLocaleDateString('en-US', { month: 'short' }), n: l.length, mean: l.length ? l.reduce((a, r) => a + r.rating, 0) / l.length : 0 }; }), [reviews]), top = Math.max(1, ...months.map((m) => m.n));
+  const card = 'rounded-lg border border-line bg-surface p-4 text-left shadow-card';
   return (
-    <div data-tour="reputation.page">
-      <ModuleHeader
-        title="Reputation"
-        tabs={REPUTATION_TABS}
-        activeTab={primaryTab}
-        onTabChange={setPrimaryTab}
-      />
-
-      <div className="flex min-h-[58px] items-center justify-between border-b border-line bg-surface px-5">
-        <div className="flex h-full items-center gap-6">
-          {['overview', 'my-stats', 'competitors'].map((id) => (
-            <button key={id} onClick={() => setOverviewTab(id)} className={cx('h-[58px] border-b-2 px-1 text-xs font-semibold', overviewTab === id ? 'border-brand text-brand' : 'border-transparent text-ink-muted')}>
-              {id === 'overview' ? 'Overview' : id === 'my-stats' ? 'My Stats' : 'Competitor Analysis'}
-            </button>
-          ))}
-        </div>
-        <Button data-tour="reputation.requestButton" onClick={() => setRequestOpen(true)}><Send size={15} /> Send Review Request</Button>
+    <div className="space-y-5" data-tour="reputation.summary">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <button type="button" onClick={() => go('reviews')} className={card}><p className="text-13 font-medium text-ink-gray">Average rating</p><p className="mt-1 flex items-center gap-2.5 text-[30px] font-semibold leading-10 text-ink">{mean.toFixed(1)}<Stars n={Math.round(mean)} size={18} /></p><p className="text-xs text-ink-gray">out of {n} reviews</p></button>
+        <button type="button" onClick={() => go('requests')} className={card}><p className="text-13 font-medium text-ink-gray">Requests sent</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{asked.length}</p><p className="text-xs text-ink-gray">{asked.filter((r) => r.status === 'reviewed').length} wrote one</p></button>
+        <button type="button" onClick={() => go('reviews')} className={card}><p className="text-13 font-medium text-ink-gray">Answered</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{n ? Math.round((done / n) * 100) : 0}%</p><p className="text-xs text-ink-gray">{n - done ? `${n - done} still wait` : 'all of them'}</p></button>
+        <button type="button" onClick={() => go('listings')} className={card}><p className="text-13 font-medium text-ink-gray">Listings that are right</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink"><Right /></p><p className="text-xs text-ink-gray">same name, address and phone</p></button>
       </div>
-
-      <div className="min-h-full space-y-4 bg-surface px-5 pb-8 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 py-3">
-          <button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">Sources · All</button>
-          <div className="flex gap-2"><button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">Sections</button><button className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-muted">Aug 8, 2026 → Sep 6, 2026</button></div>
-        </div>
-        {/* Summary cards */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-4" data-tour="reputation.summary">
-          <Card className="flex items-center gap-4 p-5">
-            <div className="text-center">
-              <p className="font-display text-4xl font-semibold text-ink">{avg}</p>
-              <Stars n={Math.round(Number(avg))} />
-              <p className="mt-1 text-xs text-ink-muted">{reviews.length} total reviews</p>
-            </div>
-          </Card>
-          <MiniStat
-            label="Unreplied"
-            value={reviews.filter((r) => !r.replied).length}
-            sub="need a response"
-          />
-          <MiniStat
-            label="Reply rate"
-            value={`${Math.round((replied / (reviews.length || 1)) * 100)}%`}
-            sub={`${replied} of ${reviews.length} replied`}
-          />
-          <MiniStat label="This month" value={thisMonth} sub="new reviews" />
-        </div>
-
-        {/* Rating breakdown */}
-        <Card className="p-4" data-tour="reputation.breakdown">
-          <p className="mb-3 text-xs font-semibold text-ink-subtle">Rating breakdown</p>
-          <div className="space-y-1.5">
-            {dist.map((d) => (
-              <div key={d.star} className="flex items-center gap-3">
-                <span className="w-6 text-right text-xs font-semibold text-ink-muted">{d.star}★</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken">
-                  <div
-                    className="h-full rounded-full bg-warn transition-all"
-                    style={{ width: `${reviews.length ? (d.count / reviews.length) * 100 : 0}%` }}
-                  />
-                </div>
-                <span className="w-6 text-xs text-ink-subtle">{d.count}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 flex gap-3">
-            {(['google', 'facebook'] as const).map((src) => {
-              const count = reviews.filter((r) => r.source === src).length;
-              return (
-                <div key={src} className="flex items-center gap-2">
-                  <span
-                    className={cx(
-                      'grid h-6 w-6 place-items-center rounded-full text-11 font-semibold text-white',
-                      SOURCE_COLOR[src],
-                    )}
-                  >
-                    {src === 'google' ? 'G' : 'f'}
-                  </span>
-                  <span className="text-xs text-ink-muted">
-                    {SOURCE_LABEL[src]}: <strong className="text-ink">{count}</strong>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        {/* Filters */}
-        <div className="flex flex-wrap gap-3">
-          <Tabs
-            tabs={ratingTabs}
-            active={ratingFilter}
-            onChange={(id) => setRatingFilter(id as RatingFilter)}
-            variant="pill"
-          />
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Tabs
-            tabs={sourceTabs}
-            active={sourceFilter}
-            onChange={(id) => setSourceFilter(id as SourceFilter)}
-            variant="pill"
-          />
-          <Tabs
-            tabs={replyTabs}
-            active={replyFilter}
-            onChange={(id) => setReplyFilter(id as ReplyFilter)}
-            variant="pill"
-          />
-        </div>
-
-        {/* Reviews list */}
-        <div className="space-y-3" data-tour="reputation.reviewList">
-          {filtered.length === 0 && (
-            <Card className="px-4 py-10">
-              <p className="text-center text-sm text-ink-subtle">No reviews match this filter</p>
-            </Card>
-          )}
-          {filtered.map((r) => (
-            <div
-              key={r.id}
-              data-tour="reputation.reviewRow"
-              className="rounded-lg border border-line bg-surface shadow-card cursor-pointer p-4 transition-colors hover:bg-surface-sunken"
-              onClick={() => { setDetailReview(r); setReplyText(''); }}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setDetailReview(r); setReplyText(''); } }}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cx(
-                      'grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-white',
-                      SOURCE_COLOR[r.source],
-                    )}
-                  >
-                    {r.source === 'google' ? 'G' : 'f'}
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-ink">{r.author}</p>
-                    <Stars n={r.rating} />
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="text-xs text-ink-subtle">{relativeTime(r.createdAt)}</span>
-                  {r.replied ? (
-                    <Badge tone="good">replied</Badge>
-                  ) : (
-                    <Badge tone="warn">needs reply</Badge>
-                  )}
-                </div>
-              </div>
-              <p className="mt-2.5 text-sm text-ink-muted line-clamp-2">{r.text}</p>
-              {r.replied && r.replyText && (
-                <div className="mt-3 rounded-lg border-l-2 border-brand bg-surface-sunken p-2.5 text-xs text-ink-muted">
-                  <span className="font-semibold text-ink">Your reply: </span>{r.replyText}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <Box title="Reviews and ratings trend"><div className="flex h-[220px] items-end gap-4 px-6 pb-4 pt-8">{months.map((m) => <div key={m.name} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><span className="text-xs font-medium text-ink-gray">{m.n ? `${m.mean.toFixed(1)} ★` : ''}</span><span className="w-full max-w-[56px] rounded-t-md bg-brand" style={{ height: `${(m.n / top) * 72}%`, minHeight: m.n ? 6 : 2, opacity: m.n ? 1 : 0.15 }} title={`${m.n} reviews`} /><span className="text-xs text-ink-muted">{m.name}</span></div>)}</div></Box>
+        <Box title="How the stars fall"><div className="space-y-2.5 p-4">{[5, 4, 3, 2, 1].map((x) => { const k = reviews.filter((r) => r.rating === x).length; return <p key={x} className="flex items-center gap-3 text-sm"><span className="flex w-9 items-center gap-1 font-medium text-ink">{x}<Star size={13} className="fill-[#fdb022] text-[#fdb022]" /></span><span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-[#fdb022]" style={{ width: `${n ? (k / n) * 100 : 0}%` }} /></span><span className="w-6 text-right text-ink-gray">{k}</span></p>; })}<div className="flex gap-4 border-t border-line pt-3 text-13 text-ink-muted"><span>Google: <b className="text-ink">{reviews.filter((r) => r.source === 'google').length}</b></span><span>Facebook: <b className="text-ink">{reviews.filter((r) => r.source === 'facebook').length}</b></span></div></div></Box>
       </div>
+      <Box title="Newest" right={<button type="button" onClick={() => go('reviews')} className="text-13 font-semibold text-brand-link">All reviews</button>}><div className="divide-y divide-line">{reviews.slice(0, 3).map((r) => <p key={r.id} className="flex items-start gap-3 px-4 py-3 text-sm"><Avatar name={r.author} size="sm" /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><b className="font-semibold text-ink">{r.author}</b><Stars n={r.rating} size={13} /><span className="text-xs text-ink-gray">{day(r.createdAt)}</span></span><span className="mt-0.5 block text-ink-muted">{r.text}</span></span></p>)}</div></Box>
+    </div>
+  );
+}
+const Right = () => { const l = useStore((s) => s.listings); return <>{l.filter((x) => x.right).length} of {l.length}</>; };
 
-      {/* Review detail / reply modal */}
-      <Modal
-        open={!!detailReview}
-        onClose={() => { setDetailReview(null); setReplyText(''); }}
-        title="Review"
-        size="md"
-      >
-        {detailReview && (
-          <div data-tour="reputation.reviewDetail" className="space-y-4">
-            <div className="flex items-center gap-3">
-              <span
-                className={cx(
-                  'grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white',
-                  SOURCE_COLOR[detailReview.source],
-                )}
-              >
-                {detailReview.source === 'google' ? 'G' : 'f'}
-              </span>
-              <div>
-                <p className="font-semibold text-ink">{detailReview.author}</p>
-                <div className="flex items-center gap-2">
-                  <Stars n={detailReview.rating} />
-                  <span className="text-xs text-ink-subtle">{SOURCE_LABEL[detailReview.source]} · {relativeTime(detailReview.createdAt)}</span>
-                </div>
-              </div>
-            </div>
+function Requests({ ask }: { ask: () => void }) {
+  const l = useStore((s) => s.reviewRequests), contacts = useStore((s) => s.contacts), again = useStore((s) => s.requestReview), T = { sent: ['gray', 'Sent'], opened: ['blue', 'Opened'], reviewed: ['green', 'Wrote a review'] } as const;
+  return <Table rows={l} empty={<>Nobody was asked yet. <button type="button" onClick={ask} className="font-semibold text-brand-link">Ask the first one</button></>} cols={[{ head: 'Customer', wide: true, cell: (r) => { const c = contacts.find((x) => x.id === r.contactId); return <span className="flex items-center gap-2.5 font-medium"><Avatar name={c ? fullName(c) : '?'} size="sm" />{c ? fullName(c) : 'Gone'}</span>; } }, { head: 'By', cell: (r) => <span className="flex items-center gap-1.5 text-ink-muted">{r.channel === 'email' ? <Mail size={14} /> : <MessageSquare size={14} />}{r.channel === 'email' ? 'Email' : 'Text'}</span> }, { head: 'When', cell: (r) => <span className="text-ink-muted">{dayTime(r.at)}</span>, hide: 'sm' }, { head: 'Who asked', cell: (r) => <span className="text-ink-muted">{r.auto ?? 'By hand'}</span>, hide: 'md' }, { head: 'Status', cell: (r) => <Pill tone={T[r.status][0]}>{T[r.status][1]}</Pill> }]} menu={(r) => (r.status === 'reviewed' ? [] : [{ label: 'Ask once more', run: () => { again(r.contactId, { channel: r.channel }); say('Asked once more'); } }])} />;
+}
 
-            <p className="rounded-lg bg-surface-sunken p-3 text-sm text-ink-muted">{detailReview.text}</p>
+function Ask({ onClose }: { onClose: () => void }) {
+  const contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), send = useStore((s) => s.requestReview), [by, setBy] = useState<'sms' | 'email' | 'qr'>('sms'), [who, setWho] = useState<ID[]>([]), [find, setFind] = useState(''), [words, setWords] = useState('Hi {first}, how did we do? Two words from you help us a lot.');
+  const l = contacts.filter((c) => !c.dnd && fullName(c).toLowerCase().includes(find.toLowerCase())).slice(0, 40), link = `${account.website}/review`;
+  const go = () => { who.forEach((id) => { const c = contacts.find((x) => x.id === id); if (c) send(id, { channel: by === 'email' ? 'email' : 'sms', words: words.replace(/\{first\}/g, c.firstName || c.lastName) }); }); say(`Asked ${who.length} customer${who.length === 1 ? '' : 's'}`); onClose(); };
+  return (
+    <Drawer open onClose={onClose} title="Send Review Request" tour="reputation.askWindow" foot={by === 'qr' ? <Button onClick={onClose}>Done</Button> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button data-tour="reputation.requestSubmit" disabled={!who.length || !words.trim()} onClick={go}><Send size={15} />Send{who.length > 1 ? ` to ${who.length}` : ''}</Button></>}>
+      <div className="space-y-5">
+        <div data-tour="reputation.channelChoice" className="grid grid-cols-3 gap-2">{([['sms', 'Text', MessageSquare], ['email', 'Email', Mail], ['qr', 'QR code', Qr]] as const).map(([k, label, I]) => <button key={k} type="button" aria-pressed={by === k} onClick={() => setBy(k)} className={cx('flex h-16 flex-col items-center justify-center gap-1 rounded-lg border text-sm font-medium', by === k ? 'border-brand bg-brand-soft/60 text-brand-link' : 'border-line-strong text-ink-strong')}><I size={18} />{label}</button>)}</div>
+        {by === 'qr' ? <div className="flex flex-col items-center gap-3 rounded-lg border border-line p-6 text-center"><QrArt words={link} size={190} /><p className="text-sm font-medium text-ink">Print it for the counter or the bill</p><p className="text-13 text-ink-gray">Whoever scans it lands on the page to write a review.</p><Button variant="secondary" size="sm" onClick={() => copy(link, 'Link copied')}><Copy size={14} />Copy the link</Button></div> : <>
+          <Field label="Who"><span className="mb-2 flex h-9 items-center gap-2 rounded-md border border-line-strong px-2.5 text-ink-gray"><Search size={15} /><input value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find a customer" placeholder="Find a customer" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" /></span></Field>
+          <div className="!mt-1 max-h-[230px] overflow-y-auto rounded-md border border-line">{l.map((c) => <label key={c.id} data-id={c.id} className="flex cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-sm last:border-0 hover:bg-surface-sunken"><input type="checkbox" className="h-4 w-4 accent-brand" checked={who.includes(c.id)} onChange={() => setWho(who.includes(c.id) ? who.filter((x) => x !== c.id) : [...who, c.id])} /><span className="font-medium text-ink">{fullName(c)}</span><span className="ml-auto truncate text-13 text-ink-gray">{by === 'email' ? c.email : c.phone}</span></label>)}</div>
+          <Field label="Message" hint="{first} turns into the first name. Everybody gets the same link, happy or not."><textarea rows={3} value={words} onChange={(e) => setWords(e.target.value)} className={AREA} /></Field></>}
+      </div>
+    </Drawer>
+  );
+}
 
-            {detailReview.replied && detailReview.replyText ? (
-              <div className="rounded-lg border-l-2 border-brand bg-surface-sunken p-3">
-                <p className="mb-1 text-xs font-semibold text-brand">Your reply</p>
-                <p className="text-sm text-ink-muted">{detailReview.replyText}</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-ink-muted">Reply to this review</p>
-                <textarea
-                  autoFocus
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="Write a professional reply…"
-                  rows={3}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-                />
-                <Button size="sm" onClick={handleReplySubmit} disabled={!replyText.trim()}>
-                  <MessageSquareReply size={14} /> Post reply
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+function Reviews({ open }: { open: ID | null }) {
+  const reviews = useStore((s) => s.reviews), [f, setF] = useState<'all' | 'wait' | 'low'>('all'), [src, setSrc] = useState<'' | Review['source']>(''), l = reviews.filter((r) => (f === 'all' || (f === 'wait' ? !r.replied : r.rating <= 3)) && (!src || r.source === src)).sort((a, b) => (b.id === open ? 1 : 0) - (a.id === open ? 1 : 0));
+  const all = () => { const s = useStore.getState(); let k = 0; for (const r of s.reviews) if (!r.replied && !r.suggested) { s.suggestReview(r.id, thanks(r, s.account)); k++; } say(k ? `${k} answers written` : 'They all have an answer', k ? 'Read them, change what you want, press Post.' : undefined); };
+  return (
+    <div data-tour="reputation.reviews">
+      <div className="mb-4 flex flex-wrap items-center gap-2">{([['all', 'All'], ['wait', 'Waiting for an answer'], ['low', 'Three stars and less']] as const).map(([k, v]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} className={cx('h-8 rounded-full border px-3 text-13 font-medium', f === k ? 'border-brand bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong')}>{v}</button>)}<select aria-label="Where from" value={src} onChange={(e) => setSrc(e.target.value as typeof src)} className={cx(INPUT, '!h-8 !w-auto')}><option value="">Everywhere</option><option value="google">Google</option><option value="facebook">Facebook</option></select><span className="flex-1" /><Button variant="secondary" size="sm" className="!text-[#5925dc]" onClick={all}><Sparkles size={14} />Write all answers with AI</Button></div>
+      <div className="space-y-3">{l.map((r) => <One key={r.id} r={r} on={r.id === open} />)}{!l.length && <p className="rounded-lg border border-line bg-surface py-14 text-center text-sm text-ink-gray">Nothing here.</p>}</div>
+    </div>
+  );
+}
+function One({ r, on }: { r: Review; on: boolean }) {
+  const account = useStore((s) => s.account), { answerReview, suggestReview, addTicket } = useStore.getState(), go = useGo(), [write, setWrite] = useState(false), [words, setWords] = useState(''), [n, setN] = useState(0), editing = write || !!r.suggested, value = write ? words : r.suggested ?? '';
+  const ai = () => { suggestReview(r.id, thanks(r, account, n)); setN(n + 1); setWrite(false); };
+  return (
+    <article data-id={r.id} className={cx('rounded-lg border bg-surface p-4 shadow-card', on ? 'border-brand ring-2 ring-brand/20' : 'border-line')}>
+      <div className="flex items-start gap-3"><Avatar name={r.author} /><div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 text-sm"><b className="font-semibold text-ink">{r.author}</b><Pill>{r.source === 'google' ? 'Google' : 'Facebook'}</Pill>{!r.replied && <Pill tone="orange">Waits for an answer</Pill>}</p><p className="mt-1 flex items-center gap-2 text-xs text-ink-gray"><Stars n={r.rating} />{day(r.createdAt)}</p><p className="mt-2 text-[15px] leading-6 text-ink-strong">{r.text}</p></div>
+        <Dots items={[...(r.contactId ? [{ label: 'Open the customer', run: () => go('/contacts', ['contact', r.contactId!]) }] : []), ...(r.rating <= 3 ? [{ label: 'Make a ticket of it', run: () => { const t = addTicket({ title: `Review with ${r.rating} stars: call back`, contactId: r.contactId, channel: 'internal', priority: 'high' }); go('/tickets', ['ticket', t.id]); } }] : []), { label: 'Copy the words', run: () => copy(r.text) }]} /></div>
+      {r.replied ? <div className="ml-[52px] mt-3 rounded-lg bg-surface-sunken px-3.5 py-2.5 text-sm"><p className="text-xs font-semibold text-ink-gray">{account.name} answered</p><p className="mt-1 text-ink-strong">{r.replyText}</p></div>
+        : editing ? <div className="ml-[52px] mt-3"><textarea rows={3} aria-label="Your answer" autoFocus={write} value={value} onChange={(e) => (write ? setWords(e.target.value) : suggestReview(r.id, e.target.value))} className={cx(AREA, r.suggested && !write && 'border-[#d9d6fe] bg-ai-soft')} /><div className="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" data-tour="reputation.post" disabled={!value.trim()} onClick={() => { answerReview(r.id, value); setWrite(false); say('The answer stands under the review'); }}>Post</Button><Button size="sm" variant="secondary" className="!text-[#5925dc]" onClick={ai}><RefreshCw size={13} />Another one</Button></div></div>
+        : <div className="ml-[52px] mt-3 flex gap-2"><Button size="sm" variant="secondary" onClick={() => setWrite(true)}>Answer</Button><Button size="sm" variant="secondary" className="!text-[#5925dc]" onClick={ai}><Sparkles size={14} />Write it with AI</Button></div>}
+    </article>
+  );
+}
 
-      {/* Send review request modal */}
-      <Modal
-        open={requestOpen}
-        onClose={() => setRequestOpen(false)}
-        title="Send Review Request"
-        size="md"
-      >
-        <div data-tour="reputation.requestModal" className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-ink-muted">Select contact</label>
-            <select
-              value={reqContact}
-              onChange={(e) => setReqContact(e.target.value)}
-              className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-            >
-              <option value="">Choose a contact…</option>
-              {contacts.slice(0, 40).map((c) => (
-                <option key={c.id} value={c.id}>{fullName(c)} — {c.email}</option>
-              ))}
-            </select>
-          </div>
+/** No faces: a dark tile with the sound, and the words run along. */
+function Clips() {
+  const l = useStore((s) => s.clips), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), { addTo, changeIn, dropFrom, write } = useStore.getState(), [play, setPlay] = useState<ID | null>(null), [who, setWho] = useState('');
+  const name = (id: ID) => { const c = contacts.find((x) => x.id === id); return c ? fullName(c) : 'A customer'; };
+  const ask = () => { const c = contacts.find((x) => x.id === who); if (!c) return; addTo('clips', { contactId: who, at: nowIso(), status: 'sent' }); write(who, `Hi ${c.firstName}, would you say two sentences about us? Press here and talk, that's all: ${account.website}/say`, { channel: 'sms' }); setWho(''); say(`${c.firstName} got the link`); };
+  return (
+    <div className="space-y-5">
+      <Box><div className="flex flex-wrap items-end gap-3 p-4"><div className="min-w-[240px] flex-1"><p className="text-[15px] font-semibold text-ink">Ask a customer to say it himself</p><p className="mb-3 mt-0.5 text-13 text-ink-gray">He gets a link, talks for half a minute into his phone, with the picture or only the voice. You decide what goes on the website.</p><select aria-label="Which customer" value={who} onChange={(e) => setWho(e.target.value)} className={cx(INPUT, 'max-w-[320px]')}><option value="">Pick a customer</option>{contacts.map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></div><Button disabled={!who} onClick={ask}><Send size={15} />Send the link</Button></div></Box>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((c) => { const on = play === c.id, words = c.words?.split(' ') ?? []; return (
+        <div key={c.id} data-id={c.id} className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+          <button type="button" disabled={c.status === 'sent'} aria-label={on ? 'Stop' : 'Play'} onClick={() => setPlay(on ? null : c.id)} className="relative flex h-[180px] w-full flex-col items-center justify-center overflow-hidden px-5 text-white" style={{ background: `linear-gradient(140deg, #101828, ${account.color})` }}>
+            {c.status === 'sent' ? <span className="text-sm text-white/80">Waiting for {name(c.contactId).split(' ')[0]}</span> : on ? <><span key={c.id} className="text-center text-[15px] font-medium leading-6">{words.map((w, i) => <span key={i} className="animate-in opacity-0" style={{ animation: `fadeIn .3s ${i * 0.32}s forwards` }}>{w} </span>)}</span><style>{'@keyframes fadeIn{to{opacity:1}}'}</style><Pause size={18} className="absolute bottom-3 right-3" /></> : <><span className="grid h-14 w-14 place-items-center rounded-full bg-white/20"><Play size={26} className="ml-1 fill-white" /></span><span className="mt-6 flex h-8 items-center gap-[3px]">{Array.from({ length: 36 }, (_, i) => <span key={i} className="w-[3px] rounded-full bg-white/60" style={{ height: 6 + Math.abs(Math.sin(i * 1.7) * 22) }} />)}</span></>}
+          </button>
+          <div className="flex items-center gap-2 p-3"><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{name(c.contactId)}</span><span className="block text-xs text-ink-gray">{c.status === 'sent' ? `Asked ${day(c.at)}` : `${c.seconds} seconds, ${day(c.at)}`}</span></span>{c.status === 'came' && <label className="flex items-center gap-2 text-xs text-ink-gray">On the website<Switch label="On the website" on={!!c.onSite} onChange={(onSite) => changeIn('clips', c.id, { onSite })} /></label>}<Dots items={[{ label: 'Delete', bad: true, run: () => dropFrom('clips', c.id) }]} /></div>
+        </div>); })}</div>
+    </div>
+  );
+}
 
-          <div data-tour="reputation.channelChoice">
-            <p className="mb-2 text-xs font-semibold text-ink-muted">Send via</p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setReqChannel('sms')}
-                className={cx(
-                  'flex-1 rounded-lg border py-2.5 text-sm font-semibold transition-colors',
-                  reqChannel === 'sms'
-                    ? 'border-brand bg-brand-soft text-brand'
-                    : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken',
-                )}
-              >
-                SMS
-              </button>
-              <button
-                onClick={() => setReqChannel('email')}
-                className={cx(
-                  'flex-1 rounded-lg border py-2.5 text-sm font-semibold transition-colors',
-                  reqChannel === 'email'
-                    ? 'border-brand bg-brand-soft text-brand'
-                    : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken',
-                )}
-              >
-                Email
-              </button>
-            </div>
-          </div>
+function Widgets() {
+  const reviews = useStore((s) => s.reviews), account = useStore((s) => s.account), pages = useStore((s) => s.pages), { addBlock, removeBlock } = useStore.getState(), go = useGo(), [kind, setKind] = useState<'cards' | 'list' | 'badge' | 'slide'>('cards'), [dark, setDark] = useState(false), [min, setMin] = useState(4), [at, setAt] = useState(0);
+  const l = reviews.filter((r) => r.rating >= min), mean = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 5, home = pages[0], block = home?.blocks.find((b) => b.kind === 'reviews'), code = `<script src="${account.website}/reviews.js" data-look="${kind}"></script>`, tile = cx('rounded-xl border p-4', dark ? 'border-white/15 bg-white/5 text-white' : 'border-line bg-white text-ink'), soft = dark ? 'text-white/70' : 'text-ink-gray';
+  const Tile = ({ r }: { r: Review }) => <div className={tile}><Stars n={r.rating} /><p className="mt-2 text-sm leading-6">{r.text}</p><p className={cx('mt-2 text-13 font-medium', soft)}>{r.author}, {day(r.createdAt)}</p></div>;
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[300px_1fr]">
+      <Box title="How it looks"><div className="space-y-4 p-4"><div className="grid grid-cols-2 gap-2">{([['cards', 'Cards'], ['list', 'List'], ['slide', 'One after the other'], ['badge', 'Small badge']] as const).map(([k, v]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cx('min-h-[44px] rounded-md border px-2 text-13 font-medium', kind === k ? 'border-brand bg-brand-soft/60 text-brand-link' : 'border-line-strong text-ink-strong')}>{v}</button>)}</div><label className="flex items-center justify-between text-sm text-ink-strong">Dark<Switch label="Dark" on={dark} onChange={setDark} /></label><Field label="Show from"><select className={INPUT} value={min} onChange={(e) => setMin(Number(e.target.value))}>{[1, 3, 4, 5].map((x) => <option key={x} value={x}>{x === 1 ? 'All of them' : `${x} stars and up`}</option>)}</select></Field>
+        <div className="space-y-2 border-t border-line pt-4"><Button className="w-full" variant={block ? 'secondary' : 'primary'} onClick={() => { if (!home) return; if (block) { removeBlock(home.id, block.id); say('Taken off the website'); } else { addBlock(home.id, { kind: 'reviews', title: 'What people say' }, 2); say('It stands on the website'); } }}>{block ? <><Check size={15} />On the website, take it off</> : 'Put it on the website'}</Button><Button className="w-full" variant="secondary" onClick={() => copy(code, 'Code copied')}><Copy size={14} />Copy the code</Button>{home && <Button className="w-full" variant="ghost" onClick={() => go('/sites/home')}>Look at the website</Button>}</div></div></Box>
+      <div className={cx('min-h-[320px] rounded-lg border border-line p-6', dark ? 'bg-[#101828]' : 'bg-white')}>
+        <p className={cx('mb-4 flex items-center gap-2 text-sm', dark ? 'text-white' : 'text-ink')}><b className="text-2xl">{mean.toFixed(1)}</b><Stars n={Math.round(mean)} size={18} /><span className={soft}>{reviews.length} reviews</span></p>
+        {kind === 'cards' && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{l.slice(0, 6).map((r) => <Tile key={r.id} r={r} />)}</div>}{kind === 'list' && <div className="space-y-3">{l.slice(0, 5).map((r) => <Tile key={r.id} r={r} />)}</div>}
+        {kind === 'slide' && l.length > 0 && <div className="mx-auto max-w-[460px]"><Tile r={l[at % l.length]} /><p className="mt-3 flex justify-center gap-1.5">{l.slice(0, 8).map((r, i) => <button key={r.id} type="button" aria-label={`Review ${i + 1}`} onClick={() => setAt(i)} className={cx('h-2.5 w-2.5 rounded-full', i === at % l.length ? 'bg-brand' : 'bg-line-strong')} />)}</p></div>}
+        {kind === 'badge' && <div className={cx(tile, 'inline-flex items-center gap-3')}><span className="grid h-10 w-10 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: account.color }}>{account.logoText}</span><span><span className="block text-sm font-semibold">{account.name}</span><span className="flex items-center gap-1.5 text-13"><Stars n={Math.round(mean)} size={13} />{mean.toFixed(1)}</span></span></div>}
+      </div>
+    </div>
+  );
+}
 
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-ink-muted">Message preview</p>
-            <div className="rounded-lg border border-line bg-surface-sunken p-3 text-xs text-ink-muted whitespace-pre-wrap">
-              {reviewRequestMsg}
-            </div>
-          </div>
+function Listings() {
+  const l = useStore((s) => s.listings), account = useStore((s) => s.account), change = useStore((s) => s.changeIn), wrong = l.filter((x) => !x.right), fix = (ids: ID[]) => { ids.forEach((id) => change('listings', id, { right: true, what: undefined, phone: '' })); say(ids.length === 1 ? 'Fixed' : `${ids.length} fixed`, `${account.name}, ${account.street}, ${account.phone}`); };
+  return (
+    <div className="space-y-4">
+      <Box><div className="flex flex-wrap items-center gap-4 p-4"><div className="min-w-0 flex-1"><p className="text-[15px] font-semibold text-ink">{account.name}</p><p className="mt-0.5 text-sm text-ink-gray">{account.street}, {account.town}, {account.state} {account.zip}, {account.phone}</p></div>{wrong.length ? <Button onClick={() => fix(wrong.map((x) => x.id))}><Wand2 size={15} />Make all {wrong.length} right</Button> : <Pill tone="green">The same everywhere</Pill>}</div></Box>
+      <Table rows={l} step={12} cols={[{ head: 'Place', wide: true, cell: (x) => <b className="font-semibold">{x.place}</b> }, { head: 'What stands there', cell: (x) => <span className={x.right ? 'text-ink-muted' : 'text-bad'}>{x.right ? `${account.town}, ${account.phone}` : `${x.what}${x.phone ? `: ${x.phone}` : ''}`}</span> }, { head: 'Status', cell: (x) => (x.right ? <Pill tone="green">Right</Pill> : <Pill tone="red">Wrong</Pill>) }, { head: ' ', right: true, cell: (x) => (x.right ? null : <Button size="sm" variant="secondary" onClick={() => fix([x.id])}>Fix it</Button>) }]} />
+    </div>
+  );
+}
 
-          <div className="flex gap-2">
-            <Button
-              data-tour="reputation.requestSubmit"
-              onClick={handleRequestSubmit}
-              disabled={!reqContact}
-            >
-              <Send size={14} />
-              Send Request
-            </Button>
-            <Button variant="secondary" onClick={() => setRequestOpen(false)}>Cancel</Button>
-          </div>
-        </div>
-      </Modal>
+function Google() {
+  const l = useStore((s) => s.google), account = useStore((s) => s.account), products = useStore((s) => s.products), reviews = useStore((s) => s.reviews), change = useStore((s) => s.changeIn), go = useGo(), [open, setOpen] = useState<ID | null>(null), [words, setWords] = useState('');
+  const done = l.map((x) => (/review/i.test(x.label) ? { ...x, done: reviews.every((r) => r.replied) } : x)), score = Math.round((done.filter((x) => x.done).length / Math.max(1, l.length)) * 100), step = done.find((x) => x.id === open);
+  const press = (id: ID, label: string) => { if (/review/i.test(label)) return go('/reputation?tab=reviews'); if (/picture/i.test(label)) return go('/media'); if (/post/i.test(label)) return go('/marketing/email?tab=social'); if (/hours|name/i.test(label)) return go('/settings/business'); if (/what you do/i.test(label)) return go('/payments?tab=products'); const x = l.find((y) => y.id === id); setWords(x?.text ?? ''); setOpen(id); };
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
+      <Box title="What Google looks at" right={<Pill tone={score > 80 ? 'green' : 'orange'}>{score}% done</Pill>}><div className="divide-y divide-line">{done.map((x) => <div key={x.id} data-id={x.id} className="flex items-center gap-3 px-4 py-3.5"><span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full', x.done ? 'bg-good text-white' : 'border-2 border-line-strong')}>{x.done && <Check size={14} strokeWidth={3} />}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">{x.label}</span><span className="block text-13 text-ink-gray">{x.help}</span></span><Button size="sm" variant="secondary" onClick={() => press(x.id, x.label)}>{x.done ? 'Look' : 'Do it'}</Button></div>)}</div></Box>
+      <Box title="How people see it"><div className="p-4"><div className="h-24 rounded-lg" style={{ background: `linear-gradient(120deg, ${account.color}, ${account.color}88)` }} /><p className="mt-3 text-lg font-semibold text-ink">{account.name}</p><p className="flex items-center gap-1.5 text-13 text-ink-gray">{(reviews.reduce((a, r) => a + r.rating, 0) / Math.max(1, reviews.length)).toFixed(1)}<Stars n={5} size={13} />({reviews.length})</p><p className="mt-1 text-13 text-ink-gray">{account.trade} in {account.town}</p><p className="mt-3 text-13 leading-5 text-ink-muted">{l.find((x) => /description/i.test(x.label))?.text ?? 'No description yet.'}</p><p className="mt-3 text-13 text-ink-muted">{account.street}, {account.town}<br />{account.phone}</p></div></Box>
+      {step && <Drawer open onClose={() => setOpen(null)} title={step.label} foot={<><Button variant="secondary" onClick={() => setOpen(null)}>Cancel</Button><Button disabled={!words.trim()} onClick={() => { change('google', step.id, { text: words.trim(), done: true }); setOpen(null); say('It stands on the listing'); }}>Save</Button></>}><p className="mb-3 text-sm text-ink-gray">{step.help}</p><textarea rows={7} aria-label={step.label} value={words} onChange={(e) => setWords(e.target.value)} className={AREA} /><Button size="sm" variant="secondary" className="mt-2 !text-[#5925dc]" onClick={() => setWords(describe(account, products))}><Sparkles size={14} />Write it with AI</Button></Drawer>}
+    </div>
+  );
+}
+
+function Settings() {
+  const ai = useStore((s) => s.reviewAi), set = useStore((s) => s.setReviewAi), flows = useStore((s) => s.workflows), account = useStore((s) => s.account), go = useGo(), rule = flows.find((w) => /review/i.test(w.name) || w.steps?.some((x) => x.kind === 'review')), link = `${account.website}/review`;
+  return (
+    <div className="max-w-[760px] space-y-5">
+      <Box title="Reviews AI"><div className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-3"><Choice on={ai.mode === 'off'} onClick={() => set({ mode: 'off' })} title="Off" text="You answer by hand." /><Choice on={ai.mode === 'suggest'} onClick={() => set({ mode: 'suggest' })} title="Suggested" text="The answer is written, you read it and press Post." /><Choice on={ai.mode === 'auto'} onClick={() => set({ mode: 'auto' })} title="By itself" text="It answers the moment a review comes in." /></div>{ai.mode === 'auto' && <label className="flex items-center justify-between gap-3 text-sm text-ink-strong">Three stars and less wait for a person<Switch label="Three stars and less wait for a person" on={ai.low} onChange={(low) => set({ low })} /></label>}<Field label="How it should answer"><textarea rows={2} value={ai.words} onChange={(e) => set({ words: e.target.value })} className={AREA} /></Field></div></Box>
+      <Box title="Asking by itself"><div className="flex flex-wrap items-center gap-3 p-4"><p className="min-w-0 flex-1 text-sm text-ink-muted">{rule ? <>The automation <b className="text-ink">{rule.name}</b> asks every customer after the work, happy or not.</> : 'There is no automation yet that asks after the work.'}</p><Button variant="secondary" onClick={() => (rule ? go('/automations', ['workflow', rule.id]) : go('/automations'))}>{rule ? 'Open it' : 'To the automations'}</Button></div></Box>
+      <Box title="Review link"><div className="flex flex-wrap items-center gap-5 p-4"><QrArt words={link} size={110} /><div><p className="text-sm font-medium text-ink">{link}</p><Button size="sm" variant="secondary" className="mt-2" onClick={() => copy(link, 'Link copied')}><Copy size={14} />Copy</Button></div></div></Box>
     </div>
   );
 }

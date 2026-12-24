@@ -34,7 +34,7 @@ export interface TalkSlice {
   /** Who a campaign is for: "Everybody", "Tag: regular", "From: Google", "Town: Monsey". */
   audience: (words: string) => Contact[];
 
-  addForm: (input: Pick<FormDef, 'name' | 'fields'> & { thanks?: string }) => FormDef;
+  addForm: (input: Pick<FormDef, 'name' | 'fields'> & { thanks?: string; button?: string }) => FormDef;
   updateForm: (id: ID, patch: Partial<FormDef>) => void;
   removeForm: (id: ID) => void;
   /** A visitor of the website fills it in. Makes the customer too. */
@@ -70,7 +70,7 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
     addContactNote: (contactId, body) => { if (body.trim()) set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: me() }, ...(c.notes ?? [])] } : c)) })); },
     removeContactNote: (contactId, noteId) => set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: c.notes?.filter((n) => n.id !== noteId) } : c)) })),
 
-    addReview: (x) => { const c = x.contactId ? get().contacts.find((y) => y.id === x.contactId) : undefined, r: Review = { id: newId('rev'), source: x.source ?? 'google', rating: Math.min(5, Math.max(1, Math.round(x.rating))) as Review['rating'], author: x.author ?? (c ? `${c.firstName} ${c.lastName}` : 'Somebody'), contactId: x.contactId, text: x.text, createdAt: nowIso(), replied: false }; set((s) => ({ reviews: [r, ...s.reviews], reviewRequests: s.reviewRequests.map((q) => (q.contactId === x.contactId ? { ...q, status: 'reviewed' } : q)) })); get().tell({ type: 'review', title: 'New review', body: `${r.author} gave you ${r.rating} star${r.rating === 1 ? '' : 's'}.`, link: '/reputation' }); if (x.contactId) get().emit('review.received', { contactId: x.contactId, only: String(r.rating), ref: { kind: 'review', id: r.id } }); return r; },
+    addReview: (x) => { const c = x.contactId ? get().contacts.find((y) => y.id === x.contactId) : undefined, r: Review = { id: newId('rev'), source: x.source ?? 'google', rating: Math.min(5, Math.max(1, Math.round(x.rating))) as Review['rating'], author: x.author ?? (c ? `${c.firstName} ${c.lastName}` : 'Somebody'), contactId: x.contactId, text: x.text, createdAt: nowIso(), replied: false }; set((s) => ({ reviews: [r, ...s.reviews], reviewRequests: s.reviewRequests.map((q) => (q.contactId === x.contactId ? { ...q, status: 'reviewed' } : q)) })); get().reviewCame(r.id); get().tell({ type: 'review', title: 'New review', body: `${r.author} gave you ${r.rating} star${r.rating === 1 ? '' : 's'}.`, link: '/reputation' }); if (x.contactId) get().emit('review.received', { contactId: x.contactId, only: String(r.rating), ref: { kind: 'review', id: r.id } }); return get().reviews.find((q) => q.id === r.id) ?? r; },
     answerReview: (id, words) => set((s) => ({ reviews: replace(s.reviews, id, { replied: true, replyText: words.trim(), suggested: undefined }) })),
     suggestReview: (id, words) => set((s) => ({ reviews: replace(s.reviews, id, { suggested: words.trim() }) })),
     requestReview: (contactId, o = {}) => { const c = get().contacts.find((x) => x.id === contactId); if (!c || c.dnd) return; set((s) => ({ reviewRequests: [{ id: newId('rr'), contactId, channel: o.channel ?? 'sms', at: nowIso(), auto: o.auto, status: 'sent' }, ...s.reviewRequests] })); get().write(contactId, o.words ?? `Hi ${c.firstName}, how did we do? Two words from you help us a lot.`, { channel: o.channel, auto: o.auto, ref: { kind: 'review', id: contactId } }); },

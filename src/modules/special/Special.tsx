@@ -5,6 +5,7 @@ import { useIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { follow } from './acts';
 import { Figures, Warning } from './bits';
+import { Made } from './Made';
 import { Phases } from './Phases';
 import { Shifts } from './Shifts';
 
@@ -20,7 +21,7 @@ export function Special() {
       <div className="mx-auto max-w-[1500px] space-y-5 p-5">
         <Figures list={data.numbers} />
         {data.bad.map((c) => <Warning key={c.facts} clash={c} />)}
-        {v.view === 'shifts' ? <Shifts uses={v.uses} clashes={data.bad} /> : v.view === 'phases' ? <Phases uses={v.uses} clashes={data.bad} /> : null}
+        {v.view === 'shifts' ? <Shifts uses={v.uses} clashes={data.bad} /> : v.view === 'phases' ? <Phases uses={v.uses} clashes={data.bad} /> : v.page ? <Made special={v} clashes={data.bad} /> : null}
       </div>
     </div>
   );

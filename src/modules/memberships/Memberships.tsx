@@ -1,159 +1,66 @@
-/**
- * Memberships — client portal, courses, communities, events, and credentials.
- * The demo mirrors Kleegr's workspace while keeping every record fictional.
- */
-import { useState, type ReactNode } from 'react';
-import {
-  ArrowUpRight,
-  Award,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  Copy,
-  GraduationCap,
-  Link2,
-  Mail,
-  MoreVertical,
-  Plus,
-  Send,
-  Smartphone,
-  Sparkles,
-  Users,
-} from 'lucide-react';
-import { ModuleHeader, type ModuleHeaderTab } from '@/components/shell/ModuleHeader';
-import { Avatar, Badge, Button } from '@/components/ui/primitives';
+/** Client Apps: the portal, courses, the group, events, certificates. */
+import { useState } from 'react';
+import { ArrowLeft, Award, GraduationCap, Heart, MessageCircle, Plus, Sparkles, Users } from 'lucide-react';
+import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { newId, nowIso } from '@/store/base';
+import { usePagePath } from '@/components/shell/useShell';
+import { Avatar, Button } from '@/components/ui/primitives';
+import { cx, fullName } from '@/utils';
+import { useFocus } from '@/utils/useFocus';
+import { AREA, Box, day, dayTime, Dots, Drawer, Field, Head, INPUT, onColor, Page, Pill, say, Switch, Table, usd } from '../office/kit';
+import { PhotoArt } from '../sites/PhotoArt';
+import { Events } from './Events';
+import { Portal } from './Portal';
+import { courseFrom } from './course';
 
-const MEMBERSHIP_TABS: ModuleHeaderTab[] = [
-  { id: 'portal', label: 'Client Portal⌄' },
-  { id: 'courses', label: 'Courses⌄' },
-  { id: 'communities', label: 'Communities⌄' },
-  { id: 'events', label: 'Events' },
-  { id: 'credentials', label: 'Credentials⌄' },
-  { id: 'marketplace', label: 'Gokollab Marketplace' },
-];
-
-type Notify = (title: string, description: string) => void;
-
-function PortalHero({ notify }: { notify: Notify }) {
-  return (
-    <button type="button" onClick={() => notify('White-label mobile app', 'The mobile app overview would open in the live account.')} className="relative flex min-h-[158px] w-full overflow-hidden rounded-lg bg-gradient-to-r from-[#cf78a1] via-[#a58cc5] to-[#62afe0] px-9 py-7 text-left text-white shadow-card">
-      <div className="relative z-10 max-w-[370px]"><p className="text-2xl font-semibold">Your Brand. Your App.</p><p className="mt-2 max-w-sm text-[15px] leading-6 text-white/95">Launch your white-label app with courses and communities</p></div>
-      <div className="absolute bottom-[-22px] right-32 hidden h-[180px] items-end gap-5 lg:flex">
-        {[['Courses', '#fee8ef'], ['Community', '#fff4c8'], ['Events', '#dceeff']].map(([label, color], index) => (
-          <div key={label} className="h-[165px] w-[104px] rounded-[18px] border-[5px] border-white bg-white p-2 shadow-xl" style={{ transform: `rotate(${index === 0 ? -8 : index === 2 ? 8 : 2}deg)` }}>
-            <div className="h-20 rounded-lg" style={{ background: color }}><Smartphone className="m-auto pt-6 text-[#516079]" size={29} /></div><p className="mt-3 text-center text-10 font-semibold text-[#233047]">{label}</p><div className="mx-auto mt-2 h-2 w-12 rounded-full bg-[#dbe3ed]" />
-          </div>
-        ))}
-      </div>
-      <span className="absolute right-5 top-1/2 z-20 hidden -translate-y-1/2 items-center gap-2 rounded-lg bg-white px-5 py-3 text-xs font-semibold text-[#43526b] shadow md:flex">Learn More <ArrowUpRight size={14} /></span>
-    </button>
-  );
-}
-
-function PortalAction({ icon, title, description, onClick }: { icon: ReactNode; title: string; description: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="flex min-h-[88px] items-center gap-3 rounded-lg border border-line bg-surface p-4 text-left transition-colors hover:border-brand/40 hover:bg-surface-sunken">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">{icon}</span>
-      <span><span className="block text-sm font-semibold text-ink">{title}</span><span className="mt-1 block text-xs leading-4 text-ink-muted">{description}</span></span>
-    </button>
-  );
-}
-
-function ClientPortalDashboard({ notify }: { notify: Notify }) {
-  return (
-    <div className="space-y-5">
-      <PortalHero notify={notify} />
-      <div className="flex items-center justify-between gap-4"><div><h2 className="text-2xl font-medium text-ink">Dashboard</h2><p className="text-sm text-ink-muted">Manage your client portal activities</p></div><Button onClick={() => notify('New client portal preview', 'A safe preview would open here in the full Kleegr account.')}><Badge tone="brand" className="border border-white/40 bg-white/15 text-white">New</Badge>Try the new client portal<ArrowUpRight size={15} /></Button></div>
-      <section className="rounded-lg border border-line bg-surface p-6 shadow-card">
-        <h3 className="text-lg font-medium text-ink">Creating a protected online gateway for client interactions</h3>
-        <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
-          <div className="rounded-lg bg-surface-sunken p-6"><p className="text-lg font-medium text-ink">What is a client portal?</p><p className="mt-2 max-w-xl text-sm leading-6 text-ink-muted">Your clients can log in anytime to access courses, community updates, files, and account resources.</p><p className="mt-6 text-lg font-medium text-ink">Client portal URL</p><button type="button" onClick={() => notify('Portal URL copied', 'The fictional demo portal URL was copied locally.')} className="mt-3 flex items-center gap-2 text-sm font-medium text-brand">https://demo.app.clientclub.net/ <Copy size={15} /></button></div>
-          <div className="grid gap-4"><div className="rounded-lg border border-line p-5 shadow-card"><p className="text-xs text-ink-muted">Invited</p><p className="mt-2 text-4xl font-semibold text-ink">24</p></div><div className="rounded-lg border border-line p-5 shadow-card"><p className="text-xs text-ink-muted">Users</p><p className="mt-2 text-4xl font-semibold text-ink">86</p></div></div>
-        </div>
-        <div className="mt-6"><p className="mb-3 text-sm font-medium text-ink">Actions</p><div className="grid gap-3 md:grid-cols-3"><PortalAction icon={<Link2 size={18} />} title="Generate magic link" description="Create a one-time portal access link." onClick={() => notify('Magic link generated', 'A fictional portal access link is ready in the demo.')} /><PortalAction icon={<Users size={18} />} title="Invite to client portal" description="Choose contacts and send an invitation." onClick={() => notify('Invite panel opened', 'No message is sent from this public demo.')} /><PortalAction icon={<Mail size={18} />} title="Send login email" description="Help an existing member sign in again." onClick={() => notify('Login email preview', 'The email stays inside the public demo.')} /></div></div>
-      </section>
-    </div>
-  );
-}
-
-function MiniLineChart({ color = '#2583d8' }: { color?: string }) {
-  return (
-    <svg viewBox="0 0 260 82" className="mt-5 h-[82px] w-full" aria-hidden="true"><defs><linearGradient id={`fade-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".22" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs><path d="M0 67 C22 61, 36 70, 55 53 S91 43, 112 51 S147 31, 170 38 S205 17, 228 28 S247 16, 260 10 L260 82 L0 82 Z" fill={`url(#fade-${color.replace('#', '')})`} /><path d="M0 67 C22 61, 36 70, 55 53 S91 43, 112 51 S147 31, 170 38 S205 17, 228 28 S247 16, 260 10" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" /></svg>
-  );
-}
-
-function CoursesDashboard({ notify }: { notify: Notify }) {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-end justify-between"><div><p className="text-sm text-ink-muted">Welcome!</p><h2 className="mt-1 text-xl font-semibold text-ink">Avery Morgan — Demo Admin</h2></div><button type="button" className="text-xs text-ink-muted">Last 30 days⌄</button></div>
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-brand bg-surface-sunken px-4 py-3 text-sm text-brand"><span className="flex items-center gap-2"><Sparkles size={17} />You are viewing sample data. Create a course to begin tracking actual data.</span><div className="flex gap-2"><Button size="sm" onClick={() => notify('Course builder opened', 'The demo course builder would start here.')}><Plus size={15} />Create Course</Button><Button variant="secondary" size="sm" onClick={() => notify('Sample data preserved', 'Sample data remains visible for demo visitors.')}>Clear Sample Data</Button></div></div>
-      <div className="grid gap-4 md:grid-cols-2"><div className="rounded-lg border border-line bg-surface p-5 shadow-card"><div className="flex items-start justify-between"><div><p className="text-xs text-ink-muted">Course enrollments</p><p className="mt-1 text-2xl font-semibold text-ink">286</p></div><Badge tone="good">+18%</Badge></div><MiniLineChart /></div><div className="rounded-lg border border-line bg-surface p-5 shadow-card"><div className="flex items-start justify-between"><div><p className="text-xs text-ink-muted">Lesson completion</p><p className="mt-1 text-2xl font-semibold text-ink">72%</p></div><Badge tone="good">+6.4%</Badge></div><MiniLineChart color="#7b61d1" /></div></div>
-      <div className="rounded-lg bg-[#0a0a0d] px-6 py-7 text-center text-white"><p className="text-sm">Bring Your Ideas to Life. Start Creating Your First Course Today!</p><Button variant="secondary" size="sm" className="mt-4 border-white/30 bg-white text-ink" onClick={() => notify('Course builder opened', 'Choose a fictional template to begin.')}><Plus size={15} />Create Course</Button></div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">{[['Revenue generated', '$67,890', '+33%'], ['Average order value', '$2,121.56', '+5.2%'], ['Course orders', '142', '+14%'], ['Active learners', '238', '+9%']].map(([label, value, change]) => <div key={label} className="rounded-lg border border-line bg-surface p-4 shadow-card"><p className="text-xs text-ink-muted">{label}</p><p className="mt-3 text-xl font-semibold text-ink">{value}</p><p className="mt-2 text-xs font-semibold text-good">▲ {change}</p></div>)}</div>
-    </div>
-  );
-}
-
-const COMMUNITY_ROWS = [
-  { name: 'Kleegr Growth Circle', members: 184, posts: 38, activity: 'Active now', color: 'from-[#7157d9] to-[#3ba9dd]' },
-  { name: 'Client Success Hub', members: 92, posts: 17, activity: '12 min ago', color: 'from-[#ec7d96] to-[#f6aa55]' },
-  { name: 'Workshop Alumni', members: 64, posts: 9, activity: '2 hr ago', color: 'from-[#45a887] to-[#5bc8c4]' },
-];
-
-function CommunitiesDashboard({ notify }: { notify: Notify }) {
-  return (
-    <div><div className="flex items-center justify-between"><div><h2 className="text-2xl font-medium text-ink">Communities</h2><p className="mt-1 text-sm text-ink-muted">Bring members together around your brand.</p></div><Button onClick={() => notify('New community', 'The community setup panel would open here.')}><Plus size={15} />New community</Button></div><div className="mt-6 grid gap-4 lg:grid-cols-3">{COMMUNITY_ROWS.map((community) => <button key={community.name} type="button" onClick={() => notify(community.name, 'This fictional community is ready to explore in the demo.')} className="overflow-hidden rounded-lg border border-line bg-surface text-left shadow-card transition-transform hover:-translate-y-0.5"><div className={`h-24 bg-gradient-to-r ${community.color}`} /><div className="p-5"><div className="flex items-start justify-between"><div><p className="font-semibold text-ink">{community.name}</p><p className="mt-1 text-xs text-good">● {community.activity}</p></div><MoreVertical size={17} className="text-ink-muted" /></div><div className="mt-5 flex gap-6 border-t border-line pt-4 text-xs text-ink-muted"><span><strong className="block text-base text-ink">{community.members}</strong>Members</span><span><strong className="block text-base text-ink">{community.posts}</strong>Posts this month</span></div></div></button>)}</div></div>
-  );
-}
-
-function EventsDashboard({ notify }: { notify: Notify }) {
-  const events = [
-    ['Growth Systems Workshop', 'Sep 18, 2026 · 1:00 PM', 'Online', '86 registered'],
-    ['Customer Success Roundtable', 'Sep 24, 2026 · 11:30 AM', 'Community room', '42 registered'],
-    ['Quarterly Strategy Session', 'Oct 3, 2026 · 10:00 AM', 'Online', '118 registered'],
-    ['Local Business Meetup', 'Oct 12, 2026 · 6:00 PM', 'Demo venue', '57 registered'],
-  ];
-  return (
-    <div>
-      <div className="flex items-center justify-between"><div><h2 className="text-2xl font-medium text-ink">Events</h2><p className="mt-1 text-sm text-ink-muted">Create member events and manage registrations.</p></div><Button onClick={() => notify('New event', 'A fictional event editor would open here.')}><Plus size={15} />Create event</Button></div>
-      <div className="mt-6 overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-        <table className="w-full text-left text-sm">
-          <thead><tr className="border-b border-line bg-surface-sunken text-xs text-ink-muted"><th className="px-5 py-3 font-semibold">Event</th><th className="px-5 py-3 font-semibold">Date & time</th><th className="px-5 py-3 font-semibold">Location</th><th className="px-5 py-3 font-semibold">Registrations</th><th className="w-12" /></tr></thead>
-          <tbody>{events.map(([name, date, place, registered]) => (
-            <tr key={name} onClick={() => notify(name, 'This event detail stays local to the demo.')} className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken">
-              <td className="px-5 py-4 font-medium text-ink"><button type="button" onClick={(event) => { event.stopPropagation(); notify(name, 'This event detail stays local to the demo.'); }} className="flex w-full items-center gap-3 text-left"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-soft text-brand"><CalendarDays size={17} /></span>{name}</button></td>
-              <td className="px-5 py-4 text-ink-muted">{date}</td><td className="px-5 py-4 text-ink-muted">{place}</td><td className="px-5 py-4"><Badge tone="brand">{registered}</Badge></td><td><MoreVertical size={16} className="text-ink-muted" /></td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function CredentialsDashboard({ notify }: { notify: Notify }) {
-  const credentials = [['Growth Foundations', '84 issued', '#3f8dd8'], ['Client Success Specialist', '37 issued', '#825bd2'], ['Automation Builder', '29 issued', '#2b9b7b']];
-  return (
-    <div><div className="flex items-center justify-between"><div><h2 className="text-2xl font-medium text-ink">Credentials</h2><p className="mt-1 text-sm text-ink-muted">Recognize course milestones with branded certificates.</p></div><Button onClick={() => notify('Create credential', 'The certificate designer would open here.')}><Plus size={15} />Create credential</Button></div><div className="mt-6 grid gap-4 md:grid-cols-3">{credentials.map(([name, issued, color]) => <button key={name} type="button" onClick={() => notify(name, 'This fictional certificate template would open in the designer.')} className="rounded-lg border border-line bg-surface p-5 text-left shadow-card hover:border-brand/40"><div className="grid h-44 place-items-center rounded-lg border border-dashed border-line bg-surface-sunken"><div className="text-center"><Award size={46} className="mx-auto" style={{ color }} /><p className="mt-3 text-sm font-semibold text-ink">Certificate of Completion</p><p className="mt-1 text-11 text-ink-subtle">Demo Academy</p></div></div><p className="mt-4 font-semibold text-ink">{name}</p><p className="mt-1 text-xs text-ink-muted">{issued}</p></button>)}</div></div>
-  );
-}
-
-function MarketplaceDashboard({ notify }: { notify: Notify }) {
-  return (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card"><div className="grid min-h-[430px] gap-8 bg-gradient-to-br from-[#edf7ff] via-white to-[#f7efff] p-10 lg:grid-cols-[1fr_440px]"><div className="self-center"><Badge tone="warn">New</Badge><h2 className="mt-5 max-w-xl text-4xl font-semibold text-ink">Reach more learners with the Gokollab Marketplace</h2><p className="mt-4 max-w-xl text-base leading-7 text-ink-muted">Publish fictional demo courses, showcase your expertise, and give members a simple place to discover what comes next.</p><Button className="mt-7" onClick={() => notify('Marketplace setup', 'The marketplace activation guide would open here.')}><Sparkles size={16} />Explore marketplace</Button></div><div className="grid place-items-center"><div className="relative h-72 w-full max-w-sm rounded-[28px] bg-[#102653] p-7 text-white shadow-2xl"><GraduationCap size={40} className="text-brand-link" /><p className="mt-8 text-2xl font-semibold">Discover. Learn. Grow.</p><div className="mt-7 grid grid-cols-2 gap-3">{['Marketing', 'Sales', 'Leadership', 'Automation'].map((item) => <div key={item} className="rounded-lg bg-white/10 px-3 py-3 text-xs">{item}</div>)}</div><span className="absolute -right-5 -top-5 grid h-14 w-14 place-items-center rounded-full bg-[#f2bc3e] text-[#102653] shadow-lg"><Award size={27} /></span></div></div></div></div>
-  );
-}
-
+const TABS = [{ id: 'portal', label: 'Client Portal' }, { id: 'courses', label: 'Courses' }, { id: 'communities', label: 'Communities' }, { id: 'events', label: 'Events' }, { id: 'credentials', label: 'Credentials' }];
 export function Memberships() {
-  const pushToast = useStore((state) => state.pushToast);
-  const [activeTab, setActiveTab] = useState('portal');
-  const notify: Notify = (title, description) => pushToast({ title, description, variant: 'info' });
+  const [tab, setTab] = useState('portal'), [open, setOpen] = useState<ID | null>(null);
+  useFocus(['course', 'login', 'event'], (id, kind) => { setTab(kind === 'course' ? 'courses' : kind === 'event' ? 'events' : 'portal'); setOpen(kind !== 'login' || useStore.getState().contacts.some((c) => c.id === id) ? id ?? null : null); });
+  usePagePath('Client Apps', TABS, tab, (t) => { setTab(t); setOpen(null); });
+  return <Page title={TABS.find((t) => t.id === tab)?.label ?? ''}><div className="mx-auto max-w-[1180px]">{tab === 'portal' && <Portal open={open} setOpen={setOpen} />}{tab === 'courses' && <Courses key={open ?? ''} first={open} />}{tab === 'communities' && <Groups />}{tab === 'events' && <Events key={open ?? ''} first={open} />}{tab === 'credentials' && <Certificates />}</div></Page>;
+}
 
+function Courses({ first }: { first: ID | null }) {
+  const l = useStore((s) => s.courses), a = useStore((s) => s.account), contacts = useStore((s) => s.contacts), { addTo, changeIn, dropFrom, joinCourse, write } = useStore.getState(), [open, setOpen] = useState<ID | null>(first), [tab, setTab] = useState<'lessons' | 'people'>('lessons'), [at, setAt] = useState(0), [ask, setAsk] = useState<string | null>(null), [who, setWho] = useState(''), c = l.find((x) => x.id === open), lesson = c?.lessons[at];
+  const build = () => { const x = addTo('courses', courseFrom((ask ?? '').trim())); setAsk(null); setAt(0); setOpen(x.id); };
+  const set = (patch: object) => c && changeIn('courses', c.id, patch), setLesson = (patch: object) => c && lesson && set({ lessons: c.lessons.map((x) => (x.id === lesson.id ? { ...x, ...patch } : x)) });
+  if (c) return (
+    <div data-id={c.id}><div className="mb-4 flex flex-wrap items-center gap-2"><button type="button" aria-label="Back" onClick={() => setOpen(null)} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface"><ArrowLeft size={17} /></button><input aria-label="Name" value={c.name} onChange={(e) => set({ name: e.target.value })} className="h-9 min-w-[300px] flex-1 rounded-md border border-transparent bg-transparent px-2 text-lg font-semibold text-ink outline-none hover:border-line-strong focus:border-brand focus:bg-surface" /><label className="flex items-center gap-2 text-sm text-ink-strong">Open to people<Switch label="Open to people" on={c.published} onChange={(published) => { set({ published }); say(published ? 'The course is open' : 'The course is closed'); }} /></label></div>
+      <div className="mb-4 flex gap-1">{([['lessons', 'Lessons'], ['people', `Learners (${c.students.length})`]] as const).map(([k, v]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={cx('h-9 rounded-md px-3 text-sm font-medium', tab === k ? 'bg-brand-soft text-brand-link' : 'text-ink-muted hover:bg-surface')}>{v}</button>)}</div>
+      {tab === 'lessons' ? <div className="grid items-start gap-5 lg:grid-cols-[320px_1fr]"><Box><div className="p-2">{c.lessons.map((x, i) => <button key={x.id} type="button" onClick={() => setAt(i)} className={cx('flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm', at === i ? 'bg-brand-soft font-semibold text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-sunken text-xs">{i + 1}</span><span className="flex-1">{x.title}</span><span className="text-xs text-ink-gray">{x.minutes} min</span></button>)}<button type="button" onClick={() => { set({ lessons: [...c.lessons, { id: newId('ls'), title: 'New lesson', minutes: 5, text: '' }] }); setAt(c.lessons.length); }} className="flex h-10 w-full items-center gap-2 px-3 text-sm font-medium text-brand-link"><Plus size={15} />Lesson</button></div></Box>
+        {lesson && <Box><div className="space-y-4 p-5"><PhotoArt words={`${c.name} lesson`} color={a.color} height={170} /><input aria-label="Title" value={lesson.title} onChange={(e) => setLesson({ title: e.target.value })} className="w-full text-xl font-semibold text-ink outline-none" /><textarea aria-label="Text" rows={8} value={lesson.text} onChange={(e) => setLesson({ text: e.target.value })} className={AREA} /><div className="flex items-end gap-3"><Field label="Minutes"><input className={cx(INPUT, '!w-24')} inputMode="numeric" value={lesson.minutes} onChange={(e) => setLesson({ minutes: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></Field><span className="flex-1" /><Button variant="ghost" className="!text-bad" onClick={() => { set({ lessons: c.lessons.filter((x) => x.id !== lesson.id) }); setAt(0); }}>Take it out</Button></div></div></Box>}</div>
+        : <div className="space-y-4"><div className="flex gap-2"><select aria-label="Add a learner" className={cx(INPUT, 'max-w-[320px]')} value={who} onChange={(e) => setWho(e.target.value)}><option value="">Pick a customer</option>{contacts.filter((x) => !c.students.some((q) => q.contactId === x.id)).map((x) => <option key={x.id} value={x.id}>{fullName(x)}</option>)}</select><Button disabled={!who} onClick={() => { joinCourse(c.id, who); const p = contacts.find((x) => x.id === who); write(who, `Hi ${p?.firstName}, your course is open: "${c.name}". Start here: ${a.website}/portal`, { channel: 'sms' }); setWho(''); }}>Let him in</Button></div><Table rows={c.students.map((q) => ({ ...q, id: q.contactId }))} cols={[{ head: 'Learner', wide: true, cell: (q) => { const p = contacts.find((x) => x.id === q.contactId); return <b className="font-semibold">{p ? fullName(p) : ''}</b>; } }, { head: 'Since', cell: (q) => <span className="text-ink-muted">{day(q.at)}</span> }, { head: 'How far', cell: (q) => { const pc = Math.round((q.done.length / Math.max(1, c.lessons.length)) * 100); return <span className="flex items-center gap-2"><span className="h-2 w-28 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${pc}%` }} /></span>{pc}%</span>; } }]} /></div>}
+    </div>
+  );
   return (
-    <div className="min-h-full bg-surface-sunken" data-tour="memberships.page">
-      <ModuleHeader title="Memberships" tabs={MEMBERSHIP_TABS} activeTab={activeTab} onTabChange={setActiveTab} />
-      <main className="p-6">{activeTab === 'portal' ? <ClientPortalDashboard notify={notify} /> : null}{activeTab === 'courses' ? <CoursesDashboard notify={notify} /> : null}{activeTab === 'communities' ? <CommunitiesDashboard notify={notify} /> : null}{activeTab === 'events' ? <EventsDashboard notify={notify} /> : null}{activeTab === 'credentials' ? <CredentialsDashboard notify={notify} /> : null}{activeTab === 'marketplace' ? <MarketplaceDashboard notify={notify} /> : null}</main>
+    <div data-tour="courses.page"><Head title="Courses" sub="Teach your customers, or the one who starts tomorrow."><Button variant="secondary" className="!text-[#5925dc]" onClick={() => setAsk('')}><Sparkles size={15} />Build with AI</Button><Button onClick={() => { const x = addTo('courses', { name: 'New course', about: '', price: 0, published: false, lessons: [{ id: newId('ls'), title: 'First lesson', minutes: 5, text: '' }], students: [], createdAt: nowIso() }); setAt(0); setOpen(x.id); }}><Plus size={16} />Create course</Button></Head>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((x) => { const all = x.students.length * Math.max(1, x.lessons.length), done = x.students.reduce((n, q) => n + q.done.length, 0); return <article key={x.id} data-id={x.id} role="button" tabIndex={0} onClick={() => { setAt(0); setTab('lessons'); setOpen(x.id); }} className="cursor-pointer overflow-hidden rounded-lg border border-line bg-surface shadow-card hover:border-brand"><PhotoArt words={`${x.name} lesson`} color={a.color} height={120} /><div className="p-4"><h3 className="flex items-start gap-2 text-[15px] font-semibold text-ink"><span className="flex-1">{x.name}</span><span onClick={(e) => e.stopPropagation()}><Dots items={[{ label: 'Delete', bad: true, run: () => dropFrom('courses', x.id) }]} /></span></h3><p className="mt-1.5 flex items-center gap-4 text-13 text-ink-gray"><span className="flex items-center gap-1.5"><GraduationCap size={14} />{x.lessons.length} lessons</span><span className="flex items-center gap-1.5"><Users size={14} />{x.students.length}</span><span>{x.price ? usd(x.price) : 'Free'}</span></p><p className="mt-3 flex items-center gap-2"><span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${all ? (done / all) * 100 : 0}%` }} /></span><Pill tone={x.published ? 'green' : 'gray'}>{x.published ? 'Open' : 'Draft'}</Pill></p></div></article>; })}</div>
+      {ask !== null && <Drawer open onClose={() => setAsk(null)} title="Build a course with AI" foot={<Button className="!border-[#6938ef] !bg-[#6938ef]" onClick={build}><Sparkles size={15} />Build it</Button>}><Field label="What should people learn?"><textarea autoFocus rows={3} className={AREA} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="How to keep the books of a small business" /></Field></Drawer>}
+    </div>
+  );
+}
+
+function Groups() {
+  const l = useStore((s) => s.groups), contacts = useStore((s) => s.contacts), users = useStore((s) => s.users), a = useStore((s) => s.account), { sayInGroup, changeIn, addTo } = useStore.getState(), [at, setAt] = useState<ID | null>(null), g = l.find((x) => x.id === at) ?? l[0], [words, setWords] = useState(''), [under, setUnder] = useState<Record<ID, string>>({}), [liked, setLiked] = useState<ID[]>([]), [who, setWho] = useState('');
+  const name = (id: ID) => users.find((u) => u.id === id)?.name ?? (() => { const c = contacts.find((x) => x.id === id); return c ? fullName(c) : 'Somebody'; })(); if (!g) return <Button onClick={() => addTo('groups', { name: `Customers of ${a.name}`, about: '', members: [], posts: [] })}>Start a group</Button>;
+  const like = (id: ID) => { const has = liked.includes(id); setLiked(has ? liked.filter((x) => x !== id) : [...liked, id]); changeIn('groups', g.id, { posts: g.posts.map((p) => (p.id === id ? { ...p, likes: p.likes + (has ? -1 : 1) } : p)) }); };
+  return (
+    <div data-tour="groups.page"><Head title="Communities" sub="Your customers among themselves, and you in the middle."><Button onClick={() => setAt(addTo('groups', { name: 'New group', about: 'What is it about?', members: [], posts: [] }).id)}><Plus size={16} />Create group</Button></Head>
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px]"><div className="space-y-4"><Box><div className="flex gap-3 p-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold" style={{ background: a.color, color: onColor(a.color) }}>{a.logoText}</span><textarea rows={2} aria-label="Write to the group" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Write to the group" className={AREA} /></div><div className="flex justify-end border-t border-line px-4 py-2.5"><Button size="sm" disabled={!words.trim()} onClick={() => { sayInGroup(g.id, words); setWords(''); }}>Post</Button></div></Box>
+        {g.posts.map((p) => <Box key={p.id} data-id={p.id}><div className="p-4"><p className="flex items-center gap-2.5"><Avatar name={name(p.by)} size="sm" /><span><b className="block text-sm font-semibold text-ink">{name(p.by)}</b><span className="text-xs text-ink-gray">{dayTime(p.at)}</span></span></p><p className="mt-3 whitespace-pre-wrap text-[15px] leading-6 text-ink-strong">{p.text}</p><p className="mt-3 flex gap-5 text-13 font-medium text-ink-gray"><button type="button" aria-pressed={liked.includes(p.id)} onClick={() => like(p.id)} className={cx('flex items-center gap-1.5', liked.includes(p.id) && 'text-bad')}><Heart size={15} className={liked.includes(p.id) ? 'fill-bad' : ''} />{p.likes}</button><span className="flex items-center gap-1.5"><MessageCircle size={15} />{p.answers.length}</span></p></div><div className="space-y-2.5 border-t border-line bg-surface-sunken p-4">{p.answers.map((x) => <p key={x.id} className="flex gap-2.5 text-sm"><Avatar name={name(x.by)} size="xs" /><span className="rounded-lg bg-surface px-3 py-2"><b className="font-semibold text-ink">{name(x.by)}</b><span className="block text-ink-strong">{x.text}</span></span></p>)}<input aria-label="Answer" value={under[p.id] ?? ''} onChange={(e) => setUnder({ ...under, [p.id]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && under[p.id]?.trim()) { sayInGroup(g.id, under[p.id], { under: p.id }); setUnder({ ...under, [p.id]: '' }); } }} placeholder="Write an answer" className={INPUT} /></div></Box>)}{!g.posts.length && <p className="rounded-lg border border-line bg-surface py-14 text-center text-sm text-ink-gray">Nobody wrote anything yet.</p>}</div>
+        <div className="space-y-4">{l.length > 1 && <Box title="Groups"><div className="p-2">{l.map((x) => <button key={x.id} type="button" onClick={() => setAt(x.id)} className={cx('block w-full rounded-md px-3 py-2 text-left text-sm', x.id === g.id ? 'bg-brand-soft font-semibold text-brand-link' : 'text-ink-strong')}>{x.name}</button>)}</div></Box>}<Box><div className="space-y-3 p-4"><input aria-label="Name" value={g.name} onChange={(e) => changeIn('groups', g.id, { name: e.target.value })} className="w-full text-base font-semibold text-ink outline-none" /><textarea aria-label="About" rows={2} value={g.about} onChange={(e) => changeIn('groups', g.id, { about: e.target.value })} className="w-full resize-none text-sm text-ink-muted outline-none" /><p className="text-sm font-medium text-ink">{g.members.length} members</p><div className="flex flex-wrap gap-1">{g.members.slice(0, 12).map((m) => <Avatar key={m} name={name(m)} size="sm" />)}</div><select aria-label="Add a member" className={INPUT} value={who} onChange={(e) => { if (e.target.value) { changeIn('groups', g.id, { members: [...g.members, e.target.value] }); say(`${name(e.target.value)} is in`); } setWho(''); }}><option value="">Add somebody</option>{contacts.filter((c) => !g.members.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></div></Box></div></div>
+    </div>
+  );
+}
+
+function Certificates() {
+  const l = useStore((s) => s.certificates), a = useStore((s) => s.account), courses = useStore((s) => s.courses), contacts = useStore((s) => s.contacts), { addTo, changeIn, dropFrom } = useStore.getState(), [who, setWho] = useState<Record<ID, string>>({});
+  return (
+    <div data-tour="certificates.page"><Head title="Credentials" sub="Whoever finishes gets it by himself. You can also give one by hand."><Button onClick={() => addTo('certificates', { name: 'New certificate', courseId: courses[0]?.id ?? '', words: 'finished the course.', given: [] })}><Plus size={16} />New certificate</Button></Head>
+      <div className="space-y-5">{l.map((x) => { const last = contacts.find((c) => c.id === x.given[0]?.contactId); return <Box key={x.id} data-id={x.id}><div className="grid gap-6 p-5 lg:grid-cols-[1fr_340px]"><div className="flex min-h-[260px] flex-col items-center justify-center rounded-lg border-4 border-double p-8 text-center" style={{ borderColor: a.color }}><Award size={34} style={{ color: a.color }} /><p className="mt-3 text-13 uppercase tracking-[.18em] text-ink-gray">{a.name}</p><p className="mt-3 text-[26px] font-semibold text-ink">{last ? fullName(last) : 'Name'}</p><p className="mt-1 max-w-[380px] text-[15px] leading-6 text-ink-muted">{x.words}</p><p className="mt-5 text-13 text-ink-gray">{a.owner}, {day(x.given[0]?.at ?? nowIso())}</p></div>
+        <div className="space-y-3"><Field label="Name"><input className={INPUT} value={x.name} onChange={(e) => changeIn('certificates', x.id, { name: e.target.value })} /></Field><Field label="After which course"><select className={INPUT} value={x.courseId} onChange={(e) => changeIn('certificates', x.id, { courseId: e.target.value })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field><Field label="Words"><textarea rows={2} className={AREA} value={x.words} onChange={(e) => changeIn('certificates', x.id, { words: e.target.value })} /></Field><p className="text-sm text-ink-muted">Given to {x.given.length}</p><div className="flex gap-2"><select aria-label="Give it to" className={INPUT} value={who[x.id] ?? ''} onChange={(e) => setWho({ ...who, [x.id]: e.target.value })}><option value="">Give it to</option>{contacts.map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select><Button disabled={!who[x.id]} onClick={() => { changeIn('certificates', x.id, { given: [{ contactId: who[x.id], at: nowIso() }, ...x.given] }); setWho({ ...who, [x.id]: '' }); say('Given'); }}>Give</Button></div><button type="button" onClick={() => dropFrom('certificates', x.id)} className="text-13 font-medium text-bad">Delete</button></div></div></Box>; })}</div>
     </div>
   );
 }

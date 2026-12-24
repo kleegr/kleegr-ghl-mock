@@ -1,0 +1,48 @@
+/** Lane 7. Does what a button on a trade's own page says, one thing after the other, on the store: texts go out, bills are made, lists change. What waits for a signature, a payment or a yes goes on when it comes. */
+import { askMany, useLive } from '@/people/live';
+import { callOut } from '@/people/call';
+import { rowsOf, type Card, type Do, type Page, type Press } from '@/data/industries/kit';
+import { DAY, startOfDay } from '@/data/hours';
+import { nowIndustry } from '@/store/industry';
+import { useStore } from '@/store/useStore';
+import type { ID } from '@/types';
+
+const S = () => useStore.getState(), listCalled = (many: string) => S().lists.find((l) => l.many.toLowerCase() === many.toLowerCase());
+export const pageNow = (): Page | undefined => nowIndustry()?.special.page?.(rowsOf(S()));
+export const cardsOf = (p: Page): Card[] => [...(p.groups ?? []).flatMap((g) => g.cards), ...(p.grid?.rows ?? []).flatMap((r) => [{ id: r.id, title: r.title, under: r.under }, ...r.cells.filter((c) => c.id).map((c) => ({ id: c.id!, title: `${c.words ?? ''}`.trim(), under: [r.title, c.under].filter(Boolean).join(', ') }))])];
+/** Every button that belongs to one thing: the big ones, and the small ones in its lists. */
+export const pressesOf = (id: ID, p = pageNow()): Press[] => { const b = p?.beside(id); return b ? [...(b.press ?? []), ...b.parts.flatMap((x) => x.rows.flatMap((r) => (r.press ?? []).map((y) => ({ ...y, label: b.press?.some((z) => z.label === y.label) || b.parts.flatMap((q) => q.rows).filter((q) => q.press?.some((z) => z.label === y.label)).length > 1 ? `${y.label}, ${r.title}` : y.label }))))].filter((x) => !x.off) : []; };
+
+const waits = new Map<ID, Do[]>(); let crowd: { ids: ID[]; then: Do[] } | null = null;
+const fill = (l: Do[], id: ID): Do[] => l.map((x) => JSON.parse(JSON.stringify(x).replace(/"taken"/g, JSON.stringify(id))) as Do);
+export function run(l: Do[]) {
+  follow();
+  for (const x of l) {
+    const s = S(), first = (id: unknown) => s.contacts.find((c) => c.id === id)?.firstName ?? '', say = (w: string, id: unknown) => w.replace(/\{first\}/g, first(id));
+    if ('text' in x && 'to' in x && !('sign' in x) && !('bill' in x) && !('price' in x)) s.write(String(x.to), say(x.text, x.to), { channel: x.how ?? 'sms', subject: x.subject, draft: x.draft });
+    else if ('ask' in x) { const ids = x.all.slice(0, 8); if (!ids.length) continue; crowd = x.then ? { ids, then: x.then } : null; askMany(ids, x.ask, 'sms', 'Who wants it?'); }
+    else if ('set' in x) { const li = listCalled(x.in); if (li) s.updateRow(li.id, x.row, byName(li.fields, x.set)); }
+    else if ('add' in x) { const li = listCalled(x.in); if (li) s.addRow(li.id, { ...Object.fromEntries(li.fields.map((f) => [f.id, ''])), ...byName(li.fields, x.add) }); }
+    else if ('off' in x) { const li = listCalled(x.in); if (li) s.removeRow(li.id, x.off); }
+    else if ('sign' in x) { const p = s.addPaper({ contactId: String(x.to), title: x.sign, body: x.body, value: x.value }); if (x.then) waits.set(p.id, x.then); S().sendPaper(p.id, { words: say(x.text, x.to) }); }
+    else if ('bill' in x) { const v = s.addInvoice({ contactId: String(x.to), name: x.bill, items: x.lines.map(([name, qty, unitPrice]) => ({ name, qty, unitPrice })) }); if (x.then) waits.set(v.id, x.then); S().sendInvoice(v.id, { words: say(x.text, x.to) }); }
+    else if ('price' in x) { const e = s.addEstimate({ contactId: String(x.to), name: x.price, items: x.lines.map(([name, qty, unitPrice]) => ({ name, qty, unitPrice })) }); S().sendEstimate(e.id, { words: say(x.text, x.to) }); }
+    else if ('book' in x) { const cal = s.calendars[Math.min(x.calendar, s.calendars.length - 1)]; s.bookAppointment({ calendarId: cal.id, contactId: String(x.to), title: x.book, startTime: new Date(x.at).toISOString(), endTime: new Date(x.at + x.minutes * 60_000).toISOString(), location: s.account.town }); }
+    else if ('task' in x) s.addTask({ title: x.task, contactId: x.about ? String(x.about) : undefined, dueDate: new Date(startOfDay(Date.now()) + (x.day ?? 0) * DAY + 17 * 3_600_000).toISOString() } as Parameters<typeof s.addTask>[0]);
+    else if ('tag' in x) s.addTagToContacts([String(x.on)], x.tag);
+    else if ('call' in x) void callOut(String(x.call), { about: x.about });
+  }
+}
+const byName = (fields: { id: ID; name: string }[], set: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(set).flatMap(([k, v]) => { const f = fields.find((y) => y.name.toLowerCase() === k.toLowerCase()); return f ? [[f.id, v === 'today' ? new Date().toISOString() : v]] : []; }));
+
+let on = false;
+function follow() {
+  if (on) return; on = true;
+  useStore.subscribe((s, was) => {
+    if (s.plan !== was.plan) { if (s.plan.kit !== was.plan.kit) { waits.clear(); crowd = null; } return; }
+    const go = (id: ID) => { const l = waits.get(id); if (l) { waits.delete(id); setTimeout(() => run(l), 0); } };
+    if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed').forEach((p) => go(p.id));
+    if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => go(v.id));
+  });
+  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken); crowd = null; setTimeout(() => run(l), 0); } });
+}

@@ -35,6 +35,8 @@ interface LiveState {
   stage: boolean;
   /** On that page only this one answers, and whoever is asked there. Days go by on it, and everybody else's texts would crowd the room. */
   star?: ID;
+  /** While the days fly by. */
+  hush?: boolean;
   /** The WhatsApp Status that's open on his phone. */
   story: Record<ID, ID | undefined>;
   setStory: (contactId: ID, status?: ID) => void;
@@ -60,9 +62,11 @@ export const talkWith = (id: ID): Message[] => { const mine = new Set(S().conver
 const lastApp = (id: ID): App => { const l = talkWith(id).filter((m) => !m.event); return l.length ? appOf(l[l.length - 1].channel) : 'texts'; };
 
 // ── time ──────────────────────────────────────────────────────────────────
-const jobs = new Map<ID, ReturnType<typeof setTimeout>[]>();
-const later = (id: ID, ms: number, f: () => void) => { const l = jobs.get(id) ?? []; l.push(setTimeout(f, ms * people.pace)); jobs.set(id, l); };
-const drop = (id: ID) => { jobs.get(id)?.forEach(clearTimeout); jobs.delete(id); if (L().typing[id] !== undefined) useLive.setState((s) => { const typing = { ...s.typing }; delete typing[id]; return { typing }; }); };
+const jobs = new Map<ID, ReturnType<typeof setTimeout>[]>(), until = new Map<ID, number>();
+/** Is he still reading or writing? */
+export const busy = (id: ID) => (until.get(id) ?? 0) + 600 > performance.now();
+const later = (id: ID, ms: number, f: () => void) => { until.set(id, Math.max(until.get(id) ?? 0, performance.now() + ms * people.pace)); const l = jobs.get(id) ?? []; l.push(setTimeout(f, ms * people.pace)); jobs.set(id, l); };
+const drop = (id: ID) => { jobs.get(id)?.forEach(clearTimeout); jobs.delete(id); until.delete(id); if (L().typing[id] !== undefined) useLive.setState((s) => { const typing = { ...s.typing }; delete typing[id]; return { typing }; }); };
 const typed = (id: ID, t?: string) => useLive.setState((s) => { const typing = { ...s.typing }; if (t === undefined) delete typing[id]; else typing[id] = t; return { typing }; });
 
 /** He types it, letter by letter, and sends it. */
@@ -108,7 +112,7 @@ let lastShown = 0;
 
 function arrives(m: Message) {
   const s = S(), id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (!id || !c || c.dnd) return;
-  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (live.stage && !mine && !crowd && id !== live.star) return; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
+  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (live.hush && !mine && !crowd && id !== live.star) return; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
   if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && now - lastShown > 7000)) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });

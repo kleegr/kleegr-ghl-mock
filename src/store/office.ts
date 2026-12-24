@@ -3,13 +3,16 @@ import type { ID, Message, Task, Ticket } from '@/types';
 import type { OfficeData } from '@/data/office';
 import { dayEnd, isOpen, startOfDay, workday } from '@/data/hours';
 import { readDay } from '@/assistant/time';
+import { thanks } from '@/modules/office/write';
 import { newId, nowIso, type Get, type Set } from './base';
 
-type Row<K extends keyof OfficeData> = OfficeData[K][number];
+/** Everything but the few that are one thing and not a list. */
+type ListKey = Exclude<keyof OfficeData, 'shop' | 'chatBox'>;
+type Row<K extends ListKey> = OfficeData[K][number];
 export interface OfficeSlice {
-  addTo: <K extends keyof OfficeData>(list: K, x: Omit<Row<K>, 'id'>) => Row<K>;
-  changeIn: <K extends keyof OfficeData>(list: K, id: ID, patch: Partial<Row<K>>) => void;
-  dropFrom: (list: keyof OfficeData, id: ID) => void;
+  addTo: <K extends ListKey>(list: K, x: Omit<Row<K>, 'id'>) => Row<K>;
+  changeIn: <K extends ListKey>(list: K, id: ID, patch: Partial<Row<K>>) => void;
+  dropFrom: (list: ListKey, id: ID) => void;
 
   /** To another column, by hand or by the AI. A task that repeats comes back by itself. */
   moveTask: (id: ID, column: NonNullable<Task['column']>) => void;
@@ -23,6 +26,16 @@ export interface OfficeSlice {
 
   /** What a customer writes lands in his ticket and opens it again; a WhatsApp message without one makes one. */
   ticketHears: (contactId: ID, m: Message) => void;
+
+  /** What the AI does with a new review: nothing, writes an answer to look at, or answers by itself. */
+  reviewAi: { mode: 'off' | 'suggest' | 'auto'; low: boolean; words: string };
+  setReviewAi: (patch: Partial<OfficeSlice['reviewAi']>) => void;
+  reviewCame: (id: ID) => void;
+
+  setShop: (patch: Partial<OfficeData['shop']>) => void;
+  setChatBox: (patch: Partial<OfficeData['chatBox']>) => void;
+  /** Somebody filled in a survey or a quiz. */
+  answerSurvey: (kind: 'surveys' | 'quizzes', id: ID, values: Record<ID, string>) => void;
 
   joinEvent: (eventId: ID, contactId: ID) => boolean;
   checkIn: (eventId: ID, contactId: ID, here?: boolean) => void;
@@ -40,7 +53,7 @@ const after = (iso: string, r: NonNullable<Task['repeats']>) => { const d = new 
 
 export const officeSlice = (set: Set, get: Get): OfficeSlice => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const on = (list: keyof OfficeData, f: (l: any[]) => any[]) => set((s) => ({ [list]: f(s[list]) }) as Partial<OfficeData>);
+  const on = (list: ListKey, f: (l: any[]) => any[]) => set((s) => ({ [list]: f(s[list]) }) as Partial<OfficeData>);
   const log = (t: Task, words: string): Task['log'] => [...(t.log ?? []), { at: nowIso(), words }];
   const me = () => get().users.find((u) => u.isCurrentUser)?.name.split(' ')[0] ?? 'You';
   return {
@@ -78,11 +91,25 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
       const no = Math.max(702300, ...s.tickets.map((x) => Number(x.number.replace(/\D/g, '')) || 0)) + 1, title = m.body.replace(/\s+/g, ' ').slice(0, 60), made: Ticket = { id: newId('tick'), number: `WA-${no}`, title, contactId, channel: 'whatsapp', stage: 'open', priority: 'medium', unread: true, createdAt: m.createdAt, dueAt: new Date(dayEnd(workday(2))).toISOString(), thread: [line], notes: [] };
       set((z) => ({ tickets: [made, ...z.tickets] }));
     },
+    reviewAi: { mode: 'suggest', low: true, words: 'Short and warm. Use the first name. Never promise money back.' },
+    setReviewAi: (patch) => set((s) => ({ reviewAi: { ...s.reviewAi, ...patch } })),
+    reviewCame: (id) => {
+      const s = get(), r = s.reviews.find((x) => x.id === id); if (!r || r.replied || s.reviewAi.mode === 'off') return; const words = thanks(r, s.account);
+      // a bad one always waits for a person, unless he said otherwise
+      if (s.reviewAi.mode === 'auto' && (r.rating > 3 || !s.reviewAi.low)) { get().answerReview(id, words); return; }
+      set((z) => ({ reviews: z.reviews.map((x) => (x.id === id ? { ...x, suggested: words } : x)) }));
+    },
+    setShop: (patch) => set((s) => ({ shop: { ...s.shop, ...patch } })),
+    setChatBox: (patch) => set((s) => ({ chatBox: { ...s.chatBox, ...patch } })),
+    answerSurvey: (kind, id, values) => { const s = get(), f = s[kind].find((x) => x.id === id); if (!f) return; const q = f.fields.find((x) => /name/i.test(x.name)), name = q ? (values[q.id] ?? '').trim().toLowerCase() : '', c = name ? s.contacts.find((x) => `${x.firstName} ${x.lastName}`.trim().toLowerCase() === name) : undefined; on(kind, (l) => l.map((x) => (x.id === id ? { ...x, rows: [{ id: newId('sr'), at: nowIso(), contactId: c?.id, values }, ...x.rows] } : x))); s.tell({ type: 'new_lead', title: kind === 'quizzes' ? 'Somebody did the quiz' : 'A survey came in', body: f.name, link: `/sites?tab=${kind}` }); },
 
     joinEvent: (id, contactId) => { const e = get().events.find((x) => x.id === id); if (!e || e.guests.length >= e.places || e.guests.some((g) => g.contactId === contactId)) return false; on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: [{ contactId, at: nowIso() }, ...x.guests] } : x))); return true; },
     checkIn: (id, contactId, here = true) => on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: x.guests.map((g: { contactId: ID }) => (g.contactId === contactId ? { ...g, here } : g)) } : x))),
     joinCourse: (id, contactId) => on('courses', (l) => l.map((x) => (x.id === id && !x.students.some((q: { contactId: ID }) => q.contactId === contactId) ? { ...x, students: [{ contactId, at: nowIso(), done: [] }, ...x.students] } : x))),
-    finishLesson: (id, contactId, lessonId, done = true) => on('courses', (l) => l.map((x) => (x.id === id ? { ...x, students: x.students.map((q: { contactId: ID; done: ID[] }) => (q.contactId === contactId ? { ...q, done: done ? [...new globalThis.Set([...q.done, lessonId])] : q.done.filter((y) => y !== lessonId) } : q)) } : x))),
+    finishLesson: (id, contactId, lessonId, done = true) => {
+      on('courses', (l) => l.map((x) => (x.id === id ? { ...x, students: x.students.map((q: { contactId: ID; done: ID[] }) => (q.contactId === contactId ? { ...q, done: done ? [...new globalThis.Set([...q.done, lessonId])] : q.done.filter((y) => y !== lessonId) } : q)) } : x)));
+      const c = get().courses.find((x) => x.id === id), q = c?.students.find((x) => x.contactId === contactId); if (c && q && c.lessons.every((x) => q.done.includes(x.id))) on('certificates', (l) => l.map((x) => (x.courseId === id && !x.given.some((g: { contactId: ID }) => g.contactId === contactId) ? { ...x, given: [{ contactId, at: nowIso() }, ...x.given] } : x)));
+    },
     sayInGroup: (id, words, o = {}) => { const text = words.trim(), by = o.by ?? 'u_me'; if (!text) return; on('groups', (l) => l.map((g) => (g.id !== id ? g : { ...g, posts: o.under ? g.posts.map((p: { id: ID; answers: object[] }) => (p.id === o.under ? { ...p, answers: [...p.answers, { id: newId('ga'), by, text, at: nowIso() }] } : p)) : [{ id: newId('gp'), by, text, at: nowIso(), likes: 0, answers: [] }, ...g.posts] }))); },
     invite: (contactId) => { const s = get(), c = s.contacts.find((x) => x.id === contactId); if (!c) return; if (!s.portal.some((x) => x.contactId === contactId)) on('portal', (l) => [{ id: newId('pl'), contactId, invitedAt: nowIso() }, ...l]); s.write(contactId, `Hi ${c.firstName || c.lastName}, from now on you find your bills, papers and appointments in one place: ${s.account.website}/portal`, { channel: c.email ? 'email' : 'sms', subject: `Your page at ${s.account.name}` }); },
     sendSnippet: (id, contactId) => { const s = get(), q = s.snippets.find((x) => x.id === id), c = s.contacts.find((x) => x.id === contactId); if (!q || !c) return; s.write(contactId, q.body.replace(/\{first\}/g, c.firstName || c.lastName), { channel: q.kind === 'email' ? 'email' : undefined, subject: q.kind === 'email' ? q.name : undefined }); set((z) => ({ snippets: z.snippets.map((x) => (x.id === id ? { ...x, used: (x.used ?? 0) + 1 } : x)) })); },

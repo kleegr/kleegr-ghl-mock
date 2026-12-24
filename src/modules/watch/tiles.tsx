@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Bell, Calendar, Check, FileSignature, ListChecks, MessageCircle, MessagesSquare, Receipt, Send, Star, Table2, Target, Ticket, Users, type LucideIcon } from 'lucide-react';
-import type { Contact, FocusKind, OwnList } from '@/types';
+import type { Contact, FocusKind, Message, OwnList } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
 import { allSteps } from '@/data/rules';
 import { spoken, usd } from '@/store/base';
@@ -10,13 +10,13 @@ import { useGo } from '@/components/shell/useGo';
 import { Avatar } from '@/components/ui/primitives';
 import { addDays, at, dayKey, startOfDay } from '@/data/hours';
 import { cx } from '@/utils';
-import { useWatch, watch, type Thing, type Tile } from './director';
+import { paperOf, useWatch, watch, type Thing, type Tile } from './director';
 
 /* Small pieces of the real pages. Everything in them is read out of the store, so it stands on the page too. */
 const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
   contacts: { name: 'Contacts', path: '/contacts', icon: Users }, board: { name: 'Opportunities', path: '/opportunities', icon: Target }, calendar: { name: 'Calendar', path: '/calendars', icon: Calendar }, talk: { name: 'Conversations', path: '/conversations', icon: MessageCircle },
   tasks: { name: 'Tasks', path: '/productivity', icon: ListChecks }, bell: { name: 'Notifications', path: '/', icon: Bell }, invoices: { name: 'Invoices', path: '/payments', icon: Receipt }, reviews: { name: 'Reputation', path: '/reputation', icon: Star }, papers: { name: 'Documents', path: '/documents', icon: FileSignature },
-  tickets: { name: 'Tickets', path: '/tickets', icon: Ticket }, list: { name: 'List', path: '/', icon: Table2 }, crowd: { name: 'Texts', path: '/conversations', icon: MessagesSquare }, draft: { name: 'Waits for you', path: '/conversations', icon: Send },
+  tickets: { name: 'Tickets', path: '/tickets', icon: Ticket }, list: { name: 'List', path: '/', icon: Table2 }, crowd: { name: 'Texts', path: '/conversations', icon: MessagesSquare }, mate: { name: 'Texts', path: '/conversations', icon: MessageCircle }, draft: { name: 'Waits for you', path: '/conversations', icon: Send },
 };
 const names = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : '');
 const first = (name = '') => name.split(' ')[0];
@@ -42,6 +42,7 @@ export function TileCard({ tile, mine, next, high }: { tile: Tile; mine: Thing[]
 /** One short line that can be read from two steps away. */
 function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   const s = useStore(), last = mine[mine.length - 1], id = last.ref?.id;
+  if (tile === 'board' && /^The job is/.test(last.did)) return <>{last.did}</>;
   if (tile === 'board') { const o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId); return <>{p?.stages.find((x) => x.id === o?.stageId)?.name}</>; }
   if (tile === 'calendar') { const a = s.appointments.find((x) => x.id === id); return <>{a ? spoken(a.startTime).replace(/^./, (x) => x.toUpperCase()) : 'Booked'}</>; }
   if (tile === 'talk') return <>{mine.length > 1 ? `${mine.length} texts went out` : 'A text went out'}</>;
@@ -52,8 +53,10 @@ function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   if (tile === 'crowd') { const c = s.crowds.find((x) => x.id === id), yes = c ? crowdAnswers(c, s).filter((x) => isYes(x.answer)).length : 0; return <>{c?.taken ? `${names(s.contacts.find((x) => x.id === c.taken))} is in` : `${c?.asked.length} asked${yes ? `, ${yes} can` : ''}`}</>; }
   if (tile === 'draft') return <>{s.messages.find((m) => m.id === id)?.draft ? 'You press Send' : 'Sent'}</>;
   if (tile === 'contacts') return <>{mine.some((x) => /is in your contacts$/.test(x.did)) ? 'New customer' : 'Card updated'}</>;
+  if (tile === 'mate') { const c = s.contacts.find((x) => x.id === s.conversations.find((v) => v.messageIds.includes(id ?? ''))?.contactId); return <>{c ? `${c.firstName} knows` : 'He knows'}</>; }
+  if (tile === 'papers') return <>{last.did}</>;
   if (tile === 'list') { const q = seats(s.lists.find((l) => l.rows.some((r) => r.id === id)), id); if (q) return <>{q.has < q.needs ? `Only ${q.has} of ${q.needs}` : `${q.has} of ${q.needs}, full again`}</>; }
-  return <>{last.did}</>;
+  return <>{/^New in /.test(last.did) ? last.did.split(':')[0] : last.did}</>;
 }
 
 type B = { mine: Thing[] };
@@ -90,9 +93,13 @@ function Days({ mine }: B) {
       <div className="absolute inset-0 grid grid-cols-2 pl-9">{days.map((d) => <div key={d} className="relative border-l border-line">{appts.filter((x) => x.status !== 'cancelled' && !x.blocked && dayKey(x.startTime) === dayKey(d)).map((x) => { const color = calendars.find((c) => c.id === x.calendarId)?.color ?? '#155eef', me = x.id === id; return <div key={x.id} data-id={x.id} className={cx('absolute inset-x-1 overflow-hidden rounded px-1.5 py-0.5 text-xs leading-[15px]', me ? 'watch-new z-10 font-semibold text-white shadow-pop' : 'text-ink-muted')} style={{ top: `${y(x.startTime, d)}%`, height: me ? 'auto' : `${Math.max(7, y(x.endTime, d) - y(x.startTime, d))}%`, minHeight: me ? 36 : 0, background: me ? '#155eef' : `${color}22`, borderLeft: `3px solid ${me ? '#004eeb' : color}` }}>{names(contacts.find((c) => c.id === x.contactId))}{me && <span className="block font-normal">{x.title}</span>}</div>; })}</div>)}</div></div></div>;
 }
 
+function Bubbles({ l }: { l: Message[] }) {
+  const since = useWatch((s) => s.since);
+  return <div className="flex min-h-0 flex-1 flex-col justify-end gap-1.5 overflow-hidden">{l.map((m) => m.event ? <p key={m.id} className="text-center text-xs text-ink-gray">{m.body}</p> : <div key={m.id} className={cx('max-w-[90%]', since > 0 && +new Date(m.createdAt) >= since && 'watch-bubble', m.direction === 'outbound' ? 'self-end' : 'self-start')}><p className={cx('rounded-lg px-2.5 py-1.5 text-13', m.direction === 'outbound' ? 'bg-brand text-white' : 'bg-[#f2f4f7] text-ink')}><span className="line-clamp-4">{m.body}</span></p>{m.auto && <p className="mt-0.5 text-right text-11 text-ink-gray">By itself: {m.auto}</p>}</div>)}</div>;
+}
 function Talk() {
-  const { contactId, since } = useWatch(), all = useStore((s) => s.messages), talks = useStore((s) => s.conversations), mine = new Set(talks.filter((c) => c.contactId === contactId).map((c) => c.id)), l = all.filter((m) => mine.has(m.conversationId) && !m.draft).slice(-4);
-  return <div className="flex h-full flex-col justify-end gap-1.5 overflow-hidden">{l.map((m) => m.event ? <p key={m.id} className="text-center text-xs text-ink-gray">{m.body}</p> : <div key={m.id} className={cx('max-w-[90%]', since > 0 && +new Date(m.createdAt) >= since && 'watch-bubble', m.direction === 'outbound' ? 'self-end' : 'self-start')}><p className={cx('rounded-lg px-2.5 py-1.5 text-13', m.direction === 'outbound' ? 'bg-brand text-white' : 'bg-[#f2f4f7] text-ink')}><span className="line-clamp-4">{m.body}</span></p>{m.auto && <p className="mt-0.5 text-right text-11 text-ink-gray">By itself: {m.auto}</p>}</div>)}</div>;
+  const { contactId } = useWatch(), all = useStore((s) => s.messages), talks = useStore((s) => s.conversations), mine = new Set(talks.filter((c) => c.contactId === contactId).map((c) => c.id));
+  return <div className="flex h-full flex-col"><Bubbles l={all.filter((m) => mine.has(m.conversationId) && !m.draft).slice(-4)} /></div>;
 }
 
 function Tasks({ mine }: B) {
@@ -115,7 +122,9 @@ function Reviews({ mine }: B) {
   return <div className="space-y-1.5">{asked && !l.some((r) => r.contactId === contactId && +new Date(r.createdAt) >= since) && <div className={cx('rounded-lg border p-2 text-13 text-ink', now(true))}>Request sent, waiting</div>}{l.map((r) => { const me = r.contactId === contactId && +new Date(r.createdAt) >= since; return <div key={r.id} data-id={r.id} className={cx('rounded-lg border p-2', now(me))}><div className="flex items-center justify-between"><span className="truncate text-13 font-medium text-ink">{r.author}</span><span className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= r.rating ? 'fill-[#fdb022] text-[#fdb022]' : 'text-line-strong'} />)}</span></div><p className={cx('text-13 text-ink-muted', !me && 'line-clamp-1')}>{r.text}</p></div>; })}</div>;
 }
 function Papers({ mine }: B) {
-  const all = useStore((s) => s.papers), contacts = useStore((s) => s.contacts), hit = new Set(mine.map((x) => x.ref?.id)), l = [...all.filter((v) => hit.has(v.id)), ...all.filter((v) => !hit.has(v.id))].slice(0, 5);
+  const all = useStore((s) => s.papers), contacts = useStore((s) => s.contacts), w = useWatch(), show = useStore((s) => s.workflows.find((x) => x.id === w.workflowId)?.show), mineOne = paperOf({ papers: all }, w), hit = new Set(mine.map((x) => x.ref?.id)), l = [...all.filter((v) => hit.has(v.id)), ...all.filter((v) => !hit.has(v.id))].slice(0, 5);
+  if (show?.price && w.phase === 'pick' && !mineOne) return <div className="flex h-full flex-col gap-2"><p className="text-[15px] font-semibold leading-5 text-ink">What does it cost?</p><p className="text-13 text-ink-muted">Press a price, and the paper goes to {w.who.split(' ')[0]}&apos;s phone.</p><div className="mt-auto flex flex-col gap-2">{show.price.map((n) => <button key={n} type="button" data-tour={`watch.price.${n}`} onClick={() => watch.price(n)} className="watch-new h-11 rounded-lg border border-brand-line bg-brand-soft text-[17px] font-semibold text-brand-link hover:bg-brand hover:text-white">{usd(n)}</button>)}</div></div>;
+  if (mineOne) return <div data-id={mineOne.id} className={cx('flex h-full flex-col rounded-lg border p-3', now(true))}><p className="text-13 font-semibold text-ink">{mineOne.title}</p><p className="mt-1 text-[26px] font-semibold leading-8 text-ink">{usd(mineOne.value ?? 0)}</p><p className="watch-says mt-1 text-13 text-ink-muted">{mineOne.body.split('\n\n').slice(-2)[0]}</p><div className="mt-auto border-t border-line pt-1.5">{mineOne.signedAt ? <div className="watch-new"><svg viewBox="0 0 300 90" className="h-12 w-full" aria-label="Signature"><path d={mineOne.signature ?? 'M12 58 C 30 18, 44 18, 40 52 S 58 72, 72 40 S 92 28, 96 54 S 118 66, 132 38 S 160 34, 168 56 S 205 62, 236 34'} fill="none" stroke="#155eef" strokeWidth="3" strokeLinecap="round" /></svg><p className="flex items-center gap-1 text-13 font-semibold text-good"><Check size={14} />Signed by {mineOne.signedName ?? names(contacts.find((c) => c.id === mineOne.contactId))}</p></div> : <p className="py-3 text-center text-13 text-ink-gray">Waits for the signature</p>}</div></div>;
   return <div className="space-y-1.5">{l.map((d) => <div key={d.id} data-id={d.id} className={cx('rounded-lg border p-2', now(hit.has(d.id)))}><p className={cx('text-13', hit.has(d.id) ? 'font-semibold text-ink' : 'truncate text-ink-muted')}>{d.title}</p><p className="flex justify-between text-xs text-ink-gray"><span>{names(contacts.find((c) => c.id === d.contactId))}</span><span className={cx('rounded-full px-2 capitalize', PILL[d.status])}>{d.status}</span></p></div>)}</div>;
 }
 function Tickets({ mine }: B) {
@@ -126,12 +135,12 @@ function Tickets({ mine }: B) {
 /** The line of his own list that changed: 5 of 5 becomes 4 of 5. */
 function OwnList({ mine }: B) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), wf = useStore((s) => s.workflows.find((w) => w.id === useWatch.getState().workflowId)), id = mine[mine.length - 1]?.ref?.id, step = allSteps(wf?.steps).find((y) => y.kind === 'list'), l = lists.find((x) => x.rows.some((r) => r.id === id)) ?? lists.find((x) => x.many === step?.list) ?? lists[0]; if (!l) return null;
-  const row = l.rows.find((r) => r.id === id), num = l.fields.filter((f) => f.type === 'number'), needs = num[0], has = num[1], show = (f: (typeof l.fields)[number], v: unknown) => f.type === 'customer' ? names(contacts.find((c) => c.id === v)) : f.type === 'date' ? new Date(String(v)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : String(v ?? '');
+  const row = l.rows.find((r) => r.id === id), num = l.fields.filter((f) => f.type === 'number'), needs = num[0], has = num[1], show = (f: (typeof l.fields)[number], v: unknown) => f.type === 'customer' ? names(contacts.find((c) => c.id === v)) : f.type === 'money' ? (Number(v) ? usd(Number(v)) : '') : f.type === 'date' ? new Date(String(v)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : String(v ?? '');
   /** Its name, and next to it who it's for: "1048, Valley Packing". Below that what the automation changes, and the first few facts. */
   const plain = l.fields.filter((f) => f !== needs && f !== has && f.type !== 'customer'), title = plain.slice(0, 2), changed = plain.filter((f) => Object.keys(step?.set ?? {}).some((k) => k.toLowerCase() === f.name.toLowerCase()) && !title.includes(f)), facts = [...changed, ...plain.slice(2).filter((f) => !changed.includes(f))];
   return <div className="space-y-1.5">{(row ? [row, ...l.rows.filter((r) => r !== row)] : l.rows).slice(0, 5).map((r) => { const me = r === row, n = needs ? Number(r.values[needs.id]) : 0, h = has ? Number(r.values[has.id]) : 0; return (
     <div key={r.id} data-id={r.id} className={cx('rounded-lg border p-2.5', now(me))}><div className="flex items-center justify-between gap-2"><span className={cx('min-w-0 truncate text-13', me ? 'font-semibold text-ink' : 'text-ink-muted')}>{title.map((f) => show(f, r.values[f.id])).filter(Boolean).join(', ')}</span>{needs && has && <span key={h} className={cx('shrink-0 rounded-full px-2 py-0.5 font-semibold', me ? 'watch-new text-[17px]' : 'text-13', h < n ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good')}>{h} of {n}</span>}</div>
-      {me && <dl className="mt-1 space-y-0.5 text-13">{facts.filter((f) => String(r.values[f.id] ?? '') !== '' && r.values[f.id] !== 'Nothing').slice(0, 4).map((f) => <div key={f.id} className="flex gap-2"><dt className="min-w-[74px] shrink-0 whitespace-nowrap text-ink-gray">{f.name}</dt><dd className="min-w-0 text-ink-strong">{show(f, r.values[f.id])}</dd></div>)}</dl>}</div>); })}</div>;
+      {me && <dl className="mt-1 space-y-0.5 text-13">{facts.filter((f) => show(f, r.values[f.id]) !== '' && r.values[f.id] !== 'Nothing').slice(0, 4).map((f) => <div key={f.id} className="flex gap-2"><dt className="min-w-[74px] shrink-0 whitespace-nowrap text-ink-gray">{f.name}</dt><dd className="min-w-0 text-ink-strong">{show(f, r.values[f.id])}</dd></div>)}</dl>}</div>); })}</div>;
 }
 
 export const isYes = (a?: string) => !!a && /\b(yes|yeah|yep|sure|i can|i'm in|gladly|coming|count me in|no problem|still open|still need)\b/i.test(a) && !/\b(can'?t|cannot|not today|sorry|only)\b/i.test(a);
@@ -147,4 +156,10 @@ function Draft({ mine }: B) {
   const id = mine[mine.length - 1]?.ref?.id, m = useStore((s) => s.messages.find((x) => x.id === id)), to = useStore((s) => s.contacts.find((c) => c.id === s.conversations.find((v) => v.id === m?.conversationId)?.contactId)), send = useStore((s) => s.sendDraft); if (!m) return <div className="h-full rounded-lg border border-line bg-surface-sunken" />;
   return <div className={cx('flex h-full flex-col rounded-lg border p-2.5', now(true))}><p className="text-13 text-ink-muted">To <b className="font-semibold text-ink">{names(to)}</b></p><p className="min-h-0 flex-1 overflow-hidden py-1.5 text-sm leading-5 text-ink">{m.body}</p>{m.draft ? <button type="button" data-tour="watch.sendDraft" onClick={() => send(m.id)} className="flex h-9 items-center justify-center gap-1.5 self-end rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-link"><Send size={14} />Send</button> : <span className="flex items-center gap-1 self-end text-13 font-semibold text-good"><Check size={15} />Sent</span>}</div>;
 }
-const BODY: Record<Tile, (p: B) => ReactNode> = { contacts: Contacts, board: Board, calendar: Days, talk: Talk, tasks: Tasks, bell: Bells, invoices: Invoices, reviews: Reviews, papers: Papers, tickets: Tickets, list: OwnList, crowd: Crowd, draft: Draft };
+/** Somebody else who hears about it: the plumber, the driver. */
+function Mate({ mine }: B) {
+  const id = mine[mine.length - 1]?.ref?.id, all = useStore((s) => s.messages), talk = useStore((s) => s.conversations.find((v) => id && v.messageIds.includes(id))), c = useStore((s) => s.contacts.find((x) => x.id === talk?.contactId)), since = useWatch((s) => s.since); if (!id || !talk) return null;
+  const l = all.filter((m) => m.conversationId === talk.id && !m.draft && !m.event && +new Date(m.createdAt) >= since).slice(-3);
+  return <div className="flex h-full flex-col"><div className="flex items-center gap-2 pb-2"><Avatar name={names(c)} size="sm" /><span className="min-w-0"><b className="block truncate text-13 font-semibold text-ink">{names(c)}</b><span className="block truncate text-xs text-ink-gray">{String(c?.customFields['What he does'] ?? c?.phone ?? '')}</span></span></div><Bubbles l={l} /></div>;
+}
+const BODY: Record<Tile, (p: B) => ReactNode> = { contacts: Contacts, board: Board, calendar: Days, talk: Talk, tasks: Tasks, bell: Bells, invoices: Invoices, reviews: Reviews, papers: Papers, tickets: Tickets, list: OwnList, crowd: Crowd, draft: Draft, mate: Mate };

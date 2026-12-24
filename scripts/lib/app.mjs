@@ -11,14 +11,14 @@ export async function app() {
   const mods = [...readdirSync(join(root, 'src/modules')).map((m) => `modules/${m}`), 'people', 'parts', 'data/industries'].filter((m) => existsSync(join(root, 'src', m, 'commands.ts')));
   const entry = `
 import React from 'react'; import { renderToString } from 'react-dom/server';
-import App from '@/App'; import { NAV } from '@/components/shell/nav'; import { useStore } from '@/store/useStore';
+import { follow } from '@/modules/special/acts'; import App from '@/App'; import { NAV } from '@/components/shell/nav'; import { useStore } from '@/store/useStore';
 import { openIndustry, whoFits } from '@/store/industry'; import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
 ${mods.map((m, i) => `import * as m${i} from '@/${m}/commands';`).join('\n')}
 /* the page drawn here shows the store as it stands now, not as it began */ const fresh = () => Object.assign(useStore.getInitialState(), useStore.getState());
 const commands = collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }); let at = '/';
 const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
 const work = new Work({ store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => { at = p; }, path: () => at, root: () => document.body }, commands);
-module.exports = { openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
+module.exports = { follow, openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
   draw: (path) => { fresh(); window.kleegrStart = path; return renderToString(React.createElement(App)); },
   words: (path) => { fresh(); window.kleegrStart = path; return renderToString(React.createElement(App)).replace(/<(style|script)[\\s\\S]*?<\\/\\1>/g, ' ').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim(); },
   run: (name, args = {}) => { const c = work.commands.get(name); if (c) { const r = c.run; if (!c.bare) { c.bare = true; c.run = (a, x) => r(a, { ...x, hand: none }); } } return work.run(name, args, new AbortController().signal); } };`;

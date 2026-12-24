@@ -20,7 +20,7 @@ export function LivePage() {
   usePagePath(page?.name ?? 'Website');
   if (!page) return <Navigate to="/sites?tab=websites" replace />;
   const press = (words: string) => {
-    const w = words.toLowerCase(), to = pages.find((p) => p.name.toLowerCase() === w); if (to) return navigate(`/sites/${slugOf(to.slug)}`);
+    const w = words.toLowerCase(), to = pages.find((p) => p.name.toLowerCase() === w); if (to) return navigate(`/sites/${slugOf(to.slug)}`); if (/\btime\b|\bbook|appointment/.test(w)) return navigate('/book');
     const has = page.blocks.find((b) => b.kind === 'form'); if (has) return document.querySelector(`[data-id="${has.id}"]`)?.scrollIntoView({ behavior: 'smooth' });
     const form = pages.find((p) => p.blocks.some((b) => b.kind === 'form')); if (form) navigate(`/sites/${slugOf(form.slug)}`);
   };

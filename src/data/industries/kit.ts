@@ -22,11 +22,14 @@ export type KitPlan = Omit<BusinessPlan, 'chats' | 'lists' | 'rules'> & { chats:
 /** `minutes`: how long before the date, for a date in a list. */
 export type KitRule = PlanRule & { minutes?: number };
 
+export type Who = [role: string, company?: string, fields?: Record<string, Value>, tags?: string[], note?: string];
 export interface Kit {
   /** Kinds of people in his contacts. The first one pays him. */
   roles: string[];
   companies: [name: string, trade: string][];
-  people: Record<First, [role: string, company?: string, fields?: Record<string, Value>, tags?: string[], note?: string]>;
+  people: Record<First, Who>;
+  /** Everybody who isn't named in `people`, one after the other, over and over. */
+  others?: Who[];
   /** The first board takes its name and steps from the plan. `days`: nothing happened on it for so long. `tie`: the row it belongs to, "Orders/1048". */
   boards: { name?: string; steps?: string[]; cards: [who: First, what: string, amount: number, step: number, days?: number, tie?: string][] }[];
   dates: [calendar: number, who: First, what: string, day: number, minute: number, minutes: number, staff: number, status?: Appointment['status']][];
@@ -71,7 +74,37 @@ export interface Special {
   uses: Record<string, string>;
   /** What can be done on it, with the words on the button. */
   acts: { name: string; does: string }[];
+  /** Everything but shifts and phases is drawn from this. */
+  page?: (d: Rows) => Page;
 }
+// ── what stands on that page, made out of his lists each time ────────────
+export type Tone = 'good' | 'warn' | 'bad' | 'blue' | 'quiet';
+export type Tag = [words: string, tone: Tone];
+/** What one press does, one after the other. In words, {first} is the one it goes to. `to`: a customer's id, or "taken" for the one he takes out of a crowd. */
+export type Do =
+  | { text: string; to: Value; how?: Channel; subject?: string; draft?: boolean }
+  | { ask: string; all: ID[]; then?: Do[]; row?: ID; in?: string }
+  | { set: Record<string, Value>; in: string; row: ID }
+  | { add: Record<string, Value>; in: string }
+  | { off: ID; in: string }
+  | { sign: string; body: string; to: Value; value?: number; text: string; then?: Do[] }
+  | { bill: string; lines: Line[]; to: Value; text: string; then?: Do[] }
+  | { price: string; lines: Line[]; to: Value; text: string }
+  | { book: string; to: Value; calendar: number; at: number; minutes: number }
+  | { task: string; about?: Value; day?: number }
+  | { tag: string; on: Value }
+  | { call: Value; about: string };
+/** A button. `say` stands at the edge afterwards. */
+export interface Press { label: string; does: Do[]; say: string; main?: boolean; off?: boolean }
+/** One thing on the page. Everything but the title can be left out. */
+export interface Card { id: ID; title: string; under?: string; at?: string; atUnder?: string; tag?: Tag; bad?: boolean; sum?: string; people?: { name?: string; id?: ID; state?: 'yes' | 'asked' | 'no' | 'open'; bad?: boolean }[]; dots?: [words: string, tone: Tone][]; done?: [now: number, of: number]; facts?: [string, string][] }
+export interface Group { title: string; under?: string; cards: Card[] }
+export interface Cell { id?: ID; words?: string; under?: string; tone?: Tone | 'open'; bad?: boolean; span?: number }
+export interface Grid { cols: [words: string, under?: string][]; rows: { id: ID; title: string; under?: string; cells: Cell[] }[] }
+export interface Part { head: string; none?: string; rows: { id?: ID; title: string; under?: string; who?: Value; tag?: Tag; bad?: boolean; done?: boolean; press?: Press[] }[] }
+export interface Beside { title: string; under?: string; who?: Value; facts?: [string, string][]; press?: Press[]; parts: Part[] }
+export interface Page { groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }
+
 export type OfferKind = 'hole' | 'argument' | 'runs out' | 'quiet' | 'only by you' | 'money';
 /** Something that happens to him, not a feature. `say` is an idea, never read out word by word. */
 export interface Offer { kind: OfferKind; say: string; does: string; opens: string; then: string }
@@ -114,7 +147,9 @@ export function whenFrom(now = Date.now()): When {
 export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
 export const lastName = (first: First): string => PEOPLE[P(first)][1];
 /** The 52 in their order, as src/people wants them. */
-export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[k.people[first]?.[0] ?? k.roles[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
+/** Who somebody is in this trade. */
+export const whoIs = (k: Kit, first: First): Who => k.people[first] ?? (k.others?.length ? k.others[PEOPLE.filter(([x]) => !k.people[x]).findIndex(([x]) => x === first) % k.others.length] : [k.roles[0]]);
+export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[whoIs(k, first)[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
 export const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 export const h = (hour: number, min = 0) => hour * 60 + min;
 

@@ -59,12 +59,14 @@ export function hoursToSign(client: string) {
 export const site = (job: string) => rows('sites').find((s) => String(s.Job).toLowerCase().includes(job.toLowerCase()) || job.toLowerCase().includes(String(s.Job).toLowerCase().split(',')[0]));
 export const stepsOf = (job: string) => rows('steps').filter((s) => s.Job === job).sort((a, b) => +new Date(String(a.From)) - +new Date(String(b.From)));
 /** He wants something else in the middle: its own paper with a price, to his phone. Nothing moves before he signs. */
-export function newChange(job: string, what: string, price: number, who?: ID) {
+export function newChange(job: string, what: string, price: number, who?: ID, /** It stands on the list already and had no price yet. */ there?: ID) {
   const s = site(job); if (!s) return undefined; const d = read(), c = String(s.Customer), name = String(s.Job);
   const p = S().addPaper({ contactId: c, title: `Change, ${low(what)}`, value: price, body: `${name}. This isn't in the first price:\n\n${what}. ${usd(price)}.\n\nIt goes on the last bill. The price was ${usd(Number(s.Price) + Number(s.Changes))}, with this it's ${usd(Number(s.Price) + Number(s.Changes) + price)}.\n\nWe start with it when you've signed.` });
-  const id = add('changes', { Job: name, Customer: c, What: what, Price: price, Asked: new Date().toISOString(), 'Stands at': 'Waits for his yes' }); if (id) waiting.set(p.id, { row: id, job: name, what, price, who });
-  S().sendPaper(p.id, { words: `Hi ${d.first(c)}, sure, we can do that. It isn't in the first price, so here it is on paper: ${low(what)}, ${usd(price)}. When it's signed, we start.` }); return p;
+  if (there) put('changes', there, { Price: price, 'Stands at': 'Waits for his yes' }); const id = there ?? add('changes', { Job: name, Customer: c, What: what, Price: price, Asked: new Date().toISOString(), 'Stands at': 'Waits for his yes' }); if (id) waiting.set(p.id, { row: id, job: name, what, price, who });
+  S().sendPaper(p.id, { words: there ? `Here it is on paper, ${d.first(c)}: ${low(what)}, ${usd(price)}. When it's signed, we start.` : `Hi ${d.first(c)}, sure, we can do that. It isn't in the first price, so here it is on paper: ${low(what)}, ${usd(price)}. When it's signed, we start.` }); return p;
 }
+/** He says what the change costs that stands on the list without a price. */
+export function priceIt(row: ID, price: number) { const r = rows('changes').find((x) => x.id === row); return r && newChange(String(r.Job), String(r.What), price, undefined, row); }
 const waiting = new Map<ID, { row: ID; job: string; what: string; price: number; who?: ID }>();
 function signed(paper: ID) {
   const p = S().papers.find((x) => x.id === paper)!, d = read(); let w = waiting.get(paper);

@@ -1,7 +1,7 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
 import { addDays, at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
-import { fits, reply, type Reply } from '@/data/answers';
+import { declines, fits, reply, type Reply } from '@/data/answers';
 import { either } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
@@ -80,8 +80,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
    * named, and once offered they stay the same two until he picked one.
    */
   const times = (rules: string[], calendarId: ID | undefined, words = '', history: string[] = []) => {
-    const all = get().freeTimes(calendarId, 40).filter((t) => fits(rules, t)), said = (history[history.length - 1] ?? '').toLowerCase(), same = all.filter((t) => said.includes(spoken(t).toLowerCase())); if (same.length) return same.slice(0, 2);
-    const day = [words, ...[...history].reverse()].map((w) => (/\bor\b.*\?$/.test(w) ? undefined : readDay(w))).find(Boolean), then = day ? all.filter((t) => dayKey(t) === dayKey(day)) : [], hour = readTime(words), near = hour === undefined ? then : [...then].sort((a, b) => Math.abs(minuteOf(a) - hour) - Math.abs(minuteOf(b) - hour));
+    const full = (x: string) => x.toLowerCase().replace(/(\b[a-z]+(?:, [a-z]+ \d+)?) at ([\d:]+ [ap]m) or ([\d:]+ [ap]m)/g, '$1 at $2 or $1 at $3'), no = declines(words), was = no ? full(history.join(' ')) : '', all = get().freeTimes(calendarId, 40).filter((t) => fits(rules, t) && !was.includes(spoken(t).toLowerCase())), said = full(history[history.length - 1] ?? ''), same = no ? [] : all.filter((t) => said.includes(spoken(t).toLowerCase())); if (same.length) return same.slice(0, 2);
+    const day = (no ? [words] : [words, ...[...history].reverse()]).map((w) => (/\bor\b.*\?$/.test(w) ? undefined : readDay(w))).find(Boolean), then = day ? all.filter((t) => dayKey(t) === dayKey(day)) : [], hour = readTime(words), near = hour === undefined ? then : [...then].sort((a, b) => Math.abs(minuteOf(a) - hour) - Math.abs(minuteOf(b) - hour));
     return then.length > 1 ? near.slice(0, 2).sort((a, b) => a - b) : [...then, ...all.filter((t) => !then.includes(t))].slice(0, 2);
   };
   const known = (rules: string[], free: number[], short = false, contactId?: ID) => { const s = get(), his = contactId && s.appointments.filter((x) => x.contactId === contactId && x.status === 'confirmed' && +new Date(x.startTime) > Date.now()).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime))[0]; return { his: his ? spoken(his.startTime) : undefined, account: s.account, knowledge: s.knowledge, products: s.products, free: free.map(spoken), rules, short }; };

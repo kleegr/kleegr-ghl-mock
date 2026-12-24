@@ -1,36 +1,70 @@
 /** Stands once in the app: the phone beside the page, the call window, and what makes the people answer. */
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Smartphone, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { CallWindow } from './CallWindow';
 import { callIn, callOut, useCall } from './call';
 import { Crowd } from './Crowd';
 import { Phone } from './Phone';
-import { askMany, be, guest, start, useLive } from './live';
+import { askMany, be, busy, guest, start, useLive } from './live';
 import { startStatuses } from './status';
 import { people } from './think';
+import { openIndustry } from '@/store/industry';
 
-const CSS = `@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
+const CSS = `#root{box-sizing:border-box;padding-right:var(--kl-right,0px);padding-bottom:var(--kl-below,0px);transition:padding .25s ease-out;background:#eef1f5}@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
 // The page build is the one we try things on.
-if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people } });
+if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people, openIndustry } });
+
+/** How big the page is right now. The assistant beside it or below it takes a part of the screen, so the window's own size says nothing. */
+function usePage() {
+  const read = () => ({ W: document.body?.clientWidth || (typeof innerWidth === 'number' ? innerWidth : 1400), H: document.body?.clientHeight || (typeof innerHeight === 'number' ? innerHeight : 800) }), [size, set] = useState(read);
+  useEffect(() => { if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => set((x) => { const n = read(); return n.W === x.W && n.H === x.H ? x : n; })); o.observe(document.body); return () => o.disconnect(); }, []);
+  return size;
+}
+/** What mustn't be covered: a page marks it with data-keep. */
+const KEEP = '[data-keep],[data-tour="special.beside"]';
+/** A side column that the phone may stand on: the talk beside it is what counts, and keeps its width. */
+const UNDER = '[data-under],[data-tour="conversations.contactContext"]';
+const hasUnder = () => [...document.querySelectorAll(UNDER)].some((e) => e.getBoundingClientRect().width > 270);
+/** The spot at the bottom where the phone covers the least of it. right = from the right edge, over = how much it still covers. */
+function spot(W: number, H: number, w: number, h: number, edge: number): { right: number; over: number } {
+  const zoom = (document.body.getBoundingClientRect().width || W) / W, keep = [...document.querySelectorAll(KEEP)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ l: r.left / zoom, r: r.right / zoom, t: r.top / zoom, b: r.bottom / zoom }));
+  const at = [edge, ...keep.map((r) => W - r.l + 12), W - w - 12].filter((x) => x >= edge && x + w + 8 <= W), over = (right: number) => keep.reduce((n, r) => n + Math.max(0, Math.min(r.r, W - right) - Math.max(r.l, W - right - w)) * Math.max(0, Math.min(r.b, H - 12) - Math.max(r.t, H - 12 - h)), 0);
+  return at.map((right) => ({ right, over: over(right) })).sort((x, y) => x.over - y.over || x.right - y.right)[0] ?? { right: edge, over: 0 };
+}
+
+/**
+ * Where the phone stands. Is there room, the page moves over and the phone stands beside it; on a tall screen it stands
+ * below the page. Then nothing is covered. Is there no room, it stands where nothing is happening, a little smaller, and
+ * steps aside as soon as its message is read.
+ */
 export function People() {
-  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), crowd = useLive((s) => s.crowd), stage = useLive((s) => s.stage), dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
+  const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), crowd = useLive((s) => (s.stage ? null : s.crowd)), dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
+  const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 }), [under, setUnder] = useState(false), { pathname } = useLocation();
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
-  // nothing happened on it for a while: it steps aside
-  useEffect(() => { if (!phone || mine || small || call) return; const t = setTimeout(() => useLive.getState().fold(true), 45_000); return () => clearTimeout(t); }, [phone, mine, small, call]);
-  const wide = typeof innerWidth === 'number' ? innerWidth : 1400, beside = Math.max(panel, dialer ? 336 : 0), tall = wide < 1300 && typeof innerHeight === 'number' && innerHeight > 1500, right = beside && beside + (call ? 680 : 340) < wide ? beside + 12 : 12;
-  const name = who ? `${who.firstName} ${who.lastName}`.trim() : '';
+  const out = !!phone && !!who && !small && !stage, tall = H > W * 1.2 && H > 1100, edge = Math.max(panel, dialer && !tall ? 336 : 0), room = out && !crowd && !tall && !edge && !under && W >= 1410;
+  const size = tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || !!call);
+  useLayoutEffect(() => { if (out) setUnder(hasUnder()); }, [out, pathname, phone?.n, W]);
+  // the page makes room
+  useLayoutEffect(() => { const e = box.current; if (!e || !below) { setHigh(0); return; } const read = () => setHigh(e.offsetHeight); read(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(read); o.observe(e); return () => o.disconnect(); }, [below, !crowd]);
+  useLayoutEffect(() => { const r = document.getElementById('root'); if (!r) return; r.style.setProperty('--kl-right', room ? `${w + 32}px` : '0px'); r.style.setProperty('--kl-below', below && high ? `${high + 24}px` : '0px'); }, [room, w, below, high]);
+  useLayoutEffect(() => { if (out && !crowd && !tall && !room) setAt(spot(W, H, w + (call ? 340 : 0), 620 * size + 40, edge && edge + w + (call ? 340 : 0) + 24 < W ? edge + 12 : 12)); }, [out, !crowd, tall, room, W, H, edge, !call, phone?.n, pathname]);
+  // read, and nothing more is coming: it steps aside
+  if (call && phone) called.current = phone.n; const wait = called.current === phone?.n ? 3500 : tall || room ? 10_000 : at.over ? 5000 : 7000;
+  useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId)) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
+  const name = who ? `${who.firstName} ${who.lastName}`.trim() : '', wrap = below ? { left: 0, right: panel, bottom: 12, justifyContent: 'center' } : room ? { right: 16, bottom: 0, top: 0, alignItems: 'center' } : { right: out ? at.right : edge + 12, bottom: 12 };
   return (
     <>
       <style>{CSS}</style>
-      {crowd && !stage && <div className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd tall={tall} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
-      {(!crowd || stage) && (call || (phone && who && !stage)) && (
-        <div className="pointer-events-none fixed bottom-3 z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3 transition-[right] duration-200" style={{ right }}>
+      {crowd && <div ref={box} className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd size={tall ? Math.min(1.25, (0.56 * H - 70) / 676) : undefined} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
+      {!crowd && (call || (phone && who && !stage)) && (
+        <div ref={box} className="pointer-events-none fixed z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3" style={wrap}>
           {call && <CallWindow className="pointer-events-auto mb-2" />}
-          {phone && who && !small && !stage && (
-            <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center">
+          {out && (
+            <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center" onPointerEnter={() => { over.current = true; }} onPointerLeave={() => { over.current = false; }}>
               <div className="mb-2 flex h-8 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-13 shadow-card"><span className="font-medium text-ink-strong">{mine === who.id ? `${name}, that's you` : `${name}'s phone`}</span><button type="button" data-tour="people.close" aria-label="Put the phone away" onClick={() => (mine ? useLive.getState().hide() : useLive.getState().fold(true))} className="grid h-6 w-6 place-items-center rounded-full text-ink-gray hover:bg-surface-sunken"><X size={14} /></button></div>
-              <div style={tall ? { zoom: 1.2 } : undefined} className="flex min-h-0"><Phone contactId={who.id} /></div>
+              <div style={size === 1 ? undefined : { zoom: size }} className="flex min-h-0"><Phone contactId={who.id} /></div>
             </div>
           )}
           {phone && who && small && !stage && <button type="button" data-tour="people.open" onClick={() => useLive.getState().fold(false)} className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-13 font-medium text-ink-strong shadow-pop"><Smartphone size={16} className="text-brand" />{name}&apos;s phone</button>}

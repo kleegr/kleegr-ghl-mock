@@ -9,6 +9,8 @@ import { useStore, type StoreState } from '@/store/useStore';
 import { allSteps } from '@/data/rules';
 import { awake, be, takeOne, useLive } from '@/people/live';
 import { OPEN, remindAt } from '@/data/hours';
+import { usd } from '@/store/base';
+import { follow as lists, priceIt } from '@/modules/special/acts';
 
 export type Scene = 'messages' | 'form' | 'call' | 'pay' | 'estimate';
 /** pick: several said yes, and he takes one. */
@@ -20,6 +22,8 @@ interface WatchState {
   since: number; took: number; burst: number; slow: boolean; stopped: boolean; alone: boolean;
   /** While days go by: the time that's shown, and what happened to others on the way. */
   shown: number; others: number; next?: number;
+  /** He pressed something himself on the way: a price, one of the eight. */
+  pressed?: boolean;
 }
 export const useWatch = create<WatchState>(() => ({ phase: 'ready', scene: 'messages', fresh: false, who: '', words: '', typed: '', since: 0, took: 0, burst: 0, slow: false, stopped: false, alone: true, shown: 0, others: 0 }));
 const set = (p: Partial<WatchState>) => useWatch.setState(p), get = useWatch.getState, S = useStore.getState;
@@ -85,19 +89,23 @@ async function type(words: string, id: number, key: 'typed' = 'typed') { const n
 /** The runs this person's doing set off, the first one first. */
 export const runsOf = (s: Pick<StoreState, 'runs'>, w: Pick<WatchState, 'contactId' | 'since'>): Run[] => (w.since ? s.runs.filter((r) => r.contactId === w.contactId && +new Date(r.startedAt) >= w.since).reverse() : []);
 export interface Thing { n: number; step?: ID; run?: ID; tile: Tile; did: string; at: string; ref?: Run['ref'] }
-export type Tile = 'contacts' | 'board' | 'calendar' | 'talk' | 'tasks' | 'bell' | 'invoices' | 'reviews' | 'papers' | 'tickets' | 'list' | 'crowd' | 'draft';
+export type Tile = 'contacts' | 'board' | 'calendar' | 'talk' | 'tasks' | 'bell' | 'invoices' | 'reviews' | 'papers' | 'tickets' | 'list' | 'crowd' | 'draft' | 'mate';
 export const TILE: Partial<Record<Step['kind'], Tile>> = { sms: 'talk', whatsapp: 'talk', email: 'talk', book: 'talk', ai: 'talk', tag: 'contacts', untag: 'contacts', note: 'contacts', assign: 'contacts', 'deal.add': 'board', 'deal.move': 'board', appointment: 'calendar', task: 'tasks', notify: 'bell', review: 'reviews', invoice: 'invoices', estimate: 'invoices', document: 'papers', ticket: 'tickets', list: 'list', crowd: 'crowd', draft: 'draft' };
+/** The paper with the price he said, since this started. */
+export const paperOf = (s: Pick<StoreState, 'papers'>, w: Pick<WatchState, 'contactId' | 'since'>) => (w.since ? s.papers.find((p) => p.contactId === w.contactId && +new Date(p.createdAt) >= w.since) : undefined);
 /** Everything that happened by itself, in order. */
-export function things(s: Pick<StoreState, 'runs' | 'workflows' | 'crowds' | 'contacts' | 'messages' | 'conversations'>, w: Pick<WatchState, 'contactId' | 'since' | 'fresh' | 'who' | 'paidId'>): Thing[] {
+export function things(s: Pick<StoreState, 'runs' | 'workflows' | 'crowds' | 'contacts' | 'messages' | 'conversations' | 'papers' | 'opportunities'>, w: Pick<WatchState, 'contactId' | 'since' | 'fresh' | 'who' | 'paidId'>): Thing[] {
   const out: Omit<Thing, 'n'>[] = []; if (!w.since) return [];
   if (w.fresh) out.push({ tile: 'contacts', did: `${w.who} is in your contacts`, at: new Date(w.since).toISOString(), ref: { kind: 'contact', id: w.contactId! } });
   if (w.paidId) out.push({ tile: 'invoices', did: 'The bill is marked paid', at: new Date(w.since).toISOString(), ref: { kind: 'invoice', id: w.paidId } });
   for (const r of runsOf(s, w)) { const steps = new Map(allSteps(s.workflows.find((x) => x.id === r.workflowId)?.steps).map((x) => [x.id, x])); for (const l of r.log) { const tile = l.ref && TILE[steps.get(l.id ?? '')?.kind ?? 'stop']; if (tile) out.push({ tile, did: l.did, at: l.at, ref: l.ref, step: l.id, run: r.id }); } }
   for (const k of s.crowds) if (k.taken && k.contactId === w.contactId && +new Date(k.at) >= w.since) { const who = s.contacts.find((x) => x.id === k.taken)?.firstName, at = k.takenAt ?? k.at, told = s.messages.filter((m) => m.direction === 'outbound' && !m.draft && +new Date(m.createdAt) >= +new Date(at) - 5 && m.body === k.others?.replace(/\{first\}/g, s.contacts.find((x) => x.id === s.conversations.find((v) => v.id === m.conversationId)?.contactId)?.firstName ?? '')).length; if (k.rowRef) out.push({ tile: 'list', did: `${who} is in`, at, ref: { kind: 'row', id: k.rowRef.rowId } }); out.push({ tile: 'crowd', did: `${who} has the address`, at, ref: { kind: 'crowd', id: k.id } }); if (told) out.push({ tile: 'crowd', did: `${told} others heard that it's filled`, at, ref: { kind: 'crowd', id: k.id } }); const by = s.workflows.find((x) => x.id === s.runs.find((r) => r.id === k.runId)?.workflowId)?.name, to = s.messages.find((m) => m.direction === 'outbound' && m.auto === by && +new Date(m.createdAt) >= +new Date(at) - 5 && !k.asked.includes(s.conversations.find((v) => v.id === m.conversationId)?.contactId ?? '') && m.channel === 'email'); if (to) out.push({ tile: 'draft', did: 'The client reads who comes instead', at, ref: { kind: 'message', id: to.id } }); }
+  const p = paperOf(s, w); if (p) { out.push({ tile: 'papers', did: `The paper went out, ${usd(p.value ?? 0)}`, at: p.sentAt ?? p.createdAt, ref: { kind: 'document', id: p.id } }); if (p.signedAt) { const at = p.signedAt, late = (t: string) => +new Date(t) >= +new Date(at) - 5; out.push({ tile: 'papers', did: 'Signed', at, ref: { kind: 'document', id: p.id } }); const job = s.opportunities.find((o) => o.contactId === w.contactId && late(o.updatedAt)), mate = s.messages.find((m) => m.direction === 'outbound' && !!m.auto && late(m.createdAt) && s.conversations.find((v) => v.id === m.conversationId)?.contactId !== w.contactId); if (job) out.push({ tile: 'board', did: `The job is ${usd(job.monetaryValue)} now`, at, ref: { kind: 'opportunity', id: job.id } }); if (mate) out.push({ tile: 'mate', did: 'The one who does it knows', at, ref: { kind: 'message', id: mate.id } }); } }
   return out.sort((a, b) => +new Date(a.at) - +new Date(b.at)).map((x, i) => ({ ...x, n: i + 1 }));
 }
 /** The six screens that stand beside it: what this automation touches, in its own order. */
 export function tilesFor(w: Workflow | undefined, seen: Thing[], fresh: boolean, all: Workflow[]): Tile[] {
+  if (w?.show?.tiles) return w.show.tiles as Tile[];
   const kinds = allSteps(w?.steps).map((s) => TILE[s.kind]).filter((t): t is Tile => !!t), l: Tile[] = [...(fresh ? ['contacts' as const] : []), ...(w?.triggers?.[0]?.kind === 'invoice.paid' ? ['invoices' as const] : []), ...kinds, ...seen.map((x) => x.tile)];
   if (l.includes('calendar') && all.some((x) => x.status === 'published' && x.triggers?.some((t) => t.kind === 'appointment.done') && x.steps?.some((s) => s.kind === 'review'))) l.push('reviews');
   const once = [...new Set(l)]; for (const drop of seen.some((x) => x.tile === 'reviews') ? (['contacts', 'tasks'] as const) : (['reviews', 'talk', 'contacts'] as const)) if (once.length > 6) once.splice(once.indexOf(drop), once.includes(drop) ? 1 : 0); return once.slice(0, 6);
@@ -114,7 +122,7 @@ async function passTime(to: number, id: number) {
   const from = Date.now(), was = S().runs.reduce((n, r) => n + (r.contactId === get().contactId ? 0 : r.log.length), 0), len = Math.min(3200, 1300 + Math.log2(1 + (to - from) / 36e5) * 330) * (get().slow ? 1.5 : 1), t0 = performance.now();
   set({ phase: 'time', shown: from, others: 0 });
   for (;;) { const k = Math.min(1, (performance.now() - t0) / len), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; set({ shown: from + (to - from) * e }); if (k >= 1) break; await sleep(33); if (id !== turn) return; }
-  S().moveClock(to + 400); set({ phase: 'running', shown: 0, others: S().runs.reduce((n, r) => n + (r.contactId === get().contactId ? 0 : r.log.length), 0) - was });
+  useLive.setState({ hush: true }); S().moveClock(to + 400); setTimeout(() => useLive.setState({ hush: false }), 1200); set({ phase: 'running', shown: 0, others: S().runs.reduce((n, r) => n + (r.contactId === get().contactId ? 0 : r.log.length), 0) - was });
 }
 
 export const signUpForm = (w?: Workflow, s: Pick<StoreState, 'forms'> = S()) => s.forms.find((x) => x.name === w?.triggers?.[0]?.only) ?? s.forms.find((x) => /sign/i.test(x.name)) ?? s.forms[0];
@@ -165,6 +173,8 @@ async function follow(w: Workflow, id: number) {
     if (!asked && s.reviewRequests.some((q) => q.contactId === c && q.status !== 'reviewed' && +new Date(q.at) >= get().since)) { asked = true; if (awake()) { if (useLive.getState().mine !== c) for (let i = 0; i < 160 && S().reviews[0]?.contactId !== c; i++) if (!(await rest(100, id))) return; } else S().addReview({ contactId: c, rating: w.show?.stars ?? 5, text: w.show?.review ?? s.plan.reviews.find((r) => r.stars === 5)?.words ?? 'Very good, thank you!' }); calm = 0; continue; }
     const his = useLive.getState().mine === c, waits = mine.some((r) => !r.endedAt && r.waitsForReply); if (awake() && !his && (await speaks(c, id))) { calm = 0; continue; } if (id !== turn) return;
     if (s.crowds.some((k) => k.contactId === c && !k.taken && +new Date(k.at) >= get().since && k.asked.length > 1)) { if (get().phase !== 'pick') set({ phase: 'pick' }); await sleep(200); if (id !== turn) return; calm = 6; continue; }
+    if (w.show?.price && !paperOf(s, get())) { if (get().phase !== 'pick') set({ phase: 'pick' }); await sleep(200); if (id !== turn) return; calm = 6; continue; }
+    if (!awake() && s.papers.some((p) => p.id === paperOf(s, get())?.id && p.status === 'waiting')) { S().signPaper(paperOf(s, get())!.id); calm = 0; continue; }
     if (get().phase === 'pick') set({ phase: 'running' });
     const next = nextFor(c); set({ phase: next ? 'waits' : 'done', next }); if (!next) { S().setPace({ ms: 0, who: undefined }); return; }
     const pressed = new Promise<void>((r) => { onward = r; }); await (get().alone && !(his && waits) ? Promise.race([pressed, rest(his ? 9000 : 4200, id).then(() => undefined)]) : pressed); onward = null; if (id !== turn) return; await passTime(next, id); calm = 0;
@@ -174,7 +184,7 @@ async function follow(w: Workflow, id: number) {
 const picture = (s: StoreState) => Object.fromEntries(Object.entries(s).filter(([k, v]) => Array.isArray(v) && k !== 'toasts' && k !== 'completedTutorials')) as Record<string, unknown[]>;
 export const watch = {
   /** Puts it on the stage without starting it. */
-  pick(workflowId?: ID) { useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined }); return w; },
+  pick(workflowId?: ID) { lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined, pressed: false }); return w; },
   /** Somebody does it. Comes back when the first burst is over: everything that happened at once stands in the store. */
   async start(play: Play = {}): Promise<Thing[]> {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];
@@ -188,7 +198,9 @@ export const watch = {
   onward() { set({ stopped: false }); S().setPace({ stop: false }); onward?.(); },
   slow(on: boolean) { set({ slow: on }); if (S().pace.ms) S().setPace({ ms: step() }); },
   stop(on: boolean) { set({ stopped: on }); S().setPace({ stop: on }); },
+  /** What it costs: the paper with that sum goes to his phone. */
+  price(sum: number) { const row = runsOf(S(), get()).flatMap((r) => r.log).find((l) => l.ref?.kind === 'row')?.ref?.id; if (row) { set({ phase: 'running', pressed: true }); return priceIt(row, sum); } return undefined; },
   /** This one gets it: the automation goes on with him, the others hear it. */
-  take(crowdId: ID, contactId: ID) { if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
+  take(crowdId: ID, contactId: ID) { set({ phase: 'running', pressed: true }); if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
   leave() { useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
 };

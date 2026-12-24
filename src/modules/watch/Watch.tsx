@@ -25,9 +25,9 @@ const stepName = (s: Step) => (s.kind === 'wait' ? `Wait ${spell(s.minutes ?? 14
 
 export function Watch() {
   const w = useWatch(), [params] = useSearchParams(), asked = params.get('run');
-  const workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), crowds = useStore((s) => s.crowds), messages = useStore((s) => s.messages), toasts = useStore((s) => s.toasts.length), revision = useStore((s) => s.demoRevision), business = useStore((s) => s.account.name);
+  const workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), crowds = useStore((s) => s.crowds), messages = useStore((s) => s.messages), papers = useStore((s) => s.papers), toasts = useStore((s) => s.toasts.length), revision = useStore((s) => s.demoRevision), business = useStore((s) => s.account.name);
   const wf = workflows.find((x) => x.id === w.workflowId), choices = useMemo(() => watchable({ workflows }), [workflows]);
-  const done = useMemo(() => things({ ...useStore.getState(), runs, workflows, crowds, messages }, w), [runs, workflows, crowds, messages, w.contactId, w.since, w.fresh, w.who, w.paidId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = useMemo(() => things({ ...useStore.getState(), runs, workflows, crowds, messages, papers }, w), [runs, workflows, crowds, messages, papers, w.contactId, w.since, w.fresh, w.who, w.paidId]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf?.id), next = run && !run.endedAt ? run.left[0] : undefined, tiles = tilesFor(wf, done, w.fresh || (w.phase === 'ready' && !w.contactId && wf?.triggers?.[0]?.kind !== 'invoice.paid'), workflows);
   usePagePath('Automations');
   const trade = params.get('trade'); useEffect(() => { if (trade && nowIndustry()?.key !== trade) openIndustry(trade); }, [trade]); // /watch?trade=staffing opens it for a staffing agency
@@ -52,7 +52,7 @@ export function Watch() {
           <Steps wf={wf} next={next} />
         </div>
         <div className={cx('grid min-h-0 grid-flow-dense auto-rows-fr gap-3.5', tall || tiles.length < 5 ? 'grid-cols-2' : 'grid-cols-3')}>
-          {tiles.map((t) => <TileCard key={t} tile={t} high={tiles.length % (tall || tiles.length < 5 ? 2 : 3) !== 0 && t === (tiles.includes('talk') ? 'talk' : tiles[0])} mine={done.filter((x) => x.tile === t)} next={!!next && TILE[next.kind] === t} />)}
+          {tiles.map((t) => <TileCard key={t} tile={t} high={tiles.length % (tall || tiles.length < 5 ? 2 : 3) !== 0 && t === (tiles.includes('talk') ? 'talk' : tiles[0])} mine={done.filter((x) => x.tile === t)} next={(!!next && TILE[next.kind] === t) || (w.phase === 'pick' && t === (wf.show?.price ? 'papers' : 'crowd'))} />)}
         </div>
       </div>
       <TimeGoesBy />
@@ -66,7 +66,7 @@ function Head({ wf, done, choices, tall }: { wf: Workflow; done: Thing[]; choice
     <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-4 pt-4">
       <div className="min-w-0 flex-1 basis-[420px]" aria-live="polite">
         <h1 className={cx('font-semibold text-ink', tall ? 'min-h-[76px] text-[31px] leading-[38px]' : 'truncate text-[28px] leading-9')} data-tour="watch.title">{w.since ? <>{name} {nowWords(wf)}. <span className={cx('text-brand', tall && 'block')}><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> {n === 1 ? 'thing' : 'things'} happened.</span></> : <>{wf.show ? wf.show.label ?? wf.name : startOf(wf)?.label ?? wf.name}. <span className={cx(tall && 'block')}>Watch what happens.</span></>}</h1>
-        <p className="mt-0.5 text-[15px] text-ink-muted">{w.phase === 'pick' ? 'Nobody touched it. The answers come in: press Take on the one you want.' : over ? `Nobody touched it. ${w.burst} of them in ${secs} second${secs === 1 ? '' : 's'}.${moved ? ` Now it's ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}` : w.since ? 'By itself, all at the same time.' : wf.triggers?.[0]?.label}</p>
+        <p className="mt-0.5 text-[15px] text-ink-muted">{w.phase === 'pick' ? (wf.show?.price ? 'Nobody touched it. Now only you know the price: press it.' : 'Nobody touched it. The answers come in: press Take on the one you want.') : over ? w.pressed ? 'You pressed once. Everything else went by itself.' : `Nobody touched it. ${w.burst} of them in ${secs} second${secs === 1 ? '' : 's'}.${moved ? ` Now it's ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}` : w.since ? 'By itself, all at the same time.' : wf.triggers?.[0]?.label}</p>
       </div>
       <div className="flex items-center gap-2">
         {w.since > 0 && w.phase === 'waits' && w.next && <button type="button" data-tour="watch.next" onClick={() => watch.onward()} className="flex h-11 items-center gap-2 rounded-lg bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-link"><SkipForward size={18} />{day(w.next)}</button>}

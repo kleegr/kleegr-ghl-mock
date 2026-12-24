@@ -10,6 +10,7 @@ import { Marketing } from '@/modules/marketing/Marketing';
 import { Automations } from '@/modules/automations/Automations';
 import { Watch } from '@/modules/watch';
 import { Sites } from '@/modules/sites/Sites';
+import { BookPage } from '@/modules/booking/BookPage';
 import { LivePage } from '@/modules/sites/LivePage';
 import { Reputation } from '@/modules/reputation/Reputation';
 import { Reporting } from '@/modules/reporting/Reporting';
@@ -30,7 +31,6 @@ import { ManagedAgents } from '@/modules/ai/ManagedAgents';
 import { Knowledge } from '@/modules/ai/Knowledge';
 import { AgentLogs } from '@/modules/ai/AgentLogs';
 import { AIUsage } from '@/modules/ai/AIUsage';
-import { Onboardings } from '@/modules/onboardings/Onboardings';
 import { UrlRedirects } from '@/modules/urls/UrlRedirects';
 import { Launchpad } from '@/modules/launchpad/Launchpad';
 import { Memberships } from '@/modules/memberships/Memberships';
@@ -81,6 +81,7 @@ export default function App() {
           <Route path="/automations/workflow/:workflowId" element={<Automations />} />
           <Route path="/watch" element={<Watch />} />
           <Route path="/sites" element={<Sites />} />
+          <Route path="/book" element={<BookPage />} />
           <Route path="/sites/:slug" element={<LivePage />} />
           <Route path="/reputation" element={<Reputation />} />
           <Route path="/reporting" element={<Reporting />} />
@@ -116,7 +117,7 @@ export default function App() {
           <Route path="/ai-studio/:pageId/live" element={<AIStudio live />} />
           <Route path="/ai-agents" element={<Navigate to="/ai/conversation" replace />} />
           <Route path="/urls" element={<UrlRedirects />} />
-          <Route path="/onboardings" element={<Onboardings />} />
+          <Route path="/onboardings" element={<Navigate to="/productivity?tab=projects" replace />} />
           <Route path="/mobile-app" element={<MobileApp />} />
           <Route path="/lists/:id" element={<OwnListPage />} />
           <Route path="/own/:id" element={<OwnPage />} />
