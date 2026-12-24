@@ -29,6 +29,8 @@ const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
 /** They show a place or go on beside the talk, so there's nothing to report as done. */
 /** He says go. */
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
+/** Are these nearly the visitor's own words? */
+const same = (a = '', b = '') => { const w = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 2), x = w(a), y = new Set(w(b)); return x.length > 3 && x.filter((t) => y.has(t)).length / x.length > 0.7; };
 const FREE = new Set(['business.fit', 'screen.open', 'screen.point', 'screen.size']);
 /** Sounds as if it had been done, and as if it's about to be. */
 const DID = /\b(i|i've|i have|she's|he's|it's|they're|you're|is|are|got)( just| all| already)? (booked|sent|moved|changed|added|deleted|switched|cancell?ed|reminded|scheduled|put (him|her|it|them)|in for|down for|on for)\b|^(done|booked|sent|all set)\b/i;
@@ -135,6 +137,7 @@ export class Talk {
         for (let i = 0; i < 40 && this.lastHe > since && this.wavers() && live() && !job.dropped && this.turns[this.turns.length - 1] === me; i++) await pause(80);        // he's saying no to something: first hear what
         if (job.dropped) continue; if (!live()) continue; const said = [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || '';
         if (x.name === 'start.again') { job.state = 'over'; this.clear(); this.line.know('Everything is as in the beginning again, the look too. Somebody new may stand there: forget the old business.', id); shown.push('new'); continue; }
+        if (x.name === 'call.comes-in' && !/himself/i.test(String(x.args.answered ?? '')) && same(String(x.args.why ?? ''), said)) { job.state = 'over'; if (!quiet) this.line.tell('Want to hear what your customers hear? You call your own business.', id); spoke = true; continue; }        // that's his own trouble, no customer says that
         if (/^message\./.test(x.name) && !x.args.channel && /whats ?app/i.test(said)) x.args.channel = 'whatsapp';
         this.before?.(x.name); this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
         if (r.ok) {

@@ -59,7 +59,7 @@ export function ChatView({ id, wide }: { id: ID; wide: boolean }) {
   const faceOf = (n: string) => s().contacts.find((x) => fullName(x).trim() === n) ?? users.find((u) => u.name === n);
   const attach: Item[] = [
     ...papersOf(who?.id).map((p) => ({ label: p.name, icon: <FileText size={20} className="text-[#7f66ff]" />, on: () => sent(s().waSay(id, p.words, { files: [p.file], ref: p.ref })) })),
-    { label: 'Location', icon: <MapPin size={20} className="text-[#1fa855]" />, on: () => sent(s().waSay(id, `📍 *${account.name}*\n${account.street}, ${account.town}, ${account.state} ${account.zip}\nhttps://maps.example.com/office`)) },
+    { label: 'Location', icon: <MapPin size={20} className="text-[#1fa855]" />, on: () => sent(s().waSay(id, `📍 *${account.name}*\n${account.street}, ${account.town}, ${account.state} ${account.zip}`)) },
     { label: 'Contact', icon: <UserRound size={20} className="text-[#009de2]" />, on: () => { const u = users[1] ?? users[0]; sent(s().waSay(id, `👤 *${u.name}*\n${u.title ?? ''}\n${u.phone ?? account.phone}`)); } },
     { label: 'Quick replies', icon: <Zap size={20} className="text-[#f59e0b]" />, on: () => pop({ kind: 'quick' }) },
   ];

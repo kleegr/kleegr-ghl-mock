@@ -32,7 +32,7 @@ export function readDay(words: string, now = new Date()): Date | undefined {
   }
   if ((m = w.match(/\bthe (\d{1,2})(st|nd|rd|th)\b/))) { const d = new Date(t.getFullYear(), t.getMonth(), +m[1]); return d < t ? new Date(t.getFullYear(), t.getMonth() + 1, +m[1]) : d; }
   const i = DAYS.findIndex((x) => new RegExp(`\\b${x.toLowerCase()}\\b|\\b${x.slice(0, 3).toLowerCase()}\\b`).test(w));
-  if (i >= 0) { const far = (i - t.getDay() + 7) % 7 || 7; return add(t, /\bnext week\b/.test(w) && far + t.getDay() < 7 ? far + 7 : far); }
+  if (i >= 0) { let far = (i - t.getDay() + 7) % 7 || 7; if (far === 1 && new RegExp(`\\bnext ${DAYS[i].slice(0, 3)}`, 'i').test(w)) far = 8; /* on a Wednesday "next Thursday" isn't tomorrow */ return add(t, /\bnext week\b/.test(w) && far + t.getDay() < 7 ? far + 7 : far); }
   if (/\bnext week\b/.test(w)) return add(t, 7 - t.getDay());
   return undefined;
 }
