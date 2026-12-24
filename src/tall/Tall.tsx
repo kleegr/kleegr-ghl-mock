@@ -91,11 +91,12 @@ function Trades({ way }: { way: 'wall' | 'row' }) {
 }
 
 /** Always there, at the bottom: what he can take home. The code is for his phone, a press opens the same on the screen. */
-function Free({ h }: { h: number }) {
+function Free({ h, sign }: { h: number; /** where Kleegr's name stands nowhere else */ sign?: boolean }) {
   const go = useNavigate();
   return (
-    <button type="button" data-tour="free" onClick={() => go('/free-demo')} className="flex items-center gap-7 bg-[#101828] px-9 text-left text-white" style={{ left: 0, bottom: 0, width: 1080, height: h }}>
-      <span className="min-w-0 flex-1"><span className="block text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">Book your free demo, get a $1,000 credit.</span><span className="mt-1.5 block text-[21px] leading-7 text-[#cbd2e0]">And you&apos;re in the raffle: a free interview with the influencer of your choice.</span></span>
+    <button type="button" data-tour="free" onClick={() => go('/free-demo')} className="flex items-center gap-7 bg-[#101828] px-8 text-left text-white" style={{ left: 0, bottom: 0, width: 1080, height: h }}>
+      {sign && <img src={logo} alt="Kleegr" className="h-[62px] shrink-0 brightness-0 invert" />}
+      <span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[35px] font-semibold leading-[42px] tracking-[-0.02em]">Book your free demo, get a $1,000 credit.</span><span className="mt-1.5 block text-[21px] leading-7 text-[#cbd2e0]">And you&apos;re in the raffle: a free interview with the influencer of your choice.</span></span>
       <span className="shrink-0 rounded-xl bg-white p-0.5"><QrArt words="https://kleegr.com/show" size={h - 28} /></span>
     </button>);
 }
@@ -156,14 +157,14 @@ function Six({ open }: { open: boolean }) {
   if (open) return <>
     <header data-ai style={{ left: 12, top: 0, width: 1056, height: 246 }} className="flex items-center gap-1"><Voice size={240} /><div><h1 className="big text-[98px] leading-[100px]">What do you do?</h1><p className="mt-3 text-[33px] font-medium leading-10 text-ink-muted">{plays ? 'Press it, or just say it.' : a.ears ? 'Say it, I\'m listening.' : 'Press it, or just say it.'}</p></div></header>
     <div style={{ left: 24, top: 246, width: 1032, height: 470 }}><Trades way="wall" /></div>
-    <Free h={140} />
+    <Free h={140} sign />
   </>;
   return <>
     <header data-ai style={{ left: 12, top: 0, width: 1044, height: 362 }} className="flex items-center gap-4" aria-live="polite"><div className="flex w-[262px] shrink-0 flex-col items-center"><Voice size={236} /><button type="button" onClick={() => useTall.setState({ wall: true })} className="-mt-1 flex h-[60px] items-center gap-2.5 whitespace-nowrap rounded-full bg-brand px-6 text-[23px] font-semibold text-white" title={business}><I size={26} />{x?.short ?? business}<ChevronDown size={24} /></button></div>
       <div className="flex min-w-0 flex-1 flex-col"><p className="line-clamp-1 text-[25px] leading-8 text-ink-gray">{a.heard}</p>
         <p className="mt-2 line-clamp-3 min-h-[156px] text-[44px] font-semibold leading-[52px] tracking-[-0.02em]">{a.line}</p>
         <div className="mt-3 flex min-h-[60px] flex-wrap items-start gap-3">{a.taps.map((y) => <Tap key={y} x={y} t={a.t} />)}</div></div></header>
-    <Free h={140} />
+    <Free h={140} sign />
   </>;
 }
 
