@@ -19,7 +19,7 @@ export function MobileApp() {
   usePagePath('Branded Mobile App');
   const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), portal = useStore((s) => s.portal), write = useStore((s) => s.write), app = useApp();
   const name = app.name || account.name, color = app.color || account.color, people = portal.map((p) => contacts.find((c) => c.id === p.contactId)).filter((c) => c !== undefined);
-  const [who, setWho] = useState<ID>(''), person = people.find((c) => c.id === who) ?? people[0] ?? contacts[0];
+  const [who, setWho] = useState<ID>(''), invoices = useStore((s) => s.invoices), owes = (id: ID) => invoices.filter((v) => v.contactId === id && v.status !== 'draft' && v.status !== 'paid').length, person = people.find((c) => c.id === who) ?? [...people].sort((a, b) => owes(b.id) - owes(a.id))[0] ?? contacts[0];
   const steps = [{ name: 'Name and icon', done: true }, { name: 'Colors', done: true }, { name: 'Sent to the app stores', done: !!app.sentAt }];
   const tell = () => { people.forEach((c) => write(c.id, `Hi ${c.firstName}, ${account.name} has an app now. Your bills, papers and appointments are in it: ${account.website}/app`, { channel: 'sms' })); say(`${people.length} customers got the link`); };
   return (
