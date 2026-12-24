@@ -20,7 +20,8 @@ export interface Options { trade?: (does: string) => string | undefined; fresh: 
 /** What stands on the card when the voice can't be reached. The only ready sentences in here. */
 const WHY: Record<string, string> = { mic: 'The microphone is closed. Allow it, then press again.', off: "The voice isn't on right now. Everything here works by hand.", device: "The voice isn't on right now. Everything here works by hand.", day: "That's all the talking for today. Everything here works by hand.", money: "The voice isn't on right now. Everything here works by hand.", voice: "The voice didn't come. Press once more.", net: 'The line is slow. Press once more.' };
 /** Nobody talks and nobody presses: after this the line closes, and after the second one the next person can come. */
-const QUIET = 40_000, LEFT = 60_000;
+const QUIET = 40_000, LEFT = 100_000; // at the booth the show asks "Still there?" after a minute and starts over (src/show), this one is only behind it
+
 /** He tells what goes wrong by him. */
 const TROUBLE = /\b(nobody|no one|never|forgets?|forgot|miss(es|ed)?|late|cancels?|cancell?ed|lost|loses?|chas(e|ing)|headache|problem|trouble|mess|doesn't|don't (come|call|pay|answer|know|show)|can't|waits?|waiting|no idea|at night|all day|drives? me)\b/i;
 /** Commands that only one trade has, by the first part of their name. */

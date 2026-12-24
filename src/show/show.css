@@ -1,0 +1,7 @@
+.show-card { opacity: 0; transition: opacity .34s ease; }
+.show-card-on { opacity: 1; }
+.show-dot { animation: show-dot 1.6s ease-in-out infinite; }
+.show-line { animation: show-in .5s ease both; }
+@keyframes show-dot { 50% { transform: scale(1.7); opacity: .45; } }
+@keyframes show-in { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .show-dot, .show-line { animation: none; } .show-card { transition: none; } }
