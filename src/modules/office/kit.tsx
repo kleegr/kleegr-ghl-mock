@@ -63,12 +63,12 @@ export function Pill({ tone = 'gray', children }: { tone?: Tone; children: React
 export interface Col<T> { head: string; cell: (row: T) => ReactNode; right?: boolean; wide?: boolean; hide?: 'sm' | 'md' | 'lg' }
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
 export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'Nothing here yet.', menu, step = 10 }: { rows: T[]; cols: Col<T>[]; onRow?: (row: T) => void; empty?: ReactNode; menu?: (row: T) => MenuItem[]; step?: number }) {
-  const [page, setPage] = useState(0), pages = Math.max(1, Math.ceil(rows.length / step)), at = Math.min(page, pages - 1), shown = rows.slice(at * step, at * step + step);
-  return (
+  const [page, setPage] = useState(0), [size, setSize] = useState(step), pages = Math.max(1, Math.ceil(rows.length / size)), at = Math.min(page, pages - 1), shown = rows.slice(at * size, at * size + size), sizes = Array.from(new Set([step, 10, 20, 50])).sort((a, b) => a - b), move = 'h-8 rounded border border-line bg-surface px-2.5 font-medium text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle disabled:hover:bg-surface';
+  return (<div>
     <div className="overflow-hidden rounded-lg border border-line bg-surface">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
-          <thead><tr className="h-9 bg-surface-sunken text-13 text-ink-muted">{cols.map((c) => <th key={c.head} className={cx('whitespace-nowrap px-4 font-medium', c.right && 'text-right', c.wide && 'w-[40%]', c.hide && HIDE[c.hide])}>{c.head}</th>)}{menu && <th className="w-12" aria-label="More" />}</tr></thead>
+          <thead><tr className="h-[42px] bg-surface-sunken text-sm text-ink-strong [&>th+th]:border-l [&>th]:border-line">{cols.map((c) => <th key={c.head} className={cx('whitespace-nowrap px-4 font-semibold', c.right && 'text-right', c.wide && 'w-[40%]', c.hide && HIDE[c.hide])}>{c.head}</th>)}{menu && <th className="w-12" aria-label="More" />}</tr></thead>
           <tbody>
             {shown.map((r) => (
               <tr key={r.id} data-id={r.id} onClick={onRow ? () => onRow(r) : undefined} className={cx('border-t border-line text-ink', onRow && 'cursor-pointer hover:bg-surface-sunken')}>
@@ -80,13 +80,12 @@ export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'No
         </table>
       </div>
       {!rows.length && <div className="border-t border-line px-4 py-14 text-center text-sm text-ink-gray">{empty}</div>}
-      {rows.length > step && (
-        <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-13 text-ink-muted">
-          <span>{at * step + 1} to {Math.min(rows.length, (at + 1) * step)} of {rows.length}</span>
-          <span className="flex items-center gap-1.5">
-            <button type="button" disabled={!at} onClick={() => setPage(at - 1)} className="h-8 rounded-md border border-line-strong px-2.5 font-medium disabled:opacity-40">Previous</button>
-            <button type="button" disabled={at >= pages - 1} onClick={() => setPage(at + 1)} className="h-8 rounded-md border border-line-strong px-2.5 font-medium disabled:opacity-40">Next</button>
-          </span>
+    </div>
+      {!!rows.length && (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5 text-13 text-ink-strong">
+          <span>Rows per page</span><select aria-label="Rows per page" value={size} onChange={(e) => { setSize(+e.target.value); setPage(0); }} className="h-8 rounded border border-line-strong bg-surface px-1.5 text-sm">{sizes.map((n) => <option key={n}>{n}</option>)}</select>
+          <span>{at * size + 1} - {Math.min(rows.length, (at + 1) * size)} of {rows.length}</span>
+          <button type="button" disabled={!at} onClick={() => setPage(at - 1)} className={move}>Previous</button><span className="grid h-8 min-w-8 place-items-center rounded border border-brand px-2 font-medium text-brand-link">{at + 1}</span><button type="button" disabled={at >= pages - 1} onClick={() => setPage(at + 1)} className={move}>Next</button>
         </div>
       )}
     </div>

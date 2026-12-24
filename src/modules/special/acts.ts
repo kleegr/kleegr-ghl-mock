@@ -30,7 +30,7 @@ export const seatsOf = (no: string) => rows('seats').filter((s) => String(s.Orde
 const asking = { order: '' };
 /** One text to everybody who fits and is free. Their phones come up side by side, he takes the one he wants. */
 export function askWhoCan(no: string, only?: ID[], most = 8): number {
-  const o = order(no); if (!o) return 0; const ids = (only ?? whoFits(no).map((x) => x.contactId)).slice(0, most); if (!ids.length) return 0;
+  const o = order(no); if (!o) return 0; const had = new Set(seatsOf(no).filter((x) => x.Said === 'Asked').map((x) => String(x.Worker))), ids = (only ?? whoFits(no).map((x) => x.contactId).filter((id) => !had.has(id))).slice(0, most); if (!ids.length) return 0;
   asking.order = String(no); ids.forEach((id) => setSeat(no, id, 'Asked'));
   askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?'); return ids.length;
 }

@@ -57,15 +57,15 @@ export function People() {
   // a call goes first: the eight phones make room, and wait behind their button
   useEffect(() => { if (call) setAside(true); }, [!!call]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!many?.taken) return; const t = setTimeout(() => { if (useLive.getState().crowd?.taken === many.taken) useLive.getState().closeCrowd(); }, 7000); return () => clearTimeout(t); }, [many?.taken]);
+  // the page changes its size when a phone comes or goes: never while his finger is on the way to a button
+  const moved = useRef(-1e4); useEffect(() => { const f = () => { moved.current = performance.now(); }, on = ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const; on.forEach((e) => window.addEventListener(e, f, { passive: true })); return () => on.forEach((e) => window.removeEventListener(e, f)); }, []);
   // the page makes room
   useLayoutEffect(() => { const e = box.current; if (!e || !below) { setHigh(0); return; } const read = () => setHigh(e.offsetHeight); read(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(read); o.observe(e); return () => o.disconnect(); }, [below, !crowd]);
-  useLayoutEffect(() => { const r = document.getElementById('root'); if (!r) return; r.style.setProperty('--kl-right', room ? `${wideBy}px` : '0px'); r.style.setProperty('--kl-below', below && high ? `${high + 24}px` : '0px'); }, [room, wideBy, below, high]);
+  useLayoutEffect(() => { const r = document.getElementById('root'); if (!r) return; let t: ReturnType<typeof setTimeout>, n = 0; const put = () => { if (performance.now() - moved.current < 350 && n++ < 10) { t = setTimeout(put, 120); return; } r.style.setProperty('--kl-right', room ? `${wideBy}px` : '0px'); r.style.setProperty('--kl-below', below && high ? `${high + 24}px` : '0px'); }; put(); return () => clearTimeout(t); }, [room, wideBy, below, high]);
   useLayoutEffect(() => { if (out && !crowd && !tall && !room) setAt(spot(W, H, w + (call ? 340 : 0), 620 * size + 40, edge && edge + w + (call ? 340 : 0) + 24 < W ? edge + 12 : 12)); }, [out, !crowd, tall, room, W, H, edge, !call, phone?.n, pathname]);
-  // read, and nothing more is coming: it steps aside
-  if (call && phone) called.current = phone.n; const wait = called.current === phone?.n ? 3500 : tall || room ? 10_000 : at.over ? 5000 : 7000;
-  // the page gets wider when the phone goes: never while his finger is on the way to a button
-  const moved = useRef(0); useEffect(() => { const f = () => { moved.current = performance.now(); }, on = ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const; on.forEach((e) => window.addEventListener(e, f, { passive: true })); return () => on.forEach((e) => window.removeEventListener(e, f)); }, []);
-  useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId) || performance.now() - moved.current < 3000) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
+  // read, and nothing more is coming: it steps aside. Has it a place of its own, it covers nothing and stays: it goes with the page, or when nobody has touched anything for a while
+  if (call && phone) called.current = phone.n; const place = tall || room, wait = place ? 20_000 : called.current === phone?.n ? 3500 : at.over ? 5000 : 7000;
+  useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId) || performance.now() - moved.current < (place ? 40_000 : 3000)) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
   const name = who ? `${who.firstName} ${who.lastName}`.trim() : '', wrap = below ? { left: 0, right: panel, bottom: 12, justifyContent: 'center' } : room ? { right: 16, bottom: 0, top: 0, alignItems: 'center' } : { right: out && !own ? at.right : edge + 12, bottom: !out && !own && pathname === '/whatsapp' ? 84 : 12 };
   return (
     <>

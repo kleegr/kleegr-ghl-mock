@@ -46,5 +46,7 @@ function follow() {
     if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => go(v.id));
   });
   onAnswer(({ contactId }) => { const l = hears.get(contactId); if (l) { hears.delete(contactId); setTimeout(() => run(l), 2600); } });
-  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken); crowd = null; setTimeout(() => run(l), 0); } });
+  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken); crowd = null; setTimeout(() => run(l), 0); }
+    // everybody who said yes can come, not only one
+    if (crowd && c?.every && c.said !== was.crowd?.said) for (const id of crowd.ids) if (c.said[id] === 'yes' && was.crowd?.said[id] !== 'yes') { const l = fill(crowd.then, id); setTimeout(() => run(l), 900); } });
 }

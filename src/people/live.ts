@@ -19,7 +19,7 @@ export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
 /** The page behind a link on his phone. step: 0 = open, 1 = pressed, 2 = done. */
 export interface Sheet { kind: Deed['do']; id: ID; step: 0 | 1 | 2; pick?: number }
-export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** It's for a place on this order: whoever gets it is put on. */ order?: string; /** An automation asked them: it says what happens for the one who gets it. */ rule?: ID }
+export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** An apartment to look at: everybody who wants to can come, nobody gets "it's filled". */ every?: boolean; /** It's for a place on this order: whoever gets it is put on. */ order?: string; /** An automation asked them: it says what happens for the one who gets it. */ rule?: ID }
 
 interface LiveState {
   /** The phone that stands on the screen. n goes up with everything that happens on it. */
@@ -139,26 +139,36 @@ const still = (m: Message) => S().messages.some((x) => x.id === m.id);
 // ── one text to many ──────────────────────────────────────────────────────
 type Kind = [Crowd['said'][ID] | '', number, string[]];
 /** Eight people, eight ways to answer. ms = how long each one takes. */
-const WAYS: Kind[] = [
-  ['yes', 2600, ['yes i can', 'yes']], ['asks', 4400, ['who is this?']], ['maybe', 6200, ['only after 10, is that ok?', 'I can, but only until 3']], ['no', 7600, ['can\'t, sorry', 'not this time, sorry']],
-  ['', 0, []], ['yes', 10_400, ['Yes, gladly! Thank you for thinking of me.', 'Yes! Send me the address please.']], ['asks', 12_600, ['how much is it?', 'for how long?']], ['yes', 17_000, ['just saw this, is it still open?', 'I can if you still need somebody']],
-];
+type Way = Crowd['said'][ID] | '';
+const STEPS: [Way, number][] = [['yes', 2600], ['asks', 4400], ['maybe', 6200], ['no', 7600], ['', 0], ['yes', 10_400], ['asks', 12_600], ['yes', 17_000]];
+/** What they were asked decides how they talk: a shift, an apartment to look at, or a place that's free. */
+type Ask = 'work' | 'view' | 'slot';
+export const askOf = (words: string): Ask => (/want to see it|come and (see|look)|see it (today|tomorrow|on|this)|\b(apartment|bedrooms?|house)\b.*\b(see|look|free)\b/i.test(words) ? 'view' : /shift|work\b|worker|loading|packing|kitchen|forklift|front desk|\bcan you\?|help (us )?out|cover for/i.test(words) ? 'work' : 'slot');
+const TALK: Record<Ask, Record<Exclude<Way, ''>, string[]> & { late: string[] }> = {
+  work: { yes: ['yes i can', 'Yes, gladly! Thank you for thinking of me.', 'Yes! Send me the address please.'], asks: ['who is this?', 'how much is it?', 'for how long?'], maybe: ['only after 10, is that ok?', 'I can, but only until 3'], no: ['can\'t, sorry', 'not this time, sorry'], late: ['just saw this, is it still open?', 'I can if you still need somebody'] },
+  view: { yes: ['Yes! We\'d love to see it.', 'yes, we\'ll be there', 'Yes please. Can I bring my mother?'], asks: ['which floor is it?', 'is the heat in the rent?', 'when can we move in?'], maybe: ['We can only come at 7, is that ok?', 'yes, but ten minutes later is better'], no: ['we found something already, thank you', 'too small for us, thanks'], late: ['just saw this, can we still come?', 'Yes! Sorry, I was driving.'] },
+  slot: { yes: ['yes, I\'ll take it!', 'Yes please, put me in.', 'yes that\'s perfect'], asks: ['how much is it?', 'how long does it take?'], maybe: ['only after 10, is that ok?', 'can it be half an hour later?'], no: ['can\'t that day, sorry', 'not this time, thank you'], late: ['just saw this, is it still free?', 'Is it still open? I\'d take it.'] },
+};
 function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
-  const [kind, ms, ways] = WAYS[crowd.ids.indexOf(id) % WAYS.length], back = S().plan.askBack, l = kind === 'asks' && back?.length ? [back[crowd.ids.indexOf(id) % back.length]] : ways; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
-  const day = timesIn(m.body)[0]?.split(/[ ,]/)[0], plain = kind === 'no' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
+  const at = crowd.ids.indexOf(id), [kind, ms] = STEPS[at % STEPS.length], sort = askOf(m.body), ways = kind ? (at % 8 === 7 ? TALK[sort].late : at % 8 === 5 ? TALK[sort].yes.slice(1) : at % 8 === 0 ? TALK[sort].yes.slice(0, 1) : TALK[sort][kind]) : [], back = sort === 'view' ? undefined : S().plan.askBack, l = kind === 'asks' && back?.length ? [back[at % back.length]] : ways; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
+  const day = m.body.match(/\b(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday)\b/i)?.[0], plain = kind === 'no' && sort !== 'view' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
   const words = better({ who: personOf(c), kind: 'message', channel: m.channel, words: m.body, talk: [], about: { yes: 'he can', maybe: 'he can, with a condition', no: 'he can\'t', asks: 'he asks something back first' }[kind], plain, business: { name: S().account.name, trade: S().account.trade } }, 2200);
   later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));
 }
 /** One text to several people. They answer one after the other, each like himself. {first} is filled in. */
 export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string, order?: string) {
-  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {}, order } });
+  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {}, order, every: askOf(words) === 'view' } });
   l.forEach((id) => { const m = S().write(id, words.replace(/\{\w*first\w*\}/g, contact(id)!.firstName || contact(id)!.lastName), { channel, auto }); if (m) asked.add(m.id); if (order) setSeat(order, id, 'Asked'); });
 }
-/** He takes one of them. The others who answered hear that it's filled. */
-export function takeOne(id: ID, yes?: string, others = 'It\'s filled, thank you for answering. Next time!') {
-  const c = L().crowd, p = contact(id); if (!c || !p) return; useLive.setState({ crowd: { ...c, taken: id } }); if (c.rule) { c.ids.forEach((x) => { if (x !== id) drop(x); }); S().takeFromCrowd(c.rule, id); if (c.order) setSeat(c.order, id, 'Yes'); return; }
+/** "a shift tomorrow, 7:00 to 3:30, at Lakeside" out of the text they got: whoever is taken hears where and when. */
+const whenOf = (words: string) => words.match(/\b(today|tomorrow|(?:on )?(?:sunday|monday|tuesday|wednesday|thursday|friday))\b(?:(?!\. |\? |\?$|\.$).)*/i)?.[0].replace(/[.,?! ]+$/, '');
+/** He takes one of them. The others who answered hear that it's gone, and nobody hears it twice. */
+export function takeOne(id: ID, yes?: string, others?: string) {
+  const c = L().crowd, p = contact(id); if (!c || !p || c.taken) return; if (c.every) { useLive.setState({ crowd: { ...c, said: { ...c.said, [id]: 'yes' } } }); return; }
+  useLive.setState({ crowd: { ...c, taken: id } }); if (c.rule) { c.ids.forEach((x) => { if (x !== id) drop(x); }); S().takeFromCrowd(c.rule, id); if (c.order) setSeat(c.order, id, 'Yes'); return; }
+  const work = askOf(c.words) === 'work', when = whenOf(c.words), name = p.firstName || p.lastName;
   c.ids.forEach((x) => { if (x !== id) drop(x); if (c.order) setSeat(c.order, x, x === id ? 'Yes' : 'No'); });
-  S().write(id, yes ?? `You're in, ${p.firstName || p.lastName}. Thank you!`, { channel: c.channel }); c.ids.filter((x) => x !== id && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others, { channel: c.channel, auto: 'It\'s filled' }));
+  S().write(id, yes ?? (when ? `You're in, ${name}: ${when}. Thank you!` : `You're in, ${name}. Thank you!`), { channel: c.channel }); c.ids.filter((x) => x !== id && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others ?? (work ? 'It\'s filled, thank you for answering. Next time!' : 'Somebody was a minute faster, sorry! You\'re the first one we ask next time.'), { channel: c.channel, auto: 'It\'s filled' }));
 }
 
 // ── the visitor himself ───────────────────────────────────────────────────
