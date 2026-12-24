@@ -7,6 +7,7 @@
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
+import { baseFor, baseOf } from '@/store/ai';
 import { ROBOT, declines, withUs } from '@/data/answers';
 import { helloIn, isOurs } from '@/data/hello';
 import { either, timesIn } from './times';
@@ -277,19 +278,20 @@ export function hourIn(n: Notes, said: string): { at?: number; else: string } {
 }
 /** What a real voice has to know, out of the same head. */
 export function deskRole(): string {
-  const s = S(), d = deskNow(), a = s.voiceAgents.find((x) => x.published) ?? s.voiceAgents[0], two = free(0), who = boss(), hrs = s.account.hours.map((h, i) => `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]} ${h ? `${Math.floor(h[0] / 60)}:${String(h[0] % 60).padStart(2, '0')} to ${Math.floor(h[1] / 60)}:${String(h[1] % 60).padStart(2, '0')}` : 'closed'}`).join(', ');
+  const s = S(), d = deskNow(), a = s.voiceAgents.find((x) => x.published) ?? s.voiceAgents[0], base = baseFor(s, a) /* only what she's allowed to know */, two = free(0), who = boss(), hrs = s.account.hours.map((h, i) => `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]} ${h ? `${Math.floor(h[0] / 60)}:${String(h[0] % 60).padStart(2, '0')} to ${Math.floor(h[1] / 60)}:${String(h[1] % 60).padStart(2, '0')}` : 'closed'}`).join(', ');
   return [`You pick up the phone at ${s.account.name} (${s.account.trade}). ${a?.job ?? ''}`, 'You are the office\'s AI. Two short sentences at most, one question at a time, then you wait. Calm and friendly, never like a script. No lists, no letters or numbers in front.',
     '"Are you a robot?" in any words, also rude ones: "Yes, I\'m the office\'s AI", friendly, and in the same breath on with his thing. You never say you\'re a person.',
     ...d.topics.filter((x) => x !== GAS).map((x) => `${typeof x.title === 'string' ? x.title : x.re.source.replace(/\\b|[\^$?()\\]/g, '').split('|').slice(0, 6).join(', ')}: ${typeof x.say === 'string' ? `say "${x.say}" ` : ''}${x.asks?.length ? `ask ${x.asks.map(([, q]) => `"${q}"`).join(', then ')}. ` : ''}${x.then === 'time' ? 'Then offer two free hours.' : `Then: "${typeof x.end === 'string' ? x.end : 'You hear from us today.'}"`}`),
     'He smells gas or burning, sees smoke or fire: "Go outside now and call 911. Nothing else first." Nothing else, and no hour.',
     'He calls about something he has here already (an order, a job, a visit, a bill, a policy, an apartment): never offer him an hour. Say back what he wants in one sentence, "I\'m writing it down, and the office answers you today."',
+    'He wants more people on an order, or fewer: say both numbers, "Two more for Monday, seven in all. I\'m writing it down, and the office says yes today." No number yet: only "How many more for Monday?"',
     ...(d.noPrice ? [`You never say a price: "${who} says that after a look at it." The second time: "Nice try."`] : [`Prices only from this list: ${s.products.slice(0, 12).map((p) => `${p.name}${p.price ? ` $${p.price}` : ' free'}`).join('; ')}. Anything else: "${who} says that himself, and you hear it today."`]),
     ...(d.never ?? []).map(([, say]) => `Never answer that, say instead: "${say.replace(/BOSS/g, who)}"`), ...(a?.rules ?? []),
     `He wants a person, somebody real: "Sure. I'm telling ${office()}, and you get a call in a few minutes. What should I say it's about?" No talking him out of it.`,
     `He wants ${who}: "${who} is on a job. Should I have ${who} call you at ${backAt()}, or can I help?" He's angry: say sorry once, "It goes to ${who} now, on top." He's joking: one dry sentence, then back to it. Another language: "English is easier for me. Should somebody call you back?"`,
     `Free hours: ${s.freeTimes(s.calendars[0]?.id, 6, 45, 3).map(spoken).join('; ')}. Offer first: ${offer(two)}. When he takes one, say "You're in for" and exactly that hour, "You'll get a text." and hand it over.`,
     `Hours: ${hrs}. Friday afternoon and Saturday nobody comes and nobody picks up a tool: "We're closed then. ${cap(s.freeTimes(s.calendars[0]?.id, 40, 45, 1).map((x) => new Date(x)).find((x) => x.getDay() === 0) ? 'Sunday' : 'The next day')} at nine?"`,
-    ...s.knowledge.filter((k) => !d.noPrice || !/\$\d/.test(k.a)).slice(0, 12).map((k) => `${k.q} ${k.a}`), 'Something you don\'t know: say it once, "I\'m writing it down, and you hear it today." Never make anything up.', 'After eight turns, or when everything is said: one friendly sentence, "Have a good day", and hang up.'].filter(Boolean).join('\n');
+    ...s.knowledge.filter((k) => !base || baseOf(k) === base).filter((k) => !d.noPrice || !/\$\d/.test(k.a)).slice(0, 12).map((k) => `${k.q} ${k.a}`), 'Something you don\'t know: say it once, "I\'m writing it down, and you hear it today." Never make anything up.', 'After eight turns, or when everything is said: one friendly sentence, "Have a good day", and hang up.'].filter(Boolean).join('\n');
 }
 /** What a customer says to her questions, when we only listen: always the same for the same man. */
 export function hisAnswer(id: ID, line: string): string | undefined {
