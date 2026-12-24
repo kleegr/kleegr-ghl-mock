@@ -46,7 +46,7 @@ export function came(r: Result, n: number): string {
 
 type Kind = 'SQL' | 'SAY' | 'POINT' | 'SHOW' | 'DO' | 'NEXT';
 function lines(text: string): { k: Kind; t: string }[] {
-  const out: { k: Kind; t: string }[] = []; for (const raw of text.split('\n')) { const l = raw.trim(); if (!l || /^```/.test(l)) continue; const m = l.match(/^[\s*#>-]*(SQL|SAY|POINT|SHOW|DO|NEXT)\**\s*:\**\s*(.*)$/i); if (m) out.push({ k: m[1].toUpperCase() as Kind, t: m[2].trim() }); else if (out.length && out[out.length - 1].k === 'SQL') out[out.length - 1].t += ` ${l}`; }
+  const out: { k: Kind; t: string }[] = []; for (const raw of text.replace(/([^\n])\b(SQL|SAY|POINT|SHOW|DO|NEXT):\s/g, '$1\n$2: ').split('\n')) { const l = raw.trim(); if (!l || /^```/.test(l)) continue; const m = l.match(/^[\s*#>-]*(SQL|SAY|POINT|SHOW|DO|NEXT)\**\s*:\**\s*(.*)$/i); if (m) out.push({ k: m[1].toUpperCase() as Kind, t: m[2].trim() }); else if (out.length && out[out.length - 1].k === 'SQL') out[out.length - 1].t += ` ${l}`; }
   return out;
 }
 const tidy = (t: string) => t.replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim();
@@ -88,8 +88,9 @@ export async function askHead(words: string, o: HeadOptions): Promise<Told> {
     const now = `${moment(s)}\n\nTHE TALK BEFORE\n${talk || '(nothing yet)'}\n\nHE WRITES NOW: """${words}"""${got.length ? `\n\nWHAT CAME OUT\n${out}` : ''}${why ? `\n\n${why}` : ''}${got.length ? round >= 3 ? '\n\nAnswer now, no SQL any more.' : '' : '\n\nFirst look it up with SQL, if it\'s about his business.'}`;
     const a = lines((await ask(now, { kind: 'ask', list, first: 12_000, all: 26_000, signal: o.signal })).text), q = a.filter((l) => l.k === 'SQL').slice(0, 5); why = '';
     if (q.length && round < 4) {
-      const mine = q.map((l) => { const sql = l.t.replace(/;\s*$/, ''); try { return { sql, r: run(sql, tables) }; } catch (e) { return { sql, why: (e as Error).message.slice(0, 400) }; } }), names = [...new Set(mine.flatMap((g) => (g.r ? tables.filter((t) => new RegExp(`\\b(from|join)\\s+"?${t.key}\\b`, 'i').test(g.sql)).map((t) => t.name) : [])))];
-      if (names.length) o.onLook?.(`Looking in ${names.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' and $1')}`); got.push(...mine); looked.push(...mine.map((g) => `${g.sql}  >  ${g.r ? g.r.rows.length : g.why}`)); if (round < 3 || !a.some((l) => l.k === 'SAY')) continue;
+      const fresh = [...new Set(q.map((l) => l.t.replace(/[;\s]*(#[^']*)?$/, '')))].filter((x) => !got.some((g) => g.r && g.sql === x)); if (!fresh.length && !a.some((l) => l.k === 'SAY')) { why = 'All of that stands above already. Answer now with SAY.'; continue; }
+      const mine = fresh.map((sql) => { try { return { sql, r: run(sql, tables) }; } catch (e) { return { sql, why: (e as Error).message.slice(0, 400) }; } }), names = [...new Set(mine.flatMap((g) => (g.r ? tables.filter((t) => new RegExp(`\\b(from|join)\\s+"?${t.key}\\b`, 'i').test(g.sql)).map((t) => t.name) : [])))];
+      if (names.length) o.onLook?.(`Looking in ${names.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' and $1')}`); got.push(...mine); looked.push(...mine.map((g) => `${g.sql}  >  ${g.r ? g.r.rows.length : g.why}`)); if ((round < 3 && mine.length) || !a.some((l) => l.k === 'SAY')) continue;
     }
     let say = a.filter((l) => l.k === 'SAY').map((l) => tidy(l.t)).join(' '), points = a.filter((l) => l.k === 'POINT').map((l) => tidy(l.t)).slice(0, 4); const doing = a.filter((l) => l.k === 'DO').map((l) => deedOf(l.t, s, all)), bad = doing.filter((d): d is string => typeof d === 'string'), deeds = doing.filter((d): d is Deed => typeof d !== 'string').slice(0, 6);
     if (!say && !deeds.length) { why = 'Your last answer had no SAY line.'; looked.push('no SAY'); continue; } if (bad.length && round < 3) { why = `That DO doesn't work: ${bad.join('; ')}. Write your whole answer again.`; looked.push(why); continue; }
