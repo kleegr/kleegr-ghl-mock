@@ -13,8 +13,10 @@ import { callVoice, openVoice } from './voice';
 import { click, quiet, ring } from './sound';
 import { either, timesIn } from './times';
 import { withUs } from '@/data/answers';
+import { firstWords } from '@/data/hello';
 import { hellos, reasonsFor } from './reasons';
 import { sendsPaper } from './papers';
+import { isOpen } from './mine';
 import { deskNow, deskRole, follow, fresh, helloNow, hisAnswer, hourIn, moveCard, turn, type Notes } from './desk';
 
 export type By = /** the visitor himself, with his voice or his finger */ 'you' | /** our AI on the phone */ 'ai' | /** one of the office people */ 'office';
@@ -109,8 +111,13 @@ const oneOf = (x: string) => (/(ing|s|work|service|care|help)$/i.test(x) ? x : `
 export function sayable(): string[] {
   const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now || (c.by !== 'you' && !c.guest)) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
   if (c.menu) return s.phoneRules.menu.slice(0, 3).map((m) => `Press ${m.key}: ${m.words}`);
-  if (c.guest && !c.lines.some((l) => l.who === 'caller' && !/^Pressed \d/.test(l.text))) { const v = s.products.filter((x) => x.price).slice(0, 2), bill = /bill|pay|invoice/i.test(c.about); return bill ? ['How much do I still owe?', 'Did you get my payment?', 'Can somebody call me back?'] : [personOf(p).asks, v[0] ? `How much is ${oneOf(low(v[0].name.split(',')[0]))}?` : 'What does it cost?', 'How late are you open?']; }
-  if (c.guest) { const last = c.lines[c.lines.length - 1]?.text ?? '', two = timesIn(last); if (two.length > 1 && /\bor\b.*\?/.test(last)) { const day = two[0].match(/^(.+?) at /i)?.[1], up = (x: string) => x[0].toUpperCase() + x.slice(1); return [`${up(two[0])} is good.`, `${up(/^\d/.test(two[1]) && day ? `${day} at ${two[1]}` : two[1])} is better.`, 'Neither one. What else do you have?']; } const l = (['warm', 'careful', 'busy'] as const).map((manner) => wouldSay(c.contactId, last, 'call', { call: true, manner, said: saidBy('caller') })?.words).filter((x): x is string => !!x); return [...new Set(l.map(spokenWell))].slice(0, 3); }
+  // he's his own customer: what people say there, the price, the robot, and what fits to her last question
+  if (c.guest) {
+    const mine = saidBy('caller').filter((x) => !/^Pressed \d/.test(x)), asked = (re: RegExp) => mine.some((x) => re.test(x)), last = c.lines[c.lines.length - 1]?.text ?? '', two = c.desk && !c.desk.answered ? c.desk.offers : [], up = (x: string) => x[0].toUpperCase() + x.slice(1), more = [...(asked(/how much|cost/i) ? [] : ['How much, just about?']), ...(asked(/robot/i) ? [] : ['Are you a robot?']), ...(asked(/boss/i) ? [] : ['I want to talk to the boss.'])];
+    if (!mine.length) return [/bill|pay|invoice/i.test(c.about) ? 'I have a question about my bill.' : withUs(p.tags) || p.lastName ? spokenWell(personOf(p).asks) : firstWords(s.plan.kit, s.account.trade), 'How much, just about?', 'Are you a robot?'];
+    const fits = two.length ? [`${up(spoken(two[0]))} is good.`, ...(two[1] ? [`${up(spoken(two[1]))} is better.`] : []), asked(/saturday/i) ? 'Neither one. What else do you have?' : 'Can you come Saturday?'] : /anything else\?$/i.test(last) ? ['No, thank you.', ...more] : [/your name\?$/i.test(last) ? 'David Roth.' : hisAnswer(c.contactId, last), ...(asked(/how much|cost/i) && !asked(/under ten/i) ? ['Come on. Under ten thousand?'] : []), ...more];
+    return [...new Set(fits.filter((x): x is string => !!x && !mine.includes(x)))].slice(0, 3);
+  }
   const l = c.way === 'out' ? hellos(p, c.about) : []; if (n === 0) return l.length ? l.map((x) => x.whole) : [`Hi ${p.firstName}, what can we do for you?`, 'Hi! One second, I\'m looking at your name here. Tell me.', 'Hi, thanks for calling. How can I help?'];
   // after that: what fits to what he just said, then the next thing on the list, then goodbye
   const said = c.lines[c.lines.length - 1]?.text ?? '', ours = withUs(p.tags), out: string[] = [], add = (x?: string) => { if (x && !out.includes(x) && !saidBy('us').includes(x)) out.push(x); };
@@ -184,7 +191,7 @@ const gist = (w: string) => { const x = w.replace(/^(hi|hello|hey|good (morning|
 /** What he reads two seconds after he hung up. Nothing, when the text went out while they talked or there's nothing to say. */
 function wroteAfter(c: LiveCall, p: Contact): string {
   const n = c.desk, hi = `Hi ${p.firstName || p.lastName || 'there'}`, us = S().account.name; if (c.booked) return c.texted ? '' : `${hi}, you're in for ${spoken(c.booked)}. See you then! ${us}`; if (!n?.title || n.told) return '';
-  if (n.said911) return `${hi}, go outside first, and call 911 if you didn't yet. Somebody from here calls you now. ${us}`; if (n.ask) return `${hi}, it's written down: ${low(n.title)}. The office answers you today. ${us}`;
+  if (n.said911) return `${hi}, go outside first, and call 911 if you didn't yet. Somebody from here calls you now. ${us}`; if (n.ask) return `${hi}, it's written ${/^about the /i.test(n.title) ? `on your ${n.title.slice(10)}` : `down: ${low(n.title)}`}. The office answers you today. ${us}`;
   return n.answered ? `${hi}, we have it: ${low(n.title)}. You hear from us today. ${us}` : `${hi}, we got cut off. It was about: ${low(n.title)}. Answer here, and we go on. ${us}`;
 }
 
@@ -198,7 +205,8 @@ function finish(why: string) {
   // he said he sends the new card: a moment after the call it's there. With a real voice we go by what was said
   if (p && c.state === 'talks' && (/^sends the new/.test(c.got ?? '') || (c.voice && lines.some((l) => l.who === 'us' && /card|insurance|paper/i.test(l.text)) && lines.some((l) => l.who === 'caller' && /\b(picture|photo|send)\b/i.test(l.text))))) sendsPaper(c.contactId, 'sms', 3800);
   const over: LiveCall = { ...c, did: [...c.did, ...(after ? ['Text went out'] : [])], lines, now: undefined, state: 'over', seconds, ended: why }; useCall.setState({ call: over, last: { ...over, summary, callId } });
-  setTimeout(() => { if (now()?.id === c.id) useCall.setState({ call: null, open: false }); }, c.desk?.ask ? 15000 : 4200);
+  // it goes away by itself, never under his finger, and never with a yes that still waits in it
+  const t0 = performance.now(), away = () => { if (now()?.id !== c.id) return; const ask = !c.guest && callId ? S().calls.find((x) => x.id === callId) : undefined, held = typeof document !== 'undefined' && !!document.querySelector('[data-tour="phone.call"]:hover,[data-tour="phone.bar"]:hover'); if ((held || (ask && isOpen(ask))) && performance.now() - t0 < 60_000) { setTimeout(away, 1500); return; } useCall.setState({ call: null, open: false }); }; setTimeout(away, 4200);
 }
 export const hangUp = () => { const c = now(); if (!c) return; if (c.state === 'over') { useCall.setState({ call: null }); return; } if (c.state === 'rings' && c.way === 'in' && !c.guest) finish('nobody'); else finish('hung up'); };
 export const mute = () => { const c = now(); if (c) { patch({ muted: !c.muted }); callVoice.now?.mic?.(c.muted); } };

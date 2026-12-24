@@ -12,6 +12,7 @@ import { ContactSheet } from '@/components/contact/ContactSheet';
 import { useGo } from '@/components/shell/useGo';
 import { dayYear } from '@/components/talk/channels';
 import { useFocus } from '@/utils/useFocus';
+import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
 import { saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
@@ -55,6 +56,8 @@ export function Opportunities() {
     if (kind === 'pipeline' && id) setPipelineId(id);
     if (kind === 'opportunity' && deal) { setPipelineId(deal.pipelineId); setOpen({ id }); }
   });
+  const lit = useLit((x) => x.card);
+  useEffect(() => { const o = lit && useStore.getState().opportunities.find((x) => x.id === lit); if (o) { setPart('opportunities'); setPipelineId(o.pipelineId); setListId(FIRST.id); setWords(''); setTable(false); setOpen(null); } }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
 
   if (!pipeline) return null;

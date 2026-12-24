@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Smartphone, Users, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
-import { CallWindow } from './CallWindow';
+import { CallBar, CallWindow } from './CallWindow';
 import { callIn, callOut, useCall } from './call';
 import { Crowd } from './Crowd';
+import { Follow } from './Follow';
 import { Phone } from './Phone';
 import { askMany, be, busy, guest, start, useLive } from './live';
 import { startStatuses } from './status';
@@ -14,7 +15,7 @@ import { people } from './think';
 import { openIndustry } from '@/store/industry';
 import { OwnPhone } from '@/modules/whatsapp/app/OwnPhone';
 
-const CSS = `#root{box-sizing:border-box;padding-right:var(--kl-right,0px);padding-bottom:var(--kl-below,0px);transition:padding .25s ease-out;background:#eef1f5}@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
+const CSS = `#root{box-sizing:border-box;padding-right:var(--kl-right,0px);padding-bottom:var(--kl-below,0px);transition:padding .25s ease-out;background:#eef1f5}@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}@keyframes kl-come{0%{transform:translateY(-14px) scale(.94);opacity:0;box-shadow:0 0 0 0 rgb(21 94 239/.5)}45%{transform:none;opacity:1;box-shadow:0 0 0 7px rgb(21 94 239/.28)}100%{box-shadow:inset 0 0 0 2px rgb(21 94 239)}}.kl-come{animation:kl-come .9s ease-out both}@keyframes kl-offer{0%{opacity:0;transform:scale(.92)}100%{opacity:1;transform:none}}.kl-offer{animation:kl-offer .35s ease-out both,kl-offer-on 1.3s ease-in-out .4s infinite alternate}@keyframes kl-offer-on{to{background-color:#d1e0ff}}@keyframes kl-fill{0%{transform:scaleY(.1);transform-origin:top;box-shadow:0 0 0 0 rgb(21 94 239/.6)}55%{transform:none;box-shadow:0 0 0 9px rgb(21 94 239/.25)}100%{transform:none;box-shadow:0 0 0 3px rgb(21 94 239/.55)}}.kl-fill{transform-origin:top;animation:kl-fill .8s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.kl-come,.kl-offer,.kl-fill{animation-duration:.01s}}@keyframes kl-drop{0%{transform:translateY(-120%);opacity:.4}60%{transform:translateY(5px);opacity:1}100%{transform:none}}.kl-drop{animation:kl-drop .45s cubic-bezier(.2,.8,.2,1) both}@keyframes kl-card{from{opacity:0;transform:translateY(6px)}}.kl-card{animation:kl-card .25s ease-out}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
 // The page build is the one we try things on.
 if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people, openIndustry } });
 
@@ -70,10 +71,12 @@ export function People() {
   return (
     <>
       <style>{CSS}</style>
+      <Follow />
+      {call?.guest && call.by === 'ai' && !tall && <Safe small name="call"><CallBar /></Safe>}
       {crowd && <div ref={box} className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd size={tall ? Math.min(1.25, (0.56 * H - 70) / 676) : undefined} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
       {!crowd && (call || own || (many && aside) || (phone && who && !stage)) && (
         <div ref={box} className="pointer-events-none fixed z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3" style={wrap}>
-          {call && !(call.wa && pathname === '/whatsapp') && <Safe small name="call"><CallWindow className="pointer-events-auto mb-2" /></Safe>}
+          {call && !(call.guest && call.by === 'ai' && !tall) && !(call.wa && pathname === '/whatsapp') && <Safe small name="call"><CallWindow className="pointer-events-auto mb-2" /></Safe>}
           {own && <div style={size === 1 ? undefined : { zoom: size }} className="flex max-h-full min-h-0"><Safe small name="phone"><OwnPhone /></Safe></div>}
           {out && (
             <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center" onPointerEnter={() => { over.current = true; }} onPointerLeave={() => { over.current = false; }}>
