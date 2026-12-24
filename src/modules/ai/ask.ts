@@ -28,11 +28,13 @@ const INVOICES = '/payments?tab=invoices', DEALS = '/opportunities';
 
 // ── counting: also used by the morning mail and by the assistant ──────────
 export const unpaid = (s: State) => s.invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').sort((a, b) => +new Date(a.issuedAt) - +new Date(b.issuedAt));
-/** Chats where the customer had the last word. Looked at from a moment: now, or eight in the morning. */
+/** "Perfect, thank you" doesn't wait for anything. */
+const CLOSED = (w: string) => !/[?]|please|can you|need|send me/i.test(w) && w.length < 70 && /^(ok|okay|perfect|great|good to know|got it|gone|found it|thanks|thank you)\b|thank(s| you)|lifesaver/i.test(w);
+/** Chats where the customer had the last word and still expects something. Looked at from a moment: now, or eight in the morning. */
 export function waiting(s: State, until = Date.now()) {
   const last = new Map<ID, State['messages'][number]>();
   for (const m of s.messages) { if (m.event || m.draft || +new Date(m.createdAt) > until) continue; const was = last.get(m.conversationId); if (!was || +new Date(m.createdAt) >= +new Date(was.createdAt)) last.set(m.conversationId, m); }
-  return s.conversations.flatMap((c) => { const m = last.get(c.id); return m && m.direction === 'inbound' && m.channel !== 'call' ? [{ talk: c, last: m }] : []; }).sort((a, b) => +new Date(a.last.createdAt) - +new Date(b.last.createdAt));
+  return s.conversations.flatMap((c) => { const m = last.get(c.id); return m && m.direction === 'inbound' && m.channel !== 'call' && !CLOSED(m.body) ? [{ talk: c, last: m }] : []; }).sort((a, b) => +new Date(a.last.createdAt) - +new Date(b.last.createdAt));
 }
 /** The other way round: we wrote last and nothing came back for a day. */
 export function silent(s: State) {
@@ -98,7 +100,7 @@ const TOPICS: Topic[] = [
       const day = startOfDay(Date.now()), a = onDay(s, day).filter((x) => +new Date(x.endTime) > Date.now()), w = waiting(s), late = s.tasks.filter((t) => t.status === 'open' && +new Date(t.dueDate) < Date.now()), o = unpaid(s).filter((v) => v.status === 'overdue'), miss = s.calls.filter((c) => c.direction === 'missed' && within(c.createdAt, { from: day, to: day + DAY, label: '' }));
       return { say: `${a.length ? `${n(a.length, 'appointment')} still to come today` : 'Nothing more on the calendar today'}, and ${n(w.length, 'customer')} ${w.length === 1 ? 'waits' : 'wait'} for an answer.`, lines: [a[0] ? `Next: ${nameOf(s, a[0].contactId)} at ${hour(a[0].startTime)}, ${low(a[0].title)}.` : '', w[0] ? `Waiting the longest: ${nameOf(s, w[0].talk.contactId)}, "${cut(w[0].last.body, 60)}"` : '', late.length ? `${n(late.length, 'to do')} ${late.length === 1 ? 'is' : 'are'} late. The first: ${late[0].title}.` : '', o.length ? `${usd(sum(o, (v) => v.total))} is past due, from ${n(new Set(o.map((v) => v.contactId)).size, 'customer')}.` : '', miss.length ? `${n(miss.length, 'call')} missed today.` : ''].filter(Boolean), open: { label: 'Open the inbox', path: '/conversations' }, next: ['Who\'s waiting for an answer?', 'What\'s free tomorrow?', 'Who owes me money?'] };
     } },
-  { id: 'how', says: [[/ how (was|were|did|is|are|has) (it|this|last|the|my|we|things|business|yesterday|today|our|your|go) /, 3], [/ (compare|compared) /, 4], [/ how (is|are|'s) (business|we doing|things) /, 5], [/ (and|than) last (week|month) /, 1], [/ (report|summary|overview|numbers) /, 3]],
+  { id: 'how', says: [[/ how (was|were|did|is|are|has) (it|this|last|the|my|we|things|business|yesterday|today|our|your|go) /, 3], [/ (compare|compared) /, 4], [/ how (the|this|my|our|last) .*(week|month|day|year) (was|is|went|goes|looks) /, 5], [/ how (is|are|'s) (business|we doing|things) /, 5], [/ (and|than) last (week|month) /, 1], [/ (report|summary|overview|numbers) /, 3]],
     run: (r, s) => {
       const span = r.span('back') ?? spanIn(' this week ')!, long = span.to - span.from, before: Span = { from: span.from - long, to: Math.min(span.from, Math.min(span.to, Date.now()) - long), label: 'before' };
       const count = (x: Span) => ({ money: sum(s.invoices.filter((v) => v.status === 'paid' && within(v.paidAt, x)), (v) => v.total), came: s.appointments.filter((a) => a.status === 'showed' && within(a.startTime, x)).length + s.visits.filter((v) => v.status === 'completed' && within(v.start, x)).length, fresh: s.contacts.filter((c) => within(c.createdAt, x)).length, missed: s.calls.filter((c) => c.direction === 'missed' && within(c.createdAt, x)).length }), a = count(span), b = count(before);
