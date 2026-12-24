@@ -58,7 +58,10 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     const i = Number(v.id.slice(5)) - 1, chat = chats[i]; if (!chat?.who) return v; const last = chat.ago === undefined ? +new Date(v.lastMessageAt) : hours(chat.ago); whose.set(v.id, id(chat.who)); moved.set(v.id, last - +new Date(v.lastMessageAt));
     return { ...v, contactId: id(chat.who), lastMessageAt: iso(last) };
   }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
-  const messages: Message[] = d.messages.map((m) => (moved.get(m.conversationId) ? { ...m, createdAt: iso(weekday(+new Date(m.createdAt) + moved.get(m.conversationId)!)) } : m));
+  const messages: Message[] = d.messages.map((m) => {
+    const by = moved.get(m.conversationId); if (by === undefined) return m; const n = Number(m.id.split('_').pop()), chat = chats[Number(m.conversationId.slice(5)) - 1], long = chat?.earlier?.[n];
+    return { ...m, createdAt: iso(weekday(long === undefined ? +new Date(m.createdAt) + by : hours((chat.ago ?? 0) + long))) };
+  });
 
   // ── WhatsApp: the group of the team, Status, ready answers ─────────────
   const group = conversations.find((c) => c.id === 'conv_group'); if (group) { group.group = { name: k.group.name, members: Array.from(new Set(k.group.words.map(([w]) => d.users[w]?.name ?? me.owner))) }; let n = 0; const t0 = hours(1.6); messages.forEach((m, i) => { if (m.conversationId !== 'conv_group') return; const x = k.group.words[n]; messages[i] = { ...m, body: x?.[1] ?? m.body, from: d.users[x?.[0] ?? 1]?.name ?? m.from, createdAt: iso(t0 - (k.group.words.length - n++) * 4 * MIN) }; }); group.lastMessageAt = iso(t0 - 4 * MIN); }

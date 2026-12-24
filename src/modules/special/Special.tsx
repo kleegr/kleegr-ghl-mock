@@ -11,9 +11,9 @@ import { Phases } from './Phases';
 import { Shifts } from './Shifts';
 
 export function Special() {
-  const x = useIndustry(), lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts);
+  const x = useIndustry(), lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices);
   const box = useRef<HTMLDivElement>(null); useEffect(follow, []); useEffect(() => { if (box.current) box.current.scrollTop = 0; }, [x?.key]);
-  const data = useMemo(() => { const s = useStore.getState(); return { bad: clashes(x, s), numbers: figures(x, s) }; }, [x, lists, contacts]);
+  const data = useMemo(() => { const s = useStore.getState(); return { bad: clashes(x, s), numbers: figures(x, s) }; }, [x, lists, contacts, estimates, invoices]);
   if (!x) return <div className="p-8 text-sm text-ink-gray">Say what your business does, and what only you have stands here.</div>;
   const v = x.special, below = v.below?.(rowsOf(useStore.getState()));
   return (

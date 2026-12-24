@@ -17,17 +17,17 @@ const DOT: Record<Tone, string> = { good: 'bg-good', warn: 'bg-warn', bad: 'bg-b
 const Label = ({ tag }: { tag: [string, Tone] }) => <span className={cx('shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', SOFT[tag[1]])}>{tag[0]}</span>;
 
 export function Made({ special, clashes }: { special: Special; clashes: Clash[] }) {
-  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
-  const page = useMemo(() => special.page!(rowsOf(useStore.getState())), [special, lists, contacts, appointments]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
+  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), appointments = useStore((s) => s.appointments), estimates = useStore((s) => s.estimates), focus = useStore((s) => s.focus), [picked, setPicked] = useState<string>();
+  const page = useMemo(() => special.page!(rowsOf(useStore.getState())), [special, lists, contacts, appointments, estimates]), all = cardsOf(page), there = (id?: string) => (id && page.beside(id) ? id : undefined);
   const wrong = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id)), last = useRef<string>(), open = there(picked) ?? there(focus?.kind === 'row' ? focus.id : undefined) ?? there(last.current) ?? all.find((c) => wrong(c.id) && page.beside(c.id))?.id ?? there(page.first) ?? all.find((c) => page.beside(c.id))?.id, side = open ? page.beside(open) : undefined;
   last.current = open; // what was open stays open, also when the red mark on it is gone
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
     <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} side={side} close={() => setPicked(undefined)} />}>
         {page.grid && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
-        {page.groups?.map((g) => (
+        {page.groups?.map((g, i) => (
           <section key={g.title}>
-            <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink"><span>{g.title}</span>{g.under && <span className="text-13 font-normal text-ink-subtle">{g.under}</span>}</h2>
+            <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink"><span>{g.title}</span>{g.under && <span className="text-13 font-normal text-ink-subtle">{g.under}</span>}{page.marks && !i && <span className="ml-auto text-xs font-normal text-ink-subtle">{page.marks}</span>}</h2>
             <div className={boxes ? 'grid gap-3' : 'space-y-2'} style={boxes ? { gridTemplateColumns: 'repeat(auto-fill, minmax(264px, 1fr))' } : undefined}>{g.cards.map((c) => (boxes ? <Box key={c.id} c={c} open={open === c.id} bad={c.bad || wrong(c.id)} pick={() => setPicked(c.id)} /> : <Line key={c.id} c={c} open={open === c.id} bad={c.bad || wrong(c.id)} pick={() => setPicked(c.id)} />))}</div>
             {!g.cards.length && <p className="text-13 text-ink-subtle">Nothing here right now.</p>}
           </section>))}
@@ -45,8 +45,10 @@ function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; p
       {c.people && <span className="flex min-w-0 flex-[2] basis-56 flex-wrap gap-x-1 gap-y-2">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
       {c.dots && <Dots l={c.dots} />}
       {c.facts?.map(([k, v]) => <span key={k} className="hidden w-[104px] shrink-0 2xl:block"><span className="block truncate text-xs text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}
-      {c.sum && <span className="min-w-[64px] shrink-0 text-right text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}
-      {c.tag && <span className="flex shrink-0 justify-end xl:w-[104px]"><Label tag={c.tag} /></span>}
+      {c.dots ? (c.sum || c.tag) && <span className="flex shrink-0 flex-col items-end gap-1">{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span> : <>
+        {c.sum && <span className="min-w-[64px] shrink-0 text-right text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}
+        {c.tag && <span className="flex shrink-0 justify-end xl:min-w-[104px]"><Label tag={c.tag} /></span>}
+      </>}
     </button>
   );
 }

@@ -46,5 +46,5 @@ export function lanes(list: Appointment[]): { a: Appointment; lane: number; of: 
   return out;
 }
 export const STATUS: { value: Appointment['status']; label: string }[] = [{ value: 'confirmed', label: 'Confirmed' }, { value: 'showed', label: 'Showed' }, { value: 'no_show', label: 'No Show' }, { value: 'cancelled', label: 'Cancelled' }];
-/** "In-home estimate: Tessa Marlowe", as Kleegr names them. */
-export const titled = (a: Appointment, c?: Contact) => (!c || a.title.includes(c.lastName) ? a.title : `${a.title}: ${c.firstName} ${c.lastName}`);
+/** The customer first, "Tessa Marlowe: In-home estimate": in a narrow day the name is what must stay readable. */
+export const titled = (a: Appointment, c?: Contact) => (!c || a.title.includes(c.lastName) ? a.title : `${c.firstName} ${c.lastName}: ${a.title}`);

@@ -13,7 +13,7 @@ import { PEOPLE } from '../people';
 
 export type First = string;
 type Value = string | number | boolean;
-export interface KitChat extends PlanChat { who: First; /** Hours since the last message. */ ago?: number }
+export interface KitChat extends PlanChat { who: First; /** Hours since the last message. */ ago?: number; /** Hours before that last one, for the first words of a talk that goes over days. */ earlier?: number[] }
 export type Line = [what: string, qty: number, price: number];
 export type KitList = PlanList & { fields: { name: string; type?: FieldType; options?: string[]; sum?: string }[]; tell?: { field: string; days: number; to: 'customer' | 'office'; text: string } };
 
@@ -105,7 +105,7 @@ export interface Cell { id?: ID; words?: string; under?: string; tone?: Tone | '
 export interface Grid { cols: [words: string, under?: string][]; rows: { id: ID; /** A small headline above the first row of each. */ group?: string; title: string; under?: string; cells: Cell[] }[] }
 export interface Part { head: string; none?: string; rows: { id?: ID; title: string; under?: string; who?: Value; tag?: Tag; bad?: boolean; done?: boolean; press?: Press[] }[] }
 export interface Beside { title: string; under?: string; who?: Value; facts?: [string, string][]; press?: Press[]; parts: Part[] }
-export interface Page { groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }
+export interface Page { /** What the small marks on the lines are, from left to right. */ marks?: string; groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }
 
 export type OfferKind = 'hole' | 'argument' | 'runs out' | 'quiet' | 'only by you' | 'money';
 /** Something that happens to him, not a feature. `say` is an idea, never read out word by word. */
@@ -140,10 +140,11 @@ export interface Industry {
 }
 
 // ── helpers for the trade files ──────────────────────────────────────────
-export interface When { /** Days until the next Monday, at least one. */ mon: number; /** The Monday of the last whole week, before this one. */ last: number; /** Days until the next one of that weekday (0 Sunday), at least one. */ next: (weekday: number) => number; /** The working day so many ahead or back, as days from today. */ work: (n: number) => number; /** "Monday, January 4" */ say: (day: number) => string; short: (day: number) => string }
+export interface When { /** The n-th whole working day from today (Sunday to Thursday), as days from today: for a job that takes the day. */ full: (n: number) => number; /** The same for offices, towns and inspectors: Monday to Thursday. */ office: (n: number) => number; /** Days until the next Monday, at least one. */ mon: number; /** The Monday of the last whole week, before this one. */ last: number; /** Days until the next one of that weekday (0 Sunday), at least one. */ next: (weekday: number) => number; /** The working day so many ahead or back, as days from today. */ work: (n: number) => number; /** "Monday, January 4" */ say: (day: number) => string; short: (day: number) => string }
 export function whenFrom(now = Date.now()): When {
   const today = startOfDay(now), wd = new Date(today).getDay(), next = (d: number) => ((d - wd + 6) % 7) + 1, on = (day: number) => new Date(addDays(today, day));
-  return { mon: next(1), last: wd ? -wd - 6 : -6, next, work: (n) => Math.round((workday(n, now) - today) / DAY), say: (day) => on(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), short: (day) => on(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
+  const nth = (good: (wd: number) => boolean) => (n: number) => { const step = n < 0 ? -1 : 1, ok = () => good(on(day).getDay()); let day = 0, left = Math.abs(n); while (!ok()) day += step; while (left) { day += step; if (ok()) left -= 1; } return day; };
+  return { full: nth((x) => x < 5), office: nth((x) => x > 0 && x < 5), mon: next(1), last: wd ? -wd - 6 : -6, next, work: (n) => Math.round((workday(n, now) - today) / DAY), say: (day) => on(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), short: (day) => on(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
 }
 /** Whose turn in the pool he is, for a "customer" field in a list. */
 export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
@@ -157,7 +158,7 @@ export const h = (hour: number, min = 0) => hour * 60 + min;
 
 /** His lists as plain rows: rows('Orders')[0].Day. Works on the made account and on the store alike. */
 export type Row = Record<string, Value> & { id: ID };
-export interface Rows { rows: (list: string) => Row[]; name: (contactId: Value) => string; first: (contactId: Value) => string; data: Pick<DemoData, 'lists' | 'contacts' | 'opportunities' | 'invoices' | 'pipelines' | 'conversations' | 'messages' | 'papers' | 'appointments'>; day: (v: Value) => number; say: (v: Value) => string }
+export interface Rows { rows: (list: string) => Row[]; name: (contactId: Value) => string; first: (contactId: Value) => string; data: Pick<DemoData, 'lists' | 'contacts' | 'opportunities' | 'invoices' | 'estimates' | 'pipelines' | 'conversations' | 'messages' | 'papers' | 'appointments'>; day: (v: Value) => number; say: (v: Value) => string }
 export function rowsOf(data: Rows['data'], now = Date.now()): Rows {
   const who = (id: Value) => data.contacts.find((c) => c.id === id), t = whenFrom(now), day = (v: Value) => Math.round((startOfDay(+new Date(String(v))) - startOfDay(now)) / DAY);
   return {

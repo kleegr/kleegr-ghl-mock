@@ -183,7 +183,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
 
   // ── rules that run by themselves ─────────────────────────────────────
   type R = { name: string; on: boolean; trigger: [TriggerKind, string, Partial<Trigger>?]; steps: PlanRule['steps']; ran: number; always?: boolean; show?: PlanRule['show'] };
-  const sent = main.stages[Math.min(2, n - 3)]?.name ?? 'Price sent', first = office[1]?.name.split(' ')[0] ?? 'the office', yes = (main.stages.find((x) => /^(he |she )?(said )?yes$|^signed$|^bound$|approved|accepted|agreed/i.test(x.name)) ?? (p.kit || n < 5 ? undefined : main.stages[n - 3]))?.name;
+  const sent = main.stages[Math.min(2, n - 3)]?.name ?? 'Price sent', first = office[1]?.name.split(' ')[0] ?? 'the office', yes = p.board.yes ?? (main.stages.find((x) => /^(he |she )?(said )?yes$|^signed$|^bound$|approved|accepted|agreed/i.test(x.name)) ?? (p.kit || n < 5 ? undefined : main.stages[n - 3]))?.name;
   const READY: R[] = [
     { name: 'Missed call, text back', on: true, trigger: ['call.missed', 'Somebody calls and nobody picks up'], steps: ['Text: Sorry we missed you, this is {business}. What can we do for you?', 'Wait for an answer, 1 hour', `If he didn't answer, make a task: Call {first} back`], ran: 148 },
     { name: 'Reminder the day before', on: true, trigger: ['appointment.before', '1 day before an appointment', { minutes: 1440 }], steps: ['Text: Hi {first}, see you {when}. Reply C to confirm, or tell us if it doesn\'t work.'], ran: 312 },

@@ -45,7 +45,7 @@ export interface BusinessPlan {
   services: PlanService[];
   products: PlanProduct[];
   /** The last two steps are always won and lost, in the owner's words. */
-  board: { name: string; steps: string[] };
+  board: { name: string; steps: string[]; /** Where a job goes when the price got a yes. */ yes?: string };
   calendars: string[];
   staff: PlanStaff[];
   chats: PlanChat[];
