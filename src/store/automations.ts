@@ -1,6 +1,7 @@
 import type { Contact, FocusKind, Hours, ID, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
 import { DAY, MIN, nextOpen, OPEN, remindAt } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
+import { trade } from '@/data/industries/fits';
 import { newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
 
 export interface Happening { contactId: ID; only?: string; ref?: { kind: FocusKind; id: ID }; vars?: Record<string, string> }
@@ -100,9 +101,10 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const t = (x: OwnList['rows'][number]) => (date ? +new Date(String(x.values[date])) : 0), ahead = mine.filter((x) => t(x) > Date.now() - DAY / 2).sort((a, b) => t(a) - t(b)); return ahead[0] ?? mine[0];
   }
   const listCalled = (name?: string) => { const n = (name ?? '').trim().toLowerCase(), l = get().lists; return n ? l.find((x) => x.many.toLowerCase() === n || x.one.toLowerCase() === n) ?? l.find((x) => x.many.toLowerCase().includes(n)) : undefined; };
-  /** "Tag: free", "Workers: Free = Yes", "Orders: Client" (the customer on that line). */
+  /** "Tag: free", "Workers: Free = Yes", "Orders: Client" (the customer on that line), "Who fits" (the ones the trade says can take his place). */
   function whom(words: string, c: Contact, r?: Run): Contact[] {
-    const s = get(), [head, rest = ''] = words.split(/:\s*/), l = listCalled(head); if (!l) return s.audience(words).filter((x) => x.id !== c.id);
+    const s = get(); if (/^who fits/i.test(words)) return (trade.whoFits?.(c.id) ?? []).map((id) => s.contacts.find((x) => x.id === id)).filter((x): x is Contact => !!x);
+    const [head, rest = ''] = words.split(/:\s*/), l = listCalled(head); if (!l) return s.audience(words).filter((x) => x.id !== c.id);
     const who = l.fields.find((f) => f.type === 'customer'), [name, value] = rest.split(/\s*=\s*/), f = l.fields.find((x) => same(x.name, name)); if (value === undefined) { const id = lineOf(l, c, r)?.values[(f ?? who)?.id ?? '']; return s.contacts.filter((x) => x.id === id); }
     const yes = (v: unknown) => (typeof v === 'boolean' ? v === /^(yes|true)$/i.test(value) : same(String(v ?? ''), value)), ids = l.rows.filter((x) => f && who && yes(x.values[f.id])).map((x) => x.values[who!.id]); return ids.map((id) => s.contacts.find((x) => x.id === id)).filter((x): x is Contact => !!x && x.id !== c.id);
   }

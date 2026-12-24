@@ -6,7 +6,7 @@
  * Days are days from today (0 today, -3 three days back). `When` gives the working ones.
  * Everything is made up. Nothing on a Friday afternoon or a Saturday.
  */
-import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType, TriggerKind } from '@/types';
+import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType } from '@/types';
 import type { BusinessPlan, PlanChat, PlanList, PlanRule } from '../business';
 import { addDays, DAY, startOfDay, workday } from '../hours';
 import { PEOPLE } from '../people';
@@ -19,8 +19,8 @@ export type KitList = PlanList & { fields: { name: string; type?: FieldType; opt
 
 /** A trade's plan. Same shape as lane 2's, with who wrote each chat and sums in lists. */
 export type KitPlan = Omit<BusinessPlan, 'chats' | 'lists' | 'rules'> & { chats: KitChat[]; lists: KitList[]; rules: KitRule[] };
-/** `kind` when the words alone could mean something else ("A deal moves to Signed" isn't a signed paper). */
-export type KitRule = PlanRule & { kind?: TriggerKind; only?: string; minutes?: number };
+/** `minutes`: how long before the date, for a date in a list. */
+export type KitRule = PlanRule & { minutes?: number };
 
 export interface Kit {
   /** Kinds of people in his contacts. The first one pays him. */
@@ -112,6 +112,7 @@ export function whenFrom(now = Date.now()): When {
 }
 /** Whose turn in the pool he is, for a "customer" field in a list. */
 export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
+export const lastName = (first: First): string => PEOPLE[P(first)][1];
 /** The 52 in their order, as src/people wants them. */
 export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[k.people[first]?.[0] ?? k.roles[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
 export const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });

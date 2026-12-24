@@ -36,10 +36,11 @@ export function askWhoCan(no: string, only?: ID[], most = 8): number {
 }
 /** Puts somebody on, and he hears where and when. */
 export function putOn(no: string, id: ID, tell = true) { const o = order(no), r = setSeat(no, id, 'Yes'); if (o && tell) S().write(id, `You're in, ${read().first(id)}: ${dayWord(o.Day)}, ${o.From}, ${o.Client}.${o['Good to know'] ? ` ${o['Good to know']}` : ''}`); return r; }
-/** He doesn't come, or didn't. The place opens, what runs by itself starts, and the client's text is written and waits. */
+/** He doesn't come, or didn't. Before the day the automation "Can't come" does it all: the place opens, the ones who fit get asked, the client's text is written and waits. Is it off, the place opens and nothing else. */
 export function notComing(no: string, id: ID) {
-  const o = order(no); if (!o) return; const d = read(), today = d.day(o.Day) <= 0; setSeat(no, id, today ? "Didn't come" : 'No'); S().emit(today ? 'appointment.noshow' : 'appointment.cancelled', { contactId: id, ref: { kind: 'row', id: o.id }, vars: { when: dayWord(o.Day), client: String(o.Client) } });
-  S().write(String(o['Who asked']), `Hi ${d.first(o['Who asked'])}, one of the ${o['Asks for']} for ${dayWord(o.Day)} can't come. We're getting you somebody else and tell you the name.`, { draft: true, auto: 'Written for you' });
+  const o = order(no); if (!o) return; const today = read().day(o.Day) <= 0, w = S().workflows.find((x) => /can't come/i.test(x.name) && x.status === 'published');
+  if (today) { S().emit('appointment.noshow', { contactId: id, vars: { when: dayWord(o.Day), client: String(o.Client) } }); setSeat(no, id, "Didn't come"); return; }
+  if (w?.steps?.length) S().runSteps(w.steps, { contactId: id, name: w.name, ref: { kind: 'row', id: o.id } }); setSeat(no, id, 'No');
 }
 /** The names to the client, by email. */
 export function sendNames(no: string) {

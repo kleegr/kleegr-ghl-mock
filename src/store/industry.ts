@@ -4,6 +4,7 @@
  */
 import { clashes, figures, findIndustry, industryOf, planOf, INDUSTRIES, type Industry } from '@/data/industries';
 import { rowsOf } from '@/data/industries/kit';
+import { trade } from '@/data/industries/fits';
 import type { ID, OwnList } from '@/types';
 import { useStore } from './useStore';
 
@@ -27,19 +28,35 @@ const list = (part: string): OwnList | undefined => { const many = nowIndustry()
 const f = (l: OwnList, name: string) => l.fields.find((x) => x.name === name)!.id;
 const who = (l: OwnList) => l.fields.find((x) => x.type === 'customer')!.id;
 
-/** "Yes", "Asked", "No", "Came", "Didn't come" for one person on one order. The count, the board and what runs by itself go along. */
+/** "Yes", "Asked", "No", "Came", "Didn't come" for one person on one order. The count, the names on the order and the board follow by themselves. */
 export function setSeat(order: string, contactId: ID, said: string): { has: number; asks: number } | undefined {
-  const orders = list('orders'), seats = list('seats'); if (!orders || !seats) return undefined;
-  const row = orders.rows.find((r) => String(r.values[orders.fields[0].id]) === String(order)); if (!row) return undefined;
-  const seat = seats.rows.find((r) => String(r.values[f(seats, 'Order')]) === String(order) && r.values[who(seats)] === contactId);
-  const day = said === 'No' || said === "Didn't come" ? '' : row.values[f(orders, 'Day')], on = seats.fields.find((x) => x.name === 'Works on')?.id, date = on ? { [on]: day } : {};
+  const orders = list('orders'), seats = list('seats'), row = orders && orderRow(orders, order); if (!orders || !seats || !row) return undefined;
+  const seat = seats.rows.find((r) => String(r.values[f(seats, 'Order')]) === String(order) && r.values[who(seats)] === contactId), day = said === 'No' || said === "Didn't come" ? '' : row.values[f(orders, 'Day')], on = seats.fields.find((x) => x.name === 'Works on')?.id, date = on ? { [on]: day } : {};
   if (seat) S().updateRow(seats.id, seat.id, { [f(seats, 'Said')]: said, ...date }); else S().addRow(seats.id, { [f(seats, 'Order')]: order, [who(seats)]: contactId, [f(seats, 'Said')]: said, ...date, [f(seats, 'Gets there')]: String(S().contacts.find((c) => c.id === contactId)?.customFields['Gets there'] ?? '') });
-  const now = list('seats')!, has = now.rows.filter((r) => String(r.values[f(now, 'Order')]) === String(order) && ['Yes', 'Came'].includes(String(r.values[f(now, 'Said')]))).length, asks = Number(row.values[f(orders, 'Asks for')]);
-  S().updateRow(orders.id, row.id, { [f(orders, 'Has')]: has });
-  const card = S().opportunities.find((o) => o.customFields?.row === row.id && o.status === 'open'), pipe = S().pipelines.find((p) => p.id === card?.pipelineId);
-  if (card && pipe) { const full = pipe.stages.find((s) => /^filled$/i.test(s.name)), asking = pipe.stages.find((s) => /waiting for a yes/i.test(s.name)), to = has >= asks ? full : card.stageId === full?.id ? asking : undefined; if (to && to.id !== card.stageId) S().moveOpportunity(card.id, to.id); }
-  return { has, asks };
+  const now = orderRow(list('orders')!, order)!; return { has: Number(now.values[f(orders, 'Has')]), asks: Number(now.values[f(orders, 'Asks for')]) };
 }
+const orderRow = (l: OwnList, order: string) => l.rows.find((r) => String(r.values[l.fields[0].id]) === String(order));
+const names = (v: unknown) => String(v ?? '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+/** Orders and shifts always say the same, whoever changed one of them: a finger, the assistant, or an automation that takes a name out. */
+let busy = false;
+useStore.subscribe((s, was) => {
+  if (busy || s.lists === was.lists || s.plan !== was.plan || nowIndustry()?.special.view !== 'shifts') return;
+  const orders = list('orders'), seats = list('seats'), before = was.lists.find((l) => l.id === orders?.id); if (!orders || !seats) return; busy = true;
+  try {
+    const nameF = orders.fields.find((x) => x.name === 'Who comes')?.id;
+    for (const o of orders.rows) {
+      const no = String(o.values[orders.fields[0].id]), old = before?.rows.find((r) => r.id === o.id);
+      // somebody wrote a name in, or took one out
+      if (nameF && old && old !== o && old.values[nameF] !== o.values[nameF]) { const a = names(old.values[nameF]), b = names(o.values[nameF]), by = (last: string) => s.contacts.find((c) => c.lastName.toLowerCase() === last.toLowerCase())?.id; b.filter((x) => !a.includes(x)).forEach((x) => { const id = by(x); if (id) setSeat(no, id, 'Yes'); }); a.filter((x) => !b.includes(x)).forEach((x) => { const id = by(x); if (id) setSeat(no, id, 'No'); }); }
+      const on = list('seats')!.rows.filter((r) => String(r.values[f(seats, 'Order')]) === no && ['Yes', 'Came'].includes(String(r.values[f(seats, 'Said')]))), has = on.length, asks = Number(o.values[f(orders, 'Asks for')]), who_ = on.map((r) => s.contacts.find((c) => c.id === r.values[who(seats)])?.lastName ?? '').filter(Boolean).join(', ');
+      if (Number(o.values[f(orders, 'Has')]) !== has || (nameF && names(o.values[nameF]).sort().join() !== names(who_).sort().join())) S().updateRow(orders.id, o.id, { [f(orders, 'Has')]: has, ...(nameF ? { [nameF]: who_ } : {}) });
+      const card = S().opportunities.find((x) => x.customFields?.row === o.id && x.status === 'open'), pipe = S().pipelines.find((p) => p.id === card?.pipelineId); if (!card || !pipe || !asks) continue;
+      const full = pipe.stages.find((x) => /^filled$/i.test(x.name)), asking = pipe.stages.find((x) => /waiting for a yes/i.test(x.name)), to = has >= asks ? full : card.stageId === full?.id ? asking : undefined; if (to && to.id !== card.stageId) S().moveOpportunity(card.id, to.id);
+    }
+  } finally { busy = false; }
+});
+/** For an automation that asks "who fits": the ones who can take the place of this worker on his next order. */
+trade.whoFits = (contactId) => { const x = nowIndustry(); if (x?.special.view !== 'shifts') return []; const d = rowsOf(S()), mine = d.rows(x.special.uses.seats).filter((s) => s.Worker === contactId).map((s) => d.rows(x.special.uses.orders).find((o) => String(o.Order) === String(s.Order))).filter((o) => o && d.day(o.Day) >= 0).sort((a, b) => d.day(a!.Day) - d.day(b!.Day))[0]; return mine ? whoFits(String(mine.Order)).map((y) => y.contactId) : []; };
 /** Takes somebody off, "didn't show up" when the day has come, otherwise "no". */
 export const offTheOrder = (order: string, contactId: ID, today = false) => setSeat(order, contactId, today ? "Didn't come" : 'No');
 

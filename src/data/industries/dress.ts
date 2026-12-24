@@ -4,12 +4,12 @@
  * name, his steps or his services later on.
  */
 import type {
-  Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Step, Task, Ticket, TimeEntry, Visit, VisitStatus,
+  Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
 import { addDays, at, DAY, dayEnd, HOUR, MIN, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
-import { STEP_LABEL, stepsFromWords } from '../rules';
+import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
 import { P, whenFrom, type KitChat, type KitList, type KitRule, type Line } from './kit';
 
@@ -142,8 +142,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   });
 
   // ── what runs by itself ────────────────────────────────────────────────
-  const named = (l: Step[], key: string): Step[] => l.map((x, i) => ({ ...x, id: `${key}_${i}`, ...(x.yes ? { yes: named(x.yes, `${key}_${i}y`) } : {}), ...(x.no ? { no: named(x.no, `${key}_${i}n`) } : {}) }));
-  const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.kind ? { ...w, ...(r.kind === 'form.submitted' ? {} : { steps: named(stepsFromWords(r.steps), `${w.id}_s`) }), triggers: [{ id: `${w.id}_t`, kind: r.kind, label: r.when, ...(r.only ? { only: r.only } : {}), ...(r.minutes !== undefined ? { minutes: r.minutes } : {}) }] } : w; }), kept = new Set(workflows.map((w) => w.id));
+  const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
   /** Who an automation is about: the workers when it talks of them, otherwise the ones who pay. */
   const about = (text: string) => k.roles.slice(1).find((r) => new RegExp(`\\b${r}`, 'i').test(text));
   const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: s.text.replace(/\{first\}/g, pool[(i * 3) % pool.length].firstName).replace(/\{\w+\}/g, '...') } : l; }) }; });
