@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { LAUNCHPAD, PINNED, findPlace, type NavGroup, type NavPage } from './nav';
+import { LAUNCHPAD, findPlace, type NavGroup, type NavPage } from './nav';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
 import { EditMenu } from './EditMenu';
@@ -17,17 +17,8 @@ const BOX = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-[7px] bor
 const BETA = 'inline-flex h-[22px] items-center rounded-sm bg-[#fef0c7] px-2 text-[10px] font-semibold text-[#b54708]';
 
 export function BusinessMark({ size = 26 }: { size?: number }) {
-  const { short, logo } = useAccount();
-  return logo
-    ? <img src={logo} alt="" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
-    : (
-      <span
-        className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#667085] to-[#344054] text-[10px] font-bold text-white"
-        style={{ width: size, height: size }}
-      >
-        {short}
-      </span>
-    );
+  const { short } = useAccount();
+  return <span className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#667085] to-[#344054] text-10 font-bold text-white" style={{ width: size, height: size }}>{short}</span>;
 }
 
 /** The name of an icon, in black, when the mouse stands on it. */
@@ -51,6 +42,7 @@ export function Sidebar() {
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const setSearchOpen = useStore((s) => s.setSearchOpen);
   const { name } = useAccount();
+  const pins = useStore((s) => s.look.pinned);
   const { groups, settings, name: nameOf } = useMenu();
   const [editing, setEditing] = useState(false);
   const go = useGo();
@@ -63,7 +55,7 @@ export function Sidebar() {
     else setColumn(column === group.id ? null : group.id);
   };
 
-  const pinned = PINNED.map(pageByPath).filter((p): p is NavPage => !!p);
+  const pinned = pins.map(pageByPath).filter((p): p is NavPage => !!p);
   const pinnedOn = (p: NavPage) => !column && place?.page?.path === p.path;
   const groupOn = (g: NavGroup) => column === g.id || (!column && place?.group.id === g.id && !pinned.some(pinnedOn));
 
@@ -217,6 +209,7 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
   const [open, setOpen] = useState<Set<string>>(() => new Set(
     groups.flatMap((g) => g.pages.filter((p) => p.children?.some(isOn)).flatMap((p) => [g.id, `${g.id}/${p.label}`]))));
   const [query, setQuery] = useState('');
+  const pins = useStore((s) => s.look.pinned);
   const flip = (key: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
   const q = query.trim().toLowerCase();
   const found = useMemo(() => q
@@ -234,7 +227,7 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
             <PageIcon size={16} strokeWidth={1.6} className="shrink-0 text-ink-gray" />
             <span className="min-w-0 flex-1 truncate">{p.label}</span>
             {p.tag && <span className={BETA}>{p.tag}</span>}
-            {PINNED.includes(p.path) && <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />}
+            {pins.includes(p.path) && <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />}
             {p.children && (unfolded ? <ChevronUp size={14} className="shrink-0 text-ink-gray" /> : <ChevronDown size={14} className="shrink-0 text-ink-gray" />)}
           </button>
         </div>

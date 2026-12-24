@@ -37,9 +37,6 @@ export interface NavGroup {
   own?: boolean;
 }
 
-/** Stand on top, under PINNED. The same pages also stand in CRM. */
-export const PINNED = ['/contacts', '/calendars', '/opportunities'];
-
 /**
  * The menu of today's Kleegr: a few groups, each opens a second column with its
  * pages. Order and words follow the real one.

@@ -1,0 +1,205 @@
+/**
+ * Everything the system knows about one customer, top to bottom: who it is, the
+ * company, who takes care of it, the tags, and then every field in boxes that
+ * fold. A press on a value changes it right there.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CirclePlus, ExternalLink, ListFilter, Search, Star, Trash2, User, Workflow, X, Plus } from 'lucide-react';
+import type { Contact, ID } from '@/types';
+import { useStore } from '@/store/useStore';
+import { Avatar, Button } from '@/components/ui/primitives';
+import { Modal } from '@/components/ui/Modal';
+import { SelectField } from '@/components/ui/SelectField';
+import { useGo } from '@/components/shell/useGo';
+import { cx, fullName } from '@/utils';
+import { dayYear, phoneWords } from '@/components/talk/channels';
+
+interface Field { key: string; label: string; value: string; save?: (v: string) => void; pick?: string[]; words?: string }
+
+export function ContactDetails({ contact, onClose, page }: {
+  contact: Contact; onClose?: () => void;
+  /** On the contact's own page: an arrow back and the place in the list. */
+  page?: { at: number; of: number; onBack: () => void; onStep: (by: 1 | -1) => void; onDeleted: () => void };
+}) {
+  const s = useStore();
+  const go = useGo();
+  const [tab, setTab] = useState<'fields' | 'dnd' | 'actions'>('fields');
+  const [q, setQ] = useState('');
+  const [filled, setFilled] = useState(false);
+  const [shut, setShut] = useState<string[]>([]);
+  const [asking, setAsking] = useState(false);
+  const name = fullName(contact);
+  const company = s.companies.find((c) => c.id === contact.companyId);
+  const owner = s.users.find((u) => u.id === contact.ownerId);
+  const followers = (contact.customFields.followers as string | undefined)?.split(',').filter(Boolean) ?? [];
+  const custom = (key: string) => String(contact.customFields[key] ?? '');
+  const setCustom = (key: string) => (v: string) => s.updateContact(contact.id, { customFields: { ...contact.customFields, [key]: v } });
+  const set = (key: keyof Contact) => (v: string) => s.updateContact(contact.id, { [key]: v });
+
+  const groups = useMemo(() => {
+    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'timezone', 'followers'].includes(k));
+    const list: { id: string; label: string; fields: Field[] }[] = [
+      { id: 'contact', label: 'Contact', fields: [
+        { key: 'firstName', label: 'First name', value: contact.firstName, save: set('firstName') },
+        { key: 'lastName', label: 'Last name', value: contact.lastName, save: set('lastName') },
+        { key: 'email', label: 'Email', value: contact.email, save: set('email') },
+        { key: 'phone', label: 'Phone', value: contact.phone, words: phoneWords(contact.phone), save: set('phone') },
+        { key: 'dob', label: 'Date of birth', value: custom('dob'), save: setCustom('dob') },
+        { key: 'source', label: 'Contact source', value: contact.source, save: set('source') },
+        { key: 'type', label: 'Contact type', value: custom('type') || (contact.tags.includes('new') ? 'Lead' : 'Customer'), save: setCustom('type'), pick: ['Lead', 'Customer', 'Supplier', 'Partner'] },
+      ] },
+      { id: 'general', label: 'General Info', fields: [
+        { key: 'street', label: 'Street address', value: contact.street ?? '', save: set('street') },
+        { key: 'town', label: 'City', value: contact.town ?? '', save: set('town') },
+        { key: 'zip', label: 'Postal code', value: contact.zip ?? '', save: set('zip') },
+        { key: 'timezone', label: 'Time zone', value: custom('timezone') || 'GMT-05:00 New York', save: setCustom('timezone') },
+      ] },
+      { id: 'more', label: 'Additional Info', fields: [
+        ...own.map((k): Field => ({ key: k, label: k.replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase()), value: custom(k), save: setCustom(k) })),
+        { key: 'createdAt', label: 'Created', value: dayYear(contact.createdAt) },
+        { key: 'lastActivityAt', label: 'Last activity', value: dayYear(contact.lastActivityAt) },
+      ] },
+    ];
+    const w = q.trim().toLowerCase();
+    return list.map((g) => ({ ...g, fields: g.fields.filter((f) => (!filled || f.value) && (!w || `${g.label} ${f.label}`.toLowerCase().includes(w))) })).filter((g) => g.fields.length > 0);
+  }, [contact, q, filled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <aside aria-label="Contact details" data-id={contact.id} className="flex h-full min-w-0 flex-col overflow-hidden bg-surface-panel">
+      <header className="flex h-12 shrink-0 items-center gap-1.5 px-4">
+        {page && <button onClick={page.onBack} aria-label="Back to all contacts" className="-ml-1.5 grid h-7 w-7 place-items-center rounded text-ink-strong hover:bg-surface-behind"><ArrowLeft size={17} /></button>}
+        <h2 className={cx('min-w-0 flex-1 truncate text-ink', page ? 'text-base font-medium' : 'text-sm font-medium')}>Contact Details</h2>
+        {page && (
+          <span className="flex items-center text-sm text-ink-strong">{page.at}/{page.of}
+            <button onClick={() => page.onStep(-1)} disabled={page.at <= 1} aria-label="The one before" className="ml-1 grid h-7 w-6 place-items-center rounded hover:bg-surface-behind disabled:text-ink-subtle"><ChevronLeft size={17} /></button>
+            <button onClick={() => page.onStep(1)} disabled={page.at >= page.of} aria-label="The next one" className="grid h-7 w-6 place-items-center rounded hover:bg-surface-behind disabled:text-ink-subtle"><ChevronRight size={17} /></button>
+          </span>
+        )}
+        {onClose && <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded text-ink-strong hover:bg-surface-behind"><X size={16} /></button>}
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+        <div className="rounded-lg border border-line bg-surface px-3 pb-4 pt-3">
+          <div className="flex items-center gap-3">
+            <Avatar name={name} size="sm" /><p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{name}</p>
+            {page
+              ? <button onClick={() => setAsking(true)} aria-label={`Delete ${name}`} title="Delete" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:text-bad"><Trash2 size={17} /></button>
+              : <button onClick={() => go('/contacts', ['contact', contact.id])} aria-label="Open the contact" title="Open the contact" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:text-ink"><ExternalLink size={16} /></button>}
+          </div>
+          <p className="mb-1 mt-3 text-sm font-medium text-ink-muted">Company</p>
+          <Pill icon={<Building2 size={14} />} label="Company" value={company?.id ?? ''} shown={company?.name ?? 'Select'} options={[['', 'None'], ...s.companies.map((c) => [c.id, c.name] as [string, string])]} onPick={(id) => s.setContactCompany(contact.id, id || undefined)} />
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+            <div><p className="mb-1 text-sm font-medium text-ink-muted">Owner</p><Pill icon={owner ? <Avatar name={owner.name} size="xs" className="!h-4 !w-4 !text-[7px]" /> : <User size={14} />} label="Owner" value={owner?.id ?? ''} shown={owner?.name ?? 'Unassigned'} options={s.users.map((u) => [u.id, u.name])} onPick={(id) => s.assignOwnerToContacts([contact.id], id)} /></div>
+            <div><p className="mb-1 text-sm font-medium text-ink-muted">Followers</p><Pill icon={followers.length ? <Avatar name={s.users.find((u) => u.id === followers[0])?.name} size="xs" className="!h-4 !w-4 !text-[7px]" /> : <User size={14} />} label="Followers" value={followers[0] ?? ''} shown={followers.length ? s.users.find((u) => u.id === followers[0])?.name.split(' ')[0] ?? '' : ''} options={[['', 'Nobody'], ...s.users.map((u) => [u.id, u.name] as [string, string])]} onPick={setCustom('followers')} /></div>
+          </div>
+          <Tags contact={contact} />
+        </div>
+
+        <div role="tablist" className="mt-2 flex h-6 rounded bg-surface text-sm">
+          {([['fields', 'All fields'], ['dnd', 'DND'], ['actions', 'Actions']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('flex-1 rounded', tab === id ? 'bg-[#eaecf0] font-medium text-ink' : 'text-ink-strong hover:bg-surface-sunken')}>{label}</button>)}
+        </div>
+
+        {tab === 'fields' && (
+          <>
+            <label className="mt-2 flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search fields and folders" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-muted" /><button onClick={() => setFilled(!filled)} aria-pressed={filled} aria-label="Only fields that are filled in" title="Only fields that are filled in" className={cx(filled && 'text-brand')}><ListFilter size={16} /></button></label>
+            {groups.map((g) => {
+              const open = !!q || !shut.includes(g.id);
+              return (
+                <section key={g.id} className="mt-3 overflow-hidden rounded border border-line bg-surface">
+                  <button onClick={() => setShut(open ? [...shut, g.id] : shut.filter((x) => x !== g.id))} aria-expanded={open} className="flex h-11 w-full items-center justify-between bg-[#f2f4f7] px-4 text-sm font-medium text-ink">{g.label}{open ? <ChevronUp size={16} className="text-ink-gray" /> : <ChevronDown size={16} className="text-ink-gray" />}</button>
+                  {open && <div className="space-y-4 px-4 py-4">{g.fields.map((f) => <Value key={contact.id + f.key} field={f} />)}</div>}
+                </section>
+              );
+            })}
+            {groups.length === 0 && <p className="py-8 text-center text-sm text-ink-gray">No field with that name.</p>}
+          </>
+        )}
+
+        {tab === 'dnd' && (
+          <div className="mt-3 rounded border border-line bg-surface">
+            <label className="flex h-12 cursor-pointer items-center justify-between border-b border-line px-4 text-sm font-medium text-ink">DND all channels<Switch on={contact.dnd} onFlip={() => s.updateContact(contact.id, { dnd: !contact.dnd })} label="DND all channels" /></label>
+            {['Email', 'Text messages', 'Calls and voicemail', 'WhatsApp'].map((c) => { const key = `dnd ${c}`; const on = contact.dnd || contact.customFields[key] === true; return <label key={c} className="flex h-11 cursor-pointer items-center justify-between px-4 text-sm text-ink-strong">{c}<Switch on={on} disabled={contact.dnd} label={c} onFlip={() => s.updateContact(contact.id, { customFields: { ...contact.customFields, [key]: !on } })} /></label>; })}
+            <p className="border-t border-line px-4 py-3 text-13 text-ink-gray">What's on here gets nothing from the system: no campaign, no reminder.</p>
+          </div>
+        )}
+
+        {tab === 'actions' && <Actions contact={contact} />}
+      </div>
+
+      <Modal open={asking} onClose={() => setAsking(false)} title={`Delete ${name}?`} size="sm" footer={<><Button variant="secondary" onClick={() => setAsking(false)}>Cancel</Button><Button variant="danger" onClick={() => { s.removeContacts([contact.id]); s.pushToast({ title: `${name} deleted`, variant: 'success' }); page?.onDeleted(); }}>Delete</Button></>}><p className="text-sm text-ink-muted">The contact goes with its talk, tasks and appointments.</p></Modal>
+    </aside>
+  );
+}
+
+/** A small round choice: sign, words, arrow. */
+function Pill({ icon, label, value, shown, options, onPick }: { icon: React.ReactNode; label: string; value: string; shown: string; options: [string, string][]; onPick: (v: string) => void }) {
+  return (
+    <span className="relative inline-flex h-[22px] max-w-[190px] items-center gap-1 rounded-full border border-line-strong bg-surface px-2 text-13 text-ink-strong hover:bg-surface-sunken">
+      {icon}<span className="truncate">{shown}</span><ChevronDown size={14} className="shrink-0" />
+      <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    </span>
+  );
+}
+
+function Tags({ contact }: { contact: Contact }) {
+  const { addTagToContacts, removeTagFromContacts } = useStore.getState();
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState('');
+  const add = () => { if (text.trim()) addTagToContacts([contact.id], text.trim()); setText(''); setAdding(false); };
+  return (
+    <>
+      <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-ink-muted">Tags{contact.tags.length > 0 && ` (${contact.tags.length})`}<button onClick={() => setAdding(true)} aria-label="Add a tag" className="text-[#528bff] hover:text-brand"><CirclePlus size={15} /></button></p>
+      <p className="mt-1.5 flex flex-wrap gap-1.5">
+        {contact.tags.map((t) => <span key={t} className="inline-flex h-5 items-center gap-1 rounded-full bg-[#f2f4f7] pl-2 pr-1.5 text-xs text-ink-strong">{t}<button onClick={() => removeTagFromContacts([contact.id], t)} aria-label={`Take ${t} off`} className="text-ink-gray hover:text-bad"><X size={11} /></button></span>)}
+        {adding && <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onBlur={add} onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { setText(''); setAdding(false); } }} aria-label="New tag" className="h-5 w-28 rounded-full border border-brand px-2 text-xs outline-none" />}
+      </p>
+    </>
+  );
+}
+
+function Value({ field: f }: { field: Field }) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState(f.value);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!edit) setV(f.value); }, [f.value, edit]);
+  useEffect(() => { if (edit) input.current?.select(); }, [edit]);
+  const done = (keep: boolean) => { setEdit(false); if (keep && v.trim() !== f.value) f.save?.(v.trim()); };
+  if (f.pick) return <div><p className="text-sm text-ink-gray">{f.label}</p><span className="relative mt-0.5 flex items-center text-sm font-medium text-ink"><select aria-label={f.label} value={f.value} onChange={(e) => f.save?.(e.target.value)} className="w-full cursor-pointer appearance-none bg-transparent outline-none">{[...new Set([f.value, ...f.pick])].map((o) => <option key={o}>{o}</option>)}</select><ChevronDown size={15} className="pointer-events-none absolute right-0 text-ink-gray" /></span></div>;
+  return (
+    <div>
+      <p className="text-sm text-ink-gray">{f.label}</p>
+      {edit
+        ? <input ref={input} autoFocus aria-label={f.label} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => done(true)} onKeyDown={(e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') { setV(f.value); setEdit(false); } }} className="field -ml-2 mt-0.5 w-[calc(100%+8px)] !px-2 font-medium" />
+        : <button disabled={!f.save} onClick={() => setEdit(true)} title={f.save ? 'Change' : undefined} className="mt-0.5 block w-full truncate rounded text-left text-sm font-medium text-ink enabled:hover:bg-surface-sunken">{f.words ?? (f.value || '--')}</button>}
+    </div>
+  );
+}
+
+export function Switch({ on, onFlip, label, disabled }: { on: boolean; onFlip: () => void; label: string; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onFlip} className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform', on && 'translate-x-4')} /></button>;
+}
+
+function Actions({ contact }: { contact: Contact }) {
+  const s = useStore();
+  const usable = s.workflows;
+  const [flow, setFlow] = useState<ID>(usable.find((w) => w.status === 'published')?.id ?? usable[0]?.id ?? '');
+  const done = (title: string) => s.pushToast({ title, variant: 'success' });
+  return (
+    <div className="mt-3 space-y-3">
+      <div className="rounded border border-line bg-surface p-4">
+        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink"><Workflow size={15} />Add to an automation</p>
+        <SelectField label="Automation" className="w-full" value={flow} options={usable.map((w) => ({ value: w.id, label: w.name }))} onChange={setFlow} />
+        <Button size="sm" className="mt-3" disabled={!flow} onClick={() => { s.tryWorkflow(flow, contact.id); done(`${contact.firstName} is in "${usable.find((w) => w.id === flow)?.name}"`); }}>Add</Button>
+      </div>
+      <div className="rounded border border-line bg-surface p-4">
+        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink"><Star size={15} />Ask for a review</p>
+        <p className="mb-3 text-sm text-ink-gray">{contact.firstName} gets a text with the link.</p>
+        <Button size="sm" variant="secondary" disabled={contact.dnd} onClick={() => { s.requestReview(contact.id); done('Asked for a review'); }}>Send</Button>
+      </div>
+      <div className="rounded border border-line bg-surface p-4">
+        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink"><Plus size={15} />New opportunity</p>
+        <Button size="sm" variant="secondary" onClick={() => { const p = s.pipelines[0]; s.addOpportunity({ name: `${fullName(contact)}`, contactId: contact.id, pipelineId: p.id, stageId: p.stages[0].id }); done(`On the board under "${p.stages[0].name}"`); }}>Put on the board</Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,274 @@
+/**
+ * One customer's whole talk, on every channel: texts, emails, calls with their
+ * words, voice notes, what happened in between, and notes only the team sees.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CalendarDays, Check, CheckCheck, ChevronDown, ChevronUp, EllipsisVertical, FileText, Hammer, Lock, Maximize2, Mic, Paperclip, Pause, PhoneIncoming,
+  PhoneMissed, PhoneOutgoing, Play, Receipt, Reply, Sparkles, Star, Target, Ticket, Trash2, FormInput, type LucideIcon,
+} from 'lucide-react';
+import type { Call, Contact, FocusKind, ID, Message, Note } from '@/types';
+import { useStore } from '@/store/useStore';
+import { Avatar, Button } from '@/components/ui/primitives';
+import { Modal } from '@/components/ui/Modal';
+import { useGo } from '@/components/shell/useGo';
+import { Stars } from '@/components/shell/TopBar';
+import { cx, fullName } from '@/utils';
+import { Face, clock, day, dayYear } from './channels';
+
+type Item = { id: ID; at: string } & ({ kind: 'message'; m: Message } | { kind: 'note'; n: Note });
+
+const EVENT: Record<NonNullable<Message['event']>, LucideIcon> = {
+  appointment: CalendarDays, invoice: Receipt, estimate: FileText, document: FileText, deal: Target, job: Hammer, review: Star, ticket: Ticket, form: FormInput,
+};
+/** Where "Details" goes for each kind of record. */
+const HOME: Partial<Record<FocusKind, string>> = {
+  appointment: '/calendars', opportunity: '/opportunities', invoice: '/payments?tab=invoices', estimate: '/payments?tab=invoices', document: '/payments?tab=documents',
+  job: '/field-services/jobs', visit: '/field-services/schedule', review: '/reputation?tab=reviews', ticket: '/tickets', form: '/sites?tab=forms',
+};
+
+const words = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
+
+export function Thread({ contact, messages, newFrom, find, typing }: {
+  contact: Contact; messages: Message[];
+  /** The first message that wasn't read yet: a blue line stands above it. */
+  newFrom?: ID; find?: string; typing?: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const q = find?.trim().toLowerCase();
+  const items = useMemo<Item[]>(() => [
+    ...messages.map((m): Item => ({ id: m.id, at: m.createdAt, kind: 'message', m })),
+    ...(contact.notes ?? []).map((n): Item => ({ id: n.id, at: n.at, kind: 'note', n })),
+  ].filter((i) => !q || (i.kind === 'message' ? i.m.body : i.n.body).toLowerCase().includes(q)).sort((a, b) => +new Date(a.at) - +new Date(b.at)), [messages, contact.notes, q]);
+
+  // Always at the newest line, also when the box below grows.
+  useEffect(() => { const el = box.current; if (el) el.scrollTop = el.scrollHeight; }, [contact.id, items.length, typing]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let near = true;
+    const onScroll = () => { near = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+    const watch = new ResizeObserver(() => { if (near) el.scrollTop = el.scrollHeight; });
+    el.addEventListener('scroll', onScroll);
+    watch.observe(el);
+    return () => { el.removeEventListener('scroll', onScroll); watch.disconnect(); };
+  }, []);
+
+  let before = '';
+  return (
+    <div ref={box} data-tour="conversations.thread" className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-4 pt-3">
+      {items.length === 0 && <p className="grid h-full place-items-center text-sm text-ink-gray">{q ? 'Nothing with these words.' : 'No messages yet. Write the first one below.'}</p>}
+      {items.map((i) => {
+        const d = day(i.at);
+        const pill = d !== before;
+        before = d;
+        return (
+          <div key={i.id} data-id={i.id}>
+            {pill && <p className="my-4 flex justify-center"><span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[#f2f4f7] px-2.5 text-13 font-medium text-ink-strong"><CalendarDays size={14} className="text-ink-gray" />{d === day(new Date().toISOString()) ? 'Today' : d}</span></p>}
+            {i.id === newFrom && <p className="my-3 flex items-center gap-2 text-sm font-medium text-[#2970ff]"><span className="ml-2">New</span><span className="h-px flex-1 bg-[#b2ccff]" /></p>}
+            {i.kind === 'note' ? <NoteLine note={i.n} contactId={contact.id} /> : <MessageLine m={i.m} contact={contact} all={messages} />}
+          </div>
+        );
+      })}
+      {typing && (
+        <div className="mb-3 flex items-end gap-2" aria-live="polite">
+          <Avatar name={fullName(contact)} size="sm" />
+          <span aria-label={`${contact.firstName} is typing`} className="flex h-9 items-center gap-1 rounded bg-surface-behind px-3">{[0, 1, 2].map((n) => <span key={n} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink-gray" style={{ animationDelay: `${n * 0.15}s` }} />)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: Message[] }) {
+  const users = useStore((s) => s.users);
+  const account = useStore((s) => s.account.name);
+  const call = useStore((s) => (m.callId ? s.calls.find((c) => c.id === m.callId) : undefined));
+  if (m.event) return <Happened m={m} />;
+  if (m.draft) return <Draft m={m} contact={contact} />;
+  if (call) return <CallLine call={call} contact={contact} />;
+  if (m.channel === 'email') return <Email m={m} contact={contact} />;
+  const ours = m.direction === 'outbound';
+  const writer = users.find((u) => u.id === m.by)?.name ?? account;
+  const quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined;
+  return (
+    <div className={cx('mb-3 flex gap-2.5', ours ? 'flex-row-reverse' : 'flex-row')}>
+      <Face name={ours ? writer : fullName(contact)} channel={m.channel} />
+      <div className={cx('flex min-w-0 max-w-[76%] flex-col', ours ? 'items-end' : 'items-start')}>
+        <div className={cx('rounded px-3 py-2 text-sm text-ink shadow-xs', ours ? 'rounded-tr-none bg-[#eaeffc]' : 'rounded-tl-none bg-surface-behind')}>
+          {quoted && <p className="mb-1.5 max-w-[320px] truncate border-l-2 border-ink-subtle bg-white/60 px-2 py-1 text-13 text-ink-muted">{quoted.body || 'Voice note'}</p>}
+          {m.voice ? <VoiceNote seconds={m.voice} words={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+          {m.attachments?.map((a) => <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
+        </div>
+        <Foot m={m} ours={ours} writer={writer} />
+      </div>
+    </div>
+  );
+}
+
+function Foot({ m, ours, writer }: { m: Message; ours: boolean; writer: string }) {
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-gray">
+      {m.auto && <span className="flex items-center gap-1 text-ai" title={`Sent by itself: ${m.auto}`}><Sparkles size={12} />{m.auto}</span>}
+      {clock(m.createdAt)}
+      {ours && (m.status === 'sent' ? <Check size={13} /> : m.status === 'failed' ? <span className="text-bad">not sent</span> : <CheckCheck size={14} className={cx(m.status === 'read' && 'text-brand')} />)}
+      <Dots m={m} writer={writer} />
+    </p>
+  );
+}
+
+function Dots({ m, writer }: { m: Message; writer: string }) {
+  const [open, setOpen] = useState(false);
+  const pushToast = useStore((s) => s.pushToast);
+  const addTask = useStore((s) => s.addTask);
+  const contactId = useStore((s) => s.conversations.find((c) => c.id === m.conversationId)?.contactId);
+  useEffect(() => { if (!open) return; const shut = () => setOpen(false); window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [open]);
+  const row = 'flex w-full items-center px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken';
+  return (
+    <span className="relative" onPointerDown={(e) => e.stopPropagation()}>
+      <button onClick={() => setOpen(!open)} aria-label="More about this message" className="grid h-5 w-4 place-items-center rounded hover:bg-surface-behind"><EllipsisVertical size={13} /></button>
+      {open && (
+        <span className="animate-pop absolute bottom-full right-0 z-20 mb-1 block w-48 rounded-lg border border-line bg-surface py-1 shadow-pop">
+          <button className={row} onClick={() => { void navigator.clipboard?.writeText(m.body).catch(() => {}); setOpen(false); pushToast({ title: 'Copied', variant: 'success' }); }}>Copy the words</button>
+          <button className={row} onClick={() => { addTask({ title: `Follow up: ${m.body.slice(0, 48)}`, dueDate: new Date(Date.now() + 86_400_000).toISOString(), contactId }); setOpen(false); pushToast({ title: 'Task made for tomorrow', variant: 'success' }); }}>Make a task of it</button>
+          <span className="block border-t border-line px-3 py-2 text-xs text-ink-gray">{m.direction === 'inbound' ? 'Came in' : `From ${m.auto ?? writer}`}, {dayYear(m.createdAt)}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Happened({ m }: { m: Message }) {
+  const go = useGo();
+  const Icon = EVENT[m.event!] ?? CalendarDays;
+  const to = m.ref && HOME[m.ref.kind];
+  return (
+    <p className="mb-3 flex h-[30px] items-center gap-2.5 rounded-full border border-line bg-surface px-4 text-13 text-ink">
+      <Icon size={16} className="shrink-0 text-ink-strong" /><span className="min-w-0 flex-1 truncate font-medium">{m.body}</span>
+      {to && <button onClick={() => go(to, [m.ref!.kind, m.ref!.id])} className="shrink-0 text-sm font-medium text-brand-link hover:underline">Details</button>}
+      <span className="shrink-0 text-ink-gray">{dayYear(m.createdAt)}</span>
+    </p>
+  );
+}
+
+/** What the AI wrote and nobody sent yet. */
+function Draft({ m, contact }: { m: Message; contact: Contact }) {
+  const { sendDraft, dropDraft } = useStore.getState();
+  const [text, setText] = useState(m.body);
+  const [edit, setEdit] = useState(false);
+  return (
+    <div className="mb-3 ml-auto w-[86%] rounded-lg border border-dashed border-[#d6bbfb] bg-[#faf5ff] p-3" data-draft={m.id}>
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ai"><Stars size={14} />{m.auto ?? 'AI'} suggests an answer to {contact.firstName}</p>
+      {edit ? <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="The answer" className="field h-auto py-1.5" /> : <p className="whitespace-pre-wrap text-sm text-ink">{text}</p>}
+      <div className="mt-2.5 flex gap-2"><Button size="sm" onClick={() => sendDraft(m.id, text)}>Send</Button><Button size="sm" variant="secondary" onClick={() => setEdit(!edit)}>{edit ? 'Done' : 'Change'}</Button><Button size="sm" variant="ghost" onClick={() => dropDraft(m.id)}>Don't use</Button></div>
+    </div>
+  );
+}
+
+function Email({ m, contact }: { m: Message; contact: Contact }) {
+  const users = useStore((s) => s.users);
+  const account = useStore((s) => s.account);
+  const [open, setOpen] = useState(false);
+  const [big, setBig] = useState(false);
+  const ours = m.direction === 'outbound';
+  const from = ours ? account.email : contact.email;
+  const name = ours ? users.find((u) => u.id === m.by)?.name ?? account.name : fullName(contact);
+  return (
+    <div className="mb-3 overflow-hidden rounded border border-line bg-surface shadow-xs">
+      <div className="flex h-[38px] items-center gap-2 bg-surface-behind px-4 text-sm font-medium text-ink-strong">
+        <span className="min-w-0 flex-1 truncate">{m.subject ?? 'No subject'}</span>
+        <button onClick={() => setBig(true)} aria-label="Open the email big" className="text-ink-gray hover:text-ink"><Maximize2 size={14} /></button>
+        <button onClick={() => setOpen(!open)} aria-label={open ? 'Fold the email' : 'Unfold the email'} className="text-ink-gray hover:text-ink">{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
+      </div>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Avatar name={name} size="sm" />
+        <button onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm text-ink">{from}</span>{!open && <span className="block truncate text-sm text-ink-muted">{m.body}</span>}</button>
+        <span className="flex shrink-0 items-center gap-2 text-13 text-ink-muted">{m.auto && <Sparkles size={13} className="text-ai" aria-label={m.auto} />}{clock(m.createdAt)}<button onClick={() => window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel: 'email', subject: m.subject } }))} aria-label="Answer this email" className="hover:text-ink"><Reply size={16} /></button><Dots m={m} writer={name} /></span>
+      </div>
+      {open && <div className="whitespace-pre-wrap border-t border-line px-4 py-4 text-sm leading-6 text-ink">{m.cc?.length ? <p className="mb-2 text-13 text-ink-gray">Cc: {m.cc.join(', ')}</p> : null}{m.body}{m.attachments?.map((a) => <p key={a} className="mt-3 flex items-center gap-1.5 text-13"><Paperclip size={13} />{a}</p>)}</div>}
+      <Modal open={big} onClose={() => setBig(false)} title={m.subject ?? 'Email'} size="lg"><p className="mb-4 flex items-center gap-3 text-sm text-ink-muted"><Avatar name={name} size="sm" />{from}<span className="ml-auto">{dayYear(m.createdAt)}, {clock(m.createdAt)}</span></p><p className="whitespace-pre-wrap text-sm leading-6 text-ink">{m.body}</p></Modal>
+    </div>
+  );
+}
+
+/** Counts along while something plays. The demo has no sound files, so it shows the words in time. */
+function usePlay(seconds: number) {
+  const [at, setAt] = useState(0);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(() => setAt((a) => { if (a + 0.25 >= seconds) { setOn(false); return 0; } return a + 0.25; }), 250);
+    return () => window.clearInterval(t);
+  }, [on, seconds]);
+  return { at, on, flip: () => setOn(!on) };
+}
+
+function Player({ seconds, play }: { seconds: number; play: ReturnType<typeof usePlay> }) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <button onClick={play.flip} aria-label={play.on ? 'Stop' : 'Play'} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-link">{play.on ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}</button>
+      <span aria-hidden className="flex h-6 w-40 items-center gap-0.5">{Array.from({ length: 32 }, (_, i) => <span key={i} className={cx('w-[3px] rounded-full', i / 32 < play.at / seconds ? 'bg-brand' : 'bg-ink-subtle')} style={{ height: `${25 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)) * 75}%` }} />)}</span>
+      <span className="text-xs tabular-nums text-ink-gray">{words(play.on ? play.at : seconds)}</span>
+    </span>
+  );
+}
+
+function VoiceNote({ seconds, words: said }: { seconds: number; words: string }) {
+  const play = usePlay(seconds);
+  return <span className="block"><span className="mb-1 flex items-center gap-1 text-xs text-ink-gray"><Mic size={12} />Voice note</span><Player seconds={seconds} play={play} />{said && <span className="mt-1.5 block max-w-[320px] text-13 text-ink-muted">"{said}"</span>}</span>;
+}
+
+function CallLine({ call, contact }: { call: Call; contact: Contact }) {
+  const users = useStore((s) => s.users);
+  const agent = useStore((s) => s.voiceAgents.find((a) => a.id === call.answeredBy)?.name);
+  const account = useStore((s) => s.account.name);
+  const openDialer = useStore((s) => s.openDialer);
+  const [open, setOpen] = useState(false);
+  const play = usePlay(call.durationSec || 1);
+  const missed = call.direction === 'missed';
+  const ours = call.direction === 'outbound';
+  const Icon = missed ? PhoneMissed : ours ? PhoneOutgoing : PhoneIncoming;
+  const who = call.ai ? agent ?? 'AI on the phone' : users.find((u) => u.id === call.answeredBy)?.name;
+  const now = call.lines ? Math.min(call.lines.length - 1, Math.floor((play.at / Math.max(1, call.durationSec)) * call.lines.length)) : -1;
+  return (
+    <div className={cx('mb-3 flex gap-2.5', ours && 'flex-row-reverse')} data-id={call.id}>
+      <Face name={ours ? who ?? account : fullName(contact)} channel="call" />
+      <div className="w-[76%] max-w-[440px] rounded border border-line bg-surface p-3 shadow-xs">
+        <p className="flex items-center gap-2 text-sm font-medium text-ink">
+          <Icon size={16} className={missed ? 'text-bad' : 'text-good'} />{missed ? 'Missed call' : ours ? 'Outgoing call' : 'Incoming call'}
+          {who && <span className={cx('flex min-w-0 items-center gap-1 truncate text-13 font-normal', call.ai ? 'text-ai' : 'text-ink-gray')}>{call.ai && <Stars size={13} />}{ours ? who : `answered by ${who}`}</span>}
+          <span className="ml-auto shrink-0 text-xs font-normal text-ink-gray">{clock(call.createdAt)}</span>
+        </p>
+        {missed
+          ? <p className="mt-2 flex items-center justify-between gap-3 text-sm text-ink-muted"><span>{call.voicemailTranscript ? `"${call.voicemailTranscript}"` : 'Nobody picked up.'}</span><Button size="xs" variant="secondary" onClick={() => openDialer(contact.phone)}>Call back</Button></p>
+          : <div className="mt-2.5"><Player seconds={call.durationSec} play={play} /></div>}
+        {call.summary && <p className="mt-2.5 text-sm text-ink-strong">{call.summary}</p>}
+        {!!call.did?.length && <p className="mt-2 flex flex-wrap gap-1.5">{call.did.map((d) => <span key={d} className="rounded-full bg-good-soft px-2 py-0.5 text-xs font-medium text-good">{d}</span>)}</p>}
+        {!!call.lines?.length && (
+          <>
+            <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-2.5 flex items-center gap-1 text-13 font-medium text-brand-link hover:underline">{open ? 'Hide the words' : 'Read every word'}{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
+            {(open || play.on) && (
+              <div className="mt-2 space-y-1.5 border-t border-line pt-2">
+                {call.lines.map((l, n) => <p key={n} className={cx('rounded px-1.5 py-0.5 text-13', play.on && n === now ? 'bg-brand-soft text-ink' : 'text-ink-strong')}><span className="font-medium text-ink-gray">{l.who === 'caller' ? contact.firstName : call.ai ? 'AI' : 'Us'}: </span>{l.text}</p>)}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NoteLine({ note, contactId }: { note: Note; contactId: ID }) {
+  const writer = useStore((s) => s.users.find((u) => u.id === note.by)?.name);
+  const remove = useStore((s) => s.removeContactNote);
+  return (
+    <div className="mb-3 flex flex-row-reverse gap-2.5">
+      <Avatar name={writer ?? 'Team'} size="sm" />
+      <div className="group max-w-[76%] rounded rounded-tr-none border border-[#fedf89] bg-[#fffaeb] px-3 py-2 text-sm text-ink">
+        <p className="mb-0.5 flex items-center gap-1.5 text-xs text-[#b54708]"><Lock size={11} />Internal comment{writer ? `, ${writer}` : ''}<button onClick={() => remove(contactId, note.id)} aria-label="Delete this comment" className="ml-auto pl-2 text-ink-subtle hover:text-bad"><Trash2 size={12} /></button></p>
+        <p className="whitespace-pre-wrap">{note.body.split(/(@[A-Za-z][\w-]*)/g).map((p, i) => (p.startsWith('@') ? <span key={i} className="font-medium text-brand-link">{p}</span> : p))}</p>
+      </div>
+    </div>
+  );
+}
