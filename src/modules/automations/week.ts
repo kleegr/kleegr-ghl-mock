@@ -38,7 +38,7 @@ function news(week: Week): WeekLine[] {
       // from Friday afternoon to Sunday nothing is shown: it only counts what waited
       if (l.step === 'Quiet time') { if (isOpen(+new Date(l.at), WEEKDAYS)) out.push({ ...base, kind: 'quiet', text: l.did }); else held++; }
       else if (wentOut(l.step)) { out.push({ ...base, kind: 'out', text: l.did }); if (!r.endedAt || w.stopOnReply) reply(r.contactId, w.triggers?.[0]?.kind, r.id, r.waitsForReply); }
-      else if (/^(Tell|Make|Open|Give|Write|Move|Start|Add|Remove|AI)/.test(l.step)) out.push({ ...base, kind: 'team', text: `${l.step}: ${l.did}` });
+      else if (/^(Tell|Make|Open|Give|Write|Move|Start|Add|Remove|AI)/.test(l.step)) out.push({ ...base, kind: 'team', text: !l.step.startsWith('Tell') ? `${l.step}: ${l.did}` : / hears: /.test(l.did) ? l.did : `Your people hear: ${l.did}` });
     }
   }
   return out.sort((a, b) => a.at - b.at);

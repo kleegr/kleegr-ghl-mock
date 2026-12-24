@@ -7,7 +7,7 @@ import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
 import { answer, buildSlowly, endTrial, jump, lookAt, startTrial, usePlay } from './play';
 import { changeByWords, findPlace, findStep, hearParts, hearSteps, type Remark } from './understand';
-import { count, endWeek, startWeek, useWeek } from './week';
+import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords } from './words';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|on|true|sure)/i.test(str(v)), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
@@ -68,7 +68,7 @@ export const commands: Command[] = [
     async run(a, c) {
       if (yes(a.back)) { const was = !!c.store().clock; endTrial(); endWeek(); c.store().backToNow(); return { did: was ? "it's today again, and nothing of that week has happened" : "it's today" }; }
       const w = a.name ? which(c, a.name) : undefined; if (!w && !c.store().workflows.some((x) => x.status === 'published')) throw new Problem('No rule is on. Which one should I switch on?'); if (w) await show(c, w.id); else await c.go('/automations');
-      await startWeek(w?.id ?? null); const week = useWeek.getState().week; if (!week) throw new Problem('The week was closed before it was over.'); const n = count(week), from = c.store().contacts, line = week.lines.filter((l) => l.kind === 'came' && l.text.startsWith('Answered'))[0], p = from.find((x) => x.id === line?.who);
+      c.signal.addEventListener('abort', stopWeek, { once: true }); await startWeek(w?.id ?? null); c.signal.removeEventListener('abort', stopWeek); const week = useWeek.getState().week; if (!week) throw new Problem('The week was closed before it was over.'); const n = count(week), from = c.store().contacts, line = week.lines.filter((l) => l.kind === 'came' && l.text.startsWith('Answered'))[0], p = from.find((x) => x.id === line?.who);
       return { did: `${week.state === 'over' ? 'a week went by' : 'stopped in the middle of the week'}: ${many(n.out, 'message', 'messages')} went out by ${n.out === 1 ? 'itself' : 'themselves'}, ${many(n.answered, 'customer', 'customers')} answered and there it stopped${p ? ` (${fullName(p)}: ${line.text.replace(/^Answered: | So it stopped\.$/g, '')})` : ''}, ${many(n.team, 'thing', 'things')} went to his people, ${many(n.waited + week.held, 'message', 'messages')} waited until it was open again. Nothing on Friday afternoon and Saturday. Say back when he wants today again` };
     } },
 ];

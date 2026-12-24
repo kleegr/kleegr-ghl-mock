@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, CalendarRange, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { Stars } from '@/components/shell/TopBar';
+import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { allSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
 import type { Where } from '@/store/automations';
@@ -40,7 +41,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
   const start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
   const s = useStore.getState(), me = useStore((x) => x.users.find((u) => u.isCurrentUser)), came = useStore((x) => x.runs.reduce((n, r) => n + (r.workflowId === w.id ? 1 : 0), 0));
   const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [naming, setNaming] = useState<string | null>(null);
-  const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), live = w.status === 'published';
+  const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), live = w.status === 'published';
   useEffect(() => setTab(start), [start]);
   // Leaving takes the test with it, and the clock goes back. A week that's played stands still until he comes back.
   useEffect(() => () => { endTrial(); stopWeek(); usePlay.setState({ remarks: null }); }, []);
@@ -48,6 +49,8 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
   useEffect(() => { if (trial) { setTab('builder'); setSide({ kind: 'test' }); } }, [trial]);
   useEffect(() => { if (week) { setTab('builder'); setSide(null); } }, [!!week]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Where there's no room for both sides, the one that was opened last stays.
+  useEffect(() => { if (narrow && side) setAi(false); }, [side, narrow]);
   const pick = useCallback((id: ID, kind: 'step' | 'trigger') => { if (!usePlay.getState().trial) setSide({ kind, id }); }, []);
   const deeds = useMemo(() => ({
     copy: (id: ID) => { const c = s.copyStep(w.id, id); if (c) lookAt(c.id); }, move: (id: ID, by: 1 | -1) => { s.moveStep(w.id, id, by); lookAt(id); }, remove: (id: ID) => s.removeStep(w.id, id),
@@ -98,7 +101,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
           {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id) => pick(id, 'step')} />}
           <div className="relative min-w-0 flex-1">
             <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (!trial) setSide({ kind: 'add', where }); }} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
-            {!ai && <button type="button" onClick={() => setAi(true)} data-tour="automations.ai" className="absolute left-3 top-3 flex h-9 items-center gap-1.5 rounded-lg border border-[#e9d7fe] bg-surface px-3 text-[13px] font-semibold text-ai shadow-xs hover:bg-[#faf5ff]"><Stars size={17} />Workflow AI</button>}
+            {!ai && <button type="button" onClick={() => { setAi(true); if (narrow && !trial) setSide(null); }} data-tour="automations.ai" className="absolute left-3 top-3 flex h-9 items-center gap-1.5 rounded-lg border border-[#e9d7fe] bg-surface px-3 text-[13px] font-semibold text-ai shadow-xs hover:bg-[#faf5ff]"><Stars size={17} />Workflow AI</button>}
             {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-9 rounded-lg px-3" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
           </div>
           {panel}

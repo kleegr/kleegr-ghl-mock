@@ -8,6 +8,7 @@ import { useStore } from '@/store/useStore';
 import type { ID, Run, Workflow } from '@/types';
 import { cx, fullName } from '@/utils';
 import { longDate, running } from '../shared';
+import { outcome } from '../words';
 
 const HEAD = 'h-10 bg-surface-sunken px-3 text-left text-[13px] font-medium text-ink-muted';
 const how = (r: Run): { text: string; tone: string } => (running(r) ? { text: r.at > Date.now() ? `${r.waitsForReply ? 'Waits for an answer until' : 'Goes on'} ${spoken(r.at)}` : 'Running', tone: 'bg-brand-soft text-brand-link' } : r.ended === 'Customer answered' ? { text: 'Stopped, customer answered', tone: 'bg-good-soft text-good' } : !r.ended || r.ended === 'Reached the end' ? { text: 'Finished', tone: 'bg-[#f2f4f7] text-ink-muted' } : { text: r.ended, tone: 'bg-[#f2f4f7] text-ink-muted' });
@@ -17,7 +18,7 @@ const None = ({ text }: { text: string }) => <p className="py-14 text-center tex
 
 /** Every customer who went through, and where they stand. A press shows each step. */
 export function HistoryTab({ workflow, only }: { workflow: Workflow; only?: 'active' }) {
-  const all = useRuns(workflow), [show, setShow] = useState<'all' | 'active' | 'done'>(only ?? 'all'), [words, setWords] = useState(''), [open, setOpen] = useState<ID | null>(null), stopRun = useStore((s) => s.stopRun), setFocus = useStore((s) => s.setFocus), navigate = useNavigate();
+  const all = useRuns(workflow), [show, setShow] = useState<'all' | 'active' | 'done'>(only ?? 'all'), [words, setWords] = useState(''), [open, setOpen] = useState<ID | null>(null), stopRun = useStore((s) => s.stopRun), wordsFor = useStore((s) => s.wordsFor), setFocus = useStore((s) => s.setFocus), navigate = useNavigate();
   const rows = all.filter(({ run, name }) => (show === 'all' || running(run) === (show === 'active')) && name.toLowerCase().includes(words.trim().toLowerCase())), n = { all: all.length, active: all.filter((x) => running(x.run)).length }, tabs = [['all', 'Everybody', n.all], ['active', 'Active', n.active], ['done', 'Finished', n.all - n.active]] as const;
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-6" data-tour="automations.history">
@@ -35,7 +36,7 @@ export function HistoryTab({ workflow, only }: { workflow: Workflow; only?: 'act
                 </tr>
                 {on && (
                   <tr className="border-b border-line bg-surface-sunken"><td colSpan={4} className="px-4 py-4">
-                    <ol className="ml-1 border-l border-line-strong">{r.log.map((l, i) => <li key={i} className="relative pb-3 pl-5 last:pb-0"><span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-brand" /><span className="flex items-baseline gap-3"><span className="text-[13px] font-medium text-ink">{l.step}</span><span className="text-xs text-ink-gray">{longDate(l.at)}</span></span>{l.did && <span className="block break-words text-[13px] text-ink-muted">{l.did}</span>}</li>)}{!r.log.length && <li className="pl-5 text-[13px] text-ink-gray">Just started, nothing done yet.</li>}</ol>
+                    <ol className="ml-1 border-l border-line-strong">{r.log.map((l, i) => <li key={i} className="relative pb-3 pl-5 last:pb-0"><span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-brand" /><span className="flex items-baseline gap-3"><span className="text-[13px] font-medium text-ink">{l.step}</span><span className="text-xs text-ink-gray">{longDate(l.at)}</span></span><span className="block break-words text-[13px] text-ink-muted">{outcome(workflow, r, i, wordsFor)}</span></li>)}{!r.log.length && <li className="pl-5 text-[13px] text-ink-gray">Just started, nothing done yet.</li>}</ol>
                     <div className="mt-3 flex gap-2"><Button variant="secondary" size="sm" onClick={() => { setFocus('contact', r.contactId); navigate('/contacts'); }}>Open the customer</Button>{running(r) && <Button variant="secondary" size="sm" onClick={() => stopRun(r.id)}>Stop it for {name.split(' ')[0]}</Button>}</div>
                   </td></tr>
                 )}
@@ -51,8 +52,8 @@ export function HistoryTab({ workflow, only }: { workflow: Workflow; only?: 'act
 const MOST = 60;
 /** Every single step it did, the newest first. */
 export function LogsTab({ workflow }: { workflow: Workflow }) {
-  const all = useRuns(workflow), [words, setWords] = useState(''), [step, setStep] = useState(''), [most, setMost] = useState(MOST);
-  const lines = useMemo(() => all.flatMap(({ run, name }) => run.log.map((l, i) => ({ ...l, id: `${run.id}${i}`, name, test: run.rush }))).sort((a, b) => +new Date(b.at) - +new Date(a.at)), [all]), kinds = [...new Set(lines.map((l) => l.step))], rows = lines.filter((l) => (!step || l.step === step) && l.name.toLowerCase().includes(words.trim().toLowerCase()));
+  const all = useRuns(workflow), wordsFor = useStore((s) => s.wordsFor), [words, setWords] = useState(''), [step, setStep] = useState(''), [most, setMost] = useState(MOST);
+  const lines = useMemo(() => all.flatMap(({ run, name }) => run.log.map((l, i) => ({ ...l, did: outcome(workflow, run, i, wordsFor), id: `${run.id}${i}`, name, test: run.rush }))).sort((a, b) => +new Date(b.at) - +new Date(a.at)), [all, workflow, wordsFor]), kinds = [...new Set(lines.map((l) => l.step))], rows = lines.filter((l) => (!step || l.step === step) && l.name.toLowerCase().includes(words.trim().toLowerCase()));
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-6" data-tour="automations.logs">
       <div className="flex flex-wrap items-center gap-2"><SelectField label="Which step" value={step} options={[{ value: '', label: 'Every step' }, ...kinds.map((k) => ({ value: k, label: k }))]} onChange={setStep} className="w-56" /><Find words={words} setWords={setWords} /></div>

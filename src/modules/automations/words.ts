@@ -1,6 +1,6 @@
 /** Saying in words what an automation does: for the screens and for the talking assistant alike. */
-import { spell, STEP_LABEL, stepLine, TRIGGERS } from '@/data/rules';
-import type { DemoData, ID, Step, Trigger, Workflow } from '@/types';
+import { allSteps, spell, STEP_LABEL, stepLine, TRIGGERS } from '@/data/rules';
+import type { DemoData, ID, Run, Step, Trigger, Workflow } from '@/types';
 import { TALKS } from './kinds';
 
 /** What can be put into a message, and what it's called on the screen. */
@@ -90,6 +90,12 @@ export const linesOf = (w: Workflow, s: People): string[] => (w.steps ?? []).map
 export function inWords(w: Workflow, s: People): string {
   const when = (w.triggers ?? []).map((t) => small(t.label).replace(/^when(ever)? /i, '')).join(', or '), steps = (w.steps ?? []).map((x) => stepWords(x, s));
   return `${!when ? 'nothing starts it yet' : /^(\d|after|before|the \w+ before|an? \w+ before)/i.test(when) ? when : `when ${when}`}: ${steps.length ? steps.join(', then ') : 'nothing happens yet'}`;
+}
+/** What came out at one line of a run. Old runs only say "Done": then it's the words of that step, as this customer got them. */
+export function outcome(w: Workflow, r: Run, i: number, wordsFor: (contactId: ID, words: string, workflowId?: ID) => string): string {
+  const l = r.log[i]; if (l.did !== 'Done') return l.did === 'Waited' ? '' : l.did;
+  const same = allSteps(w.steps).filter((s) => STEP_LABEL[s.kind] === l.step), step = same[r.log.slice(0, i).filter((x) => x.step === l.step).length] ?? same[0], words = step?.text || (step && USUAL[step.kind]) || '';
+  return wordsFor(r.contactId, words.replace(/\{when\}/g, `tomorrow at ${new Date(l.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`), w.id) || l.did;
 }
 /** What one run sent out: texts and emails, not what it did inside. */
 export const wentOut = (step: string) => TALKS.some((k) => STEP_LABEL[k] === step);
