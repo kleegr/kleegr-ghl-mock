@@ -73,7 +73,7 @@ function Square({ c, at, open, bad, pick }: { c: Cell; at: string; open?: string
   return c.words || c.id ? <button type="button" data-id={c.id} onClick={pick} style={style} className={look}>{words}</button> : <span style={style} className={look}>{words}</span>;
 }
 function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: (id: string) => boolean; pick: (id: string) => void }) {
-  const cols = { gridTemplateColumns: `${grid.narrow ? '64px' : 'minmax(112px,1.6fr)'} repeat(${grid.cols.length}, minmax(44px,1fr))` };
+  const tight = grid.cols.length > 12, cols = { gridTemplateColumns: `${grid.narrow ? '64px' : 'minmax(112px,1.6fr)'} repeat(${grid.cols.length}, minmax(${tight ? 38 : 44}px,1fr))`, columnGap: tight ? 3 : undefined };
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface p-3 shadow-xs">
       <div className="min-w-[560px] space-y-1.5">
