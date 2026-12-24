@@ -130,7 +130,7 @@ export function Opportunities() {
             <div className="min-h-0 flex-1">
               {table
                 ? <DealTable pipeline={pipeline} deals={deals} facts={facts} chosen={chosen} setChosen={setChosen} sort={list.sort} onSort={(sort) => change({ sort })} onOpen={(id) => setOpen({ id })} onContact={(id) => setSheet({ id })} />
-                : <Board pipeline={pipeline} deals={deals} look={look} facts={facts} chosen={chosen} onChoose={(id) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} onOpen={(id, p) => setOpen({ id, part: p })} onContact={(id, talk) => setSheet({ id, talk })} onMove={move} />}
+                : <Board narrow={!!words.trim() || list.filters.conds.length > 0} pipeline={pipeline} deals={deals} look={look} facts={facts} chosen={chosen} onChoose={(id) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])} onOpen={(id, p) => setOpen({ id, part: p })} onContact={(id, talk) => setSheet({ id, talk })} onMove={move} />}
             </div>
           </>
         )}

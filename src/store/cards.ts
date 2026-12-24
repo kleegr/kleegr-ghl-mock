@@ -100,10 +100,11 @@ function fieldsFor(open: Opportunity[], x: Facts): string[] {
 }
 
 /** The ones that really can't wait: something to do today, somebody who waits for an answer, a day that passed. */
-function pressing(open: Opportunity[], x: Facts): ID[] {
+function pressing(open: Opportunity[], x: Facts, steps: ID[]): ID[] {
   const late = open.filter((o) => x.field('late')!.get(o)).length, soon = Date.now() + 864e5, how = (o: Opportunity) => { const t = x.tasks(o)[0], m = x.meet(o); return (t && +new Date(t.dueDate) < soon ? (t.priority === 'high' || t.priority === 'urgent' ? 5 : 2) : 0) + (x.unread(o) ? 3 : 0) + (x.tagsOf(o).some((w) => /hurry|soon|urgent|waits/i.test(w)) ? 3 : 0) + (o.nextFollowUpAt && +new Date(o.nextFollowUpAt) < Date.now() ? 3 : 0) + (m && +new Date(m.at) < soon ? 2 : 0); };
   const l = open.filter((o) => !x.field('late')!.get(o)).map((o) => ({ o, n: how(o) })).sort((a, b) => b.n - a.n || b.o.monetaryValue - a.o.monetaryValue || a.o.id.localeCompare(b.o.id)), out: Opportunity[] = [];
-  for (const { o } of l) { if (out.length >= Math.max(1, 2 - late)) break; if (!out.some((y) => y.stageId === o.stageId || y.contactId === o.contactId)) out.push(o); } return out.map((o) => o.id);
+  const front = (o: Opportunity) => steps.indexOf(o.stageId) < 3, first = l.find((y) => front(y.o) && y.n > 0) ?? l.find((y) => front(y.o)); if (first && !open.some((o) => front(o) && x.field('late')!.get(o))) out.push(first.o); /* one of them where he looks first: in the first steps */
+  for (const { o, n } of l) { if (out.length >= Math.max(1, 3 - late) || (out.length > 1 && n < 3)) break; if (!out.some((y) => y.stageId === o.stageId || y.contactId === o.contactId)) out.push(o); } return out.map((o) => o.id);
 }
 
 /**
@@ -111,7 +112,7 @@ function pressing(open: Opportunity[], x: Facts): ID[] {
  * fields its owner looks at. All of it comes out of its own deals. `was`: the same visitor goes on, what he did himself stays.
  */
 export function cardsFor(data: CardData, was?: CardsData, /** It does something else now. */ other = false): CardsData & { opportunities: Opportunity[] } {
-  const main = data.pipelines[0], seeds = data.opportunities.filter((o) => o.pipelineId === main?.id && o.status === 'open' && !isMade(o.id)), x0 = factsOf(data), marks = new Set(seeds.some((o) => o.urgent) ? [] : pressing(seeds, x0));
+  const main = data.pipelines[0], seeds = data.opportunities.filter((o) => o.pipelineId === main?.id && o.status === 'open' && !isMade(o.id)), x0 = factsOf(data), marks = new Set(seeds.some((o) => o.urgent) ? [] : pressing(seeds, x0, [...(main?.stages ?? [])].sort((a, b) => a.order - b.order).map((s) => s.id)));
   const opportunities = marks.size ? data.opportunities.map((o) => (marks.has(o.id) ? { ...o, urgent: true, stepAt: stepSince(o) } : o)) : data.opportunities;
   const limit = bigFrom(seeds.map((o) => o.monetaryValue)), days = longFrom(seeds.map(daysHere)), open: Cond = { field: 'status', op: 'is', value: ['open'] };
   const usual: SmartTag[] = [

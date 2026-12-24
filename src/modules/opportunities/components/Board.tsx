@@ -23,19 +23,21 @@ import { Label } from './Label';
 
 export interface BoardProps {
   pipeline: Pipeline; deals: Opportunity[]; look: CardLook; facts: Facts;
+  /** Only some of them stand there (a filter, a word he looks for): the empty steps fold up, so all that fits is seen at once. */ narrow?: boolean;
   chosen: ID[]; onChoose: (id: ID) => void;
   onOpen: (id: ID, part?: Part) => void; onContact: (contactId: ID, talk?: boolean) => void; onMove: (id: ID, stageId: ID) => void;
 }
 
 export function Board(p: BoardProps) {
   const [held, setHeld] = useState<ID | null>(null);
-  const [shut, setShut] = useState<ID[]>([]);
+  const [his, setHis] = useState<Record<ID, boolean>>({}), shutNow = (id: ID) => his[id] ?? (!!p.narrow && !held && !p.deals.some((o) => o.stageId === id));
+  useEffect(() => setHis({}), [p.narrow, p.pipeline.id]);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }));
   const moving = p.deals.find((o) => o.id === held);
   return (
     <DndContext sensors={sensors} onDragStart={({ active }) => setHeld(String(active.id))} onDragCancel={() => setHeld(null)} onDragEnd={({ active, over }) => { setHeld(null); if (over && p.deals.find((o) => o.id === active.id)?.stageId !== over.id) p.onMove(String(active.id), String(over.id)); }}>
       <div data-tour="opportunities.board" className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2">
-        {[...p.pipeline.stages].sort((a, b) => a.order - b.order).map((stage) => <Column key={stage.id} {...p} stage={stage} shut={shut.includes(stage.id)} onShut={() => setShut(shut.includes(stage.id) ? shut.filter((x) => x !== stage.id) : [...shut, stage.id])} />)}
+        {[...p.pipeline.stages].sort((a, b) => a.order - b.order).map((stage) => <Column key={stage.id} {...p} stage={stage} shut={shutNow(stage.id)} onShut={() => setHis({ ...his, [stage.id]: !shutNow(stage.id) })} />)}
       </div>
       <DragOverlay dropAnimation={null}>{moving && <div className="w-[305px] rotate-1 rounded-lg border border-brand bg-surface shadow-pop"><Body {...p} deal={moving} /></div>}</DragOverlay>
     </DndContext>
