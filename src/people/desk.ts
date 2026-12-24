@@ -10,7 +10,7 @@ import { spoken } from '@/store/base';
 import { baseFor, baseOf } from '@/store/ai';
 import { PERSON, ROBOT, declines, wantsPerson, withUs } from '@/data/answers';
 import { helloIn, isOurs } from '@/data/hello';
-import { either, timesIn } from './times';
+import { asClock, either, timesIn } from './times';
 import { low } from './who';
 import { HAS, aboutHis, countsHis, onlyNumber, dayName, gistOf, inWords, num, putWish, rowsOfHis, saidDay, type Ask } from './mine';
 
@@ -274,10 +274,12 @@ export function follow(id: ID, n: Notes, words: string, asked: string): Turn {
   if (n.topic !== undefined || n.answered) n.want = ASKED.find(([re]) => re.test(q))?.[1]; const two = q && !n.answered ? S().freeTimes(c, 60, 45, 8).filter((t) => q.includes(spoken(t).toLowerCase())) : []; if (two.length) n.offers = two; return turn(id, n, words, []);
 }
 /** Out of what he said and what she said: an hour that's free, or two others. */
-export function hourIn(n: Notes, said: string): { at?: number; else: string } {
-  const topic = deskNow().topics[n.topic ?? -1], soon = topic?.today ? free(topic.cal ?? 0, true) : [], l = [...new Set([...n.offers, ...soon /* no heat: tonight too, not only while the office is open */, ...S().freeTimes(S().calendars[topic?.cal ?? 0]?.id, 80, 45, 8)])], t = said.toLowerCase(), day = saidDay(said), h = timesIn(said).pop()?.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?/i), hour = h && ((x) => (/pm/i.test(h[3] ?? '') && x < 12 ? x + 12 : !h[3] && x < 8 ? x + 12 : x))(Number(h[1]));
+export function hourIn(n: Notes, words: string, /** She says that he's in: then it's so. */ promised = false): { at?: number; else: string } {
+  const said = asClock(words), topic = deskNow().topics[n.topic ?? -1], soon = topic?.today ? free(topic.cal ?? 0, true) : [], l = [...new Set([...n.offers, ...soon /* no heat: tonight too, not only while the office is open */, ...S().freeTimes(S().calendars[topic?.cal ?? 0]?.id, 80, 45, 8)])], t = said.toLowerCase(), day = saidDay(said), h = timesIn(said).pop()?.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?/i), hour = h && ((x) => (/pm/i.test(h[3] ?? '') && x < 12 ? x + 12 : !h[3] && x < 8 ? x + 12 : x))(Number(h[1]));
   const fits = (x: number, exact: boolean) => { const d = new Date(x); return d.getHours() === hour && (!exact || d.getMinutes() === Number(h?.[2] ?? 0)) && (day === undefined || Math.round((new Date(x).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5) === day); };
-  return { at: l.find((x) => t.includes(spoken(x).toLowerCase())) ?? (hour ? l.find((x) => fits(x, true)) ?? l.find((x) => fits(x, false)) : undefined), else: offer(free(topic?.cal ?? 0, topic?.today)) };
+  // an hour that isn't one of the offered ones: what she promised, or, when it can't wait, any half hour until ten in the evening
+  const own = (): number | undefined => { if (!hour || hour > 21 || hour < 7) return undefined; const d = new Date(); d.setHours(hour, Number(h?.[2] ?? 0), 0, 0); if (day !== undefined) d.setDate(d.getDate() + day); else while (+d < Date.now() + 6e5 || !S().account.hours[d.getDay()]) d.setDate(d.getDate() + 1); const x = +d, w = d.getDay(), k = S().calendars[topic?.cal ?? 0]?.id; if (x < Date.now() + 6e5 || w === 6 || (w === 5 && hour >= 13)) return undefined; return promised || (topic?.today && !S().appointments.some((a) => a.status !== 'cancelled' && (a.calendarId === k || a.blocked) && +new Date(a.startTime) < x + 45 * 6e4 && +new Date(a.endTime) > x)) ? x : undefined; };
+  return { at: l.find((x) => t.includes(spoken(x).toLowerCase())) ?? (hour ? l.find((x) => fits(x, true)) ?? own() ?? l.find((x) => fits(x, false)) : undefined), else: offer(free(topic?.cal ?? 0, topic?.today)) };
 }
 /** What a real voice has to know, out of the same head. */
 export function deskRole(): string {
