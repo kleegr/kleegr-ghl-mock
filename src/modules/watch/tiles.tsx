@@ -16,7 +16,7 @@ import { paperOf, useWatch, watch, type Thing, type Tile } from './director';
 const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
   contacts: { name: 'Contacts', path: '/contacts', icon: Users }, board: { name: 'Opportunities', path: '/opportunities', icon: Target }, calendar: { name: 'Calendar', path: '/calendars', icon: Calendar }, talk: { name: 'Conversations', path: '/conversations', icon: MessageCircle },
   tasks: { name: 'Tasks', path: '/productivity', icon: ListChecks }, bell: { name: 'Notifications', path: '/', icon: Bell }, invoices: { name: 'Invoices', path: '/payments', icon: Receipt }, reviews: { name: 'Reputation', path: '/reputation', icon: Star }, papers: { name: 'Documents', path: '/documents', icon: FileSignature },
-  tickets: { name: 'Tickets', path: '/tickets', icon: Ticket }, list: { name: 'List', path: '/', icon: Table2 }, crowd: { name: 'Texts', path: '/conversations', icon: MessagesSquare }, mate: { name: 'Conversations', path: '/conversations', icon: MessageCircle }, draft: { name: 'Waits for you', path: '/conversations', icon: Send },
+  tickets: { name: 'Tickets', path: '/tickets', icon: Ticket }, list: { name: 'List', path: '/', icon: Table2 }, crowd: { name: 'Texts', path: '/conversations', icon: MessagesSquare }, mate: { name: 'Texts', path: '/conversations', icon: MessageCircle }, draft: { name: 'Waits for you', path: '/conversations', icon: Send },
 };
 const names = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : '');
 const first = (name = '') => name.split(' ')[0];
@@ -56,7 +56,7 @@ function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   if (tile === 'mate') { const c = s.contacts.find((x) => x.id === s.conversations.find((v) => v.messageIds.includes(id ?? ''))?.contactId); return <>{c ? `${c.firstName} knows` : 'He knows'}</>; }
   if (tile === 'papers') return <>{last.did}</>;
   if (tile === 'list') { const q = seats(s.lists.find((l) => l.rows.some((r) => r.id === id)), id); if (q) return <>{q.has < q.needs ? `Only ${q.has} of ${q.needs}` : `${q.has} of ${q.needs}, full again`}</>; }
-  return <>{last.did}</>;
+  return <>{/^New in /.test(last.did) ? last.did.split(':')[0] : last.did}</>;
 }
 
 type B = { mine: Thing[] };
@@ -135,12 +135,12 @@ function Tickets({ mine }: B) {
 /** The line of his own list that changed: 5 of 5 becomes 4 of 5. */
 function OwnList({ mine }: B) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), wf = useStore((s) => s.workflows.find((w) => w.id === useWatch.getState().workflowId)), id = mine[mine.length - 1]?.ref?.id, step = allSteps(wf?.steps).find((y) => y.kind === 'list'), l = lists.find((x) => x.rows.some((r) => r.id === id)) ?? lists.find((x) => x.many === step?.list) ?? lists[0]; if (!l) return null;
-  const row = l.rows.find((r) => r.id === id), num = l.fields.filter((f) => f.type === 'number'), needs = num[0], has = num[1], show = (f: (typeof l.fields)[number], v: unknown) => f.type === 'customer' ? names(contacts.find((c) => c.id === v)) : f.type === 'date' ? new Date(String(v)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : String(v ?? '');
+  const row = l.rows.find((r) => r.id === id), num = l.fields.filter((f) => f.type === 'number'), needs = num[0], has = num[1], show = (f: (typeof l.fields)[number], v: unknown) => f.type === 'customer' ? names(contacts.find((c) => c.id === v)) : f.type === 'money' ? (Number(v) ? usd(Number(v)) : '') : f.type === 'date' ? new Date(String(v)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : String(v ?? '');
   /** Its name, and next to it who it's for: "1048, Valley Packing". Below that what the automation changes, and the first few facts. */
   const plain = l.fields.filter((f) => f !== needs && f !== has && f.type !== 'customer'), title = plain.slice(0, 2), changed = plain.filter((f) => Object.keys(step?.set ?? {}).some((k) => k.toLowerCase() === f.name.toLowerCase()) && !title.includes(f)), facts = [...changed, ...plain.slice(2).filter((f) => !changed.includes(f))];
   return <div className="space-y-1.5">{(row ? [row, ...l.rows.filter((r) => r !== row)] : l.rows).slice(0, 5).map((r) => { const me = r === row, n = needs ? Number(r.values[needs.id]) : 0, h = has ? Number(r.values[has.id]) : 0; return (
     <div key={r.id} data-id={r.id} className={cx('rounded-lg border p-2.5', now(me))}><div className="flex items-center justify-between gap-2"><span className={cx('min-w-0 truncate text-13', me ? 'font-semibold text-ink' : 'text-ink-muted')}>{title.map((f) => show(f, r.values[f.id])).filter(Boolean).join(', ')}</span>{needs && has && <span key={h} className={cx('shrink-0 rounded-full px-2 py-0.5 font-semibold', me ? 'watch-new text-[17px]' : 'text-13', h < n ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good')}>{h} of {n}</span>}</div>
-      {me && <dl className="mt-1 space-y-0.5 text-13">{facts.filter((f) => String(r.values[f.id] ?? '') !== '' && r.values[f.id] !== 'Nothing').slice(0, 4).map((f) => <div key={f.id} className="flex gap-2"><dt className="min-w-[74px] shrink-0 whitespace-nowrap text-ink-gray">{f.name}</dt><dd className="min-w-0 text-ink-strong">{show(f, r.values[f.id])}</dd></div>)}</dl>}</div>); })}</div>;
+      {me && <dl className="mt-1 space-y-0.5 text-13">{facts.filter((f) => show(f, r.values[f.id]) !== '' && r.values[f.id] !== 'Nothing').slice(0, 4).map((f) => <div key={f.id} className="flex gap-2"><dt className="min-w-[74px] shrink-0 whitespace-nowrap text-ink-gray">{f.name}</dt><dd className="min-w-0 text-ink-strong">{show(f, r.values[f.id])}</dd></div>)}</dl>}</div>); })}</div>;
 }
 
 export const isYes = (a?: string) => !!a && /\b(yes|yeah|yep|sure|i can|i'm in|gladly|coming|count me in|no problem|still open|still need)\b/i.test(a) && !/\b(can'?t|cannot|not today|sorry|only)\b/i.test(a);

@@ -22,6 +22,8 @@ interface WatchState {
   since: number; took: number; burst: number; slow: boolean; stopped: boolean; alone: boolean;
   /** While days go by: the time that's shown, and what happened to others on the way. */
   shown: number; others: number; next?: number;
+  /** He pressed something himself on the way: a price, one of the eight. */
+  pressed?: boolean;
 }
 export const useWatch = create<WatchState>(() => ({ phase: 'ready', scene: 'messages', fresh: false, who: '', words: '', typed: '', since: 0, took: 0, burst: 0, slow: false, stopped: false, alone: true, shown: 0, others: 0 }));
 const set = (p: Partial<WatchState>) => useWatch.setState(p), get = useWatch.getState, S = useStore.getState;
@@ -182,7 +184,7 @@ async function follow(w: Workflow, id: number) {
 const picture = (s: StoreState) => Object.fromEntries(Object.entries(s).filter(([k, v]) => Array.isArray(v) && k !== 'toasts' && k !== 'completedTutorials')) as Record<string, unknown[]>;
 export const watch = {
   /** Puts it on the stage without starting it. */
-  pick(workflowId?: ID) { lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined }); return w; },
+  pick(workflowId?: ID) { lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined, pressed: false }); return w; },
   /** Somebody does it. Comes back when the first burst is over: everything that happened at once stands in the store. */
   async start(play: Play = {}): Promise<Thing[]> {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];
@@ -197,8 +199,8 @@ export const watch = {
   slow(on: boolean) { set({ slow: on }); if (S().pace.ms) S().setPace({ ms: step() }); },
   stop(on: boolean) { set({ stopped: on }); S().setPace({ stop: on }); },
   /** What it costs: the paper with that sum goes to his phone. */
-  price(sum: number) { const row = runsOf(S(), get()).flatMap((r) => r.log).find((l) => l.ref?.kind === 'row')?.ref?.id; if (row) return priceIt(row, sum); return undefined; },
+  price(sum: number) { const row = runsOf(S(), get()).flatMap((r) => r.log).find((l) => l.ref?.kind === 'row')?.ref?.id; if (row) { set({ phase: 'running', pressed: true }); return priceIt(row, sum); } return undefined; },
   /** This one gets it: the automation goes on with him, the others hear it. */
-  take(crowdId: ID, contactId: ID) { if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
+  take(crowdId: ID, contactId: ID) { set({ phase: 'running', pressed: true }); if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
   leave() { useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
 };
