@@ -129,6 +129,8 @@ export class Talk {
     if (DID.test(s) && !/\b(not|n't|before|earlier|when|if|once|after)\b/i.test(s) && idle && performance.now() - this.lastDone > 25_000) { this.o.log?.('said without doing', s); this.after('claim', 900, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 25_000) void this.hand('', 'The voice just said something is done, and nothing was done. If he asked for it: do it now. Else NOTHING.', true, true); }); }
     else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
+  /** Does he work for the builder, and isn't a customer? */
+  private sub(who: string) { const w = who.toLowerCase().split(/\s+/).filter((x) => x.length > 2); return this.host.store().contacts.some((c) => c.tags.includes('sub') && w.some((x) => `${c.firstName} ${c.lastName} ${c.tags.join(' ')}`.toLowerCase().includes(x))); }
   /** "$38,000 becomes $40,400" is $2,400, and a price that nobody said and that stands nowhere isn't one: then it's asked. */
   private amounts(a: Record<string, unknown>, known: string, /** something new gets its price: only he can name it, what stands on the screen is the price of something else */ fresh = false) {
     const his = this.memory.turns.filter((t) => t.who === 'he').slice(-6).map((t) => t.text), k = fresh ? '' : known.replace(/,/g, '');
@@ -147,7 +149,7 @@ export class Talk {
   /** It speaks about a house, a car, one of the cases of his trade: that page opens, when the screen shows something else. Never while something is being done, right after it, or under his finger. */
   private async shows(all: string) {
     const t = performance.now(), path = this.host.path(); if (!this.line.on || this.his || this.view.call || path === FORM || this.turns.some((x) => !x.over) || t - this.lastDone < 7000 || t - this.shown < 6000 || t - this.fingered < 8000) return;
-    const to = pageOf(all.slice(-220), this.host.store()); if (!to) return; const on = see().toLowerCase(), there = (p: string) => path === p.split('?')[0]; if (there(to.path) && (!to.at || !on.includes(to.at.toLowerCase()))) { this.shown = t; if (to.at) await Hand.ring({ text: to.at }); return; } if (there(to.path) || (to.at && on.includes(to.at.toLowerCase()))) return;
+    const to = pageOf(all.slice(-220), this.host.store()); if (!to || (!to.named && this.lastDone > this.lastHe)) return; /* it still tells him about what was just done */ const on = see().toLowerCase(), there = (p: string) => path === p.split('?')[0]; if (there(to.path) && (!to.at || !on.includes(to.at.toLowerCase()))) { this.shown = t; if (to.at) await Hand.ring({ text: to.at }); return; } if (there(to.path) || (to.at && on.includes(to.at.toLowerCase()))) return;
     this.shown = t; this.o.log?.('shows what it speaks about', to); const my = this.run, r = await this.work.run('screen.open', { where: to.path }, new AbortController().signal, () => my === this.run && !this.his); if (r.ok) { this.seen = this.where(); if (to.at) await Hand.ring({ text: to.at }); }
   } private shown = -1e9; private fingered = -1e9;
 
@@ -178,6 +180,9 @@ export class Talk {
         if (x.kind === 'STOP') { for (const y of this.turns) if (y !== me) { y.jobs.forEach((j) => { if (j.state === 'waits') j.dropped = true; }); if (!y.over) y.ctl.abort(); } continue; }
         if (x.kind === 'ASK' || x.kind === 'TELL') { if (x.text && honest(x.text, known + did.join(' ')) && !quiet) { this.line.tell(x.text, id); spoke = true; } else this.o.log?.('untold', x.text); continue; }
         if (me.cut) { this.undone(x.text); continue; }
+        // a worker who writes that he can't come: his place opens, eight get asked, all of it in one go and not two
+        const off = nowView() === 'shifts' ? 'shift.off' : nowView() === 'phases' ? 'house.off' : ''; if (off && x.name === 'message.comes-in' && /\b(can'?t|can ?not|won'?t|unable to) (come|make|be there)|\bnot coming\b|\bi'?m sick\b|\bmy back\b/i.test(String(x.args.words ?? '')) && (off === 'shift.off' || !x.args.who || this.sub(String(x.args.who)))) { x.name = off; x.args = { who: x.args.who, words: x.args.words }; }
+        if (x.name === off && me.jobs.some((j) => j.name === off)) continue;
         if (x.name === 'screen.open' && me.jobs.some((j) => j.name === 'business.fit')) continue;        // a new business shows itself, step by step
         const key = `${x.name} ${Object.values(x.args).map((v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).sort().join('|')}`, at_ = performance.now(); if (at_ - (this.just.get(key) ?? -1e9) < 25_000 && !this.says(/\b(again|once more|another|one more)\b/i)) { this.o.log?.('twice', x.text); continue; } this.just.set(key, at_);      // two askings that crossed: once is enough
         const job: Job = { text: x.text, name: x.name, key, state: 'waits', dropped: false }; me.jobs.push(job); if (me.begun && !FREE.has(me.jobs[me.jobs.length - 2]?.name || '')) await pause(900); me.begun = true;        // he has to be able to follow

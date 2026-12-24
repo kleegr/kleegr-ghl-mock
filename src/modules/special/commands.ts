@@ -13,7 +13,7 @@ const str = (v: unknown) => String(v ?? '').trim(), usd = (n: number) => '$' + n
 const is = (view: string) => { follow(); const x = nowIndustry(); if (x?.special.view !== view) throw new Problem(x ? `By you it's called ${x.special.name}.` : 'First tell me what your business does.'); return x; };
 /** "Valley Packing on Monday", "1048", or the one that's open. */
 function anOrder(a: Args) {
-  is('shifts'); const d = read(), w = str(a.order || a.client || a.which).toLowerCase(), l = rows('orders').filter((o) => d.day(o.Day) >= 0), hit = l.filter((o) => !w || String(o.Order) === w || w.includes(String(o.Client).toLowerCase().split(' ')[0]) || String(o.Client).toLowerCase().includes(w));
+  is('shifts'); const d = read(), w = str(a.order || a.client || a.which).toLowerCase(), l = rows('orders').filter((o) => d.day(o.Day) >= 0), hit = l.filter((o) => !w || String(o.Order) === w || w.includes(String(o.Client).toLowerCase().split(' ')[0]) || String(o.Client).toLowerCase().includes(w) || (!!o['Who asked'] && d.name(o['Who asked']).toLowerCase().split(' ').some((x) => x.length > 2 && w.split(/\W+/).includes(x))));
   const day = l.filter((o) => w.includes(dayWord(o.Day).toLowerCase())), one = hit.filter((o) => day.includes(o))[0] ?? hit[0] ?? day[0]; if (!one) throw new Problem(`I don't see an order from ${str(a.order || a.client)}. There's ${l.slice(0, 3).map((o) => o.Client).join(', ')}.`); return one;
 }
 const aSite = (a: Args) => { is('phases'); const s = site(str(a.job || a.house || a.who)); if (!s) throw new Problem(`Which house? There's ${rows('sites').slice(0, 4).map((x) => String(x.Job).split(',')[0]).join(', ')}.`); return s; };
