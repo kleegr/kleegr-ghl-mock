@@ -2,6 +2,7 @@
  * Where an answer is written. Closed it's one line; a press opens it with the
  * channel, who it goes to, and the small tools under the words.
  */
+import { num } from '@/assistant/num';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Clock, Delete, DollarSign, Eye, FileText, Maximize2, Mic, Minimize2, Minus, Paperclip, Send, Smile, Tag, X, Zap, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact } from '@/types';
@@ -194,7 +195,7 @@ function AskPayment({ contact, onClose }: { contact: Contact; onClose: () => voi
   const { addInvoice, sendInvoice, pushToast } = useStore.getState();
   const [sum, setSum] = useState('');
   const [name, setName] = useState('');
-  const n = Number(sum.replace(/[^0-9.]/g, ''));
+  const n = (num(sum) ?? 0);
   const send = () => { const inv = addInvoice({ contactId: contact.id, name: name.trim() || 'Payment', items: [{ name: name.trim() || 'Payment', unitPrice: n }] }); sendInvoice(inv.id); pushToast({ title: `${contact.firstName} has the bill on the phone`, variant: 'success' }); onClose(); };
   return (
     <Modal open onClose={onClose} title="Ask for a payment" size="sm" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={send} disabled={!(n > 0)}>Send</Button></>}>

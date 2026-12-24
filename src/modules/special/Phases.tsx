@@ -1,4 +1,5 @@
 /** Construction: every house as one line of steps on their days, its money under it, and what's in the way beside it. */
+import { num } from '@/assistant/num';
 import { Fragment, useMemo, useState } from 'react';
 import { Mine } from '@/parts/Own';
 import { useFrame } from '@/frame/parts';
@@ -94,7 +95,7 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
 function Change({ job, row, is = '', done }: { job: string; /** It stands on the list already. */ row?: string; is?: string; done: (words?: string) => void }) {
   const [what, setWhat] = useState(is), [price, setPrice] = useState(''), box = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none';
   return (
-    <form className="w-full space-y-2" onSubmit={(e) => { e.preventDefault(); const n = Number(price.replace(/[^\d.]/g, '')); if (!what.trim() || !n) return; if (row) priceIt(row, n); else newChange(job, what.trim(), n); done('The paper is on the customer\'s phone'); }}>
+    <form className="w-full space-y-2" onSubmit={(e) => { e.preventDefault(); const n = num(price); if (!what.trim() || !n) return; if (row) priceIt(row, n); else newChange(job, what.trim(), n); done('The paper is on the customer\'s phone'); }}>
       {!row && <input autoFocus aria-label="What should be different?" value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What should be different?" className={box} />}
       <div className="flex gap-2"><input autoFocus={!!row} aria-label="Price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" className={box} /><button type="submit" className={pressMain}><Hammer className="h-4 w-4" />Send to sign</button><button type="button" className={press} onClick={() => done()}>Close</button></div>
     </form>

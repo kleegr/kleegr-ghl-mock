@@ -1,4 +1,5 @@
 /** Out of a few words: fields, lines that look like his business, and "which ones". */
+import { num } from '@/assistant/num';
 import { useStore, type StoreState } from '@/store/useStore';
 import type { Only } from '@/store/parts';
 import type { Contact, FieldType, ListField, OwnList } from '@/types';
@@ -123,7 +124,7 @@ export function valueFrom(f: NewField, words: string, s: S): Value {
     case 'customer': return sameWords(s.contacts, w, fullName, 0.45)?.id ?? person(w, s);
     case 'link': { const src = source(s, f.of ?? ''); return src ? sameWords(src.rows, w, (r) => nameOf(s, src.id, r.id), 0.45)?.id ?? sameWords(src.rows, w, (r) => src.fields.map((x) => show(s, x, r.get(x.id))).join(' '), 0.35)?.id ?? w : w; }
     case 'date': { const d = dayFrom(w); return d ? new Date(d).toISOString() : w; }
-    case 'money': case 'number': { const n = Number(w.replace(/[^\d.-]/g, '')); return Number.isFinite(n) && /\d/.test(w) ? n * (/\dk\b/i.test(w) ? 1000 : 1) : w; }
+    case 'money': case 'number': { const n = num(w) ?? Number(w.match(/-?\d+(\.\d+)?/)?.[0] ?? NaN); return Number.isFinite(n) ? n : w; }
     case 'yesno': return /^(y|true|x|✓|done|in|ok)/i.test(w);
     case 'choice': return sameWords(f.options ?? [], w, (x) => x, 0.4) ?? cap(w);
     default: return cap(w);
