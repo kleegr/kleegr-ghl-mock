@@ -45,7 +45,7 @@ const TABS = [
 ];
 const TAB: Record<BillKind, string> = { invoice: 'invoices', estimate: 'estimates', paper: 'documents' };
 /** What stands in the page now: a record, a form, or neither (then it's the list of the part). */
-type Shown = { record: BillKind; id: ID } | { order: ID } | { form: FormStart } | { paper: { id?: ID } } | null;
+type Shown = { record: BillKind; id: ID } | { order: ID } | { form: FormStart } | { paper: { id?: ID; start?: string } } | null;
 const recordKind = (id?: ID | null): BillKind | undefined => { const k = phoneKind(id ?? undefined); return k === 'link' || k === 'cart' ? undefined : k; };
 
 function fromAddress(search: string, papers: boolean) {
@@ -98,16 +98,16 @@ export function Payments() {
   const record = (kind: BillKind, id: ID) => ({ id, narrow, onBack: back, onOpen: (x: ID) => open(kind, x), onSend: () => setSending({ kind, id }), onPhone: () => setPhone({ kind, id }) });
 
   return (
-    <div data-tour="payments.page" className={cx(shown && 'form' in shown ? 'h-full' : 'min-h-full', shown && 'bg-surface-sunken', narrow && 'md:pr-[392px]')}>
+    <div data-tour="payments.page" className={cx(shown && ('form' in shown || 'paper' in shown) ? 'h-full' : 'min-h-full', shown && 'bg-surface-sunken', narrow && 'md:pr-[392px]')}>
       {shown && 'form' in shown ? <BillForm key={JSON.stringify(shown.form)} start={shown.form} onClose={() => { const f = shown.form; if (f.id) open(f.kind, f.id); else if (f.from) open('estimate', f.from); else if (f.paper) open('paper', f.paper); else back(); }} onSaved={saved} />
-        : shown && 'paper' in shown ? <PaperForm key={shown.paper.id ?? 'new'} id={shown.paper.id} onClose={() => (shown.paper.id ? open('paper', shown.paper.id) : back())} onSaved={(id, send) => saved('paper', id, send)} />
+        : shown && 'paper' in shown ? <PaperForm key={shown.paper.id ?? 'new'} id={shown.paper.id} start={shown.paper.start} onClose={() => (shown.paper.id ? open('paper', shown.paper.id) : back())} onSaved={(id, send) => saved('paper', id, send)} />
         : shown && 'record' in shown && there ? (
           shown.record === 'invoice' ? <InvoiceRecord key={shown.id} {...record('invoice', shown.id)} onEdit={() => { setPhone(null); setShown({ form: { kind: 'invoice', id: shown.id } }); }} onPay={() => setPaying(shown.id)} />
           : shown.record === 'estimate' ? <EstimateRecord key={shown.id} {...record('estimate', shown.id)} onEdit={() => { setPhone(null); setShown({ form: { kind: 'estimate', id: shown.id } }); }} onInvoice={(id) => open('invoice', id)} onParts={() => { setPhone(null); setShown({ form: { kind: 'invoice', from: shown.id, parts: true } }); }} />
           : <PaperRecord key={shown.id} {...record('paper', shown.id)} onEdit={() => { setPhone(null); setShown({ paper: { id: shown.id } }); }} onInvoice={() => { setPhone(null); setShown({ form: { kind: 'invoice', paper: shown.id } }); }} />)
         : shown && 'order' in shown && there ? <OrderRecord key={shown.order} id={shown.order} onBack={back} onInvoice={() => open('invoice', shown.order)} onSend={() => setSending({ kind: 'invoice', id: shown.order })} />
         : tab === 'estimates' ? <EstimatesPage {...row('estimate')} onNew={() => setShown({ form: { kind: 'estimate' } })} onEdit={(id) => setShown({ form: { kind: 'estimate', id } })} onInvoice={(id) => open('invoice', id)} onSettings={() => { setTab('settings'); setPart('look'); }} />
-        : tab === 'documents' ? <PapersPage {...row('paper')} onNew={() => setShown({ paper: {} })} onEdit={(id) => setShown({ paper: { id } })} onSettings={() => { setTab('settings'); setPart('look'); }} />
+        : tab === 'documents' ? <PapersPage {...row('paper')} onNew={(start) => setShown({ paper: { start } })} onEdit={(id) => setShown({ paper: { id } })} onSettings={() => { setTab('settings'); setPart('look'); }} />
         : tab === 'orders' ? <OrdersPage onOpen={(id) => { setShown({ order: id }); setPhone(null); }} onInvoice={(id) => open('invoice', id)} />
         : tab === 'abandoned' ? <AbandonedPage onPhone={(id) => setPhone({ kind: 'cart', id })} onOrder={openOrder} />
         : tab === 'coupons' ? <CouponsPage open={item} onOpen={setItem} />
