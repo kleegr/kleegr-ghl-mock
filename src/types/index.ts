@@ -285,7 +285,7 @@ export interface Step {
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
   /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
   userId?: ID;

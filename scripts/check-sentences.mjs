@@ -2,6 +2,7 @@
 /** "Build using AI": whole sentences the way a business owner talks, and the boxes that have to come out. Then two of them really run. No browser, no AI. */
 import { app } from './lib/app.mjs';
 import { ok, end } from './lib/load.mjs';
+import { MORE } from './lib/sentences.mjs';
 const m = await app({ hearRule: '@/modules/automations/understand', hearParts: '@/modules/automations/understand', fromBrain: '@/modules/automations/brain', hearWell: '@/modules/automations/brain', ruleBrain: '@/modules/automations/brain', ruleAsk: '@/modules/automations/brain', planOf: '@/modules/automations/understand', boxWords: '@/modules/automations/words', plain: '@/modules/automations/words' }), S = () => m.useStore.getState();
 const names = new Map(S().users.map((u) => [u.id, u.name.split(' ')[0]])), time = (n) => (n % 1440 === 0 ? `${n / 1440}d` : n % 60 === 0 ? `${n / 60}h` : `${n}m`);
 const SHORT = { sms: 'text', email: 'email', notify: 'tell', wait: 'wait', 'wait.reply': 'answer', appointment: 'calendar', invoice: 'bill', assign: 'give', 'deal.move': 'move', 'deal.add': 'deal', document: 'paper', book: 'link' };
@@ -49,6 +50,11 @@ for (const [said, start, want, words] of LIST) {
   for (const x of texts.filter((y) => ['sms', 'email', 'whatsapp', 'review'].includes(y.kind))) ok(`a text to him, not his order: ${short}`, !HERS.test(x.text), x.text);
   const read = all(p.steps).map((x) => { const b = m.boxWords(x, S()); return `${b.title}: ${m.plain(b.line)}`; }), now = SEEN.filter(([part]) => said.includes(part)); ok(`no bracket on a box: ${short}`, !read.some((x) => /[{}]/.test(x)), read.join(' | ')); for (const [, see] of now) ok(`one reads "${see}" on a box: ${short}`, read.some((x) => x.includes(see)), read.join(' | '));
   ok(`nothing left out: ${short}`, !p.remarks.some((r) => /understand/.test(r.text)), p.remarks.map((r) => r.text).join(' '));
+}
+// many more, each read by hand once: the same boxes as then, whole texts, and no bracket on a box
+for (const [said, start, want] of MORE) {
+  const p = m.hearRule(said), t = p.trigger, got = t ? `${t.kind}${t.minutes ? ` ${time(t.minutes)}` : ''}${t.closed ? ' closed' : ''}` : 'none', now = line(p.steps); ok(`the same boxes: ${said}`, got === start && now === want, `${got} | ${now}\n    was ${start} | ${want}`);
+  const his = all(p.steps).filter((x) => x.text && ['sms', 'email', 'whatsapp', 'review'].includes(x.kind)).filter((x) => HERS.test(x.text)); if (his.length) ok(`a text to him, not his order: ${said}`, false, his[0].text);
 }
 // an order it can't do is said, not guessed
 { const p = m.hearRule('Every Friday morning send me a list of the open bills'); ok('something every week is told, not built', !p.steps.length && /something happens with a customer/.test(p.remarks[0]?.text ?? '')); }

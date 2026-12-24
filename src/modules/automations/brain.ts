@@ -12,7 +12,7 @@ import { around, planOf, type Plan } from './understand';
 export type RuleThink = (prompt: string) => Promise<string>;
 export const ruleBrain = { think: null as RuleThink | null, use(f: RuleThink | null) { this.think = f; } };
 
-const DEEDS: Deed[] = ['text', 'email', 'whatsapp', 'tell', 'task', 'give', 'book', 'link', 'invoice', 'estimate', 'paper', 'review', 'tag', 'untag', 'note', 'deal', 'move', 'ticket', 'ai', 'stop'], TESTS: Test['of'][] = ['answered', 'paid', 'says', 'stars', 'amount', 'booked', 'signed', 'us', 'new', 'closed', 'source', 'tag', 'custom'];
+const DEEDS: Deed[] = ['text', 'email', 'whatsapp', 'tell', 'task', 'give', 'book', 'link', 'invoice', 'estimate', 'paper', 'review', 'tag', 'untag', 'note', 'deal', 'move', 'ticket', 'ai', 'stop'], TESTS: Test['of'][] = ['answered', 'paid', 'says', 'stars', 'amount', 'booked', 'signed', 'us', 'new', 'closed', 'done', 'source', 'tag', 'custom'];
 /** What the AI is asked. The whole account it needs stands in here. */
 export function ruleAsk(said: string): string {
   const s = useStore.getState(), a = around();
@@ -25,7 +25,7 @@ A step is one of:
 {"wait": minutes, "answer": true when it waits for his answer, "before": true for "so long before the appointment"}
 {"if": {"of": "${TESTS.join('|')}", "value": "<4" for stars, ">500" for amount, "yes", "no" or a word for says, "not": true or false}, "yes": [steps], "no": [steps]}
 Keep every wait, every condition and every person he said, in his order. "If he still doesn't answer" stands inside the yes of the first "didn't answer", after another wait. "Unless" is an if. "Instead" means only one of the two happens. "Call him" is a task for a person, "Call {first}". "Call Yossi" or "tell me" is "tell" with who.
-The words of a text to a customer are always a whole good text that you write to him, in the "we" of the business, never his order repeated: "text him right away" becomes "Hi {first}, we got it. What can we do for you?". Fill-ins: {first} {business} {when} {amount} {pay} {service}. The words for the team say who did what and what to do: "Didn't answer us. Please call."
+The words of a text to a customer are always a whole good text that you write to him, in the "we" of the business, never his order repeated: "text him right away" becomes "Hi {first}, we got it. What can we do for you?". Fill-ins: {first} {business} {when} {amount} {pay} {service} {address} {hours} {phone}. The words for the team say who did what and what to do: "Didn't answer us. Please call."
 Short, warm, plain English. No emoji. Nothing he didn't ask for.`;
 }
 

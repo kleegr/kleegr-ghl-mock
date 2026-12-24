@@ -50,11 +50,11 @@ function settle(l: Step[], remarks: Remark[], unanswered = false): Step[] {
   });
 }
 
-function starts(when: string, t: Trigger, remarks: Remark[]): Trigger | undefined {
+function starts(when: string, t: Trigger, remarks: Remark[], /** A condition on the stars stands right under it. */ sorted = false): Trigger | undefined {
   const s = store();
   if (t.kind === 'contact.created' && !/\b(new|first|adds?|added|joins?|signs? up|leads?|calls?|comes? in)\b/i.test(when)) { remarks.push({ text: `I didn't understand what starts it: "${when}". Pick it in the first box.` }); return undefined; }
   if (t.kind === 'deal.stage' && t.only) { const to = stageOf(t.only, s.pipelines); if (to) t.only = to.name; else { remarks.push({ text: `There's no step called "${t.only}" on your board, so it starts with every move for now. There's ${list(s.pipelines[0].stages.map((x) => x.name))}.` }); t.only = undefined; } }
-  if (t.kind === 'review.received' && !t.only && /\b(bad|angry|low|poor)\b/i.test(when)) remarks.push({ text: 'It starts with every review for now. Pick the stars in the first box.' });
+  if (t.kind === 'review.received' && !t.only && !sorted && /\b(bad|angry|low|poor)\b/i.test(when)) remarks.push({ text: 'It starts with every review for now. Pick the stars in the first box.' });
   if (!t.label) t.label = triggerLine(t); return t;
 }
 
@@ -77,7 +77,7 @@ function oneLine(steps: string): string {
 }
 /** The pieces put together with the account: who is on the team, which steps the board has, and what couldn't be understood, said plainly. */
 export function planOf(h: Heard): Plan {
-  const s = store(), remarks: Remark[] = [], trigger = h.trigger ? starts(h.when, h.trigger, remarks) : undefined;
+  const s = store(), remarks: Remark[] = [], trigger = h.trigger ? starts(h.when, h.trigger, remarks, h.nodes.some((n) => 'if' in n && n.if.of === 'stars')) : undefined;
   const steps = stepsOut(h, remarks), hours = h.hours ? hoursFrom(h.hours) : h.anyHour ? ANY_HOUR : undefined;
   if (!steps.some((x) => !x.kind.startsWith('wait')) && !remarks.length) remarks.push({ text: 'You didn\'t say what should happen. Add it with the +.' });
   const t: Trigger = trigger ?? { id: 'none', kind: 'contact.created', label: '' };
