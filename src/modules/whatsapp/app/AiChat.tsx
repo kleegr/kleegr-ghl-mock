@@ -44,7 +44,7 @@ export function AiChat({ wide, phone }: { wide: boolean; /** On his own phone, d
           {left.slice(0, phone ? 5 : 3).map((x) => <button type="button" key={x} onClick={() => speak(x)} className={cx('flex min-h-[44px] items-center gap-2.5 rounded-[22px] bg-white py-1.5 pl-1.5 pr-4 text-left text-[14px] leading-[18px] text-[#111b21] shadow-[0_1px_1px_rgba(11,20,26,.16)] hover:bg-[#f5f6f6]', phone ? 'w-[230px] shrink-0' : 'w-[264px] shrink-0 md:w-auto md:max-w-[360px] md:shrink')}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e7f8ee] text-[#1daa61]"><Ico d="mic" size={18} /></span><span className="line-clamp-2">{x}</span></button>)}
         </div>
       )}
-      <Box big value={draft} onValue={type} tour="whatsapp.ai" placeholder={!canHear() ? 'Type a message' : phone ? 'Hold and speak' : 'Hold the button and speak'} onSend={() => { const w = draft.trim(); type(''); end.current = true; void tell(w); }} onVoice={(t) => void tell(t.words, t)} onDeaf={() => setDeaf(true)} />
+      <Box big auto value={draft} onValue={type} tour="whatsapp.ai" placeholder={!canHear() ? 'Type a message' : phone ? 'Hold and speak' : 'Hold the button and speak'} onSend={() => { const w = draft.trim(); type(''); end.current = true; void tell(w); }} onVoice={(t) => void tell(t.words, t)} onDeaf={() => setDeaf(true)} />
     </section>
   );
 }
