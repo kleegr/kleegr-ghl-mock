@@ -1,3 +1,5 @@
+import type { FocusKind } from '@/types';
+import { opened } from '@/utils/useFocus';
 import { Problem, type Command, type Ctx, type Target } from '../types';
 
 /* Places in the menu, with the words people say for them. */
@@ -31,10 +33,9 @@ export function place(words: string): [string, string] | null {
   let best: [string, string] | null = null, at = 1e9; for (const [p, n, r] of PLACES) { const m = w.match(r); if (m && m.index! < at) { at = m.index!; best = [p, n]; } } return best;
 }
 
-/** Opens exactly that record: over the store when it can, else with the hand on the screen. */
-export async function focus(c: Ctx, kind: string, id: string, or: Target): Promise<void> {
-  const s = c.store() as unknown as { setFocus?: (k: string, i?: string) => void };
-  if (s.setFocus) { s.setFocus(kind, id); await new Promise((r) => setTimeout(r, 60)); return; }
+/** Opens exactly that record: the screen does it itself when it listens for it, else the hand presses it. */
+export async function focus(c: Ctx, kind: FocusKind, id: string, or: Target): Promise<void> {
+  c.store().setFocus(kind, id); const n = c.store().focus?.n || 0; for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 25)); if (opened(kind, n)) return; }
   if (kind === 'appointment' || kind === 'day') { const v = c.store().appointments.find((x) => x.id === id); await turnTo(c, new Date(v ? v.startTime : id + 'T12:00')); return; }
   if (!(await c.hand.click({ id }))) await c.hand.click(or);
 }

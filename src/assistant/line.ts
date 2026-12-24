@@ -31,7 +31,7 @@ const probe = globalThis as unknown as Probe, trace = (what: string, data?: unkn
 export class LiveLine implements Line {
   on = false; max = 600; private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private ear: MediaStream | null = null; private out: HTMLAudioElement | null = null; private ev: LineEvents | null = null; private n = 0; private since = 0; private seconds = 0; private closed: (() => void) | null = null; private meter: AnalyserNode | null = null; private ctx: AudioContext | null = null; private bits = new Uint8Array(0);
   constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.used(), false); }); }
-  private used() { return Math.max(this.seconds, this.since ? Math.ceil((Date.now() - this.since) / 1000) : 0); }
+  private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
 
   async open(before: { role: string; content: string }[], ev: LineEvents): Promise<string> {
     if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
@@ -43,7 +43,7 @@ export class LiveLine implements Line {
     pc.onconnectionstatechange = () => { if (this.on && /failed|closed/.test(pc.connectionState)) this.lost('net'); };
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
-      const r = await Server.start(pc.localDescription!.sdp, before); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.since = Date.now();
+      const r = await Server.start(pc.localDescription!.sdp, before); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.since = performance.now();
       await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
       const why = await within(started, 12_000, 'net'); if (why) { await this.close(); return why; } this.on = true; return '';
     } catch { await this.close(); return 'net'; }

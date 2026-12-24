@@ -1,6 +1,6 @@
 import { changes, picture, undo } from './back';
 import { Hand } from './hand';
-import { bare, findPerson, look } from './people';
+import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host } from './types';
 
@@ -19,7 +19,8 @@ export class Work {
     return {
       store: s, patch: h.patch, signal, hand: Hand, go: (p) => this.open(p), find: (n) => findPerson(n, s().contacts),
       make: (n, anew) => {
-        const name = bare(n); if (!name) throw new Problem('Who is it for?'); const r = look(name, s().contacts); if (r.hit && r.sure) return r.hit; if (r.hit && !anew) return findPerson(n, s().contacts);
+        const name = bare(n); if (!name) throw new Problem('Who is it for?'); const r = look(n, s().contacts), other = !!titled(n) && !!r.hit && bare(r.hit.lastName).toLowerCase() === name.toLowerCase() && !/^(mrs|mr|ms|dr)\b/i.test(r.hit.firstName);      // "Mrs. Green" isn't Avrumy Green
+        if (r.hit && r.sure && !other) return r.hit; if (r.hit && !anew && !other) return findPerson(n, s().contacts);
         const p = name.split(' ').map((x) => x[0].toUpperCase() + x.slice(1)), title = (n.trim().match(/^(mrs|mr|ms|dr)\b/i) || [])[1], first = p.length > 1 ? p.slice(0, -1).join(' ') : title ? title[0].toUpperCase() + title.slice(1).toLowerCase() + '.' : '', last = p[p.length - 1];
         const c = s().addContact({ firstName: first, lastName: last, email: `${last.toLowerCase().replace(/[^a-z]/g, '')}@example.com`, phone: `(845) 555-01${String(10 + (s().contacts.length % 89)).padStart(2, '0')}`, source: 'Phone call', tags: ['new'] });
         return s().contacts.find((x) => x.id === c.id) || c;

@@ -3,6 +3,8 @@ import { useStore } from '@/store/useStore';
 import type { FocusKind, ID } from '@/types';
 
 const seen = new Map<FocusKind, number>();
+/** True when a screen has opened exactly this one. The assistant presses the record itself when no screen did. */
+export const opened = (kind: FocusKind, n: number) => seen.get(kind) === n;
 
 /**
  * A screen says which records it can open. Whoever calls `setFocus('invoice', id)`,
