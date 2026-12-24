@@ -65,6 +65,8 @@ export const gist = (words: string): string => {
 };
 /** "We thought about it again. Can the sink go into the island?" becomes "Sink into the island", the way it stands on a paper. */
 const wish = (said: string): string => { const l = said.split(/(?<=[.?!])\s+/).filter(Boolean), it = (l.find((x) => /\b(can|could|instead|move|bigger|smaller|another|one more|change)\b/i.test(x)) ?? l[l.length - 1] ?? '').replace(/[.?!]+$/, '').replace(/^(hi|hey|and|also|so)[,\s]+/i, '').replace(/^(can|could|may) (you |we |i )?(please |also |still |maybe )*(have |get |do )?/i, '').replace(/^(the|a|an) /i, '').replace(/\b(go|goes|be) (?=in|into|to|on|over|bigger|smaller|wider)/i, ''); return it ? it[0].toUpperCase() + it.slice(1) : ''; };
+/** "looking for work or need a job": one of these stands in what he wrote. */
+export const anyOf = (words: string, said: string): boolean => words.toLowerCase().split(/\s*,\s*|\s+or\s+/).some((x) => !!x && said.toLowerCase().includes(x));
 const dayWord = (d: string) => { const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : new Date(d).toLocaleDateString('en-US', { weekday: 'long' }); };
 /** "At 6:30, call the ones who didn't answer": the next half past six. */
 const dueFrom = (text: string): number | undefined => { const m = text.match(/^at (\d{1,2}):(\d\d)\b/i); if (!m) return undefined; for (const h of [Number(m[1]) % 12, (Number(m[1]) % 12) + 12]) { const t = new Date().setHours(h, Number(m[2]), 0, 0); if (t > Date.now()) return t; } return undefined; };
@@ -96,6 +98,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     // "at any hour" is for the answer right away, what comes days later goes out in the day
     const talks = ['sms', 'email', 'whatsapp', 'review', 'book', 'invoice', 'estimate', 'document', 'crowd'].includes(step.kind), times = s.account.hours ?? OPEN, days = +new Date(r.startedAt) < Date.now() - 6 * HOUR, opens = isOpen(Date.now(), r.vars?.with && !days ? ANY : w.hours ?? (days ? times : ANY)) ? 0 : nextOpen(Date.now(), w.hours ?? times);
     if (talks && !rush && opens > Date.now()) { patchRun(id, { at: opens, log: [...r.log, { at: nowIso(), step: 'Quiet time', did: `Waits until ${spoken(opens)}` }] }); return false; }
+    // one automation set off another in the same breath, and the first one already writes to him: one text is enough
+    if (['sms', 'email', 'whatsapp'].includes(step.kind) && r.vars?.with && !days && allSteps(s.workflows.find((x) => x.id === r.vars!.with)?.steps).some((x) => ['sms', 'email', 'whatsapp', 'book'].includes(x.kind))) { patchRun(id, { left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: STEP_LABEL[step.kind], did: 'He heard from us already, so no second text', id: step.id }] }); return true; }
     if (rush && (step.kind === 'wait' || step.kind === 'wait.reply')) { patchRun(id, { left: r.left.slice(1), log: log(`Here it waits ${spell(mins)}. Skipped in a try.`, STEP_LABEL[step.kind]) }); return true; }
     if (step.kind === 'wait') { const until = mins < 360 && !w.hours ? Date.now() + mins * MIN : nextOpen(Date.now() + mins * MIN, w.hours ?? times); patchRun(id, { left: r.left.slice(1), at: until, log: log(`Until ${spoken(until)}`) }); return false; }
     if (step.kind === 'wait.reply') {
@@ -111,7 +115,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   function test(step: Step, r: Run, c: Contact): boolean {
     const s = get(), t = step.test, since = +new Date(r.startedAt); if (!t) return true;
     const mine = new Set(s.conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), wrote = s.messages.filter((m) => mine.has(m.conversationId) && m.direction === 'inbound' && m.channel !== 'call' && +new Date(m.createdAt) > since);
-    const v = (t.value ?? '').toLowerCase(), yes = t.of === 'answered' ? wrote.length > 0 : t.of === 'paid' ? (r.ref?.kind === 'invoice' ? s.invoices.find((x) => x.id === r.ref!.id)?.status === 'paid' : !s.invoices.some((x) => x.contactId === c.id && (x.status === 'overdue' || x.status === 'sent'))) : t.of === 'tag' ? c.tags.some((x) => x.toLowerCase() === v) : t.of === 'source' ? c.source.toLowerCase() === v : t.of === 'says' ? [r.vars?.said ?? '', ...wrote.map((m) => m.body)].some((x) => x.toLowerCase().includes(v)) : [...c.tags, ...Object.values(c.customFields).map(String), ...(c.notes ?? []).map((n) => n.body)].some((x) => v && x.toLowerCase().includes(v));
+    const v = (t.value ?? '').toLowerCase(), yes = t.of === 'answered' ? wrote.length > 0 : t.of === 'paid' ? (r.ref?.kind === 'invoice' ? s.invoices.find((x) => x.id === r.ref!.id)?.status === 'paid' : !s.invoices.some((x) => x.contactId === c.id && (x.status === 'overdue' || x.status === 'sent'))) : t.of === 'tag' ? c.tags.some((x) => x.toLowerCase() === v) : t.of === 'source' ? c.source.toLowerCase() === v : t.of === 'says' ? [r.vars?.said ?? '', ...wrote.map((m) => m.body)].some((x) => anyOf(v, x)) : [...c.tags, ...Object.values(c.customFields).map(String), ...(c.notes ?? []).map((n) => n.body)].some((x) => v && x.toLowerCase().includes(v));
     return t.not ? !yes : yes;
   }
   function fill(words: string, r: Run, c: Contact): string {

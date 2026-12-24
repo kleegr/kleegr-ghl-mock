@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bell, CalendarPlus, Check, Clock, FileSignature, FormInput, GitBranch, ListChecks, Mail, MessageCircle, MessagesSquare, Minus, MoveRight, Pause, PhoneMissed, Play as PlayIcon, Receipt, RotateCcw, Send, SkipForward, Star, StickyNote, Table2, Tag, Target, Ticket, UserCheck, Workflow as Flow, Zap, type LucideIcon } from 'lucide-react';
-import type { Step, StepKind, TriggerKind, Workflow } from '@/types';
+import type { ID, Step, StepKind, TriggerKind, Workflow } from '@/types';
 import { useStore } from '@/store/useStore';
-import { spell, STEP_LABEL } from '@/data/rules';
+import { allSteps, spell, STEP_LABEL } from '@/data/rules';
+import { anyOf } from '@/store/automations';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import { useFocus } from '@/utils/useFocus';
 import { usePagePath } from '@/components/shell/useShell';
@@ -82,8 +83,10 @@ function Head({ wf, done, choices, tall }: { wf: Workflow; done: Thing[]; choice
 const day = (t: number) => { const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), clock = new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); return `On to ${d === 0 ? clock : d === 1 ? 'tomorrow' : new Date(t).toLocaleDateString('en-US', { weekday: 'long' })}`; };
 
 /** The automation itself, as in the builder: its boxes light up while it runs. Others that join in later stand below it. */
+/** The steps he goes through. Where it can go two ways, the one it takes: the one it took, or the one his words lead to. */
+const way = (l: Step[], log: Map<ID, { did: string }>, words: string): Step[] => l.flatMap((s) => (s.kind === 'if' && s.yes?.length && s.no?.length ? [s, ...way((log.has(s.id) ? log.get(s.id)!.did === 'Yes' : s.test?.of === 'says' && anyOf(s.test.value ?? '', words)) ? s.yes : s.no, log, words)] : [s]));
 function Steps({ wf, next }: { wf: Workflow; next?: Step }) {
-  const w = useWatch(), go = useGo(), runs = useStore((s) => s.runs), all = useStore((s) => s.workflows), mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf.id), log = new Map((run?.log ?? []).filter((l) => l.id).map((l) => [l.id!, l])), steps = (wf.steps ?? []).filter((s) => s.kind !== 'stop'), holds = run && !run.endedAt && run.at > Date.now() + 1500 && /^wait/.test(steps.find((x) => x.id === run.log[run.log.length - 1]?.id)?.kind ?? '') ? run.log[run.log.length - 1].id : undefined, T = TRIGGER_ICON[wf.triggers?.[0]?.kind ?? 'contact.created'] ?? Flow, joined = mine.filter((r) => r.workflowId !== wf.id);
+  const w = useWatch(), go = useGo(), runs = useStore((s) => s.runs), all = useStore((s) => s.workflows), mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf.id), log = new Map((run?.log ?? []).filter((l) => l.id).map((l) => [l.id!, l])), steps = way(wf.steps ?? [], log, w.words).filter((s) => s.kind !== 'stop'), holds = run && !run.endedAt && run.at > Date.now() + 1500 && /^wait/.test(steps.find((x) => x.id === run.log[run.log.length - 1]?.id)?.kind ?? '') ? run.log[run.log.length - 1].id : undefined, T = TRIGGER_ICON[wf.triggers?.[0]?.kind ?? 'contact.created'] ?? Flow, joined = mine.filter((r) => r.workflowId !== wf.id);
   /** done, waiting now, or not needed: he answered, so "if he didn't answer" stays out. */
   const at = (s: Step): 'done' | 'here' | 'out' | '' => (holds === s.id || next?.id === s.id ? 'here' : log.has(s.id) ? (s.kind === 'if' && log.get(s.id)!.did === 'No' && !s.no?.length ? 'out' : 'done') : run?.endedAt ? 'out' : '');
   return (
@@ -104,7 +107,7 @@ function TimeGoesBy() {
 
 /** A small light runs from the step to the screen it changes, and gets there the moment it changes. */
 function useSpark(box: React.RefObject<HTMLDivElement>, next: Step | undefined, wf: Workflow | undefined, on: boolean, slow: boolean, zoom: number) {
-  const id = on && next && wf?.steps?.some((s) => s.id === next.id) ? next.id : undefined, tile: Tile | undefined = next && TILE[next.kind];
+  const id = on && next && allSteps(wf?.steps).some((s) => s.id === next.id) ? next.id : undefined, tile: Tile | undefined = next && TILE[next.kind];
   useEffect(() => {
     const el = box.current; if (!id || !tile || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const fly = 430, t = setTimeout(() => {
