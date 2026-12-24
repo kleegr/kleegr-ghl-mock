@@ -2,7 +2,7 @@
 /** "Build using AI": whole sentences the way a business owner talks, and the boxes that have to come out. Then two of them really run. No browser, no AI. */
 import { app } from './lib/app.mjs';
 import { ok, end } from './lib/load.mjs';
-const m = await app({ hearRule: '@/modules/automations/understand', hearParts: '@/modules/automations/understand', fromBrain: '@/modules/automations/brain', hearWell: '@/modules/automations/brain', ruleBrain: '@/modules/automations/brain', ruleAsk: '@/modules/automations/brain', planOf: '@/modules/automations/understand' }), S = () => m.useStore.getState();
+const m = await app({ hearRule: '@/modules/automations/understand', hearParts: '@/modules/automations/understand', fromBrain: '@/modules/automations/brain', hearWell: '@/modules/automations/brain', ruleBrain: '@/modules/automations/brain', ruleAsk: '@/modules/automations/brain', planOf: '@/modules/automations/understand', boxWords: '@/modules/automations/words', plain: '@/modules/automations/words' }), S = () => m.useStore.getState();
 const names = new Map(S().users.map((u) => [u.id, u.name.split(' ')[0]])), time = (n) => (n % 1440 === 0 ? `${n / 1440}d` : n % 60 === 0 ? `${n / 60}h` : `${n}m`);
 const SHORT = { sms: 'text', email: 'email', notify: 'tell', wait: 'wait', 'wait.reply': 'answer', appointment: 'calendar', invoice: 'bill', assign: 'give', 'deal.move': 'move', 'deal.add': 'deal', document: 'paper', book: 'link' };
 /** The boxes in one line: "text · answer 2h · if not answered (task · answer 2h · if not answered (tell Yossi))" */
@@ -40,11 +40,14 @@ const LIST = [
   ['After hours, if somebody calls, text him that we\'re closed and that we call him back in the morning, and make a task for Rivky', 'call.missed closed', 'text · task Rivky', ["we're closed and we call you back in the morning"]],
   ['When somebody calls and nobody picks up, text them "Sorry we missed you. What can we do for you?", wait an hour, and if they don\'t answer tell Rivky', 'call.missed', 'text · answer 1h · if not answered (tell Rivky)', ['Sorry we missed you. What can we do for you?']],
 ];
+/** What has to be read on the boxes themselves, without opening one. */
+const SEEN = [['invoice for half', 'First half, 50% of the price'], ['put him on the calendar', 'The first free time on the calendar'], ['again in a year', 'Wait 1 year'], ['we open at 9', 'You hear from us first thing'], ['less than four stars', '[how many stars]']];
 for (const [said, start, want, words] of LIST) {
   const p = m.hearRule(said), t = p.trigger, got = line(p.steps), when = t ? `${t.kind}${t.minutes ? ` ${time(t.minutes)}` : ''}${t.closed ? ' closed' : ''}` : 'nothing', texts = all(p.steps).filter((x) => x.text), short = said.slice(0, 60);
   ok(`starts: ${short}`, when === start, `is "${when}"`); ok(`boxes: ${short}`, got === want, `\n     is   ${got}\n     want ${want}`);
   for (const w of words) ok(`"${w}": ${short}`, texts.some((x) => x.text.includes(w)), texts.map((x) => x.text).join(' | '));
   for (const x of texts.filter((y) => ['sms', 'email', 'whatsapp', 'review'].includes(y.kind))) ok(`a text to him, not his order: ${short}`, !HERS.test(x.text), x.text);
+  const read = all(p.steps).map((x) => { const b = m.boxWords(x, S()); return `${b.title}: ${m.plain(b.line)}`; }), now = SEEN.filter(([part]) => said.includes(part)); ok(`no bracket on a box: ${short}`, !read.some((x) => /[{}]/.test(x)), read.join(' | ')); for (const [, see] of now) ok(`one reads "${see}" on a box: ${short}`, read.some((x) => x.includes(see)), read.join(' | '));
   ok(`nothing left out: ${short}`, !p.remarks.some((r) => /understand/.test(r.text)), p.remarks.map((r) => r.text).join(' '));
 }
 // an order it can't do is said, not guessed

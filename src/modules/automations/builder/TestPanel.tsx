@@ -15,11 +15,11 @@ import { answerTo } from '../weekPlan';
 
 /** Who fits best for a try: somebody with an open bill for the one about bills, somebody who's on the calendar for a reminder. */
 function useFitting(w: Workflow): { c: Contact; why: string }[] {
-  const contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), appointments = useStore((s) => s.appointments), opportunities = useStore((s) => s.opportunities), kind = w.triggers?.[0]?.kind ?? '';
+  const contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), appointments = useStore((s) => s.appointments), opportunities = useStore((s) => s.opportunities), estimates = useStore((s) => s.estimates), kind = w.triggers?.[0]?.kind ?? '';
   return useMemo(() => contacts.filter((c) => !c.dnd).map((c) => {
-    const bill = kind.startsWith('invoice') && invoices.find((v) => v.contactId === c.id && (v.status === 'overdue' || v.status === 'sent')), come = kind.startsWith('appointment') && appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), deal = kind.startsWith('deal') && opportunities.find((o) => o.contactId === c.id && o.status === 'open');
-    return { c, why: bill ? `Owes $${bill.total.toLocaleString('en-US')}` : come ? `Comes ${spoken(come.startTime)}` : deal ? deal.name.split(', ').slice(1).join(', ') : '' };
-  }).sort((a, b) => Number(!!b.why) - Number(!!a.why)), [contacts, invoices, appointments, opportunities, kind]);
+    const bill = kind.startsWith('invoice') && invoices.find((v) => v.contactId === c.id && (v.status === 'overdue' || v.status === 'sent')), come = kind.startsWith('appointment') && appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), deal = kind.startsWith('deal') && opportunities.find((o) => o.contactId === c.id && o.status === 'open'), price = kind.startsWith('estimate') && estimates.find((x) => x.contactId === c.id && x.total > 0);
+    return { c, why: bill ? `Owes $${bill.total.toLocaleString('en-US')}` : come ? `Comes ${spoken(come.startTime)}` : deal ? deal.name.split(', ').slice(1).join(', ') : price ? `Estimate over $${price.total.toLocaleString('en-US')}` : '' };
+  }).sort((a, b) => Number(!!b.why) - Number(!!a.why)), [contacts, invoices, appointments, opportunities, estimates, kind]);
 }
 
 /** What he could write so that it starts, and when it goes two ways after that: one for each. */
@@ -61,7 +61,7 @@ function Running({ workflow, onClose }: { workflow: Workflow; onClose: () => voi
   const trial = usePlay((p) => p.trial)!, run = useStore((s) => s.runs.find((r) => r.id === trial.runId)), c = useStore((s) => s.contacts.find((x) => x.id === trial.contactId)), messages = useStore((s) => s.messages), conversations = useStore((s) => s.conversations), clock = useStore((s) => s.clock), [say, setSay] = useState(''), end = useRef<HTMLDivElement>(null);
   const talk = useMemo(() => { const mine = new Set(conversations.filter((v) => v.contactId === trial.contactId).map((v) => v.id)); return messages.filter((m) => mine.has(m.conversationId) && !trial.had.has(m.id) && !m.draft && !m.event && m.channel !== 'call' && (m.direction === 'inbound' || m.auto === workflow.name || !m.auto)); }, [messages, conversations, trial.contactId, trial.had, workflow.name]), said = workflow.triggers?.[0]?.kind === 'message.in' ? run?.vars?.said : undefined;
   const all = useMemo<Message[]>(() => [...(said && run ? [{ id: `said_${run.id}`, conversationId: '', direction: 'inbound' as const, channel: 'sms' as const, body: said, createdAt: run.startedAt }] : []), ...talk], [talk, said, run?.id, run?.startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
-  const inside = (run?.log ?? []).filter((l) => !wentOut(l.step) && !/^Answer$/.test(l.step)), first = c?.firstName || c?.lastName || 'The customer', waits = trial.state === 'waits', over = trial.state === 'over', quiet = waits && run?.log[run.log.length - 1]?.step === 'Quiet time';
+  const inside = (run?.log ?? []).filter((l) => (!wentOut(l.step) || /^(Sent |No |Doesn't want)/.test(l.did)) && !/^Answer$/.test(l.step)), first = c?.firstName || c?.lastName || 'The customer', waits = trial.state === 'waits', over = trial.state === 'over', quiet = waits && run?.log[run.log.length - 1]?.step === 'Quiet time';
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [all.length, inside.length, trial.state]);
   const send = (words: string) => { if (!words.trim()) return; setSay(''); void answer(words); };
 

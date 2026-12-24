@@ -9,7 +9,7 @@ import type { ID, Step, Workflow } from '@/types';
 import { cx, fullName } from '@/utils';
 import { KindIcon, STEP_LOOK, TALKS } from '../kinds';
 import { LABEL, Panel } from '../shared';
-import { testLine, USUAL } from '../words';
+import { shareLine, testLine, USUAL } from '../words';
 import { LineField, PersonField, TimeField, WordsField } from './fields';
 import { CrowdFields, ListFields, onLists } from './ListFields';
 import type { BoxDeeds } from './Boxes';
@@ -38,6 +38,7 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
         </div>
       }>
       <div className="space-y-5 p-4">
+        {kind === 'invoice' && <div><span className={LABEL}>How much</span><SelectField label="How much" tall value={step.what ?? ''} options={[...new Set(['', 'First half, 50%', 'Deposit, 30%', 'Deposit, 20%', step.what ?? ''])].map((value) => ({ value, label: shareLine(value) }))} onChange={(v) => change({ what: v || undefined })} className="w-full" /></div>}
         {TALKS.includes(kind) && (
           <>
             <WordsField label={kind === 'email' ? 'What the email says' : 'What it says'} value={text} placeholder={USUAL[kind]} onChange={(v) => change({ text: v })} rows={kind === 'email' ? 7 : 4} />

@@ -407,7 +407,7 @@ function keep(said: string): { hidden: string; back: (s: string) => string } {
   const l: string[] = [], hidden = said.replace(/[\u2018\u2019]/g, "'").replace(/["\u201c]([^"\u201c\u201d]+)["\u201d]/g, (_, t: string) => `"\u00a7${l.push(t) - 1}"`); return { hidden, back: (s) => s.replace(/\u00a7(\d+)/g, (_, n: string) => l[Number(n)] ?? '') };
 }
 /** At night "we open at 9" alone is short: he also hears that he's not forgotten. */
-const tell = (l: Node[]): void => l.forEach((n) => { if ('if' in n) { tell(n.yes); tell(n.no ?? []); } else if (isDo(n) && n.do !== 'tell' && n.words && /\b(open (at|again)|closed)\b/i.test(n.words) && !/hear from us|call you|get back|first/i.test(n.words)) n.words = `${n.words.replace(/[.!]*$/, '.')} You hear from us first thing.`; });
+const tell = (l: Node[]): void => l.forEach((n) => { if ('if' in n) { tell(n.yes); tell(n.no ?? []); } else if (isDo(n) && n.do !== 'tell' && n.words && /\b(open (at|again)|closed)\b/i.test(n.words) && !/hear from us|call you|get back|\bfirst\b(?!\})/i.test(n.words)) n.words = `${n.words.replace(/[.!]*$/, '.')} You hear from us first thing.`; });
 /** The whole sentence. */
 export function readRule(said: string, around: Around): Heard { const k = keep(said), { when, rest } = apart(k.hidden); return readParts(k.back(when), k.back(rest), around); }
 const HOURS = /[,;.]?\s*(?:and |but |please )*(?:only (?:in (?:the day|office|working|business|opening)|when we're open|from \d|during |between |\d)[^,.;]*|not at night|day and night|(?:not|never|nothing) on friday)[^,.;]*/i;

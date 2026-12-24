@@ -58,7 +58,7 @@ export function minutesIn(words: string): number | undefined {
   const n = Number(m[1]) || NUM[m[1]] || 1;
   return Math.round(n * { min: 1, hou: 60, hr: 60, day: 1440, wee: 10080, mon: 43200, yea: 525600 }[(m[2] === 'hr' ? 'hr' : m[2].slice(0, 3)) as 'min']);
 }
-export const spell = (m: number) => (m % 10080 === 0 && m >= 10080 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
+export const spell = (m: number): string => (m >= 525600 && m % 525600 === 0 ? `${m / 525600} year${m > 525600 ? 's' : ''}` : m % 10080 === 0 && m >= 10080 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
 
 export function triggerFromWords(words: string): Trigger {
   const t = TRIGGERS.find((x) => x.says.test(words)) ?? TRIGGERS[TRIGGERS.length - 1];
