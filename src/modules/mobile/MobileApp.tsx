@@ -1,6 +1,6 @@
 /** Client Portal > Branded Mobile App: his customers get an app with his name on it. The phone beside it is the app itself, with a customer's real records in it. */
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, CreditCard, FileSignature, Home, Phone, Send, Wrench } from 'lucide-react';
+import { CalendarDays, Check, CreditCard, FileSignature, Home, Phone, Wrench } from 'lucide-react';
 import { create } from 'zustand';
 import { Button } from '@/components/ui/primitives';
 import { usePagePath } from '@/components/shell/useShell';
@@ -9,48 +9,73 @@ import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { cx, fullName } from '@/utils';
 import { perVisitor } from '@/utils/perVisitor';
-import { Box, day, dayTime, Field, Head, INPUT, onColor, Pill, say, usd } from '../office/kit';
+import { AREA, Box, day, dayTime, Field, INPUT, onColor, Pill, say, usd } from '../office/kit';
 
 /** What he changed. Empty: it goes by the account. */
-const useApp = perVisitor(create<{ name: string; hello: string; color: string; sentAt?: string }>(() => ({ name: '', hello: '', color: '' })));
+const useApp = perVisitor(create<{ name: string; hello: string; color: string; about: string; kind: string; begun: boolean; sentAt?: string }>(() => ({ name: '', hello: '', color: '', about: '', kind: 'Business', begun: false })));
 const SWATCHES = ['#155eef', '#0e7090', '#146c43', '#b54708', '#c01048', '#5925dc', '#1d2939'];
+const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'branding', label: 'Branding' }, { id: 'setup', label: 'App setup' }];
 
 export function MobileApp() {
-  usePagePath('Branded Mobile App');
-  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), portal = useStore((s) => s.portal), write = useStore((s) => s.write), app = useApp();
+  const [tab, setTab_] = useState('overview'), app = useApp(), setTab = (t: string) => setTab_(t === 'overview' || useApp.getState().begun ? t : 'overview'); usePagePath('Branded Mobile App', TABS, tab, setTab);
+  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), portal = useStore((s) => s.portal), write = useStore((s) => s.write);
   const name = app.name || account.name, color = app.color || account.color, people = portal.map((p) => contacts.find((c) => c.id === p.contactId)).filter((c) => c !== undefined);
-  const [who, setWho] = useState<ID>(''), invoices = useStore((s) => s.invoices), owes = (id: ID) => invoices.filter((v) => v.contactId === id && v.status !== 'draft' && v.status !== 'paid').length, person = people.find((c) => c.id === who) ?? [...people].sort((a, b) => owes(b.id) - owes(a.id))[0] ?? contacts[0];
-  const steps = [{ name: 'Name and icon', done: true }, { name: 'Colors', done: true }, { name: 'Sent to the app stores', done: !!app.sentAt }];
   const tell = () => { people.forEach((c) => write(c.id, `Hi ${c.firstName}, ${account.name} has an app now. Your bills, papers and appointments are in it: ${account.website}/app`, { channel: 'sms' })); say(`${people.length} customers got the link`); };
+  const begin = () => { useApp.setState({ begun: true }); setTab_('branding'); }, submit = () => { useApp.setState({ sentAt: new Date().toISOString() }); setTab_('overview'); say('Submitted', 'We\'re building your app now.'); };
+  const at = app.sentAt ? 2 : app.begun ? 1 : 0, link = (words: string, run: () => void, tour?: string) => <button type="button" data-tour={tour} onClick={run} className="mt-0.5 block font-medium text-brand-link">{words}</button>;
+  const steps: [string, string, ReactNode?][] = [
+    ['Get started', 'Start your branded app, then tell us about it. You\'ll subscribe when you submit.', at === 0 && link('Get started', begin, 'mobile-app.start')],
+    ['Add your branding and details', 'Your logo, your colors and the words for the app stores. We build your app out of these.', at === 1 && <span className="flex gap-6">{link('Branding', () => setTab_('branding'))}{link('App setup', () => setTab_('setup'))}</span>],
+    ['We\'re building your app', 'Our team builds it and sends it to the app stores. That usually takes about a week, and there\'s nothing for you to do.', at === 2 && <span className="mt-0.5 block text-ink-gray">Submitted {dayTime(app.sentAt!)}</span>],
+    ['Store review', 'Apple and Google look at it, up to 2 weeks. We tell you when they need something from you. After that you share the link with your customers.', at === 2 && !!people.length && link(`Text the link to ${people.length} customers`, tell)],
+  ];
   return (
-    <div data-tour="mobile-app.page" className="min-h-full bg-surface px-4 py-5 sm:px-6">
-      <Head title="Branded Mobile App" sub="Your customers get an app with your name on it: bills, papers, appointments and work in one place.">
-        <Button variant="secondary" disabled={!people.length} onClick={tell}><Send size={15} />Text it to {people.length} customers</Button>
-        <Button data-tour="mobile-app.publish" disabled={!!app.sentAt} onClick={() => { useApp.setState({ sentAt: new Date().toISOString() }); say('Sent to the app stores', 'Apple and Google look at it first, that takes a few days.'); }}>{app.sentAt ? 'In review' : 'Publish'}</Button>
-      </Head>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-5">
-          <Box title="Where it stands" right={<Pill tone={app.sentAt ? 'orange' : 'gray'}>{app.sentAt ? 'In review' : 'Not published'}</Pill>}>
-            <ol className="grid gap-px bg-line sm:grid-cols-3">{steps.map((s, i) => <li key={s.name} className="flex items-center gap-3 bg-surface p-4 text-sm font-medium text-ink"><span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-13 font-semibold', s.done ? 'bg-good-soft text-good' : 'bg-surface-behind text-ink-muted')}>{s.done ? <Check size={15} /> : i + 1}</span><span>{s.name}{i === 2 && app.sentAt && <span className="block text-xs font-normal text-ink-gray">{dayTime(app.sentAt)}</span>}</span></li>)}</ol>
-          </Box>
-          <Box title="App details">
-            <div className="grid gap-4 p-4 sm:grid-cols-2">
-              <Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field>
-              <Field label="First line in the app"><input className={INPUT} value={app.hello} placeholder="Good to see you" onChange={(e) => useApp.setState({ hello: e.target.value })} /></Field>
-            </div>
-            <div className="flex flex-wrap items-center gap-5 border-t border-line p-4">
-              <div className="text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl text-xl font-bold shadow-card" style={{ background: color, color: onColor(color) }}>{account.logoText}</span><span className="mt-1.5 block max-w-[90px] truncate text-xs text-ink-muted">{name}</span></div>
-              <div><p className="mb-2 text-13 font-medium text-ink-strong">Color of the app</p><div className="flex flex-wrap gap-2.5">{Array.from(new Set([account.color, ...SWATCHES])).map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={c === color} onClick={() => useApp.setState({ color: c })} className={cx('h-9 w-9 rounded-full border-2 border-white', c === color && 'ring-2 ring-brand')} style={{ background: c }} />)}</div></div>
-            </div>
-          </Box>
-          <Box title="What customers can do in it">
-            <ul className="grid gap-px bg-line sm:grid-cols-2">{([[CreditCard, 'Pay a bill', 'By card, right in the app'], [CalendarDays, 'See and cancel a time', 'The office knows at once'], [FileSignature, 'Sign a paper', 'With a finger'], [Wrench, 'Follow the work', 'When it has a time, when it is done']] as const).map(([I, a, b]) => <li key={a} className="flex items-center gap-3 bg-surface p-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-link"><I size={17} /></span><span><b className="block text-sm font-medium text-ink">{a}</b><span className="text-13 text-ink-gray">{b}</span></span></li>)}</ul>
-          </Box>
+    <div data-tour="mobile-app.page" className="min-h-full bg-surface px-6 pb-10 pt-9">
+      <h1 className="text-2xl font-semibold leading-8 text-ink">Branded Mobile App Builder</h1><p className="text-[15px] leading-6 text-ink-muted">Customize your mobile app's icon, and onboarding experience for a fully branded user journey.</p>
+      <div role="tablist" aria-label="Branded Mobile App" className="mt-7 flex gap-8 border-b border-line">{TABS.map((t) => { const off = t.id !== 'overview' && !app.begun; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={off} title={off ? 'Press Get started first' : undefined} onClick={() => setTab(t.id)} className={cx('-mb-px h-10 border-b-2 text-sm font-semibold', tab === t.id ? 'border-brand text-brand-link' : off ? 'border-transparent text-ink-subtle' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}</button>; })}</div>
+      {tab === 'overview' && (
+        <div className="grid gap-10 pt-6 lg:grid-cols-[330px_minmax(0,1fr)]">
+          <div><h2 className="text-2xl font-medium leading-[30px] text-ink-strong">{at === 2 ? 'Your branded mobile app is on its way' : 'Your branded mobile app is a few steps from launch'}</h2><p className="mt-3.5 text-lg leading-[26px] text-ink-muted">Here's what happens next, and what we need from you along the way.</p></div>
+          <ol className="max-w-[860px]">{steps.map(([title, line, act], i) => { const on = i === at, done = i < at; return (
+            <li key={title} aria-current={on ? 'step' : undefined} className="relative flex gap-2.5 pb-6 last:pb-0">
+              {i < 3 && <span className="absolute bottom-0 left-[13px] top-8 w-px bg-line-strong" />}
+              <span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm', on ? 'bg-brand font-medium text-white' : done ? 'bg-good-soft text-good' : 'border border-line-strong text-ink-subtle')}>{done ? <Check size={15} /> : i + 1}</span>
+              <div className="min-w-0 pt-0.5 text-base leading-[22px] text-ink-muted"><h3 className={cx('mb-1 text-[15px] font-semibold', on || done ? 'text-ink' : 'text-ink-subtle')}>{title}</h3>{line}{act}</div>
+            </li>); })}</ol>
         </div>
-        <div>
-          <label className="mb-3 flex items-center justify-between gap-3 text-13 font-medium text-ink-strong">What this customer sees<select aria-label="Customer" className="h-9 max-w-[180px] rounded-md border border-line-strong bg-surface px-2 text-sm" value={person?.id ?? ''} onChange={(e) => setWho(e.target.value)}>{(people.length ? people : contacts.slice(0, 10)).map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></label>
-          {person && <AppPhone key={person.id} id={person.id} name={name} color={color} hello={app.hello || 'Good to see you'} />}
+      )}
+      {tab === 'branding' && <Branding name={name} color={color} people={people.length ? people.map((c) => c.id) : contacts.slice(0, 10).map((c) => c.id)} next={() => setTab_('setup')} />}
+      {tab === 'setup' && (
+        <div className="max-w-[760px] space-y-5 pt-6">
+          <Box title="Store listing"><div className="grid gap-4 p-5 sm:grid-cols-2">
+            <Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field>
+            <Field label="Category"><select className={INPUT} value={app.kind} onChange={(e) => useApp.setState({ kind: e.target.value })}>{['Business', 'House & Home', 'Shopping', 'Health', 'Lifestyle'].map((k) => <option key={k}>{k}</option>)}</select></Field>
+            <div className="sm:col-span-2"><Field label="What it says in the app stores"><textarea rows={3} className={AREA} value={app.about || `The app of ${account.name}: pay a bill, see your appointments and sign your papers.`} onChange={(e) => useApp.setState({ about: e.target.value })} /></Field></div>
+            <Field label="Website"><input className={INPUT} readOnly value={account.website} /></Field><Field label="Phone for questions"><input className={INPUT} readOnly value={account.phone} /></Field>
+          </div></Box>
+          <Box title="What customers can do in it"><ul className="grid gap-px bg-line sm:grid-cols-2">{([[CreditCard, 'Pay a bill', 'By card, right in the app'], [CalendarDays, 'See and cancel a time', 'The office knows at once'], [FileSignature, 'Sign a paper', 'With a finger'], [Wrench, 'Follow the work', 'When it has a time, when it is done']] as const).map(([I, a, b]) => <li key={a} className="flex items-center gap-3 bg-surface p-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-link"><I size={17} /></span><span><b className="block text-sm font-medium text-ink">{a}</b><span className="text-13 text-ink-gray">{b}</span></span></li>)}</ul></Box>
+          <div className="flex justify-end"><Button size="lg" data-tour="mobile-app.publish" disabled={!!app.sentAt} onClick={submit}>{app.sentAt ? 'Submitted' : 'Submit'}</Button></div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** The icon, the name and the colors, with the app itself beside them. */
+function Branding({ name, color, people, next }: { name: string; color: string; people: ID[]; next: () => void }) {
+  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), app = useApp(), [who, setWho] = useState<ID>('');
+  const owes = (id: ID) => invoices.filter((v) => v.contactId === id && v.status !== 'draft' && v.status !== 'paid').length, id = people.includes(who) ? who : [...people].sort((a, b) => owes(b) - owes(a))[0], l = people.map((x) => contacts.find((c) => c.id === x)!);
+  return (
+    <div className="grid items-start gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-5">
+        <Box title="App icon"><div className="flex flex-wrap items-center gap-6 p-5"><span className="grid h-[88px] w-[88px] place-items-center rounded-[22px] text-[28px] font-bold shadow-card" style={{ background: color, color: onColor(color) }}>{account.logoText}</span><div className="min-w-[240px] flex-1"><Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field></div></div></Box>
+        <Box title="Colors"><div className="flex flex-wrap gap-3 p-5">{Array.from(new Set([account.color, ...SWATCHES])).map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={c === color} onClick={() => useApp.setState({ color: c })} className={cx('h-10 w-10 rounded-full border-2 border-white', c === color && 'ring-2 ring-brand')} style={{ background: c }} />)}</div></Box>
+        <Box title="First screen"><div className="p-5"><Field label="First line in the app"><input className={INPUT} value={app.hello} placeholder="Good to see you" onChange={(e) => useApp.setState({ hello: e.target.value })} /></Field></div></Box>
+        <div className="flex justify-end"><Button size="lg" onClick={next}>Next</Button></div>
+      </div>
+      <div>
+        <label className="mb-3 flex items-center justify-between gap-3 text-13 font-medium text-ink-strong">Preview<select aria-label="Customer" className="h-9 max-w-[180px] rounded-md border border-line-strong bg-surface px-2 text-sm" value={id ?? ''} onChange={(e) => setWho(e.target.value)}>{l.map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></label>
+        {id && <AppPhone key={id} id={id} name={name} color={color} hello={app.hello || 'Good to see you'} />}
       </div>
     </div>
   );

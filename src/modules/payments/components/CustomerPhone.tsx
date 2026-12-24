@@ -60,7 +60,7 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
           <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `buy/${slug(thing)}` : at.kind === 'cart' ? 'checkout' : at.kind}</span></div>
           {at.kind === 'invoice' && <PayPage key={at.id} id={at.id} />}
           {at.kind === 'estimate' && <AnswerPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
-          {at.kind === 'paper' && <SignPage key={at.id} id={at.id} />}
+          {at.kind === 'paper' && <SignPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
           {at.kind === 'link' && <BuyPage key={at.id} id={at.id} />}
           {at.kind === 'cart' && <CartPage key={at.id} id={at.id} />}
         </div>
@@ -139,14 +139,15 @@ function AnswerPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) 
   );
 }
 
-function SignPage({ id }: { id: ID }) {
-  const d = useStore((s) => s.papers.find((x) => x.id === id)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), sign = useStore((s) => s.signPaper), toast = useStore((s) => s.pushToast), [path, setPath] = useState('');
+function SignPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) {
+  const d = useStore((s) => s.papers.find((x) => x.id === id)), bill = useStore((s) => s.invoices.find((x) => x.id === d?.invoiceId)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), sign = useStore((s) => s.signPaper), toast = useStore((s) => s.pushToast), [path, setPath] = useState(''), [answers, setAnswers] = useState<Record<ID, string>>({}), [round, setRound] = useState(0);
   if (!d) return <Page><Result good={false} title="This paper isn't there any more" line="Ask the office for a new one." /></Page>;
-  const name = nameOf(contacts, d.contactId), open = d.status === 'waiting';
+  const next = [d.contactId, ...(d.more ?? [])].find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, name = nameOf(contacts, next), open = d.status === 'waiting', miss = d.pieces?.find((p) => p.must && ['field', 'check', 'initials', 'card'].includes(p.kind) && !answers[p.id] && !p.answer);
   return (
-    <Page foot={open ? <Press tour="payments.phoneSign" off={!path} onPress={() => { sign(d.id, { signature: path, name }); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? undefined : <NotYet what="paper" />}>
+    <Page foot={open ? <Press tour="payments.phoneSign" off={!path || !!miss} onPress={() => { sign(d.id, { signature: path, name, answers }); setPath(''); setRound(round + 1); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? (bill && bill.status !== 'paid' ? <Press tour="payments.phoneBill" onPress={() => toInvoice(bill.id)}>{d.pay?.now ? `Pay ${cash(bill.total)}` : 'See the invoice'}</Press> : undefined) : <NotYet what="paper" />}>
       {d.signedAt && <div className="mb-4 flex items-center gap-2 rounded-xl bg-good-soft px-4 py-3 text-sm font-medium text-good" data-tour="payments.phoneResult"><CheckCircle2 size={18} />Signed. A copy stays here for you.</div>}
-      <PaperSheet small account={account} paper={d} customer={name} sign={open ? <SignPad onChange={setPath} /> : undefined} />
+      {open && !!d.signs?.length && <p className="mb-4 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-link">{d.signs.map((x) => x.name).join(', ')} signed. Now {name}.</p>}
+      <PaperSheet small account={account} paper={d} customer={name} sign={open ? <SignPad key={round} onChange={setPath} /> : undefined} given={{ answers, put: (k, v) => setAnswers((x) => ({ ...x, [k]: v })), name }} />
     </Page>
   );
 }

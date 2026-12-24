@@ -1,5 +1,5 @@
 import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
-import { clock, dayName, spoken } from '../time';
+import { clock, dayName, findTime, readTime, spoken } from '../time';
 import { bare, fullName, look } from '../people';
 import { num } from '../num';
 import { same } from '../mind';
@@ -95,6 +95,8 @@ export const commands: Command[] = [
   // ── calendar ───────────────────────────────────────────
   { name: 'calendar.book', does: 'puts somebody on the calendar. When the time is taken it says so and offers two others', needs: { who: 'name', 'when?': 'in his words: tuesday at ten', 'what?': 'what for, in his words, the way it stands on a calendar: broken spring', 'minutes?': '', 'with?': 'who of his people goes', 'place?': '' }, screen: '/calendars',
     async run(a, c) {
+      const said = findTime(str(a.when), [], amount(a.minutes) || 60).start, there = said && readTime(str(a.when)) !== undefined ? look(str(a.who), c.store().contacts).hit : undefined, has = there && c.store().appointments.find((x) => x.contactId === there.id && x.status !== 'cancelled' && Math.abs(+new Date(x.startTime) - +said!) < 31 * 6e4);
+      if (there && has) { await focus(c, 'appointment', has.id, { text: has.title }); return { did: `${fullName(there)} is in already: ${spoken(new Date(has.startTime))}, ${has.title}`, point: { id: has.id, text: has.title } }; }
       const w = c.when(str(a.when), { minutes: amount(a.minutes) }), p = c.make(str(a.who)), s = c.store(), what = str(a.what), cal = s.calendars.find((x) => what && what.toLowerCase().includes(x.name.toLowerCase())) || s.calendars[0], u = a.with ? worker(c, str(a.with)) : undefined;
       const v = c.store().addAppointment({ calendarId: cal.id, contactId: p.id, title: what || cal.name, startTime: w.start.toISOString(), endTime: w.end.toISOString(), location: str(a.place) || undefined, notes: u ? `With ${u.name}` : undefined });
       await focus(c, 'appointment', v.id, { text: what || cal.name }); return { did: `${fullName(p)}, ${spoken(w.start)}, ${v.title}${u ? ', with ' + u.name : ''}${w.picked ? '. No hour was said, so this is the next open one' : ''}`, point: { id: v.id, text: v.title } };

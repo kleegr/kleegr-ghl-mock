@@ -1,5 +1,6 @@
 import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, LateFee, Paper, Payment } from '@/types';
 import { at, DAY, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
+import { answered } from '@/modules/payments/lib/pieces';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 
@@ -30,10 +31,10 @@ export interface MoneySlice extends CommerceSlice {
   invoiceFromEstimate: (id: ID) => Invoice | undefined;
   removeEstimate: (id: ID) => void;
 
-  addPaper: (input: { contactId: ID; title: string; body: string; value?: number }) => Paper;
+  addPaper: (input: { contactId: ID; title: string; body: string; value?: number } & Partial<Pick<Paper, 'pieces' | 'more' | 'order' | 'pay' | 'mail' | 'look' | 'values'>>) => Paper;
   updatePaper: (id: ID, patch: Partial<Paper>) => void;
   sendPaper: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
-  signPaper: (id: ID, o?: { signature?: string; name?: string }) => void;
+  signPaper: (id: ID, o?: { signature?: string; name?: string; /** What he put into the fields. */ answers?: Record<ID, string> }) => void;
   removePaper: (id: ID) => void;
 
   /** The customer opened it on the phone. */
@@ -107,6 +108,13 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   const who = (id: ID) => { const c = get().contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}` : 'Customer'; };
   const subject = (o: { channel?: SendBy } | undefined, words: string) => (o?.channel === 'email' ? `${words}, ${get().account.name}` : undefined);
   const person = (id: ID) => get().contacts.find((x) => x.id === id);
+  /** Signed, and it says what happens with the money: the bill is made and goes out by itself. */
+  const billOf = (id: ID) => {
+    const d = get().papers.find((x) => x.id === id), pay = d?.pay; if (!d?.value || d.invoiceId || !(pay?.now || pay?.send)) return;
+    const items = d.pieces?.flatMap((q) => (q.kind === 'products' ? q.items ?? [] : [])) ?? [], whole = Math.round(items.reduce((n, l) => n + l.qty * l.unitPrice, 0) * 100) === Math.round(d.value * 100);
+    const made = pay.parts && pay.parts.length > 1 ? get().splitInvoice({ contactId: d.contactId, name: d.title, total: d.value, parts: pay.parts.map((q, i) => ({ share: q.percent / 100, label: q.name, inDays: i * 30 })) }) : [get().addInvoice({ contactId: d.contactId, name: d.title, items: whole ? items : [{ name: d.title, unitPrice: d.value }], dueInDays: pay.now ? 0 : undefined, recurring: pay.every })];
+    if (!made[0]) return; set((s) => ({ papers: replace(s.papers, id, { invoiceId: made[0].id }) })); get().sendInvoice(made[0].id);
+  };
   /** The next number, when receipts go out at all. */
   const receiptNo = () => { const r = get().commerce.receipts; return r.on ? `${r.prefix}-${Math.max(r.start - 1, ...get().invoices.flatMap((v) => (v.payments ?? []).map((p) => (p.receipt?.startsWith(`${r.prefix}-`) ? Number(p.receipt.slice(r.prefix.length + 1)) || 0 : 0)))) + 1}` : undefined; };
   /** By email, as the real one. It doesn't turn a chat of texts into one of emails. */
@@ -174,9 +182,17 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     removeEstimate: (id) => set((s) => ({ estimates: s.estimates.filter((e) => e.id !== id) })),
 
     addPaper: (x) => { const d: Paper = { ...x, id: newId('doc'), status: 'draft', createdAt: nowIso(), updatedAt: nowIso() }; set((s) => ({ papers: [d, ...s.papers] })); return d; },
-    updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...patch, updatedAt: nowIso() }) })),
-    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, subject: subject(o, d.title), ref: { kind: 'document', id } }); },
-    signPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: 'completed', signedAt: nowIso(), updatedAt: nowIso(), signature: o?.signature, signedName: o?.name ?? who(d.contactId) }) })); get().happened(d.contactId, 'document', `Signed: ${d.title}`, { kind: 'document', id }); if (get().commerce.notify.document) get().tell({ type: 'payment', title: 'Paper signed', body: `${who(d.contactId)} signed "${d.title}".`, link: '/documents' }); get().emit('document.signed', { contactId: d.contactId, only: d.title, ref: { kind: 'document', id } }); },
+    // new words from somewhere else (the AI, a card): then the pieces of the editor don't hold any more
+    updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...('body' in patch && !('pieces' in patch) ? { pieces: undefined } : {}), ...patch, updatedAt: nowIso() }) })),
+    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } }); if (!d.order) d.more?.forEach((x) => get().write(x, paperWords(person(x), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } })); },
+    signPaper: (id, o) => {
+      const d = get().papers.find((x) => x.id === id); if (!d) return;
+      if (d.more?.length && !d.signedAt) {
+        const all = [d.contactId, ...d.more], by = all.find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, signs = [...(d.signs ?? []), { by, name: o?.name ?? who(by), at: nowIso(), signature: o?.signature }], next = all.find((x) => !signs.some((y) => y.by === x));
+        set((s) => ({ papers: replace(s.papers, id, { signs, updatedAt: nowIso(), ...(d.pieces && { pieces: answered(d.pieces, o?.answers, person(by)) }) }) }));
+        if (next) { get().happened(by, 'document', `Signed: ${d.title}`, { kind: 'document', id }); if (d.order) get().write(next, paperWords(person(next), d), { subject: d.mail?.subject || d.title, ref: { kind: 'document', id } }); return; }
+      }
+      set((s) => ({ papers: replace(s.papers, id, { status: 'completed', signedAt: nowIso(), updatedAt: nowIso(), signature: o?.signature, signedName: o?.name ?? who(d.contactId), ...(d.pieces && { pieces: answered(d.pieces, o?.answers, get().contacts.find((c) => c.id === d.contactId)) }) }) })); billOf(id); get().happened(d.contactId, 'document', `Signed: ${d.title}`, { kind: 'document', id }); if (get().commerce.notify.document) get().tell({ type: 'payment', title: 'Paper signed', body: `${who(d.contactId)} signed "${d.title}".`, link: '/documents' }); get().emit('document.signed', { contactId: d.contactId, only: d.title, ref: { kind: 'document', id } }); },
     removePaper: (id) => set((s) => ({ papers: s.papers.filter((d) => d.id !== id) })),
 
     seen: (kind, id) => {

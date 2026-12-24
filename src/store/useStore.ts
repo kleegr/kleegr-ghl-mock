@@ -8,6 +8,7 @@ import { accountSlice, type AccountSlice } from './account';
 import { aiSlice, type AiSlice } from './ai';
 import { automationSlice, type AutomationSlice } from './automations';
 import { nowIso, spoken } from './base';
+import { refuse, Sane } from './sane';
 import { stepSince } from './cardRules';
 import { cardsFor, cardsSlice, type CardsSlice } from './cards';
 import { deskSlice, type DeskSlice } from './desk';
@@ -235,7 +236,12 @@ const fresh = () => { const data: DemoData = generateDemoData(); return { ...dat
 /** A change on a card doesn't start its days over, only another step does. */
 const stepped = (o: Opportunity, patch: OpportunityPatch, now: string) => ({ stepAt: patch.stageId && patch.stageId !== o.stageId ? now : stepSince(o) });
 
-export const useStore = create<StoreState>((set, get) => ({
+export const useStore = create<StoreState>((write, get, api) => {
+  // every amount goes through one door: src/store/sane.ts
+  const set = ((p: Partial<StoreState> | ((s: StoreState) => Partial<StoreState>)) => { const was = get(), next = typeof p === 'function' ? p(was) : p; if (was && next !== was && refuse(was, next)) return; write(next); }) as typeof write;
+  api.setState = set as typeof api.setState;
+  Sane.tell = (no) => get().pushToast({ title: no.say.replace(', is that right?', '?').replace(' What should it be?', ''), description: no.soft ? "Is that right? Then press it once more." : 'Nothing was changed.', variant: 'info' });
+  return ({
   ...cardsSlice(set, get),
   ...fresh(),
   ...accountSlice(set, get),
@@ -782,7 +788,8 @@ export const useStore = create<StoreState>((set, get) => ({
 
   markAllNotificationsRead: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
-}));
+});
+});
 
 /** Once a second: whatever fell due happens (reminders, waits, late bills). */
 if (typeof window !== 'undefined') window.setInterval(() => useStore.getState().tick(), 1000);
