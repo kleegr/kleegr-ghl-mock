@@ -40,7 +40,7 @@ export class Work {
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(args.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
-    this.busy = true; this.step?.(); const before = picture(this.host.store()), path = this.host.path();
+    this.busy = true; if (!c.looks) this.step?.(); const before = picture(this.host.store()), path = this.host.path();
     try {
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to);
       const d = await c.run(args, this.ctx(signal)); await wait(0); const list = changes(before, this.host.store());
