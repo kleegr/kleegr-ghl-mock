@@ -643,7 +643,7 @@ export const useStore = create<StoreState>((set, get) => ({
     };
     set((s) => ({ opportunities: [opp, ...s.opportunities] }));
     get().pushToast({ title: 'Opportunity created', description: opp.name, variant: 'success' });
-    get().emit('deal.created', { contactId: opp.contactId, ref: { kind: 'opportunity', id: opp.id } });
+    get().emit('deal.created', { contactId: opp.contactId, only: get().pipelines.find((p) => p.id === opp.pipelineId)?.name, ref: { kind: 'opportunity', id: opp.id } });
     return opp;
   },
 
