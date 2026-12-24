@@ -18,19 +18,19 @@ export function People() {
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   // nothing happened on it for a while: it steps aside
   useEffect(() => { if (!phone || mine || small || call) return; const t = setTimeout(() => useLive.getState().fold(true), 45_000); return () => clearTimeout(t); }, [phone, mine, small, call]);
-  const wide = typeof innerWidth === 'number' ? innerWidth : 1400, beside = Math.max(panel, dialer ? 336 : 0), right = beside && beside + (call ? 680 : 340) < wide ? beside + 12 : 12;
+  const wide = typeof innerWidth === 'number' ? innerWidth : 1400, beside = Math.max(panel, dialer ? 336 : 0), tall = wide < 1300 && typeof innerHeight === 'number' && innerHeight > 1500, right = beside && beside + (call ? 680 : 340) < wide ? beside + 12 : 12;
   const name = who ? `${who.firstName} ${who.lastName}`.trim() : '';
   return (
     <>
       <style>{CSS}</style>
-      {crowd && <div className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
-      {!crowd && (call || (phone && who && !stage)) && (
+      {crowd && !stage && <div className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd tall={tall} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
+      {(!crowd || stage) && (call || (phone && who && !stage)) && (
         <div className="pointer-events-none fixed bottom-3 z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3 transition-[right] duration-200" style={{ right }}>
           {call && <CallWindow className="pointer-events-auto mb-2" />}
           {phone && who && !small && !stage && (
             <div className="animate-side pointer-events-auto relative flex max-h-full flex-col items-center">
               <div className="mb-2 flex h-8 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-13 shadow-card"><span className="font-medium text-ink-strong">{mine === who.id ? `${name}, that's you` : `${name}'s phone`}</span><button type="button" data-tour="people.close" aria-label="Put the phone away" onClick={() => (mine ? useLive.getState().hide() : useLive.getState().fold(true))} className="grid h-6 w-6 place-items-center rounded-full text-ink-gray hover:bg-surface-sunken"><X size={14} /></button></div>
-              <Phone contactId={who.id} />
+              <div style={tall ? { zoom: 1.2 } : undefined} className="flex min-h-0"><Phone contactId={who.id} /></div>
             </div>
           )}
           {phone && who && small && !stage && <button type="button" data-tour="people.open" onClick={() => useLive.getState().fold(false)} className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-13 font-medium text-ink-strong shadow-pop"><Smartphone size={16} className="text-brand" />{name}&apos;s phone</button>}

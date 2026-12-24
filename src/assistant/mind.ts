@@ -20,6 +20,11 @@ export function tell(s: Store): string {
   out.push('Customers: ' + s.contacts.slice(0, 40).map(fullName).join(', ')); out.push('Team: ' + s.users.map((u) => u.name).join(', '));
   return out.join('\n');
 }
+/** The little of it that the voice has to know. The rest stands with the brain: every line more makes the voice slower. */
+export function brief(s: Store): string {
+  const who = (id?: string) => { const c = s.contacts.find((x) => x.id === id); return c ? fullName(c) : ''; }, soon = s.appointments.filter((a) => +new Date(a.startTime) > Date.now() && a.status !== 'cancelled').slice(0, 3), wait = s.conversations.filter((c) => c.unread).slice(0, 3);
+  return [`On the screen: ${s.account.name}, made up.`, `His people: ${s.users.slice(0, 5).map((u) => u.name).join(', ')}.`, soon.length ? `Next: ${soon.map((a) => `${who(a.contactId)}, ${a.title}, ${day(a.startTime)}`).join('; ')}.` : '', wait.length ? `Waiting for an answer: ${wait.map((c) => who(c.contactId)).join(', ')}.` : ''].filter(Boolean).join(' ').slice(0, 700);
+}
 const has = (n: Record<string, string>, may: boolean) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${v})` : '')).join(', ');
 export const listing = (c: Command[]) => c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false) ? ' Needs ' + has(x.needs || {}, false) + '.' : ''}${has(x.needs || {}, true) ? ' May have ' + has(x.needs || {}, true) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`).join('\n');
 
@@ -65,7 +70,7 @@ function json(s?: string): Record<string, unknown> {
 const NEVER = new RegExp(atob('aGlnaC4/bGV2ZWx8XGJnaGxcYnxsZWFkLj9jb25uZWN0b3J8bXNnc25kcg=='), 'i');
 export const never = (s: string) => NEVER.test(s);
 export function clean(s: string, max = 260): string {
-  const t = String(s ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/https?:\/\/\S+/g, '').replace(/[*_`#<>{}|]/g, '').replace(/\s+/g, ' ').replace(/\s+([.,!?;:])(?=\s|$|\w)/g, '$1').replace(/,(\s*,)+/g, ',').trim().replace(/^"(.*)"$/, '$1');
+  const t = String(s ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/https?:\/\/\S+/g, '').replace(/\[(chuckles?|laughs?|laughter|sighs?|pause|breath|smiles?)\]/gi, '').replace(/[*_`#<>{}|]/g, '').replace(/\s+/g, ' ').replace(/\s+([.,!?;:])(?=\s|$|\w)/g, '$1').replace(/,(\s*,)+/g, ',').trim().replace(/^"(.*)"$/, '$1');
   if (NEVER.test(t)) return ''; return t.length > max ? t.slice(0, max).replace(/\s\S*$/, '') : t;
 }
 /** Do these two say the same, but for the little words? */

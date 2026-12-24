@@ -17,7 +17,7 @@ export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
 /** The page behind a link on his phone. step: 0 = open, 1 = pressed, 2 = done. */
 export interface Sheet { kind: Deed['do']; id: ID; step: 0 | 1 | 2; pick?: number }
-export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** It's for a place on this order: whoever gets it is put on. */ order?: string }
+export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** It's for a place on this order: whoever gets it is put on. */ order?: string; /** An automation asked them: it says what happens for the one who gets it. */ rule?: ID }
 
 interface LiveState {
   /** The phone that stands on the screen. n goes up with everything that happens on it. */
@@ -33,6 +33,8 @@ interface LiveState {
   beside: number;
   /** The watching page shows the phone itself: then none stands over the page. */
   stage: boolean;
+  /** On that page only this one answers, and whoever is asked there. Days go by on it, and everybody else's texts would crowd the room. */
+  star?: ID;
   /** The WhatsApp Status that's open on his phone. */
   story: Record<ID, ID | undefined>;
   setStory: (contactId: ID, status?: ID) => void;
@@ -106,7 +108,7 @@ let lastShown = 0;
 
 function arrives(m: Message) {
   const s = S(), id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (!id || !c || c.dnd) return;
-  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
+  const live = L(), waiting = jobs.size, app = appOf(m.channel), mine = live.mine === id, many = m.ref?.kind === 'crowd' ? s.crowds.find((x) => x.id === m.ref!.id) : undefined, crowd: Crowd | null = asked.has(m.id) ? live.crowd : many ? { ids: many.asked, words: m.body, channel: m.channel, said: {} } : null; if (live.stage && !mine && !crowd && id !== live.star) return; if (waiting > 14 && !mine) return; drop(id); const now = performance.now();
   if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && now - lastShown > 7000)) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
@@ -133,7 +135,7 @@ const WAYS: Kind[] = [
 ];
 function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
   const [kind, ms, ways] = WAYS[crowd.ids.indexOf(id) % WAYS.length], back = S().plan.askBack, l = kind === 'asks' && back?.length ? [back[crowd.ids.indexOf(id) % back.length]] : ways; if (!kind) { later(id, 25_000, () => jobs.delete(id)); return; }
-  const day = timesIn(m.body)[0]?.split(' ')[0], plain = kind === 'no' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
+  const day = timesIn(m.body)[0]?.split(/[ ,]/)[0], plain = kind === 'no' && day && hash(id) % 2 ? `can't ${day.toLowerCase()}, sorry` : l[hash(id) % l.length], c = contact(id)!;
   const words = better({ who: personOf(c), kind: 'message', channel: m.channel, words: m.body, talk: [], about: { yes: 'he can', maybe: 'he can, with a condition', no: 'he can\'t', asks: 'he asks something back first' }[kind], plain, business: { name: S().account.name, trade: S().account.trade } }, 2200);
   later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));
 }
@@ -144,7 +146,8 @@ export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto
 }
 /** He takes one of them. The others who answered hear that it's filled. */
 export function takeOne(id: ID, yes?: string, others = 'It\'s filled, thank you for answering. Next time!') {
-  const c = L().crowd, p = contact(id); if (!c || !p) return; useLive.setState({ crowd: { ...c, taken: id } }); c.ids.forEach((x) => { if (x !== id) drop(x); if (c.order) setSeat(c.order, x, x === id ? 'Yes' : 'No'); });
+  const c = L().crowd, p = contact(id); if (!c || !p) return; useLive.setState({ crowd: { ...c, taken: id } }); if (c.rule) { c.ids.forEach((x) => { if (x !== id) drop(x); }); S().takeFromCrowd(c.rule, id); if (c.order) setSeat(c.order, id, 'Yes'); return; }
+  c.ids.forEach((x) => { if (x !== id) drop(x); if (c.order) setSeat(c.order, x, x === id ? 'Yes' : 'No'); });
   S().write(id, yes ?? `You're in, ${p.firstName || p.lastName}. Thank you!`, { channel: c.channel }); c.ids.filter((x) => x !== id && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others, { channel: c.channel, auto: 'It\'s filled' }));
 }
 

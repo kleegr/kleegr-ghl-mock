@@ -11,3 +11,7 @@
 .watch-star { animation: watch-check 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.4) both; }
 .watch-spark { position: absolute; left: 0; top: 0; z-index: 30; width: 16px; height: 16px; border-radius: 50%; background: #155eef; box-shadow: 0 0 0 6px #155eef33, 0 0 22px 4px #155eef80; offset-rotate: 0deg; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .watch-new, .watch-bubble, .watch-check, .watch-ring, .watch-count, .watch-star { animation: none; } .watch-ring { display: none; } }
+
+/* What each of the eight says: one line on a wide screen, more where there's room. */
+.watch-says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.watch-tall .watch-says { -webkit-line-clamp: 3; }

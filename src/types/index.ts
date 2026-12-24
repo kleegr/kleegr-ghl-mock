@@ -257,10 +257,10 @@ export interface Step {
 }
 
 /** To watch it: who does it, what he writes or fills in, what he answers later. All of it made up. */
-export interface Show { who?: string; words?: string; channel?: Channel; answers?: string[]; amount?: number; stars?: number; review?: string; /** Which day and hour it is when it starts: "Monday 6:10 AM". */ at?: string }
+export interface Show { who?: string; words?: string; channel?: Channel; answers?: string[]; amount?: number; stars?: number; review?: string; /** Which day and hour it is when it starts: "Monday 6:10 AM". */ at?: string; /** What stands on its button: "A worker can't come". */ label?: string; /** What the headline says after his name: "can't come today". */ now?: string }
 
 /** Several asked the same thing at once: "Who can come Monday at 7?" One gets it. */
-export interface Crowd { id: ID; runId: ID; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
+export interface Crowd { id: ID; runId: ID; stepId: ID; contactId: ID; text: string; at: string; asked: ID[]; taken?: ID; takenAt?: string; rowRef?: { listId: ID; rowId: ID }; then?: Step[]; others?: string }
 
 /** One customer going through one automation. */
 export interface Run {
@@ -280,6 +280,8 @@ export interface Run {
   /** id = the step, ref = the record it made or changed. */
   log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID } }[];
   ref?: { kind: FocusKind; id: ID };
+  /** Which line of a list it's about, by list: also when he no longer stands on it. */
+  rows?: Record<ID, ID>;
   vars?: Record<string, string>;
   /** A try by hand: no waiting and no quiet times. */
   rush?: boolean;
