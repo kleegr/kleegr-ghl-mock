@@ -72,12 +72,8 @@ function Path() {
   const steps: ReactNode[] = [];
   if (group) {
     steps.push(<Step key="g" label={group.label} last={!mine} items={all.map((g) => ({ label: g.label, on: g.id === group.id, go: () => go(first(g)) }))} />);
-    if (mine) steps.push(<Step key="p" label={mine.label} last={!child && !tabsOf(page, group.pages, mine)} items={beside(group.pages, mine)} />);
+    if (mine) steps.push(<Step key="p" label={mine.label} last={!child} items={beside(group.pages, mine)} />);
     if (child) steps.push(<Step key="c" label={child.label} last items={beside(mine?.children, child)} />);
-    else if (mine && tabsOf(page, group.pages, mine)) {
-      const tabs = page?.tabs.filter((t) => !t.disabled && (!t.aside || t.id === page.active)) ?? [];
-      steps.push(<Step key="t" label={tabs.find((t) => t.id === page?.active)?.label ?? tabs[0].label} last items={tabs.map((t) => ({ label: t.label, on: t.id === page?.active, go: () => page?.onTab(t.id) }))} />);
-    }
   } else {
     steps.push(<Step key="x" label={page?.title ?? (pathname === '/launchpad' ? 'Launchpad' : 'Kleegr')} last items={[]} />);
   }
@@ -91,12 +87,6 @@ function Path() {
       ))}
     </nav>
   );
-}
-
-/** A page's own parts go into the path only when the menu doesn't list them already. */
-function tabsOf(page: ReturnType<typeof useShell.getState>['page'], pages: NavPage[], mine: NavPage): boolean {
-  if (!page || page.tabs.length < 2 || mine.children) return false;
-  return !pages.some((p) => p !== mine && p.path.split('?')[0] === mine.path.split('?')[0]);
 }
 
 export function TopBar() {

@@ -36,7 +36,7 @@ export function TriggerBox({ box, trigger, on, came, glow, onPick, onRemove, onS
         <span className="line-clamp-2 flex-1 px-2.5 pt-2 text-[13px] leading-[17px] text-ink">{upper(trigger.label) || line}</span>
         <span className="flex h-8 shrink-0 items-center justify-between px-1.5">
           <button type="button" aria-label="Take this trigger out" title="Take this trigger out" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="grid h-7 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken hover:text-bad"><Trash2 size={14} /></button>
-          <button type="button" onClick={(e) => { e.stopPropagation(); onStats(); }} className="flex h-7 items-center gap-1 rounded px-1.5 text-xs font-medium text-brand-link hover:bg-brand-soft"><BarChart3 size={13} />{came} came in</button>
+          <button type="button" onClick={(e) => { e.stopPropagation(); onStats(); }} title={`${came} came in`} className="flex h-7 items-center gap-1 rounded px-1.5 text-xs font-medium text-brand-link hover:bg-brand-soft"><BarChart3 size={13} />Stats</button>
         </span>
       </div>
     </div>

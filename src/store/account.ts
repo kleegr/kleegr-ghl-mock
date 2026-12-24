@@ -5,6 +5,7 @@ import { COLORS } from '@/data/people';
 import { industryOf, lookOf } from '@/data/industries';
 import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
+import { settingsFor } from './settings';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 import { workMailOf } from '@/data/addresses';
 
@@ -78,7 +79,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };
       }
-      set({ ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...(o?.anew ? { focus: null, clock: 0, lastTick: Date.now(), demoRevision: was.demoRevision + 1, visitor: was.visitor + 1 } : {}) });
+      set({ ...(next as object), plan, ...partsFor(was, shapeNow(plan, was.plan, !!o?.anew, (key) => { const x = industryOf(key); return x && lookOf(x); }), !!o?.anew, (next as unknown as { lists: { id: ID; many: string }[] }).lists), ...settingsFor(was, !!o?.anew, plan.kit !== was.plan.kit || plan.trade !== was.plan.trade), ...(o?.anew ? { focus: null, clock: 0, lastTick: Date.now(), demoRevision: was.demoRevision + 1, visitor: was.visitor + 1 } : {}) });
     },
     setAccount: (patch) => set((s) => ({ account: { ...s.account, ...patch, ...(patch.name && !patch.logoText ? { logoText: patch.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() } : {}) }, plan: { ...s.plan, ...(patch.name ? { name: patch.name } : {}), ...(patch.owner ? { owner: patch.owner } : {}), ...(patch.trade ? { trade: patch.trade } : {}), ...(patch.town ? { town: patch.town } : {}), ...(patch.color ? { color: patch.color } : {}) }, users: patch.owner ? s.users.map((u) => (u.isCurrentUser ? { ...u, name: patch.owner! } : u)) : s.users })),
     setLook: (look) => set((s) => partsFor(s, shapeOf(look), false, s.lists)),

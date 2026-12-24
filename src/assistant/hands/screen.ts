@@ -26,7 +26,7 @@ export const PLACES: [path: string, name: string, words: RegExp][] = [
   ['/documents', 'Documents', /\b(documents?|contracts?|sign(ing|ature)?)\b/],
   ['/memberships', 'Memberships', /\b(memberships?|courses?|lessons)\b/],
   ['/media', 'Media', /\b(media|photos|pictures|files)\b/],
-  ['/settings/my-staff', 'My staff', /\b(staff|my team|logins?|permissions)\b/],
+  ['/settings/staff', 'Users', /\b(staff|my team|logins?|permissions)\b/],
   ['/settings', 'Settings', /\b(settings)\b/],
 ];
 export function place(words: string): [string, string] | null {

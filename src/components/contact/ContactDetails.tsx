@@ -48,7 +48,7 @@ export function ContactDetails({ contact, onClose, page }: {
         { key: 'phone', label: 'Phone', value: contact.phone, words: phoneWords(contact.phone), save: set('phone'), also: (v) => setCustom('second_phone')(v), kind: { value: custom('phone_type'), save: setCustom('phone_type') } },
         { key: 'dob', label: 'Date of birth', value: custom('dob'), save: setCustom('dob') },
         { key: 'source', label: 'Contact source', value: contact.source, save: set('source') },
-        { key: 'type', label: 'Contact type', value: custom('type') || (contact.tags.includes('new') ? 'Lead' : 'Customer'), save: setCustom('type'), pick: ['Lead', 'Customer', 'Supplier', 'Partner'] },
+        { key: 'type', label: 'Contact type', value: custom('type') || (contact.tags.includes('new') ? 'Lead' : 'Customer'), save: setCustom('type'), pick: Array.from(new Set([...useStore.getState().contacts.flatMap((c) => (typeof c.customFields.type === 'string' && c.customFields.type ? [c.customFields.type] : [])), 'Lead', 'Customer', 'Supplier', 'Partner'])) },
       ] },
       { id: 'general', label: 'General Info', fields: [
         { key: 'street', label: 'Street address', value: contact.street ?? '', save: set('street') },

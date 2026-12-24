@@ -1,3 +1,4 @@
+import { Ear } from './ear';
 import { Server } from './server';
 
 /* The open line to the voice: it listens, talks and hands work over, all at the same time. Another voice can be put in: it only has to do what `Line` says. */
@@ -25,25 +26,29 @@ const pieces = (t: string, max = 1500) => { const out: string[] = []; let s = t.
 const within = <T,>(p: Promise<T>, ms: number, or: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(or), ms))]);
 
 /** For tests: a recorded voice instead of the microphone, and a look at what goes over the line. */
-interface Probe { klEar?: () => MediaStream; klLog?: [number, string, unknown][] }
+interface Probe { klLog?: [number, string, unknown][] }
 const probe = globalThis as unknown as Probe, trace = (what: string, data?: unknown) => { const l = probe.klLog; if (l && l.length < 6000) l.push([Math.round(performance.now()), what, data]); };
 
+/** Lines that are just closing. The next one opens after they're counted, not on top of them. */
+const closing = new Set<Promise<void>>();
+
 export class LiveLine implements Line {
-  on = false; max = 600; private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private ear: MediaStream | null = null; private out: HTMLAudioElement | null = null; private ev: LineEvents | null = null; private n = 0; private since = 0; private seconds = 0; private closed: (() => void) | null = null; private meter: AnalyserNode | null = null; private ctx: AudioContext | null = null; private bits = new Uint8Array(0);
-  constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.used(), false); }); }
+  on = false; max = 600; private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private ear: MediaStream | null = null; private out: HTMLAudioElement | null = null; private ev: LineEvents | null = null; private n = 0; private pass = ''; private shut: Promise<void> | null = null; private since = 0; private seconds = 0; private closed: (() => void) | null = null; private meter: AnalyserNode | null = null; private ctx: AudioContext | null = null; private bits = new Uint8Array(0);
+  constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.pass, this.used(), false, true); }); }
   private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
 
   async open(before: { role: string; content: string }[], ev: LineEvents, as?: { role: string; voice: string }): Promise<string> {
-    if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
-    if (probe.klEar) this.ear = probe.klEar(); else try { this.ear = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { return 'mic'; }
+    if (this.shut) await this.shut; if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
+    const ear = await Ear.open(); if (!ear) return 'mic'; this.ear = ear;
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
     pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); };
     this.ear.getAudioTracks().forEach((t) => pc.addTrack(t, this.ear!));
-    const dc = (this.dc = pc.createDataChannel('oai-events')), started = new Promise<string>((ok) => { dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
-    pc.onconnectionstatechange = () => { if (this.on && /failed|closed/.test(pc.connectionState)) this.lost('net'); };
+    const dc = (this.dc = pc.createDataChannel('oai-events')), gone = () => { if (this.on && this.pc === pc) this.lost('net'); }, started = new Promise<string>((ok) => { dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
+    dc.onclose = gone; pc.onconnectionstatechange = () => { if (/failed|closed/.test(pc.connectionState)) gone(); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') gone(); }, 3000); };
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
-      const r = await Server.start(pc.localDescription!.sdp, before, as); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.since = performance.now();
+      if (closing.size) await within(Promise.all([...closing]), 1800, []);
+      const r = await Server.start(pc.localDescription!.sdp, before, as); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.pass = r.pass || ''; this.since = performance.now();
       await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
       const why = await within(started, 12_000, 'net'); if (why) { await this.close(); return why; } this.on = true; return '';
     } catch { await this.close(); return 'net'; }
@@ -66,11 +71,13 @@ export class LiveLine implements Line {
   mic(on: boolean) { this.ear?.getAudioTracks().forEach((t) => { t.enabled = on; }); }
   private listen(s: MediaStream) { try { this.ctx ||= new AudioContext(); const a = this.ctx.createAnalyser(); a.fftSize = 512; this.ctx.createMediaStreamSource(s).connect(a); this.meter = a; this.bits = new Uint8Array(a.fftSize); } catch { this.meter = null; } }
   level() { if (!this.meter) return 0; this.meter.getByteTimeDomainData(this.bits as Uint8Array<ArrayBuffer>); let m = 0; for (const x of this.bits) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 70); }
-  private lost(why: string) { const ev = this.ev, was = this.on; this.drop(); void Server.end(this.used(), why !== 'net'); if (was) ev?.gone(why); }
+  private lost(why: string) { const ev = this.ev, was = this.on; this.drop(); void Server.end(this.pass, this.used(), why !== 'net'); if (was) ev?.gone(why); }
   /** Lets go of the microphone and everything else. */
-  private drop() { this.on = false; this.ear?.getTracks().forEach((t) => t.stop()); this.ear = null; this.dc && (this.dc.onmessage = null); this.pc?.close(); this.pc = null; this.dc = null; this.meter = null; if (this.out) this.out.srcObject = null; }
-  async close() {
-    if (!this.pc) return; this.on = false; const up = this.dc?.readyState === 'open'; this.mic(false); this.hush(true);
-    const ok = up ? await within(new Promise<boolean>((r) => { this.closed = () => r(true); this.send({ type: 'session.close' }); }), 4000, false) : false; this.closed = null; const s = this.since ? this.used() : undefined; this.drop(); if (s !== undefined) await Server.end(this.seconds && ok ? this.seconds : s, ok);
+  private drop() { this.on = false; if (this.ear) { this.ear.getTracks().forEach((t) => t.stop()); this.ear = null; Ear.close(); } this.dc && (this.dc.onmessage = this.dc.onclose = null); this.pc?.close(); this.pc = null; this.dc = null; this.meter = null; if (this.out) this.out.srcObject = null; }
+  /** Two askings close it once: the end of a talk is never sent for the next one. */
+  close(): Promise<void> { if (this.shut) return this.shut; const p: Promise<void> = this.end().finally(() => { this.shut = null; closing.delete(p); }); closing.add(p); return (this.shut = p); }
+  private async end() {
+    if (!this.pc) return; this.on = false; const pass = this.pass; const up = this.dc?.readyState === 'open'; this.mic(false); this.hush(true);
+    const ok = up ? await within(new Promise<boolean>((r) => { this.closed = () => r(true); this.send({ type: 'session.close' }); }), 4000, false) : false; this.closed = null; const s = this.since ? this.used() : undefined; this.drop(); if (s !== undefined) await Server.end(pass, this.seconds && ok ? this.seconds : s, ok);
   }
 }

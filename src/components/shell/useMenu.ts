@@ -3,6 +3,7 @@ import { useStore } from '@/store/useStore';
 import { arrange } from '@/parts/use';
 import { tellPart } from '@/parts/registry';
 import { icon } from '@/parts/icons';
+import { hiddenFor } from '@/store/settings';
 import { hisWords, type MadePart, type PartChange } from '@/store/parts';
 import type { OwnList } from '@/types';
 import { NAV, SETTINGS_NAV, pageOf, visibleGroups, visiblePages, type NavGroup, type NavPage } from './nav';
@@ -33,27 +34,29 @@ const own = (lists: OwnList[], made: MadePart[]): NavPage[] => [
   ...made.filter((m) => m.place === 'menu').map((m) => ({ label: m.name, path: `/own/${m.id}`, icon: icon(m.icon) })),
 ];
 
-export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], pins: { id: string }[]) {
+const groupsOf = (p: NavPage) => NAV.filter((g) => g.pages.some((x) => x.path === p.path)).map((g) => g.id);
+export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], pins: { id: string }[], /** what the person it's looked at as may not open */ closed: string[] = []) {
+  const may = (p: { path: string }) => !closed.includes(p.path);
   const named = <T extends { label: string }>(x: T, label: string): T => ({ ...x, label }), words = hisWords({ parts }), his = <T extends { label: string }>(x: T): T => (words[x.label] ? named(x, words[x.label]) : x);
   const inside = (g: NavGroup, pages: NavPage[]): NavPage[] => arrange(`menu.${g.id}`, pages.map(his), parts, (p) => p.path, named)
     .map((p) => (p.children ? { ...p, children: arrange(`menu.${g.id}`, p.children.map(his), parts.filter((c) => c.id !== `menu.${g.id}/${p.path}`), (c) => c.path, named) } : p));
   const group = (g: NavGroup): NavGroup => {
-    const pages = visiblePages(g); if (g.id === 'crm') { const at = pages.findIndex((p) => p.path === '/calendars'); pages.splice(at + 1, 0, ...own(lists, made)); }      // the account's own lists stand after Calendars, as in the real one
+    const pages = visiblePages(g).filter(may); if (g.id === 'crm') { const at = pages.findIndex((p) => p.path === '/calendars'); pages.splice(at + 1, 0, ...own(lists, made)); }      // the account's own lists stand after Calendars, as in the real one
     return { ...g, pages: inside(g, pages) };
   };
-  const groups = arrange('menu', visibleGroups().map(his), parts, (g) => g.id, named).map(group).filter((g) => g.path || g.pages.length > 0), settings = group(his(SETTINGS_NAV));
+  const groups = arrange('menu', visibleGroups().filter((g) => !closed.includes(g.id)).map(his), parts, (g) => g.id, named).map(group).filter((g) => g.path || g.pages.length > 0), settings = closed.includes('settings') ? { ...his(SETTINGS_NAV), pages: [] } : group(his(SETTINGS_NAV));
   const crm = own(lists, made), out = (path: string) => parts.some((c) => c.out && c.id.endsWith(`/${path}`) && c.id.startsWith('menu.'));
-  const pinned = pins.map((x) => groups.flatMap((g) => g.pages).find((p) => p.path === x.id) ?? crm.find((p) => p.path === x.id) ?? pageOf(x.id)).filter((p): p is NavPage => !!p && !out(p.path)).map(his);
+  const pinned = pins.map((x) => groups.flatMap((g) => g.pages).find((p) => p.path === x.id) ?? crm.find((p) => p.path === x.id) ?? pageOf(x.id)).filter((p): p is NavPage => !!p && !out(p.path) && may(p) && !groupsOf(p).some((g) => closed.includes(g))).map(his);
   return { groups, settings, pinned };
 }
 
 export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: NavPage[]; name: (page: NavPage) => string; word: (usual: string) => string } {
-  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins);
+  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|'));
   return useMemo(() => {
     lists.forEach((l) => tellPart({ id: `menu.crm//lists/${l.id}`, name: l.many, kind: 'list', where: 'in the menu, under CRM' }));
-    const m = menuOf(parts, lists, made, pins), all = m.groups.flatMap((g) => g.pages);
+    const m = menuOf(parts, lists, made, pins, closed ? closed.split('|') : []), all = m.groups.flatMap((g) => g.pages);
     return { ...m, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
-  }, [parts, lists, made, pins]);
+  }, [parts, lists, made, pins, closed]);
 }
 
 export { pageOf as pageByPath } from './nav';

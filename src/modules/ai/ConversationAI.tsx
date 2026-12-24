@@ -26,7 +26,7 @@ export function ConversationAI() {
   if (agent) return <ChatAgentPage key={agent.id} agent={agent} />;
   return (
     <div data-tour="aiAgents.page" className="px-6 pb-10 pt-6">
-      <Head title="Conversation AI Agents" line="Create and manage the agents that answer your customers in writing">
+      <Head title="Conversation AI Agents" line="Create And Manage Multiple Agents For Your Business">
         <Button variant="secondary" className="rounded-lg" onClick={() => navigate('/ai/knowledge')} data-tour="ai.knowledge"><BookOpen size={15} />Manage Knowledge Base</Button>
         <Button className="rounded-lg" onClick={create} data-tour="ai.createAgent"><Plus size={16} />Create Agent</Button>
       </Head>
@@ -36,13 +36,15 @@ export function ConversationAI() {
   );
 }
 
+/** A minute and a half for each message that nobody had to read and answer. */
+const saved = (messages: number) => { const m = Math.round(messages * 1.5); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`; };
 type Card = 'people' | 'actions' | 'booked' | 'handed';
 function Board() {
   const s = useStore(), [days, setDays] = useState('30'), [channel, setChannel] = useState('all'), [agent, setAgent] = useState('all'), [card, setCard] = useState<Card>('people'), [open, setOpen] = useState<string | null>(null);
   const l = inDays(s.sessions, Number(days)).filter((x) => x.channel !== 'call' && (channel === 'all' || x.channel === channel) && (agent === 'all' || x.agentId === agent)), people = new Set(l.map((x) => x.contactId)).size, messages = l.reduce((t, x) => t + x.messages, 0), sum = (f: (x: (typeof l)[number]) => number) => l.reduce((t, x) => t + f(x), 0);
-  const cards: { id: Card; label: string; value: number; line: string; count: (x: (typeof l)[number]) => number; unit: string }[] = [
+  const cards: { id: Card; label: string; value: number | string; line: string; count: (x: (typeof l)[number]) => number; unit: string }[] = [
     { id: 'people', label: 'Total Unique Contacts', value: people, line: `${l.length} ${l.length === 1 ? 'talk' : 'talks'}`, count: () => 1, unit: 'talks' }, { id: 'actions', label: 'Total Actions Triggered', value: sum((x) => x.did.length), line: 'What it did by itself', count: (x) => x.did.length, unit: 'actions' },
-    { id: 'booked', label: 'Total Appointment Booked', value: sum(booked), line: 'They stand on the calendar', count: booked, unit: 'booked' }, { id: 'handed', label: 'Handed to a person', value: sum(handed), line: 'What it left to you', count: handed, unit: 'handed over' },
+    { id: 'booked', label: 'Total Appointment Booked', value: sum(booked), line: 'They stand on the calendar', count: booked, unit: 'booked' }, { id: 'handed', label: 'Time Saved', value: saved(messages), line: `${sum(handed)} handed to a person`, count: (x) => Math.round(x.messages * 1.5), unit: 'minutes' },
   ], now = cards.find((c) => c.id === card)!, last = s.sessions.find((x) => x.id === open);
   return (
     <div className="mt-5 space-y-4">
@@ -91,7 +93,7 @@ function Agents() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((a) => <button key={a.id} type="button" data-id={a.id} onClick={() => open(a)} className="rounded-lg border border-line bg-surface p-4 text-left shadow-card hover:border-line-strong"><span className="flex items-center gap-3"><Face name={a.name} /><span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{a.name}</span><ModePill mode={a.mode} /></span><span className="mt-3 line-clamp-2 block text-13 text-ink-gray">{a.role}</span><span className="mt-3 block">{marks(a)}</span></button>)}</div>
       )}
-      <p className="mt-3 text-13 text-ink-gray">{l.length} {l.length === 1 ? 'agent' : 'agents'} <Badge className="ml-1">A new one starts off</Badge></p>
+      <p className="mt-3 text-13 text-ink-gray">{l.length} {l.length === 1 ? 'agent' : 'agents'}</p>
       <Modal open={!!gone} onClose={() => setGone(null)} title={`Delete ${gone?.name ?? ''}?`} size="sm" footer={<><Button variant="secondary" onClick={() => setGone(null)}>Cancel</Button><Button variant="danger" onClick={() => { s.removeChatAgent(gone!.id); setGone(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">It stops answering at once. The talks it had stay in the inbox.</p></Modal>
     </div>
   );

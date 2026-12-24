@@ -76,13 +76,15 @@ export interface Special {
   acts: { name: string; does: string }[];
   /** Everything but shifts and phases is drawn from this. */
   page?: (d: Rows) => Page;
+  /** Shifts and houses are drawn by hand: what stands under them. */
+  below?: (d: Rows) => Part[];
 }
 // ── what stands on that page, made out of his lists each time ────────────
 export type Tone = 'good' | 'warn' | 'bad' | 'blue' | 'quiet';
 export type Tag = [words: string, tone: Tone];
 /** What one press does, one after the other. In words, {first} is the one it goes to. `to`: a customer's id, or "taken" for the one he takes out of a crowd. */
 export type Do =
-  | { text: string; to: Value; how?: Channel; subject?: string; draft?: boolean }
+  | { text: string; to: Value; how?: Channel; subject?: string; draft?: boolean; /** Goes on when he wrote back. */ then?: Do[] }
   | { ask: string; all: ID[]; then?: Do[]; row?: ID; in?: string }
   | { set: Record<string, Value>; in: string; row: ID }
   | { add: Record<string, Value>; in: string }
@@ -100,7 +102,7 @@ export interface Press { label: string; does: Do[]; say: string; main?: boolean;
 export interface Card { id: ID; title: string; under?: string; at?: string; atUnder?: string; tag?: Tag; bad?: boolean; sum?: string; people?: { name?: string; id?: ID; state?: 'yes' | 'asked' | 'no' | 'open'; bad?: boolean }[]; dots?: [words: string, tone: Tone][]; done?: [now: number, of: number]; facts?: [string, string][] }
 export interface Group { title: string; under?: string; cards: Card[] }
 export interface Cell { id?: ID; words?: string; under?: string; tone?: Tone | 'open'; bad?: boolean; span?: number }
-export interface Grid { cols: [words: string, under?: string][]; rows: { id: ID; title: string; under?: string; cells: Cell[] }[] }
+export interface Grid { cols: [words: string, under?: string][]; rows: { id: ID; /** A small headline above the first row of each. */ group?: string; title: string; under?: string; cells: Cell[] }[] }
 export interface Part { head: string; none?: string; rows: { id?: ID; title: string; under?: string; who?: Value; tag?: Tag; bad?: boolean; done?: boolean; press?: Press[] }[] }
 export interface Beside { title: string; under?: string; who?: Value; facts?: [string, string][]; press?: Press[]; parts: Part[] }
 export interface Page { groups?: Group[]; grid?: Grid; /** Which one is open when nobody pressed yet. */ first?: ID; beside: (id: ID) => Beside | undefined; below?: Part[] }

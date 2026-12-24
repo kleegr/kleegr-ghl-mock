@@ -50,12 +50,12 @@ export function placesFrom(s: S, words: string | undefined): string[] {
 
 /* ── what a button does ──────────────────────────────────────────── */
 export function doesFrom(s: S, words: string, name: string): Does {
-  const w = words.trim(), l = w.toLowerCase(); let m: RegExpMatchArray | null;
+  const w = words.trim().replace(/^(open|go to|show|add|set|mark)\s*:\s*/i, '$1 '), l = w.toLowerCase(); let m: RegExpMatchArray | null;
   const rule = sameWords(s.workflows, w.replace(/^(run|start|do|the rule|rule|automation)\s*:?\s*/i, ''), (x) => x.name, 0.8); if (rule) return { do: 'rule', ruleId: rule.id };
   if ((m = w.match(/^(?:open|go to|show)\s+(?:the\s+)?(.*)/i))) { const src = sourceByWords(s, m[1]); const p = PAGES.find(([re]) => re.test(m![1].toLowerCase()))?.[1] ?? (src && source(s, src)?.path); if (p) return { do: 'open', path: p }; }
   if ((m = w.match(/^(?:add|new|put in|make)\s+(?:a |an )?(?:new )?(.*)/i))) { const src = sourceByWords(s, m[1]), list = s.lists.find((x) => x.id === src); if (list) return { do: 'row', listId: list.id }; }
   if ((m = w.match(/^(?:make |add )?(?:a )?(?:task|to ?do)\s*:?\s*(.*)/i)) && m[1]) return { do: 'task', title: cap(m[1]) };
-  if ((m = w.match(/^(?:set|mark|turn)\s+(.*?)\s+(?:to|as|=)\s+(.*)/i))) { for (const list of s.lists) { const f = sameWords(list.fields, m[1], (x) => x.name, 0.7); if (f) return { do: 'set', listId: list.id, field: f.id, value: cap(m[2]) }; } }
+  if ((m = w.match(/^(?:set|mark|turn)\s+(.*?)\s*(?:\bto\b|\bas\b|=|:)\s*(.*)/i))) { for (const list of s.lists) { const f = sameWords(list.fields, m[1], (x) => x.name, 0.7); if (f) return { do: 'set', listId: list.id, field: f.id, value: cap(m[2]) }; } }
   const text = w.replace(/^(?:send(?:s)?|text(?:s)?|write(?:s)?|message|whatsapp)(?: (?:him|her|them|the customer|a text|a message))*\s*:?\s*/i, ''); return { do: 'text', words: l.length > 3 && text ? cap(text) : `Hi {first}, about ${name.toLowerCase()}: ` };
 }
 

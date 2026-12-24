@@ -91,7 +91,9 @@ export function show(s: S, f: ListField, v: Value): string {
     case 'date': { const d = new Date(String(v)); return Number.isNaN(+d) ? String(v) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); }
     case 'money': return Number.isFinite(Number(v)) ? Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number(v) % 1 ? 2 : 0 }) : String(v);
     case 'yesno': return v === true || v === 'true' || /^y/i.test(String(v)) ? 'Yes' : 'No';
-    case 'number': case 'sum': return Number.isFinite(Number(v)) ? Number(v).toLocaleString('en-US') : String(v);
+    // hours times a rate is money too
+    case 'sum': return show(s, { ...f, type: s.lists.some((l) => l.fields.some((x) => x.id === f.id) && l.fields.some((x) => x.type === 'money' && f.sum?.includes(`[${x.name}]`))) ? 'money' : 'number' }, v);
+    case 'number': return Number.isFinite(Number(v)) ? Number(v).toLocaleString('en-US') : String(v);
     default: return String(v);
   }
 }

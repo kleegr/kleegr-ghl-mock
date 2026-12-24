@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { Ear } from './ear';
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
@@ -27,7 +28,10 @@ export function Assistant() {
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: true, searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
-      hangIn(talk, useStore.getState); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); Object.assign(window, { klTalk: talk }); if (stand) Object.assign(window, { klStore: useStore });
+      Ear.speaks = () => Math.max(talk.line.level(), talk.phone?.level() ?? 0); Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();
+      addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });
+      addEventListener('kl-hold', (e) => talk.still(!!(e as CustomEvent).detail));
+      hangIn(talk, useStore.getState); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); Object.assign(window, { klTalk: talk, klHear: Ear }); if (stand) Object.assign(window, { klStore: useStore });
     });
   }, []);
   return null;

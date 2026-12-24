@@ -1,6 +1,7 @@
 // The shapes of everything in the demo. All of it is made up; dates are ISO and always relative to today.
 
 import type { OfficeData } from '@/data/office';
+import type { SettingsData } from '@/data/settings';
 
 export type ID = string;
 
@@ -674,7 +675,7 @@ export interface LeadSourceDatum {
   value: number;
 }
 
-export interface DemoData extends OfficeData {
+export interface DemoData extends OfficeData, SettingsData {
   users: User[];
   companies: Company[];
   contacts: Contact[];

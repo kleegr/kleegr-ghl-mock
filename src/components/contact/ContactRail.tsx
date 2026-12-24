@@ -71,6 +71,8 @@ function Panel({ contact, active, label, onClose }: { contact: Contact; active: 
         </button>
       );
     });
+    // what he has in the lists of the trade: his shifts, his apartment, his policies
+    rows.push(...s.lists.flatMap((l) => l.rows.filter((r) => l.fields.some((f) => f.type === 'customer' && r.values[f.id] === contact.id)).slice(0, 6).map((r) => { const f = l.fields.filter((x) => x.type !== 'customer' && r.values[x.id] !== '' && r.values[x.id] !== undefined && typeof r.values[x.id] !== 'boolean'), words = (x: (typeof f)[number]) => (x.type === 'date' ? dayYear(String(r.values[x.id])) : x.type === 'money' ? moneyCents(Number(r.values[x.id])) : /^\d+$/.test(String(r.values[x.id])) ? `${x.name} ${r.values[x.id]}` : String(r.values[x.id])); return <button key={r.id} data-id={r.id} onClick={() => go(`/lists/${l.id}`, ['row', r.id])} className={cx(CARD, 'block w-full text-left text-13 hover:border-line-strong')}><span className="flex justify-between gap-2"><span className="truncate font-medium text-ink">{f.slice(0, 2).map(words).join(', ') || l.one}</span><span className="shrink-0 text-ink-gray">{l.one}</span></span>{f.length > 2 && <span className="mt-0.5 block truncate text-ink-gray">{f.slice(2, 5).map(words).join(', ')}</span>}</button>; })).slice(0, 14));
     form = <Quick fields={[['name', 'Opportunity name', fullName(contact)], ['value', 'Value', '']]} onCancel={() => setAdding(false)} onSave={(v) => { const p = s.pipelines[0]; s.addOpportunity({ name: v.name || fullName(contact), contactId: contact.id, pipelineId: p.id, stageId: p.stages[0].id, monetaryValue: Number(v.value.replace(/[^0-9.]/g, '')) || 0 }); saved('Opportunity saved'); }} />;
   }
   if (active === 'tasks') {

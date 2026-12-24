@@ -86,6 +86,7 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
   const users = useStore((s) => s.users);
   const account = useStore((s) => s.account.name);
   const call = useStore((s) => (m.callId ? s.calls.find((c) => c.id === m.callId) : undefined));
+  const status = useStatus(m.status_);
   if (m.event) return <Happened m={m} />;
   if (m.draft) return <Draft m={m} contact={contact} />;
   if (call) return <CallLine call={call} contact={contact} />;
@@ -93,7 +94,6 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
   const ours = m.direction === 'outbound';
   const writer = users.find((u) => u.id === m.by)?.name ?? account;
   const quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined;
-  const status = useStatus(m.status_);
   const jump = () => { const el = document.querySelector(`[data-id="${m.replyTo}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.classList.add('bg-brand-soft'); window.setTimeout(() => el?.classList.remove('bg-brand-soft'), 1200); };
   return (
     <div className={cx('mb-3 flex gap-2.5', ours ? 'flex-row-reverse' : 'flex-row')}>

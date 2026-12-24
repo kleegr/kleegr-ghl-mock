@@ -1,5 +1,5 @@
 /** Lane 7. Does what a button on a trade's own page says, one thing after the other, on the store: texts go out, bills are made, lists change. What waits for a signature, a payment or a yes goes on when it comes. */
-import { askMany, useLive } from '@/people/live';
+import { askMany, onAnswer, useLive } from '@/people/live';
 import { callOut } from '@/people/call';
 import { rowsOf, type Card, type Do, type Page, type Press } from '@/data/industries/kit';
 import { DAY, startOfDay } from '@/data/hours';
@@ -13,13 +13,14 @@ export const cardsOf = (p: Page): Card[] => [...(p.groups ?? []).flatMap((g) => 
 /** Every button that belongs to one thing: the big ones, and the small ones in its lists. */
 export const pressesOf = (id: ID, p = pageNow()): Press[] => { const b = p?.beside(id); return b ? [...(b.press ?? []), ...b.parts.flatMap((x) => x.rows.flatMap((r) => (r.press ?? []).map((y) => ({ ...y, label: b.press?.some((z) => z.label === y.label) || b.parts.flatMap((q) => q.rows).filter((q) => q.press?.some((z) => z.label === y.label)).length > 1 ? `${y.label}, ${r.title}` : y.label }))))].filter((x) => !x.off) : []; };
 
-const waits = new Map<ID, Do[]>(); let crowd: { ids: ID[]; then: Do[] } | null = null;
+/** What goes on when a paper is signed, a bill is paid, or when somebody wrote back. */
+const waits = new Map<ID, Do[]>(), hears = new Map<ID, Do[]>(); let crowd: { ids: ID[]; then: Do[] } | null = null;
 const fill = (l: Do[], id: ID): Do[] => l.map((x) => JSON.parse(JSON.stringify(x).replace(/"taken"/g, JSON.stringify(id))) as Do);
 export function run(l: Do[]) {
   follow();
   for (const x of l) {
     const s = S(), first = (id: unknown) => s.contacts.find((c) => c.id === id)?.firstName ?? '', say = (w: string, id: unknown) => w.replace(/\{first\}/g, first(id));
-    if ('text' in x && 'to' in x && !('sign' in x) && !('bill' in x) && !('price' in x)) s.write(String(x.to), say(x.text, x.to), { channel: x.how ?? 'sms', subject: x.subject, draft: x.draft });
+    if ('text' in x && 'to' in x && !('sign' in x) && !('bill' in x) && !('price' in x)) s.write(String(x.to), say(x.text, x.to), { channel: x.how ?? 'sms', subject: x.subject, draft: x.draft }), x.then && hears.set(String(x.to), x.then);
     else if ('ask' in x) { const ids = x.all.slice(0, 8); if (!ids.length) continue; crowd = x.then ? { ids, then: x.then } : null; askMany(ids, x.ask, 'sms', 'Who wants it?'); }
     else if ('set' in x) { const li = listCalled(x.in); if (li) s.updateRow(li.id, x.row, byName(li.fields, x.set)); }
     else if ('add' in x) { const li = listCalled(x.in); if (li) s.addRow(li.id, { ...Object.fromEntries(li.fields.map((f) => [f.id, ''])), ...byName(li.fields, x.add) }); }
@@ -39,10 +40,11 @@ let on = false;
 function follow() {
   if (on) return; on = true;
   useStore.subscribe((s, was) => {
-    if (s.plan !== was.plan) { if (s.plan.kit !== was.plan.kit) { waits.clear(); crowd = null; } return; }
+    if (s.plan !== was.plan) { if (s.plan.kit !== was.plan.kit) { waits.clear(); hears.clear(); crowd = null; } return; }
     const go = (id: ID) => { const l = waits.get(id); if (l) { waits.delete(id); setTimeout(() => run(l), 0); } };
     if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed').forEach((p) => go(p.id));
     if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => go(v.id));
   });
+  onAnswer(({ contactId }) => { const l = hears.get(contactId); if (l) { hears.delete(contactId); setTimeout(() => run(l), 2600); } });
   useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken); crowd = null; setTimeout(() => run(l), 0); } });
 }

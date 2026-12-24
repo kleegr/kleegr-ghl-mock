@@ -12,6 +12,7 @@ import { fieldSlice, type FieldSlice } from './field';
 import { officeSlice, type OfficeSlice } from './office';
 import { moneySlice, type MoneySlice } from './money';
 import { partsSlice, plainParts, type PartsSlice } from './parts';
+import { plainSettings, settingsSlice, type SettingsSlice } from './settings';
 import { talkSlice, type TalkSlice } from './talk';
 import { watchSlice, type WatchSlice } from './watch';
 import type {
@@ -135,7 +136,7 @@ export interface SendMessageOptions {
 }
 
 export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, OfficeSlice, DeskSlice, PhoneSlice, WatchSlice,
-  PartsSlice {
+  PartsSlice, SettingsSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
   searchOpen: boolean;
@@ -240,6 +241,7 @@ export const useStore = create<StoreState>((set, get) => ({
   ...phoneSlice(set, get),
   ...watchSlice(set, get),
   ...partsSlice(set, get),
+  ...settingsSlice(set, get),
   mode: 'demo',
   sidebarCollapsed: false,
   searchOpen: false,
@@ -299,6 +301,7 @@ export const useStore = create<StoreState>((set, get) => ({
     set({
       ...fresh(),
       ...plainParts(),
+      ...plainSettings(),
       plan: HOME_PLAN,
       focus: null,
       clock: 0,

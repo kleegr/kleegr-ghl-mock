@@ -1,4 +1,4 @@
-import { h, money, P, type Industry, type Kit, type KitPlan, type When } from './kit';
+import { h, money, P, type Industry, type Kit, type KitPlan, type Part, type Rows, type When } from './kit';
 
 /**
  * Construction company. The whole thing hangs on two houses: the Weiss kitchen for $38,000, where the
@@ -106,6 +106,7 @@ const kit = (t: When): Kit => {
       { name: 'Came back to fix', steps: ['They called', 'Day is set', 'We looked', 'Fixed', 'Not ours'], cards: [['Sarah', 'Board makes a noise', 0, 2, 2], ['Faigy', 'Cabinet door hangs', 0, 1, 1], ['Lipa', 'Crack over the door', 0, 3, 6], ['Eli', 'Drip under the sink', 0, 4, 15], ['Maria', 'Fan is loud', 0, 5, 22]] },
     ],
     dates: [
+      [0, 'Malky', 'Look at the bathroom', w(0), h(9, 30), 60, 2], [1, 'Burich', 'Glass goes in, somebody from us is there', w(0), h(11), 90, 1], [3, 'Frank', 'Which day for the pipes behind the counter?', w(0), h(13), 15, 0], [0, 'Pinchas', 'Go over the office upstairs', w(0), h(14, 30), 60, 2], [1, 'Avrumy', 'Pick the handles, bathroom', w(0), h(16, 30), 30, 0],
       [0, 'Angela', 'Look at the porch', w(1), h(9), 60, 2], [0, 'Esty', 'Look at the kitchen', w(1), h(11), 60, 2], [0, 'Blimy', 'Look at the playroom', w(2), h(10), 60, 2], [0, 'Hershy', 'Go over the estimate, second floor', w(3), h(14), 45, 0], [0, 'Gitty', 'Show the classroom plan', w(2), h(12), 60, 0], [1, 'Avrumy', 'Last look, bathroom', w(1), h(12), 30, 0], [1, 'Shmuel', 'Cabinets come in, somebody has to be there', w(3), h(9), 90, 1], [1, 'Burich', 'Walk through the store', w(4), h(9, 30), 45, 0], [1, 'Tom', 'Walk through the next electric jobs', w(4), h(11), 30, 0], [2, 'Leah', 'Ask the town about the permit', w(2), h(9), 20, 1], [2, 'Burich', 'Town looks at the pipes', w(6), h(10), 60, 1], [3, 'Carlos', 'Price for the foundation', w(3), h(16), 30, 0], [3, 'Moshe', 'Call about the basement', w(1), h(15), 20, 2],
       [0, 'Linda', 'Look at the bathroom', w(-3), h(10), 60, 2], [0, 'Duvid', 'Look at the garage', w(-4), h(12), 60, 2], [0, 'Pinchas', 'Look at the office upstairs', w(-5), h(9), 60, 2], [0, 'Toby', 'Look at the closets', w(-2), h(14), 45, 2, 'no_show'], [1, 'Chany', 'Where do the outlets go?', w(-6), h(10, 30), 45, 0], [2, 'Chany', 'Town looked at frame and pipes', w(-10), h(11), 60, 0], [2, 'Shmuel', 'Town looked at pipes and electric', w(-7), h(9), 60, 0], [3, 'George', 'Pick the cabinet handles', w(-8), h(13), 30, 1], [0, 'Yitzy', 'Go over the extension', w(-9), h(15), 60, 0], [0, 'Raizy', 'Look at the porch', w(-7), h(12), 45, 2, 'cancelled'],
     ],
@@ -171,6 +172,17 @@ const kit = (t: When): Kit => {
   };
 };
 
+/** Under the houses: what comes in, what the town has, and whose paper ends. */
+const below = (d: Rows): Part[] => {
+  const soon = d.rows('Coming in').filter((x) => x['Stands at'] !== 'Here').sort((a, b) => d.day(a.Comes) - d.day(b.Comes)), town = d.rows('Permits and inspections').filter((x) => x['Stands at'] !== 'Passed'), papers = d.rows('Insurance of the subs').filter((x) => d.day(x.Ends) <= 60 || !x['We have the paper']).sort((a, b) => d.day(a.Ends) - d.day(b.Ends)), asks = d.rows('Changes').filter((x) => /^(Waits|No price)/.test(String(x['Stands at']))), short = (j: unknown) => String(j).split(',')[0];
+  return [
+    { head: 'Comes in next', none: 'Everything is here.', rows: soon.slice(0, 5).map((x) => ({ id: x.id, title: `${x.What}, ${short(x.Job)}`, under: `${d.say(x.Comes)}, ${d.name(x.From)}`, tag: (x['Stands at'] === 'On the way' ? ['On the way', 'good'] : ['Ordered', 'quiet']) as [string, 'good' | 'quiet'], press: [{ label: 'Still that day?', say: `${d.first(x.From)} got a text`, does: [{ text: `Hi {first}, ${String(x.What).toLowerCase()} for ${short(x.Job)}: still ${d.say(x.Comes)}? We need it before the next step.`, to: String(x.From) }] }] })) },
+    { head: 'Waiting for the town', none: 'Nothing.', rows: town.map((x) => ({ id: x.id, title: `${x.What}, ${short(x.Job)}`, under: `${x['They come'] ? `they come ${d.say(x['They come'])}` : 'no day yet'}, before: ${String(x['Has to be there before']).toLowerCase()}`, tag: (x['They come'] ? ['Day is set', 'blue'] : ['Asked for', 'warn']) as [string, 'blue' | 'warn'], press: x['They come'] ? undefined : [{ label: 'Call them today', say: 'On the list for today', does: [{ task: `Call the town: ${x.What}, ${short(x.Job)}`, day: 0 }] }] })) },
+    { head: 'Insurance papers', none: 'All good for two months.', rows: papers.map((x) => ({ id: x.id, who: String(x.Who), title: d.name(x.Who), under: `${x['What he does']}, ${x['We have the paper'] ? `ends ${d.say(x.Ends)}` : 'we don\'t have the paper'}`, press: [{ label: 'Ask for it', say: `${d.first(x.Who)} got a text`, does: [{ text: `Hi {first}, ${x['We have the paper'] ? `your insurance paper ends ${d.say(x.Ends)}` : 'we don\'t have your insurance paper yet'}. Please have your agent send it to us before you're on the next job.`, to: String(x.Who) }] }] })) },
+    { head: 'Changes without a yes', none: 'Everything is signed.', rows: asks.map((x) => ({ id: x.id, who: String(x.Customer), title: `${x.What}, ${short(x.Job)}`, under: Number(x.Price) ? `${money(Number(x.Price))}, he has the paper` : 'needs a price' })) },
+  ];
+};
+
 export const construction: Industry = {
   key: 'construction', label: 'Construction company', group: "At your customer's house", site: 'solo-contractor',
   words: ['construction', 'contractor', 'general contractor', 'builder', 'builders', 'building company', 'remodeling', 'remodel', 'renovation', 'renovations', 'kitchens', 'basements', 'extensions', 'additions', 'cabinets', 'handyman', 'home improvement'],
@@ -179,7 +191,7 @@ export const construction: Industry = {
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=blogs', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=subscriptions'],
   top: ['special', '/opportunities', '/calendars', '/contacts'],
   special: {
-    name: 'Houses', icon: 'hard-hat', view: 'phases',
+    name: 'Houses', icon: 'hard-hat', view: 'phases', below,
     about: 'Every house as one wide line. On top the weeks: each step as a bar on its days, with who does it, green when it\'s done, dotted when it waits, and what it waits for. Under it the money: the price, each change he signed, all together, what\'s paid, and which part goes out next and when. On the side what\'s in the way: a permit, an inspection, a delivery, a change without his yes. A red mark where two things don\'t go together.',
     uses: { sites: 'Houses', steps: 'Steps', changes: 'Changes', permits: 'Permits and inspections', payments: 'Payments', deliveries: 'Coming in', papers: 'Insurance of the subs' },
     acts: [{ name: 'Write a change', does: 'What, how much, on its own paper to his phone. Signed: the sum of the job goes up, the one who does it hears about it, the last bill has it.' }, { name: 'It moves', does: 'One step gets another day, the ones after it move along, and everybody who\'s on them gets a text, when you say yes.' }, { name: 'Step is done', does: 'The next one hears that he can come. If a payment hangs on it, the bill goes out.' }, { name: 'Pictures to the customer', does: 'Today\'s pictures with one line, to the customer.' }],
@@ -187,7 +199,7 @@ export const construction: Industry = {
   numbers: (d) => {
     const sites = d.rows('Houses'), ch = d.rows('Changes').filter((c) => /^(Waits|No price)/.test(String(c['Stands at']))), pay = d.rows('Payments'), out = pay.filter((p) => p['Stands at'] === 'Sent' || p['Stands at'] === 'Late'), later = pay.filter((p) => p['Stands at'] === 'Later'), town = d.rows('Permits and inspections').filter((p) => p['Stands at'] !== 'Passed'), sum = (l: typeof pay, f: string) => l.reduce((t, x) => t + Number(x[f]), 0);
     return [
-      { label: 'Houses we\'re building', value: String(sites.length), under: `${money(sum(sites, 'Price') + sum(sites, 'Changes'))}, all signed`, opens: 'special' }, { label: 'Out, not paid yet', value: money(sum(out, 'Amount')), under: out.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', '), opens: '/lists/Payments', good: !out.length }, { label: 'Still to bill', value: money(Math.round(sum(later, 'Amount'))), under: `${later.length} parts`, opens: '/lists/Payments' },
+      { label: 'Houses we\'re building', value: String(sites.length), under: `${money(sum(sites, 'Price') + sum(sites, 'Changes'))}, all signed`, opens: 'special' }, { label: 'On the houses, not paid yet', value: money(sum(out, 'Amount')), under: out.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', '), opens: '/lists/Payments', good: !out.length }, { label: 'Still to bill', value: money(Math.round(sum(later, 'Amount'))), under: `${later.length} parts`, opens: '/lists/Payments' },
       { label: 'Changes without a yes', value: String(ch.length), under: ch.length ? `${money(sum(ch, 'Price'))}, ${String(ch[0].What).toLowerCase()}` : 'everything is signed', opens: '/lists/Changes', good: !ch.length }, { label: 'Waiting for the town', value: String(town.length), under: town.map((p) => String(p.Job).split(',')[0]).slice(0, 3).join(', '), opens: '/lists/Permits and inspections', good: !town.length },
     ];
   },

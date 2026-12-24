@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarPlus, CheckCircle2, ChevronDown, Eye, FileText, Lock
 import type { ID, Job, JobLine, Message, Visit } from '@/types';
 import { areaOf, inArea, jobMinutes, jobStatus, jobTotal, money } from '@/store/fieldMath';
 import { useGo } from '@/components/shell/useGo';
+import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { useStore } from '@/store/useStore';
@@ -22,6 +23,7 @@ import { address, cash, clock, date, hours, INVOICE, JOB, many, month, nameOf, s
 export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
   const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [drop, setDrop] = useState<Visit | null>(null);
   useEffect(() => setTitle(job?.title ?? ''), [job?.title]);
+  useEffect(() => { useShell.getState().setOwn(true); return () => useShell.getState().setOwn(false); }, []);
   if (!job) return null;
   const status = jobStatus(d, job), m = money(d, job), total = jobTotal(job), visits = d.visits.filter((v) => v.jobId === id).sort((a, b) => +new Date(a.start) - +new Date(b.start)), area = areaOf(d, c), dirty = title.trim() !== job.title && !!title.trim(), out = status === 'cancelled' || !!job.closed, waits = visits.some((v) => !over(v)), missed = [...visits].reverse().find((v) => v.status === 'noshow');
   const save = () => { if (dirty) act().updateJob(id, { title: title.trim() }); };

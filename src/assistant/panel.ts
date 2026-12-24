@@ -1,6 +1,10 @@
 import type { Talk, View } from './talk';
 import { tradeButtons } from '@/store/industry';
 import { Orb } from './orb';
+import { bothers } from './ready';
+import { turn } from './turn';
+import { answers } from './quick';
+import { team } from './setup';
 import { CODE } from './code';
 
 /* The assistant stands where the real Kleegr has its own Ask AI: a white card beside the page on a computer, below the page on the tall screen. Same colors, same shape. It's put outside of the page, so nothing in there can cover it, and the page keeps its windows to itself. */
@@ -11,7 +15,7 @@ html.kl-on.kl-side{--kl-w:calc(100vw - ${SIDE}px);--kl-h:100vh}html.kl-on.kl-bel
 #kl-ai{position:fixed;z-index:2147482000;box-sizing:border-box;display:none;background:#fff;color:#121214;border:1px solid #eaecf0;border-radius:12px;box-shadow:0 12px 16px -4px #10182814;font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:20px;-webkit-user-select:none;user-select:none;overflow:hidden}#kl-ai *{box-sizing:border-box}html.kl-on #kl-ai{display:grid}
 #kl-ai button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}#kl-ai svg{display:block}#kl-ai .orb{display:block;touch-action:none}#kl-ai .orb canvas{display:block;width:100%;height:100%}
 #kl-ai .he{color:#667085;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;cursor:text}#kl-ai .me{font-weight:600;letter-spacing:-.012em;text-wrap:balance}#kl-ai .me.new{animation:kl-in .28s ease-out}@keyframes kl-in{from{opacity:0;transform:translateY(8px)}}
-#kl-ai .did{color:#344054}#kl-ai .did span{display:flex;align-items:center;gap:8px;min-width:0}#kl-ai .did svg{flex:none;color:#12b76a}#kl-ai .did b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kl-ai .did span:not(:first-child){color:#667085}html[class] body~#kl-ai .did:has(.trade),html[class] #kl-ai .say .did:has(.trade){display:flex;flex-wrap:wrap;gap:8px}html.kl-side #kl-ai .did:has(.trade){justify-content:center}#kl-ai .did .trade{border:1px solid #d0d5dd;border-radius:999px;padding:.55em 1em;background:#fff;color:#344054;line-height:1.2}#kl-ai .did .trade:active{background:#f2f4f7}
+#kl-ai .did{color:#344054}#kl-ai .did span{display:flex;align-items:center;gap:8px;min-width:0}#kl-ai .did svg{flex:none;color:#12b76a}#kl-ai .did b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kl-ai .did span:not(:first-child){color:#667085}html[class] body~#kl-ai .did:has(.trade),html[class] #kl-ai .say .did:has(.trade){display:flex;flex-wrap:wrap;gap:8px}html.kl-side #kl-ai .did:has(.trade){justify-content:center}#kl-ai .did .trade{border:1px solid #d0d5dd;border-radius:999px;padding:.55em 1em;background:#fff;color:#344054;line-height:1.2}#kl-ai .did .trade:active{background:#f2f4f7}html[class] #kl-ai .did:has(.trade) span{flex:0 0 100%}
 #kl-ai .box{display:flex;align-items:center;border:1px solid #d0d5dd;background:#fff;box-shadow:0 4px 14px #1018280f}#kl-ai .box:focus-within{border-color:#155eef;box-shadow:0 0 0 2px #155eef26}#kl-ai input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:#121214;-webkit-user-select:text;user-select:text}#kl-ai input::placeholder{color:#667085}
 #kl-ai .wave{flex:none;display:grid;place-items:center;border-radius:50%;background:#155eef;color:#fff}#kl-ai .wave:active{background:#004eeb}#kl-ai .wave i{display:flex;gap:2.500px;align-items:center;height:50%}#kl-ai .wave i u{width:2.500px;border-radius:2px;background:#fff;height:40%}#kl-ai .wave i u:nth-child(2),#kl-ai .wave i u:nth-child(4){height:75%}#kl-ai .wave i u:nth-child(3){height:100%}#kl-ai[data-ears="1"] .wave i u{animation:kl-w 1s ease-in-out infinite alternate}#kl-ai .wave i u:nth-child(even){animation-delay:-.45s!important}@keyframes kl-w{to{height:30%}}
 #kl-ai .head{display:flex;align-items:center}#kl-ai .head .stars{color:#7e22ce}#kl-ai .head .btn{display:grid;place-items:center;border-radius:6px;color:#344054}#kl-ai .head .btn:hover{background:#f2f4f7}#kl-ai .foot{color:#69696e}#kl-ai .code{display:none;text-align:center;font-weight:600}#kl-ai.code-on .code{display:block;animation:kl-in .3s ease-out}
@@ -42,11 +46,12 @@ export class Panel {
     const $ = (s: string) => this.el.querySelector<HTMLElement>(s)!, input = this.el.querySelector('input')!; this.orb = new Orb(this.el.querySelector('canvas')!);
     this.el.querySelector('form')!.onsubmit = (e) => { e.preventDefault(); const v = input.value.trim(); input.value = ''; if (v) void this.t.type(v); };
     $('.he').onclick = () => { const h = this.t.get().heard; if (h && this.t.get().state !== 'rest') { input.value = h; input.focus(); } };      // heard wrong: fix the words
-    $('.over').onclick = () => { input.value = ''; this.t.next(); }; $('.x').onclick = () => { this.t.next(); this.show(false); }; this.tab.onclick = () => { this.show(true); void this.t.start(); };
+    const staff = team(t); let long = 0; const over = $('.over'); over.onpointerdown = () => { long = window.setTimeout(() => { long = -1; staff.open(); }, 3000); }; over.onpointerleave = over.onpointercancel = () => { if (long > 0) clearTimeout(long); }; if (location.hash === '#team') { history.replaceState(null, '', location.pathname + location.search); staff.open(); }
+    over.onclick = () => { if (long === -1) { long = 0; return; } clearTimeout(long); input.value = ''; this.t.next(); }; $('.x').onclick = () => { this.t.next(); this.show(false); }; this.tab.onclick = () => { this.show(true); void this.t.start(); };
     for (const s of ['.orb', '.wave']) this.presses($(s));
     $('.say').addEventListener('click', () => { if (this.t.get().state === 'rest') void this.t.start(); });
     document.body.addEventListener('pointerdown', (e) => { if (e.isTrusted) this.t.touched(); }, true); this.orb.level = () => t.line.level(); addEventListener('resize', () => this.size()); addEventListener('ask-ai', () => { this.show(true); void this.t.start(); });
-    t.subscribe(() => this.draw()); this.show(o.open !== false); this.draw();
+    turn.from = () => this.el.querySelector('.orb')!.getBoundingClientRect(); t.subscribe(() => this.draw()); this.show(o.open !== false); this.draw();
   }
   /** One press starts it, or stops its voice. Held down where it's loud: it listens until he lets go. */
   private presses(b: HTMLElement) {
@@ -55,6 +60,8 @@ export class Panel {
     b.onpointerup = b.onpointercancel = () => { if (!down) return; const long = held === -1; if (!long) clearTimeout(held); down = false; held = 0; this.orb.big = false; if (long) { this.t.hold(false); return; } if (this.t.get().loud) { this.t.open(); return; } if (this.t.get().state === 'talking') this.t.cut(); else void this.t.start(); };
     b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void this.t.start(); } };
   }
+  private taps: string[] = [];
+  private line(x: string) { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; }
   show(open: boolean) { this.open = open; this.size(); this.o.onOpen?.(open); }
   size() { const tall = innerHeight > innerWidth * 1.3, c = document.documentElement.classList; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); this.orb.size(); }
   private draw() {
@@ -62,7 +69,9 @@ export class Panel {
     if (v.doing && v.doing !== l?.doing && !rest) this.did = [v.doing, ...this.did.filter((x) => x !== v.doing)].slice(0, 3);
     const he = $('.he'), w = v.call ? v.note || "Talk, I'm quiet until you hang up" : v.note || (rest ? (v.paused && this.t.memory.turns.length > 1 ? 'Everything you two made still stands there' : 'Press here and talk') : v.loud && v.state === 'listening' ? 'Hold the button while you talk' : v.heard); if (he.textContent !== w) he.textContent = w;
     const m = $('.me'); if (m.textContent !== me) { m.textContent = me; m.classList.toggle('long', me.length > 78); m.classList.remove('new'); void m.offsetWidth; m.classList.add('new'); }
-    const d = $('.did'), pick = rest && !v.paused && !v.call && !v.note, key = pick ? 'pick' : this.did.join('|'); if (pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...tradeButtons().slice(0, 9).map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x.label; b.onclick = (e) => { e.stopPropagation(); void this.t.start('', x.label); }; return b; })); } if (!pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...this.did.map((x) => { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; })); }
+    const d = $('.did'), pick = rest && !v.paused && !v.call && !v.note, key = pick ? 'pick' : this.did.join('|'); if (pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...tradeButtons().slice(0, 9).map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x.label; b.onclick = (e) => { e.stopPropagation(); void this.t.start('', x.label); }; return b; })); } 
+    const ask = !rest && !v.call && (v.state === 'listening' || v.state === 'hearing') ? (v.state === 'hearing' ? this.taps : answers(v.line, tradeButtons().map((x) => x.label), bothers())) : []; this.taps = ask; if (!pick && ask.length) { const k = `ask|${this.did[0] || ''}|${ask.join('|')}`; if (d.dataset.key !== k) { d.dataset.key = k; d.replaceChildren(...this.did.slice(0, 1).map((x) => this.line(x)), ...ask.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'trade'; b.textContent = x; b.onclick = (e) => { e.stopPropagation(); this.taps = []; void this.t.type(x); }; return b; })); } }
+    else if (!pick && d.dataset.key !== key) { d.dataset.key = key; d.replaceChildren(...this.did.map((x) => this.line(x))); }
     const code = !rest && /kleegr\.com\/show/i.test(me); this.el.classList.toggle('code-on', code); if (code !== this.code) { this.code = code; this.orb.size(); } this.el.dataset.ears = v.ears && !rest ? '1' : '0';
     if (v.heard !== l?.heard && v.state === 'hearing') this.orb.kick(); this.orb.state = v.state; this.last = v;
   }

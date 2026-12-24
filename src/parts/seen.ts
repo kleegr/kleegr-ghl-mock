@@ -20,7 +20,7 @@ export interface Unit { kind: PartKind; words: string; els: HTMLElement[]; /** i
 const changed = new Map<Text, { was: string; now: string }>();
 const said = (t: Text) => { const c = changed.get(t); return c && c.now === t.nodeValue ? c.was : t.nodeValue ?? ''; };
 const plain = (s: string) => s.toLowerCase().replace(/[…*:]/g, ' ').replace(/\s+/g, ' ').trim();
-const texts = (e: Node, out: Text[] = []): Text[] => { for (let n = e.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3) { if ((n.nodeValue ?? '').trim()) out.push(n as Text); } else if (n.nodeType === 1 && !(n as Element).matches('svg,script,style,[role=tooltip],[role=menu]')) texts(n, out); } return out; };
+const texts = (e: Node, out: Text[] = [], svg = false): Text[] => { for (let n = e.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3) { if ((n.nodeValue ?? '').trim()) out.push(n as Text); } else if (n.nodeType === 1 && !(n as Element).matches(svg ? 'script,style' : 'svg,script,style,[role=tooltip],[role=menu]')) texts(n, out, svg); } return out; };
 /** The words on it, without a count behind them ("Notes 3"). */
 export function label(e: Element): string {
   const l = texts(e).map((t) => said(t).trim()), w = l.filter((x) => !/^[\d,.()$%\s]+$/.test(x)).join(' ').replace(/\s+/g, ' ').trim();
@@ -94,15 +94,15 @@ export function onScreen(root: ParentNode = document.querySelector('[role=dialog
 /* ── keeping the page the way he wants it ─────────────────────────── */
 const GONE = 'data-gone';
 const ATTR = ['placeholder', 'aria-label', 'title'] as const, attrs = new Map<Element, Record<string, [string, string]>>();
-let hidden = new Set<Element>(), rules: PartChange[] = [], names: Record<string, string> = {}, screen = '/', frame = 0, watch: MutationObserver | null = null;
+let hidden = new Set<Element>(), rules: PartChange[] = [], names: Record<string, string> = {}, screen = '/', frame = 0, covered = false, watch: MutationObserver | null = null;
 
 export function sweep() {
   frame = 0; const now = new Set<Element>(), mine = rules.filter((r) => r.seen && r.seen.screen === screen);
   for (const r of mine) { if (!r.out) continue; for (const u of unitsBy(r.seen!)) u.els.forEach((e) => now.add(e)); }
   hidden.forEach((e) => { if (!now.has(e)) e.removeAttribute(GONE); }); now.forEach((e) => { if (!e.hasAttribute(GONE)) e.setAttribute(GONE, ''); }); hidden = now;
 
-  const turn = translate(names), want = new Map<Text, string>();
-  if (turn) for (const t of texts(document.body)) { const p = t.parentElement; if (!p || p.closest(`${NOT},[data-said],textarea`)) continue; const w = said(t), n = turn(w); if (n !== w) want.set(t, n); }
+  const his = translate(names), turn = covered ? (w: string) => (his ? his(w) : w).replace(/\$\s?\d[\d,.]*\s?[KM]?\b/g, '•••') : his, want = new Map<Text, string>();
+  if (turn) for (const t of texts(document.body, [], covered)) { const p = t.parentElement; if (!p || p.closest(`${NOT},[data-said],textarea`)) continue; const w = said(t), n = turn(w); if (n !== w) want.set(t, n); }
   for (const r of mine) { if (!r.name || r.out) continue; for (const u of unitsBy(r.seen!)) { const t = u.els.flatMap((e) => texts(e)).find((x) => same(said(x), r.seen!.words)); if (t) want.set(t, said(t).replace(said(t).trim(), r.name)); } }
   if (turn) document.querySelectorAll('[placeholder],[aria-label],[title]').forEach((e) => { if (e.closest(NOT)) return; for (const a of ATTR) { const v = e.getAttribute(a); if (!v) continue; const old = attrs.get(e)?.[a], was = old && old[1] === v ? old[0] : v, n = turn(was); if (n !== was || old) attrs.set(e, { ...attrs.get(e), [a]: [was, n] }); if (n !== v) e.setAttribute(a, n); } });
   else if (attrs.size) { attrs.forEach((l, e) => Object.entries(l).forEach(([a, [was, now]]) => { if (e.getAttribute(a) === now) e.setAttribute(a, was); })); attrs.clear(); }
@@ -113,8 +113,8 @@ export function sweep() {
 const soon = () => { if (!frame) frame = document.hidden ? (setTimeout(sweep, 0) as unknown as number) : requestAnimationFrame(sweep); };
 
 /** The page says what holds now. Nothing to do: nothing runs. */
-export function keep(at: string, parts: PartChange[], words: Record<string, string>) {
-  screen = at; rules = parts.filter((p) => p.seen); names = words; const busy = rules.length > 0 || Object.keys(names).length > 0;
+export function keep(at: string, parts: PartChange[], words: Record<string, string>, cover = false) {
+  screen = at; rules = parts.filter((p) => p.seen); names = words; covered = cover; const busy = cover || rules.length > 0 || Object.keys(names).length > 0;
   if (busy && !watch) { watch = new MutationObserver(soon); watch.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   if (!busy && watch) { watch.disconnect(); watch = null; }
   if (busy || hidden.size || changed.size || attrs.size) sweep();

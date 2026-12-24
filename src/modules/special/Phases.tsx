@@ -3,17 +3,18 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Check, CircleAlert, Hammer, PenLine, Stamp, Truck, X } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import type { Clash } from '@/data/industries';
-import { rowsOf, type Row } from '@/data/industries/kit';
+import { rowsOf, type Part, type Row } from '@/data/industries/kit';
 import { useStore } from '@/store/useStore';
 import { cx, money as currency } from '@/utils';
-import { dayWord, moveStep, newChange, passed, stepDone, whoHasToKnow, wouldMove } from './acts';
+import { dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
+import { Columns } from './Columns';
 
 type D = ReturnType<typeof rowsOf>;
 const FROM = -14, DAYS = 49, at = (day: number) => `${Math.min(100, Math.max(0, ((day - FROM) / DAYS) * 100))}%`;
 const LOOK: Record<string, string> = { Done: 'bg-good-soft text-good border-transparent', Working: 'bg-brand text-brand-fg border-brand', Set: 'bg-brand-soft text-brand-link border-brand-line', Waiting: 'bg-warn-soft text-warn border-warn border-dashed', 'Not set yet': 'bg-surface text-ink-gray border-line-strong border-dashed' };
 
-export function Phases({ uses, clashes }: { uses: Record<string, string>; clashes: Clash[] }) {
+export function Phases({ uses, clashes, below }: { uses: Record<string, string>; clashes: Clash[]; below?: Part[] }) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), focus = useStore((s) => s.focus);
   const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
   const sites = d.rows(uses.sites), steps = d.rows(uses.steps), pays = d.rows(uses.payments), badRow = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id));
@@ -21,8 +22,8 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
   const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
   return (
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      <div className="min-w-0 flex-1 overflow-x-auto">
+    <Columns wide below={below} side={open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />}>
+      <div className="overflow-x-auto">
         <div className="min-w-[640px] space-y-3">
           <div className="relative ml-4 mr-4 h-5 text-11 text-ink-subtle">{weeks.map((w) => <span key={w.at} className="absolute" style={{ left: at(w.at) }}>{w.words}</span>)}</div>
           {sites.map((s) => {
@@ -32,9 +33,9 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
                 <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"><h2 className="text-sm font-semibold text-ink">{String(s.Job)}</h2><span className="text-13 text-ink-gray">{now ? `${now['Stands at'] === 'Working' ? 'Now' : 'Next'}: ${String(now.Step).toLowerCase()}, ${dayWord(now.From)}` : 'All steps are done'}</span><span className="ml-auto text-sm font-semibold tabular-nums text-ink">{currency(all)}</span></header>
                 <div className="relative" style={{ height: Math.max(1, lanes.count) * 30 }}>
                   {weeks.slice(1).map((w) => <span key={w.at} className="absolute inset-y-0 w-px bg-line" style={{ left: at(w.at) }} />)}
-                  <span className="absolute -bottom-1 -top-1 w-0.5 bg-brand/70" style={{ left: at(0.5) }} aria-label="Today" />
+                  <span className="absolute -bottom-1 -top-1 z-0 w-0.5 bg-brand/70" style={{ left: at(0.5) }} aria-label="Today" />
                   {seen.map((x) => { const a = Math.max(FROM, d.day(x.From)), b = Math.min(FROM + DAYS, d.day(x.To) + 1), bad = badRow(x.id), out = !bad && wide(x) > b - a, look = LOOK[String(x['Stands at'])] ?? LOOK.Set; return (
-                    <span key={x.id} data-id={x.id} title={`${x.Step}${x.Who ? `, ${d.name(x.Who)}` : ''}`} style={{ left: at(a), width: `max(${((b - a) / DAYS) * 100}%, ${bad ? 124 : 12}px)`, top: (lanes.of.get(x.id) ?? 0) * 30 }} className={cx('absolute flex h-[26px] items-center gap-1 rounded-md border text-11 font-medium', !out && 'overflow-hidden px-1.5', bad ? 'z-20 border-bad bg-bad-soft text-bad' : look)}>{bad && <CircleAlert className="h-3.5 w-3.5 shrink-0" />}<span className={out ? cx('absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-ink-muted', b + wide(x) > FROM + DAYS ? 'right-full mr-1.5' : 'left-full ml-1.5') : 'truncate'}>{String(x.Step)}</span></span>); })}
+                    <span key={x.id} data-id={x.id} title={`${x.Step}${x.Who ? `, ${d.name(x.Who)}` : ''}`} style={{ left: at(a), width: `max(${((b - a) / DAYS) * 100}%, ${bad ? 124 : 12}px)`, top: (lanes.of.get(x.id) ?? 0) * 30 }} className={cx('absolute flex h-[26px] items-center gap-1 rounded-md border text-11 font-medium', !out && 'overflow-hidden px-1.5', bad ? 'z-20 border-bad bg-bad-soft text-bad' : look)}>{bad && <CircleAlert className="h-3.5 w-3.5 shrink-0" />}<span className={out ? cx('absolute top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded bg-surface px-1 text-ink-muted', left(x, a, b) ? 'right-full mr-0.5' : 'left-full ml-0.5') : 'truncate'}>{String(x.Step)}</span></span>); })}
                   {!seen.length && <p className="pt-1 text-13 text-ink-subtle">{mine.some((x) => d.day(x.From) > 0) ? `Starts ${dayWord(mine.find((x) => d.day(x.From) > 0)!.From)}` : 'Handed over'}</p>}
                 </div>
                 <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-panel">{parts.map((p) => <span key={p.id} title={`${p.Part}, ${currency(Number(p.Amount))}, ${String(p['Stands at']).toLowerCase()}`} style={{ width: `${(Number(p.Amount) / all) * 100}%` }} className={cx('border-r-2 border-white last:border-0', p['Stands at'] === 'Paid' ? 'bg-good' : p['Stands at'] === 'Late' ? 'bg-bad' : p['Stands at'] === 'Sent' ? 'bg-warn' : 'bg-line-strong')} />)}</div>
@@ -44,20 +45,20 @@ export function Phases({ uses, clashes }: { uses: Record<string, string>; clashe
           })}
         </div>
       </div>
-      {open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />}
-    </div>
+    </Columns>
   );
 }
 /** How many days wide its name is, about (a day is some 17 points here). */
 const wide = (x: Row) => (String(x.Step).length * 6 + 12) / 17.8;
 /** Steps that touch each other stand under each other, with room for the name of a short one beside it. */
-function lanesOf(l: Row[], d: D) { const end: number[] = [], of = new Map<string, number>(); for (const x of l) { const a = Math.max(FROM, d.day(x.From)), b = d.day(x.To) + 1; let i = end.findIndex((e) => e <= a); if (i < 0) i = end.push(0) - 1; end[i] = b - a >= wide(x) ? b + 0.4 : b + wide(x); of.set(x.id, i); } return { of, count: end.length }; }
+const left = (x: Row, a: number, b: number) => b - a < wide(x) && b + wide(x) > FROM + DAYS;
+function lanesOf(l: Row[], d: D) { const end: number[] = [], of = new Map<string, number>(); for (const x of l) { const a = Math.max(FROM, d.day(x.From)), b = Math.min(FROM + DAYS, d.day(x.To) + 1); let i = end.findIndex((e) => e <= (left(x, a, b) ? a - wide(x) : a)); if (i < 0) i = end.push(0) - 1; end[i] = b - a >= wide(x) ? b + 0.4 : b + wide(x); of.set(x.id, i); } return { of, count: end.length }; }
 
 function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: Record<string, string>; steps: Row[]; pays: Row[]; bad: (id: string) => boolean; close: () => void }) {
-  const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState(false), [moving, setMoving] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
+  const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState(false), [moving, setMoving] = useState<string>(), [pricing, setPricing] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
   const Head = ({ children }: { children: string }) => <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">{children}</h4>;
   return (
-    <aside data-tour="special.beside" className="w-full shrink-0 rounded-xl border border-line bg-surface pb-3 shadow-xs xl:sticky xl:top-0 xl:w-[380px]">
+    <aside data-tour="special.beside" className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3"><div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{job}</h3><button type="button" className="text-13 text-brand-link" onClick={() => go('/contacts', ['contact', String(s.Customer)])}>{d.name(s.Customer)}</button><span className="text-13 text-ink-gray">, {String(s['Who runs it'])} runs it, we said {d.say(s['We said']).split(', ')[1]}</span></div><button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken xl:hidden"><X className="h-4 w-4" /></button></header>
       <dl className="grid grid-cols-3 gap-2 border-b border-line px-4 py-3 text-13">{[['Price', Number(s.Price)], ['Changes', Number(s.Changes)], ['All together', Number(s.Price) + Number(s.Changes)]].map(([k, v]) => <div key={String(k)}><dt className="text-ink-gray">{k}</dt><dd className="text-sm font-semibold tabular-nums text-ink">{currency(Number(v))}</dd></div>)}</dl>
       <div className="border-b border-line px-4 py-3">{change ? <Change job={job} done={(w) => { setChange(false); if (w) toast(w); }} /> : <button type="button" data-tour="special.change" className={pressMain} onClick={() => setChange(true)}><PenLine className="h-4 w-4" />Write a change</button>}</div>
@@ -76,19 +77,19 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
       </ul>
       </div><div>
       {(permits.length > 0 || coming.length > 0) && <><Head>In the way</Head><ul className="px-4 text-sm">{permits.map((p) => <li key={p.id} data-id={p.id} className="flex items-center gap-2.5 py-1.5"><Stamp className={cx('h-4 w-4 shrink-0', bad(p.id) ? 'text-bad' : 'text-warn')} /><span className="min-w-0 flex-1"><span className="block truncate text-ink">{String(p.What)}</span><span className="block truncate text-xs text-ink-gray">{p['They come'] ? `They come ${dayWord(p['They come'])}` : 'Asked for, no day yet'}, before {low(p['Has to be there before'])}</span></span><button type="button" className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => { passed(job, String(p.What)); toast('Passed'); }}>Passed</button></li>)}{coming.map((c) => <li key={c.id} className="flex items-center gap-2.5 py-1.5"><Truck className="h-4 w-4 shrink-0 text-ink-gray" /><span className="min-w-0 flex-1 truncate text-ink">{String(c.What)}</span><span className="text-xs text-ink-gray">{dayWord(c.Comes)}</span></li>)}</ul></>}
-      {changes.length > 0 && <><Head>Changes</Head><ul className="px-4 text-sm">{changes.map((c) => <li key={c.id} data-id={c.id} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1 truncate text-ink">{String(c.What)}</span><span className="tabular-nums text-ink-muted">{Number(c.Price) ? currency(Number(c.Price)) : ''}</span><span className={cx('rounded-full px-2 py-0.5 text-11 font-semibold', c['Stands at'] === 'Signed' ? 'bg-good-soft text-good' : c['Stands at'] === 'He said no' ? 'bg-surface-panel text-ink-gray' : 'bg-warn-soft text-warn')}>{String(c['Stands at'])}</span></li>)}</ul></>}
+      {changes.length > 0 && <><Head>Changes</Head><ul className="px-4 text-sm">{changes.map((c) => <li key={c.id} data-id={c.id} className="flex flex-wrap items-center gap-2 py-1.5"><span className="min-w-0 flex-1 text-ink">{String(c.What)}</span><span className="tabular-nums text-ink-muted">{Number(c.Price) ? currency(Number(c.Price)) : ''}</span><span className={cx('rounded-full px-2 py-0.5 text-11 font-semibold', c['Stands at'] === 'Signed' ? 'bg-good-soft text-good' : c['Stands at'] === 'He said no' ? 'bg-surface-panel text-ink-gray' : 'bg-warn-soft text-warn')}>{String(c['Stands at'])}</span>{c['Stands at'] === 'No price yet' && (pricing === c.id ? <Change job={job} row={c.id} is={String(c.What)} done={(w) => { setPricing(undefined); if (w) toast(w); }} /> : <button type="button" data-tour="special.price" className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => setPricing(c.id)}>Write the price</button>)}</li>)}</ul></>}
       <Head>Payments</Head>
       <ul className="px-4 text-sm">{pays.map((p) => <li key={p.id} data-id={p.id} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1"><span className="block truncate text-ink">{String(p.Part)}</span><span className="block text-xs text-ink-gray">{p['Stands at'] === 'Later' ? `Goes out after: ${low(p['Goes out after'])}` : ''}</span></span><span className="tabular-nums text-ink">{currency(Number(p.Amount))}</span><span className={cx('w-12 text-right text-xs font-semibold', p['Stands at'] === 'Paid' ? 'text-good' : p['Stands at'] === 'Late' ? 'text-bad' : p['Stands at'] === 'Sent' ? 'text-warn' : 'text-ink-subtle')}>{String(p['Stands at'])}</span></li>)}</ul>
       </div></div>
     </aside>
   );
 }
-function Change({ job, done }: { job: string; done: (words?: string) => void }) {
-  const [what, setWhat] = useState(''), [price, setPrice] = useState(''), box = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none';
+function Change({ job, row, is = '', done }: { job: string; /** It stands on the list already. */ row?: string; is?: string; done: (words?: string) => void }) {
+  const [what, setWhat] = useState(is), [price, setPrice] = useState(''), box = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none';
   return (
-    <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); const n = Number(price.replace(/[^\d.]/g, '')); if (!what.trim() || !n) return; newChange(job, what.trim(), n); done('The paper is on the customer\'s phone'); }}>
-      <input autoFocus aria-label="What should be different?" value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What should be different?" className={box} />
-      <div className="flex gap-2"><input aria-label="Price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" className={box} /><button type="submit" className={pressMain}><Hammer className="h-4 w-4" />Send to sign</button><button type="button" className={press} onClick={() => done()}>Close</button></div>
+    <form className="w-full space-y-2" onSubmit={(e) => { e.preventDefault(); const n = Number(price.replace(/[^\d.]/g, '')); if (!what.trim() || !n) return; if (row) priceIt(row, n); else newChange(job, what.trim(), n); done('The paper is on the customer\'s phone'); }}>
+      {!row && <input autoFocus aria-label="What should be different?" value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What should be different?" className={box} />}
+      <div className="flex gap-2"><input autoFocus={!!row} aria-label="Price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" className={box} /><button type="submit" className={pressMain}><Hammer className="h-4 w-4" />Send to sign</button><button type="button" className={press} onClick={() => done()}>Close</button></div>
     </form>
   );
 }

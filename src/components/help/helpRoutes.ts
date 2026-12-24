@@ -43,7 +43,7 @@ const RULES: RouteRule[] = [
   { match: (p) => p.startsWith('/documents'), areas: ['documents', 'payments'] },
   { match: (p) => p.startsWith('/payments'), areas: ['payments'] },
   { match: (p) => p.startsWith('/phone'), areas: ['phone'] },
-  { match: (p) => p.startsWith('/integrations'), areas: ['integrations'] },
+  { match: (p) => p.startsWith('/settings/integrations'), areas: ['integrations'] },
   // Tasks live inside the Productivity hub; both areas are instrumented there.
   { match: (p) => p.startsWith('/productivity') || p.startsWith('/tasks'), areas: ['productivity', 'tasks'] },
   { match: (p) => p.startsWith('/media'), areas: ['media'] },

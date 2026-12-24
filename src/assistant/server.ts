@@ -3,8 +3,11 @@ import { Used, type Think } from './brain';
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
 export interface Count { ok: boolean; why?: string; left?: number; minutesToday?: number; today?: number; total?: number; talks?: number }
 export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string }
-let pass = '';
-async function call<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
+let pass = ''; const done = new Set<string>();
+/** One after the other: the count travels with the answer, so two at once would lose one of them. */
+let row: Promise<unknown> = Promise.resolve();
+function call<T extends Count>(o: Record<string, unknown>, now = false): Promise<T> { if (now) return send<T>(o, true); const r = row.then(() => send<T>(o)); row = r; return r; }
+async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
   try { const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive }); return (r.headers.get('content-type') || '').includes('json') ? ((await r.json()) as T) : ({ ok: false, why: 'none' } as T); } catch { return { ok: false, why: 'net' } as T; }
 }
 export const Server = {
@@ -15,7 +18,8 @@ export const Server = {
     this.count = await call<Count>({ do: mine ? 'device' : 'look' }); return this.count.ok;
   },
   async start(sdp: string, input: { role: string; content: string }[], as?: { role: string; voice: string }): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); if (r.ok) pass = r.pass || ''; return r; },
-  async end(seconds: number | undefined, closed: boolean): Promise<void> { if (!pass) return; const p = pass; pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, true); if (r.ok) this.count = r; },
+  /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
+  async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };
 
 /** The lines of the working brain, as they come. The last line is what it used. */

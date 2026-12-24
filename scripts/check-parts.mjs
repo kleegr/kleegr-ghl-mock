@@ -12,7 +12,7 @@ r = await run('part.remove', { what: 'the funnel' }); ok('the funnel out', r.ok 
 r = await run('take.back', {}); ok('one word: the funnel is back', /Funnel/.test(a.words('/')) && !/Marketing/.test(menu()), r.did);
 r = await run('part.add', { what: 'marketing' }); ok('marketing back by name', /Marketing/.test(menu()), r.did || r.say);
 r = await run('part.remove', { what: 'dashboard' }); ok('the dashboard can\'t go', !r.ok, r.say);
-r = await run('part.remove', { what: 'Coupons; Gift Cards; Subscriptions', where: 'menu' }); ok('three pages out', r.ok && S().parts.filter((p) => p.out).length === 4, r.did || r.say);
+r = await run('part.remove', { what: 'Payment Links; Transactions; Subscriptions', where: 'menu' }); ok('three pages out', r.ok && S().parts.filter((p) => p.out).length === 4, r.did || r.say);
 r = await run('part.remove', { what: 'Invoices & Estimates' }); ok('a name with & in it', r.ok && S().parts.some((p) => p.out && p.usual === 'Invoices & Estimates'), r.did || r.say);
 r = await run('part.add', { what: 'everything' }); ok('everything back', S().parts.every((p) => !p.out), r.did);
 r = await run('part.remove', { what: 'a flying carpet' }); ok('something that isn\'t there', !r.ok, r.say);
