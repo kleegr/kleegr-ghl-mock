@@ -62,7 +62,7 @@ export const commands: Command[] = [
     async run(a, c) {
       const press = async (text: string, wait = 350) => { if (!(await c.hand.click({ text }))) throw new Problem(`I don't see "${text}" here.`); await new Promise((r) => setTimeout(r, wait)); }, was = c.store().contacts.length;
       for (const [t, w] of [['Import', 500], ['Start CSV import', 600], ['Next', 500], ['Click to upload', 900], ['Next', 2200], ['Next', 900], ['Start import', 500]] as [string, number][]) await press(t, w);
-      await press('Contacts').catch(() => {}); const n = c.store().contacts.length - was, many = amount(a.how_many);
+      await press('Close').catch(() => {}); const n = c.store().contacts.length - was, many = amount(a.how_many);
       return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many ? `, his ${many.toLocaleString('en-US')} go the same way` : ''}` };
     } },
   { name: 'contact.open', does: 'opens one customer with everything about him', needs: { who: 'name' }, screen: '/contacts', looks: true,

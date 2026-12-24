@@ -23,9 +23,9 @@ const STEPS = [['Start', 'Select objects to import'], ['Upload', 'Upload your fi
 
 /** The made-up people of the file go into the list, newest on top. */
 function bring(source: string) {
-  const s = useStore.getState(), ids = SAMPLE_IMPORT.preview.map((r) => s.addContact({ firstName: r.firstName, lastName: r.lastName, email: r.email, phone: r.phone, source: r.source, tags: ['new'] }).id);
+  const s = useStore.getState(), had = s.toasts, ids = SAMPLE_IMPORT.preview.map((r) => s.addContact({ firstName: r.firstName, lastName: r.lastName, email: r.email, phone: r.phone, source: r.source, tags: ['new'] }).id);
   useCame.setState((c) => ({ list: [{ id: Date.now(), source, what: 'Contacts', count: ids.length, at: new Date().toISOString(), ids }, ...c.list] }));
-  return ids.length;
+  useStore.setState({ toasts: had }); return ids.length; // one line for all of them, not one each
 }
 
 export function ImportsView() {
