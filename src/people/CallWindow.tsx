@@ -64,7 +64,7 @@ export function CallBar({ beside }: { beside?: boolean }) {
           <span className={cx('grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ai-soft text-ai', rings && 'kl-ring')}>{rings ? <PhoneIncoming size={20} /> : <Bot size={21} />}</span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2 text-13 text-ink-muted"><span className="truncate">{rings ? 'Somebody calls' : over ? 'Call ended' : `${agents.find((a) => a.published)?.voice ?? 'AI'}, AI on the phone`}{name && !rings ? ` with ${/^you$/i.test(name) ? 'you' : name}` : ''}</span><span className="tabular-nums">{rings ? contact.phone : over ? `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}` : secs}</span></span>
-            <b key={call.title} className={cx('block truncate text-[22px] font-semibold leading-8 text-ink', call.title && 'animate-in')}>{call.title || (rings ? (/^you$/i.test(name) ? 'New number' : name) : '...')}</b>
+            <b key={call.title} className={cx('block truncate text-[22px] font-semibold leading-8 text-ink', call.title && 'animate-in')}>{call.title || (/^you$/i.test(name) ? 'New number' : name)}</b>
           </span>
           {!over && !rings && <span className="flex h-6 w-16 shrink-0 items-center text-brand">{call.now ? <Waves n={12} /> : null}</span>}
           <button type="button" aria-label={over ? 'Close' : 'Hang up'} onClick={hangUp} className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg', over ? 'text-ink-gray hover:bg-surface-sunken' : 'bg-bad text-white')}>{over ? <X size={18} /> : <PhoneOff size={18} />}</button>

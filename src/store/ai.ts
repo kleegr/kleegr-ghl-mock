@@ -1,7 +1,7 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, KnowledgeBase, KnowledgeDoc, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
 import { addDays, at, dayKey, MIN, minuteOf, startOfDay, weekday } from '@/data/hours';
-import { declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
+import { ROBOT, declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
 import { asKnown, findPassages } from '@/data/passages';
 import { either, timesIn } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
@@ -218,7 +218,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
         n.write(contactId, r.text, { auto: now.name, channel: m.channel }); log(now, contactId, m, r.takes !== undefined ? 'Booked an appointment' : r.hand || r.gap ? 'Handed over to a person' : 'Answered');
       }, Math.min(5, Math.max(0.4, a.delay * 0.4)) * 1000));
     },
-    answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body), contactId).text : undefined; },
+    answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); if (last && ROBOT.test(last.body) && !/robot vac/i.test(last.body)) { const me = (s.users.find((u) => u.isCurrentUser) ?? s.users[0])?.name.split(' ')[0]; return l.some((m) => m.direction === 'outbound' && m.auto) ? `The first answers came from our AI. This is ${me}, and I'm a person. What can I do for you?` : `No, this is ${me}. What can I do for you?`; } return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body), contactId).text : undefined; },
     tryAgent: (id, words, history = [], contactId) => {
       const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id), rules = a ? ('goals' in a ? [...a.rules, ...a.goals] : a.rules) : [];
       const free = times(rules, a?.calendarId, words, history), r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role), contactId, baseFor(s, a), words), history);

@@ -16,7 +16,7 @@ export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]
   const calendars = useStore((s) => s.calendars), contacts = useStore((s) => s.contacts);
   const box = useRef<HTMLDivElement>(null);
   /* On a tall screen the hours get higher instead of showing the empty night: from 7 AM to 9 PM fills it. */
-  const [fits, setHour] = useState(HOUR), offered = useLit((x) => x.hours), mins = offered.map(minuteOf);
+  const [fits, setHour] = useState(HOUR), offered = useLit((x) => x.hours), here = offered.filter((t) => columns.some((c) => sameDay(c.day, t))), mins = here.map(minuteOf);
   // two hours he's offered far apart, ten and four: the day gets as tight as it has to, so both are there
   const hour = mins.length > 1 && box.current ? Math.max(36, Math.min(fits, (box.current.clientHeight - 76 - 190) / ((Math.max(...mins) - Math.min(...mins) + 75) / 60))) : fits, perMin = hour / 60;
   useLayoutEffect(() => { const b = box.current; if (!b) return; const fit = () => setHour(Math.max(HOUR, Math.floor((b.clientHeight - 76) / 14))); fit(); const o = new ResizeObserver(fit); o.observe(b); return () => o.disconnect(); }, []);
@@ -26,7 +26,7 @@ export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]
   useEffect(() => { const first = list.length ? Math.min(...list.map((a) => minuteOf(a.startTime))) : 480; box.current?.scrollTo({ top: Math.max(0, (hour > HOUR ? 420 : Math.min(first, Math.max(480, minuteOf(Date.now()) - 180))) * perMin - (hour > HOUR ? 10 : 24)) }); }, [hour]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // somebody is on the phone: the hours he's offered, then the one he took
-  const lit = useLit(), first = (mins.length ? lit.hours[mins.indexOf(Math.min(...mins))] : undefined) ?? list.find((a) => a.id === lit.visit)?.startTime, seen = first ? +new Date(first) : 0;
+  const lit = useLit(), first = (mins.length ? here[mins.indexOf(Math.min(...mins))] : undefined) ?? list.find((a) => a.id === lit.visit)?.startTime, seen = first ? +new Date(first) : 0;
   useEffect(() => { const b = box.current, i = columns.findIndex((c) => sameDay(c.day, seen)); if (b && seen && i >= 0) b.scrollTo({ top: Math.max(0, minuteOf(seen) * perMin - (lit.hours.length > 1 && hour < fits ? 20 : 130)), left: Math.max(0, 74 + ((b.scrollWidth - 74) / columns.length) * (i + 0.5) - b.clientWidth / 2), behavior: 'smooth' }); }, [seen, columns[0]?.id, hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = columns.some((c) => sameDay(c.day, now));
   const start = (a: Appointment) => (e: Press<HTMLButtonElement>) => { if (e.pointerType !== 'mouse' || e.button) return; const w = e.currentTarget.closest('[data-col]')!.clientWidth; e.currentTarget.setPointerCapture(e.pointerId); setPull({ a, x: e.clientX, y: e.clientY, dx: 0, dy: 0, w }); };
