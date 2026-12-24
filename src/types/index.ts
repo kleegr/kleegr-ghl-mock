@@ -530,7 +530,13 @@ export interface InvoiceLineItem {
   name: string;
   qty: number;
   unitPrice: number;
+  /** A few words under the name. */
+  about?: string;
+  /** Pictures of it: from Media Storage (their id) or put in here. */
+  photos?: string[];
 }
+/** What goes on top when it isn't paid so many days after the due date. */
+export interface LateFee { amount: number; percent: boolean; days: number }
 export interface Invoice {
   id: ID;
   number: string;
@@ -558,6 +564,15 @@ export interface Invoice {
   payments?: Payment[];
   /** A line from the business at the foot. */
   note?: string;
+  late?: LateFee;
+  /** It was put on, in dollars. It's in the total. */
+  lateFee?: number;
+  /** The customer may add a tip. */
+  tips?: boolean;
+  /** What he added. It's in the total. */
+  tip?: number;
+  /** Names of what goes along with it. */
+  files?: string[];
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
   /** It came as an order: from where, how it gets to the customer, and when it went out. */
@@ -617,6 +632,9 @@ export interface Estimate {
   acceptedAt?: string;
   declinedAt?: string;
   note?: string;
+  files?: string[];
+  /** The invoice goes out by itself after a yes. */
+  thenBill?: boolean;
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;
@@ -746,8 +764,10 @@ export interface Account {
   /** One piece of work, in his words: job, order, case. */
   work: { one: string; many: string };
   /** How it bills: days until due, the line at the foot, where card money goes, the program for the books. */
-  billing?: { dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string }; /** All that are connected. `processor` is the one new card payments go to. */ connected?: string[]; /** What's taken by hand. None = all three. */ byHand?: ('cash' | 'check' | 'bank')[] };
+  billing?: { /** How his papers look (Customize Your Template). */ papers?: { invoice?: PaperLook; estimate?: PaperLook }; /** What every new invoice starts with. */ late?: LateFee; tips?: boolean; dueDays?: number; note?: string; processor?: string; books?: { to: string; since: string }; /** All that are connected. `processor` is the one new card payments go to. */ connected?: string[]; /** What's taken by hand. None = all three. */ byHand?: ('cash' | 'check' | 'bank')[] };
 }
+/** `off`: what doesn't stand on them. `words`: what stands there instead. `more`: lines of his own under the business. */
+export interface PaperLook { line?: string; pay?: string; button?: string; off?: string[]; words?: Record<string, string>; more?: string[] }
 /** What `setLook` takes: his words, what isn't in his menu, what's pinned. Kept in the store's `parts` and `pins` (src/store/parts.ts). */
 export interface Look {
   names: Record<string, string>;
