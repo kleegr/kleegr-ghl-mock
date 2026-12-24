@@ -4,7 +4,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/primitives';
 import { Own } from '@/parts/Own';
 import { dueOf, paymentsOf } from '@/store/money';
-import { orderFrom, SHIP, taxWords, thingsIn } from '@/store/commerce';
+import { orderFrom, pickupWords, readyWords, SHIP, taxWords, thingsIn } from '@/store/commerce';
 import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { cash, day, FROM, HOW, nameOf, orderState } from '../lib/words';
@@ -15,7 +15,7 @@ import { CustomerBox, Happened, RecordTop, Two } from './Record';
 
 /** One order: what was bought, what it came to, and whether it went out. */
 export function OrderRecord({ id, onBack, onInvoice, onSend }: { id: ID; onBack: () => void; onInvoice: () => void; /** Asks for the money again. */ onSend: () => void }) {
-  const v = useStore((s) => s.invoices.find((x) => x.id === id)), products = useStore((s) => s.products), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), account = useStore((s) => s.account), origin = useStore((s) => s.commerce.origin), pickup = useStore((s) => s.commerce.pickup.words), [ready, setReady] = useState(false), [gone, setGone] = useState(false);
+  const v = useStore((s) => s.invoices.find((x) => x.id === id)), products = useStore((s) => s.products), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), account = useStore((s) => s.account), origin = useStore((s) => s.commerce.origin), pickup = useStore((s) => pickupWords(s.commerce, s.account)), [ready, setReady] = useState(false), [gone, setGone] = useState(false);
   if (!v) return null; const things = thingsOf(v), rest = v.lineItems.filter((l) => !things.includes(l)), from = orderFrom(v) ?? 'shop', done = v.order?.done, way = v.order?.way, pays = paymentsOf(v), start = [origin.name || account.name, origin.street || account.street, [origin.town || account.town, origin.zip || account.zip].filter(Boolean).join(' ')].filter(Boolean);
   const Line = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? 'flex justify-between border-t border-line pt-3 text-base font-semibold text-ink' : 'flex justify-between text-sm text-ink-muted'}><dt>{a}</dt><dd className={strong ? undefined : 'text-ink'}>{b}</dd></div>;
   return (
@@ -54,7 +54,7 @@ export function OrderRecord({ id, onBack, onInvoice, onSend }: { id: ID; onBack:
 
 /** It goes out: the customer gets these words, or none. */
 function Ready({ id, what, onClose }: { id: ID; what: string; onClose: () => void }) {
-  const s = useStore.getState(), v = s.invoices.find((x) => x.id === id), c = s.contacts.find((x) => x.id === v?.contactId), ship = v?.order?.way === 'ship', finish = useStore((x) => x.finishOrder), toast = useStore((x) => x.pushToast), [tell, setTell] = useState(s.commerce.notify.ready && !c?.dnd), [words, setWords] = useState(`Hi ${c?.firstName || c?.lastName}, your order ${ship ? 'is on its way' : 'is ready'}: ${what}.${!ship && s.commerce.pickup.on ? ` ${s.commerce.pickup.words}` : ''}`);
+  const s = useStore.getState(), v = s.invoices.find((x) => x.id === id), c = s.contacts.find((x) => x.id === v?.contactId), ship = v?.order?.way === 'ship', finish = useStore((x) => x.finishOrder), toast = useStore((x) => x.pushToast), [tell, setTell] = useState(s.commerce.notify.ready && !c?.dnd), [words, setWords] = useState(() => (v ? readyWords(c?.firstName || c?.lastName || 'there', v, s.commerce, s.account) : ''));
   return (
     <Modal open onClose={onClose} title={ship ? 'Send it out' : 'It\'s ready'} footer={<><Button variant="secondary" size="lg" onClick={onClose}>Cancel</Button><Button size="lg" data-tour="payments.fulfilNow" disabled={tell && !words.trim()} onClick={() => { finish(id, tell ? words.trim() : null); toast({ title: 'Fulfilled', description: tell ? `${c?.firstName} knows` : undefined, variant: 'success' }); onClose(); }}>Mark as fulfilled</Button></>}>
       <div className="space-y-4">

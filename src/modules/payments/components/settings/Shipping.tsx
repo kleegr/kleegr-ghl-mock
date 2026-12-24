@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { newId } from '@/store/base';
+import { pickupWords } from '@/store/commerce';
 import { useStore } from '@/store/useStore';
 import { cash } from '../../lib/words';
 import { AREA, FIELD, Label, Toggle } from '../parts';
@@ -26,11 +27,11 @@ export function Shipping() {
   );
 }
 export function Pickup() {
-  const p = useStore((s) => s.commerce.pickup), set = useStore((s) => s.setCommerce);
+  const c = useStore((s) => s.commerce), p = c.pickup, a = useStore((s) => s.account), set = useStore((s) => s.setCommerce);
   return (
     <Card title="Pickup in store" line="Customers can choose to come and get it. It costs them nothing.">
       <Toggle label="Let customers pick up their order" on={p.on} onChange={(on) => set('pickup', { on })} tour="payments.pickup" />
-      {p.on && <Long text="What they should know" line="Stands at the checkout, and in the message when the order is ready."><textarea rows={3} value={p.words} onChange={(e) => set('pickup', { words: e.target.value })} className={AREA} /></Long>}
+      {p.on && <Long text="What they should know" line="Stands at the checkout, and in the message when the order is ready."><textarea rows={3} value={p.words} onChange={(e) => set('pickup', { words: e.target.value })} className={AREA} /><span className="mt-1 block text-xs text-ink-gray">{'{address}'} and {'{hours}'} fill in by themselves: {pickupWords(c, a)}</span></Long>}
     </Card>
   );
 }

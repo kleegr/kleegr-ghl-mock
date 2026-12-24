@@ -1,18 +1,18 @@
 /** What a checkout on the customer's phone has besides the things themselves: how it comes to him, and a field for a code. */
 import { useState } from 'react';
 import { Store, Truck } from 'lucide-react';
-import { readCode, shipPrice, type Way } from '@/store/commerce';
+import { pickupWords, readCode, shipPrice, type Way } from '@/store/commerce';
 import { useStore } from '@/store/useStore';
 import type { Coupon, GiftCard, ID, InvoiceLineItem } from '@/types';
 import { cx } from '@/utils';
 import { cash } from '../lib/words';
 
 export function WayField({ ways, value, sum, onChange }: { ways: Way[]; value?: Way; sum: number; onChange: (w: Way) => void }) {
-  const c = useStore((s) => s.commerce);
+  const c = useStore((s) => s.commerce), a = useStore((s) => s.account);
   return (
     <div role="radiogroup" aria-label="How do you want to get it?" className="mt-5 space-y-2" data-tour="payments.phoneWay">
       {ways.map((w) => { const r = c.shipping.rates.find((x) => x.id === w), on = w === value, Icon = r ? Truck : Store, price = r ? shipPrice(r, sum) : 0; return (
-        <button key={w} type="button" role="radio" aria-checked={on} onClick={() => onChange(w)} className={cx('flex w-full items-start gap-3 rounded-xl border p-3.5 text-left', on ? 'border-brand bg-[#f5f8ff]' : 'border-line')}><Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" /><span className="min-w-0 flex-1 text-sm"><span className="font-medium text-ink">{r ? r.name : 'I pick it up'}</span>{!r && on && <span className="mt-0.5 block text-xs text-ink-gray">{c.pickup.words}</span>}</span><span className="text-sm text-ink">{price ? cash(price) : 'Free'}</span></button>); })}
+        <button key={w} type="button" role="radio" aria-checked={on} onClick={() => onChange(w)} className={cx('flex w-full items-start gap-3 rounded-xl border p-3.5 text-left', on ? 'border-brand bg-[#f5f8ff]' : 'border-line')}><Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" /><span className="min-w-0 flex-1 text-sm"><span className="font-medium text-ink">{r ? r.name : 'I pick it up'}</span>{!r && on && <span className="mt-0.5 block text-xs text-ink-gray">{pickupWords(c, a)}</span>}</span><span className="text-sm text-ink">{price ? cash(price) : 'Free'}</span></button>); })}
     </div>
   );
 }
