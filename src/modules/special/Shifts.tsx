@@ -1,0 +1,88 @@
+/** Staffing, home care: every order with a round spot for each person asked for, and beside it who fits. */
+import { useMemo, useState } from 'react';
+import { CalendarClock, Mail, MessageSquare, Phone, UserPlus, X } from 'lucide-react';
+import { callOut } from '@/people';
+import { useGo } from '@/components/shell/useGo';
+import { Avatar } from '@/components/ui/primitives';
+import type { Clash } from '@/data/industries';
+import { rowsOf, type Row } from '@/data/industries/kit';
+import { whoFits } from '@/store/industry';
+import { useStore } from '@/store/useStore';
+import { cx } from '@/utils';
+import { askWhoCan, dayWord, notComing, putOn, sendNames } from './acts';
+import { press, pressMain, Spot, useSay } from './bits';
+
+const STATE = { Yes: 'yes', Came: 'yes', Asked: 'asked' } as Record<string, 'yes' | 'asked' | 'no'>;
+export function Shifts({ uses, clashes }: { uses: Record<string, string>; clashes: Clash[] }) {
+  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), focus = useStore((s) => s.focus);
+  const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const orders = d.rows(uses.orders).filter((o) => d.day(o.Day) >= 0).sort((a, b) => d.day(a.Day) - d.day(b.Day) || clock(a.From) - clock(b.From)), seats = d.rows(uses.seats);
+  const [picked, setPicked] = useState<string>(), fromOutside = focus?.kind === 'row' ? orders.find((o) => o.id === focus.id)?.Order : undefined, no = String(picked ?? fromOutside ?? orders.find((o) => clashes.some((c) => c.records.some((r) => r.id === o.id)))?.Order ?? orders[0]?.Order ?? ''), open = orders.find((o) => String(o.Order) === no);
+  const days = Array.from(new Set(orders.map((o) => d.day(o.Day)))), bad = (o: Row, who: unknown) => clashes.some((c) => c.records.some((r) => r.id === o.id) && c.records.some((r) => r.id === who));
+  return (
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1 space-y-5">
+        {days.map((day) => (
+          <section key={day}>
+            <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink"><span>{cap(dayWord(orders.find((o) => d.day(o.Day) === day)!.Day))}</span><span className="text-13 font-normal text-ink-subtle">{places(orders.filter((o) => d.day(o.Day) === day))}</span></h2>
+            <div className="space-y-2">
+              {orders.filter((o) => d.day(o.Day) === day).map((o) => {
+                const there = seats.filter((s) => String(s.Order) === String(o.Order) && s.Said !== 'No' && s.Said !== "Didn't come").sort((a, b) => (STATE[String(a.Said)] === 'yes' ? 0 : 1) - (STATE[String(b.Said)] === 'yes' ? 0 : 1)), left = Math.max(0, Number(o['Asks for']) - there.length), full = Number(o.Has) >= Number(o['Asks for']);
+                return (
+                  <article key={o.id} data-id={o.id} data-tour={`special.order.${o.Order}`} onClick={() => setPicked(String(o.Order))} className={cx('flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border bg-surface px-4 py-3 shadow-xs', no === String(o.Order) ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong')}>
+                    <div className="w-[92px] shrink-0"><p className="text-sm font-semibold tabular-nums text-ink">{String(o.From)}</p><p className="text-xs tabular-nums text-ink-gray">to {String(o.To)}</p></div>
+                    <div className="min-w-[150px] flex-1 basis-40"><p className="truncate text-sm font-semibold text-ink">{String(o.Client)}</p><p className="truncate text-13 text-ink-gray">{String(o.Job)}{o['Everybody needs'] !== 'Nothing' ? ', needs the card' : ''}</p></div>
+                    <div className="flex flex-[2] flex-wrap gap-x-1 gap-y-2">
+                      {there.map((s) => <Spot key={s.id} id={s.id} name={d.name(s.Worker)} state={STATE[String(s.Said)] ?? 'no'} bad={bad(o, s.Worker)} />)}
+                      {Array.from({ length: left }, (_, i) => <Spot key={i} state="open" />)}
+                    </div>
+                    <span className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', full ? 'bg-good-soft text-good' : Number(o.Has) ? 'bg-warn-soft text-warn' : 'bg-bad-soft text-bad')}>{String(o.Has)} of {String(o['Asks for'])}</span>
+                  </article>
+                );
+              })}
+            </div>
+          </section>))}
+      </div>
+      {open && <Beside key={no} o={open} d={d} seats={seats.filter((s) => String(s.Order) === no)} uses={uses} bad={(id) => bad(open, id)} close={() => setPicked(undefined)} />}
+    </div>
+  );
+}
+function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeof rowsOf>; seats: Row[]; uses: Record<string, string>; bad: (id: unknown) => boolean; close: () => void }) {
+  const go = useGo(), toast = useSay(), no = String(o.Order), today = d.day(o.Day) <= 0, on = seats.filter((s) => STATE[String(s.Said)] === 'yes'), fits = whoFits(no).filter((f) => !seats.some((s) => s.Worker === f.contactId && s.Said === 'Asked')), asked = seats.filter((s) => s.Said === 'Asked'), cards = d.rows(uses.cards), full = Number(o.Has) >= Number(o['Asks for']);
+  return (
+    <aside data-tour="special.beside" className="w-full shrink-0 rounded-xl border border-line bg-surface shadow-xs lg:sticky lg:top-0 lg:w-[360px]">
+      <header className="flex items-start gap-2 border-b border-line px-4 py-3">
+        <div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{String(o.Client)}</h3><p className="text-13 text-ink-gray">Order {no}, {dayWord(o.Day)}, {String(o.From)} to {String(o.To)}</p>{o['Good to know'] && <p className="mt-1 text-13 text-ink-muted">{String(o['Good to know'])}</p>}</div>
+        <button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken lg:hidden"><X className="h-4 w-4" /></button>
+      </header>
+      <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">
+        <button type="button" data-tour="special.ask" disabled={full || !fits.length} className={full ? press : pressMain} onClick={() => { const n = askWhoCan(no); toast(`${n} asked at once`); }}><MessageSquare className="h-4 w-4" />Ask who can</button>
+        <button type="button" data-tour="special.names" className={press} disabled={!on.length} onClick={() => { sendNames(no); toast(`The names are with ${d.first(o['Who asked'])}`); }}><Mail className="h-4 w-4" />Send the names</button>
+      </div>
+      <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">On it</h4>
+      <ul className="px-2">
+        {on.map((s) => { const card = cards.find((c) => c.Worker === s.Worker && c.Card === o['Everybody needs']), wrong = bad(s.Worker); return (
+          <li key={s.id} className={cx('group flex items-center gap-3 rounded-lg px-2 py-2', wrong && 'bg-bad-soft')}>
+            <Avatar name={d.name(s.Worker)} size="sm" />
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => go('/contacts', ['contact', String(s.Worker)])}><span className="block truncate text-sm font-medium text-ink">{d.name(s.Worker)}</span><span className={cx('block truncate text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{card ? `Card until ${d.say(card.Ends).split(', ')[1]}` : String(s['Gets there'])}{card && s['Gets there'] ? `, ${low(s['Gets there'])}` : ''}</span></button>
+            <button type="button" aria-label={`Call ${d.first(s.Worker)}`} className="rounded-md p-2 text-ink-gray hover:bg-surface-sunken" onClick={() => void callOut(String(s.Worker), { about: `${dayWord(o.Day)}, ${o.From}, ${o.Client}` })}><Phone className="h-4 w-4" /></button>
+            <button type="button" className="rounded-md px-2 py-1.5 text-xs font-semibold text-ink-gray hover:bg-bad-soft hover:text-bad" onClick={() => notComing(no, String(s.Worker))}>{today ? "Didn't come" : "Can't come"}</button>
+          </li>); })}
+        {!on.length && <li className="px-2 py-2 text-13 text-ink-subtle">Nobody yet.</li>}
+      </ul>
+      {asked.length > 0 && <><h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">Asked, no answer yet</h4><ul className="px-2">{asked.map((s) => <li key={s.id} className="flex items-center gap-3 px-2 py-2"><Avatar name={d.name(s.Worker)} size="sm" /><span className="min-w-0 flex-1 truncate text-sm text-ink">{d.name(s.Worker)}</span><button type="button" className="text-xs font-semibold text-brand-link" onClick={() => putOn(no, String(s.Worker))}>He said yes</button></li>)}</ul></>}
+      <h4 className="flex items-center gap-2 px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray"><CalendarClock className="h-4 w-4" />Fits, and free that day</h4>
+      <ul className="max-h-[420px] overflow-y-auto px-2 pb-3">
+        {fits.map((f) => (
+          <li key={f.contactId} data-id={`fits_${f.contactId}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-sunken">
+            <Avatar name={f.name} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{f.name}</span><span className={cx('block truncate text-xs', f.but ? 'text-warn' : 'text-ink-gray')}>{f.but ?? f.why.slice(1).join(', ')}</span></span>
+            <button type="button" aria-label={`Put ${f.name} on`} disabled={full} className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => { putOn(no, f.contactId); toast(`${f.name.split(' ')[0]} is on, the text went out`); }}><UserPlus className="h-3.5 w-3.5" />Put on</button>
+          </li>))}
+        {!fits.length && <li className="px-2 py-2 text-13 text-ink-subtle">Nobody else has what this needs and is free.</li>}
+      </ul>
+    </aside>
+  );
+}
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1), low = (s: unknown) => String(s).toLowerCase();
+const places = (l: Row[]) => { const asks = l.reduce((t, o) => t + Number(o['Asks for']), 0), has = l.reduce((t, o) => t + Number(o.Has), 0); return asks > has ? `${has} of ${asks} people, ${asks - has} open` : `${asks} people, all set`; };
+const clock = (v: unknown) => { const m = String(v).match(/(\d+):(\d+) (A|P)M/); return m ? (Number(m[1]) % 12) * 60 + Number(m[2]) + (m[3] === 'P' ? 720 : 0) : 0; };

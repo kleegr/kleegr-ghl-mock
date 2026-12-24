@@ -67,6 +67,8 @@ export interface BusinessPlan {
   statuses?: string[];
   /** What this trade's owner doesn't need, what he calls things, and his own pieces. */
   parts?: import('@/store/parts').Shape;
+  /** Who the customers are, in the order of the contacts: what each one wants and says (src/people). */
+  people?: { wants?: string; asks?: string; manner?: 'short' | 'warm' | 'careful' | 'busy' | 'formal'; knows?: { about: string; says: string }[] }[];
 }
 export interface PlanSignUp { title: string; text?: string; /** The one question, with what to pick from. */ question: string; options: string[]; button?: string; thanks?: string; more?: { name: string; type?: FieldType; options?: string[] }[] }
 
@@ -207,7 +209,7 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
     lists: p.lists ?? [],
     tickets: p.tickets?.length ? p.tickets : ['Paid twice by mistake', 'Wrong name on the bill', `Not happy with ${n(1)}`, `When is my ${one} ready?`, 'Needs a copy of the receipt', 'Wants to change the day'],
     projects: p.projects?.length ? p.projects : [`More ${many} for the summer`, 'New website', 'Second location'],
-    ...(p.kit ? { kit: p.kit } : {}), ...(p.statuses ? { statuses: p.statuses } : {}), ...(p.signUp ? { signUp: p.signUp } : {}),
+    ...(p.kit ? { kit: p.kit } : {}), ...(p.statuses ? { statuses: p.statuses } : {}), ...(p.signUp ? { signUp: p.signUp } : {}), ...(p.people ? { people: p.people } : {}),
   };
 }
 

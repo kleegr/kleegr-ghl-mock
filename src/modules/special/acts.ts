@@ -1,0 +1,125 @@
+/**
+ * Lane 7. What can be done on the one thing only his trade has. The buttons on /special and the
+ * assistant press the same ones. Everything goes through the store, so texts go out, boards move
+ * and automations start like anywhere else.
+ */
+import { askMany, useLive } from '@/people/live';
+import { rowsOf, type Row } from '@/data/industries/kit';
+import { workday, startOfDay, DAY } from '@/data/hours';
+import { nowIndustry, setSeat, whoFits } from '@/store/industry';
+import { useStore } from '@/store/useStore';
+import type { ID, OwnList } from '@/types';
+
+const S = () => useStore.getState();
+export const read = () => rowsOf(S());
+const uses = (part: string) => nowIndustry()?.special.uses[part] ?? '';
+export const listOf = (part: string): OwnList | undefined => S().lists.find((l) => l.many === uses(part));
+export const rows = (part: string): Row[] => read().rows(uses(part));
+/** Changes one line of one of his lists, by the names of the fields. */
+export function put(part: string, row: ID, values: Record<string, string | number | boolean>) { const l = listOf(part); if (l) S().updateRow(l.id, row, Object.fromEntries(Object.entries(values).flatMap(([k, v]) => { const f = l.fields.find((x) => x.name === k); return f ? [[f.id, v]] : []; }))); }
+function add(part: string, values: Record<string, string | number | boolean>): ID | undefined { const l = listOf(part); return l && S().addRow(l.id, Object.fromEntries(l.fields.map((f) => [f.id, values[f.name] ?? '']))).id; }
+const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const cents = (n: number) => Math.round(n * 100) / 100;
+/** "Monday" within the week, "Monday, January 4" after that. */
+export const dayWord = (iso: string | number | boolean) => { const d = read(), n = d.day(iso); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 && n < 7 ? d.say(iso).split(',')[0] : d.say(iso); };
+
+// ── shifts: orders with places, people in them ───────────────────────────
+export const order = (no: string) => rows('orders').find((o) => String(o.Order) === String(no));
+export const seatsOf = (no: string) => rows('seats').filter((s) => String(s.Order) === String(no));
+const asking = { order: '' };
+/** One text to everybody who fits and is free. Their phones come up side by side, he takes the one he wants. */
+export function askWhoCan(no: string, only?: ID[], most = 8): number {
+  const o = order(no); if (!o) return 0; const ids = (only ?? whoFits(no).map((x) => x.contactId)).slice(0, most); if (!ids.length) return 0;
+  asking.order = String(no); ids.forEach((id) => setSeat(no, id, 'Asked'));
+  askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?'); return ids.length;
+}
+/** Puts somebody on, and he hears where and when. */
+export function putOn(no: string, id: ID, tell = true) { const o = order(no), r = setSeat(no, id, 'Yes'); if (o && tell) S().write(id, `You're in, ${read().first(id)}: ${dayWord(o.Day)}, ${o.From}, ${o.Client}.${o['Good to know'] ? ` ${o['Good to know']}` : ''}`); return r; }
+/** He doesn't come, or didn't. The place opens, what runs by itself starts, and the client's text is written and waits. */
+export function notComing(no: string, id: ID) {
+  const o = order(no); if (!o) return; const d = read(), today = d.day(o.Day) <= 0; setSeat(no, id, today ? "Didn't come" : 'No'); S().emit(today ? 'appointment.noshow' : 'appointment.cancelled', { contactId: id, ref: { kind: 'row', id: o.id }, vars: { when: dayWord(o.Day), client: String(o.Client) } });
+  S().write(String(o['Who asked']), `Hi ${d.first(o['Who asked'])}, one of the ${o['Asks for']} for ${dayWord(o.Day)} can't come. We're getting you somebody else and tell you the name.`, { draft: true, auto: 'Written for you' });
+}
+/** The names to the client, by email. */
+export function sendNames(no: string) {
+  const o = order(no); if (!o) return ''; const d = read(), there = seatsOf(no).filter((s) => s.Said === 'Yes' || s.Said === 'Came').map((s) => d.name(s.Worker));
+  S().write(String(o['Who asked']), `Hi ${d.first(o['Who asked'])},\n\nthese are your people for ${dayWord(o.Day)}, ${o.From} to ${o.To}:\n\n${there.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\n${o['Everybody needs'] && o['Everybody needs'] !== 'Nothing' ? `Everybody has a ${low(String(o['Everybody needs']))}. ` : ''}If something isn't right, answer here.\n\n${S().account.owner}\n${S().account.name}`, { channel: 'email', subject: `Your ${there.length} for ${dayWord(o.Day)}` }); return there.join(', ');
+}
+/** The week's hours as a page the client signs on his phone. Signed, the bill goes. */
+export function hoursToSign(client: string) {
+  const d = read(), l = rows('hours').filter((h) => h.Client === client && h['Stands at'] !== 'Billed'); if (!l.length) return undefined;
+  const o = rows('orders').find((x) => x.Client === client), sum = cents(l.reduce((t, h) => t + Number(h.Hours) * Number(h['We bill']), 0)), hours = l.reduce((t, h) => t + Number(h.Hours), 0);
+  const p = S().addPaper({ contactId: String(o?.['Who asked'] ?? l[0].Worker), title: `Hours to sign, ${client}`, value: sum, body: `${client}, week of ${d.say(l[0]['Week from'])}.\n\n${l.map((h) => `${d.name(h.Worker)}, ${h.Hours} hours at ${usd(Number(h['We bill']))}`).join('\n')}\n\nTogether ${hours} hours, ${usd(sum)}.\n\nI looked at the hours and they're right.` });
+  l.forEach((h) => put('hours', h.id, { 'Stands at': 'Client looks at it' })); S().sendPaper(p.id, { words: `Hi ${d.first(p.contactId)}, here are last week's hours. Look them over and sign with your finger.` }); return p;
+}
+
+// ── phases: a house with its steps, its changes and its money ────────────
+export const site = (job: string) => rows('sites').find((s) => String(s.Job).toLowerCase().includes(job.toLowerCase()) || job.toLowerCase().includes(String(s.Job).toLowerCase().split(',')[0]));
+export const stepsOf = (job: string) => rows('steps').filter((s) => s.Job === job).sort((a, b) => +new Date(String(a.From)) - +new Date(String(b.From)));
+/** He wants something else in the middle: its own paper with a price, to his phone. Nothing moves before he signs. */
+export function newChange(job: string, what: string, price: number, who?: ID) {
+  const s = site(job); if (!s) return undefined; const d = read(), c = String(s.Customer), name = String(s.Job);
+  const p = S().addPaper({ contactId: c, title: `Change, ${low(what)}`, value: price, body: `${name}. This isn't in the first price:\n\n${what}. ${usd(price)}.\n\nIt goes on the last bill. The price was ${usd(Number(s.Price) + Number(s.Changes))}, with this it's ${usd(Number(s.Price) + Number(s.Changes) + price)}.\n\nWe start with it when you've signed.` });
+  const id = add('changes', { Job: name, Customer: c, What: what, Price: price, Asked: new Date().toISOString(), 'Stands at': 'Waits for his yes' }); if (id) waiting.set(p.id, { row: id, job: name, what, price, who });
+  S().sendPaper(p.id, { words: `Hi ${d.first(c)}, sure, we can do that. It isn't in the first price, so here it is on paper: ${low(what)}, ${usd(price)}. When it's signed, we start.` }); return p;
+}
+const waiting = new Map<ID, { row: ID; job: string; what: string; price: number; who?: ID }>();
+function signed(paper: ID) {
+  const p = S().papers.find((x) => x.id === paper)!, d = read(); let w = waiting.get(paper);
+  if (!w) { const r = rows('changes').find((x) => x.Customer === p.contactId && x['Stands at'] === 'Waits for his yes' && p.title.toLowerCase().includes(String(x.What).toLowerCase())); if (!r) return; w = { row: r.id, job: String(r.Job), what: String(r.What), price: Number(r.Price) }; }
+  waiting.delete(paper); put('changes', w.row, { 'Stands at': 'Signed' }); const s = site(w.job); if (!s) return; put('sites', s.id, { Changes: Number(s.Changes) + w.price });
+  const deal = S().opportunities.find((o) => o.customFields?.row === s.id); if (deal) S().updateOpportunity(deal.id, { monetaryValue: cents(deal.monetaryValue + w.price) });
+  const last = rows('payments').filter((x) => x.Job === s.Job && x['Stands at'] === 'Later').pop(); if (last) put('payments', last.id, { Amount: cents(Number(last.Amount) + w.price), Part: /changes/.test(String(last.Part)) ? String(last.Part) : `${last.Part}, with the changes` });
+  const does = w.who ?? (/sink|pipe|water|toilet|shower|faucet|gas/i.test(w.what) ? trade('plumb') : /outlet|light|electric|wire|heat under|charger/i.test(w.what) ? trade('electric') : /tile|counter|stone/i.test(w.what) ? trade('tile') : undefined);
+  if (does) S().write(does, `Hi ${d.first(does)}, a change at ${String(s.Job).split(',')[0]}: ${low(w.what)}. It's signed. What day can you?`, { auto: 'Change is signed' });
+}
+const trade = (word: string) => S().contacts.find((c) => c.tags.includes('sub') && String(c.customFields['What he does'] ?? '').toLowerCase().includes(word))?.id;
+
+export interface Moved { step: Row; from: string; to: string }
+/** What moves when one step gets another day: it, and every one after it that isn't done, by the same number of working days. */
+export function wouldMove(job: string, step: string, days: number): Moved[] {
+  const l = stepsOf(job), i = l.findIndex((x) => String(x.Step).toLowerCase().includes(step.toLowerCase()) || step.toLowerCase().includes(String(x.Step).toLowerCase())); if (i < 0) return [];
+  return l.slice(i).filter((x) => x['Stands at'] !== 'Done').map((x) => ({ step: x, from: shift(String(x.From), days), to: shift(String(x.To), days) }));
+}
+const shift = (iso: string, days: number) => new Date(workday(days, startOfDay(+new Date(iso)))).toISOString();
+/** Who has to know: the ones on those steps, and the customer. */
+export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
+  if (!l.length) return []; const d = read(), s = site(String(l[0].step.Job)), out = new Map<ID, string>(), house = String(l[0].step.Job).split(',')[0];
+  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, the ${low(String(m.step.Step))} at ${house} moves to ${dayWord(m.from)}. Does that work for you?`); }
+  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, the ${low(String(l[0].step.Step))} comes ${dayWord(l[0].from)} and not ${dayWord(l[0].step.From)}. Everything after it moves along, and we already talked to everybody.`); return [...out].map(([id, words]) => ({ id, words }));
+}
+export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
+  const l = wouldMove(job, step, days), who = whoHasToKnow(l); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;
+}
+/** A step is done: the bill that hangs on it goes out, and the next one hears that he can come. */
+export function stepDone(job: string, step: string): { bill?: string; next?: string } {
+  const l = stepsOf(job), x = l.find((s) => String(s.Step).toLowerCase() === step.toLowerCase()) ?? l.find((s) => String(s.Step).toLowerCase().includes(step.toLowerCase())); if (!x || x['Stands at'] === 'Done') return {}; const d = read(), out: { bill?: string; next?: string } = {};
+  put('steps', x.id, { 'Stands at': 'Done', 'Waits for': '' }); const s = site(job), pay = rows('payments').find((p) => p.Job === job && p['Goes out after'] === x.Step && p['Stands at'] === 'Later');
+  if (pay && s) { const v = S().addInvoice({ contactId: String(pay.Customer), name: `${job}, ${low(String(pay.Part))}`, items: [{ name: `${job}, ${low(String(pay.Part))}`, qty: 1, unitPrice: Number(pay.Amount) }] }); S().sendInvoice(v.id, { words: `Hi ${d.first(pay.Customer)}, one more step is done at your place: ${low(String(x.Step))}. Here's the ${low(String(pay.Part))}, ${usd(Number(pay.Amount))}. You can pay right here.` }); put('payments', pay.id, { 'Stands at': 'Sent' }); out.bill = `${v.number}, ${usd(Number(pay.Amount))}`; }
+  const next = l.slice(l.indexOf(x) + 1).find((n) => n['Stands at'] !== 'Done'); if (next?.Who && next.Who !== s?.Customer) { put('steps', next.id, { 'Stands at': 'Set', 'Waits for': '' }); S().write(String(next.Who), `Hi ${d.first(next.Who)}, it's your turn at ${job.split(',')[0]}: ${low(String(x.Step))}, that's done. You can come ${dayWord(next.From)}.`, { auto: 'Step is done' }); out.next = d.name(next.Who); } return out;
+}
+/** The town was there. */
+export const passed = (job: string, what?: string) => { const p = rows('permits').find((x) => x.Job === job && x['Stands at'] !== 'Passed' && (!what || String(x.What).toLowerCase().includes(what.toLowerCase()))); if (p) put('permits', p.id, { 'Stands at': 'Passed', 'They come': new Date().toISOString() }); return p; };
+
+// ── what happens somewhere else and belongs here too ─────────────────────
+let on = false;
+/** Signs and pays on a phone, a yes in the crowd: the lists here follow. Called once, by the page and by the commands. */
+export function follow() {
+  if (on) return; on = true;
+  useStore.subscribe((s, was) => {
+    if (s.plan !== was.plan) return; // another business came in
+    // right away and not a moment later: the automation that sends the bill looks for it in the same breath
+    if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed' && was.papers.some((x) => x.id === p.id && x.status !== 'completed')).forEach((p) => {
+      if (/^change/i.test(p.title)) signed(p.id);
+      if (/^hours to sign/i.test(p.title)) { const l = rows('hours').filter((h) => p.title.includes(String(h.Client)) && h['Stands at'] !== 'Billed'); if (l.length) { l.forEach((h) => put('hours', h.id, { 'Stands at': 'Billed' })); S().addInvoice({ contactId: p.contactId, name: `${l[0].Client}, last week`, items: [{ name: `${l[0].Client}, last week's hours`, qty: l.reduce((t, h) => t + Number(h.Hours), 0), unitPrice: Number(l[0]['We bill']) }] }); } }
+    });
+    if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid' && was.invoices.some((x) => x.id === v.id && x.status !== 'paid')).forEach((v) => setTimeout(() => { const p = rows('payments').find((x) => x.Customer === v.contactId && ['Sent', 'Late'].includes(String(x['Stands at'])) && Math.abs(Number(x.Amount) - v.total) < 0.01), t = p && site(String(p.Job)); if (p && t) { put('payments', p.id, { 'Stands at': 'Paid' }); put('sites', t.id, { Paid: cents(Number(t.Paid) + v.total) }); } }));
+  });
+  useLive.subscribe((s, was) => {
+    const c = s.crowd, no = asking.order; if (!no || !c) return;
+    if (c.said !== was.crowd?.said) Object.entries(c.said).filter(([id, k]) => k === 'no' && was.crowd?.said[id] !== 'no').forEach(([id]) => setSeat(no, id, 'No'));
+    if (c.taken && !was.crowd?.taken) { const o = order(no), full = o && Number(o.Has) + 1 >= Number(o['Asks for']); setSeat(no, c.taken, 'Yes'); if (full) c.ids.filter((id) => id !== c.taken && c.said[id] !== 'no').forEach((id) => { const r = seatsOf(no).find((x) => x.Worker === id && x.Said === 'Asked'), l = listOf('seats'); if (r && l) S().removeRow(l.id, r.id); }); asking.order = full ? '' : no; }
+  });
+}
+export const ago = (iso: string | number | boolean) => Math.round((Date.now() - +new Date(String(iso))) / DAY);

@@ -32,7 +32,8 @@ export function setSeat(order: string, contactId: ID, said: string): { has: numb
   const orders = list('orders'), seats = list('seats'); if (!orders || !seats) return undefined;
   const row = orders.rows.find((r) => String(r.values[orders.fields[0].id]) === String(order)); if (!row) return undefined;
   const seat = seats.rows.find((r) => String(r.values[f(seats, 'Order')]) === String(order) && r.values[who(seats)] === contactId);
-  if (seat) S().updateRow(seats.id, seat.id, { [f(seats, 'Said')]: said }); else S().addRow(seats.id, { [f(seats, 'Order')]: order, [who(seats)]: contactId, [f(seats, 'Said')]: said, [f(seats, 'Gets there')]: String(S().contacts.find((c) => c.id === contactId)?.customFields['Gets there'] ?? '') });
+  const day = said === 'No' || said === "Didn't come" ? '' : row.values[f(orders, 'Day')], on = seats.fields.find((x) => x.name === 'Works on')?.id, date = on ? { [on]: day } : {};
+  if (seat) S().updateRow(seats.id, seat.id, { [f(seats, 'Said')]: said, ...date }); else S().addRow(seats.id, { [f(seats, 'Order')]: order, [who(seats)]: contactId, [f(seats, 'Said')]: said, ...date, [f(seats, 'Gets there')]: String(S().contacts.find((c) => c.id === contactId)?.customFields['Gets there'] ?? '') });
   const now = list('seats')!, has = now.rows.filter((r) => String(r.values[f(now, 'Order')]) === String(order) && ['Yes', 'Came'].includes(String(r.values[f(now, 'Said')]))).length, asks = Number(row.values[f(orders, 'Asks for')]);
   S().updateRow(orders.id, row.id, { [f(orders, 'Has')]: has });
   const card = S().opportunities.find((o) => o.customFields?.row === row.id && o.status === 'open'), pipe = S().pipelines.find((p) => p.id === card?.pipelineId);

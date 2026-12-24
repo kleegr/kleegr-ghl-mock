@@ -6,8 +6,8 @@
  * Days are days from today (0 today, -3 three days back). `When` gives the working ones.
  * Everything is made up. Nothing on a Friday afternoon or a Saturday.
  */
-import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType } from '@/types';
-import type { BusinessPlan, PlanChat, PlanList } from '../business';
+import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType, TriggerKind } from '@/types';
+import type { BusinessPlan, PlanChat, PlanList, PlanRule } from '../business';
 import { addDays, DAY, startOfDay, workday } from '../hours';
 import { PEOPLE } from '../people';
 
@@ -18,7 +18,9 @@ export type Line = [what: string, qty: number, price: number];
 export type KitList = PlanList & { fields: { name: string; type?: FieldType; options?: string[]; sum?: string }[]; tell?: { field: string; days: number; to: 'customer' | 'office'; text: string } };
 
 /** A trade's plan. Same shape as lane 2's, with who wrote each chat and sums in lists. */
-export type KitPlan = Omit<BusinessPlan, 'chats' | 'lists'> & { chats: KitChat[]; lists: KitList[] };
+export type KitPlan = Omit<BusinessPlan, 'chats' | 'lists' | 'rules'> & { chats: KitChat[]; lists: KitList[]; rules: KitRule[] };
+/** `kind` when the words alone could mean something else ("A deal moves to Signed" isn't a signed paper). */
+export type KitRule = PlanRule & { kind?: TriggerKind; only?: string; minutes?: number };
 
 export interface Kit {
   /** Kinds of people in his contacts. The first one pays him. */
@@ -49,6 +51,9 @@ export interface Kit {
   snippets: [name: string, words: string][];
   group: { name: string; words: [staff: number, words: string][] };
   voicemail: string;
+  /** What each kind of person wants from him, as a thing and in his own words; and the ones who have something of their own to say (src/people answers with it). `about` = words that bring it up, with commas between. */
+  wants: Record<string, [thing: string, asks: string]>;
+  says: Record<First, { manner?: 'short' | 'warm' | 'careful' | 'busy' | 'formal'; wants?: string; asks?: string; knows?: { about: string; says: string }[] }>;
   /** Ready automations this trade doesn't have. */
   without?: string[];
 }
@@ -107,6 +112,8 @@ export function whenFrom(now = Date.now()): When {
 }
 /** Whose turn in the pool he is, for a "customer" field in a list. */
 export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
+/** The 52 in their order, as src/people wants them. */
+export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[k.people[first]?.[0] ?? k.roles[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
 export const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 export const h = (hour: number, min = 0) => hour * 60 + min;
 

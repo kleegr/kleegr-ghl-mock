@@ -31,6 +31,7 @@ import { Placeholder } from '@/modules/placeholder/Placeholder';
 import { OwnListPage, OwnPage } from '@/parts/OwnList';
 import { Assistant } from '@/assistant/Assistant';
 import { People } from '@/people';
+import { Special } from '@/modules/special/Special';
 
 /** Inside another page the address can't change, so the router keeps it to itself there. */
 const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
@@ -46,6 +47,7 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/special" element={<Special />} />
           <Route path="/conversations" element={<Conversations />} />
           <Route path="/contacts" element={<Contacts />} />
           <Route path="/opportunities" element={<Opportunities />} />
