@@ -104,6 +104,7 @@ export const NAV: NavGroup[] = [
           { label: 'Forecast', path: '/opportunities?tab=forecast' },
           { label: 'Pipeline', path: '/opportunities?tab=pipelines' },
           { label: 'Bulk Actions', path: '/opportunities?tab=bulk' },
+          { label: 'Opportunity Settings', path: '/opportunities?tab=settings' },
         ],
       },
       { label: 'Companies', path: '/contacts?tab=companies', icon: Building2 },

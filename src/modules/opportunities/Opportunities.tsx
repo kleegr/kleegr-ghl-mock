@@ -23,12 +23,13 @@ import { Board } from './components/Board';
 import { DealTable } from './components/DealTable';
 import { DealWindow, type Part } from './components/DealWindow';
 import { Forecast } from './components/Forecast';
+import { OwnerRules } from './components/OwnerRules';
 import { PipelineWindow, Pipelines } from './components/Pipelines';
 import { FieldSide } from './components/FieldSide';
 import { FilterSide } from './components/FilterSide';
 import { DealSettings } from './components/SmartTags';
 
-const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }];
+const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }, { id: 'settings', label: 'Opportunity Settings' }];
 type Menu = 'pipeline' | 'sort' | 'more' | 'stage' | 'owner' | 'status' | null;
 
 export function Opportunities() {
@@ -74,6 +75,7 @@ export function Opportunities() {
       {part === 'forecast' ? <Forecast onOpen={(id) => setOpen({ id })} />
         : part === 'pipelines' ? <Pipelines onOpen={(id) => { setPipelineId(id); setPart('opportunities'); }} />
         : part === 'bulk' ? <BulkLog area="opportunities" />
+        : part === 'settings' ? <OwnerRules onTags={() => setSide('settings')} onFields={() => setSide('fields')} />
         : (
           <>
             <div className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 px-6 py-2">

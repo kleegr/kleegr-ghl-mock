@@ -68,4 +68,4 @@ function Person({ id, name, last, answer, writes }: { id: ID; name: string; last
   );
 }
 /** One line: what he wrote, that he's writing, or that he has it. */
-export const Now = ({ words, writes, read }: { words?: string; writes?: boolean; read?: boolean }) => (writes ? <span className="block text-xs font-medium text-brand-link">is writing<span className="animate-pulse">...</span></span> : words ? <span className="block animate-in break-words text-13 font-medium text-ink">“{words}”</span> : <span className="block text-xs text-ink-gray">{read ? 'read it' : 'has the text'}</span>);
+export const Now = ({ words, writes, read }: { words?: string; writes?: boolean; read?: boolean }) => (words ? <span className="block animate-in break-words text-13 font-medium text-ink">“{words}”</span> : writes ? <span className="block text-xs font-medium text-brand-link">is writing<span className="animate-pulse">...</span></span> : <span className="block text-xs text-ink-gray">{read ? 'read it' : 'has the text'}</span>);

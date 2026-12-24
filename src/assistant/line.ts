@@ -48,10 +48,12 @@ export class LiveLine implements Line {
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
       if (closing.size) await within(Promise.all([...closing]), 1800, []);
-      const r = await Server.start(pc.localDescription!.sdp, before, as); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.pass = r.pass || ''; this.since = performance.now();
+      const r = await Server.start(pc.localDescription!.sdp, before, as);
+      // Closed while it was still opening: nobody would ever end it, and its pass would stay behind.
+      if (this.pc !== pc) { if (r.pass) void Server.end(r.pass, 0, false); return 'gone'; } if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.pass = r.pass || ''; this.since = performance.now();
       await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
-      const why = await within(started, 12_000, 'net'); if (why) { await this.close(); return why; } this.on = true; return '';
-    } catch { await this.close(); return 'net'; }
+      const why = await within(started, 12_000, 'net'); if (this.pc !== pc) return 'gone'; if (why) { await this.close(); return why; } this.on = true; return '';
+    } catch { if (this.pc !== pc) return 'gone'; await this.close(); return 'net'; }
   }
   private take(e: Any, ok: (why: string) => void) {
     const t = e.type as string, ev = this.ev!; trace('< ' + t, e.delta ?? e.usage ?? e.error ?? (e.delegation as Any)?.id);
