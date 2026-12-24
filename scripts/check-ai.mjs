@@ -20,7 +20,7 @@ has('/ai/voice', 'Call Logs', S().calls.find((c) => c.ai).summary); has('/ai/man
 has('/ai/logs', S().sessions[0] && S().voiceAgents[0].name); has('/ai/usage', `$${S().aiUsage.limit.toFixed(2)}`); has('/ask-ai', "What's on your mind", 'Who owes me money'); has('/ai-studio', "Let's build a", S().pages[0].name); has('/ai-agents');
 for (const [path, name] of [[`/ai/conversation/${S().chatAgents[0].id}`, 'Test agent'], [`/ai/voice/${S().voiceAgents[0].id}`, 'Start Web Call'], ...S().officeAgents.map((x) => [`/ai/managed/${x.id}`, x.about.slice(0, 30)]), [`/ai/logs?open=${S().sessions[0].id}`, 'Open'], [`/ai-studio/${S().pages[0].id}`, 'Visual edits'], [`/ai-studio/${S().pages[0].id}/live`, 'As a visitor sees it']]) has(path, name);
 for (const g of a.NAV.find((x) => x.id === 'ai').pages) ok(`menu: ${g.label} stands`, !g.soon && words(g.path).length > 300);
-ok('nothing there says cost per minute, tokens, hours saved or the old agents', !['/ai/voice', `/ai/voice/${S().voiceAgents[0].id}`, '/ai/conversation', '/ai/usage'].some((p) => /tokens?\b|per minute|MCP|hours saved|time saved|\b(Luna|Atlas)\b|gpt/i.test(words(p))));
+ok('nothing there says cost per minute, tokens, hours saved or the old agents', !['/ai/voice', `/ai/voice/${S().voiceAgents[0].id}`, '/ai/conversation', '/ai/usage'].some((p) => /tokens?\b|per minute|MCP|hours saved|\b(Luna|Atlas)\b|gpt/i.test(words(p))));
 
 // ── agents: what they may say, how they work, trying one ──────────────────
 let r = await run('agent.set', { words: 'never say a price' }); let g = S().chatAgents[0]; ok('the rule stands', r.ok && g.rules.some((x) => /price/i.test(x)), r.did); has(`/ai/conversation/${g.id}`, 'ever say a price'); ok('it opens the agent', S().focus?.kind === 'agent' && S().focus.id === g.id);

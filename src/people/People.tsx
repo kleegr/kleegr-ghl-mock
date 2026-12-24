@@ -52,6 +52,8 @@ export function People() {
   useEffect(() => { came.current.phone = performance.now(); }, [phone?.n, phone?.contactId]); useEffect(() => { came.current.crowd = performance.now(); setAside(false); }, [many?.ids]);
   useEffect(() => { const t = performance.now(); if (many && t - came.current.crowd > 2500) setAside(true); const l = useLive.getState(); if (l.phone && !l.mine && !l.small && !useCall.getState().call && t - came.current.phone > 2500) l.fold(true); }, [pathname]);
   // one of them has it, the others know: a moment to look at it, then they go
+  // a call goes first: the eight phones make room, and wait behind their button
+  useEffect(() => { if (call) setAside(true); }, [!!call]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!many?.taken) return; const t = setTimeout(() => { if (useLive.getState().crowd?.taken === many.taken) useLive.getState().closeCrowd(); }, 7000); return () => clearTimeout(t); }, [many?.taken]);
   // the page makes room
   useLayoutEffect(() => { const e = box.current; if (!e || !below) { setHigh(0); return; } const read = () => setHigh(e.offsetHeight); read(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(read); o.observe(e); return () => o.disconnect(); }, [below, !crowd]);

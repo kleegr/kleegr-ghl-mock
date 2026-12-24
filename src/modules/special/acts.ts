@@ -3,7 +3,7 @@
  * assistant press the same ones. Everything goes through the store, so texts go out, boards move
  * and automations start like anywhere else.
  */
-import { askMany, useLive } from '@/people/live';
+import { askMany, takeOne, useLive } from '@/people/live';
 import { rowsOf, type Row } from '@/data/industries/kit';
 import { workday, startOfDay, DAY } from '@/data/hours';
 import { nowIndustry, setSeat, whoFits } from '@/store/industry';
@@ -35,7 +35,10 @@ export function askWhoCan(no: string, only?: ID[], most = 8): number {
   askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?'); return ids.length;
 }
 /** Puts somebody on, and he hears where and when. */
-export function putOn(no: string, id: ID, tell = true) { const o = order(no), r = setSeat(no, id, 'Yes'); if (o && tell) S().write(id, `You're in, ${read().first(id)}: ${dayWord(o.Day)}, ${o.From}, ${o.Client}.${o['Good to know'] ? ` ${o['Good to know']}` : ''}`); return r; }
+export function putOn(no: string, id: ID, tell = true) {
+  // he's one of those who were just asked: then it's the same as tapping his phone, and the others hear that it's filled
+  const asked = useLive.getState().crowd; if (tell && asked && !asked.taken && String(asked.order) === no && asked.ids.includes(id)) { takeOne(id); return setSeat(no, id, 'Yes'); }
+  const o = order(no), r = setSeat(no, id, 'Yes'); if (o && tell) S().write(id, `You're in, ${read().first(id)}: ${dayWord(o.Day)}, ${o.From}, ${o.Client}.${o['Good to know'] ? ` ${o['Good to know']}` : ''}`); return r; }
 /** He doesn't come, or didn't. Before the day the automation "Can't come" does it all: the place opens, the ones who fit get asked, the client's text is written and waits. Is it off, the place opens and nothing else. */
 export function notComing(no: string, id: ID) {
   const o = order(no); if (!o) return; const today = read().day(o.Day) <= 0, w = S().workflows.find((x) => /can't come/i.test(x.name) && x.status === 'published');
