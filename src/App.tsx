@@ -8,6 +8,7 @@ import { Calendars } from '@/modules/calendars/Calendars';
 import { Marketing } from '@/modules/marketing/Marketing';
 import { Automations } from '@/modules/automations/Automations';
 import { Sites } from '@/modules/sites/Sites';
+import { LivePage } from '@/modules/sites/LivePage';
 import { Reputation } from '@/modules/reputation/Reputation';
 import { Reporting } from '@/modules/reporting/Reporting';
 import { Payments } from '@/modules/payments/Payments';
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/automations" element={<Automations />} />
           <Route path="/automations/workflow/:workflowId" element={<Automations />} />
           <Route path="/sites" element={<Sites />} />
+          <Route path="/sites/:slug" element={<LivePage />} />
           <Route path="/reputation" element={<Reputation />} />
           <Route path="/reporting" element={<Reporting />} />
           <Route path="/payments" element={<Payments />} />

@@ -38,7 +38,10 @@ export interface BusinessPlan {
   lists: PlanList[];
   tickets: string[];
   projects: string[];
+  /** The page where people sign up on his website. Without it, made out of the services. */
+  signUp?: PlanSignUp;
 }
+export interface PlanSignUp { title: string; text?: string; /** The one question, with what to pick from. */ question: string; options: string[]; button?: string; thanks?: string; more?: { name: string; type?: FieldType; options?: string[] }[] }
 
 export const OWNER = 'Mendy Fried';
 
@@ -177,4 +180,12 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
     tickets: p.tickets?.length ? p.tickets : ['Paid twice by mistake', 'Wrong name on the bill', `Not happy with ${n(1)}`, `When is my ${one} ready?`, 'Needs a copy of the receipt', 'Wants to change the day'],
     projects: p.projects?.length ? p.projects : [`More ${many} for the summer`, 'New website', 'Second location'],
   };
+}
+
+/** Words for the sign-up page when the plan brings none. */
+export function signUpFor(p: Pick<BusinessPlan, 'name' | 'trade' | 'services'>): PlanSignUp {
+  const options = p.services.slice(0, 6).map((x) => x.name);
+  if (/staff|temp|worker/i.test(p.trade)) return { title: 'Work with us', text: 'Tell us who you are. We text you the minute something fits.', question: 'What are you looking for?', options: ['Work for myself', 'Workers for my place', 'Only weekends off', 'Something steady'], button: 'Sign up' };
+  if (/school|tutor|cheder|lesson|course/i.test(p.trade)) return { title: 'Sign up', text: 'Leave your name and we call you about a place.', question: 'What is it for?', options, button: 'Sign up' };
+  return { title: 'New here? Sign up', text: 'Tell us what you need. You hear from us today.', question: 'What do you need?', options, button: 'Sign up' };
 }

@@ -1,0 +1,125 @@
+/** The small pieces the office pages share: head, table, pill, drawer, menu of three dots. Sizes and colors as in today's Kleegr. */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { MoreVertical, Search, X } from 'lucide-react';
+import { cx } from '@/utils';
+
+export function Sheet({ children, gray, tour, className }: { children: ReactNode; gray?: boolean; tour?: string; className?: string }) {
+  return <div data-tour={tour} className={cx('min-h-full px-4 py-5 sm:px-6', gray ? 'bg-surface-sunken' : 'bg-surface', className)}>{children}</div>;
+}
+
+export function Head({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold leading-7 text-ink">{title}</h2>
+        {sub && <p className="mt-0.5 text-sm text-ink-gray">{sub}</p>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+export function Box({ children, className, title, right, ...rest }: { children: ReactNode; className?: string; title?: ReactNode; right?: ReactNode; [k: `data-${string}`]: string | undefined }) {
+  return (
+    <section className={cx('rounded-lg border border-line bg-surface shadow-card', className)} {...rest}>
+      {title && <header className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line px-4 py-2.5"><h3 className="text-[15px] font-semibold text-ink">{title}</h3>{right}</header>}
+      {children}
+    </section>
+  );
+}
+
+const TONE = { gray: 'bg-[#f2f4f7] text-ink-muted', blue: 'bg-brand-soft text-brand-link', green: 'bg-good-soft text-good', orange: 'bg-warn-soft text-warn', red: 'bg-bad-soft text-bad', purple: 'bg-ai-soft text-[#5925dc]' };
+export type Tone = keyof typeof TONE;
+export function Pill({ tone = 'gray', children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={cx('inline-flex h-6 items-center whitespace-nowrap rounded-full px-2 text-13 font-medium', TONE[tone])}>{children}</span>;
+}
+
+export interface Col<T> { head: string; cell: (row: T) => ReactNode; right?: boolean; wide?: boolean; hide?: 'sm' | 'md' | 'lg' }
+const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
+export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'Nothing here yet.', menu, step = 10 }: { rows: T[]; cols: Col<T>[]; onRow?: (row: T) => void; empty?: ReactNode; menu?: (row: T) => MenuItem[]; step?: number }) {
+  const [page, setPage] = useState(0), pages = Math.max(1, Math.ceil(rows.length / step)), at = Math.min(page, pages - 1), shown = rows.slice(at * step, at * step + step);
+  return (
+    <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead><tr className="h-9 bg-surface-sunken text-13 text-ink-muted">{cols.map((c) => <th key={c.head} className={cx('whitespace-nowrap px-4 font-medium', c.right && 'text-right', c.wide && 'w-[40%]', c.hide && HIDE[c.hide])}>{c.head}</th>)}{menu && <th className="w-12" aria-label="More" />}</tr></thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.id} data-id={r.id} onClick={onRow ? () => onRow(r) : undefined} className={cx('border-t border-line text-ink', onRow && 'cursor-pointer hover:bg-surface-sunken')}>
+                {cols.map((c) => <td key={c.head} className={cx('px-4 py-3 align-middle', c.right && 'text-right', c.hide && HIDE[c.hide])}>{c.cell(r)}</td>)}
+                {menu && <td className="pr-2 text-right" onClick={(e) => e.stopPropagation()}><Dots items={menu(r)} /></td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!rows.length && <div className="border-t border-line px-4 py-14 text-center text-sm text-ink-gray">{empty}</div>}
+      {rows.length > step && (
+        <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-13 text-ink-muted">
+          <span>{at * step + 1} to {Math.min(rows.length, (at + 1) * step)} of {rows.length}</span>
+          <span className="flex items-center gap-1.5">
+            <button type="button" disabled={!at} onClick={() => setPage(at - 1)} className="h-8 rounded-md border border-line-strong px-2.5 font-medium disabled:opacity-40">Previous</button>
+            <button type="button" disabled={at >= pages - 1} onClick={() => setPage(at + 1)} className="h-8 rounded-md border border-line-strong px-2.5 font-medium disabled:opacity-40">Next</button>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface MenuItem { label: string; run: () => void; bad?: boolean }
+export function Dots({ items, label = 'More', children }: { items: MenuItem[]; label?: string; children?: ReactNode }) {
+  const [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null), [at, setAt] = useState({ x: 0, y: 0 });
+  useLayoutEffect(() => { if (!open || !button.current) return; const b = button.current.getBoundingClientRect(), h = items.length * 36 + 12; setAt({ x: Math.max(8, Math.min(b.right - 200, innerWidth - 208)), y: b.bottom + h > innerHeight ? b.top - h - 4 : b.bottom + 4 }); }, [open, items.length]);
+  if (!items.length) return null;
+  return (
+    <>
+      <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={children ? undefined : 'inline-grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-ink'}>{children ?? <MoreVertical size={16} />}</button>
+      {open && createPortal(
+        <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)}>
+          <div role="menu" style={{ left: at.x, top: at.y }} className="animate-pop absolute w-[200px] rounded-lg border border-line bg-surface p-1.5 shadow-pop">
+            {items.map((i) => <button key={i.label} role="menuitem" type="button" onClick={i.run} className={cx('flex h-9 w-full items-center rounded-md px-2.5 text-left text-sm font-medium hover:bg-surface-sunken', i.bad ? 'text-bad' : 'text-ink-strong')}>{i.label}</button>)}
+          </div>
+        </div>, document.body)}
+    </>
+  );
+}
+
+export function Drawer({ open, onClose, title, children, foot, width = 500, tour }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number; tour?: string }) {
+  useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" data-tour={tour}>
+      <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
+      <div style={{ width }} className="animate-side relative flex h-full max-w-[96%] flex-col bg-surface shadow-pop">
+        <div className="flex min-h-[60px] shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3"><div className="min-w-0 flex-1 text-base font-semibold text-ink">{title}</div><button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-ink"><X size={18} /></button></div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {foot && <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-5 py-3">{foot}</div>}
+      </div>
+    </div>, document.body);
+}
+
+export function Field({ label, children, hint, must }: { label: string; children: ReactNode; hint?: string; must?: boolean }) {
+  return <label className="block"><span className="mb-1.5 block text-13 font-medium text-ink-strong">{label}{must && <span className="text-bad"> *</span>}</span>{children}{hint && <span className="mt-1 block text-xs text-ink-gray">{hint}</span>}</label>;
+}
+export const INPUT = 'h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20';
+export const AREA = 'w-full resize-y rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20';
+
+export function Find({ value, onChange, label = 'Search' }: { value: string; onChange: (v: string) => void; label?: string }) {
+  return <label className="flex h-9 w-[220px] items-center gap-2 rounded-md border border-line-strong bg-surface px-2.5 text-ink-gray focus-within:border-brand"><Search size={15} /><input value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder={label} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-subtle" /></label>;
+}
+
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(!on); }} className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-all', on ? 'left-[18px]' : 'left-0.5')} /></button>;
+}
+
+export function Number({ label, value, small, tone }: { label: string; value: ReactNode; small?: ReactNode; tone?: 'red' }) {
+  return <div className="rounded-lg border border-line bg-surface px-4 py-3.5 shadow-card"><p className="text-13 font-medium text-ink-gray">{label}</p><p className={cx('mt-1 text-2xl font-semibold leading-8', tone === 'red' ? 'text-bad' : 'text-ink')}>{value}</p>{small && <p className="mt-0.5 text-xs text-ink-gray">{small}</p>}</div>;
+}
+
+export const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) });
+export const dayTime = (iso: string | number) => `${day(iso)}, ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+export const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+/** White or dark words, whichever can be read on that color. */
+export function onColor(hex: string): string { const m = hex.replace('#', '').match(/../g); if (!m || m.length < 3) return '#fff'; const [r, g, b] = m.map((x) => parseInt(x, 16)); return (r * 299 + g * 587 + b * 114) / 1000 > 165 ? '#101828' : '#ffffff'; }

@@ -507,7 +507,7 @@ export interface ListRow { id: ID; values: Record<ID, string | number | boolean>
 export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string }
 
 /* ── pages and forms ─────────────────────────────────────────────────── */
-export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string }
+export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string }
 export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID }
 export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string }
 

@@ -90,10 +90,12 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
     removeForm: (id) => set((s) => ({ forms: s.forms.filter((f) => f.id !== id) })),
     submitForm: (id, values) => {
       const f = get().forms.find((x) => x.id === id); if (!f) return ''; const by = (re: RegExp) => { const q = f.fields.find((x) => re.test(x.name)); return q ? (values[q.id] ?? '').trim() : ''; }, name = by(/name/i) || 'Website visitor', phone = by(/phone|number/i), email = by(/mail/i), [first, ...rest] = name.split(/\s+/);
-      const known = get().contacts.find((c) => (phone && c.phone.replace(/\D/g, '') === phone.replace(/\D/g, '')) || `${c.firstName} ${c.lastName}`.toLowerCase() === name.toLowerCase()), c = known ?? get().addContact({ firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : first, email, phone, source: 'Website', tags: ['new'] });
+      const known = get().contacts.find((c) => `${c.firstName} ${c.lastName}`.trim().toLowerCase() === name.toLowerCase() || (phone && c.phone.replace(/\D/g, '') === phone.replace(/\D/g, '') && (c.firstName || c.lastName).toLowerCase() === first.toLowerCase())), c = known ?? get().addContact({ firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : first, email, phone, source: 'Website', tags: ['new'] });
       set((s) => ({ forms: s.forms.map((x) => (x.id === id ? { ...x, rows: [{ id: newId('fr'), at: nowIso(), contactId: c.id, values }, ...x.rows] } : x)) }));
       get().hear(c.id, f.fields.filter((q) => values[q.id] && !/name|phone|mail/i.test(q.name)).map((q) => `${q.name.replace(/\?$/, '')}: ${values[q.id]}`).join('\n') || `Filled in "${f.name}"`, { channel: 'webchat' });
-      get().tell({ type: 'new_lead', title: 'New from the website', body: `${name} filled in "${f.name}".`, link: '/conversations' }); get().emit('form.submitted', { contactId: c.id, only: f.name, ref: { kind: 'form', id } }); return c.id;
+      get().tell({ type: 'new_lead', title: 'New from the website', body: `${name} filled in "${f.name}".`, link: '/conversations' }); const pick = f.fields.find((q) => q.type === 'choice' && values[q.id]), chose = pick ? values[pick.id] : '';
+      if (known && rest.length && !known.firstName) get().updateContact(c.id, { firstName: first, lastName: rest.join(' ') });
+      get().emit('form.submitted', { contactId: c.id, only: f.name, ref: { kind: 'form', id }, vars: { service: chose ? chose[0].toLowerCase() + chose.slice(1) : '' } }); return c.id;
     },
   };
 };

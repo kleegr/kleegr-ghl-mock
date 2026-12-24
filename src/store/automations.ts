@@ -85,7 +85,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       case 'tag': s.addTagToContacts([c.id], text); return `Tag "${text}"`;
       case 'untag': s.removeTagFromContacts([c.id], text); return `Took off "${text}"`;
       case 'note': s.addContactNote(c.id, text); return text;
-      case 'deal.add': { const p = s.pipelines[0], o = s.addOpportunity({ name: `${c.firstName} ${c.lastName}${text ? `, ${text}` : ''}`, contactId: c.id, pipelineId: p.id, stageId: p.stages[0].id, source: c.source }); return o.name; }
+      case 'deal.add': { const p = s.pipelines[0], o = s.addOpportunity({ name: `${`${c.firstName} ${c.lastName}`.trim()}${text ? `, ${text}` : ''}`, contactId: c.id, pipelineId: p.id, stageId: p.stages[0].id, source: c.source, monetaryValue: s.products.find((x) => same(x.name, text))?.price }); return o.name; }
       case 'deal.move': { const o = s.opportunities.find((x) => x.contactId === c.id && x.status === 'open'), to = s.pipelines.find((p) => p.id === o?.pipelineId)?.stages.find((x) => same(x.name, text) || x.name.toLowerCase().includes(text.toLowerCase())); if (!o || !to) return 'No deal to move'; s.moveOpportunity(o.id, to.id); return `To ${to.name}`; }
       case 'ticket': return s.addTicket({ title: text || `${c.firstName} ${c.lastName}`, contactId: c.id }).number;
       case 'ai': s.write(c.id, s.answerFor(c.id) ?? `Hi ${c.firstName}, thanks for writing. Somebody gets back to you today.`, { auto: 'AI', draft: true }); return 'Wrote an answer, waits for you';
