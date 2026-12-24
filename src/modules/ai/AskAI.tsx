@@ -81,7 +81,7 @@ function Field({ onAsk, className, short }: { onAsk: (q: string, add?: Added) =>
 }
 
 function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string, add?: Added) => void; onList?: () => void }) {
-  const s = useStore(), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}`), [name, setName] = useState<string | null>(null), save = () => { if (name?.trim()) s.updateAskTalk(talk.id, { title: name.trim() }); setName(null); };
+  const s = useStore(), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}${talk.turns[talk.turns.length - 1]?.busy ?? ''}`), [name, setName] = useState<string | null>(null), save = () => { if (name?.trim()) s.updateAskTalk(talk.id, { title: name.trim() }); setName(null); };
   return (
     <>
       <div className="flex h-12 shrink-0 items-center gap-2 px-5">{onList && <button type="button" aria-label="Show the list" onClick={onList} className="-ml-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}{name === null ? <h2 className="truncate text-sm font-semibold text-ink">{talk.title}</h2> : <input autoFocus aria-label="Name of the chat" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className="field h-8 max-w-[320px]" />}{talk.rev !== undefined && name === null && <Menu label="More for this chat" className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken" face={<MoreHorizontal size={16} />}>{(close) => <><MenuRow onClick={() => { close(); setName(talk.title); }}>Rename</MenuRow><MenuRow bad onClick={() => { close(); s.removeAskTalk(talk.id); }}>Delete</MenuRow></>}</Menu>}</div>
@@ -89,13 +89,16 @@ function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string, add?:
         {talk.turns.map((t, i) => {
           const last = i === talk.turns.length - 1, you = talk.turns[i - 1], q = you?.text ?? '', a = answerOf(talk, t, s);
           if (t.who === 'you') return <div key={t.id} className="animate-in ml-auto w-fit max-w-[80%]">{t.with && <p className="mb-1.5 flex flex-wrap justify-end gap-1.5">{t.with.map((x) => <Chip key={x}>{x}</Chip>)}</p>}<p className="ml-auto w-fit rounded-2xl bg-[#f2f2f3] px-4 py-2.5 text-[15px] leading-6 text-ink">{t.text}</p></div>;
-          return <div key={t.id} data-id={t.id} className="animate-in">{a ? <AskAnswer answer={a} last={last} onAsk={onAsk} onAgain={last ? () => onAsk(q, { who: you?.about, page: you?.page }) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
+          return <div key={t.id} data-id={t.id} className="animate-in">{t.busy !== undefined && !t.deed ? <Busy words={t.busy} /> : a ? <AskAnswer answer={a} last={last} onAsk={onAsk} onAgain={last ? () => onAsk(q, { who: you?.about, page: you?.page }) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} busy={t.busy} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
         })}
       </div></div>
       <div className="px-6 pb-3 pt-1"><Field className="mx-auto max-w-[620px]" onAsk={onAsk} short /></div>
     </>
   );
 }
+
+/** It looks something up, and says where. */
+const Busy = ({ words }: { words: string }) => <p role="status" data-tour="ask.busy" className="flex items-center gap-2.5 text-[15px] leading-6 text-ink-muted"><Stars size={18} className="animate-pulse text-[#6938ef]" />{words}<span aria-hidden className="inline-flex gap-1">{[0, 1, 2].map((i) => <i key={i} className="h-1 w-1 animate-bounce rounded-full bg-[#6938ef]" style={{ animationDelay: `${i * 140}ms` }} />)}</span></p>;
 
 function Templates({ onAsk }: { onAsk: (q: string) => void }) {
   const [group, setGroup] = useState('All'), [q, setQ] = useState(''), l = TEMPLATES.filter((g) => group === 'All' || g.group === group).flatMap((g) => g.ask.map((ask) => ({ ask, group: g.group }))).filter((x) => x.ask.toLowerCase().includes(q.toLowerCase()));

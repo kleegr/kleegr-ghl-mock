@@ -696,7 +696,8 @@ export interface AiUsage { limit: number; used: { name: string; amount: number }
 export interface Go { path: string; focus?: [FocusKind, ID] }
 /** Something the AI wants to do: what, to whom, with which words. It happens when a person says yes. */
 export interface Deed {
-  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent';
+  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent' | 'do';
+  /** For 'do': one of the assistant's commands, carried out on the screen after the yes. */ run?: { name: string; args: Record<string, unknown> };
   title: string; to: ID[]; words?: string; at?: string; until?: string; amount?: number; name?: string; ref?: ID; channel?: Channel; phone?: string;
   /** What "Approve for me" still asks before: messages, money, taking something away. */
   risk: 'message' | 'money' | 'delete' | 'change';
@@ -713,7 +714,7 @@ export interface Answer {
   /** Questions that come next, or what it can do when it didn't understand. */
   next: string[];
 }
-export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[] }
+export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[]; /** Still looking: what it looks into right now. */ busy?: string }
 /** One talk with Ask AI. rev: which visitor it belongs to. from: the ready one it goes on from. */
 export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; rev?: number; from?: ID }
 

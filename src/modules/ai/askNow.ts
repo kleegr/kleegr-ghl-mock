@@ -5,6 +5,7 @@ import { useStore } from '@/store/useStore';
 import { answer } from './ask';
 import { doDeed, readDeed, waits } from './deeds';
 import { labelOf, PAGES } from './askPages';
+import { canAsk, carryOut, counted, look, told } from './askLook';
 import { nameOf, read, type State } from './askRead';
 
 /** What was asked in the days before. The answers are counted when somebody opens them. */
@@ -13,7 +14,7 @@ export const earlier = (): AskTalk[] => EARLIER.map(([q, days, minutes], i) => (
 /** Every talk of this visit, newest first, and then the ones from before. */
 export const talksOf = (s: Pick<State, 'askTalks' | 'demoRevision'>): AskTalk[] => { const mine = s.askTalks.filter((t) => t.rev === s.demoRevision); return [...mine].sort((a, b) => +new Date(b.at) - +new Date(a.at)).concat(earlier().filter((t) => !mine.some((m) => m.from === t.id))); };
 /** An answer from before is counted fresh, out of the question above it. */
-export const answerOf = (t: AskTalk, turn: AskTurn, s: State): Answer | undefined => turn.answer ?? (turn.who === 'ai' && !turn.text && !turn.deed ? answer(t.turns[t.turns.indexOf(turn) - 1]?.text ?? '', s) : undefined);
+export const answerOf = (t: AskTalk, turn: AskTurn, s: State): Answer | undefined => turn.answer ?? (turn.who === 'ai' && !turn.text && !turn.deed && turn.busy === undefined ? answer(t.turns[t.turns.indexOf(turn) - 1]?.text ?? '', s) : undefined);
 
 export interface Asked { talkId: ID; answer?: Answer; waiting?: boolean; say: string }
 /** The words with the customer put in who was added to them: "text that we're late" is "text Klein that we're late". */
@@ -29,16 +30,22 @@ export function askNow(words: string, talkId?: ID, add: Added = {}): Asked {
   const you: Omit<AskTurn, 'id'> = { who: 'you', text: typed, ...(plus.length ? { with: plus, about: add.who, page: add.page } : {}) }, asked = old ? [...old.turns].reverse().find((t) => t.who === 'you') : undefined, before = asked && (asked.about ? withWho(asked.text, nameOf(s, asked.about)) : asked.text), about = old && [...old.turns].reverse().map((t) => t.about ?? t.deed?.to[0] ?? (t.answer?.open?.focus?.[0] === 'contact' ? t.answer.open.focus[1] : undefined)).find(Boolean), order = about && !read(said, s).who ? said.replace(/\b(him|her)\b/i, nameOf(s, about)) : said, shown = old && [...old.turns].reverse().find((t) => t.answer)?.answer, heard = readDeed(order, s, shown?.topic === 'owe' ? shown.table?.rows.map((x) => x.id) : undefined);
   if (s.aiUsage.used.reduce((t, x) => t + x.amount, 0) >= s.aiUsage.limit) { const say = 'The limit for this month is reached, so the AI stopped. Raise it in AI Usage, or wait for the 1st.'; return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: say, go: { path: '/ai/usage' } }]), say }; }
   s.spendAi('Ask AI', 0.02);
-  if (heard?.deed) {
-    if (waits(heard.deed, s.askMode)) return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: '', deed: heard.deed, state: 'waiting' }]), waiting: true, say: `Waits for your yes: ${heard.deed.title}` };
-    const d = doDeed(heard.deed, useStore.getState); return { talkId: useStore.getState().addAskTurns(base, [you, { who: 'ai', text: d.did, deed: heard.deed, state: 'done', go: d.go }]), say: d.did };
-  }
-  if (heard?.problem) return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: heard.problem, picks: heard.picks }]), say: heard.problem };
-  const a = answer(said, s, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics); return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: a.say, answer: a }]), answer: a, say: a.say };
+  const here = (talk?: ID, turn?: ID): Asked => {
+    const n = useStore.getState(), put = (l: Omit<AskTurn, 'id'>): ID => { if (talk && turn) { n.updateAskTurn(talk, turn, { busy: undefined, ...l }); return talk; } return n.addAskTurns(base, [you, l]); };
+    if (heard?.deed) {
+      if (waits(heard.deed, n.askMode)) return { talkId: put({ who: 'ai', text: '', deed: heard.deed, state: 'waiting' }), waiting: true, say: `Waits for your yes: ${heard.deed.title}` };
+      const d = doDeed(heard.deed, useStore.getState); return { talkId: put({ who: 'ai', text: d.did, deed: heard.deed, state: 'done', go: d.go }), say: d.did };
+    }
+    if (heard?.problem) return { talkId: put({ who: 'ai', text: heard.problem, picks: heard.picks }), say: heard.problem };
+    const a = counted(said, n, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics); return { talkId: put({ who: 'ai', text: a.say, answer: a }), answer: a, say: a.say };
+  };
+  if (!canAsk()) return here();
+  const said0 = told(old, s), id = s.addAskTurns(base, [you, { who: 'ai', text: '', busy: 'Looking' }]), turn = useStore.getState().askTalks.find((t) => t.id === id)!.turns.slice(-1)[0].id;
+  void look(id, turn, `${typed}${plus.length ? ` (about ${plus.join(', ')})` : ''}`, said0, () => void here(id, turn)); return { talkId: id, waiting: true, say: '' };
 }
 /** The person pressed yes. words: as he changed them on the card. */
 export function sayYes(talkId: ID, turnId: ID, words?: string): string {
   const s = useStore.getState(), t = s.askTalks.find((x) => x.id === talkId)?.turns.find((x) => x.id === turnId); if (!t?.deed || t.state !== 'waiting') return '';
-  const deed = words !== undefined ? { ...t.deed, words } : t.deed, d = doDeed(deed, useStore.getState); useStore.getState().updateAskTurn(talkId, turnId, { deed, state: 'done', text: d.did, go: d.go }); return d.did;
+  return carryOut(talkId, turnId, words !== undefined ? { ...t.deed, words } : t.deed);
 }
 export const sayNo = (talkId: ID, turnId: ID) => useStore.getState().updateAskTurn(talkId, turnId, { state: 'dropped', text: 'Left it. Nothing was changed.' });
