@@ -56,17 +56,11 @@ export function packVersion(s: StoreState = useStore.getState(), forget: string[
     v: 1, name: s.account.name, kit, color: s.account.color, parts: s.parts.filter((c) => !c.trade), back: [], made: s.made.filter((m) => !m.trade), pins: s.pins.map((x) => x.id), lists, known: s.lists.filter((l) => !isMade(l.id)).map((l) => [l.id, l.many]), boards, rules: s.workflows.filter((w) => isMade(w.id)).slice(-6),
     plan: kit ? undefined : { trade: p.trade.split(/[,;.]/)[0].trim(), color: p.color, work: p.work, services: p.services, products: p.products, board: p.board, calendars: p.calendars, lists: p.lists?.map((l) => ({ ...l, rows: [] })) },
   };
-  v.back = (s.plan.kit ? tradeOuts(kit!) : []).filter((id) => !s.parts.some((c) => c.id === id));
+  v.back = s.brought.map((c) => c.id).filter((id) => !s.parts.some((c) => c.id === id));
   // the ids he got here say when he made them: shorter, and without the hour
   const out = JSON.parse(JSON.stringify(clean({ ...v, name: '' }, no)).replace(/_new_\d+_(\d+)/g, '_new_$1')) as Version; out.name = tidy(v.name, []) || 'My business';
   for (const less of ['rules', 'boards'] as const) if (JSON.stringify(out).length > 24_000) delete out[less]; return out;
 }
-/** What a ready trade leaves out by itself. */
-let outs: [string, ID[]] | undefined;
-const tradeOuts = (kit: string): ID[] => (outs?.[0] === kit ? outs[1] : []);
-/** Remembered when a trade opens, so that later it's known what he put back. */
-useStore.subscribe((s, was) => { if (s.visitor !== was.visitor || s.plan.kit !== was.plan.kit) { const k = industryOf(s.plan.kit)?.key; outs = k ? [k, s.parts.filter((c) => c.trade).map((c) => c.id)] : undefined; } });
-
 export const isVersion = (x: unknown): x is Version => { const v = x as Version; return !!v && v.v === 1 && typeof v.name === 'string' && [v.parts, v.back, v.made, v.pins, v.lists, v.known].every(Array.isArray) && (!!v.kit || !!v.plan); };
 
 /** The whole system becomes that version, clean, as if he had just built it. */

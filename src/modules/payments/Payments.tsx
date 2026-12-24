@@ -87,14 +87,14 @@ export function Payments() {
   const record = (kind: BillKind, id: ID) => ({ id, narrow, onBack: back, onOpen: (x: ID) => open(kind, x), onSend: () => setSending({ kind, id }), onPhone: () => setPhone({ kind, id }) });
 
   return (
-    <div data-tour="payments.page" className={cx('min-h-full', shown && 'bg-surface-sunken', narrow && 'md:pr-[392px]')}>
+    <div data-tour="payments.page" className={cx(shown && 'form' in shown ? 'h-full' : 'min-h-full', shown && 'bg-surface-sunken', narrow && 'md:pr-[392px]')}>
       {shown && 'form' in shown ? <BillForm key={JSON.stringify(shown.form)} start={shown.form} onClose={() => { const f = shown.form; if (f.id) open(f.kind, f.id); else if (f.from) open('estimate', f.from); else if (f.paper) open('paper', f.paper); else back(); }} onSaved={saved} />
         : shown && 'paper' in shown ? <PaperForm key={shown.paper.id ?? 'new'} id={shown.paper.id} onClose={() => (shown.paper.id ? open('paper', shown.paper.id) : back())} onSaved={(id, send) => saved('paper', id, send)} />
         : shown && 'record' in shown && there ? (
           shown.record === 'invoice' ? <InvoiceRecord key={shown.id} {...record('invoice', shown.id)} onEdit={() => { setPhone(null); setShown({ form: { kind: 'invoice', id: shown.id } }); }} onPay={() => setPaying(shown.id)} />
           : shown.record === 'estimate' ? <EstimateRecord key={shown.id} {...record('estimate', shown.id)} onEdit={() => { setPhone(null); setShown({ form: { kind: 'estimate', id: shown.id } }); }} onInvoice={(id) => open('invoice', id)} onParts={() => { setPhone(null); setShown({ form: { kind: 'invoice', from: shown.id, parts: true } }); }} />
           : <PaperRecord key={shown.id} {...record('paper', shown.id)} onEdit={() => { setPhone(null); setShown({ paper: { id: shown.id } }); }} onInvoice={() => { setPhone(null); setShown({ form: { kind: 'invoice', paper: shown.id } }); }} />)
-        : tab === 'estimates' ? <EstimatesPage {...row('estimate')} onNew={() => setShown({ form: { kind: 'estimate' } })} onEdit={(id) => setShown({ form: { kind: 'estimate', id } })} onInvoice={(id) => open('invoice', id)} />
+        : tab === 'estimates' ? <EstimatesPage {...row('estimate')} onNew={() => setShown({ form: { kind: 'estimate' } })} onEdit={(id) => setShown({ form: { kind: 'estimate', id } })} onInvoice={(id) => open('invoice', id)} onSettings={() => setTab('settings')} />
         : tab === 'documents' ? <PapersPage {...row('paper')} onNew={() => setShown({ paper: {} })} onEdit={(id) => setShown({ paper: { id } })} onSettings={() => setTab('settings')} />
         : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} />
         : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />

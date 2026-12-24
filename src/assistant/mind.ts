@@ -1,5 +1,6 @@
 import { dayName, clock } from './time';
 import { fullName } from './people';
+import { PEOPLE } from '@/data/people';
 import type { Command, Store } from './types';
 
 /* What the working brain gets to see, and how its answer is read. It answers in lines, so the hand starts on the first one while the rest is still coming. What it and the voice are told lies on the server, not in here. */
@@ -86,20 +87,21 @@ export function honest(s: string, known: string): boolean {
 }
 
 /** The second question to the AI, beside the talk: his whole office, made up out of what he said. */
-const FIRST = ['Star', 'Main Street', 'Hudson', 'Royal', 'Prime', 'Golden', 'Valley', 'City', 'Express', 'Ridge', 'First Class', 'Diamond'];
+const FIRST = ['Star', 'Main Street', 'Hudson', 'Royal', 'Prime', 'Golden', 'Valley', 'City', 'Express', 'Ridge', 'First Class', 'Diamond', 'Riverside', 'Bright', 'Heritage'];
+const three = () => { const i = Math.floor(Math.random() * FIRST.length); return [0, 4, 9].map((x) => FIRST[(i + x) % FIRST.length]).join(', '); };
 export const make = (biz: string, does: string, notes: string[], steps: number) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
 The business: ${biz || 'no name yet'}. What it does, in the owner's own words: "${does}".${notes.length ? ' He also said: ' + notes.join('; ') + '.' : ''}
 Every line below belongs to this trade and to no other one: what's sold, what's asked, the steps, the list, the questions. A car service drives people, it doesn't repair anything; a school has students and parents, a store has orders and shelves.
 Around New York, many customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices as they really are in this trade, for one usual sale, never 0. No percent, no real companies, no phone numbers, nothing on Friday afternoon or Saturday, nothing sad like a funeral or an illness, nothing not fit for a child.
 Answer only with these lines, in this order, no other words:
 TRADE: who comes to this business, what they pay for, and what he has to keep track of every day        (1 line, at most 30 words)
-${biz ? '' : `NAME: ${FIRST[Math.floor(Math.random() * FIRST.length)]} and one or two words that say this trade        (1 line)\n`}SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
+${biz ? '' : `NAME: a name such a business around here could have, two or three words. Start it with the one that fits best: ${three()}        (1 line)\n`}SERVICE: what he sells or does | price in dollars, only the number        (6 lines)
 BOARD: one word for what goes over his board: Orders, Rides, Students, Rentals, Cases, whatever fits        (1 line)
 CALENDAR: a kind of appointment he has, two or three words        (2 or 3 lines)
 STEP: a step it goes through here, in his words, one to three words, no comma        (${steps} lines, first the new ones. The second last is where it's won and finished, the last where it's lost, in his words)
-JOB: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at        (10 lines)
+JOB: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at        (10 lines. The customers are, line by line: ${[...Array(10).keys()].map((i) => PEOPLE[i * 2 + 1].join(' ')).join(', ')})
 OWN: the one list only this trade keeps, what its owner looks at first in the morning. Four parts with | between: many | one | what the first column is called | the other columns, each as name = kind, with ; between        (1 line. The other columns are 4 or 5: first "Customer = customer", last where it stands, with the choices and / between them. Kinds: customer, date, money, number, text, or choices. Not the same word as the board)
-ROW: one line of that list: first which one it is, in words, then the values of the other columns in their order, with | between        (9 lines, each really different. Customer: a number from 1 to 20. Date: how many days from today, only the number, like 0, 3, 12 or -2)
+ROW: one line of that list: first which one it is, in words, then the values of the other columns in their order, with | between        (9 lines, each really different. Customer: the number of one of them: ${PEOPLE.slice(1, 21).map((x, i) => `${i + 1} ${x.join(' ')}`).join(', ')}. What stands there fits the name: Angela, Tom, Carlos, Linda, Kevin, Maria and James have no Shabbos, bar mitzvah or kiddush. Date: how many days from today, only the number, like 0, 3, 12 or -2)
 For a boat rental these two would be:
 OWN: Boats out | Boat | Boat | Customer = customer; Back on = date; People = number; Deposit = money; Stands at = Booked/On the water/Back/Late
 ROW: Blue pontoon, 10 seats | 4 | 2 | 8 | 200 | Booked

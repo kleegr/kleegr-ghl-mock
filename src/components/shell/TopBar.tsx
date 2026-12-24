@@ -58,7 +58,7 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
 /** CRM > Contacts > Smart Lists. It says where you are and is the way to the places beside it. */
 function Path() {
   const { pathname } = useLocation();
-  const page = useShell((s) => s.page);
+  const page = useShell((s) => s.page), tiny = useShell((s) => s.tiny);
   const { groups, settings } = useMenu();
   const go = useGo();
   const all = [...groups, settings];
@@ -80,8 +80,8 @@ function Path() {
 
   return (
     <nav aria-label="Where you are" className="flex min-w-0 items-center gap-1.5">
-      {steps.map((step, i) => (
-        <span key={i} className={cx('flex items-center gap-1.5', i === steps.length - 1 ? 'min-w-0' : 'shrink-0')}>
+      {(tiny ? steps.slice(-1) : steps).map((step, i) => (
+        <span key={i} className={cx('flex items-center gap-1.5', tiny || i === steps.length - 1 ? 'min-w-0' : 'shrink-0')}>
           {i > 0 && <ChevronRight size={13} className="shrink-0 text-ink-subtle" />}{step}
         </span>
       ))}

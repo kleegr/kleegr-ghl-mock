@@ -13,6 +13,7 @@ import { templates } from '@/data/industries/templates';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import type { Talk } from '@/assistant/talk';
+import { PATH, useHome } from '@/modules/mine';
 
 const CSS = `
 html.kl-row{--kl-top:60px}html.kl-row.kl-tall{--kl-top:122px}
@@ -37,7 +38,8 @@ export function pickBusiness(key: string): void {
 const isTall = () => innerHeight > innerWidth * 1.3;
 export function Row() {
   const { pathname } = useLocation(), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
-  const list = templates(), off = pathname === '/free-demo', on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;
+  const list = templates(), home = useHome((s) => !!s.version), off = home || pathname === '/free-demo' || pathname === PATH,      // at home it's his own business, not a choice of sixteen
+    on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;
   useLayoutEffect(() => {
     if (!document.getElementById('kl-row-css')) { const s = document.createElement('style'); s.id = 'kl-row-css'; s.textContent = CSS; document.head.append(s); }
     const size = () => { const t = isTall(); setTall(t); document.documentElement.classList.toggle('kl-tall', t); }; size(); addEventListener('resize', size); return () => removeEventListener('resize', size);

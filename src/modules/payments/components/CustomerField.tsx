@@ -8,12 +8,12 @@ import { cx } from '@/utils';
 import { nameOf } from '../lib/words';
 import { FIELD, Label } from './parts';
 
-export function CustomerField({ value, onChange }: { value: ID; onChange: (id: ID) => void }) {
+export function CustomerField({ value, onChange, onPicked }: { value: ID; onChange: (id: ID) => void; /** somebody was chosen out of the list */ onPicked?: () => void }) {
   const contacts = useStore((s) => s.contacts), add = useStore((s) => s.addContact), name = value ? nameOf(contacts, value) : '', [words, setWords] = useState(name), [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null);
   useEffect(() => setWords(name), [name]);
   useEffect(() => { if (!open) return; const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setWords(name); } }; document.addEventListener('mousedown', away); return () => document.removeEventListener('mousedown', away); }, [open, name]);
   const q = words.trim().toLowerCase(), fit = (q && q !== name.toLowerCase() ? contacts.filter((c) => `${c.firstName} ${c.lastName} ${c.phone} ${c.email}`.toLowerCase().includes(q)) : contacts).slice(0, 6), same = contacts.find((c) => `${c.firstName} ${c.lastName}`.trim().toLowerCase() === q);
-  const pick = (id: ID) => { onChange(id); setWords(nameOf(useStore.getState().contacts, id)); setOpen(false); };
+  const pick = (id: ID) => { onChange(id); setWords(nameOf(useStore.getState().contacts, id)); setOpen(false); onPicked?.(); };
   const type = (v: string) => { setWords(v); setOpen(true); const hit = contacts.find((c) => `${c.firstName} ${c.lastName}`.trim().toLowerCase() === v.trim().toLowerCase()); onChange(hit?.id ?? ''); };
   const anew = () => { const w = words.trim().split(/\s+/); pick(add({ firstName: w.length > 1 ? w.slice(0, -1).join(' ') : '', lastName: w[w.length - 1], email: '', phone: '', source: 'Added by hand', tags: ['new'] }).id); };
   return (

@@ -33,7 +33,7 @@ export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onP
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined }} />}
+        main={<Sheet account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined, stampAt: e.acceptedAt ?? e.declinedAt }} />}
         side={<>
           <Box title="Answer" right={<Pill state={estimateState(e)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink">{cash(e.total)}</p>
