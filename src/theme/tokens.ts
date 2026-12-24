@@ -80,9 +80,8 @@ export const kleegrTheme: ThemeTokens = {
     'banner-accent': '0 185 217', // #00b9d9 — live cyan wedge
   },
   fonts: {
-    // Neutral geometric sans pairing the wordmark's clean lowercase forms.
-    sans: "'Plus Jakarta Sans'",
-    display: "'Plus Jakarta Sans'",
+    sans: "'Inter'",
+    display: "'Inter'",
   },
 };
 

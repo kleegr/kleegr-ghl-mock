@@ -1,13 +1,34 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig({
-  plugins: [react()],
+/**
+ * `npm run build:page` makes plain files that run inside another page: one script,
+ * one style sheet, the letters inside it, relative addresses, nothing from outside.
+ */
+const plainFiles = (): Plugin => ({
+  name: 'plain-files',
+  enforce: 'post',
+  transformIndexHtml: (html) =>
+    html
+      .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, '<script defer src="$1"></script>')
+      .replace(/ crossorigin(?=[ >])/g, ''),
+});
+
+export default defineConfig(({ mode }) => ({
+  base: mode === 'page' ? './' : '/',
+  plugins: [react(), ...(mode === 'page' ? [plainFiles()] : [])],
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
-  build: {
+  build: mode === 'page' ? {
+    outDir: 'dist-page',
+    assetsInlineLimit: 400_000,
+    cssCodeSplit: false,
+    modulePreload: false,
+    chunkSizeWarningLimit: 4000,
+    rollupOptions: { output: { format: 'iife', inlineDynamicImports: true, entryFileNames: 'app.js', assetFileNames: 'app[extname]' } },
+  } : {
     // Split the single ~1.1 MB bundle into cacheable vendor chunks so the
     // initial download is smaller and the 500 kB chunk warning goes away.
     rollupOptions: {
@@ -33,4 +54,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

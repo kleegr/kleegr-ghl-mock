@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+/* Letters stand in the files: a private page can't load any from outside. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/Inter-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('./assets/fonts/Inter-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/Inter-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/Inter-Bold.ttf') format('truetype'); }
 
 @tailwind base;
 @tailwind components;
@@ -30,8 +34,8 @@
   --ai-soft: 237 233 254;
   --banner: 5 47 111;
   --banner-accent: 0 185 217;
-  --font-sans: 'Plus Jakarta Sans';
-  --font-display: 'Plus Jakarta Sans';
+  --font-sans: 'Inter';
+  --font-display: 'Inter';
 }
 
 html, body, #root { height: 100%; }

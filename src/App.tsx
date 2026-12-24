@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppShell } from '@/components/shell/AppShell';
 import { Dashboard } from '@/modules/dashboard/Dashboard';
 import { Conversations } from '@/modules/conversations/Conversations';
@@ -27,9 +27,12 @@ import { Memberships } from '@/modules/memberships/Memberships';
 import { MobileApp } from '@/modules/mobile/MobileApp';
 import { Placeholder } from '@/modules/placeholder/Placeholder';
 
+/** Inside another page the address can't change, so the router keeps it to itself there. */
+const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <Router>
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
@@ -72,6 +75,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </Router>
   );
 }

@@ -14,7 +14,7 @@ import { cx } from '@/utils';
  * leaves a broken logo if the remote storage URL changes or is unreachable.
  * Collapsed rail uses the square mark (public/kleegr-mark-white.svg).
  */
-const KLEEGR_WORDMARK = '/kleegr-logo.svg';
+const KLEEGR_WORDMARK = `${import.meta.env.BASE_URL}kleegr-logo.svg`;
 
 /** Single demo sub-account. The live portal can list many locations; the demo
  *  intentionally surfaces only the current one so the switcher stays clean. */
@@ -67,7 +67,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       >
         {collapsed ? (
           <img
-            src="/kleegr-mark-white.svg"
+            src={`${import.meta.env.BASE_URL}kleegr-mark-white.svg`}
             alt="Kleegr"
             className="h-6 w-6 select-none"
             draggable={false}
@@ -81,7 +81,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             onError={(e) => {
               // Fall back to the in-repo square mark if the wordmark fails.
               e.currentTarget.onerror = null;
-              e.currentTarget.src = '/kleegr-mark-white.svg';
+              e.currentTarget.src = `${import.meta.env.BASE_URL}kleegr-mark-white.svg`;
             }}
           />
         )}

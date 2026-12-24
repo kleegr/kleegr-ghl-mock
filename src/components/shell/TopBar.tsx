@@ -145,7 +145,7 @@ export function TopBar({ onOpenMobileNav }: TopBarProps) {
         >
           <Menu size={19} />
         </button>
-        <img src="/kleegr-logo.svg" alt="Kleegr" className="ml-2 h-5 w-auto lg:hidden" />
+        <img src={`${import.meta.env.BASE_URL}kleegr-logo.svg`} alt="Kleegr" className="ml-2 h-5 w-auto lg:hidden" />
 
         <span className="ml-3 hidden rounded-[3px] border border-white/15 bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-white/65 lg:inline">
           Demo

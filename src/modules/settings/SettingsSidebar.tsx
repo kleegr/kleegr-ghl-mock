@@ -96,7 +96,7 @@ export function SettingsSidebar({ onNavigate }: SettingsSidebarProps) {
       data-tour="settings.nav"
     >
       <div className="flex h-16 shrink-0 items-center px-3.5">
-        <img src="/kleegr-logo.svg" alt="Kleegr" className="h-[27px] w-auto max-w-[128px] select-none object-contain object-left" draggable={false}/>
+        <img src={`${import.meta.env.BASE_URL}kleegr-logo.svg`} alt="Kleegr" className="h-[27px] w-auto max-w-[128px] select-none object-contain object-left" draggable={false}/>
       </div>
 
       <div className="shrink-0 space-y-1.5 px-2 pb-2.5">
