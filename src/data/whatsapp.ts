@@ -87,7 +87,7 @@ export function withWhatsApp(d: DemoData, kit = ''): DemoData {
   const deal = d.opportunities.find((o) => o.status === 'won' && about(o.name) && d.contacts.some((c) => c.id === o.contactId && c.lastName)) ?? d.opportunities.find((o) => o.status === 'won'), with_ = deal && d.contacts.find((c) => c.id === deal.contactId);
   if (deal && with_ && staff.length > 2) {
     const a = staff[2], b = staff[3] ?? staff[1], his = `${with_.firstName} ${with_.lastName}`;
-    chat({ group: { name: about(deal.name) && deal.name.length < 34 ? deal.name : `${with_.lastName}, ${low(deal.name).slice(0, 26)}`, members: [his, office.name, a.name, b.name], about: 'Everybody who has to know, in one place.' }, key: 'group_2' }, [
+    chat({ group: { name: about(deal.name) && deal.name.length < 34 ? deal.name : `${with_.lastName}, ${low(about(deal.name) || deal.name).split(' ').slice(0, 3).join(' ')}`, members: [his, office.name, a.name, b.name], about: 'Everybody who has to know, in one place.' }, key: 'group_2' }, [
       { me: true, by: office.id, words: `Good morning ${with_.firstName}! In this group you have everybody who takes care of you. Write here, and the right one answers.` }, { from: his, words: 'Very nice, thank you' }, { from: a.name, words: 'Hi! If you need anything, I\'m right here' }, { from: his, words: 'So I don\'t have to look for four phone numbers any more?' }, { from: b.name, words: 'No, only this group 😊', face: '👍' }, { me: true, by: office.id, words: 'Exactly.', face: '❤️' },
     ], now > at(today, 640) ? at(today, 556) : weekday(at(addDays(today, -1), 556)));
   }
