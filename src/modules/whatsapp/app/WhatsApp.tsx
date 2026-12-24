@@ -38,7 +38,7 @@ export function WhatsApp() {
         <div className={cx('flex h-full min-h-0', wide ? 'flex-row' : 'flex-col-reverse')}>
           {(wide || tab !== 'chats' || !chat) && <nav role="tablist" aria-label="WhatsApp" className={cx('flex shrink-0 bg-white', wide ? 'w-[72px] flex-col gap-1 border-r border-black/[.08] pt-2' : 'border-t border-black/[.06]')}>{TABS.map(([id, label, I]) => bar(id, label, I))}</nav>}
           <div className="flex min-h-0 min-w-0 flex-1">
-            {tab === 'updates' ? <div className="min-w-0 flex-1"><Statuses /></div> : tab === 'calls' ? <><div className={cx('min-w-0', wide ? 'w-[min(400px,42%)] shrink-0 border-r border-black/[.08]' : 'flex-1')}><Calls /></div>{wide && <Nothing icon={<Phone size={34} />} title="Call anyone on WhatsApp" text="The call lies over the page like a small card. You go on writing while you talk." />}</> : (
+            {tab === 'updates' ? <div className="min-w-0 flex-1"><Statuses /></div> : tab === 'calls' ? <><div className={cx('min-w-0', wide ? 'w-[min(400px,42%)] shrink-0 border-r border-black/[.08]' : 'flex-1')}><Calls /></div>{wide && <Nothing icon={<Phone size={34} />} title="Call anyone on WhatsApp" text="The call stays on top as a small card, so you can keep writing while you talk." />}</> : (
               <>
                 {(wide || !chat) && <div className={cx('min-w-0', wide ? 'w-[min(400px,42%)] shrink-0 border-r border-black/[.08]' : 'flex-1')}><ChatList /></div>}
                 {chat ? <div className={cx('relative min-w-0 flex-1', side && !beside && 'hidden')}>{chat}</div> : wide && <Start />}

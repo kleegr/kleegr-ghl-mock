@@ -35,6 +35,8 @@ interface LiveState {
   beside: number;
   /** The watching page shows the phone itself: then none stands over the page. */
   stage: boolean;
+  /** The owner's own phone is out too, with his assistant on WhatsApp (modules/whatsapp/app/OwnPhone.tsx). */
+  own: boolean;
   /** On that page only this one answers, and whoever is asked there. Days go by on it, and everybody else's texts would crowd the room. */
   star?: ID;
   /** While the days fly by. */
@@ -49,7 +51,7 @@ interface LiveState {
   closeCrowd: () => void;
 }
 export const useLive = create<LiveState>((set) => ({
-  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, story: {}, stage: false, beside: 0,
+  phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, story: {}, stage: false, own: false, beside: 0,
   setStory: (contactId, status) => set((s) => ({ story: { ...s.story, [contactId]: status } })),
   show: (contactId, app) => set((s) => ({ phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
   hide: () => set({ phone: null, mine: null }),
@@ -121,7 +123,8 @@ function arrives(m: Message) {
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
   if (mine) return; if (crowd) return crowdAnswers(id, m, crowd); if (m.auto && live.crowd?.ids.includes(id) && !live.crowd.taken) return;
   const p = personOf(c), all = talkWith(id).filter((x) => !x.event && x.channel !== 'call'), said = all.filter((x) => x.direction === 'inbound').map((x) => x.body), sinceUs = all.filter((x) => x.direction === 'outbound' && x.auto).length; if (m.auto && sinceUs > 14) return;
-  const a = answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) return;
+  if (m.forwarded) { later(id, read + 1200, () => { if (still(m)) S().react(m.id, '👍', id); }); return; }
+  const a = answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) { if (m.channel === 'whatsapp') later(id, read + 1100, () => { if (still(m)) S().react(m.id, /thank|mazel|wonderful|love/i.test(m.body) ? '❤️' : '👍', id); }); return; }
   const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
   const says = () => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); if (/^sends the new/.test(a.about)) sendsPaper(id, m.channel, 2600); } }); }); };
   if (a.deed && a.deed.do !== 'confirm') {
@@ -189,7 +192,7 @@ export const awake = () => !!running;
 export function start(): () => void {
   if (running) return running; let rev = S().demoRevision;
   const off = useStore.subscribe((s, was) => {
-    if (s.demoRevision !== rev || (s.plan !== was.plan && s.plan.kit !== was.plan.kit)) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ phone: null, mine: null, typing: {}, sheet: {}, crowd: null, story: {}, small: false }); return; }
+    if (s.demoRevision !== rev || (s.plan !== was.plan && s.plan.kit !== was.plan.kit)) { rev = s.demoRevision; [...jobs.keys()].forEach(drop); handled.clear(); asked.clear(); useLive.setState({ own: false, phone: null, mine: null, typing: {}, sheet: {}, crowd: null, story: {}, small: false }); return; }
     if (s.messages === was.messages) return; const old = was.messages.length > 0 ? was.messages[was.messages.length - 1]?.id : '';
     for (let i = s.messages.length - 1; i >= 0 && (s.messages[i].id !== old || s.messages.length === was.messages.length); i--) { const m = s.messages[i]; if (s.messages.length - i > 60) break; if (m.direction === 'inbound' && !m.event && isMade(m.id)) setTimeout(() => tellAll(m), 0); if (m.direction !== 'outbound' || m.event || m.draft || m.channel === 'call' || !isMade(m.id) || handled.has(m.id)) continue; handled.add(m.id); setTimeout(() => still(m) && arrives(S().messages.find((x) => x.id === m.id)!), 0); }
     const at = L().phone; if (at && !s.contacts.some((c) => c.id === at.contactId)) L().hide();

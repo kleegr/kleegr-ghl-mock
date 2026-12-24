@@ -33,7 +33,7 @@ export function Box({ value, onValue, onSend, onVoice, onDeaf, attach, above, pl
       {above && <div className="relative ml-1 mr-[62px] -mb-[26px] rounded-t-[22px] bg-white pb-[28px] pt-1 shadow-[0_1px_0.5px_rgba(11,20,26,.13)]">{above}</div>}
       {live && !live.locked && <div className="pointer-events-none absolute bottom-[74px] right-3 flex h-[92px] w-12 flex-col items-center justify-between rounded-full bg-white py-3 text-[#54656f] shadow-[0_2px_10px_rgba(11,20,26,.2)] md:right-5" style={{ transform: `translateY(${live.dy * 0.4}px)` }}><Ico d="lock" size={20} /><Ico d="down" className="rotate-180 animate-pulse" /></div>}
       {live && live.words && <div className="pointer-events-none absolute inset-x-3 bottom-full mb-1 flex justify-center"><p className="max-w-[640px] rounded-2xl bg-[#111b21]/90 px-4 py-2 text-center text-[16px] leading-[22px] text-white">{live.words}</p></div>}
-      <div className="flex items-end gap-1.5">
+      <div className="relative flex items-end gap-1.5">
         {live ? (
           <div className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-[24px] bg-white pl-3 pr-3 shadow-[0_1px_0.5px_rgba(11,20,26,.13)]">
             {live.locked ? <Round label="Throw it away" onClick={() => void end(false)}><Ico d="trash" /></Round> : <span className="animate-pulse text-[#ea0038]"><Ico d="mic" size={22} /></span>}

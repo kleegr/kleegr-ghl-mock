@@ -6,6 +6,7 @@ import { Problem, type Command, type Ctx, type Target } from '../types';
 export const PLACES: [path: string, name: string, words: RegExp][] = [
   ['/', 'Dashboard', /\b(dashboard|start page|overview|main page|home)\b/],
   ['/whatsapp-status', 'WhatsApp Status', /\b(whats ?app status\w*|status planner|statuses)\b/],
+  ['/whatsapp', 'WhatsApp', /\bwhats ?apps?\b(?! (status|text|message))/],
   ['/conversations', 'Conversations', /\b(conversations?|inbox|messages?|texts?|chats?|whatsapps?|emails?|who('s| is) waiting)\b/],
   ['/calendars', 'Calendars', /\b(calendars?|appointments?|schedule|bookings?|free (time|on|at)|week|slots?)\b/],
   ['/contacts', 'Contacts', /\b(contacts?|customers?|clients?|people|patients|tenants|students)\b/],

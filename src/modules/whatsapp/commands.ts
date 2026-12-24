@@ -8,6 +8,7 @@ import { weekday } from '@/data/hours';
 import type { WaStatus } from '@/types';
 import { bestTime, hourName } from './insight';
 import { DAYS } from './bits';
+import { commands as app } from './app/commands';
 
 const str = (v: unknown) => String(v ?? '').trim(), WORDS: Record<string, string> = { green: '#0f9d78', teal: '#128c7e', blue: '#2563eb', purple: '#6d28d9', pink: '#be185d', red: '#dc2626', orange: '#ea580c', yellow: '#d97706', gray: '#475569', grey: '#475569', black: '#111827' };
 const people = (c: Ctx, s: WaStatus) => canSee(s, c.store().contacts, c.store().phoneRules.neverShow).length;
@@ -20,6 +21,7 @@ function time(words: string): number | undefined {
 }
 
 export const commands: Command[] = [
+  ...app,
   { name: 'status.post', does: 'posts a WhatsApp Status to everybody who saved his number, now, later or every week by itself. He sees it open on a customer\'s phone, who looks, and somebody answers. Good for a special, a new product, two open places', needs: { words: 'what stands on it, short, the way he\'d say it', 'when?': 'now, or a day and an hour in his words, or "queue" for the next posting time', 'repeat?': 'day, week or month', 'to?': 'a tag; none means everybody', 'tag?': 'everybody who opens it gets this tag', 'color?': '' }, screen: '/whatsapp-status',
     async run(a, c) {
       const words = str(a.words); if (!words) throw new Problem('What should stand on it?'); const s = c.store(), rep = str(a.repeat).toLowerCase(), every = /day|dai/.test(rep) ? 'day' as const : /month/.test(rep) ? 'month' as const : rep ? 'week' as const : undefined, tag = str(a.to).toLowerCase(), has = tag && !/every(body|one)|all/.test(tag) ? [...new Set(s.contacts.flatMap((x) => x.tags))].find((t) => t.toLowerCase() === tag || t.toLowerCase().includes(tag)) : undefined; if (tag && !/every(body|one)|all/.test(tag) && !has) throw new Problem(`There's no tag "${str(a.to)}". Should everybody see it?`, { name: 'status.post', args: { ...a, to: '' } });

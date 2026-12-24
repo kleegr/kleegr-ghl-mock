@@ -104,8 +104,9 @@ export function useSpot() { const root = useContext(Box); return (x: number, y: 
 export interface Item { label: string; icon?: React.ReactNode; bad?: boolean; line?: boolean; on: () => void }
 /** A menu at the finger. It stays inside the app. */
 export function Float({ at, onClose, top, items, label, wide }: { at: { x: number; y: number }; onClose: () => void; top?: React.ReactNode; items: Item[]; label: string; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null), [p, setP] = useState<{ left: number; top: number; max?: number } | null>(null);
-  useLayoutEffect(() => { const e = ref.current, box = e?.offsetParent as HTMLElement | null; if (!e || !box) return; const W = box.offsetWidth, H = box.offsetHeight, w = e.offsetWidth, h = e.offsetHeight; setP({ left: Math.max(8, Math.min(at.x, W - w - 8)), top: Math.max(8, Math.min(at.y, H - h - 8)), max: H - 16 }); }, [at.x, at.y, items.length]);
+  const ref = useRef<HTMLDivElement>(null), spot = useSpot(), [p, setP] = useState<{ left: number; top: number; max?: number } | null>(null);
+  // the finger is measured from the corner of the app, the menu lies in a part of it
+  useLayoutEffect(() => { const e = ref.current, box = e?.offsetParent as HTMLElement | null; if (!e || !box) return; const r = box.getBoundingClientRect(), o = spot(r.left, r.top), W = box.offsetWidth, H = box.offsetHeight, w = e.offsetWidth, h = e.offsetHeight; setP({ left: Math.max(8, Math.min(at.x - o.x, W - w - 8)), top: Math.max(8, Math.min(at.y - o.y, H - h - 8)), max: H - 16 }); }, [at.x, at.y, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
   return (
     <div className="absolute inset-0 z-50" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
