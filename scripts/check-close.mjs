@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Signing up: what somebody typed about himself survives any tap. It goes when he closes it, when the screen starts over, or when he's gone. */
-import { ok, end } from './lib/load.mjs';
+import { load, ok, end } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
 
 Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
@@ -46,4 +46,7 @@ await open(); await write({ ...him, step: 'booked', at: new Date().toISOString()
 ok('booked and back to Kleegr: nothing of him stays', !v().name && v().step === 'ways', JSON.stringify(v()));
 await open(); await write(him); await open(); await p.wait(60); const real = Date.now; Date.now = () => real() + 61_000; await p.wait(1300);
 ok('nobody touched it for a minute: gone', !v().name, JSON.stringify(v())); Date.now = real;
+// the made-up clock runs a day ahead (an automation showed tomorrow): what he typed stays, and the offer goes by the real day
+{ const { valid, setClock } = await load(`export { valid } from './src/modules/close/offer.ts'; export { setClock } from './src/data/clock.ts';`), was = valid(); await open(); await write(him); await open(); await p.wait(60); await p.do(() => S().moveClock(Date.now() + 864e5 * 2)); await p.wait(1300);
+  ok('the made-up days go on: his name stays', v().name === him.name, JSON.stringify(v())); setClock(+new Date('2026-12-30T12:00:00-05:00')); ok('and the offer goes by the real day', valid() === was && /tomorrow/.test(valid(+new Date('2026-12-30T12:00:00-05:00'))), `${was} / ${valid()}`); setClock(); await p.do(() => S().resetDemo()); await p.wait(60); }
 end('signing up keeps what he typed');

@@ -3,15 +3,16 @@
  * business, the AI goes on, and when he comes back it stands there, on the step where he was. It's gone when he presses Close or Done, when
  * the screen starts over, or when nobody touched anything for a minute (`stays` below; CloseDoor in Close.tsx calls it).
  */
+import { realNow } from '@/data/clock';
 import { create } from 'zustand';
 
 export interface Typed { name: string; phone: string; email: string; to: string; by: 'text' | 'email'; /** Where his own Kleegr goes. */ home: string; workers: string; trade: string; system: string; at: string }
 export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent' | 'home';
 const empty: Typed = { name: '', phone: '', email: '', to: '', by: 'text', home: '', workers: '', trade: '', system: '', at: '' };
 export const useClose = create<Typed & { step: Step; touched: number; /** Somebody asked for the page just now. */ wanted: number; /** He was here before and went to look at something. */ back: boolean; /** The trade that stands there because his Kleegr is that business. */ auto: string; put: (p: Partial<Typed & { step: Step; wanted: number; back: boolean; auto: string }>) => void; clear: () => void }>()((set) => ({
-  ...empty, step: 'ways', touched: Date.now(), wanted: 0, back: false, auto: '',
-  put: (p) => set({ ...p, touched: Date.now() }),
-  clear: () => set({ ...empty, step: 'ways', touched: Date.now(), back: false, auto: '' }),
+  ...empty, step: 'ways', touched: realNow(), wanted: 0, back: false, auto: '',
+  put: (p) => set({ ...p, touched: realNow() }),
+  clear: () => set({ ...empty, step: 'ways', touched: realNow(), back: false, auto: '' }),
 }));
 
 export const digits = (v: string) => v.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);

@@ -1,4 +1,5 @@
 /** The close: a free demo with Kleegr itself. Three ways side by side. The only page here that really sends something. */
+import { realNow } from '@/data/clock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Hand, Home, Loader2, QrCode as Qr, Send, X } from 'lucide-react';
@@ -31,10 +32,10 @@ const notOut = (why: string | undefined, by: 'text' | 'email') => (why === 'sent
 export function CloseDoor() { const wanted = useClose((s) => s.wanted), go = useNavigate(), at = useLocation(), seen = useRef(0); useEffect(() => { if (wanted && wanted !== seen.current) { seen.current = wanted; if (framed()) useFrame.setState({ signs: wanted > 0 }); else if (wanted < 0) { if (at.pathname === PATH) go('/', { replace: true }); } else if (at.pathname !== PATH) go(PATH); } }, [wanted, at.pathname, go]); useEffect(stays, []); return null; }
 /** Nothing of him stays when the screen starts over or plays by itself, or when nobody touched it for a minute. Another business isn't a new visitor: that one is his. */
 function stays() {
-  let last = Date.now(); const forget = () => useClose.getState().clear(), touch = (e: Event) => { if (e.isTrusted) last = Date.now(); }, on = ['pointerdown', 'keydown'] as const; on.forEach((n) => addEventListener(n, touch, true));
+  let last = realNow(); const forget = () => useClose.getState().clear(), touch = (e: Event) => { if (e.isTrusted) last = realNow(); }, on = ['pointerdown', 'keydown'] as const; on.forEach((n) => addEventListener(n, touch, true));
   const talks = () => { const t = (window as unknown as { klTalk?: { get(): { state: string } } }).klTalk; return !!t && t.get().state !== 'rest'; };
   const a = useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision && s.plan === HOME_PLAN) forget(); }), b = useShow.subscribe((s, was) => { if (s.mode === 'plays' && was.mode !== 'plays') forget(); });
-  const t = setInterval(() => { const s = useClose.getState(); if (!s.back) return; if (talks()) last = Date.now(); if (Date.now() - Math.max(last, s.touched) > KEEP) forget(); }, 1000);
+  const t = setInterval(() => { const s = useClose.getState(); if (!s.back) return; if (talks()) last = realNow(); if (realNow() - Math.max(last, s.touched) > KEEP) forget(); }, 1000);
   return () => { on.forEach((n) => removeEventListener(n, touch, true)); a(); b(); clearInterval(t); };
 }
 type Part = 'name' | 'phone' | 'email' | 'to' | 'home';
@@ -58,9 +59,9 @@ export function Close({ over = false }: { over?: boolean }) {
   useEffect(() => { document.documentElement.classList.add('kl-real'); return () => document.documentElement.classList.remove('kl-real'); }, []);
   useEffect(() => { here.current = true; put({}); return () => { here.current = false; setTimeout(() => { if (!here.current) away(); }, 0); }; }, [put]);
   useEffect(() => { const on = (e: Event) => { if (e.isTrusted) put({}); }; window.addEventListener('pointerdown', on, true); window.addEventListener('keydown', on, true); return () => { window.removeEventListener('pointerdown', on, true); window.removeEventListener('keydown', on, true); }; }, [put]);
-  useEffect(() => { const t = setInterval(() => { const s = useClose.getState(), most = s.step === 'booked' || s.step === 'sent' || s.step === 'home' ? 25 : WAIT, n = Math.ceil(most - (Date.now() - s.touched) / 1000); setLeft(n); if (n <= 0 && !busy) shut(); }, 500); return () => clearInterval(t); }, [busy, clear, go, over]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setInterval(() => { const s = useClose.getState(), most = s.step === 'booked' || s.step === 'sent' || s.step === 'home' ? 25 : WAIT, n = Math.ceil(most - (realNow() - s.touched) / 1000); setLeft(n); if (n <= 0 && !busy) shut(); }, 500); return () => clearInterval(t); }, [busy, clear, go, over]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void real.look().then((r) => { if (r.ok && r.workers?.length && r.trades?.length && r.systems?.length) setChoices({ workers: r.workers, trades: r.trades, systems: r.systems }); }); }, []);
-  useEffect(() => { if (v.step === 'when' && !times) void real.times().then((r) => { const l = r.ok ? (r.times ?? []).filter((x) => +new Date(x) > Date.now()) : []; setTimes(l); setPickDay(l[0] ? day(l[0]) : ''); }); }, [v.step, times]);
+  useEffect(() => { if (v.step === 'when' && !times) void real.times().then((r) => { const l = r.ok ? (r.times ?? []).filter((x) => +new Date(x) > realNow()) : []; setTimes(l); setPickDay(l[0] ? day(l[0]) : ''); }); }, [v.step, times]);
   useEffect(() => { setBad(''); setPressed([]); setGap(false); setPart(v.step === 'who' ? (!v.name ? 'name' : !v.phone ? 'phone' : 'email') : v.step === 'ways' && v.to ? 'to' : null); }, [v.step]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (part) board.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [!!part, v.step]);
   const mine = useMemo(() => list.trades.find((x) => trade && (x.toLowerCase().includes(trade.toLowerCase()) || trade.toLowerCase().includes(x.toLowerCase()))), [list.trades, trade]);

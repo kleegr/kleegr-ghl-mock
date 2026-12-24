@@ -1,3 +1,4 @@
+import { realNow } from '@/data/clock';
 import { Used, type Think } from './brain';
 
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
@@ -25,8 +26,8 @@ export interface Role { role: string; voice: string; kind?: 'office' | 'person' 
 const Wrote = { in: 0, cached: 0, out: 0 };
 /** A pass for the brain without a voice line: Ask AI in writing. While a talk is open, its own pass does. */
 async function mine(): Promise<{ pass: string; by: typeof Used }> {
-  if (pass) return { pass, by: Used }; if (wrote.pass && Date.now() < wrote.till) return { pass: wrote.pass, by: Wrote };
-  const t = { ...Wrote }, r = await call<Opened>({ do: 'write', think: t }); if (r.pass) { Server.count = r; Wrote.in -= t.in; Wrote.cached -= t.cached; Wrote.out -= t.out; wrote = { pass: r.pass, till: Date.now() + 4 * 60_000 }; } return { pass: r.pass || '', by: Wrote };
+  if (pass) return { pass, by: Used }; if (wrote.pass && realNow() < wrote.till) return { pass: wrote.pass, by: Wrote };
+  const t = { ...Wrote }, r = await call<Opened>({ do: 'write', think: t }); if (r.pass) { Server.count = r; Wrote.in -= t.in; Wrote.cached -= t.cached; Wrote.out -= t.out; wrote = { pass: r.pass, till: realNow() + 4 * 60_000 }; } return { pass: r.pass || '', by: Wrote };
 }
 export const Server = {
   count: null as Count | null,
