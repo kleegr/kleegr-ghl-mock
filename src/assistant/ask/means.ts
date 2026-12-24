@@ -10,7 +10,7 @@ const MEANS: Record<string, Record<string, string>> = {
   },
   construction: {
     'Houses': 'the jobs we build right now. "When do we finish" = we_said. paid of all_together',
-    'Steps': 'the plan of each house, step by step. A step runs from begins until until. Working on a day = begins on or before it AND until on or after it. who = the sub, empty = our own crew (who_runs_it in houses)',
+    'Steps': 'the plan of each house, step by step. A step runs from begins until until. Working on a day = begins on or before it AND until on or after it. who = the sub, empty = our own crew (who_runs_it in houses). Who works on a day = the steps of that day AND visits_on_the_road that day',
     'Changes': 'something extra the customer wanted. Not signed = No price yet and Waits for his yes. Price 0 = no price yet',
     'Permits and inspections': 'what the town has to give or look at. We wait for the town = Asked for and Day is set. has_to_be_there_before = the step that can\'t start without it',
     'Payments': 'the bill of each house in parts. Not paid = Sent and Late. Later = it doesn\'t go out yet',
@@ -41,14 +41,14 @@ const MEANS: Record<string, Record<string, string>> = {
     'Apartments': 'every door. Empty and Getting ready = no rent. lease_ends = until when he may stay',
     'Rent by month': 'the rent of each door and month. Didn\'t pay this month = month is the 1st of this month AND stands_at Half or Open. Still open = amount minus came_in',
     'Move in, move out': 'who goes, who comes, and what has to be done in between. Empty paint = nobody is set for it',
-    'Repairs': 'what\'s broken. Broken right now = everything but Done. may_go_in no = the tenant has to say yes first',
+    'Repairs': 'what\'s broken. Broken right now = everything but Done. may_go_in no = the tenant has to say yes first. Waits for the owner = the man who owns the building has to say yes, not us',
     'Buildings': 'the houses and who owns them',
   },
   insurance: {
-    'Policies': 'one line = one policy of a client. In force = not Cancelled. Went up = premium against last_year, in percent (premium - last_year) * 100.0 / last_year. covers = how much it covers',
+    'Policies': 'one line = one policy of a client. In force = not Cancelled. Went up = premium against last_year, in percent ROUND((premium - last_year) * 100.0 / last_year, 0). covers = how much it covers',
     'Prices from carriers': 'what other carriers want for a policy that renews. Cheaper = a_year below the premium in policies',
     'Claims': 'damage that was reported. Open = not Paid and not Not covered',
-    'Certificates': 'a paper that shows somebody else that the client is insured. Open = New and Waits for the client. they_ask_for more than the policy covers = it can\'t go out like that',
+    'Certificates': 'a paper that shows somebody else that the client is insured. Open = New and Waits for the client. They ask for more than covers of that policy in policies (join them) = it can\'t go out like that, say so first',
     'Drivers': 'young drivers in a family. on_the_policy no = he drives and isn\'t insured',
   },
   accounting: {

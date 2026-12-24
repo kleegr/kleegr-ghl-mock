@@ -8,6 +8,8 @@ import { startOfDay, DAY } from '@/data/hours';
 import type { AskTalk } from '@/types';
 import { cx } from '@/utils';
 import { starters } from './ask';
+import { TRADE_ASKS } from './askTrade';
+import { nowIndustry } from '@/store/industry';
 import { AddedChips, AddMenu, MicButton } from './AskAdd';
 import { answerOf, askNow, sayNo, sayYes, talksOf, type Added } from './askNow';
 import { AskAnswer } from './AskAnswer';
@@ -101,11 +103,11 @@ function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string, add?:
 const Busy = ({ words }: { words: string }) => <p role="status" data-tour="ask.busy" className="flex items-center gap-2.5 text-[15px] leading-6 text-ink-muted"><Stars size={18} className="animate-pulse text-[#6938ef]" />{words}<span aria-hidden className="inline-flex gap-1">{[0, 1, 2].map((i) => <i key={i} className="h-1 w-1 animate-bounce rounded-full bg-[#6938ef]" style={{ animationDelay: `${i * 140}ms` }} />)}</span></p>;
 
 function Templates({ onAsk }: { onAsk: (q: string) => void }) {
-  const [group, setGroup] = useState('All'), [q, setQ] = useState(''), l = TEMPLATES.filter((g) => group === 'All' || g.group === group).flatMap((g) => g.ask.map((ask) => ({ ask, group: g.group }))).filter((x) => x.ask.toLowerCase().includes(q.toLowerCase()));
+  const [group, setGroup] = useState('All'), [q, setQ] = useState(''), kit = useStore((s) => s.plan.kit), mine = TRADE_ASKS[kit ?? ''], ALL = useMemo(() => (mine ? [{ group: nowIndustry()?.label ?? 'Your trade', ask: mine }, ...TEMPLATES] : TEMPLATES), [mine]), l = ALL.filter((g) => group === 'All' || g.group === group).flatMap((g) => g.ask.map((ask) => ({ ask, group: g.group }))).filter((x) => x.ask.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold text-ink">Templates</h2><p className="mt-0.5 text-13 text-ink-gray">Start with a ready-made prompt. Pick one and Ask AI takes it from there.</p></div><label className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-ink-gray" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search templates" placeholder="Search templates..." className="field h-9 w-56 rounded-lg pl-8" /></label></div>
-      <div className="mt-4 flex flex-wrap gap-2">{[['All', TEMPLATES.reduce((n, g) => n + g.ask.length, 0)] as [string, number], ...TEMPLATES.map((g) => [g.group, g.ask.length] as [string, number])].map(([name, n]) => <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)} className={cx('h-7 rounded-md px-2.5 text-13 font-medium', group === name ? 'bg-[#e2e2e4] text-ink' : 'bg-[#f2f2f3] text-ink-muted hover:bg-line')}>{name} <span className="text-ink-gray">{n}</span></button>)}</div>
+      <div className="mt-4 flex flex-wrap gap-2">{[['All', ALL.reduce((n, g) => n + g.ask.length, 0)] as [string, number], ...ALL.map((g) => [g.group, g.ask.length] as [string, number])].map(([name, n]) => <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)} className={cx('h-7 rounded-md px-2.5 text-13 font-medium', group === name ? 'bg-[#e2e2e4] text-ink' : 'bg-[#f2f2f3] text-ink-muted hover:bg-line')}>{name} <span className="text-ink-gray">{n}</span></button>)}</div>
       <ul className="mt-4 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">{l.map((x) => <li key={x.ask}><button type="button" onClick={() => onAsk(x.ask)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface-sunken"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-ai-soft text-[#6938ef]"><Stars size={15} /></span><span className="min-w-0"><span className="block text-sm font-medium text-ink">{x.ask}</span><span className="block text-xs text-ink-gray">{x.group}</span></span></button></li>)}</ul>
       {!l.length && <p className="py-10 text-center text-sm text-ink-gray">Nothing with these words</p>}
     </div>

@@ -13,7 +13,8 @@ import { Talk } from './talk';
 import { Show, useShow } from '@/show/player';
 import { framed } from '@/frame/parts';
 import { near } from './trades';
-import { Hands } from './ask/head';
+import { askHead, Hands, plainSay } from './ask/head';
+import { waBrain } from '@/modules/whatsapp/app/brain';
 import { watch } from '@/booth/away';
 
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
@@ -35,6 +36,7 @@ export function Assistant() {
         { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
       Hands.commands = () => [...talk.work.commands.values()]; Hands.run = (name, args) => talk.work.run(name, args, new AbortController().signal);
+      waBrain.use(async (w) => { try { const x = await askHead(w, { before: [] }); return { say: [`*${plainSay(x)}*`, ...x.points.map((p) => `• ${p}`)].join('\n'), go: x.table?.path ? { path: x.table.path } : undefined }; } catch { return null; } });
       Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();
       addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });
       addEventListener('kl-hold', (e) => talk.still(!!(e as CustomEvent).detail));

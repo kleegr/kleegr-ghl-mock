@@ -41,13 +41,15 @@ const answers = (notes: WaNote[]) => { let i = notes.length - 1; while (i >= 0 &
 /** The customer this was about, when somebody wrote to him. */
 const told = (l: WaNote[]) => { for (const n of l) { const [kind, id] = n.go?.path === '/whatsapp' ? n.go.focus ?? [] : []; if (kind === 'contact') return id; const c = kind === 'conversation' ? S().conversations.find((x) => x.id === id) : undefined; if (c && !c.group) return c.contactId; const v = n.go?.focus?.[0] === 'invoice' ? S().invoices.find((x) => x.id === n.go!.focus![1]) : undefined; if (v) return v.contactId; } return undefined; };
 
+/** The answer the page went to already, or that he wants to stay with. It's kept here, so a page that is drawn anew in between still goes. */
+let shown = '';
 /** In the open chat with Ask AI: something was done, so the page goes there. A question that was answered stays, there he has the line to press. */
 export function useAfter() {
   const notes = useStore((s) => s.waNotes), go = useGo(), last = notes[notes.length - 1];
   useEffect(() => {
-    const l = answers(notes), n = l.find((x) => x.go && x.state === 'done'); if (!n || last?.me || Date.now() - +new Date(last.at) > 1500) return;
+    const l = answers(notes), n = l.find((x) => x.go && x.state === 'done'), age = Date.now() - +new Date(last?.at ?? 0); if (!n || last?.me || n.id === shown || age > 9000) return;
     // he touches something: then he goes on here, and the page stays
-    const stay = () => clearTimeout(t), t = setTimeout(() => { window.removeEventListener('pointerdown', stay); if (useWa.getState().open !== AI) return; useWa.setState({ after: { id: n.id, path: n.go!.path, who: told(l), at: +new Date(n.at) } }); showNote(n, go); }, l.length > 1 ? 3000 : 2400);
+    const stay = () => { shown = n.id; clearTimeout(t); }, t = setTimeout(() => { window.removeEventListener('pointerdown', stay); shown = n.id; if (useWa.getState().open !== AI) return; useWa.setState({ after: { id: n.id, path: n.go!.path, who: told(l), at: +new Date(n.at) } }); showNote(n, go); }, Math.max(500, (l.length > 1 ? 3000 : 2400) - age));
     window.addEventListener('pointerdown', stay, { once: true }); return () => { clearTimeout(t); window.removeEventListener('pointerdown', stay); };
   }, [last?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 }

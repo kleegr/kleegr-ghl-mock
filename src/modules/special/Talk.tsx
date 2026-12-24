@@ -19,6 +19,7 @@ export function useAsked(id?: ID): { words?: string; writes?: boolean; kind?: st
 }
 export function Take({ id, label = 'Take' }: { id: ID; label?: string }) { return <button type="button" data-press={label} onClick={(e) => { e.stopPropagation(); takeOne(id); }} className={cx(pressMain, 'h-8 animate-in px-3 text-xs')}>{label}</button>; }
 
+/** With several people each one has a line: what he answered first is what counts, not the "thank you" after it. */
 export function Talk({ place, open, there, lines = [], className }: { place?: ID; /** The card that's open takes what belongs to no card, or to one that's gone. */ open?: boolean; /** Is that card still on the page? */ there?: (id: ID) => boolean; /** Who has a line of his own on this card. */ lines?: unknown[]; className?: string }) {
   const off = usePhonesOff(), t = useTalk(), messages = useStore((s) => s.messages), conversations = useStore((s) => s.conversations), contacts = useStore((s) => s.contacts), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), live = useLive((s) => s.crowd);
   const here = off && t.ids.length > 0 && (t.place ? t.place === place || (!!open && !t.box && !!there && !there(t.place)) : !!open), crowd = live && live.ids.some((x) => (here && t.ids.includes(x)) || lines.includes(x)) ? live : null, shown = [...(here ? t.ids : []), ...(crowd && off && crowd.ids.every((x) => lines.includes(x)) ? crowd.ids : [])], key = shown.join();
@@ -41,7 +42,7 @@ export function Talk({ place, open, there, lines = [], className }: { place?: ID
   return (
     <div className={cx('w-full', className)}>
       {head && <p data-waits className={cx('text-xs', crowd?.taken ? 'font-semibold text-good' : 'text-ink-gray')}>{head}{!crowd?.taken && said.length < (crowd?.ids.length ?? 0) - 1 && <span className="animate-pulse">...</span>}</p>}
-      {list.length > 0 && <ul className={cx('space-y-1', head && 'mt-1.5')}>{list.slice(0, 8).map((id) => <Person key={id} id={id} name={name(id)} last={of(id).slice(-1)[0]} answer={of(id).filter((m) => m.direction === 'inbound').slice(-1)[0]} writes={typing[id] !== undefined} />)}</ul>}
+      {list.length > 0 && <ul className={cx('space-y-1', head && 'mt-1.5')}>{list.slice(0, 8).map((id) => <Person key={id} id={id} name={name(id)} last={of(id).slice(-1)[0]} answer={of(id).find((m) => m.direction === 'inbound')} writes={typing[id] !== undefined} />)}</ul>}
     </div>
   );
 }

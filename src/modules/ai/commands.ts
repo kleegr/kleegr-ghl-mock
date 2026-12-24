@@ -5,6 +5,8 @@ import { num } from '@/assistant/num';
 import { look } from '@/assistant/people';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { usedAi } from '@/store/ai';
+import { askHead, canAsk, plainSay } from '@/assistant/ask/head';
+import { toAnswer } from './askLook';
 import { answer } from './ask';
 import { PhoneTalk, type Why } from './call';
 import { buildBase, nameFrom } from './knowledge/build';
@@ -94,8 +96,10 @@ export const commands: Command[] = [
       if (a.on || made) c.store().updateOfficeAgent(x.id, { on: !off }); const ran = /^(y|true|now|ok|sure)/.test(low(a.now)) ? runOffice(x.id) : ''; await focus(c, 'office', x.id, { text: x.name }); const n = c.store().officeAgents.find((y) => y.id === x!.id)!, next = nextRun(n, c.store()); return { did: `${n.name}: ${made}${n.on ? 'on' : 'off'}. ${n.about.replace(/\.$/, '')}.${next ? ` ${next}.` : ''}${ran ? ` It worked once now: ${ran}` : ''}`, point: { text: n.name } };
     } },
   { name: 'ask.numbers', does: 'answers any question about his business, counted from what stands in here: who owes, how many jobs, best customer, what came from Google, what\'s free, who didn\'t answer', needs: { question: 'the question, in his words' }, screen: '/ask-ai', looks: true,
-    run(a, c) {
-      const q = str(a.question), s = c.store(), r = answer(q, s); if (!r.topic) throw new Problem(`${r.say} I can tell you: ${r.next.slice(0, 3).join(' ')}`); s.addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: r.say, answer: r }]);
+    async run(a, c) {
+      const q = str(a.question), s = c.store();
+      if (canAsk()) try { const x = await askHead(q, { before: [], signal: c.signal }), r = toAnswer(x), say = plainSay(x); c.store().addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: say, answer: { ...r, say } }]); return { did: [say, ...x.points, ...(r.table ? [r.table.rows.slice(0, 8).map((y) => y.cells.filter(Boolean).join(', ')).join('; ')] : [])].join('\n'), point: 'ask.answer' }; } catch { /* then it's counted here */ }
+      const r = answer(q, s); if (!r.topic) throw new Problem(`${r.say} I can tell you: ${r.next.slice(0, 3).join(' ')}`); s.addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: r.say, answer: r }]);
       return { did: [r.say, ...(r.lines ?? []), ...(r.table ? [`${r.table.rows.slice(0, 6).map((x) => x.cells.filter(Boolean).join(', ')).join('; ')}${r.table.rows.length > 6 ? ` and ${r.table.rows.length - 6} more` : ''}`] : [])].join('\n'), point: 'ask.answer' };
     } },
   { name: 'ai.limit', does: 'sets how much the AI may cost in a month. At the limit it stops', needs: { amount: 'dollars' }, screen: '/ai/usage',
