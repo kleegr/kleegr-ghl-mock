@@ -103,6 +103,8 @@ export interface Message {
   auto?: string;
   /** Written by the AI, waiting for a person to send it. */
   draft?: boolean;
+  /** A suggested answer that gives him this hour: sent, it stands on the calendar. */
+  takes?: number;
   /** A line about something that happened, not a message. */
   event?: 'appointment' | 'invoice' | 'estimate' | 'document' | 'deal' | 'job' | 'review' | 'ticket' | 'form';
   /** What the line or the button belongs to. */
