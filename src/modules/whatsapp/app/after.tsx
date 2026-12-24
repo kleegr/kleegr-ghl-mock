@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import type { ID, WaNote } from '@/types';
+import { usd } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import { useLive } from '@/people/live';
 import { useGo } from '@/components/shell/useGo';
@@ -26,12 +27,12 @@ export function glow(id: string, first = true) {
 export function showNote(n: WaNote, go: GoTo) {
   if (!n.go) return; const [kind, id] = n.go.focus ?? [], a = kind === 'appointment' ? S().appointments.find((x) => x.id === id) : undefined;
   if (a) go('/calendars', ['day', dayKey(a.startTime)]); else go(n.go.path, kind === 'task' ? undefined : n.go.focus);
-  if (id && n.go.path !== '/whatsapp') glow(id); else if (n.shows?.kind === 'list') n.shows.ids.forEach((x, k) => setTimeout(() => glow(x, !k), k * 90));
+  if (id && n.go.path !== '/whatsapp') glow(id); else if (n.shows?.kind === 'list' || n.shows?.kind === 'status') n.shows.ids.forEach((x, k) => setTimeout(() => glow(x, !k), k * 90));
 }
 /** Everything the assistant wrote to his last word. */
-const answers = (notes: WaNote[]) => { let i = notes.length - 1; while (i >= 0 && !notes[i].me) i--; return notes.slice(i + 1); };
+const answers = (notes: WaNote[]) => { let i = notes.length - 1; while (i >= 0 && !notes[i].me) i--; const l = notes.slice(i + 1); return l.filter((n, k) => k === l.length - 1 || !/Should I [^?]*\?$/.test(n.body.trim())); /* it asked, he pressed yes: only what came after that counts */ };
 /** The customer this was about, when somebody wrote to him. */
-const told = (l: WaNote[]) => { for (const n of l) { const [kind, id] = n.go?.path === '/whatsapp' ? n.go.focus ?? [] : []; if (kind === 'contact') return id; const c = kind === 'conversation' ? S().conversations.find((x) => x.id === id) : undefined; if (c && !c.group) return c.contactId; } return undefined; };
+const told = (l: WaNote[]) => { for (const n of l) { const [kind, id] = n.go?.path === '/whatsapp' ? n.go.focus ?? [] : []; if (kind === 'contact') return id; const c = kind === 'conversation' ? S().conversations.find((x) => x.id === id) : undefined; if (c && !c.group) return c.contactId; const v = n.go?.focus?.[0] === 'invoice' ? S().invoices.find((x) => x.id === n.go!.focus![1]) : undefined; if (v) return v.contactId; } return undefined; };
 
 /** In the open chat with Ask AI: something was done, so the page goes there. A question that was answered stays, there he has the line to press. */
 export function useAfter() {
@@ -51,7 +52,7 @@ const flat = (w: string) => w.replace(/[*_]/g, '').split('\n')[0].trim();
 export function AfterBar() {
   const after = useWa((s) => s.after), { pathname } = useLocation(), go = useGo(), here = !!after && after.path.split('?')[0] === pathname && pathname !== '/whatsapp';
   const note = useStore((s) => (after ? s.waNotes.find((n) => n.id === after.id) : undefined)), who = useStore((s) => (after?.who ? s.contacts.find((c) => c.id === after.who) : undefined)), typing = useLive((s) => (after?.who ? s.typing[after.who] !== undefined && s.typing[after.who] !== null : false));
-  const wrote = useStore((s) => { if (!after?.who) return undefined; const his = s.conversations.filter((c) => c.contactId === after.who && !c.group).map((c) => c.id); return [...s.messages].reverse().find((m) => his.includes(m.conversationId) && m.direction === 'inbound' && m.channel === 'whatsapp' && !m.event && +new Date(m.createdAt) >= after.at)?.body; });
+  const paid = useStore((s) => { const v = note?.go?.focus?.[0] === 'invoice' ? s.invoices.find((x) => x.id === note.go!.focus![1]) : undefined; return v?.status === 'paid' ? usd(v.total) : ''; }), saw = useStore((s) => (note?.shows?.kind === 'status' ? s.statuses.find((x) => x.id === note.shows!.ids[0])?.viewers.length ?? 0 : 0)), wrote = useStore((s) => { if (!after?.who) return undefined; const his = s.conversations.filter((c) => c.contactId === after.who && !c.group).map((c) => c.id); return [...s.messages].reverse().find((m) => his.includes(m.conversationId) && m.direction === 'inbound' && m.channel === 'whatsapp' && !m.event && +new Date(m.createdAt) >= after.at)?.body; });
   // first what was done, for a good look at it, then what the customer writes
   const [read, setRead] = useState(false), back = read ? wrote : undefined; useEffect(() => { setRead(false); if (!here) return; const t = setTimeout(() => setRead(true), 3600); return () => clearTimeout(t); }, [here, after?.id]);
   // he went on to another page: the line goes with the one it belonged to
@@ -59,8 +60,8 @@ export function AfterBar() {
   if (!here || !note) return null; const open = (id: ID) => { useWa.getState().go(id === AI ? AI : S().waChatWith(id)); go('/whatsapp'); };
   return (
     <div data-tour="whatsapp.after" role="status" className="animate-side flex min-h-[60px] shrink-0 items-center gap-3 rounded-tl-xl bg-[#e7f8ee] px-4 py-2 text-[#111b21]">
-      {who && back ? <Face who={who} size={40} /> : <AiFace size={40} />}
-      <span className="min-w-0 flex-1 leading-[20px]"><span className="line-clamp-2 text-[15px] font-medium">{who && back ? `${fullName(who)}: ${back}` : flat(note.body)}</span><span className="block truncate text-[13px] text-[#54656f]">{who && back ? 'Just wrote back on WhatsApp' : who && typing ? `${who.firstName} is typing...` : 'From your voice note on WhatsApp'}</span></span>
+      {who && (back || (read && paid)) ? <Face who={who} size={40} /> : <AiFace size={40} />}
+      <span className="min-w-0 flex-1 leading-[20px]"><span className="line-clamp-2 text-[15px] font-medium">{who && read && paid ? `${fullName(who)} paid ${paid}` : who && back ? `${fullName(who)}: ${back}` : flat(note.body)}</span><span className="block truncate text-[13px] text-[#54656f]">{who && read && paid ? 'By card, just now' : who && back ? 'Just wrote back on WhatsApp' : who && typing ? `${who.firstName} is typing...` : saw ? `Seen by ${saw} so far` : 'From your voice note on WhatsApp'}</span></span>
       {who && back && <button type="button" data-tour="whatsapp.after.chat" onClick={() => open(who.id)} className="h-11 shrink-0 rounded-full bg-white px-4 text-[15px] font-medium text-[#15603e] ring-1 ring-black/[.08] hover:bg-[#f5f6f6]">See the chat</button>}
       <button type="button" data-tour="whatsapp.after.back" onClick={() => open(AI)} className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#1daa61] px-4 text-[15px] font-medium text-white hover:bg-[#188f52]"><ArrowLeft size={18} />WhatsApp</button>
       <button type="button" aria-label="Close" onClick={() => useWa.setState({ after: null })} className="-mr-2 grid h-11 w-9 shrink-0 place-items-center rounded-full text-[#54656f] hover:bg-black/5"><X size={18} /></button>
