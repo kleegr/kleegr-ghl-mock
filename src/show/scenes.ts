@@ -49,7 +49,7 @@ export interface Scene {
 
 export const SCENES: Scene[] = [
   { name: 'contractors, the sink', trade: 'construction', title: 'Contractors', when: 'Sunday 9:20 PM', page: '/special', star: 'Shmuel Weiss', long: 37, beats: [
-    { line: 'Sunday, 9:20 PM.' },
+    { line: 'Sunday, 9:20 PM.' }, { at: 0.9, press: 'Weiss, kitchen' },
     { at: 2.5, writes: 'Shmuel Weiss', words: 'We thought about it again. Can the sink go into the island, in the middle?', by: 'whatsapp' },
     { at: 6, line: 'He has an answer already.' },
     { at: 10.5, press: 'Write the price', line: 'One thing is yours: the price.' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign' },
@@ -66,7 +66,7 @@ export const SCENES: Scene[] = [
   ] },
   { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', long: 46, beats: [
     { line: 'Monday, 4 PM. The cabinets are in.' },
-    { at: 4, press: 'Mark Cabinets as done' },
+    { at: 1.5, press: 'Weiss, kitchen' }, { at: 4.5, press: 'Mark Cabinets as done' },
     { at: 9, until: '$25,', most: 5, line: 'Paid. Before the truck was gone.' },
     { at: 14, line: 'What do you still write on paper?', hold: 1.6 },
     { at: 17.5, line: '\u201cMy dumpsters. Which house, what size.\u201d', hold: 1.4 },

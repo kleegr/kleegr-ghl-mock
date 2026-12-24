@@ -94,6 +94,8 @@ export const Show = {
   allow(on: boolean) { allowed = on; if (!on && get().mode !== 'off') { turn++; ctl.abort(); Hand.rest(); set({ mode: 'off', card: '', left: 0 }); } },
   /** The AI's talk: a word ends the show, and as long as they talk nobody asks "Still there?". */
   hear(v: Voice) { voice = v; booth = true; v.subscribe(() => { if (talking()) { touchedAt = performance.now(); if (get().mode !== 'off') void Show.stop(); } }); },
+  /** The small messages in the corner would lie over the phones. */
+  quiet() { if (get().mode === 'plays' && S().toasts.length) useStore.setState({ toasts: [] }); },
   /** Set by the page: how to go somewhere, and where it is. */
   way(go: (p: string) => void, path: () => string) { nav = { go, path }; },
   /** For tests: comes back after a minute like at the booth. */
@@ -118,5 +120,6 @@ export function watchTheRoom(): () => void {
     if (m === 'off' && booth && allowed && performance.now() - touchedAt > IDLE * 1000) { set({ mode: 'asks', left: ASK }); return; }
     if (m === 'asks') { const left = get().left - 1; if (left > 0) set({ left }); else { set({ mode: 'off', left: 0 }); Show.begin(); } }
   }, 1000);
-  return () => { clearInterval(t); first.forEach((n) => removeEventListener(n, touched, true)); after.forEach((n) => removeEventListener(n, rest1, true)); };
+  const off = useStore.subscribe((s, was) => { if (s.toasts !== was.toasts) Show.quiet(); });
+  return () => { off(); clearInterval(t); first.forEach((n) => removeEventListener(n, touched, true)); after.forEach((n) => removeEventListener(n, rest1, true)); };
 }
