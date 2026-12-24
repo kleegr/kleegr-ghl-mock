@@ -7,6 +7,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, PenLine, Plus, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
+import { minutesOf } from '@/store/calendars';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { Deal, Joined } from '@/components/shell/icons';
@@ -151,12 +152,12 @@ function Free({ contact, onDone, onCancel }: { contact: Contact; onDone: () => v
   const { freeTimes, addAppointment } = useStore.getState();
   const [cal, setCal] = useState(calendars[0]?.id ?? '');
   const c = calendars.find((x) => x.id === cal);
-  const length = (c as { durationMin?: number; duration?: number } | undefined)?.durationMin ?? (c as { duration?: number } | undefined)?.duration ?? 60;
+  const length = minutesOf(c);
   return (
     <div className="space-y-3">
       <SelectField label="Calendar" className="w-full" value={cal} options={calendars.map((x) => ({ value: x.id, label: x.name }))} onChange={setCal} />
       <div className="grid grid-cols-2 gap-2">
-        {freeTimes(cal, 6).map((t) => <button key={t} onClick={() => { addAppointment({ calendarId: cal, contactId: contact.id, title: `${c?.name}: ${fullName(contact)}`, startTime: new Date(t).toISOString(), endTime: new Date(t + length * 60_000).toISOString() }); onDone(); }} className="rounded border border-line-strong px-2 py-1.5 text-13 text-ink-strong hover:border-brand hover:text-brand">{new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}<span className="block font-medium">{new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></button>)}
+        {freeTimes(cal, 6, length).map((t) => <button key={t} onClick={() => { addAppointment({ calendarId: cal, contactId: contact.id, title: `${c?.name}: ${fullName(contact)}`, startTime: new Date(t).toISOString(), endTime: new Date(t + length * 60_000).toISOString() }); onDone(); }} className="rounded border border-line-strong px-2 py-1.5 text-13 text-ink-strong hover:border-brand hover:text-brand">{new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}<span className="block font-medium">{new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></button>)}
       </div>
       <Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button>
     </div>

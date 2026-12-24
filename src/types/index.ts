@@ -237,7 +237,7 @@ export interface Calendar {
   id: ID;
   name: string;
   color: string;
-  /** None = the usual one, the team in turn. */
+  /** None = the usual one: his own when one person is on it, otherwise the team in turn. */
   kind?: CalendarKind;
   minutes?: number;
   /** Who takes it. None = everybody in the office. */

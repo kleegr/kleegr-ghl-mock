@@ -288,6 +288,13 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     lists, forms, pages, coupons: [], giftCards: [], checkouts: [], waNotes: [], ...officeData(p, { contacts, users, products, projects }), ...settingsData(),
   };
   // orders, coupons and gift cards come last: they're made out of the customers and products that are there by then
-  return withOrders(withWhatsApp(p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all), p.kit), p);
+  return withTeams(withOrders(withWhatsApp(p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all), p.kit), p));
+}
+/** Who is on a calendar: the ones who stand on it anyway, and not somebody who did it once. The cleanings are hers, the houses are shown by three. */
+function withTeams(d: DemoData): DemoData {
+  return { ...d, calendars: d.calendars.map((c) => {
+    const n = new Map<string, number>(); d.appointments.forEach((a) => { if (a.calendarId === c.id && a.userId && !a.blocked) n.set(a.userId, (n.get(a.userId) ?? 0) + 1); });
+    const most = Math.max(0, ...n.values()), userIds = d.users.filter((u) => (n.get(u.id) ?? 0) * 3 >= most && n.has(u.id)).map((u) => u.id); return userIds.length ? { ...c, userIds } : c;
+  }) };
 }
 export { cap, isOpen };

@@ -60,9 +60,9 @@ export async function page(start) {
   const root = resolve(import.meta.dirname, '../..'), out = join(mkdtempSync(join(tmpdir(), 'kleegr-')), 'page.cjs'), box = world();
   const mods = readdirSync(join(root, 'src/modules')).filter((m) => existsSync(join(root, 'src/modules', m, 'commands.ts')));
   await build({
-    stdin: { contents: `import React from 'react'; import { createRoot } from 'react-dom/client'; import { act } from 'react-dom/test-utils'; import App from '@/App'; import { useStore } from '@/store/useStore'; import { useShell } from '@/components/shell/useShell'; import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
+    stdin: { contents: `import React from 'react'; import { createRoot } from 'react-dom/client'; import { act } from 'react-dom/test-utils'; import App from '@/App'; import { useStore } from '@/store/useStore'; import { openIndustry } from '@/store/industry'; import { useShell } from '@/components/shell/useShell'; import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
 ${mods.map((m, i) => `import * as m${i} from '@/modules/${m}/commands';`).join('\n')}
-module.exports = { React, createRoot, act, App, useStore, useShell, Work, commands: collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }) };`, resolveDir: root, loader: 'tsx' },
+module.exports = { React, createRoot, act, App, useStore, openIndustry, useShell, Work, commands: collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }) };`, resolveDir: root, loader: 'tsx' },
     bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.css': 'empty' },
     plugins: [{ name: 'as-vite', setup(b) {
       b.onLoad({ filter: /src[\\/]App\.tsx$/ }, async (a) => ({ contents: `${(await readFile(a.path, 'utf8')).replace(/import \{ Assistant \}[^\n]*/, "import { useLocation as Loc, useNavigate as Nav } from 'react-router-dom'; const Assistant = () => { const l = Loc(); (window as any).at = l.pathname + l.search; (window as any).go = Nav(); return null; };")}`.replace(/import\.meta\.env\.VITE_PAGE/g, 'true'), loader: 'tsx' }));

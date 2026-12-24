@@ -71,4 +71,4 @@ export function lanes(list: Block[]): { a: Block; lane: number; of: number }[] {
 }
 export const STATUS: { value: Appointment['status']; label: string }[] = [{ value: 'confirmed', label: 'Confirmed' }, { value: 'showed', label: 'Showed' }, { value: 'no_show', label: 'No Show' }, { value: 'cancelled', label: 'Cancelled' }];
 /** The customer first, "Tessa Marlowe: In-home estimate": in a narrow day the name is what must stay readable. */
-export const titled = (a: Appointment, c?: Contact) => (!c || a.title.includes(c.lastName) ? a.title : `${c.firstName} ${c.lastName}: ${a.title}`);
+export const titled = (a: Appointment, c?: Contact) => (!c || a.title.includes(c.lastName || c.firstName) ? a.title : `${`${c.firstName} ${c.lastName}`.trim()}: ${a.title}`);

@@ -20,7 +20,8 @@ export const KINDS: { id: CalendarKind; name: string; line: string }[] = [
   { id: 'class', name: 'Class booking', line: 'Many customers at one time, until the places are taken' },
   { id: 'service', name: 'Service booking', line: 'The customer picks a service, and who does it' },
 ];
-export const kindOf = (c?: Calendar): CalendarKind => c?.kind ?? 'turn';
+/** Nobody said: with one person on it it's his, otherwise the team takes turns. */
+export const kindOf = (c?: Calendar): CalendarKind => c?.kind ?? (c?.userIds?.length === 1 ? 'one' : 'turn');
 export const kindName = (c?: Calendar) => KINDS.find((k) => k.id === kindOf(c))!.name;
 export const minutesOf = (c?: Calendar) => c?.minutes ?? (/visit|estimate|service|walk|site/i.test(c?.name ?? '') ? 60 : 30);
 export const seatsOf = (c: Calendar) => Math.max(1, c.seats ?? 10);

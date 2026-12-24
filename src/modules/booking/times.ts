@@ -5,6 +5,7 @@ import { at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
 import { does, findTimes, isCrew } from '@/store/fieldMath';
 import { rulesOf, windowWords } from '@/store/fieldRules';
 import { kindOf, minutesOf, openings, slugOf } from '@/store/calendars';
+import { useRules } from '../calendars/more';
 
 /** One thing to pick. start = when the visit begins, until = the end of the window he sees, day = only the date is his. left, of = the places of a class. */
 export interface Offer { start: number; userId?: ID; until?: number; from?: number; left?: number; of?: number }
@@ -19,13 +20,15 @@ export interface Thing {
 
 /** Somebody goes out for it: then it lands on the field schedule, otherwise on the calendar. */
 export const goesOut = (s: Pick<StoreState, 'users'>, serviceId?: ID) => s.users.some((u) => isCrew(u) && does(u, serviceId ? [serviceId] : []));
-const one = (w: string) => w.toLowerCase().replace(/s\b/g, '').trim();
+/** "Fittings" and "Fitting" are the same word. */
+const words = (w: string) => new Set(w.toLowerCase().split(/[^a-z]+/).map((x) => x.replace(/ies$/, 'y').replace(/s$/, '')).filter((x) => x.length > 2 && !/^(and|with|the|for|new|one|our|your)$/.test(x)));
 
-/** The calendar a service is booked on: the one that has it on its list, otherwise the one that's called like it, otherwise the first. */
+/** The calendar a service is booked on: the one that has it on its list, otherwise the one that sounds like it, otherwise the first. */
 function placeOf(s: StoreState, p: Product): Pick<Thing, 'calendar' | 'own'> {
   const open = s.calendars.filter((c) => !c.off), mine = open.find((c) => kindOf(c) === 'service' && c.serviceIds?.includes(p.id)) ?? (goesOut(s, p.id) ? undefined : open.find((c) => kindOf(c) === 'service' && !c.serviceIds)); if (mine) return { calendar: mine, own: true };
   if (goesOut(s, p.id)) return {}; const plain = open.filter((c) => kindOf(c) !== 'class' && kindOf(c) !== 'service');
-  return { calendar: plain.find((c) => one(p.name).includes(one(c.name))) ?? plain[0] ?? s.calendars[0] };
+  const mineToo = words(p.name), near = plain.map((c) => ({ c, n: [...words(c.name.replace(/ with .*/i, ''))].filter((w) => mineToo.has(w)).length })).sort((a, b) => b.n - a.n)[0];
+  return { calendar: near?.n ? near.c : plain[0] ?? s.calendars[0] };
 }
 const asThing = (s: StoreState, p: Product, on?: Calendar): Thing => { const at = on ? { calendar: on, own: true } : placeOf(s, p); return { id: p.id, name: p.name, service: p, ...at, minutes: at.own ? p.minutes || 30 : Math.min(at.calendar ? 180 : 480, p.minutes || (at.calendar ? minutesOf(at.calendar) : 45)) }; };
 const ofCalendar = (c: Calendar): Thing => ({ id: c.id, name: c.name, minutes: minutesOf(c), line: c.about, calendar: c, own: true });
@@ -55,6 +58,7 @@ export function offers(t: Thing, userId?: ID): Offer[] {
   return [...out.values()].sort((a, b) => a.start - b.start || (a.from ?? 0) - (b.from ?? 0));
 }
 
-const time = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+/** "1:00 PM", or "13:00" when the calendar preferences say so. */
+export const time = (t: number) => (useRules.getState().clock === '24' ? `${String(new Date(t).getHours()).padStart(2, '0')}:${String(new Date(t).getMinutes()).padStart(2, '0')}` : new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
 /** On its button: "9:00 AM", "9 AM – 12 PM". */
 export const offerWords = (x: Offer) => (x.until && x.from ? windowWords([minuteOf(x.from), minuteOf(x.from) + (x.until - x.from) / MIN]) : time(x.start));

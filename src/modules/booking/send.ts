@@ -15,8 +15,11 @@ export interface Sent {
 const S = () => useStore.getState();
 /** "Tuesday at 9:00 AM", "Tuesday between 9 AM and 12 PM", "Tuesday". */
 export function whenWords(x: Offer, own?: boolean): string { const pick = own ? 'time' : rulesOf(S()).pick, all = spoken(x.start), day = all.replace(/ at .*$/, ''); return pick === 'date' ? day : pick === 'window' && x.until ? `${day}, ${offerWords(x)}` : all; }
-/** Did a text go out to this customer since then? */
-const wrote = (contactId: ID, from: number) => { const s = S(), talks = s.conversations.filter((x) => x.contactId === contactId).map((x) => x.id); return s.messages.slice(from).some((m) => m.direction === 'outbound' && !m.event && !m.draft && m.auto !== 'Receipts' && m.ref?.kind !== 'invoice' && talks.includes(m.conversationId)); };
+/** Did a text about it go out to this customer since then? The one for the payment isn't it. */
+const wrote = (contactId: ID, from: number) => {
+  const s = S(), talks = s.conversations.filter((x) => x.contactId === contactId).map((x) => x.id), paid = new Set(['Receipts', ...s.workflows.filter((w) => w.triggers?.length && w.triggers.every((t) => t.kind.startsWith('invoice.'))).map((w) => w.name)]);
+  return s.messages.slice(from).some((m) => m.direction === 'outbound' && !m.event && !m.draft && !paid.has(m.auto ?? '') && m.ref?.kind !== 'invoice' && talks.includes(m.conversationId));
+};
 /** Somebody books an appointment: is there a rule of his that starts with it? */
 const booked = () => S().workflows.some((w) => w.status === 'published' && w.triggers?.some((t) => t.kind === 'appointment.booked'));
 
