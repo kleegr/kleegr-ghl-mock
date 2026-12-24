@@ -6,7 +6,7 @@ import type { Host } from './types';
 
 /* The system becomes his. A trade that stands ready is taken whole, at once. For every other one the AI makes it up out of what he said, and it changes in three or four goes while the talk goes on. */
 export interface Fit { biz: string; does: string; notes: string[] }
-const NAMES = /^[\s*#>-]*(NAME|SERVICE|OWN|ROW|ASK|KNOW|BOARD|CALENDAR|STEP|JOB|VISIT|CHAT|TASK|REVIEW|RULE)\**\s*:\s*(.+)$/i;
+const NAMES = /^[\s*#>-]*(NAME|SERVICE|OWN|ROW|ASK|KNOW|BOARD|CALENDAR|STEP|JOB|VISIT|CHAT|TASK|REVIEW|RULE)\**\s*(?:\[\d+\])?\s*:\s*(.+)$/i;
 const money = (s: string) => Math.max(0, Math.round(Number(String(s).replace(/[^\d.]/g, '')) || 0));
 const CHANNEL: Record<string, Channel> = { sms: 'sms', text: 'sms', whatsapp: 'whatsapp', email: 'email', webchat: 'webchat', website: 'webchat', facebook: 'facebook', instagram: 'instagram' };
 const one = (w: string) => (/ies$/i.test(w) ? w.replace(/ies$/i, 'y') : /(ss|x|ch)es$/i.test(w) ? w.replace(/es$/i, '') : w.replace(/([^s])s$/i, '$1'));
@@ -15,7 +15,7 @@ const one = (w: string) => (/ies$/i.test(w) ? w.replace(/ies$/i, 'y') : /(ss|x|c
 const days = (v: string, at: number) => { const t = v.trim().toLowerCase(), n = /^\D{0,8}-?\d{1,3}(\s*days?.*)?$/.test(t) ? Number(t.match(/-?\d+/)![0]) : NaN; return /^today|^tonight/.test(t) ? 0 : /^tomorrow/.test(t) ? 1 : /^yesterday/.test(t) ? -1 : Number.isFinite(n) && Math.abs(n) < 400 ? n : [1, 0, 3, 5, 2, 7, -1, 12, 4][at % 9]; };
 
 export class Fitter {
-  private p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false; private own: PlanList | null = null; /** where each column stands in his lines */ private at: number[] = []; private named: boolean;
+  p: Partial<BusinessPlan>; private from = 0; private last = ''; private put: (p: Partial<BusinessPlan>) => void; private new = false; private own: PlanList | null = null; /** where each column stands in his lines */ private at: number[] = []; private named: boolean;
   constructor(base: Partial<BusinessPlan>, put: (p: Partial<BusinessPlan>) => void, named = false) { this.p = { ...base }; this.put = put; this.named = !!named; }
   read(text: string, done: boolean) {
     const all = text.split('\n'), end = done ? all.length : all.length - 1;
@@ -47,12 +47,16 @@ export class Fitter {
   }
 }
 
+const whole = (p: Partial<BusinessPlan>) => (p.services?.length || 0) > 3 && (p.board?.steps.length || 0) > 4 && (p.deals?.length || 0) > 5 && (p.lists?.[0]?.rows.length || 0) > 4 && (p.faq?.length || 0) > 2;
 let running: AbortController | null = null;
 /** Runs beside the talk, never waited for. `open` says when nothing else is changing data, so "take that back" never takes back a piece of this. The first go is the next business with nothing old in it. */
 export function fit(f: Fit, h: Pick<Host, 'store'>, o: { base?: Partial<BusinessPlan>; onDone?: (ok: boolean) => void; open?: () => boolean; /** something of his stands there now: 1 = his board, 2 = everything */ step?: (n: 1 | 2) => void } = {}): void {
   running?.abort(); const ctl = (running = new AbortController()), open = o.open || (() => true); let first = true;
   const w = new Fitter({ trade: f.does, ...(f.biz ? { name: f.biz } : {}), ...o.base }, (p) => { if ((p.board?.steps.length || 0) < 5) p = { ...p, board: undefined }; h.store().fitBusiness(p, { anew: first && !h.store().contacts.some((c) => /_new_/.test(c.id)) }); if (first) setTimeout(() => o.step?.(1), 60); first = false; }, !!f.biz);
   const free = async () => { while (!open() && !ctl.signal.aborted) await new Promise((r) => setTimeout(r, 40)); return !ctl.signal.aborted; };
-  ask(make(f.biz, f.does, f.notes, 7), { kind: 'office', signal: ctl.signal, first: 20000, all: 60000, onText: (t) => { if (!ctl.signal.aborted && open()) w.read(t, false); } }).then(async (r) => { if (await free()) { w.read(r.text, true); o.step?.(2); o.onDone?.(true); } }, () => { if (!ctl.signal.aborted) o.onDone?.(false); });
+  // Now and then it writes one line of each kind instead of all: then it's asked once more, and what's there stays until the full one is.
+  const go = (again: boolean): Promise<void> => { const r = again ? new Fitter({ ...w.p, services: undefined, calendars: undefined, board: undefined, deals: undefined, visits: undefined, chats: undefined, tasks: undefined, reviews: undefined, rules: undefined, faq: undefined, lists: undefined }, (p) => { if (whole(p)) h.store().fitBusiness(p); }, true) : w;
+    return ask(make(f.biz || (again && w.p.name) || '', f.does, f.notes, 7, again), { kind: 'office', signal: ctl.signal, first: 20000, all: 60000, onText: (t) => { if (!ctl.signal.aborted && open()) r.read(t, false); } }).then(async (x) => { if (!(await free())) return; r.read(x.text, true); if (!whole(r.p) && !again) return go(true); o.step?.(2); o.onDone?.(true); }); };
+  go(false).catch(() => { if (!ctl.signal.aborted) o.onDone?.(false); });
 }
 export const stopFit = () => running?.abort();
