@@ -50,7 +50,7 @@ function Round({ Icon, label, on, onClick }: { Icon: React.ElementType; label: s
   return <button type="button" onClick={onClick} aria-pressed={on} className="flex w-14 flex-col items-center gap-1 text-xs text-ink-muted"><span className={cx('grid h-10 w-10 place-items-center rounded-full border', on ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Icon size={18} /></span>{label}</button>;
 }
 
-export function CallDock({ flat, low }: { /** Below the page: two parts beside each other, to be read from a step away. */ flat?: boolean; /** What he can say and the red button have a place of their own below: here only who, what and the words, not so high. */ low?: boolean }) {
+export function CallDock({ flat, low, full }: { /** Stands beside the page from top to bottom. */ full?: boolean; /** Below the page: two parts beside each other, to be read from a step away. */ flat?: boolean; /** What he can say and the red button have a place of their own below: here only who, what and the words, not so high. */ low?: boolean }) {
   const call = useCall((s) => s.call), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), account = useStore((s) => s.account), agents = useStore((s) => s.voiceAgents), record = useStore((s) => s.phoneRules.record), addNote = useStore((s) => s.addContactNote), number = useStore((s) => s.phoneNumbers.find((n) => n.status === 'active')?.number);
   const last = useCall((s) => s.last?.callId), mineAsk = useStore((s) => s.calls.find((c) => c.id === last && c.ask)), secs = useSeconds(call?.state === 'over' ? undefined : call?.since), box = useRef<HTMLDivElement>(null), [pad, setPad] = useState(false), [note, setNote] = useState<string | null>(null);
   const text = useStore((s) => (call?.texted ? [...s.messages].reverse().find((m) => m.direction === 'outbound' && !m.event && m.channel !== 'call' && s.conversations.find((c) => c.id === m.conversationId)?.contactId === call.contactId)?.body : undefined));
@@ -83,7 +83,7 @@ export function CallDock({ flat, low }: { /** Below the page: two parts beside e
   }
   const speaks = (w: 'caller' | 'us') => (w === 'us' ? (ai ? `${agent}, AI` : 'You') : call.guest ? 'You' : contact.firstName || name), right = (w: 'caller' | 'us') => (call.guest ? w === 'caller' : w === 'us');
   return (
-    <section data-tour="phone.call" aria-label="Call" className={cx('animate-in pointer-events-auto flex min-h-0 overflow-hidden rounded-xl border border-line bg-surface shadow-pop', flat ? 'h-full w-full' : 'max-h-full w-full flex-col')}>
+    <section data-tour="phone.call" aria-label="Call" className={cx('animate-in pointer-events-auto flex min-h-0 overflow-hidden rounded-xl border border-line bg-surface shadow-pop', flat ? 'h-full w-full' : cx('w-full flex-col', full ? 'h-full' : 'max-h-full'))}>
       {who}
       <div className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !flat && 'mt-3 border-t border-line')}>
         <div ref={box} data-tour="phone.lines" className={cx('min-h-0 flex-1 overflow-y-auto bg-surface-panel', flat ? 'space-y-3 px-5 py-4' : 'min-h-[150px] space-y-2 px-4 py-3')}>
@@ -94,7 +94,7 @@ export function CallDock({ flat, low }: { /** Below the page: two parts beside e
         {pad && <div className="grid shrink-0 grid-cols-3 gap-1.5 border-t border-line px-4 pt-3">{[...'123456789*0#'].map((k) => <button type="button" key={k} className="h-9 rounded border border-line text-sm font-medium hover:bg-surface-sunken">{k}</button>)}</div>}
         {note !== null && <form className="flex shrink-0 gap-2 border-t border-line px-4 pt-3" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote(contact.id, note); setNote(null); }}><input autoFocus className="field h-9" aria-label="Note" placeholder="Note about this call" value={note} onChange={(e) => setNote(e.target.value)} /><button type="submit" className="h-9 rounded bg-brand px-3 text-13 font-semibold text-white">Save</button></form>}
         <div className={cx('empty:hidden', flat ? 'border-t border-line px-5 py-4' : 'border-t border-line px-4 pt-3')}><Sayable inside big={flat} /></div>
-        {!flat && buttons()}
+        {!flat && !low && buttons()}
       </div>
     </section>
   );

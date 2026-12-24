@@ -62,7 +62,7 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
         <div className="mt-2 flex flex-wrap gap-2"><button type="button" data-press="yes" className={cx(pressMain, 'h-9')} onClick={() => { asksFor(no, Number(o['Wants now'])); toast(`${d.first(o['Who asked'])} knows it's written down`); }}>Yes, {String(o['Wants now'])}</button><button type="button" className={cx(press, 'h-9')} onClick={() => notNow(no)}>Not now</button></div>
       </div>}
       {on.length > Number(o['Asks for']) && <div data-tour="special.over" className="animate-in border-b border-line bg-warn-soft px-4 py-3 text-sm text-ink">
-        <p className="font-semibold">{on.length - Number(o['Asks for']) === 1 ? 'One too many now. Who stays home?' : `${on.length - Number(o['Asks for'])} too many now. Who stays home?`}</p>
+        <p className="font-semibold">{on.length - Number(o['Asks for']) === 1 ? 'One too many now. Who stays home?' : `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][on.length - Number(o['Asks for'])] ?? on.length - Number(o['Asks for'])} too many now. Who stays home?`}</p>
         <div className="mt-2 flex flex-wrap gap-2">{[...on].sort((a, b) => Number(bad(b.Worker)) - Number(bad(a.Worker))).map((s) => <button key={s.id} type="button" className={cx(press, 'h-9')} onClick={() => { stayHome(no, String(s.Worker)); toast(`${d.first(s.Worker)} knows it, with a kind word`); }}>{d.first(s.Worker)}</button>)}</div>
       </div>}
       <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">
@@ -100,5 +100,5 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
   );
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1), low = (s: unknown) => String(s).toLowerCase();
-const places = (l: Row[]) => { const asks = l.reduce((t, o) => t + Number(o['Asks for']), 0), has = l.reduce((t, o) => t + Number(o.Has), 0); return asks > has ? `${has} of ${asks} people, ${asks - has} open` : `${asks} people, all set`; };
+const places = (l: Row[]) => { const asks = l.reduce((t, o) => t + Number(o['Asks for']), 0), has = l.reduce((t, o) => t + Math.min(Number(o.Has), Number(o['Asks for'])), 0); /* one too many here doesn't fill a place there */ return asks > has ? `${has} of ${asks} people, ${asks - has} open` : `${asks} people, all set`; };
 const clock = (v: unknown) => { const m = String(v).match(/(\d+):(\d+) (A|P)M/); return m ? (Number(m[1]) % 12) * 60 + Number(m[2]) + (m[3] === 'P' ? 720 : 0) : 0; };
