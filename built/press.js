@@ -15,3 +15,16 @@ window.tell = (k) => { const s = kleegrStore.getState ? kleegrStore.getState() :
 window.tellB = (k) => tell(k).split('\n').filter((l) => !/RECEIPT|> Paid |> Signed|came in\. Your receipt|> Cancelled|for you: /.test(l)).map((l) => l.slice(0, 165)).join('\n').match(/[\s\S]{1,950}/g);
 window.pickc = (t) => { const b = [...document.querySelectorAll('button[data-id]')].find((b) => b.textContent.includes(t)); b?.click(); return !!b; };
 'ready'
+window.pressSide = async (k, ms = 300) => {
+  const S = () => (kleegrStore.getState ? kleegrStore.getState() : kleegrStore), zz = (n) => new Promise((r) => setTimeout(r, n)), out = [], seen = new Set(); await fit(k); await zz(700);
+  const snap = () => { const s = S(); return { msg: s.messages.length, task: s.tasks.length, cal: JSON.stringify(s.appointments).length, list: JSON.stringify(s.lists), bill: s.invoices.length, opp: JSON.stringify(s.opportunities).length }; };
+  const here = () => S().route ?? location.hash, text = (b) => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 46);
+  const cards = [...new Set([...document.querySelectorAll('main article[data-id]')].map((a) => a.dataset.id))];
+  const press = async (b, where) => { const l = text(b), key = where + '|' + l; if (seen.has(key) || b.disabled) return false; seen.add(key); const was = snap(), h = document.body.innerText.length; b.click(); await zz(ms); const now = snap(), what = Object.keys(now).filter((q) => now[q] !== was[q]); const main = document.querySelector('main [data-tour="special"]'); if (!main) { what.push('goes to ' + document.querySelector('main')?.innerText.slice(0, 30).replace(/\n/g, ' ')); kleegrGo('/special'); await zz(500); } else if (!what.length && document.body.innerText.length !== h) what.push('shows'); out.push({ where, label: l, what: what.join(' ') }); return true; };
+  for (const id of cards) { const a = document.querySelector(`main article[data-id="${CSS.escape(id)}"]`); if (!a) continue; a.click(); await zz(200); const name = document.querySelector('aside[data-talk] h3')?.textContent ?? id;
+    for (let i = 0; i < 30; i++) { const side = document.querySelector('aside[data-talk]'); if (!side) { document.querySelector(`main article[data-id="${CSS.escape(id)}"]`)?.click(); await zz(200); }
+      const f = document.querySelector('aside[data-talk] form'); if (f) { [...f.querySelectorAll('input')].forEach((n) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; if (!n.value) { set.call(n, n.inputMode === 'decimal' ? '650' : 'Two more outlets'); n.dispatchEvent(new Event('input', { bubbles: true })); } }); await zz(60); }
+      const x = [...document.querySelectorAll('aside[data-talk] button')].find((b) => !b.disabled && text(b) !== 'Close' && !seen.has(name + '|' + text(b))); if (!x) break; await press(x, name); } }
+  window.done = window.done ?? {}; window.done[k] = out; return out.length;
+};
+window.sideTrace = (k) => done[k].map((x) => x.where.slice(0, 18) + ' > ' + x.label + ' = ' + (x.what || 'NOTHING')).join('\n').match(/[\s\S]{1,950}/g);
