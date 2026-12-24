@@ -1,0 +1,76 @@
+/** What the AI can do with the calendars themselves: make one, say what kind it is, ask for a deposit, fill a class. Booking, moving and cancelling stand in assistant/hands/office.ts. */
+import type { Args, Command, Ctx } from '@/assistant/types';
+import { Problem } from '@/assistant/types';
+import { focus } from '@/assistant/hands/screen';
+import { worker } from '@/assistant/hands/office';
+import { num } from '@/assistant/num';
+import { readDay, readTime } from '@/assistant/time';
+import type { Calendar, CalendarKind, CalendarPay, ID } from '@/types';
+import { spoken, usd } from '@/store/base';
+import { KINDS, and, classDays, classStart, inClass, kindName, kindOf, minutesOf, openWords, openings, pageOf, payWords, rests, seatsOf, teamOf } from '@/store/calendars';
+import { cardsOn } from '@/modules/payments/lib/billing';
+import { fullName } from '@/utils';
+import { at, clockWords, midnight, sameDay } from './time';
+
+const str = (v: unknown) => String(v ?? '').trim();
+const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const KIND: [CalendarKind, RegExp][] = [['class', /class|course|lesson|group|workshop|places|seats|many/i], ['turn', /turn|round|robin|rotat|fewest/i], ['together', /together|collective|both|all of them|everybody|everyone/i], ['service', /service|worker/i], ['one', /\b(one|single|personal|only|alone|same)\b/i]];
+const SAYS: Record<string, string> = { kind: 'one person, team in turn, everybody together, class, or services', who: 'who is on it, names with and between', places: 'how many places a class has', days: 'the days a class is held: Tuesday and Thursday', hour: 'when a class starts', minutes: 'how long', price: 'what it costs', deposit: '$50, 25%, the full price, or nothing' };
+const needs = (...k: string[]) => Object.fromEntries(k.map((x) => [`${x}?`, SAYS[x]]));
+
+/** The calendar he means. None named: the only one of that kind, or the newest he made. */
+function which(c: Ctx, words: unknown, kind?: CalendarKind): Calendar {
+  const l = c.store().calendars.filter((x) => !kind || kindOf(x) === kind), w = str(words).toLowerCase().replace(/^(the|my|our) /, '').replace(/ calendar$/, ''), flat = (x: string) => x.toLowerCase().replace(/s\b/g, '');
+  const hit = w ? l.find((x) => x.name.toLowerCase() === w) ?? l.find((x) => flat(x.name).includes(flat(w)) || flat(w).includes(flat(x.name))) ?? l.find((x) => flat(w).split(/\W+/).some((y) => y.length > 3 && flat(x.name).split(/\W+/).includes(y))) : [...l].reverse().find((x) => x.id.includes('_new_')) ?? l[0];
+  if (hit) return hit; if (kind === 'class') throw new Problem(l.length ? `There's no class called ${str(words)}. There's ${and(l.map((x) => x.name))}.` : 'There\'s no class yet. Should I make one?', l.length ? undefined : { name: 'calendar.add', args: { name: str(words) || 'Class', kind: 'class' } });
+  throw new Problem(`There's no calendar called ${str(words)}. There's ${and(l.map((x) => x.name))}. Should I make it?`, { name: 'calendar.add', args: { name: str(words) } });
+}
+/** Everything he said about how it works, checked. */
+function shape(c: Ctx, a: Args, was?: Calendar): Partial<Calendar> {
+  const said = str(a.kind), kind = KIND.find(([, re]) => re.test(said))?.[0] ?? (a.places || a.days || a.hour ? 'class' : undefined); if (said && !kind) throw new Problem(`Which kind? ${and(KINDS.map((k) => k.name))}.`);
+  const p: Partial<Calendar> = {}, now = kind ?? (was ? kindOf(was) : 'turn'); if (kind) p.kind = kind;
+  if (a.minutes) p.minutes = Math.min(480, Math.max(5, num(a.minutes) ?? 30));
+  if (/^(all|everybody|everyone|the (whole )?(team|office))$/i.test(str(a.who))) p.userIds = c.store().users.filter((u) => u.status !== 'disabled').map((u) => u.id); else if (a.who) p.userIds = str(a.who).split(/\s*(?:,|;|&|\band\b)\s*/i).filter(Boolean).map((n) => worker(c, n).id);
+  else if (kind && was && kind !== kindOf(was) && (kindOf(was) === 'one' || kindOf(was) === 'class') && kind !== 'one' && kind !== 'class') p.userIds = undefined;
+  if (now === 'class') {
+    const every = /every ?day|all days|daily/i.test(str(a.days)), days = every ? [0, 1, 2, 3, 4] : DAY.map((d, i) => (new RegExp(`\\b${d.slice(0, 3)}`, 'i').test(str(a.days)) ? i : -1)).filter((i) => i >= 0), hour = a.hour ? readTime(str(a.hour)) : undefined;
+    if (/\bsat|shabb/i.test(str(a.days)) && !days.length) throw new Problem('Saturday is closed. Which other day?'); if (a.hour && (hour === undefined || hour < 480 || hour > 1290)) throw new Problem('At what time does it start? Between 8 in the morning and 9:30 at night.');
+    if (a.places) p.seats = Math.min(500, Math.max(1, Math.round(num(a.places) ?? 10))); else if (!was?.seats) p.seats = 10; if (days.length) p.days = days; else if (!was?.days) p.days = [2]; if (hour !== undefined) p.starts = hour; else if (was?.starts === undefined) p.starts = 660; if (!p.minutes && !was?.minutes) p.minutes = 60;
+    const all = p.days ?? was!.days!, from = p.starts ?? was!.starts!, long = p.minutes ?? minutesOf(was), fri = midnight(Date.now()); while (fri.getDay() !== 5) fri.setDate(fri.getDate() + 1); if (all.includes(5) && rests(+at(fri, from), +at(fri, from) + long * 60_000)) { if (all.length === 1) throw new Problem('On Friday it has to be over by one. An earlier hour, or another day?'); p.days = all.filter((d) => d !== 5); }
+  }
+  return p;
+}
+/** "$50", "25%", "half", "the full price", "nothing" */
+function payment(a: Args, was: Calendar | undefined, kind: CalendarKind): CalendarPay | undefined {
+  const w = str(a.deposit).toLowerCase(), price = num(a.price) ?? was?.pay?.price ?? 0; if (/^(no|none|nothing|free|off|0)\b/.test(w)) return undefined;
+  if (/full|whole|everything|all of it|the price/.test(w)) { if (!price && kind !== 'service') throw new Problem('What does it cost?'); return { part: 'full', price, deposit: 0, of: '$' }; }
+  const percent = /half/.test(w) ? 50 : /third/.test(w) ? 33 : /quarter/.test(w) ? 25 : /%|percent/.test(w) ? num(w.replace(/%|percent/g, ' ')) : undefined; if (percent !== undefined) { if (!price && kind !== 'service') throw new Problem(`${percent}% of how much? What does it cost?`); return { part: 'deposit', price, deposit: Math.min(100, percent), of: '%' }; }
+  const sum = num(w); if (!sum) throw new Problem('How much is the deposit?'); if (price && sum > price) throw new Problem(`The deposit is more than the price, ${usd(price)}. How much should it be?`); return { part: 'deposit', price, deposit: sum, of: '$' };
+}
+/** How it stands now, read out of the store. */
+function tells(c: Ctx, id: ID): string {
+  const s = c.store(), x = s.calendars.find((y) => y.id === id)!, k = kindOf(x), team = teamOf(s, x).map((u) => u.name.split(' ')[0]), pay = payWords(x.pay);
+  const how = k === 'class' ? `a class with ${seatsOf(x)} places, ${and(classDays(x).map((d) => DAY[d]))} at ${clockWords(at(new Date(), classStart(x)))}, held by ${team[0]}` : k === 'turn' ? `${kindName(x)}, ${and(team)} in turn` : k === 'together' ? `${and(team)} together, only when all are free` : k === 'service' ? `the customer picks a service and one of ${and(team)}` : `always with ${team[0]}`;
+  return `"${x.name}": ${how}${pay ? `. ${pay}${cardsOn(s.account) ? '' : ', but no card payments are connected yet'}` : ''}`;
+}
+
+export const commands: Command[] = [
+  { name: 'calendar.add', does: 'makes a new calendar that customers can book by themselves: first meeting, a class with 12 places, a consultation with everybody', needs: { name: 'what it is called', ...needs('kind', 'who', 'places', 'days', 'hour', 'minutes', 'price', 'deposit') }, screen: '/calendars?tab=settings',
+    run(a, c) { const name = str(a.name); if (!name) throw new Problem('What should it be called?'); const p = shape(c, a), kind = p.kind ?? 'turn', pay = a.deposit ? payment(a, undefined, kind) : a.price && num(a.price) ? payment({ ...a, deposit: 'full' }, undefined, kind) : undefined, x = c.store().addCalendar({ ...p, name: name[0].toUpperCase() + name.slice(1), kind, online: true, pay }); return { did: `${tells(c, x.id)}. It stands on the booking page`, point: { id: x.id, text: x.name } }; } },
+  { name: 'calendar.kind', does: 'changes how a calendar is booked: with one person, the team in turn (whoever has the fewest gets the next one), everybody together, a class with places, or services with several workers', needs: { 'which?': 'the calendar', ...needs('kind', 'who', 'places', 'days', 'hour', 'minutes') }, screen: '/calendars?tab=settings',
+    run(a, c) { const x = which(c, a.which); c.store().updateCalendar(x.id, shape(c, a, x)); return { did: tells(c, x.id), point: { id: x.id, text: x.name } }; } },
+  { name: 'calendar.deposit', does: 'asks for a deposit or the full price when somebody books on a calendar, so that people come: paid by card on the booking page. Or stops asking', needs: { 'which?': 'the calendar', deposit: SAYS.deposit, 'price?': SAYS.price }, screen: '/calendars?tab=settings',
+    run(a, c) { const x = which(c, a.which), pay = payment(a, x, kindOf(x)); c.store().updateCalendar(x.id, { pay }); return { did: pay ? tells(c, x.id) : `"${x.name}" is booked without paying now`, point: { id: x.id, text: x.name } }; } },
+  { name: 'calendar.join', does: 'puts a customer into a class, the next one that has a place, or the one on that day', needs: { who: 'name', 'which?': 'the class', 'when?': 'which day' }, screen: '/calendars',
+    async run(a, c) {
+      const x = which(c, a.which, 'class'), all = openings(c.store(), x, { days: 60, full: true }), day = a.when ? readDay(str(a.when)) : undefined, next = all.find((o) => o.left), one = day ? all.find((o) => sameDay(o.start, day)) : next, on = and(classDays(x).map((d) => DAY[d]));
+      if (!one) throw new Problem(day ? `There's no "${x.name}" that day. It's on ${on}.${next ? ` The next one with a place is ${spoken(next.start)}. Should I take that?` : ''}` : `Every "${x.name}" is full for the next weeks.`, next ? { name: 'calendar.join', args: { who: a.who, which: x.name } } : undefined);
+      if (!one.left) throw new Problem(`${spoken(one.start)} is full, all ${one.of} places are taken.${next ? ` ${openWords(next)}. That one?` : ''}`.replace(/^./, (w) => w.toUpperCase()), next ? { name: 'calendar.join', args: { who: a.who, which: x.name } } : undefined);
+      const p = c.make(str(a.who)), there = inClass(c.store(), x, one.start).find((v) => v.contactId === p.id), v = there ?? c.store().bookOn({ calendarId: x.id, contactId: p.id, start: one.start }); if (!v) throw new Problem('That place is gone. Another day?');
+      await focus(c, 'appointment', v.id, { text: x.name }); const n = inClass(c.store(), x, one.start); return { did: `${fullName(p)} is in "${x.name}"${there ? ' already' : ''}, ${spoken(v.startTime)}. ${n.length} of ${seatsOf(x)} places are taken`, point: { id: n[0].id, text: x.name } };
+    } },
+  { name: 'calendar.places', does: 'says who is in a class and how many places are left', needs: { 'which?': 'the class' }, screen: '/calendars', looks: true,
+    run(a, c) { const x = which(c, a.which, 'class'), s = c.store(), l = openings(s, x, { days: 28, full: true }).slice(0, 4); return { did: `"${x.name}": ${l.map((o) => { const who = inClass(s, x, o.start).map((v) => s.contacts.find((p) => p.id === v.contactId)).filter((p) => !!p).map((p) => fullName(p!).trim()); return `${openWords(o)}${who.length ? ` (${who.slice(0, 6).join(', ')}${who.length > 6 ? ' and more' : ''})` : ''}`; }).join('; ') || 'nothing in the next weeks'}` }; } },
+  { name: 'calendar.page', does: 'opens the booking page of one calendar, so that the visitor books it himself, a class or a time with a deposit', needs: { 'which?': 'the calendar' }, looks: true,
+    async run(a, c) { const x = which(c, a.which); if (x.off) throw new Problem(`"${x.name}" is switched off, nobody can book it.`); await c.go(pageOf(x)); return { did: `the booking page of "${x.name}" is open: pick a time, type a first name${x.pay ? ', and pay with the card that stands there' : ''}`, point: 'book.page' }; } },
+];

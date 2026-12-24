@@ -97,6 +97,7 @@ export default function App() {
           <Route path="/watch" element={<Watch />} />
           <Route path="/sites" element={<Sites />} />
           <Route path="/book" element={<BookPage />} />
+          <Route path="/book/:slug" element={<BookPage />} />
           <Route path="/sites/:slug" element={<LivePage />} />
           <Route path="/reputation" element={<Reputation />} />
           <Route path="/reporting" element={<Reporting />} />

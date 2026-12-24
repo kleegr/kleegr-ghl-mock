@@ -51,7 +51,7 @@ export interface Busy { s: number; e: number; at?: Spot; visit?: Visit; appointm
 export function busyOn(d: D, userId: ID, day: number, except?: ID): Busy[] {
   return [
     ...visitsOn(d, day, userId).filter((v) => v.id !== except && !v.anytime).map((v): Busy => ({ s: +new Date(v.start), e: +new Date(v.end), at: customerOf(d, v)?.spot, visit: v })),
-    ...d.appointments.filter((a) => a.userId === userId && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)).map((a): Busy => ({ s: +new Date(a.startTime), e: +new Date(a.endTime), appointment: a })),
+    ...d.appointments.filter((a) => (a.userId === userId || a.withIds?.includes(userId)) && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)).map((a): Busy => ({ s: +new Date(a.startTime), e: +new Date(a.endTime), appointment: a })),
   ].sort((a, b) => a.s - b.s);
 }
 /** What this person already has at that hour. */

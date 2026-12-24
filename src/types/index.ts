@@ -222,10 +222,40 @@ export interface Opportunity {
   customFields?: Record<string, string | number | boolean>;
 }
 
+/** One person, a team in turn, everybody together, a class with places, or services with several workers. */
+export type CalendarKind = 'one' | 'turn' | 'together' | 'class' | 'service';
+/** What a customer pays while he books. */
+export interface CalendarPay {
+  part: 'deposit' | 'full';
+  /** The whole price. 0 = the one of the service, or it isn't known yet. */
+  price: number;
+  /** With a deposit: how much of it, in dollars or as a part of the price. */
+  deposit: number;
+  of: '$' | '%';
+}
 export interface Calendar {
   id: ID;
   name: string;
   color: string;
+  /** None = the usual one, the team in turn. */
+  kind?: CalendarKind;
+  minutes?: number;
+  /** Who takes it. None = everybody in the office. */
+  userIds?: ID[];
+  /** A class: how many places, on which days, and the minute of the day it starts. */
+  seats?: number;
+  days?: number[];
+  starts?: number;
+  /** A calendar of services: which ones. None = all of them. */
+  serviceIds?: ID[];
+  pay?: CalendarPay;
+  /** Stands on the booking page by itself. */
+  online?: boolean;
+  /** Switched off: nobody can book it. */
+  off?: boolean;
+  group?: string;
+  about?: string;
+  updatedAt?: string;
 }
 export interface Appointment {
   id: ID;
@@ -239,6 +269,14 @@ export interface Appointment {
   notes?: string;
   /** Who takes it. */
   userId?: ID;
+  /** Who else of the team is there. */
+  withIds?: ID[];
+  serviceId?: ID;
+  /** Paid while booking: the invoice, and what's left to pay when he comes. */
+  invoiceId?: ID;
+  left?: number;
+  /** The customer picked it himself on the booking page. */
+  online?: boolean;
   /** A closed hour, not a customer. */
   blocked?: boolean;
   createdAt?: string;
@@ -665,6 +703,7 @@ export type VisitStatus = 'pending' | 'onway' | 'checkedin' | 'completed' | 'nos
 export interface Visit {
   id: ID; jobId: ID; title: string; start: string; end: string; anytime?: boolean; userIds: ID[];
   status: VisitStatus; /** The team's own word for that state, when it isn't the usual one. */ label?: ID; notes: Note[]; checklist: CheckItem[];
+  /** The customer picked it himself on the booking page. */ online?: boolean;
 }
 export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
 export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }

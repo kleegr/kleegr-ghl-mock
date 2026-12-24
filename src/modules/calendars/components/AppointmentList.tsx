@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ArrowUpDown, Calendar, Columns3, EllipsisVertical, Filter, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { and, isThere, kindOf } from '@/store/calendars';
 import { Button } from '@/components/ui/primitives';
 import { Drawer, Field } from '@/components/ui/Drawer';
 import { SelectField } from '@/components/ui/SelectField';
@@ -30,7 +31,7 @@ export function AppointmentList({ onOpen, onNew, onEdit }: { onOpen: (id: ID) =>
   const [page, setPage] = useState(1);
   const contactOf = (id: ID) => s.contacts.find((c) => c.id === id);
   const calendarOf = (id: ID) => s.calendars.find((c) => c.id === id);
-  const rows = s.appointments.filter((a) => !a.blocked && (tab === 'all' || (tab === 'cancelled' ? a.status === 'cancelled' : a.status !== 'cancelled' && +new Date(a.endTime) > Date.now())) && (!calendar || a.calendarId === calendar) && (!owner || a.userId === owner) && (kind === 'meetings' || (kind === 'services') === /visit|service|repair/i.test(calendarOf(a.calendarId)?.name ?? '')) && `${a.title} ${contactOf(a.contactId) ? fullName(contactOf(a.contactId)!) : ''}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const rows = s.appointments.filter((a) => !a.blocked && (tab === 'all' || (tab === 'cancelled' ? a.status === 'cancelled' : a.status !== 'cancelled' && +new Date(a.endTime) > Date.now())) && (!calendar || a.calendarId === calendar) && (!owner || isThere(a, owner)) && (kind === 'meetings' || kindOf(calendarOf(a.calendarId)) === 'service' || /visit|service|repair/i.test(calendarOf(a.calendarId)?.name ?? '')) && `${a.title} ${contactOf(a.contactId) ? fullName(contactOf(a.contactId)!) : ''}`.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => a.startTime.localeCompare(b.startTime) * (late !== (tab !== 'upcoming') ? -1 : 1));
   const cols = COLUMNS.filter(([k]) => !hidden.includes(k));
   const count = 1 + (calendar ? 1 : 0) + (owner ? 1 : 0), pages = Math.max(1, Math.ceil(rows.length / 10)), at = Math.min(page, pages);
@@ -58,7 +59,7 @@ export function AppointmentList({ onOpen, onNew, onEdit }: { onOpen: (id: ID) =>
               {cols.map(([k]) => <td key={k}>{k === 'contact' ? c && <button onClick={(e) => { e.stopPropagation(); go('/contacts', ['contact', c.id]); }} className="flex w-full items-center gap-1.5 rounded-full bg-[#f9fafb] px-1 py-0.5 text-left hover:text-brand"><i className="grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full text-[10px] font-semibold not-italic text-white" style={{ background: DOTS[(c.firstName.charCodeAt(0) + c.lastName.length) % DOTS.length] }}>{c.firstName[0]}</i><span className="truncate">{fullName(c)}</span></button>
                 : k === 'status' ? <StatusPick value={a.status} onPick={(status) => s.updateAppointment(a.id, { status })} />
                 : k === 'time' ? `${new Date(a.startTime).toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' })}, ${rangeWords(a).split(' \u2013 ')[0].padStart(8, '0')} (EST)`
-                : k === 'calendar' ? calendarOf(a.calendarId)?.name : k === 'owner' ? s.users.find((u) => u.id === a.userId)?.name : a.location}</td>)}
+                : k === 'calendar' ? calendarOf(a.calendarId)?.name : k === 'owner' ? and(s.users.filter((u) => isThere(a, u.id)).map((u) => u.name)) : a.location}</td>)}
               <td className="relative" onClick={(e) => e.stopPropagation()}><button onClick={() => setMenu(menu === a.id ? null : a.id)} aria-label={`More for ${a.title}`} className="mx-auto grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-behind"><EllipsisVertical size={17} /></button>{menu === a.id && <span className="animate-pop absolute right-6 top-14 z-20 w-44 rounded-lg border border-line bg-surface py-1 shadow-pop" onClick={() => setMenu(null)}><button className={row} onClick={() => onOpen(a.id)}>View details</button><button className={row} onClick={() => onEdit(a.id)}>Edit</button><button className={row} onClick={() => s.removeAppointment(a.id)}>Delete</button></span>}</td>
             </tr>); })}</tbody>
         </table>

@@ -1,6 +1,30 @@
 /** Days, hours and lanes for the calendar page. */
-import type { Appointment, Contact } from '@/types';
+import type { Appointment, Calendar, Contact, ID, Job, Visit } from '@/types';
+import { inClass, kindOf, seatsOf } from '@/store/calendars';
 import { useRules } from './more';
+
+/** What stands in the grid: an appointment, a whole class as one, or a visit from the field schedule. */
+export interface Block extends Appointment {
+  /** A class: how many places it has, and who's in it. */
+  of?: number;
+  all?: ID[];
+  visit?: boolean;
+  color?: string;
+}
+/** Twelve people in one class are one block, "Name of the class, 7 of 12". */
+export function blocksOf(list: Appointment[], calendars: Calendar[]): Block[] {
+  const classes = new Map(calendars.filter((c) => kindOf(c) === 'class').map((c) => [c.id, c])), seen = new Set<string>(); if (!classes.size) return list;
+  return list.flatMap((a): Block[] => {
+    const c = a.blocked ? undefined : classes.get(a.calendarId), key = `${a.calendarId}|${a.startTime}`; if (!c) return [a]; if (a.status === 'cancelled' || seen.has(key)) return []; seen.add(key);
+    const all = inClass({ appointments: list }, c, +new Date(a.startTime)), of = seatsOf(c); return [{ ...a, contactId: '', title: `${c.name}, ${all.length} of ${of}`, of, all: all.map((x) => x.id) }];
+  });
+}
+/** Visits of the field schedule, in the shape of the calendar. The ones that stand in it already stay out. */
+export function visitBlocks(d: { visits: Visit[]; jobs: Job[]; appointments: Appointment[] }, color: string, from: number, to: number, onlyOnline: boolean): Block[] {
+  const job = new Map(d.jobs.map((j) => [j.id, j])), there = new Set(d.appointments.map((a) => `${a.contactId}|${a.startTime}`));
+  return d.visits.filter((v) => +new Date(v.start) >= from && +new Date(v.start) < to && v.status !== 'cancelled' && v.status !== 'invalid' && (!onlyOnline || v.online) && !there.has(`${job.get(v.jobId)?.contactId}|${v.start}`))
+    .map((v) => ({ id: v.id, calendarId: '', contactId: job.get(v.jobId)?.contactId ?? '', title: v.title, startTime: v.start, endTime: v.end, status: v.status === 'noshow' ? 'no_show' : v.status === 'completed' ? 'showed' : 'confirmed', userId: v.userIds[0], withIds: v.userIds.slice(1), visit: true, color }));
+}
 
 export const HOUR = 73;
 export const PER_MIN = HOUR / 60;
@@ -30,9 +54,9 @@ export const clockWords = (t: string | number | Date) => new Date(t).toLocaleTim
 export const rangeWords = (a: { startTime: string; endTime: string }) => `${clockWords(a.startTime)} \u2013 ${clockWords(a.endTime)}`;
 
 /** Appointments that overlap stand next to each other. */
-export function lanes(list: Appointment[]): { a: Appointment; lane: number; of: number }[] {
+export function lanes(list: Block[]): { a: Block; lane: number; of: number }[] {
   const sorted = [...list].sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime));
-  const out: { a: Appointment; lane: number; of: number }[] = [];
+  const out: { a: Block; lane: number; of: number }[] = [];
   let group: typeof out = [], end = 0;
   const close = () => { const of = Math.max(1, ...group.map((g) => g.lane + 1)); group.forEach((g) => { g.of = of; }); group = []; };
   for (const a of sorted) {
