@@ -123,6 +123,10 @@ export function Confirm({ title, children, yes, danger, onYes, onClose }: { titl
 export const Field = ({ label, must, hint, className, children }: { label: string; must?: boolean; hint?: string; className?: string; children: ReactNode }) => (
   <label className={cx('block min-w-0', className)}><span className="mb-1.5 block text-sm font-medium text-ink">{label}{must && <span className="text-bad"> *</span>}</span>{children}{hint && <span className="mt-1 block text-xs text-ink-gray">{hint}</span>}</label>
 );
+/** The same look around something that isn't one single field. */
+export const Group = ({ label, must, className, children }: { label: string; must?: boolean; className?: string; children: ReactNode }) => (
+  <div className={cx('min-w-0', className)}><span className="mb-1.5 block text-sm font-medium text-ink">{label}{must && <span className="text-bad"> *</span>}</span>{children}</div>
+);
 export const box = 'field h-10 rounded-lg px-3';
 export const Tick = ({ on, onChange, children, tour, className }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode; tour?: string; className?: string }) => (
   <label className={cx('flex min-h-[28px] cursor-pointer items-center gap-2.5 text-sm text-ink-strong', className)}><input type="checkbox" className="tick" checked={on} data-tour={tour} onChange={(e) => onChange(e.target.checked)} /><span className="min-w-0">{children}</span></label>

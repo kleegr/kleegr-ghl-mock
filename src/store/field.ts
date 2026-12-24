@@ -1,7 +1,7 @@
 import type { FieldRequest, ID, Invoice, Job, JobLine, ServiceArea, TimeEntry, Visit, VisitStatus } from '@/types';
 import { dayKey, MIN, nextOpen } from '@/data/hours';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
-import { bestRoute, coverFor, jobMinutes, money, PLAIN_RULES, rulesOf, servicesOf, VISIT_WORDS, type FieldRules, type Plan } from './fieldMath';
+import { areaOf, bestRoute, coverFor, jobMinutes, money, PLAIN_RULES, rulesOf, servicesOf, VISIT_WORDS, type FieldRules, type Plan } from './fieldMath';
 
 export { VISIT_WORDS };
 
@@ -70,7 +70,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     removeRequest: (id) => set((s) => ({ requests: s.requests.filter((r) => r.id !== id) })),
     jobFromRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const j = get().addJob({ contactId: r.contactId, title: r.title, lines: r.serviceIds.map((p) => ({ productId: p, name: '' })), requestId: id }); set((s) => ({ requests: replace(s.requests, id, { status: 'converted', jobId: j.id }) })); return j; },
 
-    addJob: (x) => { const lines = (x.lines ?? []).map(line), j: Job = { id: newId('job'), number: `JOB-${next(get().jobs)}`, title: x.title?.trim() || lines[0]?.name || get().account.work.one, contactId: x.contactId, lines, createdAt: nowIso(), createdBy: 'u_me', notes: [], invoiceIds: [], requestId: x.requestId, estimateId: x.estimateId }; set((s) => ({ jobs: [j, ...s.jobs] })); return j; },
+    addJob: (x) => { const fee = areaOf(get(), get().contacts.find((c) => c.id === x.contactId))?.fee, lines = [...(x.lines ?? []), ...(fee && x.lines?.length ? [{ name: 'Travel fee', kind: 'product' as const, rate: fee }] : [])].map(line), j: Job = { id: newId('job'), number: `JOB-${next(get().jobs)}`, title: x.title?.trim() || lines[0]?.name || get().account.work.one, contactId: x.contactId, lines, createdAt: nowIso(), createdBy: 'u_me', notes: [], invoiceIds: [], requestId: x.requestId, estimateId: x.estimateId }; set((s) => ({ jobs: [j, ...s.jobs] })); return j; },
     updateJob: (id, patch) => { const was = get().jobs.find((j) => j.id === id); set((s) => ({ jobs: replace(s.jobs, id, patch) })); if (was && patch.closed && !was.closed) get().emit('job.status', { contactId: was.contactId, only: 'closed', ref: { kind: 'job', id } }); },
     addJobLine: (id, l) => set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, lines: [...j.lines, line(l)] } : j)) })),
     updateJobLine: (id, lineId, patch) => set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, lines: replace(j.lines, lineId, patch) } : j)) })),
@@ -82,7 +82,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
 
     addVisit: (x) => {
       const j = get().jobs.find((y) => y.id === x.jobId), minutes = x.minutes ?? (j ? jobMinutes(get(), j) : 60), v: Visit = { id: newId('vis'), jobId: x.jobId, title: x.title ?? j?.title ?? 'Visit', start: new Date(x.start).toISOString(), end: new Date(x.start + minutes * MIN).toISOString(), anytime: x.anytime, userIds: x.userIds, status: 'pending', notes: [], checklist: items(j) };
-      set((s) => ({ visits: [...s.visits, v], jobs: j?.action ? replace(s.jobs, j.id, { action: undefined }) : s.jobs })); if (j) { get().happened(j.contactId, 'job', `${v.title}, ${spoken(x.start)}${x.userIds.length ? `, with ${names(x.userIds)}` : ''}`, { kind: 'visit', id: v.id }); if (x.tell && wants(j.contactId)) get().write(j.contactId, `You're in for ${promised(x.start)}${x.userIds.length ? `, ${names(x.userIds)} is coming` : ''}. You'll get a text when we're on the way.`, { auto: 'Field services' }); get().emit('visit.scheduled', { contactId: j.contactId, ref: { kind: 'visit', id: v.id }, vars: { when: spoken(x.start), worker: names(x.userIds), service: v.title } }); } return v;
+      set((s) => ({ visits: [...s.visits, v], jobs: j?.action ? replace(s.jobs, j.id, { action: undefined }) : s.jobs })); if (j) { get().happened(j.contactId, 'job', `${v.title}, ${spoken(x.start)}${x.userIds.length ? `, with ${names(x.userIds)}` : ''}`, { kind: 'visit', id: v.id }); if (x.tell && wants(j.contactId) && !get().workflows.some((w) => w.status === 'published' && w.triggers?.some((t) => t.kind === 'visit.scheduled'))) get().write(j.contactId, `You're in for ${promised(x.start)}${x.userIds.length ? `, ${names(x.userIds)} is coming` : ''}. You'll get a text when we're on the way.`, { auto: 'Field services' }); get().emit('visit.scheduled', { contactId: j.contactId, ref: { kind: 'visit', id: v.id }, vars: { when: spoken(x.start), worker: names(x.userIds), service: v.title } }); } return v;
     },
     updateVisit: (id, patch) => set((s) => ({ visits: replace(s.visits, id, patch) })),
     moveVisit: (id, to) => {

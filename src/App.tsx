@@ -26,6 +26,15 @@ import { Launchpad } from '@/modules/launchpad/Launchpad';
 import { Memberships } from '@/modules/memberships/Memberships';
 import { MobileApp } from '@/modules/mobile/MobileApp';
 import { Placeholder } from '@/modules/placeholder/Placeholder';
+import { Home as FieldHome } from '@/modules/field/Home';
+import { Schedule } from '@/modules/field/schedule/Schedule';
+import { Visits } from '@/modules/field/Visits';
+import { Jobs } from '@/modules/field/Jobs';
+import { Requests } from '@/modules/field/Requests';
+import { Estimates as FieldEstimates, Invoices as FieldInvoices } from '@/modules/field/Bills';
+import { Timesheets } from '@/modules/field/Timesheets';
+import { ServicesStaff } from '@/modules/field/ServicesStaff';
+import { FieldSettings } from '@/modules/field/FieldSettings';
 import { Assistant } from '@/assistant/Assistant';
 
 /** Inside another page the address can't change, so the router keeps it to itself there. */
@@ -78,6 +87,16 @@ export default function App() {
           {/* Foundation routes for upcoming module workstreams (polished placeholders). */}
           <Route path="/companies" element={<Placeholder />} />
           <Route path="/documents" element={<Payments />} />
+          <Route path="/field-services" element={<FieldHome />} />
+          <Route path="/field-services/schedule" element={<Schedule />} />
+          <Route path="/field-services/visits" element={<Visits />} />
+          <Route path="/field-services/jobs" element={<Jobs />} />
+          <Route path="/field-services/requests" element={<Requests />} />
+          <Route path="/field-services/estimates" element={<FieldEstimates />} />
+          <Route path="/field-services/invoices" element={<FieldInvoices />} />
+          <Route path="/field-services/timesheets" element={<Timesheets />} />
+          <Route path="/field-services/services" element={<ServicesStaff />} />
+          <Route path="/field-services/settings" element={<FieldSettings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
