@@ -19,7 +19,7 @@ export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
 /** The page behind a link on his phone. step: 0 = open, 1 = pressed, 2 = done. */
 export interface Sheet { kind: Deed['do']; id: ID; step: 0 | 1 | 2; pick?: number }
-export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** An apartment to look at: everybody who wants to can come, nobody gets "it's filled". */ every?: boolean; /** It's for a place on this order: whoever gets it is put on. */ order?: string; /** An automation asked them: it says what happens for the one who gets it. */ rule?: ID }
+export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, maybe, no: what each one said. */ said: Record<ID, 'yes' | 'maybe' | 'no' | 'asks'>; taken?: ID; /** So many are needed, one if nothing stands here, and these have it already. */ places?: number; got?: ID[]; /** An apartment to look at: everybody who wants to can come, nobody gets "it's filled". */ every?: boolean; /** It's for a place on this order: whoever gets it is put on. */ order?: string; /** An automation asked them: it says what happens for the one who gets it. */ rule?: ID }
 
 interface LiveState {
   /** The phone that stands on the screen. n goes up with everything that happens on it. */
@@ -159,8 +159,8 @@ function crowdAnswers(id: ID, m: Message, crowd: Crowd) {
   later(id, ms, () => void words.then((w) => { if (!still(m)) return; types(id, w, () => { if (!still(m)) return; S().hear(id, w, { channel: m.channel }); swoosh(); jobs.delete(id); useLive.setState((s) => (s.crowd && s.crowd.ids === crowd.ids && !s.crowd.taken ? { crowd: { ...s.crowd, said: { ...s.crowd.said, [id]: kind } } } : {})); }); }));
 }
 /** One text to several people. They answer one after the other, each like himself. {first} is filled in. */
-export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string, order?: string, /** Everybody who can comes, nobody is picked. */ every?: boolean) {
-  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {}, order, every: every ?? askOf(words) === 'view' } });
+export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string, order?: string, /** Everybody who can comes, nobody is picked. */ every?: boolean, /** So many are needed. */ places?: number) {
+  const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {}, order, every: every ?? askOf(words) === 'view', places } });
   l.forEach((id) => { const m = S().write(id, words.replace(/\{\w*first\w*\}/g, contact(id)!.firstName || contact(id)!.lastName), { channel, auto }); if (m) asked.add(m.id); if (order) setSeat(order, id, 'Asked'); });
 }
 /** "a shift tomorrow, 7:00 to 3:30, at Lakeside" out of the text they got: whoever is taken hears where and when. */
@@ -168,10 +168,13 @@ const whenOf = (words: string) => words.match(/\b(today|tomorrow|(?:on )?(?:sund
 /** He takes one of them. The others who answered hear that it's gone, and nobody hears it twice. */
 export function takeOne(id: ID, yes?: string, others?: string) {
   const c = L().crowd, p = contact(id); if (!c || !p || c.taken) return; if (c.every) { useLive.setState({ crowd: { ...c, said: { ...c.said, [id]: 'yes' } } }); return; }
+  const got = c.got ?? []; if (got.includes(id)) return;
+  // two are needed: the first one is in, the others stay on the screen until the second one is there too
+  if (!c.rule && got.length + 1 < (c.places ?? 1)) { drop(id); const when = whenOf(c.words), name = p.firstName || p.lastName; useLive.setState({ crowd: { ...c, got: [...got, id] } }); if (c.order) setSeat(c.order, id, 'Yes'); S().write(id, yes ?? (when ? `You're in, ${name}: ${when}. Thank you!` : `You're in, ${name}. Thank you!`), { channel: c.channel }); return; }
   useLive.setState({ crowd: { ...c, taken: id } }); if (c.rule) { c.ids.forEach((x) => { if (x !== id) drop(x); }); S().takeFromCrowd(c.rule, id); if (c.order) setSeat(c.order, id, 'Yes'); return; }
   const work = askOf(c.words) === 'work', when = whenOf(c.words), name = p.firstName || p.lastName;
-  c.ids.forEach((x) => { if (x !== id) drop(x); if (c.order) setSeat(c.order, x, x === id ? 'Yes' : 'No'); });
-  S().write(id, yes ?? (when ? `You're in, ${name}: ${when}. Thank you!` : `You're in, ${name}. Thank you!`), { channel: c.channel }); c.ids.filter((x) => x !== id && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others ?? (work ? 'It\'s filled, thank you for answering. Next time!' : 'Somebody was a minute faster, sorry! You\'re the first one we ask next time.'), { channel: c.channel, auto: 'It\'s filled' }));
+  c.ids.filter((x) => !got.includes(x)).forEach((x) => { if (x !== id) drop(x); if (c.order) setSeat(c.order, x, x === id ? 'Yes' : 'No'); });
+  S().write(id, yes ?? (when ? `You're in, ${name}: ${when}. Thank you!` : `You're in, ${name}. Thank you!`), { channel: c.channel }); c.ids.filter((x) => x !== id && !got.includes(x) && (c.said[x] === 'yes' || c.said[x] === 'maybe')).forEach((x) => S().write(x, others ?? (work ? 'It\'s filled, thank you for answering. Next time!' : 'Somebody was a minute faster, sorry! You\'re the first one we ask next time.'), { channel: c.channel, auto: 'It\'s filled' }));
 }
 
 // ── the visitor himself ───────────────────────────────────────────────────

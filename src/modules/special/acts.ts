@@ -32,7 +32,7 @@ const asking = { order: '' };
 export function askWhoCan(no: string, only?: ID[], most = 8): number {
   const o = order(no); if (!o) return 0; const had = new Set(seatsOf(no).filter((x) => x.Said === 'Asked').map((x) => String(x.Worker))), ids = (only ?? whoFits(no).map((x) => x.contactId).filter((id) => !had.has(id))).slice(0, most); if (!ids.length) return 0;
   asking.order = String(no); ids.forEach((id) => setSeat(no, id, 'Asked'));
-  askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?'); return ids.length;
+  askMany(ids, `Hi {first}, ${low(String(o.Job))} ${dayWord(o.Day)}, ${o.From} to ${o.To}, at ${o.Client}. Can you? Answer yes or no.`, 'sms', 'Who can?', undefined, undefined, Math.max(1, Number(o['Asks for']) - Number(o.Has))); return ids.length;
 }
 /** Puts somebody on, and he hears where and when. */
 export function putOn(no: string, id: ID, tell = true) {
@@ -145,7 +145,8 @@ export function follow() {
   useLive.subscribe((s, was) => {
     const c = s.crowd, no = asking.order; if (!no || !c) return;
     if (c.said !== was.crowd?.said) Object.entries(c.said).filter(([id, k]) => k === 'no' && was.crowd?.said[id] !== 'no').forEach(([id]) => setSeat(no, id, 'No'));
-    if (c.taken && !was.crowd?.taken) { const o = order(no), full = o && Number(o.Has) + 1 >= Number(o['Asks for']); setSeat(no, c.taken, 'Yes'); if (full) c.ids.filter((id) => id !== c.taken && c.said[id] !== 'no').forEach((id) => { const r = seatsOf(no).find((x) => x.Worker === id && x.Said === 'Asked'), l = listOf('seats'); if (r && l) S().removeRow(l.id, r.id); }); asking.order = full ? '' : no; }
+    if (c.got !== was.crowd?.got) (c.got ?? []).filter((id) => !was.crowd?.got?.includes(id)).forEach((id) => setSeat(no, id, 'Yes'));
+    if (c.taken && !was.crowd?.taken) { const o = order(no), full = o && Number(o.Has) + 1 >= Number(o['Asks for']); setSeat(no, c.taken, 'Yes'); if (full) c.ids.filter((id) => id !== c.taken && !c.got?.includes(id) && c.said[id] !== 'no').forEach((id) => { const r = seatsOf(no).find((x) => x.Worker === id && x.Said === 'Asked'), l = listOf('seats'); if (r && l) S().removeRow(l.id, r.id); }); asking.order = full ? '' : no; }
   });
 }
 export const ago = (iso: string | number | boolean) => Math.round((Date.now() - +new Date(String(iso))) / DAY);
