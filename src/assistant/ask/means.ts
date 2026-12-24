@@ -9,7 +9,7 @@ const MEANS: Record<string, Record<string, string>> = {
     'Rates': 'what a client pays an hour and what we pay the worker',
   },
   construction: {
-    'Houses': 'the jobs we build right now. "When do we finish" = we_said, and take the last until of its open steps along: when that\'s later, say so. Late = we_said is before today and a step isn\'t Done. Nobody late: say that, and which one is in danger (attention, a town look that has no day before its step). What we made on a house: what it cost us doesn\'t stand in here, only the price and what he paid, say exactly that',
+    'Houses': 'the jobs we build right now. "When do we finish" = we_said, and take the last until of its open steps along: when that\'s later, say so. Late = we_said is before today and a step isn\'t Done. What he pays = all_together. Nobody late: say that, and then the one that\'s in danger, it stands under WHAT DOESN\'T GO TOGETHER. What we made on a house: what it cost us doesn\'t stand in here, only the price and what he paid, say exactly that',
     'Steps': 'the plan of each house, step by step. A step runs from begins until until. Working on a day = begins on or before it AND until on or after it. who = the sub, empty = our own crew (who_runs_it in houses). Who works on a day: not here, in who_works_when',
     'Changes': 'something extra the customer wanted. Not signed = No price yet and Waits for his yes. Price 0 = no price yet',
     'Permits and inspections': 'what the town has to give or look at. We wait for the town = Asked for and Day is set. has_to_be_there_before = the step that can\'t start without it',
@@ -19,13 +19,13 @@ const MEANS: Record<string, Record<string, string>> = {
   },
   'home-services': {
     'Units': 'the boilers, heaters and air conditioners at the customers. in_since = the year it was put in: old = 12 years and more. warranty_ends = the maker pays until then, maker_knows no = the maker wasn\'t told yet what broke',
-    'What we did': 'every visit at a unit that\'s done, how many times were we there = count these. This winter = since December 1. The same unit twice in a short time = it hurts',
+    'What we did': 'every visit at a unit that\'s done, how many times were we there = SELECT day, what_was_it, what_we_did, never COUNT, and say the days. This winter = since December 1. The same unit twice in a short time = it hurts',
     'House plans': 'customers who pay every month. visits_paid = visits a year that are in it, visits_used = how many they got. Didn\'t get a visit = visits_used 0',
     'Parts on the way': 'parts we ordered, for = the customer who waits, begins = who sells it. Didn\'t come yet = Ordered and On the way, Here = it\'s here',
     'Licenses and trucks': 'our own papers',
   },
   electricians: {
-    'Work': 'the jobs. waits_for = what it hangs on',
+    'Work': 'the jobs. waits_for = what it hangs on. Done and not paid = stands_at \'In, waits for the inspector\': price minus paid, like "Paid when it passes" on his first page',
     'Permits': 'what the town has to give. We wait for the town = Asked for. inspector_comes = the day he looks at it',
     'Power off': 'when the power goes off at a customer, begins until until',
     'Panels': 'the panel at each customer. free_places 0 = nothing more fits in',
@@ -39,7 +39,7 @@ const MEANS: Record<string, Record<string, string>> = {
   },
   'property-management': {
     'Apartments': 'every door. Empty and Getting ready = no rent. lease_ends = until when he may stay',
-    'Rent by month': 'the rent of each door and month. Didn\'t pay this month = month is the 1st of this month AND stands_at Half or Open. Still open = amount minus came_in',
+    'Rent by month': 'the rent of each door and month. How much rent is open = all months, SUM(amount - came_in) WHERE stands_at <> \'Paid\', like "Still open" on his first page. Who didn\'t pay this month = month is the 1st of this month AND stands_at Half or Open',
     'Move in, move out': 'who goes, who comes, and what has to be done in between. Empty paint = nobody is set for it',
     'Repairs': 'what\'s broken. Broken right now = everything but Done. may_go_in no = the tenant has to say yes first. Waits for the owner = the man who owns the building has to say yes, not us',
     'Buildings': 'the houses and who owns them',
