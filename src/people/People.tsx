@@ -23,8 +23,8 @@ export function People() {
   return (
     <>
       <style>{CSS}</style>
-      {crowd && <div className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd tall={tall} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
-      {!crowd && (call || (phone && who && !stage)) && (
+      {crowd && !stage && <div className="fixed inset-x-3 bottom-3 z-40 flex justify-center"><Crowd tall={tall} className="max-h-[calc(94*var(--vh,1vh))] max-w-full overflow-y-auto" /></div>}
+      {(!crowd || stage) && (call || (phone && who && !stage)) && (
         <div className="pointer-events-none fixed bottom-3 z-40 flex max-h-[calc(97*var(--vh,1vh))] items-end gap-3 transition-[right] duration-200" style={{ right }}>
           {call && <CallWindow className="pointer-events-auto mb-2" />}
           {phone && who && !small && !stage && (

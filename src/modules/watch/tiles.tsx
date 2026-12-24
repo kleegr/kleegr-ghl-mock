@@ -9,7 +9,7 @@ import { useGo } from '@/components/shell/useGo';
 import { Avatar } from '@/components/ui/primitives';
 import { addDays, at, dayKey, startOfDay } from '@/data/hours';
 import { cx } from '@/utils';
-import { useWatch, type Thing, type Tile } from './director';
+import { useWatch, watch, type Thing, type Tile } from './director';
 
 /* Small pieces of the real pages. Everything in them is read out of the store, so it stands on the page too. */
 const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
@@ -132,7 +132,7 @@ export const isYes = (a?: string) => !!a && /\b(yes|yeah|yep|sure|i can|i'm in|o
 function Crowd({ mine }: B) {
   const id = mine[mine.length - 1]?.ref?.id, s = useStore(), c = s.crowds.find((x) => x.id === id); if (!c) return <div className="grid h-full grid-cols-2 gap-1.5">{Array.from({ length: 8 }, (_, i) => <span key={i} className="rounded-lg border border-line bg-surface-sunken" />)}</div>;
   return <div className="grid h-full auto-rows-fr grid-cols-2 gap-1.5">{crowdAnswers(c, s).map(({ id: who, answer }, i) => { const p = s.contacts.find((x) => x.id === who), yes = isYes(answer), took = c.taken === who; return (
-    <button key={who} type="button" data-id={who} disabled={!!c.taken || !answer} onClick={() => s.takeFromCrowd(c.id, who)} title={yes && !c.taken ? `Take ${p?.firstName}` : undefined} style={{ animationDelay: `${i * 55}ms` }} className={cx('watch-new flex min-w-0 flex-col rounded-lg border px-2 py-1.5 text-left', took ? 'border-good bg-good-soft' : yes && !c.taken ? 'border-good bg-surface' : 'border-line bg-surface', c.taken && !took && 'opacity-50')}>
+    <button key={who} type="button" data-id={who} disabled={!!c.taken || !answer} onClick={() => watch.take(c.id, who)} title={yes && !c.taken ? `Take ${p?.firstName}` : undefined} style={{ animationDelay: `${i * 55}ms` }} className={cx('watch-new flex min-w-0 flex-col rounded-lg border px-2 py-1.5 text-left', took ? 'border-good bg-good-soft' : yes && !c.taken ? 'border-good bg-surface' : 'border-line bg-surface', c.taken && !took && 'opacity-50')}>
       <span className="flex w-full items-center justify-between gap-1"><b className="truncate text-13 font-semibold text-ink">{names(p)}</b>{took ? <Check size={15} className="text-good" /> : yes && !c.taken ? <span className="rounded bg-good px-1.5 text-11 font-semibold text-white">Take</span> : null}</span><span className={cx('line-clamp-2 text-13 leading-[16px]', answer ? 'text-ink-strong' : 'text-ink-subtle')}>{answer ?? 'asked'}</span></button>); })}</div>;
 }
 /** What the system wrote and doesn't send by itself. */

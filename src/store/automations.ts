@@ -29,7 +29,7 @@ export interface AutomationSlice {
   /** Sends one customer through an automation now, also when it's off. real: with its waits and quiet times, like when it happens by itself. */
   tryWorkflow: (workflowId: ID, contactId: ID, o?: { real?: boolean; ref?: Run['ref']; vars?: Run['vars'] }) => Run | undefined;
   /** A few steps for somebody, outside of an automation's own run: what happens with the one who was taken. */
-  runSteps: (steps: Step[], x: { contactId: ID; name: string; ref?: Run['ref'] }) => void;
+  runSteps: (steps: Step[], x: { contactId: ID; name: string; ref?: Run['ref']; vars?: Run['vars'] }) => void;
   stopRun: (runId: ID, why?: string) => void;
   /** Does everything that's due by now. Runs by itself once a second. */
   tick: () => void;
@@ -45,6 +45,9 @@ export const gist = (words: string): string => {
 };
 /** "We thought about it again. Can the sink go into the island?" becomes "Sink into the island", the way it stands on a paper. */
 const wish = (said: string): string => { const l = said.split(/(?<=[.?!])\s+/).filter(Boolean), it = (l.find((x) => /\b(can|could|instead|move|bigger|smaller|another|one more|change)\b/i.test(x)) ?? l[l.length - 1] ?? '').replace(/[.?!]+$/, '').replace(/^(hi|hey|and|also|so)[,\s]+/i, '').replace(/^(can|could|may) (you |we |i )?(please |also |still |maybe )*(have |get |do )?/i, '').replace(/^(the|a|an) /i, '').replace(/\b(go|goes|be) (?=in|into|to|on|over|bigger|smaller|wider)/i, ''); return it ? it[0].toUpperCase() + it.slice(1) : ''; };
+const dayWord = (d: string) => { const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : new Date(d).toLocaleDateString('en-US', { weekday: 'long' }); };
+/** "At 6:30, call the ones who didn't answer": the next half past six. */
+const dueFrom = (text: string): number | undefined => { const m = text.match(/^at (\d{1,2}):(\d\d)\b/i); if (!m) return undefined; for (const h of [Number(m[1]) % 12, (Number(m[1]) % 12) + 12]) { const t = new Date().setHours(h, Number(m[2]), 0, 0); if (t > Date.now()) return t; } return undefined; };
 const freshIds = (l: Step[]): Step[] => l.map((s) => ({ ...s, id: newId('st'), ...(s.yes ? { yes: freshIds(s.yes) } : {}), ...(s.no ? { no: freshIds(s.no) } : {}) }));
 const same = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -89,7 +92,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const s = get(), next = s.appointments.filter((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))[0], bill = r.ref?.kind === 'invoice' ? s.invoices.find((x) => x.id === r.ref!.id) : s.invoices.find((x) => x.contactId === c.id && x.status !== 'paid' && x.status !== 'draft');
     const said = r.vars?.said ?? '', wants = s.products.find((x) => said.toLowerCase().includes(x.name.toLowerCase()))?.name ?? gist(said), v: Record<string, string> = { first: c.firstName || c.lastName, last: c.lastName, wish: wish(said), wants: wants || low(s.products[0]?.name ?? 'an appointment'), name: `${c.firstName} ${c.lastName}`.trim(), business: s.account.name, owner: s.account.owner, when: next ? spoken(next.startTime) : 'soon', amount: bill ? usd(bill.total) : '', pay: `${s.account.website}/pay`, service: next?.title.toLowerCase() ?? '', worker: s.users.find((u) => u.field)?.name.split(' ')[0] ?? 'Somebody', ...r.vars };
     /** {order} and {start}: what stands on his line of a list, under that name. */
-    const onLine = (k: string) => { const who = s.contacts.find((x) => x.id === r.contactId) ?? c; for (const l of s.lists) { const f = l.fields.find((x) => same(x.name, k)), row = f && lineOf(l, who, r); if (f && row) { const x = row.values[f.id]; return f.type === 'date' ? new Date(String(x)).toLocaleDateString('en-US', { weekday: 'long' }) : f.type === 'customer' ? s.contacts.find((y) => y.id === x)?.firstName : String(x); } } return undefined; };
+    const onLine = (k: string) => { const who = s.contacts.find((x) => x.id === r.contactId) ?? c; for (const l of s.lists) { const f = l.fields.find((x) => same(x.name, k)), row = f && lineOf(l, who, r); if (f && row) { const x = row.values[f.id]; return f.type === 'date' ? dayWord(String(x)) : f.type === 'customer' ? s.contacts.find((y) => y.id === x)?.firstName : String(x); } } return undefined; };
     return words.replace(/\{([\w ]+)\}/g, (all, k: string) => v[k] ?? onLine(k) ?? all);
   }
   /** Somebody wrote and that started it: the answer goes back where he wrote. */
@@ -99,15 +102,15 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   const on = (kind: FocusKind, x: { id: ID } | undefined) => { made = x && { kind, id: x.id }; };
   /** The line of a list this customer stands on: as its customer, or by name in one of its fields. The next one that's still ahead first. */
   function lineOf(l: OwnList, c: Contact, r?: Run) {
-    const who = l.fields.filter((f) => f.type === 'customer').map((f) => f.id), date = l.fields.find((f) => f.type === 'date')?.id, given = r?.ref?.kind === 'row' && l.rows.find((x) => x.id === r.ref!.id);
+    const who = l.fields.filter((f) => f.type === 'customer').map((f) => f.id), date = l.fields.find((f) => f.type === 'date')?.id, given = l.rows.find((x) => x.id === (r?.rows?.[l.id] ?? (r?.ref?.kind === 'row' ? r.ref.id : undefined)));
     if (given) return given;
     const mine = l.rows.filter((x) => who.some((f) => x.values[f] === c.id) || (c.lastName && Object.values(x.values).some((v) => typeof v === 'string' && new RegExp(`\\b${c.lastName.replace(/\W/g, '')}\\b`).test(v))));
-    const t = (x: OwnList['rows'][number]) => (date ? +new Date(String(x.values[date])) : 0), ahead = mine.filter((x) => t(x) > Date.now() - DAY / 2).sort((a, b) => t(a) - t(b)); return ahead[0] ?? mine[0];
+    const t = (x: OwnList['rows'][number]) => (date ? +new Date(String(x.values[date])) : 0), ahead = mine.filter((x) => t(x) > Date.now() - DAY / 2).sort((a, b) => t(a) - t(b)), hit = ahead[0] ?? mine[0]; if (hit && r?.id && get().runs.some((x) => x.id === r.id)) patchRun(r.id, { rows: { ...get().runs.find((x) => x.id === r.id)!.rows, [l.id]: hit.id } }); return hit;
   }
   const listCalled = (name?: string) => { const n = (name ?? '').trim().toLowerCase(), l = get().lists; return n ? l.find((x) => x.many.toLowerCase() === n || x.one.toLowerCase() === n) ?? l.find((x) => x.many.toLowerCase().includes(n)) : undefined; };
   /** "Tag: free", "Workers: Free = Yes", "Orders: Client" (the customer on that line), "Who fits" (the ones the trade says can take his place). */
   function whom(words: string, c: Contact, r?: Run): Contact[] {
-    const s = get(); if (/^who fits/i.test(words)) return (trade.whoFits?.(c.id) ?? []).map((id) => s.contacts.find((x) => x.id === id)).filter((x): x is Contact => !!x);
+    const s = get(); if (/^who fits/i.test(words)) return (trade.whoFits?.(c.id, Object.values(r?.rows ?? {})) ?? []).map((id) => s.contacts.find((x) => x.id === id)).filter((x): x is Contact => !!x);
     const [head, rest = ''] = words.split(/:\s*/), l = listCalled(head); if (!l) return s.audience(words).filter((x) => x.id !== c.id);
     const who = l.fields.find((f) => f.type === 'customer'), [name, value] = rest.split(/\s*=\s*/), f = l.fields.find((x) => same(x.name, name)); if (value === undefined) { const id = lineOf(l, c, r)?.values[(f ?? who)?.id ?? '']; return s.contacts.filter((x) => x.id === id); }
     const yes = (v: unknown) => (typeof v === 'boolean' ? v === /^(yes|true)$/i.test(value) : same(String(v ?? ''), value)), ids = l.rows.filter((x) => f && who && yes(x.values[f.id])).map((x) => x.values[who!.id]); return ids.map((id) => s.contacts.find((x) => x.id === id)).filter((x): x is Contact => !!x && x.id !== c.id);
@@ -125,7 +128,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       case 'estimate': { const e = s.estimates.find((x) => x.contactId === c.id && (x.status === 'draft' || x.status === 'sent')); if (!e) return 'No open estimate'; s.sendEstimate(e.id, text ? { words: text } : undefined); on('estimate', e); return `Sent ${e.number}`; }
       case 'document': { const d = s.papers.find((x) => x.contactId === c.id && x.status !== 'completed'); if (!d) return 'No paper to sign'; s.sendPaper(d.id, text ? { words: text } : undefined); on('document', d); return `Sent "${d.title}"`; }
       case 'notify': s.tell({ type: 'task', title: w.name, body: `${c.firstName} ${c.lastName}: ${text}`, link: '/conversations' }); on('notification', get().notifications[0]); return text;
-      case 'task': { const t = s.addTask({ title: text || `Call ${c.firstName} ${c.lastName}`, dueDate: new Date(nextOpen(Date.now() + 60 * MIN, OPEN)).toISOString(), contactId: c.id, assigneeId: person?.id ?? c.ownerId }); on('task', t); return t.title; }
+      case 'task': { const t = s.addTask({ title: text || `Call ${c.firstName} ${c.lastName}`, dueDate: new Date(dueFrom(text) ?? nextOpen(Date.now() + 60 * MIN, OPEN)).toISOString(), contactId: c.id, assigneeId: person?.id ?? c.ownerId }); on('task', t); return t.title; }
       case 'assign': if (!person) return `Nobody called ${text}`; s.updateContact(c.id, { ownerId: person.id }); set((x) => ({ conversations: x.conversations.map((v) => (v.contactId === c.id ? { ...v, assignedTo: person.id } : v)) })); on('contact', c); return `Goes to ${person.name}`;
       case 'tag': s.addTagToContacts([c.id], text); on('contact', c); return `Tag "${text}"`;
       case 'untag': s.removeTagFromContacts([c.id], text); on('contact', c); return `Took off "${text}"`;
@@ -134,7 +137,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       case 'deal.move': { const stage = (id: ID) => s.pipelines.find((p) => p.id === id)?.stages.find((x) => same(x.name, text) || x.name.toLowerCase().includes(text.toLowerCase())), o = s.opportunities.find((x) => x.contactId === c.id && x.status === 'open' && (r.ref?.kind !== 'opportunity' || x.id === r.ref.id) && stage(x.pipelineId)), to = o && stage(o.pipelineId); if (!o || !to) return 'No deal to move'; s.moveOpportunity(o.id, to.id); on('opportunity', o); return `To ${to.name}`; }
       case 'ticket': { const t = s.addTicket({ title: text || `${c.firstName} ${c.lastName}`, contactId: c.id }); on('ticket', t); return `${t.number}, ${t.title}`; }
       case 'ai': s.write(c.id, s.answerFor(c.id) ?? `Hi ${c.firstName}, thanks for writing. Somebody gets back to you today.`, { auto: 'AI', draft: true }); return 'Wrote an answer, waits for you';
-      case 'draft': { const to = step.who ? whom(step.who, c, r)[0] : c; if (!to) return 'Nobody to write to'; on('message', s.write(to.id, fill(step.text ?? '', r, to), { auto, draft: true, channel: 'email', subject: s.account.name })); return `To ${`${to.firstName} ${to.lastName}`.trim()}: waits for you to press Send`; }
+      case 'draft': { const to = step.who ? whom(step.who, c, r)[0] : c; if (!to) return 'Nobody to write to'; const his = new Set(s.conversations.filter((v) => v.contactId === to.id).map((v) => v.id)); s.messages.filter((m) => m.draft && m.auto === auto && his.has(m.conversationId)).forEach((m) => s.dropDraft(m.id)); on('message', s.write(to.id, fill(step.text ?? '', r, to), { auto, draft: true, channel: 'email', subject: s.account.name })); return `To ${`${to.firstName} ${to.lastName}`.trim()}: waits for you to press Send`; }
       case 'appointment': {
         const cal = s.calendars.find((x) => text && x.name.toLowerCase().includes(text.toLowerCase())) ?? s.calendars[0], said = Number(r.vars?.time), t = said > Date.now() ? said : s.freeTimes(cal?.id, 8).find((x) => x > Date.now() + 1.1 * DAY) ?? s.freeTimes(cal?.id, 1)[0]; if (!t || !cal) return 'No free time';
         const a = s.addAppointment({ calendarId: cal.id, contactId: c.id, title: text || cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString(), location: c.street ? `${c.street}, ${c.town}` : undefined }); on('appointment', a); return `${a.title}, ${spoken(t)}`;
@@ -217,7 +220,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     tryWorkflow: (id, contactId, o) => { const w = get().workflows.find((x) => x.id === id); return w ? start(w, { contactId, ref: o?.ref, vars: o?.vars }, !o?.real) : undefined; },
     runSteps: (steps, x) => {
       const w: Workflow = { id: '', name: x.name, status: 'published', enrolled: 0, trigger: '', steps };
-      steps.forEach((step) => { const c = get().contacts.find((y) => y.id === x.contactId); if (c) act(step, { id: '', workflowId: '', contactId: c.id, startedAt: nowIso(), left: [], at: 0, log: [], ref: x.ref }, w, c); });
+      steps.forEach((step) => { const c = get().contacts.find((y) => y.id === x.contactId); if (c) act(step, { id: '', workflowId: '', contactId: c.id, startedAt: nowIso(), left: [], at: 0, log: [], ref: x.ref, vars: x.vars }, w, c); });
     },
     stopRun: (id, why) => { const r = get().runs.find((x) => x.id === id); if (r && open(r)) finish(r, why ?? 'Stopped by hand'); },
     tick: () => {

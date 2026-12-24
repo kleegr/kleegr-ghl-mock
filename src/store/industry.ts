@@ -57,7 +57,7 @@ useStore.subscribe((s, was) => {
 });
 /** For an automation that asks "who fits": the ones who can take the place of this worker on his next order. */
 trade.open = () => !!nowIndustry();
-trade.whoFits = (contactId) => { const x = nowIndustry(); if (x?.special.view !== 'shifts') return []; const d = rowsOf(S()), mine = d.rows(x.special.uses.seats).filter((s) => s.Worker === contactId).map((s) => d.rows(x.special.uses.orders).find((o) => String(o.Order) === String(s.Order))).filter((o) => o && d.day(o.Day) >= 0).sort((a, b) => d.day(a!.Day) - d.day(b!.Day))[0]; return mine ? whoFits(String(mine.Order)).map((y) => y.contactId) : []; };
+trade.whoFits = (contactId, about = []) => { const x = nowIndustry(); if (x?.special.view !== 'shifts') return []; const given = list('orders')?.rows.find((r) => about.includes(r.id)); if (given) return whoFits(String(given.values[list('orders')!.fields[0].id])).map((y) => y.contactId); const d = rowsOf(S()), mine = d.rows(x.special.uses.seats).filter((s) => s.Worker === contactId).map((s) => d.rows(x.special.uses.orders).find((o) => String(o.Order) === String(s.Order))).filter((o) => o && d.day(o.Day) >= 0).sort((a, b) => d.day(a!.Day) - d.day(b!.Day))[0]; return mine ? whoFits(String(mine.Order)).map((y) => y.contactId) : []; };
 /** Takes somebody off, "didn't show up" when the day has come, otherwise "no". */
 export const offTheOrder = (order: string, contactId: ID, today = false) => setSeat(order, contactId, today ? "Didn't come" : 'No');
 

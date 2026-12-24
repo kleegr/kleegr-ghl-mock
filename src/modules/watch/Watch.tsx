@@ -4,6 +4,7 @@ import { Bell, CalendarPlus, Check, Clock, FileSignature, FormInput, GitBranch, 
 import type { Step, StepKind, TriggerKind, Workflow } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spell, STEP_LABEL } from '@/data/rules';
+import { nowIndustry, openIndustry } from '@/store/industry';
 import { useFocus } from '@/utils/useFocus';
 import { usePagePath } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
@@ -24,11 +25,12 @@ const stepName = (s: Step) => (s.kind === 'wait' ? `Wait ${spell(s.minutes ?? 14
 
 export function Watch() {
   const w = useWatch(), [params] = useSearchParams(), asked = params.get('run');
-  const workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), toasts = useStore((s) => s.toasts.length), revision = useStore((s) => s.demoRevision), business = useStore((s) => s.account.name);
+  const workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), crowds = useStore((s) => s.crowds), messages = useStore((s) => s.messages), toasts = useStore((s) => s.toasts.length), revision = useStore((s) => s.demoRevision), business = useStore((s) => s.account.name);
   const wf = workflows.find((x) => x.id === w.workflowId), choices = useMemo(() => watchable({ workflows }), [workflows]);
-  const done = useMemo(() => things({ runs, workflows }, w), [runs, workflows, w.contactId, w.since, w.fresh, w.who, w.paidId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = useMemo(() => things({ ...useStore.getState(), runs, workflows, crowds, messages }, w), [runs, workflows, crowds, messages, w.contactId, w.since, w.fresh, w.who, w.paidId]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf?.id), next = run && !run.endedAt ? run.left[0] : undefined, tiles = tilesFor(wf, done, w.fresh || (w.phase === 'ready' && !w.contactId && wf?.triggers?.[0]?.kind !== 'invoice.paid'), workflows);
   usePagePath('Automations');
+  const trade = params.get('trade'); useEffect(() => { if (trade && nowIndustry()?.key !== trade) openIndustry(trade); }, [trade]); // /watch?trade=staffing opens it for a staffing agency
   useEffect(() => { if (!workflows.some((x) => x.id === useWatch.getState().workflowId)) watch.pick(asked ?? undefined); }, [business, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (asked && useWatch.getState().phase === 'ready') watch.pick(asked); }, [asked]);
   useEffect(() => { useLive.setState({ stage: true }); return () => { useLive.setState({ stage: false, phone: null }); watch.leave(); }; }, []);
@@ -63,8 +65,8 @@ function Head({ wf, done, choices, tall }: { wf: Workflow; done: Thing[]; choice
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-4 pt-4">
       <div className="min-w-0 flex-1 basis-[420px]" aria-live="polite">
-        <h1 className={cx('font-semibold text-ink', tall ? 'min-h-[76px] text-[31px] leading-[38px]' : 'truncate text-[28px] leading-9')} data-tour="watch.title">{w.since ? <>{name} {nowWords(wf)}. <span className={cx('text-brand', tall && 'block')}><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> {n === 1 ? 'thing' : 'things'} happened.</span></> : <>{startOf(wf)?.label ?? wf.name}. <span className={cx(tall && 'block')}>Watch what happens.</span></>}</h1>
-        <p className="mt-0.5 text-[15px] text-ink-muted">{over ? `Nobody touched it. ${w.burst} of them in ${secs} second${secs === 1 ? '' : 's'}.${moved ? ` Now it's ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}` : w.since ? 'By itself, all at the same time.' : wf.triggers?.[0]?.label}</p>
+        <h1 className={cx('font-semibold text-ink', tall ? 'min-h-[76px] text-[31px] leading-[38px]' : 'truncate text-[28px] leading-9')} data-tour="watch.title">{w.since ? <>{name} {nowWords(wf)}. <span className={cx('text-brand', tall && 'block')}><b key={n} className="watch-count font-semibold tabular-nums">{n}</b> {n === 1 ? 'thing' : 'things'} happened.</span></> : <>{wf.show ? wf.show.label ?? wf.name : startOf(wf)?.label ?? wf.name}. <span className={cx(tall && 'block')}>Watch what happens.</span></>}</h1>
+        <p className="mt-0.5 text-[15px] text-ink-muted">{w.phase === 'pick' ? 'Nobody touched it. The answers come in: press Take on the one you want.' : over ? `Nobody touched it. ${w.burst} of them in ${secs} second${secs === 1 ? '' : 's'}.${moved ? ` Now it's ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}` : w.since ? 'By itself, all at the same time.' : wf.triggers?.[0]?.label}</p>
       </div>
       <div className="flex items-center gap-2">
         {w.since > 0 && w.phase === 'waits' && w.next && <button type="button" data-tour="watch.next" onClick={() => watch.onward()} className="flex h-11 items-center gap-2 rounded-lg bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-link"><SkipForward size={18} />{day(w.next)}</button>}
@@ -73,7 +75,7 @@ function Head({ wf, done, choices, tall }: { wf: Workflow; done: Thing[]; choice
         <button type="button" data-tour="watch.stop" aria-label={w.stopped ? 'Go on' : 'Stop here'} title={w.stopped ? 'Go on' : 'Stop here'} disabled={!['running', 'time', 'acting'].includes(w.phase)} onClick={() => watch.stop(!w.stopped)} className="grid h-11 w-11 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle">{w.stopped ? <PlayIcon size={18} /> : <Pause size={18} />}</button>
         <button type="button" data-tour="watch.slow" aria-pressed={w.slow} onClick={() => watch.slow(!w.slow)} className={cx('h-11 rounded-lg border px-4 text-[15px] font-semibold', w.slow ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}>Slower</button>
       </div>
-      <div role="tablist" aria-label="What starts it" className="no-bar -mb-1 flex w-full gap-1.5 overflow-x-auto" data-tour="watch.starts">{choices.map((c) => <button key={c.id} type="button" role="tab" aria-selected={c.id === wf.id} onClick={() => watch.pick(c.id)} className={cx('h-9 shrink-0 rounded-full border px-4 text-sm font-medium', c.id === wf.id ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-transparent text-ink-muted hover:bg-surface')}>{c.show ? c.name : startOf(c)?.label ?? c.name}</button>)}</div>
+      <div role="tablist" aria-label="What starts it" className="no-bar -mb-1 flex w-full gap-1.5 overflow-x-auto" data-tour="watch.starts">{choices.map((c) => <button key={c.id} type="button" role="tab" aria-selected={c.id === wf.id} onClick={() => watch.pick(c.id)} className={cx('h-9 shrink-0 rounded-full border px-4 text-sm font-medium', c.id === wf.id ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-transparent text-ink-muted hover:bg-surface')}>{c.show ? c.show.label ?? c.name : startOf(c)?.label ?? c.name}</button>)}</div>
     </header>
   );
 }
