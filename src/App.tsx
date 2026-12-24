@@ -48,6 +48,7 @@ import { Timesheets } from '@/modules/field/Timesheets';
 import { ServicesStaff } from '@/modules/field/ServicesStaff';
 import { FieldSettings } from '@/modules/field/FieldSettings';
 import { Assistant } from '@/assistant/Assistant';
+import { OpenMine } from '@/modules/mine/Mine';
 import { People } from '@/people';
 import { Special } from '@/modules/special/Special';
 import { Safe, SafePage } from '@/utils/Safe';
@@ -73,6 +74,8 @@ export default function App() {
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
         <Route path="/free-demo" element={<Safe name="free demo"><Close /></Safe>} />
+        {/* The link in his text: his own version. */}
+        <Route path="/my" element={<Safe name="his own Kleegr"><OpenMine /></Safe>} />
         <Route element={<Safe name="screen" giveUp={() => useStore.getState().resetDemo()}><Anew /></Safe>}>
         <Route element={<SafePage />}>
           <Route path="/" element={<Dashboard />} />

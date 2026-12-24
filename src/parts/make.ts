@@ -67,6 +67,12 @@ export function ofWhom(s: S, src: Source, row: ID, f: ListField): string | undef
   const c = s.contacts.find((x) => x.id === who); if (!c) return undefined; return /town|city/.test(n) ? c.town ?? '' : /phone/.test(n) ? c.phone : /mail/.test(n) ? c.email : c.street ?? '';
 }
 
+/** Lines for a list that has none, the way a new one gets them. */
+export const rowsFor = (l: { many: string; one: string; fields: ListField[] }, s: S): Record<string, string | number | boolean>[] => {
+  const ticks = l.fields.length >= 2 && l.fields[0].name === 'What' && l.fields[l.fields.length - 1].name === 'Done' ? ticksFor(l.many) : undefined;
+  return linesFrom(undefined, l.fields, s, l.one).map((v, i) => Object.fromEntries(l.fields.map((f, k) => [f.id, ticks && k === 0 ? ticks[i] ?? v[k] : v[k]])));
+};
+
 /* ── putting it together ─────────────────────────────────────────── */
 const linkName = (src: Source) => src.one;
 /** What he hears is in his words: "on every job", not "on every opportunity". */

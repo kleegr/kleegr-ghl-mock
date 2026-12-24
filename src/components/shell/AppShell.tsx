@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { HomeBar } from '@/modules/mine/Mine';
 import { useStore } from '@/store/useStore';
 import { useShell } from './useShell';
 import { Toaster } from '@/components/ui/Modal';
@@ -43,6 +44,7 @@ export function AppShell() {
     <div ref={frame} className="relative flex h-full overflow-hidden bg-sidebar">
       {!full && <Safe name="menu"><Sidebar /></Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
+        <HomeBar />
         {!full && !own && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">

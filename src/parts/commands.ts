@@ -20,7 +20,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const here = () => at;
 /** Where the page is, kept by the layer (Layer.tsx): inside another page the address says nothing. */
 let at = '/'; export const standing = (path: string) => { at = path; };
-const list = (w: string, whole: (x: string) => boolean): string[] => (whole(w) ? [w] : w.split(/\s*(?:;|,|\band\b)\s*/i).filter(Boolean));
+const list = (w: string, whole: (x: string) => boolean): string[] => w.split(/\s*[;\n]\s*/).filter(Boolean).flatMap((x) => (whole(x) ? [x] : x.split(/\s*(?:,|\band\b)\s*/i).filter(Boolean)));
 const said = <T,>(f: () => T): T => { try { return f(); } catch (e) { if (e instanceof Unclear) throw new Problem(e.message); throw e; } };
 const menuNow = (c: Ctx) => { const s = c.store(); return menuOf(s.parts, s.lists, s.made, s.pins); };
 const left = (c: Ctx) => { const l = menuNow(c).groups.map((g) => g.label); return `In the menu: ${l.join(', ')}, Settings`; };
