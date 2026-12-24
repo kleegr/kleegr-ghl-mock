@@ -21,7 +21,7 @@ for (const x of a.INDUSTRIES) {
   ok(`${x.key}: scrambled`, !/Dumpster|Goldstein/.test(sealed) && !/Dumpster|Goldstein/.test(Buffer.from(sealed, 'base64url').toString('latin1'))); ok(`${x.key}: the link says nothing`, !/gold|yoel|845/i.test(got.link)); ok(`${x.key}: the code isn't kept`, ![...box].some(([k, d]) => k.includes(got.code) || d.includes(got.code)));
   a.openIndustry('insurance'); S().resetDemo(); const r = await a.open(got.code); ok(`${x.key}: found again`, !!r.v, r.why); ok(`${x.key}: opens`, r.v && a.openVersion(r.v)); const now = look();
   for (const k of Object.keys(was)) ok(`${x.key}: the same ${k}`, was[k] === now[k], `\n   was ${was[k]}\n   now ${now[k]}`);
-  ok(`${x.key}: the owner is ours again`, S().account.owner === 'Mendy Fried', S().account.owner); ok(`${x.key}: his field has something in it`, S().ownValues.length > 5); ok(`${x.key}: the counter counts`, /Dumpsters this week \d/.test(a.words('/')), a.words('/').match(/Dumpsters this week.{0,40}/)?.[0]);
+  ok(`${x.key}: the owner is made up again`, !/Yoel|Goldberger/.test(S().account.owner), S().account.owner); ok(`${x.key}: his field has something in it`, S().ownValues.length > 5); ok(`${x.key}: the counter counts`, /Dumpsters this week \d/.test(a.words('/')), a.words('/').match(/Dumpsters this week.{0,40}/)?.[0]);
   const l = S().lists.find((y) => y.many === 'Dumpsters'); ok(`${x.key}: its page`, /10 yard|20 yard|30 yard/.test(a.words(`/lists/${l.id}`)));
 }
 // a trade nobody made ready

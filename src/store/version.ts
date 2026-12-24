@@ -6,7 +6,7 @@
 import type { BusinessPlan } from '@/data/business';
 import type { DashboardConfig } from '@/modules/dashboard/dashboardData';
 import type { ID, ListField, OwnList, Workflow } from '@/types';
-import { industryOf } from '@/data/industries';
+import { industryOf, planOf } from '@/data/industries';
 import { fill } from '@/parts/fit';
 import { ofWhom, rowsFor } from '@/parts/make';
 import { source } from '@/parts/source';
@@ -43,13 +43,13 @@ const tidy = (w: string, forget: string[]): string => {
 };
 const clean = <T,>(x: T, forget: string[]): T => (typeof x === 'string' ? (tidy(x, forget) as T) : Array.isArray(x) ? (x.map((y) => clean(y, forget)) as T) : x && typeof x === 'object' ? (Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).map(([k, v]) => [k, k === 'id' || k === 'from' || k === 'place' ? v : clean(v, forget)])) as T) : x);
 /** Our made-up owner may stay, whoever stands in front of the screen may not. */
-const OURS = 'Mendy Fried';
+const ours = (kit?: string) => { const x = industryOf(kit); return ['Mendy Fried', ...(x ? [planOf(x).owner] : [])]; };
 const shell = (l: OwnList): Shell => ({ id: l.id, one: l.one, many: l.many, icon: l.icon, fields: l.fields });
 const shapeOfFields = (l: { fields: { name: string; type?: string; options?: string[] }[] }) => l.fields.map((f) => `${f.name}|${f.type ?? 'text'}|${f.options?.join() ?? ''}`).join('\n');
 
 /** `forget`: his name, and whatever else he said about himself. */
 export function packVersion(s: StoreState = useStore.getState(), forget: string[] = []): Version {
-  const kit = industryOf(s.plan.kit)?.key, no = [...new Set([...(s.account.owner !== OURS ? [s.account.owner] : []), ...forget].flatMap((x) => [x, ...x.split(/\s+/)]).map((x) => x.trim()).filter((x) => x.length > 2))], p = s.plan;
+  const kit = industryOf(s.plan.kit)?.key, no = [...new Set([...(ours(kit).includes(s.account.owner) ? [] : [s.account.owner]), ...forget].flatMap((x) => [x, ...x.split(/\s+/)]).map((x) => x.trim()).filter((x) => x.length > 2))], p = s.plan;
   const usual = plainParts().dashboards, boards = JSON.stringify(s.dashboards.map((d) => ({ ...d, widgets: d.widgets.map((w) => ({ ...w, pipelineId: undefined })) }))) === JSON.stringify(usual.map((d) => ({ ...d, widgets: d.widgets.map((w) => ({ ...w, pipelineId: undefined })) }))) ? undefined : s.dashboards;
   const brought = s.plan.lists ?? [], lists = s.lists.filter((l, i) => isMade(l.id) || !brought[i] || brought[i].many !== l.many || shapeOfFields(brought[i]) !== shapeOfFields(l)).map(shell);
   const v: Version = {
