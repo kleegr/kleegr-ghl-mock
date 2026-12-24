@@ -3,6 +3,7 @@
  * settings sign at the right, a line, then the field with the pipeline and the
  * picture itself.
  */
+import { Safe } from '@/utils/Safe';
 import { useState } from 'react';
 import { Check, GripVertical, Settings2, Trash2 } from 'lucide-react';
 import type { Pipeline } from '@/types';
@@ -64,7 +65,7 @@ export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove
           />
         </div>
       )}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col"><WidgetBody widget={widget} ctx={ctx} /></div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col"><Safe small name="card" at={widget.id}><WidgetBody widget={widget} ctx={ctx} /></Safe></div>
     </section>
   );
 }

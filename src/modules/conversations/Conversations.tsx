@@ -2,6 +2,7 @@
  * Conversations: the inbox at the left, the talk in the middle, everything about
  * the customer at the right. On a small page one of them at a time.
  */
+import { Safe } from '@/utils/Safe';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
@@ -44,15 +45,15 @@ export function Conversations() {
   return (
     <div data-tour="conversations.page" className="h-full bg-surface">
       <div data-tour="conversations.inbox" className="flex h-full min-h-0">
-        <ConversationList rows={rows} chosen={row?.talk.id ?? null} onChoose={choose} onNew={() => setWriting(true)} tab={tab} onTab={setTab} className={cx('md:flex md:w-auto', small === 'list' ? 'flex w-full' : 'hidden')} />
+        <Safe small name="inbox list"><ConversationList rows={rows} chosen={row?.talk.id ?? null} onChoose={choose} onNew={() => setWriting(true)} tab={tab} onTab={setTab} className={cx('md:flex md:w-auto', small === 'list' ? 'flex w-full' : 'hidden')} /></Safe>
         <div className={cx('min-w-0 flex-1 md:my-2 md:block md:overflow-hidden md:rounded-r-lg md:border md:border-line', small === 'talk' ? 'block' : 'hidden')}>
           {row
-            ? <TalkPane contact={row.contact} onBack={tiny && small === 'talk' ? () => setSmall('list') : undefined} onDeleted={() => { setChosen(null); setSmall('list'); }} />
+            ? <Safe small name="talk" at={row.contact.id}><TalkPane contact={row.contact} onBack={tiny && small === 'talk' ? () => setSmall('list') : undefined} onDeleted={() => { setChosen(null); setSmall('list'); }} /></Safe>
             : <div className="grid h-full place-items-center bg-surface-panel text-center text-sm text-ink-gray"><span><MessagesSquare size={28} className="mx-auto mb-2 text-ink-subtle" />No conversations yet.</span></div>}
         </div>
         {row && (
           <div data-tour="conversations.contactContext" className="hidden min-h-0 md:flex">
-            {panel && <div className="my-2 ml-2 w-[232px] overflow-hidden rounded-lg border border-line xl:w-[300px]"><RailPanel contact={row.contact} active={panel} onClose={() => setPanel(null)} /></div>}
+            {panel && <div className="my-2 ml-2 w-[232px] overflow-hidden rounded-lg border border-line xl:w-[300px]"><Safe small name="contact panel" at={`${row.contact.id} ${panel}`}><RailPanel contact={row.contact} active={panel} onClose={() => setPanel(null)} /></Safe></div>}
             <ContactRail withContact active={panel} onPick={setPanel} />
           </div>
         )}

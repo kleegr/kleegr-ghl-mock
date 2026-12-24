@@ -11,6 +11,7 @@ import { GlobalDialer } from './GlobalDialer';
 import { PartsLayer } from '@/parts/Layer';
 import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
+import { Safe } from '@/utils/Safe';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
 function SeenAs() {
@@ -40,21 +41,21 @@ export function AppShell() {
 
   return (
     <div ref={frame} className="relative flex h-full overflow-hidden bg-sidebar">
-      {!full && <Sidebar />}
+      {!full && <Safe name="menu"><Sidebar /></Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
-        {!full && !own && <TopBar />}
+        {!full && !own && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
-          <OwnTop path={pathname} />
+          <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Outlet />
         </main>
       </div>
-      {changing && <Changer />}
-      <PartsLayer />
-      <Toaster />
-      <TutorialOverlay />
-      <HelpProvider />
-      <GlobalDialer />
+      {changing && <Safe small name="changer"><Changer /></Safe>}
+      <Safe small name="parts"><PartsLayer /></Safe>
+      <Safe small name="windows"><Toaster /></Safe>
+      <Safe small name="tour"><TutorialOverlay /></Safe>
+      <Safe small name="help"><HelpProvider /></Safe>
+      <Safe small name="dialer"><GlobalDialer /></Safe>
     </div>
   );
 }

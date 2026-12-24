@@ -2,6 +2,7 @@
  * One customer's whole talk, on every channel: texts, emails, calls with their
  * words, voice notes, what happened in between, and notes only the team sees.
  */
+import { Safe } from '@/utils/Safe';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays, Check, CheckCheck, ChevronDown, ChevronUp, EllipsisVertical, FileText, Hammer, Lock, Maximize2, Mic, Paperclip, Pause, PhoneIncoming,
@@ -66,7 +67,7 @@ export function Thread({ contact, messages, newFrom, find, typing }: {
           <div key={i.id} data-id={i.id}>
             {pill && <p className="my-4 flex justify-center"><span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[#f2f4f7] px-2.5 text-13 font-medium text-ink-strong"><CalendarDays size={14} className="text-ink-gray" />{d === day(new Date().toISOString()) ? 'Today' : d}</span></p>}
             {i.id === newFrom && <p className="my-3 flex items-center gap-2 text-sm font-medium text-[#2970ff]"><span className="ml-2">New</span><span className="h-px flex-1 bg-[#b2ccff]" /></p>}
-            {i.kind === 'note' ? <NoteLine note={i.n} contactId={contact.id} /> : <MessageLine m={i.m} contact={contact} all={messages} />}
+            <Safe small name="message" at={i.kind === 'message' ? `${i.m.status} ${i.m.draft}` : ''}>{i.kind === 'note' ? <NoteLine note={i.n} contactId={contact.id} /> : <MessageLine m={i.m} contact={contact} all={messages} />}</Safe>
           </div>
         );
       })}
