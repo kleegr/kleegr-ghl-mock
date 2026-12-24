@@ -70,6 +70,10 @@ let bad = 0;
     us_('Good day. What can I do for you?'); he(trade === 'construction' ? 'I want a new kitchen' : 'No heat, and the baby is up'); us_('What street is it?'); he('31 Maple Lane'); us_('And your name?'); he('David Roth'); us_(line.replace(/^.*?(today|tomorrow|\w+day)/i, '$1').replace(/[.].*$/, '').replace(/^./, (x) => x.toUpperCase()) + ' or ten?'); he('The first one is good'); us_(line); await wait(10);
     ok(`${trade}, spoken: "${line}" stands in the calendar at ${when.toLocaleString('en-US')}`, now()?.booked && +new Date(now().booked) === +when && S().appointments.some((a) => a.contactId === id && +new Date(a.startTime) === +when) && now().texted, now()?.booked ? new Date(now().booked).toLocaleString('en-US') : `nothing, ${JSON.stringify(now()?.did)}`); m.call.hangUp(); await wait(5);
   }
+  { // the two hours she names are the two that light up, in words or in numbers
+    const two = [['Thank you, David. X at 9:00 AM or 11:30 AM?', 9, 0, 11, 30], ['X at nine or at two in the afternoon?', 9, 0, 14, 0], ['Does X at 10 a.m. or 1 p.m. work?', 10, 0, 13, 0], ['We have X at 2 or 4. Which is better?', 14, 0, 16, 0]];
+    for (const [w, a, b, c, d] of two) { m.openIndustry('home-services'); await m.call.callIn(m.live.guest('You').id, { guest: true }); for (let i = 0; i < 40 && now()?.state !== 'talks'; i++) await wait(50); v.heard('No heat, and the baby is up', true); const line = w.replace('X', day === 'tomorrow' ? 'tomorrow' : day); v.spoken(line, true); const got = now().desk.offers.map((x) => +new Date(x)); ok(`spoken: "${line}" lights up those two`, got.length === 2 && got[0] === +at(a, b, plus) && got[1] === +at(c, d, plus), got.map((x) => new Date(x).toLocaleString('en-US')).join(' / ')); m.call.hangUp(); await wait(5); }
+  }
   m.voice.callVoice.use(null);
 }
 { // with a real voice: the hours she offers for no heat are the ones that get booked, tonight too, in whatever words
