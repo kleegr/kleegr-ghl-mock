@@ -129,6 +129,7 @@ export class Talk {
         if (x.kind === 'STOP') { for (const y of this.turns) if (y !== me) { y.jobs.forEach((j) => { if (j.state === 'waits') j.dropped = true; }); if (!y.over) y.ctl.abort(); } continue; }
         if (x.kind === 'ASK' || x.kind === 'TELL') { if (x.text && honest(x.text, known + did.join(' ')) && !quiet) { this.line.tell(x.text, id); spoke = true; } else this.o.log?.('untold', x.text); continue; }
         if (me.cut) { this.undone(x.text); continue; }
+        if (x.name === 'screen.open' && me.jobs.some((j) => j.name === 'business.fit')) continue;        // a new business shows itself, step by step
         const key = `${x.name} ${Object.values(x.args).map((v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).sort().join('|')}`, at_ = performance.now(); if (at_ - (this.just.get(key) ?? -1e9) < 25_000 && !this.says(/\b(again|once more|another|one more)\b/i)) { this.o.log?.('twice', x.text); continue; } this.just.set(key, at_);      // two askings that crossed: once is enough
         const job: Job = { text: x.text, name: x.name, state: 'waits', dropped: false }; me.jobs.push(job); if (me.begun && !FREE.has(me.jobs[me.jobs.length - 2]?.name || '')) await pause(900); me.begun = true;        // he has to be able to follow
         for (let i = 0; i < 40 && this.lastHe > since && this.wavers() && live() && !job.dropped && this.turns[this.turns.length - 1] === me; i++) await pause(80);        // he's saying no to something: first hear what

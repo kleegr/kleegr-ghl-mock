@@ -11,8 +11,8 @@ export const Biz = { name: '', does: '', notes: [] as string[], made: false, ope
 /** A name for the top corner as long as he hasn't said his: "Staffing agency". */
 const title = (does: string) => { const t = does.replace(/^(a|an|the|my|our|we|i)\s+((do|have|are|run|sell|fix|make)\s+)?/i, '').split(/[,.;]/)[0].split(' ').slice(0, 4).join(' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-/** While it's being made he sees it grow: first his board, then the list only his trade has. When he or the voice went somewhere else meanwhile, it stays there. */
-const grow = (c: Ctx) => { let at = location.pathname; return (n: 1 | 2) => { if (location.pathname !== at) return; const l = c.store().lists[0]; at = n === 1 || !l ? '/opportunities' : `/lists/${l.id}`; void c.go(at); }; };
+/** While it's being made he sees it grow: first his board, then the list only his trade has. When he or the voice went somewhere else meanwhile, it stays there. (A list of the business before is gone by then, that lands on the dashboard: nobody chose that.) */
+const grow = (c: Ctx) => { let at = location.pathname; return (n: 1 | 2) => { if (location.pathname !== at && !(at !== '/' && location.pathname === '/')) return; const l = c.store().lists[0]; at = n === 1 || !l ? '/opportunities' : `/lists/${l.id}`; void c.go(at); }; };
 
 export const commands: Command[] = [
   { name: 'business.fit', does: 'makes the whole system his: his services, prices, steps, jobs and customers\' messages, out of what he said. Use it the moment you know what he does, one time. Again only when he names another business', needs: { does: 'his trade first, in his words, then his people and what he told about it: garage doors, me and two guys, Moishy and Duvid', 'name?': 'only when he said a name' },
