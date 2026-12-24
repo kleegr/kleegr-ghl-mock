@@ -1,5 +1,5 @@
 /** What Kleegr did by itself, read out of the store: for the lowest strip of the tall screen, where one only reads. */
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { things, type Thing, type Tile } from '@/modules/watch/director';
 import { Line, PLACE } from '@/modules/watch/tiles';
@@ -9,8 +9,13 @@ import { hisWords } from '@/store/parts';
 import { useStore } from '@/store/useStore';
 
 /** What his system did by itself since this customer last did something. Read out of the store, so it stands on the pages too. */
+/** The customer it's about. The plumber who hears of it in between is not him. */
+function useWhom() {
+  const now = useLive((s) => s.phone?.contactId), last = useRef<string>(), helper = useStore((s) => { const c = s.contacts.find((x) => x.id === now); return !!c && (!!c.customFields?.['What he does'] || c.tags.includes('worker')); }), there = useStore((s) => s.contacts.some((x) => x.id === last.current));
+  if (now && (!helper || !there)) last.current = now; if (!now) last.current = undefined; return last.current;
+}
 export function useHappened() {
-  const id = useLive((s) => s.phone?.contactId), s = useStore();
+  const id = useWhom(), s = useStore();
   return useMemo(() => {
     const mine = new Set(s.conversations.filter((c) => c.contactId === id).map((c) => c.id)), first = [...s.messages.filter((m) => mine.has(m.conversationId) && isMade(m.id)), ...s.papers.filter((p) => p.contactId === id && isMade(p.id))].map((m) => +new Date(m.createdAt)).sort((a, b) => a - b)[0]; if (!id || !first) return [];
     const c = s.contacts.find((x) => x.id === id); return things(s, { contactId: id, since: first - 5, fresh: isMade(id), who: `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim(), paidId: undefined });
@@ -19,7 +24,7 @@ export function useHappened() {
 
 /** What he can read from two steps away, with who it is: "Frank, the plumber, knows". The papers he signs himself aren't in it: that didn't happen by itself. */
 export function useRows(): { tile: Tile; big: ReactNode; small: string }[] {
-  const l = useHappened(), s = useStore(), id = useLive((x) => x.phone?.contactId), me = s.contacts.find((c) => c.id === id)?.firstName, words = hisWords(s) as Record<string, string>, by = new Map<Tile, Thing[]>();
+  const l = useHappened(), s = useStore(), id = useWhom(), me = s.contacts.find((c) => c.id === id)?.firstName, words = hisWords(s) as Record<string, string>, by = new Map<Tile, Thing[]>();
   for (const x of l) if (x.tile !== 'papers') by.set(x.tile, [...(by.get(x.tile) ?? []), x]);
   const rows = [...by].map(([tile, mine]) => {
     const x = mine[mine.length - 1], place = words[PLACE[tile].name] ?? PLACE[tile].name, plain = <Line tile={tile} mine={mine} />, after = (re: RegExp) => { const t = x.did.replace(re, ''); return t[0]?.toUpperCase() + t.slice(1); };
