@@ -24,14 +24,15 @@ export function endsSoon(contactId: ID): Paper | undefined {
   const best = out.sort((a, b) => a.n - b.n)[0]; if (!best) return undefined; const { n: _n, ...paper } = best; void _n; return paper;
 }
 const coming = new Set<ID>();
+useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) coming.clear(); });
 /** The phone on the screen, live.ts puts itself in: is the visitor this person himself, and "look, it's on his phone". */
 export const phone = { his: (_id: ID) => false as boolean, seen: (_id: ID, _channel: Channel): void => undefined };
 export const waiting = (contactId?: ID) => S().messages.filter((m) => m.paper && !m.paper.done && (!contactId || S().conversations.find((c) => c.id === m.conversationId)?.contactId === contactId));
 
 /** He said he sends it: a moment later it's there. */
 export function sendsPaper(contactId: ID, channel: Channel = 'sms', after = 3200): void {
-  const p = endsSoon(contactId); if (!p || phone.his(contactId) || coming.has(contactId) || waiting(contactId).some((m) => m.paper!.row === p.row)) return; coming.add(contactId);
-  const go = () => { coming.delete(contactId); const c = S().contacts.find((x) => x.id === contactId), now = endsSoon(contactId); if (!c || !now || now.row !== p.row) return; const who = personOf(c), words = { warm: 'Here it is! Thank you for reminding me.', short: 'here', careful: 'Here\'s the new one. Can you see the date?', busy: 'Here.', formal: 'Here is the new one, as promised.' }[who.manner];
+  const p = endsSoon(contactId); if (!p || phone.his(contactId) || coming.has(contactId) || waiting(contactId).some((m) => m.paper!.row === p.row)) return; coming.add(contactId); const visitor = S().visitor;
+  const go = () => { if (S().visitor !== visitor) return; coming.delete(contactId); const c = S().contacts.find((x) => x.id === contactId), now = endsSoon(contactId); if (!c || !now || now.row !== p.row) return; const who = personOf(c), words = { warm: 'Here it is! Thank you for reminding me.', short: 'here', careful: 'Here\'s the new one. Can you see the date?', busy: 'Here.', formal: 'Here is the new one, as promised.' }[who.manner];
     S().hear(contactId, words, { channel: channel === 'call' ? 'sms' : channel, attachments: [`${p.thing}.jpg`], paper: p, ...(channel === 'email' ? { subject: `The new ${low(p.thing)}` } : {}) });
     phone.seen(contactId, channel); S().tell({ type: 'task', title: `${c.firstName} sent the new ${low(p.thing)}`, body: `It's good until ${long(p.until)}. The new date waits for your yes.`, link: '/conversations' }); };
   if (people.pace) setTimeout(go, after * people.pace); else go();

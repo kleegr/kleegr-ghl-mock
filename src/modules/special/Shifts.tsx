@@ -1,5 +1,5 @@
 /** Staffing, home care: every order with a round spot for each person asked for, and beside it who fits. */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CalendarClock, Mail, MessageSquare, Phone, UserPlus, X } from 'lucide-react';
 import { Mine } from '@/parts/Own';
 import { callOut } from '@/people';
@@ -19,7 +19,9 @@ export function Shifts({ uses, clashes, below }: { uses: Record<string, string>;
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), focus = useStore((s) => s.focus);
   const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
   const orders = d.rows(uses.orders).filter((o) => d.day(o.Day) >= 0).sort((a, b) => d.day(a.Day) - d.day(b.Day) || clock(a.From) - clock(b.From)), seats = d.rows(uses.seats);
-  const [picked, setPicked] = useState<string>(), fromOutside = focus?.kind === 'row' ? orders.find((o) => o.id === focus.id)?.Order : undefined, no = String(picked ?? fromOutside ?? orders.find((o) => clashes.some((c) => c.records.some((r) => r.id === o.id)))?.Order ?? orders[0]?.Order ?? ''), open = orders.find((o) => String(o.Order) === no);
+  // the order that's open stays open when what was red on it is settled
+  const was = useRef<string>();
+  const [picked, setPicked] = useState<string>(), fromOutside = focus?.kind === 'row' ? orders.find((o) => o.id === focus.id)?.Order : undefined, held = orders.some((o) => String(o.Order) === was.current) ? was.current : undefined, no = String(picked ?? fromOutside ?? held ?? orders.find((o) => clashes.some((c) => c.records.some((r) => r.id === o.id)))?.Order ?? orders[0]?.Order ?? ''), open = orders.find((o) => String(o.Order) === no); was.current = no;
   const days = Array.from(new Set(orders.map((o) => d.day(o.Day)))), bad = (o: Row, who: unknown) => clashes.some((c) => c.records.some((r) => r.id === o.id) && c.records.some((r) => r.id === who));
   return (
     <Columns below={below} side={open && <Beside key={no} o={open} d={d} seats={seats.filter((s) => String(s.Order) === no)} uses={uses} bad={(id) => bad(open, id)} close={() => setPicked(undefined)} />}>

@@ -63,7 +63,9 @@ export function People() {
   useLayoutEffect(() => { if (out && !crowd && !tall && !room) setAt(spot(W, H, w + (call ? 340 : 0), 620 * size + 40, edge && edge + w + (call ? 340 : 0) + 24 < W ? edge + 12 : 12)); }, [out, !crowd, tall, room, W, H, edge, !call, phone?.n, pathname]);
   // read, and nothing more is coming: it steps aside
   if (call && phone) called.current = phone.n; const wait = called.current === phone?.n ? 3500 : tall || room ? 10_000 : at.over ? 5000 : 7000;
-  useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId)) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
+  // the page gets wider when the phone goes: never while his finger is on the way to a button
+  const moved = useRef(0); useEffect(() => { const f = () => { moved.current = performance.now(); }, on = ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const; on.forEach((e) => window.addEventListener(e, f, { passive: true })); return () => on.forEach((e) => window.removeEventListener(e, f)); }, []);
+  useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId) || performance.now() - moved.current < 3000) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
   const name = who ? `${who.firstName} ${who.lastName}`.trim() : '', wrap = below ? { left: 0, right: panel, bottom: 12, justifyContent: 'center' } : room ? { right: 16, bottom: 0, top: 0, alignItems: 'center' } : { right: out && !own ? at.right : edge + 12, bottom: !out && !own && pathname === '/whatsapp' ? 84 : 12 };
   return (
     <>
