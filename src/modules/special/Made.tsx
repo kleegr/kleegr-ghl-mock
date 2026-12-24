@@ -52,7 +52,7 @@ function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; p
       {c.dots && <Dots l={c.dots} />}
       {/* what doesn't fit beside an open phone wraps out of sight, and the price stays where it is */}
       {!!c.facts?.length && <span className={cx('flex h-9 flex-wrap justify-end gap-x-3 gap-y-4 overflow-hidden', c.dots ? 'min-w-0 basis-0' : 'min-w-[88px] basis-[88px]')} style={{ flexGrow: 0.7 * c.facts.length }}><i className="-mr-3 h-9 w-0" />{c.facts.map(([k, v]) => <span key={k} className="w-[88px] 2xl:w-[104px] shrink-0"><span className="block truncate text-xs text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}</span>}
-      {(c.sum || c.tag) && <span className={cx('flex shrink-0 flex-col items-end gap-1', c.dots && 'min-w-[108px]')}>{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span>}
+      {(c.sum || c.tag) && <span className={cx('flex shrink-0 flex-col items-end gap-1', c.dots && 'min-w-[128px]')}>{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span>}
     </button>
   );
 }
