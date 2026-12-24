@@ -101,7 +101,7 @@ export const SCENES: Scene[] = [
   ] },
   { name: 'property managers, the painter', trade: 'property-management', title: 'Property managers', page: '/special', turn: 2, long: 31, beats: [
     { line: 'Two tenants. No painter.' }, { at: 5, press: 'Set the painter', line: 'One press.', hold: 5 },
-    { at: 13, press: 'Apartment 1B', hold: 1 }, { press: 'Another 12' }, { until: 'Another year together', most: 9, line: 'Another year. Signed.', hold: 3 },
+    { at: 13, press: 'Apartment 1B', hold: 1 }, { press: 'Another 12' }, { until: 'Signed. Thank you', most: 9, line: 'Another year. Signed.', hold: 2 }, { phone: 'Joel Klein', hold: 2.5 },
     { at: 26, row: true, line: 'Which one is yours?' },
   ] },
 ];
