@@ -1,6 +1,6 @@
 /** The strip of signs at the left of the builder, and the small panels it opens. */
 import { useState } from 'react';
-import { CalendarRange, CheckCircle2, Copy, ExternalLink, Link2, MessageSquare, PieChart, Search, type LucideIcon } from 'lucide-react';
+import { CalendarRange, CheckCircle2, Copy, ExternalLink, Link2, MessageSquare, MonitorPlay, PieChart, Search, type LucideIcon } from 'lucide-react';
 import { Stars } from '@/components/shell/TopBar';
 import { useGo } from '@/components/shell/useGo';
 import { allSteps } from '@/data/rules';
@@ -13,18 +13,18 @@ import { AREA, Panel, StatusPill } from '../shared';
 import { boxWords, plain } from '../words';
 
 export type Open = 'notes' | 'check' | 'find' | 'all' | null;
-export function Rail({ workflow: w, open, ai, off, onOpen, onAi, onNumbers, onWeek }: { workflow: Workflow; open: Open; ai: boolean; off: boolean; onOpen: (o: Open) => void; onAi: () => void; onNumbers: () => void; onWeek: () => void }) {
+export function Rail({ workflow: w, open, ai, off, onOpen, onAi, onNumbers, onWeek, onWatch }: { workflow: Workflow; open: Open; ai: boolean; off: boolean; onOpen: (o: Open) => void; onAi: () => void; onNumbers: () => void; onWeek: () => void; onWatch: () => void }) {
   const go = useGo(), s = useStore.getState();
   const link = () => { void navigator.clipboard?.writeText(`${s.account.website}/workflows/${w.id}`).catch(() => {}); s.pushToast({ title: 'Link copied', variant: 'success' }); };
   const items: [string, LucideIcon, () => void, boolean?][] = [
     ['Notes', MessageSquare, () => onOpen(open === 'notes' ? null : 'notes'), open === 'notes'], ['Check it', CheckCircle2, () => onOpen(open === 'check' ? null : 'check'), open === 'check'], ['Stats', PieChart, onNumbers],
     ['Copy this workflow', Copy, () => { const c = s.copyWorkflow(w.id); if (c) { s.pushToast({ title: `${c.name} is ready`, variant: 'success' }); go(`/automations?tab=workflows`, ['workflow', c.id]); } }], ['See it happen', ExternalLink, () => go('/watch')],
-    ['Find a step', Search, () => onOpen(open === 'find' ? null : 'find'), open === 'find'], ['See a week go by', CalendarRange, onWeek], ['Copy link', Link2, link],
+    ['Find a step', Search, () => onOpen(open === 'find' ? null : 'find'), open === 'find'], ['Watch it run', MonitorPlay, onWatch], ['See a week go by', CalendarRange, onWeek], ['Copy link', Link2, link],
   ];
   const sign = (on?: boolean) => cx('grid h-9 w-9 place-items-center rounded-lg text-ink-strong hover:bg-line disabled:text-ink-subtle', on && 'bg-brand-soft text-brand');
   return (
     <nav aria-label="Tools" className="flex w-[52px] shrink-0 flex-col items-center gap-[7px] overflow-y-auto pt-2">
-      {items.map(([label, Icon, run, on]) => <button key={label} type="button" aria-label={label} title={label} aria-pressed={!!on} disabled={off && label === 'See a week go by'} data-tour={label === 'See a week go by' ? 'automations.week' : undefined} onClick={run} className={sign(on)}><Icon size={18} strokeWidth={1.8} /></button>)}
+      {items.map(([label, Icon, run, on]) => <button key={label} type="button" aria-label={label} title={label} aria-pressed={!!on} disabled={off && (label === 'See a week go by' || label === 'Watch it run')} data-tour={label === 'See a week go by' ? 'automations.week' : label === 'Watch it run' ? 'automations.watch' : undefined} onClick={run} className={sign(on)}><Icon size={18} strokeWidth={1.8} /></button>)}
       <button type="button" aria-label="Workflow AI" title="Workflow AI" aria-pressed={ai} data-tour="automations.ai" onClick={onAi} className={cx('grid h-9 w-9 place-items-center rounded-lg text-ai hover:bg-[#f4ebff]', ai && 'bg-[#f4ebff]')}><Stars size={19} /></button>
     </nav>
   );

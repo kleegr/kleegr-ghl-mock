@@ -24,6 +24,9 @@ export interface LiveCall {
 interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
 export const useCall = create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) }));
 
+/** Another visitor, or another business: whoever was on the line isn't any more. */
+useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) { quiet(); useCall.setState({ call: null, last: null, open: false }); } });
+
 const S = () => useStore.getState(), now = () => useCall.getState().call, contact = (id: ID) => S().contacts.find((c) => c.id === id);
 const patch = (p: Partial<LiveCall>) => useCall.setState((s) => (s.call ? { call: { ...s.call, ...p } } : {}));
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms * people.pace));

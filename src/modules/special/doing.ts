@@ -40,7 +40,7 @@ let on = false;
 function follow() {
   if (on) return; on = true;
   useStore.subscribe((s, was) => {
-    if (s.plan !== was.plan) { if (s.plan.kit !== was.plan.kit) { waits.clear(); hears.clear(); crowd = null; } return; }
+    if (s.plan !== was.plan) { if (s.visitor !== was.visitor) { waits.clear(); hears.clear(); crowd = null; } return; }
     const go = (id: ID) => { const l = waits.get(id); if (l) { waits.delete(id); setTimeout(() => run(l), 0); } };
     if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed').forEach((p) => go(p.id));
     if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => go(v.id));

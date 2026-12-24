@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 import type { Channel, ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { perVisitor } from '@/utils/perVisitor';
 
 /** Messages that go out later. They go by the demo's clock, so moving it on sends them. */
 export interface Later { id: string; contactId: ID; body: string; channel: Channel; subject?: string; at: number }
 let clock: number | undefined;
 
-export const useLater = create<{ list: Later[]; add: (x: Omit<Later, 'id'>) => void; drop: (id: string) => void }>((set, get) => ({
+export const useLater = perVisitor(create<{ list: Later[]; add: (x: Omit<Later, 'id'>) => void; drop: (id: string) => void }>((set, get) => ({
   list: [],
   add: (x) => {
     set((s) => ({ list: [...s.list, { ...x, id: `later_${Date.now()}_${s.list.length}` }] }));
@@ -16,4 +17,4 @@ export const useLater = create<{ list: Later[]; add: (x: Omit<Later, 'id'>) => v
     }, 1000);
   },
   drop: (id) => set((s) => ({ list: s.list.filter((l) => l.id !== id) })),
-}));
+})));

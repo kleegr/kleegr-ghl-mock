@@ -25,7 +25,8 @@ interface WatchState {
   /** He pressed something himself on the way: a price, one of the eight. */
   pressed?: boolean;
 }
-export const useWatch = create<WatchState>(() => ({ phase: 'ready', scene: 'messages', fresh: false, who: '', words: '', typed: '', since: 0, took: 0, burst: 0, slow: false, stopped: false, alone: true, shown: 0, others: 0 }));
+const EMPTY: WatchState = { phase: 'ready', scene: 'messages', fresh: false, who: '', words: '', typed: '', since: 0, took: 0, burst: 0, slow: false, stopped: false, alone: true, shown: 0, others: 0 };
+export const useWatch = create<WatchState>(() => EMPTY);
 const set = (p: Partial<WatchState>) => useWatch.setState(p), get = useWatch.getState, S = useStore.getState;
 
 /** What can set one off here, in the order it's offered, with the words on the button. */
@@ -89,7 +90,12 @@ export function castFor(w?: Workflow): { who: string; words: string; paper?: Wor
   return { who, ...(paper ? { paper: workOf(byName(who), kind!, w?.show?.amount) } : { paper: undefined }), words: w?.show?.words ?? (kind === 'message.in' ? `Hi, I need ${low(paidWork()?.name ?? 'an appointment')}. How soon can you?` : kind === 'form.submitted' ? ((o) => o?.find((x) => x === paidWork()?.name) ?? o?.[0])(whatOf(signUpForm(w))?.options) ?? paidWork()?.name ?? '' : '') };
 }
 
-let turn = 0, onward: (() => void) | null = null, before: { list: Record<string, unknown[]>; play: Play } | null = null;
+let turn = 0, onward: (() => void) | null = null;
+/** For each one that was started: how everything stood before it, and how it stood when he went on to something else. */
+interface Kept { was: Picture; then?: Picture; play: Play }
+const kept = new Map<ID, Kept>(); let last: Kept | undefined;
+type Rec = { id: ID; contactId?: ID; conversationId?: ID; runId?: ID; messageIds?: ID[]; rows?: Rec[] };
+type Picture = Record<string, Rec[]>;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const step = () => (get().slow ? 1900 : 560);
 /** Waits, and longer while somebody said stop. False when another start came in between. */
@@ -191,21 +197,33 @@ async function follow(w: Workflow, id: number) {
   }
 }
 
-const picture = (s: StoreState) => Object.fromEntries(Object.entries(s).filter(([k, v]) => Array.isArray(v) && k !== 'toasts' && k !== 'completedTutorials')) as Record<string, unknown[]>;
-/** Everything stands as it stood. A new plan object tells whoever follows the lists that nobody changed them by hand. */
-const back = (list: Record<string, unknown[]>) => useStore.setState({ ...(list as Partial<StoreState>), plan: { ...S().plan } });
+const picture = (s: StoreState) => Object.fromEntries(Object.entries(s).filter(([k, v]) => Array.isArray(v) && k !== 'toasts' && k !== 'completedTutorials')) as unknown as Picture;
+/** One list without what the automation did to it. Whatever he changed himself since then stays. */
+function without(was: Rec[], then: Rec[], now: Rec[]): Rec[] {
+  if (now === then) return was; if (was === then || [...was, ...now].some((x) => !x?.id)) return now; const a = new Map(was.map((x) => [x.id, x])), b = new Map(then.map((x) => [x.id, x]));
+  const out = now.filter((x) => a.has(x.id) || !b.has(x.id)).map((x) => { const old = a.get(x.id), mid = b.get(x.id); return !old || old === mid ? x : x === mid ? old : old.rows && mid?.rows && x.rows ? { ...x, rows: without(old.rows, mid.rows, x.rows) } : x; });
+  was.forEach((x, i) => { if (!b.has(x.id) && !out.some((y) => y.id === x.id)) out.splice(Math.min(i, out.length), 0, x); }); return out;
+}
+/** What it did goes away. A new plan object tells whoever follows the lists that nobody changed them by hand. */
+function back(k: Kept) {
+  const now = picture(S()), then = k.then ?? now, made = new Set(Object.entries(then).flatMap(([key, l]) => { const old = new Set((k.was[key] ?? []).map((x) => x?.id)); return l.filter((x) => x?.id && !old.has(x.id)).map((x) => x.id); }));
+  const next = Object.fromEntries(Object.entries(now).map(([key, l]) => { const out = without(k.was[key] ?? l, then[key] ?? l, l); return [key, k.then ? out.filter((x) => ![x?.contactId, x?.conversationId, x?.runId].some((id) => id && made.has(id))).map((x) => (x?.messageIds?.some((id) => made.has(id)) ? { ...x, messageIds: x.messageIds.filter((id) => !made.has(id)) } : x)) : out]; }));
+  S().setPace({ ms: 0, who: undefined }); useStore.setState({ ...(next as unknown as Partial<StoreState>), plan: { ...S().plan } }); S().moveClock();
+}
+/** He goes on to something else: from here on it's his own doing, and stays. */
+const closeBook = () => { if (last && !last.then) last.then = picture(S()); };
 export const watch = {
   /** Puts it on the stage without starting it. */
-  pick(workflowId?: ID) { lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined, pressed: false }); return w; },
+  pick(workflowId?: ID) { closeBook(); lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined, pressed: false }); return w; },
   /** Somebody does it. Comes back when the first burst is over: everything that happened at once stands in the store. */
   async start(play: Play = {}): Promise<Thing[]> {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];
-    if (before && before.play.workflowId === w.id && w.show && !play.who) { back(before.list); S().moveClock(); } // his one Monday: it starts again from where it stood
-    watch.pick(w.id); const id = turn, cast = castFor(w), p: Play = { ...play, workflowId: w.id, who: play.who?.trim() || cast.who, words: play.words ?? cast.words }; before = { list: picture(S()), play: { ...p, hands: false } };
+    const there = kept.get(w.id); if (there && w.show && (!play.who || play.who === there.play.who)) { turn++; back(there); } // his one Monday: it starts again from where it stood
+    watch.pick(w.id); const id = turn, cast = castFor(w), p: Play = { ...play, workflowId: w.id, who: play.who?.trim() || cast.who, words: play.words ?? cast.words }; last = { was: picture(S()), play: { ...p, hands: false } }; kept.set(w.id, last);
     set({ who: p.who!, words: p.words!, alone: play.alone ?? true, contactId: byName(p.who!)?.id }); const at = momentOf(w.show?.at); if (at) { await passTime(at, id); if (id !== turn) return []; } if (!(await act(w, p, id))) return []; void follow(w, id); while (id === turn && !get().took) await sleep(80); return things(S(), get());
   },
   /** The same once more, from the same moment: what it made goes away first. */
-  again() { if (before) { S().setPace({ ms: 0, who: undefined }); turn++; back(before.list); S().moveClock(); return watch.start(before.play); } return watch.start(); },
+  again() { const k = kept.get(get().workflowId ?? ''); if (!k) return watch.start(); turn++; back(k); kept.delete(get().workflowId!); last = undefined; return watch.start(k.play); },
   /** On to the next thing that's due, tomorrow or in a week. */
   onward() { set({ stopped: false }); S().setPace({ stop: false }); onward?.(); },
   slow(on: boolean) { set({ slow: on }); if (S().pace.ms) S().setPace({ ms: step() }); },
@@ -214,5 +232,7 @@ export const watch = {
   price(sum: number) { const row = runsOf(S(), get()).flatMap((r) => r.log).find((l) => l.ref?.kind === 'row')?.ref?.id; if (row) { set({ phase: 'running', pressed: true }); return priceIt(row, sum); } return undefined; },
   /** This one gets it: the automation goes on with him, the others hear it. */
   take(crowdId: ID, contactId: ID) { set({ phase: 'running', pressed: true }); if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
-  leave() { useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
+  leave() { closeBook(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
 };
+/** Another visitor, or another business: nothing of the one before stays, and nothing can bring it back. */
+useStore.subscribe((s, was) => { if (s.visitor === was.visitor) return; turn++; onward = null; last = undefined; kept.clear(); answered.clear(); useWatch.setState(EMPTY, true); useLive.setState({ crowd: null, star: undefined, hush: false }); });
