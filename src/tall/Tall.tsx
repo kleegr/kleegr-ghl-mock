@@ -2,10 +2,10 @@
  * Three ways to arrange the whole tall touchscreen, 1080 x 1920. Only to look at and choose (branch tall-1): the pages, the people,
  * the automations and the assistant are the real ones, nothing of them is changed. window.kleegrTall = 1, 2 or 3 before the page starts.
  *   1  He holds the customer's phone: his system on top, a phone as big as he can press at hand height, and what happened beside it.
- *   2  He talks to it: the assistant at eye level, the businesses to press under it, his system where the hands are.
+ *   2  Kleegr itself, a quarter bigger than on a computer, nearly the whole screen. One line to talk to below it, the rest only comes when it happens.
  *   3  Everything at once: three real pages over each other that all move at the same time, and everything to press at one place below.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { templates } from '@/data/industries/templates';
@@ -28,9 +28,9 @@ export const way = (): number => Number((window as { kleegrTall?: number }).klee
 
 /** One tap and the whole system is that business. Plain words, no pictures. */
 export function Trades({ className }: { className?: string }) {
-  const now = useStore((s) => s.plan.kit), list = (window as { kleegrAll?: boolean }).kleegrAll ? TEMPLATES : templates(), box = useRef<HTMLElement>(null);
-  useLayoutEffect(() => { const b = box.current; if (!b) return; const l = [...b.children].map((x) => (x as HTMLElement).offsetTop), rows = new Set(l).size; document.documentElement.style.setProperty('--tl-tr', `${rows * 62 + 18}px`); });
-  return <nav ref={box} aria-label="Pick a business" data-tour="templates" className={cx('tl-trades', className)}>{list.map((t) => { const on = t.key === now || !!t.also?.some((a) => a.key === now); return <button key={t.key} type="button" data-trade={t.key} aria-pressed={on} onClick={() => { if (!on) pickBusiness(t.key); }}>{t.short}</button>; })}</nav>;
+  const now = useStore((s) => s.plan.kit), list = TEMPLATES, ready = templates(), box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { const b = box.current; if (!b) return; const l = [...b.children].map((x) => (x as HTMLElement).offsetTop), rows = new Set(l).size; document.documentElement.style.setProperty('--tl-tr', `${rows * 58 + 18}px`); });
+  return <nav ref={box} aria-label="Pick a business" data-tour="templates" className={cx('tl-trades', className)}>{list.map((t) => { const on = t.key === now || !!t.also?.some((a) => a.key === now); return <button key={t.key} type="button" data-trade={t.key} aria-pressed={on} onClick={() => { if (!on && ready.includes(t)) pickBusiness(t.key); }}>{t.short}</button>; })}</nav>;
 }
 
 /** The free demo: always there, never in the way. The code opens the real page on his own phone, a press opens it here. */
@@ -47,20 +47,29 @@ export function useHappened() {
   }, [id, s.runs, s.messages, s.papers, s.crowds, s.opportunities]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const Task = ({ id }: { id?: string }) => <>A task for {useStore((s) => s.users.find((u) => u.id === s.tasks.find((t) => t.id === id)?.assigneeId)?.name.split(' ')[0]) ?? 'you'}</>;
-/** Under it, what exactly: the words of the text, the task, the line in the list. */
-const said = (x: Thing, place: string) => (x.did.length > 14 && !['papers', 'board'].includes(x.tile) ? x.did.replace(/^[A-Z]\w+ hears: /, '') : place);
-/** One line for each place in the system that changed, the newest last. */
-function Happened({ most }: { most: number }) {
-  const l = useHappened(), words = useStore((s) => hisWords(s)) as Record<string, string>, by = new Map<Tile, Thing[]>(); for (const x of l) by.set(x.tile, [...(by.get(x.tile) ?? []), x]);
-  return <ol className="tl-did">{[...by].slice(-most).map(([tile, mine]) => { const p = PLACE[tile], I = p.icon; return <li key={`${tile}${mine.length}`} className="watch-new"><i><I size={26} /></i><span>{tile === 'tasks' ? <Task id={mine[mine.length - 1].ref?.id} /> : <Line tile={tile} mine={mine} />}<small>{said(mine[mine.length - 1], words[p.name] ?? p.name)}</small></span><Check size={26} strokeWidth={3} className="shrink-0 text-good" /></li>; })}</ol>;
+/** What he can read from two steps away, with who it is: "Frank, the plumber, knows". The papers he signs himself aren't in it: that didn't happen by itself. */
+export function useRows(): { tile: Tile; big: ReactNode; small: string }[] {
+  const l = useHappened(), s = useStore(), id = useLive((x) => x.phone?.contactId), me = s.contacts.find((c) => c.id === id)?.firstName, words = hisWords(s) as Record<string, string>, by = new Map<Tile, Thing[]>();
+  for (const x of l) if (x.tile !== 'papers') by.set(x.tile, [...(by.get(x.tile) ?? []), x]);
+  return [...by].map(([tile, mine]) => {
+    const x = mine[mine.length - 1], place = words[PLACE[tile].name] ?? PLACE[tile].name, plain = <Line tile={tile} mine={mine} />, after = (re: RegExp) => { const t = x.did.replace(re, ''); return t[0]?.toUpperCase() + t.slice(1); };
+    if (tile === 'mate') { const c = s.contacts.find((y) => y.id === s.conversations.find((v) => v.messageIds.includes(x.ref?.id ?? ''))?.contactId), does = String(c?.customFields?.['What he does'] ?? '').toLowerCase(); return { tile, big: c ? `${c.firstName}${does ? `, the ${does},` : ''} knows` : plain, small: s.messages.find((m) => m.id === x.ref?.id)?.body ?? place }; }
+    if (tile === 'bell') { const u = s.users.find((y) => y.name === s.account.owner); return { tile, big: u?.title === 'Owner' ? `${u.name.split(' ')[0]}, the owner, knows` : plain, small: after(/^[^:]{1,30} hears: /) }; }
+    if (tile === 'talk') return { tile, big: me ? `${me} has an answer` : plain, small: x.did };
+    if (tile === 'tasks') { const u = s.users.find((y) => y.id === s.tasks.find((t) => t.id === x.ref?.id)?.assigneeId)?.name.split(' ')[0]; return { tile, big: x.did, small: u ? `A task on ${u}'s list` : place }; }
+    return { tile, big: plain, small: tile === 'list' ? after(/^New in [^:]+: /) : place };
+  });
+}
+function Happened() {
+  const l = useRows().slice(-5);
+  return <ol className="tl-did">{l.map((x) => { const I = PLACE[x.tile].icon; return <li key={x.tile} className="watch-new"><i><I size={26} /></i><span>{x.big}<small>{x.small}</small></span><Check size={26} strokeWidth={3} className="shrink-0 text-good" /></li>; })}</ol>;
 }
 
 /** The big words that can be read from the aisle. They come from the scene that plays; when he plays himself, from what just happened. */
-export function useLine(rest: string) {
-  const { mode, line } = useShow(), said = (window as { kleegrLine?: string }).kleegrLine, n = useHappened().length, [, again] = useState(0);
+export function useLine(rest: string, own?: string) {
+  const { mode, line } = useShow(), said = (window as { kleegrLine?: string }).kleegrLine, [, again] = useState(0);
   useEffect(() => { const f = () => again((x) => x + 1); addEventListener('kl-line', f); return () => removeEventListener('kl-line', f); }, []);
-  return mode === 'plays' ? line || rest : said || (n ? `${n} ${n === 1 ? 'thing' : 'things'} happened by ${n === 1 ? 'itself' : 'themselves'}.` : rest);
+  return mode === 'plays' ? line || rest : said || own || rest;
 }
 
 /** The customer's phone. When it's his: he writes, signs and pays with his own finger. */
@@ -74,20 +83,20 @@ function BigPhone({ zoom }: { zoom: number }) {
 function Touch() { const plays = useShow((s) => s.mode === 'plays'); return plays ? <p className="tl-touch"><i />Touch it. It&apos;s yours.</p> : null; }
 
 function One() {
-  const at = useLive((s) => s.phone), mine = useLive((s) => s.mine), c = useStore((s) => s.contacts.find((x) => x.id === at?.contactId)), line = useLine('Text the business. Look up.'), n = useHappened().length;
+  const at = useLive((s) => s.phone), mine = useLive((s) => s.mine), c = useStore((s) => s.contacts.find((x) => x.id === at?.contactId)), n = useRows().length, line = useLine('Text the business. Look up.', n ? `${n} ${n === 1 ? 'thing' : 'things'} happened by ${n === 1 ? 'itself' : 'themselves'}.` : undefined);
   return (
     <>
       <Trades className="tl1-trades" />
       <div className="tl1-low">
         <div className="tl1-left"><p className="tl1-who">{c ? (mine === c.id ? <>You are <b>{c.firstName}, the customer</b></> : <><b>{c.firstName} {c.lastName}</b>, a customer</>) : 'The customer'}</p><BigPhone zoom={1.3} /></div>
-        <div className="tl1-right"><div><h1 key={line} className="tl-line">{line}</h1><Touch /></div>{n > 0 && <Happened most={4} />}</div>
+        <div className="tl1-right"><div><h1 key={line} className="tl-line">{line}</h1><Touch /></div>{n > 0 && <Happened />}</div>
         <FreeDemo size={92} className="tl1-demo" />
       </div>
     </>
   );
 }
-function Two() { return <><Trades className="tl2-trades" /><div className="tl2-foot"><FreeDemo size={104} /></div></>; }
-function Three() { const line = useLine('One customer writes. Everything moves.'); return <><header className="tl3-top"><h1 key={line} className="tl-line">{line}</h1><Touch /></header><Trades className="tl3-trades" /><FreeDemo size={150} className="tl3-demo" /></>; }
+function Two() { return <><Trades className="tl2-trades" /><FreeDemo size={150} className="tl2-demo" /></>; }
+function Three() { const l = useHappened(), at = useLive((s) => s.phone?.contactId), who = useStore((s) => { const c = s.contacts.find((x) => x.id === at); return c?.firstName || c?.lastName; }), all = ['talk', 'board', 'calendar'].every((t) => l.some((x) => x.tile === t)), line = useLine('One customer writes. Everything moves.', all && who ? `${who} is on all three pages.` : undefined); return <><header className="tl3-top"><h1 key={line} className="tl-line">{line}</h1><Touch /></header><Trades className="tl3-trades" /><FreeDemo size={136} className="tl3-demo" /></>; }
 
 export function Tall() {
   const [n] = useState(way);
