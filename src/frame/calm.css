@@ -1,5 +1,7 @@
 /* Design C, "one light": no panel, no line, no frame around anything of ours. Kleegr floats, and the AI is a light that comes up from below. */
 html.kl-frame.kl-frame body{left:calc((var(--fr-x,0px) + var(--fr-in,0px))*var(--fr-k));border-radius:30px;box-shadow:0 0 0 1px rgb(16 24 40/.05),0 60px 110px -40px rgb(76 29 149/.32),0 18px 40px -18px rgb(16 24 40/.16);transition:box-shadow .9s ease}
+/* clip, not hidden: bringing a spot to the middle must never push the whole page sideways */
+html.kl-frame.kl-frame.kl-frame body{overflow:clip}
 html.kl-frame.ca-lit.kl-frame body{box-shadow:0 0 0 1px rgb(140 38 242/.16),0 0 130px 8px rgb(140 38 242/.3),0 60px 110px -40px rgb(76 29 149/.34)}
 html.kl-frame #root *{scrollbar-width:none}html.kl-frame #root *::-webkit-scrollbar{display:none}
 html.kl-frame #kl-ai{display:none!important}
