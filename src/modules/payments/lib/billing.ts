@@ -13,7 +13,7 @@ export const ABOUT: Record<string, { line: string; color: string; sign: string }
 };
 export const connectedOf = (a: Account): string[] => a.billing?.connected ?? [a.billing?.processor ?? PROCESSORS[0]];
 /** The one new card payments go to. */
-export const processorOf = (a: Account) => { const l = connectedOf(a); return a.billing?.processor && l.includes(a.billing.processor) ? a.billing.processor : l[0] ?? 'Card'; };
+export const processorOf = (a: Account) => { const l = connectedOf(a); return a.billing?.processor && l.includes(a.billing.processor) ? a.billing.processor : l[0] ?? ''; };
 /** Can customers pay by card at all? */
 export const cardsOn = (a: Account) => connectedOf(a).length > 0;
 export const HANDS: { id: Extract<Payment['how'], 'cash' | 'check' | 'bank'>; label: string; line: string }[] = [{ id: 'cash', label: 'Cash', line: 'You get it in the hand and mark the invoice paid.' }, { id: 'check', label: 'Check', line: 'You mark the invoice paid when it comes.' }, { id: 'bank', label: 'Bank transfer', line: 'Goes right to your bank. You mark it when it\'s there.' }];

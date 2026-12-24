@@ -100,7 +100,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   const subject = (o: { channel?: SendBy } | undefined, words: string) => (o?.channel === 'email' ? `${words}, ${get().account.name}` : undefined);
   const person = (id: ID) => get().contacts.find((x) => x.id === id);
   /** The next number, when receipts go out at all. */
-  const receiptNo = () => { const r = get().commerce.receipts; return r.on ? `${r.prefix}-${Math.max(r.start - 1, ...get().invoices.flatMap((v) => (v.payments ?? []).map((p) => Number(p.receipt?.replace(/\D/g, '')) || 0))) + 1}` : undefined; };
+  const receiptNo = () => { const r = get().commerce.receipts; return r.on ? `${r.prefix}-${Math.max(r.start - 1, ...get().invoices.flatMap((v) => (v.payments ?? []).map((p) => (p.receipt?.startsWith(`${r.prefix}-`) ? Number(p.receipt.slice(r.prefix.length + 1)) || 0 : 0)))) + 1}` : undefined; };
   /** By email, as the real one. It doesn't turn a chat of texts into one of emails. */
   const sendReceipt = (v: Invoice, p: Payment) => {
     const c = person(v.contactId); if (!c?.email || c.dnd) return; const chat = get().conversations.find((x) => x.contactId === c.id && !x.group)?.channel, m = receiptWords(get().commerce.receipts, get().account, c, v, p);
