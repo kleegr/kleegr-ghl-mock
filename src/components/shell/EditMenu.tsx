@@ -26,7 +26,7 @@ export function EditMenu({ onClose, pinned }: { onClose: () => void; pinned: Rea
   const { parts, pins, lists, made, takeOut, putBack, renamePart, signPart, orderParts, pin, showWhole, usualMenu } = useStore(), whole = useStore((s) => s.menuWhole);
   const setChanging = useShell((s) => s.setChanging), go = useGo();
   const [was] = useState(() => { const s = useStore.getState(); return { parts: s.parts, pins: s.pins, made: s.made, menuWhole: s.menuWhole, lists: s.lists }; });
-  const [open, setOpen] = useState<string | null>(null), [more, setMore] = useState<string | null>(null), [naming, setNaming] = useState<string | null>(null), [signing, setSigning] = useState<string | null>(null), [gray, setGray] = useState(true), [foot, setFoot] = useState(false);
+  const open = useShell((s) => s.column), setOpen = useShell((s) => s.setColumn), [more, setMore] = useState<string | null>(null), [naming, setNaming] = useState<string | null>(null), [signing, setSigning] = useState<string | null>(null), [gray, setGray] = useState(true), [foot, setFoot] = useState(false);
   const change = (id: string) => parts.find((c) => c.id === id), word = (id: string, usual: string) => change(id)?.name ?? parts.find((c) => c.id === `word/${usual}`)?.name ?? usual;
   const isOut = (id: string) => { const c = change(id); return !!c?.out && !(whole && waits(c)); };
 

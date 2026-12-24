@@ -96,7 +96,7 @@ export function Sidebar() {
     <>
       <div className="mb-1 flex h-6 items-center justify-between px-2">
         <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-gray">Pinned</span>
-        <button onClick={() => setColumn(column === 'all' ? null : 'all')} className="flex items-center gap-0.5 text-[11px] font-medium text-ink-gray hover:text-ink">All products<ChevronRight size={12} /></button>
+        <button onClick={() => (editing ? useShell.setState({ column: column === 'add' ? null : 'add' }) : setColumn(column === 'all' ? null : 'all'))} className="flex items-center gap-0.5 text-[11px] font-medium text-ink-gray hover:text-ink">All products<ChevronRight size={12} /></button>
       </div>
       <div className="space-y-px">
         {tops.map(([p, way]) => {

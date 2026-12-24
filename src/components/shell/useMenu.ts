@@ -67,7 +67,8 @@ export function useComesIn(pathname: string, tab: string | null) {
   const parts = useStore((s) => s.parts), whole = useStore((s) => s.menuWhole), putBack = useStore((s) => s.putBack);
   useEffect(() => {
     if (whole) return; const at = findPlace(pathname, tab); if (!at) return;
-    const id = at.page ? `menu.${at.group.id}/${at.page.path}` : `menu/${at.group.id}`; if (parts.some((c) => c.id === id && waits(c))) putBack(id);
+    const id = at.page ? `menu.${at.group.id}/${at.page.path}` : `menu/${at.group.id}`; if (!parts.some((c) => c.id === id && waits(c))) return;
+    const t = setTimeout(() => putBack(id), 260); return () => clearTimeout(t);      // a page passes its first tab on the way to the one he wants
   }, [pathname, tab, parts, whole, putBack]);
 }
 
