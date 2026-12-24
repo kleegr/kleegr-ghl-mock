@@ -24,13 +24,14 @@ export function Made({ special, clashes }: { special: Special; clashes: Clash[] 
   const boxes = special.view === 'units' || special.view === 'classes';
   return (
     <Columns below={page.below} long={all.length > 12 || (page.grid?.rows.length ?? 0) > 12} side={side && <Beside key={open} id={open} side={side} close={() => setPicked(undefined)} />}>
-        {page.grid && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
+        {page.grid && !page.under && <Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} />}
         {page.groups?.map((g, i) => (
           <section key={g.title}>
             <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink"><span>{g.title}</span>{g.under && <span className="text-13 font-normal text-ink-subtle">{g.under}</span>}{page.marks && !i && <span className="ml-auto text-xs font-normal text-ink-subtle">{page.marks}</span>}</h2>
             <div className={boxes ? 'grid gap-3' : 'space-y-2'} style={boxes ? { gridTemplateColumns: 'repeat(auto-fill, minmax(264px, 1fr))' } : undefined}>{g.cards.map((c) => (boxes ? <Box key={c.id} c={c} open={open === c.id} bad={c.bad || wrong(c.id)} pick={() => setPicked(c.id)} /> : <Line key={c.id} c={c} open={open === c.id} bad={c.bad || wrong(c.id)} pick={() => setPicked(c.id)} />))}</div>
             {!g.cards.length && <p className="text-13 text-ink-subtle">Nothing here right now.</p>}
           </section>))}
+        {page.grid && page.under && <section data-part={page.grid.title}>{page.grid.title && <h2 className="mb-2 text-sm font-semibold text-ink">{page.grid.title}</h2>}<Table grid={page.grid} open={open} wrong={wrong} pick={setPicked} /></section>}
     </Columns>
   );
 }
