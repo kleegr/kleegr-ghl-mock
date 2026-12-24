@@ -23,8 +23,8 @@ export function Switch({ on, set, label, color = '#2563EB' }: { on: boolean; set
   return <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className="relative h-5 w-9 shrink-0 rounded-full transition-colors" style={{ background: on ? color : '#d1d5db' }}><span className="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all" style={{ left: on ? 18 : 2 }} /></button>;
 }
 
-/** A window in the middle, as the task and ticket apps open theirs. */
+/** A window in the middle of the page it belongs to (the page's outer box is `relative`), as the task and ticket apps open theirs: the menu and the bar on top stay as they are. */
 export function Middle({ onClose, children, width, height, label, tour, left }: { onClose: () => void; children: ReactNode; width: number; height?: string; label: string; tour?: string; left?: boolean }) {
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [onClose]);
-  return createPortal(<div className={cx('fixed inset-0 z-[39] grid items-center', left ? 'justify-items-start pl-6' : 'justify-items-center')} role="dialog" aria-modal="true" aria-label={label} data-tour={tour}><div className="absolute inset-0 bg-[#0f172a]/45 backdrop-blur-[3px]" onClick={onClose} /><div style={{ width, height }} className="animate-pop relative flex max-h-[94%] max-w-[96%] flex-col overflow-hidden rounded-2xl bg-white text-gray-900 shadow-pop">{children}</div></div>, document.body);
+  return (<div className={cx('absolute inset-0 z-[29] grid items-center', left ? 'justify-items-start pl-3' : 'justify-items-center')} role="dialog" aria-modal="true" aria-label={label} data-tour={tour}><div className="absolute inset-0 bg-[#0f172a]/45 backdrop-blur-[3px]" onClick={onClose} /><div style={{ width, height }} className="animate-pop relative flex max-h-[94%] max-w-[96%] flex-col overflow-hidden rounded-2xl bg-white text-gray-900 shadow-pop">{children}</div></div>);
 }
