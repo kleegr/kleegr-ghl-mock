@@ -35,3 +35,20 @@
     const b = []; let c = null; for (const [t, v] of R.level) if (v > 4) { if (c && t - c[1] < 450) c[1] = t; else b.push((c = [t, t])); } const S = b.filter((x) => x[1] - x[0] > 100);
     return [`${R.state} ${((R.t1 || T()) - z) / 1000}s, first sound after him: ${R.said.map((x) => { const n = S.find((y) => y[1] > x[1]); return n ? ((n[0] - x[1]) / 1000).toFixed(1) : '-'; }).join(' ')}`, ...L.map((x) => `${x.s} ${x.who}: ${x.text}`)].join('\n').match(/[\s\S]{1,950}/g); };
 })();
+
+/* Writes questions into Ask AI the way a visitor would, one after the other in one chat, and gives back what stands there. klAskQ('Staffing', ['...', '...']) */
+window.klAskQ = async (trade, list, fresh = true) => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = []; window.klAsked = window.klAsked || [];
+  const btn = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === trade); if (trade) { if (!btn) return 'no button ' + trade; btn.click(); await wait(1200); klTalk.rest(); await wait(500); }
+  if (!/ask-ai/.test(location.pathname)) { klTalk.host.go('/ask-ai'); await wait(900); }
+  for (const q of list) {
+    if (fresh) { document.querySelector('[data-tour="ask.new"]')?.click(); await wait(250); }
+    const f = document.querySelector('[data-tour="ask.field"]'), n = klAsked.length, a = performance.now(); if (!f) { out.push(q + ' > no field'); continue; }
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(f, q); f.dispatchEvent(new Event('input', { bubbles: true })); await wait(60); f.form.requestSubmit(); await wait(300);
+    while (performance.now() - a < 40000 && document.querySelector('[data-tour="ask.busy"]')) await wait(100); const ms = Math.round(performance.now() - a), x = klAsked[n]; await wait(250);
+    if (!x) { out.push({ q, ms, why: 'counted without the head', say: [...document.querySelectorAll('[data-tour="ask.answer"]')].pop()?.innerText.slice(0, 200) }); continue; }
+    out.push({ q, ms, say: x.say, points: x.points, rows: x.result ? x.result.rows.length + ': ' + x.result.rows.slice(0, 5).map((r) => r.cells.join(', ')).join(' / ') : '', deeds: x.deeds.map((d) => d.title + (d.words ? ': ' + d.words : '') + (d.run ? ' ' + d.run.name + ' ' + JSON.stringify(d.run.args) : '')), next: x.next, looked: x.looked });
+  }
+  return (window.klOut = out);
+};
+window.klTxt = (o, looked) => JSON.stringify(o.map((x) => [x.q, x.ms, x.say, x.points, x.rows, x.deeds, x.why, looked ? x.looked : x.looked?.length])).replace(/[=&?;{}"\\]/g, ' ');
