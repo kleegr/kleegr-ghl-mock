@@ -30,21 +30,21 @@ export function EstimatesPage({ onOpen, onNew, onEdit, onSend, onPhone, onInvoic
       <TableCard data-tour="payments.estimateList">
         <Bar><Dates value={view.span} onChange={(span) => put({ span })} /><div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto"><Find value={view.find} onChange={(find) => put({ find })} label="Search estimates" /><Filters count={view.only.length ? 1 : 0} onClear={() => put({ only: [] })}><Ticks title="Status" options={[{ id: 'draft', label: 'Draft' }, { id: 'sent', label: 'Sent' }, { id: 'accepted', label: 'Accepted' }, { id: 'declined', label: 'Declined' }, { id: 'invoiced', label: 'Invoiced' }]} value={view.only} onChange={(only) => put({ only })} /></Filters></div></Bar>
         <Table>
-          <thead><tr><Th by="name" {...th}>Estimate name</Th><Th className="w-10 px-0" /><Th by="number" {...th} className="hidden md:table-cell">Estimate number</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="issued" {...th} className="hidden lg:table-cell">Issue date</Th><Th by="amount" {...th}>Amount</Th><Th by="status" {...th}>Status</Th></tr></thead>
+          <thead><tr><Th by="name" {...th}>Estimate Name</Th><Th by="number" {...th} className="hidden md:table-cell">Estimate Number</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="issued" {...th} className="hidden lg:table-cell">Issue Date</Th><Th by="amount" {...th}>Amount</Th><Th by="status" {...th}>Status</Th><Th className="w-12 px-0" /></tr></thead>
           <tbody>
             {!rows.length && <Nothing cols={7} title="No data found" line={estimates.length ? 'Nothing fits this search.' : 'Press New to make the first one.'} />}
             {pages.shown.map((e, i) => { const open = e.status === 'draft' || e.status === 'sent'; return (
               <tr key={e.id} data-id={e.id} data-tour="payments.estimateRow" onClick={() => onOpen(e.id)} className={ROW}>
                 <td className={cx(CELL, 'w-[34%] max-w-0')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{e.name}</button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, e.contactId)}</span></span></span></td>
-                <td className="px-0 align-middle"><Dots label={`More for ${e.number}`} up={i > 5 && i > pages.shown.length - 5} items={[
-                  { label: 'Open', icon: FileText, onPress: () => onOpen(e.id) }, open && { label: 'Edit', icon: Pencil, onPress: () => onEdit(e.id) }, open && { label: e.status === 'draft' ? 'Send' : 'Send again', icon: Send, onPress: () => onSend(e.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(e.id) },
-                  (open || e.status === 'accepted') && { label: 'Make the invoice', icon: Receipt, onPress: () => { const v = toInvoice(e.id); if (v) onInvoice(v.id); } }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyEstimate(e).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(e.id) },
-                ]} /></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{e.number}</td>
                 <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, e.contactId)} /></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted lg:table-cell')}>{day(e.issuedAt)}</td>
                 <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(e.total)}</td>
                 <td className={CELL}><Pill state={estimateState(e)} /></td>
+                <td className="pr-2 text-right align-middle"><Dots label={`More for ${e.number}`} up={i > 5 && i > pages.shown.length - 5} items={[
+                  { label: 'Open', icon: FileText, onPress: () => onOpen(e.id) }, open && { label: 'Edit', icon: Pencil, onPress: () => onEdit(e.id) }, open && { label: e.status === 'draft' ? 'Send' : 'Send again', icon: Send, onPress: () => onSend(e.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(e.id) },
+                  (open || e.status === 'accepted') && { label: 'Make the invoice', icon: Receipt, onPress: () => { const v = toInvoice(e.id); if (v) onInvoice(v.id); } }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyEstimate(e).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(e.id) },
+                ]} /></td>
               </tr>); })}
           </tbody>
         </Table>

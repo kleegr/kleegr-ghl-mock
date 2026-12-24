@@ -213,7 +213,7 @@ export const NAV: NavGroup[] = [
           { label: 'Accounting Sync', path: '/payments?tab=books' },
         ],
       },
-      { label: 'Documents & Contracts', path: '/documents', icon: FileSignature },
+      { label: 'Documents & Contracts', path: '/documents', icon: FileSignature, children: [{ label: 'All Documents & Contracts', path: '/documents' }] },
       { label: 'Subscriptions', path: '/payments?tab=subscriptions', icon: Repeat },
       { label: 'Payment Links', path: '/payments?tab=links', icon: Link2 },
       { label: 'Transactions', path: '/payments?tab=transactions', icon: CreditCard },

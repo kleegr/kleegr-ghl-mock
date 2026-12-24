@@ -30,7 +30,7 @@ export function VoiceAI() {
   if (agent) return <VoiceAgentPage key={agent.id} agent={agent} />;
   return (
     <div data-tour="voice.page" className="px-6 pb-10 pt-6">
-      <Head title="AI Agents" line="Create and manage the agents that pick up your phone"><Button className="rounded-lg" onClick={create} data-tour="voice.create"><Plus size={16} />Create Agent</Button></Head>
+      <Head title="AI Agents" line="Create and manage Voice Agents for your Business"><Button className="rounded-lg" onClick={create} data-tour="voice.create"><Plus size={16} />Create Agent</Button></Head>
       <Tabs tabs={TABS} active={tab} onChange={setTab} className="mt-5" />
       {tab === 'dashboard' ? <Board onOpen={(id) => { setPlay(false); setCall(id); }} /> : <Agents />}
       {session && <TalkDrawer key={session.id} session={session} play={play} onClose={() => setCall(null)} />}

@@ -33,6 +33,9 @@ interface ShellState {
   /** A page that takes everything, like the workflow builder: no menu, no top bar. */
   full: boolean;
   setFull: (full: boolean) => void;
+  /** A page with a head of its own in place of the top bar, like one job. The menu stays. */
+  own: boolean;
+  setOwn: (own: boolean) => void;
 }
 
 export const useShell = create<ShellState>((set) => ({
@@ -53,6 +56,8 @@ export const useShell = create<ShellState>((set) => ({
   setChanging: (changing) => set({ changing, column: null, menuOver: false }),
   full: false,
   setFull: (full) => set({ full }),
+  own: false,
+  setOwn: (own) => set({ own }),
 }));
 
 /**

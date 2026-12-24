@@ -1,6 +1,6 @@
 /** What all pages of Commerce are made of, in the sizes of the real one. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, EllipsisVertical, FileText, ListFilter, Search, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Calendar, EllipsisVertical, FileText, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -87,14 +87,20 @@ export const Find = ({ value, onChange, label = 'Search' }: { value: string; onC
 export interface Span { from: string; to: string }
 export const inside = (iso: string, s: Span) => { const k = fieldDay(iso); return (!s.from || k >= s.from) && (!s.to || k <= s.to); };
 export function Dates({ value, onChange }: { value: Span; onChange: (v: Span) => void }) {
-  const field = 'h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-ink-muted outline-none';
   return (
-    <div className="flex h-10 w-full items-center rounded-lg border border-line-strong bg-surface focus-within:border-brand sm:w-[340px]" data-tour="payments.dates">
-      <input type="date" aria-label="Start date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value })} className={field} />
+    <div className="flex h-10 w-full items-center rounded-lg border border-line-strong bg-surface pr-3 focus-within:border-brand sm:w-[340px]" data-tour="payments.dates">
+      <Day label="Start Date" value={value.from} max={value.to} onChange={(from) => onChange({ ...value, from })} />
       <ArrowRight size={16} className="shrink-0 text-ink-subtle" />
-      <input type="date" aria-label="End date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value })} className={field} />
+      <Day label="End Date" value={value.to} min={value.from} onChange={(to) => onChange({ ...value, to })} />
+      <Calendar size={16} className="shrink-0 text-ink-subtle" />
     </div>
   );
+}
+/** Says "Start Date" until somebody presses it, then it's the browser's own day field. */
+function Day({ label, value, min, max, onChange }: { label: string; value: string; min?: string; max?: string; onChange: (v: string) => void }) {
+  const [on, setOn] = useState(false), box = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (on && !value) try { box.current?.showPicker(); } catch { /* typing works too */ } }, [on, value]);
+  return <input ref={box} type={on || value ? 'date' : 'text'} aria-label={label} placeholder={label} value={value} min={min || undefined} max={max || undefined} onFocus={() => setOn(true)} onBlur={() => setOn(false)} onChange={(e) => onChange(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-2 text-center text-sm text-ink-muted outline-none placeholder:text-ink-gray [&::-webkit-calendar-picker-indicator]:hidden" />;
 }
 
 /** The "Filters" button with its own small window under it. */

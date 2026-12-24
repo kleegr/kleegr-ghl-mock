@@ -26,7 +26,7 @@ export function ConversationAI() {
   if (agent) return <ChatAgentPage key={agent.id} agent={agent} />;
   return (
     <div data-tour="aiAgents.page" className="px-6 pb-10 pt-6">
-      <Head title="Conversation AI Agents" line="Create and manage the agents that answer your customers in writing">
+      <Head title="Conversation AI Agents" line="Create And Manage Multiple Agents For Your Business">
         <Button variant="secondary" className="rounded-lg" onClick={() => navigate('/ai/knowledge')} data-tour="ai.knowledge"><BookOpen size={15} />Manage Knowledge Base</Button>
         <Button className="rounded-lg" onClick={create} data-tour="ai.createAgent"><Plus size={16} />Create Agent</Button>
       </Head>
@@ -36,13 +36,15 @@ export function ConversationAI() {
   );
 }
 
+/** A minute and a half for each message that nobody had to read and answer. */
+const saved = (messages: number) => { const m = Math.round(messages * 1.5); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`; };
 type Card = 'people' | 'actions' | 'booked' | 'handed';
 function Board() {
   const s = useStore(), [days, setDays] = useState('30'), [channel, setChannel] = useState('all'), [agent, setAgent] = useState('all'), [card, setCard] = useState<Card>('people'), [open, setOpen] = useState<string | null>(null);
   const l = inDays(s.sessions, Number(days)).filter((x) => x.channel !== 'call' && (channel === 'all' || x.channel === channel) && (agent === 'all' || x.agentId === agent)), people = new Set(l.map((x) => x.contactId)).size, messages = l.reduce((t, x) => t + x.messages, 0), sum = (f: (x: (typeof l)[number]) => number) => l.reduce((t, x) => t + f(x), 0);
-  const cards: { id: Card; label: string; value: number; line: string; count: (x: (typeof l)[number]) => number; unit: string }[] = [
+  const cards: { id: Card; label: string; value: number | string; line: string; count: (x: (typeof l)[number]) => number; unit: string }[] = [
     { id: 'people', label: 'Total Unique Contacts', value: people, line: `${l.length} ${l.length === 1 ? 'talk' : 'talks'}`, count: () => 1, unit: 'talks' }, { id: 'actions', label: 'Total Actions Triggered', value: sum((x) => x.did.length), line: 'What it did by itself', count: (x) => x.did.length, unit: 'actions' },
-    { id: 'booked', label: 'Total Appointment Booked', value: sum(booked), line: 'They stand on the calendar', count: booked, unit: 'booked' }, { id: 'handed', label: 'Handed to a person', value: sum(handed), line: 'What it left to you', count: handed, unit: 'handed over' },
+    { id: 'booked', label: 'Total Appointment Booked', value: sum(booked), line: 'They stand on the calendar', count: booked, unit: 'booked' }, { id: 'handed', label: 'Time Saved', value: saved(messages), line: `${sum(handed)} handed to a person`, count: (x) => Math.round(x.messages * 1.5), unit: 'minutes' },
   ], now = cards.find((c) => c.id === card)!, last = s.sessions.find((x) => x.id === open);
   return (
     <div className="mt-5 space-y-4">

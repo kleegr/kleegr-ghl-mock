@@ -145,7 +145,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
           if (d !== 0 && roll(`fs${d}${ui}${k}`) > (d < 0 ? 0.55 : d < 3 ? 0.62 : 0.35)) return; if (d === 0 && k === 3 && ui !== 1) return; if (m < free) return;
           const s = svc(int(`fv${d}${ui}${k}`, 0, 5) + (S.length > 5 && ui ? ui : 0)), room = (fri ? 780 : 1080) - m, minutes = Math.min(room, fri ? 100 : 180, Math.max(45, s.minutes ?? 60)), start = at(day, m), end = start + minutes * MIN; free = m + minutes + 15;
           const status: VisitStatus = end < now ? (d < 0 && roll(`ns${d}${ui}${k}`) > 0.94 ? 'noshow' : 'completed') : start - 20 * MIN < now && now < start ? 'onway' : start <= now ? 'checkedin' : 'pending';
-          const contact = C(10 + c++ * 3), extra = products.find((x) => x.kind === 'product' && x.type === 'one_time'), j = newJob(contact, [s, ...(extra && c % 4 === 1 ? [extra] : [])], start - int(`jc${c}`, 1, 6) * DAY);
+          const contact = C(10 + c++ * 3), extra = products.find((x) => x.kind === 'product' && x.type === 'one_time'), j = newJob(contact, [s, ...(extra && c % 4 === 1 ? [extra] : [])], Math.min(start - int(`jc${c}`, 1, 6) * DAY, now - (3 + c * 5) * HOUR));
           newVisit(j, u, start, minutes, status);
           if (status === 'completed' && sum(asItems(j)) > 0 && d < -1) { const v = newInvoice(contact, asItems(j), c % 6 === 0 ? 'overdue' : c % 4 === 0 ? 'sent' : 'paid', end + 10 * MIN, { jobId: j.id, ...(c % 6 === 0 ? { dueAt: iso(end + DAY) } : {}) }); j.invoiceIds.push(v.id); j.closed = true; }
           if (status === 'completed' && sum(asItems(j)) === 0) j.closed = true;
