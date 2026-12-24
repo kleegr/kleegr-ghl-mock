@@ -125,7 +125,7 @@ async function act(w: Workflow, play: Play, id: number): Promise<boolean> {
   const kind = w.triggers?.[0]?.kind, first = startOf(w), name = play.who!.trim(), known = byName(name), [f, ...l] = name.split(/\s+/); set({ scene: first?.scene ?? 'messages', phase: 'acting', typed: '' });
   /** Whoever isn't there yet comes in now. Without this, "new customer" rules would start before he did anything. */
   const person = (source: string) => { if (known) return known; const c = S().addContact({ firstName: l.length ? f : '', lastName: l.length ? l.join(' ') : f, email: '', phone: play.phone ?? `(845) 555-01${String(60 + (S().contacts.length % 39)).padStart(2, '0')}`, source, tags: [] }); return c; };
-  const begin = (c: Contact) => { if (play.hands || play.me || w.show?.answers) be(c.id, 'texts'); else useLive.getState().show(c.id, 'texts'); S().setPace({ ms: step(), who: c.id, stop: false }); set({ contactId: c.id, fresh: !known, since: Date.now() - 5, phase: 'running' }); };
+  const begin = (c: Contact) => { useLive.setState({ star: c.id }); if (play.hands || play.me || w.show?.answers) be(c.id, 'texts'); else useLive.getState().show(c.id, 'texts'); S().setPace({ ms: step(), who: c.id, stop: false }); set({ contactId: c.id, fresh: !known, since: Date.now() - 5, phase: 'running' }); };
   const runs = () => runsOf(S(), get()).some((r) => r.workflowId === w.id);
   if (kind === 'form.submitted') {
     const form = signUpForm(w); if (!play.hands && !(await type(play.words ?? '', id))) return false; if (!form) return false;
@@ -174,7 +174,7 @@ async function follow(w: Workflow, id: number) {
 const picture = (s: StoreState) => Object.fromEntries(Object.entries(s).filter(([k, v]) => Array.isArray(v) && k !== 'toasts' && k !== 'completedTutorials')) as Record<string, unknown[]>;
 export const watch = {
   /** Puts it on the stage without starting it. */
-  pick(workflowId?: ID) { turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined }); return w; },
+  pick(workflowId?: ID) { useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined }); return w; },
   /** Somebody does it. Comes back when the first burst is over: everything that happened at once stands in the store. */
   async start(play: Play = {}): Promise<Thing[]> {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];
@@ -190,5 +190,5 @@ export const watch = {
   stop(on: boolean) { set({ stopped: on }); S().setPace({ stop: on }); },
   /** This one gets it: the automation goes on with him, the others hear it. */
   take(crowdId: ID, contactId: ID) { if (useLive.getState().crowd?.ids.includes(contactId)) takeOne(contactId); if (!S().crowds.find((k) => k.id === crowdId)?.taken) S().takeFromCrowd(crowdId, contactId); },
-  leave() { useLive.getState().closeCrowd(); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
+  leave() { useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
 };

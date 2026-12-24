@@ -21,7 +21,7 @@ export const STEP_ICON: Record<StepKind, [LucideIcon, string, string]> = {
   invoice: [Receipt, '#ecfdf3', '#067647'], estimate: [Receipt, '#ecfdf3', '#067647'], document: [FileSignature, '#ecfdf3', '#067647'], ai: [Zap, '#f4ebff', '#7e22ce'], ticket: [Ticket, '#fff6ed', '#c4320a'], stop: [Check, '#f2f4f7', '#475467'], crowd: [MessagesSquare, '#ebfbf1', '#067647'], list: [Table2, '#eff4ff', '#155eef'], draft: [Send, '#ebfbf1', '#067647'],
 };
 export const TRIGGER_ICON: Partial<Record<TriggerKind, LucideIcon>> = { 'message.in': MessageCircle, 'form.submitted': FormInput, 'call.missed': PhoneMissed, 'invoice.paid': Receipt, 'estimate.accepted': Receipt, 'document.signed': FileSignature };
-const stepName = (s: Step) => (s.kind === 'wait' ? `Wait ${spell(s.minutes ?? 1440)}` : s.kind === 'wait.reply' ? `Wait for an answer` : s.kind === 'list' ? `Change ${s.list}` : s.kind === 'if' ? s.label : STEP_LABEL[s.kind]);
+const stepName = (s: Step) => (s.kind === 'wait' ? `Wait ${spell(s.minutes ?? 1440)}` : s.kind === 'wait.reply' ? `Wait for an answer` : s.kind === 'list' ? `Update ${s.list}` : s.kind === 'draft' ? 'Write, you send it' : s.kind === 'if' ? s.label : STEP_LABEL[s.kind]);
 
 export function Watch() {
   const w = useWatch(), [params] = useSearchParams(), asked = params.get('run');

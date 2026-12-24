@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Bell, Calendar, Check, FileSignature, ListChecks, MessageCircle, MessagesSquare, Receipt, Send, Star, Table2, Target, Ticket, Users, type LucideIcon } from 'lucide-react';
-import type { Contact, FocusKind } from '@/types';
-import { useStore } from '@/store/useStore';
+import type { Contact, FocusKind, OwnList } from '@/types';
+import { useStore, type StoreState } from '@/store/useStore';
+import { allSteps } from '@/data/rules';
 import { spoken, usd } from '@/store/base';
 import { hisWords } from '@/store/parts';
 import { crowdAnswers } from '@/store/watch';
@@ -20,8 +21,11 @@ const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
 const names = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : '');
 const first = (name = '') => name.split(' ')[0];
 
+/** The list this automation changes, before anything happened. */
+const listOf = (s: StoreState) => { const w = s.workflows.find((x) => x.id === useWatch.getState().workflowId), n = allSteps(w?.steps).find((x) => x.kind === 'list')?.list; return s.lists.find((l) => l.many === n); };
+const seats = (l: OwnList | undefined, id?: string) => { const [n, h] = l?.fields.filter((f) => f.type === 'number') ?? [], r = l?.rows.find((x) => x.id === id); return n && h && r ? { needs: Number(r.values[n.id]), has: Number(r.values[h.id]) } : undefined; };
 export function TileCard({ tile, mine, next, high }: { tile: Tile; mine: Thing[]; next: boolean; /** Two rows high, so no hole stays. */ high?: boolean }) {
-  const go = useGo(), done = mine.length > 0, last = mine[mine.length - 1], p = PLACE[tile], look = useStore((s) => hisWords(s)[p.name] as string | undefined), listName = useStore((s) => (tile === 'list' ? s.lists.find((l) => l.rows.some((r) => r.id === last?.ref?.id))?.many : undefined)), Icon = p.icon, Body = BODY[tile];
+  const go = useGo(), done = mine.length > 0, last = mine[mine.length - 1], p = PLACE[tile], look = useStore((s) => hisWords(s)[p.name] as string | undefined), listName = useStore((s) => (tile === 'list' ? (s.lists.find((l) => l.rows.some((r) => r.id === last?.ref?.id)) ?? listOf(s))?.many : undefined)), Icon = p.icon, Body = BODY[tile];
   const ref = last?.ref, focus: [FocusKind, string] | undefined = ref && (ref.kind === 'message' ? undefined : [ref.kind, ref.id]), conv = useStore((s) => (ref?.kind === 'message' ? s.messages.find((m) => m.id === ref.id)?.conversationId : undefined));
   return (
     <section data-tile={tile} data-tour={`watch.${tile}`} aria-label={p.name} className={cx('group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-surface transition-[border-color,box-shadow,opacity] duration-300', high && 'row-span-2', done ? 'border-brand-line shadow-pop' : next ? 'border-brand' : 'border-line opacity-75')}>
@@ -46,8 +50,9 @@ function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   if (tile === 'invoices') { const v = s.invoices.find((x) => x.id === id); return <>{v ? `${usd(v.total)} ${v.status === 'paid' ? 'paid' : 'went out'}` : last.did}</>; }
   if (tile === 'reviews') { const r = s.reviews.find((x) => x.contactId === useWatch.getState().contactId && +new Date(x.createdAt) >= useWatch.getState().since); return <>{r ? `${r.rating} stars came in` : 'Asked for a review'}</>; }
   if (tile === 'crowd') { const c = s.crowds.find((x) => x.id === id), yes = c ? crowdAnswers(c, s).filter((x) => isYes(x.answer)).length : 0; return <>{c?.taken ? `${names(s.contacts.find((x) => x.id === c.taken))} is in` : `${c?.asked.length} asked${yes ? `, ${yes} can` : ''}`}</>; }
-  if (tile === 'draft') return <>{s.messages.find((m) => m.id === id)?.draft ? 'Written, you press Send' : 'Sent'}</>;
+  if (tile === 'draft') return <>{s.messages.find((m) => m.id === id)?.draft ? 'You press Send' : 'Sent'}</>;
   if (tile === 'contacts') return <>{mine.some((x) => /is in your contacts$/.test(x.did)) ? 'New customer' : 'Card updated'}</>;
+  if (tile === 'list') { const q = seats(s.lists.find((l) => l.rows.some((r) => r.id === id)), id); if (q) return <>{q.has < q.needs ? `Only ${q.has} of ${q.needs}` : `${q.has} of ${q.needs}, full again`}</>; }
   return <>{last.did}</>;
 }
 
@@ -120,11 +125,13 @@ function Tickets({ mine }: B) {
 
 /** The line of his own list that changed: 5 of 5 becomes 4 of 5. */
 function OwnList({ mine }: B) {
-  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), wf = useStore((s) => s.workflows.find((w) => w.id === useWatch.getState().workflowId)), id = mine[mine.length - 1]?.ref?.id, l = lists.find((x) => x.rows.some((r) => r.id === id)) ?? lists.find((x) => x.many === wf?.steps?.find((y) => y.kind === 'list')?.list) ?? lists[0]; if (!l) return null;
+  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), wf = useStore((s) => s.workflows.find((w) => w.id === useWatch.getState().workflowId)), id = mine[mine.length - 1]?.ref?.id, step = allSteps(wf?.steps).find((y) => y.kind === 'list'), l = lists.find((x) => x.rows.some((r) => r.id === id)) ?? lists.find((x) => x.many === step?.list) ?? lists[0]; if (!l) return null;
   const row = l.rows.find((r) => r.id === id), num = l.fields.filter((f) => f.type === 'number'), needs = num[0], has = num[1], show = (f: (typeof l.fields)[number], v: unknown) => f.type === 'customer' ? names(contacts.find((c) => c.id === v)) : f.type === 'date' ? new Date(String(v)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : String(v ?? '');
-  return <div className="space-y-1.5">{(row ? [row, ...l.rows.filter((r) => r !== row)] : l.rows).slice(0, 4).map((r) => { const me = r === row, n = needs ? Number(r.values[needs.id]) : 0, h = has ? Number(r.values[has.id]) : 0; return (
-    <div key={r.id} data-id={r.id} className={cx('rounded-lg border p-2.5', now(me))}><div className="flex items-center justify-between gap-2"><span className={cx('min-w-0 truncate text-13', me ? 'font-semibold text-ink' : 'text-ink-muted')}>{show(l.fields[0], r.values[l.fields[0].id])}</span>{needs && has && <span key={h} className={cx('shrink-0 rounded-full px-2 py-0.5 font-semibold', me ? 'watch-new text-[17px]' : 'text-13', h < n ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good')}>{h} of {n}</span>}</div>
-      {me && <dl className="mt-1 space-y-0.5 text-13">{l.fields.slice(1).filter((f) => f !== needs && f !== has).map((f) => <div key={f.id} className="flex gap-2"><dt className="w-14 shrink-0 text-ink-gray">{f.name}</dt><dd className="min-w-0 text-ink-strong">{show(f, r.values[f.id])}</dd></div>)}</dl>}</div>); })}</div>;
+  /** Its name, and next to it who it's for: "1048, Valley Packing". Below that what the automation changes, and the first few facts. */
+  const plain = l.fields.filter((f) => f !== needs && f !== has && f.type !== 'customer'), title = plain.slice(0, 2), changed = plain.filter((f) => Object.keys(step?.set ?? {}).some((k) => k.toLowerCase() === f.name.toLowerCase()) && !title.includes(f)), facts = [...changed, ...plain.slice(2).filter((f) => !changed.includes(f))];
+  return <div className="space-y-1.5">{(row ? [row, ...l.rows.filter((r) => r !== row)] : l.rows).slice(0, 5).map((r) => { const me = r === row, n = needs ? Number(r.values[needs.id]) : 0, h = has ? Number(r.values[has.id]) : 0; return (
+    <div key={r.id} data-id={r.id} className={cx('rounded-lg border p-2.5', now(me))}><div className="flex items-center justify-between gap-2"><span className={cx('min-w-0 truncate text-13', me ? 'font-semibold text-ink' : 'text-ink-muted')}>{title.map((f) => show(f, r.values[f.id])).filter(Boolean).join(', ')}</span>{needs && has && <span key={h} className={cx('shrink-0 rounded-full px-2 py-0.5 font-semibold', me ? 'watch-new text-[17px]' : 'text-13', h < n ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good')}>{h} of {n}</span>}</div>
+      {me && <dl className="mt-1 space-y-0.5 text-13">{facts.filter((f) => String(r.values[f.id] ?? '') !== '' && r.values[f.id] !== 'Nothing').slice(0, 4).map((f) => <div key={f.id} className="flex gap-2"><dt className="w-[72px] shrink-0 text-ink-gray">{f.name}</dt><dd className="min-w-0 text-ink-strong">{show(f, r.values[f.id])}</dd></div>)}</dl>}</div>); })}</div>;
 }
 
 export const isYes = (a?: string) => !!a && /\b(yes|yeah|yep|sure|i can|i'm in|ok|okay|coming|count me in|no problem)\b/i.test(a) && !/\b(can'?t|cannot|not today|sorry)\b/i.test(a);
@@ -133,7 +140,7 @@ function Crowd({ mine }: B) {
   const id = mine[mine.length - 1]?.ref?.id, s = useStore(), c = s.crowds.find((x) => x.id === id); if (!c) return <div className="grid h-full grid-cols-2 gap-1.5">{Array.from({ length: 8 }, (_, i) => <span key={i} className="rounded-lg border border-line bg-surface-sunken" />)}</div>;
   return <div className="grid h-full auto-rows-fr grid-cols-2 gap-1.5">{crowdAnswers(c, s).map(({ id: who, answer }, i) => { const p = s.contacts.find((x) => x.id === who), yes = isYes(answer), took = c.taken === who; return (
     <button key={who} type="button" data-id={who} disabled={!!c.taken || !answer} onClick={() => watch.take(c.id, who)} title={yes && !c.taken ? `Take ${p?.firstName}` : undefined} style={{ animationDelay: `${i * 55}ms` }} className={cx('watch-new flex min-w-0 flex-col rounded-lg border px-2 py-1.5 text-left', took ? 'border-good bg-good-soft' : yes && !c.taken ? 'border-good bg-surface' : 'border-line bg-surface', c.taken && !took && 'opacity-50')}>
-      <span className="flex w-full items-center justify-between gap-1"><b className="truncate text-13 font-semibold text-ink">{names(p)}</b>{took ? <Check size={15} className="text-good" /> : yes && !c.taken ? <span className="rounded bg-good px-1.5 text-11 font-semibold text-white">Take</span> : null}</span><span className={cx('line-clamp-2 text-13 leading-[16px]', answer ? 'text-ink-strong' : 'text-ink-subtle')}>{answer ?? 'asked'}</span></button>); })}</div>;
+      <span className="flex w-full items-center justify-between gap-1"><b className="truncate text-13 font-semibold text-ink">{p?.firstName} {p?.lastName.slice(0, 1)}.</b>{took ? <Check size={15} className="text-good" /> : yes && !c.taken ? <span className="rounded bg-good px-1.5 text-11 font-semibold text-white">Take</span> : null}</span><span className={cx('line-clamp-2 text-13 leading-[16px]', answer ? 'text-ink-strong' : 'text-ink-subtle')}>{answer ?? 'asked'}</span></button>); })}</div>;
 }
 /** What the system wrote and doesn't send by itself. */
 function Draft({ mine }: B) {
