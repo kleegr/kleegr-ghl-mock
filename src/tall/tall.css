@@ -42,3 +42,7 @@ html.tl-own.tl-signs #root img[alt="Kleegr"] { visibility: hidden; }
 html.tl-own [data-tour="close.page"] > main { padding-top: 0 !important; zoom: 1.14; }
 html.tl-own [data-tour="close.page"] > header { padding-top: 12px; padding-bottom: 4px; }
 html.tl-own [data-tour="close.page"] > header button { background: #fff; border: 2px solid #d9c6fb; color: rgb(var(--ink)); }
+/* the talk's head is narrow here: the customer's name has to stand there whole */
+html.tl-own #root div:has(> span > [aria-label="Which channel to show"]) { gap: 2px; padding-inline: 8px; }
+html.tl-own #root div:has(> span > [aria-label="Which channel to show"]) > h2 { margin-left: 6px; }
+html.tl-own #root div:has(> span > [aria-label="Which channel to show"]) > [aria-label="Search in this talk"] { display: none; }

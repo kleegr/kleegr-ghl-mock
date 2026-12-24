@@ -42,7 +42,7 @@ function key(k: string) {
   if (to === 'ai') set({ words: now });
   else if (to) { put(to, now); set({ words: to.value }); }
 }
-const inputs = () => [...document.querySelectorAll<HTMLInputElement>('#root [data-tour^="close."]')].filter((e) => e.tagName === 'INPUT');
+export const inputs = () => [...document.querySelectorAll<HTMLInputElement>('#root [data-tour^="close."]')].filter((e) => e.tagName === 'INPUT');
 /** Signing up: the next box that's still empty, and when all are full the keys go down. */
 function next(e: Field) { const l = inputs(), i = l.indexOf(e as HTMLInputElement), n = [...l.slice(i + 1), ...l.slice(0, Math.max(0, i))].find((x) => !x.value); if (n) { n.focus(); set({ to: n, words: '' }); } else { e.blur(); set({ to: null, words: '' }); } }
 function done() {
@@ -54,7 +54,7 @@ function done() {
 }
 
 const KEY = 'grid h-[62px] min-w-0 flex-1 place-items-center rounded-xl border-2 border-brand-line bg-white text-[29px] font-semibold text-ink active:bg-brand active:text-white';
-function Keys() {
+export function Keys() {
   const { words, to } = useOwn(), signs = !!to && to !== 'ai' && inputs().includes(to as HTMLInputElement), mail = signs && /mail/i.test((to as Field).getAttribute('aria-label') ?? ''), [up, setUp] = useState(true), big = !mail && (up || !words || /[.?!] $/.test(words) || (signs && words.endsWith(' ')));
   const press = (k: string) => { key(k); setUp(false); }, hold = (e: React.PointerEvent) => e.preventDefault();
   const one = (k: string, label = k, grow = 1) => <button key={k} type="button" tabIndex={-1} style={{ flexGrow: grow }} onPointerDown={hold} onMouseDown={(e) => e.preventDefault()} onClick={() => press(k)} className={KEY}>{label}</button>;
@@ -71,7 +71,7 @@ function Keys() {
 }
 
 /** Where his finger comes down on Kleegr one sees it for a moment. */
-function Touch() {
+export function Touch() {
   const [at, setAt] = useState<{ x: number; y: number; n: number } | null>(null), n = useRef(0);
   useEffect(() => {
     const f = (e: PointerEvent) => {
@@ -95,7 +95,7 @@ function Button({ Icon, label, onClick, on, off }: { Icon: React.ElementType; la
 }
 
 /** "Tomorrow" is only right on the day of the show itself. */
-const until = () => { const d = new Date(), at = d.getMonth() === 11 ? d.getDate() : 0; return `Valid until ${at === 30 ? 'tomorrow, ' : at === 31 ? 'today, ' : ''}December 31.`; };
+export const until = () => { const d = new Date(), at = d.getMonth() === 11 ? d.getDate() : 0; return `Valid until ${at === 30 ? 'tomorrow, ' : at === 31 ? 'today, ' : ''}December 31.`; };
 
 /** Only as many answers as stand there whole, in one line or two. */
 const fitting = (l: string[], rows: number) => { let n = 0, row = 1; return l.filter((x) => { const w = x.length * 11.9 + 64; if (w > 790) return false; if (n + w <= 790) { n += w; return true; } if (row < rows) { row++; n = w; return true; } return false; }); };
