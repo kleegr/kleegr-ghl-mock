@@ -5,6 +5,7 @@ import { blank, brief, clean, honest, listing, never, now, read, tell, type Line
 import { place } from './hands/screen';
 import { Biz } from './hands/business';
 import { forgetPeople } from './hands/people';
+import { forgetClose } from './hands/close';
 import { offersNow, tradeNow } from './ready';
 import { stopFit } from './fit';
 import { Work } from './work';
@@ -153,6 +154,8 @@ export class Talk {
   cut() { if (!this.line.on) return; this.line.hush(true); this.line.rule('Stop talking right now. Say nothing more until he speaks.'); this.after('hush', 1200, () => this.line.hush(false)); unring(); this.set({ state: 'listening' }); }
   /** In a loud hall: it listens only while he holds the button. A short press ends that. */
   hold(down: boolean) { if (!this.line.on) return; if (down) { Ear.force(true); this.set({ loud: true, state: 'hearing' }); this.line.mic(true); this.stopTimer('mic'); } else this.after('mic', 450, () => { Ear.force(false); if (this.view.loud) this.line.mic(false); }); this.alive(); }
+  /** Something else on the page needs the room quiet: a voice note he records on the phone. */
+  still(on: boolean) { if (!this.line.on) return; this.line.hush(on); this.line.mic(!on && !this.view.loud); if (on) this.alive(30_000); }
   open() { Ear.force(false); this.set({ loud: false }); this.stopTimer('mic'); this.line.mic(true); }
 
   /** Noise from the hall keeps nobody's talk open for long: its own words, work, or a finger do. */
@@ -177,7 +180,7 @@ export class Talk {
   /** The line closes, so nothing costs. What he made stays there for a minute. */
   rest() { if (this.view.state === 'rest') return; this.run++; this.halt(); void this.line.close(); this.set({ state: 'rest', ears: false, hand: false, paused: true, loud: false, note: '' }); Hand.rest(); this.after('left', LEFT, () => this.next()); }
   private halt() { this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = []; Object.values(this.t).forEach(clearTimeout); this.until = 0; }
-  private clear() { stopFit(); this.just.clear(); forgetPeople(); this.memory = blank(); this.work.forget(); Object.assign(Biz, { name: '', does: '', notes: [], made: false }); this.o.fresh(); this.host.go('/'); this.seen = ''; this.set({ doing: '' }); }
+  private clear() { stopFit(); this.just.clear(); forgetPeople(); forgetClose(); this.memory = blank(); this.work.forget(); Object.assign(Biz, { name: '', does: '', notes: [], made: false }); this.o.fresh(); this.host.go('/'); this.seen = ''; this.set({ doing: '' }); }
   /** The next person: nothing of this one stays. */
   next() { this.run++; this.halt(); void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '' }); }
   /** Somebody touches the system himself: hands off, and the voice gets to know what's open now. */
