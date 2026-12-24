@@ -15,7 +15,7 @@ import { ping, swoosh } from './sound';
 import { mailOf } from '@/data/addresses';
 import { phone as toPapers, sendsPaper } from './papers';
 import { backTo } from './backs';
-import { aboutHis, putWish } from './mine';
+import { aboutHis, onlyNumber, putWish } from './mine';
 import { ownThing } from '@/store/ai';
 import { phones } from './phones';
 
@@ -145,8 +145,9 @@ const still = (m: Message) => S().messages.some((x) => x.id === m.id);
 
 /** "I need two more people for Monday, seven instead of five", as a text: it stands on his order at once, the office says yes, and he gets an answer. */
 ownThing.of = (id, m) => {
-  const x = m.channel === 'call' ? undefined : aboutHis(id, m.body), a = x?.ask; if (!x || !a?.wish) return undefined;
-  return () => { putWish(a); setTimeout(() => { if (!still(m)) return; S().write(id, x.line.replace(/ Anything else\?$/, ''), { channel: m.channel, auto: 'AI answers', ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? 'Your order'}` } : {}) }); }, 1500 * people.pace); };
+  if (m.channel === 'call') return undefined; const was = S().messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft && x.id !== m.id).slice(-1)[0], of = was?.direction === 'outbound' ? was.body.match(/^How many ((?:more|fewer) for [\w ]+)\?/)?.[1] : undefined, k = of && onlyNumber(m.body);
+  const x = aboutHis(id, k ? `${k} ${of}` : m.body), a = x?.ask; if (!x || (!a?.wish && !x.many && !x.texts)) return undefined;
+  return () => { if (a) putWish(a); setTimeout(() => { if (!still(m)) return; S().write(id, x.line.replace(/ Anything else\?$/, ''), { channel: m.channel, auto: 'AI answers', ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? 'Your order'}` } : {}) }); }, 1500 * people.pace); };
 };
 
 // ── one text to many ──────────────────────────────────────────────────────

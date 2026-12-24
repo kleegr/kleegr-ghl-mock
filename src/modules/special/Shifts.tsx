@@ -10,7 +10,7 @@ import { rowsOf, type Part, type Row } from '@/data/industries/kit';
 import { whoFits } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { asksFor, askWhoCan, dayWord, notComing, notNow, putOn, sendNames, without } from './acts';
+import { asksFor, askWhoCan, dayWord, notComing, notNow, stayHome, putOn, sendNames, without } from './acts';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
 import { useAsked, Talk } from './Talk';
@@ -40,7 +40,7 @@ export function Shifts({ uses, clashes, below }: { uses: Record<string, string>;
                       {there.map((s) => <Spot key={s.id} id={s.id} name={d.name(s.Worker)} state={STATE[String(s.Said)] ?? 'no'} bad={bad(o, s.Worker)} />)}
                       {Array.from({ length: left }, (_, i) => <span key={i} className="animate-in"><Spot state="open" /></span>)}
                     </div>
-                    <span className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', full ? 'bg-good-soft text-good' : Number(o.Has) ? 'bg-warn-soft text-warn' : 'bg-bad-soft text-bad')}>{String(o.Has)} of {String(o['Asks for'])}</span>
+                    <span className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', Number(o.Has) > Number(o['Asks for']) ? 'bg-warn-soft text-warn' : full ? 'bg-good-soft text-good' : Number(o.Has) ? 'bg-warn-soft text-warn' : 'bg-bad-soft text-bad')}>{String(o.Has)} of {String(o['Asks for'])}</span>
                   </article>
                 );
               })}
@@ -60,6 +60,10 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
       {Number(o['Wants now']) > 0 && <div data-tour="special.wants" className="animate-in border-b border-line bg-brand-soft px-4 py-3 text-sm text-ink">
         <p className="font-semibold">{d.first(o['Who asked'])} asks for {String(o['Wants now'])}, not {String(o['Asks for'])}</p>
         <div className="mt-2 flex flex-wrap gap-2"><button type="button" data-press="yes" className={cx(pressMain, 'h-9')} onClick={() => { asksFor(no, Number(o['Wants now'])); toast(`${d.first(o['Who asked'])} knows it's written down`); }}>Yes, {String(o['Wants now'])}</button><button type="button" className={cx(press, 'h-9')} onClick={() => notNow(no)}>Not now</button></div>
+      </div>}
+      {on.length > Number(o['Asks for']) && <div data-tour="special.over" className="animate-in border-b border-line bg-warn-soft px-4 py-3 text-sm text-ink">
+        <p className="font-semibold">{on.length - Number(o['Asks for']) === 1 ? 'One too many now. Who stays home?' : `${on.length - Number(o['Asks for'])} too many now. Who stays home?`}</p>
+        <div className="mt-2 flex flex-wrap gap-2">{[...on].sort((a, b) => Number(bad(b.Worker)) - Number(bad(a.Worker))).map((s) => <button key={s.id} type="button" className={cx(press, 'h-9')} onClick={() => { stayHome(no, String(s.Worker)); toast(`${d.first(s.Worker)} knows it, with a kind word`); }}>{d.first(s.Worker)}</button>)}</div>
       </div>}
       <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3">
         <button type="button" data-tour="special.ask" disabled={full || !fits.length || running} className={full || running ? press : pressMain} onClick={() => { const n = askWhoCan(no); toast(`${n} asked at once`); }}><MessageSquare className="h-4 w-4" />{running ? `${asked.length} are asked` : 'Ask who can'}</button>
