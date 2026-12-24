@@ -209,6 +209,7 @@ export const NAV: NavGroup[] = [
         label: 'Invoices & Estimates', path: '/payments?tab=invoices', icon: Receipt,
         children: [
           { label: 'All Invoices', path: '/payments?tab=invoices' },
+          { label: 'Recurring Invoices', path: '/payments?tab=recurring' },
           { label: 'Estimates', path: '/payments?tab=estimates' },
           { label: 'Accounting Sync', path: '/payments?tab=books' },
         ],
