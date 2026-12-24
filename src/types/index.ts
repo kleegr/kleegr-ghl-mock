@@ -480,6 +480,8 @@ export interface Call {
   did?: string[];
   /** It was a call on WhatsApp. */
   wa?: boolean;
+  /** What the caller wants on something he already has with us. It waits for a yes of the office. */
+  ask?: { words: string; under?: string; list?: ID; row?: ID; field?: ID; was?: number; to?: number; /** A new line in that list, by the names of its fields. */ add?: Record<string, string | number | boolean>; cancel?: ID; /** What he gets as a text after the yes. */ thanks: string; done?: 'yes' | 'no' };
 }
 
 /** A WhatsApp Status. In the past = it's up or it was, in the future = planned. */
