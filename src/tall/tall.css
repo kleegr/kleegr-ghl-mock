@@ -34,10 +34,6 @@ html.tl-day.tl.tl body { transition: top .55s cubic-bezier(.3,.8,.3,1); box-shad
 @keyframes tl-touch { 0% { transform: scale(.35); opacity: 1; } 25%, 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 .tl-ctl { transition: height .25s ease-out; }
 .tl-caret { display: inline-block; width: 4px; height: .95em; margin-left: 4px; vertical-align: -.12em; background: rgb(var(--brand)); }
-/* The big buttons and the answers on the dark bottom. */
-#tl .tl-dark button:not([aria-pressed=true]) { background: rgb(255 255 255 / .09); border-color: rgb(255 255 255 / .16); color: #fff; }
-#tl .tl-dark button:not([aria-pressed=true]) svg { color: #c79bff; }
-#tl .tl-ctl .tl-in { background: rgb(255 255 255 / .1); border-color: #a566f7; color: #fff; }
 .tl-dot { animation: tl-dot 1.4s ease-in-out infinite; }
 @keyframes tl-dot { 0%, 100% { box-shadow: 0 0 0 0 rgb(168 85 247 / .6); } 60% { box-shadow: 0 0 0 11px rgb(168 85 247 / 0); } }
 /* Signing up in his layout: the keys stand in the bottom part, and Kleegr's name on top already. */

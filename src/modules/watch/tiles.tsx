@@ -13,7 +13,7 @@ import { cx } from '@/utils';
 import { paperOf, useWatch, watch, type Thing, type Tile } from './director';
 
 /* Small pieces of the real pages. Everything in them is read out of the store, so it stands on the page too. */
-const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
+export const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
   contacts: { name: 'Contacts', path: '/contacts', icon: Users }, board: { name: 'Opportunities', path: '/opportunities', icon: Target }, calendar: { name: 'Calendar', path: '/calendars', icon: Calendar }, talk: { name: 'Conversations', path: '/conversations', icon: MessageCircle },
   tasks: { name: 'Tasks', path: '/productivity', icon: ListChecks }, bell: { name: 'Notifications', path: '/', icon: Bell }, invoices: { name: 'Invoices', path: '/payments', icon: Receipt }, reviews: { name: 'Reputation', path: '/reputation', icon: Star }, papers: { name: 'Documents', path: '/documents', icon: FileSignature },
   tickets: { name: 'Tickets', path: '/tickets', icon: Ticket }, list: { name: 'List', path: '/', icon: Table2 }, crowd: { name: 'Texts', path: '/conversations', icon: MessagesSquare }, mate: { name: 'Texts', path: '/conversations', icon: MessageCircle }, draft: { name: 'Waits for you', path: '/conversations', icon: Send },
@@ -40,7 +40,7 @@ export function TileCard({ tile, mine, next, high }: { tile: Tile; mine: Thing[]
 }
 
 /** One short line that can be read from two steps away. */
-function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
+export function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   const s = useStore(), last = mine[mine.length - 1], id = last.ref?.id;
   if (tile === 'board' && /^The job is/.test(last.did)) return <>{last.did}</>;
   if (tile === 'board') { const o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId); return <>{p?.stages.find((x) => x.id === o?.stageId)?.name}</>; }

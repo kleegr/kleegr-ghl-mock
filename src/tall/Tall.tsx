@@ -30,7 +30,7 @@ import { tradeButtons } from '@/store/industry';
 import { pickBusiness } from '@/templates/Row';
 import { cx } from '@/utils';
 import { callHim, its, price, scenesFor } from './scenes';
-import { Own, useOwn } from './Own';
+import { Own } from './Own';
 import { clockOf, hoursOf, openHour, useDay } from './day';
 import { DAY, place, useTall } from './state';
 import './tall.css';
@@ -199,9 +199,9 @@ function Six({ open }: { open: boolean }) {
 }
 
 export function Tall() {
-  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design !== 8), keys = useOwn((s) => !!s.to), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
+  const { design, wall } = useTall(), plays = useShow((s) => s.mode === 'plays'), { pathname } = useLocation(), signs = pathname === '/free-demo', off = !design || (signs && design !== 8), visitor = useStore((s) => s.visitor), started = useRef(false), hour = useDay((s) => s.at), [touched, setTouched] = useState(false);
   // before he picked something the wall stands open too
-  const open = (design === 6 || design === 8) && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour, { signs, keys });
+  const open = (design === 6 || design === 8) && (plays || wall || !touched), p = off ? { x: 0, y: 0, w: 1080, h: 1920, zoom: 1 } : place(design, open, open, hour);
   useEffect(() => { if (plays) setTouched(false); }, [plays]);
   const toasts = useStore((s) => s.toasts.length); useLayoutEffect(() => { if (toasts && design && ((design !== 6 && design !== 8) || plays)) useStore.setState({ toasts: [] }); }, [toasts, design, plays]); // what it would say stands there already
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTouched(true); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, [visitor]);

@@ -171,6 +171,8 @@ export class Talk {
 
   /** A finger on the voice: quiet at once. */
   cut() { if (!this.line.on) return; this.line.hush(true); this.line.rule('Stop talking right now. Say nothing more until he speaks.'); this.after('hush', 1200, () => this.line.hush(false)); unring(); this.set({ state: 'listening' }); }
+  /** He put his finger on the page itself: it's his. What hadn't begun yet isn't done, and the voice is quiet. */
+  handsOff() { for (const y of this.turns) if (!y.over) { y.cut = true; for (const j of y.jobs) if (j.state === 'waits' && !j.dropped) { j.dropped = true; this.undone(j.text); } for (const x of y.queue.splice(0)) if (x.kind === 'DO') this.undone(x.text); y.ctl.abort(); } if (!this.line.on) return; this.cut(); this.line.rule('He does it himself now, with his own finger on the page. Watch, and stay quiet. When he asks something, answer. Do nothing on the screen until he asks for it or gives it back to you.'); }
   /** In a loud hall: it listens only while he holds the button. A short press ends that. */
   hold(down: boolean) { if (!this.line.on) return; if (down) { Ear.force(true); this.set({ loud: true, state: 'hearing' }); this.line.mic(true); this.stopTimer('mic'); } else this.after('mic', 450, () => { Ear.force(false); if (this.view.loud) this.line.mic(false); }); this.alive(); }
   /** Something else on the page needs the room quiet: a voice note he records on the phone. */

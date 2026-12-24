@@ -11,12 +11,13 @@ interface TallState { design: Design; /** the wall of trades is open (design 6) 
 export const useTall = create<TallState>(() => ({ design: ((window as { kleegrTall?: Design }).kleegrTall ?? 0) as Design, wall: false }));
 Object.assign(window, { kleegrTallSet: (design: Design) => useTall.setState({ design, wall: false }) });
 
-/** Design 8: how high the bottom part is. With the 16 open, folded, or with the keys out. */
-export const bottomOf = (wall: boolean, keys: boolean, signs = false) => (keys ? 520 : signs ? 424 : wall ? 684 : 424);
+/** Design 8, on his real screen: it stands on the floor, the picture begins about 27 inches up, 40 rows are an inch. Kleegr stands still whatever happens below it.
+ *  0 the promotion, 240 what goes on, 302 Kleegr, 1250 the control, 1696 the last thing one presses (33 inches), below that one only reads. */
+export const OWN = { top: 240, page: 302, low: 1250, press: 1696 };
 /** Where Kleegr's own page stands on the glass, and how big it's drawn. Everything around it is ours, the page itself is the real one. */
 export interface Place { x: number; y: number; w: number; h: number; zoom: number }
-export const place = (d: Design, idle: boolean, wall: boolean, hour = -1, /** design 8: the free demo is open, or the keys are out */ o: { signs?: boolean; keys?: boolean } = {}): Place =>
-  d === 8 ? ({ x: 0, y: 300, w: 1080, h: 1620 - bottomOf(idle || wall, !!o.keys, !!o.signs), zoom: 1 })
+export const place = (d: Design, idle: boolean, wall: boolean, hour = -1): Place =>
+  d === 8 ? { x: 0, y: OWN.page, w: 1080, h: OWN.low - OWN.page, zoom: 1.1 }
   : d === 4 ? { x: 0, y: 302, w: 1080, h: 1040, zoom: 1 }
   : d === 5 ? { x: 0, y: DAY.top + (hour < 0 ? DAY.rows : hour + 1) * DAY.row + 6, w: 1080, h: DAY.page, zoom: 1 }
   : d === 7 ? { x: 0, y: 1072, w: 1080, h: 692, zoom: 1 }
