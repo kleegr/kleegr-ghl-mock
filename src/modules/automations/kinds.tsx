@@ -21,7 +21,7 @@ export const STEP_LOOK: Record<StepKind, { icon: LucideIcon; color: string[]; ab
   'wait.reply': { icon: Hourglass, color: LILAC, about: 'Goes on when they write or the time is up' },
   if: { icon: GitBranch, color: BLUE, about: 'Two ways to go on' },
   stop: { icon: Octagon, color: GRAY, about: 'Nothing more for this customer' },
-  notify: { icon: BellRing, color: AMBER, about: 'Somebody of your people hears about it' },
+  notify: { icon: BellRing, color: AMBER, about: 'Somebody on your team hears about it' },
   task: { icon: ListChecks, color: AMBER, about: 'On somebody\'s list, with a day' },
   assign: { icon: UserRoundCheck, color: AMBER, about: 'The customer and the chat' },
   note: { icon: StickyNote, color: AMBER, about: 'The customer never sees it' },

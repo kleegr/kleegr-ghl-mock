@@ -41,7 +41,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
   const start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
   const s = useStore.getState(), me = useStore((x) => x.users.find((u) => u.isCurrentUser)), came = useStore((x) => x.runs.reduce((n, r) => n + (r.workflowId === w.id ? 1 : 0), 0));
   const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [naming, setNaming] = useState<string | null>(null);
-  const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), live = w.status === 'published';
+  const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), empty = !w.triggers?.length || !w.steps?.length, live = w.status === 'published';
   useEffect(() => setTab(start), [start]);
   // Leaving takes the test with it, and the clock goes back. A week that's played stands still until he comes back.
   useEffect(() => () => { endTrial(); stopWeek(); usePlay.setState({ remarks: null }); }, []);
@@ -87,13 +87,13 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
         </div>
       </header>
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
-        <button type="button" onClick={() => { close(); setAi(false); void startWeek(w.id); }} disabled={!!week || building || !w.steps?.length || !w.triggers?.length} data-tour="automations.week" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] font-medium text-ink-strong hover:bg-surface-sunken disabled:pointer-events-none disabled:text-ink-subtle"><CalendarRange size={15} className="text-brand" /><span className="hidden md:inline">See a week go by</span></button>
+        <button type="button" onClick={() => { close(); setAi(false); void startWeek(w.id); }} disabled={!!week || building || empty} data-tour="automations.week" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] font-medium text-ink-strong hover:bg-surface-sunken disabled:pointer-events-none disabled:text-ink-subtle"><CalendarRange size={15} className="text-brand" /><span className="hidden md:inline">See a week go by</span></button>
         <div role="tablist" aria-label="Parts" className="flex h-full flex-1 items-stretch justify-center gap-5">
           {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink hover:text-brand-link')}>{label}</button>)}
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button type="button" onClick={() => { setTab('builder'); setSide({ kind: 'test' }); }} disabled={!!week || building} data-tour="automations.test" className="h-8 rounded-md bg-brand-soft px-3 text-[13px] font-semibold text-brand-link hover:bg-[#dbe6ff] disabled:pointer-events-none disabled:opacity-60">Test workflow</button>
-          <span className="flex items-center gap-2 text-[13px] font-medium"><span className={live ? 'text-ink-gray' : 'text-ink'}>Draft</span><Switch on={live} disabled={!!week} onChange={(on) => s.switchWorkflow(w.id, on)} label={live ? 'Switch off' : 'Publish'} tour="automations.publishToggle" /><span className={live ? 'text-good' : 'text-ink-gray'}>Publish</span></span>
+          <span className="flex items-center gap-2 text-[13px] font-medium"><span className={live ? 'text-ink-gray' : 'text-ink'}>Draft</span><Switch on={live} disabled={!!week || (!live && empty)} onChange={(on) => s.switchWorkflow(w.id, on)} label={live ? 'Switch off' : empty ? 'Put in what starts it and a step first' : 'Publish'} tour="automations.publishToggle" /><span className={live ? 'text-good' : 'text-ink-gray'}>Publish</span></span>
         </div>
       </div>
       {tab === 'builder' ? (

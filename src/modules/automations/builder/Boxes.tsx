@@ -5,14 +5,14 @@ import { cx } from '@/utils';
 import { KindIcon } from '../kinds';
 import { H, TRIGGER_H, W, type Box } from '../layout';
 import { Dots } from '../shared';
-import { boxWords, triggerKind, triggerLine } from '../words';
+import { boxWords, plain, triggerKind, triggerLine } from '../words';
 
 export interface BoxDeeds { pick: (id: string) => void; copy: (id: string) => void; move: (id: string, by: 1 | -1) => void; remove: (id: string) => void }
 export type Glow = 'now' | 'waits' | 'done' | undefined;
 const GLOW: Record<string, string> = { now: 'border-brand ring-4 ring-brand/20', waits: 'border-[#7a5af8] ring-4 ring-[#7a5af8]/20', done: 'border-[#75e0a7]' };
 
 export const StepBox = memo(function StepBox({ box, step, users, on, glow, first, last, deeds }: { box: Box; step: Step; users: User[]; on: boolean; glow: Glow; first: boolean; last: boolean; deeds: BoxDeeds }) {
-  const { title, line } = boxWords(step, { users });
+  const words = boxWords(step, { users }), { title } = words, line = plain(words.line);
   return (
     <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: H }}>
       <div role="button" tabIndex={0} data-id={step.id} data-tour="automations.actionNode" aria-label={`${title}: ${line}`} aria-pressed={on} onClick={() => deeds.pick(step.id)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); deeds.pick(step.id); } if (e.target === e.currentTarget && (e.key === 'Delete' || e.key === 'Backspace')) deeds.remove(step.id); }}
@@ -32,8 +32,8 @@ export function TriggerBox({ box, trigger, on, came, glow, onPick, onRemove, onS
     <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: TRIGGER_H }}>
       <div role="button" tabIndex={0} data-id={trigger.id} data-tour="automations.triggerNode" aria-label={`Starts when: ${trigger.label}`} aria-pressed={on} onClick={onPick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(); } }}
         className={cx('flex h-full w-full cursor-pointer flex-col rounded-lg border bg-surface shadow-[0_1px_3px_0_rgb(16_24_40/0.08)] outline-none transition-shadow hover:shadow-pop focus-visible:ring-2 focus-visible:ring-brand/40', glow ? GLOW[glow] : on ? 'border-brand ring-2 ring-brand/20' : 'border-line')}>
-        <span className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-line px-2.5"><KindIcon trigger={trigger.kind} /><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-brand">Starts it</span><span className="block truncate text-[13px] font-medium leading-[18px] text-ink">{kind?.label}</span></span></span>
-        <span className="line-clamp-2 flex-1 px-2.5 pt-2 text-xs text-ink-muted">{trigger.label || line}</span>
+        <span className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-line px-2.5"><KindIcon trigger={trigger.kind} /><span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium leading-[18px] text-brand">{kind?.label}</span><span className="block truncate text-xs text-ink-gray">Starts this workflow</span></span></span>
+        <span className="line-clamp-2 flex-1 px-2.5 pt-2 text-[13px] leading-[17px] text-ink">{trigger.label || line}</span>
         <span className="flex h-8 shrink-0 items-center justify-between px-1.5">
           <button type="button" aria-label="Take this trigger out" title="Take this trigger out" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="grid h-7 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken hover:text-bad"><Trash2 size={14} /></button>
           <button type="button" onClick={(e) => { e.stopPropagation(); onStats(); }} className="flex h-7 items-center gap-1 rounded px-1.5 text-xs font-medium text-brand-link hover:bg-brand-soft"><BarChart3 size={13} />{came} came in</button>

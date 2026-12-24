@@ -8,7 +8,7 @@ import type { Workflow } from '@/types';
 import { buildSlowly, lookAt, usePlay } from '../play';
 import { Panel } from '../shared';
 import { changeByWords, hearRule, type Remark } from '../understand';
-import { linesOf } from '../words';
+import { linesOf, plain } from '../words';
 
 /** Beside the ground: says what it understood and what not, changes the workflow by a sentence, and reads it out in plain words. */
 export function AiPanel({ workflow, onClose, onPick }: { workflow: Workflow; onClose: () => void; onPick: (id: string) => void }) {
@@ -41,7 +41,7 @@ export function AiPanel({ workflow, onClose, onPick }: { workflow: Workflow; onC
 
         <h3 className="mt-6 border-t border-line pt-4 text-sm font-semibold text-ink">What it does</h3>
         <p className="mt-2 text-sm text-ink-muted">{workflow.triggers?.length ? `It starts when: ${workflow.triggers.map((t) => t.label).join(', or: ')}.` : 'Nothing starts it yet.'}</p>
-        <ol className="mt-1.5 space-y-0.5">{linesOf(workflow, s).map((l, i) => <li key={workflow.steps![i].id}><button type="button" onClick={() => { lookAt(workflow.steps![i].id); onPick(workflow.steps![i].id); }} className="flex w-full gap-2 rounded-md px-1.5 py-1 text-left text-sm text-ink-muted hover:bg-surface-sunken"><span className="w-4 shrink-0 text-right tabular-nums text-ink-gray">{i + 1}</span><span className="min-w-0 break-words">{l}</span></button></li>)}</ol>
+        <ol className="mt-1.5 space-y-0.5">{linesOf(workflow, s).map((l, i) => <li key={workflow.steps![i].id}><button type="button" onClick={() => { lookAt(workflow.steps![i].id); onPick(workflow.steps![i].id); }} className="flex w-full gap-2 rounded-md px-1.5 py-1 text-left text-sm text-ink-muted hover:bg-surface-sunken"><span className="w-4 shrink-0 text-right tabular-nums text-ink-gray">{i + 1}</span><span className="min-w-0 break-words">{plain(l)}</span></button></li>)}</ol>
         {workflow.stopOnReply && <p className="mt-1.5 text-sm text-ink-muted">When the customer answers, it stops.</p>}
       </div>
     </Panel>

@@ -3,7 +3,8 @@
  * "if he didn't answer, call him", "tell Rivky". Used by the ready rules, by "Build using AI"
  * and by the assistant, so all three make the same thing.
  */
-import type { Step, StepKind, Trigger, TriggerKind } from '@/types';
+import type { ID, Run, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
+import { DAY, MIN, nextOpen } from './hours';
 
 let seq = 0;
 const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString(36)}`;
@@ -164,3 +165,24 @@ export const stepLine = (s: Step): string => {
   if (s.kind === 'if') return s.label;
   return s.text ? `${STEP_LABEL[s.kind]}: ${s.text}` : STEP_LABEL[s.kind];
 };
+
+/** The weeks before today for one automation: customers who went through it at the pace its waits really have, and a few who are still in it and go on when their time comes. */
+export function pastRuns(w: Workflow, who: (n: number) => ID, now: number, seed = 0): Run[] {
+  const dice = (n: number, of: number) => Math.abs(Math.imul(n * 31 + seed * 97 + 7, 2654435761) >> 8) % of, waits = allSteps(w.steps).reduce((t, s) => t + (s.kind.startsWith('wait') ? s.minutes ?? 1440 : 0), 0);
+  return Array.from({ length: 5 + dice(1, 9) }, (_, n): Run => {
+    const wish = now - (n * (1.3 + dice(2, 10) / 10) + 0.2) * DAY - dice(n + 3, 300) * MIN - (n < 1 ? waits * 0.4 * MIN : 0), opens = nextOpen(wish, w.hours); let t = opens === wish ? wish : Math.min(now - 9 * MIN, opens + dice(n + 13, 225) * MIN); const start = t, left = [...(w.steps ?? [])], log: Run['log'] = [], base = { id: `run_${w.id}_${n}`, workflowId: w.id, contactId: who(n), startedAt: new Date(start).toISOString(), log }, put = (step: string, did: string) => log.push({ at: new Date(t).toISOString(), step, did });
+    while (left.length) {
+      const s = left[0], long = (s.minutes ?? 1440) * MIN;
+      if (s.kind === 'stop') break;
+      if (s.kind === 'if') { left.shift(); const yes = s.test?.of === 'answered' ? !!s.test.not : dice(n + 11, 2) === 0; put(s.label, yes ? 'Yes' : 'No'); left.unshift(...((yes ? s.yes : s.no) ?? [])); continue; }
+      if (s.kind === 'wait' || s.kind === 'wait.reply') {
+        const reply = s.kind === 'wait.reply', answer = t + (20 + dice(n + 5, 200)) * MIN; put(s.label, 'Waited');
+        if (reply && dice(n + 9, 5) < 2 && answer < now && answer < t + long) { t = answer; put('Answer', 'Wrote back'); return { ...base, left: [], at: 0, endedAt: new Date(t).toISOString(), ended: 'Customer answered' }; }
+        if (t + long > now) return { ...base, left: reply ? left : left.slice(1), at: t + long, waitsForReply: reply || undefined };
+        t += long; if (reply) put(s.label, 'No answer'); left.shift(); continue;
+      }
+      const open = nextOpen(t, w.hours); if (open > now) return { ...base, left, at: open }; t = open; put(STEP_LABEL[s.kind], 'Done'); left.shift();
+    }
+    return { ...base, left: [], at: 0, endedAt: new Date(t).toISOString() };
+  });
+}
