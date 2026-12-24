@@ -51,7 +51,7 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   if (b.at && !(await rest(t0 + b.at * 1000 - performance.now(), my))) return; beatAt = performance.now(); if (b.line !== undefined && !('until' in b)) set({ line: b.line });
   const pressing = async (t: Target) => { for (let i = 0; i < 25 && my === turn && !find(t); i++) await sleep(100); if (my !== turn) return; doing = Hand.click(t).then((ok) => { if (!ok && my === turn) note(`nothing to press: ${JSON.stringify(b)}`); }); await most(doing, 5000); };
   if ('go' in b) { if (nav.path() !== b.go) nav.go(b.go); await rest(300, my); }
-  else if ('talk' in b) { const c = person(b.talk); if (c) { S().setFocus('contact', c.id); nav.go('/conversations'); await rest(500, my); } }
+  else if ('talk' in b) { const c = person(b.talk); const v = c && S().conversations.find((x) => x.contactId === c.id); if (v) { S().setFocus('conversation', v.id); nav.go('/conversations'); await rest(500, my); } else note(`no talk with ${b.talk}`); }
   else if ('do' in b) { doing = work!.run(b.do, b.with ?? {}, ctl.signal, () => my === turn).then((r) => { if (!r.ok && my === turn) note(`${b.do}: ${r.say || 'not possible'}`); }); await most(doing, 25_000); unring(); }
   else if ('press' in b) await pressing(b.near ? { text: b.press, near: b.near } : b.press);
   else if ('take' in b) { const c = person(b.take); if (c) await pressing({ id: `ask_${c.id}`, text: c.firstName }); }
