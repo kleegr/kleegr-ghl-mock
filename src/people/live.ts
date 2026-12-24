@@ -178,6 +178,7 @@ function answersBack(id: ID, m: Message, asks: string, crowd: Crowd, sort: Ask, 
 }
 /** One text to several people. They answer one after the other, each like himself. {first} is filled in. */
 export function askMany(ids: ID[], words: string, channel: Channel = 'sms', auto?: string, order?: string, /** Everybody who can comes, nobody is picked. */ every?: boolean, /** So many are needed. */ places?: number) {
+  /* one name for all of them is nobody's name */ const one = words.match(/^(?:hi|hey|hello|good morning) ([A-Z][a-z'-]+)(?=[,! ])/i)?.[1]; if (one && S().contacts.some((x) => x.firstName.toLowerCase() === one.toLowerCase())) words = words.replace(one, '{first}');
   const l = ids.filter((id) => contact(id) && !contact(id)!.dnd); useLive.setState({ crowd: { ids: l, words, channel, said: {}, order, every: every ?? askOf(words) === 'view', places } });
   l.forEach((id) => { const m = S().write(id, words.replace(/\{\w*first\w*\}/g, contact(id)!.firstName || contact(id)!.lastName), { channel, auto }); if (m) asked.add(m.id); if (order) setSeat(order, id, 'Asked'); });
 }

@@ -1,7 +1,7 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, KnowledgeBase, KnowledgeDoc, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
 import { addDays, at, dayKey, MIN, minuteOf, startOfDay, weekday } from '@/data/hours';
-import { ROBOT, declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
+import { ROBOT, declines, fits, reply, wantsAnswer, wantsPerson, withUs, type Reply } from '@/data/answers';
 import { asKnown, findPassages } from '@/data/passages';
 import { either, timesIn } from '@/people/times';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
@@ -218,7 +218,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
         if (withUs(c.tags) || !wantsAnswer(m.body, said[said.length - 1]) || (r.gap && (now.mode === 'suggest' || !/\?/.test(m.body))) || ((r.gap || r.hand) && r.takes === undefined && onlyThanks(m.body))) { if (r.gap && !withUs(c.tags) && /\?/.test(m.body)) { n.addGap(r.gap, 'Chat', a.id); n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' }); } if (now.mode === 'suggest') n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); return; } // a yes, a thanks, one of our own people: nothing, and nothing old stays there either
         n.spendAi('Chats', 0.03);
         if (r.gap) n.addGap(r.gap, 'Chat', a.id); if (r.gap || r.hand) n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' });
-        if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); const d = n.write(contactId, r.text, { auto: now.name, draft: true, channel: m.channel }); if (r.at && d) set((x) => ({ messages: x.messages.map((y) => (y.id === d.id ? { ...y, takes: r.at } : y)) })); log(now, contactId, m, 'Wrote an answer'); return; }
+        if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); const d = n.write(contactId, wantsPerson(m.body) ? 'Sure. Somebody from the office calls you in a few minutes.' : r.text /* a person sends this one */, { auto: now.name, draft: true, channel: m.channel }); if (r.at && d) set((x) => ({ messages: x.messages.map((y) => (y.id === d.id ? { ...y, takes: r.at } : y)) })); log(now, contactId, m, 'Wrote an answer'); return; }
         if (r.at) { const t = r.at; if (t) n.addAppointment({ calendarId: now.calendarId ?? n.calendars[0].id, contactId, title: n.calendars.find((x) => x.id === now.calendarId)?.name ?? 'Appointment', startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString() }); }
         n.write(contactId, r.text, { auto: now.name, channel: m.channel }); log(now, contactId, m, r.takes !== undefined ? 'Booked an appointment' : r.hand || r.gap ? 'Handed over to a person' : 'Answered');
       }, Math.min(5, Math.max(0.4, a.delay * 0.4)) * 1000));

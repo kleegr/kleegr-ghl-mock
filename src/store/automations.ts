@@ -8,6 +8,7 @@ import { lateAt, repeatsDue } from './money';
 import type { StoreState } from './useStore';
 import { whose } from './whose';
 
+const ASK = 'Hi {first}, a place just opened up. Can you? Answer yes or no.';
 export interface Happening { contactId: ID; only?: string; ref?: { kind: FocusKind; id: ID }; vars?: Record<string, string> }
 /** So a person can watch: that customer's steps come one after the other, ms apart, instead of all in the same moment. */
 export interface Pace { ms: number; who?: ID; stop?: boolean }
@@ -214,8 +215,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
         // "ask who can", without words of its own: asked the way this business asks, and first he comes off the list
         const own = !text && !step.then ? s.workflows.map((x) => allSteps(x.steps)).find((l) => l.some((x) => x.kind === 'crowd' && x.text)) : undefined, mine = own?.find((x) => x.kind === 'crowd'); if (own && mine) { own.slice(0, own.indexOf(mine)).filter((x) => x.kind === 'list').forEach((x) => act(x, r, w, c)); return act({ ...mine, id: step.id, max: step.max ?? mine.max, ...(step.who ? { who: step.who } : {}) }, get().runs.find((x) => x.id === r.id) ?? r, w, c); }
         const l = s.lists.find((x) => lineOf(x, c, r) && x.fields.some((f) => f.type === 'date')), row = l && lineOf(l, c, r), to = whom(step.who ?? (trade.whoFits?.(c.id, Object.values(r.rows ?? {})).length ? 'Who fits' : 'Tag: free'), c, r).filter((x) => !x.dnd).slice(0, step.max ?? 8); if (!to.length) return 'Nobody is free';
-        const crowd = { id: newId('crowd'), runId: r.id, by: w.name, stepId: step.id, contactId: c.id, text, at: nowIso(), asked: to.map((x) => x.id), then: step.then, others: step.others, ...(l && row ? { rowRef: { listId: l.id, rowId: row.id } } : {}) }; set((x) => ({ crowds: [crowd, ...x.crowds] }));
-        to.forEach((x) => s.write(x.id, fill(step.text || 'Hi {first}, a place just opened up. Can you? Answer yes or no.', r, x), { channel: 'sms', auto, ref: { kind: 'crowd', id: crowd.id } })); on('crowd', crowd); return `${to.length} asked: ${to.map((x) => x.firstName || x.lastName).join(', ')}`;
+        const crowd = { id: newId('crowd'), runId: r.id, by: w.name, stepId: step.id, contactId: c.id, text: fill((step.text || ASK).replace(/\{first\}/g, '\u0001'), r, c).replace(/\u0001/g, '{first}') /* the name is another one for each of them */, at: nowIso(), asked: to.map((x) => x.id), then: step.then, others: step.others, ...(l && row ? { rowRef: { listId: l.id, rowId: row.id } } : {}) }; set((x) => ({ crowds: [crowd, ...x.crowds] }));
+        to.forEach((x) => s.write(x.id, fill(step.text || ASK, r, x), { channel: 'sms', auto, ref: { kind: 'crowd', id: crowd.id } })); on('crowd', crowd); return `${to.length} asked: ${to.map((x) => x.firstName || x.lastName).join(', ')}`;
       }
       default: return '';
     }

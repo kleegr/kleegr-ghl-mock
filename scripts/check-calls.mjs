@@ -71,6 +71,10 @@ let bad = 0;
     if (asked) { days++; ok(`${k}: "Can you come ${asked}?" is a real visit that day`, booked, us(now() ?? last()).join(' / ')); } if (now()?.state === 'talks') m.call.hangUp(); await wait(8); }
   ok('"free" never lies over something that stands there', over === 0, over); ok('at least three trades have a day to ask for', days >= 3, days); ok('Saturday stands nowhere to press', ![...seen].some((x) => /saturday|shabbos|friday (night|afternoon)/i.test(x)), [...seen].filter((x) => /saturday/i.test(x)).join());
 }
+{ // Joel writes to the front desk, which only suggests: a person presses Send, so no machine speaks there
+  m.openIndustry('staffing'); const j = S().contacts.find((c) => c.firstName === 'Joel'); S().hear(j.id, 'Can somebody real call me? I do not talk to machines', { channel: 'sms' }); await wait(2600); const v = S().conversations.filter((c) => c.contactId === j.id).map((c) => c.id), d = S().messages.filter((x) => v.includes(x.conversationId) && x.direction === 'outbound' && !x.event).pop();
+  ok('the front desk suggests that somebody calls him', /somebody from the office calls you/i.test(d?.body ?? '') || /to a person right now/i.test(d?.body ?? ''), `${d?.draft} ${d?.body}`);
+}
 { // the same by text: one head for both, and work for somebody is no wish for a person
   m.openIndustry('home-services'); const say = (w, before = []) => S().tryAgent(S().chatAgents[0].id, w, before, m.live.guest('You').id).text;
   for (const w of ['I want to talk to a person', 'Can somebody real call me? I do not talk to machines', 'Can somebody call me?', 'have someone call me back', 'Are you a robot? I want to talk to a person.', 'get me a human', 'can you get someone on the phone', 'I want to talk to somebody for a minute', 'person please', 'I don\'t text with robots, give me somebody', 'Get me the representative, a person']) ok(`by text: "${w}" gets a person`, /to a person right now/i.test(say(w)), say(w));
