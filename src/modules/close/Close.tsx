@@ -37,7 +37,7 @@ export function Close() {
 
   // nothing of him stays: not when he leaves, not when nobody touches it for a minute
   useEffect(() => { document.documentElement.classList.add('kl-real'); return () => document.documentElement.classList.remove('kl-real'); }, []);
-  useEffect(() => { here.current = true; return () => { here.current = false; setTimeout(() => { if (!here.current) clear(); }, 0); }; }, [clear]);
+  useEffect(() => { here.current = true; put({}); return () => { here.current = false; setTimeout(() => { if (!here.current) clear(); }, 0); }; }, [clear, put]);
   useEffect(() => { const on = (e: Event) => { if (e.isTrusted) put({}); }; window.addEventListener('pointerdown', on, true); window.addEventListener('keydown', on, true); return () => { window.removeEventListener('pointerdown', on, true); window.removeEventListener('keydown', on, true); }; }, [put]);
   useEffect(() => { const t = setInterval(() => { const s = useClose.getState(), over = s.step === 'booked' || s.step === 'sent' || s.step === 'home' ? 25 : WAIT, n = Math.ceil(over - (Date.now() - s.touched) / 1000); setLeft(n); if (n <= 0 && !busy) { clear(); go('/', { replace: true }); } }, 500); return () => clearInterval(t); }, [busy, clear, go]);
   useEffect(() => { void real.look().then((r) => { if (r.ok && r.workers?.length && r.trades?.length && r.systems?.length) setChoices({ workers: r.workers, trades: r.trades, systems: r.systems }); }); }, []);
