@@ -1,6 +1,7 @@
 /** One message, the way WhatsApp draws it. */
 import { memo } from 'react';
 import { ChevronDown, Smile } from 'lucide-react';
+import { PaperPicture } from '@/people/Paper';
 import type { Call, Message } from '@/types';
 import { clockTime, cx } from '@/utils';
 import { Face, Ico, nameColor, onlyFaces, TagChip, Tail, Ticks, Words } from './pieces';
@@ -28,7 +29,8 @@ export const Bubble = memo(function Bubble({ m, first, by, group, who, quote, ca
         {by && !big && <p className="px-0.5 pb-0.5 text-[12.5px] font-medium leading-[17px] text-[#0f7a52]">{by}</p>}
         {m.forwarded && <p className="flex items-center gap-1 px-0.5 pb-0.5 text-[12.5px] italic text-[#8696a0]"><Ico d="forward" size={14} />Forwarded</p>}
         {quote && <button type="button" onClick={() => onQuote?.(quote.m)} className={cx('mb-1 flex w-full min-w-[150px] overflow-hidden rounded-[6px] text-left', mine ? 'bg-[#d1f4cc]' : 'bg-[#f5f6f6]')}><span className="w-1 shrink-0" style={{ background: quote.mine ? '#06cf9c' : '#53bdeb' }} /><span className="min-w-0 px-2.5 py-1.5"><span className="block truncate text-[13px] font-medium leading-[17px]" style={{ color: quote.mine ? '#0f8f6b' : '#1f8fc4' }}>{quote.name}</span><span className="line-clamp-2 flex items-center gap-1 text-[13px] leading-[18px] text-[#667781]">{quote.m.voice && <Ico d="mic" size={14} />}{lineOf(quote.m).replace(/[*_]/g, '')}</span></span></button>}
-        {m.attachments?.map((a) => <button type="button" key={a} onClick={() => onOpen?.(m)} className={cx('mb-1 flex w-[262px] max-w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left', mine ? 'bg-[#d1f4cc]' : 'bg-[#f5f6f6]')}><span className="grid h-10 w-[34px] shrink-0 place-items-center rounded bg-[#e5484d] text-[9px] font-bold text-white">PDF</span><span className="min-w-0 flex-1"><span className="block truncate text-[14px] text-[#111b21]">{a}</span><span className="text-[12px] text-[#667781]">1 page · PDF</span></span></button>)}
+        {m.paper && <span className="mb-1 block overflow-hidden rounded-[6px]"><PaperPicture p={m.paper} width={262} /></span>}
+        {!m.paper && m.attachments?.map((a) => <button type="button" key={a} onClick={() => onOpen?.(m)} className={cx('mb-1 flex w-[262px] max-w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left', mine ? 'bg-[#d1f4cc]' : 'bg-[#f5f6f6]')}><span className="grid h-10 w-[34px] shrink-0 place-items-center rounded bg-[#e5484d] text-[9px] font-bold text-white">PDF</span><span className="min-w-0 flex-1"><span className="block truncate text-[14px] text-[#111b21]">{a}</span><span className="text-[12px] text-[#667781]">1 page · PDF</span></span></button>)}
         {m.voice && !m.deleted ? <VoiceNote id={m.id} words={m.body} len={m.voice} mine={mine} heard={heard ?? m.status === 'read'} face={<Face who={mine ? undefined : who} name={m.from ?? by} size={38} />} meta={<Meta m={m} />} />
           : m.channel === 'call' ? <CallLine call={call} by={callBy} m={m} onCall={onCall} />
             : big ? <span className={cx('flex flex-col', mine ? 'items-end' : 'items-start')}><span className={big === 1 ? 'text-[48px] leading-[1.15]' : 'text-[34px] leading-[1.2]'}>{m.body.trim()}</span><Meta m={m} className="mt-0.5 rounded-full bg-white/85 px-1.5 py-[2px] shadow-[0_1px_0.5px_rgba(11,20,26,.13)]" /></span>
