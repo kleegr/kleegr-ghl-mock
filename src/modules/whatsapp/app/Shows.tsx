@@ -24,7 +24,7 @@ export function Shows({ n, onOpen }: { n: WaNote; onOpen: () => void }) {
       <span className="min-w-0 flex-1 space-y-1">{l.map((x) => { const p = s.contacts.find((c) => c.id === x.contactId), me = x.id === id; return <span key={x.id} className={cx('flex items-center gap-2 rounded px-2 py-1 text-[12.5px] leading-4', me ? (x.status === 'cancelled' ? 'bg-[#fde8ec] text-[#b80531] line-through' : 'wa-pop bg-[#1f6feb] font-medium text-white') : 'bg-[#eef3fb] text-[#54656f]')}><span className="shrink-0 tabular-nums">{clockTime(x.startTime)}</span><span className="truncate">{x.blocked ? 'Closed' : p ? fullName(p) : x.title}</span></span>; })}</span></span></Shell>;
   }
   if (kind === 'status') {
-    const x = s.statuses.find((y) => y.id === id), words = x?.words ?? n.post ?? ''; const card = <span className="flex min-h-[132px] items-center justify-center rounded-[6px] px-5 py-4 text-center text-[17px] font-medium leading-[23px] text-white" style={{ background: x?.color ?? STATUS_COLORS[s.statuses.length % 8] }}>{words}</span>;
+    const x = s.statuses.find((y) => y.id === id), words = x?.words ?? n.post ?? ''; const card = <span className="flex min-h-[132px] items-center justify-center rounded-[6px] px-5 py-4 text-center text-[17px] font-medium leading-[23px] text-white" style={{ background: x?.color ?? STATUS_COLORS[(s.statuses.length - (n.state === 'done' ? 1 : 0)) % 8] }}>{words}</span>;
     return x ? <Shell icon={<CircleDashed {...app} />} title={x.viewers.length ? `Seen by ${x.viewers.length} people` : 'Open in Kleegr · WhatsApp Status'} onOpen={onOpen}>{card}</Shell> : <span className="mb-1.5 block w-[300px] max-w-full">{card}</span>;
   }
   if (kind === 'message' || kind === 'review' || kind === 'group') {

@@ -13,7 +13,7 @@ export const showOwn = (on = true) => useLive.setState({ own: on });
 
 /** What just came in shines for a moment, so the eye finds it. */
 function glow(id: string, first = true) {
-  let n = 0; const t = setInterval(() => { const e = document.querySelector<HTMLElement>(`#root [data-id="${id}"]`); if (!e && ++n < 14) return; clearInterval(t); if (!e) return; if (first) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (e.tagName === 'TR') { [...e.children].forEach((c) => c.animate([{ backgroundColor: 'rgb(217 253 211)' }, { backgroundColor: 'rgb(217 253 211)', offset: 0.8 }, {}], { duration: 7000 })); return; } e.animate([{ boxShadow: '0 0 0 0 rgb(29 170 97 / .9)' }, { boxShadow: '0 0 0 14px rgb(29 170 97 / 0)' }], { duration: 1100, iterations: 4, easing: 'ease-out' }); }, 160);
+  let n = 0; const t = setInterval(() => { const e = document.querySelector<HTMLElement>(`#root [data-id="${id}"]`); if (!e && ++n < 14) return; clearInterval(t); if (!e) return; if (first) e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); if (e.tagName === 'TR') { [...e.children].forEach((c) => c.animate([{ backgroundColor: 'rgb(217 253 211)' }, { backgroundColor: 'rgb(217 253 211)', offset: 0.8 }, {}], { duration: 7000 })); return; } e.animate([{ boxShadow: '0 0 0 0 rgb(29 170 97 / .9)' }, { boxShadow: '0 0 0 14px rgb(29 170 97 / 0)' }], { duration: 1100, iterations: 4, easing: 'ease-out' }); }, 160);
 }
 
 export function OwnPhone() {
