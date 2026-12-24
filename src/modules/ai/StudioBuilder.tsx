@@ -16,7 +16,7 @@ const STEP: Record<PageBlock['kind'], string> = { top: 'The title', text: 'The t
 const icon = 'grid h-8 w-8 place-items-center rounded-md';
 
 export function StudioBuilder({ page }: { page: SitePage }) {
-  const s = useStore(), navigate = useNavigate(), [size, setSize] = useState<string>('computer'), [edit, setEdit] = useState(false), [chosen, setChosen] = useState<string>(), [past, setPast] = useState(false), talk = page.talk ?? [], box = useBottom(talk.length), fresh = isFresh(page.id);
+  const s = useStore(), navigate = useNavigate(), [size, setSize] = useState<string>('computer'), [edit, setEdit] = useState(false), [chosen, setChosen] = useState<string>(), [past, setPast] = useState(false), talk = page.talk ?? [], box = useBottom(talk.length), fresh = isFresh(page);
   const say = (w: string) => { tellPage(page.id, w); }, width = SIZES.find(([id]) => id === size)![3];
   return (
     <Whole label={`${page.name} in AI Studio`} tour="studio.builder" className="flex-col bg-[#0c0e12] text-[#cecfd2]">

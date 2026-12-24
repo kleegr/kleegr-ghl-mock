@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { useFocus } from '@/utils/useFocus';
 import type { SitePage } from '@/types';
 import { cx } from '@/utils';
+import { low } from './call';
 import { addressOf, makePage } from './page';
 import { PageView } from './PageView';
 import { StudioBox } from './StudioBox';
@@ -41,7 +42,7 @@ function Typing({ words }: { words: string[] }) {
 
 /** Six pages to start from, each made out of his own services. */
 export const templates = (s: { products: { name: string; price: number; kind?: string }[] }) => { const p = s.products.find((x) => x.kind !== 'product' && x.price > 0); return [
-  { id: 'special', name: 'Special offer', line: p ? `${p.name}, with the price in big letters and a button to book` : 'One thing, its price in big letters and a button to book', words: p ? `A page for our ${p.name.toLowerCase()} special, $${p.price}, with a button to book` : 'A page for our special with a button to book' },
+  { id: 'special', name: 'Special offer', line: p ? `${p.name}, with the price in big letters and a button to book` : 'One thing, its price in big letters and a button to book', words: p ? `A page for our ${low(p.name)} special, $${p.price}, with a button to book` : 'A page for our special with a button to book' },
   { id: 'home', name: 'Home page', line: 'Who you are, what you do, reviews, booking and hours', words: 'A home page' }, { id: 'booking', name: 'Booking page', line: 'They pick a time that\'s free, it stands on your calendar', words: 'A booking page' }, { id: 'prices', name: 'Price list', line: 'Your services with their prices, always as in your products', words: 'A page with our price list' },
   { id: 'quote', name: 'Ask for a price', line: 'A form that lands in your inbox', words: 'A form to ask for a price' }, { id: 'contact', name: 'Get in touch', line: 'A short form, your hours and where you are', words: 'A contact page' }]; };
 const TINT: Record<string, string> = { special: '#9b8afb', home: '#22ccee', booking: '#36bffa', prices: '#fdb022', quote: '#f670c7', contact: '#47cd89' };
@@ -78,7 +79,7 @@ function Start() {
   const s = useStore(), navigate = useNavigate(), [params] = useSearchParams(), ask = params.get('tab') as Tab | null, [tab, setTab] = useState<Tab>(ask && LABEL.some(([t]) => t === ask) ? ask : 'templates'), [say, setSay] = useState<{ words: string; say: string } | null>(null), [gone, setGone] = useState<SitePage | null>(null), below = useRef<HTMLDivElement>(null);
   const make = (words: string) => { const r = makePage(words); if (r.id) navigate(`/ai-studio/${r.id}`); else setSay({ words, say: r.say }); }, pages = [...s.pages].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)), shown = tab === 'starred' ? pages.filter((p) => p.starred) : pages, T = templates(s);
   const show = (t: Tab) => { setTab(t); below.current?.scrollIntoView({ behavior: 'smooth' }); }, side = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-13 font-medium text-[#cecfd2] hover:bg-white/5';
-  const services = s.products.filter((p) => p.kind !== 'product' && p.price > 0).slice(0, 2), typed = [...services.map((p) => `page for our ${p.name.toLowerCase()}`), 'booking page', 'price list', 'form for new customers'];
+  const services = s.products.filter((p) => p.kind !== 'product' && p.price > 0).slice(0, 2), typed = [...services.map((p) => `page for our ${low(p.name)}`), 'booking page', 'price list', 'form for new customers'];
   return (
     <Whole label="AI Studio" tour="studio.page" className="bg-[#0c0e12] text-[#cecfd2]">
       <aside className="flex w-[186px] shrink-0 flex-col border-r border-[#22262f] bg-[#101319] p-2.5">

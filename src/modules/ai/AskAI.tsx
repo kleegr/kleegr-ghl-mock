@@ -1,7 +1,6 @@
 /** Ask AI, the page: the talks at the left, the one that's open in the middle. Answers are counted from the account, orders wait for a yes. */
-import { useMemo, useState } from 'react';
-import { AudioLines, Check, ChevronDown, Clock3, Hand, Home, LayoutGrid, MessageCirclePlus, PanelLeft, Search, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
-import { Popover } from '@/modules/dashboard/Popover';
+import { useEffect, useMemo, useState } from 'react';
+import { AudioLines, Check, ChevronDown, Clock3, Hand, Home, LayoutGrid, MessageCirclePlus, MoreHorizontal, PanelLeft, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Stars } from '@/components/shell/TopBar';
 import { usePagePath } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
@@ -13,7 +12,7 @@ import { answerOf, askNow, sayNo, sayYes, talksOf } from './askNow';
 import { AskAnswer } from './AskAnswer';
 import { DeedCard } from './DeedCard';
 import { nextRun } from './office';
-import { OnOff, Pill, TalkField, useBottom, useOpen } from './parts';
+import { Menu, MenuRow, OnOff, Pill, TalkField, useBottom, useOpen } from './parts';
 
 export const TEMPLATES: { group: string; ask: string[] }[] = [
   { group: 'Money', ask: ['Who owes me money?', 'Who owes me for more than 30 days?', 'What came in this month?', 'How was this week, and how was last week?', 'Which estimates are still open?'] },
@@ -44,7 +43,7 @@ export function AskAI() {
           {find !== null && <div className="px-3 pb-2"><input autoFocus aria-label="Search chats" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search" className="field h-8" /></div>}
           <button type="button" onClick={fresh} data-tour="ask.new" className="mx-2 flex h-9 items-center gap-2.5 rounded-lg px-2 text-13 font-medium text-ink hover:bg-line"><MessageCirclePlus size={16} />New chat</button>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1">
-            {groups.filter(([, l]) => l.length).map(([name, l]) => <div key={name}><p className="px-2 pb-1 pt-3 text-xs text-ink-gray">{name}</p>{l.map((t) => <div key={t.id} data-id={t.id} className={cx('group flex items-center rounded-lg', t.id === open?.id ? 'bg-[#e2e2e4]' : 'hover:bg-line')}><button type="button" onClick={() => s.setAskOpen(t.id)} aria-current={t.id === open?.id} className="h-8 min-w-0 flex-1 truncate px-2 text-left text-13 font-medium text-ink">{t.title}</button>{t.rev !== undefined && t.id === open?.id && <button type="button" aria-label={`Delete the chat ${t.title}`} onClick={() => s.removeAskTalk(t.id)} className="mr-1 grid h-6 w-6 place-items-center rounded text-ink-gray hover:text-bad"><Trash2 size={13} /></button>}</div>)}</div>)}
+            {groups.filter(([, l]) => l.length).map(([name, l]) => <div key={name}><p className="px-2 pb-1 pt-3 text-xs text-ink-gray">{name}</p>{l.map((t) => <div key={t.id} data-id={t.id} className={cx('flex items-center rounded-lg', t.id === open?.id ? 'bg-[#e2e2e4]' : 'hover:bg-line')}><button type="button" onClick={() => s.setAskOpen(t.id)} aria-current={t.id === open?.id} className="h-8 min-w-0 flex-1 truncate px-2 text-left text-13 font-medium text-ink">{t.title}</button></div>)}</div>)}
             {groups.every(([, l]) => !l.length) && <p className="px-2 py-6 text-center text-13 text-ink-gray">No chat with these words</p>}
           </div>
         </aside>
@@ -62,15 +61,16 @@ export function AskAI() {
 }
 
 function Field({ onAsk, className, short }: { onAsk: (q: string) => void; className?: string; short?: boolean }) {
-  const mode = useStore((s) => s.askMode), setMode = useStore((s) => s.setAskMode), contacts = useStore((s) => s.contacts), [open, setOpen] = useState(false), now = MODES.find((m) => m.id === mode)!, talks = typeof document !== 'undefined' && !!document.getElementById('kl-ai');
+  const mode = useStore((s) => s.askMode), setMode = useStore((s) => s.setAskMode), contacts = useStore((s) => s.contacts), now = MODES.find((m) => m.id === mode)!, [talks, setTalks] = useState(false);
+  // the talking assistant puts itself on the window a moment after the page
+  useEffect(() => { const look = () => setTalks(!!document.getElementById('kl-ai')); look(); const t = window.setTimeout(look, 900); return () => window.clearTimeout(t); }, []);
   return (
     <div className={className}>
-      <TalkField label="Ask AI" rows={short ? 1 : 2} onSend={onAsk} tour="ask.field" mentions={contacts.map((c) => `${c.firstName} ${c.lastName}`.trim())} placeholder={short ? 'Ask anything...' : 'Ask anything, or type @ to bring in a contact'}>
-        <div data-tour="ask.mode"><Popover open={open} setOpen={setOpen} align="left" width="w-[300px]" trigger={<button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-13 font-medium hover:bg-surface-sunken', mode === 'full' ? 'text-warn' : 'text-ink-muted')}><now.icon size={14} />{now.label}<ChevronDown size={13} /></button>}>
+      <TalkField label="Ask AI" rows={short ? 1 : 2} onSend={onAsk} tour="ask.field" mentions={contacts.map((c) => `${c.firstName} ${c.lastName}`.trim())} placeholder={short ? 'Ask anything...' : 'Ask anything, or type @ to bring in a contact'} idle={talks && <button type="button" onClick={() => window.dispatchEvent(new Event('ask-ai'))} aria-label="Talk out loud" title="Talk out loud" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-link"><AudioLines size={16} /></button>}>
+        <div data-tour="ask.mode"><Menu up={short} width="w-[300px]" label={`How changes are approved: ${now.label}`} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-13 font-medium hover:bg-surface-sunken', mode === 'full' ? 'text-warn' : 'text-ink-muted')} face={<><now.icon size={14} />{now.label}<ChevronDown size={13} /></>}>{(close) => <>
           <p className="px-3.5 pb-1 pt-3 text-13 text-ink-gray">How should Ask AI actions be approved?</p>
-          {MODES.map((m) => <button key={m.id} type="button" onClick={() => { setMode(m.id); setOpen(false); }} className="flex w-full items-start gap-2.5 px-3.5 py-2 text-left hover:bg-surface-sunken"><m.icon size={16} className={cx('mt-0.5 shrink-0', m.id === 'full' ? 'text-warn' : 'text-ink-strong')} /><span className="min-w-0 flex-1"><span className={cx('block text-sm font-medium', m.id === 'full' ? 'text-warn' : 'text-ink')}>{m.label}</span><span className={cx('block text-xs leading-[17px]', m.id === 'full' ? 'text-warn' : 'text-ink-gray')}>{m.line}</span></span>{mode === m.id && <Check size={15} className="mt-0.5 text-ink" />}</button>)}
-        </Popover></div>
-        {talks && <button type="button" onClick={() => window.dispatchEvent(new Event('ask-ai'))} aria-label="Talk out loud" title="Talk out loud" className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-brand text-white hover:bg-brand-link"><AudioLines size={16} /></button>}
+          {MODES.map((m) => <button key={m.id} type="button" onClick={() => { setMode(m.id); close(); }} className="flex w-full items-start gap-2.5 px-3.5 py-2 text-left hover:bg-surface-sunken"><m.icon size={16} className={cx('mt-0.5 shrink-0', m.id === 'full' ? 'text-warn' : 'text-ink-strong')} /><span className="min-w-0 flex-1"><span className={cx('block text-sm font-medium', m.id === 'full' ? 'text-warn' : 'text-ink')}>{m.label}</span><span className={cx('block text-xs leading-[17px]', m.id === 'full' ? 'text-warn' : 'text-ink-gray')}>{m.line}</span></span>{mode === m.id && <Check size={15} className="mt-0.5 text-ink" />}</button>)}
+        </>}</Menu></div>
       </TalkField>
       <p className="mt-2 text-center text-xs text-ink-gray">Ask AI can make mistakes. Check important info.</p>
     </div>
@@ -78,10 +78,10 @@ function Field({ onAsk, className, short }: { onAsk: (q: string) => void; classN
 }
 
 function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string) => void; onList?: () => void }) {
-  const s = useStore(), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}`);
+  const s = useStore(), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}`), [name, setName] = useState<string | null>(null), save = () => { if (name?.trim()) s.updateAskTalk(talk.id, { title: name.trim() }); setName(null); };
   return (
     <>
-      <div className="flex h-12 shrink-0 items-center gap-2 px-5">{onList && <button type="button" aria-label="Show the list" onClick={onList} className="-ml-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}<h2 className="truncate text-sm font-semibold text-ink">{talk.title}</h2></div>
+      <div className="flex h-12 shrink-0 items-center gap-2 px-5">{onList && <button type="button" aria-label="Show the list" onClick={onList} className="-ml-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}{name === null ? <h2 className="truncate text-sm font-semibold text-ink">{talk.title}</h2> : <input autoFocus aria-label="Name of the chat" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className="field h-8 max-w-[320px]" />}{talk.rev !== undefined && name === null && <Menu label="More for this chat" className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken" face={<MoreHorizontal size={16} />}>{(close) => <><MenuRow onClick={() => { close(); setName(talk.title); }}>Rename</MenuRow><MenuRow bad onClick={() => { close(); s.removeAskTalk(talk.id); }}>Delete</MenuRow></>}</Menu>}</div>
       <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-6 pb-4"><div className="mx-auto max-w-[620px] space-y-6 pt-2">
         {talk.turns.map((t, i) => {
           const last = i === talk.turns.length - 1, q = talk.turns[i - 1]?.text ?? '', a = answerOf(talk, t, s);

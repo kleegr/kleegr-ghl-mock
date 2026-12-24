@@ -11,7 +11,8 @@ import type { State } from './askRead';
 /** People who aren't in any account, for a call from somebody new. */
 const CALLERS: [string, string, string][] = [['Goldy', 'Pollak', '12 Cedar Court, Monsey'], ['Henry', 'Walker', '8 Ridge Road, New City'], ['Shimon', 'Lebovits', '31 Hickory Lane, Airmont'], ['Suri', 'Teitel', '5 Willow Tree Road, Wesley Hills'], ['Marta', 'Silva', '17 Elm Street, Nanuet'], ['Yides', 'Paneth', '40 Orchard Street, Spring Valley'], ['Alan', 'Brooks', '3 Lakeview Drive, Pomona'], ['Mechel', 'Ostreicher', '26 Parker Boulevard, Monsey']];
 export type Why = 'service' | 'unknown' | 'angry' | 'self' | { words: string };
-const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
+/** "Leak repair" inside a sentence; "AC tune-up" stays. */
+export const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
 const cap = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
 /** About how many seconds the words take on a phone. */
 export const seconds = (lines: { text: string }[]) => Math.round(lines.reduce((t, l) => t + 1.2 + l.text.length * 0.062, 0));

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { useStore } from '@/store/useStore';
 import type { ID, VoiceAgent } from '@/types';
-import { PhoneTalk, type Why } from './call';
+import { low, PhoneTalk, type Why } from './call';
 import { clockOf, lineMs, Lines, type Said } from './TalkDrawer';
 import { useBottom, useOpen } from './parts';
 
@@ -35,7 +35,7 @@ export function TestCall({ agent, onCall }: { agent: VoiceAgent; onCall?: (callI
       <div className="flex h-9 shrink-0 items-center justify-between bg-gradient-to-r from-[#a5a8ff] via-[#c4a1ff] to-[#d977d9] px-4 text-sm font-medium text-white">Test Audio{talk && <span className="tabular-nums" role="timer">{clockOf(sec)}</span>}</div>
       {!talk && !end && (
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 py-6 text-center">
-          <label className="w-full text-left text-sm font-medium text-ink">Who calls?<SelectField tall label="Who calls" className="mt-2 w-full" value={why} onChange={setWhy} options={[...services.slice(0, 5).map((p) => ({ value: p.id, label: `Somebody asks about ${p.name.charAt(0).toLowerCase()}${p.name.slice(1)}` })), { value: 'unknown', label: 'Somebody asks what it doesn\'t know' }, { value: 'angry', label: 'Somebody who isn\'t happy' }, { value: 'self', label: 'I\'m the caller' }]} /></label>
+          <label className="w-full text-left text-sm font-medium text-ink">Who calls?<SelectField tall label="Who calls" className="mt-2 w-full" value={why} onChange={setWhy} options={[...services.slice(0, 5).map((p) => ({ value: p.id, label: `Somebody asks about ${low(p.name)}` })), { value: 'unknown', label: 'Somebody asks what it doesn\'t know' }, { value: 'angry', label: 'Somebody who isn\'t happy' }, { value: 'self', label: 'I\'m the caller' }]} /></label>
           <span className="mt-8 grid h-[68px] w-[68px] place-items-center rounded-full bg-brand-soft"><span className="grid h-12 w-12 place-items-center rounded-full bg-[#d1e0ff] text-ink"><Mic size={20} /></span></span>
           <p className="mt-4 text-base font-semibold text-ink">Start Web Call</p><p className="mt-1.5 max-w-[260px] text-13 leading-5 text-ink-gray">You read along while they talk. You can cut in and be the caller yourself. What it books really stands on your calendar.</p>
           <Button variant="secondary" className="mt-6 w-full rounded-lg" onClick={start} data-tour="voice.startCall"><Mic size={15} />Start Web Call</Button>

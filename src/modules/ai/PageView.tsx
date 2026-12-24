@@ -15,7 +15,7 @@ interface Edit { chosen?: ID; choose: (id: ID) => void; change: (id: ID, p: Part
 interface Look { page: SitePage; ink: string; soft: string; line: string; card: string; on: string; edit?: Edit; toWork: () => void }
 
 export function PageView({ page, edit, mini }: { page: SitePage; edit?: Edit; mini?: boolean }) {
-  const s = useStore(), box = useRef<HTMLDivElement>(null), [asked, setAsked] = useState(false), dark = !!page.dark, on = onColor(page.color), blocks = mini ? page.blocks.slice(0, 3) : page.blocks, fresh = !mini && isFresh(page.id);
+  const s = useStore(), box = useRef<HTMLDivElement>(null), [asked, setAsked] = useState(false), dark = !!page.dark, on = onColor(page.color), blocks = mini ? page.blocks.slice(0, 3) : page.blocks, fresh = !mini && isFresh(page);
   const works = page.blocks.find((b) => b.kind === 'booking') ?? page.blocks.find((b) => b.kind === 'form'), wants = (b: PageBlock) => /time|book|appointment|reserve/i.test(b.button ?? '');
   const go = (b: PageBlock) => { const to = wants(b) ? page.blocks.find((x) => x.kind === 'booking') : works; if (to) box.current?.querySelector(`[data-part="${to.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); else setAsked(true); };
   const look: Look = { page, edit, on, ink: dark ? '#f5f5f6' : '#101828', soft: dark ? '#a4a7ae' : '#475467', line: dark ? '#2f3340' : '#eaecf0', card: dark ? '#1a1d26' : '#ffffff', toWork: () => works && go(works) };
@@ -46,7 +46,7 @@ const Section = ({ look, children, tint }: { look: Look; children: ReactNode; ti
 /** A text on the page. With Visual edits on it's typed over right there. */
 function Words({ b, k, look, as, className, style, hint }: { b: PageBlock; k: 'title' | 'text' | 'button'; look: Look; as?: 'h1' | 'h2' | 'p' | 'span'; className?: string; style?: CSSProperties; hint?: string }) {
   const Tag = as ?? 'p', v = b[k] ?? ''; if (!look.edit) return v ? <Tag className={className} style={style}>{v}</Tag> : null;
-  const save = (e: { currentTarget: HTMLElement }) => { const t = e.currentTarget.innerText.replace(/\s+/g, ' ').trim(); if (t !== v) look.edit!.change(b.id, { [k]: t }); };
+  const save = (e: { currentTarget: HTMLElement }) => { const said = e.currentTarget.innerText, t = (k === 'text' ? said.replace(/[ \t\u00a0]+/g, ' ').replace(/\n{3,}/g, '\n\n') : said.replace(/\s+/g, ' ')).trim(); if (t !== v) look.edit!.change(b.id, { [k]: t }); };
   return <Tag key={v} role="textbox" aria-label={hint ?? { title: 'Title', text: 'Text', button: 'Button' }[k]} tabIndex={0} contentEditable suppressContentEditableWarning onBlur={save} onKeyDown={(e) => { if (e.key === 'Enter' && k !== 'text') { e.preventDefault(); (e.currentTarget as HTMLElement).blur(); } }} className={cx(className, 'cursor-text rounded-sm outline-none focus:ring-2 focus:ring-[#9e77ed]', !v && 'min-w-24 opacity-60 empty:before:content-[attr(data-hint)]')} data-hint={hint ?? 'Type here'} style={style}>{v}</Tag>;
 }
 function Press({ b, look, onClick, inverted }: { b: PageBlock; look: Look; onClick: () => void; inverted?: boolean }) {
