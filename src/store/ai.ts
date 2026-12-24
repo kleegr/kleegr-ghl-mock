@@ -34,6 +34,7 @@ export interface AiSlice {
   /** The next free times on a calendar. */
   freeTimes: (calendarId?: ID, count?: number, minutes?: number) => number[];
 }
+const onlyThanks = (t: string) => t.length < 90 && !t.includes('?') && /\b(thanks?|thank you|perfect|great|wonderful|ok|okay|got it|see you|all good|noted|done)\b/i.test(t) && !/\b(need|want|call me|send me|change|cancel|can't|doesn't|don't|wrong|not)\b/i.test(t);
 export const usedAi = (u: AiUsage) => Math.round(u.used.reduce((t, x) => t + x.amount, 0) * 100) / 100;
 
 export const aiSlice = (set: Set, get: Get): AiSlice => {
@@ -80,6 +81,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       timers.set(contactId, setTimeout(() => {
         const n = get(), c = n.contacts.find((x) => x.id === contactId), now = n.chatAgents.find((x) => x.id === a.id), last = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft).slice(-1)[0]; if (!c || !now || now.mode === 'off' || last?.id !== m.id) return;
         const said = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event).slice(-6, -1).map((x) => x.body), r = n.tryAgent(a.id, m.body, said);
+        if ((r.gap || r.hand) && r.takes === undefined && onlyThanks(m.body)) return; // "Ok, thank you" needs nobody
         if (r.gap) n.addGap(r.gap, 'Chat', a.id); if (r.gap || r.hand) n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' });
         if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); n.write(contactId, r.text, { auto: now.name, draft: true, channel: m.channel }); return; }
         if (r.takes !== undefined) { const t = n.freeTimes(now.calendarId)[r.takes]; if (t) n.addAppointment({ calendarId: now.calendarId ?? n.calendars[0].id, contactId, title: n.calendars.find((x) => x.id === now.calendarId)?.name ?? 'Appointment', startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString() }); }

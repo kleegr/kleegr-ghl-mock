@@ -26,7 +26,7 @@ export function Watch() {
   const w = useWatch(), [params] = useSearchParams(), asked = params.get('run');
   const workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), toasts = useStore((s) => s.toasts.length), revision = useStore((s) => s.demoRevision), business = useStore((s) => s.account.name);
   const wf = workflows.find((x) => x.id === w.workflowId), choices = useMemo(() => watchable({ workflows }), [workflows]);
-  const done = useMemo(() => things({ runs, workflows }, w), [runs, workflows, w.contactId, w.since, w.fresh, w.who]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = useMemo(() => things({ runs, workflows }, w), [runs, workflows, w.contactId, w.since, w.fresh, w.who, w.paidId]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf?.id), next = run && !run.endedAt ? run.left[0] : undefined, tiles = tilesFor(wf, done, w.fresh || (w.phase === 'ready' && !w.contactId && wf?.triggers?.[0]?.kind !== 'invoice.paid'), workflows);
   usePagePath('Automations');
   useEffect(() => { if (!workflows.some((x) => x.id === useWatch.getState().workflowId)) watch.pick(asked ?? undefined); }, [business, revision]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -49,8 +49,8 @@ export function Watch() {
           <div className="flex min-h-0 items-start justify-center"><HisPhone /></div>
           <Steps wf={wf} next={next} />
         </div>
-        <div className={cx('grid min-h-0 auto-rows-fr gap-3.5', tall || tiles.length < 5 ? 'grid-cols-2' : 'grid-cols-3')}>
-          {tiles.map((t) => <TileCard key={t} tile={t} mine={done.filter((x) => x.tile === t)} next={!!next && TILE[next.kind] === t} />)}
+        <div className={cx('grid min-h-0 grid-flow-dense auto-rows-fr gap-3.5', tall || tiles.length < 5 ? 'grid-cols-2' : 'grid-cols-3')}>
+          {tiles.map((t) => <TileCard key={t} tile={t} high={tiles.length % (tall || tiles.length < 5 ? 2 : 3) !== 0 && t === (tiles.includes('talk') ? 'talk' : tiles[0])} mine={done.filter((x) => x.tile === t)} next={!!next && TILE[next.kind] === t} />)}
         </div>
       </div>
       <TimeGoesBy />
@@ -81,14 +81,15 @@ const day = (t: number) => { const d = Math.round((new Date(t).setHours(0, 0, 0,
 
 /** The automation itself, as in the builder: its boxes light up while it runs. Others that join in later stand below it. */
 function Steps({ wf, next }: { wf: Workflow; next?: Step }) {
-  const w = useWatch(), go = useGo(), runs = useStore((s) => s.runs), all = useStore((s) => s.workflows), mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf.id), log = new Map((run?.log ?? []).filter((l) => l.id).map((l) => [l.id!, l])), steps = (wf.steps ?? []).filter((s) => s.kind !== 'stop'), seen = run ? run.log.filter((l) => !l.id).length : 0, T = TRIGGER_ICON[wf.triggers?.[0]?.kind ?? 'contact.created'] ?? Flow, joined = mine.filter((r) => r.workflowId !== wf.id);
-  const passed = (s: Step, i: number) => log.has(s.id) || (!!run && (s.kind.startsWith('wait') || s.kind === 'if') && !run.left.some((x) => x.id === s.id) && i < log.size + seen + 1);
+  const w = useWatch(), go = useGo(), runs = useStore((s) => s.runs), all = useStore((s) => s.workflows), mine = runsOf({ runs }, w), run = mine.find((r) => r.workflowId === wf.id), log = new Map((run?.log ?? []).filter((l) => l.id).map((l) => [l.id!, l])), steps = (wf.steps ?? []).filter((s) => s.kind !== 'stop'), holds = run && !run.endedAt && run.at > Date.now() + 1500 && /^wait/.test(steps.find((x) => x.id === run.log[run.log.length - 1]?.id)?.kind ?? '') ? run.log[run.log.length - 1].id : undefined, T = TRIGGER_ICON[wf.triggers?.[0]?.kind ?? 'contact.created'] ?? Flow, joined = mine.filter((r) => r.workflowId !== wf.id);
+  /** done, waiting now, or not needed: he answered, so "if he didn't answer" stays out. */
+  const at = (s: Step): 'done' | 'here' | 'out' | '' => (holds === s.id || next?.id === s.id ? 'here' : log.has(s.id) ? (s.kind === 'if' && log.get(s.id)!.did === 'No' && !s.no?.length ? 'out' : 'done') : run?.endedAt ? 'out' : '');
   return (
     <section aria-label={wf.name} data-tour="watch.steps" className="relative flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-[#f8f9fb] p-3" style={{ backgroundImage: 'linear-gradient(#eef0f3 1px, transparent 1px), linear-gradient(90deg, #eef0f3 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
       <button type="button" onClick={() => go(`/automations/workflow/${wf.id}`)} title="Open the automation" className={cx('relative z-[1] flex shrink-0 items-center gap-2.5 rounded-lg border bg-surface p-2 text-left shadow-card', w.since ? 'watch-lit border-brand' : 'border-line')} data-step="start"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand"><T size={18} /></span><span className="min-w-0"><span className="block text-xs font-medium text-brand-link">Starts when</span><span className="line-clamp-2 text-13 font-semibold leading-4 text-ink">{wf.triggers?.[0]?.label}</span></span></button>
-      <ol className="flex min-h-0 flex-1 flex-col">{steps.map((s, i) => { const [Icon, bg, color] = STEP_ICON[s.kind], ok = passed(s, i), here = next?.id === s.id || (run?.waitsForReply && next?.id === s.id); return (
+      <ol className="flex min-h-0 flex-1 flex-col">{steps.map((s) => { const [Icon, bg, color] = STEP_ICON[s.kind], now = at(s), ok = now === 'done', here = now === 'here'; return (
         <li key={s.id} className="flex min-h-0 max-h-[70px] flex-1 flex-col"><span aria-hidden className={cx('mx-auto min-h-[4px] w-0.5 flex-1', ok || here ? 'bg-brand' : 'bg-line-strong')} />
-          <div data-step={s.id} className={cx('relative z-[1] flex shrink-0 items-center gap-2.5 rounded-lg border bg-surface px-2 shadow-card transition-colors', steps.length > 8 ? 'py-1' : 'py-1.5', here ? 'watch-lit border-brand' : ok ? 'border-brand-line' : 'border-line')}><span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ background: bg, color }}><Icon size={15} /></span><span className={cx('min-w-0 flex-1 truncate text-13', ok || here ? 'font-semibold text-ink' : 'text-ink-muted')}>{stepName(s)}</span>{ok && <Check size={16} strokeWidth={3} className="watch-check shrink-0 text-good" />}</div></li>); })}</ol>
+          <div data-step={s.id} className={cx('relative z-[1] flex shrink-0 items-center gap-2.5 rounded-lg border bg-surface px-2 shadow-card transition-colors', steps.length > 8 ? 'py-1' : 'py-1.5', here ? 'watch-lit border-brand' : ok ? 'border-brand-line' : 'border-line')}><span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ background: bg, color }}><Icon size={15} /></span><span className={cx('min-w-0 flex-1 truncate text-13', ok || here ? 'font-semibold text-ink' : now === 'out' ? 'text-ink-subtle' : 'text-ink-muted')}>{stepName(s)}</span>{ok ? <Check size={16} strokeWidth={3} className="watch-check shrink-0 text-good" /> : now === 'out' ? <span className="shrink-0 text-xs text-ink-gray">not needed</span> : null}</div></li>); })}</ol>
       {joined.length > 0 && <ul className="mt-2 shrink-0 space-y-1.5 border-t border-line pt-2">{joined.slice(-3).map((r) => <li key={r.id} className="watch-new flex items-center gap-2 rounded-lg border border-brand-line bg-surface px-2 py-1.5 text-13 font-medium text-ink"><Flow size={14} className="shrink-0 text-brand" /><span className="min-w-0 flex-1 truncate">{all.find((x) => x.id === r.workflowId)?.name}</span>{r.endedAt && <Check size={14} strokeWidth={3} className="text-good" />}</li>)}</ul>}
     </section>
   );

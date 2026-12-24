@@ -8,13 +8,13 @@ import type { Contact, ID, Run, Step, TriggerKind, Workflow } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
 import { allSteps } from '@/data/rules';
 import { awake, be, useLive } from '@/people/live';
-import { remindAt } from '@/data/hours';
+import { OPEN, remindAt } from '@/data/hours';
 
 export type Scene = 'messages' | 'form' | 'call' | 'pay' | 'estimate';
 export type Phase = 'ready' | 'hands' | 'acting' | 'running' | 'waits' | 'time' | 'done';
 export interface Play { workflowId?: ID; kind?: TriggerKind; /** Who does it. A name that isn't there yet comes in as a new customer. */ who?: string; phone?: string; words?: string; /** He does it with his own finger: the phone waits for him. */ hands?: boolean; /** It's the visitor himself: nobody answers for him. */ me?: boolean; /** Goes on through the days by itself. */ alone?: boolean }
 interface WatchState {
-  workflowId?: ID; contactId?: ID; fresh: boolean; phase: Phase; scene: Scene; who: string; words: string; typed: string; refId?: ID;
+  workflowId?: ID; contactId?: ID; fresh: boolean; phase: Phase; scene: Scene; who: string; words: string; typed: string; refId?: ID; /** The bill or the estimate, before it's opened. */ paper?: Work; /** The bill he just paid. */ paidId?: ID;
   /** Demo time it started, and how long the first burst took on a real watch. */
   since: number; took: number; burst: number; slow: boolean; stopped: boolean; alone: boolean;
   /** While days go by: the time that's shown, and what happened to others on the way. */
@@ -47,11 +47,24 @@ const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice
 /** Something big enough to say yes to. */
 export const bigWork = () => [...S().products].sort((a, b) => b.price - a.price)[0];
 export const paidWork = () => { const l = S().products.filter((p) => p.price > 0); return l[Math.min(2, l.length - 1)] ?? S().products[0]; };
+export interface Work { name: string; total: number }
+const board = () => S().pipelines[0];
+const openDeal = (id: ID) => S().opportunities.find((o) => o.contactId === id && o.status === 'open' && o.pipelineId === board().id);
+/** What he has going on here: his deal says what it is and what it costs, so the bill, the estimate and the card on the board all say the same. */
+function workOf(c: Contact | undefined, kind: TriggerKind, amount?: number): Work {
+  const o = c && openDeal(c.id), p = kind === 'invoice.paid' ? paidWork() : bigWork(), name = o?.name.split(', ').slice(1).join(', '); return { name: name ? name[0].toUpperCase() + name.slice(1) : p.name, total: amount ?? (o?.monetaryValue || p.price) };
+}
+/** Somebody whose deal is where this happens: waiting for his yes, or done and waiting to pay. */
+function whoFor(kind?: TriggerKind): Contact | undefined {
+  const s = S(), st = board().stages, live = st.filter((x) => !/won|lost/i.test(x.name)), want = kind === 'invoice.paid' ? live.length - 1 : Math.min(2, live.length - 2), near = (id: ID) => Math.abs(live.findIndex((x) => x.id === id) - want);
+  const l = s.opportunities.filter((o) => o.status === 'open' && o.pipelineId === board().id && live.some((x) => x.id === o.stageId) && o.monetaryValue > 0).sort((a, b) => near(a.stageId) - near(b.stageId) || (kind === 'invoice.paid' ? 0 : b.monetaryValue - a.monetaryValue));
+  for (const o of l) { const c = s.contacts.find((x) => x.id === o.contactId); if (c && !c.dnd && s.opportunities.filter((x) => x.contactId === c.id && x.status === 'open').length === 1) return c; } return s.contacts.find((c) => !c.dnd);
+}
 /** Who does it and what he says, when nobody said it. */
-export function castFor(w?: Workflow): { who: string; words: string } {
+export function castFor(w?: Workflow): { who: string; words: string; paper?: Work } {
   const s = S(), kind = w?.triggers?.[0]?.kind, sure = kind === 'form.submitted' || kind === 'message.in' || kind === 'call.missed';
-  const who = w?.show?.who ?? (sure ? MADE_UP.find((n) => !byName(n)) : undefined) ?? full(s.contacts.find((c) => !c.dnd && s.opportunities.some((o) => o.contactId === c.id && o.status === 'open' && o.pipelineId === s.pipelines[0].id && s.pipelines[0].stages.findIndex((x) => x.id === o.stageId) === Math.min(2, s.pipelines[0].stages.length - 3))) ?? s.contacts[0]);
-  return { who, words: w?.show?.words ?? (kind === 'message.in' ? `Hi, I need ${low(paidWork()?.name ?? 'an appointment')}. How soon can you?` : kind === 'form.submitted' ? ((o) => o?.find((x) => x === paidWork()?.name) ?? o?.[0])(whatOf(signUpForm(w))?.options) ?? paidWork()?.name ?? '' : '') };
+  const paper = kind === 'estimate.accepted' || kind === 'invoice.paid', who = w?.show?.who ?? (sure ? MADE_UP.find((n) => !byName(n)) : undefined) ?? full(whoFor(kind) ?? s.contacts[0]);
+  return { who, ...(paper ? { paper: workOf(byName(who), kind!, w?.show?.amount) } : { paper: undefined }), words: w?.show?.words ?? (kind === 'message.in' ? `Hi, I need ${low(paidWork()?.name ?? 'an appointment')}. How soon can you?` : kind === 'form.submitted' ? ((o) => o?.find((x) => x === paidWork()?.name) ?? o?.[0])(whatOf(signUpForm(w))?.options) ?? paidWork()?.name ?? '' : '') };
 }
 
 let turn = 0, onward: (() => void) | null = null, before: { list: Record<string, unknown[]>; play: Play } | null = null;
@@ -67,9 +80,10 @@ export interface Thing { n: number; step?: ID; run?: ID; tile: Tile; did: string
 export type Tile = 'contacts' | 'board' | 'calendar' | 'talk' | 'tasks' | 'bell' | 'invoices' | 'reviews' | 'papers' | 'tickets' | 'list' | 'crowd' | 'draft';
 export const TILE: Partial<Record<Step['kind'], Tile>> = { sms: 'talk', whatsapp: 'talk', email: 'talk', book: 'talk', ai: 'talk', tag: 'contacts', untag: 'contacts', note: 'contacts', assign: 'contacts', 'deal.add': 'board', 'deal.move': 'board', appointment: 'calendar', task: 'tasks', notify: 'bell', review: 'reviews', invoice: 'invoices', estimate: 'invoices', document: 'papers', ticket: 'tickets', list: 'list', crowd: 'crowd', draft: 'draft' };
 /** Everything that happened by itself, in order. */
-export function things(s: Pick<StoreState, 'runs' | 'workflows'>, w: Pick<WatchState, 'contactId' | 'since' | 'fresh' | 'who'>): Thing[] {
+export function things(s: Pick<StoreState, 'runs' | 'workflows'>, w: Pick<WatchState, 'contactId' | 'since' | 'fresh' | 'who' | 'paidId'>): Thing[] {
   const out: Omit<Thing, 'n'>[] = []; if (!w.since) return [];
   if (w.fresh) out.push({ tile: 'contacts', did: `${w.who} is in your contacts`, at: new Date(w.since).toISOString(), ref: { kind: 'contact', id: w.contactId! } });
+  if (w.paidId) out.push({ tile: 'invoices', did: 'The bill is marked paid', at: new Date(w.since).toISOString(), ref: { kind: 'invoice', id: w.paidId } });
   for (const r of runsOf(s, w)) { const steps = new Map(allSteps(s.workflows.find((x) => x.id === r.workflowId)?.steps).map((x) => [x.id, x])); for (const l of r.log) { const tile = l.ref && TILE[steps.get(l.id ?? '')?.kind ?? 'stop']; if (tile) out.push({ tile, did: l.did, at: l.at, ref: l.ref, step: l.id, run: r.id }); } }
   return out.sort((a, b) => +new Date(a.at) - +new Date(b.at)).map((x, i) => ({ ...x, n: i + 1 }));
 }
@@ -82,7 +96,7 @@ export function tilesFor(w: Workflow | undefined, seen: Thing[], fresh: boolean,
 
 /** The next moment something falls due for this customer. */
 function nextFor(id: ID): number | undefined {
-  const s = S(), now = Date.now(), on = s.workflows.filter((w) => w.status === 'published'), mins = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => (st: number) => remindAt(st, t.minutes ?? 1440, w.hours))), l = s.runs.filter((r) => r.contactId === id && !r.endedAt && +new Date(r.startedAt) >= get().since).map((r) => r.at);
+  const s = S(), now = Date.now(), on = s.workflows.filter((w) => w.status === 'published'), mins = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => (st: number) => remindAt(st, t.minutes ?? 1440, w.hours ?? s.account.hours ?? OPEN))), l = s.runs.filter((r) => r.contactId === id && !r.endedAt && +new Date(r.startedAt) >= get().since).map((r) => r.at);
   for (const a of s.appointments) if (a.contactId === id && a.status === 'confirmed') { const st = +new Date(a.startTime); if (!a.createdAt || +new Date(a.createdAt) >= get().since) l.push(...mins.map((m) => m(st)), +new Date(a.endTime)); }
   const ahead = l.filter((t) => t > now + 1000 && t < now + 21 * 864e5); return ahead.length ? Math.min(...ahead) : undefined;
 }
@@ -114,15 +128,24 @@ async function act(w: Workflow, play: Play, id: number): Promise<boolean> {
   } else if (kind === 'call.missed') {
     if (!(await rest(2300, id))) return false; const c = person('Phone'); begin(c); S().missCall(c.id, play.words); if (!(await rest(700, id))) return false; set({ scene: 'messages' });
   } else if (kind === 'estimate.accepted') {
-    const c = person('Phone'), p = bigWork(), e = S().estimates.find((x) => x.contactId === c.id && x.status === 'sent') ?? S().addEstimate({ contactId: c.id, name: p.name, items: [{ name: p.name, unitPrice: w.show?.amount ?? p.price, productId: p.id }] }); const b = S().pipelines[0]; if (!S().opportunities.some((o) => o.contactId === c.id && o.status === 'open' && o.pipelineId === b.id)) { S().addOpportunity({ name: `${full(c)}, ${low(e.name)}`, contactId: c.id, pipelineId: b.id, stageId: b.stages[Math.min(2, b.stages.length - 3)].id, monetaryValue: e.total }); }
+    const c = person('Phone'), job = workOf(c, kind, w.show?.amount), e = S().estimates.find((x) => x.contactId === c.id && x.status === 'sent' && x.total === job.total) ?? S().addEstimate({ contactId: c.id, name: job.name, items: [{ name: job.name, unitPrice: job.total }] }), b = board(), has = openDeal(c.id);
+    if (!has) S().addOpportunity({ name: `${full(c)}, ${low(e.name)}`, contactId: c.id, pipelineId: b.id, stageId: b.stages[Math.min(2, b.stages.length - 3)].id, monetaryValue: e.total }); else if (has.monetaryValue !== e.total) S().updateOpportunity(has.id, { monetaryValue: e.total });
     if (e.status === 'draft') S().updateEstimate(e.id, { status: 'sent', sentAt: new Date().toISOString() }); set({ contactId: c.id, refId: e.id }); if (!(await rest(play.hands ? 0 : 2200, id))) return false; begin(c); set({ fresh: false }); S().answerEstimate(e.id, true); if (!(await rest(900, id))) return false; set({ scene: 'messages' });
   } else if (kind === 'invoice.paid') {
-    const c = person('Phone'), p = paidWork(), v = S().invoices.find((x) => x.contactId === c.id && (x.status === 'sent' || x.status === 'overdue')) ?? S().addInvoice({ contactId: c.id, name: p.name, items: [{ name: p.name, unitPrice: w.show?.amount ?? p.price, productId: p.id }], status: 'sent' });
-    set({ contactId: c.id, refId: v.id }); if (!(await rest(2200, id))) return false; begin(c); set({ fresh: false }); S().payInvoice(v.id, 'card'); if (!(await rest(900, id))) return false; set({ scene: 'messages' });
+    const c = person('Phone'), job = workOf(c, kind, w.show?.amount), v = S().invoices.find((x) => x.contactId === c.id && (x.status === 'sent' || x.status === 'overdue') && x.total === job.total) ?? S().addInvoice({ contactId: c.id, name: job.name, items: [{ name: job.name, unitPrice: job.total }], status: 'sent' });
+    set({ contactId: c.id, refId: v.id }); if (!(await rest(2200, id))) return false; begin(c); set({ fresh: false, paidId: v.id }); S().payInvoice(v.id, 'card'); if (!(await rest(900, id))) return false; set({ scene: 'messages' });
   } else { const c = person('Phone'); if (!(await rest(700, id))) return false; begin(c); S().tryWorkflow(w.id, c.id, { real: true, vars: { said: play.words ?? '' } }); }
   if (!runs()) S().tryWorkflow(w.id, get().contactId!, { real: true, vars: { said: play.words ?? '' } }); // it's off, or its words didn't fit: he wants to see it anyway
   return id === turn;
 }
+
+/** Lets him finish what he's writing, or answer what just came. True when something came from him meanwhile. */
+async function speaks(c: ID, id: number): Promise<boolean> {
+  const of = () => { const s = S(), v = new Set(s.conversations.filter((x) => x.contactId === c).map((x) => x.id)); return s.messages.filter((m) => v.has(m.conversationId) && !m.event && !m.draft && m.channel !== 'call' && +new Date(m.createdAt) >= get().since); }, from = of().filter((m) => m.direction === 'inbound').length, last = of().reduce<ReturnType<typeof of>[number] | undefined>((a, m) => (!a || +new Date(m.createdAt) >= +new Date(a.createdAt) ? m : a), undefined);
+  if (!last || last.direction === 'inbound' || answered.has(last.id)) return false; answered.add(last.id);
+  for (let i = 0; i < 110; i++) { if (!(await rest(100, id))) return false; if (of().filter((m) => m.direction === 'inbound').length > from) return true; const l = useLive.getState(); if (i > 55 && l.typing[c] === undefined && !l.sheet[c]) return false; } return false;
+}
+const answered = new Set<ID>();
 
 async function follow(w: Workflow, id: number) {
   const answers = [...(w.show?.answers ?? (startOf(w)?.kind === 'call.missed' && !awake() ? [`Hi, I need ${low(paidWork()?.name ?? 'an appointment')}. When can you come?`] : []))], began = performance.now(); let asked = false;
@@ -131,15 +154,16 @@ async function follow(w: Workflow, id: number) {
     if (!get().took) set({ took: Math.round(performance.now() - began - 7 * 90), burst: things(s, get()).length });
     if (answers.length && mine.some((r) => !r.endedAt && r.waitsForReply)) { const a = answers.shift()!; if (!(await rest(1200, id)) || !(await type(a, id))) return; set({ typed: '' }); S().hear(c, a); calm = 0; continue; }
     if (!asked && s.reviewRequests.some((q) => q.contactId === c && q.status !== 'reviewed' && +new Date(q.at) >= get().since)) { asked = true; if (awake()) { if (useLive.getState().mine !== c) for (let i = 0; i < 160 && S().reviews[0]?.contactId !== c; i++) if (!(await rest(100, id))) return; } else S().addReview({ contactId: c, rating: w.show?.stars ?? 5, text: w.show?.review ?? s.plan.reviews.find((r) => r.stars === 5)?.words ?? 'Very good, thank you!' }); calm = 0; continue; }
+    const his = useLive.getState().mine === c, waits = mine.some((r) => !r.endedAt && r.waitsForReply); if (awake() && !his && (await speaks(c, id))) { calm = 0; continue; } if (id !== turn) return;
     const next = nextFor(c); set({ phase: next ? 'waits' : 'done', next }); if (!next) { S().setPace({ ms: 0, who: undefined }); return; }
-    const pressed = new Promise<void>((r) => { onward = r; }); await (get().alone ? Promise.race([pressed, rest(5200, id).then(() => undefined)]) : pressed); onward = null; if (id !== turn) return; await passTime(next, id); calm = 0;
+    const pressed = new Promise<void>((r) => { onward = r; }); await (get().alone && !(his && waits) ? Promise.race([pressed, rest(his ? 9000 : 4200, id).then(() => undefined)]) : pressed); onward = null; if (id !== turn) return; await passTime(next, id); calm = 0;
   }
 }
 
 const picture = (s: StoreState) => Object.fromEntries(Object.entries(s).filter(([k, v]) => Array.isArray(v) && k !== 'toasts' && k !== 'completedTutorials')) as Record<string, unknown[]>;
 export const watch = {
   /** Puts it on the stage without starting it. */
-  pick(workflowId?: ID) { turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined }); return w; },
+  pick(workflowId?: ID) { turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined }); return w; },
   /** Somebody does it. Comes back when the first burst is over: everything that happened at once stands in the store. */
   async start(play: Play = {}): Promise<Thing[]> {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];

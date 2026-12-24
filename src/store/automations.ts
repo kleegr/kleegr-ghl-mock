@@ -1,5 +1,5 @@
 import type { Contact, FocusKind, Hours, ID, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
-import { DAY, MIN, nextOpen, OPEN, remindAt } from '@/data/hours';
+import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, remindAt } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { trade } from '@/data/industries/fits';
 import { newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
@@ -66,12 +66,12 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     for (let i = 0; i < 60; i++) {
       const s = get(), r = s.runs.find((x) => x.id === id), w = r && s.workflows.find((x) => x.id === r.workflowId), c = r && s.contacts.find((x) => x.id === r.contactId); if (!r || r.endedAt) return; if (!w || !c) return finish(r, 'Gone');
       if (r.at > Date.now()) return; const step = r.left[0]; if (!step) return finish(r);
-      const talks = ['sms', 'email', 'whatsapp', 'review', 'book', 'invoice', 'estimate', 'document', 'crowd'].includes(step.kind), opens = nextOpen(Date.now(), w.hours ?? undefined);
-      if (talks && w.hours && !r.rush && opens > Date.now()) return patchRun(id, { at: opens, log: [...r.log, { at: nowIso(), step: 'Quiet time', did: `Waits until ${spoken(opens)}` }] });
+      const talks = ['sms', 'email', 'whatsapp', 'review', 'book', 'invoice', 'estimate', 'document', 'crowd'].includes(step.kind), times = s.account.hours ?? OPEN, days = +new Date(r.startedAt) < Date.now() - 6 * HOUR, opens = isOpen(Date.now(), w.hours ?? (days ? times : ANY)) ? 0 : nextOpen(Date.now(), w.hours ?? times); // "at any hour" is for the answer right away, what comes days later goes out in the day
+      if (talks && !r.rush && opens > Date.now()) return patchRun(id, { at: opens, log: [...r.log, { at: nowIso(), step: 'Quiet time', did: `Waits until ${spoken(opens)}` }] });
       if (r.rush && (step.kind === 'wait' || step.kind === 'wait.reply')) { patchRun(id, { left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: STEP_LABEL[step.kind], did: `Here it waits ${spell(step.minutes ?? 1440)}. Skipped in a try.` }] }); continue; }
-      if (step.kind === 'wait') { patchRun(id, { left: r.left.slice(1), at: Date.now() + (step.minutes ?? 1440) * MIN, log: [...r.log, { at: nowIso(), step: step.label, did: `Until ${spoken(Date.now() + (step.minutes ?? 1440) * MIN)}` }] }); return; }
-      if (step.kind === 'wait.reply') { if (r.waitsForReply) { patchRun(id, { waitsForReply: false, left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: step.label, did: 'No answer' }] }); continue; } patchRun(id, { waitsForReply: true, at: Date.now() + (step.minutes ?? 1440) * MIN, log: [...r.log, { at: nowIso(), step: step.label, did: `Up to ${spoken(Date.now() + (step.minutes ?? 1440) * MIN)}` }] }); return; }
-      if (step.kind === 'if') { const yes = test(step, r, c), next = (yes ? step.yes : step.no) ?? []; patchRun(id, { left: [...next, ...r.left.slice(1)], log: [...r.log, { at: nowIso(), step: step.label, did: yes ? 'Yes' : 'No' }] }); continue; }
+      if (step.kind === 'wait') { const mins = step.minutes ?? 1440, until = mins < 360 && !w.hours ? Date.now() + mins * MIN : nextOpen(Date.now() + mins * MIN, w.hours ?? times); patchRun(id, { left: r.left.slice(1), at: until, log: [...r.log, { at: nowIso(), step: step.label, did: `Until ${spoken(until)}`, id: step.id }] }); return; }
+      if (step.kind === 'wait.reply') { if (r.waitsForReply) { patchRun(id, { waitsForReply: false, left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: step.label, did: 'No answer', id: step.id }] }); continue; } patchRun(id, { waitsForReply: true, at: Date.now() + (step.minutes ?? 1440) * MIN, log: [...r.log, { at: nowIso(), step: step.label, did: `Up to ${spoken(Date.now() + (step.minutes ?? 1440) * MIN)}`, id: step.id }] }); return; }
+      if (step.kind === 'if') { const yes = test(step, r, c), next = (yes ? step.yes : step.no) ?? []; patchRun(id, { left: [...next, ...r.left.slice(1)], log: [...r.log, { at: nowIso(), step: step.label, did: yes ? 'Yes' : 'No', id: step.id }] }); continue; }
       if (step.kind === 'stop') return finish(r, 'Reached the end');
       made = undefined; const did = act(step, r, w, c), ref = made; patchRun(id, { left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: STEP_LABEL[step.kind], did, id: step.id, ref }] });
       if (paced(r)) return later(id, get().pace.ms);
@@ -163,7 +163,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const inside = (t: number) => t > from && t <= to;
     for (const a of s.appointments) {
       if (a.status !== 'confirmed' || a.blocked) continue; const st = +new Date(a.startTime), en = +new Date(a.endTime);
-      for (const { w, m } of before) { const due = remindAt(st, m, w.hours); if (inside(due) && (!a.createdAt || +new Date(a.createdAt) < due)) yield { at: due, run: () => { start(w, { contactId: a.contactId, ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } }); } }; }
+      for (const { w, m } of before) { const due = remindAt(st, m, w.hours ?? s.account.hours ?? OPEN); if (inside(due) && (!a.createdAt || +new Date(a.createdAt) < due)) yield { at: due, run: () => { start(w, { contactId: a.contactId, ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } }); } }; }
       if (inside(en)) yield { at: en, run: () => get().updateAppointment(a.id, { status: 'showed' }) };
     }
     for (const v of s.invoices) if (v.status === 'sent' && inside(+new Date(v.dueAt))) yield { at: +new Date(v.dueAt), run: () => { set((x) => ({ invoices: replace(x.invoices, v.id, { status: 'overdue' }) })); get().emit('invoice.overdue', { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }); } };
