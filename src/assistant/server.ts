@@ -44,8 +44,10 @@ export const Server = {
 
 /** The lines of the working brain, as they come. The last line is what it used. */
 export const think: Think = async (now, o) => {
-  const w = o.kind === 'ask' ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
-  const r = await fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: w.pass }), signal: o.signal }); if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
+  const post = (p: string) => fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p }), signal: o.signal });
+  let w = o.kind === 'ask' ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
+  let r = await post(w.pass); if (r.status === 403 && o.kind === 'ask') { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once
+  if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
   const rd = r.body.getReader(), dec = new TextDecoder(); let all = '';
   for (;;) { const { done, value } = await rd.read(); if (done) break; all += dec.decode(value, { stream: true }); const cut = all.indexOf('\u0000'); o.onText(cut < 0 ? all : all.slice(0, cut)); }
   const cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };

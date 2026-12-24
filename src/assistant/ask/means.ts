@@ -10,7 +10,7 @@ const MEANS: Record<string, Record<string, string>> = {
   },
   construction: {
     'Houses': 'the jobs we build right now. "When do we finish" = we_said, and take the last until of its open steps along: when that\'s later, say so. Late = we_said is before today and a step isn\'t Done. Nobody late: say that, and which one is in danger (attention, a town look that has no day before its step). What we made on a house: what it cost us doesn\'t stand in here, only the price and what he paid, say exactly that',
-    'Steps': 'the plan of each house, step by step. A step runs from begins until until. Working on a day = begins on or before it AND until on or after it. who = the sub, empty = our own crew (who_runs_it in houses). Who works on a day = the steps of that day AND visits_on_the_road that day',
+    'Steps': 'the plan of each house, step by step. A step runs from begins until until. Working on a day = begins on or before it AND until on or after it. who = the sub, empty = our own crew (who_runs_it in houses). Who works on a day: not here, in who_works_when',
     'Changes': 'something extra the customer wanted. Not signed = No price yet and Waits for his yes. Price 0 = no price yet',
     'Permits and inspections': 'what the town has to give or look at. We wait for the town = Asked for and Day is set. has_to_be_there_before = the step that can\'t start without it',
     'Payments': 'the bill of each house in parts. What the houses owe him = Sent and Late, only these. Later = it didn\'t go out yet, nobody owes it, that\'s "still to bill"',
@@ -45,8 +45,8 @@ const MEANS: Record<string, Record<string, string>> = {
     'Buildings': 'the houses and who owns them',
   },
   insurance: {
-    'Policies': 'one line = one policy of a client. In force = not Cancelled. Went up = premium against last_year, in percent ROUND((premium - last_year) * 100.0 / last_year, 0). covers = how much it covers',
-    'Prices from carriers': 'what other carriers want for a policy that renews. Cheaper = a_year below the premium in policies',
+    'Policies': 'one line = one policy of a client. In force = not Cancelled. A car and no house = SELECT DISTINCT client FROM policies WHERE line = \'Auto\' AND stands_at <> \'Cancelled\' AND client NOT IN (SELECT client FROM policies WHERE line = \'Home\' AND stands_at <> \'Cancelled\'). Went up = premium against last_year, in percent ROUND((premium - last_year) * 100.0 / last_year, 0). covers = how much it covers',
+    'Prices from carriers': 'what other carriers want for a policy that renews. Asked = that carrier didn\'t answer yet, he has no price: never say $0. Cheaper = Is here AND a_year below the premium in policies',
     'Claims': 'damage that was reported. Open = not Paid and not Not covered',
     'Certificates': 'a paper that shows somebody else that the client is insured. Open = New and Waits for the client. They ask for more than covers of that policy in policies (join them) = it can\'t go out like that, say so first',
     'Drivers': 'young drivers in a family. on_the_policy no = he drives and isn\'t insured',
@@ -54,7 +54,7 @@ const MEANS: Record<string, Record<string, string>> = {
   accounting: {
     'All returns': 'tax returns we do. Not filed = everything but Filed',
     'Papers': 'what each return needs. Missing = we still have to get it, Comes in January = nobody can send it yet',
-    'Letters to answer': 'letters from the tax offices. Open = Read it and Writing the answer. answer_by = the last day',
+    'Letters to answer': 'letters from the tax offices. Open = Read it and Writing the answer. answer_by = the last day. What\'s due first = the open letter with the nearest answer_by, then payments, then the returns, and is the one who has it away that day (who_is_away)?',
     'Payments in the year': 'what clients have to pay by a day. Not told yet = the client doesn\'t know',
     'Monthly books': 'the books we do every month. we_wait_for = what\'s missing',
     'Who is away': 'days off of our people',
@@ -62,9 +62,9 @@ const MEANS: Record<string, Record<string, string>> = {
   'medical-dental': {
     'Visits': 'the day in the chairs. Can\'t come = that hour is open. his_part = what he pays himself',
     'Wants to come sooner': 'who takes a time that opens up, can_come says when it suits them. Who could take a certain time = the ones whose can_come fits it, leave out the ones it doesn\'t suit. Got a time = settled',
-    'What the doctor wrote': 'work the doctor planned. Nobody booked it = Plan is out and Said yes. His part = price minus insurance_pays_about',
+    'What the doctor wrote': 'work the doctor planned. Nobody booked it = Plan is out and Said yes. How much is out = SUM(price), like on his first page. His part = price minus insurance_pays_about',
     'Checkups': 'who is due to come again',
-    'Insurance of each one': 'what the plan still pays this year, gone after "until"',
+    'Insurance of each one': 'what the plan still pays this year, gone after "until". Whose insurance is lost: only the ones who have work open (in what_the_doctor_wrote Plan is out, or in checkups Overdue) and left_this_year over 0, biggest first',
     'From the lab': 'crowns and the like',
   },
   'real-estate': {

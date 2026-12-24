@@ -21,7 +21,7 @@ export function told(t: Pick<AskTalk, 'turns'> | undefined, s: State): Turned[] 
   });
 }
 export function toAnswer(x: Told): Answer {
-  const r = x.result, keep = r ? r.cols.map((_c, i) => i).filter((i) => r.rows.some((y) => y.cells[i] !== null && y.cells[i] !== '')).slice(0, 6) : [], num = (k: Kind) => k === 'money' || k === 'number', t = x.table;
+  const r = x.result, full = r ? r.cols.map((_c, i) => i).filter((i) => r.rows.some((y) => y.cells[i] !== null && y.cells[i] !== '')) : [], own = r && r.rows.length > 2 ? full.filter((i) => r.rows.some((y) => y.cells[i] !== r.rows[0].cells[i])) : full, /* what's the same on every line says nothing */ keep = (own.length ? own : full).slice(0, 6), num = (k: Kind) => k === 'money' || k === 'number', t = x.table;
   return { topic: 'looked', say: x.say, lines: x.points.length ? x.points : undefined, next: x.next, ...(r && keep.length && (r.rows.length > 1 || keep.length > 1) ? { table: { head: keep.map((i) => up(r.cols[i].name)), right: keep.map((i, n) => (num(r.cols[i].kind) ? n : -1)).filter((n) => n >= 0), rows: r.rows.map((y) => ({ id: y.id, go: y.go, cells: keep.map((i) => cell(y.cells[i], r.cols[i].kind)) })) } } : {}), ...(t?.path ? { open: { label: `Open ${t.name.toLowerCase() === t.name ? t.name : t.name}`, path: t.path } } : {}) };
 }
 /** A call rings right away, and what only looks needs no yes. The rest asks first, the way he set it. */
