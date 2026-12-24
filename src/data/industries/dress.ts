@@ -11,7 +11,7 @@ import { addDays, at, DAY, dayEnd, HOUR, MIN, startOfDay, weekday } from '../hou
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
-import { P, whenFrom, type KitChat, type KitList, type KitRule, type Line } from './kit';
+import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -40,7 +40,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const companies: Company[] = k.companies.map(([name, industry], i) => ({ ...(d.companies[i] ?? d.companies[0]), id: `co_${i + 1}`, name, industry, website: `https://${name.toLowerCase().replace(/[^a-z]+/g, '')}.example.com`, phone: `(845) 555-02${10 + i}`, contactIds: [] }));
   const firms = new Map(companies.map((c) => [c.name, c])), kind = new Map<string, string>();
   const contacts = d.contacts.map((c) => {
-    const [role, firm, fields, tags, note] = k.people[c.firstName] ?? [k.roles[0]], co = firm ? firms.get(firm) : undefined; kind.set(c.id, role); co?.contactIds.push(c.id);
+    const [role, firm, fields, tags, note] = whoIs(k, c.firstName), co = firm ? firms.get(firm) : undefined; kind.set(c.id, role); co?.contactIds.push(c.id);
     const fresh = !!tags?.includes('new'), was = +new Date(c.createdAt), made = fresh ? back(P(c.firstName) % 6, P(c.firstName)) : was > now - 45 * DAY ? was - (90 + (P(c.firstName) % 7) * 41) * DAY : was, chat = (plan.chats as KitChat[]).find((x) => x.who === c.firstName);
     return { ...c, dnd: !!tags?.includes('no texts'), createdAt: iso(weekday(made)), lastActivityAt: iso(chat?.ago !== undefined ? hours(chat.ago) : Math.max(weekday(made), Math.min(now - HOUR, +new Date(c.lastActivityAt)))), companyId: co?.id, tags: Array.from(new Set([role.toLowerCase(), ...(tags ?? [])])), customFields: { ...(k.roles.length > 1 ? { Kind: role } : {}), ...(fields ?? {}) }, notes: note ? [{ id: `note_${c.id}`, body: note, at: iso(back(6 + (P(c.firstName) % 40), P(c.firstName))), by: user(1) }] : [] };
   });
