@@ -1,7 +1,8 @@
 /* Design B: one soft light over the whole glass, no line, no frame. The page floats in it like a screen. */
-html.tl.tl-room { background: radial-gradient(120% 42% at 50% 74%, #e6dcff 0, #efe9ff 38%, #f8f6ff 70%, #fff 100%) #fff; }
+html.tl.tl-room { background: #fff; }
+html.tl.tl-room::before { content: ''; position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: -1; background: radial-gradient(1000px 860px at 50% 68%, #d9caff 0, #e6dcff 34%, #f3eeff 66%, #fff 100%); }
 html.tl.tl.tl-room body { border-radius: 22px; box-shadow: 0 0 0 1px rgb(60 30 120 / .07), 0 60px 110px -40px rgb(70 30 150 / .34), 0 14px 36px -8px rgb(70 30 150 / .14); transition: box-shadow .8s ease; }
-html.tl.tl.tl-room.tl-lit body { box-shadow: 0 0 0 5px rgb(140 38 242 / .62), 0 0 110px 14px rgb(140 38 242 / .34), 0 60px 120px -40px rgb(70 30 150 / .4); }
+html.tl.tl.tl-room.tl-lit body { box-shadow: 0 0 0 3px rgb(140 38 242 / .38), 0 0 90px 22px rgb(140 38 242 / .4), 0 60px 120px -40px rgb(70 30 150 / .4); }
 html.tl-room.tl-own [data-tour="close.page"] > main { zoom: 1.5; }
 .tb-credit { background: linear-gradient(92deg, #a01ff0 0, #7b45e6 52%, #5d8fdc 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #tl .tb-soft { height: 72px; padding: 0 34px; border-radius: 999px; background: rgb(255 255 255 / .78); color: #3a2466; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.012em; white-space: nowrap; box-shadow: 0 8px 26px -8px rgb(80 40 160 / .22); }
@@ -9,7 +10,10 @@ html.tl-room.tl-own [data-tour="close.page"] > main { zoom: 1.5; }
 #tl .tb-main { background: rgb(140 38 242); color: #fff; box-shadow: 0 12px 30px -10px rgb(140 38 242 / .6); }
 #tl .tb-main:active { background: rgb(118 24 212); }
 #tl .tb-more { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; color: #7a6a9c; }
-.tb-orb { margin-top: 6px; margin-bottom: -10px; }
+.tb-orb { margin-top: -30px; margin-bottom: -46px; }
+/* a touchscreen draws no bars to scroll with */
+html.tl-room body ::-webkit-scrollbar { width: 0; height: 0; }
+html.tl-room body * { scrollbar-width: none; }
 /* The names glide by, and fade away at both edges. */
 #tl .tb-glide { display: flex; width: max-content; animation: tb-glide 64s linear infinite; }
 #tl .tb-glide.tb-back { animation-direction: reverse; animation-duration: 76s; }

@@ -65,7 +65,7 @@ export function Room({ open }: { open: boolean }) {
 
     <section aria-label="Talk" aria-live="polite" style={{ left: 0, top: ROOM.low, width: 1080, height: 1920 - ROOM.low }} className="flex flex-col items-center">
       {to ? <div className="tb-keys mt-6 w-full"><p className="mb-5 h-[52px] text-center text-[40px] font-semibold leading-[52px] tracking-[-0.02em]">{words}<span className="tl-caret" /></p><Keys /></div> : <>
-        <div data-ai className="tb-orb"><Voice size={300} /></div>
+        <div data-ai className="tb-orb"><Voice size={360} /></div>
         <h2 key={sentence} data-ai className={cx('tl-in mx-14 text-center font-semibold tracking-[-0.03em]', names ? 'text-[84px] leading-[92px]' : sentence.length > 64 ? 'line-clamp-3 text-[46px] leading-[54px]' : 'line-clamp-2 text-[62px] leading-[70px]')} style={{ textWrap: 'balance' }}>{sentence}</h2>
         {names ? <div className="mt-5 w-full"><Names list={TEMPLATES.filter((_, i) => i % 2 === 0)} /><Names list={TEMPLATES.filter((_, i) => i % 2 === 1)} back /></div>
           : <div className="mt-8 flex h-[72px] items-center gap-4">{signs ? null : more ? <>{steps.back && <Soft x="One step back" go={close(stepBack)} />}{steps.again && <Soft x="Show again" go={close(showAgain)} />}<Soft x="Type" go={close(() => { if (plays) void Show.stop(); set({ to: 'ai', words: '' }); })} /><Soft x="Another business" go={close(() => useTall.setState({ wall: true }))} /><Soft x="Start over" go={close(() => startOver(() => { a.t?.next(); useTall.setState({ wall: true, talked: false }); }))} /></>
