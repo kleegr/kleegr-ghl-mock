@@ -39,9 +39,10 @@ export function openDoor(): void { useBooth.setState({ door: true }); }
 
 /** Once, from main.tsx, before the page is drawn. */
 export function lock(): void {
-  const on = (n: string, f: (e: never) => void) => addEventListener(n, ((e: Event) => { if (booth()) f(e as never); }) as EventListener, { capture: true, passive: false });
+  // on the /check page our own people are at work: nothing is locked there
+  const on = (n: string, f: (e: never) => void) => addEventListener(n, ((e: Event) => { if (booth() && !document.documentElement.classList.contains('kl-check')) f(e as never); }) as EventListener, { capture: true, passive: n !== 'wheel' && n !== 'dragover' && n !== 'drop' && n !== 'contextmenu' && n !== 'dragstart' && n !== 'keydown' && n !== 'click' });
   // full screen wants a real press: a finger counts when it goes up, a mouse when it goes down
-  const press = (e: Event) => { if (!e.isTrusted || document.documentElement.classList.contains('kl-check')) return; void goFull(); void stayAwake(); }; on('pointerup', press); on('mousedown', press); on('keydown', press);
+  const press = (e: Event) => { if (!e.isTrusted) return; void goFull(); void stayAwake(); }; for (const n of ['pointerup', 'touchend', 'mousedown', 'click', 'keydown']) on(n, press);
   on('pointerdown', (e: PointerEvent) => { letGo(); if (e.isTrusted && onLogo(e)) { from = { x: e.clientX, y: e.clientY }; held = setTimeout(openDoor, HOLD); } }); on('pointerup', letGo); on('pointercancel', letGo); on('pointermove', (e: PointerEvent) => { if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 40) letGo(); });
   on('contextmenu', (e: Event) => e.preventDefault()); on('dragstart', (e: Event) => { if (!(e.target instanceof Element) || !e.target.closest('[draggable="true"]')) e.preventDefault(); });
   on('wheel', (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); }); on('keydown', (e: KeyboardEvent) => { if (badKey(e)) e.preventDefault(); }); // two fingers: touch-action in booth.css
