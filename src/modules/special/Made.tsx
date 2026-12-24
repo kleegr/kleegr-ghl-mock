@@ -45,7 +45,7 @@ function Line({ c, open, bad, pick }: { c: Card; open: boolean; bad?: boolean; p
       {c.people && <span className="flex min-w-0 flex-[2] basis-56 flex-wrap gap-x-1 gap-y-2">{c.people.map((p, i) => <Spot key={p.id ?? i} name={p.name} state={p.state ?? (p.name ? 'yes' : 'open')} bad={p.bad} />)}</span>}
       {c.dots && <Dots l={c.dots} />}
       {c.facts?.map(([k, v]) => <span key={k} className="hidden w-[104px] shrink-0 2xl:block"><span className="block truncate text-xs text-ink-subtle">{k}</span><span className="block truncate text-13 font-medium text-ink-strong">{v}</span></span>)}
-      {c.dots ? (c.sum || c.tag) && <span className="flex shrink-0 flex-col items-end gap-1">{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span> : <>
+      {c.dots ? (c.sum || c.tag) && <span className="flex min-w-[108px] shrink-0 flex-col items-end gap-1">{c.sum && <span className="text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}{c.tag && <Label tag={c.tag} />}</span> : <>
         {c.sum && <span className="min-w-[64px] shrink-0 text-right text-sm font-semibold tabular-nums text-ink">{c.sum}</span>}
         {c.tag && <span className="flex shrink-0 justify-end xl:min-w-[104px]"><Label tag={c.tag} /></span>}
       </>}

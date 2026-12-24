@@ -193,6 +193,7 @@ const below = (d: Rows): Part[] => {
   const out = d.data.estimates.filter((e) => e.status === 'sent').sort((a, b) => +new Date(a.issuedAt) - +new Date(b.issuedAt)), ago = (v: unknown) => -d.day(v as string);
   return [
     { head: 'Prices nobody answered', none: 'Everybody answered.', rows: out.map((e) => ({ id: e.id, who: e.contactId, title: d.name(e.contactId), under: `${money(e.total)}, ${ago(e.issuedAt)} days ago`, bad: ago(e.issuedAt) > 9, press: [{ label: 'Ask again', say: 'The text is out', does: [{ text: 'Hi {first}, just checking on the price I sent you. You can say yes right on it, or ask me anything. Motty', to: e.contactId }] }] })) },
+    { head: 'Small things they told me once', none: 'Nothing open.', rows: d.rows("While I'm there").filter((r) => r['Stands at'] === 'Open').slice(0, 6).map((r) => ({ id: r.id, who: String(r.Customer), title: String(r.What), under: `${d.name(r.Customer)}, about ${money(Number(r.About))}` })) },
     { head: 'Who has my tools', none: 'Everything is in the van.', rows: d.rows('Who has my tools').filter((r) => !r['Is back']).map((r) => ({ id: r.id, who: String(r['Who has it']), title: String(r.Tool), under: `${d.first(r['Who has it'])}, ${ago(r.Since)} days`, press: [{ label: 'Ask', say: 'The text is out', does: [{ text: `Hi {first}, my ${String(r.Tool).toLowerCase()} is still with you. Can I pick it up this week? Motty`, to: String(r['Who has it']) }] }, { label: 'Back', say: 'Good', does: [{ set: { 'Is back': true }, in: 'Who has my tools', row: r.id }] }] })) },
   ];
 };
