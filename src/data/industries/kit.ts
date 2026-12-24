@@ -95,7 +95,7 @@ export type Do =
   | { sign: string; body: string; to: Value; value?: number; text: string; then?: Do[] }
   | { bill: string; lines: Line[]; to: Value; text: string; /** Takes the place of the open bills he has: one bill with everything. */ instead?: boolean; then?: Do[] }
   | { price: string; lines: Line[]; to: Value; text: string }
-  | { book: string; to: Value; calendar: number; at: number; minutes: number }
+  | { book: string; to: Value; calendar: number; at: number; minutes: number; /** First name of the one who goes. */ who?: string }
   | { task: string; about?: Value; day?: number; /** First name of somebody of the staff: it's on his list, and he hears it in the group. */ who?: string }
   /** His card goes to the step with that name, on whichever board has it. */
   | { stage: string; of: Value }
@@ -162,6 +162,10 @@ export const whoIs = (k: Kit, first: First): Who => k.people[first] ?? (k.others
 export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[whoIs(k, first)[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
 /** The next day at that hour that isn't Friday after noon or Saturday. `ahead` 1: not before tomorrow. */
 export const nextAt = (hour: number, ahead = 1): number => { for (let i = ahead; i < ahead + 7; i++) { const x = new Date(); x.setDate(x.getDate() + i); x.setHours(hour, 0, 0, 0); if (x.getDay() !== 6 && !(x.getDay() === 5 && hour > 12) && +x > Date.now()) return +x; } return Date.now() + DAY; };
+/** Somebody goes now: in an hour, on the next half hour, up to six. Later than that, or on Friday after noon, the next morning. */
+export const soonest = (): number => { const t = Math.ceil((Date.now() + 60 * 60_000) / 18e5) * 18e5, d = new Date(t), late = d.getHours() + d.getMinutes() / 60; return d.getDay() === 6 || (d.getDay() === 5 && late > 12) || late > 18 || startOfDay(t) !== startOfDay(Date.now()) ? nextAt(9) : t; };
+/** "11:30", "9". */
+export const clockOf = (t: number): string => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
 /** "tomorrow" or "Sunday". */
 export const dayName = (t: number): string => { const n = Math.round((startOfDay(t) - startOfDay(Date.now())) / DAY); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : new Date(t).toLocaleDateString('en-US', { weekday: 'long' }); };
 export const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -173,7 +177,7 @@ export interface Rows { /** "January 11", and the year when it's far. */ date: (
 export function rowsOf(data: Rows['data'], now = Date.now()): Rows {
   const who = (id: Value) => data.contacts.find((c) => c.id === id), t = whenFrom(now), day = (v: Value) => Math.round((startOfDay(+new Date(String(v))) - startOfDay(now)) / DAY);
   return {
-    data, day, say: (v) => t.say(day(v)), date: (v) => t.say(day(v)).split(', ').slice(1).join(', '),
+    data, day, say: (v) => t.say(day(v)), date: (v) => (Math.abs(day(v)) > 200 ? new Date(startOfDay(Date.now()) + day(v) * DAY + DAY / 2).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : t.say(day(v)).split(', ').slice(1).join(', ')),
     rows: (many) => { const l = data.lists.find((x) => x.many.toLowerCase() === many.toLowerCase()); return (l?.rows ?? []).map((r) => ({ ...Object.fromEntries(l!.fields.map((f) => [f.name, r.values[f.id] ?? ''])), id: r.id })) as Row[]; },
     name: (id) => { const c = who(id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; }, first: (id) => who(id)?.firstName ?? '',
   };
