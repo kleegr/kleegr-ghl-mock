@@ -9,10 +9,11 @@ import { Phone } from './Phone';
 import { askMany, be, busy, guest, start, useLive } from './live';
 import { startStatuses } from './status';
 import { people } from './think';
+import { openIndustry } from '@/store/industry';
 
 const CSS = `#root{box-sizing:border-box;padding-right:var(--kl-right,0px);padding-bottom:var(--kl-below,0px);transition:padding .25s ease-out;background:#eef1f5}@keyframes kl-bar{from{width:0}to{width:100%}}@keyframes kl-buzz{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-.4deg)}40%{transform:translateX(2px) rotate(.4deg)}60%{transform:translateX(-1px)}80%{transform:translateX(1px)}}.kl-buzz{animation:kl-buzz .32s linear}@keyframes kl-ring{0%{box-shadow:0 0 0 0 rgb(23 163 74/.45)}100%{box-shadow:0 0 0 18px rgb(23 163 74/0)}}.kl-ring{animation:kl-ring 1.2s ease-out infinite}.kl-draw{stroke-dasharray:640;stroke-dashoffset:640;animation:kl-draw .9s ease-out forwards}@keyframes kl-draw{to{stroke-dashoffset:0}}`;
 // The page build is the one we try things on.
-if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people } });
+if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrPeople: { useLive, useCall, askMany, be, guest, callIn, callOut, start, startStatuses, people, openIndustry } });
 
 /** How big the page is right now. The assistant beside it or below it takes a part of the screen, so the window's own size says nothing. */
 function usePage() {
@@ -36,7 +37,7 @@ function spot(W: number, H: number, w: number, h: number, edge: number): { right
  */
 export function People() {
   const phone = useLive((s) => s.phone), mine = useLive((s) => s.mine), small = useLive((s) => s.small), stage = useLive((s) => s.stage), crowd = useLive((s) => (s.stage ? null : s.crowd)), dialer = useStore((s) => s.dialerOpen), panel = useLive((s) => s.beside), typing = useLive((s) => s.typing), sheet = useLive((s) => s.sheet), call = useCall((s) => s.call), who = useStore((s) => s.contacts.find((c) => c.id === phone?.contactId));
-  const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 });
+  const { W, H } = usePage(), box = useRef<HTMLDivElement>(null), over = useRef(false), called = useRef(-1), [high, setHigh] = useState(0), [at, setAt] = useState({ right: 12, over: 0 });
   useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
   const out = !!phone && !!who && !small && !stage, tall = H > W * 1.2 && H > 1100, edge = Math.max(panel, dialer && !tall ? 336 : 0), room = out && !crowd && !tall && !edge && W >= 1410;
   const size = tall ? Math.min(1.2, (0.5 * H - 64) / 620) : room ? 1 : Math.min(1, W < 1300 ? 0.86 : 1), w = Math.round(306 * size), below = tall && !stage && (!!crowd || out || !!call);
@@ -45,7 +46,7 @@ export function People() {
   useLayoutEffect(() => { const r = document.getElementById('root'); if (!r) return; r.style.setProperty('--kl-right', room ? `${w + 32}px` : '0px'); r.style.setProperty('--kl-below', below && high ? `${high + 24}px` : '0px'); }, [room, w, below, high]);
   useLayoutEffect(() => { if (out && !crowd && !tall && !room) setAt(spot(W, H, w + (call ? 340 : 0), 620 * size + 40, edge && edge + w + (call ? 340 : 0) + 24 < W ? edge + 12 : 12)); }, [out, !crowd, tall, room, W, H, edge, !call, phone?.n]);
   // read, and nothing more is coming: it steps aside
-  const wait = tall || room ? 20_000 : at.over ? 5000 : 12_000;
+  if (call && phone) called.current = phone.n; const wait = called.current === phone?.n ? 3500 : tall || room ? 20_000 : at.over ? 5000 : 12_000;
   useEffect(() => { if (!phone || mine || small || call || crowd || stage) return; let t = setTimeout(function look() { if (over.current || busy(phone.contactId)) t = setTimeout(look, 1500); else useLive.getState().fold(true); }, wait); return () => clearTimeout(t); }, [phone, mine, small, call, crowd, stage, typing, sheet, wait]);
   const name = who ? `${who.firstName} ${who.lastName}`.trim() : '', wrap = below ? { left: 0, right: panel, bottom: 12, justifyContent: 'center' } : room ? { right: 16, bottom: 0, top: 0, alignItems: 'center' } : { right: out ? at.right : edge + 12, bottom: 12 };
   return (
