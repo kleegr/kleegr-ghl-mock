@@ -1,0 +1,88 @@
+/**
+ * Everything that plays by itself: boxes that come one after the other, a test with one customer, a week going by.
+ * It lives outside of the page, so a press by hand and the talking assistant drive the same thing, and it goes on when another page is opened.
+ * What really happens (messages, tasks, runs) stands in the store. Here is only what's being shown.
+ */
+import { create } from 'zustand';
+import type { Where } from '@/store/automations';
+import { useStore } from '@/store/useStore';
+import type { ID, Step } from '@/types';
+import type { Remark } from './understand';
+
+export interface Trial {
+  workflowId: ID; contactId: ID; runId: ID;
+  /** What came out at each box. */
+  done: Record<ID, string>;
+  /** The box that's at work or waits. */
+  now: ID | null;
+  state: 'going' | 'waits' | 'over';
+  /** Messages with this customer that were there before. */
+  had: Set<ID>;
+}
+interface Play {
+  /** The automation that's open in the builder. */
+  open: ID | null;
+  /** The box to look at: the ground moves there. */
+  eye: { id: ID; n: number } | null;
+  /** Boxes are being put in one after the other. */
+  building: boolean;
+  /** What wasn't understood in a sentence, for this automation. */
+  remarks: { id: ID; list: Remark[]; said: string } | null;
+  trial: Trial | null;
+}
+export const usePlay = create<Play>(() => ({ open: null, eye: null, building: false, remarks: null, trial: null }));
+const store = () => useStore.getState(), set = usePlay.setState;
+export const rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+let looks = 0;
+export const lookAt = (id: ID) => set({ eye: { id, n: ++looks } });
+/** The small messages in the corner would cover what's being shown. */
+export const hush = () => { if (store().toasts.length) useStore.setState({ toasts: [] }); };
+
+/** Puts the steps in one after the other, so he can follow with his eyes. */
+export async function buildSlowly(workflowId: ID, steps: Step[], pace = 480, signal?: AbortSignal) {
+  set({ building: true });
+  const put = async (list: Step[], inside?: Where) => {
+    let after: ID | undefined;
+    for (const s of list) {
+      if (signal?.aborted || !store().workflows.some((w) => w.id === workflowId)) return;
+      const x = store().addStep(workflowId, { ...s, id: s.id, yes: s.kind === 'if' ? [] : undefined, no: s.kind === 'if' ? [] : undefined }, after ? { after } : inside ?? {}); after = x.id; lookAt(x.id); await rest(pace);
+      if (s.kind === 'if') { await put(s.yes ?? [], { inside: x.id, branch: 'yes', first: true }); await put(s.no ?? [], { inside: x.id, branch: 'no', first: true }); }
+    }
+  };
+  try { await put(steps); } finally { set({ building: false }); }
+}
+
+/* ── a test with one customer ─────────────────────────────────────────── */
+let turn = 0;
+const runOf = (t: Trial | null) => (t ? store().runs.find((r) => r.id === t.runId) : undefined);
+const patch = (p: Partial<Trial>) => { const t = usePlay.getState().trial; if (t) set({ trial: { ...t, ...p } }); };
+
+/** Does step after step, at a pace somebody can follow, until it has to wait or is over. */
+async function goOn(mine: number, pace: number) {
+  for (let i = 0; i < 80; i++) {
+    const t = usePlay.getState().trial, r = runOf(t); if (mine !== turn || !t) return;
+    if (!r || r.endedAt) { patch({ state: 'over', now: null }); hush(); return; }
+    const step = r.left[0]; if (step) { patch({ state: 'going', now: step.id }); lookAt(step.id); await rest(pace); if (mine !== turn) return; }
+    const before = r.log.length; store().stepRun(r.id); hush();
+    const after = runOf(t), news = after?.log.slice(before) ?? [];
+    if (step) patch({ done: { ...usePlay.getState().trial!.done, [step.id]: step.kind === 'stop' ? 'Stopped' : news[news.length - 1]?.did ?? '' } });
+    if (after && !after.endedAt && after.at > Date.now()) { patch({ state: 'waits' }); return; }
+  }
+}
+export async function startTrial(workflowId: ID, contactId: ID, pace = 700) {
+  endTrial(); const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true }); if (!run) return;
+  set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); await goOn(mine, pace);
+}
+/** Lets the time go by until it goes on. */
+export async function jump(pace = 700) { const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || t.state !== 'waits') return; if (r.at > Date.now()) store().goAhead(r.at); await goOn(++turn, pace); }
+/** The customer answers. */
+export async function answer(words: string, pace = 700) {
+  const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || !words.trim()) return; const waits = r.waitsForReply && r.left[0]?.id;
+  store().hear(t.contactId, words); hush(); if (waits) patch({ done: { ...t.done, [waits]: 'Answered' } });
+  if (t.state === 'waits' && (runOf(t)?.endedAt || (runOf(t)?.at ?? 0) <= Date.now())) await goOn(++turn, pace);
+}
+/** Closes the test. When the clock was moved for it, it goes back, and only the run stays in the history. */
+export function endTrial() { const t = usePlay.getState().trial; turn++; if (!t) return; store().letGo(); store().backToNow([t.runId]); set({ trial: null }); }
+
+/** Another business or a new start: nothing goes on playing. */
+useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision) { turn++; set({ trial: null, building: false, remarks: null, eye: null }); } });

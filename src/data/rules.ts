@@ -16,7 +16,7 @@ export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: 
   { kind: 'appointment.done', label: 'Appointment done', group: 'Calendar', says: /(after|when) (the |an |his |every )?(appointment|visit|fitting|meeting)( is (over|done|finished))?|was here/i },
   { kind: 'appointment.booked', label: 'Appointment booked', group: 'Calendar', says: /book(s|ed)?\b|makes? an appointment|appointment is made/i },
   { kind: 'visit.status', label: 'Field service visit', group: 'Field service', beta: true, says: /on (the|his|my|our) way|worker (leaves|arrives)|visit (is )?(done|finished|starts)/i },
-  { kind: 'job.status', label: 'Field service job', group: 'Field service', beta: true, says: /job (is )?(done|finished|closed|ready)|finish(es|ed) (the |a )?(job|work)/i },
+  { kind: 'job.status', label: 'Field service job', group: 'Field service', beta: true, says: /job (is )?(done|finished|closed|ready)|after (every|each|the|a|an) job\b|finish(es|ed) (the |a )?(job|work)/i },
   { kind: 'request.created', label: 'Field service request', group: 'Field service', beta: true, says: /request (comes|came) in|new request/i },
   { kind: 'invoice.overdue', label: 'Invoice overdue', group: 'Money', says: /(not|isn'?t|didn'?t|doesn'?t|hasn'?t|don'?t|hasn'?t been) (pay|paid)|overdue|late (bill|invoice|payment)|unpaid|owes?/i },
   { kind: 'invoice.paid', label: 'Invoice paid', group: 'Money', says: /pays?\b|paid|payment comes|money comes/i },
@@ -60,12 +60,22 @@ export const spell = (m: number) => (m % 10080 === 0 && m >= 10080 ? `${m / 1008
 export function triggerFromWords(words: string): Trigger {
   const t = TRIGGERS.find((x) => x.says.test(words)) ?? TRIGGERS[TRIGGERS.length - 1];
   const m = minutesIn(words);
+  const only = t.kind === 'tag.added' ? words.match(/tag(?:ged)?\s+(?:as |with |called )?["“]([^"”]+)["”]/i)?.[1] ?? words.match(/tag(?:ged)?\s+(?:as|with|called)\s+(\w+)/i)?.[1] : t.kind === 'visit.status' ? (/way|leaves/i.test(words) ? 'onway' : /arrive|start/i.test(words) ? 'checkedin' : 'completed') : t.kind === 'review.received' ? words.match(/\b([1-5])[\s-]*stars?/i)?.[1] : undefined;
   const stage = t.kind === 'deal.stage' ? words.match(/(?:to|at|reaches|column|step|stage)\s+["“]?([^"”,.]+)["”]?\s*$/i)?.[1]?.trim() : undefined;
-  return { id: id('trg'), kind: t.kind, label: words.trim() || t.label, ...(stage ? { only: stage } : {}), ...(t.kind === 'appointment.before' ? { minutes: m ?? 1440 } : t.kind === 'invoice.overdue' ? { minutes: m ?? 0 } : t.kind === 'deal.still' ? { minutes: m ?? 10080 } : t.kind === 'list.date' ? { minutes: m ?? 43200 } : {}) };
+  return { id: id('trg'), kind: t.kind, label: words.trim() || t.label, ...(stage ?? only ? { only: stage ?? only } : {}), ...(t.kind === 'appointment.before' ? { minutes: m ?? 1440 } : t.kind === 'invoice.overdue' ? { minutes: m ?? 0 } : t.kind === 'deal.still' ? { minutes: m ?? 10080 } : t.kind === 'list.date' ? { minutes: m ?? 43200 } : {}) };
 }
 
 const quoted = (s: string) => s.match(/["“]([^"”]+)["”]/)?.[1] ?? s.match(/:\s*(.+)$/)?.[1]?.trim();
 const cut = (s: string) => s.replace(/^(then|and|and then|after that)\b[\s,]*/i, '').trim();
+
+const DO = "wait|text|send|write|e-?mail|whats ?app|tell|notify|tag|call|ask|move|make|give|stop|open|remind|put|start|take|let|say|book|print|post|order|invoice|bill";
+/** "he didn't answer, call him" and "he didn't answer call him": what has to be true, and what happens then. */
+export function cutCondition(body: string): [test: string, then: string] {
+  const m = body.match(/,\s*(?:then\s+)?|\s+then\s+/i); if (m) return [body.slice(0, m.index).trim(), body.slice(m.index! + m[0].length).trim()];
+  const words = body.trim().split(/\s+/), verb = new RegExp(`^(${DO})$`, 'i');
+  for (let i = 1; i < words.length - 1; i++) if (verb.test(words[i]) && !/(n'?t|^not|^to|^he|^she|^they|^we|^i|^you|^a|^the)$/i.test(words[i - 1])) return [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+  return [body.trim(), ''];
+}
 
 /** One line of words, one step. */
 export function stepFromWords(line: string): Step {
@@ -73,18 +83,20 @@ export function stepFromWords(line: string): Step {
   const make = (kind: StepKind, rest: Partial<Step> = {}): Step => ({ id: id('st'), kind, label: STEP_LABEL[kind], ...rest });
   const cond = low.match(/^(?:only )?(if|unless|when|not when|not if)\b(.*)/);
   if (cond) {
-    const neg = /^(unless|not)/.test(cond[1]), body = cond[2], [test, ...then] = body.split(/,\s*|\bthen\b/), rest = then.join(', ').trim();
+    const neg = /^(unless|not)/.test(cond[1]), body = w.slice(w.length - cond[2].length), [testWords, rest] = cutCondition(body), test = testWords.toLowerCase(), named = quoted(testWords);
     const not = /\b(no|not|didn'?t|doesn'?t|hasn'?t|don'?t|isn'?t|nobody)\b/.test(test) !== neg;
-    const t: Step['test'] = /answer|repl|wrote|write|respon/.test(test) ? { of: 'answered', not } : /pa(id|y|ys)\b/.test(test) ? { of: 'paid', not } : /tag/.test(test) ? { of: 'tag', value: said ?? test.replace(/.*tag(ged)?\s*(as|with)?/, '').trim(), not } : /says?|asks?/.test(test) ? { of: 'says', value: said ?? test.replace(/.*(says?|asks?)\s*(about|for)?/, '').trim(), not } : /from (google|facebook|instagram|website|referral)/.test(test) ? { of: 'source', value: test.match(/from (\w+)/)?.[1], not } : { of: 'custom', value: test.replace(/^\s*(he|she|it|they)('s| is| are)?\s*/, '').trim(), not };
-    return make('if', { label: w[0].toUpperCase() + w.slice(1).split(',')[0], test: t, yes: rest ? [stepFromWords(rest)] : [], no: [] });
+    const t: Step['test'] = /answer|repl|wrote|write|respon/.test(test) ? { of: 'answered', not } : /pa(id|y|ys)\b/.test(test) ? { of: 'paid', not } : /tag/.test(test) ? { of: 'tag', value: named ?? test.replace(/.*tag(ged)?\s*(as|with)?/, '').trim(), not } : /says?|asks?/.test(test) ? { of: 'says', value: named ?? test.replace(/.*(says?|asks?)\s*(about|for)?/, '').trim(), not } : /from (google|facebook|instagram|website|referral)/.test(test) ? { of: 'source', value: test.match(/from (\w+)/)?.[1], not } : { of: 'custom', value: test.replace(/^\s*(he|she|it|they)('s| is| are)?\s*/, '').trim(), not };
+    // "not when it's family" alone means: then nothing happens
+    if (neg && !rest) return make('if', { label: `If ${testWords.trim()}`, test: { ...t, not: !not }, yes: [make('stop')], no: [] });
+    return make('if', { label: w[0].toUpperCase() + w.slice(1, w.length - body.length).trimEnd() + (body.startsWith(' ') ? '' : ' ') + ` ${testWords.trim()}`.replace(/^\s+/, ' '), test: t, yes: rest ? [stepFromWords(rest)] : [], no: [] });
   }
   if (/^wait\b|^after\b|^give (him|her|them) (a|one|two|\d)/.test(low)) return /answer|repl/.test(low) ? make('wait.reply', { minutes: m ?? 1440 }) : make('wait', { minutes: m ?? 1440 });
   if (/^(stop|end|that'?s it|nothing)/.test(low)) return make('stop');
   const how = low.match(/^(?:send (?:him|her|them|the customer)? ?(?:a |an )?)?(text|sms|e-?mail|whats ?app)\b/); // how it goes out counts more than what it's about
   if (how) return make(/mail/.test(how[1]) ? 'email' : /whats/.test(how[1]) ? 'whatsapp' : 'sms', { text: said ?? words(w) });
   if (/review/.test(low)) return make('review', { text: said });
-  if (/\btag\b/.test(low)) return make(/take|remove|off/.test(low) ? 'untag' : 'tag', { text: said ?? low.replace(/.*tag(ged)?\s*(it|him|her|them)?\s*(as|with)?/, '').trim() });
-  if (/(tell|let|notify|remind|alert)\b(?! (the )?(customer|him|her|them)\b)/.test(low) && !/^text/.test(low)) return make('notify', { text: said ?? w });
+  if (/\btag\b/.test(low)) return make(/take|remove|off/.test(low) ? 'untag' : 'tag', { text: said ?? low.replace(/.*tag(ged)?\s*(it|him|her|them)?\s*(as|with|called|named)?/, '').trim() });
+  if (/(tell|let|notify|remind|alert)\b(?! (the )?(customer|him|her|them)\b)/.test(low) && !/^text/.test(low)) return make('notify', said ? { text: said, label: w.split(/[:"“]/)[0].trim() } : { text: w });
   if (/task|to.?do|call (him|her|them|the customer|back)|has to call|follow up by phone/.test(low)) return make('task', { text: said ?? w });
   if (/^give (it |the (chat|deal|job|customer) )?to |assign/.test(low)) return make('assign', { text: w.replace(/.*\bto\s+/i, '') });
   if (/move/.test(low)) return make('deal.move', { text: said ?? w.replace(/.*\bto\s+/i, '') });
@@ -102,27 +114,43 @@ export function stepFromWords(line: string): Step {
 }
 /** "text him that we're closed" gives "we're closed". */
 function words(w: string): string {
-  const t = w.replace(/^(send|text|write|email|e-mail|whatsapp|message|answer|tell|ask|remind)\s*(a|an|him|her|them|the customer|everybody|back)?\s*(a |an )?(text|email|message|whatsapp|reminder)?\s*(to (him|her|them|the customer))?\s*(that|saying|with|:)?\s*/i, '').trim();
+  const t = w.replace(/^(send|text|write|email|e-mail|whatsapp|message|answer|tell|ask|remind|say)\b\s*(to )?(a|an|him|her|them|the customer|everybody|back)?\s*(a |an )?(text|email|message|whatsapp|reminder)?\s*(to (him|her|them|the customer))?\s*(that|saying|with|:)?\s*/i, '').trim();
   return t ? t[0].toUpperCase() + t.slice(1) : 'Hi {first}, this is {business}. What can we do for you?';
 }
 
+/** One sentence in its pieces: "text him ..., wait 2 days and if he didn't answer call him". What stands in quotes stays in one piece. */
+export function partsOf(all: string): string[] {
+  const kept: string[] = [], bare = all.replace(/"[^"]*"|“[^”]*”/g, (q) => `\u0001${kept.push(q) - 1}\u0002`);
+  const pieces = /[;\n]/.test(bare) ? bare.split(/[;\n]+/) : bare.split(new RegExp([
+    '(?:,\\s*|\\s+)(?:and )?then\\s+(?!\\d)', `(?:,\\s*(?:and\\s+)?|\\.\\s+)(?=(?:if|unless|${DO})\\b(?!\\s+us\\b))`,
+    '\\s+and\\s+(?=(?:(?:tag|move|give|text|email|make|write|call)\\s+(?:him|her|them|it|the|a|an)|tell|notify|wait)\\b(?!\\s+us\\b))',
+    '\\s+(?:and\\s+)?(?=wait\\s+(?:an?|one|two|three|four|five|six|seven|ten|half|up to|for|\\d+)\\b)',
+    "\\s+(?:and\\s+)?(?=if\\s+(?:he|she|they|nobody|no one|the customer)\\s+(?:still\\s+)?(?:didn'?t|doesn'?t|hasn'?t|did|paid|pays|answers?|answered)\\b)",
+  ].join('|'), 'i'));
+  const clean = pieces.map((x) => x.replace(/^(and|then)\s+/i, '').trim()).filter(Boolean), out: string[] = [];
+  // "if he didn't answer" alone belongs to what comes after it
+  for (let i = 0; i < clean.length; i++) out.push(/^(only )?(if|unless)\b/i.test(clean[i]) && !cutCondition(clean[i].replace(/^(only )?(if|unless)\b/i, ''))[1] && clean[i + 1] ? `${clean[i]}, ${clean[++i]}` : clean[i]);
+  return out.map((x) => x.replace(/\u0001(\d+)\u0002/g, (_, n: string) => kept[Number(n)]));
+}
 /** "text him; wait 2 days; if no answer, call him" or one sentence with commas and "then". */
 export function stepsFromWords(all: string | string[]): Step[] {
-  const parts = Array.isArray(all) ? all : all.includes(';') || all.includes('\n') ? all.split(/[;\n]+/) : all.split(/(?:,\s*|\s+)(?:and )?then\s+|,\s*(?=(?:wait|text|send|email|tell|tag|call|ask|move|if|make|give|stop)\b)|\.\s+(?=[A-Z])/i);
-  const clean = parts.map((x) => x.trim()).filter(Boolean), out: string[] = [];
-  // "if he didn't answer" alone belongs to what comes after it
-  for (let i = 0; i < clean.length; i++) out.push(/^(?:and |then )?(only )?(if|unless)\b/i.test(clean[i]) && !/,|\bthen\b/i.test(clean[i]) && clean[i + 1] ? `${clean[i]}, ${clean[++i]}` : clean[i]);
+  const parts = Array.isArray(all) ? all.map((x) => x.trim()).filter(Boolean) : partsOf(all), out: string[] = [];
+  for (let i = 0; i < parts.length; i++) out.push(/^(?:and |then )?(only )?(if|unless)\b/i.test(parts[i]) && !/,|\bthen\b/i.test(parts[i]) && !cutCondition(parts[i].replace(/^(?:and |then )?(only )?(if|unless)\b/i, ''))[1] && parts[i + 1] ? `${parts[i]}, ${parts[++i]}` : parts[i]);
   return out.map(stepFromWords);
 }
+/** "When somebody calls and nobody picks up, text him ..." in two: what starts it, and what happens. */
+export function splitRule(s: string): { when: string; rest: string } {
+  const t = s.trim().replace(/[.!]+$/, ''), m = t.match(/^(?:(?:please|can you|could you|i want|make it so|make a rule)[\s,:]*)*(?:that )?(?:when(?:ever)?|if|every time|once|after|as soon as|before)\b/i);
+  if (m) { const i = t.search(/,|;|\bthen\b|\b(?=(text|send|write|email|tell|ask|call|remind|wait|tag|make|give|move|open)\s+(him|her|them|a|an|the|me|us|it|\d|two|for))/i), j = t.indexOf(',', m[0].length), at = j > 0 && (i < 0 || j <= i || i < m[0].length + 6) ? j : i; return at > 0 ? { when: t.slice(0, at).trim(), rest: t.slice(at).replace(/^[,;\s]*(then)?\s*/i, '') } : { when: t, rest: '' }; }
+  const day = t.match(/^((?:\w+\s+)?(?:\w+\s+)?(?:day|days|hours?|minutes?|weeks?) (?:before|after)\b.*?)(?:,\s*|\s+(?=(?:text|send|write|email|tell|ask|call|remind)\s))(.*)$/i); if (day) return { when: day[1], rest: day[2] };
+  const eve = t.match(/^(.*?)\s+((?:the |an? |one |two |\d+ )?(?:day|days|hours?|minutes?|weeks?) before\b.*)$/i); if (eve) return { when: eve[2][0].toUpperCase() + eve[2].slice(1), rest: eve[1] };
+  const k = t.match(/^(.*?)\s+(?:when(?:ever)?|if|every time|once|after)\s+(.*)$/i); return k ? { when: `When ${k[2]}`, rest: k[1] } : { when: t, rest: '' };
+}
+export const ruleName = (trigger: Trigger, steps: Step[]) => `${TRIGGERS.find((x) => x.kind === trigger.kind)!.label}, ${(steps.find((x) => !x.kind.startsWith('wait'))?.label ?? 'follow up').replace(/^Send an? /, '').replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase())}`;
 /** "When somebody calls and nobody picks up, text him ..., wait an hour, tell Rivky" */
 export function ruleFromSentence(s: string): { name: string; trigger: Trigger; steps: Step[] } {
-  const t = s.trim().replace(/[.!]+$/, ''), m = t.match(/^(?:(?:please|can you|could you|i want|make it so|make a rule)[\s,:]*)*(?:that )?(?:when(?:ever)?|if|every time|once|after|as soon as|before)\b/i);
-  let when = t, rest = '';
-  if (m) { const i = t.search(/,|;|\bthen\b|\b(?=(text|send|write|email|tell|ask|call|remind|wait|tag|make|give|move|open)\s+(him|her|them|a|an|the|me|us|it|\d|two|for))/i), j = t.indexOf(',', m[0].length); const at = j > 0 && (i < 0 || j <= i || i < m[0].length + 6) ? j : i; if (at > 0) { when = t.slice(0, at); rest = t.slice(at).replace(/^[,;\s]*(then)?\s*/i, ''); } }
-  else { const k = t.match(/^(.*?)\s+(?:when(?:ever)?|if|every time|once|after)\s+(.*)$/i); if (k) { rest = k[1]; when = `When ${k[2]}`; } }
-  const trigger = triggerFromWords(when), kind = TRIGGERS.find((x) => x.kind === trigger.kind)!;
-  const steps = stepsFromWords(rest || 'text him: Hi {first}, this is {business}. What can we do for you?');
-  return { name: `${kind.label}, ${(steps[0]?.label ?? 'follow up').replace(/^Send an? /, '').toLowerCase()}`, trigger, steps };
+  const { when, rest } = splitRule(s), trigger = triggerFromWords(when), steps = stepsFromWords(rest || ['text him']);
+  return { name: ruleName(trigger, steps), trigger, steps };
 }
 
 /** Every step, also the ones inside a yes or a no. */
