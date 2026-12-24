@@ -13,6 +13,8 @@ import { PartsLayer } from '@/parts/Layer';
 import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
 import { Safe } from '@/utils/Safe';
+import { way } from '@/tall/Tall';
+import { Pages } from '@/tall/Pages';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
 function SeenAs() {
@@ -49,7 +51,7 @@ export function AppShell() {
         <SeenAs />
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
-          <Outlet />
+          {way() === 3 ? <Pages /> : <Outlet />}
         </main>
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
