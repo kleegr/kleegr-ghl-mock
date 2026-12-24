@@ -48,7 +48,7 @@ export function Plan({ all, onOpen, onNew, tell }: { all: WaStatus[]; onOpen: (i
   return (
     <div data-tour="status.calendar" className={cx(card, 'overflow-hidden')}>
       <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-4 py-3">
-        <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">{title}</p><p className="hidden truncate text-[12px] text-gray-400 sm:block">Times in {zone()} · drag a status to move it</p></div>
+        <div className="min-w-0 flex-1 basis-full sm:basis-0"><p className="text-[15px] font-semibold">{title}</p><p className="hidden truncate text-[12px] text-gray-400 sm:block">Times in {zone()} · drag a status to move it</p></div>
         <button type="button" aria-label={week ? 'Last week' : 'Last month'} onClick={() => step(-1)} className="rounded-lg p-1.5 hover:bg-gray-100"><ChevronLeft size={18} /></button><button type="button" aria-label={week ? 'Next week' : 'Next month'} onClick={() => step(1)} className="rounded-lg p-1.5 hover:bg-gray-100"><ChevronRight size={18} /></button>
         <div className="flex rounded-xl bg-gray-100 p-0.5">{(['month', 'week'] as const).map((k) => <button type="button" key={k} aria-pressed={span === k} onClick={() => setSpan(k)} className={cx('rounded-[10px] px-3 py-1.5 text-[13px] font-semibold', span === k ? 'bg-white text-[#008069] shadow-sm' : 'text-gray-500')}>{k === 'month' ? 'Month' : 'Week'}</button>)}</div>
         <button type="button" onClick={() => setAt(startOfDay(Date.now()))} className={cx(plain, 'py-1.5 text-[13px]')}>Today</button>

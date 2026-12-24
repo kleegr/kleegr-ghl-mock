@@ -59,10 +59,10 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
         </div>
         {missing && <p role="status" className="mt-4 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm text-ink-muted">That workflow isn't there any more. These are all you have.</p>}
 
-        <div role="tablist" aria-label="Which workflows" className="mt-4 flex gap-3 border-b border-line">
-          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={show === id && !list} onClick={() => { setShow(id); setGroup(''); setPage(0); }} className={cx('-mb-px border-b-2 px-2.5 pb-2.5 pt-1 text-sm', show === id && !list ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{label}</button>)}
-          {kept.lists.map((l) => <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id} onClick={() => { setShow('all'); setGroup(l.group); setPage(0); }} className={cx('-mb-px border-b-2 px-2.5 pb-2.5 pt-1 text-sm', list?.id === l.id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{l.name}</button>)}
-          <button type="button" onClick={() => setNaming('list')} className="mb-2 flex items-center gap-1.5 border-l border-line pl-4 text-sm text-ink-muted hover:text-ink"><Plus size={15} />New smart list</button>
+        <div role="tablist" aria-label="Which workflows" className="mt-4 flex gap-3 overflow-x-auto overflow-y-hidden border-b border-line sm:overflow-visible">
+          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={show === id && !list} onClick={() => { setShow(id); setGroup(''); setPage(0); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', show === id && !list ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{label}</button>)}
+          {kept.lists.map((l) => <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id} onClick={() => { setShow('all'); setGroup(l.group); setPage(0); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', list?.id === l.id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{l.name}</button>)}
+          <button type="button" onClick={() => setNaming('list')} className="mb-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-line pl-4 text-sm text-ink-muted hover:text-ink"><Plus size={15} />New smart list</button>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -36,7 +36,8 @@ export function pickBusiness(key: string): void {
   const t = talk(); if (t) void t.pick(x.label); else openIndustry(key);
 }
 
-const isTall = () => innerHeight > innerWidth * 1.3;
+// a phone is tall too, but there one row to push along is enough
+const isTall = () => innerWidth >= 600 && innerHeight > innerWidth * 1.3;
 export function Row() {
   const { pathname } = useLocation(), low = useFrame((s) => s.on), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
   const list = templates(), home = useHome((s) => !!s.version), off = home || (pathname === '/free-demo' && !low) || pathname === PATH,      // at home it's his own business, not a choice of sixteen

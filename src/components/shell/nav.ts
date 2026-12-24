@@ -109,7 +109,7 @@ export const NAV: NavGroup[] = [
       },
       { label: 'Companies', path: '/contacts?tab=companies', icon: Building2 },
       // What only his trade has (lane 7). Its name comes from the trade; it stands in the menu by the pins on top.
-      { label: 'Tradepages', path: '/special', icon: Star, soon: true },
+      { label: 'Your business', path: '/special', icon: Star, soon: true },
       {
         label: 'Calendars', path: '/calendars', icon: Calendar, tour: 'nav.calendars',
         children: [
