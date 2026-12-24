@@ -1,368 +1,299 @@
 /**
- * widgets.tsx — the inner content for every dashboard widget kind.
- *
- * `WidgetBody` is a pure switch over `WidgetKind`; each branch reads from the
- * precomputed `MetricsCtx` (see metrics.ts) and renders a real-looking card
- * body — KPI tiles, opportunity charts, a pipeline funnel, recharts graphs, and
- * activity/task/appointment lists. Pipeline-scoped widgets resolve their
- * pipeline from `widget.pipelineId` (falling back to the primary pipeline).
+ * What stands inside each card of the dashboard. Every number comes from
+ * metrics.ts, so a deal that moves on the board moves here too.
  */
 import {
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, Tooltip, ResponsiveContainer,
+  BarChart, Bar, CartesianGrid, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import {
-  TrendingUp, TrendingDown, CheckSquare, CalendarClock, Inbox,
-} from 'lucide-react';
-import { Badge, Avatar, EmptyState } from '@/components/ui/primitives';
-import { money, relativeTime, dateLabel, clockTime, fullName } from '@/utils';
-import type { DashWidget, WidgetKind } from './dashboardData';
-import type { ActivityItem, ActivityType, MetricsCtx } from './metrics';
+import { ArrowDownRight, ArrowUpRight, CalendarClock, Check, MessageSquare, PhoneMissed, Search } from 'lucide-react';
+import { useStore } from '@/store/useStore';
+import { Avatar, Button } from '@/components/ui/primitives';
+import { useGo } from '@/components/shell/useGo';
+import { clockTime, cx, dateLabel, fullName, money, relativeTime } from '@/utils';
+import type { DashWidget, DealBasis, WidgetKind } from './dashboardData';
+import type { ActivityType, MetricsCtx } from './metrics';
+import { CHART, DEAL, Legend, LyingBars, Ring, ShareRing, shortMoney, type Part } from './charts';
 
-const PIE_COLORS = ['#155eef', '#12986a', '#d99111', '#7c3aed', '#d9363e', '#0891b2', '#db2777', '#65a30d'];
+const PILL = 'inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs font-medium';
 
-const STATUS_COLOR: Record<'open' | 'won' | 'lost' | 'abandoned', string> = {
-  open: '#155eef',
-  won: '#12986a',
-  lost: '#d9363e',
-  abandoned: '#98a2b3',
-};
+/** The real "nothing here": a round blue sign and two quiet words. */
+function Nothing({ words = 'No data found' }: { words?: string }) {
+  return (
+    <div className="grid min-h-[200px] flex-1 place-items-center p-6 text-center">
+      <div><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#e0eaff] text-[#444ce7]"><Search size={20} /></span><p className="mt-3 text-sm font-medium text-ink-gray">{words}</p></div>
+    </div>
+  );
+}
 
-const ACTIVITY_COLORS: Record<ActivityType, string> = {
-  contact: 'bg-brand-soft text-brand',
-  conversation: 'bg-good/10 text-good',
-  opportunity: 'bg-warn/10 text-warn',
-  appointment: 'bg-[#ede9fe] text-[#5b21b6]',
-  invoice: 'bg-[#dcfce7] text-good',
-  review: 'bg-warn/10 text-warn',
-  call: 'bg-bad/10 text-bad',
-};
-const ACTIVITY_LABELS: Record<ActivityType, string> = {
-  contact: 'New lead', conversation: 'Reply', opportunity: 'Deal',
-  appointment: 'Appt', invoice: 'Paid', review: 'Review', call: 'Missed call',
-};
-
-function ChartTip({ active, payload, label }: { active?: boolean; payload?: { value: number; name?: string }[]; label?: string }) {
+function Tip({ active, payload, label, dollars }: { active?: boolean; payload?: { value: number; name?: string }[]; label?: string; dollars?: boolean }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-pop">
-      {label && <p className="mb-1 font-semibold text-ink">{label}</p>}
-      {payload.map((p, i) => (
-        <p key={i} className="text-ink-muted">
-          <span className="font-semibold text-ink">{typeof p.value === 'number' ? p.value.toLocaleString() : p.value}</span>
-          {p.name ? ` ${p.name}` : ''}
-        </p>
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-strong shadow-pop">
+      {label && <p className="mb-0.5 font-semibold text-ink">{label}</p>}
+      {payload.map((p, i) => <p key={i}>{dollars ? money(p.value) : p.value.toLocaleString('en-US')} {p.name}</p>)}
+    </div>
+  );
+}
+
+/* ---------------- One number ---------------- */
+
+function NumberBody({ kind, ctx }: { kind: WidgetKind; ctx: MetricsCtx }) {
+  const k = ctx.kpis;
+  const [value, words, change] = ({
+    kpiPipelineValue: [shortMoney(k.pipelineValue), `in ${k.openOpps} open deals`, 12],
+    kpiOpenOpps: [k.openOpps, 'still in play', 5],
+    kpiNewContacts: [k.newContacts, ctx.range.label.toLowerCase(), 8],
+    kpiRevenue: [shortMoney(k.revenue), `${k.paidCount} invoices paid`, 21],
+    kpiTasks: [k.openTasks, k.overdueTasks ? `${k.overdueTasks} overdue` : 'all on time'],
+    kpiReviews: [k.avgRating, `from ${k.reviewCount} reviews`],
+    kpiUnread: [k.unread, 'wait for an answer'],
+    kpiAppointments: [k.upcomingAppts, 'confirmed ahead'],
+  } as Record<string, [string | number, string, number?]>)[kind] ?? ['', ''];
+  return (
+    <div className="px-4 pb-5 pt-4">
+      <p className="text-3xl font-medium text-ink-strong">{value}</p>
+      <p className="mt-2 flex items-center gap-2 text-sm text-ink-gray">
+        {change !== undefined && <span className={cx(PILL, change >= 0 ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>{change >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{Math.abs(change)}%</span>}
+        {words}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------- Deals ---------------- */
+
+interface DealProps { ctx: MetricsCtx; pid: string; basis?: DealBasis }
+
+function StatusBody({ ctx, pid, basis }: DealProps) {
+  const m = ctx.pipelineMetric(pid, basis);
+  if (m.total === 0) return <Nothing />;
+  const parts: Part[] = (['open', 'won', 'lost', 'abandoned'] as const)
+    .map((s) => ({ key: s, label: s[0].toUpperCase() + s.slice(1), value: m.statusCounts[s], color: DEAL[s] }))
+    .filter((p) => p.value > 0);
+  return (
+    <div className="flex flex-1 flex-wrap items-center justify-evenly gap-6 px-4 py-6">
+      <Ring parts={parts} middle={String(m.total)} label="Opportunity status" />
+      <Legend parts={parts} />
+    </div>
+  );
+}
+
+const Sum = ({ words, value }: { words: string; value: string }) => (
+  <div className="pb-4 text-center"><p className="text-xs text-ink-gray">{words}</p><p className="mt-0.5 text-lg font-medium text-ink-strong">{value}</p></div>
+);
+
+function ValueBody({ ctx, pid, basis }: DealProps) {
+  const m = ctx.pipelineMetric(pid, basis);
+  if (m.total === 0) return <Nothing />;
+  return (
+    <>
+      <div className="flex flex-1 items-center pt-4"><LyingBars rows={[{ label: 'Lost', value: m.lostValue }, { label: 'Won', value: m.wonValue }, { label: 'Open', value: m.openValue }]} /></div>
+      <div className="pt-3"><Sum words="Total revenue" value={shortMoney(m.openValue + m.wonValue + m.lostValue)} /></div>
+    </>
+  );
+}
+
+function ConversionBody({ ctx, pid, basis }: DealProps) {
+  const m = ctx.pipelineMetric(pid, basis);
+  if (m.total === 0) return <Nothing />;
+  return (
+    <>
+      <div className="grid flex-1 place-items-center px-4 pb-2 pt-4"><ShareRing share={m.statusCounts.won / m.total} size={200} /></div>
+      <Sum words="Won revenue" value={shortMoney(m.wonValue)} />
+    </>
+  );
+}
+
+function FunnelBody({ ctx, pid, basis }: DealProps) {
+  const m = ctx.pipelineMetric(pid, basis);
+  const all = m.stages[0]?.reached ?? 0;
+  if (all === 0) return <Nothing />;
+  const share = (n: number) => `${(n * 100).toFixed(2)}%`;
+  // The columns at the right are arrows that point down into the next one.
+  const arrow = 'grid h-[45px] place-items-center bg-[#eaecf0] text-xs font-medium text-ink';
+  const shape = { clipPath: 'polygon(0 0, 50% 6px, 100% 0, 100% calc(100% - 6px), 50% 100%, 0 calc(100% - 6px))' };
+  const grid = 'grid grid-cols-[minmax(0,1fr)_68px_68px] gap-x-6';
+  return (
+    <div className="px-6 pb-6 pt-5">
+      <div className={cx(grid, 'mb-1 items-end text-center text-xs font-medium leading-3 text-ink')}>
+        <span className="flex justify-between font-normal text-ink-gray"><span>0</span><span>{all}</span></span><span>Cumulative</span><span>Next step conversion</span>
+      </div>
+      {m.stages.map((s, i) => (
+        <div key={s.id} className={cx(grid, 'mb-0.5')}>
+          <div className="relative h-[45px] overflow-hidden bg-[#f0f0f0]" title={`${s.reached} deals got to ${s.name}`}>
+            <span className="absolute inset-y-0 left-0 bg-[#b2ddff] transition-[width] duration-500" style={{ width: `${(s.reached / all) * 100}%` }} />
+            <span className="relative block px-3 pt-1 text-xs leading-[18px] text-ink"><span className="block truncate font-medium">{s.name}</span>{money(s.reachedValue)}</span>
+          </div>
+          <span className={arrow} style={shape}>{share(s.reached / all)}</span>
+          <span className={arrow} style={shape}>{share(i === 0 ? 1 : m.stages[i - 1].reached ? s.reached / m.stages[i - 1].reached : 0)}</span>
+        </div>
       ))}
     </div>
   );
 }
 
-function Spark({ data, color = 'rgb(var(--brand))' }: { data: { i: number; v: number }[]; color?: string }) {
+function StagesBody({ ctx, pid, basis }: DealProps) {
+  const m = ctx.pipelineMetric(pid, basis);
+  const parts = m.stages.filter((s) => s.count > 0).map((s, i) => ({ key: s.id, label: s.name, value: s.count, color: CHART[i % CHART.length] }));
+  if (parts.length === 0) return <Nothing />;
   return (
-    <div className="mt-2 h-9">
+    <div className="flex flex-1 flex-wrap items-center justify-evenly gap-6 px-4 py-6">
+      <Ring parts={parts} size={210} width={18} middle={String(m.total)} label="Stages distribution" />
+      <Legend parts={parts} />
+    </div>
+  );
+}
+
+function SourceReportBody({ ctx, pid, basis }: DealProps) {
+  const rows = ctx.sourceReport(pid, basis);
+  if (rows.length === 0) return <Nothing />;
+  const cell = 'px-4 text-right tabular-nums';
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[720px] text-sm text-ink-strong">
+        <thead><tr className="h-11 border-y border-line bg-surface-sunken text-xs font-medium text-ink-gray">
+          <th className="px-4 text-left font-medium">Source</th>
+          {['Total leads', 'Total values', 'Open', 'Won', 'Lost', 'Abandoned', 'Win %'].map((h) => <th key={h} className={cx(cell, 'font-medium')}>{h}</th>)}
+        </tr></thead>
+        <tbody>
+          {rows.slice(0, 8).map((r) => (
+            <tr key={r.source} className="h-11 border-b border-line last:border-0">
+              <td className="px-4 font-medium text-ink">{r.source}</td>
+              <td className={cell}>{r.total}</td><td className={cell}>{money(r.value)}</td><td className={cell}>{r.open}</td><td className={cell}>{r.won}</td><td className={cell}>{r.lost}</td><td className={cell}>{r.abandoned}</td><td className={cell}>{(r.win * 100).toFixed(1)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ---------------- Charts ---------------- */
+
+function SourcesBody({ ctx }: { ctx: MetricsCtx }) {
+  const parts = [...ctx.data.leadSources].sort((a, b) => b.value - a.value).slice(0, 8).map((s, i) => ({ key: s.source, label: s.source, value: s.value, color: CHART[i % CHART.length] }));
+  if (parts.length === 0) return <Nothing />;
+  return (
+    <div className="flex flex-1 flex-wrap items-center justify-evenly gap-6 px-4 py-6">
+      <Ring parts={parts} size={190} width={16} middle={String(parts.reduce((s, p) => s + p.value, 0))} label="Lead sources" /><Legend parts={parts} />
+    </div>
+  );
+}
+
+const AXIS = { tick: { fontSize: 12, fill: '#667085' }, tickLine: false, axisLine: false } as const;
+
+function RevenueBody({ ctx }: { ctx: MetricsCtx }) {
+  if (ctx.revenueByMonth.length === 0) return <Nothing />;
+  return (
+    <div className="h-72 px-3 pb-4 pt-5">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data}>
-          <Line type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} dot={false} />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-/* ──── KPI tile ──── */
-
-interface KpiSpec {
-  value: React.ReactNode;
-  sub?: string;
-  delta?: { pct: number; positive: boolean };
-  accent: string;
-  spark?: { i: number; v: number }[];
-}
-
-function kpiSpec(kind: WidgetKind, ctx: MetricsCtx): KpiSpec {
-  const k = ctx.kpis;
-  switch (kind) {
-    case 'kpiPipelineValue':
-      return { value: money(k.pipelineValue), sub: `${k.openOpps} open deals`, delta: { pct: 12, positive: true }, accent: 'bg-brand-soft text-brand', spark: ctx.spark(k.pipelineValue / 1000, 18) };
-    case 'kpiOpenOpps':
-      return { value: k.openOpps, sub: 'in the pipeline', delta: { pct: 5, positive: true }, accent: 'bg-warn/10 text-warn' };
-    case 'kpiNewContacts':
-      return { value: k.newContacts, sub: ctx.range.label.toLowerCase(), delta: { pct: 8, positive: true }, accent: 'bg-good/10 text-good' };
-    case 'kpiRevenue':
-      return { value: money(k.revenue), sub: `${k.paidCount} invoices paid`, delta: { pct: 21, positive: true }, accent: 'bg-[#dcfce7] text-good', spark: ctx.spark(Math.max(1, k.revenue / 1000), 10) };
-    case 'kpiTasks':
-      return { value: k.openTasks, sub: k.overdueTasks > 0 ? `${k.overdueTasks} overdue` : 'all on time', accent: k.overdueTasks > 0 ? 'bg-bad/10 text-bad' : 'bg-good/10 text-good' };
-    case 'kpiReviews':
-      return { value: k.avgRating, sub: `${k.reviewCount} reviews`, accent: 'bg-warn/10 text-warn' };
-    case 'kpiUnread':
-      return { value: k.unread, sub: 'awaiting reply', delta: { pct: 3, positive: false }, accent: 'bg-[#ede9fe] text-[#5b21b6]' };
-    case 'kpiAppointments':
-      return { value: k.upcomingAppts, sub: 'confirmed ahead', accent: 'bg-brand-soft text-[#075985]' };
-    default:
-      return { value: '—', accent: 'bg-surface-sunken text-ink-muted' };
-  }
-}
-
-function KpiBody({ kind, ctx, icon }: { kind: WidgetKind; ctx: MetricsCtx; icon: React.ReactNode }) {
-  const spec = kpiSpec(kind, ctx);
-  return (
-    <div className="px-4 pb-4 pt-1">
-      <div className="flex items-start justify-between">
-        <span className={`grid h-9 w-9 place-items-center rounded-lg text-sm ${spec.accent}`}>{icon}</span>
-        {spec.delta && (
-          <span className={`flex items-center gap-0.5 text-xs font-semibold ${spec.delta.positive ? 'text-good' : 'text-bad'}`}>
-            {spec.delta.positive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-            {Math.abs(spec.delta.pct)}%
-          </span>
-        )}
-      </div>
-      <p className="mt-2 font-display text-2xl font-semibold leading-none text-ink">{spec.value}</p>
-      {spec.sub && <p className="mt-1 text-xs capitalize text-ink-muted">{spec.sub}</p>}
-      {spec.spark && <Spark data={spec.spark} />}
-    </div>
-  );
-}
-
-/* ──── Opportunity Status ──── */
-
-function OpportunityStatusBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
-  const m = ctx.pipelineMetric(pid);
-  const total = m.total || 1;
-  const order: ('open' | 'won' | 'lost' | 'abandoned')[] = ['open', 'won', 'lost', 'abandoned'];
-  if (m.total === 0) return <EmptyState icon={<Inbox size={26} />} title="No opportunities" body="No deals in this pipeline yet." className="py-10" />;
-  return (
-    <div className="px-4 pb-4 pt-3">
-      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken">
-        {order.map((s) => {
-          const pctW = (m.statusCounts[s] / total) * 100;
-          return pctW > 0 ? <span key={s} style={{ width: `${pctW}%`, background: STATUS_COLOR[s] }} /> : null;
-        })}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-        {order.map((s) => (
-          <li key={s} className="flex items-center gap-2 text-xs">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[s] }} />
-            <span className="flex-1 capitalize text-ink-muted">{s}</span>
-            <span className="font-semibold text-ink">{m.statusCounts[s]}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/* ──── Opportunity Value ──── */
-
-function OpportunityValueBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
-  const m = ctx.pipelineMetric(pid);
-  return (
-    <div className="px-4 pb-4 pt-2">
-      <p className="text-xs font-semibold text-ink-subtle">Open value</p>
-      <p className="mt-1 font-display text-2xl font-semibold leading-none text-ink">{money(m.openValue)}</p>
-      <Spark data={ctx.spark(Math.max(1, m.openValue / 1000), 16)} />
-      <div className="mt-2 flex items-center justify-between rounded-lg bg-surface-sunken px-3 py-2 text-xs">
-        <span className="text-ink-muted">Won value</span>
-        <span className="font-semibold text-good">{money(m.wonValue)}</span>
-      </div>
-    </div>
-  );
-}
-
-/* ──── Conversion Rate (progress ring) ──── */
-
-function ConversionRateBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
-  const m = ctx.pipelineMetric(pid);
-  const pct = Math.round(m.conversionRate * 100);
-  const R = 34;
-  const C = 2 * Math.PI * R;
-  return (
-    <div className="flex items-center gap-4 px-4 pb-4 pt-3">
-      <div className="relative grid h-24 w-24 shrink-0 place-items-center">
-        <svg width="96" height="96" viewBox="0 0 96 96" className="-rotate-90">
-          <circle cx="48" cy="48" r={R} fill="none" stroke="rgb(var(--surface-sunken))" strokeWidth="9" />
-          <circle cx="48" cy="48" r={R} fill="none" stroke="rgb(var(--good))" strokeWidth="9" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C - (C * pct) / 100} />
-        </svg>
-        <span className="absolute font-display text-xl font-semibold text-ink">{pct}%</span>
-      </div>
-      <div className="min-w-0 flex-1 space-y-1.5 text-xs">
-        <div className="flex items-center justify-between"><span className="text-ink-muted">Won</span><span className="font-semibold text-good">{m.statusCounts.won}</span></div>
-        <div className="flex items-center justify-between"><span className="text-ink-muted">Lost</span><span className="font-semibold text-bad">{m.statusCounts.lost}</span></div>
-        <div className="flex items-center justify-between border-t border-line pt-1.5"><span className="text-ink-muted">Open</span><span className="font-semibold text-ink">{m.statusCounts.open}</span></div>
-      </div>
-    </div>
-  );
-}
-
-/* ──── Funnel (descending bars) ──── */
-
-function FunnelBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
-  const m = ctx.pipelineMetric(pid);
-  const stages = m.stages.filter((s) => s.count > 0);
-  if (stages.length === 0) return <EmptyState icon={<Inbox size={26} />} title="No deals to chart" body="This pipeline has no opportunities yet." className="py-10" />;
-  const max = Math.max(...stages.map((s) => s.count), 1);
-  const top = stages[0].count || 1;
-  return (
-    <div className="max-h-72 space-y-1.5 overflow-y-auto px-4 pb-4 pt-3">
-      {stages.map((s, i) => {
-        const widthPct = Math.max(8, (s.count / max) * 100);
-        const conv = Math.round((s.count / top) * 100);
-        return (
-          <div key={s.id} className="flex items-center gap-3">
-            <span className="w-28 shrink-0 truncate text-right text-xs text-ink-muted" title={s.name}>{s.name}</span>
-            <div className="relative h-7 flex-1 overflow-hidden rounded-md bg-surface-sunken">
-              <div className="flex h-full items-center rounded-md px-2 text-xs font-semibold text-white" style={{ width: `${widthPct}%`, background: PIE_COLORS[i % PIE_COLORS.length] }}>
-                {s.count}
-              </div>
-            </div>
-            <span className="w-9 shrink-0 text-right text-xs font-semibold text-ink-subtle">{conv}%</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ──── Stage Distribution (bar chart) ──── */
-
-function StageDistributionBody({ ctx, pid }: { ctx: MetricsCtx; pid: string }) {
-  const m = ctx.pipelineMetric(pid);
-  const rows = m.stages.filter((s) => s.openValue > 0).map((s) => ({ name: s.name, value: s.openValue }));
-  if (rows.length === 0) return <EmptyState icon={<Inbox size={26} />} title="No open value" body="No open deals to distribute." className="py-10" />;
-  return (
-    <div className="h-48 px-2 pb-3 pt-3">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <XAxis dataKey="name" tick={{ fontSize: 9, fill: 'rgb(var(--ink-subtle))' }} tickLine={false} axisLine={false} interval={0} angle={-25} textAnchor="end" height={48} />
-          <YAxis hide />
-          <Tooltip content={<ChartTip />} />
-          <Bar dataKey="value" name="open value" fill="rgb(var(--brand))" radius={[4, 4, 0, 0]} />
+        <BarChart data={ctx.revenueByMonth} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke="#eaecf0" /><XAxis dataKey="month" {...AXIS} /><YAxis {...AXIS} width={52} tickFormatter={shortMoney} />
+          <Tooltip content={<Tip dollars />} cursor={{ fill: '#f9fafb' }} /><Bar dataKey="revenue" name="paid" fill="#53b1fd" radius={[4, 4, 0, 0]} maxBarSize={44} />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-/* ──── Lead Sources (donut) ──── */
-
-function LeadSourcesBody({ ctx }: { ctx: MetricsCtx }) {
-  const sources = [...ctx.data.leadSources].sort((a, b) => b.value - a.value);
-  if (sources.length === 0) return <EmptyState icon={<Inbox size={26} />} title="No lead sources" className="py-10" />;
+function TrendBody({ ctx }: { ctx: MetricsCtx }) {
   return (
-    <div className="flex items-center gap-3 px-4 pb-4 pt-3">
-      <ResponsiveContainer width={120} height={120}>
-        <PieChart>
-          <Pie data={sources} dataKey="value" nameKey="source" cx="50%" cy="50%" innerRadius={34} outerRadius={54} strokeWidth={0}>
-            {sources.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-          </Pie>
-          <Tooltip content={<ChartTip />} />
-        </PieChart>
-      </ResponsiveContainer>
-      <ul className="flex-1 space-y-1.5 text-xs">
-        {sources.slice(0, 5).map((ls, i) => (
-          <li key={ls.source} className="flex items-center gap-2">
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-            <span className="min-w-0 flex-1 truncate text-ink-muted">{ls.source}</span>
-            <span className="font-semibold text-ink">{ls.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/* ──── Revenue by month / Lead trend ──── */
-
-function RevenueByMonthBody({ ctx }: { ctx: MetricsCtx }) {
-  const rows = ctx.revenueByMonth;
-  if (rows.length === 0) return <EmptyState icon={<Inbox size={26} />} title="No revenue yet" body="No paid invoices to chart." className="py-10" />;
-  return (
-    <div className="h-48 px-2 pb-3 pt-3">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <XAxis dataKey="month" tick={{ fontSize: 10, fill: 'rgb(var(--ink-subtle))' }} tickLine={false} axisLine={false} />
-          <YAxis hide />
-          <Tooltip content={<ChartTip />} />
-          <Bar dataKey="revenue" fill="rgb(var(--good))" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-function LeadTrendBody({ ctx }: { ctx: MetricsCtx }) {
-  return (
-    <div className="h-40 px-2 pb-3 pt-3">
+    <div className="h-56 px-3 pb-4 pt-5">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={ctx.leadTrend} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
-          <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'rgb(var(--ink-subtle))' }} tickLine={false} axisLine={false} />
-          <YAxis hide />
-          <Tooltip content={<ChartTip />} />
-          <Line type="monotone" dataKey="leads" stroke="rgb(var(--brand))" strokeWidth={2} dot={{ r: 3, fill: 'rgb(var(--brand))', strokeWidth: 0 }} />
+          <CartesianGrid vertical={false} stroke="#eaecf0" /><XAxis dataKey="day" {...AXIS} /><YAxis {...AXIS} width={28} allowDecimals={false} />
+          <Tooltip content={<Tip />} /><Line type="monotone" dataKey="leads" name="new" stroke="#53b1fd" strokeWidth={2} dot={{ r: 3, fill: '#53b1fd', strokeWidth: 0 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-/* ──── Lists ──── */
+/* ---------------- Lists ---------------- */
 
-function ActivityRow({ item }: { item: ActivityItem }) {
+const LIST = 'max-h-[340px] flex-1 divide-y divide-line overflow-y-auto';
+
+function TasksBody({ ctx }: { ctx: MetricsCtx }) {
+  const toggle = useStore((s) => s.toggleTask);
+  const go = useGo();
+  if (ctx.dueTasks.length === 0) return <Nothing words="Nothing left to do" />;
   return (
-    <li className="flex items-start gap-3 px-4 py-2.5">
-      <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-11 font-semibold ${ACTIVITY_COLORS[item.type]}`}>{ACTIVITY_LABELS[item.type]}</span>
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-1 text-xs text-ink">{item.label}</p>
-        <p className="mt-0.5 text-xs text-ink-subtle">{relativeTime(item.time)}</p>
-      </div>
-    </li>
-  );
-}
-
-function RecentActivityBody({ ctx }: { ctx: MetricsCtx }) {
-  if (ctx.activity.length === 0) return <EmptyState icon={<Inbox size={26} />} title="No recent activity" body="Nothing happened in this range." className="py-10" />;
-  return <ul className="max-h-80 divide-y divide-line/60 overflow-y-auto">{ctx.activity.map((a) => <ActivityRow key={a.id} item={a} />)}</ul>;
-}
-
-function TasksDueBody({ ctx }: { ctx: MetricsCtx }) {
-  if (ctx.dueTasks.length === 0) return <EmptyState icon={<CheckSquare size={26} />} title="No open tasks" body="You're all caught up." className="py-10" />;
-  return (
-    <ul className="divide-y divide-line/60">
+    <ul className={LIST}>
       {ctx.dueTasks.map((task) => {
-        const assignee = ctx.data.users.find((u) => u.id === task.assigneeId);
-        const overdue = new Date(task.dueDate).getTime() < Date.now();
+        const person = ctx.data.users.find((u) => u.id === task.assigneeId);
+        const contact = ctx.data.contacts.find((c) => c.id === task.contactId);
+        const late = new Date(task.dueDate).getTime() < Date.now();
         return (
-          <li key={task.id} className="flex items-start gap-3 px-4 py-2.5">
-            <CheckSquare size={15} className="mt-0.5 shrink-0 text-ink-subtle" />
+          <li key={task.id} data-id={task.id} className="flex min-h-[56px] items-center gap-3 px-4 py-2">
+            <button onClick={() => toggle(task.id)} aria-label={`Done: ${task.title}`} title="Done" className="group grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line-strong text-transparent hover:border-brand hover:text-brand"><Check size={12} /></button>
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-1 text-xs font-medium text-ink">{task.title}</p>
-              <div className="mt-0.5 flex items-center gap-2">
-                <span className={`text-xs font-semibold ${overdue ? 'text-bad' : 'text-ink-subtle'}`}>{overdue ? 'Overdue · ' : ''}{dateLabel(task.dueDate)}</span>
-                <Badge tone={task.priority === 'high' ? 'bad' : task.priority === 'medium' ? 'warn' : 'neutral'}>{task.priority}</Badge>
-              </div>
+              <p className="truncate text-sm font-medium text-ink">{task.title}</p>
+              {contact && <button onClick={() => go('/contacts', ['contact', contact.id])} className="block max-w-full truncate text-13 text-brand hover:underline">{fullName(contact)}</button>}
             </div>
-            {assignee && <Avatar name={assignee.name} size="xs" />}
+            <span className={cx(PILL, late ? 'bg-bad-soft text-bad' : 'bg-surface-behind text-ink-strong')}>{dateLabel(task.dueDate).replace(/, \d{4}$/, '')}</span>
+            {person && <Avatar name={person.name} size="xs" />}
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+function ManualBody({ ctx }: { ctx: MetricsCtx }) {
+  const go = useGo();
+  const { calls, messages } = ctx.manual;
+  const box = (Icon: typeof PhoneMissed, n: number, words: string, press: string, to: string) => (
+    <div className="flex flex-1 flex-col items-center rounded-lg border border-line px-4 py-6 text-center">
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-soft text-brand"><Icon size={18} /></span>
+      <p className="mt-3 text-2xl font-medium text-ink-strong">{n}</p><p className="mb-4 mt-0.5 text-sm text-ink-gray">{words}</p>
+      <Button size="sm" variant="secondary" onClick={() => go(to)} disabled={n === 0}>{press}</Button>
+    </div>
+  );
+  return (
+    <div className="flex flex-1 flex-wrap gap-4 p-4">
+      {box(PhoneMissed, calls.length, 'missed calls to return', 'Start calling', '/phone')}
+      {box(MessageSquare, messages.length, 'messages wait for an answer', 'Start answering', '/conversations')}
+    </div>
+  );
+}
+
+const ACTIVITY: Record<ActivityType, [string, string]> = {
+  contact: ['New lead', 'bg-brand-soft text-brand-link'], conversation: ['Reply', 'bg-surface-behind text-ink-strong'],
+  opportunity: ['Deal', 'bg-warn-soft text-warn'], appointment: ['Appointment', 'bg-ai-soft text-ai'], invoice: ['Paid', 'bg-good-soft text-good'],
+  review: ['Review', 'bg-warn-soft text-warn'], call: ['Missed call', 'bg-bad-soft text-bad'],
+};
+
+function ActivityBody({ ctx }: { ctx: MetricsCtx }) {
+  if (ctx.activity.length === 0) return <Nothing words="Nothing happened in these days" />;
+  return (
+    <ul className={LIST}>
+      {ctx.activity.map((a) => (
+        <li key={a.id} className="flex min-h-[48px] items-center gap-3 px-4 py-2">
+          <p className="min-w-0 flex-1 truncate text-sm text-ink-strong">{a.label}</p>
+          <span className={cx(PILL, ACTIVITY[a.type][1])}>{ACTIVITY[a.type][0]}</span>
+          <span className="w-9 shrink-0 text-right text-xs text-ink-gray">{relativeTime(a.time)}</span>
+        </li>
+      ))}
     </ul>
   );
 }
 
 function AppointmentsBody({ ctx }: { ctx: MetricsCtx }) {
-  if (ctx.nextAppts.length === 0) return <EmptyState icon={<CalendarClock size={26} />} title="No upcoming appointments" body="Nothing on the calendar yet." className="py-10" />;
+  const go = useGo();
+  if (ctx.nextAppts.length === 0) return <Nothing words="No appointments ahead" />;
   return (
-    <ul className="divide-y divide-line/60">
+    <ul className={LIST}>
       {ctx.nextAppts.map((appt) => {
         const contact = ctx.data.contacts.find((c) => c.id === appt.contactId);
         const cal = ctx.data.calendars.find((c) => c.id === appt.calendarId);
         return (
-          <li key={appt.id} className="flex items-start gap-3 px-4 py-2.5">
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: cal?.color ?? '#155eef' }} />
+          <li key={appt.id} data-id={appt.id} className="flex min-h-[56px] items-center gap-3 px-4 py-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `${cal?.color ?? '#155eef'}1f`, color: cal?.color ?? '#155eef' }}><CalendarClock size={16} /></span>
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-1 text-xs font-medium text-ink">{contact ? fullName(contact) : 'Contact'}</p>
-              <p className="mt-0.5 text-xs text-ink-subtle">{cal?.name ?? 'Appointment'} · {dateLabel(appt.startTime)} {clockTime(appt.startTime)}</p>
+              <button onClick={() => contact && go('/contacts', ['contact', contact.id])} className="block max-w-full truncate text-sm font-medium text-ink hover:text-brand">{contact ? fullName(contact) : appt.title}</button>
+              <p className="truncate text-13 text-ink-gray">{cal?.name ?? 'Appointment'}</p>
             </div>
-            <Badge tone="brand">{appt.status}</Badge>
+            <p className="shrink-0 text-right text-13 text-ink-strong">{dateLabel(appt.startTime).replace(/, \d{4}$/, '')}<span className="block text-ink-gray">{clockTime(appt.startTime)}</span></p>
           </li>
         );
       })}
@@ -370,36 +301,25 @@ function AppointmentsBody({ ctx }: { ctx: MetricsCtx }) {
   );
 }
 
-/* ──── Dispatcher ──── */
-
-export function WidgetBody({ widget, ctx, icon }: { widget: DashWidget; ctx: MetricsCtx; icon: React.ReactNode }) {
-  const pid = widget.pipelineId ?? ctx.primaryPipelineId;
+export function WidgetBody({ widget, ctx }: { widget: DashWidget; ctx: MetricsCtx }) {
+  const deals = { ctx, pid: widget.pipelineId ?? ctx.primaryPipelineId, basis: widget.basis };
   switch (widget.kind) {
-    case 'kpiPipelineValue':
-    case 'kpiOpenOpps':
-    case 'kpiNewContacts':
-    case 'kpiRevenue':
-    case 'kpiTasks':
-    case 'kpiReviews':
-    case 'kpiUnread':
-    case 'kpiAppointments':
-      return <KpiBody kind={widget.kind} ctx={ctx} icon={icon} />;
-    case 'opportunityStatus': return <OpportunityStatusBody ctx={ctx} pid={pid} />;
-    case 'opportunityValue': return <OpportunityValueBody ctx={ctx} pid={pid} />;
-    case 'conversionRate': return <ConversionRateBody ctx={ctx} pid={pid} />;
-    case 'funnel': return <FunnelBody ctx={ctx} pid={pid} />;
-    case 'stageDistribution': return <StageDistributionBody ctx={ctx} pid={pid} />;
-    case 'leadSources': return <LeadSourcesBody ctx={ctx} />;
-    case 'revenueByMonth': return <RevenueByMonthBody ctx={ctx} />;
-    case 'leadTrend': return <LeadTrendBody ctx={ctx} />;
-    case 'recentActivity': return <RecentActivityBody ctx={ctx} />;
-    case 'tasksDue': return <TasksDueBody ctx={ctx} />;
+    case 'opportunityStatus': return <StatusBody {...deals} />;
+    case 'opportunityValue': return <ValueBody {...deals} />;
+    case 'conversionRate': return <ConversionBody {...deals} />;
+    case 'funnel': return <FunnelBody {...deals} />;
+    case 'stageDistribution': return <StagesBody {...deals} />;
+    case 'leadSourceReport': return <SourceReportBody {...deals} />;
+    case 'leadSources': return <SourcesBody ctx={ctx} />;
+    case 'revenueByMonth': return <RevenueBody ctx={ctx} />;
+    case 'leadTrend': return <TrendBody ctx={ctx} />;
+    case 'recentActivity': return <ActivityBody ctx={ctx} />;
+    case 'tasksDue': return <TasksBody ctx={ctx} />;
+    case 'manualActions': return <ManualBody ctx={ctx} />;
     case 'appointments': return <AppointmentsBody ctx={ctx} />;
-    default: return null;
+    default: return <NumberBody kind={widget.kind} ctx={ctx} />;
   }
 }
 
-/** KPI kinds render their own icon+number block (no separate card header). */
-export function isKpi(kind: WidgetKind): boolean {
-  return kind.startsWith('kpi');
-}
+/** Cards with one number have a smaller head. */
+export const isKpi = (kind: WidgetKind): boolean => kind.startsWith('kpi');

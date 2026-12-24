@@ -1,11 +1,6 @@
 /**
- * WidgetGrid.tsx — the responsive, reorderable grid of widget cards.
- *
- * Layout is a 1/2/3-column CSS grid; each widget spans 1–3 columns via the
- * purge-safe SPAN_CLASS map. In edit mode, cards become drag-sortable
- * (@dnd-kit/sortable) and an "Add widget" tile is appended. Outside edit mode
- * the same cards render statically. All mutations are delegated upward — the
- * grid is presentational and owns no widget state.
+ * The cards beside and under each other. While editing they can be dragged, and a
+ * free place at the end adds one.
  */
 import { useState } from 'react';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
@@ -32,9 +27,7 @@ export interface WidgetGridProps {
   pipelines: Pipeline[];
   editing: boolean;
   onReorder: (next: DashWidget[]) => void;
-  onSetPipeline: (id: string, pipelineId: string) => void;
-  onToggleCollapse: (id: string) => void;
-  onSetSpan: (id: string, span: WidgetSpan) => void;
+  onChange: (id: string, patch: Partial<DashWidget>) => void;
   onRemove: (id: string) => void;
   onAdd: () => void;
 }
@@ -63,7 +56,7 @@ export function WidgetGrid(props: WidgetGridProps) {
 
   const activeWidget = activeId ? widgets.find((w) => w.id === activeId) ?? null : null;
 
-  const gridCls = 'grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3';
+  const gridCls = 'grid grid-cols-24 items-stretch gap-4';
 
   if (!editing) {
     return (
@@ -75,9 +68,7 @@ export function WidgetGrid(props: WidgetGridProps) {
               ctx={ctx}
               pipelines={pipelines}
               editing={false}
-              onSetPipeline={(pid) => props.onSetPipeline(w.id, pid)}
-              onToggleCollapse={() => props.onToggleCollapse(w.id)}
-              onSetSpan={(s) => props.onSetSpan(w.id, s)}
+                  onChange={(patch) => props.onChange(w.id, patch)}
               onRemove={() => props.onRemove(w.id)}
             />
           </div>
@@ -106,9 +97,7 @@ export function WidgetGrid(props: WidgetGridProps) {
                   editing
                   dragHandleProps={handleProps}
                   dragging={dragging}
-                  onSetPipeline={(pid) => props.onSetPipeline(w.id, pid)}
-                  onToggleCollapse={() => props.onToggleCollapse(w.id)}
-                  onSetSpan={(s) => props.onSetSpan(w.id, s)}
+                  onChange={(patch) => props.onChange(w.id, patch)}
                   onRemove={() => props.onRemove(w.id)}
                 />
               )}
@@ -116,7 +105,7 @@ export function WidgetGrid(props: WidgetGridProps) {
           ))}
           <button
             onClick={onAdd}
-            className="flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-[6px] border border-dashed border-line-strong bg-white text-ink-muted transition-colors hover:border-brand/50 hover:bg-brand-soft/40 hover:text-brand"
+            className="col-span-24 flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-lg md:col-span-8 border border-dashed border-line-strong bg-white text-ink-muted transition-colors hover:border-brand/50 hover:bg-brand-soft/40 hover:text-brand"
           >
             <span className="grid h-9 w-9 place-items-center rounded-full bg-surface-sunken">
               <Plus size={18} />
@@ -134,9 +123,7 @@ export function WidgetGrid(props: WidgetGridProps) {
               ctx={ctx}
               pipelines={pipelines}
               editing
-              onSetPipeline={() => {}}
-              onToggleCollapse={() => {}}
-              onSetSpan={() => {}}
+              onChange={() => {}}
               onRemove={() => {}}
             />
           </div>

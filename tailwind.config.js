@@ -36,6 +36,8 @@ export default {
         column: '10px 0 26px -16px rgb(16 24 40 / 0.14)',
       },
       borderRadius: { xl: '0.75rem' },
+      gridTemplateColumns: { 24: 'repeat(24, minmax(0, 1fr))' },
+      gridColumn: { 'span-16': 'span 16 / span 16', 'span-24': 'span 24 / span 24' },
     },
   },
   plugins: [

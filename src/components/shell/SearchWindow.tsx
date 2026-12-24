@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useGo } from './useGo';
 import { Clock, LayoutGrid, Search, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
@@ -7,7 +7,7 @@ import { cx, fullName } from '@/utils';
 import { visibleGroups, visiblePages } from './nav';
 
 interface Hit { key: string; kind: 'Contact' | 'Opportunity' | 'Appointment' | 'Task' | 'Page'; label: string; sub: string; path: string; focus?: [string, string] }
-type FocusStore = { setFocus?: (kind: string, id?: string) => void };
+
 
 /** Search, or Ctrl K: the page behind gets white and blurred. */
 export function SearchWindow() {
@@ -17,7 +17,7 @@ export function SearchWindow() {
   const appointments = useStore((s) => s.appointments);
   const tasks = useStore((s) => s.tasks);
   const pipelines = useStore((s) => s.pipelines);
-  const navigate = useNavigate();
+  const go = useGo();
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const field = useRef<HTMLInputElement>(null);
@@ -50,8 +50,7 @@ export function SearchWindow() {
   const openHit = (hit?: Hit) => {
     if (!hit) return;
     close();
-    if (hit.focus) (useStore.getState() as unknown as FocusStore).setFocus?.(hit.focus[0], hit.focus[1]);
-    navigate(hit.path);
+    go(hit.path, hit.focus);
   };
 
   const key = 'inline-grid h-5 min-w-5 place-items-center rounded border border-line bg-surface px-1 text-[11px] text-ink-muted';

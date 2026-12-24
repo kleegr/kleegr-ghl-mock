@@ -15,7 +15,7 @@ import type {
   LeadSourceDatum, Opportunity, Pipeline, Review, Task, User,
 } from '@/types';
 import { fullName, money } from '@/utils';
-import { rangeSince, type DateRangeId, DATE_RANGES } from './dashboardData';
+import { rangeSince, type DateRangeId, type DealBasis, DATE_RANGES } from './dashboardData';
 
 export interface DashboardData {
   contacts: Contact[];
@@ -70,7 +70,14 @@ export interface PipelineMetric {
   wonValue: number;
   /** Won / (Won + Lost), 0..1. */
   conversionRate: number;
-  stages: { id: string; name: string; count: number; openValue: number }[];
+  stages: { id: string; name: string; count: number; openValue: number;
+    /** Deals that got this far or further, and what they are worth. */
+    reached: number; reachedValue: number }[];
+  lostValue: number;
+}
+
+export interface SourceRow {
+  source: string; total: number; value: number; open: number; won: number; lost: number; abandoned: number; win: number;
 }
 
 export interface MetricsCtx {
@@ -96,7 +103,10 @@ export interface MetricsCtx {
   nextAppts: Appointment[];
   leadTrend: { day: string; leads: number }[];
   revenueByMonth: { month: string; revenue: number }[];
-  pipelineMetric: (pipelineId: string) => PipelineMetric;
+  /** `basis` says which date puts a deal into the chosen days. */
+  pipelineMetric: (pipelineId: string, basis?: DealBasis) => PipelineMetric;
+  sourceReport: (pipelineId: string, basis?: DealBasis) => SourceRow[];
+  manual: { calls: Call[]; messages: Conversation[] };
   spark: (base: number, variance: number, points?: number) => { i: number; v: number }[];
 }
 
@@ -197,32 +207,39 @@ export function computeMetrics(data: DashboardData, rangeId: DateRangeId): Metri
   const revenueByMonth = monthOrder.slice(-6).map((m) => ({ month: m, revenue: revByMonth[m] }));
 
   // ──── Per-pipeline metric closure ────
-  function pipelineMetric(pipelineId: string): PipelineMetric {
+  const dealsOf = (pipelineId: string, basis: DealBasis) => opportunities.filter((o) =>
+    (pipelineId === 'all' || o.pipelineId === pipelineId) && within(basis === 'created' ? o.createdAt : o.updatedAt, since));
+
+  function pipelineMetric(pipelineId: string, basis: DealBasis = 'status'): PipelineMetric {
     const isAll = pipelineId === 'all';
     const pipe = isAll ? undefined : pipelines.find((p) => p.id === pipelineId);
-    const opps = isAll ? opportunities : opportunities.filter((o) => o.pipelineId === pipelineId);
+    const opps = dealsOf(pipelineId, basis);
 
     const statusCounts = { open: 0, won: 0, lost: 0, abandoned: 0 };
     let openValue = 0;
     let wonValue = 0;
+    let lostValue = 0;
     for (const o of opps) {
       statusCounts[o.status] += 1;
       if (o.status === 'open') openValue += o.monetaryValue;
       if (o.status === 'won') wonValue += o.monetaryValue;
+      if (o.status === 'lost') lostValue += o.monetaryValue;
     }
     const closed = statusCounts.won + statusCounts.lost;
     const conversionRate = closed > 0 ? statusCounts.won / closed : 0;
 
-    const stages = (pipe?.stages ?? [])
-      .slice()
-      .sort((a, b) => a.order - b.order)
-      .map((st) => {
+    const inOrder = (pipe?.stages ?? []).slice().sort((a, b) => a.order - b.order);
+    const stages = inOrder
+      .map((st, at) => {
         const stageOpps = opps.filter((o) => o.stageId === st.id);
+        const further = opps.filter((o) => inOrder.findIndex((x) => x.id === o.stageId) >= at);
         return {
           id: st.id,
           name: st.name,
           count: stageOpps.length,
           openValue: stageOpps.filter((o) => o.status === 'open').reduce((s, o) => s + o.monetaryValue, 0),
+          reached: further.length,
+          reachedValue: further.reduce((s, o) => s + o.monetaryValue, 0),
         };
       });
 
@@ -233,10 +250,26 @@ export function computeMetrics(data: DashboardData, rangeId: DateRangeId): Metri
       statusCounts,
       openValue,
       wonValue,
+      lostValue,
       conversionRate,
       stages,
     };
   }
+
+  const sourceReport = (pipelineId: string, basis: DealBasis = 'status'): SourceRow[] => {
+    const rows = new Map<string, SourceRow>();
+    dealsOf(pipelineId, basis).forEach((o) => {
+      const source = o.source || contacts.find((c) => c.id === o.contactId)?.source || 'No source';
+      const row = rows.get(source) ?? { source, total: 0, value: 0, open: 0, won: 0, lost: 0, abandoned: 0, win: 0 };
+      row.total += 1; row.value += o.monetaryValue; row[o.status] += 1; row.win = row.won / row.total;
+      rows.set(source, row);
+    });
+    return [...rows.values()].sort((a, b) => b.total - a.total);
+  };
+  const manual = {
+    calls: calls.filter((c) => c.direction === 'missed'),
+    messages: conversations.filter((c) => c.unread),
+  };
 
   const spark = (base: number, variance: number, points = 8) =>
     Array.from({ length: points }, (_, i) => ({
@@ -268,6 +301,8 @@ export function computeMetrics(data: DashboardData, rangeId: DateRangeId): Metri
     leadTrend,
     revenueByMonth,
     pipelineMetric,
+    sourceReport,
+    manual,
     spark,
   } satisfies MetricsCtx;
 }

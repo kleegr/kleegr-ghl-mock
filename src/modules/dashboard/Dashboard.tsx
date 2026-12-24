@@ -1,305 +1,244 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+/**
+ * The first page. On top: which dashboard, a new one, and at the right the
+ * choice of days, the summary in words and "Edit dashboard". Under it the cards.
+ */
+import { useMemo, useRef, useState } from 'react';
 import {
-  CalendarDays, Check, ChevronDown, Copy, LayoutDashboard, MoreHorizontal,
-  Pencil, Plus, RefreshCw, ShieldCheck, Sparkles,
+  CalendarDays, Check, ChevronDown, Copy, EllipsisVertical, LayoutDashboard, Plus, RefreshCw, Send, SquarePen, StickyNote, Trash2, X,
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
+import { Modal } from '@/components/ui/Modal';
+import { SelectField } from '@/components/ui/SelectField';
+import { Stars } from '@/components/shell/TopBar';
+import { usePagePath } from '@/components/shell/useShell';
 import { cx } from '@/utils';
-import {
-  DATE_RANGES, WIDGET_META, initialDashboards,
-  type DashboardConfig, type DashWidget, type WidgetKind,
-  type WidgetSpan, type DateRangeId,
-} from './dashboardData';
-import { useDashboardData, computeMetrics } from './metrics';
+import { DATE_RANGES, WIDGET_META, emptyDashboard, initialDashboards, makeWidget, type DashWidget, type DashboardConfig, type DateRangeId, type WidgetKind } from './dashboardData';
+import { computeMetrics, useDashboardData } from './metrics';
 import { WidgetGrid } from './WidgetGrid';
 import { AddWidgetModal } from './AddWidgetModal';
 import { Popover } from './Popover';
+import { Summary } from './Summary';
 
-const clone = (dashboards: DashboardConfig[]): DashboardConfig[] =>
-  JSON.parse(JSON.stringify(dashboards));
+const BTN = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50';
+const SQUARE = cx(BTN, 'w-9 px-0');
+const ROW = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
 
-let addSeq = 0;
+type Window = 'summary' | 'note' | 'send' | 'add' | null;
 
 export function Dashboard() {
-  const data = useDashboardData();
-  const navigate = useNavigate();
-  const pushToast = useStore((state) => state.pushToast);
-  const [dashboards, setDashboards] = useState<DashboardConfig[]>(() => initialDashboards());
+  const everything = useDashboardData();
+  const pushToast = useStore((s) => s.pushToast);
+  const [dashboards, setDashboards] = useState<DashboardConfig[]>(initialDashboards);
   const [activeId, setActiveId] = useState('dash_default');
-  const [dateRangeId, setDateRangeId] = useState<DateRangeId>('last30');
+  const [days, setDays] = useState<DateRangeId>('last30');
+  const [owner, setOwner] = useState('');
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [showSaved, setShowSaved] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const snapshotRef = useRef<DashboardConfig[] | null>(null);
-  const timers = useRef<number[]>([]);
+  const [open, setOpen] = useState<Window>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const before = useRef<DashboardConfig[] | null>(null);
 
-  useEffect(() => () => timers.current.forEach((timer) => clearTimeout(timer)), []);
+  const active = dashboards.find((d) => d.id === activeId) ?? dashboards[0];
+  usePagePath('Dashboard');
 
-  const active = dashboards.find((dashboard) => dashboard.id === activeId) ?? dashboards[0];
-  const ctx = useMemo(() => computeMetrics(data, dateRangeId), [data, dateRangeId]);
-  const updateActive = (update: (dashboard: DashboardConfig) => DashboardConfig) =>
-    setDashboards((current) => current.map((dashboard) => dashboard.id === active.id ? update(dashboard) : dashboard));
+  // "Quick filters": one person's deals, contacts and tasks.
+  const data = useMemo(() => (owner ? {
+    ...everything,
+    opportunities: everything.opportunities.filter((o) => o.ownerId === owner),
+    contacts: everything.contacts,
+    tasks: everything.tasks.filter((t) => t.assigneeId === owner),
+  } : everything), [everything, owner]);
+  const ctx = useMemo(() => computeMetrics(data, days), [data, days]);
 
-  const onReorder = (widgets: DashWidget[]) => updateActive((dashboard) => ({ ...dashboard, widgets }));
-  const onSetPipeline = (id: string, pipelineId: string) => updateActive((dashboard) => ({
-    ...dashboard,
-    widgets: dashboard.widgets.map((widget) => widget.id === id ? { ...widget, pipelineId } : widget),
-  }));
-  const onToggleCollapse = (id: string) => updateActive((dashboard) => ({
-    ...dashboard,
-    widgets: dashboard.widgets.map((widget) => widget.id === id ? { ...widget, collapsed: !widget.collapsed } : widget),
-  }));
-  const onSetSpan = (id: string, span: WidgetSpan) => updateActive((dashboard) => ({
-    ...dashboard,
-    widgets: dashboard.widgets.map((widget) => widget.id === id ? { ...widget, span } : widget),
-  }));
-  const onRemove = (id: string) => updateActive((dashboard) => ({
-    ...dashboard,
-    widgets: dashboard.widgets.filter((widget) => widget.id !== id),
-  }));
-  const onAdd = (kind: WidgetKind) => {
-    const meta = WIDGET_META[kind];
-    const widget: DashWidget = {
-      id: `w_add_${Date.now().toString(36)}_${(addSeq++).toString(36)}`,
-      kind,
-      span: meta.defaultSpan,
-      ...(meta.scoped ? { pipelineId: meta.allowAllPipelines ? 'all' : ctx.primaryPipelineId } : {}),
-    };
-    updateActive((dashboard) => ({ ...dashboard, widgets: [...dashboard.widgets, widget] }));
-    pushToast({ title: 'Widget added', description: `${meta.title} added to ${active.name}.`, variant: 'info' });
-  };
-
-  const enterEdit = () => {
-    snapshotRef.current = clone(dashboards);
-    setEditing(true);
-  };
-  const cancelEdit = () => {
-    if (snapshotRef.current) setDashboards(snapshotRef.current);
-    snapshotRef.current = null;
+  const change = (update: (d: DashboardConfig) => DashboardConfig) => setDashboards((all) => all.map((d) => (d.id === active.id ? update(d) : d)));
+  const setWidgets = (update: (w: DashWidget[]) => DashWidget[]) => change((d) => ({ ...d, widgets: update(d.widgets) }));
+  const edit = () => { before.current = structuredClone(dashboards); setEditing(true); };
+  const endEdit = (keep: boolean) => {
+    if (!keep && before.current) setDashboards(before.current);
+    before.current = null;
     setEditing(false);
-    setAddOpen(false);
+    if (keep) pushToast({ title: 'Dashboard saved', variant: 'success' });
   };
-  const saveEdit = () => {
-    snapshotRef.current = null;
-    setEditing(false);
-    setAddOpen(false);
-    setShowSaved(true);
-    timers.current.push(window.setTimeout(() => setShowSaved(false), 2200));
-    pushToast({ title: 'Dashboard saved', description: `“${active.name}” was updated for this demo session.`, variant: 'success' });
+  const add = (kind: WidgetKind) => {
+    setWidgets((all) => [...all, makeWidget(kind, undefined, WIDGET_META[kind].scoped ? { pipelineId: WIDGET_META[kind].allowAllPipelines ? 'all' : ctx.primaryPipelineId } : {})]);
+    pushToast({ title: `${WIDGET_META[kind].title} added`, variant: 'success' });
   };
-  const refresh = () => {
-    if (refreshing) return;
-    setRefreshing(true);
-    timers.current.push(window.setTimeout(() => {
-      setRefreshing(false);
-      pushToast({ title: 'Dashboard refreshed', description: 'Metrics are up to date.', variant: 'info' });
-    }, 650));
-  };
+  const addDashboard = (made: DashboardConfig) => { setDashboards((all) => [...all, made]); setActiveId(made.id); };
+  const refresh = () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 700); };
 
   return (
-    <div data-tour="dashboard.page" className="flex h-full flex-col">
-      <div data-tour="dashboard.onboardingChecklist" className="flex min-h-[58px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2.5 lg:px-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <DashboardSwitcher
-            dashboards={dashboards}
-            activeId={active.id}
-            onSelect={(id) => { if (!editing) setActiveId(id); }}
-          />
-          <button
-            type="button"
-            disabled={editing}
-            onClick={() => pushToast({ title: 'New dashboard', description: 'Dashboard creation is simulated in this public demo.', variant: 'info' })}
-            className="inline-flex h-8 items-center gap-1.5 rounded bg-brand px-3 text-13 font-semibold text-white hover:bg-brand disabled:opacity-45"
-          >
-            <Plus size={14} /> New
-          </button>
-          {showSaved && (
-            <span className="hidden items-center gap-1 text-xs font-semibold text-good sm:inline-flex">
-              <Check size={12} /> Saved
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <DateRangePicker value={dateRangeId} onChange={setDateRangeId} />
-          <button
-            type="button"
-            onClick={() => pushToast({ title: 'Dashboard insights', description: 'AI insights are represented with fictional demo data.', variant: 'info' })}
-            className="grid h-8 w-8 place-items-center rounded border border-line-strong bg-white text-[#7358d8] hover:bg-surface-sunken"
-            aria-label="Dashboard insights"
-            title="Dashboard insights"
-          >
-            <Sparkles size={15} />
-          </button>
-          {editing ? (
-            <>
-              <button type="button" onClick={cancelEdit} className="h-8 rounded px-3 text-13 font-semibold text-ink-muted hover:bg-surface-sunken">Cancel</button>
-              <button type="button" onClick={saveEdit} className="inline-flex h-8 items-center gap-1.5 rounded bg-brand px-3 text-13 font-semibold text-white hover:bg-brand"><Check size={14} /> Save</button>
-            </>
-          ) : (
+    <div data-tour="dashboard.page" className="h-full overflow-y-auto bg-surface">
+      <div className="px-4 pb-6 pt-3">
+        <div data-tour="dashboard.onboardingChecklist" className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex h-9 items-stretch rounded-lg border border-line-strong bg-surface">
+            <Switcher dashboards={dashboards} activeId={active.id} disabled={editing} onSelect={setActiveId} />
+            <span className="w-px bg-line-strong" />
             <button
-              type="button"
-              onClick={enterEdit}
-              className="inline-flex h-8 items-center gap-1.5 rounded border border-line-strong bg-white px-3 text-13 font-semibold text-ink-strong hover:bg-surface-sunken"
-            >
-              <Pencil size={13} /> Edit Dashboard
-            </button>
-          )}
-          <DashboardMenu
-            refreshing={refreshing}
-            onRefresh={refresh}
-            onOpenGuides={() => navigate('/guides')}
-            onDuplicate={() => pushToast({ title: 'Dashboard duplicated', description: 'A demo copy would be created here.', variant: 'info' })}
-          />
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto bg-surface p-4 lg:p-[18px]">
-        {editing && (
-          <div className="mb-3 flex min-h-9 items-center gap-2 rounded border border-brand-line bg-brand-soft px-3 text-xs text-ink-muted">
-            <Pencil size={12} className="shrink-0 text-brand-link" />
-            <span><strong className="font-semibold text-ink-strong">Editing {active.name}.</strong> Drag cards to reorder them or use each card menu to resize and remove.</span>
-            <button type="button" onClick={() => setAddOpen(true)} className="ml-auto inline-flex shrink-0 items-center gap-1 font-semibold text-brand-link hover:underline"><Plus size={12} /> Add widget</button>
+              disabled={editing} className="flex items-center gap-1.5 rounded-r-lg px-3.5 text-sm font-semibold text-brand-link hover:bg-surface-sunken disabled:opacity-50"
+              onClick={() => { before.current = structuredClone(dashboards); addDashboard(emptyDashboard(`New dashboard ${dashboards.length - 2}`)); setEditing(true); setOpen('add'); }}
+            ><Plus size={18} />New</button>
           </div>
-        )}
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {editing ? (
+              <>
+                <button className={BTN} onClick={() => setOpen('add')}><Plus size={16} />Add widget</button>
+                <button className={BTN} onClick={() => endEdit(false)}>Cancel</button>
+                <Button onClick={() => endEdit(true)} className="rounded-lg">Save</Button>
+              </>
+            ) : (
+              <>
+                <button className={SQUARE} onClick={refresh} aria-label="Refresh" title="Refresh"><RefreshCw size={17} className={cx(refreshing && 'animate-spin')} /></button>
+                <button className={SQUARE} onClick={() => setOpen('note')} aria-label="Note" title="Note"><StickyNote size={17} />{notes[active.id] && <span className="sr-only">has a note</span>}</button>
+                <Days value={days} onChange={setDays} />
+                <button className={BTN} onClick={() => setOpen('summary')} data-tour="dashboard.summary">Dashboard summary<Stars size={17} /></button>
+                <button className={BTN} onClick={edit}><SquarePen size={16} />Edit dashboard</button>
+                <button className={SQUARE} onClick={() => setOpen('send')} aria-label="Send this dashboard" title="Send"><Send size={16} /></button>
+                <More
+                  canDelete={dashboards.length > 1 && !active.isDefault}
+                  onDuplicate={() => addDashboard({ ...structuredClone(active), id: `dash_${Date.now().toString(36)}`, name: `${active.name}, copy`, isDefault: false })}
+                  onDelete={() => { setDashboards((all) => all.filter((d) => d.id !== active.id)); setActiveId(dashboards[0].id); pushToast({ title: `${active.name} deleted`, variant: 'success' }); }}
+                />
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="mb-3 mt-3 flex h-7 items-center gap-3">
+          <QuickFilters owner={owner} onOwner={setOwner} users={everything.users} />
+          {editing && (
+            <label className="flex items-center gap-2 text-sm text-ink-gray">Name
+              <input value={active.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} className="field h-8 w-56" />
+            </label>
+          )}
+        </div>
 
         {active.widgets.length === 0 ? (
-          <EmptyDashboard editing={editing} onAct={() => editing ? setAddOpen(true) : enterEdit()} />
+          <div className="grid min-h-[360px] place-items-center rounded-lg border border-dashed border-line-strong text-center">
+            <div>
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><LayoutDashboard size={22} /></span>
+              <p className="mt-3 text-base font-semibold text-ink">Nothing on this dashboard yet</p>
+              <p className="mt-1 text-sm text-ink-gray">Pick the numbers you want to see here.</p>
+              <Button className="mt-4" onClick={() => { if (!editing) edit(); setOpen('add'); }}><Plus size={16} />Add widget</Button>
+            </div>
+          </div>
         ) : (
           <WidgetGrid
-            widgets={active.widgets}
-            ctx={ctx}
-            pipelines={data.pipelines}
-            editing={editing}
-            onReorder={onReorder}
-            onSetPipeline={onSetPipeline}
-            onToggleCollapse={onToggleCollapse}
-            onSetSpan={onSetSpan}
-            onRemove={onRemove}
-            onAdd={() => setAddOpen(true)}
+            widgets={active.widgets} ctx={ctx} pipelines={everything.pipelines} editing={editing}
+            onReorder={(widgets) => setWidgets(() => widgets)}
+            onChange={(id, patch) => setWidgets((all) => all.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
+            onRemove={(id) => setWidgets((all) => all.filter((w) => w.id !== id))}
+            onAdd={() => setOpen('add')}
           />
         )}
       </div>
 
-      <AddWidgetModal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        present={active.widgets.map((widget) => widget.kind)}
-        onAdd={onAdd}
-      />
+      <AddWidgetModal open={open === 'add'} onClose={() => setOpen(null)} present={active.widgets.map((w) => w.kind)} onAdd={add} />
+      {open === 'summary' && <Summary ctx={ctx} onClose={() => setOpen(null)} />}
+      {open === 'note' && <Note value={notes[active.id] ?? ''} onClose={() => setOpen(null)} onSave={(text) => { setNotes((n) => ({ ...n, [active.id]: text })); setOpen(null); pushToast({ title: 'Note saved', variant: 'success' }); }} />}
+      {open === 'send' && <SendWindow name={active.name} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function EmptyDashboard({ editing, onAct }: { editing: boolean; onAct: () => void }) {
-  return (
-    <div className="grid min-h-[360px] place-items-center rounded-[6px] border border-dashed border-line-strong bg-white text-center">
-      <div>
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand-link"><LayoutDashboard size={22} /></span>
-        <p className="mt-3 text-sm font-semibold text-ink">This dashboard is empty</p>
-        <p className="mt-1 text-xs text-ink-muted">{editing ? 'Add a widget to start building your view.' : 'Edit the dashboard to add your first widget.'}</p>
-        <Button size="sm" className="mt-4 rounded" onClick={onAct}><Plus size={14} /> {editing ? 'Add widget' : 'Edit dashboard'}</Button>
-      </div>
-    </div>
-  );
-}
-
-function DashboardSwitcher({
-  dashboards, activeId, onSelect,
-}: {
-  dashboards: DashboardConfig[];
-  activeId: string;
-  onSelect: (id: string) => void;
-}) {
+function Switcher({ dashboards, activeId, onSelect, disabled }: { dashboards: DashboardConfig[]; activeId: string; onSelect: (id: string) => void; disabled: boolean }) {
   const [open, setOpen] = useState(false);
-  const active = dashboards.find((dashboard) => dashboard.id === activeId);
+  const active = dashboards.find((d) => d.id === activeId);
   return (
     <Popover
-      open={open}
-      setOpen={setOpen}
-      width="w-72"
-      trigger={
-        <button type="button" onClick={() => setOpen((current) => !current)} className="flex h-8 min-w-[190px] items-center gap-2 rounded border border-line-strong bg-white px-2.5 text-13 font-semibold text-ink-strong hover:bg-surface-sunken">
-          <LayoutDashboard size={14} className="text-ink-gray" />
-          <span className="min-w-0 flex-1 truncate text-left">{active?.name ?? 'Dashboard'}</span>
-          <ChevronDown size={13} className="text-ink-subtle" />
-        </button>
-      }
+      open={open} setOpen={setOpen} align="left" width="w-72"
+      trigger={<button disabled={disabled} onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-full max-w-[220px] items-center gap-2 rounded-l-lg px-3.5 text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50"><span className="truncate">{active?.name}</span><ChevronDown size={18} className="shrink-0" /></button>}
     >
-      <p className="px-3 pb-1 pt-2 text-11 font-semibold text-ink-subtle">Switch dashboard</p>
-      <ul className="pb-1">
-        {dashboards.map((dashboard) => (
-          <li key={dashboard.id}>
-            <button type="button" onClick={() => { onSelect(dashboard.id); setOpen(false); }} className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-surface-sunken">
-              <Check size={14} className={cx('mt-0.5 shrink-0', dashboard.id === activeId ? 'text-brand' : 'text-transparent')} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5"><span className="truncate text-sm font-semibold text-ink">{dashboard.name}</span>{dashboard.isDefault && <Badge tone="neutral">Default</Badge>}</span>
-                <span className="mt-0.5 block truncate text-xs text-ink-muted">{dashboard.description}</span>
-              </span>
-            </button>
-          </li>
+      <div className="py-1">
+        {dashboards.map((d) => (
+          <button key={d.id} onClick={() => { onSelect(d.id); setOpen(false); }} className={ROW}>
+            <Check size={16} className={cx('shrink-0', d.id === activeId ? 'text-brand' : 'text-transparent')} />
+            <span className="min-w-0"><span className="block truncate font-medium text-ink">{d.name}{d.isDefault && <span className="ml-2 rounded-full bg-surface-behind px-2 py-0.5 text-11 text-ink-muted">Default</span>}</span><span className="block truncate text-13 text-ink-gray">{d.description}</span></span>
+          </button>
         ))}
-      </ul>
-    </Popover>
-  );
-}
-
-function DateRangePicker({ value, onChange }: { value: DateRangeId; onChange: (id: DateRangeId) => void }) {
-  const [open, setOpen] = useState(false);
-  const current = DATE_RANGES.find((range) => range.id === value);
-  return (
-    <Popover
-      open={open}
-      setOpen={setOpen}
-      width="w-48"
-      trigger={
-        <button type="button" onClick={() => setOpen((currentOpen) => !currentOpen)} className="flex h-8 items-center gap-2 rounded border border-line-strong bg-white px-2.5 text-13 font-medium text-ink-muted hover:bg-surface-sunken">
-          <CalendarDays size={14} className="text-ink-gray" />
-          <span className="whitespace-nowrap">{current?.label ?? 'Date range'}</span>
-          <ChevronDown size={13} className="text-ink-subtle" />
-        </button>
-      }
-    >
-      <ul className="py-1">
-        {DATE_RANGES.map((range) => (
-          <li key={range.id}>
-            <button type="button" onClick={() => { onChange(range.id); setOpen(false); }} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-sunken">
-              <Check size={13} className={cx('shrink-0', range.id === value ? 'text-brand' : 'text-transparent')} /> {range.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Popover>
-  );
-}
-
-function DashboardMenu({
-  refreshing, onRefresh, onOpenGuides, onDuplicate,
-}: {
-  refreshing: boolean;
-  onRefresh: () => void;
-  onOpenGuides: () => void;
-  onDuplicate: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const act = (action: () => void) => { setOpen(false); action(); };
-  return (
-    <Popover
-      open={open}
-      setOpen={setOpen}
-      width="w-52"
-      trigger={
-        <button type="button" onClick={() => setOpen((current) => !current)} className="grid h-8 w-8 place-items-center rounded border border-line-strong bg-white text-ink-gray hover:bg-surface-sunken" aria-label="Dashboard options"><MoreHorizontal size={16} /></button>
-      }
-    >
-      <div className="py-1 text-xs">
-        <button type="button" onClick={() => act(onRefresh)} disabled={refreshing} className="flex w-full items-center gap-2 px-3 py-2 text-left text-ink hover:bg-surface-sunken disabled:opacity-50"><RefreshCw size={13} className={cx(refreshing && 'animate-spin')} /> {refreshing ? 'Refreshing…' : 'Refresh dashboard'}</button>
-        <button type="button" onClick={() => act(onDuplicate)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-ink hover:bg-surface-sunken"><Copy size={13} /> Duplicate dashboard</button>
-        <button type="button" onClick={() => act(onOpenGuides)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-ink hover:bg-surface-sunken"><ShieldCheck size={13} /> Guided setup</button>
       </div>
     </Popover>
+  );
+}
+
+function Days({ value, onChange }: { value: DateRangeId; onChange: (id: DateRangeId) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover
+      open={open} setOpen={setOpen} width="w-52"
+      trigger={<button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Which days" className={BTN}><CalendarDays size={17} />{DATE_RANGES.find((r) => r.id === value)?.label}<ChevronDown size={18} /></button>}
+    >
+      <div className="py-1">
+        {DATE_RANGES.map((r) => <button key={r.id} onClick={() => { onChange(r.id); setOpen(false); }} className={ROW}><Check size={16} className={cx('shrink-0', r.id === value ? 'text-brand' : 'text-transparent')} />{r.label}</button>)}
+      </div>
+    </Popover>
+  );
+}
+
+function QuickFilters({ owner, onOwner, users }: { owner: string; onOwner: (id: string) => void; users: { id: string; name: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const person = users.find((u) => u.id === owner);
+  return (
+    <>
+      <Popover
+        open={open} setOpen={setOpen} align="left" width="w-60"
+        trigger={<button onClick={() => setOpen(!open)} aria-expanded={open} className="border-r border-line pr-3 text-sm font-semibold text-[#84adff] hover:text-brand">Quick filters</button>}
+      >
+        <div className="py-1">
+          <p className="px-3 pb-1 pt-1.5 text-xs font-medium text-ink-gray">Owner</p>
+          {[{ id: '', name: 'Everyone' }, ...users].map((u) => <button key={u.id} onClick={() => { onOwner(u.id); setOpen(false); }} className={ROW}><Check size={16} className={cx('shrink-0', u.id === owner ? 'text-brand' : 'text-transparent')} />{u.name}</button>)}
+        </div>
+      </Popover>
+      {person && <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-brand-soft pl-3 pr-1.5 text-13 font-medium text-brand-link">Owner: {person.name}<button onClick={() => onOwner('')} aria-label="Take the filter off" className="grid h-5 w-5 place-items-center rounded-full hover:bg-brand/10"><X size={13} /></button></span>}
+    </>
+  );
+}
+
+function More({ canDelete, onDuplicate, onDelete }: { canDelete: boolean; onDuplicate: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const act = (what: () => void) => () => { setOpen(false); what(); };
+  return (
+    <Popover open={open} setOpen={setOpen} width="w-52" trigger={<button onClick={() => setOpen(!open)} aria-label="More" title="More" className={SQUARE}><EllipsisVertical size={18} /></button>}>
+      <div className="py-1">
+        <button onClick={act(onDuplicate)} className={ROW}><Copy size={15} />Duplicate</button>
+        <button onClick={act(onDelete)} disabled={!canDelete} className={cx(ROW, canDelete && 'text-bad')}><Trash2 size={15} />Delete</button>
+      </div>
+    </Popover>
+  );
+}
+
+function Note({ value, onSave, onClose }: { value: string; onSave: (text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(value);
+  return (
+    <Modal open onClose={onClose} title="Note on this dashboard" size="sm" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => onSave(text.trim())}>Save</Button></>}>
+      <label className="block text-sm font-medium text-ink-strong">What should your team know?
+        <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={5} placeholder="For example: we count a job as won when the deposit is in." className="field mt-1.5 h-auto w-full py-2" />
+      </label>
+    </Modal>
+  );
+}
+
+const WHEN = [{ value: 'now', label: 'Now, once' }, { value: 'day', label: 'Every morning' }, { value: 'week', label: 'Every Monday morning' }, { value: 'month', label: 'On the 1st of the month' }] as const;
+
+function SendWindow({ name, onClose }: { name: string; onClose: () => void }) {
+  const users = useStore((s) => s.users);
+  const pushToast = useStore((s) => s.pushToast);
+  const [to, setTo] = useState<string[]>(users.slice(0, 1).map((u) => u.id));
+  const [when, setWhen] = useState<(typeof WHEN)[number]['value']>('week');
+  const send = () => { pushToast({ title: when === 'now' ? `${name} sent` : `${name} goes out by itself`, description: 'A demo: no email really leaves.', variant: 'success' }); onClose(); };
+  return (
+    <Modal open onClose={onClose} title={`Send "${name}"`} size="sm" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={send} disabled={to.length === 0}>{when === 'now' ? 'Send' : 'Save'}</Button></>}>
+      <p className="mb-2 text-sm font-medium text-ink-strong">To</p>
+      <div className="mb-5 space-y-1">
+        {users.map((u) => (
+          <label key={u.id} className="flex h-9 cursor-pointer items-center gap-2.5 text-sm text-ink-strong">
+            <input type="checkbox" className="tick" checked={to.includes(u.id)} onChange={() => setTo((all) => (all.includes(u.id) ? all.filter((x) => x !== u.id) : [...all, u.id]))} />{u.name}
+          </label>
+        ))}
+      </div>
+      <p className="mb-1.5 text-sm font-medium text-ink-strong">When</p>
+      <SelectField label="When" tall className="w-full" value={when} options={WHEN.map((w) => ({ ...w }))} onChange={setWhen} />
+    </Modal>
   );
 }
