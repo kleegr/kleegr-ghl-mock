@@ -41,7 +41,7 @@ function fieldBox(e: HTMLElement): { box: HTMLElement; words: string } | null {
 function under(h: HTMLElement, words: string): HTMLElement[] {
   let e = h;
   for (let p = e.parentElement; p && !p.matches('main,body,[role=dialog],aside,form,#root'); p = p.parentElement) {
-    if (plain(label(p)).indexOf(plain(words)) !== 0) break; const twins = [...p.parentElement!.children].filter((x) => x !== p && x.className === p!.className && x.tagName === p!.tagName).length; const mates = [...p.children].some((x) => x !== e && x.className === e.className && x.tagName === e.tagName && e !== h); if (mates) break; e = p; if (twins) break;
+    if (e.hasAttribute('data-part') || plain(label(p)).indexOf(plain(words)) !== 0 || [...p.getElementsByTagName(h.tagName)].some((x) => x !== h && x.className === h.className && !e.contains(x))) break; const twins = [...p.parentElement!.children].filter((x) => x !== p && x.className === p!.className && x.tagName === p!.tagName).length; const mates = [...p.children].some((x) => x !== e && x.className === e.className && x.tagName === e.tagName && e !== h); if (mates) break; e = p; if (twins) break;
   }
   if (e !== h) return [e]; const out = [h]; for (let n = h.nextElementSibling as HTMLElement | null; n; n = n.nextElementSibling as HTMLElement | null) { if (n.tagName === h.tagName && n.className.split(' ').some((c) => /^(text-|font-)/.test(c) && h.className.includes(c))) break; out.push(n); } return out.length > 1 ? out : [];
 }
@@ -49,6 +49,8 @@ function columnOf(cell: HTMLElement): Unit | null {
   const table = cell.closest('table'), row = cell.parentElement; if (!table || !row) return null; const i = [...row.children].indexOf(cell), head = table.querySelectorAll('thead tr')[0]?.children[i] as HTMLElement | undefined; if (!head) return null; const words = label(head); if (!words) return null;
   return { kind: 'column', words, els: [...table.querySelectorAll('tr')].filter((r) => r.children.length > 1).map((r) => r.children[i] as HTMLElement).filter(Boolean), within: inside(cell) };
 }
+/** Nearly the whole page, or a box around many pieces: too much to go out with one press. */
+const whole = (e: Element) => { if (e.querySelectorAll('[data-part]').length > 1) return true; const m = document.querySelector('main')?.getBoundingClientRect(), r = e.getBoundingClientRect(); return !!m && !!m.width && !e.closest('[role=dialog]') && r.width * r.height > m.width * m.height * 0.75 && r.width > m.width * 0.8; };
 const headOf = (card: HTMLElement) => card.getAttribute('aria-label') || label(card.querySelector('h1,h2,h3,h4,header p,header span') ?? card.querySelector('p,span,div') ?? card).slice(0, 60);
 
 /** What a finger on this spot can mean, the smallest first. */
@@ -61,8 +63,8 @@ export function unitsAt(at: Element): Unit[] {
     else if (e.matches('th,td')) add(columnOf(e));
     else if (e.matches(PRESS) && !record(e)) add({ kind: 'button', words: label(e), els: [e], within: inside(e) });
     else if (e.matches(FIELD) || (e.matches('label') && e.querySelector(FIELD))) { const f = fieldBox((e.matches(FIELD) ? e : e.querySelector(FIELD)) as HTMLElement); if (f) add({ kind: 'field', words: f.words, els: [f.box], within: inside(e) }); }
-    else if (e.matches(CARD) && !record(e)) add({ kind: 'card', words: headOf(e), els: [e], within: inside(e) });
-    else if (e.matches(HEAD) && !record(e) && own(e) && own(e).length < 40) { const words = own(e), els = under(e, words); if (els.length) add({ kind: 'section', words, els, within: inside(e) }); }
+    else if (e.matches(CARD) && !record(e)) { if (!whole(e)) add({ kind: 'card', words: headOf(e), els: [e], within: inside(e) }); }
+    else if (e.matches(HEAD) && !record(e) && own(e) && own(e).length < 40) { const words = own(e), box = e.closest<HTMLElement>(`[data-part],${CARD}`); if (box && !record(box) && !whole(box) && same(headOf(box), words)) continue; const els = under(e, words); if (els.length && !els.some(whole)) add({ kind: 'section', words, els, within: inside(e) }); }
   }
   return out;
 }
@@ -84,7 +86,9 @@ export function onScreen(root: ParentNode = document.querySelector('[role=dialog
   const out = new Map<string, Unit>(), add = (u: Unit) => { const k = u.part ?? `${u.kind}|${plain(u.words)}`; if (u.words && u.words.length < 60 && !out.has(k)) out.set(k, u); };
   const shown = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
   [...root.querySelectorAll<HTMLElement>(`[data-part],[role=tab],th,${PRESS},${FIELD},${CARD},h2,h3,h4,dt`)].filter((e) => shown(e) && !e.closest(NOT)).forEach((e) => { const u = unitsAt(e)[0]; if (u && u.els[0] && (u.els.includes(e) || e.matches('h2,h3,h4,dt') || u.els[0].contains(e))) add(u); });
-  return [...out.values()];
+  // the big ones first, a button that belongs to a card not by itself, one name once
+  const rank: PartKind[] = ['card', 'section', 'list', 'tab', 'column', 'field', 'button'], boxes = [...out.values()].filter((u) => u.kind === 'card' || u.kind === 'section'), l = [...out.values()].filter((u) => !(u.kind === 'button' && boxes.some((b) => b.els.some((e) => e.contains(u.els[0])))) && !(u.kind === 'section' && boxes.some((b) => b !== u && same(b.words, u.words))));
+  return l.sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind));
 }
 
 /* ── keeping the page the way he wants it ─────────────────────────── */

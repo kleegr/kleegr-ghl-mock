@@ -48,7 +48,7 @@ export function Changer() {
               <input key={now.info.id} aria-label="Its name" defaultValue={parts.find((p) => p.id === now.info.id)?.name ?? now.info.name} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== (parts.find((p) => p.id === now.info.id)?.name ?? now.info.name)) renamePart(now.info, e.target.value, now.seen); }} className="field h-9" />
               <div className="mt-3 flex flex-wrap gap-2">
                 {!now.info.fixed && <Button size="sm" onClick={() => takeOut(now.info, now.seen)}><EyeOff size={14} />Take it out</Button>}
-                {chain[level + 1] && <Button size="sm" variant="secondary" onClick={() => setLevel(level + 1)}><Maximize2 size={13} />Everything around it</Button>}
+                {chain[level + 1] && <Button size="sm" variant="secondary" onClick={() => setLevel(level + 1)}><Maximize2 size={13} />Everything around</Button>}
                 {canMove && <><Button size="sm" variant="secondary" aria-label="Move it forward" onClick={() => move(-1)}><ArrowLeft size={14} /></Button><Button size="sm" variant="secondary" aria-label="Move it back" onClick={() => move(1)}><ArrowRight size={14} /></Button></>}
               </div>
             </section>
