@@ -10,6 +10,7 @@ import { Figures, Warning } from './bits';
 import { Made } from './Made';
 import { Phases } from './Phases';
 import { Shifts } from './Shifts';
+import { begin } from './talk';
 
 export function Special() {
   const x = useIndustry(), lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices);
@@ -18,7 +19,7 @@ export function Special() {
   if (!x) return <div className="p-8 text-sm text-ink-gray">Say what your business does, and what only you have stands here.</div>;
   const v = x.special, below = v.below?.(rowsOf(useStore.getState()));
   return (
-    <div ref={box} data-tour="special" className="h-full overflow-y-auto">
+    <div ref={box} data-tour="special" onClickCapture={(e) => { const b = (e.target as HTMLElement).closest?.('button'), at = b?.closest<HTMLElement>('[data-talk]')?.dataset.talk; if (b && b.dataset.press !== 'Take' && (at || b.dataset.press)) begin(at); }} className="h-full overflow-y-auto">
       <h1 className="sr-only">{v.name}</h1>
       <div className="mx-auto max-w-[1500px] space-y-5 p-5">
         <Figures list={data.numbers} />

@@ -13,6 +13,7 @@ import { cx } from '@/utils';
 import { asksFor, askWhoCan, dayWord, notComing, notNow, putOn, sendNames, without } from './acts';
 import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
+import { useAsked, Talk } from './Talk';
 
 const STATE = { Yes: 'yes', Came: 'yes', Asked: 'asked' } as Record<string, 'yes' | 'asked' | 'no'>;
 export function Shifts({ uses, clashes, below }: { uses: Record<string, string>; clashes: Clash[]; below?: Part[] }) {
@@ -49,9 +50,9 @@ export function Shifts({ uses, clashes, below }: { uses: Record<string, string>;
   );
 }
 function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeof rowsOf>; seats: Row[]; uses: Record<string, string>; bad: (id: unknown) => boolean; close: () => void }) {
-  const go = useGo(), toast = useSay(), [sure, setSure] = useState(false), short = without(String(o.Order)), no = String(o.Order), today = d.day(o.Day) <= 0, on = seats.filter((s) => STATE[String(s.Said)] === 'yes'), fits = whoFits(no).filter((f) => !seats.some((s) => s.Worker === f.contactId && s.Said === 'Asked')), asked = seats.filter((s) => s.Said === 'Asked'), cards = d.rows(uses.cards), full = Number(o.Has) >= Number(o['Asks for']), running = !full && asked.length >= 4;
+  const go = useGo(), toast = useSay(), [sure, setSure] = useState(false), short = without(String(o.Order)), no = String(o.Order), today = d.day(o.Day) <= 0, on = seats.filter((s) => STATE[String(s.Said)] === 'yes'), fits = whoFits(no).filter((f) => !seats.some((s) => s.Worker === f.contactId && s.Said === 'Asked')), asked = seats.filter((s) => s.Said === 'Asked'), cards = d.rows(uses.cards), full = Number(o.Has) >= Number(o['Asks for']), running = !full && asked.length >= 4, live = useAsked(asked[0] && String(asked[0].Worker));
   return (
-    <aside data-tour="special.beside" className="w-full rounded-xl border border-line bg-surface shadow-xs">
+    <aside data-tour="special.beside" data-talk={o.id} className="w-full rounded-xl border border-line bg-surface shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1"><h3 className="truncate text-base font-semibold text-ink">{String(o.Client)}</h3><p className="text-13 text-ink-gray">Order {no}, {dayWord(o.Day)}, {String(o.From)} to {String(o.To)}</p>{o['Good to know'] && <p className="mt-1 text-13 text-ink-muted">{String(o['Good to know'])}</p>}</div>
         <button type="button" aria-label="Close" onClick={close} className="rounded-md p-1 text-ink-gray hover:bg-surface-sunken lg:hidden"><X className="h-4 w-4" /></button>
@@ -67,6 +68,7 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
           <p className="font-medium">{short.map((x) => x.words).join(', ')}, and the order is {dayWord(o.Day)}.</p>
           <div className="mt-2 flex flex-wrap gap-2"><button type="button" className={cx(pressMain, 'h-8 px-2.5 text-xs')} onClick={() => { short.forEach((x) => useStore.getState().write(x.id, `Hi ${d.first(x.id)}, your ${x.card} has to be good on ${dayWord(o.Day)} for ${o.Client}. Do you have the new one? Send us a picture.`)); setSure(false); toast(`${short.map((x) => d.first(x.id)).join(', ')} got a text, the names wait`); }}>Ask {d.first(short[0].id)} first</button><button type="button" className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => { sendNames(no); setSure(false); toast(`The names are with ${d.first(o['Who asked'])}, with a line about the card`); }}>Send, and say it</button></div>
         </div>}
+        <Talk place={o.id} open className="empty:hidden" />
       </div>
       <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">On it</h4>
       <ul className="px-2">
@@ -79,7 +81,7 @@ function Beside({ o, d, seats, uses, bad, close }: { o: Row; d: ReturnType<typeo
           </li>); })}
         {!on.length && <li className="px-2 py-2 text-13 text-ink-subtle">Nobody yet.</li>}
       </ul>
-      {asked.length > 0 && <><h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">Asked, no answer yet</h4><ul className="px-2">{asked.map((s) => <li key={s.id} className="flex items-center gap-3 px-2 py-2"><Avatar name={d.name(s.Worker)} size="sm" /><span className="min-w-0 flex-1 truncate text-sm text-ink">{d.name(s.Worker)}</span><button type="button" className="text-xs font-semibold text-brand-link" onClick={() => putOn(no, String(s.Worker))}>He said yes</button></li>)}</ul></>}
+      {asked.length > 0 && !live && <><h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">Asked, no answer yet</h4><ul className="px-2">{asked.map((s) => <li key={s.id} className="flex items-center gap-3 px-2 py-2"><Avatar name={d.name(s.Worker)} size="sm" /><span className="min-w-0 flex-1 truncate text-sm text-ink">{d.name(s.Worker)}</span><button type="button" className="text-xs font-semibold text-brand-link" onClick={() => putOn(no, String(s.Worker))}>He said yes</button></li>)}</ul></>}
       <Mine id={o.id} className="px-4 pt-3" />
       <h4 className="flex items-center gap-2 px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray"><CalendarClock className="h-4 w-4" />Fits, and free that day</h4>
       <ul className="max-h-[420px] overflow-y-auto px-2 pb-3">

@@ -6,6 +6,7 @@ import { rowsOf, type Card, type Do, type Page, type Press } from '@/data/indust
 import { DAY, startOfDay } from '@/data/hours';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { begin } from './talk';
 import type { ID } from '@/types';
 
 const S = () => useStore.getState(), listCalled = (many: string) => S().lists.find((l) => l.many.toLowerCase() === many.toLowerCase());
@@ -25,7 +26,7 @@ const wakes = (card?: ID) => { if (card && useWaiting.getState().on[card]) useWa
 const fill = (l: Do[], id: ID): Do[] => l.map((x) => JSON.parse(JSON.stringify(x).replace(/"taken"/g, JSON.stringify(id))) as Do);
 /** `card`: the thing on the page the button belongs to. `goes`: it's what comes after an answer, not a new press. */
 export function run(l: Do[], card?: ID, goes?: boolean) {
-  follow();
+  follow(); if (!goes) begin(card, true);
   l = [...l];
   // a new press on the same thing: an answer to the one before doesn't change anything any more
   if (card && !goes) { hears.forEach((x, id) => { if (x.card === card) hears.delete(id); }); if (crowd?.card === card) crowd = null; }

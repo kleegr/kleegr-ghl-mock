@@ -5,6 +5,7 @@ import { useStore } from '@/store/useStore';
 import { useLive, writes } from '@/people/live';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { cardsOf, pageNow, pressesOf, run } from './doing';
+import { begin } from './talk';
 import { asksFor, askWhoCan, dayWord, follow, hoursToSign, moveStep, newChange, notComing, order, passed, putOn, read, rows, seatsOf, sendNames, site, stepDone, stepsOf, wantsNow, whoHasToKnow, without, wouldMove } from './acts';
 
 const str = (v: unknown) => String(v ?? '').trim(), usd = (n: number) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -25,7 +26,7 @@ const line = (o: ReturnType<typeof order>) => (o ? `${o.Client}, ${dayWord(o.Day
 const point = (id: string) => ({ id });
 const show = (c: Ctx, id: string) => { c.store().setFocus('row', id); return point(id); };
 
-export const commands: Command[] = [
+const all: Command[] = [
   { name: 'special.open', does: 'opens the one thing only his trade has: the shifts of a staffing agency, the houses of a builder', screen: '/special', looks: true, run: (a, c) => { follow(); const x = nowIndustry(); if (!x) throw new Problem('First tell me what your business does.'); void a; void c; return { did: `${x.special.name} is open. ${hisNumbers().slice(0, 3).map((f) => `${f.label}: ${f.value}`).join(', ')}`, point: 'special.numbers' }; } },
   { name: 'special.check', does: 'looks for two things that don\'t go together in his records: a card that ends before the shift, a wall closed before the inspection. Use it when he asks if there\'s something he should know, or once by yourself', screen: '/special', looks: true, run: (_, c) => { follow(); const l = clashes(nowIndustry(), useStore.getState()); if (!l.length) return { did: 'nothing: everything goes together right now' }; const r = l[0].records.find((x) => x.kind === 'row'); return { did: l.map((x) => x.facts).join(' Also: '), point: r ? show(c, r.id) : 'special.clash' }; } },
   { name: 'special.look', does: 'one thing on his trade\'s own page: an apartment, a car, a policy, a policy year, a class, whatever his trade has. Says how it stands and which buttons it has', needs: { what: 'its name, or the customer\'s' }, screen: '/special', looks: true, run: (a, c) => { const { x, b } = aCard(a); return { did: `${b.title}${b.under ? `, ${b.under}` : ''}. ${(b.facts ?? []).map(([k, v]) => `${k}: ${v}`).join(', ')}. Buttons: ${pressesOf(x.id).map((y) => y.label).join(' / ') || 'none'}`, point: show(c, x.id) }; } },
@@ -52,3 +53,5 @@ export const commands: Command[] = [
   { name: 'house.done', does: 'a step on a house is done. The bill that hangs on it goes out, the next one hears that he can come', needs: { job: 'which house', step: 'cabinets' }, screen: '/special', run: (a, c) => { const s = aSite(a), l = stepsOf(String(s.Job)).find((x) => String(x.Step).toLowerCase().includes(str(a.step).toLowerCase())); if (!l) throw new Problem('Which step?'); const r = stepDone(String(s.Job), String(l.Step)); return { did: [`${String(l.Step).toLowerCase()} is done`, r.bill && `bill ${r.bill} went out`, r.next && `${r.next} knows he can come`].filter(Boolean).join(', '), point: show(c, l.id) }; } },
   { name: 'house.passed', does: 'the town was there and an inspection or a permit passed', needs: { job: 'which house', 'what?': 'electric' }, screen: '/special', run: (a, c) => { const s = aSite(a), p = passed(String(s.Job), str(a.what) || undefined); if (!p) throw new Problem('Nothing is waiting for the town there.'); return { did: `${s.Job}: ${String(p.What).toLowerCase()} passed`, point: show(c, s.id) }; } },
 ];
+/** What goes out with one of them, and what comes back, stands on the page like after a press. */
+export const commands = all.map((c): Command => (c.looks ? c : { ...c, run: (a, x) => { begin(undefined, true); return c.run(a, x); } }));
