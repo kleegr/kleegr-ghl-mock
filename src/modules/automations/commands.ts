@@ -16,10 +16,10 @@ const read = (c: Ctx, id: string) => { const w = again(c, id); return `"${w.name
 const said = (l: Remark[]) => (l.length ? `. ${l.map((r) => r.text).join(' ')}` : '');
 
 /** The automation he means: by name, by what it's about, or the one that's open. */
-function which(c: Ctx, name: unknown): Workflow {
+function which(c: Ctx, name: unknown, rather: (w: Workflow) => boolean = () => false): Workflow {
   const l = c.store().workflows, q = str(name).toLowerCase().replace(/^(the|that|this|my)\s+/, '').replace(/\s*(rule|workflow|automation)s?$/, ''), open = l.find((w) => w.id === usePlay.getState().open) ?? l.find((w) => c.store().focus?.kind === 'workflow' && w.id === c.store().focus!.id);
   if (!q || /^(it|this|that|one)$/.test(q)) { if (open) return open; if (l.length === 1) return l[0]; throw new Problem(`Which one? There's ${l.slice(0, 4).map((w) => w.name).join(', ')}.`); }
-  const words = q.split(/\W+/).filter((x) => x.length > 2), score = (w: Workflow) => { const n = `${w.name} ${w.trigger}`.toLowerCase(); return (w.name.toLowerCase() === q ? 100 : 0) + (w.name.toLowerCase().includes(q) ? 50 : 0) + words.filter((x) => n.includes(x.replace(/s$/, ''))).length * 10 + (w === open ? 1 : 0); };
+  const words = q.split(/\W+/).filter((x) => x.length > 2), score = (w: Workflow) => { const n = `${w.name} ${w.trigger}`.toLowerCase(); return (w.name.toLowerCase() === q ? 100 : 0) + (w.name.toLowerCase().includes(q) ? 50 : 0) + words.filter((x) => n.includes(x.replace(/s$/, ''))).length * 10 + (w === open ? 2 : 0) + (rather(w) ? 3 : 0); };
   const best = [...l].sort((a, b) => score(b) - score(a))[0]; if (!best || score(best) < 10) throw new Problem(`There's no rule called ${str(name)}. Should I make one?`); return best;
 }
 async function show(c: Ctx, id: string) { await c.go(`/automations/workflow/${id}`); c.store().setFocus('workflow', id); }
@@ -35,7 +35,7 @@ export const commands: Command[] = [
       return { did: `rule ${read(c, id)}${said(remarks)}`, point: { id } };
     } },
   { name: 'automation.switch', does: 'switches a rule on or off', needs: { 'name?': 'none means the one that\'s open', on: 'yes or no' }, screen: '/automations',
-    run(a, c) { const w = which(c, a.name), on = yes(a.on); if (on && !w.triggers?.length) throw new Problem(`"${w.name}" doesn't know yet when it starts. When should it?`); if (on && !w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`); const going = c.store().runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; c.store().switchWorkflow(w.id, on); const now = again(c, w.id); return { did: `"${now.name}" is ${now.status === 'published' ? 'on' : 'off'}${!on && going ? `, and it stopped for ${many(going, 'customer', 'customers')} who ${going === 1 ? 'was' : 'were'} in it` : ''}`, point: { id: w.id } }; } },
+    run(a, c) { const on = yes(a.on), w = which(c, a.name, (x) => (x.status === 'published') !== on); if (on && !w.triggers?.length) throw new Problem(`"${w.name}" doesn't know yet when it starts. When should it?`); if (on && !w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`); const going = c.store().runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; c.store().switchWorkflow(w.id, on); const now = again(c, w.id); return { did: `"${now.name}" is ${now.status === 'published' ? 'on' : 'off'}${!on && going ? `, and it stopped for ${many(going, 'customer', 'customers')} who ${going === 1 ? 'was' : 'were'} in it` : ''}`, point: { id: w.id } }; } },
   { name: 'automation.open', does: 'opens a rule and reads out what it does', needs: { 'name?': '' }, looks: true, async run(a, c) { const w = which(c, a.name); await show(c, w.id); return { did: `${read(c, w.id)}. ${w.stopOnReply ? 'It stops when the customer answers. ' : ''}It goes out ${hoursLine(w.hours)}` }; } },
   { name: 'automation.list', does: 'shows the rules there are, which are on and how many customers went through', needs: { 'which?': 'on, off, or a word that stands in it' }, screen: '/automations', looks: true,
     run(a, c) { const s = c.store(), q = str(a.which).toLowerCase(), l = s.workflows.filter((w) => !q || (/^(on|published)$/.test(q) ? w.status === 'published' : /^(off|drafts?)$/.test(q) ? w.status === 'draft' : `${w.name} ${inWords(w, s)}`.toLowerCase().includes(q))); if (!l.length) throw new Problem(`There's none${q ? ` with "${q}"` : ''} yet. Should I make one?`); return { did: `${many(l.length, 'rule', 'rules')}: ${l.slice(0, 8).map((w) => `${w.name}, ${w.status === 'published' ? 'on' : 'off'}, ${s.runs.filter((r) => r.workflowId === w.id).length} went through`).join('; ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}` }; } },
@@ -62,7 +62,7 @@ export const commands: Command[] = [
       await show(c, w.id); await startTrial(w.id, p.id, 520); let told = str(a.answers);
       for (let i = 0; i < 8 && usePlay.getState().trial?.state === 'waits' && !c.signal.aborted; i++) { const quiet = c.store().runs.find((r) => r.id === usePlay.getState().trial!.runId)?.log.slice(-1)[0]?.step === 'Quiet time'; if (told && !quiet) { await answer(told, 520); told = ''; } else await jump(520); }
       const t = usePlay.getState().trial, r = t && c.store().runs.find((x) => x.id === t.runId); if (!r) throw new Problem('The test was closed before it was through.');
-      return { did: `tried "${w.name}" with ${fullName(p)}: ${r.log.map((l) => `${l.step}: ${l.did}`).join('; ')}${r.ended === 'Customer answered' ? '. The customer answered, so it stopped' : '. That was all of it'}` };
+      return { did: `tried "${w.name}" with ${fullName(p)}: ${r.log.map((l) => `${l.step}: ${l.did}`).join('; ').replace(/\.$/, '')}${r.ended === 'Customer answered' ? '. The customer answered, so it stopped' : '. That was all of it'}` };
     } },
   { name: 'automation.week', does: 'lets a week go by, so he sees what goes out by itself while he\'s away, day by day, quiet from Friday to Sunday. With back: yes it\'s today again', needs: { 'name?': 'only this rule, none means all that are on', 'back?': 'yes, back to today' }, looks: true,
     async run(a, c) {

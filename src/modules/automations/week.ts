@@ -26,6 +26,8 @@ const patch = (p: Partial<Week>) => { const w = get(); if (w) useWeek.setState({
 
 let turn = 0, line = 0, held = 0, events: Event[] = [], waiting: Event[] = [], seen = new Map<ID, number>(), stopped = new Set<ID>(), answers = 0;
 
+/** The AI in the chats takes a few seconds to answer. In a week that runs by, that would land days later, so it stays out of it. */
+const alone = (f: () => string) => { const { chatAgents } = store(); useStore.setState({ chatAgents: [] }); try { return f(); } finally { useStore.setState({ chatAgents }); } };
 /** Reads out of the runs what's new since the last look. */
 function news(week: Week): WeekLine[] {
   const s = store(), out: WeekLine[] = [];
@@ -52,7 +54,7 @@ async function run(mine: number, pace: number) {
     const w = get(); if (!w || mine !== turn) return;
     const midnight = addDays(startOfDay(w.now), 1), s = store(), due = s.nextDue(), first = [events[0], waiting[0]].filter(Boolean).sort((a, b) => a.at - b.at)[0], next = Math.min(due && due > w.now ? due : due ? w.now + 1 : Infinity, first?.at ?? Infinity, midnight, w.to), newDay = dayKey(next) !== dayKey(w.now);
     s.goAhead(next); hush(); const add: WeekLine[] = news(w);
-    if (first && first.at <= next) { (first === events[0] ? events : waiting).shift(); const text = first.run(); hush(); add.push({ id: `l${++line}`, at: next, who: first.who, kind: 'came', text }, ...news(w)); }
+    if (first && first.at <= next) { (first === events[0] ? events : waiting).shift(); const text = alone(first.run); hush(); add.push({ id: `l${++line}`, at: next, who: first.who, kind: 'came', text }, ...news(w)); }
     patch({ now: next, held }); if (mine !== turn) return;
     for (const l of add) { patch({ lines: [...(get()?.lines ?? []), l] }); await rest(pace * (l.kind === 'quiet' ? 0.6 : 1)); if (mine !== turn) return; }
     if (next >= w.to) { patch({ state: 'over' }); return; }

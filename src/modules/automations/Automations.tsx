@@ -24,7 +24,7 @@ export function Automations() {
 
   return (
     <div className="h-full" data-tour="automations.page">
-      {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => navigate('/automations')} />
+      {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => { setTab('workflows'); navigate('/automations'); }} />
         : tab === 'overview' ? <Overview onOpen={open} onList={() => setTab('workflows')} />
           : <WorkflowsList onOpen={open} missing={missing} />}
     </div>

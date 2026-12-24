@@ -89,7 +89,7 @@ export const linesOf = (w: Workflow, s: People): string[] => (w.steps ?? []).map
 /** "When somebody calls and nobody picks up: send a text "Sorry ...", wait for an answer, up to 1 hour, ..." */
 export function inWords(w: Workflow, s: People): string {
   const when = (w.triggers ?? []).map((t) => small(t.label).replace(/^when(ever)? /i, '')).join(', or '), steps = (w.steps ?? []).map((x) => stepWords(x, s));
-  return `${when ? `when ${when}` : 'nothing starts it yet'}: ${steps.length ? steps.join(', then ') : 'nothing happens yet'}`;
+  return `${!when ? 'nothing starts it yet' : /^(\d|after|before|the \w+ before|an? \w+ before)/i.test(when) ? when : `when ${when}`}: ${steps.length ? steps.join(', then ') : 'nothing happens yet'}`;
 }
 /** What one run sent out: texts and emails, not what it did inside. */
 export const wentOut = (step: string) => TALKS.some((k) => STEP_LABEL[k] === step);

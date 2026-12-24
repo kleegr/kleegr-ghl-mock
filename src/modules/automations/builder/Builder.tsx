@@ -99,7 +99,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
           <div className="relative min-w-0 flex-1">
             <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (!trial) setSide({ kind: 'add', where }); }} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
             {!ai && <button type="button" onClick={() => setAi(true)} data-tour="automations.ai" className="absolute left-3 top-3 flex h-9 items-center gap-1.5 rounded-lg border border-[#e9d7fe] bg-surface px-3 text-[13px] font-semibold text-ai shadow-xs hover:bg-[#faf5ff]"><Stars size={17} />Workflow AI</button>}
-            {!panel && <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-9 rounded-lg px-3" disabled={building} onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
+            {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-9 rounded-lg px-3" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
           </div>
           {panel}
         </div>

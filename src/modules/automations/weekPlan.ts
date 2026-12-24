@@ -19,6 +19,7 @@ function moments(count: number, start: number, night: boolean): number[] {
 function due(kind: TriggerKind, w: Workflow) {
   const s = store(), end = addDays(Date.now(), 6), late = (w.triggers?.find((t) => t.kind === kind)?.minutes ?? 0) * MIN, day = (n: number) => { let d = addDays(startOfDay(Date.now()), n); while (!OPEN[new Date(d).getDay()]) d = addDays(d, 1); return at(d, 600 + n * 17); };
   if (kind === 'invoice.overdue') { const open = s.invoices.filter((v) => v.status === 'sent' || v.status === 'overdue'), soon = open.filter((v) => +new Date(v.dueAt) + late > Date.now() && +new Date(v.dueAt) + late < end); if (soon.length < 2) open.filter((v) => !soon.includes(v)).slice(0, 3).forEach((v, i) => useStore.setState((x) => ({ invoices: x.invoices.map((y) => (y.id === v.id ? { ...y, status: 'sent', dueAt: new Date(day(1 + i * 2) - late).toISOString() } : y)) }))); }
+  if (kind === 'list.date') useStore.setState((x) => ({ lists: x.lists.map((l) => { const f = l.fields.find((y) => y.type === 'date' && y.name === w.triggers!.find((t) => t.kind === kind)?.only) ?? l.fields.find((y) => y.type === 'date'); return !f ? l : { ...l, rows: l.rows.map((r, i) => (i % 2 || i > 4 ? r : { ...r, values: { ...r.values, [f.id]: new Date(day(1 + i) + (late || 30 * 1440 * MIN)).toISOString() } })) }; }) }));
   if (kind === 'deal.still') s.opportunities.filter((o) => o.status === 'open').slice(0, 3).forEach((o, i) => useStore.setState((x) => ({ opportunities: x.opportunities.map((y) => (y.id === o.id ? { ...y, updatedAt: new Date(day(1 + i * 2) - (w.triggers?.find((t) => t.kind === kind)?.minutes ?? 10080) * MIN).toISOString() } : y)) })));
 }
 
@@ -53,7 +54,7 @@ export function weekEvents(flows: Workflow[], single: boolean): Event[] {
       case 'visit.status': { const l = s.visits.filter((v) => v.status === 'pending' && isOpen(+new Date(v.start) - 30 * MIN) && +new Date(v.start) > Date.now() + 40 * MIN && +new Date(v.start) < addDays(Date.now(), 6)).sort((a, b) => +new Date(a.start) - +new Date(b.start)), step = Math.max(1, Math.floor(l.length / (single ? 4 : 2))); l.filter((_, i) => i % step === 0).slice(0, single ? 4 : 2).forEach((v) => { const job = s.jobs.find((j) => j.id === v.jobId); if (job) events.push({ at: only === 'completed' ? +new Date(v.end) : +new Date(v.start) - (only === 'checkedin' ? 0 : 20 * MIN), who: job.contactId, run: () => { store().setVisitStatus(v.id, (only as 'onway') || 'onway'); return `${v.title}: ${only === 'completed' ? 'done' : only === 'checkedin' ? 'somebody is there' : 'somebody is on the way'}.`; } }); }); break; }
       case 'ticket.created': put(undefined, (c) => { store().addTicket({ title: 'Something isn\'t right', contactId: c.id }); return 'Opened a ticket.'; }); break;
       case 'birthday': put(undefined, (c) => { store().emit('birthday', { contactId: c.id }); return 'Has a birthday.'; }); break;
-      case 'invoice.overdue': case 'deal.still': due(kind, w); break;
+      case 'invoice.overdue': case 'deal.still': case 'list.date': if (single) due(kind, w); break;
       default: break;
     }
   });
