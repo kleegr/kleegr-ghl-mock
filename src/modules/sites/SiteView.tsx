@@ -1,5 +1,6 @@
 /** The business's own website, the way ITS customers see it. The same view in the editor, on the open page and on the drawn phone. */
 import { useLive } from '@/people';
+import { usePhonesOff } from '@/people/phones';
 import { useState } from 'react';
 import { CalendarCheck, Check, Clock, MapPin, Phone, Star } from 'lucide-react';
 import type { FormDef, ID, SitePage } from '@/types';
@@ -14,7 +15,7 @@ const hour = (m: number) => new Date(2026, 0, 4, 0, m).toLocaleTimeString('en-US
 export const HERE_PHONE = '(845) 555-0188';
 
 export function FormView({ form, color, small, onSent, preview, send: own }: { form: FormDef; color: string; small?: boolean; onSent?: (contactId: ID) => void; preview?: boolean; /** Where it goes, when it isn't one of his forms. */ send?: (values: Record<ID, string>) => string }) {
-  const submit = useStore((s) => s.submitForm), send = (id: ID, x: Record<ID, string>) => (own ? own(x) : submit(id, x)), mine = useLive((x) => x.mine), here = useStore((s) => { const his = s.contacts.find((c) => c.id === mine)?.phone; if (his) return his; for (let i = 88; i < 100; i++) { const n = `(845) 555-01${i}`; if (!s.contacts.some((c) => c.phone === n)) return n; } return HERE_PHONE; });
+  const off = usePhonesOff(), submit = useStore((s) => s.submitForm), send = (id: ID, x: Record<ID, string>) => (own ? own(x) : submit(id, x)), mine = useLive((x) => x.mine), here = useStore((s) => { const his = s.contacts.find((c) => c.id === mine)?.phone; if (his) return his; for (let i = 88; i < 100; i++) { const n = `(845) 555-01${i}`; if (!s.contacts.some((c) => c.phone === n)) return n; } return HERE_PHONE; });
   const isPhone = (name: string) => /phone|cell/i.test(name), first = () => Object.fromEntries(form.fields.filter((f) => isPhone(f.name)).map((f) => [f.id, here]));
   const [v, setV] = useState<Record<ID, string>>(first), [bad, setBad] = useState<ID[]>([]), [sent, setSent] = useState<string | null>(null), [draw, setDraw] = useState(false);
   const put = (id: ID, x: string) => { setV((o) => ({ ...o, [id]: x })); setBad((b) => b.filter((y) => y !== id)); };
@@ -43,7 +44,7 @@ export function FormView({ form, color, small, onSent, preview, send: own }: { f
               : f.type === 'signature' ? <SignBox value={val} onChange={(x) => put(f.id, x)} bad={bad.includes(f.id)} busy={setDraw} />
               : /more|anything|tell|note|message/i.test(f.name) ? <textarea rows={3} value={val} onChange={(e) => put(f.id, e.target.value)} className={cx(box, line, 'py-2.5 leading-6')} />
               : <input value={val} readOnly={isPhone(f.name)} onChange={(e) => put(f.id, e.target.value)} type={f.type === 'date' ? 'date' : 'text'} inputMode={f.type === 'number' || f.type === 'money' ? 'decimal' : undefined} autoComplete="off" className={cx(box, line, 'h-11', isPhone(f.name) && 'bg-surface-sunken text-ink-muted')} />}
-            {isPhone(f.name) && <span className="mt-1 block text-xs text-ink-gray">The phone you see on this screen. No need for your own number.</span>}
+            {isPhone(f.name) && <span className="mt-1 block text-xs text-ink-gray">{off ? 'Filled in already. No need for your own number.' : 'The phone you see on this screen. No need for your own number.'}</span>}
             {bad.includes(f.id) && <span className="mt-1 block text-xs font-medium text-bad">We need this one</span>}
           </label>
         );
@@ -67,7 +68,7 @@ export function SignBox({ value, onChange, bad, busy }: { value: string; onChang
   );
 }
 
-export function SiteView({ page, small, onSent, onButton, preview, picked, onPick }: { page: SitePage; small?: boolean; onSent?: (contactId: ID) => void; onButton?: (words: string) => void; preview?: boolean; picked?: ID | null; onPick?: (block: ID) => void }) {
+export function SiteView({ page, small, onSent, onButton, onPage, preview, picked, onPick }: { page: SitePage; /** In the editor the menu on top opens the other page there. */ onPage?: (id: ID) => void; small?: boolean; onSent?: (contactId: ID) => void; onButton?: (words: string) => void; preview?: boolean; picked?: ID | null; onPick?: (block: ID) => void }) {
   const account = useStore((s) => s.account), products = useStore((s) => s.products), reviews = useStore((s) => s.reviews), forms = useStore((s) => s.forms), pages = useStore((s) => s.pages);
   const color = page.color || account.color, on = onColor(color), dark = !!page.dark, ground = dark ? 'bg-[#111827] text-white' : 'bg-white text-ink', soft = dark ? 'text-white/75' : 'text-ink-muted', card = dark ? 'border-white/15 bg-white/5' : 'border-line bg-white', pad = small ? 'px-5 py-10' : 'px-10 py-14';
   const services = products.filter((p) => p.kind === 'service').slice(0, 6), good = reviews.filter((r) => r.rating >= 4).slice(0, 3), stars = reviews.length ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length : 5;
@@ -76,7 +77,7 @@ export function SiteView({ page, small, onSent, onButton, preview, picked, onPic
     <div className={cx('min-h-full', ground)} data-id={page.id}>
       <div className={cx('flex items-center justify-between gap-4 border-b', dark ? 'border-white/10' : 'border-line', small ? 'px-5 py-3' : 'px-10 py-4')}>
         <span className="flex min-w-0 items-center gap-2.5"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold" style={{ background: color, color: on }}>{account.logoText}</span><span className="truncate text-[15px] font-semibold">{account.name}</span></span>
-        {!small && <span className={cx('flex items-center gap-6 text-sm font-medium', soft)}>{others.map((p) => <button key={p.id} type="button" onClick={() => onButton?.(p.name)} className="hover:underline">{p.name}</button>)}<span className="flex items-center gap-1.5"><Phone size={14} />{account.phone}</span></span>}
+        {!small && <span className={cx('flex items-center gap-6 text-sm font-medium', soft)}>{others.map((p) => <button key={p.id} type="button" onClick={() => (onPage ? onPage(p.id) : onButton?.(p.name))} className="hover:underline">{p.name}</button>)}<span className="flex items-center gap-1.5"><Phone size={14} />{account.phone}</span></span>}
       </div>
       {page.blocks.map((b) => {
         const form = b.kind === 'form' ? forms.find((f) => f.id === b.formId) ?? forms[0] : undefined;

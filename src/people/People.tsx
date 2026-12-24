@@ -61,7 +61,7 @@ function Inside() {
   const high = Math.round(calls ? (low ? 336 : Math.min(500, Math.max(400, H * 0.4))) : Math.min(64 + 38 + 76 * Math.ceil((many?.ids.length ?? 0) / 2) + 2, H * 0.48)), moved = useRoom(docked && !flat && !edge ? Math.round(wide * big) + 28 : 0, docked && flat ? high + 24 : 0);
   // he goes to another page: what was here before steps aside, what came with the page stays
   const came = useRef({ corner: 0, crowd: 0 }); useEffect(() => { came.current.corner = performance.now(); }, [live.phone?.n, live.phone?.contactId]); useEffect(() => { came.current.crowd = performance.now(); setAside(false); }, [many?.ids]);
-  useEffect(() => { const t = performance.now(), l = useLive.getState(); if (many && t - came.current.crowd > 2500) setAside(true); if (l.phone && !l.mine && !l.small && !useCall.getState().call && t - came.current.corner > 2500) l.fold(true); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = performance.now(), l = useLive.getState(); if (many && t - came.current.crowd > 2500) setAside(true); if (l.phone && !l.small && !useCall.getState().call && t - came.current.corner > 2500) l.fold(true); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (call) setAside(true); }, [!!call]); // eslint-disable-line react-hooks/exhaustive-deps
   // one of them has it, the others know: a moment to look at it, then it goes
   useEffect(() => { if (!many?.taken) return; const t = setTimeout(() => { if (useLive.getState().crowd?.taken === many.taken) useLive.getState().closeCrowd(); }, 7000); return () => clearTimeout(t); }, [many?.taken]);
