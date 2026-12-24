@@ -1,9 +1,9 @@
 /** What the visitor types about HIMSELF. Never in the made-up store, never saved, gone when he leaves the page. */
 import { create } from 'zustand';
 
-export interface Typed { name: string; phone: string; email: string; to: string; by: 'text' | 'email'; workers: string; trade: string; system: string; at: string }
-export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent';
-const empty: Typed = { name: '', phone: '', email: '', to: '', by: 'text', workers: '', trade: '', system: '', at: '' };
+export interface Typed { name: string; phone: string; email: string; to: string; by: 'text' | 'email'; /** Where his own Kleegr goes. */ home: string; workers: string; trade: string; system: string; at: string }
+export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent' | 'home';
+const empty: Typed = { name: '', phone: '', email: '', to: '', by: 'text', home: '', workers: '', trade: '', system: '', at: '' };
 export const useClose = create<Typed & { step: Step; touched: number; /** Somebody asked for the page just now. */ wanted: number; put: (p: Partial<Typed & { step: Step; wanted: number }>) => void; clear: () => void }>()((set) => ({
   ...empty, step: 'ways', touched: Date.now(), wanted: 0,
   put: (p) => set({ ...p, touched: Date.now() }),

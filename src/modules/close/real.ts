@@ -5,22 +5,28 @@
  *                  { do: 'times' }             -> { ok, times: [ISO, ...] }                free times
  *                  { do: 'book', name, phone, email, workers, trade, system, at } -> { ok, at } or { ok: false, why: 'taken' }
  *                  { do: 'link', to, by: 'text' | 'email' }                       -> { ok }
+ *                  { do: 'home', to, version }                                    -> { ok }   his own Kleegr by text
+ *   A booking carries `version` too: when the answer says `home: true`, the link to his own Kleegr went out with it.
  */
 export interface Choices { workers: string[]; trades: string[]; systems: string[] }
 export interface Booking { name: string; phone: string; email: string; workers: string; trade: string; system: string; at: string }
-type Answer = { ok: boolean; why?: string } & Partial<Choices> & { times?: string[]; at?: string };
+type Answer = { ok: boolean; why?: string } & Partial<Choices> & { times?: string[]; at?: string; home?: boolean };
 export type Send = (o: Record<string, unknown>) => Promise<Answer>;
 
 let send: Send = async (o) => {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12_000);
   try { const r = await fetch('/api/show', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), signal: stop.signal }); return (r.headers.get('content-type') ?? '').includes('json') ? ((await r.json()) as Answer) : { ok: false, why: 'off' }; } catch { return { ok: false, why: 'off' }; } finally { clearTimeout(t); }
 };
+let version: (() => unknown) | undefined;
 export const real = {
   /** For trying the page out without the real side. */
   use: (s: Send) => { send = s; },
   look: () => send({ do: 'look' }),
   times: () => send({ do: 'times' }),
-  book: (b: Booking) => send({ do: 'book', ...b }),
+  /** Lane 9 hangs its keeper in here: gives back what opens his version again (name, trade, parts, nothing about him). */
+  keep: { use: (f: () => unknown) => { version = f; } },
+  home: (to: string) => send({ do: 'home', to, version: version?.() }),
+  book: (b: Booking) => send({ do: 'book', ...b, version: version?.() }),
   link: (to: string, by: 'text' | 'email') => send({ do: 'link', to, by }),
 };
 if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrClose: real });
