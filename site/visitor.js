@@ -10,11 +10,11 @@
   const up = () => talk.line.on || talk.phone?.on, alive = () => up() || talk.get().call || talk.opening;
   let quiet = 0, loud = 0, mine = 0; const tick = setInterval(() => { const v = Math.max(talk.line.on ? talk.line.level() : 0, talk.phone?.on ? talk.phone.level() : 0), t = T(); if (v > 0.04) { loud = loud || t; quiet = 0; } else { quiet = quiet || t; if (t - quiet > 250) loud = 0; } if (R.t0) R.level.push([t, Math.round(v * 100)]); }, 50);
   const play = (l) => new Promise((r) => { const s = ctx.createBufferSource(); s.buffer = l.buf; s.connect(dst); const from = T(); s.start(0, Math.max(0, l.from - 0.05), l.to - l.from + 0.1); s.onended = () => { mine = T(); R.said.push([from, mine - 100, l.say]); r(); }; });
-  const since = (t) => R.level.some((x) => x[0] > t && x[1] > 4);
-  const calm = async (ms, most) => { const a = T(); while (T() - a < most) { const busy = !up() || /thinking/.test(talk.get().state) || talk.work.busy; if (quiet && T() - quiet > ms && !busy && (since(mine) || T() - mine > 9000)) return; await nap(40); } };
+  const since = (t) => R.level.some((x) => x[0] > t && x[1] > 4); const spoke = (t) => { let n = 0, was = 0; for (const [at, v] of R.level) { if (at > t && v > 4) n += Math.min(300, at - (was || at)); was = at; } return n; }; // an "Mm." is not an answer yet
+  const calm = async (ms, most) => { const a = T(); while (T() - a < most) { const busy = !up() || /thinking/.test(talk.get().state) || talk.work.busy; if (quiet && T() - quiet > ms && !busy && (spoke(mine) > 900 || T() - mine > 9000)) return; await nap(40); } };
   R.go = async () => {
     while (!talk.line.on) await nap(30); R.t0 = T(); R.state = 'talking'; mine = T();
-    for (const l of R.lines) { if (!alive()) break; R.state = l.say.slice(0, 40); if (l.phone) while (!talk.phone?.on && alive()) await nap(50); if (l.back) while (!talk.line.on && alive()) await nap(50); if (l.phone || l.back) mine = T(); if (l.pause) await nap(l.pause); if (l.over) { const a = T(); while (((!loud || T() - loud < l.over) || !since(mine)) && T() - a < 12000) await nap(20); } else await calm(l.wait || 1100, 25000); await play(l); }
+    for (const l of R.lines) { if (!alive()) break; R.state = l.say.slice(0, 40); if (l.phone) while (!talk.phone?.on && alive()) await nap(50); if (l.back) while (!talk.line.on && alive()) await nap(50); if (l.phone || l.back) mine = T(); if (l.pause) await nap(l.pause); if (l.over) { const a = T(); while (((!loud || T() - loud < l.over) || !since(mine)) && T() - a < 12000) await nap(20); } else await calm(l.wait || 1500, 25000); await play(l); }
     await calm(1500, 15000); await nap(300); R.state = 'closing'; talk.rest(); while (talk.line.pc) await nap(50); R.t1 = T(); R.state = 'over'; clearInterval(tick);
   };
   /** A loud hall around him. db = how much louder he is than the hall. echo = how much of its own voice comes back out of the speakers. */
