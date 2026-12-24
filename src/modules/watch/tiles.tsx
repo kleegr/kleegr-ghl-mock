@@ -47,7 +47,7 @@ function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   if (tile === 'reviews') { const r = s.reviews.find((x) => x.contactId === useWatch.getState().contactId && +new Date(x.createdAt) >= useWatch.getState().since); return <>{r ? `${r.rating} stars came in` : 'Asked for a review'}</>; }
   if (tile === 'crowd') { const c = s.crowds.find((x) => x.id === id), yes = c ? crowdAnswers(c, s).filter((x) => isYes(x.answer)).length : 0; return <>{c?.taken ? `${names(s.contacts.find((x) => x.id === c.taken))} is in` : `${c?.asked.length} asked${yes ? `, ${yes} can` : ''}`}</>; }
   if (tile === 'draft') return <>{s.messages.find((m) => m.id === id)?.draft ? 'Written, you press Send' : 'Sent'}</>;
-  if (tile === 'contacts') return <>{mine.some((x) => /is in your contacts$/.test(x.did)) ? 'New customer' : 'Written down'}</>;
+  if (tile === 'contacts') return <>{mine.some((x) => /is in your contacts$/.test(x.did)) ? 'New customer' : 'Card updated'}</>;
   return <>{last.did}</>;
 }
 

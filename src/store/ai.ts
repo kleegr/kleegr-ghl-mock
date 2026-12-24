@@ -34,7 +34,7 @@ export interface AiSlice {
   /** The next free times on a calendar. */
   freeTimes: (calendarId?: ID, count?: number, minutes?: number) => number[];
 }
-const onlyThanks = (t: string) => t.length < 90 && !t.includes('?') && /\b(thanks?|thank you|perfect|great|wonderful|ok|okay|got it|see you|all good|noted|done)\b/i.test(t) && !/\b(need|want|call me|send me|change|cancel|can't|doesn't|don't|wrong|not)\b/i.test(t);
+const onlyThanks = (t: string) => t.length < 90 && !t.includes('?') && /^c\b|\b(thanks?|thank you|perfect|great|wonderful|ok|okay|got it|see you|all good|noted|done)\b/i.test(t) && !/\b(need|want|call me|send me|change|cancel|can't|doesn't|don't|wrong|not)\b/i.test(t);
 export const usedAi = (u: AiUsage) => Math.round(u.used.reduce((t, x) => t + x.amount, 0) * 100) / 100;
 
 export const aiSlice = (set: Set, get: Get): AiSlice => {
