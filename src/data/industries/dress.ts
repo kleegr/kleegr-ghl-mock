@@ -13,6 +13,7 @@ import { STEP_LABEL } from '../rules';
 import { industryOf } from './index';
 import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
 import { siteOf } from '../addresses';
+import { helloIn } from '../hello';
 
 const iso = (t: number) => new Date(t).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -181,7 +182,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
 
   // ── the AI at the desk ─────────────────────────────────────────────────
   const chatAgents = d.chatAgents.map((a, i) => (i ? a : { ...a, role: k.desk.chat, goals: k.desk.goals, rules: k.desk.chatRules, examples: k.desk.examples }));
-  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: k.desk.hello.split(trade.plan.name).join(me.name), job: k.desk.job.split(trade.plan.name).join(me.name), rules: k.desk.rules }));
+  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: helloIn(me.name, plan.kit, d.account.trade), job: k.desk.job.split(trade.plan.name).join(me.name), rules: k.desk.rules }));
   const sessions = [
     ...calls.filter((c) => c.ai).map((c, i) => ({ id: `ses_c${i + 1}`, agentId: 'va_1', contactId: c.contactId, channel: 'call' as const, at: c.createdAt, minutes: Math.max(1, Math.round(c.durationSec / 60)), messages: c.lines?.length ?? 0, did: c.did ?? [], callId: c.id })),
     ...conversations.filter((c) => c.channel === 'webchat').map((c, i) => ({ id: `ses_m${i + 1}`, agentId: 'ca_1', contactId: c.contactId, channel: 'webchat' as const, at: c.lastMessageAt, minutes: 6 + i, messages: c.messageIds.length, did: i ? ['Handed over to a person'] : ['Booked an appointment'], conversationId: c.id })),

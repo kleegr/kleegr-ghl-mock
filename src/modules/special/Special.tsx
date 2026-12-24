@@ -4,6 +4,7 @@ import { clashes, figures } from '@/data/industries';
 import { rowsOf } from '@/data/industries/kit';
 import { useIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { Asks } from '@/people/Yes';
 import { follow } from './acts';
 import { Figures, Warning } from './bits';
 import { Made } from './Made';
@@ -22,6 +23,7 @@ export function Special() {
       <div className="mx-auto max-w-[1500px] space-y-5 p-5">
         <Figures list={data.numbers} />
         {data.bad.map((c) => <Warning key={c.facts} clash={c} />)}
+        <Asks />
         {v.view === 'shifts' ? <Shifts uses={v.uses} clashes={data.bad} below={below} /> : v.view === 'phases' ? <Phases uses={v.uses} clashes={data.bad} below={below} /> : v.page ? <Made key={x.key} special={v} clashes={data.bad} /> : null}
       </div>
     </div>
