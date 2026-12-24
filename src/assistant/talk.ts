@@ -10,7 +10,7 @@ import type { Command, Host } from './types';
 
 /* The conversation. The voice listens and talks by itself, he may cut in, jump, correct, go quiet. When something has to happen it hands over: the working brain reads the talk, its lines are carried out on the screen one after the other, and what stands there afterwards goes back to the voice. So "it's booked" is only ever told to it after it is. */
 export type State = 'rest' | 'listening' | 'hearing' | 'thinking' | 'talking';
-export interface View { state: State; heard: string; line: string; doing: string; ears: boolean; note: string; hand: boolean; /** the line is closed, the talk is still there */ paused: boolean; /** listens only while a finger holds the button */ loud: boolean }
+export interface View { state: State; heard: string; line: string; doing: string; ears: boolean; note: string; hand: boolean; /** the line is closed, the talk is still there */ paused: boolean; /** he's on the phone with somebody, and our own voice is out of the line */ call: string; /** listens only while a finger holds the button */ loud: boolean }
 export interface Options { trade?: (does: string) => string | undefined; fresh: () => void; log?: (what: string, data?: unknown) => void }
 
 /** What stands on the card when the voice can't be reached. The only ready sentences in here. */
@@ -30,8 +30,10 @@ interface Job { text: string; name: string; state: 'waits' | 'runs' | 'over'; dr
 interface Turn { id: string; ctl: AbortController; begun: boolean; over: boolean; jobs: Job[]; /** lines that wait for their turn */ queue: Row[]; /** he said no to something in it */ cut: boolean }
 
 export class Talk {
-  view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false };
+  view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '' };
   memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private list: string;
+  /** The line of whoever picks up, for tests. */ phone: Line | null = null;
+  /** Something on top of the page that's over once the next thing happens. */ before?: (command: string) => void;
   private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private lastHe = 0; private lastYou = 0; private sentence = ''; private lastAsk = -1e9; private opening = false; private seen = '';
 
   constructor(host: Host, commands: Command[], line: Line, o: Options) {
@@ -45,15 +47,15 @@ export class Talk {
   private stopTimer(...n: string[]) { n.forEach((x) => clearTimeout(this.t[x])); }
 
   /** Straight from his press: opens the line. After a pause it goes on where it was. */
-  async start(): Promise<void> {
-    if (this.opening || (this.line.on && this.view.state !== 'rest')) return; this.opening = true; const my = ++this.run, again = this.view.paused && this.memory.turns.length > 1; this.stopTimer('left');
+  async start(after = ''): Promise<void> {
+    if (this.view.call) return; if (this.opening || (this.line.on && this.view.state !== 'rest')) return; this.opening = true; const my = ++this.run, again = this.view.paused && this.memory.turns.length > 1; this.stopTimer('left');
     if (!again) this.memory = blank(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
     const before = again ? this.memory.turns.slice(-40).map((t) => ({ role: t.who === 'he' ? 'user' as const : t.who === 'you' ? 'assistant' as const : 'developer' as const, content: t.text })) : [];
     const why = await this.line.open(before, { heard: (t) => this.heard(t), spoken: (t) => this.spoken(t), hand: (id) => void this.hand(id), gone: () => this.rest() }).catch(() => 'voice'); this.opening = false;
     if (my !== this.run) { if (!why) void this.line.close(); return; }
     if (why) { this.o.log?.('no line', why); this.set({ state: 'rest', note: WHY[why] || WHY.voice, paused: again }); if (again) this.after('left', LEFT, () => this.next()); return; }
     this.set({ state: 'listening', ears: true }); this.lastHe = this.lastYou = 0; this.line.know(`In the system on the screen, all made up:\n${tell(this.host.store())}\nOpen now: ${this.where()}`);
-    this.line.rule(again ? "He's back at the screen after a short break. Go on where you two were, in one short sentence." : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
+    this.line.rule(after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : again ? "He's back at the screen after a short break. Go on where you two were, in one short sentence." : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
     this.after('last', Math.max(20, this.line.max - 40) * 1000, () => this.line.rule('Time is nearly up for this talk. Finish what you two are at in one or two sentences, and tell him kleegr.com/show if he wants his own.')); this.after('max', this.line.max * 1000, () => this.rest()); this.alive();
   }
   /** He typed it instead of saying it. */
@@ -106,7 +108,7 @@ export class Talk {
         if (job.dropped) continue; if (!live()) continue; const said = [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || '';
         if (x.name === 'start.again') { job.state = 'over'; this.clear(); this.line.know('Everything is as in the beginning again, the look too. Somebody new may stand there: forget the old business.', id); shown.push('new'); continue; }
         if (/^message\./.test(x.name) && !x.args.channel && /whats ?app/i.test(said)) x.args.channel = 'whatsapp';
-        this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
+        this.before?.(x.name); this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
         if (r.ok) {
           if (x.name === 'business.fit') { if (/before stays/.test(r.did)) this.memory.notes = []; this.memory.biz = Biz.name || this.memory.biz; this.memory.does = Biz.does; }
           this.memory.turns.push({ who: 'screen', text: `done: ${r.did}` }); if (!r.looks && x.name !== 'business.fit') { this.lastDone = performance.now(); this.set({ doing: r.did }); }
@@ -149,12 +151,24 @@ export class Talk {
 
   /** Noise from the hall keeps nobody's talk open for long: its own words, work, or a finger do. */
   private alive(least = QUIET) { if (!this.line.on) return; const to = performance.now() + least; if (to < this.until) return; this.until = to; this.after('quiet', least, () => { if (this.turns.some((x) => !x.over)) { this.until = 0; this.alive(); return; } this.rest(); }); } private until = 0;
+  /** Somebody else is on the phone with him: our line closes for that long, after its last word. */
+  async away(who: string, listens = false): Promise<void> {
+    if (this.view.call) return this.going; this.set({ call: who, note: listens ? 'Just listen' : '' }); if (this.view.state === 'rest') return; this.going = (async () => { for (let i = 0; i < 15 && this.line.level() > 0.04; i++) await pause(80); this.run++; this.halt(); await this.line.close(); this.set({ state: 'rest', ears: false, hand: false, loud: false, line: '', heard: '' }); })(); return this.going;
+  }
+  private going: Promise<void> = Promise.resolve();
+  /** He hung up. Our voice comes back and knows what was said. */
+  async back(what: string): Promise<void> { if (!this.view.call) return; await this.going; this.set({ call: '', note: '' }); if (what) this.memory.turns.push({ who: 'screen', text: `the call: ${what}` }); if (this.memory.turns.length < 2) return; this.set({ paused: true }); await this.start(what || 'The call is over.'); }
+  /** Something came in by itself: a customer answered, somebody said yes. It knows it at once, and says it when nobody is talking. */
+  news(what: string, aloud: boolean): void {
+    this.memory.turns.push({ who: 'screen', text: what }); if (!this.line.on) return; if (!aloud) { this.line.know(`On the screen just now: ${what}`); return; }
+    const say = (left: number) => this.after('news', 700, () => { if (!this.line.on) return; if (left && (this.line.level() > 0.04 || performance.now() - Math.max(this.lastHe, this.lastYou) < 900 || this.turns.some((x) => !x.over))) { say(left - 1); return; } this.line.tell(what); }); say(8);
+  }
   /** The line closes, so nothing costs. What he made stays there for a minute. */
   rest() { if (this.view.state === 'rest') return; this.run++; this.halt(); void this.line.close(); this.set({ state: 'rest', ears: false, hand: false, paused: true, loud: false, note: '' }); Hand.rest(); this.after('left', LEFT, () => this.next()); }
   private halt() { this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = []; Object.values(this.t).forEach(clearTimeout); this.until = 0; }
   private clear() { stopFit(); this.memory = blank(); this.work.forget(); Object.assign(Biz, { name: '', does: '', notes: [], made: false }); this.o.fresh(); this.host.go('/'); this.seen = ''; this.set({ doing: '' }); }
   /** The next person: nothing of this one stays. */
-  next() { this.run++; this.halt(); void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false }); }
+  next() { this.run++; this.halt(); void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '' }); }
   /** Somebody touches the system himself: hands off, and the voice gets to know what's open now. */
   touched() { if (this.view.paused) this.after('left', LEFT, () => this.next()); if (!this.line.on) return; Hand.rest(); this.alive(); this.after('touch', 900, () => { const p = this.where(); if (p === this.seen) return; this.seen = p; this.line.know(`He pressed something himself. Open on the screen now: ${p}`); }); }
 }

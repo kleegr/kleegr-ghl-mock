@@ -14,7 +14,7 @@ export const Server = {
     const mine = location.hash === '#booth'; if (mine) history.replaceState(null, '', location.pathname + location.search);
     this.count = await call<Count>({ do: mine ? 'device' : 'look' }); return this.count.ok;
   },
-  async start(sdp: string, input: { role: string; content: string }[]): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input }); if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: { role: string; voice: string }): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); if (r.ok) pass = r.pass || ''; return r; },
   async end(seconds: number | undefined, closed: boolean): Promise<void> { if (!pass) return; const p = pass; pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, true); if (r.ok) this.count = r; },
 };
 

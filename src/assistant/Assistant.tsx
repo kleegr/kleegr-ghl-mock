@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { Brain } from './brain';
 import { collect } from './commands';
+import { hangIn } from './calls';
 import { LiveLine, type Line } from './line';
 import { Panel } from './panel';
 import { Server, think } from './server';
@@ -26,7 +27,7 @@ export function Assistant() {
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: true, searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
-      panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); Object.assign(window, { klTalk: talk }); if (stand) Object.assign(window, { klStore: useStore });
+      hangIn(talk, useStore.getState); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open }) }); Object.assign(window, { klTalk: talk }); if (stand) Object.assign(window, { klStore: useStore });
     });
   }, []);
   return null;

@@ -10,7 +10,7 @@ export interface LineEvents {
 export interface Line {
   readonly on: boolean; /** seconds this one may last */ readonly max: number;
   /** '' when it's open, else why not: mic, off, device, day, money, voice, net */
-  open(before: { role: 'user' | 'assistant' | 'developer'; content: string }[], ev: LineEvents): Promise<string>;
+  open(before: { role: 'user' | 'assistant' | 'developer'; content: string }[], ev: LineEvents, /** somebody else on this line, a customer who picks up */ as?: { role: string; voice: string }): Promise<string>;
   /** says it, in its own words */ tell(t: string, id?: string | null): void;
   /** knows it from now on, and says nothing */ know(t: string, id?: string | null): void;
   /** does it from now on */ rule(t: string): void;
@@ -33,7 +33,7 @@ export class LiveLine implements Line {
   constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.used(), false); }); }
   private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
 
-  async open(before: { role: string; content: string }[], ev: LineEvents): Promise<string> {
+  async open(before: { role: string; content: string }[], ev: LineEvents, as?: { role: string; voice: string }): Promise<string> {
     if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
     if (probe.klEar) this.ear = probe.klEar(); else try { this.ear = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { return 'mic'; }
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
@@ -43,7 +43,7 @@ export class LiveLine implements Line {
     pc.onconnectionstatechange = () => { if (this.on && /failed|closed/.test(pc.connectionState)) this.lost('net'); };
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
-      const r = await Server.start(pc.localDescription!.sdp, before); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.since = performance.now();
+      const r = await Server.start(pc.localDescription!.sdp, before, as); if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.since = performance.now();
       await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
       const why = await within(started, 12_000, 'net'); if (why) { await this.close(); return why; } this.on = true; return '';
     } catch { await this.close(); return 'net'; }
