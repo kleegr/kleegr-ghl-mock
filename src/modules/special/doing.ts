@@ -52,18 +52,20 @@ export function run(l: Do[], card?: ID, goes?: boolean) {
 }
 const byName = (fields: { id: ID; name: string }[], set: Record<string, string | number | boolean>) => Object.fromEntries(Object.entries(set).flatMap(([k, v]) => { const f = fields.find((y) => y.name.toLowerCase() === k.toLowerCase()); return f ? [[f.id, v === 'today' ? new Date().toISOString() : v]] : []; }));
 
+/** What comes later belongs to the business it was pressed in: when somebody opens another one, it doesn't land there. */
+const later = (f: () => void, ms = 0) => { const was = S(); setTimeout(() => { const s = S(); if (s.demoRevision === was.demoRevision && s.visitor === was.visitor) f(); }, ms); };
 let on = false;
 function follow() {
   if (on) return; on = true;
   useStore.subscribe((s, was) => {
-    if (s.plan !== was.plan) { if (s.visitor !== was.visitor) { waits.clear(); hears.clear(); crowd = null; useWaiting.setState({ on: {} }); } return; }
-    const go = (id: ID) => { const l = waits.get(id); if (l) { waits.delete(id); setTimeout(() => run(l), 0); } };
+    if (s.plan !== was.plan) { if (s.visitor !== was.visitor || s.demoRevision !== was.demoRevision) { waits.clear(); hears.clear(); answersWith.clear(); crowd = null; useWaiting.setState({ on: {} }); } return; }
+    const go = (id: ID) => { const l = waits.get(id); if (l) { waits.delete(id); later(() => run(l)); } };
     if (s.papers !== was.papers) s.papers.filter((p) => p.status === 'completed').forEach((p) => go(p.id));
-    if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => { go(v.id); if (s.demoRevision === was.demoRevision && was.invoices.some((o) => o.id === v.id && o.status !== 'paid')) { const more = nowIndustry()?.special.paid?.(rowsOf(S()), v); if (more?.length) setTimeout(() => run(more), 0); } });
+    if (s.invoices !== was.invoices) s.invoices.filter((v) => v.status === 'paid').forEach((v) => { go(v.id); if (s.demoRevision === was.demoRevision && was.invoices.some((o) => o.id === v.id && o.status !== 'paid')) { const more = nowIndustry()?.special.paid?.(rowsOf(S()), v); if (more?.length) later(() => run(more)); } });
   });
-  onAnswer(({ contactId, words }) => { const h = hears.get(contactId); if (h) { const l = h.then; hears.delete(contactId); setTimeout(() => wakes(h.card), 2600); if (!/^(no\b|sorry\b|not (now|yet|this)|i can'?t|can'?t)/i.test(words.trim())) setTimeout(() => run(l, h.card, true), 2600); } });
-  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken), k = crowd.card; crowd = null; wakes(k); setTimeout(() => run(l, k, true), 0); }
+  onAnswer(({ contactId, words }) => { const h = hears.get(contactId); if (h) { const l = h.then; hears.delete(contactId); later(() => wakes(h.card), 2600); if (!/^(no\b|sorry\b|not (now|yet|this)|i can'?t|can'?t)/i.test(words.trim())) later(() => run(l, h.card, true), 2600); } });
+  useLive.subscribe((s, was) => { const c = s.crowd; if (crowd && c?.taken && !was.crowd?.taken && crowd.ids.includes(c.taken)) { const l = fill(crowd.then, c.taken), k = crowd.card; crowd = null; wakes(k); later(() => run(l, k, true)); }
     if (crowd && !c && was.crowd) wakes(crowd.card);
     // everybody who said yes can come, not only one
-    if (crowd && c?.every && c.said !== was.crowd?.said) for (const id of crowd.ids) if (c.said[id] === 'yes' && was.crowd?.said[id] !== 'yes') { const l = fill(crowd.then, id), k = crowd.card; setTimeout(() => run(l, k, true), 900); wakes(k); } });
+    if (crowd && c?.every && c.said !== was.crowd?.said) for (const id of crowd.ids) if (c.said[id] === 'yes' && was.crowd?.said[id] !== 'yes') { const l = fill(crowd.then, id), k = crowd.card; later(() => run(l, k, true), 900); wakes(k); } });
 }

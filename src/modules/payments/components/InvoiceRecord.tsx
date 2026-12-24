@@ -37,7 +37,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, came, stamp: v.status === 'paid' ? 'Paid' : undefined, stampAt: v.paidAt, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
+        main={<Sheet account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, late: v.late, lateFee: v.lateFee, tip: v.tip, files: v.files, came, stamp: v.status === 'paid' ? 'Paid' : undefined, stampAt: v.paidAt, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
         side={<>
           <Box title="Payment" right={<Pill state={invoiceState(v)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink" data-tour="payments.due">{cash(open ? due : v.total)}</p>

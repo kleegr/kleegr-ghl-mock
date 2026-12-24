@@ -19,6 +19,8 @@ import { cx } from '@/utils';
 import { cash, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '../lib/words';
 import { CodeField, WayField } from './CheckoutBits';
 import { PaperSheet } from './PaperSheet';
+import { Files, TipField } from './PhoneBits';
+import { Pic } from './Extras';
 import { Mark } from './Sheet';
 import { SignPad } from './SignPad';
 import { useLive } from '@/people/live';
@@ -69,12 +71,12 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
 
 /* ── the pieces of a page on the phone ── */
 const Page = ({ children, foot }: { children: ReactNode; foot?: ReactNode }) => (<><div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-2">{children}</div>{foot && <div className="shrink-0 space-y-2 border-t border-line bg-surface px-5 pb-6 pt-3.5">{foot}</div>}</>);
-function Press({ children, onPress, plain, off, tour }: { children: ReactNode; onPress: () => void; plain?: boolean; off?: boolean; tour: string }) {
-  const color = useStore((s) => s.account.color);
+function Press({ children, onPress, plain, off, tour, pay }: { children: ReactNode; onPress: () => void; plain?: boolean; off?: boolean; tour: string; /** in the color he picked for it */ pay?: boolean }) {
+  const color = useStore((s) => (pay && s.account.billing?.papers?.invoice?.pay) || s.account.color);
   return <button type="button" disabled={off} onClick={onPress} data-tour={tour} className={cx('h-12 w-full rounded-xl text-base font-semibold disabled:opacity-40', plain && 'border border-line-strong bg-surface text-ink-strong')} style={plain ? undefined : { background: color, color: onColor(color) }}>{children}</button>;
 }
 const Top = () => { const a = useStore((s) => s.account); return <div className="flex items-center gap-3"><Mark account={a} size={40} /><div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{a.name}</p><p className="text-xs text-ink-gray">{a.phone}</p></div></div>; };
-const Lines = ({ items }: { items: InvoiceLineItem[] }) => <ul className="mt-5 divide-y divide-line rounded-xl border border-line px-4">{items.map((l, i) => <li key={i} className="flex justify-between gap-3 py-3 text-sm"><span className="min-w-0 text-ink">{l.name}{l.qty !== 1 && <span className="text-ink-gray"> × {l.qty}</span>}</span><span className="shrink-0 font-medium text-ink">{cash(l.qty * l.unitPrice)}</span></li>)}</ul>;
+const Lines = ({ items }: { items: InvoiceLineItem[] }) => <ul className="mt-5 divide-y divide-line rounded-xl border border-line px-4">{items.map((l, i) => <li key={i} className="flex justify-between gap-3 py-3 text-sm"><span className="min-w-0 text-ink">{l.name}{l.qty !== 1 && <span className="text-ink-gray"> × {l.qty}</span>}{l.about && <span className="mt-0.5 block whitespace-pre-line text-13 text-ink-gray">{l.about}</span>}{!!l.photos?.length && <span className="mt-2 flex flex-wrap gap-1.5">{l.photos.map((p, k) => <Pic key={k} id={p} size={56} />)}</span>}</span><span className="shrink-0 font-medium text-ink">{cash(l.qty * l.unitPrice)}</span></li>)}</ul>;
 const Row = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={cx('flex justify-between gap-3', strong ? 'text-base font-semibold text-ink' : 'text-sm text-ink-muted')}><span>{a}</span><span className={strong ? undefined : 'text-ink'}>{b}</span></div>;
 const Result = ({ good, title, line }: { good: boolean; title: string; line: string }) => <div className="mt-8 text-center" data-tour="payments.phoneResult"><span className={cx('mx-auto grid h-16 w-16 place-items-center rounded-full', good ? 'bg-good-soft text-[#12b76a]' : 'bg-[#f2f4f7] text-ink-gray')}>{good ? <CheckCircle2 size={34} /> : <XCircle size={34} />}</span><p className="mt-4 text-xl font-semibold text-ink">{title}</p><p className="mt-1 text-sm text-ink-muted">{line}</p></div>;
 const NoCards = () => { const a = useStore((s) => s.account); return <p className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-[13px] leading-[18px] text-ink-muted" data-tour="payments.phoneNoCards">Paying by card isn't possible right now. Call {a.phone}.</p>; };
@@ -85,7 +87,7 @@ function CardStep({ amount, name, onPaid, onBack }: { amount: number; name: stri
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (!busy) return; const t = setTimeout(onPaid, 900); return () => clearTimeout(t); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Page foot={<><Press tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : `Pay ${cash(amount)}`}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
+    <Page foot={<><Press pay tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : `Pay ${cash(amount)}`}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
       <Top />
       <p className="mt-6 text-sm text-ink-gray">You're paying</p><p className="text-3xl font-semibold leading-10 text-ink">{cash(amount)}</p>
       <p className="mb-2 mt-7 text-sm font-medium text-ink">Pay with</p>
@@ -96,18 +98,20 @@ function CardStep({ amount, name, onPaid, onBack }: { amount: number; name: stri
 }
 
 function PayPage({ id }: { id: ID }) {
-  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), can = useStore((s) => cardsOn(s.account)), codes = useStore((s) => s.commerce.link.code), mayStop = useStore((s) => s.commerce.repeats.stop), { takeCoupon, payWithGift, updateInvoice } = useStore.getState(), [card, setCard] = useState(false), [stop, setStop] = useState(false);
+  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), can = useStore((s) => cardsOn(s.account)), codes = useStore((s) => s.commerce.link.code), mayStop = useStore((s) => s.commerce.repeats.stop), { takeCoupon, payWithGift, updateInvoice } = useStore.getState(), [card, setCard] = useState(false), [stop, setStop] = useState(false), [tip, setTip] = useState(0), words = useStore((s) => s.account.billing?.papers?.invoice?.button?.trim() || 'Pay');
   if (!v) return <Page><Result good={false} title="This invoice isn't there any more" line="Ask the office for a new one." /></Page>;
   const name = nameOf(contacts, v.contactId), due = dueOf(v), paid = v.status === 'paid', came = cameIn(v);
-  if (card && !paid) return <CardStep amount={due} name={name} onBack={() => setCard(false)} onPaid={() => { pay(v.id, 'card'); setCard(false); toast({ title: 'Payment came in', description: `${name} paid ${cash(due)}`, variant: 'success' }); }} />;
+  const extra = v.tips && tip ? Math.round(v.subtotal * tip) / 100 : 0;
+  if (card && !paid) return <CardStep amount={due + extra} name={name} onBack={() => setCard(false)} onPaid={() => { pay(v.id, 'card', undefined, extra); setCard(false); toast({ title: 'Payment came in', description: `${name} paid ${cash(due + extra)}${extra ? `, ${cash(extra)} of it a tip` : ''}`, variant: 'success' }); }} />;
   return (
-    <Page foot={paid ? undefined : v.status === 'draft' ? <NotYet what="invoice" /> : !can ? <NoCards /> : <Press tour="payments.phonePay" onPress={() => setCard(true)}>Pay {cash(due)}</Press>}>
+    <Page foot={paid ? undefined : v.status === 'draft' ? <NotYet what="invoice" /> : !can ? <NoCards /> : <Press pay tour="payments.phonePay" onPress={() => setCard(true)}>{words} {cash(due + extra)}</Press>}>
       <Top />
       {paid ? <Result good title="Paid, thank you!" line={`${cash(v.total)}${v.paidBy ? ` by ${HOW[v.paidBy].toLowerCase()}` : ''}${v.paidAt ? `, ${dayTime(v.paidAt)}` : ''}`} /> : <><p className="mt-6 text-sm text-ink-gray">{came > 0 ? 'Still open' : 'Amount due'}</p><p className="text-4xl font-semibold leading-[48px] tracking-tight text-ink">{cash(due)}</p><p className={cx('text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{isLate(v) ? 'Was due' : 'Due'} {day(v.dueAt)}</p></>}
       <Lines items={v.lineItems} />
-      <div className="mt-4 space-y-2">{v.tax > 0 && <Row a={taxWords(v.taxed)} b={cash(v.tax)} />}<Row a="Total" b={cash(v.total)} strong />{came > 0 && !paid && <Row a="Paid so far" b={cash(came)} />}<Row a="Invoice" b={v.number} />{v.part && <Row a="Part" b={`${v.part.no} of ${v.part.all}`} />}</div>
+      <div className="mt-4 space-y-2">{v.tax > 0 && <Row a={taxWords(v.taxed)} b={cash(v.tax)} />}{!!v.lateFee && <Row a="Late fee" b={cash(v.lateFee)} />}{!!(v.tip || extra) && <Row a="Tip" b={cash((v.tip ?? 0) + extra)} />}<Row a="Total" b={cash(v.total + extra)} strong />{came > 0 && !paid && <Row a="Paid so far" b={cash(came)} />}<Row a="Invoice" b={v.number} />{v.part && <Row a="Part" b={`${v.part.no} of ${v.part.all}`} />}</div>
+      {v.tips && !paid && v.status !== 'draft' && <TipField value={tip} sum={v.subtotal} onChange={setTip} />}
       {codes && !paid && v.status !== 'draft' && <CodeField items={v.lineItems} contactId={v.contactId} coupon={!v.coupon} onCoupon={(c) => takeCoupon(v.id, c.code)} onGift={(g) => payWithGift(g.code, v.id)} />}
-      {v.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{v.note}</p>}
+      {v.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{v.note}</p>}<Files files={v.files} />
       {v.recurring && mayStop && !v.stoppedAt && (stop ? <div className="mt-5 rounded-xl border border-line p-4 text-center"><p className="text-sm font-medium text-ink">Cancel it? There won't be another bill.</p><div className="mt-3 flex gap-2"><button type="button" onClick={() => setStop(false)} className="h-11 flex-1 rounded-lg border border-line-strong text-sm font-semibold text-ink-strong">Keep it</button><button type="button" data-tour="payments.phoneStopSure" onClick={() => { updateInvoice(v.id, { stoppedAt: new Date().toISOString() }); setStop(false); toast({ title: 'Subscription cancelled', description: `${name}, ${v.name}`, variant: 'info' }); }} className="h-11 flex-1 rounded-lg border border-line-strong text-sm font-semibold text-bad">Cancel it</button></div></div> : <button type="button" data-tour="payments.phoneStop" onClick={() => setStop(true)} className="mt-5 h-11 w-full text-sm font-medium text-ink-muted underline">Cancel this subscription</button>)}
       {v.recurring && v.stoppedAt && <p className="mt-5 text-center text-sm text-ink-muted">Cancelled. There won't be another bill.</p>}
     </Page>
@@ -129,7 +133,7 @@ function AnswerPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) 
       {yes ? <Result good title="You said yes" line={e.acceptedAt ? dayTime(e.acceptedAt) : e.name} /> : no ? <Result good={false} title="You said no" line={e.declinedAt ? dayTime(e.declinedAt) : e.name} /> : <><p className="mt-6 text-sm text-ink-gray">Price for {e.name}</p><p className="text-4xl font-semibold leading-[48px] tracking-tight text-ink">{cash(e.total)}</p><p className={cx('text-sm', over ? 'font-medium text-bad' : 'text-ink-muted')}>{over ? 'Was good until' : 'Good until'} {day(e.validUntil)}</p></>}
       <Lines items={e.lineItems} />
       <div className="mt-4 space-y-2">{e.tax > 0 && <Row a={taxWords(e.taxed)} b={cash(e.tax)} />}<Row a="Total" b={cash(e.total)} strong /><Row a="Estimate" b={e.number} /></div>
-      {e.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{e.note}</p>}
+      {e.note && <p className="mt-5 whitespace-pre-line text-sm text-ink-muted">{e.note}</p>}<Files files={e.files} />
     </Page>
   );
 }

@@ -54,6 +54,8 @@ export const host = (website: string) => website.replace(/^https?:\/\//, '').rep
 export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** White or dark words, whatever reads on this color. */
+/** "A late fee of 5% is added 7 days after the due date." */
+export const lateWords = (f: { amount: number; percent: boolean; days: number }) => `A late fee of ${f.percent ? `${f.amount}%` : cash(f.amount)} is added ${f.days ? `${f.days} ${f.days === 1 ? 'day' : 'days'} after` : 'on'} the due date.`;
 export function onColor(hex: string): string {
   const n = parseInt(hex.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16) || 0, light = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
   return light > 160 ? '#101828' : '#ffffff';

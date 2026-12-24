@@ -10,7 +10,9 @@ import { cartSum, checkoutWords, couponState, giftLeft, giftState, offWords, ord
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
 import { thingsOf } from './components/OrdersPage';
 import { STARTS } from './lib/papers';
-import { day, EVERY, FROM, HOW, isLate, isOpen, VIA } from './lib/words';
+import { offOf } from './lib/paper';
+import { day, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
+import { colorOf } from '@/modules/sites/builder';
 
 /* Money by talking: the same store actions as the buttons, so chats, automations and notifications follow by themselves. */
 const str = (v: unknown) => String(v ?? '').trim();
@@ -66,6 +68,11 @@ const couponLine = (c: Ctx, id: string) => { const x = c.store().coupons.find((y
 const theCoupon = (c: Ctx, words: string): Coupon => { const w = words.toLowerCase().replace(/[^a-z0-9]/g, ''), l = c.store().coupons, hit = l.find((x) => x.code.toLowerCase() === w) ?? l.find((x) => w.length > 2 && (x.code.toLowerCase().includes(w) || x.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w))) ?? (l.length === 1 && !w ? l[0] : undefined); if (!hit) throw new Problem(l.length ? `Which coupon: ${l.slice(0, 4).map((x) => x.code).join(', ')}?` : 'There\'s no coupon yet. Should I make one?'); return hit; };
 const cart = (c: Ctx, x: Checkout) => `${named(c, x.contactId)}, ${thingsIn(x.items)}, ${dollars(cartSum(x))}`;
 
+/** What he calls a part of the paper, and what it is in there. */
+const PARTS: [RegExp, string][] = [[/logo|sign/, 'logo'], [/web ?site|web page/, 'website'], [/e-?mail/, 'email'], [/phone|number/, 'phone'], [/address|street/, 'address'], [/due|expir|until/, 'due'], [/quantit|qty|how many/, 'qty'], [/sub ?total|line total/, 'sub'], [/\btax/, 'tax'], [/price|rate/, 'price'], [/item|service|product|thing/, 'item'], [/billed|bill to|customer/, 'billed'], [/title|heading|invoice|estimate/, 'title'], [/name/, 'name']];
+const partOf = (w: string) => PARTS.find(([re]) => re.test(w.toLowerCase()))?.[1];
+const cutUp = (v: unknown) => str(v).split(/\s*(?:;|,|\band\b)\s*/i).filter(Boolean);
+
 export const commands: Command[] = [
   { name: 'invoice.make', does: 'makes an invoice', needs: { who: 'name', 'what?': 'what for, his words, or a name from the price list', 'amount?': "when it's one thing", 'lines?': 'several things: "spring 280, remote 60"', 'due?': 'when to pay: "in 30 days", "Tuesday"', 'every?': 'week, month or year when it repeats by itself' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), days = due(a.due), p = c.make(str(a.who)), v = c.store().addInvoice({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined, dueInDays: days, recurring: every(a.every) }); await focus(c, 'invoice', v.id, at(v.id)); return { did: line(c, v.id), point: 'payments.sheet' }; } },
@@ -107,6 +114,30 @@ export const commands: Command[] = [
 
   { name: 'estimate.make', does: 'makes an estimate, a price before the work starts', needs: { who: 'name', 'what?': 'what for', 'amount?': "when it's one thing", 'lines?': 'several things: "cabinets 30000, counter 8000"' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), p = c.make(str(a.who)), e = c.store().addEstimate({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: offer(c, e.id), point: 'payments.sheet' }; } },
+  { name: 'paper.look', does: 'changes how every invoice or estimate looks: the color of the line and of the pay button, the words on the button, what a column or the title is called, what doesn\'t stand on it', needs: { 'which?': 'estimate; none means invoice', 'line?': 'a color for the line', 'pay?': 'a color for the pay button', 'button?': 'words on the button', 'call?': 'new names: "quantity: hours; item: work"', 'hide?': 'price, quantity, tax, subtotal, logo, phone, address, email, website, due date', 'show?': 'one of those again', 'add?': 'a line under the business: "License 04512"', 'usual?': 'yes, everything as it was' }, screen: '/payments',
+    async run(a, c) {
+      const s = c.store(), kind = /estimate|quote|price/i.test(str(a.which)) ? 'estimate' as const : 'invoice' as const, was = s.account.billing?.papers?.[kind], look = yes(a.usual) ? {} : { ...was }, did: string[] = [];
+      const paint = (v: unknown, k: 'line' | 'pay', words: string) => { if (!str(v)) return; const x = colorOf(str(v)); if (!x) throw new Problem(`Which color is ${str(v)}?`); look[k] = x; did.push(`${words} ${str(v).toLowerCase()}`); };
+      if (kind === 'estimate' && (a.pay || a.button)) throw new Problem('An estimate has no button to pay. On the invoice?');
+      paint(a.line, 'line', 'the line is'); paint(a.pay, 'pay', 'the pay button is'); if (a.button) { look.button = str(a.button).slice(0, 30); did.push(`the button says "${look.button}"`); }
+      for (const x of str(a.call).split(/\s*;\s*/).filter(Boolean)) { const m = x.match(/^(.+?)\s*(?::|=|\bis\b|\binto\b|\bto\b)\s*(.+)$/i), k = m && partOf(m[1]); if (!m || !k) throw new Problem(`What should be called something else: the item, the price, the quantity, the tax, the subtotal, or the title?`); look.words = { ...look.words, [k === 'title' ? kind : k]: Up(m[2].trim()) }; did.push(`"${Up(m[2].trim())}" stands there`); }
+      const turn = (v: unknown, on: boolean) => { for (const x of cutUp(v)) { const k = partOf(x); if (!k || k === 'title' || k === 'item' || k === 'billed') throw new Problem(`${Up(x)} always stays on it.`); const off = offOf(look); look.off = on ? off.filter((y) => y !== k) : [...new Set([...off, k])]; did.push(`${x} ${on ? 'stands on it' : 'is off'}`); } }; turn(a.hide, false); turn(a.show, true);
+      if (a.add) { look.more = [...(look.more ?? []), str(a.add).slice(0, 75)]; did.push(`"${str(a.add)}" stands under your name`); } if (yes(a.usual)) did.push('everything as it was');
+      if (!did.length) throw new Problem('What should be different: a color, the button, what a column is called, or something that shouldn\'t stand on it?');
+      s.setAccount({ billing: { ...s.account.billing, papers: { ...s.account.billing?.papers, [kind]: Object.keys(look).length ? look : undefined } } });
+      const l = kind === 'invoice' ? s.invoices : s.estimates, x = l.find((y) => y.id === s.focus?.id) ?? l.find((y) => y.status === 'sent') ?? l[0]; if (x) await focus(c, kind, x.id, at(x.id)); return { did: `On every ${kind} from now on: ${did.join(', ')}`, point: 'payments.sheet' };
+    } },
+  { name: 'invoice.extras', does: 'puts something more on an invoice or an estimate: a few words under a line, a late fee, a tip the customer may add, or that the invoice goes out by itself after a yes', needs: { who: 'name', 'which?': 'estimate; none means invoice', 'words?': 'what stands under the line', 'line?': 'which line, a word out of it', 'late?': '"5% after 7 days", "$25", or no', 'tip?': 'yes or no', 'bill?': 'for an estimate: yes, the invoice goes out by itself when the customer says yes' }, screen: '/payments',
+    async run(a, c) {
+      const s = c.store(), price = /estimate|quote/i.test(str(a.which)) || !!a.bill, x = price ? theirOffer(c, { ...a, which: '' }, (e) => e.status === 'draft' || e.status === 'sent') : theirs(c, { ...a, which: '' }), did: string[] = [];
+      if (a.words) { const w = str(a.line).toLowerCase(), i = Math.max(0, x.lineItems.findIndex((l) => l.name.toLowerCase().includes(w))), items = x.lineItems.map((l, k) => (k === i ? { ...l, about: Up(str(a.words)) } : l)); if (price) s.updateEstimate(x.id, { items }); else s.updateInvoice(x.id, { items }); did.push(`under ${x.lineItems[i].name}: "${Up(str(a.words))}"`); }
+      if (price && (a.late || a.tip)) throw new Problem('That goes on the invoice, not on the estimate. Should I make the invoice?');
+      if (a.late) { const w = str(a.late), no = /^(no|none|off|without)/i.test(w), n = num(w.replace(/after.*$/i, '').replace(/[%$]|percent|dollars?/gi, ' ').trim()), days = dayless(w.match(/after.*$/i)?.[0] ?? '') ?? 7; if (!no && n === undefined) throw new Problem('How much is the late fee?'); const late = no ? undefined : { amount: n!, percent: /%|percent/i.test(w) || (!/\$|dollar/i.test(w) && n! <= 20), days }; s.updateInvoice(x.id, { late }); did.push(late ? lateWords(late) : 'no late fee'); }
+      if (a.tip) { s.updateInvoice(x.id, { tips: yes(a.tip) || undefined }); did.push(yes(a.tip) ? 'the customer can add a tip when he pays' : 'no tip'); }
+      if (a.bill) { s.updateEstimate(x.id, { thenBill: yes(a.bill) || undefined }); did.push(yes(a.bill) ? 'the invoice goes out by itself after a yes' : 'no invoice by itself'); }
+      if (!did.length) throw new Problem('What should go on it: words under a line, a late fee, or a tip?');
+      await focus(c, price ? 'estimate' : 'invoice', x.id, at(x.id)); return { did: `${x.number}, ${named(c, x.contactId)}: ${did.join('. ')}`, point: 'payments.sheet' };
+    } },
   { name: 'estimate.send', does: 'sends the estimate, the customer says yes or no on the phone', needs: { who: 'name', 'words?': 'the text that goes with it', 'how?': 'text, email or whatsapp' }, screen: '/payments',
     async run(a, c) { const e = theirOffer(c, a, (x) => x.status === 'draft' || x.status === 'sent'); mayGet(c, e.contactId); c.store().sendEstimate(e.id, { channel: by(a.how), words: a.words ? `${str(a.words)} ${e.number}, ${dollars(e.total)}. Tap here to look it over.` : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: `${offer(c, e.id)}, went out ${via(c, e.id)}`, point: 'payments.happened' }; } },
   { name: 'estimate.yes', does: 'the customer said yes to the estimate, or no', needs: { who: 'name', 'answer?': 'no, when he said no' }, screen: '/payments',

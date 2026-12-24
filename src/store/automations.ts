@@ -4,7 +4,7 @@ import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, overRest, remindAt } from 
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { trade } from '@/data/industries/fits';
 import { newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
-import { repeatsDue } from './money';
+import { lateAt, repeatsDue } from './money';
 import type { StoreState } from './useStore';
 import { whose } from './whose';
 
@@ -243,6 +243,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       for (const { w, m } of before) { const due = remindAt(st, m, w.hours ?? s.account.hours ?? OPEN); if (inside(due) && (!a.createdAt || +new Date(a.createdAt) < due)) yield { at: due, run: () => { begin(w, { contactId: a.contactId, ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } }); } }; }
       if (inside(en)) yield { at: en, run: () => get().updateAppointment(a.id, { status: 'showed' }) };
     }
+    for (const v of s.invoices) if (v.late && !v.lateFee && (v.status === 'sent' || v.status === 'overdue') && inside(lateAt(v))) yield { at: lateAt(v), run: () => get().chargeLate(v.id) };
     for (const v of s.invoices) if (v.status === 'sent' && inside(+new Date(v.dueAt))) yield { at: +new Date(v.dueAt), run: () => { set((x) => ({ invoices: replace(x.invoices, v.id, { status: 'overdue' }) })); get().emit('invoice.overdue', { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }); } };
     for (const w of on) for (const t of w.triggers ?? []) {
       if (t.kind === 'invoice.overdue' && t.minutes) for (const v of s.invoices) { const at = +new Date(v.dueAt) + t.minutes * MIN; if ((v.status === 'sent' || v.status === 'overdue') && inside(at)) yield { at, run: () => { if (get().invoices.find((x) => x.id === v.id)?.status !== 'paid') begin(w, { contactId: v.contactId, ref: { kind: 'invoice', id: v.id }, vars: { amount: usd(v.total) } }); } }; }
