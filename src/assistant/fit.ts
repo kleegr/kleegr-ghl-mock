@@ -3,11 +3,14 @@ import type { Channel } from '@/types';
 import { ask } from './brain';
 import { clean, make } from './mind';
 import type { Host } from './types';
+import { num } from './num';
 
 /* The system becomes his. A trade that stands ready is taken whole, at once. For every other one the AI makes it up out of what he said, and it changes in three or four goes while the talk goes on. */
 export interface Fit { biz: string; does: string; notes: string[] }
 const NAMES = /^[\s*#>-]*(NAME|SERVICE|OWN|ROW|ASK|KNOW|BOARD|CALENDAR|STEP|JOB|VISIT|CHAT|TASK|REVIEW|RULE)\**\s*(?:\[\d+\])?\s*:\s*(.+)$/i;
-const money = (s: string) => Math.max(0, Math.round(Number(String(s).replace(/[^\d.]/g, '')) || 0));
+/** "380 to 450" is 380, never 380450; "20%" is 20. */
+const sum = (s: string) => { const w = String(s ?? '').replace(/(\d)\s*(?:-|–|—|\bto\b).*$/, '$1'); return num(w) ?? Number(w.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/)?.[0].slice(0, 7) ?? 0); };
+const money = (s: string) => Math.max(0, Math.round(sum(s)));
 const CHANNEL: Record<string, Channel> = { sms: 'sms', text: 'sms', whatsapp: 'whatsapp', email: 'email', webchat: 'webchat', website: 'webchat', facebook: 'facebook', instagram: 'instagram' };
 const one = (w: string) => (/ies$/i.test(w) ? w.replace(/ies$/i, 'y') : /(ss|x|ch)es$/i.test(w) ? w.replace(/es$/i, '') : w.replace(/([^s])s$/i, '$1'));
 
@@ -36,7 +39,7 @@ export class Fitter {
       const kept = all.filter(([f]) => !none(f.name) && !/phone/i.test(f.name)); this.at = kept.map(([, i]) => i); this.own = { many: w[0].slice(0, 24), one: single, icon: 'list', fields: kept.map(([f]) => ({ ...f, name: f.name.slice(0, 24) })), rows: [] };
     } else if (k === 'ROW' && this.own) {
       const own = this.own, n = own.rows.length, what = w[0], stand = own.fields[own.fields.length - 1].options!, last = w.findIndex((x, i) => i > 0 && stand.some((o) => o.toLowerCase() === x.toLowerCase()));
-      own.rows.push(own.fields.map((f, i): string | number => { const at = this.at[i], v = w[at > 1 && w.length > 6 ? w.length - 6 + at : at] ?? '', x = Number(v.replace(/[^\d.]/g, '')) || 0; return f.type === 'customer' ? (HIS.test(what) || n % 3 !== 1 ? JEWS[n % JEWS.length] : OTHERS[n % OTHERS.length]) : f.type === 'date' ? days(v, n) : f.type === 'choice' ? stand.find((o) => o.toLowerCase() === (w[last] ?? v).toLowerCase()) ?? stand[n % stand.length] : f.type === 'text' ? (i ? v.replace(/^\W+$/, '') : /[a-z]{2}/i.test(v) ? v : this.p.services?.[n % (this.p.services.length || 1)]?.name ?? v) : x; })); p.lists = [own];
+      own.rows.push(own.fields.map((f, i): string | number => { const at = this.at[i], v = w[at > 1 && w.length > 6 ? w.length - 6 + at : at] ?? '', x = sum(v); return f.type === 'customer' ? (HIS.test(what) || n % 3 !== 1 ? JEWS[n % JEWS.length] : OTHERS[n % OTHERS.length]) : f.type === 'date' ? days(v, n) : f.type === 'choice' ? stand.find((o) => o.toLowerCase() === (w[last] ?? v).toLowerCase()) ?? stand[n % stand.length] : f.type === 'text' ? (i ? v.replace(/^\W+$/, '') : /[a-z]{2}/i.test(v) ? v : this.p.services?.[n % (this.p.services.length || 1)]?.name ?? v) : x; })); p.lists = [own];
     } else if (k === 'ASK') p.asks = w[0]; else if (k === 'KNOW') { if (w[1]) p.faq = [...(p.faq || []), { q: w[0], a: w[1] }]; }
     else if (k === 'SERVICE') p.services = [...(p.services || []), { name: w[0], price: money(w[1]), minutes: 60 }];
     else if (k === 'BOARD') { p.work = { one: one(w[0].slice(0, 24)), many: w[0].slice(0, 24) }; p.board = { name: w[0].slice(0, 24), steps: p.board?.steps || [] }; }
