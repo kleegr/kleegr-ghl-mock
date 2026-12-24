@@ -22,6 +22,7 @@ export interface AiSlice {
   addGap: (q: string, from: string, agentId?: ID) => void;
   /** Type the answer once, and it knows it. */
   answerGap: (id: ID, a: string) => void;
+  removeGap: (id: ID) => void;
 
   addOfficeAgent: (x: Pick<OfficeAgent, 'name' | 'about' | 'starts'> & { on?: boolean }) => OfficeAgent;
   updateOfficeAgent: (id: ID, patch: Partial<OfficeAgent>) => void;
@@ -40,6 +41,9 @@ export interface AiSlice {
   setAskMode: (m: 'ask' | 'most' | 'full') => void;
   /** Goes on with a talk, or begins one. Gives back its id. */
   addAskTurns: (talk: Partial<AskTalk> | undefined, turns: Omit<AskTurn, 'id'>[]) => ID;
+  /** The talk that's open on the page. '' = a new one. */
+  askOpen: ID;
+  setAskOpen: (id: ID) => void;
   updateAskTurn: (talkId: ID, turnId: ID, patch: Partial<AskTurn>) => void;
   updateAskTalk: (id: ID, patch: Partial<AskTalk>) => void;
   removeAskTalk: (id: ID) => void;
@@ -51,7 +55,8 @@ export interface AiSlice {
   /** Try a question on an agent, chat or phone. history = everything said before, both sides. */
   tryAgent: (id: ID, words: string, history?: string[]) => Reply;
   /** The next free times on a calendar. */
-  freeTimes: (calendarId?: ID, count?: number, minutes?: number) => number[];
+  /** `perDay`: how many of one day, two when they're only offered. */
+  freeTimes: (calendarId?: ID, count?: number, minutes?: number, perDay?: number) => number[];
 }
 const tidy = (w: string) => w[0].toUpperCase() + w.slice(1).replace(/[.!]+$/, '');
 /** What no client has yet. Said straight, nothing is changed. */
@@ -134,6 +139,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     addGap: (q, from, agentId) => set((s) => (s.gaps.some((g) => g.q.toLowerCase() === q.toLowerCase() && !g.answer) ? {} : { gaps: [{ id: newId('gap'), q, at: nowIso(), from, agentId } as Gap, ...s.gaps] })),
     answerGap: (id, a) => { const g = get().gaps.find((x) => x.id === id); if (!g || !a.trim()) return; get().addKnowledge(g.q, a); set((s) => ({ gaps: replace(s.gaps, id, { answer: a.trim() }) })); },
 
+    removeGap: (id) => set((s) => ({ gaps: s.gaps.filter((g) => g.id !== id) })),
+
     addOfficeAgent: (x) => { const a: OfficeAgent = { on: false, ...x, id: newId('oa'), runs: [] }; set((s) => ({ officeAgents: [a, ...s.officeAgents] })); return a; },
     updateOfficeAgent: (id, patch) => set((s) => ({ officeAgents: replace(s.officeAgents, id, patch) })),
     removeOfficeAgent: (id) => set((s) => ({ officeAgents: s.officeAgents.filter((a) => a.id !== id) })),
@@ -143,11 +150,13 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
 
     askTalks: [],
     askMode: 'ask',
+    askOpen: '',
+    setAskOpen: (askOpen) => set({ askOpen }),
     setAskMode: (askMode) => set({ askMode }),
     addAskTurns: (talk, turns) => {
       const list = turns.map((t) => ({ ...t, id: newId('at') })), s = get(), old = s.askTalks.find((t) => t.id === talk?.id);
-      if (old) { set((x) => ({ askTalks: replace(x.askTalks, old.id, { turns: [...old.turns, ...list], at: nowIso() }) })); return old.id; }
-      const n: AskTalk = { title: turns[0]?.text.slice(0, 60) ?? 'New chat', ...talk, id: newId('ask'), at: nowIso(), turns: [...(talk?.turns ?? []), ...list], rev: s.demoRevision }; set((x) => ({ askTalks: [n, ...x.askTalks] })); return n.id;
+      if (old) { set((x) => ({ askTalks: replace(x.askTalks, old.id, { turns: [...old.turns, ...list], at: nowIso() }), askOpen: old.id })); return old.id; }
+      const n: AskTalk = { title: turns[0]?.text.slice(0, 60) ?? 'New chat', ...talk, id: newId('ask'), at: nowIso(), turns: [...(talk?.turns ?? []), ...list], rev: s.demoRevision }; set((x) => ({ askTalks: [n, ...x.askTalks], askOpen: n.id })); return n.id;
     },
     updateAskTurn: (talkId, turnId, patch) => set((s) => ({ askTalks: s.askTalks.map((t) => (t.id === talkId ? { ...t, turns: t.turns.map((x) => (x.id === turnId ? { ...x, ...patch, id: x.id } : x)) } : t)) })),
     updateAskTalk: (id, patch) => set((s) => ({ askTalks: replace(s.askTalks, id, patch) })),
@@ -169,8 +178,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     },
     answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body)).text : undefined; },
     tryAgent: (id, words, history = []) => { const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id); const rules = a ? ('goals' in a ? [...a.rules, ...a.goals] : a.rules) : [], free = times(rules, a?.calendarId, words, history), r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role)), history); return r.takes === undefined ? r : { ...r, at: free[r.takes] }; },
-    freeTimes: (calendarId, count = 4, minutes = 45) => {
-      const s = get(), out: number[] = [], now = Date.now(); for (let i = 0; i < 14 && out.length < count; i++) { const day = addDays(startOfDay(now), i), h = s.account.hours[new Date(day).getDay()]; if (!h) continue; const busy = s.appointments.filter((a) => a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day) && (!calendarId || a.calendarId === calendarId || a.blocked)); for (const m of [540, 600, 660, 780, 840, 900, 960, 1020]) { const t = at(day, m); if (m < h[0] || m + minutes > h[1] || t < now + 60 * MIN || busy.some((a) => +new Date(a.startTime) < t + minutes * MIN && +new Date(a.endTime) > t)) continue; if (out.length && dayKey(out[out.length - 1]) === dayKey(t) && out.filter((x) => dayKey(x) === dayKey(t)).length > 1) break; out.push(t); if (out.length >= count) break; } } return out;
+    freeTimes: (calendarId, count = 4, minutes = 45, perDay = 2) => {
+      const s = get(), out: number[] = [], now = Date.now(); for (let i = 0; i < 14 && out.length < count; i++) { const day = addDays(startOfDay(now), i), h = s.account.hours[new Date(day).getDay()]; if (!h) continue; const busy = s.appointments.filter((a) => a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day) && (!calendarId || a.calendarId === calendarId || a.blocked)); for (const m of [540, 600, 660, 780, 840, 900, 960, 1020]) { const t = at(day, m); if (m < h[0] || m + minutes > h[1] || t < now + 60 * MIN || busy.some((a) => +new Date(a.startTime) < t + minutes * MIN && +new Date(a.endTime) > t)) continue; if (out.length && dayKey(out[out.length - 1]) === dayKey(t) && out.filter((x) => dayKey(x) === dayKey(t)).length >= perDay) break; out.push(t); if (out.length >= count) break; } } return out;
     },
   };
 };
