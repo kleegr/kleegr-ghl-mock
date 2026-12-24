@@ -1,0 +1,52 @@
+import { memo } from 'react';
+import { ArrowDown, ArrowUp, BarChart3, Check, Copy, Plus, Trash2 } from 'lucide-react';
+import type { Step, Trigger, User } from '@/types';
+import { cx } from '@/utils';
+import { KindIcon } from '../kinds';
+import { H, TRIGGER_H, W, type Box } from '../layout';
+import { Dots } from '../shared';
+import { boxWords, plain, triggerKind, triggerLine, upper } from '../words';
+
+export interface BoxDeeds { pick: (id: string) => void; copy: (id: string) => void; move: (id: string, by: 1 | -1) => void; remove: (id: string) => void }
+export type Glow = 'now' | 'waits' | 'done' | undefined;
+const GLOW: Record<string, string> = { now: 'border-brand ring-4 ring-brand/20', waits: 'border-[#7a5af8] ring-4 ring-[#7a5af8]/20', done: 'border-[#75e0a7]' };
+
+export const StepBox = memo(function StepBox({ box, step, users, on, glow, first, last, deeds }: { box: Box; step: Step; users: User[]; on: boolean; glow: Glow; first: boolean; last: boolean; deeds: BoxDeeds }) {
+  const words = boxWords(step, { users }), { title } = words, line = plain(words.line);
+  return (
+    <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: H }}>
+      <div role="button" tabIndex={0} data-id={step.id} data-tour="automations.actionNode" aria-label={`${title}: ${line}`} aria-pressed={on} onClick={() => deeds.pick(step.id)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); deeds.pick(step.id); } if (e.target === e.currentTarget && (e.key === 'Delete' || e.key === 'Backspace')) deeds.remove(step.id); }}
+        className={cx('animate-pop relative flex h-full w-full cursor-pointer items-center gap-2.5 rounded-lg border bg-surface pl-2.5 pr-1 shadow-[0_1px_3px_0_rgb(16_24_40/0.08)] outline-none transition-shadow hover:shadow-pop focus-visible:ring-2 focus-visible:ring-brand/40', glow ? GLOW[glow] : on ? 'border-brand ring-2 ring-brand/20' : 'border-line')}>
+        <KindIcon step={step.kind} />
+        <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium leading-[18px] text-ink">{title}</span>{line && <span className="block truncate text-xs text-ink-gray">{line}</span>}</span>
+        <Dots label={`More for ${title}`} items={[{ label: 'Move up', icon: ArrowUp, off: first, run: () => deeds.move(step.id, -1) }, { label: 'Move down', icon: ArrowDown, off: last, run: () => deeds.move(step.id, 1) }, { label: 'Copy', icon: Copy, run: () => deeds.copy(step.id) }, { label: 'Delete', icon: Trash2, bad: true, run: () => deeds.remove(step.id) }]} />
+        {glow === 'done' && <span className="animate-pop absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-[#12b76a] text-white"><Check size={13} strokeWidth={3} /></span>}
+      </div>
+    </div>
+  );
+});
+
+export function TriggerBox({ box, trigger, on, came, glow, onPick, onRemove, onStats }: { box: Box; trigger: Trigger; on: boolean; came: number; glow: Glow; onPick: () => void; onRemove: () => void; onStats: () => void }) {
+  const kind = triggerKind(trigger), line = triggerLine(trigger);
+  return (
+    <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: TRIGGER_H }}>
+      <div role="button" tabIndex={0} data-id={trigger.id} data-tour="automations.triggerNode" aria-label={`Starts when: ${trigger.label}`} aria-pressed={on} onClick={onPick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(); } }}
+        className={cx('flex h-full w-full cursor-pointer flex-col rounded-lg border bg-surface shadow-[0_1px_3px_0_rgb(16_24_40/0.08)] outline-none transition-shadow hover:shadow-pop focus-visible:ring-2 focus-visible:ring-brand/40', glow ? GLOW[glow] : on ? 'border-brand ring-2 ring-brand/20' : 'border-line')}>
+        <span className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-line px-2.5"><KindIcon trigger={trigger.kind} /><span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium leading-[18px] text-brand">{kind?.label}</span><span className="block truncate text-xs text-ink-gray">Starts this workflow</span></span></span>
+        <span className="line-clamp-2 flex-1 px-2.5 pt-2 text-[13px] leading-[17px] text-ink">{upper(trigger.label) || line}</span>
+        <span className="flex h-8 shrink-0 items-center justify-between px-1.5">
+          <button type="button" aria-label="Take this trigger out" title="Take this trigger out" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="grid h-7 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken hover:text-bad"><Trash2 size={14} /></button>
+          <button type="button" onClick={(e) => { e.stopPropagation(); onStats(); }} className="flex h-7 items-center gap-1 rounded px-1.5 text-xs font-medium text-brand-link hover:bg-brand-soft"><BarChart3 size={13} />{came} came in</button>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function AddTrigger({ box, on, alone, onPick }: { box: Box; on: boolean; alone: boolean; onPick: () => void }) {
+  return (
+    <button type="button" onClick={onPick} data-tour="automations.addTrigger" aria-pressed={on} style={{ left: box.x, top: box.y, width: W, height: H }} className={cx('absolute flex items-center gap-2.5 rounded-lg border border-dashed px-2.5 text-left text-[13px] font-medium text-brand-link transition-[left,top] duration-200', on ? 'border-brand bg-[#d1e9ff]' : 'border-[#53b1fd] bg-[#eff8ff] hover:bg-[#e0f2fe]')}>
+      <span className="grid h-9 w-9 place-items-center rounded-md bg-surface text-brand"><Plus size={18} /></span>{alone ? 'Choose what starts it' : 'Add new trigger'}
+    </button>
+  );
+}

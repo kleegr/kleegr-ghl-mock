@@ -1,106 +1,32 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { usePagePath } from '@/components/shell/useShell';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
-import type { Workflow } from '@/types';
+import type { ID } from '@/types';
+import { useFocus } from '@/utils/useFocus';
+import { useTab } from '@/utils/useTab';
+import { Builder } from './builder/Builder';
+import { Overview } from './Overview';
+import { usePlay } from './play';
 import { WorkflowsList } from './WorkflowsList';
-import { AutomationOverview } from './AutomationOverview';
-import { WorkflowBuilder } from './WorkflowBuilder';
 
-type ModuleView = 'workflows' | 'overview';
-type ListTab = 'all' | 'review' | 'deleted';
-
-const PARTS = [
-  { id: 'workflows', label: 'Workflows' },
-  { id: 'overview', label: 'Overview' },
-];
-
-/* ── main entry ─────────────────────────────────────────────── */
+const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }];
 
 export function Automations() {
-  const pushToast = useStore((s) => s.pushToast);
-  const workflows = useStore((s) => s.workflows);
-  const navigate = useNavigate();
+  const navigate = useNavigate(), { workflowId } = useParams<{ workflowId?: string }>(), [params] = useSearchParams();
+  const workflow = useStore((s) => (workflowId ? s.workflows.find((w) => w.id === workflowId) : undefined));
+  const [tab, setTab] = useTab('Automations', PARTS), [missing, setMissing] = useState(false);
+  const open = (id: ID, part?: string) => navigate(`/automations/workflow/${id}${part ? `?part=${part}` : ''}`);
 
-  /* `/automations/workflow/:workflowId` deep-links straight into the builder.
-     The open workflow is derived from the URL param (so reloads and shared
-     links work and browser back/forward behave), while a blank/untitled
-     workflow is ephemeral local state that lives at the plain `/automations`
-     URL because it has no persistent id to link to. */
-  const { workflowId } = useParams<{ workflowId?: string }>();
-  const routed = workflowId ? workflows.find((w) => w.id === workflowId) ?? null : null;
-
-  const [view, setView] = useState<ModuleView>('workflows');
-  usePagePath('Automations', PARTS, view, (id) => setView(id as ModuleView));
-  const [listTab, setListTab] = useState<ListTab>('all');
-  const [blankWf, setBlankWf] = useState<Workflow | null>(null);
-
-  /* URL param wins when present; otherwise fall back to an in-progress blank. */
-  const openWf = workflowId ? routed : blankWf;
-  const blank = !workflowId && blankWf !== null;
-
-  /* Invalid / stale workflow id → bounce back to the list with a heads-up,
-     rather than rendering a dead builder. */
-  useEffect(() => {
-    if (workflowId && !routed) {
-      pushToast({
-        title: 'Workflow not found',
-        description: `We couldn't find that workflow, so here is the full list.`,
-        variant: 'info',
-      });
-      navigate('/automations', { replace: true });
-    }
-  }, [workflowId, routed, navigate, pushToast]);
-
-  const openWorkflow = (wf: Workflow) => {
-    setBlankWf(null);
-    navigate(`/automations/workflow/${wf.id}`);
-  };
-
-  const createBlank = () => {
-    setBlankWf({
-      id: `new-${Date.now()}`,
-      name: 'Untitled Workflow',
-      status: 'draft',
-      enrolled: 0,
-      trigger: '',
-    });
-    navigate('/automations');
-  };
-
-  const closeBuilder = () => {
-    setBlankWf(null);
-    navigate('/automations');
-  };
-
-  /* full-screen builder takes over the whole module surface */
-  if (openWf) {
-    return (
-      <div className="h-full" data-tour="automations.page">
-        <WorkflowBuilder wf={openWf} blank={blank} onBack={closeBuilder} />
-      </div>
-    );
-  }
+  useFocus(['workflow', 'run'], (id, kind) => { if (!id) return; if (kind === 'workflow') open(id); else { const r = useStore.getState().runs.find((x) => x.id === id); if (r) open(r.workflowId, 'history'); } });
+  useEffect(() => { usePlay.setState({ open: workflow?.id ?? null }); return () => usePlay.setState({ open: null }); }, [workflow?.id]);
+  // An address of one that's gone: back to the list, and it says so there.
+  useEffect(() => { if (workflowId && !workflow) { setMissing(true); navigate('/automations', { replace: true }); } else if (workflow) setMissing(false); }, [workflowId, workflow, navigate]);
 
   return (
-    <div className="flex h-full flex-col" data-tour="automations.page">
-      <div className="flex-1 overflow-y-auto">
-        {view === 'workflows' ? (
-          <WorkflowsList
-            tab={listTab}
-            onTabChange={setListTab}
-            onOpenWorkflow={openWorkflow}
-            onCreateBlank={createBlank}
-          />
-        ) : (
-          <AutomationOverview
-            onNeedsReview={() => {
-              setView('workflows');
-              setListTab('review');
-            }}
-          />
-        )}
-      </div>
+    <div className="h-full" data-tour="automations.page">
+      {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => { setTab('workflows'); navigate('/automations'); }} />
+        : tab === 'overview' ? <Overview onOpen={open} onList={() => setTab('workflows')} />
+          : <WorkflowsList onOpen={open} missing={missing} />}
     </div>
   );
 }

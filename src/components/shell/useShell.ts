@@ -30,6 +30,9 @@ interface ShellState {
   /** The way to change a page by hand is open (src/parts/Changer.tsx). */
   changing: boolean;
   setChanging: (on: boolean) => void;
+  /** A page that takes everything, like the workflow builder: no menu, no top bar. */
+  full: boolean;
+  setFull: (full: boolean) => void;
 }
 
 export const useShell = create<ShellState>((set) => ({
@@ -48,6 +51,8 @@ export const useShell = create<ShellState>((set) => ({
   setMenuOver: (menuOver) => set({ menuOver }),
   changing: false,
   setChanging: (changing) => set({ changing, column: null, menuOver: false }),
+  full: false,
+  setFull: (full) => set({ full }),
 }));
 
 /**

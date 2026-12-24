@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, CalendarRange, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
+import { Stars } from '@/components/shell/TopBar';
+import { useShell } from '@/components/shell/useShell';
+import { Button } from '@/components/ui/primitives';
+import { allSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
+import type { Where } from '@/store/automations';
+import { useStore } from '@/store/useStore';
+import type { ID, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
+import { cx, initials } from '@/utils';
+import { again, takeBack, useTale } from '../history';
+import { endTrial, lookAt, usePlay } from '../play';
+import { Switch } from '../shared';
+import { startWeek, stopWeek, useWeek } from '../week';
+import { WeekPanel } from '../WeekPanel';
+import { testLine, triggerLine, USUAL } from '../words';
+import { AiPanel } from './AiPanel';
+import { Ground } from './Ground';
+import { PickStep, PickTrigger } from './PickPanel';
+import { HistoryTab, LogsTab } from './RunsTabs';
+import { SettingsTab } from './SettingsTab';
+import { StepPanel } from './StepPanel';
+import { TestPanel } from './TestPanel';
+import { TriggerPanel } from './TriggerPanel';
+
+type Tab = 'builder' | 'settings' | 'history' | 'logs';
+type Side = { kind: 'step' | 'trigger'; id: ID } | { kind: 'add'; where: Where } | { kind: 'add-trigger'; instead?: ID } | { kind: 'test' } | null;
+const TABS: [Tab, string][] = [['builder', 'Builder'], ['settings', 'Settings'], ['history', 'Enrollment history'], ['logs', 'Execution logs']];
+let made = 0;
+
+/** A new box, filled in the usual way, ready to be changed. */
+function newStep(kind: StepKind): Step {
+  const s = useStore.getState(), id = `st_new_${Math.round(performance.now())}_${++made}`, base = { id, kind, label: STEP_LABEL[kind] };
+  if (kind === 'if') { const test = { of: 'answered' as const }; return { ...base, label: testLine(test), test, yes: [], no: [] }; }
+  if (kind === 'deal.move') return { ...base, text: s.pipelines[0]?.stages[1]?.name };
+  return { ...base, text: USUAL[kind], minutes: kind === 'wait' ? 1440 : kind === 'wait.reply' ? 1440 : undefined };
+}
+
+export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; first: string | null; onBack: () => void }) {
+  const start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
+  const s = useStore.getState(), me = useStore((x) => x.users.find((u) => u.isCurrentUser)), came = useStore((x) => x.runs.reduce((n, r) => n + (r.workflowId === w.id ? 1 : 0), 0));
+  const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [naming, setNaming] = useState<string | null>(null);
+  const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), empty = !w.triggers?.length || !w.steps?.length, live = w.status === 'published';
+  useEffect(() => setTab(start), [start]);
+  useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
+  // Leaving takes the test with it, and the clock goes back. A week that's played stands still until he comes back.
+  useEffect(() => () => { endTrial(); stopWeek(); usePlay.setState({ remarks: null }); }, []);
+  useEffect(() => { if (remarks) setAi(true); }, [remarks]);
+  useEffect(() => { if (trial) { setTab('builder'); setSide({ kind: 'test' }); } }, [trial]);
+  useEffect(() => { if (week) { setTab('builder'); setSide(null); } }, [!!week]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Where there's no room for both sides, the one that was opened last stays.
+  useEffect(() => { if (narrow && side) setAi(false); }, [side, narrow]);
+  const pick = useCallback((id: ID, kind: 'step' | 'trigger') => { if (!usePlay.getState().trial) setSide({ kind, id }); }, []);
+  const deeds = useMemo(() => ({
+    copy: (id: ID) => { const c = s.copyStep(w.id, id); if (c) lookAt(c.id); }, move: (id: ID, by: 1 | -1) => { s.moveStep(w.id, id, by); lookAt(id); }, remove: (id: ID) => s.removeStep(w.id, id),
+  }), [w.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const add = (kind: StepKind, where: Where) => { const x = s.addStep(w.id, newStep(kind), where); lookAt(x.id); setSide({ kind: 'step', id: x.id }); };
+  const addTrigger = (kind: TriggerKind, instead?: ID) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only: undefined }; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); setSide({ kind: 'trigger', id: t.id }); };
+  const rename = () => { if (naming?.trim() && naming.trim() !== w.name) s.updateWorkflow(w.id, { name: naming.trim() }); setNaming(null); };
+
+  const step = side?.kind === 'step' ? allSteps(w.steps).find((x) => x.id === side.id) : undefined, trigger = side?.kind === 'trigger' ? w.triggers?.find((t) => t.id === side.id) : undefined;
+  const beside = (l: Step[] = []): Step[] | undefined => { for (const x of l) { if (x.id === step?.id) return l; const r = beside(x.yes) ?? beside(x.no); if (r) return r; } return undefined; }, row = step && beside(w.steps), at = row?.findIndex((x) => x.id === step!.id) ?? 0;
+  const close = () => { endTrial(); setSide(null); }, round = 'grid h-9 w-9 place-items-center rounded-lg border border-line text-ink-muted hover:bg-surface-sunken disabled:pointer-events-none disabled:text-line-strong';
+
+  const panel = week ? <div className="h-full w-[380px] shrink-0"><WeekPanel /></div>
+    : side?.kind === 'test' ? <TestPanel workflow={w} onClose={close} />
+      : step ? <StepPanel workflow={w} step={step} first={at === 0} last={!row || at === row.length - 1} deeds={deeds} onClose={() => setSide(null)} />
+        : trigger ? <TriggerPanel workflow={w} trigger={trigger} onClose={() => setSide(null)} onOther={() => setSide({ kind: 'add-trigger', instead: trigger.id })} />
+          : side?.kind === 'add' ? <PickStep onPick={(k) => add(k, side.where)} onClose={() => setSide(null)} />
+            : side?.kind === 'add-trigger' ? <PickTrigger onPick={(k) => addTrigger(k, side.instead)} onClose={() => setSide(null)} /> : null;
+
+  // The builder takes the whole page, without the menu. The assistant's card stands outside of it.
+  return createPortal(
+    <div data-tour="automations.builder" data-workflow={w.id} className="fixed inset-0 z-[42] flex flex-col bg-[#eff1f5] text-ink">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+        <button type="button" onClick={onBack} data-tour="automations.back" className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium text-ink hover:bg-surface-sunken"><ArrowLeft size={17} />Workflows list</button>
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+          {naming === null ? <button type="button" data-id={w.id} onClick={() => setNaming(w.name)} aria-label={`Rename ${w.name}`} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] font-medium text-ink hover:bg-surface-sunken"><span className="truncate">{w.name}</span><Pencil size={14} className="shrink-0 text-ink-muted" /></button>
+            : <input autoFocus aria-label="Name of the workflow" value={naming} onChange={(e) => setNaming(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setNaming(null); }} className="field h-9 max-w-[360px] text-center text-[15px]" />}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span title={me?.name} className="hidden h-8 w-8 place-items-center rounded-full bg-[#fcceee] text-xs font-medium text-ink-muted sm:grid">{me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : ''}</span>
+          <button type="button" aria-label="Take back" title="Take back" disabled={!tale.back || building} onClick={() => takeBack(w.id)} className={round} data-tour="automations.undo"><Undo2 size={16} /></button>
+          <button type="button" aria-label="Do it again" title="Do it again" disabled={!tale.ahead || building} onClick={() => again(w.id)} className={round} data-tour="automations.redo"><Redo2 size={16} /></button>
+          <span role="status" className="grid h-9 place-items-center rounded-lg bg-brand-off px-3 text-sm font-semibold text-white">Saved</span>
+        </div>
+      </header>
+      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+        <button type="button" onClick={() => { close(); setAi(false); void startWeek(w.id); }} disabled={!!week || building || empty} data-tour="automations.week" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] font-medium text-ink-strong hover:bg-surface-sunken disabled:pointer-events-none disabled:text-ink-subtle"><CalendarRange size={15} className="text-brand" /><span className="hidden md:inline">See a week go by</span></button>
+        <div role="tablist" aria-label="Parts" className="flex h-full flex-1 items-stretch justify-center gap-5">
+          {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink hover:text-brand-link')}>{label}</button>)}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <button type="button" onClick={() => { setTab('builder'); setSide({ kind: 'test' }); }} disabled={!!week || building} data-tour="automations.test" className="h-8 rounded-md bg-brand-soft px-3 text-[13px] font-semibold text-brand-link hover:bg-[#dbe6ff] disabled:pointer-events-none disabled:opacity-60">Test workflow</button>
+          <span className="flex items-center gap-2 text-[13px] font-medium"><span className={live ? 'text-ink-gray' : 'text-ink'}>Draft</span><Switch on={live} disabled={!!week || (!live && empty)} onChange={(on) => s.switchWorkflow(w.id, on)} label={live ? 'Switch off' : empty ? 'Put in what starts it and a step first' : 'Publish'} tour="automations.publishToggle" /><span className={live ? 'text-good' : 'text-ink-gray'}>Publish</span></span>
+        </div>
+      </div>
+      {tab === 'builder' ? (
+        <div className="flex min-h-0 flex-1 gap-2.5 p-2.5">
+          {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id) => pick(id, 'step')} />}
+          <div className="relative min-w-0 flex-1">
+            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (!trial) setSide({ kind: 'add', where }); }} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
+            {!ai && <button type="button" onClick={() => { setAi(true); if (narrow && !trial) setSide(null); }} data-tour="automations.ai" className="absolute left-3 top-3 flex h-9 items-center gap-1.5 rounded-lg border border-[#e9d7fe] bg-surface px-3 text-[13px] font-semibold text-ai shadow-xs hover:bg-[#faf5ff]"><Stars size={17} />Workflow AI</button>}
+            {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-9 rounded-lg px-3" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
+          </div>
+          {panel}
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto">{tab === 'settings' ? <SettingsTab workflow={w} /> : tab === 'history' ? <HistoryTab key={first ?? ''} workflow={w} only={first === 'active' ? 'active' : undefined} /> : <LogsTab workflow={w} />}</div>
+      )}
+    </div>,
+    document.body,
+  );
+}
+/** After the last step, or first when there's none. */
+const endOf = (w: Workflow): Where => { const l = w.steps ?? []; return l.length ? { after: l[l.length - 1].id } : { first: true }; };

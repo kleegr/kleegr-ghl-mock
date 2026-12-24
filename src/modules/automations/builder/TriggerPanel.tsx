@@ -1,0 +1,39 @@
+import { useMemo } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/primitives';
+import { SelectField } from '@/components/ui/SelectField';
+import { useStore } from '@/store/useStore';
+import type { Trigger, Workflow } from '@/types';
+import { KindIcon } from '../kinds';
+import { LABEL, Panel } from '../shared';
+import { triggerKind, triggerLine, upper } from '../words';
+import { LineField, TimeField } from './fields';
+
+/** What starts it, and what narrows it down. */
+export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow: Workflow; trigger: Trigger; onClose: () => void; onOther: () => void }) {
+  const s = useStore(), kind = triggerKind(trigger), tags = useMemo(() => [...new Set(s.contacts.flatMap((c) => c.tags))].slice(0, 10), [s.contacts]);
+  const change = (patch: Partial<Trigger>) => { const t = { ...trigger, ...patch }; s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? { ...t, label: triggerLine(t) } : x)) }); };
+  const pick = (label: string, any: string, options: { value: string; label: string }[]) => { const now = options.find((o) => o.value.toLowerCase() === (trigger.only ?? '').toLowerCase())?.value ?? ''; return <div><span className={LABEL}>{label}</span><SelectField label={label} tall value={now} options={[{ value: '', label: any }, ...options]} onChange={(v) => change({ only: v || undefined })} className="w-full" /></div>; };
+  const names = (l: string[]) => [...new Set(l)].map((x) => ({ value: x, label: x }));
+
+  return (
+    <Panel title={kind?.label ?? 'Trigger'} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
+      foot={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" className="border-[#fecaca] text-bad" onClick={() => s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.filter((t) => t.id !== trigger.id) })}><Trash2 size={14} />Delete</Button><Button variant="secondary" size="sm" onClick={onOther}>Something else</Button><Button size="sm" className="ml-auto" onClick={onClose}>Done</Button></div>}>
+      <div className="space-y-5 p-4">
+        <div className="rounded-lg bg-surface-sunken p-3"><p className="text-[13px] text-ink-gray">It starts when</p><p className="mt-0.5 text-sm font-medium text-ink">{upper(trigger.label)}</p></div>
+        {trigger.kind === 'appointment.before' && <TimeField label="How long before" minutes={trigger.minutes ?? 1440} onChange={(minutes) => change({ minutes })} />}
+        {trigger.kind === 'list.date' && <TimeField label="How long before the date" minutes={trigger.minutes ?? 43200} onChange={(minutes) => change({ minutes })} />}
+        {trigger.kind === 'deal.still' && <TimeField label="How long it stands still" minutes={trigger.minutes ?? 10080} onChange={(minutes) => change({ minutes })} />}
+        {trigger.kind === 'invoice.overdue' && <TimeField label="How late it is" least={0} minutes={trigger.minutes ?? 0} onChange={(minutes) => change({ minutes })} />}
+        {trigger.kind === 'deal.stage' && pick('To which step', 'Any step', names(s.pipelines.flatMap((p) => p.stages.map((x) => x.name))))}
+        {trigger.kind === 'form.submitted' && pick('Which form', 'Any form', names(s.forms.map((f) => f.name)))}
+        {trigger.kind === 'message.in' && pick('Where they write', 'Anywhere', [{ value: 'sms', label: 'Text' }, { value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'Email' }, { value: 'webchat', label: 'Website chat' }, { value: 'instagram', label: 'Instagram' }, { value: 'facebook', label: 'Facebook' }])}
+        {trigger.kind === 'visit.status' && pick('What happened', 'Any change', [{ value: 'onway', label: 'On the way' }, { value: 'checkedin', label: 'Arrived' }, { value: 'completed', label: 'Done' }, { value: 'noshow', label: 'Nobody was home' }])}
+        {trigger.kind === 'review.received' && pick('How many stars', 'Any review', ['1', '2', '3', '4', '5'].map((n) => ({ value: n, label: `${n} star${n === '1' ? '' : 's'}` })))}
+        {trigger.kind === 'list.date' && pick('Which date', 'Any date', names(s.lists.flatMap((l) => l.fields.filter((f) => f.type === 'date').map((f) => f.name))))}
+        {trigger.kind === 'tag.added' && <LineField label="Which tag" value={trigger.only ?? ''} options={tags} placeholder="Any tag" onChange={(v) => change({ only: v || undefined })} />}
+        {trigger.kind === 'birthday' && <p className="text-sm text-ink-gray">It looks at the field "Birthday" of each customer and starts at 10 in the morning.</p>}
+      </div>
+    </Panel>
+  );
+}

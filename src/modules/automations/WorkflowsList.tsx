@@ -1,297 +1,117 @@
-import { useState } from 'react';
-import {
-  Folder, FolderPlus, Sparkles, Plus, ChevronDown, ChevronRight, Filter, Search,
-  History, Clock, List, MoreVertical, ExternalLink, SlidersHorizontal,
-} from 'lucide-react';
-import type { Workflow } from '@/types';
-import { useStore } from '@/store/useStore';
-import { Button } from '@/components/ui/primitives';
+import { useMemo, useState } from 'react';
+import { CalendarRange, ChevronDown, Copy, Filter, Pencil, Plus, Search, Trash2, Workflow as FlowIcon } from 'lucide-react';
+import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
+import { Button, EmptyState } from '@/components/ui/primitives';
+import { TRIGGERS } from '@/data/rules';
+import { useStore } from '@/store/useStore';
+import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
-import {
-  FOLDERS, CREATE_OPTIONS, TEMPLATES, demoTimestamps, demoActiveEnrolled,
-} from './automationData';
+import { BuildWithAi } from './BuildWithAi';
+import { NewWorkflow } from './NewWorkflow';
+import { Dots, longDate, MiniFlow, running, StatusPill, Switch } from './shared';
+import { startWeek, useWeek } from './week';
+import { WeekPanel } from './WeekPanel';
+import { upper } from './words';
 
-type ListTab = 'all' | 'review' | 'deleted';
+type Show = 'all' | 'published' | 'draft';
+const PAGE = 10;
+const groupsOf = (w: Workflow) => (w.triggers ?? []).map((t) => TRIGGERS.find((x) => x.kind === t.kind)?.group ?? '');
 
-/* -- status pill (outline green / flat gray) -- */
-function StatusPill({ status }: { status: Workflow['status'] }) {
-  if (status === 'published') {
-    return <span className="inline-flex items-center rounded border border-good/40 bg-good/5 px-2 py-0.5 text-xs font-semibold text-good">Published</span>;
-  }
-  return <span className="inline-flex items-center rounded border border-line bg-surface-sunken px-2 py-0.5 text-xs font-semibold text-ink-muted">Draft</span>;
-}
+export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: string) => void; missing: boolean }) {
+  const workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
+  const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), removeWorkflow = useStore((s) => s.removeWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
+  const [show, setShow] = useState<Show>('all'), [words, setWords] = useState(''), [group, setGroup] = useState(''), [page, setPage] = useState(0), [filter, setFilter] = useState(false);
+  const [making, setMaking] = useState<'new' | 'ai' | null>(null), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
 
-/* -- row action menu -- */
-function RowMenu({ open, onOpen, onClose, onAction }: { open: boolean; onOpen: () => void; onClose: () => void; onAction: (a: string) => void }) {
+  const groups = useMemo(() => [...new Set(workflows.flatMap(groupsOf))].filter(Boolean), [workflows]);
+  const numbers = useMemo(() => { const m = new Map<ID, { all: number; now: number }>(); for (const r of runs) { const n = m.get(r.workflowId) ?? { all: 0, now: 0 }; n.all++; if (running(r)) n.now++; m.set(r.workflowId, n); } return m; }, [runs]);
+  const fits = workflows.filter((w) => (show === 'all' || w.status === show) && (!group || groupsOf(w).includes(group)) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase()));
+  const pages = Math.max(1, Math.ceil(fits.length / PAGE)), at = Math.min(page, pages - 1), rows = fits.slice(at * PAGE, at * PAGE + PAGE), on = workflows.filter((w) => w.status === 'published').length;
+  const tabs: [Show, string, number][] = [['all', 'All workflows', workflows.length], ['published', 'Published', on], ['draft', 'Draft', workflows.length - on]];
+  const big = 'h-10 rounded-lg px-4 text-[15px]';
+
   return (
-    <div className="relative">
-      <button
-        onClick={(e) => { e.stopPropagation(); open ? onClose() : onOpen(); }}
-        className="grid h-7 w-7 place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink"
-        aria-label="Row actions"
-      >
-        <MoreVertical size={16} />
-      </button>
-      {open && (
-        <>
-          <button className="fixed inset-0 z-20 cursor-default" aria-hidden onClick={(e) => { e.stopPropagation(); onClose(); }} />
-          <div className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-lg border border-line bg-surface py-1 text-left shadow-pop">
-            {['Edit', 'Duplicate', 'Move to folder', 'Delete'].map((a) => (
-              <button
-                key={a}
-                onClick={(e) => { e.stopPropagation(); onClose(); onAction(a); }}
-                className={cx('block w-full px-3 py-2 text-left text-sm hover:bg-surface-sunken', a === 'Delete' ? 'text-bad' : 'text-ink')}
-              >
-                {a}
-              </button>
-            ))}
+    <div className="flex h-full min-h-0">
+      <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h1 className="mr-auto text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" className={big} onClick={() => void startWeek(null)} disabled={!on || !!week} data-tour="automations.week"><CalendarRange size={16} />See a week go by</Button>
+            <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>
+            <Button className={big} onClick={() => setMaking('new')} data-tour="automations.addButton"><Plus size={17} />Create workflow</Button>
           </div>
-        </>
-      )}
-    </div>
-  );
-}
+        </div>
+        {missing && <p role="status" className="mt-4 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm text-ink-muted">That workflow isn't there any more. These are all you have.</p>}
 
-/* -- New Workflow modal (template chooser, demo-safe) -- */
-function NewWorkflowModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const pushToast = useStore((s) => s.pushToast);
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="New Workflow"
-      size="md"
-      footer={
-        <>
-          <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button size="sm" disabled={!selected} onClick={() => { pushToast({ title: 'Workflow created (demo)', description: 'New workflows are not persisted in demo mode.', variant: 'success' }); setSelected(null); onClose(); }}>
-            Create Workflow
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-2">
-        <p className="mb-3 text-sm text-ink-muted">Choose a template or start from scratch.</p>
-        {TEMPLATES.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setSelected(t.id)}
-            className={cx('flex w-full items-start gap-3 rounded-lg border-2 px-4 py-3 text-left transition-colors', selected === t.id ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/40 hover:bg-surface-sunken')}
-          >
-            <Sparkles size={15} className={cx('mt-0.5 shrink-0', selected === t.id ? 'text-brand' : 'text-ink-muted')} />
-            <div>
-              <p className={cx('text-sm font-semibold', selected === t.id ? 'text-brand' : 'text-ink')}>{t.name}</p>
-              <p className="mt-0.5 text-xs text-ink-muted">{t.desc}</p>
-            </div>
-          </button>
-        ))}
-      </div>
-    </Modal>
-  );
-}
+        <div role="tablist" aria-label="Which workflows" className="mt-4 flex gap-6 border-b border-line">
+          {tabs.map(([id, label, n]) => (
+            <button key={id} type="button" role="tab" aria-selected={show === id} onClick={() => { setShow(id); setPage(0); }} className={cx('-mb-px flex items-center gap-1.5 border-b-2 pb-2.5 pt-1 text-sm', show === id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>
+              {label}<span className="text-xs text-ink-gray">{n}</span>
+            </button>
+          ))}
+        </div>
 
-/* -- main list -- */
-/** "Dec 24 2026, 9:15 AM", as the list shows it. */
-const stamp = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} ${d.getFullYear()}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
-export function WorkflowsList({
-  tab,
-  onTabChange,
-  onOpenWorkflow,
-  onCreateBlank,
-}: {
-  tab: ListTab;
-  onTabChange: (t: ListTab) => void;
-  onOpenWorkflow: (wf: Workflow) => void;
-  onCreateBlank: () => void;
-}) {
-  const workflows = useStore((s) => s.workflows);
-  const pushToast = useStore((s) => s.pushToast);
-  const [query, setQuery] = useState('');
-  const [createOpen, setCreateOpen] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [menuId, setMenuId] = useState<string | null>(null);
-
-  const cosmetic = (title: string, description: string) => pushToast({ title, description, variant: 'info' });
-
-  const q = query.trim().toLowerCase();
-  const matched = q ? workflows.filter((w) => w.name.toLowerCase().includes(q)) : workflows;
-  const reviewIds = new Set(workflows.filter((w) => w.needsReview).map((w) => w.id));
-  const rows = tab === 'review' ? matched.filter((w) => reviewIds.has(w.id)) : tab === 'deleted' ? [] : matched;
-  const showFolders = tab === 'all' && !q;
-
-  const onCreateOption = (id: string) => {
-    setCreateOpen(false);
-    if (id === 'scratch' || id === 'ai') onCreateBlank();
-    else if (id === 'template') setShowNew(true);
-    else cosmetic('Create Workflow', 'This creation path is cosmetic in demo mode.');
-  };
-
-  return (
-    <div className="min-h-full bg-surface px-8 pb-4 pt-7">
-      {/* header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold leading-10 text-ink">Workflows list</h1>
-        <div className="flex items-center gap-2">
-          <button onClick={() => cosmetic('Create Folder', 'Folder creation is cosmetic in demo mode.')} className="flex h-9 items-center gap-1.5 rounded border border-line bg-surface px-3 text-13 font-semibold text-ink hover:bg-surface-sunken">
-            <FolderPlus size={15} className="text-ink-muted" /> Create Folder
-          </button>
-          <button onClick={onCreateBlank} className="flex h-9 items-center gap-1.5 rounded border border-ai/40 bg-surface px-3 text-13 font-semibold text-ai hover:bg-ai-soft/40">
-            <Sparkles size={15} /> Build using AI
-          </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Button size="md" className="rounded text-13" data-tour="automations.addButton" onClick={() => setCreateOpen((v) => !v)}>
-              <Plus size={15} /> Create Workflow
-            </Button>
-            {createOpen && (
+            <button type="button" onClick={() => setFilter(!filter)} aria-expanded={filter} aria-haspopup="menu" className={cx('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium', group ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong text-ink-strong hover:bg-surface-sunken')}><Filter size={14} />{group ? `Starts with: ${group}` : 'What starts it'}<ChevronDown size={14} /></button>
+            {filter && (
               <>
-                <button className="fixed inset-0 z-20 cursor-default" aria-hidden onClick={() => setCreateOpen(false)} />
-                <div className="absolute right-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop">
-                  {CREATE_OPTIONS.map((o) => {
-                    const Icon = o.icon;
-                    return (
-                      <button key={o.id} onClick={() => onCreateOption(o.id)} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-ink hover:bg-surface-sunken">
-                        <Icon size={16} className="shrink-0 text-ink-muted" /> {o.label}
-                      </button>
-                    );
-                  })}
+                <button type="button" tabIndex={-1} aria-label="Close" className="fixed inset-0 z-20 cursor-default" onClick={() => setFilter(false)} />
+                <div role="menu" className="animate-in absolute left-0 top-full z-30 mt-1 w-52 rounded-lg border border-line bg-surface p-1 shadow-pop">
+                  {['', ...groups].map((g) => <button key={g || 'all'} type="button" role="menuitem" onClick={() => { setGroup(g); setFilter(false); setPage(0); }} className={cx('flex h-[34px] w-full items-center rounded-md px-2.5 text-left text-sm text-ink-strong hover:bg-surface-sunken', g === group && 'bg-brand-soft')}>{g || 'Anything'}</button>)}
                 </div>
               </>
             )}
           </div>
+          <label className="relative ml-auto w-full max-w-[260px]">
+            <span className="sr-only">Search workflows</span><Search size={16} className="pointer-events-none absolute left-3 top-2.5 text-ink-gray" />
+            <input value={words} onChange={(e) => { setWords(e.target.value); setPage(0); }} placeholder="Search" className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none placeholder:text-ink-gray focus:border-brand focus:ring-2 focus:ring-brand/20" />
+          </label>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-line" data-tour="automations.list">
+          <table className="w-full table-fixed border-collapse text-sm">
+            <colgroup><col /><col className={cx('hidden w-[196px]', !week && 'lg:table-column')} /><col className="w-[148px]" /><col className="w-[84px]" /><col className="w-[84px]" /><col className={cx('hidden w-[150px]', !week && 'md:table-column')} /><col className="w-[52px]" /></colgroup>
+            <thead><tr className="border-b border-line text-left text-[13px] text-ink-muted">
+              <th className="h-10 rounded-tl-lg bg-surface-sunken pl-4 pr-3 font-medium">Name</th><th className={cx('hidden bg-surface-sunken px-3 font-medium', !week && 'lg:table-cell')}>Steps</th><th className="bg-surface-sunken px-3 font-medium">Status</th><th className="bg-surface-sunken px-3 font-medium">Total enrolled</th><th className="bg-surface-sunken px-3 font-medium">Active enrolled</th><th className={cx('hidden bg-surface-sunken px-3 font-medium', !week && 'md:table-cell')}>Last updated</th><th className="rounded-tr-lg bg-surface-sunken"><span className="sr-only">More</span></th>
+            </tr></thead>
+            <tbody>
+              {rows.map((w, i) => {
+                const n = numbers.get(w.id) ?? { all: 0, now: 0 }, live = w.status === 'published', empty = !w.triggers?.length || !w.steps?.length;
+                return (
+                  <tr key={w.id} data-id={w.id} data-tour="automations.row" onClick={() => onOpen(w.id)} className="h-[68px] cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken">
+                    <td className="py-2 pl-4 pr-3"><button type="button" onClick={(e) => { e.stopPropagation(); onOpen(w.id); }} className="block max-w-full truncate text-left text-sm font-medium text-ink hover:text-brand-link">{w.name}</button><span className="mt-0.5 block truncate text-[13px] text-ink-gray">{upper((w.triggers ?? []).map((t) => t.label).join(', or ')) || 'Nothing starts it yet'}</span></td>
+                    <td className={cx('hidden px-3', !week && 'lg:table-cell')}><MiniFlow workflow={w} most={3} /></td>
+                    <td className="px-3"><span className="flex items-center gap-2"><span data-tour="automations.publishToggle" className="flex"><Switch on={live} disabled={!live && empty} onChange={(v) => switchWorkflow(w.id, v)} label={live ? `Switch off ${w.name}` : `Switch on ${w.name}`} /></span><StatusPill on={live} /></span></td>
+                    {([['history', n.all], ['active', n.now]] as const).map(([part, value]) => <td key={part} className="px-3"><button type="button" onClick={(e) => { e.stopPropagation(); onOpen(w.id, part); }} className="min-w-8 text-left text-sm font-medium tabular-nums text-brand hover:underline" aria-label={`${value} ${part === 'active' ? 'active' : 'enrolled'} in ${w.name}`}>{value}</button></td>)}
+                    <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'md:table-cell')}>{longDate(w.lastUpdatedAt)}</td>
+                    <td className="pr-2 text-right"><Dots up={i > 2 && i >= rows.length - 2} label={`More for ${w.name}`} items={[{ label: 'Rename', icon: Pencil, run: () => setRenaming({ id: w.id, name: w.name }) }, { label: 'Copy', icon: Copy, run: () => { copyWorkflow(w.id); } }, { label: 'See a week go by', icon: CalendarRange, off: !!week, run: () => void startWeek(w.id) }, { label: 'Delete', icon: Trash2, bad: true, run: () => setDeleting(w) }]} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {!rows.length && <EmptyState icon={<FlowIcon />} title={workflows.length ? 'Nothing fits that' : 'No workflows yet'} body={workflows.length ? 'Try other words, or show all of them.' : 'Take a ready one, or say what should happen and it gets built.'} action={workflows.length ? <Button variant="secondary" onClick={() => { setWords(''); setGroup(''); setShow('all'); }}>Show all</Button> : <Button onClick={() => setMaking('new')}>Create workflow</Button>} />}
+          {pages > 1 && (
+            <div className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
+              <Button variant="secondary" size="sm" disabled={!at} onClick={() => setPage(at - 1)}>Previous</Button>
+              {Array.from({ length: pages }, (_, i) => <button key={i} type="button" aria-current={i === at ? 'page' : undefined} onClick={() => setPage(i)} className={cx('h-8 min-w-8 rounded px-2 text-sm', i === at ? 'border border-brand text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{i + 1}</button>)}
+              <Button variant="secondary" size="sm" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>Next</Button>
+            </div>
+          )}
         </div>
       </div>
+      {week && <div className="h-full shrink-0 border-l border-line bg-surface-sunken p-2"><WeekPanel /></div>}
 
-      {/* tabs row */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-line">
-        <nav className="flex items-end gap-1">
-          {([
-            { id: 'all', label: 'All Workflows' },
-            { id: 'review', label: `Needs Review (${reviewIds.size})` },
-            { id: 'deleted', label: 'Deleted' },
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              onClick={() => onTabChange(t.id)}
-              className={cx('relative -mb-px border-b-2 px-3 py-2.5 text-13 font-semibold transition-colors', tab === t.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink')}
-            >
-              {t.label}
-            </button>
-          ))}
-          <span className="mx-1 h-5 w-px bg-line" />
-          <button onClick={() => cosmetic('New Smart List', 'Smart lists are cosmetic in demo mode.')} className="flex items-center gap-1.5 px-3 py-2.5 text-13 font-semibold text-ink-muted hover:text-ink">
-            <Plus size={14} /> New Smart List
-          </button>
-        </nav>
-        <button onClick={() => cosmetic('Customize List', 'Column customization is cosmetic in demo mode.')} className="flex items-center gap-1.5 px-3 py-2 text-13 font-semibold text-ink-muted hover:text-ink">
-          <SlidersHorizontal size={15} /> Customize List
-        </button>
-      </div>
-
-      {/* toolbar row */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <button onClick={() => cosmetic('Advanced Filters', 'Filtering is cosmetic in demo mode.')} className="flex h-9 items-center gap-1.5 rounded border border-line bg-surface px-3 text-13 font-semibold text-ink hover:bg-surface-sunken">
-          <Filter size={15} className="text-ink-muted" /> Advanced Filters
-        </button>
-        <div className="flex items-center gap-2">
-          <button onClick={() => cosmetic('Recently viewed', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded border border-line text-ink-muted hover:bg-surface-sunken" aria-label="Recently viewed"><History size={16} /></button>
-          <button onClick={() => cosmetic('History', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded border border-line text-ink-muted hover:bg-surface-sunken" aria-label="History"><Clock size={16} /></button>
-          <button onClick={() => cosmetic('List view', 'Demo only.')} className="grid h-9 w-9 place-items-center rounded border border-line bg-brand-soft text-brand hover:bg-brand-soft/70" aria-label="List view"><List size={16} /></button>
-          <div className="flex h-9 w-56 items-center gap-2 rounded border border-line px-3">
-            <Search size={15} className="shrink-0 text-ink-subtle" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-subtle" aria-label="Search workflows" />
-          </div>
-        </div>
-      </div>
-
-      {/* breadcrumb */}
-      <p className="mt-3 text-13 font-medium text-ink-muted">Home</p>
-
-      {/* table */}
-      <div data-tour="automations.list" className="mt-2 overflow-x-auto border border-line">
-        <table className="w-full min-w-[920px] border-collapse text-13">
-          <thead>
-            <tr className="border-b border-line bg-surface-sunken text-left">
-              <th className="w-10 px-4 py-3">
-                <span className="flex items-center gap-1">
-                  <input type="checkbox" className="h-4 w-4 rounded border-line" aria-label="Select all" onChange={() => cosmetic('Select all', 'Demo only.')} />
-                  <ChevronDown size={14} className="text-ink-subtle" />
-                </span>
-              </th>
-              {['Name', 'Status', 'Total Enrolled', 'Active Enrolled', 'Last Updated', 'Created On'].map((h) => (
-                <th key={h} className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-ink-muted">{h}</th>
-              ))}
-              <th className="w-10 px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {/* folders */}
-            {showFolders && FOLDERS.map((f) => (
-              <tr key={f.id} className="border-b border-line/70 hover:bg-surface-sunken">
-                <td className="px-4 py-3"><input type="checkbox" className="h-4 w-4 rounded border-line" aria-label={`Select ${f.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>
-                <td className="px-4 py-3">
-                  <button onClick={() => cosmetic(f.name, 'Folder browsing is cosmetic in demo mode.')} className="flex items-center gap-2.5 text-left">
-                    <Folder size={18} className="shrink-0 text-ink-muted" />
-                    <span className="font-medium text-ink">{f.name}</span>
-                  </button>
-                </td>
-                <td className="px-4 py-3" />
-                <td className="px-4 py-3" />
-                <td className="px-4 py-3" />
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{f.updated}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{f.created}</td>
-                <td className="px-4 py-3 text-right">
-                  <RowMenu open={menuId === f.id} onOpen={() => setMenuId(f.id)} onClose={() => setMenuId(null)} onAction={(a) => cosmetic(`${a} folder`, 'Demo only.')} />
-                </td>
-              </tr>
-            ))}
-
-            {/* workflows */}
-            {rows.map((wf) => {
-              const ts = demoTimestamps(wf.id);
-              const active = wf.activeEnrolled ?? demoActiveEnrolled(wf.id, wf.enrolled);
-              const updated = wf.lastUpdatedAt ? stamp(wf.lastUpdatedAt) : ts.updated;
-              const created = wf.createdAt ? stamp(wf.createdAt) : ts.created;
-              return (
-                <tr key={wf.id} data-tour="automations.row" className="group border-b border-line/70 hover:bg-surface-sunken">
-                  <td className="px-4 py-3.5"><input type="checkbox" className="h-4 w-4 rounded border-line" aria-label={`Select ${wf.name}`} onChange={() => cosmetic('Selected', 'Demo only.')} /></td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex flex-col gap-1">
-                      <button onClick={() => onOpenWorkflow(wf)} className="flex items-center gap-1.5 text-left">
-                        <span className="font-medium text-ink group-hover:text-brand">{wf.name}</span>
-                        <ExternalLink size={12} className="shrink-0 text-ink-subtle opacity-0 transition-opacity group-hover:opacity-100" />
-                      </button>
-                      {wf.category && <span className="text-xs text-ink-subtle">{wf.category}</span>}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5"><StatusPill status={wf.status} /></td>
-                  <td className="px-4 py-3.5">
-                    <button onClick={() => cosmetic('Enrollment History', 'Opening enrollment is cosmetic here.')} className="font-semibold text-brand hover:underline">{wf.enrolled.toLocaleString()}</button>
-                  </td>
-                  <td className="px-4 py-3.5 text-ink-muted">{active}</td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-ink-muted">{updated}</td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-ink-muted">{created}</td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => onOpenWorkflow(wf)} className="grid h-7 w-7 place-items-center rounded-lg text-ink-subtle hover:bg-surface hover:text-brand" aria-label={`Open ${wf.name}`}>
-                        <ChevronRight size={16} />
-                      </button>
-                      <RowMenu open={menuId === wf.id} onOpen={() => setMenuId(wf.id)} onClose={() => setMenuId(null)} onAction={(a) => { if (a === 'Edit') onOpenWorkflow(wf); else cosmetic(`${a} workflow`, 'Demo only.'); }} />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-
-            {rows.length === 0 && !showFolders && (
-              <tr><td colSpan={8} className="px-4 py-16 text-center text-sm text-ink-subtle">{tab === 'deleted' ? 'No deleted workflows.' : 'No workflows in this view.'}</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <NewWorkflowModal open={showNew} onClose={() => setShowNew(false)} />
+      {making === 'new' && <NewWorkflow onClose={() => setMaking(null)} onOpen={onOpen} onAi={() => setMaking('ai')} />}
+      {making === 'ai' && <BuildWithAi onClose={() => setMaking(null)} onOpen={onOpen} />}
+      <Modal open={!!renaming} onClose={() => setRenaming(null)} title="Rename workflow" size="sm" footer={<><Button variant="secondary" onClick={() => setRenaming(null)}>Cancel</Button><Button disabled={!renaming?.name.trim()} onClick={() => { if (renaming) updateWorkflow(renaming.id, { name: renaming.name.trim() }); setRenaming(null); }}>Save</Button></>}>
+        <label className="block text-sm font-medium text-ink">Name<input autoFocus value={renaming?.name ?? ''} onChange={(e) => setRenaming((r) => r && { ...r, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && renaming?.name.trim()) { updateWorkflow(renaming.id, { name: renaming.name.trim() }); setRenaming(null); } }} className="field mt-1.5 h-10 font-normal" /></label>
+      </Modal>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete this workflow?" size="sm" footer={<><Button variant="secondary" onClick={() => setDeleting(null)}>Keep it</Button><Button variant="danger" onClick={() => { if (deleting) removeWorkflow(deleting.id); setDeleting(null); }}>Delete</Button></>}>
+        <p className="text-sm text-ink-muted">"{deleting?.name}" and its history go away. {deleting && (numbers.get(deleting.id)?.now ?? 0) > 0 ? `${numbers.get(deleting.id)!.now} customers are in it now, nothing more goes out to them.` : 'Nobody is in it right now.'}</p>
+      </Modal>
     </div>
   );
 }

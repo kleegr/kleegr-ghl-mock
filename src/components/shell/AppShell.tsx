@@ -15,6 +15,7 @@ export function AppShell() {
   const frame = useRef<HTMLDivElement>(null);
   const setWidth = useShell((s) => s.setWidth);
   const setColumn = useShell((s) => s.setColumn);
+  const full = useShell((s) => s.full);
   const { pathname } = useLocation();
   const changing = useShell((s) => s.changing);
 
@@ -32,9 +33,9 @@ export function AppShell() {
 
   return (
     <div ref={frame} className="relative flex h-full overflow-hidden bg-sidebar">
-      <Sidebar />
+      {!full && <Sidebar />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        {!full && <TopBar />}
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <OwnTop path={pathname} />
           <Outlet />

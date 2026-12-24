@@ -1,0 +1,118 @@
+/** A rule or a change in his own words, turned into boxes, and what wasn't understood said plainly. Used by "Build using AI", by the panel in the builder and by the talking assistant. */
+import { allSteps, minutesIn, partsOf, ruleName, splitRule, spell, stepFromWords, stepsFromWords, STEP_LABEL, triggerFromWords } from '@/data/rules';
+import { OPEN } from '@/data/hours';
+import type { Where } from '@/store/automations';
+import { useStore } from '@/store/useStore';
+import type { Hours, ID, Pipeline, Step, Trigger, Workflow } from '@/types';
+import { ANY_HOUR } from './hours';
+
+/** Something to tell him. `hire` = a name nobody on the team has yet. */
+export interface Remark { text: string; hire?: string }
+export interface Plan { name: string; trigger?: Trigger; steps: Step[]; hours?: Hours; remarks: Remark[] }
+
+const store = () => useStore.getState();
+const list = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '');
+const NOBODY = /^(me|us|my|the|him|her|them|everybody|everyone|somebody|someone|office|team|customers?|all|a|an|it|that|to|when|if|who)$/i;
+/** "tell Shaindy", "give it to Moishy": the name in it. */
+export const nameIn = (words: string) => { const m = words.match(/\b(?:tell|notify|let|remind|alert)\s+([A-Za-z'’-]{3,})/i); return m && !NOBODY.test(m[1]) ? m[1][0].toUpperCase() + m[1].slice(1) : undefined; };
+const staff = (name: string) => store().users.find((u) => u.name.toLowerCase().split(' ').some((n) => n === name.toLowerCase()));
+const stageOf = (name: string, l: Pipeline[]) => { const q = name.toLowerCase(), all = l.flatMap((p) => p.stages); return all.find((x) => x.name.toLowerCase() === q) ?? all.find((x) => x.name.toLowerCase().includes(q) || q.includes(x.name.toLowerCase())); };
+
+/** Nothing in the list of steps fits these words, so nothing is guessed. */
+const strange = (words: string) => stepFromWords(words).kind === 'sms' && !/\b(text|sms|say|write|answer|ask|tell|send|remind|message|thank|let (him|her|them))\b/i.test(words);
+/** "Friday", "at night", "in office hours": when it may go out. */
+export function hoursFrom(words: string): Hours | undefined {
+  const w = words.toLowerCase();
+  if (/\b(any hour|day and night|at night too|also at night|24|any time)\b/.test(w)) return ANY_HOUR;
+  if (/\b(not|never|nothing)\b.*\bfriday/.test(w)) return OPEN.map((h, i) => (i === 5 ? null : h));
+  if (/\b(office|working|business|opening) hours\b|only (when we're open|in the day|during the day)|not at night/.test(w)) return OPEN;
+  const m = w.match(/only (?:from )?(\d{1,2})(?::(\d\d))?\s*(am|pm)?\s*(?:to|until|till|-)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?/); if (!m) return undefined;
+  const from = (Number(m[1]) % 12 + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2] ?? 0), to = (Number(m[4]) % 12 + (m[6] === 'am' ? 0 : 12)) * 60 + Number(m[5] ?? 0);
+  return OPEN.map((h) => h && [from, Math.min(to, h[1] < 1080 ? h[1] : to)]);
+}
+
+/** Puts his words and the account together: names that are on the team, steps that are on the board, and a sentence instead of "tell Rivky". */
+function settle(l: Step[], remarks: Remark[], unanswered = false): Step[] {
+  const s = store();
+  return l.map((x) => {
+    const y = { ...x, ...(x.yes ? { yes: settle(x.yes, remarks, x.test?.of === 'answered' && x.test.not) } : {}), ...(x.no ? { no: settle(x.no, remarks) } : {}) }, words = x.text ?? '';
+    if (['notify', 'task', 'assign'].includes(x.kind)) {
+      const name = x.kind === 'assign' ? words.replace(/^(to|the)\s+/i, '').split(' ')[0] : x.kind === 'task' ? words.match(/\bfor ([A-Z][a-z'’-]{2,})/)?.[1] : nameIn(words) ?? nameIn(x.label), who = name ? staff(name) : /\b(me|the owner|boss)\b/i.test(words) ? s.users.find((u) => u.isCurrentUser) : undefined;
+      if (who) y.userId = who.id; else if (name) remarks.push({ text: `Nobody on your team is called ${name}.${x.kind === 'assign' ? '' : x.kind === 'task' ? ' So it goes to whoever has the customer.' : ' So everybody hears it.'}`, hire: name });
+      if (x.kind === 'notify') { const said = words.replace(/^(please )?(tell|notify|let|remind|alert)\s+(?:my\s+|the\s+)?[\w'’-]+\s*(know\s*)?(that\s+|about\s+|to\s+)?[:,]?\s*/i, '').trim(); y.text = said ? said[0].toUpperCase() + said.slice(1) : unanswered ? "Didn't answer yet. Please call." : 'Please have a look.'; }
+      if (x.kind === 'task' && words) { const t = words.replace(/\b(him|her|them|the customer)\b/i, '{first}').replace(/^make a (?:task|to.?do)(?: to| for| that)?:?\s*/i, '') || 'Call {first}'; y.text = t[0].toUpperCase() + t.slice(1); }
+    }
+    if (x.kind === 'deal.move') { const to = stageOf(words, s.pipelines); if (to) y.text = to.name; else remarks.push({ text: `There's no step called "${words}" on your board. There's ${list(s.pipelines[0].stages.map((z) => z.name))}.` }); }
+    if (x.kind === 'whatsapp' || x.kind === 'sms' || x.kind === 'email') y.text = words.trim();
+    return y;
+  });
+}
+
+function starts(when: string, remarks: Remark[]): Trigger | undefined {
+  const t = triggerFromWords(when), s = store();
+  if (t.kind === 'contact.created' && !/\b(new|first|adds?|added|joins?|signs? up|leads?|calls?|comes? in)\b/i.test(when)) { remarks.push({ text: `I didn't understand what starts it: "${when}". Pick it in the first box.` }); return undefined; }
+  if (t.kind === 'deal.stage' && t.only) { const to = stageOf(t.only, s.pipelines); if (to) t.only = to.name; else { remarks.push({ text: `There's no step called "${t.only}" on your board, so it starts with every move for now. There's ${list(s.pipelines[0].stages.map((x) => x.name))}.` }); t.only = undefined; } }
+  if (t.kind === 'review.received' && !t.only && /\b(bad|angry|low|poor)\b/i.test(when)) remarks.push({ text: 'It starts with every review for now. Pick the stars in the first box.' });
+  t.label = when[0].toUpperCase() + when.slice(1); return t;
+}
+
+/** Steps out of one or several lines. What isn't understood is left out and said. */
+export function hearSteps(words: string | string[], remarks: Remark[]): Step[] {
+  const parts = Array.isArray(words) ? words : partsOf(words), good: string[] = [];
+  for (const p of parts) if (/^(if|unless|only|not)\b/i.test(p) || !strange(p)) good.push(p); else remarks.push({ text: `I didn't understand "${p}", so I left it out.` });
+  return settle(stepsFromWords(good), remarks);
+}
+
+export const hearRule = (sentence: string): Plan => { const { when, rest } = splitRule(sentence); return hearParts(when, rest); };
+/** What starts it and what happens, already apart. */
+export function hearParts(all: string, rest: string): Plan {
+  const remarks: Remark[] = [];
+  // "asks for a price and doesn't answer for three days": the days are the first step
+  const quiet = all.match(/^(.*?),?\s+(?:and|but)\s+(?:then\s+)?(?:doesn'?t|didn'?t|does not|hasn'?t|don'?t)\s+(?:answer|write|reply|call|respond|say|get)\w*\b.*?\b((?:for|in|within|after)\s+.*)$/i), days = quiet && !/calls?\b/i.test(quiet[1]) ? minutesIn(quiet[2]) : undefined, when = days ? quiet![1] : all;
+  const trigger = when ? starts(when, remarks) : undefined, hours = hoursFrom(rest), body = partsOf(hours ? rest.replace(/[,;]?\s*(?:and |but )?(?:only (?:in |when |from |during |\d)|not at night|day and night|(?:not|never|nothing) on friday).*$/i, '') : rest);
+  const steps = [...(days ? [{ ...stepFromWords(`wait ${spell(days)} for an answer`) }] : []), ...hearSteps(body, remarks)];
+  if (!steps.some((s) => !s.kind.startsWith('wait')) && !remarks.length) remarks.push({ text: 'You didn\'t say what should happen. Add it with the +.' });
+  const t: Trigger = trigger ?? { id: 'none', kind: 'contact.created', label: '' };
+  return { name: trigger ? ruleName(t, steps) : steps.length ? `New workflow, ${(steps.find((x) => !x.kind.startsWith('wait')) ?? steps[0]).label.replace(/^Send an? /, '').toLowerCase()}` : 'New workflow', trigger, steps, hours, remarks };
+}
+
+/** The step he means: "the text", "the second wait", "step 3", or words that stand in it. */
+export function findStep(w: Workflow, words: string): Step | undefined {
+  const all = allSteps(w.steps), q = words.toLowerCase().replace(/^(the|that|my)\s+/, ''), nth = ({ first: 0, second: 1, third: 2, fourth: 3 } as Record<string, number>)[q.match(/\b(first|second|third|fourth)\b/)?.[1] ?? ''] ?? 0, last = /\blast\b/.test(q), no = q.match(/\bstep\s*(\d+)/)?.[1] ?? q.match(/^(\d+)$/)?.[1];
+  if (no) return all[Number(no) - 1];
+  const KIND: [RegExp, Step['kind'][]][] = [[/\b(wait|days?|hours?|minutes?|time)\b/, ['wait', 'wait.reply']], [/\b(text|sms)\b/, ['sms']], [/e-?mail/, ['email']], [/whats/, ['whatsapp']], [/review/, ['review']], [/condition|\bif\b|unless/, ['if']], [/task|to.?do/, ['task']], [/\btag/, ['tag', 'untag']], [/invoice|bill/, ['invoice']], [/note/, ['note']], [/stop|end/, ['stop']], [/book|link/, ['book']], [/tell|team|office/, ['notify']], [/message/, ['sms', 'whatsapp', 'email']], [/ticket/, ['ticket']], [/deal|board/, ['deal.move', 'deal.add']]];
+  const inIt = q.length > 2 ? all.find((s) => s.text?.toLowerCase().includes(q)) : undefined; if (inIt) return inIt;
+  const kinds = KIND.find(([re]) => re.test(q))?.[1], fit = kinds ? all.filter((s) => kinds.includes(s.kind)) : /\b(first|second|third|fourth|last|step)\b/.test(q) ? all : all.filter((s) => q.split(/\W+/).some((x) => x.length > 3 && `${s.label} ${s.text ?? ''}`.toLowerCase().includes(x)));
+  return last ? fit[fit.length - 1] : fit[nth];
+}
+
+/** Where he wants it: "before the text", "after the wait", "first", "at the end", "if yes". */
+export function findPlace(w: Workflow, words = ''): Where | undefined {
+  const q = words.toLowerCase(), steps = w.steps ?? [];
+  const branch = q.match(/\b(?:if|when|under|in)\s+(?:the\s+)?(yes|no)\b/)?.[1] as 'yes' | 'no' | undefined, fork = allSteps(steps).find((s) => s.kind === 'if'); if (branch && fork) return { inside: fork.id, branch };
+  const m = q.match(/\b(before|in front of|after|below|behind)\s+(.+)$/), at = m && findStep(w, m[2]);
+  if (m && at) { if (/after|below|behind/.test(m[1])) return { after: at.id }; const seek = (l: Step[], first: Where): Where | undefined => { for (let i = 0; i < l.length; i++) { if (l[i].id === at.id) return i ? { after: l[i - 1].id } : first; for (const b of ['yes', 'no'] as const) { const r = seek(l[i][b] ?? [], { inside: l[i].id, branch: b, first: true }); if (r) return r; } } return undefined; }; return seek(steps, { first: true }); }
+  if (/\b(first|top|beginning|start|before (that|everything|it))\b/.test(q)) return { first: true };
+  return undefined;
+}
+
+/** What a change did, in a few words, and the box it happened at. */
+export interface Changed { did: string; at?: ID; remarks: Remark[] }
+/** Changes an automation the way he says it: "make it five days", "not when it's family", "take out the email", "then tell Rivky". */
+export function changeByWords(id: ID, sentence: string): Changed {
+  const s = store(), w = s.workflows.find((x) => x.id === id)!, words = sentence.trim().replace(/[.!]+$/, '').replace(/^(please|and|then|also|ok|now|can you|could you|i want)\b[\s,]*/i, ''), low = words.toLowerCase(), remarks: Remark[] = [];
+  const hours = hoursFrom(low); if (hours && !/\b(text|send|tell|write)\b/.test(low)) { s.updateWorkflow(id, { hours }); return { did: 'changed the hours when it may go out', remarks }; }
+  const called = words.match(/^(?:call it|name it|rename (?:it )?to)\s+(.+)$/i); if (called) { const name = called[1].replace(/^["“]|["”]$/g, ''); s.updateWorkflow(id, { name }); return { did: `it's called "${name}" now`, remarks }; }
+  const out = low.match(/^(?:take (?:out|away|off)|remove|delete|without|drop|no)\s+(.+?)(?:\s+(?:out|away))?$/) ?? low.match(/^take\s+(.+?)\s+(?:out|away)$/);
+  if (out) { const x = findStep(w, out[1]); if (!x) return { did: '', remarks: [{ text: `I don't see "${out[1]}" in here.` }] }; s.removeStep(id, x.id); return { did: `took out "${x.kind.startsWith('wait') ? `wait ${spell(x.minutes ?? 1440)}` : x.label}"`, remarks }; }
+  const waits = allSteps(w.steps).filter((x) => x.kind.startsWith('wait')), m = minutesIn(low);
+  if (m && waits.length && !/^(wait|text|send|tell|then|add|put|if|after)\b/.test(low) && !/\b(text|send|tell|write)\b/.test(low)) { const x = waits[/second/.test(low) ? 1 : /last/.test(low) ? waits.length - 1 : 0] ?? waits[0]; s.updateStep(id, x.id, { minutes: m }); return { did: `it waits ${spell(m)} now`, at: x.id, remarks }; }
+  const say = words.match(/^(?:change|make|let) (?:the )?(?:text|message|email|words?)(?: say| to| into|:)*\s+["“]?(.+?)["”]?$/i); if (say) { const x = allSteps(w.steps).find((y) => ['sms', 'whatsapp', 'email', 'review'].includes(y.kind)); if (x) { const text = say[1].replace(/^(say|to)\s+/i, ''); s.updateStep(id, x.id, { text: text[0].toUpperCase() + text.slice(1) }); return { did: `the ${STEP_LABEL[x.kind].replace(/^\w+ (an? )?/, '')} says "${text}" now`, at: x.id, remarks }; } }
+  const more = words.match(/^(?:start (?:it )?(?:also )?)?(?:when(?:ever)?|also when)\s+(.+)$/i); if (more && !/,/.test(more[1])) { const t = starts(more[1], remarks); if (t) { s.updateWorkflow(id, { triggers: [...(w.triggers ?? []), t] }); return { did: `it also starts when ${more[1]}`, at: t.id, remarks }; } return { did: '', remarks }; }
+  const lead = words.match(/^((?:before|after) (?:the|that|step) [\w\s]+?),\s*(.+)$/i); if (lead && findPlace(w, lead[1])) return changeByWords(id, `${lead[2]} ${lead[1]}`);
+  const place = words.match(/\s*,?\s*\b((?:before|after|in front of)\s+(?:the|that|step)\s+[\w\s]+|at the (?:end|beginning|top)|first)$/i), body = (place && !/^(wait|if)/.test(low) ? words.slice(0, place.index) : words).replace(/^(add|put in|put|insert)\s+(a |an )?(step\s*)?[:,]?\s*/i, ''), where = findPlace(w, place?.[1]);
+  const steps = hearSteps(/^(tag|text|email|note|task|wait|if|not|unless)/i.test(body) || !/^(add|put)/i.test(words) ? body : `make a ${body}`, remarks); if (!steps.length) return { did: '', remarks: remarks.length ? remarks : [{ text: 'I didn\'t get what should change.' }] };
+  let at: Where = where ?? (/^(not|unless|only)\b/.test(low) ? { first: true } : {}), first: ID | undefined;
+  for (const x of steps) { const put = store().addStep(id, x, at); first ??= put.id; at = { after: put.id }; }
+  return { did: `put in: ${steps.map((x) => (x.kind.startsWith('wait') ? `wait ${spell(x.minutes ?? 1440)}` : x.label.toLowerCase())).join(', ')}`, at: first, remarks };
+}
