@@ -5,6 +5,7 @@ import { bothers } from './ready';
 import { turn } from './turn';
 import { answers } from './quick';
 import { team } from './setup';
+import { startOver, stillThere } from './sure';
 import { CODE } from './code';
 
 /* The assistant stands where the real Kleegr has its own Ask AI: a white card beside the page on a computer, below the page on the tall screen. Same colors, same shape. It's put outside of the page, so nothing in there can cover it, and the page keeps its windows to itself. */
@@ -47,11 +48,11 @@ export class Panel {
     this.el.querySelector('form')!.onsubmit = (e) => { e.preventDefault(); const v = input.value.trim(); input.value = ''; if (v) void this.t.type(v); };
     $('.he').onclick = () => { const h = this.t.get().heard; if (h && this.t.get().state !== 'rest') { input.value = h; input.focus(); } };      // heard wrong: fix the words
     const staff = team(t); let long = 0; const over = $('.over'); over.onpointerdown = () => { long = window.setTimeout(() => { long = -1; staff.open(); }, 3000); }; over.onpointerleave = over.onpointercancel = () => { if (long > 0) clearTimeout(long); }; if (location.hash === '#team') { history.replaceState(null, '', location.pathname + location.search); staff.open(); }
-    over.onclick = () => { if (long === -1) { long = 0; return; } clearTimeout(long); input.value = ''; this.t.next(); }; $('.x').onclick = () => { this.t.next(); this.show(false); }; this.tab.onclick = () => { this.show(true); void this.t.start(); };
+    over.onclick = () => { if (long === -1) { long = 0; return; } clearTimeout(long); startOver(() => { input.value = ''; this.t.next(); }); }; $('.x').onclick = () => { this.t.rest(); this.show(false); }; this.tab.onclick = () => { this.show(true); void this.t.start(); };
     for (const s of ['.orb', '.wave']) this.presses($(s));
     $('.say').addEventListener('click', () => { if (this.t.get().state === 'rest') void this.t.start(); });
     document.body.addEventListener('pointerdown', (e) => { if (e.isTrusted) this.t.touched(); }, true); this.orb.level = () => t.line.level(); addEventListener('resize', () => this.size()); addEventListener('ask-ai', () => { this.show(true); void this.t.start(); });
-    turn.from = () => this.el.querySelector('.orb')!.getBoundingClientRect(); t.subscribe(() => this.draw()); this.show(o.open !== false); this.draw();
+    this.t.left = () => stillThere(() => { this.t.next(); this.show(o.open !== false); }, () => this.t.touched()); turn.from = () => this.el.querySelector('.orb')!.getBoundingClientRect(); t.subscribe(() => this.draw()); this.show(o.open !== false); this.draw();
   }
   /** One press starts it, or stops its voice. Held down where it's loud: it listens until he lets go. */
   private presses(b: HTMLElement) {

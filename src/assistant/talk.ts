@@ -65,7 +65,7 @@ export class Talk {
     const before = again && !trade ? this.memory.turns.slice(-40).map((t) => ({ role: t.who === 'he' ? 'user' as const : t.who === 'you' ? 'assistant' as const : 'developer' as const, content: t.text })) : [];
     const why = await this.line.open([], { heard: (t) => this.heard(t), spoken: (t) => this.spoken(t), hand: (id) => void this.hand(id), gone: (why) => this.gone(why) }).catch(() => 'voice'); this.opening = false;
     if (my !== this.run) { if (!why) void this.line.close(); return; }
-    if (why) { this.o.log?.('no line', why); this.set({ state: 'rest', note: WHY[why] || WHY.voice, paused: again }); if (again) this.after('left', LEFT, () => this.next()); return; }
+    if (why) { this.o.log?.('no line', why); this.set({ state: 'rest', note: WHY[why] || WHY.voice, paused: again }); if (again) this.wait(); return; }
     this.set({ state: 'listening', ears: true, loud: Ear.loud }); if (this.view.loud) this.line.mic(false); this.lastHe = this.lastYou = 0; const old = before.map((b) => `${b.role === 'user' ? 'He' : b.role === 'assistant' ? 'You' : '[screen]'}: ${b.content.slice(0, 200)}`);
     this.line.rule(trade ? `He just pressed "${trade}" on the screen: that's his business, and the whole system turned into it in front of him this second. A hello in two words, half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.` : after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : back ? `The line was gone for a second. Don't mention it. The last words were:\n${old.slice(-4).join('\n')}\nGo right on from there, in one short sentence.` : again ? `He's back at the screen after a short break. The last words were:\n${old.slice(-5).join('\n')}\nGo on from there in one short sentence.` : 'He just stepped up to the screen. Say hello in your own words and ask what he does. One short sentence.');
     // the older things come when it's already talking: told first, it would start with one of them
@@ -186,13 +186,15 @@ export class Talk {
   private gone(why: string) { const t = performance.now(), busy = t - Math.max(this.lastHe, this.lastYou) < 25_000; if (why !== 'net' || !busy || this.view.call || t - this.broke < 60_000) { this.rest(); return; } this.broke = t; this.o.log?.('line back', why); this.run++; this.halt(); this.set({ state: 'rest', paused: true }); void this.start('', '', true); }
   private broke = -1e9;
   /** The line closes, so nothing costs. What he made stays there for a minute. */
-  rest() { if (this.view.state === 'rest') return; this.run++; this.halt(); void this.line.close(); this.set({ state: 'rest', ears: false, hand: false, paused: true, loud: false, note: '' }); Hand.rest(); this.after('left', LEFT, () => this.next()); }
+  rest() { if (this.view.state === 'rest') return; this.run++; this.halt(); void this.line.close(); this.set({ state: 'rest', ears: false, hand: false, paused: true, loud: false, note: '' }); Hand.rest(); this.wait(); }
   private halt() { this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = []; Object.values(this.t).forEach(clearTimeout); this.until = 0; }
   private clear() { stopFit(); this.just.clear(); forgetPeople(); forgetClose(); this.memory = blank(); this.work.forget(); Object.assign(Biz, { name: '', does: '', notes: [], made: false }); this.o.fresh(); this.host.go('/'); this.seen = ''; this.set({ doing: '' }); }
+  /** Nobody there for a minute: the screen asks once, and only then it's for the next one. */ left: () => void = () => this.next();
+  private wait() { this.after('left', LEFT, () => { if (this.line.on || this.view.call) this.wait(); else this.left(); }); }
   /** The next person: nothing of this one stays. */
   next() { this.run++; this.halt(); void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '' }); }
   /** Somebody touches the system himself: hands off, and the voice gets to know what's open now. */
-  touched() { if (this.view.paused) this.after('left', LEFT, () => this.next()); if (!this.line.on) return; Hand.rest(); this.alive(); this.after('touch', 900, () => { const p = this.where(); if (p === this.seen) return; this.seen = p; this.line.know(`He pressed something himself. Open on the screen now: ${p}`); }); }
+  touched() { if (!this.line.on) { this.wait(); return; } Hand.rest(); this.alive(); this.after('touch', 900, () => { const p = this.where(); if (p === this.seen) return; this.seen = p; this.line.know(`He pressed something himself. Open on the screen now: ${p}`); }); }
 }
 /** The last sentence or two, so the card never fills up. */
 function tail(s: string, max = 130) { if (s.length <= max) return s; const p = s.match(/[^.!?]+[.!?]*\s*/g) || [s]; let out = ''; for (let i = p.length - 1; i >= 0 && (out + p[i]).length <= max; i--) out = p[i] + out; return (out || s.slice(-max).replace(/^\S*\s/, '')).trim(); }
