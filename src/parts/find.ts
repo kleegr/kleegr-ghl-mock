@@ -31,7 +31,9 @@ export function findParts(s: S, words: string, where?: string, at = '/'): Hit[] 
   return [...out.values()].sort((a, b) => b.score - a.score);
 }
 export const madeInfo = (m: MadePart): PartInfo => ({ id: `${m.place === 'dashboard' ? 'dashboard' : m.place === 'menu' ? 'menu.crm' : 'own'}/${m.place === 'menu' ? `/own/${m.id}` : m.id}`, name: m.name, kind: m.kind === 'field' ? 'field' : m.kind === 'button' ? 'button' : 'card', where: m.place === 'dashboard' ? 'on the dashboard' : m.place === 'menu' ? 'in the menu' : m.place.startsWith('on:') ? 'on the record' : 'on the page' });
-export const infoOf = (x: SeenAt): PartInfo => ({ id: `seen/${x.screen}|${x.within ?? ''}|${x.kind}|${x.words.toLowerCase()}`, name: x.words, kind: x.kind, where: x.within ? `in ${x.within}` : `on the page ${x.screen}`, screen: x.screen });
+/** What a page is called in the menu. */
+const pageWords = (path: string) => (path === '/' ? 'Dashboard' : allParts().find((p) => p.id.startsWith('menu') && keyOf(p.id).split('?')[0] === path)?.name ?? path.split('/').filter(Boolean).pop()?.replace(/[-_]/g, ' ') ?? path);
+export const infoOf = (x: SeenAt): PartInfo => ({ id: `seen/${x.screen}|${x.within ?? ''}|${x.kind}|${x.words.toLowerCase()}`, name: x.words, kind: x.kind, where: x.within ? `in ${x.within}` : `on the page ${pageWords(x.screen)}`, screen: x.screen });
 /** What's out now and sounds like it. */
 export const outNow = (s: S, words: string) => s.parts.filter((c) => c.out).map((c) => ({ c, k: Math.max(alike(strip(words), c.usual), c.name ? alike(strip(words), c.name) : 0, ALSO.some(([re, id]) => re.test(strip(words)) && id === c.id) ? 1 : 0) })).filter((x) => x.k > 0.5).sort((a, b) => b.k - a.k).map((x) => x.c);
 export { keyOf };

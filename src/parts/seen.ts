@@ -34,7 +34,7 @@ const record = (e: Element) => !!e.closest('[data-id],tbody tr,[role=row],li') &
 
 function fieldBox(e: HTMLElement): { box: HTMLElement; words: string } | null {
   let box = e, words = ''; const l = (e as HTMLInputElement).labels?.[0]; if (l) words = label(l).replace(label(e), '').trim() || label(l);
-  for (let i = 0, p = e.parentElement; p && i < 5; i++, p = p.parentElement) { if (p.querySelectorAll(FIELD).length > 1 || p.matches('main,form,[role=dialog],body') || p.querySelector('h1,h2,h3')) break; box = p; const w = texts(p).filter((t) => !t.parentElement?.closest('option,select')).map((t) => said(t).trim())[0]; if (!words && w) words = w; }
+  for (let i = 0, p = e.parentElement; p && i < 5; i++, p = p.parentElement) { if (p.querySelectorAll(FIELD).length > 1 || p.matches('main,form,[role=dialog],body') || p.querySelector('h1,h2,h3')) break; box = p; const w = texts(p).filter((t) => !t.parentElement?.closest('option,select')).map((t) => said(t).trim())[0]; if (!words && w && /\p{L}{2}/u.test(w)) words = w; }
   words = words || e.getAttribute('aria-label') || (e as HTMLInputElement).placeholder || ''; return words ? { box, words: words.replace(/\s*\*$/, '') } : null;
 }
 /** A heading and what belongs to it: its own box, or everything up to the next heading like it. */
