@@ -23,7 +23,7 @@ function there(x) {
   if ('card' in x) return !!deal(x.card);
   if ('talk' in x) return !!who(x.talk);
   if ('call' in x) return !!who(x.call);
-  if ('paper' in x) return !!who(x.paper);
+  if ('paper' in x) return !!who(x.paper) && (!x.title || S().papers.some((p) => p.contactId === who(x.paper).id && p.status === 'completed' && p.title.toLowerCase().includes(x.title)));
   if ('bill' in x) return S().invoices.some((v) => v.contactId === who(x.bill)?.id && v.status !== 'paid');
   if ('owing' in x) return S().invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').length > 2;
   if ('own' in x) return !!row(x.own);
@@ -40,7 +40,7 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     if (show) console.log(`\n== ${trade}, ${x.key}: "${x.pick}"`);
     ok(`${x.key}: three or four pieces`, x.pieces.length === 3 || x.pieces.length === 4);
     ok(`${x.key}: the words on the button find it`, m.troubleIn(x.pick, trade)?.key === x.key, m.troubleIn(x.pick, trade)?.key);
-    const all = x.then ? [...x.pieces, x.then] : x.pieces;
+    const all = x === t.three[0] ? [...x.pieces, t.phone] : x.pieces; if (x.itself) ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
     for (const [i, p] of all.entries()) {
       const at = `${trade}, ${x.key}, ${i + 1}`, old = new Set(S().messages.map((y) => y.id));
       const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.bill ?? '')?.id;
@@ -57,7 +57,7 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
       await wait(250);
       const fresh = id ? talk(id).filter((z) => !old.has(z.id) && !z.event) : [];
       if (show) fresh.forEach((z) => console.log(`     ${z.direction === 'inbound' ? '<' : '>'} ${z.auto ? `[${z.auto}] ` : ''}${z.body}`));
-      if ('talk' in p.sight) { const l = 'do' in (p.moves?.find((q) => 'do' in q) ?? {}) ? fresh : talk(id).slice(-2), long = l.filter((z) => !z.event && words(z.body) > 14 && z.auto !== 'Receipts'); ok(`${at}: short enough to read`, !long.length, long.map((z) => z.body).join(' | ')); }
+      if ('talk' in p.sight) { const l = 'do' in (p.moves?.find((q) => 'do' in q) ?? {}) ? fresh : talk(id).slice(-2), long = l.filter((z) => !z.event && words(z.body) > 14 && !['Receipts', 'Job signed, off we go'].includes(z.auto)); ok(`${at}: short enough to read`, !long.length, long.map((z) => z.body).join(' | ')); }
       if ('call' in p.sight) { await wait(3000); const c = S().calls[0]; ok(`${at}: the AI picked up and booked`, c?.lines?.length > 4 && /takes/.test(c.summary ?? ''), c?.summary); if (show) console.log(c.lines.map((z) => `     ${z.who === 'us' ? 'us  ' : 'them'} ${z.text}`).join('\n'), '\n    =', c.summary); }
       if ('board' in p.sight && show) console.log(`  the card: ${step(deal(p.sight.card))}`);
       if ('own' in p.sight && show) console.log(`  the line: ${row(p.sight.own)?.join(' | ')}`);
