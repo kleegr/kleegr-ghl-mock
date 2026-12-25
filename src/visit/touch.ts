@@ -6,7 +6,7 @@ import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
 import { WANTS, type Want } from '@/data/industries/troubles';
 import { nowIndustry, openIndustry } from '@/store/industry';
-import { saysBusiness, tradeFrom, tradeOf } from '@/assistant/ready';
+import { saysBusiness, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { visit } from './index';
 import { pace } from './pace';
 import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from './offers';
@@ -53,9 +53,9 @@ export const touch = {
   off() { picked.on = () => undefined; visit.end(); },
   /** He wrote what he does, without a voice: a business nobody prepared stands there at once, out of his own words (CHECK 351). */
   business(words: string): boolean {
-    if (visit.at().trouble || useCanvas.getState().stands.length || !saysBusiness(words)) return false; if (here) { void begin(tradeFrom(words).key); return true; }
+    if (visit.at().trouble || useCanvas.getState().stands.length || !saysBusiness(words)) return false; /* it could be one of the ready ones, and nobody is there to ask him: then it's that one */ const key = () => tradeAsk(words)?.key ?? tradeFrom(words).key; if (here) { void begin(key()); return true; }
     // on the very first screen only what is plainly a business. Then it's his already, and the question stays
-    if (trade || !(tradeOf(words) || /\b(i|we|my|our|i'?m)\b/i.test(words)) || WANTS.some((x) => x.pick.toLowerCase() === words.trim().toLowerCase())) return false; trade = tradeFrom(words).key; if (nowIndustry()?.key !== trade) openIndustry(trade); wants(); return true;
+    if (trade || !(tradeOf(words) || /\b(i|we|my|our|i'?m)\b/i.test(words)) || WANTS.some((x) => x.pick.toLowerCase() === words.trim().toLowerCase())) return false; trade = key(); if (nowIndustry()?.key !== trade) openIndustry(trade); wants(); return true;
   },
   /** Nothing of the last one stands there any more. */
   empty() { fresh(); trade = ''; mind.clear(); waits = undefined; },

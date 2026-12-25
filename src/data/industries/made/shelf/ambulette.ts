@@ -108,5 +108,5 @@ FIRM: Day program | Ten people there and back
 NEWS: Snow days | Hi {first}, it's going to snow. If you have a ride this week, we come earlier. Please write if you'd like another day.
 NEWS: Family party? | Hi {first}, nobody has to stay home from a wedding because of a ramp. Tell me the date, and a van is there.
 CAREFUL: Nothing about anybody's health stands here, and the AI never asks for it. Kleegr keeps who rides, which door, when, and who got a text.
-HEARS: ambulette, ambulettes, wheelchair, wheelchairs, wheelchair rides, wheelchair vans, medical rides, medical transportation, medical transport, rides to the doctor, rides for seniors | ramp van, seniors
+HEARS: ambulette, ambulettes, wheelchair rides, wheelchair vans, medical rides, medical transportation, medical transport, rides to the doctor, rides for seniors | ramp van, seniors, wheelchair, wheelchairs
 `;
