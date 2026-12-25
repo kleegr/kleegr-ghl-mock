@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, CalendarDays, Check, CheckCheck, MessageCircle, MessageCircleMore, Mic, Pause, PhoneMissed, Play, Sparkles } from 'lucide-react';
 import type { Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
-import { usePress } from '@/frame/steady';
+import { byPress } from '@/frame/steady';
 import { cx, noName } from '@/utils';
 import { nameOf } from './Corner';
 import { HIGH, Press, Wave } from './BigCall';
@@ -48,7 +48,7 @@ export function BigVoice({ words, seconds, big, done }: { words: string; seconds
   return (
     <span className="block">
       <span className={cx('flex items-center gap-3', big && 'gap-4')}>
-        <button type="button" aria-label={on ? 'Stop' : 'Play'} className={cx('grid shrink-0 place-items-center rounded-full bg-brand text-white active:scale-95', big ? 'h-[84px] w-[84px]' : 'h-[52px] w-[52px]')} {...usePress(() => setAt(on ? -1 : 0))}>{on ? <Pause size={big ? 38 : 24} fill="currentColor" strokeWidth={0} /> : <Play size={big ? 38 : 24} fill="currentColor" strokeWidth={0} className="ml-1" />}</button>
+        <button type="button" aria-label={on ? 'Stop' : 'Play'} className={cx('grid shrink-0 place-items-center rounded-full bg-brand text-white active:scale-95', big ? 'h-[84px] w-[84px]' : 'h-[52px] w-[52px]')} {...byPress(() => setAt(on ? -1 : 0))}>{on ? <Pause size={big ? 38 : 24} fill="currentColor" strokeWidth={0} /> : <Play size={big ? 38 : 24} fill="currentColor" strokeWidth={0} className="ml-1" />}</button>
         <Wave on={on} n={big ? 21 : 15} className={cx('min-w-0 flex-1 !justify-start overflow-hidden text-brand', !big && '!h-10 origin-left scale-y-75')} /><span className="text-[16px] tabular-nums text-ink-gray">0:{String(seconds).padStart(2, '0')}</span>
       </span>
       {(at >= 0 || !big) && <span className={cx('block', big ? 'mt-5 text-[22px] font-medium leading-[30px]' : 'mt-2 text-[17px] leading-6', at < 0 && 'hidden')}>{l.map((w, i) => <span key={i} className={cx('transition-opacity duration-200', i > at && 'opacity-0')}>{w} </span>)}</span>}
@@ -57,7 +57,7 @@ export function BigVoice({ words, seconds, big, done }: { words: string; seconds
 
 function Bubble({ m, contact, all, come, wa }: { m: Message; contact: Contact; all: Message[]; come: boolean; wa: boolean }) {
   const react = useStore((s) => s.react), me = useStore((s) => s.users.find((u) => u.isCurrentUser)?.id ?? 'u_me'), ours = m.direction === 'outbound', quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined, status = useStore((s) => (m.status_ ? s.statuses.find((x) => x.id === m.status_) : undefined));
-  const mine = wa && !ours && !m.voice /* that one has a play button */, love = usePress(() => react(m.id, '❤️', me)), put = usePress(() => { if (m.paper && m.paper.done !== 'in') takePaper(m.id); });
+  const mine = wa && !ours && !m.voice /* that one has a play button */, love = byPress(() => react(m.id, '❤️', me)), put = byPress(() => { if (m.paper && m.paper.done !== 'in') takePaper(m.id); });
   if (m.event) return <div className={cx('mx-auto flex w-fit max-w-full items-center gap-2.5 rounded-2xl bg-good-soft px-4 py-2.5 text-[21px] font-semibold leading-7 text-good', come && 'big-come')}>{m.event === 'invoice' || m.event === 'document' || m.event === 'estimate' ? <Check size={26} strokeWidth={2.8} className="shrink-0" /> : <CalendarDays size={23} className="shrink-0" />}<span className="min-w-0">{plain(m.body)}</span></div>;
   const body = plain(m.body), size = body.length > 120 ? 'text-[17px] leading-6' : 'text-[20px] leading-[27px]', heart = m.reactions?.[0]?.emoji;
   return (

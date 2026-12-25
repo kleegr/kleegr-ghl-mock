@@ -6,7 +6,7 @@ import type { Step, Trigger, Workflow } from '@/types';
 import { allSteps, spell } from '@/data/rules';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { usePress } from '@/frame/steady';
+import { byPress } from '@/frame/steady';
 import { boxWords, triggerLine, upper } from '../words';
 
 export const WIDE = 350;
@@ -39,12 +39,12 @@ export function setTime(w: Workflow, p: Part, minutes: number) {
 export const sign = (w?: Workflow) => (w ? JSON.stringify([(w.triggers ?? []).map((t) => [t.kind, t.minutes, t.only]), allSteps(w.steps).map((s) => [s.kind, s.minutes, s.text, s.userId, s.test?.value])]) : '');
 
 export function Round({ less, on, off, label, calls }: { less?: boolean; on: () => void; off?: boolean; label: string; calls?: boolean }) {
-  const I = less ? Minus : Plus; return <button type="button" aria-label={label} disabled={off} {...usePress(() => { if (!off) on(); })} className={cx('grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand text-white disabled:bg-brand-off', calls && 'near-calls')}><I size={24} strokeWidth={2.6} /></button>;
+  const I = less ? Minus : Plus; return <button type="button" aria-label={label} disabled={off} {...byPress(() => { if (!off) on(); })} className={cx('grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand text-white disabled:bg-brand-off', calls && 'near-calls')}><I size={24} strokeWidth={2.6} /></button>;
 }
 /** Another piece lies in front now: whatever ran in this one is over, and it's today again before that one begins. */
 export function useBehind(name: string, over: () => void) { const front = useCanvas((s) => !s.on || !s.stands.some((x) => x.name === name) || s.stands.some((x) => x.name === name && x.where === 'big')); useEffect(() => { if (!front) over(); }, [front]); } // eslint-disable-line react-hooks/exhaustive-deps
 /** The one big button of a piece. */
-export function Big({ children, on, soft }: { children: ReactNode; on: () => void; soft?: boolean }) { return <button type="button" {...usePress(on)} className={cx('flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl px-4 text-[17px] font-semibold', soft ? 'bg-brand-soft text-brand-link' : 'bg-brand text-white')}>{children}</button>; }
+export function Big({ children, on, soft }: { children: ReactNode; on: () => void; soft?: boolean }) { return <button type="button" {...byPress(on)} className={cx('flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl px-4 text-[17px] font-semibold', soft ? 'bg-brand-soft text-brand-link' : 'bg-brand text-white')}>{children}</button>; }
 export const Head = ({ children }: { children: ReactNode }) => <h2 className="px-4 pb-2 pt-3.5 text-[19px] font-semibold leading-6 tracking-[-0.01em] text-ink">{children}</h2>;
 /** On a box one reads the point of it: whole sentences, about a dozen words, and no address of a website. The panel has all of it. */
 export function brief(text: string, most = 13): string {

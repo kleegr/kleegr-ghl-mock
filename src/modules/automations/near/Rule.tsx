@@ -8,7 +8,7 @@ import { Check, ChevronDown, Plus, Zap } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
-import { usePress } from '@/frame/steady';
+import { byPress } from '@/frame/steady';
 import type { Where } from '@/store/automations';
 import { last } from '@/canvas/list';
 import { newStep } from '../builder/Builder';
@@ -73,7 +73,7 @@ export function Rule({ who }: { who?: string }) {
             onOpen={() => { endTrial(); setSide({ on: p.id }); }} onTime={(m) => { setTouched(true); setTime(w!, p, m); }} answer={show?.stopped && last3(show, parts) === p.id ? show.answer : undefined} name={person?.firstName || person?.lastName} />
         </div>))}
       {draft ? <div className="pt-3"><Big on={() => { useStore.getState().switchWorkflow(w!.id, true); play(); }}><Zap size={20} />Switch it on</Big></div>
-        : more > 0 && !trial && !building && !show && <button type="button" {...usePress(() => setAll(true))} className="mx-auto mt-2 flex h-9 touch-manipulation items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-muted">{more} more<ChevronDown size={17} /></button>}
+        : more > 0 && !trial && !building && !show && <button type="button" {...byPress(() => setAll(true))} className="mx-auto mt-2 flex h-9 touch-manipulation items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-muted">{more} more<ChevronDown size={17} /></button>}
     </div></div>
   );
 }
