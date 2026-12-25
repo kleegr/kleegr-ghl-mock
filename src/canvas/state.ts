@@ -1,4 +1,5 @@
 /** What stands on the empty middle, and how the others call it. Everything that shows it reads this. */
+import { REAL } from '@/data/real';
 import { create } from 'zustand';
 import { useStore } from '@/store/useStore';
 import { build } from '@/frame/parts';
@@ -36,8 +37,8 @@ export const isQuiet = () => quiet > 0;
 /** To an address, and it brings no piece: the screen is made ready for the next one. */
 export const goQuiet = (path: string) => { quiet++; nav.go(path); setTimeout(() => quiet--, 400); };
 
-/** The page his trade lives on: its own one when his business is known, else the first page. */
-const home = () => (nowIndustry() ? '/special' : '/');
+/** Where everything begins: the Dashboard, as in the real one (data/real.ts). */
+const home = () => (nowIndustry() && !REAL ? '/special' : '/');
 const pieceOf = (s: Stands): Piece => pieces().get(s.name) ?? pieceAt(s.path ?? '/');
 const same = (a: Args, b: Args) => JSON.stringify(a) === JSON.stringify(b);
 const change = (id: number, x: Partial<Stands>) => set((s) => ({ stands: s.stands.map((p) => (p.id === id ? { ...p, ...x } : p)) }));

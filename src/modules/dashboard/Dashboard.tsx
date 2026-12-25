@@ -2,6 +2,7 @@
  * The first page. On top: which dashboard, a new one, and at the right the
  * choice of days, the summary in words and "Edit dashboard". Under it the cards.
  */
+import { REAL } from '@/data/real';
 import { useMemo, useRef, useState } from 'react';
 import {
   CalendarDays, Check, ChevronDown, Copy, EllipsisVertical, LayoutDashboard, Plus, RefreshCw, Send, SquarePen, StickyNote, Trash2, X,
@@ -59,7 +60,7 @@ export function Dashboard() {
   const ctx = useMemo(() => computeMetrics(data, days), [data, days]);
 
   // His own cards stand first: that's where he looks. After that everything goes by his order.
-  const place = placeOfDashboard(active), trade = !!useIndustry();
+  const place = placeOfDashboard(active), trade = !!useIndustry() && !REAL;
   const all = useMemo<DashWidget[]>(() => [...(trade && active.id === 'dash_default' ? [{ id: 'trade', kind: 'trade', span: 24 } as DashWidget] : []), ...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place, trade]);
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
