@@ -42,16 +42,20 @@ export function readDay(words: string, now = new Date()): Date | undefined {
 }
 /** Minutes since midnight. A bare "2" is the afternoon, a bare "9" the morning. */
 const HOURS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve', PAST: Record<string, number> = { 'oh five': 5, ten: 10, fifteen: 15, twenty: 20, 'twenty five': 25, thirty: 30, 'thirty five': 35, forty: 40, 'forty five': 45, fifty: 50, 'fifty five': 55 };
+/** Which half of the day an hour without am or pm is: "tonight at eight" is the evening, "at eight" the morning. */
+const half = (h: number, w: string): number => (h >= 12 ? h : /\b(tonight|night|evening|supper|dinner)\b/.test(w) && !/\bmorning\b/.test(w) ? h + 12 : h < (/\bmorning\b/.test(w) && !/\b(afternoon|evening|night)\b/.test(w) ? 5 : 7) ? h + 12 : h);
+/** What stands right around the hour, in the same sentence: "at eight? I'm not home at night" is the morning. */
+const near = (w: string, m: RegExpMatchArray): string => { const i = m.index ?? 0, a = Math.max(0, i - 26), before = w.slice(a, i).split(/[.?!;]/).pop() ?? '', after = w.slice(i + m[0].length, i + m[0].length + 16).split(/[.?!;,]/)[0]; return `${before} ${m[0]} ${after}`; };
 export function readTime(words: string): number | undefined {
   let w = words.toLowerCase(); let m; w = w.replace(new RegExp(`\\b(${HOURS}) (oh five|fifteen|twenty five|twenty|thirty five|thirty|forty five|forty|fifty five|fifty)\\b(?! (?:minutes|dollars|percent|people|days|thousand))`), (_, h, p) => `${n(h)}:${String(PAST[p]).padStart(2, '0')}`); w = w.replace(new RegExp(`\\b(${HOURS})(?= ?(?:o'?clock|am\\b|pm\\b|a\\.m|p\\.m))`), (h) => String(n(h))).replace(/ ?o'?clock/, ':00');
   if ((m = w.match(/\b(\d{1,2})(?::(\d\d))? (?:at|in the) (night|evening|morning|afternoon)/))) { const h = +m[1]; return ((m[3] === 'morning' ? h % 12 : h < 12 ? h + 12 : h)) * 60 + (+m[2] || 0); }
   if ((m = w.match(/\b(\d{1,2})(?::(\d\d))?\s*(a\.?m|p\.?m)\b/)) || (m = w.match(/\b(\d{1,2}):(\d\d)()/)) || (m = w.match(/\b(?:at|to|by|around) (\d{1,2})()()(?!\d|\/|st|nd|rd|th)/)) || (m = w.match(/(?:^|\bit |\bmake it )\s*(\d{1,2})()()\s*$/))) {
     let h = +m[1]; const p = m[3]?.[0]; if (h > 23) return undefined;
-    if (p === 'p' && h < 12) h += 12; else if (p === 'a' && h === 12) h = 0; else if (!p && h < 7) h += 12;
+    if (p === 'p' && h < 12) h += 12; else if (p === 'a' && h === 12) h = 0; else if (!p) h = half(h, near(w, m));
     return h * 60 + (+m[2] || 0);
   }
-  if (/half past (\w+)/.test(w)) { const h = n(w.match(/half past (\w+)/)![1]); return (h < 7 ? h + 12 : h) * 60 + 30; }
-  if ((m = w.match(/\bat (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/))) { const h = n(m[1]); return (h < 7 ? h + 12 : h) * 60; }
+  if (/half past (\w+)/.test(w)) { const h = n(w.match(/half past (\w+)/)![1]); return half(h, near(w, w.match(/half past (\w+)/)!)) * 60 + 30; }
+  if ((m = w.match(/\bat (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/))) { const h = n(m[1]); return half(h, near(w, m)) * 60; }
   if (/\bnoon\b/.test(w)) return 720; if (/\bmorning\b/.test(w)) return 600; if (/\bafternoon\b/.test(w)) return 840; if (/\bevening\b|\btonight\b/.test(w)) return 1020;
   return undefined;
 }
@@ -59,16 +63,16 @@ interface Slot { startTime: string; endTime: string; id: string; status?: string
 export interface Found { start?: Date; end?: Date; picked?: boolean; why?: string; offers: Date[] }
 
 /** The time he said when it's free. Otherwise why not, and two free ones near it. */
-export function findTime(words: string, busy: Slot[], minutes = 60, except?: string, now = new Date(), was?: Date): Found {
+export function findTime(words: string, busy: Slot[], minutes = 60, except?: string, now = new Date(), was?: Date, /** Until when they're there at night, in minutes: a restaurant's tables. */ until = 18 * 60): Found {
   const said = readTime(words), soft = /\b(morning|afternoon|evening|tonight)\b/i.test(words) && !/\d|\b(at|half past) |o'?clock|noon\b/i.test(words.replace(/\b(\d+(st|nd|rd|th)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d+)\b/gi, '').replace(/afternoon/gi, '')), day = readDay(words, now), time = soft ? undefined : said, first = day ?? (was ? day0(was) : add(day0(now), now.getDay() === 5 ? 2 : 1)), want = said ?? (was ? mins(was) : 600);
   const taken = (s: Date, e: Date) => busy.some((b) => b.id !== except && b.status !== 'cancelled' && +new Date(b.startTime) < +e && +new Date(b.endTime) > +s);
   const put = (d: Date, m: number) => { const s = new Date(d); s.setHours(0, m, 0, 0); return { s, e: new Date(+s + minutes * 6e4) }; };
-  const free = (d: Date) => { const out: number[] = []; for (let m = 480; m + minutes <= closes(d); m += 30) { const { s, e } = put(d, m); if (+s > +now + 9e5 && !taken(s, e)) out.push(m); } return out; };
+  const free = (d: Date) => { const out: number[] = []; for (let m = 480; m + minutes <= Math.min(closes(d) === 18 * 60 ? until : closes(d), 23 * 60); m += 30) { const { s, e } = put(d, m); if (+s > +now + 9e5 && !taken(s, e)) out.push(m); } return out; };
   const near = (l: number[], m: number) => [...l].sort((a, b) => Math.abs(a - m) - Math.abs(b - m))[0];
   const w = first.getDay(), { s, e } = put(first, want);
   let why = '';
   if (w === 6) why = 'Saturday is closed.';
-  else if (time !== undefined) { if (+s < +now) why = 'That time is over already.'; else if (w === 5 && want + minutes > closes(first)) why = 'Friday is only until one.'; else if (want < 420 || want + minutes > 21 * 60) why = 'That\'s outside working hours.'; else if (taken(s, e)) why = `${dayName(first, now)} at ${clock(s)} is taken.`.replace(/^./, (x) => x.toUpperCase()); }
+  else if (time !== undefined) { if (+s < +now) why = 'That time is over already.'; else if (w === 5 && want + minutes > closes(first)) why = 'Friday is only until one.'; else if (want < 420 || want + minutes > Math.max(21 * 60, until)) why = 'That\'s outside working hours.'; else if (taken(s, e)) why = `${dayName(first, now)} at ${clock(s)} is taken.`.replace(/^./, (x) => x.toUpperCase()); }
   if (!why && (time !== undefined || (was && w !== 6 && +s > +now && want + minutes <= closes(first) && !taken(s, e)))) return { start: s, end: e, offers: [] };
   const offers: Date[] = [];
   for (let i = 0; i < 21 && offers.length < 2; i++) { const d = add(first, i), l = free(d); if (!l.length) continue; const m = near(l, want); offers.push(put(d, m).s); if (offers.length < 2) { const m2 = near(l.filter((x) => Math.abs(x - m) >= 60), want); if (m2 !== undefined && !(w === 5 && !i)) offers.push(put(d, m2).s); } }

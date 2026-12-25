@@ -13,6 +13,7 @@ import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { Contact } from '@/types';
 import { standsWith, whereIs } from '@/visit/where';
+import { ANYMORE, MORE } from './talks';
 
 export type Order = [name: string, args: Record<string, string>];
 /** An order, or one that's only known when it's its turn. Nothing back: it isn't needed any more. */
@@ -43,9 +44,9 @@ const S = useStore.getState, full = (c?: Contact) => (c ? `${c.firstName} ${c.la
 function here(turn: number, not: string[] = []) {
   const s = S(), busy = new Set(s.tasks.filter((t) => t.status === 'open').map((t) => t.contactId)), all = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && !not.includes(full(c))), calm = all.filter((c) => !busy.has(c.id)), from = calm.length > 12 ? calm : all, at = (n: number) => from[(n + turn * 5) % Math.max(1, from.length)], me = s.users.find((u) => u.isCurrentUser) ?? s.users[0];
   const office = s.users.find((u) => u.id !== me?.id && !u.field && /phone|office|desk|paper|order|tenant|register/i.test(u.title ?? '')) ?? s.users.find((u) => u.id !== me?.id && !u.field);
-  return { s, me, a: full(at(3)), b: full(at(7)), c: full(at(11)), office: office ? first(office.name) : 'me' };
+  const a_ = at(3); return { s, me, home: a_?.street || '14 Maple Lane', a: full(a_), b: full(at(7)), c: full(at(11)), office: office ? first(office.name) : 'me' };
 }
-type Here = ReturnType<typeof here>;
+export type Here = ReturnType<typeof here>;
 
 /** Where somebody is holding: SALES' one sentence about it (visit/where.ts), said shorter, because here it stands big under the question: "With the bank. Malky has it." */
 const brief = (line: string) => line.replace(/^(\S+) has .+?, and it stands at "(.+)"\.$/, '$2. $1 has it.').replace(/^.+ stands at "(.+)", and you have it\.$/, '$1. You have it.');
@@ -89,9 +90,9 @@ function with_(o: Order, was: Contact | undefined, is: Contact | undefined): Ord
 export function deskOf(key: string, turn = 0, not: string[] = []): Paper[] {
   const h = here(turn, not), m = MESS[key] ?? (key === 'solo-contractor' ? MESS.construction : ANY), id = (x: string) => `${key || 'any'}-${turn}-${x}`, out: Paper[] = []; if (!h.a) return out;
   // the WhatsApp: a whole short talk, what grows out of it, and then the page of whoever wrote
-  const day_ = MESS[key]?.chat ? undefined : exampleOf(key), from = day_?.steps.findIndex((x) => x.run[0] === 'message.talk') ?? -1, steps: Step[] = day_ && from >= 0 ? day_.steps.slice(from) : [], next = steps.slice(1).filter((x) => WRITES.test(x.run[0])).slice(0, 2), own = MESS[key]?.chat ?? (steps.length ? undefined : ANY.chat);
+  const day_ = MESS[key]?.chat ? undefined : exampleOf(key), from = day_?.steps.findIndex((x) => x.run[0] === 'message.talk') ?? -1, steps: Step[] = day_ && from >= 0 ? day_.steps.slice(from) : [], next = steps.slice(1).filter((x) => WRITES.test(x.run[0])).slice(0, 2), others = MORE[key] ?? ANYMORE, nth = turn % (others.length + 1), /** The first of a trade is its example of the day, the next ones are about something else. */ own = nth ? others[nth - 1] : MESS[key]?.chat ?? (steps.length ? undefined : ANY.chat);
   const person = (n: string) => h.s.contacts.find((x) => full(x) === n), his = own ? undefined : person(steps[0].run[1].who), who = own ? h.a : turn || not.includes(full(his)) ? h.a : steps[0].run[1].who;
-  const goes: Order[] = own ? [['message.talk', { who, lines: own.lines.join(' | ') }], ...own.orders(h)] : [steps[0], ...next].map((x) => with_(x.run as Order, his, person(who))), last = goes[goes.length - 1];
+  const goes: Order[] = own ? [['message.talk', { who, lines: own.lines.join(' | ').replace('{home}', h.home) }], ...own.orders(h)] : [steps[0], ...next].map((x) => with_(x.run as Order, his, person(who))), last = goes[goes.length - 1];
   out.push({ id: id('chat'), look: 'chat', who, words: opener(goes[0][1].lines), knows: knows(goes[0][1].lines), orders: [...goes, ['contact.open', { who }]], then: () => has(last, who) });
   const b = h.b === who ? h.c : h.b, c = asked(h.s, turn, [who, b, ...not]);
   // the missed call: it stands in their talk, and the answer goes out by itself, about what they called for. The whole of it is told here, so nobody else answers in between

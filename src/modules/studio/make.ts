@@ -11,7 +11,11 @@ export const LOOKS = 6;
 
 const Big = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w), small = (w: string) => w.replace(/[.!?]+$/, '').trim();
 const S = () => useStore.getState(), KEY = 'studio.list', newId = () => `d${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
-const goods = (s: StoreState) => s.products.filter((p) => p.name.length < 34).slice(0, 6);
+/** What he'd put on a picture: the things he sells, in his own order, not the first talk or the fee for coming. */
+const goods = (s: StoreState) => { const l = s.products.filter((p) => p.name.length < 34), good = l.filter((p) => !/estimate|\btalk|letter|\bcall|today|\bfee\b|visit|check|consult|first|deposit|hour|apprais|\bcomes?\b/i.test(p.name)); return (good.length > 2 ? good : l).slice(0, 6).map((p) => ({ ...p, name: p.name.split(',')[0] })); };
+/** A lawyer, a doctor or a lender doesn't shout "15% off". */
+export const calm = (s: StoreState) => /mortgage|loan|lend|\blaw\b|lawyer|attorney|legal|insur|doctor|dent|medical|clinic|therap|account|tax|non-?profit|charit|school|tutor/i.test(s.account.trade);
+export const mainThing = (s: StoreState) => goods(s)[0]?.name.toLowerCase() ?? 'our work';
 /** What stands there before he makes any: three, about what he sells. */
 function first(s: StoreState): Design[] {
   const g = goods(s), a = s.account, day = (n: number) => new Date(Date.now() - n * 864e5).toISOString(), l: Partial<Design>[] = [{ head: g[1]?.name ?? a.trade, sub: `Now at ${a.name}`, button: 'Book a time', look: 0, size: 'post' }, { head: "We're hiring", sub: `Come work with ${a.name}`, button: `Call ${a.phone}`, look: 3, size: 'story', color: COLORS.navy, star: true }, { head: `Thank you, ${a.town}`, sub: 'For every call and every kind word', button: a.name, look: 2, size: 'post' }];
@@ -25,9 +29,9 @@ export const drop = (id: ID) => setList(listOf(S()).filter((d) => d.id !== id));
 
 /** The ready ones, in the words of his trade. */
 export function templates(s: StoreState): Design[] {
-  const g = goods(s), a = s.account, n = (i: number) => g[i % Math.max(1, g.length)]?.name ?? a.work.many, call = `Call ${a.phone}`, l: [string, string, string, string, string, number, string, Size][] = [
-    ["This week's special", "This week's special", `Save on your next ${a.work.one.toLowerCase()}`, 'Book now', 'SAVE 15%', 0, a.color, 'post'], ['Now booking', 'Now booking', `${n(0)}, this month`, call, '', 3, COLORS.navy, 'story'], ["We're hiring", "We're hiring", 'Good pay, good people, close to home', 'Come talk to us', '', 4, COLORS.orange, 'flyer'], [`New: ${n(2)}`, `New: ${n(2)}`, `Ask us about it. ${a.name}`, 'See it', 'NEW', 5, COLORS.teal, 'post'],
-    ['Five stars', '"They came when they said they would."', 'A customer of ours, last week', a.name, '', 2, COLORS.gold, 'post'], ['Send a friend', 'Send a friend', 'You both get something off the next one', 'Ask us how', '$50', 1, COLORS.purple, 'post'], ['Open till 9', 'Open till 9 this week', `${a.street}, ${a.town}`, call, '', 0, COLORS.green, 'story'], ['Banner for the site', n(3), `Done right, by ${a.name}`, 'Get a price', '', 1, a.color, 'wide']];
+  const g = goods(s), a = s.account, n = (i: number) => g[i % Math.max(1, g.length)]?.name ?? a.work.many, call = `Call ${a.phone}`, said = s.reviews.filter((r) => r.rating === 5).map((r) => r.text.split(/(?<=[.!])\s/)[0]).filter((w) => w.length > 12 && w.length < 60)[0] ?? 'They did what they said.', l: [string, string, string, string, string, number, string, Size][] = [
+    calm(s) ? ['A free first talk', 'Ask us first', `A free first talk at ${a.name}`, call, 'FREE', 0, a.color, 'post'] : ["This week's special", "This week's special", `Save on your next ${a.work.one.toLowerCase()}`, 'Book now', 'SAVE 15%', 0, a.color, 'post'], ['Now booking', 'Now booking', `${n(0)}, this month`, call, '', 3, COLORS.navy, 'story'], ["We're hiring", "We're hiring", 'Good pay, good people, close to home', 'Come talk to us', '', 4, COLORS.orange, 'flyer'], [`New: ${n(2)}`, `New: ${n(2)}`, `Ask us about it. ${a.name}`, 'See it', 'NEW', 5, COLORS.teal, 'post'],
+    ['Five stars', `"${said}"`, 'A customer of ours', a.name, '', 2, COLORS.gold, 'post'], ['Send a friend', 'Send a friend', 'You both get something off the next one', 'Ask us how', '$50', 1, COLORS.purple, 'post'], ['Open till 9', 'Open till 9 this week', `${a.street}, ${a.town}`, call, '', 0, COLORS.green, 'story'], ['Banner for the site', n(3), `Done right, by ${a.name}`, 'Get a price', '', 1, a.color, 'wide']];
   return l.map(([name, head, sub, button, badge, look, color, size], i) => ({ id: `ready${i}`, name, head, sub, button, badge, look, color, size, art: `${head} ${n(i)} ${a.trade}`, at: nowIso() }));
 }
 
