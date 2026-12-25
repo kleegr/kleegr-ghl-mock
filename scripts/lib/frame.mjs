@@ -4,7 +4,7 @@ export function low(p) {
   const behind = async (n) => { if (!at(n)) await p.press(at('more')); await p.press(at(n)); };
   return {
     /** All of Kleegr on the tall screen, big in the middle, on this page. */ whole: async (at = '/contacts') => { const c = window.klCanvas; if (!html.classList.contains('kl-build')) return; await p.do(() => { void c.show(at); }); await p.wait(900); await p.do(() => { void c.whole(); }); for (let i = 0; i < 60 && html.classList.contains('kl-build') && !html.classList.contains('kl-sys'); i++) await p.wait(100); /* his Kleegr is the picture and stays (canvas/system.ts): the page he wants comes up in it */ if (html.classList.contains('kl-sys')) { await p.do(() => window.klSystem.open(at)); await p.wait(900); return; } await p.do(() => c.more()); await p.wait(60); },
-    /** The free demo opens. Stands it there already, the AI goes back to Kleegr, and it waits. */ sign: async () => { if (one('[data-tour="close.page"]')) await p.do(() => window.kleegrClose.state().put({ wanted: -Date.now() })); else await behind('sign_up'); },
-    /** Another business. */ trade: async (key) => { if (!one(`[data-key="${key}"]`)) await behind('businesses'); await p.press(one(`[data-key="${key}"]`)); await p.wait(320); },
+    /** The free demo opens. Stands it there already, the AI goes back to Kleegr, and it waits. */ sign: async () => { if (one('[data-tour="close.page"]')) await p.do(() => window.kleegrClose.state().put({ wanted: -Date.now() })); else await p.press(at('demo')); },
+    /** Another business. */ trade: async (key) => { if (!one(`[data-key="${key}"]`)) await p.press(at('industry')); await p.press(one(`[data-key="${key}"]`)); await p.wait(320); },
   };
 }
