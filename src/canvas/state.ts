@@ -63,7 +63,7 @@ export const canvas = {
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
-  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 3) }); },
+  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 4) }); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. */
   async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),

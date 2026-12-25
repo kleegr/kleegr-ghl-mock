@@ -13,7 +13,7 @@ import { place } from './hands/screen';
 import { Biz } from './hands/business';
 import { forgetPeople } from './hands/people';
 import { forgetClose } from './hands/close';
-import { offersNow, tradeNow, nowView } from './ready';
+import { offersNow, openTrade, tradeNow, nowView } from './ready';
 import { stopFit } from './fit';
 import { Work } from './work';
 import { watch } from '@/booth/away';
@@ -23,6 +23,11 @@ import type { Command, Host } from './types';
 /* The conversation. The voice listens and talks by itself, he may cut in, jump, correct, go quiet. When something has to happen it hands over: the working brain reads the talk, its lines are carried out on the screen one after the other, and what stands there afterwards goes back to the voice. So "it's booked" is only ever told to it after it is. */
 export type State = 'rest' | 'listening' | 'hearing' | 'thinking' | 'talking';
 export interface View { state: State; heard: string; line: string; doing: string; ears: boolean; note: string; hand: boolean; /** the line is closed, the talk is still there */ paused: boolean; /** he's on the phone with somebody, and our own voice is out of the line */ call: string; /** he plays his own customer: whose phone AI he talks to */ guest: string; /** listens only while a finger holds the button */ loud: boolean; /** the internet is away: it says so calmly and looks again by itself */ away: boolean; /** an answer that came without the internet */ got: string }
+/** Somebody who leads the talk: one visit from the empty screen to the free demo (src/visit). It says what comes next and hears first; what isn't meant for it goes on as always. */
+export interface Lead {
+  readonly on: boolean; heard(all: string): void; spoken(t: string): void; /** true = it has it */ hand(id: string, words: string): boolean;
+  /** his finger is on Kleegr, or it's off again */ touched(on: boolean): void; /** the line is open: what the voice is told first */ opened(): string; /** what came of the sign up */ booked(ok: boolean): void; fresh(): void;
+}
 export interface Options { trade?: (does: string) => string | undefined; fresh: () => void; log?: (what: string, data?: unknown) => void; /** what played on the screen by itself until he came, '' when nothing did */ seen?: () => string; /** does our server answer? Then the internet is only slow, not away */ there?: () => Promise<boolean> }
 
 /** What stands on the card when the voice can't be reached. The only ready sentences in here. */
@@ -65,6 +70,12 @@ export class Talk {
   /** The hands for the brain, without those of another trade: a shorter list is a faster answer. */
   private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, [listing(this.all.filter((c) => !OWN[c.name.split('.')[0]])), listing(this.all.filter((c) => OWN[c.name.split('.')[0]] === v))].filter(Boolean).join('\n')); return this.lists.get(k)!; }
 
+  /** Who leads this visit, if anybody does. */ lead: Lead | null = null; private get led() { return !!this.lead?.on; }
+  /** Is something being done or thought about that he asked for? */ get thinks() { return this.turns.some((x) => !x.over); }
+  /** His business stands, and nobody says a word about it: whoever leads does. */
+  be(trade: string) { stopFit(); const t = openTrade(trade, ''); Object.assign(Biz, { name: '', does: t?.label ?? trade, notes: [], made: true }); this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: the whole system is his business now: ${Biz.does}` }); }
+  /** Nobody leads in this business yet: the voice does it alone, as before. */
+  free(trade: string) { if (this.line.on) this.line.rule(`"${trade}" is his business, and the whole system is his now. Half a sentence about that, and then ask what bothers him most in his week. Two short sentences, no offer yet.${offersNow() ? `\n${offersNow()}` : ''}`); }
   /** The line of whoever picks up, for tests. */ phone: Line | null = null;
   /** Something on top of the page that's over once the next thing happens. */ before?: (command: string) => void;
   private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private asked = 0; /** he was asked whether he wants to call his own business, and hasn't answered yet */ private offered = -1e9; /** when the last thing couldn't be done and he was asked about it */ private lastBad = -1e9; private lastHe = 0; private lastYou = 0; private sentence = ''; private just = new Map<string, number>(); private lastAsk = -1e9; private opening = false; private seen = '';
@@ -91,7 +102,7 @@ export class Talk {
     if (my !== this.run) { if (!why) void this.line.close(); return; }
     if (why === 'net' && this.o.there && !(await this.o.there())) { this.lost(again || !!trade); return; }
     if (why) { this.o.log?.('no line', why); this.set({ state: 'rest', note: WHY[why] || WHY.voice, paused: again }); if (again) this.wait(); return; }
-    this.set({ state: 'listening', ears: true, loud: Ear.loud, note: '', away: false, got: '' }); if (this.view.loud) this.line.mic(false); this.lastHe = this.lastYou = 0; const old = before.map((b) => `${b.role === 'user' ? 'He' : b.role === 'assistant' ? 'You' : '[screen]'}: ${b.content.slice(0, 200)}`);
+    this.set({ state: 'listening', ears: true, loud: Ear.loud, note: '', away: false, got: '' }); if (this.view.loud) this.line.mic(false); this.lastHe = this.lastYou = 0; if (this.lead?.on) { const w = this.lead.opened(); if (w) this.line.rule(w); this.after('last', Math.max(20, this.line.max - 40) * 1000, () => this.line.rule('Time is nearly up for this talk. Finish what you two are at in one or two sentences.')); this.after('max', this.line.max * 1000, () => this.rest()); this.alive(); return; } const old = before.map((b) => `${b.role === 'user' ? 'He' : b.role === 'assistant' ? 'You' : '[screen]'}: ${b.content.slice(0, 200)}`);
     this.line.rule(trade ? `He just pressed "${trade}" on the screen: that's his business, and the whole system turned into it in front of him this second. A hello in two words, half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.` : after.startsWith('GUEST.') ? `${after.slice(7)}\nHe hung up. You're yourself again, the helper at the booth, not that phone AI. First words: "That was your phone AI." Then in half a sentence what it did for him while he talked, out of the lines above, and one short question that grows out of it. Don't greet him, and don't say the call over again.` : after ? `He just hung up the phone. ${after}\nSay one short remark about that call, in your own words, and what grows out of it. One or two short sentences. Don't greet him.` : back ? `The line was gone for a second. Don't mention it. The last words were:\n${old.slice(-4).join('\n')}\nGo right on from there, in one short sentence.` : again ? `He's back at the screen after a short break. The last words were:\n${old.slice(-5).join('\n')}\nGo on from there in one short sentence.` : `He just stepped up to the screen. You don't know him yet and you don't know his business. Your first words are "Hi! What do you do?" and nothing else, no word about what stands on the screen. Then you're quiet and wait for him, however long he takes: never guess his business, never a second question.`);
     // the older things come when it's already talking: told first, it would start with one of them
     const rest = () => { if (my !== this.run || !this.line.on) return; if (old.length) this.line.know(`Before that, all of it said and done already, so don't say it again:\n${old.slice(-24).join('\n').slice(-3500)}`); this.line.know(this.memory.does && offersNow() ? offersNow() : brief(this.host.store())); }; if (old.length) this.after('older', 2600, rest); else rest();
@@ -125,14 +136,14 @@ export class Talk {
   private heard(t: string) {
     if (!t) return; if (this.his?.broke) { this.stopTimer('hush'); this.line.hush(false); this.his.broke = false; } this.stopTimer('quiet2'); this.alive(20_000); const all = this.say2('he', t); this.set({ heard: clean(all, 400).slice(-160), state: this.view.state === 'talking' ? 'talking' : 'hearing' });
     const w = this.turns[this.turns.length - 1]; if (w && !w.over && !w.begun) this.after('more', 220, () => { if (!w.over && !w.begun && !(w.asks && asking([...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || '', this.asked > 0) === w.asks)) { w.ctl.abort(); w.over = true; void this.hand(w.id); } });      // he went on talking before anything had begun
-    this.after('peek', 260, () => this.peek(all)); this.after('settle', 900, () => this.settle());
+    this.after('settle', 900, () => this.settle()); if (this.lead?.on) { this.lead.heard(all); return; } this.after('peek', 260, () => this.peek(all));
     if (this.memory.does && all.trim().split(/\s+/).length > 4 && TROUBLE.test(all) && !asking(all)) this.after('trouble', 2200, () => { if (this.turns.some((x) => !x.over) || performance.now() - this.lastDone < 4000 || this.lastDone > this.lastHe || this.his) return; this.o.log?.('trouble, nothing shown'); void this.hand('', CASE, true); });
     this.after('alone', 2600, () => { if (!this.memory.does && !this.turns.some((x) => !x.over) && this.lastHe > this.lastDone && all.trim().split(/\s+/).length > 3) void this.hand('', 'The voice handed nothing over. Did he say what his business does? Then business.fit. Else NOTHING.', true); });
   }
   private spoken(t: string) {
     if (!t || this.his?.broke) return; this.alive(); const fresh = !this.lastYou || performance.now() - this.lastYou > 1500; const all = this.say2('you', t); this.sentence = fresh ? t : (this.sentence + t).replace(/^.*[.!?]\s+(?=\S)/s, '');
     if (never(all.slice(-60))) { this.line.hush(true); this.after('hush', 2500, () => this.line.hush(false)); this.line.rule('You were about to say a name you never say. Go on without it: this is Kleegr.'); return; }
-    this.set({ line: tail(clean(all, 900), framed() ? 84 : 130), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
+    this.set({ line: tail(clean(all, 900), framed() ? 84 : 130), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.lead?.on) { this.lead.spoken(t); return; } if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
     if (DID.test(s) && !/\b(not|n't|before|earlier|when|if|once|after)\b/i.test(s) && idle && performance.now() - this.lastDone > 25_000) { this.o.log?.('said without doing', s); this.after('claim', 900, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 25_000) void this.hand('', 'The voice just said something is done, and nothing was done. If he asked for it: do it now. Else NOTHING.', true, true); }); }
     else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500 && performance.now() - this.lastBad > 7000) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
@@ -170,6 +181,7 @@ export class Talk {
 
   /** Something has to be done or known. The answer comes in lines, each one happens the moment it's there, and he can go on talking meanwhile. */
   private async hand(id: string, why = '', quiet = false, claim = false): Promise<void> {
+    if (id && !why && this.lead?.on && this.lead.hand(id, [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || '')) return;
     if (this.his) this.handBack(!!id); this.stopTimer('plan', 'claim', 'alone'); this.lastAsk = performance.now(); const me: Turn = { id, ctl: new AbortController(), born: performance.now(), begun: false, over: false, jobs: [], queue: [], cut: false }, my = this.run;
     if (this.wavers()) for (const y of this.turns) if (!y.over) { y.cut = true; for (const j of y.jobs) if (j.state === 'waits' && !j.dropped) { j.dropped = true; this.undone(j.text); } for (const x of y.queue.splice(0)) if (x.kind === 'DO') this.undone(x.text); }      // "no, not Moishy": the text with Moishy's name never goes out
     const live = () => my === this.run && !me.ctl.signal.aborted; const since = performance.now(); this.turns = [...this.turns.filter((x) => !x.over), me]; if (!quiet) this.alive();
@@ -275,7 +287,7 @@ export class Talk {
   with(name: string) { const n = name.split(' ')[0]; return this.memory.turns.slice(-8).some((x) => x.text.includes(name) || (n.length > 2 && new RegExp(`\\b${n}\\b`).test(x.text))); }
   /** Something came in by itself: a customer answered, somebody said yes. It knows it at once, and says it when nobody is talking. */
   news(what: string, aloud: boolean): void {
-    this.memory.turns.push({ who: 'screen', text: what }); if (!this.line.on) return; if (!aloud) { this.line.know(`On the screen just now: ${what}`); return; }
+    this.memory.turns.push({ who: 'screen', text: what }); if (!this.line.on) return; if (!aloud || this.led) { this.line.know(`On the screen just now: ${what}`); return; }
     const say = (left: number) => this.after('news', 700, () => { if (!this.line.on) return; if (left && (this.line.level() > 0.04 || performance.now() - Math.max(this.lastHe, this.lastYou) < 900 || this.his || this.turns.some((x) => !x.over))) { say(left - 1); return; } this.line.tell(what); }); say(8);
   }
   /** The line broke off by itself. In the middle of a talk it comes back, once a minute at most. */
@@ -293,13 +305,13 @@ export class Talk {
   /** Nobody there for a minute: the screen asks once, and only then it's for the next one. */ left: () => void = () => this.next();
   private wait() { this.after('left', LEFT, () => { if (this.line.on || this.view.call) this.wait(); else this.left(); }); }
   /** The next person: nothing of this one stays. */
-  next() { this.run++; this.halt(); this.later = null; this.offered = -1e9; void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '', guest: '' }); }
+  next() { this.run++; this.halt(); this.later = null; this.offered = -1e9; void this.line.close(); Hand.rest(); this.o.log?.('end', { turns: this.memory.turns.length }); this.clear(); this.set({ state: 'rest', heard: '', line: '', note: '', hand: false, ears: false, paused: false, loud: false, call: '', guest: '' }); this.lead?.fresh(); }
   private his: His | null = null; private down = false;
   /** A finger beside the system: on the card, on the row of businesses. */
   here() { if (this.line.on) this.alive(); else this.wait(); }
   /** His finger is on Kleegr, so it's his: what was being done stops in the middle, the voice too, and nothing moves until he's done. Then it goes on from what he did. */
   touched(on = '', down = false): void {
-    this.down = down; this.fingered = performance.now(); if (!this.line.on) { this.wait(); return; } const t = performance.now(); this.alive();
+    this.down = down; this.fingered = performance.now(); this.lead?.touched(true); if (!this.line.on) { if (this.led) this.after('his', 1600, () => { if (!this.down) this.lead?.touched(false); }); this.wait(); return; } const t = performance.now(); this.alive();
     if (!this.his) {
       const store = this.host.store(), h: His = (this.his = { at: t, last: t, before: picture(store), path: this.host.path(), left: [], pressed: [], broke: false }), stands = this.work.halt(); this.stopTimer('plan', 'claim', 'alone', 'trouble', 'more', 'peek', 'news'); unring();
       for (const x of this.turns) {
@@ -317,17 +329,18 @@ export class Talk {
     const h = this.his; h.last = t; if (on && h.pressed[h.pressed.length - 1] !== on) h.pressed.push(on); this.rests();
   }
   /** The rest of the same turn: he lets go, writes, scrolls. Writing begins one too. */
-  goesOn(what: string) { if (/^pointer(up|cancel)$/.test(what)) this.down = false; if (this.his) { this.his.last = performance.now(); this.alive(); this.rests(); } else if (what === 'keydown') this.touched(); }
+  goesOn(what: string) { if (/^pointer(up|cancel)$/.test(what)) this.down = false; if (this.led && !this.line.on) { this.after('his', 1600, () => { if (!this.down) this.lead?.touched(false); }); return; } if (this.his) { this.his.last = performance.now(); this.alive(); this.rests(); } else if (what === 'keydown') this.touched(); }
   /** He's done when his finger rests: a moment, longer when he's writing. */
   private rests() { this.after('his', /^(input|textarea|select)$/i.test(document.activeElement?.tagName || '') && !document.activeElement?.closest('#kl-ai') ? 4200 : 2600, () => { if (this.down || this.work.busy) { this.rests(); return; } this.handBack(false, true); }); }
   /** The sign up is open and he's at it: a word at most, and then the line closes. */
   private quietly() { if (!this.line.on) return; this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = []; if (performance.now() - Math.max(this.lastYou, this.lastDone) > 9000) this.line.rule('He opened the sign up page himself and writes on it now. Say only "Take your time." and nothing after it.'); const shut = (n: number) => this.after('form', 2600, () => { if (!this.line.on || this.host.path() !== FORM) return; if (n && (this.line.level() > 0.04 || performance.now() - Math.max(this.lastHe, this.lastYou) < 2400)) shut(n - 1); else this.rest(); }); shut(5); }
   /** Back from him. `talks`: he said what he wants, so his words lead. `on`: go on by itself. */
   private handBack(talks: boolean, on = false) {
-    const h = this.his; this.his = null; this.stopTimer('his'); if (!h || !this.line.on) return; const store = this.host.store(), did = hisDoing(changes(h.before, store), store), path = this.host.path(), moved = path !== h.path, place = this.where(), at = place.split('\n').slice(0, 2).join(' ').slice(0, 160);
+    const h = this.his; this.his = null; this.stopTimer('his'); if (this.led) this.lead!.touched(false); if (!h || !this.line.on) return; const store = this.host.store(), did = hisDoing(changes(h.before, store), store), path = this.host.path(), moved = path !== h.path, place = this.where(), at = place.split('\n').slice(0, 2).join(' ').slice(0, 160);
     const words = did.length ? `He did himself on the screen: ${did.join('; ')}.` : moved || h.pressed.length ? `He pressed himself: ${h.pressed.slice(-4).join(', ') || 'somewhere'}. Nothing changed by it.` : ''; if (words) this.memory.turns.push({ who: 'screen', text: words });
     this.o.log?.('his turn over', { did, pressed: h.pressed, left: h.left, ms: Math.round(performance.now() - h.at) }); const spoke = talks || this.lastHe > h.at; this.stopTimer('hush'); this.line.hush(false); if (this.view.line.startsWith('Go ahead')) this.set({ line: '' });
     if (path === FORM) { this.seen = place; this.quietly(); return; }      // there he writes about himself: nobody looks over his shoulder
+    if (this.led) { this.seen = place; if (words) this.line.know(words); return; }
     if (h.left.length) for (const x of h.left) this.memory.turns.push({ who: 'screen', text: `NOT done, he took over before it: ${x}` });
     if (!on || spoke) { if (words) this.line.know(words); this.seen = place; return; }
     if (h.left.length) { this.seen = place; void this.hand('', goOn(did, at, h.left)); return; }

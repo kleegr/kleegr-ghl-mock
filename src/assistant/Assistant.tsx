@@ -16,6 +16,8 @@ import { near } from './trades';
 import { askHead, Hands, plainSay } from './ask/head';
 import { waBrain } from '@/modules/whatsapp/app/brain';
 import { watch } from '@/booth/away';
+import { Lines } from '@/visit/lines';
+import { Leads } from '@/visit/leads';
 import { canvas } from '@/canvas/state';
 
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
@@ -23,7 +25,7 @@ let panel: Panel | null = null, asked = false;
 /** The scene that was playing when he touched the screen or said something. */
 const played = { at: -1e9, what: '' }; useShow.subscribe((s, was) => { if (was.mode === 'plays' && s.mode !== 'plays') { played.at = performance.now(); played.what = was.title; } });
 /** A test puts its own line and brain in here before the page starts. */
-interface Stand { line: Line; phone?: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void }
+interface Stand { line: Line; phone?: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void; lines?: Parameters<typeof Lines.use>[0] }
 export function Assistant() {
   const go = useNavigate(), at = useLocation(), path = useRef('/'), nav = useRef(go);
   path.current = at.pathname; nav.current = go;
@@ -36,10 +38,12 @@ export function Assistant() {
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
+      // the visit starts blank and leads from there; until Chaim has seen it, only with #visit behind the address
+      const visit = new Leads(talk); talk.lead = visit; visit.log = (w, d) => { stand?.log?.(`visit ${w}`, d); if (!stand) (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), `visit ${w}`, d]); }; if (stand) Lines.use(stand.lines); else void Server.lines().then((l) => Lines.use(l)); Object.assign(window, { klLeads: visit }); if (/\bvisit\b/.test(location.hash)) setTimeout(() => { Show.allow(false); visit.begin(); }, 0);
       Hands.talk = () => talk.memory.turns.filter((t) => t.who !== 'screen' || t.text.startsWith('asked: ')).slice(-8).map((t) => ({ who: t.who === 'he' ? 'he' as const : 'you' as const, text: t.text.slice(0, 500) })); Hands.commands = () => [...talk.work.commands.values()]; Hands.run = (name, args) => talk.work.run(name, args, new AbortController().signal);
       waBrain.use(async (w) => { try { const x = await askHead(w, { before: [] }); return { say: [`*${plainSay(x)}*`, ...x.points.map((p) => `• ${p}`)].join('\n'), go: x.table?.path ? { path: x.table.path } : undefined }; } catch { return null; } });
       Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();
-      addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });
+      addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (visit.on) visit.booked(!!d?.ok); else if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });
       addEventListener('kl-hold', (e) => talk.still(!!(e as CustomEvent).detail));
       hangIn(talk, useStore.getState, stand?.phone); Show.hear(talk); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open && !framed() }) }); Object.assign(window, { klTalk: talk, klHear: Ear }); if (stand) Object.assign(window, { klStore: useStore }); if (away) talk.lost(); addEventListener('offline', () => { const v = talk.get(); if (v.state === 'rest' && !v.call && !v.away) talk.lost(v.paused); });
     };

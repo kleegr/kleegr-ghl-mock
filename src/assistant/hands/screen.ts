@@ -40,6 +40,7 @@ export function place(words: string): [string, string] | null {
 export async function focus(c: Ctx, kind: FocusKind, id: string, or: Target): Promise<void> {
   c.store().setFocus(kind, id); const n = c.store().focus?.n || 0; for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 25)); if (opened(kind, n)) return; }
   if (kind === 'appointment' || kind === 'day') { const v = c.store().appointments.find((x) => x.id === id); await turnTo(c, new Date(v ? v.startTime : id + 'T12:00')); return; }
+  if (document.documentElement.classList.contains('kl-build')) return; // on the empty canvas the piece that stands there is that one already: a press on the name would hit something else, the phone sign beside it
   if (!(await c.hand.click({ id }))) await c.hand.click(or);
 }
 /** Turns the calendar to the week of that day, the way a person does: today, then on. */
