@@ -13,6 +13,7 @@ import { place } from './hands/screen';
 import { Biz } from './hands/business';
 import { forgetPeople } from './hands/people';
 import { forgetClose } from './hands/close';
+import { door } from '@/data/industries/made/link';
 import { offersNow, openTrade, tradeNow, nowView } from './ready';
 import { stopFit } from './fit';
 import { Work } from './work';
@@ -80,7 +81,7 @@ export class Talk {
   /** Who leads this visit, if anybody does. */ lead: Lead | null = null; private get led() { return !!this.lead?.on; }
   /** Is something being done or thought about that he asked for? */ get thinks() { return this.turns.some((x) => !x.over); }
   /** His business stands, and nobody says a word about it: whoever leads does. */
-  be(trade: string) { stopFit(); const t = openTrade(trade, ''); Object.assign(Biz, { name: '', does: t?.label ?? trade, notes: [], made: true }); this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: the whole system is his business now: ${Biz.does}` }); }
+  be(trade: string) { stopFit(); const t = openTrade(trade, ''); Object.assign(Biz, { name: t ? door.name(t.key) : '', does: t?.label ?? trade, notes: [], made: true }); this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: the whole system is his business now: ${Biz.does}` }); }
   /** Nobody leads in this business yet: the voice does it alone, as before. */
   free(trade: string) { if (this.line.on) this.line.rule(`The page doesn't lead any more: from now on you lead. "${trade}" is his business, and the whole system is his now. Half a sentence about that, and then ask what bothers him most in his week. Two short sentences, no offer yet.${offersNow() ? `\n${offersNow()}` : ''}`); }
   /** The line of whoever picks up, for tests. */ phone: Line | null = null;

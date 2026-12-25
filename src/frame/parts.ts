@@ -22,7 +22,7 @@ export const BUILD: Piece[] = [{ part: 'top', high: 230 }, { part: 'page', high:
 /** His own Kleegr, right after it was built: at the same place and as big, only its menu is his. */
 export const HIS = SCREEN, END: Piece[] = [{ part: 'top', high: STANDS }, { part: 'page', high: TALL }, { part: 'talk' }];
 /** A phone is longer than the big screen: the free middle grows, and the ball goes down to the thumb with it. Up to so much, in units of 1080. */
-const LONGER = 480, HIGH = BUILD[1].high!;
+const LONGER = 850, HIGH = BUILD[1].high!;
 let way: '' | 'build' | 'his' = '';
 /** The canvas is on ('build'), his Kleegr stands there ('his'), or all of it as always (''). canvas/state.ts says so. */
 export const build = (w: typeof way) => { way = w; place(); };

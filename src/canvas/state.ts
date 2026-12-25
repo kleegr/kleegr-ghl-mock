@@ -115,6 +115,6 @@ export const canvas = {
 };
 if (typeof window !== 'undefined') Object.assign(window, { klCanvas: canvas });
 /** Somebody else, or another business: nothing of the one before stands there any more. */
-let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks, asks, knows } = get(); set({ ...EMPTY, line, picks, asks, knows }); } else if (get().mine) { set({ mine: [], kept: {}, full: true }); build(''); setTimeout(() => { if (get().mine && !get().on) goQuiet(home()); }, 0); } /* another business while all of it stands there: it stays, whole and as big, only now it's that one's */ });
+let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on && !get().whole) { const { line, picks, asks, knows } = get(); set({ ...EMPTY, line, picks, asks, knows }); } else if (get().mine) { set({ mine: [], kept: {}, full: true }); if (!get().on) build(''); const his = (n = 0): void => { if (!get().mine) return; if (get().on && n < 160) return void setTimeout(his, 50, n + 1); /* it's still growing */ goQuiet(home()); }; setTimeout(his, 0); } /* another business while all of it stands there: it stays, whole and as big, only now it's that one's */ });
 /** "Show me all of it", said and not pressed: the same as More. */
 useStore.subscribe((s, was) => { if (s.menuWhole && !was.menuWhole && s.visitor === was.visitor && get().mine) canvas.more(); });
