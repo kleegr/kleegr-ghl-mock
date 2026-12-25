@@ -1,15 +1,13 @@
 /** Reporting > Appointment: who asked for which time, who made it, what came of it, and which ones were moved. */
-import { useMemo, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
-import { useStore } from '@/store/useStore';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Download, PanelsTopLeft } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
-import { Button } from '@/components/ui/primitives';
 import { usePref } from '@/modules/settings/usePref';
 import { cx } from '@/utils';
-import { Bars, Lines } from '../../office/Charts';
-import { Box, day, dayTime, INPUT, Number as Stat, Pill, Table } from '../../office/kit';
+import { Lines, Ring, RING } from '../../office/Charts';
+import { Box, day, dayTime, INPUT, Pill, Table } from '../../office/kit';
 import type { numbers } from '../numbers';
-import { Chips, useColumns, type Column } from './bits';
+import { Chips, ICON, useColumns, type Column } from './bits';
 import { visitRows, type VisitRow } from './facts';
 
 type N = ReturnType<typeof numbers>;
@@ -23,17 +21,18 @@ export const STATES = [['moved', 'Rescheduled'], ['came', 'Came'], ['not', "Didn
 type State = (typeof STATES)[number][0];
 export const isState = (x: VisitRow, k: string) => (k === 'moved' ? !!x.was : k === 'came' ? x.a.status === 'showed' : k === 'not' ? x.a.status === 'no_show' : k === 'cancelled' ? x.a.status === 'cancelled' : true);
 
-export function Visits({ n }: { n: N }) {
-  const go = useGo(), s = n.s, [cal, setCal] = useState(''), [only, setOnly] = usePref('reports.visits.only', ''), [show, setShow] = usePref('reports.visits.charts', true), [by, setBy] = usePref('reports.visits.by', 'time'), c = useColumns('visits', VISIT_COLS, VISIT_USUAL);
+export function Visits({ n, range, down }: { n: N; range: ReactNode; down: () => void }) {
+  const go = useGo(), s = n.s, [cal, setCal] = useState(''), [only, setOnly] = usePref('reports.visits.only', ''), [show, setShow] = usePref('reports.visits.charts', true), [by, setBy] = usePref('reports.visits.by', 'time'), [kind, setKind] = useState('Funnel'), c = useColumns('visits', VISIT_COLS, VISIT_USUAL);
   const all = useMemo(() => visitRows(s, by === 'time' ? n.apps : s.appointments.filter((a) => !a.blocked)).filter((x) => by === 'time' || n.inside(x.made)), [s, n, by]), here = all.filter((x) => !cal || x.a.calendarId === cal), rows = here.filter((x) => isState(x, only)).sort((x, y) => y.a.startTime.localeCompare(x.a.startTime));
-  const k = (w: string) => here.filter((x) => isState(x, w)).length, came = k('came'), not = k('not'), moved = k('moved'), held = here.filter((x) => isState(x, 'moved') && x.a.status === 'showed').length, week = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((label, i) => ({ label, n: here.filter((x) => new Date(x.a.startTime).getDay() === i).length }));
+  const k = (w: string) => here.filter((x) => isState(x, w)).length, is = (w: string) => here.filter((x) => x.a.status === w).length, came = is('showed'), open = is('confirmed') + is('unconfirmed');
+  const ring = (f: (x: VisitRow) => string) => [...here.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map<string, number>())].filter(([w]) => w).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, q], i) => ({ label, n: q, color: RING[i] }));
+  const BOX: [string, number, State | ''][] = [['Booked', here.length, ''], ['Active', open, ''], ['Cancelled', is('cancelled'), 'cancelled'], ['Pending', is('unconfirmed'), ''], ['Completed', came, 'came'], ['No-show', is('no_show'), 'not'], ['Invalid', 0, ''], ['Rescheduled', k('moved'), 'moved']];
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2"><select aria-label="Select calendar" value={cal} onChange={(e) => setCal(e.target.value)} className={cx(INPUT, '!w-auto')}><option value="">All calendars</option>{s.calendars.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><select aria-label="Which date counts" value={by} onChange={(e) => setBy(e.target.value)} className={cx(INPUT, '!w-auto')}><option value="time">Requested time</option><option value="made">Date added</option></select><span className="flex-1" /><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}><BarChart3 size={15} />Dashboard insights</Button>{c.button}</div>
-      <Chips<State> label="All status" on={only as State | ''} set={setOnly} list={STATES.map(([a, w]) => [a, w, k(a)] as const)} />
-      <div data-tour="reporting.kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Appointments" value={here.length} /><Stat label="Came" value={came + not ? `${Math.round((came / (came + not)) * 100)}%` : '0%'} small={`${not} didn't`} /><Stat label="Cancelled" value={k('cancelled')} /><Stat label="Rescheduled" value={moved} small={moved ? `${held} of them came in the end` : undefined} /></div>
-      {show && <div className="grid gap-5 lg:grid-cols-2"><Box title="Funnel"><Lines color="#155eef" data={[{ key: 'all', label: 'Booked', n: here.length }, { key: 'ok', label: 'Confirmed', n: here.filter((x) => x.a.status !== 'unconfirmed' && x.a.status !== 'cancelled').length }, { key: 'came', label: 'Came', n: came }, { key: 'paid', label: 'Paid after', n: here.filter((x) => x.outcome === 'Came, and paid').length }]} /></Box><Box title="By calendar"><Lines data={s.calendars.map((x) => ({ key: x.id, label: x.name, n: here.filter((q) => q.a.calendarId === x.id).length })).filter((x) => x.n)} /></Box><Box title="Which day"><Bars data={week} /></Box><Box title="Who made it"><Lines color="#6938ef" data={[...here.reduce((m, x) => m.set(x.by, (m.get(x.by) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w, q]) => ({ key: w, label: w, n: q }))} /></Box></div>}
-      <div data-tour="reporting.visits"><Table rows={rows} step={12} onRow={(x) => go('/calendars', ['appointment', x.id])} cols={c.cols} empty="No appointment like that in this time." /></div>{c.layer}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">{range}<span className="flex-1" /><select aria-label="Select calendar" value={cal} onChange={(e) => setCal(e.target.value)} className={cx(INPUT, '!w-[148px]')}><option value="">All calendars</option>{s.calendars.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><select aria-label="Which date counts" value={by} onChange={(e) => setBy(e.target.value)} className={cx(INPUT, '!w-[148px]')}><option value="time">Requested time</option><option value="made">Date added</option></select><button type="button" aria-label="Dashboard insights" title="Dashboard insights" aria-pressed={show} className={ICON} onClick={() => setShow(!show)}><PanelsTopLeft size={17} /></button></div>
+      <div data-tour="reporting.kpis" className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-8">{BOX.map(([w, v, f]) => <button key={w} type="button" aria-pressed={!!f && only === f} disabled={!f} onClick={() => setOnly(only === f ? '' : f)} className={cx('rounded-lg border bg-surface text-left shadow-card', !!f && only === f ? 'border-brand ring-1 ring-brand' : 'border-line')}><span className="block border-b border-line px-4 py-2.5 text-13 font-medium text-ink">{w}</span><span className="block py-4 text-center text-[34px] font-semibold leading-10 text-ink">{v}</span></button>)}</div>
+      {show && <div className="grid gap-5 lg:grid-cols-2"><Box title="Channel"><Ring word="" data={ring((x) => x.source === 'Booking page' ? 'Booking page' : x.mode)} /></Box><Box title="Source" right={<select aria-label="Source" value={kind} onChange={(e) => setKind(e.target.value)} className={cx(INPUT, '!w-[148px]')}><option>Funnel</option><option>Created by</option><option>Where from</option></select>}>{kind === 'Funnel' ? <Lines color="#53b1fd" data={[{ key: 'all', label: 'Booked', n: here.length }, { key: 'ok', label: 'Confirmed', n: here.filter((x) => x.a.status !== 'unconfirmed' && x.a.status !== 'cancelled').length }, { key: 'came', label: 'Completed', n: came }, { key: 'paid', label: 'Paid after', n: here.filter((x) => x.outcome === 'Came, and paid').length }]} /> : <Lines color="#53b1fd" data={ring((x) => (kind === 'Created by' ? x.by : x.source)).map((x) => ({ key: x.label, label: x.label, n: x.n }))} />}</Box><Box title="Outcomes"><Ring word="" data={ring((x) => x.outcome)} /></Box><Box title="Top 5 most booked calendars"><Lines data={s.calendars.map((x) => ({ key: x.id, label: x.name, n: here.filter((q) => q.a.calendarId === x.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 5)} /></Box></div>}
+      <Box data-tour="reporting.visits" title={`List of appointments (${rows.length})`} right={<span className="flex items-center gap-2">{!!only && <Chips<State> label="All status" on={only as State | ''} set={setOnly} list={STATES.filter(([a]) => a === only).map(([a, w]) => [a, w, k(a)] as const)} />}{c.icon}<button type="button" aria-label="Download list of appointments" title="Download list of appointments" data-tour="reporting.export" onClick={down} className={ICON}><Download size={16} /></button></span>}><div className="p-4"><Table rows={rows} step={10} onRow={(x) => go('/calendars', ['appointment', x.id])} cols={c.cols} empty="No appointment like that in this time." /></div></Box>{c.layer}
     </div>
   );
 }

@@ -61,7 +61,7 @@ CALENDAR: Digging
 CALENDAR: Walk the lot
 CALENDAR: Trucks
 CHAT: whatsapp | We found a pipe that isn't on any plan | Nobody touches it. I'm there in 20 minutes | We're all standing around it like at a show
-CHAT: sms | Can you start tomorrow? | The pipes have to be marked first, that's three days. Monday at 7 | Monday at 7. I'll make coffee
+CHAT: sms | Can you start tomorrow? | The pipes have to be marked first, that's three days. I write you the day today | Good. I'll make coffee
 CHAT: email | I need prices for four lots in a row | $14,500 each, and $1,000 less if we do all four at once | Then all four
 CHAT: whatsapp | Where does all the dirt go? | $450 a load, away. Or we leave you two loads for the garden | Two loads for my wife please
 CHAT: sms | The truck is blocking the school bus

@@ -1,0 +1,7 @@
+/* What the ideas have together (shared.tsx): the space, and where the ball stands. Everything else is each idea's own, with its own beginning of the names (l2-, l3-, l4-). */
+.sp{pointer-events:none;font-family:var(--k-big);letter-spacing:-.02em}.sp :is(button,a,input,textarea,[role=button],[data-press]){pointer-events:auto}
+.sp button{margin:0;border:0;padding:0;background:none;font:inherit;letter-spacing:inherit;color:inherit}
+.sp-in{position:absolute;left:0;top:0;width:1080px;height:100%}
+html.kl-frame.kl-sys.sp-ball:not(.kl-wide):not(.fr-signs){--fr-ball-y:var(--sp-y);--fr-ball-z:calc(var(--sp-z)*1);--lo-at:var(--sp-x)}
+html.kl-frame.kl-sys.sp-none #kl-ai{opacity:0!important}html.kl-frame.kl-sys.sp-none #kl-ai .orb{pointer-events:none!important}
+.sp-stand{position:absolute;inset:0;display:grid;place-items:center;font-size:60px;font-weight:700;letter-spacing:-.03em;color:#62748e}
