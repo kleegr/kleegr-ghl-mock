@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Copy, ExternalLink, MessageCircle, Plus, Send, ShoppingCart, Sparkles, X } from 'lucide-react';
 import type { FormDef, ID, SitePage } from '@/types';
 import { useStore } from '@/store/useStore';
-import { nowIso } from '@/store/base';
+import { isMade, nowIso } from '@/store/base';
 import { roll } from '@/data/rand';
 import { startOfDay } from '@/data/hours';
 import { usePagePath } from '@/components/shell/useShell';
@@ -72,7 +72,7 @@ function Funnels({ open }: { open: (id: ID) => void }) {
 
 function Store() {
   const off = usePhonesOff(), all = useStore((s) => s.products), account = useStore((s) => s.account), shop = useStore((s) => s.shop), { setShop, addInvoice, sendInvoice } = useStore.getState(), go = useGo(), [see, setSee] = useState(false), [cart, setCart] = useState<Record<ID, number>>({}), [name, setName] = useState(''), [done, setDone] = useState<ID | null>(null);
-  const goods = all.filter((p) => p.kind === 'product'), l = goods.length > 2 ? goods : [...goods, ...all.filter((p) => p.kind !== 'product' && p.price > 0).slice(0, 6 - goods.length)], shown = l.filter((p) => !shop.hidden.includes(p.id)), picked = shown.filter((p) => cart[p.id]), sum = picked.reduce((a, p) => a + p.price * cart[p.id], 0), on = onColor(account.color);
+  const goods = all.filter((p) => p.kind === 'product'), l = shop.show ? all.filter((p) => shop.show!.includes(p.id) || (p.kind === 'product' && isMade(p.id))) : goods.length > 2 ? goods : [...goods, ...all.filter((p) => p.kind !== 'product' && p.price > 0 && p.price < 500).slice(0, 6 - goods.length)], shown = l.filter((p) => !shop.hidden.includes(p.id)), picked = shown.filter((p) => cart[p.id]), sum = picked.reduce((a, p) => a + p.price * cart[p.id], 0), on = onColor(account.color);
   const order = () => { if (!name.trim() || !picked.length) return; const c = guest(name), v = addInvoice({ contactId: c.id, name: 'Order from the shop', items: picked.map((p) => ({ name: p.name, unitPrice: p.price, qty: cart[p.id] })) }); sendInvoice(v.id, { words: `Thank you for your order, ${c.firstName}! Here's the bill to pay.` }); setDone(v.id); setCart({}); };
   if (see) return (
     <div data-tour="shop.page"><div className="mb-4 flex items-center gap-2"><Button variant="secondary" size="sm" onClick={() => { setSee(false); setDone(null); }}><X size={14} />Close the shop</Button><span className="text-13 text-ink-gray">{account.website}/shop, the way a customer sees it</span></div>

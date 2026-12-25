@@ -4,6 +4,7 @@
  */
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { firstWords } from './first-words';
 
 export type Manner = 'short' | 'warm' | 'careful' | 'busy' | 'formal';
 export interface Person {
@@ -22,7 +23,7 @@ export interface Person {
 
 const WOMEN = new Set('malky angela chany esty leah linda gitty faigy maria sarah miriam nancy rachel diane rivky shaindy blimi toby hindy raizy chaya perl yides goldy ruchy susan karen patricia lisa donna carol teresa ana rosa elena'.split(' '));
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) % 100; };
-export const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+export const low = (s: string) => (/^([A-Z][a-z]|A )/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const MANNERS: Manner[] = ['warm', 'short', 'careful', 'warm', 'busy', 'short', 'formal', 'careful'];
 const a = (s: string) => (/^(a|an|the|my|our|two|three|some|\d)\b/i.test(s) || /(s|ing|work|service|cleaning)$/i.test(s.split(/[,(]/)[0].trim()) ? s : `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`);
 
@@ -30,8 +31,8 @@ const a = (s: string) => (/^(a|an|the|my|our|two|three|some|\d)\b/i.test(s) || /
 export interface PlanPerson { wants?: string; asks?: string; manner?: Manner; knows?: { about: string; says: string }[] }
 
 export function personOf(c: Contact): Person {
-  const s = useStore.getState(), i = s.contacts.findIndex((x) => x.id === c.id), n = hash(c.id + c.firstName), own = (s.plan as { people?: PlanPerson[] }).people, told = own?.length && !/_new_|\d{12}/.test(c.id) ? own[Math.max(0, i) % own.length] : undefined;
-  const deal = s.opportunities.find((o) => o.contactId === c.id && o.status === 'open')?.name.split(', ').slice(1).join(', '), service = s.products.filter((p) => p.kind === 'service')[n % Math.max(1, s.products.filter((p) => p.kind === 'service').length)]?.name ?? s.account.work.one, thing = told?.wants ?? low(deal || service), manner = told?.manner ?? MANNERS[(n + Math.max(0, i)) % MANNERS.length];
+  const s = useStore.getState(), i = s.contacts.findIndex((x) => x.id === c.id), n = hash(c.id + c.firstName), own = (s.plan as { people?: PlanPerson[] }).people, deal = s.opportunities.find((o) => o.contactId === c.id && o.status === 'open')?.name.split(', ').slice(1).join(', '), told: PlanPerson | undefined = own?.length && !/_new_|\d{12}/.test(c.id) ? own[Math.max(0, i) % own.length] : deal ? undefined : firstWords(c, s.plan.kit, n);
+  const service = s.products.filter((p) => p.kind === 'service')[n % Math.max(1, s.products.filter((p) => p.kind === 'service').length)]?.name ?? s.account.work.one, thing = told?.wants ?? low(deal || service), manner = told?.manner ?? MANNERS[(n + Math.max(0, i)) % MANNERS.length];
   return {
     id: c.id, first: c.firstName || c.lastName, last: c.lastName, name: `${c.firstName} ${c.lastName}`.trim(), manner, wants: told?.wants ?? a(thing), n,
     asks: told?.asks ?? { warm: `Hi! I need ${a(thing)}. When could somebody help me?`, short: `need ${thing}, when can you do it`, careful: `Hi, I'm asking about ${a(thing)}. How does it work, and how much is it about?`, busy: `${thing[0].toUpperCase() + thing.slice(1)}. This week if you can.`, formal: `Good day. I would like ${a(thing)}. Please let me know when that is possible.` }[manner],

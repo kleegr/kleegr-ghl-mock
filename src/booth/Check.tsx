@@ -4,6 +4,8 @@ import { Check as Tick, X } from 'lucide-react';
 import logo from '@/assets/kleegr-logo.svg';
 import { Ear, isHand } from '@/assistant/ear';
 import { noFrame } from '@/frame/parts';
+import { sendCalls, takeOff, waiting } from '@/modules/close/later';
+import { phoneLook } from '@/modules/close/state';
 import { cx } from '@/utils';
 import { byFinger, setBooth, setMouse, useBooth } from './flag';
 import { goFull } from './full';
@@ -20,17 +22,24 @@ function Row({ name, now, say, runs, children }: { name: string; now: Mark; /** 
 /** Five circles, in the corners and in the middle. */
 const SPOTS = [['4%', '3%', '0,0'], ['96%', '3%', '-100%,0'], ['50%', '50%', '-50%,-50%'], ['4%', '97%', '0,-100%'], ['96%', '97%', '-100%,-100%']];
 function Touch({ over }: { over: (r: Mark) => void }) {
-  const [hit, setHit] = useState<number[]>([]), [wide, setWide] = useState<{ x: number; y: number } | null>(null), [mouse, setMouseSeen] = useState(false), n = navigator.maxTouchPoints || 0;
-  const say = (how: string): Result => ({ good: true, say: `All five were hit${how}.` });
-  const press = (i: number, e: React.PointerEvent) => { setWide(null); if (e.pointerType === 'mouse' && !useBooth.getState().mouse) { setMouseSeen(true); return; } if (!byFinger(e.nativeEvent)) return; const l = [...new Set([...hit, i])]; setHit(l); if (l.length === 5) over(say(n > 1 ? `, ${n} fingers at once are possible` : '')); };
+  const [hit, setHit] = useState<number[]>([]), [wide, setWide] = useState<{ x: number; y: number } | null>(null), [mouse, setMouseSeen] = useState<number | null>(null), like = useBooth((s) => s.mouse), n = navigator.maxTouchPoints || 0;
+  const add = (i: number) => { const l = [...new Set([...hit, i])]; setHit(l); if (l.length === 5) over({ good: true, say: like ? 'All five were hit. This screen passes the finger on like a mouse, that\'s fine.' : `All five were hit${n > 1 ? `, ${n} fingers at once are possible` : ''}.` }); };
+  const press = (i: number, e: React.PointerEvent) => { setWide(null); if (e.pointerType === 'mouse' && !useBooth.getState().mouse) { setMouseSeen(i); return; } if (byFinger(e.nativeEvent)) add(i); };
   return (
     <div className="ck-touch" onPointerDown={(e) => { if (e.target === e.currentTarget && byFinger(e.nativeEvent)) setWide({ x: e.clientX, y: e.clientY }); }}>
       {SPOTS.map(([x, y, by], i) => <button key={i} type="button" aria-label={`Circle ${i + 1}`} data-hit={hit.includes(i) || undefined} style={{ left: x, top: y, transform: `translate(${by})` }} onPointerDown={(e) => press(i, e)}>{hit.includes(i) && <Tick strokeWidth={3} />}</button>)}
       {wide && <i style={{ left: wide.x, top: wide.y }} />}
-      <div><p>{mouse ? 'That came from a mouse. Was it your finger?' : wide ? 'You touched where the dot is. If your finger was on a circle, the touch is off.' : `Press all five circles with your finger. ${hit.length} of 5`}</p><span>
-        {mouse && <B main on={() => { setMouse(true); over({ good: true, say: 'The finger works. This screen passes it on like a mouse, that\'s fine.' }); }}>It was my finger</B>}
-        <B on={() => over(mouse ? { good: false, say: 'There\'s only a mouse here, no touch. Is the thin cable (USB) from the screen in the computer? Pull it out and put it in again.' } : wide ? { good: false, say: 'The touch lands beside the finger. In Windows, search for "Calibrate the screen for pen or touch", press Setup and touch where it says.' } : { good: false, say: n ? 'Not all circles were hit. Try it once more.' : 'This computer sees no touch screen. Is the thin cable (USB) from the screen in the computer?' })}>{mouse ? 'No, a mouse' : 'It doesn\'t work'}</B></span></div>
+      <div><p>{mouse !== null ? 'That came from a mouse. Was it your finger?' : wide ? 'You touched where the dot is. If your finger was on a circle, the touch is off.' : `Press all five circles with your finger. ${hit.length} of 5`}</p><span>
+        {mouse !== null && <B main on={() => { setMouse(true); add(mouse); setMouseSeen(null); }}>It was my finger</B>}
+        <B on={() => over(mouse !== null ? { good: false, say: 'There\'s only a mouse here, no touch. Is the thin cable (USB) from the screen in the computer? Pull it out and put it in again.' } : wide ? { good: false, say: 'The touch lands beside the finger. In Windows, search for "Calibrate the screen for pen or touch", press Setup and touch where it says.' } : { good: false, say: n ? 'Not all circles were hit. Try it once more.' : 'This computer sees no touch screen. Is the thin cable (USB) from the screen in the computer?' })}>{mouse !== null ? 'No, a mouse' : 'It doesn\'t work'}</B></span></div>
     </div>);
+}
+
+/** Who left his number while Kleegr couldn't be reached. It goes out by itself; until then nobody gets lost. Only there when somebody waits. */
+function Calls() {
+  const [l, setL] = useState(waiting), [open, setOpen] = useState(false); useEffect(() => { const f = () => setL(waiting()); addEventListener('kl-calls', f); return () => removeEventListener('kl-calls', f); }, []);
+  if (!l.length) return null; const one = l.length === 1;
+  return <Row name="People to call" now={{ good: false, say: '' }} say={`${l.length} ${one ? 'person' : 'people'} left a number while Kleegr couldn't be reached. It goes out by itself as soon as it can.`}><B on={() => setOpen(!open)}>{open ? 'Hide' : one ? 'Show who' : 'Show them'}</B><B on={() => void sendCalls()}>Send now</B>{open && <span className="ck-mics">{l.map((x) => <span key={x.id} className="ck-one"><b>{x.name}</b> {phoneLook(x.phone)}{x.trade ? `, ${x.trade}` : ''}<button type="button" className="ck-b" onClick={() => takeOff(x.id)}>Called, take off</button></span>)}</span>}</Row>;
 }
 
 export function Check({ home, into }: { /** the address of the demo itself */ home: () => void; into: () => void }) {
@@ -62,9 +71,9 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
       <header><img src={logo} alt="Kleegr" /><div><h1>Before the show</h1><p>{left ? `Press each row until all are green. ${left} to go.` : 'All green. Start the show.'}</p></div></header>
       <ol>
         <Row name="Touch" now={touch} say={touch ? undefined : 'Press five circles with your finger.'}><B on={() => setTouching(true)}>{touch ? 'Again' : 'Try it'}</B></Row>
-        <Row name="Sound" now={sound} runs={!!plays} say={plays === 'plays' ? 'Three notes, going up...' : plays === 'asks' ? 'Did you hear it?' : sound ? undefined : 'Three notes come out of the screen.'}>{plays === 'asks' ? <><B main on={() => { setPlays(''); setSound({ good: true, say: 'The sound works.' }); }}>Yes</B><B on={() => { setPlays(''); setSound({ good: false, say: 'Press the loudspeaker at the bottom right in Windows: pick the screen and turn it up. Then try again.' }); }}>No</B></> : <B off={plays === 'plays'} on={() => void play()}>{sound ? 'Again' : 'Try it'}</B>}</Row>
+        <Row name="Sound" now={sound} runs={!!plays} say={plays === 'plays' ? 'Three notes, going up...' : plays === 'asks' ? 'Did you hear it?' : sound ? undefined : 'Three notes come out of the screen.'}>{plays === 'asks' ? <><B on={() => { setPlays(''); setSound({ good: false, say: 'Press the loudspeaker at the bottom right in Windows: pick the screen and turn it up. Then try again.' }); }}>No</B><B main on={() => { setPlays(''); setSound({ good: true, say: 'The sound works.' }); }}>Yes</B></> : <B off={plays === 'plays'} on={() => void play()}>{sound ? 'Again' : 'Try it'}</B>}</Row>
         <Row name="Microphone" now={mic} runs={!!step} say={step === 'opens' ? 'If the browser asks, press Allow.' : step === 'hears' ? 'Say something now, for three seconds.' : step === 'repeats' ? 'Now you hear yourself.' : step === 'asks' ? 'Did you hear yourself?' : mic ? undefined : 'You talk for three seconds, then you hear yourself.'}>
-          {step === 'asks' ? <><B main on={() => { setStep(''); setMic({ good: true, say: `It hears you, with "${using}".` }); }}>Yes</B><B on={() => { setStep(''); setMic({ good: false, say: 'Pick another microphone below, or turn it up in Windows: Settings, System, Sound.' }); }}>No</B></> : <B off={!!step} on={() => void listen()}>{mic ? 'Again' : 'Try it'}</B>}
+          {step === 'asks' ? <><B on={() => { setStep(''); setMic({ good: false, say: 'Pick another microphone below, or turn it up in Windows: Settings, System, Sound.' }); }}>No</B><B main on={() => { setStep(''); setMic({ good: true, say: `It hears you, with "${using}".` }); }}>Yes</B></> : <B off={!!step} on={() => void listen()}>{mic ? 'Again' : 'Try it'}</B>}
           {step === 'hears' && <span className="ck-bar"><i ref={bar} /></span>}
           {!step && mics.length > 1 && <span className="ck-mics">{mics.map((d) => <button key={d.id} type="button" className="ck-b" aria-pressed={d.label === using} onClick={() => void take(d)}>{d.label}</button>)}</span>}
         </Row>
@@ -72,6 +81,7 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
         <Row name="Picture" now={pic}><B on={() => setPic(picture())}>Again</B></Row>
         <Row name="Saved for no internet" now={keptSays(kept)}>{kept.newer && <B on={takeNew}>Take the newer one</B>}{(kept.stuck || (kept.all > 0 && kept.have < kept.all)) && <B on={fill}>Again</B>}</Row>
         <Row name="Browser" now={thisBrowser()} />
+        <Calls />
         <Row name="The assistant" now={may} runs={looks} say={looks ? 'Asking...' : undefined}><B off={looks} on={() => void ask()}>Again</B></Row>
       </ol>
       <footer><B main on={() => void start()}>Start the show</B><p>It goes full screen and plays by itself. To come back here: hold the Kleegr logo on top for 5 seconds.</p></footer>

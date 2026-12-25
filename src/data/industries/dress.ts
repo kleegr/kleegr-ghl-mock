@@ -155,7 +155,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     if (short.length > 2 && new Date(now).getDay() !== 6) [...goesOut].forEach((who, w) => {
       const now0 = minuteOf(now), late = now0 > 900; if (late && w > 1 && now0 > 1050) return; // in the evening two of them are still out
       for (let m = late ? Math.floor((now0 - 330) / 15) * 15 + w * 30 : 480 + w * 30, left = late ? 4 : 3; m < last && left && known.length;) {
-        const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > last + 30 || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
+        const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > (last === 780 ? 780 : last + 30) || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
         const c = known.shift()!, j = add(p.name.split(',')[0], c, weekday(now - DAY - (turn % 3) * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }]); jobOf.set(j.id, c); turn++; left--; m += len + 45;
       }
     });
@@ -182,7 +182,10 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const up = d.forms.find((f) => f.id === 'form_2'); // the sign-up page stands in every trade
   if (up) forms.unshift({ ...up, rows: k.signed.map(([who, ago, picked], r) => ({ id: `fu_${r + 1}`, at: iso(back(ago, r)), contactId: id(who), values: { [up.fields[0].id]: whole(who), [up.fields[1].id]: C(who).phone, [up.fields[2].id]: picked } })) });
   const pages: SitePage[] = d.pages.map((p, i) => (i ? p : { ...p, blocks: [{ id: 'pb_1', kind: 'top', title: k.page.title, text: k.page.text, button: k.page.button }, { id: 'pb_2', kind: 'services', title: k.page.what }, { id: 'pb_3', kind: 'reviews', title: 'What people say' }, { id: 'pb_4', kind: 'form', title: k.page.form, formId: forms.find((f) => f.name === k.page.form)?.id ?? forms[0]?.id }, { id: 'pb_5', kind: 'hours', title: "When we're open" }, { id: 'pb_6', kind: 'foot' }] }));
-  const campaigns: Campaign[] = k.campaigns.map((x, i) => {
+  /** One email and one text went out in every trade, so nobody opens the numbers and reads 0. */
+  const own = plan.office, town = (x: string) => x.replace(/\{town\}/g, d.account.town), went = (how: 'sms' | 'email') => k.campaigns.some((x) => x.how === how && x.status === 'sent');
+  const mailed: typeof k.campaigns = !own ? [] : [...(went('email') ? [] : [{ how: 'email' as const, name: town(own.blog[0][0]), status: 'sent' as const, to: 'Everybody', day: -12, subject: town(own.blog[0][0]), words: `Hi {first},\n\n${town(own.blog[0][1])}\n\n${d.account.name}` }]), ...(went('sms') ? [] : [{ how: 'sms' as const, name: town(own.posts[0]).split(/[:.?!]/)[0], status: 'sent' as const, to: 'Everybody', day: -9, words: `Hi {first}! ${town(own.posts[0])} ${d.account.name}` }])];
+  const campaigns: Campaign[] = [...k.campaigns, ...mailed].map((x, i) => {
     const to = contacts.filter((c) => !c.dnd && (x.to === 'Everybody' || c.tags.includes(x.to.toLowerCase()))).length, sent = x.status === 'sent', on = x.day < 0 ? back(-x.day, i + 1) : at(startOfDay(weekday(day(x.day))), 600);
     return { id: `cmp_${i + 1}`, type: x.how, name: x.name, status: x.status, audience: x.to === 'Everybody' ? 'Everybody' : `Tag: ${x.to.toLowerCase()}`, audienceSize: to, ...(sent ? { sentAt: iso(on) } : x.status === 'scheduled' ? { sendAt: iso(on) } : {}), metrics: !sent ? {} : x.how === 'email' ? { delivered: to, openRate: 0.5 + (i % 3) * 0.08, clickRate: 0.12, bounceRate: 0 } : { delivered: to, replyRate: 0.2 + (i % 3) * 0.1, optOutRate: 0 }, content: { subject: x.subject, body: x.words } } as Campaign;
   });
@@ -211,7 +214,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     miss && { type: 'missed_call' as const, title: 'Missed call', body: `${say(miss.contactId)} called. The text went out by itself.`, createdAt: miss.createdAt, read: false, link: '/conversations' },
     row && { type: 'new_lead' as const, title: 'New from the website', body: `${say(row.contactId)} sent in "${forms[0].name}".`, createdAt: row.at, read: false, link: '/contacts' },
     got && { type: 'payment' as const, title: 'Payment came in', body: `${say(got.contactId)} paid ${usd(got.total)}.`, createdAt: got.paidAt!, read: true, link: '/payments' },
-    late && { type: 'payment' as const, title: 'A bill is late', body: `${say(late.contactId)}, ${usd(late.total)}.`, createdAt: iso(back(1, 3)), read: true, link: '/payments' },
+    late && { type: 'payment' as const, title: 'An invoice is late', body: `${say(late.contactId)}, ${usd(late.total)}.`, createdAt: iso(back(1, 3)), read: true, link: '/payments' },
     wrote && { type: 'ticket' as const, title: 'Waits for an answer', body: `${say(wrote.contactId)} wrote.`, createdAt: wrote.lastMessageAt, read: false, link: '/conversations' },
     next && { type: 'appointment' as const, title: 'Coming up', body: `${next.title}, ${say(next.contactId)}.`, createdAt: iso(back(1, 8)), read: true, link: '/calendars' },
   ].flatMap((x, i) => (x ? [{ ...x, id: `n_${i + 1}` }] : [])).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));

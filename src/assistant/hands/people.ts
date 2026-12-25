@@ -1,6 +1,5 @@
 import { askMany, takeOne, useCall, useLive } from '@/people';
 import type { Contact } from '@/types';
-import { watch } from '@/modules/watch';
 import { rows } from '@/modules/special/acts';
 import { useStore } from '@/store/useStore';
 import { crowdAnswers } from '@/store/watch';
@@ -41,7 +40,5 @@ export const commands: Command[] = [
       const n = bare(str(a.who)).toLowerCase(), id = q.ids.find((x) => n && [full(x), full(x).split(' ')[0]].some((y) => y.toLowerCase() === n)) || (/first|yes|any|one/i.test(str(a.who)) ? yes[0] : undefined); if (!id) throw new Problem(yes.length ? `Which one? ${yes.map((x) => full(x).split(' ')[0]).join(' or ')} said yes.` : 'Nobody said yes yet. One moment.');
       useLive.setState({ crowd: q }); takeOne(id); setTimeout(() => { const l = useLive.getState(); if (l.crowd?.taken === id) l.closeCrowd(); }, 4200); const o = q.order && orders().find((x) => x.no === q.order); return { did: `${full(id)} takes it, and the others heard that it's filled${o ? `. ${o.client}, ${o.when}: ${o.has} of ${o.asks}` : ''}` };
     } },
-  { name: 'watch.open', does: 'shows side by side, live, everything that one thing sets off by itself: a text comes in, somebody signs up, a missed call, a yes to a price, a bill that gets paid. When he asks what happens then, or how much runs by itself', needs: { 'start?': 'text, signs up, missed call, yes to a price, or paid', 'who?': 'who does it', 'words?': 'what that person writes' }, screen: '/watch',
-    async run(a) { const w = `${str(a.start)} ${str(a.words)}`.toLowerCase(), kind = /sign|form|website/.test(w) ? 'form.submitted' : /miss|call/.test(w) ? 'call.missed' : /yes|price|estimate|quote/.test(w) && !/text|writ/.test(str(a.start)) ? 'estimate.accepted' : /paid|pay|bill/.test(w) ? 'invoice.paid' : 'message.in', l = await watch.start({ kind, who: str(a.who) || undefined, words: str(a.words) || undefined }); if (!l.length) throw new Problem("Nothing here starts from that yet. We can make a rule for it."); return { did: `${l.length} things happened by themselves in two seconds, side by side on the screen: ${[...new Map(l.map((x) => [x.tile, x])).values()].slice(0, 4).map((x) => x.did.slice(0, 60)).join('; ')}` }; } },
   // customer.be, customer.me, phone.call and calls that come in: src/people/commands.ts
 ];

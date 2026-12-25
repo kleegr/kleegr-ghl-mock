@@ -48,7 +48,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
     <div className="flex h-full min-h-0 flex-col bg-surface" data-tour="lists.page">
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-6 pt-5">
         <h1 className="text-2xl font-semibold text-ink">{list.many}</h1>
-        <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-link">{list.rows.length} {list.rows.length === 1 ? list.one : list.many}</span>
+        <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-link">{list.rows.length} {list.rows.length === 1 ? list.one : list.one === 'Line' ? 'lines' : list.many}</span>
         <div className="ml-auto flex items-center gap-2">
           {own.buttons.length > 0 && <OwnButtons on={`list:${list.id}`} id="" />}
           <Button onClick={() => setOpen('add')} data-tour="lists.add"><Plus size={16} />Add {list.one}</Button>

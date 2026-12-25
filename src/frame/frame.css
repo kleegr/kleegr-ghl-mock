@@ -1,6 +1,6 @@
 /* The tall touchscreen in three parts. Only places and sizes are here: Kleegr's own page keeps its look, it just gets the middle for itself. */
 html.kl-frame{overflow:hidden;background:#fff}
-html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc(var(--fr-x,0px)*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden}
+html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc(var(--fr-x,0px)*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
 html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
 html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
 .fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}

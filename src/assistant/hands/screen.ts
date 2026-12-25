@@ -1,3 +1,4 @@
+import { isFresh } from '@/data/which';
 import type { FocusKind } from '@/types';
 import { opened } from '@/utils/useFocus';
 import { Problem, type Command, type Ctx, type Target } from '../types';
@@ -20,8 +21,8 @@ export const PLACES: [path: string, name: string, words: RegExp][] = [
   ['/marketing/email', 'Email campaigns', /\b(campaigns?|newsletters?|marketing|email blast)\b/],
   ['/marketing/sms', 'Text campaigns', /\b(text (blast|campaign)|sms campaign|mass text)\b/],
   ['/sites', 'Sites', /\b(websites?|sites?|landing pages?|funnels?|forms?)\b/],
-  ['/productivity', 'Productivity', /\b(tasks?|to.?dos?|projects?|productivity)\b/],
-  ['/tickets', 'Tickets', /\b(tickets?|complaints?)\b/],
+  ['/productivity', isFresh() ? 'Tasks' : 'Productivity', /\b(tasks?|to.?dos?|projects?|productivity)\b/],
+  ['/tickets', isFresh() ? 'Help desk' : 'Tickets', /\b(tickets?|complaints?|help desk)\b/],
   ['/phone', 'Phone', /\b(phone|calls?|voicemails?|recordings?)\b/],
   ['/reporting', 'Reporting', /\b(reports?|reporting|numbers|how (did|are) we)\b/],
   ['/documents', 'Documents', /\b(documents?|contracts?|sign(ing|ature)?)\b/],

@@ -10,7 +10,7 @@ import { Box, Dots, Pill, Sure } from './parts';
 import { PaperSheet } from './PaperSheet';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 
-export function copyPaper(d: Paper) { return useStore.getState().addPaper({ contactId: d.contactId, title: d.title, body: d.body, value: d.value }); }
+export function copyPaper(d: Paper) { return useStore.getState().addPaper({ contactId: d.contactId, title: d.title, body: d.body, value: d.value, pieces: d.pieces?.map((x) => ({ ...x, answer: undefined })), more: d.more, order: d.order, pay: d.pay, mail: d.mail, look: d.look, values: d.values }); }
 /** Away from the list, and back to where it was. */
 export const archive = (d: Paper) => useStore.getState().updatePaper(d.id, { status: d.status !== 'archived' ? 'archived' : d.signedAt ? 'completed' : d.sentAt ? 'waiting' : 'draft' });
 export function DeletePaper({ paper, onDone, onNo }: { paper: Paper; onDone: () => void; onNo: () => void }) {

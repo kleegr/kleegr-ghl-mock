@@ -1,8 +1,9 @@
 import { trade } from '@/data/industries/fits';
+import { isFresh } from '@/data/which';
 import {
   Activity, AudioLines, BarChart3, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, WalletCards, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
-  Hammer, HeartPulse, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
+  Hammer, HeartPulse, Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
@@ -108,6 +109,7 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Companies', path: '/contacts?tab=companies', icon: Building2 },
+      ...(isFresh() ? [{ label: 'Tasks', path: '/productivity', icon: ListChecks, tour: 'productivity.nav' }] : []),
       // What only his trade has (lane 7). Its name comes from the trade; it stands in the menu by the pins on top.
       { label: 'Your business', path: '/special', icon: Star, soon: true },
       {
@@ -120,6 +122,7 @@ export const NAV: NavGroup[] = [
       },
       { label: 'Custom Fields', path: '/settings/fields', icon: FormInput },
       { label: 'Custom Values', path: '/settings/values', icon: Braces },
+      ...(isFresh() ? [{ label: 'Help desk', path: '/tickets', icon: Headset, tour: 'nav.tickets' }] : []),
       { label: 'Object Settings', path: '/settings/objects', icon: Boxes },
       { label: 'Onboardings', path: '/onboardings', icon: Briefcase, tour: 'nav.onboardings', soon: true },
     ],
@@ -246,8 +249,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   // Kleegr's own, below a line of their own, as in Kleegr's account.
-  { id: 'tasks', label: 'Tasks / Projects', icon: ListChecks, tour: 'productivity.nav', path: '/productivity', pages: [], own: true },
-  { id: 'tickets', label: 'Tickets', icon: Ticket, tour: 'nav.tickets', path: '/tickets', pages: [], own: true },
+  ...(isFresh() ? [] : [{ id: 'tasks', label: 'Tasks / Projects', icon: ListChecks, tour: 'productivity.nav', path: '/productivity', pages: [], own: true }, { id: 'tickets', label: 'Tickets', icon: Ticket, tour: 'nav.tickets', path: '/tickets', pages: [], own: true }]),
   { id: 'whatsapp-app', label: 'WhatsApp', icon: MessageCircle, tour: 'nav.whatsapp', path: '/whatsapp', pages: [], own: true },
   { id: 'whatsapp', label: 'WhatsApp Status', icon: CircleDashed, tour: 'nav.whatsappStatus', path: '/whatsapp-status', pages: [], own: true },
 ];

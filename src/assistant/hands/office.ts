@@ -1,5 +1,5 @@
 import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
-import { clock, dayName, spoken } from '../time';
+import { clock, dayName, findTime, readTime, spoken } from '../time';
 import { bare, fullName, look } from '../people';
 import { num } from '../num';
 import { same } from '../mind';
@@ -87,13 +87,6 @@ export const commands: Command[] = [
       let id = old?.id; if (old) c.store().sendMessage(old.id, body, { channel: ch }); else id = c.store().startConversation({ contactId: p.id, channel: ch, body }).id;
       await focus(c, 'conversation', id!, { text: fullName(p) }); return { did: `${label[ch]} to ${fullName(p)}: "${body}"`, point: { text: body.slice(0, 60) } };
     } },
-  { name: 'message.comes-in', does: 'a customer writes, so he sees what happens then', needs: { who: 'name', words: 'what the customer writes, short, in the customer\'s own way', 'channel?': 'text, whatsapp, email, website chat' }, screen: '/conversations',
-    async run(a, c) {
-      const p = c.make(str(a.who)), body = str(a.words), old = talkOf(c, p), ch = channel(a.channel, old && old.channel !== 'call' ? old.channel : 'sms'); let id = old?.id;
-      if (old) c.store().appendInboundReply(old.id, body, ch);
-      else { const v = c.store().startConversation({ contactId: p.id, channel: ch, body }); id = v.id; c.patch({ messages: c.store().messages.map((m) => (m.conversationId === v.id ? { ...m, direction: 'inbound', status: undefined } : m)) }); }
-      c.store().setConversationUnread(id!, true); await focus(c, 'conversation', id!, { text: fullName(p) }); return { did: `${fullName(p)} wrote on ${label[ch]}: "${body}"`, point: { text: body.slice(0, 60) } };
-    } },
   { name: 'message.send-waiting', does: 'sends a text that\'s already written and waits for his yes: "send it", "yes, tell the client"', needs: { 'who?': 'to whom, else the newest one that waits' }, screen: '/conversations',
     async run(a, c) { const s = c.store(), of = (m: { conversationId: string }) => s.contacts.find((x) => x.id === s.conversations.find((v) => v.id === m.conversationId)?.contactId), l = s.messages.filter((m) => m.draft).reverse(), w = String(a.who || '').toLowerCase().trim(), m = l.find((x) => { const p = of(x); return p && w && fullName(p).toLowerCase().includes(w); }) ?? l.find((x) => s.crowds[0] && Date.now() - +new Date(s.crowds[0].at) < 6e5 && x.auto && Math.abs(+new Date(x.createdAt) - +new Date(s.crowds[0].at)) < 5000) ?? l[0]; if (!m) throw new Problem('Nothing is waiting to go out.'); const p = of(m), q = s.crowds[0], got = q?.taken && Math.abs(+new Date(m.createdAt) - +new Date(q.at)) < 5000 && s.contacts.find((x) => x.id === q.taken), words = got ? m.body.replace(/\s*We're asking[\s\S]*$/i, ` ${fullName(got)} comes instead, same place, same hour.`) : undefined; s.sendDraft(m.id, words); await focus(c, 'conversation', m.conversationId, { text: m.body.slice(0, 40) }); return { did: `it went to ${p ? fullName(p) : 'the client'}: "${(words || m.body).slice(0, 160)}"`, point: { text: m.body.slice(0, 40) } }; } },
   { name: 'message.waiting', does: 'shows who still waits for an answer', screen: '/conversations', looks: true,
@@ -102,6 +95,8 @@ export const commands: Command[] = [
   // ── calendar ───────────────────────────────────────────
   { name: 'calendar.book', does: 'puts somebody on the calendar. When the time is taken it says so and offers two others', needs: { who: 'name', 'when?': 'in his words: tuesday at ten', 'what?': 'what for, in his words, the way it stands on a calendar: broken spring', 'minutes?': '', 'with?': 'who of his people goes', 'place?': '' }, screen: '/calendars',
     async run(a, c) {
+      const said = findTime(str(a.when), [], amount(a.minutes) || 60).start, there = said && readTime(str(a.when)) !== undefined ? look(str(a.who), c.store().contacts).hit : undefined, has = there && c.store().appointments.find((x) => x.contactId === there.id && x.status !== 'cancelled' && Math.abs(+new Date(x.startTime) - +said!) < 31 * 6e4);
+      if (there && has) { await focus(c, 'appointment', has.id, { text: has.title }); return { did: `${fullName(there)} is in already: ${spoken(new Date(has.startTime))}, ${has.title}`, point: { id: has.id, text: has.title } }; }
       const w = c.when(str(a.when), { minutes: amount(a.minutes) }), p = c.make(str(a.who)), s = c.store(), what = str(a.what), cal = s.calendars.find((x) => what && what.toLowerCase().includes(x.name.toLowerCase())) || s.calendars[0], u = a.with ? worker(c, str(a.with)) : undefined;
       const v = c.store().addAppointment({ calendarId: cal.id, contactId: p.id, title: what || cal.name, startTime: w.start.toISOString(), endTime: w.end.toISOString(), location: str(a.place) || undefined, notes: u ? `With ${u.name}` : undefined });
       await focus(c, 'appointment', v.id, { text: what || cal.name }); return { did: `${fullName(p)}, ${spoken(w.start)}, ${v.title}${u ? ', with ' + u.name : ''}${w.picked ? '. No hour was said, so this is the next open one' : ''}`, point: { id: v.id, text: v.title } };

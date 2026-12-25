@@ -24,7 +24,7 @@ export function AiPanel({ workflow, onClose, onPick }: { workflow: Workflow; onC
     if (!r.hire) return; const u = s.addStaff({ name: r.hire, title: 'Office' }), all = allSteps(useStore.getState().workflows.find((w) => w.id === workflow.id)?.steps), step = all.find((x) => ['notify', 'task', 'assign'].includes(x.kind) && !x.userId); if (step) { s.updateStep(workflow.id, step.id, { userId: u.id, ...(step.kind === 'assign' ? { text: '' } : {}) }); lookAt(step.id); }
     const done = (l: Remark[]) => l.filter((x) => x !== r); if (remarks) usePlay.setState({ remarks: { ...remarks, list: done(remarks.list) } }); setTalk((t) => t.map((x) => ({ ...x, remarks: done(x.remarks) })));
   };
-  const Said = ({ list }: { list: Remark[] }) => <>{list.map((r) => <div key={r.text} className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-[13px] leading-[18px] text-warn"><span className="flex gap-2"><CircleAlert size={15} className="mt-0.5 shrink-0" />{r.text}</span>{r.hire && <Button variant="secondary" size="xs" className="ml-6 mt-2" onClick={() => hire(r)}><UserPlus size={13} />Put {r.hire} on the team</Button>}</div>)}</>;
+  const Said = ({ list }: { list: Remark[] }) => <>{list.map((r) => <div key={r.text} data-said className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-[13px] leading-[18px] text-warn"><span className="flex gap-2"><CircleAlert size={15} className="mt-0.5 shrink-0" />{r.text}</span>{r.hire && <Button variant="secondary" size="xs" className="ml-6 mt-2" onClick={() => hire(r)}><UserPlus size={13} />Put {r.hire} on the team</Button>}</div>)}</>;
   const ideas = empty ? [`When somebody calls and nobody picks up, text them "Sorry we missed you", wait an hour, and if they don't answer tell ${who}`] : ['Not when it\'s family', ...(waits ? ['Make it three days'] : ['Wait 2 days']), `Then tell ${who}`, 'Only in office hours'];
 
   return (
@@ -37,8 +37,8 @@ export function AiPanel({ workflow, onClose, onPick }: { workflow: Workflow; onC
           <div className="flex justify-end"><button type="submit" aria-label="Do it" disabled={!words.trim() || building} className="grid h-8 w-8 place-items-center rounded-full bg-[#7c32f5] text-white disabled:bg-[#d6bbfb]"><ArrowUp size={16} /></button></div>
         </form>
         <div className="mt-2.5 flex flex-wrap gap-1.5">{ideas.map((x) => <button key={x} type="button" disabled={building} onClick={() => void change(x)} className="rounded-full border border-[#e9d7fe] bg-[#faf5ff] px-2.5 py-1 text-left text-[13px] text-ai hover:bg-[#f4ebff]">{x}</button>)}</div>
-        {remarks && <div className="mt-4"><p className="text-[13px] text-ink-gray">You said: {remarks.said}</p><Said list={remarks.list} /></div>}
-        {talk.map((t, i) => <div key={i} className="mt-4"><p className="text-[13px] text-ink-gray">You said: {t.said}</p>{t.did && <p className="mt-1 flex gap-2 text-sm text-ink"><Check size={15} className="mt-0.5 shrink-0 text-good" />{t.did[0].toUpperCase() + t.did.slice(1)}</p>}<Said list={t.remarks} /></div>)}
+        {remarks && <div className="mt-4"><p data-said className="text-[13px] text-ink-gray">You said: {remarks.said}</p><Said list={remarks.list} /></div>}
+        {talk.map((t, i) => <div key={i} className="mt-4"><p data-said className="text-[13px] text-ink-gray">You said: {t.said}</p>{t.did && <p className="mt-1 flex gap-2 text-sm text-ink"><Check size={15} className="mt-0.5 shrink-0 text-good" />{t.did[0].toUpperCase() + t.did.slice(1)}</p>}<Said list={t.remarks} /></div>)}
 
         <h3 className="mt-6 border-t border-line pt-4 text-sm font-semibold text-ink">What it does</h3>
         <p className="mt-2 text-sm text-ink-muted">{workflow.triggers?.length ? `It starts when: ${workflow.triggers.map((t) => t.label).join(', or: ')}.` : 'Nothing starts it yet.'}</p>

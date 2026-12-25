@@ -24,6 +24,7 @@ import { Pic } from './Extras';
 import { Mark } from './Sheet';
 import { SignPad } from './SignPad';
 import { useLive } from '@/people/live';
+import { usePhonesOff } from '@/people/phones';
 
 export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link' | 'cart';
 /** Which of the customer's pages belongs to this record? */
@@ -32,10 +33,10 @@ export function phoneKind(id: ID | undefined): PhoneKind | undefined {
   return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : has(s.checkouts) ? 'cart' : undefined;
 }
 /** The card is made up and already there: nobody types a number of a real one anywhere. */
-const CARD = { last: '4242', until: '08/29' };
+export const CARD = { last: '4242', until: '08/29' };
 
 export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; onClose: () => void }) {
-  const [at, setAt] = useState({ kind, id });
+  const [at, setAt] = useState({ kind, id }), plain = usePhonesOff();   // plain: the page alone, no phone drawn around it
   useEffect(() => setAt({ kind, id }), [kind, id]);
   const account = useStore((s) => s.account), seen = useStore((s) => s.seen), contacts = useStore((s) => s.contacts);
   const record = useStore((s) => (at.kind === 'invoice' ? s.invoices : at.kind === 'estimate' ? s.estimates : at.kind === 'paper' ? s.papers : at.kind === 'cart' ? s.checkouts : []).find((x) => x.id === at.id));
@@ -49,17 +50,17 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
   const who = record ? nameOf(contacts, record.contactId) : '';
   return createPortal(
     <aside role="dialog" aria-label="What the customer sees" data-tour="payments.phone" className="animate-side fixed inset-2 z-40 flex flex-col sm:inset-auto sm:bottom-3 sm:right-3 sm:h-[min(800px,calc(100%-84px))] sm:w-[372px]">
-      <div className="mb-2 flex items-center justify-between gap-2 self-stretch rounded-full border border-line bg-surface py-1 pl-4 pr-1 shadow-pop">
+      <div className={cx('flex items-center justify-between gap-2 self-stretch border border-line bg-surface py-1 pl-4 pr-1', plain ? 'rounded-t-xl' : 'mb-2 rounded-full shadow-pop')}>
         <p className="min-w-0 truncate text-sm font-medium text-ink-strong">{who ? `What ${who} sees` : 'What the customer sees'}</p>
-        <button type="button" onClick={onClose} aria-label="Close the customer's phone" data-tour="payments.phoneClose" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-gray hover:bg-surface-sunken hover:text-ink"><X size={18} /></button>
+        <button type="button" onClick={onClose} aria-label="Close what the customer sees" data-tour="payments.phoneClose" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-gray hover:bg-surface-sunken hover:text-ink"><X size={18} /></button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col rounded-[44px] bg-[#101828] p-[9px] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)]">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[36px] bg-surface">
-          <div className="relative flex h-10 shrink-0 items-center justify-between px-6 text-xs font-semibold text-ink"><span>{new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, '')}</span><span className="absolute left-1/2 top-2 h-6 w-24 -translate-x-1/2 rounded-full bg-[#101828]" /><span className="flex items-center gap-1"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></span></div>
+      <div className={cx('flex min-h-0 flex-1 flex-col', plain ? 'rounded-b-xl border border-t-0 border-line bg-surface shadow-pop' : 'rounded-[44px] bg-[#101828] p-[9px] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)]')}>
+        <div className={cx('flex min-h-0 flex-1 flex-col overflow-hidden bg-surface', plain ? 'rounded-b-xl pt-3' : 'rounded-[36px]')}>
+          {!plain && <div className="relative flex h-10 shrink-0 items-center justify-between px-6 text-xs font-semibold text-ink"><span>{new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, '')}</span><span className="absolute left-1/2 top-2 h-6 w-24 -translate-x-1/2 rounded-full bg-[#101828]" /><span className="flex items-center gap-1"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></span></div>}
           <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `buy/${slug(thing)}` : at.kind === 'cart' ? 'checkout' : at.kind}</span></div>
           {at.kind === 'invoice' && <PayPage key={at.id} id={at.id} />}
           {at.kind === 'estimate' && <AnswerPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
-          {at.kind === 'paper' && <SignPage key={at.id} id={at.id} />}
+          {at.kind === 'paper' && <SignPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
           {at.kind === 'link' && <BuyPage key={at.id} id={at.id} />}
           {at.kind === 'cart' && <CartPage key={at.id} id={at.id} />}
         </div>
@@ -138,14 +139,15 @@ function AnswerPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) 
   );
 }
 
-function SignPage({ id }: { id: ID }) {
-  const d = useStore((s) => s.papers.find((x) => x.id === id)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), sign = useStore((s) => s.signPaper), toast = useStore((s) => s.pushToast), [path, setPath] = useState('');
+function SignPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) {
+  const d = useStore((s) => s.papers.find((x) => x.id === id)), bill = useStore((s) => s.invoices.find((x) => x.id === d?.invoiceId)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), sign = useStore((s) => s.signPaper), toast = useStore((s) => s.pushToast), [path, setPath] = useState(''), [answers, setAnswers] = useState<Record<ID, string>>({}), [round, setRound] = useState(0);
   if (!d) return <Page><Result good={false} title="This paper isn't there any more" line="Ask the office for a new one." /></Page>;
-  const name = nameOf(contacts, d.contactId), open = d.status === 'waiting';
+  const next = [d.contactId, ...(d.more ?? [])].find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, name = nameOf(contacts, next), open = d.status === 'waiting', miss = d.pieces?.find((p) => p.must && ['field', 'check', 'initials', 'card'].includes(p.kind) && !answers[p.id] && !p.answer);
   return (
-    <Page foot={open ? <Press tour="payments.phoneSign" off={!path} onPress={() => { sign(d.id, { signature: path, name }); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? undefined : <NotYet what="paper" />}>
+    <Page foot={open ? <Press tour="payments.phoneSign" off={!path || !!miss} onPress={() => { sign(d.id, { signature: path, name, answers }); setPath(''); setRound(round + 1); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? (bill && bill.status !== 'paid' ? <Press tour="payments.phoneBill" onPress={() => toInvoice(bill.id)}>{d.pay?.now ? `Pay ${cash(bill.total)}` : 'See the invoice'}</Press> : undefined) : <NotYet what="paper" />}>
       {d.signedAt && <div className="mb-4 flex items-center gap-2 rounded-xl bg-good-soft px-4 py-3 text-sm font-medium text-good" data-tour="payments.phoneResult"><CheckCircle2 size={18} />Signed. A copy stays here for you.</div>}
-      <PaperSheet small account={account} paper={d} customer={name} sign={open ? <SignPad onChange={setPath} /> : undefined} />
+      {open && !!d.signs?.length && <p className="mb-4 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-link">{d.signs.map((x) => x.name).join(', ')} signed. Now {name}.</p>}
+      <PaperSheet small account={account} paper={d} customer={name} sign={open ? <SignPad key={round} onChange={setPath} /> : undefined} given={{ answers, put: (k, v) => setAnswers((x) => ({ ...x, [k]: v })), name }} />
     </Page>
   );
 }

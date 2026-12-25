@@ -3,6 +3,7 @@
  * customers, chats, deals, calendar, jobs, bills, rules, reviews, the AI's knowledge.
  * Change the plan and the whole account is another business, with nothing left of the one before.
  */
+import { HOME_WORDS, type OfficeWords } from './industries/office-words';
 import type { Channel, FieldType, Show, Step, TriggerKind } from '@/types';
 
 export interface PlanService { name: string; price: number; minutes: number; category?: string; about?: string }
@@ -65,6 +66,8 @@ export interface BusinessPlan {
   asks?: string;
   /** One of the ready trades in data/industries: its own people, boards, papers and calls go over what's made here. */
   kit?: string;
+  /** What the marketing pages say in this trade. Without it, made out of the services. */
+  office?: OfficeWords;
   /** What he put on his WhatsApp Status, the newest first. */
   statuses?: string[];
   /** What this trade's owner doesn't need, what he calls things, and his own pieces. */
@@ -84,6 +87,7 @@ const HOME: BusinessPlan = {
   trade: 'Heating, cooling, plumbing and electric for homes',
   town: 'Spring Valley',
   color: '#1f6f54',
+  office: HOME_WORDS,
   work: { one: 'Job', many: 'Jobs' },
   services: [
     { name: 'In-home estimate', price: 0, minutes: 45, category: 'Estimates', about: 'We come, look and give you a price in writing.' },
@@ -213,7 +217,7 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
     lists: p.lists ?? [],
     tickets: p.tickets?.length ? p.tickets : ['Paid twice by mistake', 'Wrong name on the bill', `Not happy with ${n(1)}`, `When is my ${one} ready?`, 'Needs a copy of the receipt', 'Wants to change the day'],
     projects: p.projects?.length ? p.projects : [`More ${many} for the summer`, 'New website', 'Second location'],
-    ...(p.kit ? { kit: p.kit } : {}), ...(p.statuses ? { statuses: p.statuses } : {}), ...(p.signUp ? { signUp: p.signUp } : {}), ...(p.asks ? { asks: p.asks } : {}), ...(p.people ? { people: p.people } : {}), ...(p.askBack ? { askBack: p.askBack } : {}),
+    ...(p.kit ? { kit: p.kit } : {}), ...(p.office ? { office: p.office } : {}), ...(p.statuses ? { statuses: p.statuses } : {}), ...(p.signUp ? { signUp: p.signUp } : {}), ...(p.asks ? { asks: p.asks } : {}), ...(p.people ? { people: p.people } : {}), ...(p.askBack ? { askBack: p.askBack } : {}),
   };
 }
 

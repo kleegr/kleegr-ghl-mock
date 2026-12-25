@@ -4,6 +4,7 @@ import { fit, stopFit } from '../fit';
 import { openTrade, tradeOf } from '../ready';
 import { turn } from '../turn';
 import { Problem, type Command, type Ctx } from '../types';
+import { atOnce } from '@/utils/atOnce';
 
 /* The system becomes his. What the talk knows about him comes in over Biz, so a second trade starts from clean data. */
 export const Biz = { name: '', does: '', notes: [] as string[], made: false, open: () => true, onFit: null as null | ((ok: boolean) => void) };
@@ -20,7 +21,7 @@ export const commands: Command[] = [
       const does = clean(String(a.does || ''), 300); if (!does) throw new Problem('So what do you do?'); if (Biz.made && Biz.does && alike(Biz.does, does)) return { did: `the system is his business already: ${Biz.name || Biz.does}` }; const other = Biz.made && !!Biz.does;
       if (other) { stopFit(); Biz.notes = []; } Biz.does = does; Biz.name = clean(String(a.name || (other ? '' : Biz.name)), 60); Biz.made = true;
       const t = tradeOf(does), old = other ? '. Nothing of the one before stays' : '';
-      if (t) { stopFit(); await turn.run(() => openTrade(t.key, Biz.name), () => [c.store().account.name, t.label]); setTimeout(() => Biz.onFit?.(true)); return { did: `the whole system is his business now: ${Biz.name || t.label}${old}` }; }
+      if (t) { stopFit(); await turn.run(() => atOnce(() => { openTrade(t.key, Biz.name); void c.go('/special'); /* a new business opens on its own first page */ }), () => [c.store().account.name, t.label]); setTimeout(() => Biz.onFit?.(true)); return { did: `the whole system is his business now: ${Biz.name || t.label}${old}` }; }
       if (Biz.name) c.store().setAccount({ name: Biz.name }); void turn.run(() => undefined, () => [Biz.name || title(does), Biz.name ? title(does) : 'Your whole system']); if (Brain.ready()) fit({ biz: Biz.name, does, notes: [...Biz.notes] }, { store: c.store }, { base: Biz.name ? {} : { name: title(does) }, open: () => Biz.open(), step: grow(c), onDone: (ok) => Biz.onFit?.(ok) }); return { did: `the system is turning into his business: ${Biz.name || does}${old}` };
     } },
 ];

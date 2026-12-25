@@ -13,7 +13,7 @@ import { cx } from '@/utils';
 import { paperOf, useWatch, watch, type Thing, type Tile } from './director';
 
 /* Small pieces of the real pages. Everything in them is read out of the store, so it stands on the page too. */
-const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
+export const PLACE: Record<Tile, { name: string; path: string; icon: LucideIcon }> = {
   contacts: { name: 'Contacts', path: '/contacts', icon: Users }, board: { name: 'Opportunities', path: '/opportunities', icon: Target }, calendar: { name: 'Calendar', path: '/calendars', icon: Calendar }, talk: { name: 'Conversations', path: '/conversations', icon: MessageCircle },
   tasks: { name: 'Tasks', path: '/productivity', icon: ListChecks }, bell: { name: 'Notifications', path: '/', icon: Bell }, invoices: { name: 'Invoices', path: '/payments', icon: Receipt }, reviews: { name: 'Reputation', path: '/reputation', icon: Star }, papers: { name: 'Documents', path: '/documents', icon: FileSignature },
   tickets: { name: 'Tickets', path: '/tickets', icon: Ticket }, list: { name: 'List', path: '/', icon: Table2 }, crowd: { name: 'Texts', path: '/conversations', icon: MessagesSquare }, mate: { name: 'Texts', path: '/conversations', icon: MessageCircle }, draft: { name: 'Waits for you', path: '/conversations', icon: Send },
@@ -24,23 +24,23 @@ const first = (name = '') => name.split(' ')[0];
 /** The list this automation changes, before anything happened. */
 const listOf = (s: StoreState) => { const w = s.workflows.find((x) => x.id === useWatch.getState().workflowId), n = allSteps(w?.steps).find((x) => x.kind === 'list')?.list; return s.lists.find((l) => l.many === n); };
 const seats = (l: OwnList | undefined, id?: string) => { const [n, h] = l?.fields.filter((f) => f.type === 'number') ?? [], r = l?.rows.find((x) => x.id === id); return n && h && r ? { needs: Number(r.values[n.id]), has: Number(r.values[h.id]) } : undefined; };
-export function TileCard({ tile, mine, next, high }: { tile: Tile; mine: Thing[]; next: boolean; /** Two rows high, so no hole stays. */ high?: boolean }) {
+export function TileCard({ tile, mine, next, high, big }: { tile: Tile; mine: Thing[]; next: boolean; /** Two rows high, so no hole stays. */ high?: boolean; /** The one that moves right now, for somebody two steps away. */ big?: boolean }) {
   const go = useGo(), done = mine.length > 0, last = mine[mine.length - 1], p = PLACE[tile], look = useStore((s) => hisWords(s)[p.name] as string | undefined), listName = useStore((s) => (tile === 'list' ? (s.lists.find((l) => l.rows.some((r) => r.id === last?.ref?.id)) ?? listOf(s))?.many : undefined)), Icon = p.icon, Body = BODY[tile];
   const ref = last?.ref, focus: [FocusKind, string] | undefined = ref && (ref.kind === 'message' ? undefined : [ref.kind, ref.id]), conv = useStore((s) => (ref?.kind === 'message' ? s.messages.find((m) => m.id === ref.id)?.conversationId : undefined));
   return (
-    <section data-tile={tile} data-tour={`watch.${tile}`} aria-label={p.name} className={cx('group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-surface transition-[border-color,box-shadow,opacity] duration-300', high && 'row-span-2', done ? 'border-brand-line shadow-pop' : next ? 'border-brand' : 'border-line opacity-75')}>
+    <section data-tile={tile} data-tour={`watch.${tile}`} aria-label={p.name} className={cx('group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-surface transition-[border-color,box-shadow,opacity] duration-300', high && 'row-span-2', big && 'h-full', done ? 'border-brand-line shadow-pop' : next ? 'border-brand' : 'border-line opacity-75')}>
       {done && <span key={mine.length} aria-hidden className="watch-ring pointer-events-none absolute inset-0 z-10 rounded-xl" />}
       <button type="button" onClick={() => go(tile === 'list' && listName ? `/lists/${useStore.getState().lists.find((l) => l.many === listName)?.id}` : p.path, conv ? ['conversation', conv] : focus)} className="flex shrink-0 items-start gap-2 px-3.5 pb-1.5 pt-3 text-left" title={`Open ${look ?? p.name}`}>
-        <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-13 font-medium text-ink-gray"><Icon size={15} strokeWidth={2} />{listName ?? look ?? p.name}</span><span className={cx('mt-0.5 block truncate text-[17px] font-semibold leading-6', done ? 'text-ink' : 'text-transparent')} aria-live="polite">{done ? <Line tile={tile} mine={mine} /> : '.'}</span></span>
+        <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-13 font-medium text-ink-gray"><Icon size={15} strokeWidth={2} />{listName ?? look ?? p.name}</span><span className={cx('mt-0.5 block truncate font-semibold', big ? 'text-[25px] leading-8' : 'text-[17px] leading-6', done ? 'text-ink' : 'text-transparent')} aria-live="polite">{done ? <Line tile={tile} mine={mine} /> : '.'}</span></span>
         <span className={cx('mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full', done ? 'watch-check bg-good text-white' : 'border-2 border-dashed border-line-strong')}>{done && <Check size={17} strokeWidth={3} />}</span>
       </button>
-      <div className="min-h-0 flex-1 overflow-hidden px-3.5 pb-3 pt-1"><Body mine={mine} /></div>
+      <div className="relative min-h-0 flex-1 overflow-hidden px-3.5 pb-3 pt-1">{big ? <div className="absolute left-3.5 top-1" style={{ width: 'calc((100% - 28px) / 1.24)', height: 'calc((100% - 16px) / 1.24)', transform: 'scale(1.24)', transformOrigin: '0 0' }}><Body mine={mine} /></div> : <Body mine={mine} />}</div>
     </section>
   );
 }
 
 /** One short line that can be read from two steps away. */
-function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
+export function Line({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   const s = useStore(), last = mine[mine.length - 1], id = last.ref?.id;
   if (tile === 'board' && /^The job is/.test(last.did)) return <>{last.did}</>;
   if (tile === 'board') { const o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId); return <>{p?.stages.find((x) => x.id === o?.stageId)?.name}</>; }

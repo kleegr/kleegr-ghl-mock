@@ -1,8 +1,11 @@
 /** One appointment, from the right, 500 wide: everything about it, and a strip of signs for the contact. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, Pencil, PhoneCall, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
-import type { ID } from '@/types';
+import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, Pencil, PhoneCall, Plus, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
+import type { Appointment, ID } from '@/types';
+import { and, inClass, isThere, kindOf, seatsOf } from '@/store/calendars';
+import { cameIn } from '@/store/money';
+import { cash } from '@/modules/payments/lib/words';
 import { useStore } from '@/store/useStore';
 import { useGo } from '@/components/shell/useGo';
 import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
@@ -10,12 +13,12 @@ import { TalkPane } from '@/components/talk/TalkPane';
 import { phoneWords } from '@/components/talk/channels';
 import { Own } from '@/parts/Own';
 import { cx, fullName } from '@/utils';
-import { rangeWords, titled } from '../time';
+import { STATUS, rangeWords, titled } from '../time';
 import { StatusPick } from './BookWindow';
 
 const SIGNS: [string, string, LucideIcon][] = [['info', 'Details', Info], ['contact', 'Contact', Users], ['notes', 'Notes', NotepadText], ['payments', 'Payments', CircleDollarSign], ['talk', 'Messages', MessageSquareMore], ['tasks', 'Tasks', SquareCheck]];
 
-export function Details({ id, onEdit, onClose }: { id: ID; onEdit: () => void; onClose: () => void }) {
+export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit: () => void; onClose: () => void; /** Somebody else in the same class. */ onOpen: (id: ID) => void; onAdd: (a: Appointment) => void }) {
   const s = useStore();
   const go = useGo();
   const a = s.appointments.find((x) => x.id === id);
@@ -25,6 +28,9 @@ export function Details({ id, onEdit, onClose }: { id: ID; onEdit: () => void; o
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
   if (!a) return null;
   const owner = s.users.find((u) => u.id === a.userId), calendar = s.calendars.find((c) => c.id === a.calendarId);
+  // a class: everybody who's in it, one press shows that person
+  const group = calendar && !a.blocked && kindOf(calendar) === 'class' ? inClass(s, calendar, +new Date(a.startTime)) : [], seats = calendar ? seatsOf(calendar) : 0, bill = s.invoices.find((v) => v.id === a.invoiceId), paid = bill ? cameIn(bill) : 0;
+  const nameOf = (contactId: ID) => { const c = s.contacts.find((x) => x.id === contactId); return c ? fullName(c) : 'Customer'; }, mine = a.online ? undefined : a.id.includes('_new_');
   const tool = 'grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken';
   const row = 'flex h-9 w-full items-center px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
   const line = (Icon: LucideIcon, label: string, value: ReactNode) => <div className="flex items-start gap-2.5 py-[7px]"><Icon size={24} strokeWidth={1.6} className="mt-2 shrink-0 text-ink-gray" /><div className="min-w-0 flex-1 text-sm"><p className="text-ink-gray">{label}</p><div className="break-words font-medium text-ink">{value || '-'}</div></div></div>;
@@ -50,12 +56,14 @@ export function Details({ id, onEdit, onClose }: { id: ID; onEdit: () => void; o
                   {!a.blocked && line(CircleUserRound, 'Contact name', person)}
                   {contact && line(PhoneCall, 'Phone', <button onClick={() => s.openDialer(contact.phone)} className="hover:text-brand">{phoneWords(contact.phone)}</button>)}
                   {contact && line(Mail, 'Email', contact.email)}
-                  {line(CircleUserRound, 'Appointment owner', owner?.name)}
+                  {line(CircleUserRound, 'Appointment owner', a.withIds?.length ? and(s.users.filter((u) => isThere(a, u.id)).map((u) => u.name)) : owner?.name)}
                   {!a.blocked && line(MapPin, 'Location', a.location)}
                   {!a.blocked && line(CalendarCheck2, 'Calendar', calendar?.name)}
-                  {!a.blocked && line(Users, 'Attendees', person)}
-                  {line(UserRound, 'Booked by', a.id.includes('_new_') ? s.users.find((u) => u.isCurrentUser)?.name : contact && fullName(contact))}
-                  {!a.blocked && line(ExternalLink, 'Source', a.id.includes('_new_') ? 'Calendar page' : 'Booking page')}
+                  {!a.blocked && !group.length && line(Users, 'Attendees', person)}
+                  {group.length > 0 && line(Users, `Attendees, ${group.length} of ${seats}`, <div data-tour="calendars.class" className="mt-1 divide-y divide-line rounded-lg border border-line">{group.map((x) => <button key={x.id} data-id={x.id} aria-pressed={x.id === a.id} onClick={() => onOpen(x.id)} className={cx('flex h-9 w-full items-center gap-2 px-3 text-left', x.id === a.id ? 'bg-[#eff4ff] text-brand-link' : 'hover:bg-surface-sunken')}><span className="min-w-0 flex-1 truncate">{nameOf(x.contactId)}</span><span className="text-13 font-normal text-ink-gray">{STATUS.find((k) => k.value === x.status)?.label}</span></button>)}{group.length < seats && +new Date(a.startTime) > Date.now() ? <button data-tour="calendars.class.add" onClick={() => onAdd(a)} className="flex h-9 w-full items-center gap-1.5 px-3 text-left text-brand-link hover:bg-surface-sunken"><Plus size={15} />Add somebody</button> : group.length >= seats && <p className="px-3 py-2 text-13 font-normal text-ink-gray">Full. Nobody can book it any more.</p>}</div>)}
+                  {bill && line(CircleDollarSign, 'Payment', <span data-tour="calendars.paid"><button onClick={() => { onClose(); go('/payments?tab=invoices', ['invoice', bill.id]); }} className="font-semibold text-[#2970ff] hover:underline">{bill.number}</button>, {/^Deposit, /.test(bill.name ?? '') ? 'deposit ' : ''}{paid ? `${cash(paid)} paid` : `${cash(bill.total)} open`}{a.left ? <span className="block font-normal text-ink-gray">{cash(a.left)} is left to pay</span> : null}</span>)}
+                  {line(UserRound, 'Booked by', mine ? s.users.find((u) => u.isCurrentUser)?.name : contact && fullName(contact))}
+                  {!a.blocked && line(ExternalLink, 'Source', mine ? 'Calendar page' : 'Booking page')}
                   {line(FileText, 'Appointment description', a.notes)}
                 </div>
                 {!a.blocked && <Own on="appointments" id={a.id} side />}

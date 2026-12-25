@@ -66,7 +66,7 @@ function Custom({ n, open, setOpen }: { n: N; open: ID | null; setOpen: (id: ID 
 }
 
 function AdsReport({ place }: { place: 'google' | 'facebook' }) {
-  const l = useStore((s) => s.ads).filter((a) => a.place === place), go = useGo(), t = (k: 'spent' | 'seen' | 'clicks' | 'leads') => l.reduce((a, x) => a + x[k], 0), line = (k: string, sum: number) => { const w = Array.from({ length: 12 }, (_, i) => 0.6 + roll(`${place}${k}${i}`) * 0.8), all = w.reduce((a, b) => a + b, 0); return w.map((x, i) => ({ label: day(Date.now() - (11 - i) * 2.5 * DAY), n: Math.round((x / all) * sum) })); };
+  const l = useStore((s) => s.ads).filter((a) => a.place === place), go = useGo(), t = (k: 'spent' | 'seen' | 'clicks' | 'leads') => l.reduce((a, x) => a + x[k], 0), line = (k: string, sum: number) => { const w = Array.from({ length: 12 }, (_, i) => 0.6 + roll(`${place}${k}${i}`) * 0.8), all = w.reduce((a, b) => a + b, 0); let past = 0, put = 0; /* few of them: whole ones, spread over the days, and together exactly the sum above */ return w.map((x, i) => { past += (x / all) * sum; const n = Math.round(past) - put; put += n; return { label: day(Date.now() - (11 - i) * 2.5 * DAY), n }; }); };
   return (
     <div className="space-y-5">
       <div data-tour="reporting.charts" className="grid gap-4 md:grid-cols-3">{([['Impressions', t('seen'), '#6938ef'], ['Clicks', t('clicks'), '#06aed4'], ['Conversions', t('leads'), '#66c61c']] as const).map(([k, v, c]) => <Box key={k}><div className="p-4"><p className="text-sm font-medium text-ink-gray">{k}</p><p className="mb-2 mt-1 text-[28px] font-semibold leading-9 text-ink">{v.toLocaleString('en-US')}</p><Curve data={line(k, v)} color={c} /></div></Box>)}</div>
