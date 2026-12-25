@@ -9,7 +9,7 @@ import { ChevronDown, ChevronRight, Undo2, X } from 'lucide-react';
 import { useAlone } from '@/frame/alone';
 import { useStore } from '@/store/useStore';
 import { small } from '@/frame/pen';
-import { begin, business, byPress, demo, fits as fitsHim, Note, Space, talks, templates, useBall, useFresh, useHears, useTrade, useVoice } from '../shared';
+import { begin, business, byPress, demo, fits as fitsHim, Note, Space, talks, templates, useBall, useFresh, useHears, useHisWord, useTrade, useVoice } from '../shared';
 import { useRoom } from './room';
 import { alone, big, useBig } from './run';
 import './four.css';
@@ -26,7 +26,7 @@ function Count({ to }: { to: number }) {
   return <>{n}</>;
 }
 export function Low() {
-  const { H, phone, wide, last } = useRoom(), { phase, line, pile, pair, gone, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false), [writes, setWrites] = useState(false), hears = useHears(useVoice());
+  const { H, phone, wide, last } = useRoom(), { phase, line, pile, pair, gone, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false), [writes, setWrites] = useState(false), hears = useHears(useVoice()), word = useHisWord();
   const at = useRef(plan); useEffect(() => { if (at.current === plan && phase !== 'first') return; if (at.current === plan) return; at.current = plan; const t = setTimeout(big.fresh, 60); return () => clearTimeout(t); }, [plan, phase]);
   const empty = mode === 'empty'; useEffect(() => { if (empty && !open) return alone(); }, [empty, open]); useEffect(() => { if (!empty) return; setOpen(false); setWrites(false); big.leaves(); /* whoever was there pressed something and went away: his "undo" isn't for the next one */ }, [empty]);
   const [shown, setShown] = useState<unknown>(plan); useEffect(() => { if (empty) setShown(plan); }, [empty, plan]);
@@ -46,7 +46,7 @@ export function Low() {
         </button>
         {!wide && phase === 'wait' && <button type="button" className="l4-btn l4-in" data-tour="big.other" style={{ top: side, right: phone ? 50 : 70 }} {...byPress(big.other)}>skip<ChevronRight /></button>}
         {!wide && phase === 'done' && <button type="button" className="l4-btn l4-in" data-tour="big.back" style={phone ? { top: side, right: 50 } : { top: side, left: 56 }} {...byPress(big.back)}><Undo2 />undo</button>}
-        <button type="button" className="l4-btn" data-tour="frame.trade" style={{ top: wide ? (H - row) / 2 : foot, left: phone ? 50 : 70 }} {...byPress(() => setOpen(true))}>{mine?.short ?? 'my business'}<ChevronDown /></button>
+        <button type="button" className="l4-btn" data-tour="frame.trade" style={{ top: wide ? (H - row) / 2 : foot, left: phone ? 50 : 70 }} {...byPress(() => setOpen(true))}>{word || (mine?.short ?? 'my business')}<ChevronDown /></button>
         <button type="button" className="l4-btn l4-demo" data-tour="frame.demo" style={{ top: wide ? (H - row) / 2 : foot, right: phone ? 50 : 70 }} {...byPress(demo)}>{phone ? 'get a demo' : 'schedule a demo'}</button>
         {!wide && !talks() && <button type="button" className="l4-talk" aria-label="talk to me" style={{ top: (phone ? side + 75 : foot + row / 2) - 75, left: ball - 75 }} {...byPress(begin)} />}
         {/* his word of Dec 25, 1:42 PM: "some text on it, like Talk to me". Only until the first press. */!wide && phase === 'first' && !talks() && !hears && <span className="l4-say" data-phone={phone || undefined} style={phone ? { top: side + 25, left: 226 } : { top: foot + row + 14, left: 340 }} {...(phone ? byPress(begin) : {})}>talk to me</span>}
