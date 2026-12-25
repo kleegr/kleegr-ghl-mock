@@ -1,5 +1,6 @@
 import { num } from '@/assistant/num';
 import type { Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
+import { clockOffset, setClock } from '@/data/clock';
 import { resting } from '@/data/rests';
 import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remindAt } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
@@ -55,7 +56,9 @@ export interface AutomationSlice {
   /** The next moment something falls due, for moving the clock. */
   nextDue: () => number | undefined;
   /** Lets time go by, like `moveClock`, and remembers how everything stood before. */
-  goAhead: (to: number) => void;
+  goAhead: (to: number, /** Only the run that's being tried: nothing else falls due meanwhile. */ alone?: boolean) => void;
+  /** A run is tried and the clock stands ahead for it alone. */
+  onlyHeld: boolean;
   /** Back to today: what only happened in the days ahead hasn't happened. Automations changed on the way stay changed, and so do the runs named here. */
   backToNow: (keep?: ID[]) => void;
 }
@@ -290,7 +293,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
 
   return {
     lastTick: Date.now(),
-    held: null,
+    held: null, onlyHeld: false,
     pace: { ms: 0 },
     setPace: (p) => set((s) => ({ pace: { ...s.pace, ...p } })),
     addWorkflow: (x) => {
@@ -335,14 +338,14 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     },
     stopRun: (id, why) => { const r = get().runs.find((x) => x.id === id); if (r && open(r)) finish(r, why ?? 'Stopped by hand'); },
     tick: () => {
-      const now = Date.now(), from = get().lastTick; if (now < from) { set({ lastTick: now }); return; }
+      if (get().onlyHeld) return; const now = Date.now(), from = get().lastTick; if (now < from) { set({ lastTick: now }); return; }
       const due = now > from ? [...clocked(from, now)].sort((a, b) => a.at - b.at) : []; if (now > from) (get() as { lastTick: number }).lastTick = now; /* on purpose without set: a second going by is no reason to draw anything again */ due.forEach((d) => { atNow = d.at; try { d.run(); } finally { atNow = 0; } });
       get().runs.filter((r) => open(r) && r.at <= now && r.id !== get().held && !busy.has(r.id)).sort((a, b) => a.at - b.at).forEach((r) => go(r.id));
     },
     nextDue: () => {
       const now = Date.now(), runs = get().runs.filter((r) => open(r) && r.id !== get().held && !busy.has(r.id)).map((r) => r.at), later = [...clocked(Math.max(now, get().lastTick), now + 120 * DAY)].map((d) => d.at), all = [...runs, ...later]; return all.length ? Math.max(now, Math.min(...all)) : undefined;
     },
-    goAhead: (to) => { const s = get(); if (!s.clock || !before) before = Object.fromEntries([...MOVES, 'plan' as const].map((k) => [k, s[k]])); s.moveClock(overRest(to)); },
+    goAhead: (to, alone) => { const s = get(); if (!s.clock || !before) before = Object.fromEntries([...MOVES, 'plan' as const].map((k) => [k, s[k]])); if (!alone) { s.moveClock(overRest(to)); return; } setClock(overRest(to)); set({ clock: clockOffset(), lastTick: Date.now(), onlyHeld: true }); },
     backToNow: (keep = []) => {
       const s = get(), was = before; before = null; if (!s.clock) return;
       if (was?.plan === s.plan) { const runs = [...s.runs.filter((r) => keep.includes(r.id)), ...was.runs!.filter((r) => !keep.includes(r.id))]; set({ ...was, runs, workflows: s.workflows.map((w) => ({ ...w, activeEnrolled: runs.filter((r) => r.workflowId === w.id && open(r)).length })), held: null }); }
