@@ -25,6 +25,8 @@ import { PhotoArt } from './PhotoArt';
 import { ArticleMore, BlogSettings } from './more/BlogMore';
 import { Chats } from './more/Chats';
 import { SiteNumbers } from './more/SiteNumbers';
+import { Tracking } from './more/Tracking';
+import { WordPress } from './more/WordPress';
 import { HomeRow, Parts, useFolders } from '../marketing/more/bits';
 import { Codes } from './more/Codes';
 import { MakeNew, upload } from './more/Kept';
@@ -32,7 +34,7 @@ import { Beside, GroupBar, inGroup } from '../payments/more/shop';
 import { canBuy } from '@/store/moneyDeep';
 import { priceSeen } from '@/store/commerce';
 
-const TABS = [{ id: 'websites', label: 'Websites' }, { id: 'funnels', label: 'Funnels' }, { id: 'forms', label: 'Forms' }, { id: 'surveys', label: 'Surveys' }, { id: 'quizzes', label: 'Quizzes' }, { id: 'stores', label: 'Stores' }, { id: 'blogs', label: 'Blogs' }, { id: 'webinars', label: 'Webinars' }, { id: 'analytics', label: 'Site Analytics' }, { id: 'chat-widget', label: 'Chat Widget' }, { id: 'qr-codes', label: 'QR Codes' }];
+const TABS = [{ id: 'websites', label: 'Websites' }, { id: 'funnels', label: 'Funnels' }, { id: 'forms', label: 'Forms' }, { id: 'surveys', label: 'Surveys' }, { id: 'quizzes', label: 'Quizzes' }, { id: 'stores', label: 'Stores' }, { id: 'blogs', label: 'Blogs' }, { id: 'wordpress', label: 'WordPress' }, { id: 'webinars', label: 'Webinars' }, { id: 'analytics', label: 'Site Analytics' }, { id: 'external-tracking', label: 'External Tracking' }, { id: 'chat-widget', label: 'Chat Widget' }, { id: 'qr-codes', label: 'QR Codes' }];
 export function Sites() {
   const [tab, setTab_] = useTab(TABS, 'websites'), [page, setPage] = useState<ID | null>(null), [form, setForm] = useState<ID | null>(null), setTab = (t: string) => { setTab_(t); setPage(null); setForm(null); };
   usePagePath('Sites', TABS, tab, setTab);
@@ -42,7 +44,7 @@ export function Sites() {
   return (
     <Page tour="sites.page" title={TABS.find((t) => t.id === tab)?.label ?? 'Sites'}>
       <div>
-        {tab === 'websites' && <Websites open={setPage} />}{tab === 'funnels' && <Funnels open={(id) => { setTab_('websites'); setPage(id); }} />}{tab === 'stores' && <Store />}{tab === 'blogs' && <Blog />}{tab === 'webinars' && <Events online />}{tab === 'analytics' && <SiteNumbers />}{tab === 'chat-widget' && <Chats look={<ChatBox />} />}{tab === 'qr-codes' && <Codes />}
+        {tab === 'websites' && <Websites open={setPage} />}{tab === 'funnels' && <Funnels open={(id) => { setTab_('websites'); setPage(id); }} />}{tab === 'stores' && <Store />}{tab === 'blogs' && <Blog />}{tab === 'webinars' && <Events online />}{tab === 'wordpress' && <WordPress />}{tab === 'analytics' && <SiteNumbers />}{tab === 'external-tracking' && <Tracking />}{tab === 'chat-widget' && <Chats look={<ChatBox />} />}{tab === 'qr-codes' && <Codes />}
       </div>
     </Page>
   );
