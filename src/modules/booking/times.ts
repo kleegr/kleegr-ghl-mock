@@ -2,8 +2,9 @@
 import type { Calendar, ID, Product } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
 import { at, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
-import { does, findTimes, isCrew } from '@/store/fieldMath';
-import { rulesOf, windowWords } from '@/store/fieldRules';
+import { does, findTimes, inArea, isCrew } from '@/store/fieldMath';
+import { TOWNS } from '@/data/people';
+import { bookSpan, rulesOf, windowWords } from '@/store/fieldRules';
 import { kindOf, minutesOf, openings, slugOf } from '@/store/calendars';
 import { useRules } from '../calendars/more';
 
@@ -18,6 +19,8 @@ export interface Thing {
   own?: boolean;
   /** Only the first look is booked, see `lookFirst`. */
   look?: boolean;
+  /** Which of its sizes: then the name, the price and the length are those of the size. */
+  size?: ID;
 }
 /** A kitchen can't be booked for a Tuesday. What takes days and costs thousands starts with a first look: an hour, no charge. */
 export const lookFirst = (x?: { price: number; minutes?: number }) => !!x && (x.minutes ?? 0) >= 480 && x.price >= 2500;
@@ -41,18 +44,27 @@ const ofCalendar = (c: Calendar): Thing => ({ id: c.id, name: c.name, minutes: m
 
 /** `/book/first-talk`: the page of one calendar. */
 export const calendarAt = (s: Pick<StoreState, 'calendars'>, slug?: string) => (slug ? s.calendars.find((c) => slugOf(c) === slug.toLowerCase()) : undefined);
+/** `/book?service=drain-cleaning`: that one is picked already. */
+export const named = (p: { name: string }, slug?: string | null) => !!slug && p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') === slug.toLowerCase();
+/** The same thing in one of its sizes. */
+export function sized(t: Thing, id?: ID): Thing { const z = t.look ? undefined : t.service?.sizes?.find((x) => x.id === id) ?? t.service?.sizes?.[0]; return z && t.service ? { ...t, size: z.id, name: `${t.name}, ${z.name.toLowerCase()}`, minutes: z.minutes ?? t.minutes, service: { ...t.service, name: `${t.service.name}, ${z.name.toLowerCase()}`, price: z.price, minutes: z.minutes ?? t.service.minutes } } : t; }
+/** The address he wrote lies outside of every service area. When we don't know the place, nothing is said about it. */
+export function outsideOf(s: StoreState, words?: string): boolean {
+  const w = words?.toLowerCase().trim(); if (!w || !s.areas.length) return false; const zip = w.match(/\b\d{5}\b(?!.*\b\d{5}\b)/)?.[0], t = TOWNS.find((x) => w.includes(x[0].toLowerCase())) ?? TOWNS.find((x) => x[1] === zip);
+  return t ? !s.areas.some((a) => inArea(a, { town: t[0], zip: zip ?? t[1], spot: { x: t[2], y: t[3] } })) : !!zip && !s.areas.some((a) => a.zips?.includes(zip));
+}
 /** Everything that can be booked on this page. */
-export function thingsOn(s: StoreState, c?: Calendar): Thing[] {
+export function thingsOn(s: StoreState, c?: Calendar, service?: string | null): Thing[] {
   const hide = rulesOf(s).page.hide, services = s.products.filter((p) => p.kind === 'service');
   if (c) return c.off ? [] : kindOf(c) === 'service' ? services.filter((p) => !c.serviceIds || c.serviceIds.includes(p.id)).map((p) => asThing(s, p, c)) : [ofCalendar(c)];
-  return [...services.filter((p) => !hide.includes(p.id)).slice(0, 8).map((p) => asThing(s, p)), ...s.calendars.filter((x) => x.online && !x.off && kindOf(x) !== 'service').map(ofCalendar)];
+  return [...services.filter((p) => !hide.includes(p.id)).filter((p, i) => i < 8 || named(p, service)).map((p) => asThing(s, p)), ...s.calendars.filter((x) => x.online && !x.off && kindOf(x) !== 'service').map(ofCalendar)];
 }
 
 /** Every start that's free, with who comes. */
 function starts(s: StoreState, t: Thing, userId?: ID): Offer[] {
-  const r = rulesOf(s);
-  if (!t.calendar) { const seen = new Map<number, Offer>(); for (const x of findTimes(s, { minutes: t.minutes, serviceIds: t.service ? [t.service.id] : [], days: r.bookAhead + 1 })) if (!seen.has(x.start)) seen.set(x.start, { start: x.start, userId: x.userId }); return [...seen.values()]; }
-  return openings(s, t.calendar, { minutes: t.minutes, serviceId: t.service?.id, userId, days: r.bookAhead, step: r.step, lead: r.lead, full: true }).map((o) => ({ start: o.start, userId: o.userId, left: o.left, of: o.of }));
+  const r = rulesOf(s), when = bookSpan(r);
+  if (!t.calendar) { const seen = new Map<number, Offer>(); for (const x of findTimes(s, { minutes: t.minutes, serviceIds: t.service ? [t.service.id] : [], from: when.from, days: Math.min(when.days, Math.ceil((when.to - when.from) / 864e5)) })) if (x.start <= when.to && !seen.has(x.start)) seen.set(x.start, { start: x.start, userId: x.userId }); return [...seen.values()]; }
+  return openings(s, t.calendar, { minutes: t.minutes, serviceId: t.service?.id, userId, days: t.own ? r.bookAhead : when.days, step: r.step, lead: r.lead, full: true }).filter((o) => t.own || !r.bookDates || (o.start >= when.from && o.start <= when.to)).map((o) => ({ start: o.start, userId: o.userId, left: o.left, of: o.of }));
 }
 /** What he can pick: a time, a window with room in it, or a day. */
 export function offers(t: Thing, userId?: ID): Offer[] {

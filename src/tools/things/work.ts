@@ -53,7 +53,7 @@ const ticket: Thing = {
 };
 const st = (j: Job, c: Ctx) => jobStatus(c.store(), j);
 const job: Thing = {
-  key: 'job', says: /\b(jobs?|work orders?)\b/, one: 'job', many: 'jobs', page: '/field?tab=jobs', rows: (c) => c.store().jobs.filter((j) => { const x = st(j, c); return x !== 'closed' && x !== 'cancelled'; }), more: (c) => c.store().jobs, title: (j: Job, c) => `${j.title}, ${nameOf(c, j.contactId)}`, text: (j: Job) => `${j.number} ${j.lines.map((l) => l.name).join(' ')}`, who: (j) => j.contactId,
+  key: 'job', says: /\b(jobs?|work orders?)\b/, one: 'job', many: 'jobs', page: '/field?tab=jobs', rows: (c) => c.store().jobs.filter((j) => { const x = st(j, c); return !j.siteOf && x !== 'closed' && x !== 'cancelled'; }), more: (c) => c.store().jobs.filter((j) => !j.siteOf), title: (j: Job, c) => `${j.title}, ${nameOf(c, j.contactId)}`, text: (j: Job) => `${j.number} ${j.lines.map((l) => l.name).join(' ')}`, who: (j) => j.contactId,
   when: (j, c) => c.store().visits.find((v) => v.jobId === j.id)?.start ?? j.createdAt, amount: (j) => jobTotal(j), states: [[/without a day|no day(?: yet)?|not (?:on the )?schedule[d]?|unscheduled/, (j, c) => st(j, c) === 'unscheduled'], [/ready to bill|not billed|done|finished/, (j, c) => st(j, c) === 'ready'], [/open/, (j, c) => !['closed', 'cancelled'].includes(st(j, c))], [/closed/, (j, c) => st(j, c) === 'closed'], [/cancel(?:l)?ed/, (j, c) => st(j, c) === 'cancelled']],
   fields: [{ name: 'title', says: /\b(name|title)\b/, kind: 'words', get: (j) => j.title, set: (j, v, c) => put(c, 'jobs', j.id, { title: String(v) }) }], remove: (l, c) => l.forEach((j) => c.store().removeJob(j.id)),
 };
