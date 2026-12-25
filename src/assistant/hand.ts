@@ -20,6 +20,8 @@ const view = () => { const r = real.rect(root()); return { top: Math.max(0, r.to
 export const Speed = { k: 1 };
 /** Goes up when his finger comes down: whatever the hand was about to do then, it doesn't. */
 let stops = 0;
+/** On the desktop it goes away again a moment after its press: it's there to show where, not to stand on the words. */
+let leaves: ReturnType<typeof setTimeout> | undefined;
 
 function draw() {
   if (layer?.isConnected) return;
@@ -30,7 +32,7 @@ function draw() {
   dot = layer.querySelector('.kl-finger'); ringBox = layer.querySelector('.kl-mark');
 }
 async function moveTo(x: number, y: number) {
-  draw(); if (!dot) return; if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
+  clearTimeout(leaves); if (document.documentElement.classList.contains('kl-sys')) leaves = setTimeout(() => Hand.rest(), 1900 / Speed.k); draw(); if (!dot) return; if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
   const far = Math.hypot(x - at.x, y - at.y), ms = Math.min(520, 150 + far * 0.45) / Speed.k;
   const a = dot.animate([{ transform: `translate(${at.x}px,${at.y}px)` }, { transform: `translate(${(at.x + x) / 2 + (y - at.y) * 0.08}px,${(at.y + y) / 2 - (x - at.x) * 0.08}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
   at.x = x; at.y = y; await Promise.race([a.finished.catch(() => undefined), wait(ms + 120)]);
@@ -105,7 +107,7 @@ export const Hand: HandApi & { use: (r: () => HTMLElement) => void; halt: () => 
     const q = real.rect(b), x = q.left + q.width / 2 - r.width / 2, y = Math.min(Math.max(q.top + 60, 80), view().bottom - 200), m = g.animate([{ transform: `scale(${k}) rotate(-2deg)` }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${k}) rotate(-2deg)` }], { duration: 480 / Speed.k, easing: 'ease-in-out', fill: 'forwards' });
     await Promise.all([moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return my === stops;
   },
-  async ring(t) { const my = stops, e = await until(t, 700); if (!e || my !== stops) return false; if (e.closest('[data-own-card]')) return unring(), true; /* what comes in there lights up by itself */ draw(); if (!ringBox) return true; if (document.documentElement.classList.contains('kl-sys')) { reveal(e); near.look(e); return unring(), true; } /* the close-up goes there, and its line on the desktop says where (canvas/Mirror.tsx) */ if (document.documentElement.classList.contains('kl-build') && !e.closest('[data-deep="0"]')) return unring(), true; /* on the empty canvas only what one sees there: the piece in front */ const r = real.rect(e); const v = view(); if (r.width * r.height > 0.6 * (v.right - v.left) * (v.bottom - v.top)) return unring(), true; /* the whole page: a line around everything points at nothing */ if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || !inSight(e)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
+  async ring(t) { const my = stops, e = await until(t, 700); if (!e || my !== stops) return false; if (e.closest('[data-own-card]')) return unring(), true; /* what comes in there lights up by itself */ draw(); if (!ringBox) return true; if (document.documentElement.classList.contains('kl-sys')) { reveal(e); near.look(e); return unring(), true; } /* one light on the desktop, not two (canvas/Light.tsx) */ if (document.documentElement.classList.contains('kl-build') && !e.closest('[data-deep="0"]')) return unring(), true; /* on the empty canvas only what one sees there: the piece in front */ const r = real.rect(e); const v = view(); if (r.width * r.height > 0.6 * (v.right - v.left) * (v.bottom - v.top)) return unring(), true; /* the whole page: a line around everything points at nothing */ if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || !inSight(e)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
   rest() { if (dot) dot.style.opacity = '0'; at.on = false; ringOf = null; if (ringBox) ringBox.style.opacity = '0'; cancelAnimationFrame(frame); },
 };
 /** Only the ring goes, the hand stays. */

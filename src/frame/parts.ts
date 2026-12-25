@@ -29,7 +29,7 @@ let way: '' | 'build' | 'his' = '';
  * desktop, not vertical. It has to be horizontal, like a regular website screen. We have to utilize all the other real estate for other stuff").
  *   top     the logo, "win big" and the code. Nothing else
  *   page    the real Kleegr as on a desktop, DESK.W x DESK.H, lying wide, whole. It stands there from the first second to the last and nothing ever covers it
- *   below   (--fr-below-y, --fr-below-h) all the rest: a close-up of the part that's changing right now (canvas/Mirror.tsx), and the talk: the ball, the question, the answers
+ *   below   (--fr-below-y, --fr-below-h) all the rest (src/low): his system being built, and the talk: the ball, the question, the answers
  * A phone held up has the same three. A glass that's wider than high (a computer, a phone held sideways) is filled by the desktop, the talk is a slim strip under it.
  */
 export const DESK = { W: 1440, H: 900 }, /** What the slim strip needs, in units. */ STRIP = 150;
@@ -66,8 +66,8 @@ function desk(h: HTMLElement): void {
   const top = wide ? 0 : phone ? 150 : 172, W = wide ? Math.max(DESK.W, Math.round(innerWidth)) : DESK.W, w = wide ? full : WIDE, z = w / W, page = wide ? H - STRIP : DESK.H * z, foot = top + page, x = Math.max(0, full - WIDE) / 2;
   BUILD[0].high = top; BUILD[1].high = page; Object.assign(SYS, { phone, wide, W, z, H: Math.round(page / z), x: 0, y: 0 });
   tell(h, { k, x, bx: wide ? 0 : x, free: 0, w, wh: page, z: 1, long, H, top, page });
-  const mid = BALL + long, asks = wide ? 0 : phone && long > 350 ? 336 : 216 /* two rows of answers on a long phone, as big as a thumb wants them */, near = foot + 112 /* between them: what was just built (canvas/Foot.tsx) */, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
-  for (const [n, v] of [['sy-w', `${W}px`], ['sy-h', `${SYS.H}px`], ['sy-z', String(z)], ['fr-near-y', `${near}px`], ['fr-near-h', `${Math.max(0, Math.min(1000, mid - asks - 96 - near))}px`], ['fr-first-y', `${wide ? mid : first}px`], ['fr-full', `${full}px`], ['fr-below-y', `${foot}px`], ['fr-below-h', `${H - foot}px`]]) h.style.setProperty(`--${n}`, v);
+  const mid = BALL + long, asks = wide ? 0 : phone && long > 350 ? 336 : 216 /* two rows of answers on a long phone, as big as a thumb wants them */, near = foot + 112 /* between them: what was just built (canvas/Foot.tsx) */, from = wide ? 24 : foot + 24 /* signing up (modules/close): under the desktop, down to the ball. On a wide glass there's no room under it */, room = (wide ? foot : mid - 80) - from - 12, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
+  for (const [n, v] of [['sy-w', `${W}px`], ['sy-h', `${SYS.H}px`], ['sy-z', String(z)], ['fr-near-y', `${near}px`], ['fr-near-h', `${Math.max(0, Math.min(1000, mid - asks - 96 - near))}px`], ['fr-first-y', `${wide ? mid : first}px`], ['fr-full', `${full}px`], ['fr-below-y', `${foot}px`], ['fr-ask-y', `${from}px`], ['fr-ask-h', `${room}px`], ['fr-ask-keys', `${Math.max(340, Math.min(640, room * 0.42))}px`], ['fr-below-h', `${H - foot}px`]]) h.style.setProperty(`--${n}`, v);
   h.classList.add('kl-sys'); h.classList.toggle('kl-two', phone && long > 350); h.classList.toggle('kl-phone', phone); h.classList.toggle('kl-wide', wide);
 }
 /** Not a booth (his own version at home). */

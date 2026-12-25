@@ -5,6 +5,7 @@ import { pace } from '@/frame/pace';
 import { small } from '@/frame/pen';
 import { Place } from '@/frame/Place';
 import { built, useBuilt, type Line } from './built';
+import { near, reveal } from './near';
 import { canvas } from './state';
 
 const Tick = () => <i className="sy-tick" aria-hidden><svg viewBox="0 0 24 24"><path d="M6 12.6 10.3 17 18 7.6" pathLength="1" /></svg></i>;
@@ -13,7 +14,7 @@ function lights(ids: string[] = []) {
   if (!ids.length || typeof document === 'undefined') return; const left = new Set(ids); let n = 0, first = true;
   const t = setInterval(() => {
     if (++n > 40 || !left.size) { clearInterval(t); return; }
-    for (const id of left) { const e = document.querySelector<HTMLElement>(`[data-shell] main [data-id="${CSS.escape(id)}"]`); if (!e || !e.offsetParent) continue; left.delete(id); if (first) { first = false; e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } e.classList.add('sy-new'); setTimeout(() => e.classList.remove('sy-new'), 2600); }
+    for (const id of left) { const e = document.querySelector<HTMLElement>(`[data-shell] main [data-id="${CSS.escape(id)}"]`); if (!e || !e.offsetParent) continue; left.delete(id); if (first) { first = false; reveal(e); near.look(e); } e.classList.add('sy-new'); setTimeout(() => e.classList.remove('sy-new'), 2600); }
   }, 90);
 }
 const opens = (l: Line) => { built.list(false); if (l.path) { if (l.path.startsWith('/')) void canvas.system(l.path); else void canvas.show(l.path, l.args ?? {}).catch(() => undefined); } lights(l.ids); };
