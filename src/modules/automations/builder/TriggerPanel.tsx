@@ -25,7 +25,7 @@ export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow
   const names = (l: string[]) => [...new Set(l)].map((x) => ({ value: x, label: x }));
 
   return (
-    <Panel title={base || (kind?.label ?? 'Trigger')} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
+    <Panel width="w-[484px]" title={base || (kind?.label ?? 'Trigger')} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
       foot={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" className="border-[#fecaca] text-bad" onClick={() => s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.filter((t) => t.id !== trigger.id) })}><Trash2 size={14} />Delete</Button><Button variant="secondary" size="sm" onClick={onOther}>Something else</Button><Button size="sm" className="ml-auto" onClick={onClose}>Done</Button></div>}>
       <div className="space-y-5 p-4">
         {family.length > 1 && <div><span className={LABEL}>{base}</span><SelectField label={base} tall value={trigger.kind} options={family.map((x) => ({ value: x.kind, label: x.line }))} onChange={(k) => change({ kind: k as Trigger['kind'], only: undefined, minutes: undefined })} className="w-full" /></div>}

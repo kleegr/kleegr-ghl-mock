@@ -21,6 +21,8 @@ export interface Kind<T extends { id: string }> {
   /** His own ones, for "my tasks". */ me?: T[];
   /** Nothing fits: what he could say. */ hint?: string;
 }
+/** He named several and one of them isn't there: the others are done, and this one is said (work.ts). */
+export const unseen: string[] = [];
 /** What was meant last, by the word for it: "them", "those two", "it". */
 const last = new Map<string, string[]>(); let fresh: string[] = [];
 export const remember = (many: string, ids: string[]) => { last.set(many, ids); fresh = ids; };
@@ -46,7 +48,7 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   const exact = w.trim().length > 3 ? k.pool.filter((x) => plain(k.name(x)) === w) : []; if (exact.length === 1) return exact; // its own name, word for word, before any rule
   // all but these
   const but = w.match(/^(.*?)[\s,]+(?:except(?: for)?|but(?: not)?|besides|other than|apart from|only not|just not) (.+)$/); if (but) { const no = new Set(some(k, but[2]).map((x) => x.id)); if (!no.size) throw new Problem(`I don't see "${but[2].trim()}" in the ${k.many}. Which one should stay out?`); return some(k, but[1].trim() || 'all').filter((x) => !no.has(x.id)); }
-  if (/;/.test(w)) return uniq(w.split(';').filter((x) => x.trim()).flatMap((x) => { const l = some(k, x); if (!l.length) throw new Problem(`I don't see "${x.trim()}" in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`); return l; }));
+  if (/;/.test(w)) return uniq(w.split(';').filter((x) => x.trim()).reduce<{ l: T[]; no: string[] }[]>((all, x) => { let l: T[] = []; try { l = some(k, x); } catch (e) { if (!(e instanceof Problem) || /Which one/.test(e.say)) throw e; } all.push({ l, no: l.length ? [] : [x.trim()] }); return all; }, []).flatMap((x, _i, all) => { if (all.every((y) => !y.l.length)) throw new Problem(`I don't see "${all.map((y) => y.no[0]).join('" or "')}" in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`); x.no.forEach((n) => { if (!unseen.includes(n)) unseen.push(n); }); return x.l; }));
   w = plain(w.replace(/^ (please|just|only|now) /, ' '));
   const mine = `(?:${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|${k.nouns ? `${k.nouns}|` : ''}cards?|jobs?|deals?|orders?|leads?|opportunit(?:y|ies)|ones?|things?|of them|of these|of those|them|it)`, every = /\b(all|every(thing|body|one)?|each|the whole|both|any)\b/.test(w), many = every || new RegExp(`\\b(${esc(k.many.toLowerCase())}|cards|jobs|deals|orders|ones|these|those|them)\\b`).test(w);
   const rest = plain(w.replace(new RegExp(`\\b(all|every(thing|body|one)?|each|the whole|whole|entire|of|the|my|his|her|our|their|these|those|this|here|there|that|are|is|stand|stands|shown|on the (screen|board|list|page)|board|list|page|lot|${mine})\\b`, 'g'), ' '));
@@ -58,8 +60,8 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
     const from = more && plain(more).replace(new RegExp(`\\b(${mine}|the|of|all|please)\\b`, 'g'), '').trim() ? some(k, more) : k.shown; if (by && from.length) return [...from].sort((a, b) => (by(b) - by(a)) * (small || old ? -1 : 1)).slice(0, n);
     if (from.length && /first|last|top/.test(top[2])) return /last/.test(top[2]) ? from.slice(-n) : from.slice(0, n); /* a list without days or sizes: the way it stands there */
   }
-  const rule = k.rule?.(w.trim()); if (rule) return rule;
-  const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named;
+  const rule = k.rule?.(w.trim()); if (rule?.length) return rule;
+  const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named; if (rule) return rule;
   for (const from of [w, rest]) { const parts = from.split(/ and |,/).map((x) => x.trim()).filter(Boolean); if (parts.length > 1) { const all = parts.map((x) => some(k, x)); if (all.every((x) => x.length)) return uniq(all.flat()); } }
   return [];
 }
