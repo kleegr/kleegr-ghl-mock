@@ -19,13 +19,14 @@ export function ruleAsk(said: string): string {
   return `A business owner says what should happen by itself in his system. Take it apart. Answer with one JSON object and nothing else.
 The business: ${s.account.name}. The owner: ${a.owner} ("me", "I"). On the team: ${a.team.join(', ')}. The steps on the board: ${s.pipelines[0]?.stages.map((x) => x.name).join(', ')}.
 He said: "${said.replace(/"/g, "'")}"
-{"when": what starts it, his words, short, "start": one of ${TRIGGERS.map((t) => t.kind).join(' ')}, "minutes": only for "so long before" or "so late", "closed": true only when it's about nights or closed hours, "steps": [...]}
+{"when": what starts it, his words, short, "start": one of ${TRIGGERS.map((t) => t.kind).join(' ')}, "minutes": only for "so long before" or "so late", "closed": true only when it's about nights or closed hours, "steps": [...], "leftOut": [whole short sentences to him: what Kleegr can't do by itself in this, and what happens instead]}
 A step is one of:
 {"do": "${DEEDS.join('|')}", "who": a name on the team when somebody of us does or hears it, "words": "...", "what": only for an invoice: "Deposit, 30%"}
 {"wait": minutes, "answer": true when it waits for his answer, "before": true for "so long before the appointment"}
 {"if": {"of": "${TESTS.join('|')}", "value": "<4" for stars, ">500" for amount, "yes", "no" or a word for says, "not": true or false}, "yes": [steps], "no": [steps]}
 Keep every wait, every condition and every person he said, in his order. "If he still doesn't answer" stands inside the yes of the first "didn't answer", after another wait. "Unless" is an if. "Instead" means only one of the two happens. "Call him" is a task for a person, "Call {first}". "Call Yossi" or "tell me" is "tell" with who.
 The words of a text to a customer are always a whole good text that you write to him, in the "we" of the business, never his order repeated: "text him right away" becomes "Hi {first}, we got it. What can we do for you?". Fill-ins: {first} {business} {when} {amount} {pay} {service} {address} {hours} {phone}. The words for the team say who did what and what to do: "Didn't answer us. Please call."
+What only a person can do is a task, and it stands in leftOut: a card, flowers, a cake, a picture of the work, changing his address. "Ask me first", "show me before it goes out", "after Rivky says yes": no invoice, estimate or text goes out by itself, it's a task for that person, "Look at the invoice for {first}, then send it". "The first time he pays": {"if": {"of": "tag", "value": "paid before", "not": true}} and inside first {"do": "tag", "words": "paid before"}. "Quiet for a day" is a day without an answer. A tag is only its name: "put the tag good customer on him" is "good customer". Anything he said that isn't in the steps stands in leftOut, always.
 Short, warm, plain English. No emoji. Nothing he didn't ask for.`;
 }
 
@@ -46,8 +47,8 @@ function nodes(x: unknown, kind: TriggerKind | undefined, deep = 0): Node[] {
 export function fromBrain(answer: string, said: string): Heard | null {
   const cut = answer.match(/\{[\s\S]*\}/)?.[0]; if (!cut) return null; let o: Record<string, unknown>; try { o = JSON.parse(cut) as Record<string, unknown>; } catch { return null; }
   const when = typeof o.when === 'string' ? o.when.slice(0, 160) : '', plain = readRule(said, around()), kind = TRIGGERS.find((t) => t.kind === o.start)?.kind, t = startOf(when) ?? plain.trigger, trigger = kind && (!t || t.kind !== kind) ? { id: t?.id ?? `trg_said_${Math.round(performance.now())}`, kind, label: '' } : t && { ...t }; if (!trigger) return null;
-  if (typeof o.minutes === 'number' && ['appointment.before', 'invoice.overdue', 'deal.still', 'list.date'].includes(trigger.kind)) trigger.minutes = o.minutes; if (o.closed === true) trigger.closed = true;
-  const l = nodes(o.steps, trigger.kind); if (!l.some((n) => !('wait' in n))) return null; return { when: when || plain.when, trigger, nodes: l, notes: [], ...(trigger.closed ? { anyHour: true } : {}), ...(plain.hours ? { hours: plain.hours } : {}) };
+  if (typeof o.minutes === 'number' && ['appointment.before', 'invoice.overdue', 'deal.still', 'list.date', 'birthday'].includes(trigger.kind)) trigger.minutes = o.minutes; if (o.closed === true) trigger.closed = true;
+  const l = nodes(o.steps, trigger.kind); if (!l.some((n) => !('wait' in n))) return null; const left = Array.isArray(o.leftOut) ? o.leftOut.filter((x): x is string => typeof x === 'string' && x.trim().length > 8).slice(0, 4).map((x) => x.replace(/\s*[\u2013\u2014]\s*/g, ', ').trim().slice(0, 220)) : []; return { when: when || plain.when, trigger, nodes: l, notes: left, ...(trigger.closed ? { anyHour: true } : {}), ...(plain.hours ? { hours: plain.hours } : {}) };
 }
 /** His sentence as a plan: by the AI when it's there and answers in time, otherwise by our own reader. */
 export async function hearWell(said: string, ms = 6500): Promise<Plan> {

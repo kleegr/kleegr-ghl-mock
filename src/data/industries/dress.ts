@@ -214,7 +214,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     miss && { type: 'missed_call' as const, title: 'Missed call', body: `${say(miss.contactId)} called. The text went out by itself.`, createdAt: miss.createdAt, read: false, link: '/conversations' },
     row && { type: 'new_lead' as const, title: 'New from the website', body: `${say(row.contactId)} sent in "${forms[0].name}".`, createdAt: row.at, read: false, link: '/contacts' },
     got && { type: 'payment' as const, title: 'Payment came in', body: `${say(got.contactId)} paid ${usd(got.total)}.`, createdAt: got.paidAt!, read: true, link: '/payments' },
-    late && { type: 'payment' as const, title: 'A bill is late', body: `${say(late.contactId)}, ${usd(late.total)}.`, createdAt: iso(back(1, 3)), read: true, link: '/payments' },
+    late && { type: 'payment' as const, title: 'An invoice is late', body: `${say(late.contactId)}, ${usd(late.total)}.`, createdAt: iso(back(1, 3)), read: true, link: '/payments' },
     wrote && { type: 'ticket' as const, title: 'Waits for an answer', body: `${say(wrote.contactId)} wrote.`, createdAt: wrote.lastMessageAt, read: false, link: '/conversations' },
     next && { type: 'appointment' as const, title: 'Coming up', body: `${next.title}, ${say(next.contactId)}.`, createdAt: iso(back(1, 8)), read: true, link: '/calendars' },
   ].flatMap((x, i) => (x ? [{ ...x, id: `n_${i + 1}` }] : [])).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));

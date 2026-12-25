@@ -15,3 +15,5 @@
 /* What each of the eight says: one line on a wide screen, more where there's room. */
 .watch-says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 .watch-tall .watch-says { -webkit-line-clamp: 3; }
+/* In the middle of the tall screen one card is big: there's room for two lines of what each one says. */
+.watch-near .watch-says { -webkit-line-clamp: 2; }

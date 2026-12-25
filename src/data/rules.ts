@@ -13,7 +13,7 @@ const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString
 export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: RegExp; beta?: boolean }[] = [
   { kind: 'call.missed', label: 'Missed call', group: 'Calls', says: /miss(es|ed)? (a |the |my |his |our )?call|call(s|ed)? (is |was |gets? )?missed|(nobody|no ?one|don'?t|didn'?t|can'?t|not) (picks?|pick(ed)?|answers?|answer(ed)?|get to)( up)?( the phone)?|unanswered call/i },
   { kind: 'appointment.noshow', label: "Didn't show up", group: 'Calendar', says: /no.?show|(didn'?t|doesn'?t|don'?t|not) (show|come)|forgot to come/i },
-  { kind: 'appointment.before', label: 'Before an appointment', group: 'Calendar', says: /before (the |an |his |her |their |every )?(appointment|visit|booking|fitting|meeting)|(day|hours?|minutes?) before|remind.*(appointment|booking)/i },
+  { kind: 'appointment.before', label: 'Before an appointment', group: 'Calendar', says: /before (the |an |his |her |their |every )?(appointment|visit|booking|fitting|meeting)|(day|night|evening|hours?|minutes?) before|remind.*(appointment|booking)/i },
   { kind: 'appointment.cancelled', label: 'Appointment cancelled', group: 'Calendar', says: /cancel/i },
   { kind: 'appointment.done', label: 'Appointment done', group: 'Calendar', says: /(after|when) (the |an |his |every )?(appointment|visit|fitting|meeting)( is (over|done|finished))?|was here/i },
   { kind: 'appointment.booked', label: 'Appointment booked', group: 'Calendar', says: /\bbook(s|ed)?\b|makes? an appointment|appointment is made/i },

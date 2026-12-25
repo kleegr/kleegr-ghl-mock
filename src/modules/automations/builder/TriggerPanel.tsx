@@ -22,6 +22,7 @@ export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow
       <div className="space-y-5 p-4">
         <div className="rounded-lg bg-surface-sunken p-3"><p className="text-[13px] text-ink-gray">It starts when</p><p className="mt-0.5 text-sm font-medium text-ink">{upper(trigger.label)}</p></div>
         {trigger.kind === 'appointment.before' && <TimeField label="How long before" minutes={trigger.minutes ?? 1440} onChange={(minutes) => change({ minutes })} />}
+        {trigger.kind === 'birthday' && <TimeField label="How long before" least={0} minutes={trigger.minutes ?? 0} onChange={(minutes) => change({ minutes })} />}
         {trigger.kind === 'list.date' && <TimeField label="How long before the date" minutes={trigger.minutes ?? 43200} onChange={(minutes) => change({ minutes })} />}
         {trigger.kind === 'deal.still' && <TimeField label="How long it stands still" minutes={trigger.minutes ?? 10080} onChange={(minutes) => change({ minutes })} />}
         {trigger.kind === 'invoice.overdue' && <TimeField label="How late it is" least={0} minutes={trigger.minutes ?? 0} onChange={(minutes) => change({ minutes })} />}

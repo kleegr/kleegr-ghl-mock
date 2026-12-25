@@ -59,7 +59,7 @@ const plan = (t: When): KitPlan => {
       { name: 'Two days before a date', when: '2 days before a date', kind: 'list.date', only: 'When', minutes: 2880, steps: ['Tell Nechama: a date in two days, {name}', 'Make a task: Is everything ready for {first}?'] },
       { name: 'The letter isn\'t signed', when: 'A matter moves to Letter is out', kind: 'deal.stage', only: 'Letter is out', steps: ['Wait for an answer, 3 days', 'Text: Hi {first}, the letter is still on your phone. Is something in it not clear? Write, and we talk.', 'Wait 1 week', 'Make a task: Call {first} about the letter'] },
       { name: 'Before the first talk', when: '1 day before an appointment', kind: 'appointment.before', minutes: 1440, steps: ['Text: Hi {first}, we talk {when}. If you have papers about it, send a picture before.'] },
-      { name: 'The bill isn\'t paid', when: 'A bill is late', kind: 'invoice.overdue', steps: ['Text: Hi {first}, our bill, {amount}, is still open. You can pay it right here. If something isn\'t clear, write.', 'Wait 5 days', 'If it isn\'t paid, make a task: Call {first} about the bill'] },
+      { name: 'The invoice isn\'t paid', when: 'An invoice is late', kind: 'invoice.overdue', steps: ['Text: Hi {first}, our bill, {amount}, is still open. You can pay it right here. If something isn\'t clear, write.', 'Wait 5 days', 'If it isn\'t paid, make a task: Call {first} about the bill'] },
     ],
     faq: [
       { q: 'How much is the first talk?', a: 'Nothing. Half an hour, on the phone or here.' }, { q: 'How much is a closing?', a: '$1,850, one price, for buying or selling a house.' }, { q: 'Do I have to come to sign?', a: 'No, the letter comes to your phone. Only a will is signed here, with two witnesses.' }, { q: 'I got a paper from the court. What now?', a: 'Take a picture of every page and write which day you got it. A lawyer looks at it and calls you.' }, { q: 'Can you tell me if I win?', a: 'That\'s something only the lawyer can talk about, after he saw the papers.' }, { q: 'When are you open?', a: 'Sunday to Thursday 9 to 6, Friday until 12.' },
@@ -125,7 +125,7 @@ const kit = (t: When): Kit => {
     says: {
       Wolf: { manner: 'busy', wants: 'to sue for $41,000', asks: 'Can you take it?', knows: [{ about: 'look, tomorrow, names, noon', says: 'Ok, I wait until tomorrow.' }] }, Moshe: { manner: 'careful', wants: 'to know if it\'s bad', asks: 'Is it bad?', knows: [{ about: 'answer, days, paper, gavriel', says: 'Then I can sleep. Thank you.' }] }, Joel: { manner: 'busy', wants: 'news about his case', asks: 'What\'s with my case?', knows: [{ about: 'word, until, answer, hear', says: 'Thank you! I was just going to call you.' }] }, Avrumy: { manner: 'formal', wants: 'a smaller bill', knows: [{ about: 'signed, letter, tenths, calls, paragraph', says: 'I see it now, "phone calls count too". Ok. I pay it today.' }] }, Diane: { manner: 'formal', knows: [{ about: 'letter, still, clear, daughter, sign', says: 'My daughter read it too. We have one question: is the house in it?' }] }, Isaac: { manner: 'careful', asks: 'I found a paper from the court on my door. It says I have 20 days', knows: [{ about: 'picture, page, which day', says: 'I got it today. I send you all four pages now.' }] }, Perl: { manner: 'warm', knows: [{ about: 'letter, sign', says: 'I sign it now, one minute.' }] },
     },
-    without: ['Quiet for a year', 'Price sent, no answer', "Didn't show up", 'Bill isn\'t paid'],
+    without: ['Quiet for a year', 'Price sent, no answer', "Didn't show up", 'Invoice isn\'t paid'],
   };
 };
 

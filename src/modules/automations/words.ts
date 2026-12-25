@@ -57,7 +57,7 @@ function bare(t: Trigger): string {
     case 'message.in': return `${t.fresh ? 'Somebody new' : 'A customer'} writes${t.says ? ` "${t.says.split(/,\s*/).slice(0, 2).join('" or "')}"` : ''}${t.only ? ` ${CHANNEL[t.only] ?? t.only}` : ''}`;
     case 'tag.added': return t.only ? `Tag "${t.only}" is added` : 'A tag is added';
     case 'list.date': return `${late || '30 days'} before a date in ${t.only ? `"${t.only}"` : 'a list'}`;
-    case 'birthday': return "It's a customer's birthday";
+    case 'birthday': return t.minutes ? `${late} before a customer's birthday` : "It's a customer's birthday";
     case 'ticket.created': return 'A new ticket is opened';
     default: return 'A new customer is added';
   }
