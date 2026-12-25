@@ -8,12 +8,14 @@ import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host, type Target } from './types';
 import { mailOf } from '@/data/addresses';
 import { realPath } from '@/data/real';
-import { about, each, meantBy } from '@/tools/many';
+import { about, counts, each, meantBy } from '@/tools/many';
+import { kindOf } from '@/tools/of';
 import { orderOf, type Order } from '@/tools/order';
 import { forgetThem } from '@/tools/which';
 import { Sane } from '@/store/sane';
 import { whereIs } from './where';
-import { unseen as missed } from './which';
+import { justNow, unseen as missed } from './which';
+import { at, places, read } from '@/tools/nth';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
 export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; /** What is there now because of it, shown at the foot of his Kleegr. */ made?: Made[]; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
@@ -43,7 +45,7 @@ export class Work {
     const s = (() => { const now = h.store(); if (step.stop && !step.had) ok(); let p = seen.get(now); if (!p) { p = new Proxy(now, { get(t, k) { const v = Reflect.get(t, k) as unknown; return typeof v === 'function' ? (...a: unknown[]) => { ok(); return (v as (...x: unknown[]) => unknown)(...a); } : v; } }); seen.set(now, p); } return p; }) as typeof h.store;
     const hand = Object.fromEntries((['point', 'click', 'fill', 'drag', 'ring'] as const).map((k) => [k, async (...a: unknown[]) => { if (!ok()) return true; const r = await (Hand[k] as (...x: unknown[]) => Promise<boolean>)(...a); return ok() ? r : true; }]));
     return {
-      store: s, patch: (p) => { ok(); h.patch(p); }, signal, hand: { ...Hand, ...hand } as Ctx['hand'], go: async (p) => { if (ok()) { await this.open(p); ok(); } }, find: (n) => findPerson(n, s().contacts),
+      store: s, patch: (p) => { ok(); h.patch(p); }, signal, hand: { ...Hand, ...hand } as Ctx['hand'], go: async (p) => { if (ok()) { await this.open(p); ok(); } }, find: (n) => { const i = places(n, ['customer', 'patient', 'client', 'person', 'one'], false, false), x = i && at(s().contacts, i, justNow())[0]; return x || findPerson(n, s().contacts); },
       make: (n, anew) => {
         const name = bare(n); if (!name) throw new Problem('Who is it for?'); const r = look(n, s().contacts), other = !!titled(n) && !!r.hit && bare(r.hit.lastName).toLowerCase() === name.toLowerCase() && !/^(mrs|mr|ms|dr)\b/i.test(r.hit.firstName);      // "Mrs. Green" isn't Avrumy Green
         if (r.hit && r.sure && !other) return r.hit; if (r.hit && !anew && !other) return findPerson(n, s().contacts);
@@ -67,19 +69,22 @@ export class Work {
     this.line = r.catch(() => undefined); return r;
   }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
+    const his = /^record\.(delete|change)$/.test(name) && (given.who || given.which) ? this.host.store().lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === String(given.what ?? '').replace(/^(the|my|our) /i, '').toLowerCase().trim()) || (!kindOf(given.what) && l.many.toLowerCase().includes(String(given.what ?? '').replace(/^(the|my|our) /i, '').toLowerCase().trim() || '-'))) : undefined;      // a line of a list he made himself
+    if (his) return this.one(name === 'record.delete' ? 'list.take' : 'list.put', { list: his.many, which: given.who ?? given.which, ...(name === 'record.change' ? { values: `${String(given.field ?? '')}: ${String(given.to ?? '')}` } : {}) }, signal);
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1) && !/^(all|every)/i.test(String(given.steps ?? ''))) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < (/^(all|every\w*)$/i.test(String(given.steps ?? '')) ? 40 : Math.min(12, Number(given.steps) || 1)) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.length > 3 ? `taken back, ${all.length} things. ${all[all.length - 1].replace(/^taken back\. /, '')}` : all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs); if (name.startsWith('record.') && !args.who && !args.which && /\S\s+\S/.test(String(args.what ?? '').replace(/^\s*(the|a|an|my|our) /i, ''))) args.who = args.what;      // { what: "the customer Klein" }
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) { this.step?.(); signs.hand = true; } const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
     missed.length = 0; let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
-      const ctx = this.ctx(signal, step), many = c.looks ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
+      const ctx = this.ctx(signal, step), many = c.looks && !counts(c, args, ctx) ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}`; const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
-      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list); done(); /* the ball shows it */ }
+      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list, args); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
+      read.ids = c.looks && !/open$/.test(name) ? (d.ids ?? justNow()) : [];      // "the second one" is the second he heard
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, ...(d.made ? { made: d.made } : {}), looks: !!c.looks, ...(unseen ? { unseen } : {}) };

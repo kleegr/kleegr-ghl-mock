@@ -129,6 +129,7 @@ export class Leads implements Lead {
   /** A piece of what was built for him, under the desktop: that page stands there now, and nothing goes on by itself. */
   looksAt(name: string, path: string) { this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('looks at', name); if (this.voice()) { this.talk.line.know(`He pressed "${name}" on the screen and looks at that page now.`); this.yields(true); this.settled(false); } else if (walk.at.on || visit.at().trouble) void touch.press('Stop'); void canvas.system(path); }
   /** How he calls himself: "Plumber". */
+  get calls(): string { return this.word; }
   /** Her question that stands open now, for the big letters under the desktop. Never anything else she says (his word: no subtitles). */
   get question(): string { return this.now_ === 'walk' ? walk.at.asks?.says ?? '' : this.now_ === 'his' ? this.deal?.q ?? '' : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'business' ? which(this.here ?? GROUPS) : ''; }
   private opens: Promise<void> | null = null;

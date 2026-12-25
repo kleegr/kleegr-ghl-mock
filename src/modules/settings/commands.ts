@@ -17,7 +17,7 @@ export function person(c: Ctx, words: string): User {
 /** One, some, everybody, everybody but her. He himself always sees everything. */
 export function team(c: Ctx, words: string): User[] {
   const all = c.store().users.filter((u) => !u.isCurrentUser), me = c.store().users.find((u) => u.isCurrentUser), but = words.match(/\b(?:but|except|besides|other than|not)\b\s+(.+)$/i), own = (w: string) => ME.test(w.trim()) || (!!me && [me.name.toLowerCase(), me.name.split(' ')[0].toLowerCase()].includes(w.trim().toLowerCase()));
-  if (/^\W*(all|every\w*|nobody|no ?one|the (whole )?(team|office)|my people)\b/i.test(words)) { const out = but ? but[1].split(/;|,|\band\b/).filter((x) => x.trim() && !own(x)).map((x) => person(c, x.trim()).id) : []; const l = all.filter((u) => !out.includes(u.id)); if (l.length) return l; throw new Problem('Then nobody is left.'); }
+  if (/^\W*(?:(?:all|every\w*|the (?:whole )?(?:team|office)|my people)\b|(?:nobody|no ?one)(?=\W*$| +(?:but|except|besides|other|should|sees?|may|can|else|here|of)\b))/i.test(words)) { const out = but ? but[1].split(/;|,|\band\b/).filter((x) => x.trim() && !own(x)).map((x) => person(c, x.trim()).id) : []; const l = all.filter((u) => !out.includes(u.id)); if (l.length) return l; throw new Problem('Then nobody is left.'); }
   const l = words.split(/;|,|\band\b/).map((x) => x.trim()).filter(Boolean), his = l.filter((x) => !own(x)); if (l.length && !his.length) throw new Problem('The business is yours: you see everything, always.'); return [...new Map(his.map((x) => person(c, x)).map((u) => [u.id, u])).values()];
 }
 /** "money" is more than one area: invoices, reports, what a deal is worth. */
