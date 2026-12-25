@@ -20,7 +20,7 @@ import { Bubble, Count, Good, stepOf, useLater, Whose } from './bits';
 const name = (id?: ID) => (s: ReturnType<typeof useStore.getState>) => full(s.contacts.find((c) => c.id === id));
 /** The last thing that went out about it. */
 const saidOf = (id: ID) => useStore.getState().messages.filter((m) => m.ref?.id === id && m.direction === 'outbound' && !m.event).at(-1)?.body ?? '';
-const dayName = (iso: string) => { const t = +new Date(iso), n = Math.round((startOfDay(Date.now()) - startOfDay(t)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? new Date(t).toLocaleDateString('en-US', { weekday: 'long' }) : new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
+const dayName = (iso: string) => { const t = +new Date(iso), n = Math.round((startOfDay(Date.now()) - startOfDay(t)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? `on ${new Date(t).toLocaleDateString('en-US', { weekday: 'long' })}` : `on ${new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`; };
 
 /** His prices. The one he touches is big, he makes it more or less, and the next bill has it already. */
 export function Prices({ ids }: { ids: ID[] }) {
