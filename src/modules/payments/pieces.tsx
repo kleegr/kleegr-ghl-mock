@@ -9,12 +9,20 @@ const of = <T extends { contactId: string }>(l: T[], a: Args, k: Kit, good: (x: 
 const BILL = '[data-tour="payments.invoiceDetail"]', LIST = '[data-tour="payments.invoiceList"]', LINE = '[data-tour="payments.invoiceRow"]';
 /** One bill: what it's for, how much, how long. */
 const BARE = `${BILL} [data-record-top] > button,${BILL} [data-record-top] > span:not(:last-of-type),${BILL} [data-record-top] > div,${BILL} [data-paper-side],${BILL} [data-facts] > *:not(:first-child),${BILL} [data-facts] > * > div:first-child,${BILL} [data-facts] [data-tour="payments.due"] ~ *,[data-cents]`;
+/** The paper itself with only its lines and the sum: no address, no numbers, one price a line. */
+const PAPER = (d: string) => `${d} [data-record-top] > button,${d} [data-record-top] > span,${d} [data-record-top] > div,${d} [data-facts],${d} [data-sheet-from],${d} [data-sheet-facts],${d} [data-tour="payments.sheet"] > header,${d} thead,${d} td:not(:first-child,[data-line-sum]),${d} dl > div:not([data-sheet-total]),${d} [data-sheet-note],[data-cents]`;
+/** Opened with a finger: the lines, the sum, and the two buttons one needs. */
+const OPEN = (d: string) => PAPER(d).replace(`${d} [data-record-top] > span,${d} [data-record-top] > div`, `${d} [data-record-top] > span:not(:last-of-type),${d} [data-record-top] > div > :not([data-tour="payments.send"],[data-tour="payments.recordPayment"])`);
+const BIG = (d: string) => ({ [d]: 'min-height:0', [`${d} [data-paper-side]`]: 'margin:-16px', [`${d} [data-tour="payments.sheet"]`]: 'border:0;box-shadow:none;border-radius:0;padding:4px 16px 10px', [`${d} table`]: 'margin-top:0', [`${d} td`]: 'font-size:16px;line-height:22px;padding-top:15px;padding-bottom:15px;color:rgb(var(--ink))', [`${d} dl`]: 'max-width:none', [`${d} [data-sheet-total] dt`]: 'font-size:16px', [`${d} [data-sheet-total] dd`]: 'font-size:30px;line-height:38px' });
+const PRICE = '[data-tour="payments.estimateDetail"]';
 /** Who owes, one under the other: the name, the dollars, how it stands. */
 const ROWS = `${LIST} > :not(:has(table)),${LIST} thead,${LINE} td:last-child,${LINE} td:first-child > span > :first-child,[data-cents]`;
 const gone = <p className="p-10 text-center text-base text-ink-muted">Nothing to sign or pay right now.</p>;
 export const pieces: Piece[] = [
   { name: 'invoice.card', shows: 'one open bill: what for, how much, how long it is open', needs: { 'who?': 'the customer' }, at: (a, k) => `/payments?open=${of(k.s.invoices, a, k, (x) => x.status !== 'paid' && x.status !== 'draft')?.id ?? ''}`, part: BILL, wide: 390,
-    hide: BARE, look: { [BILL]: 'min-height:0', '[data-facts]': 'margin:0' }, try: 'press the bill, it stands there whole', opens: true, for: ['invoice.open'], next: ['talk', 'invoice.pay', 'invoice.owing'] },
+    hide: BARE, look: { ...BIG(BILL), '[data-facts]': 'margin:0' }, try: 'press the bill, its lines stand there', opens: OPEN(BILL), for: ['invoice.open'], next: ['talk', 'invoice.pay', 'invoice.owing'] },
+  { name: 'estimate.card', shows: 'one price as it went out: its lines and the sum. A line that comes off goes in front of him, and the sum runs down', needs: { 'who?': 'the customer' }, at: (a, k) => `/payments?tab=estimates&open=${of(k.s.estimates, a, k, (x) => x.status === 'sent' || x.status === 'draft')?.id ?? ''}`, part: PRICE, wide: 390,
+    hide: PAPER(PRICE), look: BIG(PRICE), try: 'press the price, then change it or send it again', opens: OPEN(PRICE).replace('[data-tour="payments.send"]', '[data-tour="payments.send"],[data-tour="payments.edit"]'), for: ['estimate.change', 'estimate.open'], next: ['paper.sign', 'estimate.yes', 'talk'] },
   { name: 'invoice.owing', shows: 'everybody who owes, one under the other, the oldest on top', needs: { 'most?': 'how many lines, 5 when nothing is said' }, at: '/payments?tab=invoices', part: `${LIST} table`, wide: 430,
     // these ones, and they stay in their line when they're paid: one sees it turn green
     ready: (a, k) => { const ids = Array.isArray(a.bills) ? a.bills as string[] : k.s.invoices.filter(isOpen).sort((x, y) => +new Date(x.dueAt) - +new Date(y.dueAt)).slice(0, Number(a.most) || 5).map((v) => v.id); keep('invoices', { ...ALL, only: ids, sort: { key: 'issued', down: false } }); return { bills: ids }; },

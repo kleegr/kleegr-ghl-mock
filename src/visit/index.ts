@@ -36,6 +36,7 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 export function pieceOf(x: Sight): [string, Args] {
   if ('board' in x) return ['deal.board', { which: x.board, who: x.card }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
   if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}) }];
+  if ('price' in x) return ['estimate.card', { who: x.price }];
   if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: x.day, ...(x.who ? { who: x.who } : {}) }];
 }
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
