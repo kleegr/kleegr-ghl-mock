@@ -15,7 +15,7 @@ import { Box, copy, day, dayTime, Drawer, Field, INPUT, onColor, Pill, say, Tabl
 
 export function Portal(p: { open: ID | null; setOpen: (id: ID | null) => void }) {
   const [sp] = useSearchParams(); if (p.open) return <PortalHome {...p} />;
-  return sp.get('part') === 'settings' ? <PortalSettings /> : <PortalHome {...p} />;
+  const part = sp.get('part'); return part === 'settings' || part === 'domain' ? <PortalSettings key={part} first={part === 'domain' ? 'address' : ''} /> : <PortalHome {...p} />;
 }
 function PortalHome({ open, setOpen }: { open: ID | null; setOpen: (id: ID | null) => void }) {
   const l = useStore((s) => s.portal), contacts = useStore((s) => s.contacts), a = useStore((s) => s.account), { invite, dropFrom, write } = useStore.getState(), [ask, setAsk] = useState<'invite' | 'magic' | 'login' | null>(null), [who, setWho] = useState(''), url = `${a.website}/portal`, c = contacts.find((x) => x.id === who);

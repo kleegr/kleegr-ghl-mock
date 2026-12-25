@@ -11,6 +11,7 @@ import { plainName, repeating } from '@/store/money';
 import { cash, day, nameOf } from '../../lib/words';
 import { Choice, FIELD, Toggle } from '../parts';
 import { Card, Long } from './Receipts';
+import { usePref } from '@/modules/settings/usePref';
 import { CUT, Percent } from './Taxes';
 
 type Bell = keyof CommerceSettings['notify'];
@@ -18,7 +19,9 @@ function Bells({ list }: { list: [Bell, string, string][] }) {
   const n = useStore((s) => s.commerce.notify), set = useStore((s) => s.setCommerce);
   return <div className="space-y-5">{list.map(([id, label, line]) => <Toggle key={id} label={label} on={n[id]} onChange={(on) => set('notify', { [id]: on })} tour={`payments.notify.${id}`}>{line}</Toggle>)}</div>;
 }
-export const Team = () => <Card title="Team" line="What rings the bell at the top for you and your team."><Bells list={[['payment', 'A payment comes in', 'For an invoice, all of it or a part.'], ['order', 'A new order', 'From your store, a payment link or a gift card.'], ['estimate', 'An estimate gets an answer', 'The customer said yes or no.'], ['document', 'A document is signed', 'The minute the customer signs.']]} /></Card>;
+/** The real page: an email or a text for every order in the store. Which bells ring besides stands under it. */
+function Orders() { const [mail, setMail] = usePref('shop.order.email', false), [sms, setSms] = usePref('shop.order.sms', false); return <Card title="Order Confirmation For Stores" line="Receive order confirmation via Email or SMS after customers place an order in Stores."><div className="space-y-4"><Toggle label="Enable Order Confirmation Email" on={mail} onChange={setMail} /><Toggle label="Enable Order Confirmation SMS" on={sms} onChange={setSms} /></div></Card>; }
+export const Team = () => <div className="space-y-5"><Orders /><Card title="In the app" line="What rings the bell at the top for you and your team."><Bells list={[['payment', 'A payment comes in', 'For an invoice, all of it or a part.'], ['order', 'A new order', 'From your store, a payment link or a gift card.'], ['estimate', 'An estimate gets an answer', 'The customer said yes or no.'], ['document', 'A document is signed', 'The minute the customer signs.']]} /></Card></div>;
 export function Repeats() {
   const r = useStore((s) => s.commerce.repeats), set = useStore((s) => s.setCommerce);
   return (
