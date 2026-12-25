@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
-import { Maximize, Minus, Plus } from 'lucide-react';
+import { ClipboardPaste, Maximize, Minus, Plus } from 'lucide-react';
 import type { Where } from '@/store/automations';
+import { newId } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, Workflow } from '@/types';
 import { cx } from '@/utils';
@@ -12,10 +13,10 @@ interface View { x: number; y: number; z: number }
 const keyOf = (w: Where) => `${w.after ?? ''}${w.inside ?? ''}${w.branch ?? ''}` || 'first';
 const clamp = (z: number) => Math.min(1.6, Math.max(0.3, z));
 
-export interface GroundProps { workflow: Workflow; picked: ID | null; adding: Where | 'trigger' | null; came: number; onPick: (id: ID, kind: 'step' | 'trigger') => void; onAdd: (where: Where) => void; onAddTrigger: () => void; onStats: () => void; deeds: Omit<BoxDeeds, 'pick'> }
+export interface GroundProps { workflow: Workflow; picked: ID | null; adding: Where | 'trigger' | null; came: number; onPick: (id: ID, kind: 'step' | 'trigger') => void; onAdd: (where: Where) => void; onAddTrigger: () => void; onStats: () => void; /** Something is picked up: where a plus may take it. */ held?: (where: Where) => boolean; deeds: Omit<BoxDeeds, 'pick'> }
 
 /** The ground with the boxes on it: pull it, make it bigger and smaller, see all of it. */
-export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTrigger, onStats, deeds }: GroundProps) {
+export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTrigger, onStats, held, deeds }: GroundProps) {
   const users = useStore((s) => s.users), removeTrigger = (id: ID) => useStore.getState().updateWorkflow(workflow.id, { triggers: (workflow.triggers ?? []).filter((t) => t.id !== id) });
   const eye = usePlay((s) => s.eye), trial = usePlay((s) => (s.trial?.workflowId === workflow.id ? s.trial : null));
   const plan = useMemo(() => layOut(workflow), [workflow.triggers, workflow.steps]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +59,6 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
 
   const whole = () => glide(() => { const { w, h } = size.current, z = clamp(Math.min(1, (w - 100) / (plan.right - plan.left), (h - 90) / plan.bottom)); return { z, x: w / 2 - (z * (plan.left + plan.right)) / 2, y: Math.max(40, (h - plan.bottom * z) / 2 - 10) }; });
   const all = useMemo<BoxDeeds>(() => ({ ...deeds, pick: (id) => onPick(id, 'step') }), [deeds, onPick]);
-  const edges = useMemo(() => { const m = new Map<ID, [boolean, boolean]>(), go = (l: Step[] = []) => l.forEach((s, i) => { m.set(s.id, [i === 0, i === l.length - 1]); go(s.yes); go(s.no); }); go(workflow.steps); return m; }, [workflow.steps]);
   const glow = (id: ID): Glow => (!trial ? undefined : trial.now === id ? (trial.state === 'waits' ? 'waits' : 'now') : id in trial.done ? 'done' : undefined);
   const way = (w?: string) => { const [id, branch] = w?.split(':') ?? [], went = trial && id && trial.done[id]; return !went ? '' : went.toLowerCase() === branch ? 'taken' : 'left'; };
   const small = { w: 128, h: 92 }, scale = Math.min(small.w / (plan.right - plan.left + 80), small.h / (plan.bottom + 60)), mx = (x: number) => small.w / 2 + (x - (plan.left + plan.right) / 2) * scale, my = (y: number) => (y + 30) * scale;
@@ -73,11 +73,11 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
           {plan.lines.map((l, i) => { const w = way(l.way); return <path key={i} d={l.d} fill="none" stroke={w === 'taken' ? '#155eef' : w === 'left' ? '#d0d5dd' : '#98a2b3'} strokeWidth={w === 'taken' ? 2 : 1.25} />; })}
         </svg>
         {plan.signs.map((s) => { const w = way(s.way); return <span key={`${s.way ?? 'end'}${s.text}`} style={{ left: s.x, top: s.y }} className={cx('absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 text-xs font-medium leading-[22px]', s.text === 'End' ? 'border-line bg-[#f2f4f7] text-ink-gray' : w === 'taken' ? 'border-brand bg-brand text-white' : s.text === 'Yes' ? 'border-[#abefc6] bg-good-soft text-good' : 'border-line bg-surface text-ink-muted')}>{s.text}</span>; })}
-        {plan.pluses.map((p) => { const on = !!adding && adding !== 'trigger' && keyOf(adding) === p.key; return <button key={p.key} type="button" aria-label="Add a step here" title="Add a step here" data-tour="automations.addNodeButton" onClick={() => onAdd(p.where)} style={{ left: p.x - 16, top: p.y - 16 }} className="group absolute grid h-8 w-8 place-items-center"><span className={cx('grid h-[22px] w-[22px] place-items-center rounded-full border transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-[#f2f4f7] text-ink-muted group-hover:border-brand group-hover:bg-brand group-hover:text-white')}><Plus size={13} strokeWidth={2.4} /></span></button>; })}
+        {plan.pluses.map((p) => { const on = (!!adding && adding !== 'trigger' && keyOf(adding) === p.key) || !!held?.(p.where); return <button key={p.key} type="button" aria-label={held ? 'Put it here' : 'Add a step here'} title={held ? 'Put it here' : 'Add a step here'} disabled={!!held && !held(p.where)} data-tour="automations.addNodeButton" onClick={() => onAdd(p.where)} style={{ left: p.x - 16, top: p.y - 16 }} className="group absolute grid h-8 w-8 place-items-center"><span className={cx('grid h-[22px] w-[22px] place-items-center rounded-full border transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-[#f2f4f7] text-ink-muted group-hover:border-brand group-hover:bg-brand group-hover:text-white')}>{held && held(p.where) ? <ClipboardPaste size={12} strokeWidth={2.2} /> : <Plus size={13} strokeWidth={2.4} />}</span></button>; })}
         {plan.boxes.map((b) => {
-          if (b.kind === 'step') { const [first, last] = edges.get(b.id) ?? [true, true]; return <StepBox key={b.id} box={b} step={b.step!} users={users} on={picked === b.id} glow={glow(b.id)} first={first} last={last} deeds={all} />; }
+          if (b.kind === 'step') return <StepBox key={b.id} box={b} step={b.step!} users={users} on={picked === b.id} glow={glow(b.id)} deeds={all} />;
           if (b.kind === 'add-trigger') return <AddTrigger key={b.id} box={b} on={adding === 'trigger'} alone={!workflow.triggers?.length} onPick={onAddTrigger} />;
-          const t = workflow.triggers!.find((x) => x.id === b.id)!; return <TriggerBox key={b.id} box={b} trigger={t} on={picked === b.id} came={came} glow={trial && b.id === workflow.triggers?.[0]?.id ? 'done' : undefined} onPick={() => onPick(b.id, 'trigger')} onRemove={() => removeTrigger(b.id)} onStats={onStats} />;
+          const t = workflow.triggers!.find((x) => x.id === b.id)!; return <TriggerBox key={b.id} box={b} trigger={t} on={picked === b.id} came={came} glow={trial && b.id === workflow.triggers?.[0]?.id ? 'done' : undefined} onPick={() => onPick(b.id, 'trigger')} onCopy={() => useStore.getState().updateWorkflow(workflow.id, { triggers: workflow.triggers!.flatMap((x) => (x.id === b.id ? [x, { ...x, id: newId('trg') }] : [x])) })} onRemove={() => removeTrigger(b.id)} onStats={onStats} />;
         })}
       </div>
 
