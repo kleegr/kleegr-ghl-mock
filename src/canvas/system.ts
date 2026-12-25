@@ -26,7 +26,7 @@ export const system = {
 /** Something new is shown: the list of what was done makes room. */
 useCanvas.subscribe((s, was) => { if (s.stands !== was.stands && s.stands.some((x) => x.where === 'big' && !was.stands.includes(x))) built.list(false); });
 /** Somebody else, or another business: nothing of the one before is close. */
-let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; near.rest(); });
+let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; near.hold(900); });
 stay.whole = async (home: string) => { useCanvas.setState({ invite: false, full: true }); system.shut(); if (home) await canvas.show(home).catch(() => undefined); };
 stay.system = async (path) => { useCanvas.setState({ invite: false }); if (!useCanvas.getState().on) canvas.on(); if (path) await canvas.show(path).catch(() => undefined); else system.shut(); return !(await shows()); };
 if (typeof window !== 'undefined') Object.assign(window, { klSystem: system });

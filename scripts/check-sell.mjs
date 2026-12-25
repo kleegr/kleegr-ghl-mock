@@ -7,7 +7,7 @@
 const R = Date, off = +new R(2026, 11, 30, +(process.env.HOUR ?? 11), 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
-const m = await app({ touch: '@/visit/touch', visit: '@/visit', useVisit: '@/visit', SELL: '@/data/sell', canvas: '@/canvas/state', useCanvas: '@/canvas/state', kit: '@/canvas/list', told: '@/canvas/list', pieces: '@/canvas/list', TROUBLES: '@/data/industries/troubles', INDUSTRIES: '@/data/industries', ask: '@/visit/offers', answer: '@/visit/offers', means: '@/visit/offers', next: '@/visit/offers', mind: '@/visit/offers', before: '@/visit/offers', comes: '@/visit/offers', WRONG: '@/visit/offers' }, { all: true });
+const m = await app({ touch: '@/visit/touch', walk: '@/visit/walk', visit: '@/visit', useVisit: '@/visit', SELL: '@/data/sell', canvas: '@/canvas/state', useCanvas: '@/canvas/state', kit: '@/canvas/list', told: '@/canvas/list', pieces: '@/canvas/list', TROUBLES: '@/data/industries/troubles', INDUSTRIES: '@/data/industries', ask: '@/visit/offers', answer: '@/visit/offers', means: '@/visit/offers', next: '@/visit/offers', mind: '@/visit/offers', before: '@/visit/offers', comes: '@/visit/offers', WRONG: '@/visit/offers' }, { all: true });
 const show = !!process.env.SHOW, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), words = (t) => t.trim().split(/\s+/).length; let right = 0, wrong = 0;
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 300)); } };
 globalThis.kleegrPeople.start(); globalThis.kleegrPeople.people.pace = 0.02; m.follow(); m.visit.tools(m.commands, 0.05);
@@ -35,7 +35,7 @@ for (const t of keys.filter((k) => m.SELL[k])) {
     let demo = false, no = 0; came = []; S().resetDemo(); m.touch.on(() => { demo = true; }); if (show) console.log(`\n== ${t}, one who ${who}`); await m.touch.press('More customers'); const ways = m.useCanvas.getState(); void ways;
     void m.touch.offers(t); let last = ''; const offered = [];
     for (let i = 0; i < 40 && !demo; i++) {
-      for (let w = 0; w < 1800 && (!picks().length || m.useVisit.getState().busy && !m.useVisit.getState().his); w++) await wait(10); await wait(15); const l = picks(), q = line(); if (!l.length) { ok(`${t}, one who ${who}: he never stands there with nothing`, false, `${last} · ${came.at(-1)}`); break; }
+      for (let w = 0; w < 1800 && (!picks().length || m.useVisit.getState().busy && !m.useVisit.getState().his); w++) await wait(10); await wait(15); const l = picks(), q = line(); if (m.walk?.at.seen?.length) came.push('a page of his Kleegr'); if (!l.length) { ok(`${t}, one who ${who}: he never stands there with nothing`, false, `${last} · ${came.at(-1)}`); break; }
       if (l.includes('Not now')) { ok(`${t}, one who ${who}: never the same offer twice`, !offered.includes(q), q); offered.push(q); }
       const say = l.includes('Free demo') && (came.length > 5 || who !== 'always wants more') ? 'Free demo' : how(l, no); if (say === 'Not now') no++; if (show) console.log(`   "${q}" [${l.join(' · ')}]  HE: ${say}`); last = `${q} ${say}`; m.useCanvas.setState({ picks: [] }); void m.touch.press(say); await wait(20);
       if (no === 2 && say === 'Not now') { await wait(20); ok(`${t}: after two noes it's his turn`, line() === m.WRONG, line()); }

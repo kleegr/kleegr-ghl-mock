@@ -1,15 +1,17 @@
-import { useMemo } from 'react';
-import { Trash2 } from 'lucide-react';
+import { useMemo, useRef } from 'react';
+import { ChevronDown, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { STARTS, startFor } from '@/data/starts';
 import { useStore, type StoreState } from '@/store/useStore';
 import type { Trigger, Workflow } from '@/types';
 import { KindIcon } from '../kinds';
-import { LABEL, Panel } from '../shared';
+import { cx } from '@/utils';
+import { LABEL, Panel, WIDE } from '../shared';
 import { clock } from '../hours';
 import { triggerKind, triggerLine, upper } from '../words';
 import { LineField, TimeField } from './fields';
+import { HEAD } from './StepParts';
 
 /** Which course, which group, which link: his own ones. */
 const named = (k: Trigger['kind'], s: StoreState): [string, string, { value: string; label: string }[]] | undefined => {
@@ -22,12 +24,17 @@ export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow
   const change = (patch: Partial<Trigger>) => { const t = { ...trigger, ...patch }; s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? { ...t, label: triggerLine(t) } : x)) }); };
   const pick = (label: string, any: string, options: { value: string; label: string }[]) => { const now = options.find((o) => o.value.toLowerCase() === (trigger.only ?? '').toLowerCase())?.value ?? ''; return <div><span className={LABEL}>{label}</span><SelectField label={label} tall value={now} options={[{ value: '', label: any }, ...options]} onChange={(v) => change({ only: v || undefined })} className="w-full" /></div>; };
   const more = startFor(trigger), base = more?.real.replace(/,.*$/, '') ?? '', family = STARTS.filter((x) => x.real.replace(/,.*$/, '') === base && x.kind !== 'list.date');
+  const usual = base || (kind?.label ?? 'Trigger'), was = useRef(trigger); if (was.current.id !== trigger.id) was.current = trigger;
+  const cancel = () => { if (was.current !== trigger) s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? was.current : x)) }); onClose(); };
   const names = (l: string[]) => [...new Set(l)].map((x) => ({ value: x, label: x }));
 
   return (
-    <Panel width="w-[484px]" title={base || (kind?.label ?? 'Trigger')} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
-      foot={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" className="border-[#fecaca] text-bad" onClick={() => s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.filter((t) => t.id !== trigger.id) })}><Trash2 size={14} />Delete</Button><Button variant="secondary" size="sm" onClick={onOther}>Something else</Button><Button size="sm" className="ml-auto" onClick={onClose}>Done</Button></div>}>
+    <Panel width={WIDE} title={trigger.name || usual} line="Starts this workflow for the contact" icon={<KindIcon trigger={trigger.kind} size={45} />} onClose={onClose} tour="automations.triggerPanel" learn={`It starts when ${upper(trigger.label).replace(/^./, (c) => c.toLowerCase())}.`}
+      foot={<div className="flex items-center gap-2"><Button variant="secondary" className="mr-auto border-[#fda29b] text-[#b42318]" onClick={() => s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.filter((t) => t.id !== trigger.id) })}><Trash2 size={15} />Delete</Button><Button variant="secondary" onClick={cancel}>Cancel</Button><Button onClick={onClose}>Save trigger</Button></div>}>
       <div className="space-y-5 p-4">
+        <div><span className={HEAD}>Choose a workflow trigger</span><button type="button" onClick={onOther} aria-label="Something else" className="flex h-10 w-full items-center gap-2 rounded border border-line-strong bg-surface px-3 text-left text-sm text-ink hover:border-brand"><span className="min-w-0 flex-1 truncate">{usual}</span><ChevronDown size={16} className="text-ink-gray" /></button></div>
+        <div><label className={HEAD} htmlFor={`name-${trigger.id}`}>Workflow trigger name</label><input id={`name-${trigger.id}`} aria-label="Workflow trigger name" value={trigger.name ?? usual} onChange={(e) => change({ name: e.target.value === usual ? undefined : e.target.value })} className="field h-10" /></div>
+        <div className="flex items-center justify-between border-t border-line pt-4"><span className={cx(HEAD, '!mb-0')}>Filters</span><span className="text-[13px] text-ink-gray">{upper(trigger.label)}</span></div>
         {family.length > 1 && <div><span className={LABEL}>{base}</span><SelectField label={base} tall value={trigger.kind} options={family.map((x) => ({ value: x.kind, label: x.line }))} onChange={(k) => change({ kind: k as Trigger['kind'], only: undefined, minutes: undefined })} className="w-full" /></div>}
         <div className="rounded-lg bg-surface-sunken p-3"><p className="text-[13px] text-ink-gray">It starts when</p><p className="mt-0.5 text-sm font-medium text-ink">{upper(trigger.label)}</p></div>
         {trigger.kind === 'appointment.before' && <TimeField label="How long before" minutes={trigger.minutes ?? 1440} onChange={(minutes) => change({ minutes })} />}

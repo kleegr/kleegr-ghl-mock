@@ -338,6 +338,8 @@ export interface Trigger {
   kind: TriggerKind;
   /** The owner's own words for it. */
   label: string;
+  /** The name he gave it. */
+  name?: string;
   /** Narrows it: a stage, a tag, a status, a form, a list. */
   only?: string;
   /** For "before" and "late": how many minutes. */

@@ -22,7 +22,7 @@ export const Tools = forwardRef<HTMLInputElement, { search: string; onSearch: (v
   const pill = (open: boolean, used: boolean) => cx(PILL, used ? 'border-[#84adff] bg-brand-soft text-brand-link' : open ? 'border-transparent bg-[#d1e0ff] text-brand-link' : 'border-transparent text-[#374151] hover:bg-[#f2f4f7]'), first = sorts[0] && field(sorts[0].field);
   const words = (f: ListField, down: boolean) => (f.kind === 'date' ? (down ? 'Newest first' : 'Oldest first') : f.kind === 'number' || f.kind === 'money' ? (down ? '9 \u2192 1' : '1 \u2192 9') : down ? 'Z \u2192 A' : 'A \u2192 Z');
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3 max-[760px]:h-auto max-[760px]:flex-wrap max-[760px]:gap-y-1 max-[760px]:py-1.5">
+    <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3 max-[760px]:h-auto max-[760px]:flex-wrap max-[760px]:gap-y-1 max-[760px]:py-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         <span data-pop className="relative"><button type="button" onClick={flip('group')} aria-expanded={menu === 'group'} className={pill(menu === 'group', !!at)}><StretchHorizontal size={15} />{at ? `${look.board ? 'Stacked' : 'Grouped'} by ${at.name}` : look.board ? 'Stacked by Contact source' : 'Group'}</button>
           {menu === 'group' && <Pop label="Group" className="left-0 top-full mt-1 w-[240px]"><FieldList none picked={look.group} fields={list.filter(canGroup)} onPick={(group) => { s.set({ group }); setMenu(null); }} /></Pop>}</span>

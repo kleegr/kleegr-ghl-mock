@@ -36,7 +36,7 @@ export function PlaceName({ title, onView }: { title: string; onView: (id?: stri
   const [open, setOpen] = useState(false); useShut(open, () => setOpen(false));
   return (
     <span data-pop className="relative min-w-0 flex-1">
-      <h2 className="hidden truncate text-base font-medium text-ink md:block">{title}</h2>
+      <h2 className="hidden truncate text-base font-semibold text-ink md:block">{title}</h2>
       <button type="button" onClick={() => setOpen(!open)} aria-label="Another inbox" aria-expanded={open} className="flex max-w-full items-center gap-1 text-base font-medium text-ink md:hidden"><span className="truncate">{title}</span><ChevronDown size={16} className="shrink-0 text-ink-gray" /></button>
       {open && <OldMenu className="left-0 top-full mt-1 w-[240px] px-2 md:hidden"><Places onView={onView} onGo={() => setOpen(false)} /></OldMenu>}
     </span>);
@@ -48,7 +48,7 @@ export function Ways({ onNew, onImport, onView, find, onFind }: WaysProps) {
   const flat = 'flex h-8 w-full items-center justify-center gap-2 rounded text-sm';
   return (
     <nav aria-label="Ways to see the inbox" className="relative hidden shrink-0 bg-surface-behind md:flex">
-      <div className={cx('flex min-h-0 flex-col overflow-y-auto py-4', open ? 'w-[222px] px-4' : 'w-[52px] items-center gap-2')}>{open ? <>
+      <div className={cx('flex min-h-0 flex-col overflow-y-auto py-4', open ? 'w-[222px] px-4' : 'w-[52px] items-center gap-1')}>{open ? <>
         <button type="button" onClick={onNew} className={cx(flat, 'shrink-0 bg-brand font-medium text-white hover:bg-brand-link')}><MessageCirclePlus size={16} strokeWidth={1.8} />New conversation</button>
         <button type="button" onClick={onImport} className={cx(flat, 'mt-3 shrink-0 border border-line bg-surface text-ink hover:bg-surface-sunken')}><Download size={16} strokeWidth={1.8} />Import</button>
         <label className="mb-1.5 mt-3 flex h-8 shrink-0 items-center gap-2 rounded border border-line bg-surface px-2.5 text-ink-strong"><Search size={16} strokeWidth={1.8} /><input value={find ?? ''} onChange={(e) => onFind(e.target.value || null)} placeholder="Search" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink" /></label>

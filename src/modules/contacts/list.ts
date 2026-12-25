@@ -46,16 +46,16 @@ function look(s: Store): ListField[] {
   const A = 'Contact', B = 'General info', C = 'Contact activity', D = 'Associations', E = 'Additional info';
   const made = (s.made ?? []).filter((m) => m.kind === 'field' && m.place === 'on:customers' && !s.parts.some((p) => p.out && p.id === `own/${m.id}`)), values = new Map((s.ownValues ?? []).map((v) => [v.id, v.value]));
   return [
-    F(A, 'name', 'Contact name', User, 'text', 217, fullName, { fixed: true }), F(A, 'firstName', 'First name', User, 'text', 150, (c) => c.firstName), F(A, 'lastName', 'Last name', User, 'text', 150, (c) => c.lastName),
-    F(A, 'phone', 'Phone', Phone, 'text', 178, (c) => c.phone, { say: (c) => phoneWords(c.phone) }), F(A, 'email', 'Email', Mail, 'text', 298, (c) => c.email),
+    F(A, 'name', 'Contact name', User, 'text', 224, fullName, { fixed: true }), F(A, 'firstName', 'First name', User, 'text', 150, (c) => c.firstName), F(A, 'lastName', 'Last name', User, 'text', 150, (c) => c.lastName),
+    F(A, 'phone', 'Phone', Phone, 'text', 186, (c) => c.phone, { say: (c) => phoneWords(c.phone) }), F(A, 'email', 'Email', Mail, 'text', 240, (c) => c.email),
     F(A, 'type', 'Contact type', Person, 'choice', 150, typeOf), F(A, 'source', 'Contact source', ListFilter, 'choice', 170, (c) => c.source),
     F(A, 'owner', 'Owner', UserCheck, 'choice', 170, (c) => c.ownerId, { say: (c) => users.get(c.ownerId) ?? '', options: () => s.users.map((u) => [u.id, u.name]) }),
     F(A, 'followers', 'Followers', Users, 'text', 170, own('followers')), F(A, 'tags', 'Tags', Tag, 'tags', 220, (c) => c.tags),
     F(A, 'dob', 'Date of birth', CalendarDays, 'date', 150, (c) => own('dob')(c) ?? own('Birthday')(c)), F(A, 'dnd', 'DND', BellOff, 'yesno', 100, (c) => c.dnd),
-    F(B, 'company', 'Primary Company', Building2, 'choice', 200, (c) => (c.companyId ? firms.get(c.companyId) : undefined), { fixed: true, options: () => uniq(s.companies.map((x) => x.name)).map((x) => [x, x]) }),
+    F(B, 'company', 'Primary Company', Building2, 'choice', 204, (c) => (c.companyId ? firms.get(c.companyId) : undefined), { fixed: true, options: () => uniq(s.companies.map((x) => x.name)).map((x) => [x, x]) }),
     F(B, 'street', 'Street address', MapPin, 'text', 200, (c) => c.street), F(B, 'town', 'City', MapPin, 'choice', 150, (c) => c.town), F(B, 'zip', 'Postal code', MapPin, 'text', 120, (c) => c.zip),
     F(B, 'timezone', 'Timezone', Globe, 'text', 180, (c) => own('timezone')(c) ?? 'GMT-05:00 New York'), F(B, 'second_phone', 'Second phone', Phone, 'text', 178, own('second_phone')), F(B, 'second_email', 'Second email', AtSign, 'text', 230, own('second_email')),
-    F(A, 'created', 'Created', CalendarDays, 'date', 177, (c) => c.createdAt, { fixed: true }), F(C, 'lastActivity', 'Last activity', Clock, 'date', 188, (c) => c.lastActivityAt, { fixed: true }),
+    F(A, 'created', 'Created', CalendarDays, 'date', 186, (c) => c.createdAt, { fixed: true }), F(C, 'lastActivity', 'Last activity', Clock, 'date', 186, (c) => c.lastActivityAt, { fixed: true }),
     F(C, 'next', 'Next appointment', CalendarClock, 'date', 188, (c) => next.get(c.id), { fixed: true }),
     F(D, 'deals', 'Opportunities', Layers, 'number', 130, (c) => deals.get(c.id) ?? 0, { fixed: true }), F(D, 'worth', 'Open opportunity value', CircleDollarSign, 'money', 190, (c) => worth.get(c.id) ?? 0, { fixed: true }), F(D, 'visits', 'Appointments', CalendarDays, 'number', 130, (c) => visits.get(c.id) ?? 0, { fixed: true }),
     F(D, 'paid', 'Paid so far', Receipt, 'money', 140, (c) => paid.get(c.id) ?? 0, { fixed: true }), F(D, 'owes', 'Still owes', Receipt, 'money', 140, (c) => owes.get(c.id) ?? 0, { fixed: true }),

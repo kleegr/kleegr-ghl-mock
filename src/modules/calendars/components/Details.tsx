@@ -67,7 +67,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
                   {!a.blocked && line(ExternalLink, 'Source', mine ? 'Calendar page' : 'Booking page')}
                   {line(FileText, 'Appointment description', a.notes)}
                 </div>
-                {!a.blocked && <Own on="appointments" id={a.id} side />}
+                {!a.blocked && <Own on="appointments" id={a.id} side mine />}
               </div>
             ) : contact && <div className="min-h-0 flex-1">{part === 'talk' ? <TalkPane contact={contact} page noName /> : <RailPanel contact={contact} active={part as RailKey} />}</div>}
             {!a.blocked && part !== 'talk' && <footer className="flex h-[74px] shrink-0 items-center gap-3 border-t border-line px-6 text-sm font-medium text-ink-strong">Status :<StatusPick value={a.status} onPick={(status) => s.updateAppointment(a.id, { status })} /></footer>}
