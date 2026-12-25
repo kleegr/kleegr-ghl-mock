@@ -2,9 +2,9 @@
 import { create } from 'zustand';
 import { perVisitor } from '@/utils/perVisitor';
 
-export const useMore = perVisitor(create<{ groups: string[] }>(() => ({ groups: [] })));
+export const useMore = perVisitor(create<{ groups: string[] }>(() => ({ groups: [] })), 'calendarGroups');
 export const long = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hr`);
 
 /** How the calendar behaves for everybody: which day a week starts with, and how the booking page speaks. */
 export interface Rules { start: 0 | 1; menu: boolean; rooms: boolean; things: boolean; language: string; clock: '12' | '24' }
-export const useRules = perVisitor(create<Rules>(() => ({ start: 0, menu: false, rooms: false, things: false, language: 'English', clock: '12' })));
+export const useRules = perVisitor(create<Rules>(() => ({ start: 0, menu: false, rooms: false, things: false, language: 'English', clock: '12' })), 'calendarRules');

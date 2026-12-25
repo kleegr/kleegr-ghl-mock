@@ -15,14 +15,14 @@ import { useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
 
 export interface Piece { part: string; high?: number }
-export const WIDE = 1080, LEAST = 760, /** The screen floats: so much is free at its left and right. */ FREE = 32, /** Where the whole Kleegr stands on the glass, and how high it is: below it come her question, the answers and the ball. */ STANDS = 240, TALL = 1060, SCREEN = { W: 560, H: Math.round((TALL * 560) / (WIDE - 2 * FREE)) };
+export const WIDE = 1080, LEAST = 760, /** The screen floats: so much is free at its left and right. */ FREE = 32, /** Where the whole Kleegr stands on the glass, and how high it is: below it come her question, the answers and the ball. */ STANDS = 240, TALL = 1160, SCREEN = { W: 560, H: Math.round((TALL * 560) / (WIDE - 2 * FREE)) };
 export const LAYOUT: Piece[] = [{ part: 'top', high: STANDS }, { part: 'page', high: TALL }, { part: 'talk' }];
 /** While it's built in front of him (src/canvas): a small top, the empty middle as high as it can be, and the ball. The page is the canvas then, point for point as on the glass. */
 export const BUILD: Piece[] = [{ part: 'top', high: 230 }, { part: 'page', high: 1400 }, { part: 'talk' }], LEAST_BUILD = 170, /** The ball's middle: at the hand, and nothing to press lower than that. What one touches begins at 360, that's 5 foot 6 on his 55 inches. */ BALL = 1730, /** The talking begins here, over the lowest edge of the canvas: the keys and what one says on a call need the room. */ TALK = 1500;
 /** His own Kleegr, right after it was built: at the same place and as big, only its menu is his. */
 export const HIS = SCREEN, END: Piece[] = [{ part: 'top', high: STANDS }, { part: 'page', high: TALL }, { part: 'talk' }];
 /** A phone is longer than the big screen: the free middle grows, and the ball goes down to the thumb with it. Up to so much, in units of 1080. */
-const LONGER = 480, HIGH = BUILD[1].high!, HEAD = END[0].high!;
+const LONGER = 850, HIGH = BUILD[1].high!;
 let way: '' | 'build' | 'his' = '';
 /** The canvas is on ('build'), his Kleegr stands there ('his'), or all of it as always (''). canvas/state.ts says so. */
 export const build = (w: typeof way) => { way = w; place(); };
@@ -38,7 +38,7 @@ let away = false;
 const fits = () => typeof innerHeight === 'number' && !away && (innerHeight > innerWidth * 1.3 || (globalThis as { kleegrWide?: boolean }).kleegrWide !== false);
 
 export function place(): void {
-  if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); h.classList.toggle('kl-his', way === 'his'); smaller(on); const long = on ? Math.max(0, Math.min(LONGER, (innerHeight / innerWidth) * WIDE - 1920)) : 0; BUILD[1].high = HIGH + long; END[0].high = HEAD + Math.round(long / 2); LAYOUT[0].high = END[0].high; if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
+  if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); h.classList.toggle('kl-his', way === 'his'); smaller(on); const long = on ? Math.max(0, Math.min(LONGER, (innerHeight / innerWidth) * WIDE - 1920)) : 0; BUILD[1].high = HIGH + long; for (const l of [LAYOUT, END]) l[1].high = TALL + long; SCREEN.H = Math.round(((TALL + long) * SCREEN.W) / (WIDE - 2 * FREE)); /* a longer glass shows more of it */ if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
   const now = way === 'build', l = now ? BUILD : LAYOUT, free = now ? 0 : FREE, screen = now ? { W: WIDE, H: BUILD[1].high! } : SCREEN, fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), least = now ? LEAST_BUILD : 1800 + long - fixed /* as big as while it was built: on a low window (a laptop) the picks stand in sight too */, k = Math.min(innerWidth / WIDE, innerHeight / (fixed + least)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
   h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-his-w', `${HIS.W}px`); h.style.setProperty('--fr-his-h', `${HIS.H}px`); h.style.setProperty('--fr-z', String((WIDE - 2 * free) / screen.W)); h.style.setProperty('--fr-free', `${free}px`); h.style.setProperty('--fr-w', `${screen.W}px`); h.style.setProperty('--fr-wh', `${screen.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } { from = TALK + long; set('talk', from, H - from); } set('low', from, H - from);
   h.style.setProperty('--fr-mid', `${BALL + long - from}px`); h.style.setProperty('--fr-long', `${long}px`); // the ball stays where it is, whatever stands above it

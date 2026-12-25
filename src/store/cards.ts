@@ -10,12 +10,12 @@ export type CardShape = 'default' | 'compact' | 'plain';
 export type Sign = 'call' | 'chat' | 'tags' | 'notes' | 'tasks' | 'appointments';
 export const SIGNS: Sign[] = ['call', 'chat', 'tags', 'notes', 'tasks', 'appointments'];
 /** So many fields stand on a card, not more. */
-export const MOST = 7;
+export const MOST = 8;
 /** What stands on every card. There's one of it. */
 export interface CardLook { id: 'card'; fields: string[]; shape: CardShape; signs: Sign[]; /** The initials of whoever has it. */ face: boolean; his?: boolean }
 
 /** Which ones show: the status, and the other rules, all of them or any one of them. */
-export interface Filters { status: Opportunity['status'][]; conds: Cond[]; any?: boolean }
+export interface Filters { status: Opportunity['status'][]; conds: Cond[]; any?: boolean; /** Or whoever fits all of one of these. */ or?: { status: Opportunity['status'][]; conds: Cond[] }[] }
 export const NONE: Filters = { status: [], conds: [] };
 export const RUNNING: Filters = { status: ['open', 'won'], conds: [] };
 export type SortBy = 'urgent' | 'value' | 'days' | 'close' | 'created' | 'updated' | 'name';
@@ -52,7 +52,7 @@ export function statusAt(p: Pipeline, stageId: ID): Opportunity['status'] {
 }
 
 const first = (): DealList => ({ id: FIRST, name: 'Open opportunities', filters: RUNNING, sort: { by: 'urgent', up: false } });
-export const passes = (f: Filters, o: Opportunity, x: Facts) => { if (f.status.length && !f.status.includes(o.status)) return false; const l = f.conds.filter((c) => ready(c, x)); return !l.length || (f.any ? l.some((c) => fits(c, o, x)) : l.every((c) => fits(c, o, x))); };
+export const passes = (f: Filters, o: Opportunity, x: Facts): boolean => { if (f.or?.some((g) => (g.status.length || g.conds.some((c) => ready(c, x))) && passes(g, o, x))) return true; if (f.status.length && !f.status.includes(o.status)) return false; const l = f.conds.filter((c) => ready(c, x)); return !l.length || (f.any ? l.some((c) => fits(c, o, x)) : l.every((c) => fits(c, o, x))); };
 export const found = (words: string, o: Opportunity, x: Facts) => {
   const q = words.trim().toLowerCase(), digits = q.replace(/\D/g, ''); if (!q) return true; const c = x.contact(o.contactId);
   return `${o.name} ${o.businessName ?? ''} ${o.source ?? ''} ${c ? `${c.firstName} ${c.lastName} ${c.email}` : ''}`.toLowerCase().includes(q) || (digits.length > 2 && !!c?.phone.replace(/\D/g, '').includes(digits));

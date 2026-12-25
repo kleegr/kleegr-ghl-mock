@@ -3,12 +3,12 @@
  * `T=staffing node scripts/check-whole.mjs` looks at one trade, MADE=shelf the ones on the shelf, MADE=1 the ones nobody prepared (lib/made.mjs), MADE="I fix clocks" that one, SAY=1 prints the numbers of every page side by side.
  */
 import { load, ok, end } from './lib/load.mjs';
-import { SAID } from './lib/made.mjs';
+import { ODD, SAID } from './lib/made.mjs';
 const only = process.env.T, say = !!process.env.SAY;
 const m = await load(`import {setClock} from './src/data/clock.ts'; export * from './src/data/seed.ts'; export * from './src/data/industries/index.ts'; export {setClock}; export {putMade, madeOf} from './src/data/industries/made/now.ts'; export {whole} from './src/data/industries/made/pack.ts'; export {SHELF} from './src/data/industries/made/shelf.ts';`);
 const base = new Date(2026, 11, 30, 11, 20); m.setClock(+base); const now = +base, DAY = 864e5, day = (iso) => Math.floor((+new Date(iso) - +new Date(2026, 11, 30)) / DAY);
 const count = (l, f) => l.reduce((o, x) => { const k = String(f(x)); o[k] = (o[k] ?? 0) + 1; return o; }, {}), table = [];
-const made = process.env.MADE === 'shelf' ? Object.keys(m.SHELF).map((k) => m.madeOf(`own-${k}`).industry) : process.env.MADE === '1' ? SAID.map((t) => Object.assign(m.putMade(m.whole({}, t)).industry, { said: t })) : process.env.MADE ? [m.putMade(m.whole({}, process.env.MADE)).industry] : undefined;
+const made = process.env.MADE === 'shelf' ? Object.keys(m.SHELF).map((k) => m.madeOf(`own-${k}`).industry) : process.env.MADE === '1' ? [...SAID, ...ODD].map((t) => Object.assign(m.putMade(m.whole({}, t)).industry, { said: t })) : process.env.MADE ? [m.putMade(m.whole({}, process.env.MADE)).industry] : undefined;
 for (const x of (made ?? m.INDUSTRIES).filter((i) => !only || i.key === only)) {
   const d = m.generateDemoData(m.planOf(x)), n = {}, need = (page, what, has, least, more = '') => { n[`${page}: ${what}`] = has; ok(`${x.key}, ${page}: ${what} ${has}, needs ${least}`, has >= least, more); };
   const each = (page, l, f, states, least = 1) => { const c = count(l, f); for (const s of states) need(page, s, c[s] ?? 0, least); };

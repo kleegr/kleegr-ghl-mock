@@ -18,4 +18,4 @@ export const useLater = perVisitor(create<{ list: Later[]; add: (x: Omit<Later, 
     }, 1000);
   },
   drop: (id) => set((s) => ({ list: s.list.filter((l) => l.id !== id) })),
-})));
+})), 'later');

@@ -108,5 +108,5 @@ FIRM: Summer camp | Shirts with every name on them
 NEWS: One is missing | Hi {first}, new people on the team since the last order? Your logo is still in the machine, from one piece on.
 NEWS: Camp comes fast | Hi {first}, camp shirts ordered now come in every size. In June only the small ones are left.
 CAREFUL: Kleegr doesn't sew and doesn't check how a name is spelled. It keeps the list, the sample and who said yes to it, and tells people when it's packed.
-HEARS: embroidery, embroider, embroidered, embroidering, monogram, monogramming, monograms, custom hats, custom shirts, logos on shirts, names on towels | uniforms, polo shirts, hats
+HEARS: embroidery, embroider, embroidered, embroidering, monogram, monogramming, monograms, custom hats, custom shirts, logos on shirts, names on towels | uniforms, polo shirts
 `;
