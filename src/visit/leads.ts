@@ -92,7 +92,7 @@ export class Leads implements Lead {
   }
   /** Which one of the picks does he mean? */
   private match(w: string): string | undefined {
-    const n = w.split(/\s+/).length, asks = ASKS.test(w), l = this.open; if (this.now_ === 'form' || this.now_ === 'call' || !w) return undefined;
+    const n = w.split(/\s+/).length, asks = ASKS.test(w), l = this.now_ === 'story' ? [...this.open, ...(visit.at().also ?? [])] : this.open; if (this.now_ === 'form' || this.now_ === 'call' || !w) return undefined;
     if (this.now_ === 'want' || this.now_ === 'business' || (this.now_ === 'free' && !this.trade)) {
       const t = tradeOf(w)?.key ?? '', x = WANTS.find((y) => WANT[y.key].test(w)); if (asks && !x) return undefined; const kind = this.here && Object.keys(this.here).find((k) => k !== 'More' && bag(k).some((y) => bag(w).includes(y)) && typeof this.here![k] !== 'string');
       if (t) this.word = cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? '');

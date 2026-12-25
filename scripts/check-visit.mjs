@@ -17,7 +17,7 @@ m.visit.tools(m.commands, 0.05);
 const came = async (n, a) => { shown.push(n); if (show) console.log(`     [${n} ${Object.values(a).filter(Boolean).join(', ')}]`); };
 m.visit.use({ show: came, whole: async (n, a) => came(n, a), ask: (l, p) => { asked = p; }, clear: () => {} });
 if (process.env.T) for (const k of Object.keys(m.TROUBLES)) if (k !== process.env.T) delete m.TROUBLES[k];
-const FIRST = { quiet: 'Text her > Take the bathroom out > My phone rings > Put it together > Free demo', pay: 'Text her > Show me that one > My phone rings > Put it together > Remind them all > Free demo', subs: 'Move the days > Text them all > My phone rings > Put it together > Free demo', extras: '$1,850 > Tell my plumber > My phone rings > Put it together > Free demo' };
+const FIRST = { quiet: 'I have ten like that > Take the bathroom out > My phone rings > Two or three > Free demo', pay: 'I hate it > I know him well > My phone rings > Two or three > Remind them all > Free demo', subs: 'Three, four people > Text them all > My phone rings > Two or three > Free demo', extras: '$1,850 > Tell my plumber > I did > Two or three > Free demo' };
 
 for (const [trade, t] of Object.entries(m.TROUBLES)) {
   for (const x of [...t.three, ...(t.more ?? [])]) {
@@ -34,6 +34,10 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     ok(`${x.key}: the first pick each time leads to the free demo`, demo && way.join(' > ') === (FIRST[x.key] ?? way.join(' > ')), way.join(' > ')); ok(`${x.key}: every piece came`, shown.length >= x.pieces.length + 1 && at.place === 'end', shown.join(' > '));
     const lines = [...x.pieces, x.end, t.phone].flatMap((p) => [p.first, p.turn, p.then, p.asks, ...(p.or ?? [])]).filter(Boolean), long = lines.filter((l) => l.split(/(?<=[.?!])\s+/).some((s) => words(s) > 12));
     ok(`${x.key}: twelve words at most in a sentence`, !long.length, long.join(' | ')); ok(`${x.key}: picks are short`, [...x.pieces, x.end].every((p) => (p.picks ?? []).every((q) => words(q.say) <= 5)));
+    for (const p of [...x.pieces, t.phone, x.end]) if (p.asks) ok(`${x.key}: every pick answers "${p.asks}"`, !(p.picks ?? []).some((q) => q.goes === 'demo' || q.goes === 'else' || (q.goes === 'phone' && !/calls?\b/.test(p.asks)) || /^put it/i.test(q.say)), (p.picks ?? []).map((q) => q.say).join(' | '));
+    // the rule behind it: he says how many days, and it waits that long
+    if (x.itself) { m.visit.end(); m.openIndustry(trade); m.visit.start(x.key, trade); void m.visit.next(); await settle(); if (m.useVisit.getState().his) { void m.visit.pick(asked[0]); await wait(30); await settle(); } asked = []; void m.visit.to('itself'); await settle(); const q = m.visit.at();
+    ok(`${x.key}: the rule stands there`, q.place === 'itself', JSON.stringify(q)); if (q.picks[0] === '3 days') { const n = '3 days'; const rule = () => S().workflows.find((w) => w.name === x.itself), waits = () => { let l = []; const go = (y) => (y ?? []).forEach((z) => { if (z.kind.startsWith('wait')) l.push(z.minutes); go(z.yes); go(z.no); }); go(rule()?.steps); return l; }; asked = []; void m.visit.pick(n); await settle(); ok(`${x.key}: it waits three days now`, waits()[0] === 4320, waits().join()); ok(`${x.key}: and then it goes on`, asked[0] === 'My phone rings' && !m.visit.at().asks, asked.join(' | ')); } }
     m.visit.end(); ok(`${x.key}: gone`, !m.useVisit.getState().on && !P.useLive.getState().mine);
   }
   if (process.env.K && process.env.K !== 'rest') continue;
