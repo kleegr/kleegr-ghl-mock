@@ -106,8 +106,10 @@ export function answer(p: Person, h: Heard): Answer {
   if (has(t, /on (my|the|his|our) way|be there (in|soon)|minutes away|almost there|left for you|outside/)) return say({ warm: ['Great, the door is open!'], short: ['ok, side door'], careful: ['Thank you. Please ring, the bell works again.'], busy: ['Good. Call me when you\'re here.'], formal: ['Thank you. We are here.'] }, 'is waiting');
   if (has(t, /(sorry )?we missed (you|your call)|missed (you|your call)|you (just )?called|returning your call|tried to (reach|call)/)) return { words: met(new RegExp(p.wants.split(' ').slice(-1)[0], 'i')) ? pick(p, said, { all: ['Yes, please call me when you can.', 'Text is fine too. When could it be?'] }) : p.asks, about: `wants ${p.wants}` };
 
+  // he's asked if an hour is good, and all that fits out of what he knows is the name of the day: then the hour gets its answer
+  const DAYNAME = /^(sun|mon|tues|wednes|thurs|fri)day$/, other = !!known && [...offer, ...timesIn(ask)].some((x) => /\d/.test(x)) && !/\b(sun|mon|tues|wednes|thurs|fri)day\b/i.test(known.says) && !hits({ about: known.about.split(/[ ,/]+/).filter((x) => !DAYNAME.test(x.toLowerCase())).join(' ') }, ask);
   // his own things that somebody asks about
-  if (n && ((asks && hits(known, ask) > 0) || (n > 1 && !said.includes(known.says)))) return { words: known.says, about: known.about };
+  if (n && !other && ((asks && hits(known, ask) > 0) || (n > 1 && !said.includes(known.says)))) return { words: known.says, about: known.about };
   if (asks) {
     const one = oneOfTwo(ask, say) ?? everyday(ask, t, say); if (one) return one;
     if (has(ask, /which (door|side|entrance)/)) return say({ warm: ['The side door, it\'s open for you!'], short: ['side door'], careful: ['The side door, please. The front has two steps.'], busy: ['Side door.'], formal: ['The side door, please.'] }, 'said which door');

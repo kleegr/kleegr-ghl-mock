@@ -5,3 +5,8 @@
 html.kl-frame.kl-sys.sp-ball:not(.kl-wide):not(.fr-signs){--fr-ball-y:var(--sp-y);--fr-ball-z:calc(var(--sp-z)*1);--lo-at:var(--sp-x)}
 html.kl-frame.kl-sys.sp-none #kl-ai{opacity:0!important}html.kl-frame.kl-sys.sp-none #kl-ai .orb{pointer-events:none!important}
 .sp-stand{position:absolute;inset:0;display:grid;place-items:center;font-size:60px;font-weight:700;letter-spacing:-.03em;color:#62748e}
+/* his own words on a big yellow note (shared.tsx, Note) */
+.sp .sp-note{position:absolute;left:44px;right:44px;top:24px;height:330px;margin:0;z-index:8;display:flex;flex-direction:column;gap:18px;padding:34px 40px;border-radius:5px 5px 60px 5px;background:linear-gradient(172deg,#fff6bd,#ffe98a);box-shadow:0 40px 80px -30px rgb(40 30 90/.5);pointer-events:auto;animation:sp-note .3s var(--k-land) both}@keyframes sp-note{from{opacity:0;transform:translateY(40px)}}
+.sp .sp-note input{pointer-events:auto;flex:1;min-height:0;width:100%;border:0;outline:0;background:none;font:700 78px/1.1 var(--k-hand);color:var(--k-ink)}.sp-note input::placeholder{color:rgb(15 23 43/.32)}.sp-note div{flex:none;display:flex;justify-content:flex-end;height:92px}
+.sp .sp-note button{height:100%;padding:0 1.1em;border-radius:999px;background:linear-gradient(#fff,#f9f5ff);box-shadow:0 0 0 2.5px #e3d6fa,0 4px 0 #e3d6fa,0 20px 38px -16px rgb(88 48 200/.38);font-weight:700;font-size:38px;letter-spacing:-.025em;white-space:nowrap}.sp .sp-note button:active{transform:translateY(4px);background:var(--k-mark)}
+html.kl-phone .sp .sp-note{height:420px}html.kl-phone .sp .sp-note input{font-size:112px}html.kl-phone .sp-note div{height:140px}html.kl-phone .sp .sp-note button{font-size:52px}
