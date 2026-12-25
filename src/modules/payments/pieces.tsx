@@ -6,6 +6,8 @@ import { keep } from './lib/useKept';
 import { isLate, isOpen } from './lib/words';
 
 const of = <T extends { contactId: string }>(l: T[], a: Args, k: Kit, good: (x: T) => boolean): T | undefined => { const c = k.person(a.who), w = String(a.what ?? '').toLowerCase(), mine = l.filter((x) => x.contactId === c.id), said = w ? mine.find((x) => `${(x as { title?: string }).title ?? ''} ${(x as { name?: string }).name ?? ''}`.toLowerCase().includes(w)) : undefined; return said ?? mine.find(good) ?? mine[0] ?? (a.who ? undefined : l.find(good) ?? l[0]); };
+/** His open bill, else the one he paid last. */
+const bill = (a: Args, k: Kit) => { const l = [...k.s.invoices].sort((x, y) => +new Date(y.paidAt ?? 0) - +new Date(x.paidAt ?? 0)); return of(l, a, k, (x) => x.status !== 'paid' && x.status !== 'draft'); };
 const BILL = '[data-tour="payments.invoiceDetail"]', LIST = '[data-tour="payments.invoiceList"]', LINE = '[data-tour="payments.invoiceRow"]';
 /** One bill: what it's for, how much, how long. */
 const BARE = `${BILL} [data-record-top] > button,${BILL} [data-record-top] > span:not(:last-of-type),${BILL} [data-record-top] > div,${BILL} [data-paper-side],${BILL} [data-facts] > *:not(:first-child),${BILL} [data-facts] > * > div:first-child,${BILL} [data-facts] [data-tour="payments.due"] ~ :not([data-paid]),[data-cents]`;
@@ -19,7 +21,8 @@ const PRICE = '[data-tour="payments.estimateDetail"]';
 const ROWS = `${LIST} > :not(:has(table)),${LIST} thead,${LINE} td:last-child,${LINE} td:first-child > span > :first-child,[data-cents]`;
 const gone = <p className="p-10 text-center text-base text-ink-muted">Nothing to sign or pay right now.</p>;
 export const pieces: Piece[] = [
-  { name: 'invoice.card', shows: 'one open bill: what for, how much, how long it is open', needs: { 'who?': 'the customer' }, at: (a, k) => `/payments?open=${of(k.s.invoices, a, k, (x) => x.status !== 'paid' && x.status !== 'draft')?.id ?? ''}`, part: BILL, wide: 390,
+  { name: 'invoice.card', shows: 'one open bill: what for, how much, how long it is open', needs: { 'who?': 'the customer' }, at: (a, k) => `/payments?open=${bill(a, k)?.id ?? ''}`, part: BILL, wide: 390,
+    ready: (a, k) => { const v = bill(a, k); if (v) k.s.setFocus('invoice', v.id); },      // the page may still have his price open
     hide: BARE, look: { ...BIG(BILL), '[data-facts]': 'margin:0', '[data-paid]': 'font-size:26px;line-height:34px;font-weight:650;color:rgb(var(--good))' }, try: 'press the bill, its lines stand there', opens: OPEN(BILL), for: ['invoice.open'], next: ['talk', 'invoice.pay', 'invoice.owing'] },
   { name: 'estimate.card', shows: 'one price as it went out: its lines and the sum. A line that comes off goes in front of him, and the sum runs down', needs: { 'who?': 'the customer' }, at: (a, k) => `/payments?tab=estimates&open=${of(k.s.estimates, a, k, (x) => x.status === 'sent' || x.status === 'draft')?.id ?? ''}`, part: PRICE, wide: 390,
     hide: PAPER(PRICE), look: BIG(PRICE), try: 'press the price, then change it or send it again', opens: OPEN(PRICE).replace('[data-tour="payments.send"]', '[data-tour="payments.send"],[data-tour="payments.edit"]'), for: ['estimate.change', 'estimate.open'], next: ['paper.sign', 'estimate.yes', 'talk'] },
