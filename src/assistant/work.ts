@@ -78,7 +78,7 @@ export class Work {
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}`; const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
-      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list); done(); /* the ball shows it */ }
+      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list, args); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }

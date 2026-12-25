@@ -252,6 +252,8 @@ export const walk = {
   quick(on: boolean) { now.quick = on; }, /** So many come without a question between them. */ row(n: number) { now.row = Math.max(now.row, n); },
   /** What he can pick when he says what he wants himself. */
   names(n = 2): string[] { return now.queue.filter((x) => NAMES[x] && !now.seen.includes(x) && !now.no.includes(x)).slice(0, n).map((x) => NAMES[x]); },
+  /** The voice comes in the middle of a place that nobody told him about yet: that one again, with her words. Without it the first question was gone. */
+  anew() { const k = now.at; if (!now.on || !k || now.told.includes(k)) return; now.seen = now.seen.filter((x) => x !== k); now.queue = [k, ...now.queue.filter((x) => x !== k)]; },
   /** Is that place there at all, in his business? */
   can: (p: Place): boolean => STOPS[p].has?.() ?? true,
   /** He saw it all and wants more: the places come again, each with something new on it, and nothing is asked twice. */

@@ -5,13 +5,16 @@
  * then several fill at once. The talk's own orders and the ones he gives count the same. BOTTOM draws it (src/low), in here is only what it knows.
  */
 import { create } from 'zustand';
+import type { Args } from '@/assistant/types';
 import type { Made } from '@/canvas/built';
+import { short } from '@/low/words';
 
 export type PartKey = 'business' | 'team' | 'come' | 'runs' | 'paid';
 export interface Part {
   key: PartKey; /** "Your team", in his trade's words: "Your loan officers". */ label: string;
   /** open = not yet, now = it's being talked about and worked on, done = it stands. */ state: 'open' | 'now' | 'done';
   /** What's in it, the newest last, three at most: "6 loan officers", "A calendar for each one". Empty as long as it's open. */ lines: string[];
+  /** His own answer in two or three words, for the drop under the desktop (low/words.ts). */ short?: string;
   /** Pressed: that page stands there. */ path?: string;
 }
 interface Plan { /** His business is known: the pieces stand there. */ on: boolean; parts: Part[]; /** All five stand: "Your Kleegr is ready." */ ready: boolean; /** Which one is being talked about, also when it stands already. */ at?: PartKey }
@@ -35,21 +38,23 @@ const OF: [RegExp, PartKey, ((did: string) => string)?][] = [
   [/^automation\.try\b/, 'runs', (d) => d.match(/^tried "(.+?)"/)?.[1] ?? ''], [/^automation\.(?:make|new|switch)\b/, 'runs', (d) => d.match(/"(.+?)"/)?.[1] ?? ''], [/^invoice\.send\b/, 'paid', () => 'The bill goes out by itself'], [/^job\.invoice\b/, 'paid', () => 'Done, and the bill is out'], [/^invoice\.paid\b/, 'paid', () => 'Paid on the phone'], [/^invoice\.remind\b/, 'paid', () => 'Late ones get a reminder'],
   [/^paper\.sign\b/, 'paid', (d) => (/\bsigned\b/i.test(d) ? 'Signed on the phone' : '')], [/^program\.connect\b/, 'business'],
 ];
-let filled: { key: PartKey; of: unknown; lines: string[] }[] = [], trade = '';
+let filled: { key: PartKey; of: unknown; lines: string[]; short: string }[] = [], trade = '';
 export const plan = {
   /** His business stands: the five pieces come, the first one is filled. */
   begins(key: string, name: string, lines: string[]) { trade = key; filled = []; const paper = last(key)[1] === 'paper'; usePlan.setState({ on: true, ready: false, parts: ([['business', BUSINESS[key] ?? 'Your business', '/'], ['team', TEAM[key] ?? 'Your team', '/settings/staff'], ['come', `How ${COME[key] ?? 'jobs'} come in`, '/opportunities'], ['runs', 'Runs by itself', '/automations?tab=workflows'], ['paid', last(key)[0], paper ? '/documents' : '/payments?tab=invoices']] as [PartKey, string, string][]).map(([k, label, path]) => ({ key: k, label, path, state: k === 'business' ? 'done' : 'open', lines: k === 'business' ? [name, ...lines].filter(Boolean).map(cap).slice(0, 3) : [] })) }); },
   /** It's being talked about now. The one before it goes back to open when nothing came of it. */
   at(key?: PartKey) { usePlan.setState((s) => ({ at: key, parts: s.parts.map((p) => (p.state === 'done' ? p : { ...p, state: p.key === key ? 'now' : 'open' })) })); },
   /** An order has really been carried out. `made`: what came of it, in its own words. `of`: what it changed, so that taking it back takes it out of here too. */
-  ran(command: string, did: string, made: Made[] | undefined, of: unknown) {
+  ran(command: string, did: string, made: Made[] | undefined, of: unknown, args: Args = {}) {
     if (!usePlan.getState().on) return; const x = OF.find(([r]) => r.test(command)); if (!x) return; if (/^paper/.test(command) !== (last(trade)[1] === 'paper') && x[1] === 'paid') return;      // a bill isn't what counts in an office that lives from papers
-    const lines = (made?.length ? made.map((m) => m.say) : [x[2]?.(did) ?? '']).map((l) => cap(l.trim().replace(/\.$/, ''))).filter(Boolean).slice(0, 3); if (!lines.length) return; filled.push({ key: x[1], of, lines }); plan.fills(x[1], lines);
+    const lines = (made?.length ? made.map((m) => m.say) : [x[2]?.(did) ?? '']).map((l) => cap(l.trim().replace(/\.$/, ''))).filter(Boolean).slice(0, 3); if (!lines.length) return; filled.push({ key: x[1], of, lines, short: short(command, x[1], args, did) }); plan.fills(x[1], lines); plan.words(x[1]);
   },
+  /** The first thing he answered stays, what comes later is behind the press. */
+  words(key: PartKey) { const w = filled.find((y) => y.key === key && y.short)?.short; set(key, (p) => ({ ...p, short: w })); },
   /** Something of it stands above. */
   fills(key: PartKey, lines: string[]) { set(key, (p) => ({ ...p, state: 'done', lines: [...p.lines.filter((l) => !lines.includes(l)), ...lines].slice(-3) })); },
   /** Taken back: it isn't there any more, so it isn't in here either. */
-  back(of: unknown) { for (const x of filled.filter((y) => y.of === of)) { filled = filled.filter((y) => y !== x); const l = filled.filter((y) => y.key === x.key).flatMap((y) => y.lines); set(x.key, (p) => (p.key === 'business' ? { ...p, lines: p.lines.filter((y) => !x.lines.includes(y)) } : { ...p, lines: [...new Set(l)].slice(-3), state: l.length ? 'done' : 'open' })); } },
+  back(of: unknown) { for (const x of filled.filter((y) => y.of === of)) { filled = filled.filter((y) => y !== x); const l = filled.filter((y) => y.key === x.key).flatMap((y) => y.lines); set(x.key, (p) => (p.key === 'business' ? { ...p, lines: p.lines.filter((y) => !x.lines.includes(y)) } : { ...p, lines: [...new Set(l)].slice(-3), state: l.length ? 'done' : 'open' })); if (x.key !== 'business') plan.words(x.key); } },
   /** He said his name: it stands over the door, and here. */
   named(name: string) { set('business', (p) => ({ ...p, lines: [name, ...p.lines.slice(1)] })); },
   /** Is that one there already? */
