@@ -24,7 +24,15 @@ export interface Brand { id: ID; name: string; main: boolean; letters: string; c
 /** A page where customers say a few words into their phone. */
 export interface Collector { id: ID; name: string; asks: string[]; on: boolean; seen: number; at: string }
 
-export interface OfficeMore { collectors: Collector[]; sequences: Sequence[]; folders: Folder[]; offers: Offer[]; courseNews: CourseNews[]; courseTalk: CourseComment[]; authors: Author[]; blogKinds: BlogKind[]; chats: ChatWidget[]; brands: Brand[] }
+/** Affiliate Manager. What somebody gets for a customer he brings: a part of every bill, or one sum when the first bill is paid. `days`: paid out so many days after the money came in. */
+export interface PartnerCampaign { id: ID; name: string; kind: 'percent' | 'flat'; amount: number; every: boolean; days: number; on: boolean; at: string; page: string; about: string }
+/** Somebody who brings customers. His link carries his code; whoever comes over it stands under `brought`. */
+export interface Partner { id: ID; name: string; email: string; phone: string; contactId?: ID; code: string; in: ID[]; at: string; off?: boolean; clicks: number; brought: { contactId: ID; at: string; campaign: ID }[] }
+export interface Payout { id: ID; partnerId: ID; amount: number; at: string; how: 'Check' | 'Zelle' | 'Bank' | 'Credit' }
+/** What a partner can send around: a picture, words for WhatsApp, an email. */
+export interface PartnerMedia { id: ID; name: string; kind: 'words' | 'picture' | 'email'; words: string; at: string; campaign?: ID }
+
+export interface OfficeMore { partnerCampaigns: PartnerCampaign[]; partners: Partner[]; payouts: Payout[]; partnerMedia: PartnerMedia[]; collectors: Collector[]; sequences: Sequence[]; folders: Folder[]; offers: Offer[]; courseNews: CourseNews[]; courseTalk: CourseComment[]; authors: Author[]; blogKinds: BlogKind[]; chats: ChatWidget[]; brands: Brand[] }
 
 export function officeMore(p: BusinessPlan, x: { contacts: Contact[]; products: Product[] }, o: { courses: { id: ID; name: string; price: number; lessons: { id: ID }[] }[]; blog: { id: ID }[]; links: { id: ID }[] }): OfficeMore {
   const now = Date.now(), iso = (t: number) => new Date(t).toISOString(), C = (i: number) => x.contacts[i % x.contacts.length], ago = (key: string, from: number, to: number) => iso(Math.min(now - 9 * MIN, weekday(at(startOfDay(now) - int(key, from, to) * DAY + 3 * 3600e3, int(`${key}t`, 560, 1040)))));
@@ -59,5 +67,18 @@ export function officeMore(p: BusinessPlan, x: { contacts: Contact[]; products: 
   const brands: Brand[] = [{ id: 'brand_1', name: p.name, main: true, letters: 'Inter', colors: [p.color, '#0f172a', '#f8fafc'], heads: 'Inter', text: 'Inter', tone: ['Friendly', 'Short', 'Plain words'], say: 'The price in writing before we start. A person answers the same day.', never: 'Cheapest, guaranteed, act now', at: ago('br1', 20, 70) }];
   const folders: Folder[] = [{ id: 'fold_1', name: 'For the phone', of: 'snippets', ids: [] }, ...(o.links[2] ? [{ id: 'fold_2', name: 'Offers', of: 'links' as const, ids: [o.links[2].id] }] : []), ...(o.blog[0] ? [{ id: 'fold_3', name: 'For the website', of: 'blog' as const, ids: [o.blog[0].id] }] : [])];
   const collectors: Collector[] = [{ id: 'coll_1', name: 'After the work', asks: ['What did we do for you?', 'How was it?', 'Would you send your brother to us?'], on: true, seen: 31, at: ago('co1', 20, 60) }];
-  return { collectors, sequences, folders, offers, courseNews, courseTalk, authors, blogKinds, chats, brands };
+  // who brings customers: a few he knows. The ones who came by a word of somebody ("Referral") came over them.
+  const partnerCampaigns: PartnerCampaign[] = [
+    { id: 'pc_1', name: 'Send us a customer', kind: 'percent', amount: 10, every: false, days: 14, on: true, at: ago('pc1', 110, 130), page: '/', about: 'Ten percent of the first bill, as soon as it\'s paid.' },
+    { id: 'pc_2', name: 'For the trade', kind: 'flat', amount: 75, every: false, days: 30, on: true, at: ago('pc2', 60, 80), page: '/book', about: 'For everybody who works with the same customers.' },
+  ];
+  const sent = x.contacts.filter((c) => c.source === 'Referral').slice(0, 14), give = x.contacts.filter((c) => c.source !== 'Referral' && c.firstName && !c.dnd), P = [4, 11, 18, 25].map((i) => give[i % Math.max(1, give.length)]).filter((c, i, l) => c && l.indexOf(c) === i), short = (c: Contact) => `${c.firstName}${c.lastName.slice(0, 1)}`.toLowerCase().replace(/[^a-z]/g, '');
+  const over = (i: number) => (_: Contact, k: number) => (i === 0 ? k % 2 === 0 : i === 1 ? k % 4 === 1 : i === 2 ? k % 4 === 3 : false);
+  const partners: Partner[] = P.map((c, i) => ({ id: `part_${i + 1}`, name: `${c.firstName} ${c.lastName}`.trim(), email: c.email, phone: c.phone, contactId: c.id, code: `${short(c)}${i + 1}`, in: [i === 1 ? 'pc_2' : 'pc_1'], at: ago(`pt${i}`, 70, 100), clicks: [64, 41, 18, 0][i] ?? 0, brought: sent.filter(over(i)).map((y) => ({ contactId: y.id, at: y.createdAt, campaign: i === 1 ? 'pc_2' : 'pc_1' })) }));
+  const partnerMedia: PartnerMedia[] = [
+    { id: 'pm_1', name: 'A few words for WhatsApp', kind: 'words', words: `I use ${p.name} myself and I'm happy with them. Tell them I sent you: {link}`, at: ago('pm1', 50, 70) },
+    { id: 'pm_2', name: 'Picture with the link', kind: 'picture', words: `${p.name}. ${s(0)}.`, at: ago('pm2', 40, 60) },
+    { id: 'pm_3', name: 'Email to a friend', kind: 'email', words: `Hi,\n\nyou asked me who does ${low(s(0))} for us. It's ${p.name}, and I'd take them again.\n\nHere's the link: {link}`, at: ago('pm3', 20, 40), campaign: 'pc_1' },
+  ];
+  return { partnerCampaigns, partners, payouts: [], partnerMedia, collectors, sequences, folders, offers, courseNews, courseTalk, authors, blogKinds, chats, brands };
 }
