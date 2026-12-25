@@ -55,7 +55,7 @@ export class Work {
       const d = await c.run(args, this.ctx(signal, step)); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone()) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
       this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
-      return { ok: true, name, did: d.did, say: '', looks: !!c.looks };
+      return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay

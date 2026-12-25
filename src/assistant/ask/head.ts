@@ -21,7 +21,7 @@ export interface Told { say: string; points: string[]; result?: Result; table?: 
 export const Hands = {
   commands: null as (() => Command[]) | null, run: null as ((name: string, args: Record<string, unknown>) => Promise<{ ok: boolean; did: string; say: string }>) | null,
   /** What was said out loud before, so "and last week?" means something there too. */ talk: null as (() => Turned[]) | null,
-  /** What the last spoken answer offered to do. His next yes does it. */ offer: null as { at: number; yes: () => Promise<string> } | null,
+  /** What the last spoken answer offered to do. His next yes does it. */ offer: null as { at: number; yes: () => Promise<string>; /** only when the voice asked about that just now */ about?: RegExp } | null,
 };
 export const canAsk = () => Brain.ready() && Brain.writes;
 

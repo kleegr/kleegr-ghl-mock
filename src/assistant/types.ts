@@ -12,6 +12,8 @@ export interface Done {
   /** What is true now, read back out of the store: "Klein, Tuesday 2:00 PM, boiler check". */
   did: string;
   point?: Target;
+  /** The step that lies right behind it: the voice asks whether they should hear about it, he says yes, and this happens. */
+  yes?: { name: string; args: Args };
 }
 /** It didn't happen. `say` is spoken out loud, with a way on. */
 export class Problem extends Error {
