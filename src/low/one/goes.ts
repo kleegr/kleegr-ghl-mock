@@ -58,7 +58,7 @@ async function happens(i: number, my: number, behind = false): Promise<boolean> 
     while (r.n < h.does.length) {
       const n = r.n++; if (h.talk && !behind && n) { set({ say: h.talk.asks, did: '' }); await sleep(n === 1 ? READ : READ + 300); if (my !== turn) { r.n = n; return false; } }
       if (h.talk && !behind && n === 1) void sleep(350).then(() => { if (my === turn) set({ say: 'Kleegr answers for you:', did: h.talk!.smart }); });
-      const d = await run(h.does[n], stop.signal, behind); if (d !== undefined) r.out[n] = d; if (my !== turn) return false; if (d === undefined) { r.n = n; return false; } if (h.talk && !behind && !n) set({ say: h.talk.asks });
+      const d = await run(h.does[n], stop.signal, behind || (!!h.talk && n > 0) /* the talk stands there: no hand goes looking for it again */); if (d !== undefined) r.out[n] = d; if (my !== turn) return false; if (d === undefined) { r.n = n; return false; } if (h.talk && !behind && !n) set({ say: h.talk.asks });
       if (h.talk && !behind && n === 1) set({ say: 'Kleegr answers for you:', did: h.talk.smart }); if (h.talk && !behind && n) looks(h.does[1] as Order, my);
     }
   } finally { if (holds) { clearInterval(holds); setTimeout(() => given.delete(c!), 500); } }
