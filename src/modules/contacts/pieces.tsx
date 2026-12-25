@@ -82,7 +82,7 @@ function Everything({ id }: { id: ID }) {
 }
 
 /** In his own Kleegr at the end: the names and the phones, nothing else of that page. */
-const TABLE = '[data-tour="contacts.table"]', LIST = { hide: `[data-tour="contacts.smartLists"],[data-tour="contacts.smartLists"] + div,${TABLE} :is(th,td):nth-child(n+3),${TABLE} input,${TABLE} td button`, look: { [`${TABLE}`]: 'margin:0;border:0', [`${TABLE} table`]: 'width:100%;table-layout:auto', [`${TABLE} :is(td,th)`]: 'height:48px;font-size:16px;line-height:22px;border-right:0' } };
+const TABLE = '[data-tour="contacts.table"]', LIST = { hide: `[data-tour="contacts.smartLists"],[data-tour="contacts.smartLists"] + div,${TABLE} :is(th,td):nth-child(n+3),${TABLE} :is(input,colgroup,td button,th svg)`, look: { [`${TABLE}`]: 'margin:0;border:0', [`${TABLE} table`]: 'width:100%;table-layout:auto', [`${TABLE} :is(td,th)`]: 'height:48px;font-size:16px;line-height:22px;border-right:0' } };
 export const pieces: Piece[] = [
   { name: 'contact.card', shows: 'one customer: the last words, what is open, what is paid', needs: { 'who?': 'name' }, at: '/contacts', wide: 380, ready: (a, k) => { if (!a.who && !last.who) k.person(best(k)); }, draw: (a, k) => <Everything key={k.person(a.who).id} id={k.person(a.who).id} />, end: LIST,
     try: 'press a line, and that opens', for: ['contact.open', 'contact.add', 'contact.change', 'contact.*'], next: ['talk', 'deal.card', 'contact.note'] },

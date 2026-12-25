@@ -36,8 +36,10 @@ function Answers({ id }: { id: ID }) {
   );
 }
 
+/** In his own Kleegr at the end: which AI he has, and that it's on. Nothing else of that page. */
+const AGENTS = '[data-tour="ai.agentsList"]', LIST = { hide: `[data-tour="aiAgents.page"] :is([role="tablist"],[data-tour="ai.knowledge"],[data-tour="ai.agentsList.foot"]),[data-tour="aiAgents.page"] div:has(> [aria-label="Search agents"]),[data-tour="aiAgents.page"] div:has(> div > [aria-label="As a list"]),${AGENTS} :is(th,td):is(:first-child,:nth-child(n+4))`, look: { [`${AGENTS} :is(td,th)`]: 'height:52px;font-size:16px;line-height:22px' } };
 export const pieces: Piece[] = [
   { name: 'agent.talk', shows: 'the AI that answers his customers: his rule on top, and a talk with it where he plays the customer', needs: { 'which?': 'its name' }, at: '/ai/conversation?tab=agents', wide: 380,
     draw: (a, k) => { const g = which(a, k); return g ? <Answers key={g.id} id={g.id} /> : <p className="p-10 text-center text-lg text-ink-muted">No AI for the chats yet.</p>; },
-    try: 'press Never say a price, then ask it for a price as the customer', for: ['agent.set', 'agent.try', 'agent.new', 'agent.*'], next: ['knowledge.gap', 'agent.log'] },
+    try: 'press Never say a price, then ask it for a price as the customer', end: LIST, for: ['agent.set', 'agent.try', 'agent.new', 'agent.*'], next: ['knowledge.gap', 'agent.log'] },
 ];
