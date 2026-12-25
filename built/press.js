@@ -1,5 +1,7 @@
 // Presses everything on our own pages, once each, and writes down what happens. Only for the demo (made-up data), never for the real Kleegr.
-const w=window, nap=(n)=>new Promise(r=>setTimeout(r,n));
+const w=window;
+if(!w.WT_){ const k=new Worker(URL.createObjectURL(new Blob(['const m={};onmessage=e=>{const [id,n,c]=e.data; if(c){clearTimeout(m[id]);delete m[id];return} m[id]=setTimeout(()=>{delete m[id];postMessage(id)},n)}'],{type:'text/javascript'}))), M=new Map(); let i=9e6; k.onmessage=e=>{const f=M.get(e.data); M.delete(e.data); f?.()}; const ct=w.clearTimeout.bind(w); w.WT_=(f,n=0,...a)=>{ if(typeof f!=='function') return 0; const id=++i; M.set(id,()=>f(...a)); k.postMessage([id,n]); return id}; w.setTimeout=w.WT_; w.clearTimeout=(id)=>{ if(M.has(id)){M.delete(id);k.postMessage([id,0,1])} else ct(id)}; }
+const nap=(n)=>new Promise(r=>w.WT_(r,n)); w.nap=nap;
 if(!w.kleegrStore||!w.kleegrGo) throw new Error('only in the demo');
 w.open=()=>null; w.alert=()=>{}; w.confirm=()=>true; w.prompt=()=>null; w.print=()=>{};
 HTMLAnchorElement.prototype.click=((ac)=>function(){ if(this.download||/^(http|tel|mailto|sms)/.test(this.getAttribute('href')||'')&&!this.href.includes(location.host)) {w.FILES=(w.FILES||0)+1;return} return ac.call(this)})(HTMLAnchorElement.prototype.click);
@@ -31,7 +33,7 @@ const press=async(e)=>{ const st=w.kleegrStore.getState(), a=look(), at=location
   return {k:'B',ok:b!==a||s||(w.FILES||0)>f||(w.OUT||0)>o, s, n:fresh, same:b===a&&!s};
 };
 const todo=(l)=>{const seen=new Map(),out=[]; for(const e of l){const t=lab(e), row=e.closest('tr,li,[role=row],article'), k=(e.tagName+'|'+shape(t)+(row?'|r':'')), c=seen.get(k)||0; seen.set(k,c+1); if(c<(row?1:2)) out.push([e,t,l.indexOf(e)]);} return out};
-w.CR={i:0,out:{},done:0,on:true,log:[]};
+w.CR={i:0,out:w.CR?.out||{},done:w.CR?.done||0,on:true,log:[]};
 w.crawl=async(paths,{deep=true,cap=70,cap2=16}={})=>{ for(const p of paths){ if(!CR.on) break; if(CR.out[p]) continue; const r={n:0,dead:[],d2:0,dead2:[],labs:new Set(),opens:0,err:[]}; 
   try{ await home(p,true); let L=todo(all(main())).slice(0,cap); all(main()).forEach(e=>r.labs.add(lab(e))); const names=L.map(x=>[x[1],x[2]]), done2=new Set();
     for(let j=0;j<names.length;j++){ if(!CR.on) break; const [t,ix]=names[j]; let l=all(main()), e=l[ix]; if(!e||lab(e)!==t) e=l.find(x=>lab(x)===t); if(!e){await home(p); l=all(main()); e=l[ix]&&lab(l[ix])===t?l[ix]:l.find(x=>lab(x)===t); if(!e) continue}
