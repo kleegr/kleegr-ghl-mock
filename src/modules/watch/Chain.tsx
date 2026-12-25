@@ -11,7 +11,7 @@ import { crowdAnswers } from '@/store/watch';
 import { Avatar } from '@/components/ui/primitives';
 import { usePress } from '@/frame/steady';
 import { cx } from '@/utils';
-import { brief, Big } from '@/modules/automations/near/bits';
+import { brief, Big, useBehind } from '@/modules/automations/near/bits';
 import { nowWords, startOf, things, useWatch, watch, type Thing, type Tile } from './director';
 import { isYes, PLACE, TileCard } from './tiles';
 import './watch.css';
@@ -25,7 +25,7 @@ const GO: Record<string, string> = { messages: 'Send it', form: 'Sign up', call:
 export function Chain() {
   const w = useWatch(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), crowds = useStore((s) => s.crowds), messages = useStore((s) => s.messages), papers = useStore((s) => s.papers), toasts = useStore((s) => s.toasts.length);
   const wf = workflows.find((x) => x.id === w.workflowId), done = useMemo(() => things({ ...useStore.getState(), runs, workflows, crowds, messages, papers }, w), [runs, workflows, crowds, messages, papers, w.contactId, w.since, w.fresh, w.who, w.paidId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { useLive.setState({ stage: true }); return () => { useLive.setState({ stage: false, phone: null }); watch.leave(); }; }, []);
+  useEffect(() => { useLive.setState({ stage: true }); return () => { useLive.setState({ stage: false, phone: null }); watch.leave(); }; }, []); useBehind('rule.sets', () => { useLive.setState({ stage: false, phone: null }); if (useWatch.getState().phase !== 'ready') watch.leave(); });
   useEffect(() => { if (toasts) useStore.setState({ toasts: [] }); }, [toasts]); // what a toast would say comes big anyway
   const { big, came, show, over } = useOneByOne(done, wf?.show?.price ? 'papers' : 'crowd'), first = w.who.split(' ')[0]; if (!wf) return <div style={{ width: WIDE, height: 200 }} />;
   const begins = !w.since, text = startOf(wf)?.kind === 'message.in' || (!!w.words && w.scene === 'messages');

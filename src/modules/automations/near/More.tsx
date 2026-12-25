@@ -21,7 +21,7 @@ import { Switch } from '../shared';
 import { already, makeStarter, starters } from '../starters';
 import { count, endWeek, startWeek, stopWeek, useWeek } from '../week';
 import { outcome } from '../words';
-import { Big, brief, Head, WIDE } from './bits';
+import { Big, brief, Head, useBehind, WIDE } from './bits';
 import './near.css';
 
 const openRule = (id: ID) => { usePlay.setState({ near: id }); void canvas.show('rule', { name: id }).catch(() => undefined); };
@@ -105,7 +105,7 @@ export function Did({ name, who }: { name?: string; who?: string }) {
 /** A week goes by: one day, one thing at a time, and nothing from Friday noon until Sunday. */
 export function Week() {
   const week = useWeek((s) => s.week), contacts = useStore((s) => s.contacts), l = week?.lines.filter((x) => !x.quick).pop(), n = week ? count(week) : null, start = () => void startWeek(null, 950, 3);
-  useEffect(() => () => { if (useWeek.getState().week) endWeek(); }, []);
+  useEffect(() => () => { if (useWeek.getState().week) endWeek(); }, []); useBehind('rule.week', () => { if (useWeek.getState().week) endWeek(); });
   const from = week?.from ?? Date.now(), days = useMemo(() => Array.from({ length: 8 }, (_, i) => addDays(startOfDay(from), i)).filter((d) => new Date(d).getDay() !== 6), [from]), now = week ? dayKey(week.now) : dayKey(Date.now()), c = l && contacts.find((x) => x.id === l.who), over = !!week && week.state !== 'going';
   return (
     <div data-real data-tour="automations.nearWeek" className="bg-surface px-4 pb-4 pt-3.5" style={{ width: WIDE }}>
