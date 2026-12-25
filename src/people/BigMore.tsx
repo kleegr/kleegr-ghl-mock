@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Mail, MessageCircle, MessageCircleMore, Phone as Handset, Users, Voicemail } from 'lucide-react';
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
-import { useFresh, usePress } from '@/frame/steady';
+import { useFresh, byPress } from '@/frame/steady';
 import { cx, noName } from '@/utils';
 import { nameOf } from './Corner';
 import { BigCall, HIGH, Press, type Go } from './BigCall';
@@ -60,7 +60,7 @@ export function BigInbox({ open }: { open: (who: ID, channel: string) => void })
   return (
     <section data-tour="conversations.list" aria-label="Who waits for an answer" className="flex w-full flex-col bg-surface text-ink" style={{ height: HIGH }}>
       {l.map(({ t, m, c }) => { const I = SIGN[m!.channel] ?? MessageCircleMore; return (
-        <button key={t.id} type="button" className="flex min-h-0 flex-1 items-center gap-3.5 border-b border-line px-5 text-left last:border-0 active:bg-surface-sunken" {...usePress(() => open(c!.id, m!.channel))}>
+        <button key={t.id} type="button" className="flex min-h-0 flex-1 items-center gap-3.5 border-b border-line px-5 text-left last:border-0 active:bg-surface-sunken" {...byPress(() => open(c!.id, m!.channel))}>
           <span className={cx('h-3 w-3 shrink-0 rounded-full', t.unread ? 'bg-brand' : 'bg-transparent')} /><span className="min-w-0 flex-1"><b className="block truncate text-[21px] font-semibold leading-7">{words(c!)}</b><span className="line-clamp-2 text-[17px] leading-[22px] text-ink-muted">{m!.voice ? 'Voice note' : m!.callId ? 'Missed call' : m!.body}</span></span><I size={25} className={cx('shrink-0', m!.channel === 'whatsapp' ? 'text-[#16a34a]' : 'text-ink-gray')} />
         </button>); })}
     </section>);
@@ -75,7 +75,7 @@ export function BigAsked() {
     <section data-tour="people.crowd" aria-label="Asked at once" className="flex w-full flex-col bg-surface text-ink" style={{ height: HIGH }}>
       <header className="flex h-[62px] shrink-0 items-center gap-3 border-b border-line px-5"><Users size={27} className="text-brand" /><b className="text-[24px] font-semibold">{c.ids.length} asked</b><span key={can.length} className="big-come ml-auto text-[20px] font-semibold text-good">{can.length ? `${can.length} can` : ''}</span></header>
       <div className="grid min-h-0 flex-1 grid-cols-2" data-fresh={fresh || undefined}>{c.ids.slice(0, 8).map((id, i) => { const p = contacts.find((x) => x.id === id), k = c.said[id], won = c.taken === id || got.includes(id), may = !over && !won && !c.every && (k === 'yes' || k === 'maybe'); if (!p) return null; return (
-        <button key={id} type="button" disabled={!may} aria-label={may ? `Take ${nameOf(p)}` : nameOf(p)} className={cx('big-say flex min-w-0 flex-col justify-center border-b border-line px-4 text-left transition-opacity duration-500', i % 2 === 0 && 'border-r', won || (k === 'yes' && !over) ? 'bg-good-soft' : '', (over && !won) || k === 'no' ? 'opacity-45' : '')} {...usePress(() => { if (may) takeOne(id); })}>
+        <button key={id} type="button" disabled={!may} aria-label={may ? `Take ${nameOf(p)}` : nameOf(p)} className={cx('big-say flex min-w-0 flex-col justify-center border-b border-line px-4 text-left transition-opacity duration-500', i % 2 === 0 && 'border-r', won || (k === 'yes' && !over) ? 'bg-good-soft' : '', (over && !won) || k === 'no' ? 'opacity-45' : '')} {...byPress(() => { if (may) takeOne(id); })}>
           <b className="block w-full truncate text-[18px] font-semibold leading-6">{nameOf(p)}</b><span className={cx('flex h-6 items-center gap-1.5 text-[17px] leading-6', k === 'yes' || won ? 'font-semibold text-good' : 'text-ink-muted')}>{won ? <><Check size={21} strokeWidth={2.8} />Taken</> : k === 'yes' ? <><Check size={21} strokeWidth={2.8} />Can</> : k === 'maybe' ? 'Can, but' : k === 'no' ? 'Can\'t' : k === 'asks' ? 'Asks back' : typing[id] !== undefined ? <span className="flex gap-1">{[0, 1, 2].map((n) => <span key={n} className="kl-dot h-2 w-2 rounded-full bg-ink-gray" style={{ animationDelay: `${n * 0.15}s` }} />)}</span> : 'Sent'}</span>
         </button>); })}</div>
     </section>);

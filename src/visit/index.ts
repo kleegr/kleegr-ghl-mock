@@ -13,6 +13,7 @@ import { troubleFor, troubleIn, troublesOf, WANTS, type Move, type Pick, type Pi
 import { dropCall, useCall } from '@/people/call';
 import { act, answersWith, be, everybodyStops, useLive } from '@/people/live';
 import { people } from '@/people/think';
+import { handsOff } from '@/store/ai';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
@@ -170,7 +171,7 @@ export const visit = {
   start(want: Want | string, trade: string, alone = false): At | undefined {
     const t = WANTS.some((x) => x.key === want) ? troubleFor(want as Want, trade) : (all(trade).find((x) => x.key === want) ?? troubleIn(want, trade)); if (!t) return undefined; tools();
     turn++; ctl.abort(); ctl = new AbortController(); const same = played.visitor === S().visitor; if (!same) { played.keys.clear(); refused.clear(); } const rang = same && get().rang;
-    if (nowIndustry()?.key !== trade || played.keys.has(t.key)) { openIndustry(trade); played.keys.clear(); } if (!same) mood = { quick: 0, speed: 1 }; was.clear(); trail.length = 0; eager = false; drive(alone ? 1 : mood.speed); played.visitor = S().visitor; played.keys.add(t.key); before = old(); used.clear(); people.ready = true; useVisit.setState({ ...EMPTY, on: true, alone, quick: alone ? 0 : mood.quick, trade, key: t.key, rang: rang && played.keys.size > 1 }); return visit.at();
+    if (nowIndustry()?.key !== trade || played.keys.has(t.key)) { openIndustry(trade); played.keys.clear(); } if (!same) mood = { quick: 0, speed: 1 }; was.clear(); trail.length = 0; eager = false; drive(alone ? 1 : mood.speed); played.visitor = S().visitor; played.keys.add(t.key); before = old(); used.clear(); handsOff.clear(); for (const x of [...t.pieces, t.end]) for (const n of [x.as, 'talk' in x.sight ? x.sight.talk : '', 'paper' in x.sight ? x.sight.paper : '']) { const c = n ? named(n) : undefined; if (c) handsOff.add(c.id); } people.ready = true; useVisit.setState({ ...EMPTY, on: true, alone, quick: alone ? 0 : mood.quick, trade, key: t.key, rang: rang && played.keys.size > 1 }); return visit.at();
   },
   /** What comes next comes, and what belongs to it happens. The answer comes when it rests: then `then` is true. */
   async next(): Promise<At> {
@@ -235,7 +236,7 @@ export const visit = {
     if (o) return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], offer: o.offer, asks: o.offer, picks: [o.yes ?? YES, NOT], also: [], first: o.first, his: false, over: false };
     return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], rests: v.rests, turn: p?.turn, then: p?.then, asks: asksOf(p), also: !p || v.busy || v.settled ? [] : (p.also ?? []).map((y) => y.say), picks: v.rests ? RESTS.map((y) => y.say) : v.busy && v.quick ? ['Stop'] : !p || (v.busy && !v.his) ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
   },
-  end() { turn++; ctl.abort(); eager = false; drive(1); was.clear(); trail.length = 0; const s = useLive.getState(); if (get().on && s.mine) s.hide(); useVisit.setState(EMPTY); },
+  end() { turn++; ctl.abort(); handsOff.clear(); eager = false; drive(1); was.clear(); trail.length = 0; const s = useLive.getState(); if (get().on && s.mine) s.hide(); useVisit.setState(EMPTY); },
   /**
    * The small story while nobody stands there, about 25 seconds: three pieces, no word of ours, then it's empty again. Every second time the other one.
    * Comes back when it's over or when somebody ends it.

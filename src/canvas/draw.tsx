@@ -1,5 +1,5 @@
 /** Kleegr's own parts, alone: a card, a talk, a paper, two steps of the board. The same components as on their pages, with only what one has to see. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { factsOf } from '@/store/cardRules';
 import { Avatar } from '@/components/ui/primitives';
@@ -10,7 +10,6 @@ import { SignPad } from '@/modules/payments/components/SignPad';
 import { useLive } from '@/people/live';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
 import { fullName } from '@/utils';
-import { real } from '@/frame/eyes';
 
 const none = () => undefined;
 /** The two steps that matter for a job: where it stood when it came here, and where it goes. */
@@ -40,19 +39,21 @@ export function OnePaper({ id }: { id: ID }) {
 }
 /** A long name stops at its comma, never in the middle of a word. */
 const short = (name: string) => (name.length > 20 ? name.split(',')[0] : name);
-/** Two steps side by side from the start, his job the last one in its step. It walks straight over, slowly, and everything else stands still; then the next job takes the free place. */
+/** Two steps side by side from the start, his job the last one in its step. It flies straight over (frame/travel.tsx), and the next job takes the free place. */
 export function TwoSteps({ id, step }: { id: ID; step?: string }) {
-  const s = useStore(), box = useRef<HTMLDivElement>(null), was = useRef<{ x: number; y: number } | null>(null), o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId), at = o?.stageId;
-  useLayoutEffect(() => {
-    const cards = [...(box.current?.querySelectorAll<HTMLElement>('[data-tour="opportunities.card"]') ?? [])], e = cards.find((c) => c.dataset.id === id); if (!e) return;
-    // where it lies in its own box, whatever the camera does with it meanwhile
-    const b = real.rect(box.current!), k = b.width / box.current!.offsetWidth || 1, place = (c: HTMLElement) => { const r = real.rect(c); return { x: (r.x - b.x) / k, y: (r.y - b.y) / k }; }, now = place(e), old = was.current; was.current = now;
-    if (!old || (Math.abs(old.x - now.x) < 4 && Math.abs(old.y - now.y) < 4)) return; const x = old.x - now.x, y = old.y - now.y; e.style.zIndex = '5'; e.style.position = 'relative';
-    void e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x * 0.5}px,${y * 0.5 - 14}px) rotate(2deg)`, offset: 0.5 }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.5,.05,.2,1)' }).finished.then(() => { e.style.zIndex = ''; }).catch(() => undefined);
-    cards.filter((c) => { const at = place(c); return c !== e && Math.abs(at.x - old.x) < 4 && Math.abs(at.y - old.y) < 4; }).forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'backwards' }));
-  }, [at, id]);
+  const s = useStore(), o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId), at = o?.stageId;
   if (!o || !p) return null; const stages = twoSteps(o, p, [step, s.plan.board.yes]), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
-  return <div ref={box} className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#8c26f2;box-shadow:0 0 0 1px #8c26f2${moved ? ';background:#f8f1fe' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  return <div className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#8c26f2;box-shadow:0 0 0 1px #8c26f2${moved ? ';background:#f8f1fe' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+}
+/** The whole board at once, every step a narrow column with its number on top: for "all of them", "everything in New call", "clean up my board". First names, up to nine a step; the number counts them all. */
+export function AllSteps({ id }: { id?: ID }) {
+  const s = useStore(), p = s.pipelines.find((x) => x.id === id) ?? s.pipelines[0]; if (!p) return null; const all = s.opportunities.filter((o) => o.pipelineId === p.id);
+  return <Whole p={p} all={all} />;
+}
+function Whole({ p, all }: { p: Pipeline; all: Opportunity[] }) {
+  const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: x.name.split(/[ ,]/)[0] })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stages = p.stages.filter((x) => !/lost/i.test(x.name) || all.some((o) => o.stageId === x.id)); // an empty "Lost" only takes room
+  return <div className="cv-all-steps" data-many={stages.length > 6 || undefined}><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }

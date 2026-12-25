@@ -47,6 +47,9 @@ export function next(trade: string, seen: string[] = [], no: string[] = [], want
   const l = open(trade, { seen, no }), o = (want && l.find((x) => WANTED[want].includes(x.kind))) || l[0]; return o && next_(o);
 }
 
+/** All that's left to offer him, for the thinking part. */
+export const left = (trade: string): Next[] => open(trade, mind.known()).map(next_);
+
 /** Which offer a ready story is, so that a no in there counts here too. */
 export const keyOf = (trade: string, story: string, n?: number) => { const l = sell(trade).offers.filter((o) => 'story' in o.what && o.what.story === story); return (l.find((o) => 'story' in o.what && o.what.n === n) ?? l[0])?.key; };
 

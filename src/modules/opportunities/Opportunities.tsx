@@ -16,7 +16,6 @@ import { dayYear } from '@/components/talk/channels';
 import { useFocus } from '@/utils/useFocus';
 import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
-import { travel } from '@/tools/travel';
 import { saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
 import { SORTS, STATUSES, countOf, ownerOf, pick } from './deals';
@@ -64,7 +63,7 @@ export function Opportunities() {
   const move = (id: ID, stageId: ID) => { s.moveOpportunity(id, stageId); s.pushToast({ title: `Moved to ${pipeline.stages.find((x) => x.id === stageId)?.name}`, variant: 'success' }); };
   const many = (what: string, press: () => void) => { press(); logBulk('opportunities', what, picked.length); s.pushToast({ title: `${what}: ${picked.length} opportunities`, variant: 'success' }); setChosen([]); setMenu(null); };
   /** One after the other, so one sees where they go. */
-  const walk = async (ids: ID[], stageId: ID) => { for (const [i, id] of ids.entries()) await travel(id, () => s.moveOpportunity(id, stageId), i, ids.length); };
+  const walk = (ids: ID[], stageId: ID) => ids.forEach((id) => s.moveOpportunity(id, stageId));      // they fly by themselves (frame/travel.tsx)
   const toFile = (l: Opportunity[]) => { saveTable('opportunities', [['Opportunity', 'Contact', 'Stage', 'Value', 'Status', 'Owner', 'Tags', 'Created on'], ...l.map((o) => { const c = facts.contact(o.contactId); return [o.name, c ? fullName(c) : '', pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '', String(o.monetaryValue), o.status, ownerOf(o, s.users)?.name ?? '', facts.tagsOf(o).join(', '), dayYear(o.createdAt)]; })]); s.pushToast({ title: `${l.length} opportunities saved as a file`, variant: 'success' }); };
 
   const pill = 'flex h-[30px] items-center gap-1.5 rounded-full border border-[#b2ccff] bg-[#eff4ff] px-3 text-sm font-medium text-brand-link hover:bg-brand-soft';

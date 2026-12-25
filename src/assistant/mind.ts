@@ -25,10 +25,14 @@ export function brief(s: Store): string {
   const who = (id?: string) => { const c = s.contacts.find((x) => x.id === id); return c ? fullName(c) : ''; }, soon = s.appointments.filter((a) => +new Date(a.startTime) > Date.now() && a.status !== 'cancelled').slice(0, 3), wait = s.conversations.filter((c) => c.unread).slice(0, 3);
   return [`On the screen: ${s.account.name}, made up.`, `His people: ${s.users.slice(0, 5).map((u) => u.name).join(', ')}.`, soon.length ? `Next: ${soon.map((a) => `${who(a.contactId)}, ${a.title}, ${day(a.startTime)}`).join('; ')}.` : '', wait.length ? `Waiting for an answer: ${wait.map((c) => who(c.contactId)).join(', ')}.` : ''].filter(Boolean).join(' ').slice(0, 700);
 }
-const has = (n: Record<string, string>, may: boolean) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${v})` : '')).join(', ');
-export const listing = (c: Command[]) => c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false) ? ' Needs ' + has(x.needs || {}, false) + '.' : ''}${has(x.needs || {}, true) ? ' May have ' + has(x.needs || {}, true) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`).join('\n');
+const has = (n: Record<string, string>, may: boolean, as: Map<string, string>) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${as.get(v) ?? v})` : '')).join(', ');
+/** Every command with what it needs. The same long words behind many of them stand once, on top: it reads faster, and costs less. */
+export function listing(c: Command[]): string {
+  const n = new Map<string, number>(); for (const x of c) for (const v of Object.values(x.needs || {})) if (v.length > 70) n.set(v, (n.get(v) ?? 0) + 1); const as = new Map([...n].filter(([, k]) => k > 2).map(([v], i) => [v, `*${i + 1}`]));
+  return [...[...as].map(([v, k]) => `${k} means: ${v}`), ...c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false, as) ? ' Needs ' + has(x.needs || {}, false, as) + '.' : ''}${has(x.needs || {}, true, as) ? ' May have ' + has(x.needs || {}, true, as) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`)].join('\n');
+}
 
-export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string }
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string }
 export function now(o: Now): string {
   const m = o.memory, last = [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
   return `THIS MOMENT
@@ -42,12 +46,12 @@ UNDER WAY: ${o.under.join(' | ') || 'nothing'}
 THE TALK
 ${talk || '(nothing yet)'}
 
-${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+${o.steer ? o.steer + '\n\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
-type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING';
-export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string };
-const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING)\**\s*:?\**\s*(.*)$/i;
+type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK';
+export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string } | { /** "Want me to text her?", what the button says, and what happens after his yes */ kind: 'OFFER'; text: string; yes: string; name: string; args: Record<string, unknown>; /** one that stands ready (data/sell.ts) */ key?: string };
+const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING|PICK|OFFER)\**\s*:?\**\s*(.*)$/i;
 /** Reads the lines that are finished. `done` = the answer is complete, so the last one counts too. */
 export function read(text: string, from: number, done: boolean): { lines: Line[]; next: number } {
   const all = text.split('\n'), end = done ? all.length : all.length - 1, out: Line[] = [];
@@ -56,6 +60,8 @@ export function read(text: string, from: number, done: boolean): { lines: Line[]
     if (!m) continue;
     const kind = m[1].toUpperCase() as Line['kind'], rest = m[2].trim();
     if (kind === 'DO') { const d = rest.match(/^([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d) out.push({ kind: 'DO', name: d[1].toLowerCase(), args: json(d[2]), text: rest }); }
+    else if (kind === 'OFFER' && /^[a-z][\w-]*$/i.test(rest)) out.push({ kind: 'OFFER', text: '', yes: '', name: '', args: {}, key: rest.toLowerCase() });
+    else if (kind === 'OFFER') { const [q, y, c] = rest.split(/\s*\|\s*(?![^{]*\})/), d = (c ?? y ?? '').match(/^(?:DO:\s*)?([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d && q) out.push({ kind: 'OFFER', text: clean(q), yes: c ? clean(y, 26) : 'Yes, show me', name: d[1].toLowerCase(), args: json(d[2]) }); }
     else out.push({ kind: kind as 'ASK', text: clean(rest) });
   }
   return { lines: out, next: Math.max(from, end) };

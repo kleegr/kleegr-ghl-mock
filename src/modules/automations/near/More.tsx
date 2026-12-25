@@ -6,7 +6,7 @@ import { Stars } from '@/components/shell/TopBar';
 import { Avatar } from '@/components/ui/primitives';
 import { addDays, ANY, at, dayKey, nextOpen, OPEN, startOfDay } from '@/data/hours';
 import { REST, restsOf, type Rest } from '@/data/rests';
-import { usePress } from '@/frame/steady';
+import { byPress } from '@/frame/steady';
 import { newId } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
@@ -44,7 +44,7 @@ export function Rules({ first }: { first?: string }) {
             <span className="near-switch"><Switch on={on} onChange={(x) => toggle(w.id, x)} label={on ? `Switch off ${w.name}` : `Switch on ${w.name}`} /></span>
           </li>); })}
       </ul>
-      {!whole && rows.length > 4 && <button type="button" {...usePress(() => setWhole(true))} className="mx-auto mb-3 h-9 rounded-full border border-line-strong px-4 text-[15px] font-medium text-ink-muted">{rows.length - 4} more</button>}
+      {!whole && rows.length > 4 && <button type="button" {...byPress(() => setWhole(true))} className="mx-auto mb-3 h-9 rounded-full border border-line-strong px-4 text-[15px] font-medium text-ink-muted">{rows.length - 4} more</button>}
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function Ready() {
       <ul className={cx('min-h-0 space-y-2 px-3 pb-3', whole && 'flex-1 touch-pan-y overflow-y-auto overscroll-contain')}>
         {(whole ? all : all.slice(0, 3)).map((x) => <li key={x.id}><button type="button" data-id={x.id} onClick={() => { const w = makeStarter(x.id); if (w) openRule(w.id); }} className="flex min-h-[74px] w-full touch-manipulation items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left shadow-card active:bg-brand-soft"><KindIcon trigger={x.trigger.kind} size={40} /><span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold leading-[21px] text-ink">{x.name}</span>{x.about.split(' ').length < 10 && <span className="mt-0.5 line-clamp-2 text-[14px] leading-[18px] text-ink-gray">{x.about}</span>}</span><Round><Plus size={22} strokeWidth={2.4} /></Round></button></li>)}
       </ul>
-      {!whole && all.length > 3 && <button type="button" {...usePress(() => setWhole(true))} className="mx-auto mb-3 h-9 rounded-full border border-line-strong px-4 text-[15px] font-medium text-ink-muted">{all.length - 3} more</button>}
+      {!whole && all.length > 3 && <button type="button" {...byPress(() => setWhole(true))} className="mx-auto mb-3 h-9 rounded-full border border-line-strong px-4 text-[15px] font-medium text-ink-muted">{all.length - 3} more</button>}
     </div>
   );
 }
@@ -94,7 +94,7 @@ export function Did({ name, who }: { name?: string; who?: string }) {
   return (
     <div data-real data-tour="automations.nearDid" className="bg-surface" style={{ width: WIDE }}>
       {r ? <>
-        <button type="button" {...usePress(() => setOpen(null))} className="flex w-full items-center gap-2 px-3 pb-2 pt-3.5 text-left text-[19px] font-semibold leading-6 text-ink"><ChevronLeft size={24} className="text-ink-gray" />{fullName(of(r.contactId)!)}</button>
+        <button type="button" {...byPress(() => setOpen(null))} className="flex w-full items-center gap-2 px-3 pb-2 pt-3.5 text-left text-[19px] font-semibold leading-6 text-ink"><ChevronLeft size={24} className="text-ink-gray" />{fullName(of(r.contactId)!)}</button>
         <ol className="near-in space-y-2.5 px-4 pb-4">{r.log.slice(0, 5).map((x, i) => <li key={i} className="flex gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-good-soft text-good"><Check size={15} strokeWidth={3} /></span><span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><b className="min-w-0 truncate text-[16px] font-semibold leading-5 text-ink">{x.step}</b><span className="shrink-0 text-[14px] text-ink-gray">{day(x.at)}</span></span><span className="line-clamp-2 text-[15px] leading-[19px] text-ink-muted">{brief(w ? outcome(w, r, i, wordsFor) : x.did)}</span></span></li>)}</ol>
       </> : <>
         <Head>{w?.name ?? 'Who went through'}</Head>
@@ -139,7 +139,7 @@ export function Pause() {
     </div>
   );
 }
-function Step({ children, label, on, off }: { children: React.ReactNode; label: string; on: () => void; off?: boolean }) { return <button type="button" aria-label={label} disabled={off} {...usePress(() => { if (!off) on(); })} className="grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand-soft text-brand-link disabled:opacity-40">{children}</button>; }
+function Step({ children, label, on, off }: { children: React.ReactNode; label: string; on: () => void; off?: boolean }) { return <button type="button" aria-label={label} disabled={off} {...byPress(() => { if (!off) on(); })} className="grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand-soft text-brand-link disabled:opacity-40">{children}</button>; }
 
 /** Friday at one it goes to sleep. He moves the hour a text is due, and sees when it really goes out: the same rule about hours that every automation keeps. */
 export function Friday() {
