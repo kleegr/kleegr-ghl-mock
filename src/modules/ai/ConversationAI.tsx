@@ -14,6 +14,7 @@ import { AgentList } from './AgentList';
 import { nameOf } from './askRead';
 import { ChatAgentPage } from './ChatAgentPage';
 import { TalkDrawer } from './TalkDrawer';
+import { useContact } from './more/Board';
 import { AGENT_CHANNELS, atHour, booked, ChannelMark, channelName, DayChart, Face, handed, Head, inDays, ModePill, onDate, RANGES, SearchBox, StatCard, TD, TH } from './parts';
 import { dayKey } from '@/data/hours';
 
@@ -42,7 +43,7 @@ const saved = (messages: number) => { const m = Math.round(messages * 1.5); retu
 type Card = 'people' | 'actions' | 'booked' | 'handed';
 function Board() {
   const s = useStore(), [days, setDays] = useState('30'), [channel, setChannel] = useState('all'), [agent, setAgent] = useState('all'), [card, setCard] = useState<Card>('people'), [open, setOpen] = useState<string | null>(null);
-  const l = inDays(s.sessions, Number(days)).filter((x) => x.channel !== 'call' && (channel === 'all' || x.channel === channel) && (agent === 'all' || x.agentId === agent)), people = new Set(l.map((x) => x.contactId)).size, messages = l.reduce((t, x) => t + x.messages, 0), sum = (f: (x: (typeof l)[number]) => number) => l.reduce((t, x) => t + f(x), 0);
+  const one = useContact(inDays(s.sessions, Number(days)).filter((x) => x.channel !== 'call' && (channel === 'all' || x.channel === channel) && (agent === 'all' || x.agentId === agent))), l = one.l, people = new Set(l.map((x) => x.contactId)).size, messages = l.reduce((t, x) => t + x.messages, 0), sum = (f: (x: (typeof l)[number]) => number) => l.reduce((t, x) => t + f(x), 0);
   const cards: { id: Card; label: string; value: number | string; line: string; count: (x: (typeof l)[number]) => number; unit: string }[] = [
     { id: 'people', label: 'Total Unique Contacts', value: people, line: `${l.length} ${l.length === 1 ? 'talk' : 'talks'}`, count: () => 1, unit: 'talks' }, { id: 'actions', label: 'Total Actions Triggered', value: sum((x) => x.did.length), line: 'What it did by itself', count: (x) => x.did.length, unit: 'actions' },
     { id: 'booked', label: 'Total Appointment Booked', value: sum(booked), line: 'They stand on the calendar', count: booked, unit: 'booked' }, { id: 'handed', label: 'Time Saved', value: saved(messages), line: `${sum(handed)} handed to a person`, count: (x) => Math.round(x.messages * 1.5), unit: 'minutes' },
@@ -52,7 +53,7 @@ function Board() {
       <div className="flex flex-wrap gap-2.5">
         <SelectField label="Channel" className="w-40" value={channel} onChange={setChannel} options={[{ value: 'all', label: 'All Channels' }, ...AGENT_CHANNELS.map((c) => ({ value: c as string, label: channelName(c) }))]} />
         <SelectField label="Days" className="w-40" value={days} onChange={setDays} options={RANGES} />
-        <SelectField label="Agent" className="w-48" value={agent} onChange={setAgent} options={[{ value: 'all', label: 'All Agents' }, ...s.chatAgents.map((a) => ({ value: a.id, label: a.name }))]} />
+        <SelectField label="Agent" className="w-48" value={agent} onChange={setAgent} options={[{ value: 'all', label: 'All Agents' }, ...s.chatAgents.map((a) => ({ value: a.id, label: a.name }))]} />{one.ui}
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{cards.map((c) => <StatCard key={c.id} label={c.label} value={String(c.value)} line={c.line} on={c.id === card} onClick={() => setCard(c.id)} tour={`ai.card.${c.id}`} />)}</div>
       <DayChart title={now.label} days={Number(days)} unit={now.unit} count={(d) => (now.id === 'people' ? new Set(l.filter((x) => dayKey(x.at) === d).map((x) => x.contactId)).size : l.filter((x) => dayKey(x.at) === d).reduce((t, x) => t + now.count(x), 0))} />

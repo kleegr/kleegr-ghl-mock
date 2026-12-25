@@ -216,8 +216,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
 
     removeGap: (id) => set((s) => ({ gaps: s.gaps.filter((g) => g.id !== id) })),
 
-    addOfficeAgent: (x) => { const a: OfficeAgent = { on: false, ...x, id: newId('oa'), runs: [] }; set((s) => ({ officeAgents: [a, ...s.officeAgents] })); return a; },
-    updateOfficeAgent: (id, patch) => set((s) => ({ officeAgents: replace(s.officeAgents, id, patch) })),
+    addOfficeAgent: (x) => { const a: OfficeAgent = { on: false, ...x, id: newId('oa'), runs: [], updatedAt: nowIso() }; set((s) => ({ officeAgents: [a, ...s.officeAgents] })); return a; },
+    updateOfficeAgent: (id, patch) => set((s) => ({ officeAgents: replace(s.officeAgents, id, { ...patch, updatedAt: nowIso() }) })),
     removeOfficeAgent: (id) => set((s) => ({ officeAgents: s.officeAgents.filter((a) => a.id !== id) })),
     addOfficeRun: (id, run) => { const r = { ...run, id: newId('or') }; set((s) => ({ officeAgents: s.officeAgents.map((a) => (a.id === id ? { ...a, runs: [r, ...a.runs].slice(0, 40) } : a)) })); get().spendAi('Office jobs', 0.05); return r.id; },
     updateOfficeRun: (id, runId, patch) => set((s) => ({ officeAgents: s.officeAgents.map((a) => (a.id === id ? { ...a, runs: a.runs.map((r) => (r.id === runId ? { ...r, ...patch, id: r.id } : r)) } : a)) })),
