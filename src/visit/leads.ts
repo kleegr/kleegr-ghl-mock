@@ -103,8 +103,27 @@ export class Leads implements Lead {
   /** One of the big words under his finger. It counts at once, always. The first one opens the line too, and the voice joins where he is by then; no voice comes, then it simply goes on by finger. */
   press(say: string) {
     this.alone = 0; this.stir = now(); this.held = false; this.log('presses', say); if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen.`); this.go(say); return; }
-    if (this.first && this.now_ === 'want') { this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) this.joins(say); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); } void touch.press(say);
+    this.line_opens(() => this.joins(say)); void touch.press(say);
   }
+  /** The very first press opens the line too. `then`: the voice is there. */
+  private line_opens(then: () => void) { if (!this.first || this.now_ !== 'want') return; this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) then(); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); }
+  /** One of the businesses under the desktop (src/low): his whole Kleegr is that one at once, and it's shown to him. */
+  business(key: string, name: string) {
+    this.alone = 0; this.stir = now(); this.held = false; this.log('presses', name); if (!this.voice()) { this.line_opens(() => this.joins(name)); void touch.begin(key); return; }
+    this.talk.line.know(`He pressed "${name}" on the screen: that's his business now.`); this.stops(); walk.end(); this.card(false); this.his = this.word = ''; this.deal = this.to = null; mind.clear(); this.trade = key; this.into();
+  }
+  /** One of the asks that stand there ready (src/low): an order like a spoken one. What runs makes room, and with the voice on it says in its own few words what was done. */
+  async does<R extends { ok: boolean; did: string; say: string }>(say: string, run: () => Promise<R>): Promise<R> {
+    this.alone = 0; this.stir = now(); this.held = false; this.log('presses', say); if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen. It's being done right now: don't do it again, and don't ask about it.`); this.yields(); }
+    else { if (walk.at.on || visit.at().trouble) await touch.press('Stop'); this.line_opens(() => { this.begins('his'); this.trade = nowIndustry()?.key ?? ''; }); }
+    const r = await run(); if (r.did) this.talk.memory.turns.push({ who: 'screen', text: `done, he pressed "${say}": ${r.did.slice(0, 220)}` }); if (!this.voice()) return r; if (r.did) this.did(r.did, null); else if (r.say) this.tell(r.say, null); this.settled(false); return r;
+  }
+  /** A piece of what was built for him, under the desktop: that page stands there now, and nothing goes on by itself. */
+  looksAt(name: string, path: string) { this.alone = 0; this.stir = now(); this.held = false; this.log('looks at', name); if (this.voice()) { this.talk.line.know(`He pressed "${name}" on the screen and looks at that page now.`); this.yields(true); this.settled(false); } else if (walk.at.on || visit.at().trouble) void touch.press('Stop'); void canvas.system(path); }
+  /** How he calls himself: "Plumber". */
+  get calls(): string { return this.word; }
+  /** Her question that stands open now, for the big letters under the desktop. Never anything else she says (his word: no subtitles). */
+  get question(): string { return this.now_ === 'walk' ? walk.at.asks?.says ?? '' : this.now_ === 'his' ? this.deal?.q ?? '' : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'business' ? which(this.here ?? GROUPS) : ''; }
   private opens: Promise<void> | null = null;
   /** The voice is there. His finger was faster: it goes on where he stands now. */
   private joins(say: string) {

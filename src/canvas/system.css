@@ -5,13 +5,11 @@ html.kl-sys.kl-build [data-shell]{visibility:visible;position:absolute;left:0;to
 html.kl-sys [data-shell] *{scrollbar-width:none}
 .sy-layer{position:absolute;inset:0;z-index:40;pointer-events:none}.sy-layer>*{pointer-events:auto}.sy-layer:empty{display:none}
 
-/* the talk, under it: "Talk to me" big with the ball as long as nobody said a word, then the ball goes down to his hand, and the question and the answers stand over it */
+/* the talk, under it: src/low. What stands here is for a glass that's wider than high (low/Strip.tsx) */
 html.kl-frame.kl-sys{--fr-ball-z:.4}
-.fr-first{position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--fr-first-y) - var(--fr-talk-y) + 128px);border:0;background:none;padding:10px 40px;font:800 150px/1.1 var(--k-big);letter-spacing:-.04em;color:var(--k-ink);animation:cv-in .5s ease both}html.kl-phone .fr-first{top:calc(var(--fr-first-y) - var(--fr-talk-y) + 170px);font-size:184px}
+.fr-first{border:0;background:none;font:800 150px/1.1 var(--k-big);letter-spacing:-.04em;color:var(--k-ink);animation:cv-in .5s ease both}
 html.kl-sys .fr-picks{top:calc(var(--fr-mid) - 216px);gap:24px}html.kl-sys .fr-picks .cv-pick{height:108px;min-width:220px;font-size:40px;line-height:42px}html.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 22px;font-size:36px;line-height:38px}html.kl-sys .fr-picks .cv-pick[data-long]{padding:0 30px;font-size:33px;line-height:36px;letter-spacing:-.025em}html.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick[data-long]{padding:0 26px;font-size:30px;line-height:32px}
-html.kl-two.kl-sys .fr-picks,html.kl-two.kl-sys .fr-picks:is([data-n="3"],[data-demo]){display:flex;flex-wrap:wrap;justify-content:center;top:calc(var(--fr-mid) - 336px);gap:18px 20px;padding:0 20px;left:0;right:0}html.kl-two.kl-sys .fr-picks .cv-pick,html.kl-two.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick{height:108px;min-width:230px;max-width:100%;padding:0 40px;font-size:44px;line-height:46px}html.kl-two.kl-sys .fr-picks .cv-pick[data-long],html.kl-two.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick[data-long]{padding:0 34px;font-size:37px;line-height:40px}
 html.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 230px);line-height:1.1;letter-spacing:-.02em}
-html.kl-two.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 350px)}html.kl-two.kl-sys .fr-note{top:calc(var(--fr-mid) - 300px)}
 html.kl-sys .fr-note{top:calc(var(--fr-mid) - 180px);font-size:42px}
 
 /* what was just built for him, right under the page: the last thing, and how many there are. All of them open downward: nothing ever lies over the desktop */
