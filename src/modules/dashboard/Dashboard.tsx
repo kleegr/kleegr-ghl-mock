@@ -23,6 +23,7 @@ import { titleOf } from './custom';
 import { themeStyle } from './themes';
 import { Summary } from './Summary';
 import { More, Switcher } from './Boards';
+import { useDays } from './days';
 import { DaysPick, comparedWith, type Compare } from './DaysPick';
 
 const BASE = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50';
@@ -39,7 +40,7 @@ export function Dashboard() {
   const everything = useDashboardData();
   const pushToast = useStore((s) => s.pushToast);
   const { dashboards, dashboardOn: activeId, openDashboard: setActiveId, changeDashboard, addDashboard: put, removeDashboard, parts, made, takeOut, putBack, orderParts, changeMade } = useStore();
-  const [days, setDays] = useState<Days>({ id: 'last30' }), [compare, setCompare] = useState<Compare>('no');
+  const days = useDays((s) => s.days), compare = useDays((s) => s.compare), setDays = (d: Days) => useDays.setState({ days: d }), setCompare = (c: Compare) => useDays.setState({ compare: c });
   const [chosen, setChosen] = useState<Partial<Record<QuickId, string>>>({});
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false), [down, setDown] = useState(false);
