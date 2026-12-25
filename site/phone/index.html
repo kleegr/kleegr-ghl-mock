@@ -21,7 +21,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 #pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 #bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px}
 .two{display:flex;background:var(--up);border-radius:12px}.two button{background:none;min-width:48px}
-.two button[aria-pressed=true]{background:var(--ink);color:#1c1a24}
+.two button{padding:0 8px;min-width:44px}.two button[aria-pressed=true]{background:var(--ink);color:#1c1a24}
 .near button{font-size:22px;line-height:1}
 #made{font-weight:400;white-space:nowrap}
 #kept{margin:0;padding:4px 12px 0;font-size:12px;line-height:16px;color:var(--soft);text-align:center}
@@ -43,7 +43,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
   </div>
   <p id="kept">What you say and press here is kept as text, so we can make it better. No sound is kept. <b id="made"></b></p>
   <div id="bar">
-    <div class="two" role="group" aria-label="Which design"><button id="toN" type="button">New</button><button id="toB" type="button">B</button><button id="toC" type="button">C</button></div>
+    <div class="two" role="group" aria-label="Which idea"><button id="to1" type="button">1</button><button id="to2" type="button">2</button><button id="to3" type="button">3</button><button id="to4" type="button">4</button></div>
     <div class="two near" role="group" aria-label="Closer or back"><button id="less" type="button" aria-label="Back">−</button><button id="plus" type="button" aria-label="Closer">+</button></div>
     <button id="note" type="button">Note</button>
     <span id="ear" aria-hidden="true"><b>Mic off</b><i></i></span>
@@ -59,21 +59,20 @@ const box = { get(k) { try { return localStorage.getItem('kl.phone.' + k); } cat
 
 let on = false, quiet = 0;
 /* ── one design at a time: only one of them may hold the microphone and the line ── */
-// Since Dec 25 there's only one: the newest. B and C are gone, their buttons too (index.old.html has them)
-const OUT = true, isNew = true, all = ['N']; $('toN').parentElement.hidden = true;
-let design = isNew ? 'N' : all.includes(box.get('design')) ? box.get('design') : all[0], frame = null;
-if (OUT && box.get('out') !== '1') { box.set('out', '1'); design = 'N'; }
+// Four ideas for the space under the desktop, all in one build (Chaim, Dec 25, 3:37 PM: "Let me test all four options"). A press starts that one fresh. Only on this page, never on the show's screen
+const IDEAS = ['1', '2', '3', '4'].filter((x) => (window.klIdeas || '1234').includes(x)); for (const x of ['1', '2', '3', '4']) $('to' + x).hidden = !IDEAS.includes(x); $('to1').parentElement.hidden = IDEAS.length < 2;
+let design = IDEAS.includes(box.get('idea')) ? box.get('idea') : IDEAS[0], frame = null;
 function show(d) {
-  design = d; box.set('design', d); for (const x of ['N', 'B', 'C']) $('to' + x).setAttribute('aria-pressed', d === x); mic(null); card();
+  design = d; box.set('idea', d); for (const x of IDEAS) $('to' + x).setAttribute('aria-pressed', d === x); mic(null); card();
   // the old one closes its line first, else nobody hears that the talk is over
   const old = frame; if (old) { old.style.visibility = 'hidden'; const gone = () => { removeEventListener('message', left); clearTimeout(late); old.remove(); }, left = (e) => { if (e.source === old.contentWindow && e.data?.k === 'left') gone(); }, late = setTimeout(gone, 2500); addEventListener('message', left); send({ k: 'bye' }); }
-  frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Design ' + d; frame.src = d.toLowerCase() + '/index.html' + (d === 'N' ? '#visit' : ''); $('pic').append(frame);
+  frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Idea ' + d; frame.src = 'n/index.html?idea=' + d + '#visit'; $('pic').append(frame);
 }
 const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, location.origin);
-for (const x of ['N', 'B', 'C']) $('to' + x).onclick = () => { if (design !== x) show(x); };
+for (const x of IDEAS) $('to' + x).onclick = () => show(x); // the same one again: it starts anew too
 
 /* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a talk. And one sees it: the hour below, and a line on top the first time ── */
-const MADE = 'Dec 25, 3:30 PM';      // make.sh writes the hour in here and into made.json
+const MADE = 'Dec 25, 5:02 PM';      // make.sh writes the hour in here and into made.json
 const tellIt = (t, ms) => { $('tell').textContent = t; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, ms); };
 async function newer() {
   if (on || document.visibilityState !== 'visible') return; const r = await fetch('made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null);
