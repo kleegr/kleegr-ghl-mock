@@ -10,8 +10,8 @@ import { small } from '@/frame/pen';
 
 /** The way through the five of them, a soft wave. In a box of 1000 x 100. */
 const WAY = 'M100 62C150 62 150 38 200 38S250 38 300 38 350 62 400 62 450 62 500 62 550 38 600 38 650 38 700 38 750 62 800 62 850 62 900 62';
-/** Before his plan stands there. */
-const NONE: Part[] = ([['business', 'Your business', '/'], ['team', 'Your team', '/settings/staff'], ['come', 'New ones', '/opportunities'], ['runs', 'Runs by itself', '/automations?tab=workflows'], ['paid', 'Getting paid', '/payments?tab=invoices']] as const).map(([key, label, path]) => ({ key, label, path, state: 'open', lines: [] }));
+/** Before his plan stands there: whose business it is, that's the one that's missing. */
+const NONE: Part[] = ([['business', 'Your business', '/'], ['team', 'Your team', '/settings/staff'], ['come', 'New ones', '/opportunities'], ['runs', 'Runs by itself', '/automations?tab=workflows'], ['paid', 'Getting paid', '/payments?tab=invoices']] as const).map(([key, label, path]) => ({ key, label, path, state: key === 'business' ? 'now' : 'open', lines: [] }));
 /** `go` with no name: his business isn't there yet, and that's what he pressed. */
 export function Build({ go, calls = '' }: { /** How he calls himself: "Plumber". */ calls?: string; go: (name: string, path: string) => void }) {
   const { on, parts } = usePlan(), his = useStore((s) => s.plan), nobody = his === HOME_PLAN, k = his.kit ?? '', name = door.name(k) || calls || TEMPLATES.find((x) => x.key === k || x.also?.some((a) => a.key === k))?.short || '', l = !on || !parts.length ? NONE : nobody ? [NONE[0], ...parts.slice(1)] /* he only looks around: whose business it is, he hasn't said */ : parts; let n = 0; for (const p of l) { if (p.state !== 'done') break; n++; }
