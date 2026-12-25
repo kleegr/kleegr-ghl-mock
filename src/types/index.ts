@@ -104,7 +104,7 @@ export interface Message {
   /** Written by the AI, waiting for a person to send it. */
   draft?: boolean;
   /** A suggested answer that gives him this hour: sent, it stands on the calendar. */
-  takes?: number;
+  takes?: number; /** What stands on the calendar then. */ takesAs?: string;
   /** A picture of his new card or insurance paper: what it is, where it stands in the lists, the date it had and the new one. done = the new date is in. */
   paper?: { thing: string; name: string; list: ID; row: ID; field: ID; was: string; until: string; done?: 'in' };
   /** A line about something that happened, not a message. */

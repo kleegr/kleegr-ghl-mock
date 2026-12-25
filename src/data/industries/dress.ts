@@ -155,7 +155,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     if (short.length > 2 && new Date(now).getDay() !== 6) [...goesOut].forEach((who, w) => {
       const now0 = minuteOf(now), late = now0 > 900; if (late && w > 1 && now0 > 1050) return; // in the evening two of them are still out
       for (let m = late ? Math.floor((now0 - 330) / 15) * 15 + w * 30 : 480 + w * 30, left = late ? 4 : 3; m < last && left && known.length;) {
-        const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > last + 30 || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
+        const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > (last === 780 ? 780 : last + 30) || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
         const c = known.shift()!, j = add(p.name.split(',')[0], c, weekday(now - DAY - (turn % 3) * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }]); jobOf.set(j.id, c); turn++; left--; m += len + 45;
       }
     });

@@ -18,6 +18,8 @@ import { backTo } from './backs';
 import { aboutHis, onlyNumber, putWish } from './mine';
 import { ownThing } from '@/store/ai';
 import { phones } from './phones';
+import { hisAnswer } from './desk';
+import { inDesk, starts } from './texts';
 
 export type App = 'texts' | 'whatsapp' | 'mail' | 'chat';
 export const appOf = (c: Channel): App => (c === 'email' ? 'mail' : c === 'whatsapp' ? 'whatsapp' : c === 'sms' || c === 'call' ? 'texts' : 'chat');
@@ -129,10 +131,11 @@ function arrives(m: Message) {
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
   if (mine || lent.id === id) return; if (crowd) return crowdAnswers(id, m, crowd); if (m.auto && live.crowd?.ids.includes(id) && !live.crowd.taken) return;
   const p = personOf(c), all = talkWith(id).filter((x) => !x.event && x.channel !== 'call'), said = all.filter((x) => x.direction === 'inbound').map((x) => x.body), sinceUs = all.filter((x) => x.direction === 'outbound' && x.auto).length; if (m.auto && sinceUs > 14) return;
+  if (m.auto && !/\?/.test(m.body) && /thanks for writing|hear from us/i.test(m.body) && (inDesk(id) || starts(id, said[said.length - 1] ?? ''))) return; // the AI asks him something in a second, he waits for that
   if (m.forwarded) { later(id, read + 1200, () => { if (still(m)) S().react(m.id, '👍', id); }); return; }
   const told_ = answersWith.get(id); answersWith.delete(id);
-  const a: Answer = told_ ? { words: told_, about: 'answers what was asked' } : answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) { if (m.channel === 'whatsapp') later(id, read + 1100, () => { if (still(m)) S().react(m.id, /thank|mazel|wonderful|love/i.test(m.body) ? '❤️' : '👍', id); }); return; }
-  const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = told_ ? Promise.resolve(told_) : better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
+  const told2 = told_ ?? (inDesk(id) ? hisAnswer(id, m.body) : undefined), a: Answer = told2 ? { words: told2, about: 'answers what was asked' } : answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) { if (m.channel === 'whatsapp') later(id, read + 1100, () => { if (still(m)) S().react(m.id, /thank|mazel|wonderful|love/i.test(m.body) ? '❤️' : '👍', id); }); return; }
+  const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = told2 ? Promise.resolve(told2) : better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
   const says = () => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); if (/^sends the new/.test(a.about)) sendsPaper(id, m.channel, 2600); } }); }); };
   if (a.deed && a.deed.do !== 'confirm') {
     const d = a.deed; later(id, start, () => { if (!still(m)) return; L().setSheet(id, { kind: d.do, id: d.id, step: 0 }); });

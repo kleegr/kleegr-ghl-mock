@@ -155,10 +155,11 @@ export function learn(id: ID, n: Notes, words: string): string[] {
   return did;
 }
 /** How long it takes, out of the service it's about. */
-const long = (n: Notes) => { const w = `${n.title} ${n.got.need ?? ''}`.toLowerCase(), m = S().products.find((p) => p.minutes && p.name.toLowerCase().split(/[^a-z]+/).some((x) => x.length > 4 && w.includes(x)))?.minutes ?? 45; return m < 60 ? `${m} minutes` : m === 60 ? 'an hour' : `${Math.round(m / 30) / 2} hours`; };
+const long = (n: Notes) => { const w = `${n.title} ${n.got.need ?? ''}`.toLowerCase(), m = S().products.find((p) => p.minutes && p.name.toLowerCase().split(/[^a-z]+/).some((x) => x.length > 4 && w.includes(x)))?.minutes ?? 45; if (m >= 480) return 'an hour'; /* days of work: this is only the first look */ return m < 60 ? `${m} minutes` : m === 60 ? 'an hour' : `${Math.round(m / 30) / 2} hours`; };
 /** The card on his board, and the line in his list. */
 function open(id: ID, n: Notes, t: Topic): string[] {
-  const s = S(), did: string[] = []; if (t.card !== false && !n.card && s.pipelines[0]) { const c = s.contacts.find((x) => x.id === id)!, p = s.pipelines.find((x) => (t.title === 'Looks for work' ? /worker/i : t.board)?.test(x.name)) ?? s.pipelines[0], price = s.products.find((x) => x.price && n.title.toLowerCase().split(' ').some((y) => y.length > 4 && x.name.toLowerCase().includes(y)))?.price; const o = s.addOpportunity({ name: `${`${c.firstName} ${c.lastName}`.trim()}, ${low(n.title)}`, contactId: id, pipelineId: p.id, stageId: p.stages[0].id, source: 'Phone', monetaryValue: price ?? 0 }); n.card = o.id; did.push('A card on the board'); }
+  const s = S(), did: string[] = []; if (t.card !== false && !n.card) { const had = s.opportunities.find((o) => o.contactId === id && o.status === 'open'); /* one of his rules made it a second ago */ if (had) { const c = s.contacts.find((x) => x.id === id)!; n.card = had.id; s.updateOpportunity(had.id, { name: `${`${c.firstName} ${c.lastName}`.trim()}, ${low(n.title)}` }); did.push('A card on the board'); } }
+  if (t.card !== false && !n.card && s.pipelines[0]) { const c = s.contacts.find((x) => x.id === id)!, p = s.pipelines.find((x) => (t.title === 'Looks for work' ? /worker/i : t.board)?.test(x.name)) ?? s.pipelines[0], price = s.products.find((x) => x.price && n.title.toLowerCase().split(' ').some((y) => y.length > 4 && x.name.toLowerCase().includes(y)))?.price; const o = s.addOpportunity({ name: `${`${c.firstName} ${c.lastName}`.trim()}, ${low(n.title)}`, contactId: id, pipelineId: p.id, stageId: p.stages[0].id, source: 'Phone', monetaryValue: price ?? 0 }); n.card = o.id; did.push('A card on the board'); }
   return did;
 }
 const DATE = /^(day|came in|asked)$/i;
@@ -178,7 +179,7 @@ function go(id: ID, n: Notes): { line: string; did: string[] } {
   const did = write(id, n, topic); n.answered = true; if (!did.length && topic.card === false) did.push(topic.then === 'now' ? 'The office knows it already' : 'On top of the list'); const e = typeof topic.end === 'function' ? topic.end(n.got) : topic.end ?? (topic.then === 'now' ? `${boss()} knows it this minute, and calls you.` : 'It\'s written down. You hear from us today.'); return { line: `${e}${topic.then === 'now' ? '' : ' Anything else?'}`, did };
 }
 /** He was never here before: nothing of his stands in any list. */
-const nobody = (id: ID) => { const s = S(); return !rowsOfHis(id).length && ![s.opportunities, s.appointments, s.invoices, s.orders].some((l) => (l as { contactId?: ID }[] | undefined)?.some((x) => x.contactId === id)); };
+export const nobody = (id: ID) => { const s = S(); return !rowsOfHis(id).length && ![s.opportunities, s.appointments, s.invoices].some((l) => (l as { contactId?: ID }[] | undefined)?.some((x) => x.contactId === id)); };
 /** One turn: what he said, what she says. Two short sentences at most, one question at a time. */
 export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   const s = S(), d = deskNow(), w = words.trim(), t = w.toLowerCase(), c = s.contacts.find((x) => x.id === id)!, did: string[] = [], topic = n.topic === undefined ? undefined : d.topics[n.topic], out = (line: string, more: Partial<Turn> = {}): Turn => ({ line, did, ...more }); n.turns++;

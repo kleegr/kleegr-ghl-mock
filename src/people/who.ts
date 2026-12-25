@@ -23,7 +23,7 @@ export interface Person {
 
 const WOMEN = new Set('malky angela chany esty leah linda gitty faigy maria sarah miriam nancy rachel diane rivky shaindy blimi toby hindy raizy chaya perl yides goldy ruchy susan karen patricia lisa donna carol teresa ana rosa elena'.split(' '));
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) % 100; };
-export const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+export const low = (s: string) => (/^([A-Z][a-z]|A )/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const MANNERS: Manner[] = ['warm', 'short', 'careful', 'warm', 'busy', 'short', 'formal', 'careful'];
 const a = (s: string) => (/^(a|an|the|my|our|two|three|some|\d)\b/i.test(s) || /(s|ing|work|service|cleaning)$/i.test(s.split(/[,(]/)[0].trim()) ? s : `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`);
 
