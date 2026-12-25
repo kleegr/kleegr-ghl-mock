@@ -53,4 +53,4 @@ export interface Visit { trade: string; troubles: Trouble[] }
 /** big: in front. behind: one or two before it, their heads look out above it. small: not on the screen any more, only in his menu at the end. */
 export type Where = 'big' | 'behind' | 'small';
 export interface Stands { id: number; /** the highest one lies in front */ turn: number; name: string; args: Args; /** the page's address now, it may move on inside */ path?: string; where: Where; /** it rests and can be seen */ there: boolean }
-export interface Box { x: number; y: number; w: number; h: number }
+export interface Box { x: number; y: number; w: number; h: number; /** It stands at the foot of it, not in the middle: what it belongs to stays in sight above. */ foot?: boolean }
