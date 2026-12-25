@@ -4,7 +4,8 @@
  */
 import { setClock } from '@/data/clock';
 import { clashes, figures, findIndustry, industryOf, planOf, INDUSTRIES, type Industry } from '@/data/industries';
-import { rowsOf } from '@/data/industries/kit';
+import { rowsOf, whenFrom } from '@/data/industries/kit';
+import { madePeople, madeRows } from '@/data/making';
 import { trade } from '@/data/industries/fits';
 import type { ID, OwnList } from '@/types';
 import { planAhead } from './account';
@@ -27,6 +28,11 @@ export const useIndustry = () => industryOf(useStore((s) => s.plan.kit));
 /** What doesn't go together right now. Empty when everything's in order. */
 export const whatClashes = () => clashes(nowIndustry(), S());
 export const hisNumbers = () => figures(nowIndustry(), S());
+/** So many new customers, everyone somebody else, for the business that's open. `said`: his own word for them ("tenants", "workers"). They don't stand anywhere yet. */
+const pays = () => nowIndustry()?.kit(whenFrom(Date.now())).roles[0];
+export const newPeople = (n: number, said = '') => madePeople(n, S(), { said, main: pays() });
+/** So many more lines for one of his own lists. */
+export const newRows = (n: number, l: OwnList) => madeRows(n, l, S(), Date.now(), pays());
 /** The trades he can press with his finger, in groups. */
 export const tradeButtons = () => INDUSTRIES.map((x) => ({ key: x.key, label: x.label, group: x.group }));
 
