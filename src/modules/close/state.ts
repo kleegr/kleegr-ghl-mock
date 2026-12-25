@@ -9,10 +9,10 @@ import { create } from 'zustand';
 export interface Typed { name: string; phone: string; email: string; to: string; by: 'text' | 'email'; /** Where his own Kleegr goes. */ home: string; workers: string; trade: string; system: string; at: string }
 export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent' | 'home' | 'called';
 const empty: Typed = { name: '', phone: '', email: '', to: '', by: 'text', home: '', workers: '', trade: '', system: '', at: '' };
-export const useClose = create<Typed & { step: Step; touched: number; /** Somebody asked for the page just now. */ wanted: number; /** He was here before and went to look at something. */ back: boolean; /** The trade that stands there because his Kleegr is that business. */ auto: string; put: (p: Partial<Typed & { step: Step; wanted: number; back: boolean; auto: string }>) => void; clear: () => void }>()((set) => ({
-  ...empty, step: 'ways', touched: realNow(), wanted: 0, back: false, auto: '',
+export const useClose = create<Typed & { step: Step; touched: number; /** Somebody asked for the page just now. */ wanted: number; /** He was here before and went to look at something. */ back: boolean; /** The trade that stands there because his Kleegr is that business. */ auto: string; /** He asked for the code, not for the offer. */ scan: boolean; put: (p: Partial<Typed & { step: Step; wanted: number; back: boolean; auto: string; scan: boolean }>) => void; clear: () => void }>()((set) => ({
+  ...empty, step: 'ways', touched: realNow(), wanted: 0, back: false, auto: '', scan: false,
   put: (p) => set({ ...p, touched: realNow() }),
-  clear: () => set({ ...empty, step: 'ways', touched: realNow(), back: false, auto: '' }),
+  clear: () => set({ ...empty, step: 'ways', touched: realNow(), back: false, auto: '', scan: false }),
 }));
 
 export const digits = (v: string) => v.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);

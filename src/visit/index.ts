@@ -154,6 +154,8 @@ export const visit = {
     if (hit?.does && p) return answered(p, hit);
     const goes = hit ? hit.goes : (/by itself|automatic/.test(w) ? 'itself' : /put it together|show me all of it/.test(w) ? 'end' : undefined); return goes === 'itself' || goes === 'phone' || goes === 'end' ? visit.to(goes) : visit.next();
   },
+  /** Where a pick leads to, when it isn't simply the next one. */
+  goes: (say: string) => picksOf(standing()).find((x) => x.say === say)?.goes,
   /** When what stands there is through: he signed, he pressed, or it went on by itself. */
   async done(): Promise<At> { await going; return visit.at(); },
   at(): At {
