@@ -13,7 +13,8 @@ import { AREA, Box, Choice, copy, day, dayTime, Dots, Drawer, Field, INPUT, Page
 import { QrArt } from '../office/QrArt';
 import { describe, thanks } from '../office/write';
 import { Stars } from '../sites/SiteView';
-import { ASK, Collectors, Others, ReviewSettings, SectionsWindow, useSections } from './more';
+import { ASK } from '../marketing/more/settings';
+import { Collectors, Others, ReviewSettings, SectionsWindow, useSections } from './more';
 import { Parts } from '../marketing/more/bits';
 import { usePref } from '@/modules/settings/usePref';
 

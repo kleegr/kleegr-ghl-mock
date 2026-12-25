@@ -52,7 +52,7 @@ function touched(e: Event) {
   if (!e.isTrusted) return; since = finger = now(); if (e.type === 'pointerdown') swallow = false; /* the last one's click may never have come: what lay under it was gone */ const m = get().mode; if (m === 'off' || m === 'his') return;
   if (m !== 'plays') { set({ mode: 'his', left: 0 }); return; } // on the empty screen, and under "Still there?": it counts for what he pressed
   // the ball: the story ends and she starts, in one press (CHECK 206). And one of the wants: the story had begun, but nothing of it stood there yet, he still saw the empty screen
-  const counts = !!(e.target as Element | null)?.closest?.('#kl-ai .orb, .cv-pick'); wipe(); if (counts) { set({ mode: 'his', left: 0 }); return; }
+  const counts = !!(e.target as Element | null)?.closest?.('#kl-ai .orb, .cv-pick, [data-tour="frame.more"]'); wipe(); if (counts) { set({ mode: 'his', left: 0 }); return; }
   set({ mode: 'his', left: 0 }); swallow = e.type === 'pointerdown'; e.preventDefault(); e.stopImmediatePropagation();
 }
 /** The rest of the touch that ended the story: it presses nothing. */

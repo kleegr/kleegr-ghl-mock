@@ -16,7 +16,7 @@ import { closing } from '@/modules/close';
 import { useStore } from '@/store/useStore';
 import { picked } from '@/canvas/Canvas';
 import { Pick } from '@/canvas/look';
-import { canvas, grown, useCanvas } from '@/canvas/state';
+import { canvas, grown, useCanvas, waits } from '@/canvas/state';
 import { Alone } from './alone';
 import { useFrame } from './parts';
 import { Place } from './Place';
@@ -35,9 +35,9 @@ const Quiet = ({ Icon, x, go, name }: { Icon: LucideIcon; x: string; go: () => v
 /** What he can press: answers that just came can't be pressed for half a second. */
 function Row({ is, children }: { is: string; children: ReactNode }) { const fresh = useFresh(is); return <div className="fr-row" data-fresh={fresh || undefined}>{children}</div>; }
 
-const FREE = /^free demo$/i;
+const FREE = /^free demo$/i, NONE: string[] = [];
 export function Low() {
-  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), picks = useCanvas((s) => s.picks), asks = useCanvas((s) => s.asks), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
+  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), all = useCanvas((s) => s.picks), held = useCanvas(waits), picks = held ? NONE : all, asks = useCanvas((s) => s.asks), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
   // he steers, by finger as by voice: the one before, the next one, faster. Back stands there all the time, as soon as there is something to go back to
   const story = useVisit((s) => s.on && !s.alone), quick = useVisit((s) => s.quick > 0), pieces = useCanvas((s) => s.stands.length), steers = story && at !== 'empty', goesBack = at === 'builds' && (story ? pieces > 1 : steps.back), back = () => { if (story) void visit.back(); else stepBack(); };
   const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';

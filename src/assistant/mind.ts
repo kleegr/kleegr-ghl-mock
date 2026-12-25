@@ -32,9 +32,9 @@ export function listing(c: Command[]): string {
   return [...[...as].map(([v, k]) => `${k} means: ${v}`), ...c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false, as) ? ' Needs ' + has(x.needs || {}, false, as) + '.' : ''}${has(x.needs || {}, true, as) ? ' May have ' + has(x.needs || {}, true, as) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`)].join('\n');
 }
 
-export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string }
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string }
 export function now(o: Now): string {
-  const m = o.memory, last = [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
+  const m = o.memory, last = o.last || [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
   return `THIS MOMENT
 It's ${new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.
 His business: ${m.biz || 'he hasn\'t said its name'}. What it does: ${m.does || 'not known yet, the system isn\'t his yet'}.${m.notes.length ? '\nKnown about him: ' + m.notes.join('; ') : ''}${o.trade ? '\nHow people in a trade near his talk (only a help): ' + o.trade : ''}${o.ready ? '\n' + o.ready : ''}

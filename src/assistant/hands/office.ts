@@ -135,8 +135,7 @@ export const commands: Command[] = [
     async run(a, c) { const [p, v] = visit(c, { who: a.who }), [q, x] = visit(c, { who: a.with }); if (v.id === x.id) throw new Problem('Which two?'); const len = (y: Appointment) => +new Date(y.endTime) - +new Date(y.startTime), put = (y: Appointment, start: string) => c.store().updateAppointment(y.id, { startTime: start, endTime: new Date(+new Date(start) + len(y)).toISOString() }); put(v, x.startTime); put(x, v.startTime); return { did: `${fullName(p)} is ${spoken(new Date(x.startTime))} now, ${fullName(q)} ${spoken(new Date(v.startTime))}`, point: { id: v.id, text: v.title } }; } },
   { name: 'calendar.show', does: 'reads what stands on a day', needs: { 'when?': 'a day, today when he said none' }, screen: '/calendars', looks: true,
     async run(a, c) { const d = day(c, str(a.when) || 'today'), l = on(c, d); await focus(c, 'day', key(d), { text: String(d.getDate()) }); return { did: `${dayName(d)}: ${l.length ? l.map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${clock(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ') : 'nothing'}` }; } },
-  { name: 'calendar.free', does: 'finds the next free hour', needs: { 'when?': 'around when', 'minutes?': '' }, screen: '/calendars', looks: true,
-    run(a, c) { const w = c.when(str(a.when), { minutes: amount(a.minutes) }); return { did: `free: ${spoken(w.start)}` }; } },
+  // free hours, a whole day that moves: src/modules/calendars/commands.ts
 
   // deals and the board: src/modules/opportunities/more.commands.ts
 

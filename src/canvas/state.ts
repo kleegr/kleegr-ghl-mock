@@ -57,12 +57,18 @@ async function bring(p: Piece, args: Args, by?: string): Promise<Shown> {
   const now: Stands = { id, turn: ++turns, name: p.name, args: full, path, where: 'big', there: !moved };
   set((s) => ({ stands: back(on ? s.stands.map((x) => (x.id === id ? now : x)) : [...s.stands, now], id), picks: moved ? [] : s.picks, invite: false, mine: path && s.mine && !s.mine.includes(bare(path)) ? [...s.mine, bare(path)] : s.mine, kept: path ? { ...s.kept, [bare(path)]: { name: p.name, args: full } } : s.kept }));
   if (path && bare(nav.path()) !== bare(path)) { quiet++; nav.go(path); setTimeout(() => quiet--, 400); }
-  const ok = moved ? await rests(id, visitor) : true; if (ok && moved && !get().touch && get().stands.length === 1) set({ invite: true });
+  const ok = moved ? await rests(id, visitor) : true; if (ok && moved && !get().touch && get().stands.length === 1) { set({ invite: true }); invited = performance.now(); gives(); }
   return { ok, sees: p.shows, finger: p.try, next: (p.next ?? []).filter((n) => pieces().has(n)) };
 }
+/** "It's real. Touch it." has its moment before the answers come, and never lies under them: Low.tsx keeps them back while `waits(s)`. */
+let invited = 0;
+function gives() { if (get().invite && get().picks.length) setTimeout(() => { if (get().invite && get().picks.length) set({ invite: false }); }, Math.max(0, 2600 - (performance.now() - invited))); }
+export const waits = (s: State) => s.on && !s.touch && s.stands.length === 1 && (s.invite || !s.stands[0].there);
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };
 
 export const canvas = {
+  /** The name of every piece there is. */
+  all: () => [...pieces().keys()],
   on() { if (!get().on) { document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); } },
   off() { if (!get().on) return; document.documentElement.classList.remove('kl-build'); { const { mine, kept, knows, full } = get(); set({ on: false, ...EMPTY, mine, kept, knows, full }); build(mine && !full ? 'his' : ''); } },
   /** The piece comes, big, alone. Comes back when it rests. */
@@ -76,7 +82,7 @@ export const canvas = {
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
   /** `asks`: her question to these picks. It's only written while nobody talks. */
-  ask(line: string, picks: string[] = [], asks = '') { set({ asks, line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); },
+  ask(line: string, picks: string[] = [], asks = '') { set({ asks, line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); gives(); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. */
   async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),
