@@ -11,7 +11,7 @@ import { turnsOf } from '../conversations/more/turns';
 import { cx, fullName, money } from '@/utils';
 import type { DashWidget } from './dashboardData';
 import type { MetricsCtx, SourceRow } from './metrics';
-import { shortMoney } from './charts';
+import { CHART, shortMoney } from './charts';
 import { Nothing, Tip } from './bits';
 import { Popover } from './Popover';
 
@@ -121,11 +121,11 @@ export function SiteChartBody({ ctx }: { ctx: MetricsCtx }) {
   const s = useSite(ctx);
   return (
     <div className="flex min-h-0 flex-1 flex-col px-4 pb-5 pt-5">
-      <ul className="mb-3 flex justify-center gap-6 text-xs" style={{ fontFamily: 'Inter, sans-serif', color: '#607179' }}>{([['Page views', '#53b1fd'], ['Total users', '#22ccee'], ['New users', '#8098f9']] as const).map(([w, c]) => <li key={w} className="flex items-center gap-2"><span className="h-3 w-6 rounded-[3px]" style={{ background: c }} />{w}</li>)}</ul>
+      <ul className="mb-3 flex justify-center gap-6 text-xs" style={{ fontFamily: 'Inter, sans-serif', color: '#607179' }}>{([['Page views', CHART[0]], ['Total users', CHART[1]], ['New users', CHART[2]]] as const).map(([w, c]) => <li key={w} className="flex items-center gap-2"><span className="h-3 w-6 rounded-[3px]" style={{ background: c }} />{w}</li>)}</ul>
       <div className="min-h-[300px] flex-1"><ResponsiveContainer width="100%" height="100%">
         <LineChart data={s.days} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#eaecf0" /><XAxis dataKey="day" {...AXIS} minTickGap={40} /><YAxis {...AXIS} width={40} allowDecimals={false} /><Tooltip content={<Tip />} />
-          <Line type="monotone" dataKey="views" name="page views" stroke="#53b1fd" strokeWidth={2} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="users" name="users" stroke="#22ccee" strokeWidth={2} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="fresh" name="new" stroke="#8098f9" strokeWidth={2} dot={false} isAnimationActive={false} />
+          <Line type="monotone" dataKey="views" name="page views" stroke={CHART[0]} strokeWidth={2} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="users" name="users" stroke={CHART[1]} strokeWidth={2} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="fresh" name="new" stroke={CHART[2]} strokeWidth={2} dot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer></div>
     </div>);
