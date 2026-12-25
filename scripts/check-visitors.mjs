@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 const R = Date, off = +new R(2026, 11, 30, 10, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.getComputedStyle ??= () => ({});
-const NAMES = ['first', 'plumber', 'alone', 'six', 'violins', 'cut', 'pressed', 'pressedLate'];
+const NAMES = ['first', 'plumber', 'alone', 'six', 'violins', 'cut', 'pressed', 'pressedLate', 'turns'];
 if (!process.env.WHO) {      // three at a time
   let right = 0, wrong = 0; const l = [...NAMES], one = (k) => new Promise((done) => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, WHO: k } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', () => { const n = t.match(/visitor: (\d+) right, (\d+) wrong/); if (n) { right += +n[1]; wrong += +n[2]; } else wrong++; process.stdout.write(n ? t.replace(/visitor: .*\n/, '') : `${k}: ${t.slice(-500)}\n`); done(); }); });
   await Promise.all([0, 1, 2].map(async () => { while (l.length) await one(l.shift()); })); console.log(`the visitors: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
@@ -90,6 +90,15 @@ const TALKS = {
   cut: async () => {
     await he('I do', { hand: false, still: true }); await wait(400); await he('software', { brain: 'DO: business.fit {"does":"software"}', is: () => !/^do$/i.test(S().plan.trade ?? '') && !S().opportunities.some((o) => /\bdo\b,/.test(o.name)) && (S().plan.trade || S().plan.kit), what: 'software, and never a trade called "do"' });
     await he("I'm a", { hand: false, still: true }); await wait(300); await he('caterer, not software, catering', { brain: 'DO: business.fit {"does":"catering"}', is: () => /cater|restaurant|event/.test(S().plan.kit ?? '') || /cater/i.test(S().plan.trade ?? ''), what: 'put right to catering' });
+  },
+  // he talks over it, says stop and an order in one breath, and turns out to have another business
+  turns: async () => {
+    await he("I'm a plumber", { is: () => /home-services|solo/.test(S().plan.kit ?? ''), what: 'it is a plumber\'s now' }); await wait(900);
+    await he('Stop, show me the invoices', { brain: 'DO: screen.open {"where":"invoices"}', is: page(money), what: 'the invoices stand there' });
+    await he('Wait, go back to my calendar', { brain: 'DO: screen.open {"where":"calendar"}', is: page(/calendar/), what: 'his calendar' });
+    await he('Who is late with paying?', { brain: 'TELL: Three are late.\nDO: screen.open {"where":"invoices"}', is: page(money), what: 'the bills, not a story' }); ok('and nobody says that something goes out', !l.said.slice(-3).some((x) => /it goes out/i.test(x)), l.said.slice(-3).join(' / '));
+    await he("Actually I'm a mortgage broker", { brain: 'DO: business.fit {"does":"mortgages"}', is: () => S().plan.kit === 'mortgage', what: 'it is a mortgage broker\'s now' }); await wait(900);
+    await he('No, I have a bakery', { brain: 'DO: business.fit {"does":"bakery"}', is: () => S().plan.kit !== 'mortgage', what: 'and a bakery after that' });
   },
   // his finger is first, on one of the two buttons under the desktop, and the voice only comes then: at once, or when his page already stands there
   pressed: async (late = 0) => {

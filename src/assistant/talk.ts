@@ -14,7 +14,10 @@ import { Biz } from './hands/business';
 import { forgetPeople } from './hands/people';
 import { forgetClose } from './hands/close';
 import { door } from '@/data/industries/made/link';
-import { offersNow, openTrade, tradeNow, nowView } from './ready';
+import { offersNow, openTrade, tradeNow, tradeOf, nowView } from './ready';
+import { HOME_PLAN } from '@/data/business';
+import { nowIndustry } from '@/store/industry';
+import { useStore } from '@/store/useStore';
 import { stopFit } from './fit';
 import { Work } from './work';
 import { MANY } from '@/tools/say';
@@ -43,6 +46,8 @@ const THEN = 'HE SAID YES TO YOUR OFFER, and it is done (the last [screen] line)
 const TROUBLE = /\b(nobody|no one|never|forgets?|forgot|miss(es|ed)?|late|cancels?|cancell?ed|lost|loses?|chas(e|ing)|headache|problem|trouble|mess|doesn't|don't (come|call|pay|answer|know|show)|can't|waits?|waiting|no idea|at night|all day|drives? me)\b/i;
 const CASE = 'He just told what goes wrong by him, and nothing moved on the screen. Make that very case happen now, with people who stand there and with a command that only his trade has, if there is one (the last ones in the list). The business itself is there already: never business.fit. Is it only a remark? Then NOTHING.';
 /** The same business once more, in his words from before. */
+/** It stands there for him already: a visit fills it in the same second he says what he does, and the thinking part only finds out later (his talk of Dec 25, 3:33 PM: all of it was built a second time). */
+const his_ = (does: string) => { const k = nowIndustry()?.key; return !!k && useStore.getState().plan !== HOME_PLAN && tradeOf(does)?.key === k; };
 const sameBiz = (a: string, b: string) => { const bag = (t: string) => new Set(t.toLowerCase().match(/[a-z]{4,}/g) ?? []), x = [...bag(a)], y = bag(b); return !!x.length && !!y.size && x.filter((w) => y.has(w)).length / x.length >= 0.6; };
 /** Commands that only one trade has, by the first part of their name. */
 const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
@@ -243,7 +248,7 @@ export class Talk {
         if (x.name === off && me.jobs.some((j) => j.name === off)) continue;
         if (x.name === 'screen.open' && me.jobs.some((j) => j.name === 'business.fit')) continue;        // a new business shows itself, step by step
         if (x.name === 'ask.numbers' && whatIf(said_())) { if (!me.jobs.length && !spoke) play = true; this.o.log?.('what if, never a count', x.text); continue; }
-        if (x.name === 'business.fit' && this.memory.does && !x.args.name && sameBiz(String(x.args.does ?? ''), this.memory.does) && !this.says(/\b(again|start over)\b/i)) { this.o.log?.('twice', x.text); case_ = !me.jobs.length && !why && TROUBLE.test(said_()); continue; }
+        if (x.name === 'business.fit' && !x.args.name && (this.memory.does ? sameBiz(String(x.args.does ?? ''), this.memory.does) : led?.on && his_(String(x.args.does ?? ''))) && !this.says(/\b(again|start over)\b/i)) { this.o.log?.('twice', x.text); case_ = !me.jobs.length && !why && TROUBLE.test(said_()); continue; }
         const key = keyOf(x.name, x.args), at_ = performance.now(); if (twice(x.name, x.args)) { this.o.log?.('twice', x.text); continue; } this.just.set(key, at_);      // two askings that crossed: once is enough
         const job: Job = { text: x.text, name: x.name, key, state: 'waits', dropped: false }; me.jobs.push(job); if (me.begun && !FREE.has(me.jobs[me.jobs.length - 2]?.name || '')) await pause(900); if (led?.on && !spoke && !me.begun && !FREE.has(x.name)) { led.yields(); this.first_(led, x); } me.begun = true; wants();        // he has to be able to follow
         for (let i = 0; i < 40 && this.lastHe > since && this.wavers() && live() && !job.dropped && this.turns[this.turns.length - 1] === me; i++) await pause(80);        // he's saying no to something: first hear what
