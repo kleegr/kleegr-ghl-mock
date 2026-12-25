@@ -32,7 +32,7 @@ const keptFiles = (): Plugin => {
     configResolved(c) { out = path.resolve(c.root, c.build.outDir); },
     closeBundle() {
       const home = path.join(out, 'index.html'); if (!fs.existsSync(home)) return;
-      const page = fs.readFileSync(home, 'utf8'), files = all(out).filter((f) => f !== home && path.basename(f) !== 'sw.js').sort().map((f) => { const x = fs.readFileSync(f); return [`/${path.relative(out, f).split(path.sep).join('/')}`, sha(x), x.length]; });
+      const page = fs.readFileSync(home, 'utf8'), files = all(out).filter((f) => f !== home && path.basename(f) !== 'sw.js' && !f.startsWith(path.join(out, 'test')) /* the first look at a new screen: only with internet */).sort().map((f) => { const x = fs.readFileSync(f); return [`/${path.relative(out, f).split(path.sep).join('/')}`, sha(x), x.length]; });
       const put: Record<string, string> = { __FILES__: JSON.stringify(files), __PAGE__: JSON.stringify(page), __VERSION__: JSON.stringify(sha(page + JSON.stringify(files)).slice(0, 12)) };
       fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.resolve(__dirname, 'src/booth/sw.js'), 'utf8').replace(/__(FILES|PAGE|VERSION)__/g, (w) => put[w]));
     },

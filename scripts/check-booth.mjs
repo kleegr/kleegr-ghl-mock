@@ -28,7 +28,7 @@ if (one === 'kept') {
   const out = process.env.BUILT || join(mkdtempSync(join(tmpdir(), 'kleegr-built-')), 'site');
   if (!process.env.BUILT) { const vite = await import('vite'); await vite.build({ root, logLevel: 'error', build: { outDir: out, emptyOutDir: true, reportCompressedSize: false } }); }
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(join(d, f.name)) : [`/${relative(out, join(d, f.name))}`])), files = walk(out), code = readFileSync(join(out, 'sw.js'), 'utf8'), html = readFileSync(join(out, 'index.html'), 'utf8');
-  const list = JSON.parse(code.match(/const FILES = (\[\[.*?\]\]);/s)[1]), kept = new Set(list.map((f) => f[0])), need = files.filter((f) => f !== '/index.html' && f !== '/sw.js');
+  const list = JSON.parse(code.match(/const FILES = (\[\[.*?\]\]);/s)[1]), kept = new Set(list.map((f) => f[0])), need = files.filter((f) => f !== '/index.html' && f !== '/sw.js' && !f.startsWith('/test/'));
   ok('every built file is on the list', need.every((f) => kept.has(f)) && kept.size === need.length, need.filter((f) => !kept.has(f))); ok('no hole left in sw.js', !/__(FILES|PAGE|VERSION)__/.test(code));
   const OWN = new Set(['/sw.js', '/kept.json']), /* the keeper itself, and its list */ asks = new Set(), outside = new Set();
   for (const f of files.filter((x) => /\.(js|css|html)$/.test(x) && x !== '/sw.js')) {
