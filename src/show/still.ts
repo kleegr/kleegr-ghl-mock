@@ -11,7 +11,7 @@ const counts = (m: MutationRecord) => { const e = (m.target instanceof Element ?
 /** Looks at the page as long as the show plays, and only then. */
 export function lookAtScreen(on: boolean): void {
   watch?.disconnect(); watch = undefined; stirs(); const root = on && document.getElementById('root'); if (!root) return;
-  watch = new MutationObserver((l) => { if (l.some(counts)) stirs(); }); watch.observe(root, { childList: true, characterData: true, subtree: true });
+  let was = root.textContent; watch = new MutationObserver((l) => { if (!l.some(counts)) return; const now = root.textContent; if (now !== was) { was = now; stirs(); } /* drawn once more with the same words isn't new to anybody */ }); watch.observe(root, { childList: true, characterData: true, subtree: true });
 }
 export const stillFor = () => (performance.now() - last) / 1000;
 /** Quiet for so many seconds, and nobody is just about to write or sign. Somebody who takes his time holds it up for a moment, not for long. */

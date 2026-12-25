@@ -24,7 +24,7 @@ const plan = (t: When): KitPlan => {
     name: 'Juniper Soap Co.', owner: 'Yehuda Baum', trade: 'Online store: soap, candles and gift boxes', town: 'Airmont', color: '#3f6b57', work: { one: 'Order', many: 'Orders' },
     services: [{ name: 'Your name on the box', price: 3, minutes: 0, category: 'Extra', about: 'From 20 boxes on.' }, { name: 'Gift wrap and a card', price: 6, minutes: 0, category: 'Extra' }, { name: 'Boxes for a company', price: 29, minutes: 0, category: 'Many at once', about: 'One box, from 50 on, each to its own address.' }, { name: 'Tomorrow at your door', price: 18, minutes: 0, category: 'Sending' }],
     products: SHELF.map(([name, , , , , price]) => ({ name, price })),
-    board: { name: 'Big orders', yes: 'Sent and paid', steps: ['Asked', 'Price is out', 'Said yes', 'In work', 'Sent and paid', 'Not this time'] },
+    board: { name: 'Big orders', yes: 'In work', steps: ['Asked', 'Price is out', 'Said yes', 'In work', 'Sent and paid', 'Not this time'] },
     calendars: ['Calls with shops', 'The truck', 'New goods', 'Pictures'],
     staff: [{ name: 'Pessy Klar', title: 'Orders and questions' }, { name: 'Nate Ross', title: 'The packing table' }, { name: 'Rina Adler', title: 'Pictures and emails' }],
     chats: [
@@ -56,6 +56,7 @@ const plan = (t: When): KitPlan => {
       { name: 'New goods tomorrow', when: '1 day before new goods come', kind: 'list.date', only: 'New ones come', minutes: 1440, steps: ['Tell Nate: new goods tomorrow, make room', 'Make a task: Count what came in'] },
       { name: 'From the website', when: 'Somebody asks on the website', kind: 'form.submitted', steps: ['Text: Hi {first}, thank you! How many boxes do you need, and until when? Then you get a picture and a price today.', 'Tell Pessy: new from the website, {name}'] },
       { name: 'The invoice isn\'t paid', when: 'An invoice is late', kind: 'invoice.overdue', steps: ['Text: Hi {first}, a small reminder: {amount} is still open. You can pay it right here. Thank you!', 'Wait 5 days', 'If it isn\'t paid, make a task: Call {first} about the bill'] },
+      { name: 'He said yes to the price', when: 'Somebody says yes to a price', kind: 'estimate.accepted', always: true, steps: ['Move the deal to In work', { kind: 'invoice', what: 'First half, 50%', text: 'Thank you, {first}! We start on it today, and you get a picture before it goes out. Here\'s the first half, {sum}. You can pay right from your phone.' }, 'Email: Hi {first}, here it is in writing. {service}: {amount} in all. The second half when it\'s packed.', 'Make a task: Pessy, get it ready for {name}: {service}', 'Write a note: Said yes to {amount}', 'Tell the owner: {name} said yes to {amount}'] },
     ],
     faq: [
       { q: 'When does it come?', a: 'Two to three days after it left us. Orders until 2 go out the same day.' }, { q: 'It came broken. What now?', a: 'A new one goes out the same day. You don\'t have to send anything back, we only need a picture.' }, { q: 'Can I send it back?', a: 'Yes, 30 days, when it isn\'t opened.' }, { q: 'Do you do boxes for a company?', a: 'From 50 on, $29 a box, each to its own address.' }, { q: 'Can I change the address?', a: 'As long as it isn\'t packed. Write us right away.' }, { q: 'When are you there?', a: 'Sunday to Thursday 9 to 6, Friday until 12.' },
