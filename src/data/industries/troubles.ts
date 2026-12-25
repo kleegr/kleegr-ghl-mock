@@ -36,7 +36,7 @@ export type Move =
   /** What this person answers to the next message, so that it's the same every time. */
   | { says: string; words: string }
   /** Goes on when these words stand in this person's talk, on the bill or on the paper. */
-  | { until: string; most?: number }
+  | { until: string; most?: number; /** What was there when he pressed doesn't count. */ fresh?: true }
   /** Quiet for so many seconds: he has to be able to read it. */
   | { rest: number }
   /** Another piece comes on top of it, or the one from before comes back. */
@@ -132,7 +132,7 @@ const CONTRACTOR: Troubles = {
       ],
       end: { sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all',
         first: 'Now everybody who owes you, on one page.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
-        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] },
+        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $3,150', fresh: true }] },
       story: [0, 1] },
     // Steven's truck: the headache is everybody one has to call after it
     { key: 'subs', want: 'less', pick: 'My guys don\'t show up', itself: 'We come tomorrow',
