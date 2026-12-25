@@ -813,6 +813,7 @@ export interface Deed {
 }
 /** An answer that was counted, not guessed. */
 export interface Answer {
+  /** The same in words somebody says, without the codes. */ aloud?: string;
   /** What it understood. Empty: nothing. */
   topic: string;
   /** One plain sentence, always first. */

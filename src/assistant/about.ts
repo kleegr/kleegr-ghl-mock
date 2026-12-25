@@ -8,15 +8,23 @@ const stem = (w: string) => w.replace(/'s$/, '').replace(/(ing|ed|es|s)$/, '');
 const bag = (t: string) => new Set(t.toLowerCase().replace(/\$/g, ' ').replace(/(\d),(?=\d{3})/g, '$1').split(/[^a-z0-9']+/).map((w) => NUM[w] ?? w).filter((w) => w && !SMALL.has(w) && (w.length > 2 || /\d/.test(w))).map(stem));
 /** Fourteen Cedar Court is 14 Cedar Court, Twenty-two Ridge Road is 22. */
 const digits = (t: string) => t.toLowerCase().replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](one|two|three|four|five|six|seven|eight|nine)\b/g, (_m, a: string, b: string) => String(({ twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 } as Record<string, number>)[a] + Number(NUM[b]))).replace(/\b[a-z]+\b/g, (w) => NUM[w] ?? w).replace(/[^a-z0-9]+/g, ' ');
-export interface About { path: string; /** what to circle there */ at?: string; /** it was called by its name: a house, a car */ named?: boolean }
+export interface About { path: string; /** what to circle there */ at?: string; /** its line, so the page opens that one and not the first */ id?: string; /** it was called by its name: a house, a car */ named?: boolean }
 const PLAINDAY = /^(sun|mon|tues|wednes|thurs|fri|satur)day$|^\d+$/;
 
+/** Which of the things it can offer in this trade was just talked about, by its first words, or ''. */
+export function offerOf(said: string): string {
+  const x = nowIndustry(); if (!x) return ''; const w = bag(said); let best = '', score = 0;
+  for (const o of x.offers) { const b = bag(`${o.say} ${o.does}`), n = [...b].filter((y) => w.has(y) && !PLAINDAY.test(y)).length, q = n / Math.min(b.size, 8); if (n >= 2 && q >= 0.36 && q > score) { score = q; best = o.say; } }
+  return best;
+}
 /** The page that shows what was just said, or null when it's only talk. */
 export function pageOf(said: string, s: Store): About | null {
   const x = nowIndustry(), special = x?.special.view ? '/special' : '', list = (many: string) => s.lists.find((l) => l.many.toLowerCase() === many.toLowerCase() || l.id === many), own = new Set(x ? Object.values(x.special.uses) : []);
   // a line of one of his lists, by its name: a house, a car, an order
-  const t = ` ${digits(said)} `; let row: About | null = null, long = 0;
-  for (const l of s.lists) { const f = l.fields[0]; if (!f || f.type === 'customer' || f.type === 'date') continue; for (const r of l.rows) { const v = String(r.values[f.id] ?? '').split(',')[0].trim(), k = digits(v).trim(); if (k.length < 4 || k.length <= long || /^\d+$/.test(k) && k.length < 4 || !t.includes(` ${k} `) || (!/\d/.test(k) && !/ /.test(k))) continue; long = k.length; row = { path: special && own.has(l.many) ? special : `/lists/${l.id}`, at: v, named: true }; } }
+  // what was named last counts, and "Highview Road" is enough when there's only one house there
+  const t = ` ${digits(said)} `; let row: About | null = null, long = 0, far = -1; const streets = new Map<string, Set<string>>(), street = (k: string) => k.match(/^\d+ (.{4,} (?:road|street|court|lane|avenue|drive|place|boulevard|oval|way|circle))$/)?.[1] ?? '';
+  for (const l of s.lists) { const f = l.fields[0]; if (f?.type === 'text' || (f && !f.type)) for (const r of l.rows) { const k = digits(String(r.values[f.id] ?? '').split(',')[0]).trim(), n = street(k); if (n) streets.set(n, (streets.get(n) ?? new Set()).add(k)); } }
+  for (const l of s.lists) { const f = l.fields[0]; if (!f || f.type === 'customer' || f.type === 'date') continue; for (const r of l.rows) { const v = String(r.values[f.id] ?? '').split(',')[0].trim(), k = digits(v).trim(); const n = street(k), whole = t.lastIndexOf(` ${k} `), alone = n && streets.get(n)?.size === 1 ? t.lastIndexOf(` ${n} `) : -1, at = Math.max(whole, alone); if (k.length < 4 || at < 0 || at < far || (at === far && k.length <= long) || (!/\d/.test(k) && !/ /.test(k))) continue; if (row && own.has(l.many) === false && at === far) continue; long = k.length; far = at; row = { path: special && own.has(l.many) ? special : `/lists/${l.id}`, at: v, named: true, ...(special && own.has(l.many) ? { id: r.id } : {}) }; } }
   // somebody by the full name, who stands in one of the lists only this trade has: Carlos Rivera and his Camry
   if (!row && special) for (const c of s.contacts) { const n = `${c.firstName} ${c.lastName}`.trim(), k = digits(n).trim(); if (/ /.test(k) && t.includes(` ${k} `) && s.lists.some((l) => own.has(l.many) && l.fields.some((f) => f.type === 'customer' && l.rows.some((r) => r.values[f.id] === c.id)))) { row = { path: special, at: n }; break; } }
   if (row && (!x || /\d| (?:road|street|court|lane|avenue|drive|place)$/i.test(row.at ?? ''))) return row;

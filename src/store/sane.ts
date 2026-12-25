@@ -54,6 +54,7 @@ function bounds(kind: string): [number, number] {
   if (kind.startsWith('count:')) return h ? [Math.max(12, h * 3), Math.max(40, h * 8)] : [1e5, 1e5]; // a list he made himself has no usual number yet
   if (kind === 'ad') return [Math.max(150, h * 3), Math.max(1000, h * 10)];
   if (kind === 'gift') return [Math.max(500, h * 3), 5000];
+  if (kind.startsWith('list:') && h > 0 && h < 150 && /\b(we bill|we pay|rate|an hour|hourly|wage)\b/i.test(kind)) return [h * 2, h * 6]; // by the hour is measured against by the hour
   const all = top() * 3, own = h ? h * 3 : all;
   return [Math.max(500, own), Math.max(own, all, 100_000)]; // a small office may have one big job: that's asked back, a million isn't
 }

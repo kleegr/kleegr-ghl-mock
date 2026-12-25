@@ -14,6 +14,7 @@ export function answers(line: string, bothers: string[] = []): string[] {
   if (hours) return [`At ${hours[1].toLowerCase()}`, `At ${hours[2].toLowerCase()}`].map((x) => x.replace(/ ?([ap])\.?m\.?$/, (_m, p: string) => ` ${p.toUpperCase()}M`));
   const or = q.match(/^(.*?),? or (?:rather |maybe |do you want |should it be )?([^,?]{2,40})\?$/i);
   if (or && !/^not$/i.test(or[2])) { const left = or[1].split(/,|—|:|\b(?:see|want|watch|with|prefer|take|first|is it|call|show you|start|today|hear)\b/i).pop() || ''; if (left.trim() && few(left) < 7 && few(or[2]) < 7) return [cap(left), cap(or[2])]; }
+  if (/\b(?:want|wanna|like|should i|shall i|shall we)\b(?: me)?(?: to)? (?:ask|tell|send|text|write|move|book|switch|turn|put|answer|let|add|change|charge|make|take|give|remind|order|cancel|set|call (?!your own))/.test(low)) return ['Yes, do it', 'Not now', 'Show me something else'];
   if (/^(so |and |okay,? |now,? )*(do you )?(want|wanna|like|care)\b|\bwant (to|me to)\b|\bshould i show\b|\bshall i\b|\bready\b|\bcurious\b/.test(low)) return ['Yes, show me', 'Something else', 'What does it cost?'];
   if (/^(.*[,—] ?)?(so |and |but |then |okay,? )*(do|does|did|is|are|was|should|shall|can|could|would|will|have|has|right|true)\b/.test(low) || /, (right|no|yes|correct)\?$/.test(low)) return ['Yes', 'No', 'Show me something else'];
   return [];
