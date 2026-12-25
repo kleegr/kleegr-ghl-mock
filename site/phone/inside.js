@@ -7,6 +7,32 @@
   const tell = (m) => { if (parent !== window) parent.postMessage({ kleegr: 1, ...m }, location.origin); };
   const talk = () => window.klTalk;
 
+  /* ── how a talk went, for finding faults: only counts and what closed it, never a word anybody said ── */
+  const log = []; const push = log.push.bind(log); log.push = (x) => { try { seen(x); } catch { /* only for looking */ } return log.length < 5000 ? push(x) : 0; }; window.klLog = log; let steps = [], t0 = 0, top = -90, opens = 0, wasOpen = false;
+  const step = (w) => { if (!/^touched/.test(w)) note('step', w); steps.push(`${w}:${((performance.now() - t0) / 1000).toFixed(1)}`); if (steps.length > 40) steps.splice(5, 1); };
+  const sum = () => {
+    const c = { hears: 0, says: 0, hands: 0, does: [], bad: 0 }; for (const [, w, d] of log) { if (/input_transcript/.test(w)) c.hears += String(d || '').length; else if (/output_transcript/.test(w)) c.says += String(d || '').length; else if (/delegation.created/.test(w)) c.hands++; else if (w === 'do') c.does.push(`${(d && d.name) || ''}${d && d.ok ? '' : '-no'}`); else if (/failed|error|disconnected/.test(w + String(d || ''))) c.bad++; }
+    const h = window.klHear, u = h && h.using, x = window.klSound; return `design=${location.pathname.includes('/c/') ? 'C' : 'B'} hears=${c.hears} says=${c.says} hands=${c.hands} does=${c.does.slice(0, 8).join('+') || 'none'} bad=${c.bad} top=${Math.round(top)} floor=${h ? Math.round(h.now().floor) : 0} opens=${opens} hand=${u ? +!!u.hand : 'x'} sound=${x || 'x'} steps=${steps.join(',')}`.replace(/[^\w .:,=>+-]/g, '').slice(0, 700);
+  };
+  const Ctx = window.AudioContext; if (Ctx) window.AudioContext = class extends Ctx { constructor(...a) { super(...a); const say = () => { window.klSound = `${this.state}-${this.sampleRate}`; }; say(); this.addEventListener('statechange', say); } };
+  const go = window.fetch.bind(window); window.fetch = (u, o) => { try { if (/\/api\/talk$/.test(String(u)) && o && typeof o.body === 'string') { const b = JSON.parse(o.body); if (b.do === 'start') { t0 = performance.now(); log.length = 0; steps = []; top = -90; opens = 0; } if (b.do === 'end') return go(u, { ...o, body: JSON.stringify({ ...b, how: sum() }) }); } } catch { /* then as it was */ } return go(u, o); };
+  const watch = setInterval(() => { const t = talk(); if (!t) return; clearInterval(watch); for (const n of ['rest', 'next', 'away', 'gone', 'cut', 'hold', 'start', 'touched', 'back', 'lost']) { const f = t[n]; if (typeof f === 'function') t[n] = (...a) => { step(n + (n === 'gone' ? '-' + a[0] : n === 'hold' ? (a[0] ? '-on' : '-off') : '')); return f.apply(t, a); }; } }, 60);
+
+  /* ── his own tries, as text (Chaim, Dec 24, 9:07 PM: "You can record, see, get, and improve it"). Only on this page, never at the booth. What was said on both sides, what the screen did, what he pressed, with times. No voice, and nothing out of the sign-up fields ── */
+  const began = performance.now(), visit = Math.random().toString(36).slice(2, 8), rows = []; let said = null, part = 0, place = '';
+  const sec = () => Math.round((performance.now() - began) / 100) / 10, note = (w, x) => { shut(); rows.push([sec(), w, String(x).replace(/\s+/g, ' ').trim().slice(0, 400)]); }, shut = () => { if (said) { if (said[2].trim()) rows.push([said[0], said[1], said[2].replace(/\s+/g, ' ').trim().slice(0, 900)]); said = null; } };
+  const word = (w, x) => { if (said && (said[1] !== w || performance.now() - said[3] > 2500)) shut(); if (!said) said = [sec(), w, '', 0]; said[2] += x; said[3] = performance.now(); };
+  const seen = ([, w, d]) => {
+    const v = talk()?.get(), phone = !!(v && (v.call || v.guest));
+    if (w === '< session.input_transcript.delta') word(phone ? 'he, on the phone' : 'he', String(d || '')); else if (w === '< session.output_transcript.delta') word(phone ? 'the phone' : 'AI', String(d || ''));
+    else if (w === 'do') note(d && d.ok ? 'does' : 'does NOT', `${d && d.name} ${JSON.stringify((d && d.args) || {}).slice(0, 160)} > ${String((d && (d.did || d.say)) || '').slice(0, 200)}`); else if (w === 'brain' && d) note('thinks', `${d.ms} ms ${String(d.text || '').slice(0, 160)}`); else if (/^(no line|line back|internet|brain failed|untold|trouble|said without|promised|twice)/.test(w)) note('note', `${w} ${typeof d === 'string' ? d : JSON.stringify(d ?? '')}`.slice(0, 160)); else if (/error|failed|disconnected/.test(w + (typeof d === 'string' ? d : ''))) note('line', `${w} ${typeof d === 'string' ? d : ''}`);
+  };
+  const send = (leaving) => { shut(); if (!rows.length) return; const body = JSON.stringify({ do: 'watch', visit, part: ++part, design: location.pathname.includes('/c/') ? 'C' : 'B', rows: rows.splice(0) }); void go('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!leaving && body.length < 60000 }).catch(() => undefined); };
+  setInterval(() => { if (said && performance.now() - said[3] > 2500) shut(); const t = talk(), at = t && t.host ? t.host.path() : ''; if (at && at !== place) { place = at; note('page', at); } if (rows.length) send(); }, 5000);
+  addEventListener('pagehide', () => { note('leaves', ''); send(true); }); document.addEventListener('visibilitychange', () => { note(document.hidden ? 'looks away' : 'is back', ''); if (document.hidden) send(true); });
+  addEventListener('pointerup', (e) => { if (!e.isTrusted) return; const el = e.target instanceof Element ? e.target : null, b = el?.closest('button,a,[role=button],[role=tab],[role=option],[data-press],input,textarea,select,.orb'), name = !b ? '' : b.matches('.orb,#kl-tab') ? 'the ball' : b.matches('input,textarea,select') ? `field ${b.getAttribute('aria-label') || b.getAttribute('placeholder') || b.getAttribute('name') || ''}` : b.closest('[data-private]') ? 'a key of the sign up' : (b.getAttribute('aria-label') || b.textContent || '').trim(); note('presses', `${name.slice(0, 60) || 'the picture'} (${Math.round(e.clientX)}, ${Math.round(e.clientY)})`); }, true);
+  note('opens', `${navigator.userAgent.replace(/[^\w .;/()-]/g, '').slice(0, 140)} ${screen.width}x${screen.height}`);
+
   /* ── the microphone ── */
   const md = navigator.mediaDevices;
   if (md && md.getUserMedia) {
@@ -16,6 +42,7 @@
   let was = false;
   setInterval(() => {
     const t = talk(), h = window.klHear; if (!t || !h) return; const v = t.get(), live = v.state !== 'rest' || !!v.guest || !!v.call, on = live && !!h.using;
+    if (on) { const g = h.now(); top = Math.max(top, g.level); if (g.open && !wasOpen) opens++; wasOpen = g.open; }
     if (on || was) { const n = h.now(); tell({ k: 'ear', on, level: n.level, talks: n.open }); } if (on !== was) tell({ k: 'talks', on }); was = on;
   }, 120);
 
@@ -37,7 +64,7 @@
   let closer = false;
   addEventListener('message', (e) => {
     if (e.source !== parent || e.origin !== location.origin || !e.data || e.data.kleegr !== 1) return;
-    if (e.data.k === 'closer') closer = !!e.data.on; if (e.data.k === 'bye') { try { talk()?.next(); } catch { /* nothing was open */ } }
+    if (e.data.k === 'closer') closer = !!e.data.on; if (e.data.k === 'bye') { void (async () => { const t = talk(); try { t?.next(); for (let i = 0; i < 30 && t?.line.pc; i++) await new Promise((r) => setTimeout(r, 50)); } catch { /* nothing was open */ } tell({ k: 'left' }); })(); }
   });
   // two fingers bring it closer. While it's closer, one finger moves the picture; a tap still presses, and a finger that holds the ball stays on it
   let two = null, one = null, moved = false;

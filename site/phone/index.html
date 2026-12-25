@@ -23,6 +23,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 .two{display:flex;background:var(--up);border-radius:12px}.two button{background:none;min-width:48px}
 .two button[aria-pressed=true]{background:var(--ink);color:#1c1a24}
 .near button{font-size:22px;line-height:1}
+#kept{margin:0;padding:4px 12px 0;font-size:12px;line-height:16px;color:var(--soft);text-align:center}
 #ear{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-width:96px;justify-content:flex-end}
 #ear i{display:block;width:44px;height:8px;border-radius:4px;background:var(--up);overflow:hidden}#ear i::after{content:"";display:block;height:100%;width:100%;border-radius:4px;background:#8fe3b0;transform-origin:0 0;transform:scaleX(var(--v,0))}
 #card{position:absolute;z-index:5;left:10px;right:10px;top:10px;max-width:460px;margin:auto;padding:18px;border-radius:18px;background:#1c1a24;border:1px solid var(--line);box-shadow:0 16px 50px rgb(0 0 0/.5)}
@@ -37,6 +38,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
     <section id="card" role="alert" hidden><h1></h1><ol></ol><p></p><button type="button" class="main"></button></section>
     <p id="tell" role="status" hidden></p>
   </div>
+  <p id="kept">What's said here is kept as text, to make it better.</p>
   <div id="bar">
     <div class="two" role="group" aria-label="Which design"><button id="toB" type="button">B</button><button id="toC" type="button">C</button></div>
     <div class="two near" role="group" aria-label="Closer or back"><button id="less" type="button" aria-label="Back">−</button><button id="plus" type="button" aria-label="Closer">+</button></div>
@@ -52,8 +54,10 @@ const box = { get(k) { try { return localStorage.getItem('kl.phone.' + k); } cat
 /* ── one design at a time: only one of them may hold the microphone and the line ── */
 let design = box.get('design') === 'C' ? 'C' : 'B', frame = null;
 function show(d) {
-  design = d; box.set('design', d); $('toB').setAttribute('aria-pressed', d === 'B'); $('toC').setAttribute('aria-pressed', d === 'C'); mic(null); card(); send({ k: 'bye' });
-  frame?.remove(); frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Design ' + d; frame.src = d.toLowerCase() + '/index.html'; $('pic').append(frame);
+  design = d; box.set('design', d); $('toB').setAttribute('aria-pressed', d === 'B'); $('toC').setAttribute('aria-pressed', d === 'C'); mic(null); card();
+  // the old one closes its line first, else nobody hears that the talk is over
+  const old = frame; if (old) { old.style.visibility = 'hidden'; const gone = () => { removeEventListener('message', left); clearTimeout(late); old.remove(); }, left = (e) => { if (e.source === old.contentWindow && e.data?.k === 'left') gone(); }, late = setTimeout(gone, 2500); addEventListener('message', left); send({ k: 'bye' }); }
+  frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Design ' + d; frame.src = d.toLowerCase() + '/index.html'; $('pic').append(frame);
 }
 const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, location.origin);
 $('toB').onclick = () => { if (design !== 'B') show('B'); }; $('toC').onclick = () => { if (design !== 'C') show('C'); };
