@@ -16,6 +16,7 @@ let shown = [], asked = [];
 m.visit.tools(m.commands, 0.05);
 const came = async (n, a) => { shown.push(n); if (show) console.log(`     [${n} ${Object.values(a).filter(Boolean).join(', ')}]`); };
 m.visit.use({ show: came, whole: async (n, a) => came(n, a), ask: (l, p) => { asked = p; }, clear: () => {} });
+if (process.env.T) for (const k of Object.keys(m.TROUBLES)) if (k !== process.env.T) delete m.TROUBLES[k];
 const FIRST = { quiet: 'Text her > Take the bathroom out > My phone rings > Put it together > Free demo', pay: 'Text her > Show me that one > My phone rings > Put it together > Remind them all > Free demo', subs: 'Move the days > Text them all > My phone rings > Put it together > Free demo', extras: '$1,850 > Tell my plumber > My phone rings > Put it together > Free demo' };
 
 for (const [trade, t] of Object.entries(m.TROUBLES)) {
@@ -40,6 +41,6 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
   m.visit.start('more', trade); void m.visit.next(); await wait(20); m.visit.end(); const a = m.visit.start('paid', trade); ok(`${trade}: the next one starts at the beginning`, a.place === 'before' && a.trouble === t.three.find((x) => x.want === 'paid').key); m.visit.end();
 }
 // nobody there: three pieces, then it's empty and everything is as before
-if (!process.env.K || process.env.K === 'rest') for (const n of [3, 3]) { shown = []; let empty = 0; m.visit.use({ show: came, whole: came, ask: () => {}, clear: () => empty++ }); if (show) console.log('\n== nobody there'); await m.visit.story(); const d = S().opportunities.find((o) => o.name.startsWith('Coleman, attic')); ok(`the small story: ${n} pieces, then empty`, shown.length === n && empty === 1 && !m.useVisit.getState().on, shown.join(' > ')); ok('and everything is as before', d.monetaryValue === 31500 && S().invoices.some((v) => v.status !== 'paid' && v.contactId === S().contacts.find((c) => c.lastName === 'Hirsch' && c.firstName === 'Sarah')?.id)); }
+if (m.TROUBLES.construction && (!process.env.K || process.env.K === 'rest')) for (const n of [3, 3]) { shown = []; let empty = 0; m.visit.use({ show: came, whole: came, ask: () => {}, clear: () => empty++ }); if (show) console.log('\n== nobody there'); await m.visit.story(); const d = S().opportunities.find((o) => o.name.startsWith('Coleman, attic')); ok(`the small story: ${n} pieces, then empty`, shown.length === n && empty === 1 && !m.useVisit.getState().on, shown.join(' > ')); ok('and everything is as before', d.monetaryValue === 31500 && S().invoices.some((v) => v.status !== 'paid' && v.contactId === S().contacts.find((c) => c.lastName === 'Hirsch' && c.firstName === 'Sarah')?.id)); }
 console.log(`a visit without a voice: ${right} right, ${wrong} wrong`);
 process.exit(wrong ? 1 : 0);

@@ -21,7 +21,7 @@ function anOrder(a: Args) {
 }
 const aSite = (a: Args) => { is('phases'); const s = site(str(a.job || a.house || a.who)); if (!s) throw new Problem(`Which house? There's ${rows('sites').slice(0, 4).map((x) => String(x.Job).split(',')[0]).join(', ')}.`); return s; };
 /** The thing on his page he means: by its words, or by the customer it belongs to. */
-function aCard(a: Args) {
+export function aCard(a: Args) {
   follow(); const p = pageNow(); if (!p) throw new Problem(nowIndustry() ? `By you it's called ${nowIndustry()!.special.name}.` : 'First tell me what your business does.');
   const w = str(a.what || a.who || a.which).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !/^(the|his|her|of|on|for|and|at)$/.test(x)), l = cardsOf(p).filter((x) => p.beside(x.id)), n = (x: { id: string; title: string; under?: string }) => { const b = p.beside(x.id)!, t = `${x.title} ${x.under ?? ''} ${b.title} ${b.under ?? ''}`.toLowerCase(); return w.reduce((s, y) => s + (new RegExp(`\\b${y}`).test(t) ? 1 : 0), 0); };
   const x = [...l].sort((q, r) => n(r) - n(q))[0]; if (!x || (w.length && !n(x))) throw new Problem(`I don't see that here. There's ${l.slice(0, 4).map((y) => p.beside(y.id)!.title).join(', ')}.`); return { x, b: p.beside(x.id)! };

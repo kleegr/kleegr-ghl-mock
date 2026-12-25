@@ -3,6 +3,9 @@ import type { Args, Kit, Piece } from '@/canvas/types';
 import { nowIndustry } from '@/store/industry';
 import { NextSteps } from './Phases';
 import { site } from './acts';
+import { aCard } from './commands';
+import { OneThing } from './Made';
+import { pageNow } from './doing';
 
 const uses = () => nowIndustry()?.special?.uses ?? {}, phases = () => nowIndustry()?.special?.view === 'phases';
 const PAGE = '[data-tour="special"]';
@@ -14,4 +17,11 @@ export const pieces: Piece[] = [
     // in his own Kleegr at the end: his jobs as cards, each with what comes next, and nothing else of that page
     end: { hide: `${PAGE} :is([data-tour="special.numbers"],[data-tour="special.clash"],[data-tour="special.beside"],[data-part],[data-lines])`, look: { [`${PAGE} .min-w-\\[640px\\]`]: 'min-width:0', [`${PAGE} article h2`]: 'font-size:19px;line-height:26px;width:100%', [`${PAGE} article header`]: 'margin-bottom:0;row-gap:4px', [`${PAGE} article header span`]: 'font-size:16px' } },
     try: 'press a day, and the step moves with everything after it', for: ['house.*'], next: ['talk', 'paper.sign', 'deal.board'] },
+  { name: 'thing', shows: 'one thing of the page only his trade has, with what stands about it and its buttons', needs: { 'what?': 'its name, or the customer: "Goldberger, kitchen"', 'only?': 'which lines of it', 'press?': 'which buttons' }, at: '/special', wide: 390,
+    ready: (a, k) => { if (!pageNow()) return undefined; try { const { x } = aCard({ what: String(a.what || a.who || '') }); k.s.setFocus('row', x.id); return { id: x.id }; } catch { return undefined; } },
+    draw: (a) => (a.id ? <OneThing id={String(a.id)} only={a.only as string[] | undefined} press={a.press as string[] | undefined} /> : <p className="p-10 text-center text-base text-ink-muted">Nothing here.</p>),
+    look: { '[data-thing] aside': 'border:0;border-radius:0;box-shadow:none;padding-bottom:14px', '[data-thing] h3': 'font-size:22px;line-height:28px', '[data-thing] header p': 'font-size:15px;line-height:21px', '[data-thing] dt': 'font-size:14px;line-height:19px', '[data-thing] dd': 'font-size:19px;line-height:25px', '[data-thing] [data-press]': 'height:52px;font-size:17px;padding:0 22px' }, hide: '[data-thing] header button',
+    // in his own Kleegr at the end: his list, one line each
+    end: { hide: `${PAGE} :is([data-tour="special.numbers"],[data-tour="special.clash"],[data-tour="special.beside"],[data-part])` },
+    try: 'press a button on it, it really happens', for: ['special.do', 'special.look', 'special.put'], next: ['talk', 'paper.sign', 'deal.board'] },
 ];

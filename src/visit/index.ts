@@ -23,8 +23,8 @@ export type Place = 'before' | 'story' | 'itself' | 'phone' | 'end';
 /** Who says the words, the AI that talks (leads.ts). It comes back when they're said, and never while he's in the middle of something himself. `touch`: the invitation stands there. `good`: he touched it. */
 export type Says = (what: 'first' | 'turn' | 'then' | 'touch' | 'good' | 'asks', p: Piece, place: Place) => Promise<void>;
 let says: Says | undefined;
-interface VisitState { on: boolean; /** Plays by itself, nobody is there. */ alone: boolean; busy: boolean; his: boolean; trade: string; key: string; place: Place; n: number; /** The phone rang already. */ rang: boolean; /** What he said or touched, in order. */ said: string[]; /** A sum he named. */ price: number }
-const EMPTY: VisitState = { on: false, alone: false, busy: false, his: false, trade: '', key: '', place: 'before', n: -1, rang: false, said: [], price: 0 };
+interface VisitState { on: boolean; /** Plays by itself, nobody is there. */ alone: boolean; busy: boolean; his: boolean; trade: string; key: string; place: Place; n: number; /** The phone rang already. */ rang: boolean; /** What he said or touched, in order. */ said: string[]; /** What he said that counts from now on: a sum, a day. */ vars: Record<string, string | number> }
+const EMPTY: VisitState = { on: false, alone: false, busy: false, his: false, trade: '', key: '', place: 'before', n: -1, rang: false, said: [], vars: {} };
 export const useVisit = create<VisitState>(() => EMPTY);
 
 const S = useStore.getState, get = useVisit.getState, set = (p: Partial<VisitState>) => useVisit.setState(p), sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -34,16 +34,21 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 
 /** Every kind of piece by the name the canvas has for it. */
 export function pieceOf(x: Sight): [string, Args] {
-  if ('board' in x) return ['deal.board', { which: x.board, who: x.card }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
-  if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}) }];
-  if ('price' in x) return ['estimate.card', { who: x.price }];
-  if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: x.day, ...(x.who ? { who: x.who } : {}) }];
+  if ('board' in x) return ['deal.board', { which: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
+  if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}), ...(x.line ? { line: x.line } : {}) }];
+  if ('price' in x) return ['estimate.card', { who: x.price }]; if ('thing' in x) return ['thing', { what: x.thing, ...(x.only ? { only: x.only } : {}), ...(x.press ? { press: x.press } : {}) }];
+  if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: dayOf(x.day), ...(x.who ? { who: x.who } : {}) }];
 }
+/** {price}, {$price} and {day} are what he said, or what stands in the story until he says it. */
+const is = (k: string) => { const v = get().vars, d = now()?.his ?? {}; return k === 'month' ? new Date().toLocaleDateString('en-US', { month: 'long' }) : k === '$price' ? '$' + Number(v.price ?? d.price ?? 0).toLocaleString('en-US') : v[k] ?? d[k]; };
+const fill = <T,>(x: T): T => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? is(x.slice(1, -1)) ?? x : x.replace(/\{(\$?\w+)\}/g, (a, k: string) => String(is(k) ?? a))) : Array.isArray(x) ? x.map(fill) : x && typeof x === 'object' && !(x instanceof RegExp) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fill(v)])) : x) as T;
+/** "tomorrow at 11", "Monday": the day as the calendar takes it. */
+const dayOf = (w: string) => { const d = new Date(), t = w.toLowerCase(), i = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex((x) => t.includes(x)); if (/^\d{4}-/.test(w)) return w; if (t.includes('tomorrow')) d.setDate(d.getDate() + 1); else if (i >= 0) d.setDate(d.getDate() + (((i - d.getDay() + 6) % 7) + 1)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
 const now = (): Trouble | undefined => all().find((x) => x.key === get().key);
 /** The rule that does it from now on, as a piece of its own. */
 const RULE = (name: string): Piece => ({ sight: { rule: name }, touch: 'switch', first: 'Then let\'s make it happen by itself.', then: 'They answer, it stops.', asks: 'After how many days, three or four?', picks: [{ say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }] });
-const pieceAt = (place: Place, n: number): Piece | undefined => { const v = get(), t = now(); return place === 'phone' ? troublesOf(v.trade)?.phone : place === 'itself' ? (t?.itself ? RULE(t.itself) : undefined) : place === 'end' ? t?.end : place === 'story' ? t?.pieces[n] : undefined; };
+const pieceAt = (place: Place, n: number): Piece | undefined => { const v = get(), t = now(); return fill(place === 'phone' ? troublesOf(v.trade)?.phone : place === 'itself' ? (typeof t?.itself === 'string' ? RULE(t.itself) : t?.itself) : place === 'end' ? t?.end : place === 'story' ? t?.pieces[n] : undefined); };
 const standing = () => { const v = get(); return pieceAt(v.place, v.n); };
 /** What comes when he just goes on. */
 function after(): [Place, number] | undefined { const v = get(), t = now(); if (!t || v.place === 'end') return undefined; if (v.place === 'before' || (v.place === 'story' && v.n + 1 < t.pieces.length)) return ['story', v.n + 1]; return v.place === 'phone' || v.rang ? ['end', 0] : ['phone', 0]; }
@@ -61,13 +66,14 @@ const old = () => new Set([...S().messages.map((m) => m.id), ...S().papers.filte
 async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
   const as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone, live = () => my === turn;
   if (signs && as) be(as.id);
-  const began = old(), done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !(x.fresh ? began : seen).has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
+  const began = old(), done = (x: Extract<Move, { until: string }>) => S().messages.filter((m) => !(x.fresh ? began : seen).has(m.id) && m.body?.includes(x.until)).length >= (x.times ?? 1) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
   for (const x of p.moves ?? []) {
     if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
     else if ('rest' in x) await sleep(x.rest * 1000 * pace);
     else if ('show' in x) await bring('show', ...pieceOf(x.show));
-    else if ('do' in x) await work!.run(x.do, withHis(x.with), ctl.signal, live);
+    else if ('press' in x) await work!.run('special.do', { what: x.on, press: x.press }, ctl.signal, live);
+    else if ('do' in x) await work!.run(x.do, x.with ?? {}, ctl.signal, live);
     else if (signs && x.until === 'Signed') {
       set({ his: true }); void says?.('turn', p, get().place);      // nobody signs for him while his finger is still at it
       for (let t = 0; live() && !done(x); t += 120) { if (t > 12000 * pace && quietFor() > 5000 * pace) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); const own = typeof document !== 'undefined' && document.querySelector<HTMLButtonElement>('[data-piece^="paper"] [data-tour="payments.phoneSign"]:not([disabled])'); if (own) own.click(); /* he drew and forgot the button: it stays his own signature */ else if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * pace); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
@@ -76,7 +82,6 @@ async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
   if ('call' in p.sight) for (let t = 0; live() && t < 90_000 && (t < 1500 || (useCall.getState().call && useCall.getState().call!.state !== 'over')); t += 200) await sleep(200);
   if (signs && as && useLive.getState().mine === as.id) useLive.getState().hide();
 }
-const withHis = (a: Record<string, unknown> = {}): Args => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v === '{his price}' ? get().price || 1850 : v]));
 /** The button on the piece itself does the same as ours. */
 async function pressed(p: Piece, my: number): Promise<boolean> { const n = S().messages.length; for (let t = 0; my === turn && !go; t += 150) { if (S().messages.slice(n).some((m) => m.direction === 'outbound')) return false; if (get().alone && t > 2500) return true; await sleep(150); } go = false; return my === turn; } let go = false;
 
@@ -88,11 +93,11 @@ async function come(place: Place, n: number): Promise<At> {
   const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before'; set({ place, n, busy: true, his: false, ...(place === 'phone' ? { rang: true } : {}) });
   const seen = old(), over = (async () => {
     if (place !== 'phone' && useCall.getState().call?.state === 'over') useCall.setState({ call: null });
-    await says?.('first', p, place); if (my !== turn) return;      // said first, then it comes
+    stage?.ask('', []); await says?.('first', p, place); if (my !== turn) return;      // said first, then it comes
     if (p.ready) { stage?.ask('', []); await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return; }
     if (!('call' in p.sight)) { await bring(place === 'end' ? 'whole' : 'show', name, args); } if (my !== turn) return;
-    let moves = true; if (p.press) { go = false; if (!get().alone) { stage?.ask('', [p.press, 'Free demo']); set({ his: true }); void says?.('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
-    await happens(moves ? p : { ...p, moves: p.moves?.filter((x) => 'until' in x) }, my, seen); if (my !== turn) return;
+    let moves = true; if (p.press) { go = false; if (!get().alone) { set({ his: true }); stage?.ask('', [p.press, 'Free demo']); void says?.('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
+    await happens(moves ? p : { ...p, moves: p.moves?.filter((x) => !('do' in x) && !('press' in x)) }, my, seen); if (my !== turn) return;
     await says?.('then', p, place); if (my !== turn) return;
     // the invitation stands there alone: he touches it and looks, or it goes by itself after four seconds. Only then something to pick
     if (firstOne && !get().alone) { stage?.invite?.(true); await says?.('touch', p, place); } if (my !== turn) return;
@@ -135,7 +140,7 @@ export const visit = {
   async to(place: 'itself' | 'phone' | 'end'): Promise<At> { const v = get(); return !v.on || v.busy || !pieceAt(place, 0) ? visit.at() : come(place, 0); },
   /** He touched one of the picks, or said it. `demo`: he wants to sign up. `else`: he wants something else, the screen can be empty again. */
   async pick(words: string): Promise<At & { demo?: boolean; else?: boolean }> {
-    const w = words.trim().toLowerCase(), p = standing(), l = picksOf(p), hit = l.find((x) => x.say.toLowerCase() === w) ?? l.find((x) => w.includes(x.say.toLowerCase())), sum = Number((w.match(/\$?\s?(\d[\d,]{2,})/)?.[1] ?? '').replace(/,/g, '')); set({ said: [...get().said, words], ...(sum ? { price: sum } : {}) });
+    const w = words.trim().toLowerCase(), p = standing(), l = picksOf(p), hit = l.find((x) => x.say.toLowerCase() === w) ?? l.find((x) => w.includes(x.say.toLowerCase())), sum = Number((w.match(/\$?\s?(\d[\d,]{2,})/)?.[1] ?? '').replace(/,/g, '')); set({ said: [...get().said, words], vars: { ...get().vars, ...(sum ? { price: sum } : {}), ...hit?.sets } });
     if (hit?.goes === 'demo' || (!hit && /free demo|sign (me )?up/.test(w))) return { ...visit.at(), demo: true }; if (hit?.goes === 'else') return { ...visit.at(), else: true };
     if (p?.press && get().his && w.includes(p.press.toLowerCase())) { go = true; await going; return visit.at(); } if (p?.press && get().his && /free demo/.test(w)) return { ...visit.at(), demo: true };
     const goes = hit?.goes ?? (/by itself|automatic/.test(w) ? 'itself' : /put it together|show me all of it/.test(w) ? 'end' : undefined); return goes === 'itself' || goes === 'phone' || goes === 'end' ? visit.to(goes) : visit.next();
