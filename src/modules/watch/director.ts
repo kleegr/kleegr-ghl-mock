@@ -259,4 +259,4 @@ export const watch = {
   leave() { backToToday(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); set({ phase: get().since ? 'done' : 'ready', stopped: false }); },
 };
 /** Another visitor, or another business: nothing of the one before stays, and nothing can bring it back. */
-useStore.subscribe((s, was) => { if (s.visitor === was.visitor) return; turn++; onward = null; last = undefined; kept.clear(); answered.clear(); useWatch.setState(EMPTY, true); useLive.setState({ crowd: null, star: undefined, hush: false }); });
+useStore.subscribe((s, was) => { if (s.visitor === was.visitor) return; turn++; onward = null; last = undefined; kept.clear(); answered.clear(); useWatch.setState(EMPTY, true); useLive.setState({ crowd: null, star: undefined, asked: undefined, hush: false }); });
