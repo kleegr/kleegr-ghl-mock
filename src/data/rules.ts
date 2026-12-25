@@ -6,6 +6,8 @@
 import type { ID, Run, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import type { PlanStep } from './business';
 import { DAY, MIN, nextOpen, overRest } from './hours';
+import { MORE_LABEL, moreInWords } from './moreSteps';
+import { isMore, STARTS, startInWords } from './starts';
 
 let seq = 0;
 const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString(36)}`;
@@ -38,13 +40,15 @@ export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: 
   { kind: 'ticket.created', label: 'New ticket', group: 'Tickets', says: /complain|ticket|problem comes/i },
   { kind: 'tag.added', label: 'Tag added', group: 'Customers', says: /tag/i },
   { kind: 'message.in', label: 'Customer wrote', group: 'Messages', says: /writes?|wrote|texts? (me|us|in)|messages? (comes|me|us)|asks?|answers?|repl(y|ies)/i },
+  // the rest of them: src/data/starts.ts reads those
+  ...[...new Map([...STARTS.filter((x) => isMore(x.kind) && x.only), ...STARTS.filter((x) => isMore(x.kind) && !x.only)].map((x) => [x.kind, x])).values()].map((x) => ({ kind: x.kind, label: x.real, group: x.group, says: /(?!)/, beta: x.beta })),
   { kind: 'contact.created', label: 'New customer', group: 'Customers', says: /new (customer|contact|client|person|patient|tenant|student)|somebody|someone|calls?\b/i },
 ];
 
 export const STEP_LABEL: Record<StepKind, string> = {
   sms: 'Send a text', email: 'Send an email', whatsapp: 'Send a WhatsApp', notify: 'Tell the team', review: 'Ask for a review', wait: 'Wait', 'wait.reply': 'Wait for an answer', if: 'If / else',
   tag: 'Add a tag', untag: 'Remove a tag', note: 'Write a note', task: 'Make a task', assign: 'Give to a person', 'deal.add': 'Start a deal', 'deal.move': 'Move the deal', book: 'Send the booking link', invoice: 'Send an invoice', estimate: 'Send an estimate', document: 'Send a paper to sign', ai: 'AI writes the answer', ticket: 'Open a ticket', stop: 'Stop here',
-  appointment: 'Book an appointment', crowd: 'Ask several at once', list: 'Change a list', draft: 'Write it, a person sends it',
+  appointment: 'Book an appointment', crowd: 'Ask several at once', list: 'Change a list', draft: 'Write it, a person sends it', ...MORE_LABEL,
 };
 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, 'a couple of': 2, half: 0.5 };
@@ -61,6 +65,7 @@ export function minutesIn(words: string): number | undefined {
 export const spell = (m: number): string => (m >= 259200 && m < 525600 && m % 43200 === 0 ? `${m / 43200} months` : m >= 525600 && m % 525600 === 0 ? `${m / 525600} year${m > 525600 ? 's' : ''}` : m % 10080 === 0 && m >= 10080 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
 
 export function triggerFromWords(words: string): Trigger {
+  const more = startInWords(words.trim().replace(/^(?:and |or )?(?:when(?:ever)?|if|as soon as|every time|after|once)\s+/i, '')); if (more) return { id: id('trg'), label: words.trim(), ...more };
   const t = TRIGGERS.find((x) => x.says.test(words)) ?? TRIGGERS[TRIGGERS.length - 1];
   const m = minutesIn(words);
   const only = t.kind === 'tag.added' ? words.match(/tag(?:ged)?\s+(?:as |with |called )?["“]([^"”]+)["”]/i)?.[1] ?? words.match(/tag(?:ged)?\s+(?:as|with|called)\s+(\w+)/i)?.[1] : t.kind === 'visit.status' ? (/way|leaves/i.test(words) ? 'onway' : /arrive|start/i.test(words) ? 'checkedin' : 'completed') : t.kind === 'review.received' ? words.match(/\b([1-5])[\s-]*stars?/i)?.[1] : undefined;

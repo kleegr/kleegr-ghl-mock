@@ -4,7 +4,7 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, a: 1, an: 1, couple: 2 };
 const n = (s: string) => NUM[s] ?? Number(s);
 
-const day0 = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+export const day0 = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const add = (d: Date, days: number) => { const x = new Date(d); x.setDate(x.getDate() + days); return x; };
 const closes = (d: Date) => (d.getDay() === 6 ? 0 : d.getDay() === 5 ? 13 * 60 : 18 * 60);
 const mins = (d: Date) => d.getHours() * 60 + d.getMinutes();

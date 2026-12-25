@@ -291,7 +291,17 @@ export type TriggerKind =
   | 'deal.created' | 'deal.stage' | 'deal.won' | 'deal.lost' | 'deal.still'
   | 'invoice.sent' | 'invoice.paid' | 'invoice.overdue' | 'estimate.sent' | 'estimate.accepted' | 'document.signed'
   | 'review.received' | 'list.date' | 'birthday'
-  | 'request.created' | 'job.status' | 'visit.scheduled' | 'visit.status' | 'ticket.created';
+  | 'request.created' | 'job.status' | 'visit.scheduled' | 'visit.status' | 'ticket.created' | MoreTriggerKind;
+/** The rest of what the real one can start from. What each one is called and says: src/data/starts.ts, what sets it off: src/store/starts.ts. */
+export type MoreTriggerKind =
+  | 'contact.changed' | 'contact.dnd' | 'tag.removed' | 'note.added' | 'note.changed' | 'score' | 'task.added' | 'task.done' | 'task.due'
+  | 'webhook.in' | 'clock' | 'call.done' | 'email.opened' | 'ai.asks' | 'custom' | 'survey.done' | 'quiz.done' | 'link.clicked' | 'lead.ad' | 'ad.chat' | 'video.watched' | 'number.bad' | 'text.failed' | 'page.seen' | 'track' | 'prospect' | 'message.out' | 'video.review'
+  | 'booking.service' | 'booking.rental' | 'deal.changed' | 'estimate.declined'
+  | 'partner.added' | 'partner.sale' | 'partner.campaign' | 'partner.lead'
+  | 'course.joined' | 'course.started' | 'course.done' | 'lesson.started' | 'lesson.done' | 'course.access' | 'course.off'
+  | 'order.paid' | 'order.form' | 'subscription' | 'refund' | 'coupon.used' | 'coupon.over' | 'order.sent' | 'product.review' | 'cart.left' | 'cart.added' | 'product.seen'
+  | 'ivr' | 'post.comment' | 'group.joined' | 'group.left' | 'group.post' | 'group.comment' | 'group.asks' | 'event.joined' | 'certificate' | 'link.made'
+  | 'portal.login' | 'portal.file' | 'portal.signup' | 'portal.role' | 'transcript' | 'chat.waits' | 'ticket.changed' | 'ticket.late' | 'ticket.wrote' | 'loyalty' | 'sheet' | 'slack';
 
 export interface Trigger {
   id: ID;
@@ -308,12 +318,22 @@ export interface Trigger {
   fresh?: boolean;
   /** Only while the office is closed: "when a customer writes at night". */
   closed?: boolean;
+  /** "Scheduler": which customers it runs for on that day, "Everybody", "Tag: VIP". None = once, for the team. */
+  who?: string;
 }
 
 export type StepKind =
   | 'sms' | 'email' | 'whatsapp' | 'notify' | 'review' | 'wait' | 'wait.reply' | 'if' | 'tag' | 'untag' | 'note'
   | 'task' | 'assign' | 'deal.add' | 'deal.move' | 'book' | 'invoice' | 'estimate' | 'document' | 'ai' | 'ticket' | 'stop'
-  | 'appointment' | 'crowd' | 'list' | 'draft';
+  | 'appointment' | 'crowd' | 'list' | 'draft' | MoreStepKind;
+/** The rest of the steps of the real one. What each one is called: src/data/moreSteps.ts, what it does: src/store/moreActs.ts. */
+export type MoreStepKind =
+  | 'contact.find' | 'field' | 'unassign' | 'dnd' | 'contact.copy' | 'contact.delete' | 'follow' | 'unfollow' | 'chat.mark' | 'score' | 'merge' | 'mail.check'
+  | 'call' | 'voicemail' | 'messenger' | 'instagram' | 'hand.text' | 'hand.call' | 'livechat' | 'call.log' | 'bot' | 'bot.book' | 'comment' | 'rcs' | 'wa.buttons' | 'wa.file' | 'push'
+  | 'slack' | 'webhook' | 'sheet' | 'loop' | 'goal' | 'goto' | 'value' | 'format' | 'math' | 'start.date' | 'flow.add' | 'flow.out' | 'drip' | 'code'
+  | 'agent' | 'ai.write' | 'ai.sum' | 'ai.wants' | 'ai.translate' | 'ai.extract' | 'ai.look' | 'ai.picture'
+  | 'appointment.status' | 'appointment.note' | 'deal.find' | 'deal.remove' | 'deal.owner' | 'charge' | 'invoice.every' | 'stock'
+  | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company';
 
 export interface Step {
   id: ID;
@@ -325,7 +345,7 @@ export interface Step {
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
   /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
   /** Paused: it stands there, the run goes past it. */
@@ -407,6 +427,12 @@ export interface Workflow {
   stopOnReply?: boolean;
   /** "Allow re-entry" switched off: everybody goes through only once. */
   once?: boolean;
+  /** "Allow multiple opportunities" switched off: somebody with two deals comes in with the first one only. */
+  oneDeal?: boolean;
+  /** Whose name and address stand on what goes out. None = the business. */
+  sender?: { name?: string; email?: string; number?: string };
+  /** "Mark as read": what it writes itself doesn't leave the chat unread. */
+  read?: boolean;
   /** Texts only go out inside these hours; what comes up in between goes out when it opens again. None = at any hour. */
   hours?: Hours;
   show?: Show;

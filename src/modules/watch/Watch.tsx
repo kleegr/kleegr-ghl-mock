@@ -13,6 +13,7 @@ import { cx } from '@/utils';
 import { nowWords, runsOf, startOf, things, TILE, tilesFor, useWatch, watch, watchable, type Thing, type Tile } from './director';
 import { useLive } from '@/people/live';
 import { useFrame } from '@/frame/parts';
+import { MORE_ICON } from '@/modules/automations/moreLook';
 import { Near } from './Near';
 import { Side } from './Side';
 import { TileCard } from './tiles';
@@ -22,6 +23,7 @@ export const STEP_ICON: Record<StepKind, [LucideIcon, string, string]> = {
   sms: [MessageCircle, '#ebfbf1', '#067647'], whatsapp: [MessageCircle, '#ebfbf1', '#067647'], email: [Mail, '#ebfbf1', '#067647'], notify: [Bell, '#fff6ed', '#c4320a'], review: [Star, '#fffaeb', '#b54708'], wait: [Clock, '#f5f2ff', '#5925dc'], 'wait.reply': [Clock, '#f5f2ff', '#5925dc'], if: [GitBranch, '#eff4ff', '#155eef'],
   tag: [Tag, '#eff4ff', '#155eef'], untag: [Tag, '#eff4ff', '#155eef'], note: [StickyNote, '#fffaeb', '#b54708'], task: [ListChecks, '#eff4ff', '#155eef'], assign: [UserCheck, '#eff4ff', '#155eef'], 'deal.add': [Target, '#ecfdff', '#0e7090'], 'deal.move': [MoveRight, '#ecfdff', '#0e7090'], book: [CalendarPlus, '#fdf2fa', '#c11574'], appointment: [CalendarPlus, '#fdf2fa', '#c11574'],
   invoice: [Receipt, '#ecfdf3', '#067647'], estimate: [Receipt, '#ecfdf3', '#067647'], document: [FileSignature, '#ecfdf3', '#067647'], ai: [Zap, '#f4ebff', '#7e22ce'], ticket: [Ticket, '#fff6ed', '#c4320a'], stop: [Check, '#f2f4f7', '#475467'], crowd: [MessagesSquare, '#ebfbf1', '#067647'], list: [Table2, '#eff4ff', '#155eef'], draft: [Send, '#ebfbf1', '#067647'],
+  ...MORE_ICON,
 };
 export const TRIGGER_ICON: Partial<Record<TriggerKind, LucideIcon>> = { 'message.in': MessageCircle, 'form.submitted': FormInput, 'call.missed': PhoneMissed, 'invoice.paid': Receipt, 'estimate.accepted': Receipt, 'document.signed': FileSignature };
 const stepName = (s: Step) => (s.kind === 'wait' ? `Wait ${spell(s.minutes ?? 1440)}` : s.kind === 'wait.reply' ? `Wait for an answer` : s.kind === 'list' ? `Update ${s.list}` : s.kind === 'draft' ? 'Write, you send it' : s.kind === 'appointment' ? 'Book appointment' : s.kind === 'if' ? s.label : STEP_LABEL[s.kind]);

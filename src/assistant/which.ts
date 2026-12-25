@@ -15,9 +15,15 @@ export interface Kind<T extends { id: string }> {
   /** "late", "over 5,000", "from Google": what fits, or undefined when these words are no rule. */ rule?: (words: string) => T[] | undefined;
   /** For "the biggest", */ size?: (x: T) => number;
   /** and for "the oldest", "the last three": when it came. */ came?: (x: T) => number;
+  /** More of his words for it: 'invoice|invoices'. */ nouns?: string;
+  /** One person has two of them and only he was named: this one goes first. Else the newest. */ first?: (a: T, b: T) => number;
   /** His own ones, for "my tasks". */ me?: T[];
   /** Nothing fits: what he could say. */ hint?: string;
 }
+/** What was meant last, by the word for it: "them", "those two", "it". */
+const last = new Map<string, string[]>();
+export const remember = (many: string, ids: string[]) => { last.set(many, ids); };
+export const forgetThem = () => last.clear();
 const N: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), plain = (w: string) => ` ${w.toLowerCase().replace(/[’`]/g, "'").replace(/[?!"]/g, ' ').replace(/\s+/g, ' ').trim()} `;
 /** How far two words are from being the same one: "Kline" is Klein. */
@@ -25,17 +31,19 @@ const near = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length 
 
 /** The things he means. Never an empty list: then it's a Problem, with what he could say. */
 export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] {
-  const l = some(k, String(said ?? '')); if (l.length) return l; const w = String(said ?? '').trim();
+  const l = some(k, String(said ?? '')); if (l.length) { last.set(k.many, l.map((x) => x.id)); return l; } const w = String(said ?? '').trim();
   throw new Problem(!w ? `Which ${k.one}?` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
 }
 /** The same, but nothing is a good answer too. */
 export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
+  if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
+  if (/ half (of )?(the |my |them|those|it|of)/.test(w) || / half $/.test(w)) return k.shown.slice(0, Math.ceil(k.shown.length / 2));
   // all but these
   const but = w.match(/^(.*?)[\s,]+(?:except(?: for)?|but(?: not)?|besides|other than|apart from|only not|just not) (.+)$/); if (but) { const no = new Set(some(k, but[2]).map((x) => x.id)); if (!no.size) throw new Problem(`I don't see "${but[2].trim()}" in the ${k.many}. Which one should stay out?`); return some(k, but[1].trim() || 'all').filter((x) => !no.has(x.id)); }
   if (/;/.test(w)) return uniq(w.split(';').filter((x) => x.trim()).flatMap((x) => { const l = some(k, x); if (!l.length) throw new Problem(`I don't see "${x.trim()}" in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`); return l; }));
   w = plain(w.replace(/^ (please|just|only|now) /, ' '));
-  const mine = `(?:${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|cards?|jobs?|deals?|orders?|leads?|opportunit(?:y|ies)|ones?|things?|of them|of these|of those|them|it)`, every = /\b(all|every(thing|body|one)?|each|the whole|both|any)\b/.test(w), many = every || new RegExp(`\\b(${esc(k.many.toLowerCase())}|cards|jobs|deals|orders|ones|these|those|them)\\b`).test(w);
+  const mine = `(?:${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|${k.nouns ? `${k.nouns}|` : ''}cards?|jobs?|deals?|orders?|leads?|opportunit(?:y|ies)|ones?|things?|of them|of these|of those|them|it)`, every = /\b(all|every(thing|body|one)?|each|the whole|both|any)\b/.test(w), many = every || new RegExp(`\\b(${esc(k.many.toLowerCase())}|cards|jobs|deals|orders|ones|these|those|them)\\b`).test(w);
   const rest = plain(w.replace(new RegExp(`\\b(all|every(thing|body|one)?|each|the whole|whole|entire|of|the|my|his|her|our|their|these|those|this|here|there|that|are|is|stand|stands|shown|on the (screen|board|list|page)|board|list|page|lot|${mine})\\b`, 'g'), ' '));
   if (!rest.replace(/[^\p{L}\p{N}]/gu, '')) return k.me?.length && new RegExp(`\\bmy (own |open )?(${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|ones)\\b`).test(w) ? k.me : every || many ? k.shown : [];
   // the three biggest, the last two from Google
@@ -46,7 +54,7 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   }
   const rule = k.rule?.(w.trim()); if (rule) return rule;
   const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named;
-  const parts = rest.split(/ and |,/).map((x) => x.trim()).filter(Boolean); if (parts.length > 1) { const all = parts.map((x) => some(k, x)); if (all.every((x) => x.length)) return uniq(all.flat()); }
+  for (const from of [w, rest]) { const parts = from.split(/ and |,/).map((x) => x.trim()).filter(Boolean); if (parts.length > 1) { const all = parts.map((x) => some(k, x)); if (all.every((x) => x.length)) return uniq(all.flat()); } }
   return [];
 }
 const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
@@ -56,7 +64,7 @@ function find<T extends { id: string }>(k: Kind<T>, said: string, all: boolean):
   for (const l of [k.shown, k.pool]) {
     const same = l.filter((x) => plain(k.name(x)).trim() === w), has = same.length ? same : l.filter((x) => plain(k.name(x)).includes(w)), hits = has.length ? has : words.length ? l.filter((x) => { const t = text(x); return words.every((y) => t.includes(y)); }) : [], close = hits.length || !words.length ? hits : l.filter((x) => { const t = text(x).split(/[^\p{L}\p{N}]+/u); return words.every((y) => t.some((z) => z === y || near(y, z))); });
     if (!close.length) continue; if (close.length === 1 || all) return close;
-    if (k.whose && new Set(close.map(k.whose)).size === 1) return k.came ? [[...close].sort((a, b) => k.came!(b) - k.came!(a))[0]] : [close[0]];
+    if (k.whose && new Set(close.map(k.whose)).size === 1) return k.first ? [[...close].sort(k.first)[0]] : k.came ? [[...close].sort((a, b) => k.came!(b) - k.came!(a))[0]] : [close[0]];
     if (new Set(close.map(k.name)).size === 1) return [close[0]];
     throw new Problem(`I see ${close.slice(0, 3).map(k.name).join(', and ')}. Which one, or all ${close.length}?`);
   }
@@ -72,7 +80,7 @@ export async function each<T>(l: T[], f: (x: T, i: number) => void, most = 2400)
 export function amountTo(old: number, said: string): number | undefined {
   const w = said.toLowerCase(), at = num(w.replace(/%|percent/g, '')), n = at === undefined ? at : Math.abs(at), down = /\b(off|less|down|lower|minus|cheaper|discount|take|subtract)\b|^\s*-/.test(w), up = /\b(more|up|raise|higher|plus|add|extra|on top)\b|^\s*\+/.test(w);
   if (/\b(double|twice)\b/.test(w)) return old * 2; if (/\b(half|halve)\b/.test(w) && !/million|thousand/.test(w)) return Math.round(old / 2); if (n === undefined) return undefined;
-  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -n : n) / 100)); return Math.max(0, down ? old - n : up ? old + n : n);
+  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -Math.abs(n) : n) / 100)); return Math.max(0, down ? old - Math.abs(n) : up ? old + n : n);
 }
 
 /** One thing he can say about them, and what fits it. */

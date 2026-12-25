@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
-import { STEP_LABEL } from '@/data/rules';
+import { moreStep, realName, type MoreStep } from '@/data/moreSteps';
+import { allSteps, STEP_LABEL, stepLine } from '@/data/rules';
 import { starsLine } from '@/data/spoken';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, Workflow } from '@/types';
@@ -17,7 +18,7 @@ import { CrowdFields, ListFields, onLists } from './ListFields';
 import type { BoxDeeds } from './Boxes';
 
 type Test = NonNullable<Step['test']>;
-const OF: { value: Test['of']; label: string }[] = [{ value: 'answered', label: 'The customer answered' }, { value: 'paid', label: 'The invoice is paid' }, { value: 'tag', label: 'The customer has a tag' }, { value: 'says', label: 'The customer wrote a word' }, { value: 'source', label: 'Where the customer came from' }, { value: 'stars', label: 'How many stars the customer gave' }, { value: 'amount', label: 'How much it\'s about' }, { value: 'booked', label: 'The customer booked' }, { value: 'signed', label: 'It\'s signed' }, { value: 'us', label: 'One of us wrote back' }, { value: 'new', label: 'It\'s a new customer' }, { value: 'closed', label: 'We\'re closed right now' }, { value: 'done', label: 'The ticket or the job is done' }, { value: 'custom', label: 'Something in tags or notes' }];
+const OF: { value: Test['of']; label: string }[] = [{ value: 'answered', label: 'The customer answered' }, { value: 'paid', label: 'The invoice is paid' }, { value: 'tag', label: 'The customer has a tag' }, { value: 'says', label: 'The customer wrote a word' }, { value: 'source', label: 'Where the customer came from' }, { value: 'stars', label: 'How many stars the customer gave' }, { value: 'amount', label: 'How much it\'s about' }, { value: 'booked', label: 'The customer booked' }, { value: 'signed', label: 'It\'s signed' }, { value: 'us', label: 'One of us wrote back' }, { value: 'new', label: 'It\'s a new customer' }, { value: 'closed', label: 'We\'re closed right now' }, { value: 'done', label: 'The ticket or the job is done' }, { value: 'custom', label: 'Something in tags or notes' }, { value: 'ai', label: 'The AI decides' }, { value: 'half', label: 'Every second one goes left' }];
 const STARS = ['<2', '<3', '<4', '<5', '=5', '>=4', '>=3'], FIRST: Partial<Record<Test['of'], string>> = { stars: '<4', amount: '>500', says: '', custom: '' };
 
 /** Everything about one box, changed right where it stands. */
@@ -25,11 +26,11 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
   const s = useStore(), contacts = s.contacts, change = (patch: Partial<Step>) => s.updateStep(workflow.id, step.id, patch);
   const tags = useMemo(() => [...new Set(contacts.flatMap((c) => c.tags))].slice(0, 10), [contacts]), sources = useMemo(() => [...new Set(contacts.map((c) => c.source))].slice(0, 8), [contacts]);
   const somebody = useMemo(() => fits(workflow, about.who), [workflow.id, contacts.length]) /* eslint-disable-line react-hooks/exhaustive-deps */, stages = s.pipelines.flatMap((p) => p.stages.map((x) => ({ value: x.name, label: s.pipelines.length > 1 ? `${p.name}: ${x.name}` : x.name })));
-  const { kind } = step, text = step.text ?? '', test: Test = step.test ?? { of: 'answered' };
+  const { kind } = step, more = moreStep(kind), text = step.text ?? '', test: Test = step.test ?? { of: 'answered' };
   const retest = (patch: Partial<Test>) => { const t = { ...test, ...patch }; change({ test: t, label: testLine(t) }); };
 
   return (
-    <Panel title={STEP_LABEL[kind]} icon={<KindIcon step={kind} size={32} />} onClose={onClose} tour="automations.nodeDrawer"
+    <Panel title={realName(kind) ?? STEP_LABEL[kind]} icon={<KindIcon step={kind} size={32} />} onClose={onClose} tour="automations.nodeDrawer"
       foot={
         <div className="flex items-center gap-1.5">
           <Button variant="secondary" size="sm" disabled={first} onClick={() => deeds.move(step.id, -1)} aria-label="Move up" title="Move up"><ArrowUp size={15} /></Button>
@@ -55,6 +56,7 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
             {test.of === 'source' && <LineField label="From where" value={test.value ?? ''} options={sources} onChange={(value) => retest({ value })} />}
             {test.of === 'stars' && <div><span className={LABEL}>How many</span><SelectField label="How many" tall value={test.value ?? '<4'} options={[...new Set([...STARS, test.value ?? '<4'])].map((value) => ({ value, label: starsLine(value) }))} onChange={(value) => retest({ value })} className="w-full" /></div>}
             {test.of === 'amount' && <div><span className={LABEL}>How much</span><div className="flex items-center gap-2"><SelectField label="More or less" tall value={(test.value ?? '>')[0]} options={[{ value: '>', label: 'More than' }, { value: '<', label: 'Less than' }]} onChange={(x) => retest({ value: `${x}${(test.value ?? '>500').slice(1)}` })} className="flex-1" /><input aria-label="Dollars" type="number" min={0} value={Number((test.value ?? '>500').slice(1)) || ''} onChange={(e) => retest({ value: `${(test.value ?? '>')[0]}${Math.max(0, Number(e.target.value) || 0)}` })} className="field h-10 w-28" /></div></div>}
+            {test.of === 'ai' && <LineField label="What it has to find out" value={test.value ?? ''} options={['is he upset?', 'does he want a price?', 'is it urgent?', 'does he want an appointment?']} onChange={(value) => retest({ value })} />}
             {(test.of === 'says' || test.of === 'custom') && <LineField label="Which word" value={test.value ?? ''} placeholder={test.of === 'says' ? 'price' : 'family'} onChange={(value) => retest({ value })} />}
             <div role="group" aria-label="Which way round" className="flex gap-1 rounded-lg bg-[#f2f4f7] p-1">{[false, true].map((not) => <button key={String(not)} type="button" aria-pressed={!!test.not === not} onClick={() => retest({ not })} className={cx('min-h-9 flex-1 rounded-md px-2 py-1.5 text-[13px]', !!test.not === not ? 'bg-surface font-medium text-ink shadow-xs' : 'text-ink-muted')}>{testLine({ ...test, not })}</button>)}</div>
             <p className="text-sm text-ink-gray">When this is so, it goes the way of "Yes". Otherwise the way of "No". Put steps in with the + on each side.</p>
@@ -70,10 +72,22 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
         {kind === 'list' && <ListFields step={step} change={change} />}
         {kind === 'crowd' && <CrowdFields step={step} change={change} />}
         {kind === 'draft' && <LineField label="Who gets it" value={step.who ?? ''} options={onLists(s.lists)} placeholder="The customer" onChange={(who) => change({ who: who || undefined })} />}
+        {more && <MoreFields more={more} step={step} change={change} />}
         {kind === 'ai' && <p className="text-sm text-ink-muted">The AI reads the last message, looks into what it knows about {s.account.name} and writes an answer. It waits in the chat until one of your people sends it.</p>}
         {kind === 'stop' && <p className="text-sm text-ink-muted">Here it ends for this customer. Nothing more goes out.</p>}
+        <LineField label="Notes" value={step.remark ?? ''} placeholder="Only your team sees it" onChange={(v) => change({ remark: v || undefined })} />
         {!['ai', 'stop', 'wait', 'wait.reply', 'if'].includes(kind) && <p className="border-t border-line pt-3 text-[13px] text-ink-gray">{STEP_LOOK[kind].about}.</p>}
       </div>
     </Panel>
   );
+}
+
+/** The fields of one of the rest: which one, who, what it says. */
+function MoreFields({ more, step, change }: { more: MoreStep; step: Step; change: (patch: Partial<Step>) => void }) {
+  const s = useStore();
+  return <>{more.person && <PersonField label={more.person} value={step.userId} nobody="Whoever has the customer" onChange={(userId) => change({ userId })} />}
+    {(more.asks ?? []).map((a) => { const value = step[a.in] ?? '', put = (v: string) => change({ [a.in]: v || undefined }), own = a.from?.(s);
+      if (step.kind === 'goto') { const l = (s.workflows.find((w) => allSteps(w.steps).some((x) => x.id === step.id))?.steps ?? []).filter((x) => x.id !== step.id && x.kind !== 'goto'); return <div key={a.in}><span className={LABEL}>{a.label}</span><SelectField label={a.label} tall value={value} options={[{ value: '', label: 'To the beginning' }, ...l.map((x) => ({ value: x.id, label: x.kind.startsWith('wait') ? stepLine(x) : x.label }))]} onChange={put} className="w-full" /></div>; }
+      return a.choices ? <div key={a.in}><span className={LABEL}>{a.label}</span><SelectField label={a.label} tall value={a.choices.some(([v]) => v === value) ? value : a.choices[0][0]} options={a.choices.map(([v, label]) => ({ value: v, label }))} onChange={put} className="w-full" /></div>
+        : a.words ? <WordsField key={a.in} label={a.label} value={value} placeholder={a.hint} rows={3} onChange={put} /> : <LineField key={a.in} label={a.label} value={value} options={own?.filter(Boolean).slice(0, 8)} placeholder={a.hint} onChange={put} />; })}</>;
 }
