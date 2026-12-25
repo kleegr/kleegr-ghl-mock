@@ -13,6 +13,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// NEW=1 node scripts/... : with the new Tasks and Help desk (src/data/which.ts), whichever way the switch stands
+if (process.env.NEW) globalThis.kleegrNew = true;
+
 /* ── as much of a document as React needs ── */
 class Target0 {
   addEventListener(type, f, o) { const capture = typeof o === 'boolean' ? o : !!o?.capture; (this.ears ??= []).push({ type, f, capture }); }

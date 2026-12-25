@@ -23,6 +23,9 @@ import { Settings } from '@/modules/settings/Settings';
 import { Guides } from '@/modules/guides/Guides';
 import { Tickets } from '@/modules/tickets/Tickets';
 import { Productivity } from '@/modules/productivity/Productivity';
+import { NewTasks } from '@/modules/newtasks/Tasks';
+import { HelpDesk } from '@/modules/newdesk/HelpDesk';
+import { isFresh } from '@/data/which';
 import { AIStudio } from '@/modules/ai/AIStudio';
 import { AskAI } from '@/modules/ai/AskAI';
 import { ConversationAI } from '@/modules/ai/ConversationAI';
@@ -109,8 +112,8 @@ export default function App() {
               hidden compatibility redirect (the smoke test asserts the literal
               "/tasks" is still declared here). */}
           <Route path="/tasks" element={<Navigate to="/productivity" replace />} />
-          <Route path="/productivity" element={<Productivity />} />
-          <Route path="/tickets" element={<Tickets />} />
+          <Route path="/productivity" element={isFresh() ? <NewTasks /> : <Productivity />} />
+          <Route path="/tickets" element={isFresh() ? <HelpDesk /> : <Tickets />} />
           <Route path="/integrations" element={<Navigate replace to="/settings/integrations" />} />
           <Route path="/media" element={<Media />} />
           <Route path="/settings" element={<Settings />} />

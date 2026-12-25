@@ -23,7 +23,7 @@ export const USUAL = (plan: { trade?: string; staff?: { field?: boolean }[] }): 
 
 /** The pieces of the menu that aren't in this list, by their address among the parts. */
 export const menuRest = (uses: string[]): string[] => {
-  const has = new Set(uses);
+  const has = new Set(uses); if (has.has('tasks')) has.add('/productivity'); if (has.has('tickets')) has.add('/tickets');      // the new pages of both stand under CRM
   return NAV.flatMap((g) => (g.path ? (g.id === 'dashboard' || has.has(g.id) || has.has(g.path) ? [] : [`menu/${g.id}`]) : visiblePages(g).filter((p) => p.path !== '/special' && !has.has(p.path) && !has.has(g.id) && !p.children?.some((c) => has.has(c.path))).map((p) => `menu.${g.id}/${p.path}`)));
 };
 /** Waits under All products: out because he doesn't use it, not because he said so. */
