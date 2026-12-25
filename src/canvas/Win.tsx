@@ -46,10 +46,10 @@ function inside(e: Element, page: DOMRect): Element {
 }
 
 /** `deep`: another one lies in front of it, it goes in a moment. */
-export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box; deep: boolean }) {
+export function Win({ s, piece, box, deep, seen: shown }: { s: Stands; piece: Piece; box: Box; deep: boolean; /** One sees it now, it begins to come. */ seen?: () => void }) {
   const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), [opened, setOpened] = useState(false), first = useRef(box), size = first.current;
   const wide = told(piece.wide, s.args, kit()) ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
-  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep }); at.current = { box, s, piece, deep };
+  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep, shown }); at.current = { box, s, piece, deep, shown };
   const stir = useRef<() => void>(() => undefined);
   const shut = !!piece.opens && !opened && !!piece.hide;
   const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : typeof piece.opens === 'string' ? piece.opens : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
@@ -75,7 +75,7 @@ export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box
       let { left, top, right, bottom } = lit === page || over ? real.rect(lit!) : sees(lit!, page); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
       const room = lit === page || over ? 0 : ROOM, T = { x: (left - whole.left) / k - room, y: (top - whole.top) / k - room, w: (right - left) / k + 2 * room, h: (bottom - top) / k + 2 * room };
       const z = Math.min(b.w / T.w, b.h / T.h, MOST), high = T.h * z, mid = b.y + (b.h - high) / 2, same = !!stood && stood.box.y === b.y && stood.box.h === b.h && stood.lit === lit; /* it grew or shrank under his finger: its head stays where it is */ const to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: same && Math.abs(high - goal.current!.h) < 400 ? Math.max(b.y, Math.min(goal.current!.y, b.y + b.h - high)) : mid, w: T.w * z, h: high, px: T.x, py: T.y, z }; stood = { box: b, lit };
-      if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const ms = pace.ms(620); comes(w, to, ms); setTimeout(() => { if (!gone) canvas.here(me.id); }, ms + 60); return; }
+      if (!seen) { seen = true; at.current.shown?.(); put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const ms = pace.ms(620); comes(w, to, ms); setTimeout(() => { if (!gone) canvas.here(me.id); }, ms + 60); return; }
       const d = far(goal.current!, to); if (d > 1.5) go(to, d > 60 ? 760 : 260); else if (!me.there && run.current && now.current === goal.current) canvas.here(me.id);
     };
     // it looks closely while something happens in there, and only now and then while it stands still

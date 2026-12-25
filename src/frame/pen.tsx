@@ -3,6 +3,7 @@
  * count, draws an oval around a thing, and its arrow points where to look. Each of them moves once and rests.
  */
 import { Fragment, type CSSProperties } from 'react';
+import { useStore } from '@/store/useStore';
 import './site.css';
 
 const t = (at: number, long?: number) => ({ '--at': `${at.toFixed(2)}s`, ...(long === undefined ? {} : { '--for': `${long.toFixed(2)}s` }) }) as CSSProperties;
@@ -21,5 +22,7 @@ export function Arrow({ from, to, bend = 0.3, at = 0.6, wide = 8 }: { from: [num
   const wing = (w: number) => `${(u - h * Math.cos(a + w)).toFixed(1)} ${(v - h * Math.sin(a + w)).toFixed(1)}`, long = 0.35 + far / 900;
   return <svg className="pen-line" style={{ left: 0, top: 0, width: 1, height: 1 }} strokeWidth={wide} aria-hidden><path pathLength={1} style={t(at, long)} d={`M${x} ${y}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${u} ${v}`} /><path pathLength={1} style={t(at + long - 0.05, 0.22)} d={`M${wing(0.55)}L${u} ${v}L${wing(-0.55)}`} /></svg>;
 }
-/** As on his site: big words are small letters. A sentence with an "I" keeps its own. */
-export const small = (x: string) => (/\bI\b/.test(x) ? x : x.toLowerCase()).replace(/'/g, '\u2019');
+/** As on his site: big words begin with a small letter. A name keeps its big one, and so does a sentence with an "I". */
+export const small = (x: string) => (/\bI\b/.test(x) ? x : x.replace(/(^|[.?!]\s+)([A-Z])([\w\u2019']*)/g, (all, before: string, a: string, rest: string) => (named(a + rest) ? all : before + a.toLowerCase() + rest))).replace(/'/g, '\u2019');
+/** Somebody he knows: a customer, or one of his people. */
+const named = (w: string) => { const n = w.replace(/[\u2019']s$/, ''), s = useStore.getState(); return s.contacts.some((c) => c.firstName === n || c.lastName === n) || s.users.some((u) => u.name.split(' ').includes(n)); };
