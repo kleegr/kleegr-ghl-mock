@@ -1,6 +1,7 @@
 /** Which automation he means, and with whom it's tried: somebody it could really happen to. */
 import { useStore } from '@/store/useStore';
 import type { Contact, ID, Workflow } from '@/types';
+import { wants } from './play';
 import { wentOut } from './words';
 import { STEP_LABEL } from '@/data/rules';
 
@@ -35,7 +36,7 @@ const ABOUT: [RegExp, RegExp][] = [
 /** How well three boxes of it tell the story: it starts, it waits, a text goes out. */
 function tells(w: Workflow): number {
   const t = w.triggers?.[0], [a, b] = w.steps ?? [], waits = (x?: { kind: string; minutes?: number }) => !!x?.kind.startsWith('wait'), says = (x?: { kind: string }) => !!x && wentOut(STEP_LABEL[x.kind as keyof typeof STEP_LABEL]); if (!a) return -9;
-  return (w.status === 'published' ? 4 : 0) + (waits(a) && says(b) ? ((a.minutes ?? 0) >= 1440 && (a.minutes ?? 0) <= 10080 ? 12 : 6) : says(a) && waits(b) ? ((b.minutes ?? 0) >= 1440 ? 7 : 5) : t?.minutes && says(a) ? 6 : 0) + (/^(deal\.stage|estimate)/.test(t?.kind ?? '') ? 3 : 0) + (w.show ? -4 : 0);
+  return (w.status === 'published' ? 4 : 0) + (waits(a) && says(b) ? ((a.minutes ?? 0) >= 1440 && (a.minutes ?? 0) <= 10080 ? 12 : 6) : says(a) && waits(b) ? (!wants(a.text) ? 3 : (b.minutes ?? 0) >= 1440 ? 7 : 5) : t?.minutes && says(a) ? (b ? 6 : 5) : 0) + (/^(deal\.stage|estimate)/.test(t?.kind ?? '') && waits(a) ? 3 : 0) + (w.show ? -4 : 0);
 }
 /** "Estimate, no answer", "the missed call one", "the price". Without a word: the one that shows it best. */
 export function ruleFor(words?: unknown): Workflow | undefined {

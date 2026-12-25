@@ -8,7 +8,7 @@ import { awake, lent } from '@/people/live';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { ID, Step } from '@/types';
-import { allSteps } from '@/data/rules';
+import { allSteps, STEP_LABEL } from '@/data/rules';
 import type { Remark } from './understand';
 import { wentOut } from './words';
 
@@ -69,9 +69,10 @@ const runOf = (t: Trial | null) => (t ? store().runs.find((r) => r.id === t.runI
 /** So many days, hours or minutes, counted one by one. */
 export const units = (m: number): { of: number; one: string } => (m >= 1440 ? { of: Math.round(m / 1440), one: 'Day' } : m >= 60 ? { of: Math.round(m / 60), one: 'Hour' } : { of: m, one: 'Minute' });
 /** On the canvas one sees the wait: day one, day two, day three. In the builder the panel says it. */
-async function goBy(mine: number) {
+/** `part`: not all of it, somebody answers on the way. */
+async function goBy(mine: number, part = false) {
   const t = usePlay.getState().trial, box = t?.now, m = t && usePlay.getState().near === t.workflowId ? allSteps(store().workflows.find((w) => w.id === t.workflowId)?.steps).find((x) => x.id === box && x.kind.startsWith('wait'))?.minutes : undefined; if (!m || !box) return;
-  const { of, one } = units(m), ms = Math.max(90, Math.min(640, 2600 / of)); for (let n = 1; n <= of && mine === turn; n++) { set({ days: { box, n, of, one } }); await rest(ms); } if (mine === turn) { await rest(260); set({ days: null }); }
+  const { of, one } = units(m), ms = Math.max(90, Math.min(640, 2600 / (part ? of / 3 : of))); const until = part ? Math.max(1, Math.round(of / 3)) : of; for (let n = 1; n <= until && mine === turn; n++) { set({ days: { box, n, of, one } }); await rest(ms); } if (mine === turn) { await rest(260); set({ days: null }); }
 }
 const patch = (p: Partial<Trial>) => { const t = usePlay.getState().trial; if (t) set({ trial: { ...t, ...p } }); };
 
@@ -111,13 +112,17 @@ export async function does(f: () => void, pace = 700) {
   if (waits && !runOf(t)?.waitsForReply) { patch({ done: { ...t.done, [waits]: 'Answered' } }); await goOn(++turn, pace); }
 }
 /** Big on the canvas nobody waits for a real minute: what somebody like that writes back, short enough to read from two steps away. */
-const BACK: [RegExp, string][] = [[/^(deal|estimate|document)/, 'Oh, I forgot! Can you call me?'], [/^appointment\.before/, 'C'], [/^appointment\.(noshow|cancelled)/, 'Sorry! Next week is good.'], [/^call/, 'Yes, can somebody come this week?'], [/^invoice/, "Oh sorry, I'll pay it today."], [/^(list|ticket)/, 'Yes, please.']];
+const BACK: [RegExp, string][] = [[/^birthday/, 'Thank you!'], [/^(deal|estimate|document)/, 'Oh, I forgot! Can you call me?'], [/^appointment\.before/, 'C'], [/^appointment\.(noshow|cancelled)/, 'Sorry! Next week is good.'], [/^call/, 'Yes, can somebody come this week?'], [/^invoice/, "Oh sorry, I'll pay it today."], [/^ticket/, 'Yes, please.']];
+/** Does that text want something from him? "Congratulations!" doesn't. */
+export const wants = (text = '') => /\?|\b(still|send (us|me)|reply|write|pay|checking|bring)\b/i.test(text);
+const backTo = (kind: string, text = '') => (!wants(text) ? 'Thank you!' : /yes or no|do you (still )?want|write yes/i.test(text) ? 'Yes, please.' : /\b(send (us|me)|bring)\b/i.test(text) ? 'Okay, you get it today.' : BACK.find(([re]) => re.test(kind))?.[1] ?? 'Thank you!');
 /** All of it with one customer, from the first box to the last: the waits go by, and he answers by himself, or with these words. */
 export async function playThrough(workflowId: ID, contactId: ID, o: { pace?: number; says?: string; signal?: AbortSignal } = {}): Promise<void> {
-  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, kind = store().workflows.find((w) => w.id === workflowId)?.triggers?.[0]?.kind ?? ''; let says = o.says || (near ? BACK.find(([re]) => re.test(kind))?.[1] ?? 'Thank you!' : ''), waited = !!o.says; await startTrial(workflowId, contactId, pace, undefined, near);
+  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (near ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; await startTrial(workflowId, contactId, pace, undefined, near);
   for (let i = 0; i < 9 && usePlay.getState().trial?.state === 'waits' && usePlay.getState().trial?.workflowId === workflowId && !o.signal?.aborted; i++) {
     const mine = turn, r = runOf(usePlay.getState().trial), quiet = r?.log[r.log.length - 1]?.step === 'Quiet time', out = !!r?.log.some((l) => wentOut(l.step));
-    if (says && out && waited && !quiet) { if (near) await rest(1500); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
+    if (says && out && waited && !quiet) { if (near) await rest(1500); if (mine !== turn) return; await answer(says, pace); says = ''; }
+    else if (near && says && out && !quiet && (r?.waitsForReply || flow?.stopOnReply)) { await goBy(mine, true); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
   }
 }
 /** Closes the test. When the clock was moved for it, it goes back, and only the run stays in the history. */
