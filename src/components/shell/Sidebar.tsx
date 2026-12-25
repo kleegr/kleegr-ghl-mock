@@ -199,7 +199,7 @@ export function Sidebar() {
           <SecondColumn
             key={column}
             title={column === 'all' ? 'All products' : [...groups, settings].find((g) => g.id === column)?.label ?? ''}
-            groups={column === 'all' ? all.filter((g) => g.pages.length > 0 || !groups.some((x) => x.id === g.id)) : [...groups, settings].filter((g) => g.id === column)}
+            groups={column === 'all' ? [...all.filter((g) => g.pages.length > 0 || !groups.some((x) => x.id === g.id)).sort((a, b) => rank(a.id) - rank(b.id)), ...(settings.pages.length ? [{ ...settings, label: 'Settings & Tools' }] : [])] : [...groups, settings].filter((g) => g.id === column)}
             all={column === 'all'}
             onGo={go}
             onClose={() => setColumn(null)}
@@ -211,6 +211,8 @@ export function Sidebar() {
   );
 }
 
+/** The order under All products isn't the one of the menu: Field Services comes after the apps. */
+const rank = (id: string) => { const i = ['ai', 'crm', 'automations', 'marketing', 'sites', 'reporting', 'commerce', 'apps', 'field'].indexOf(id); return i < 0 ? 20 : i; };
 const Line = () => <span aria-hidden className="my-1.5 h-px w-7 shrink-0 bg-line" />;
 
 function Icon({ item, on, onPress, className }: { item: { label: string; icon?: NavPage['icon']; tour?: string }; on: boolean; onPress: () => void; className?: string }) {

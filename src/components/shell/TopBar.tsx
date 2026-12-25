@@ -112,7 +112,7 @@ export function TopBar() {
   const [bellTab, setBellTab] = useState<'system' | 'alert'>('system');
   const cluster = useRef<HTMLDivElement>(null);
   useClickOutside(cluster, () => setOpen((was) => (was === 'bell' ? was : null)));
-  const flip = (what: typeof open) => setOpen((was) => (was === what ? null : what));
+  const flip = (what: typeof open) => { useStore.getState().closeDialer(); setOpen((was) => (was === what ? null : what)); };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -144,7 +144,7 @@ export function TopBar() {
           <button onClick={askAi} data-tour="topbar.askAi" className="mr-1 flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-medium text-ai hover:bg-ai-soft">
             <Stars />Ask AI
           </button>
-          <button onClick={() => openDialer()} data-tour="topbar.dialer" aria-label="Phone" title="Phone" className={ICON}><Phone size={18} strokeWidth={1.6} /></button>
+          <button onClick={() => { if (useStore.getState().dialerOpen) useStore.getState().closeDialer(); else { setOpen(null); openDialer(); } }} data-tour="topbar.dialer" aria-label="Phone" title="Phone" className={ICON}><Phone size={18} strokeWidth={1.6} /></button>
           <div className="relative hidden sm:block">
             <button onClick={() => flip('new')} aria-label="What's new" title="What's new" className={ICON}><Rocket size={18} strokeWidth={1.6} /></button>
             {open === 'new' && (
@@ -178,7 +178,7 @@ export function TopBar() {
             {open === 'me' && (
               <div className={cx(card, 'w-[316px] p-2')} role="menu">
                 <div className="flex items-center gap-3 px-3 py-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#eceef2] text-sm font-semibold text-ink-strong">{me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : '?'}</span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eceef2] text-sm font-semibold text-ink-strong">{me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : '?'}</span>
                   <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{me?.name}</span><span className="block truncate text-xs text-ink-gray">{me?.email}</span></span><button type="button" aria-label="The app on your phone" title="The app on your phone" onClick={() => { setOpen(null); navigate('/mobile-app'); }} className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><QrCode size={18} /></button>
                 </div>
                 <div className="my-1 h-px bg-line" />
