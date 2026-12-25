@@ -23,7 +23,8 @@
 /* the big words below would shine through the big words above */
 html.kl-asks :is(.cv-ask h1,.cv-tap,.cv-invite,.cv-ring){visibility:hidden}
 /* while he signs up nothing else stands in the middle */
-html.kl-frame.kl-real body{visibility:hidden;opacity:0!important}/* a piece shows itself again inside of a hidden page, so it's made clear as well */
+html.kl-frame.kl-real:not(.kl-phone) body{visibility:hidden;opacity:0!important}/* a piece shows itself again inside of a hidden page, so it's made clear as well. On a phone there's room for it under the desktop: Kleegr stays in sight */
+html.kl-real :is(.fr-near,.sy-foot){display:none}html.kl-phone .ak{top:calc(var(--fr-below-y) + 36px)!important}html.kl-wide .ak{top:26px!important}html.kl-wide .ak-stack{zoom:.82}html.kl-wide .ak-keys{top:auto!important;bottom:10px;height:auto!important}html.kl-wide .ak-keys [data-tour]{height:300px}html.kl-wide .ak-keys :is(button,span.h-14){height:54px}html.kl-wide .ak-keys :is(button,button span){font-size:28px}
 /* no internet: the voice sleeps, the finger goes on */
 .st-away{background:none;pointer-events:none}.st-away p{margin:0;text-align:center;font:600 40px/50px var(--k-big);letter-spacing:-.02em;color:var(--k-soft)}html.kl-frame.kl-away #kl-ai .orb{filter:grayscale(1);opacity:.4}
 html.kl-frame.kl-real{background:#fff!important}

@@ -1,8 +1,8 @@
 /** The close-up under the desktop: which part of the real page it shows. Mirror.tsx draws it. */
 import { create } from 'zustand';
 
-interface State { /** The part of the real page that's close. Nothing = no close-up. */ e: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger is there. */ hand: boolean; /** Since when somebody wants exactly this one. A page's beginning nobody asked for: whatever changes there may take it over at once. */ at: number }
-export const useNear = create<State>()(() => ({ e: null, n: 0, hand: false, at: -1e9 }));
+interface State { /** The part of the real page that's close. Nothing = no close-up. */ e: Element | null; /** The very thing in it that changed: a cell of that row, a word on that card. */ spot: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger is there. */ hand: boolean; /** Since when somebody wants exactly this one. A page's beginning nobody asked for: whatever changes there may take it over at once. */ at: number }
+export const useNear = create<State>()(() => ({ e: null, spot: null, n: 0, hand: false, at: -1e9 }));
 const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`[data-shell] main ${q}`)].filter((x) => x.offsetWidth > 20);
 /** What's worth seeing first on a page when nobody said what: the next appointment, the last words of the talk, a job on the board. */
 const FIRST: [RegExp, () => Element | undefined][] = [
@@ -23,7 +23,7 @@ export function reveal(e: Element): void {
 }
 export const near = {
   /** Closer to this one. Nothing = what's worth seeing first on this page (`path`). */
-  look(e?: Element, hand = false, path = '') { const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? (path && path !== '/' ? all(LINE).find((y) => y.offsetHeight > 24) : undefined) ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
-  rest() { useNear.setState({ e: null, hand: false }); },
+  look(e?: Element, hand = false, path = '', spot: Element | null = null) { const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? (path && path !== '/' ? all(LINE).find((y) => y.offsetHeight > 24) : undefined) ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, spot, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
+  rest() { useNear.setState({ e: null, spot: null, hand: false }); },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klNear: near });
