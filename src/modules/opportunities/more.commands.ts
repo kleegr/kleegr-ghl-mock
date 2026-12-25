@@ -41,10 +41,13 @@ const look = async (from: string, to: string, deal?: string) => { if (built()) a
 const quiet = (c: Ctx, id: string, patch: Partial<Opportunity>) => c.store().bulkUpdateOpportunities([id], patch);
 const go = (c: Ctx, o: Opportunity, p: Pipeline, st: Stage, one: boolean) => (one && p.id === o.pipelineId ? c.store().moveOpportunity(o.id, st.id) : quiet(c, o.id, { pipelineId: p.id, stageId: st.id, status: statusAt(p, st.id), lastActivityAt: new Date().toISOString() }));
 
+/** Where they went to stays in sight: the list he looks at shows the open and the won ones, so cards that went to a no would be gone from the board in front of him. */
+const keeps = (c: Ctx, st: Stage, p: Pipeline) => { const s = c.store(), v = s.dealLists.find((x) => x.id === s.boardView[0].list), is = statusAt(p, st.id); if (v?.filters.status.length && !v.filters.status.includes(is)) s.changeDealList(v.id, { filters: { ...v.filters, status: [...v.filters.status, is] } }); };
+
 async function moveAll(c: Ctx, l: Opportunity[], said: string, board: string) {
   const s = c.store(), t = target(s, said, board, l), to = new Map(l.map((o) => [o.id, t.to(o)])), stay = l.filter((o) => !to.get(o.id) || to.get(o.id)!.id === o.stageId), walk = l.filter((o) => !stay.includes(o)); if (!walk.length) throw new Problem(/^the (next step|step before)$/.test(t.name) ? `${l.length === 1 ? `${l[0].name} is` : `All ${n(c, l.length)} are`} ${t.name === 'the next step' ? 'at the end already, after that comes only a no' : 'in the first step already'}.` : l.length === 1 ? `${l[0].name} stands in ${stepOf(c, l[0])?.name} already.` : `All ${n(c, l.length)} stand in ${t.name} already.`);
   if (walk.length === 1) { const o = walk[0], st = to.get(o.id)!; s.revealDeal(o.id); if (t.board.id === o.pipelineId) { await wait(60); await c.hand.drag({ id: o.id }, { text: st.name }); } go(c, o, t.board, st, true); c.store().revealDeal(o.id); return { l: walk, t, stay }; }
-  if (walk[0].pipelineId === boardOf(s).id) { const v = s.dealLists.find((x) => x.id === s.boardView[0].list); if (!v || v.filters.conds.length) s.showAllDeals(); } else s.showAllDeals(walk[0].pipelineId);
+  if (walk[0].pipelineId === boardOf(s).id) { const v = s.dealLists.find((x) => x.id === s.boardView[0].list); if (!v || v.filters.conds.length) s.showAllDeals(); } else s.showAllDeals(walk[0].pipelineId); keeps(c, to.get(walk[0].id)!, t.board);
   const from = [...new Set(walk.map((o) => o.stageId))], order = c.store().pipelines.flatMap((p) => stepsOf(p).map((x) => x.id)); from.sort((a, b) => order.indexOf(a) - order.indexOf(b)); if (t.name === 'the next step') from.reverse();
   // out of several steps on the empty canvas: the whole board. The step they go to stays in sight, and two of the others at a time pass by it and empty themselves (canvas/draw.tsx, frame/travel.tsx)
   if (from.length > 1 && built() && walk.every((o) => o.pipelineId === t.board.id)) {

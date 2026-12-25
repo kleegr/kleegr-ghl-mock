@@ -1,0 +1,49 @@
+/**
+ * What only a trade writes down, put where Kleegr keeps such things: on the customer. The boiler in the basement, the house plan, the permit, the loan: his fields say it ("Unit",
+ * "Warranty ends", "House plan"), and Contacts can show, filter and sort by it, as in the real one. The list behind it stays one of his own objects. Nothing new is made up here.
+ * And where people heard of him, the way it is in this trade: nobody walks in to a plumber.
+ */
+import type { Contact, Opportunity, OwnList } from '@/types';
+import { roll } from '../rand';
+
+type Values = Contact['customFields'];
+/** A column that says nothing without the name of its list: "Price", "Since". */
+const PLAIN = /^(?:stands at|where|day|what|what is it|what for|for|note|since|asked|asked on|asked for|comes|price|paid|amount|kind|number|until|due|ends|renews|name|how much|worth|size|color|carrier|line|plan|state|status|date|time|hour|from|to|town|street|promised|came in|good to know|out since|visits|drive|a month|a year|last year|who has it|who does it|who goes|agent|doctor|made out to|needed by|they come|take along)$/i, DAY = /^\d{4}-\d\d-\d\dT/;
+/** Lists about one afternoon: they say nothing about the person. And the ones that are about the person himself: their columns need no name in front. */
+const PASSING = /^(?:looks?|stop|thing|small thing|somebody|month|day|call|need|change|receipt|first look|who|look|on the list|waits|come|list|lent out|not back there|exchange|cart|return|timesheet|promise)$/i, HIMSELF = /^(?:customer|client|buyer|family|volunteer|student|member|membership|supplier|maker|patient|visit)$/i;
+const AS: Record<string, string> = { where: 'address', what: 'details', 'what is it': 'details', 'what for': 'for', 'a month': 'monthly', 'how much': 'amount', 'they come': 'day', 'who has it': 'handled by', 'who does it': 'done by', 'who goes': 'done by' };
+const low = (w: string) => (/^[A-Z]{2}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1)), usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
+const worth = (type: string, v: unknown): string => (v === undefined || v === '' ? '' : type === 'money' ? usd(Number(v)) : type === 'yesno' ? (v ? 'Yes' : 'No') : typeof v === 'string' && DAY.test(v) ? new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : String(v));
+
+/** Each customer with what his own lists say about him, nine things of his main list, four of the others,, his own fields first. */
+export function onto(contacts: Contact[], lists: OwnList[]): Contact[] {
+  const add = new Map<string, Values>(), count = new Map<string, number>(), had = new Set(contacts.flatMap((c) => Object.keys(c.customFields))), taken = new Set(had);
+  const mine = lists.map((l) => { const who = l.fields.find((f) => f.type === 'customer'), ids = who ? l.rows.map((r) => String(r.values[who.id] ?? '')).filter(Boolean) : []; return { l, who, each: ids.length / Math.max(1, new Set(ids).size) }; }).filter((x) => x.who && x.l.rows.length > 2 && x.each < 1.7 && !PASSING.test(x.l.one));
+  for (const { l, who } of mine) {
+    const cols = l.fields.filter((f) => f !== who && !['customer', 'sum', 'link'].includes(f.type) && l.rows.filter((r) => worth(f.type, r.values[f.id])).length > l.rows.length * 0.4 && l.rows.every((r) => worth(f.type, r.values[f.id]).length < 40)), state = cols.find((f) => /^stands at$/i.test(f.name)), pick = [...(state ? [state] : []), ...cols.filter((f) => f !== state)].slice(0, l === lists[0] ? 9 : 4);
+    const himself = HIMSELF.test(l.one), name = (f: (typeof cols)[number]) => `${l.one} ${AS[f.name.toLowerCase()] ?? low(f.name)}`, named = (f: (typeof cols)[number]) => (f === state ? (himself ? 'Status' : `${l.one} status`) : himself ? f.name : PLAIN.test(f.name) || taken.has(f.name) ? (l.one.toLowerCase().split(' ').includes(f.name.toLowerCase()) ? l.one : name(f)) : f.name), names = pick.map(named);
+    const seen = new Set<string>(); for (const r of l.rows) {
+      const id = String(r.values[who!.id] ?? ''); if (!id || seen.has(id) || (count.get(id) ?? 0) > 11) continue; seen.add(id); const v = add.get(id) ?? {};
+      pick.forEach((f, i) => { const x = worth(f.type, r.values[f.id]); if (x && !(names[i] in v) && !(himself && had.has(names[i]))) { v[names[i]] = x; count.set(id, (count.get(id) ?? 0) + 1); } }); add.set(id, v);
+    }
+    names.forEach((n) => taken.add(n));
+  }
+  return add.size ? contacts.map((c) => { const v = add.get(c.id); return v ? { ...c, customFields: { ...v, ...c.customFields, ...Object.fromEntries(Object.entries(v).filter(([k]) => !(k in c.customFields))) } } : c; }) : contacts;
+}
+
+const w = (s: string) => s.split(', ').flatMap((x) => { const [, name, n] = x.match(/^(.+?) (\d+)$/)!; return Array.from({ length: Number(n) }, () => name); });
+const ROAD = w('Google 5, Referral 4, Website 4, Phone book 3, Facebook 2'), DESK = w('Referral 5, Google 4, Website 4, Phone book 2, Facebook 2'), SHOP = w('Walk-in 5, Referral 3, Instagram 3, Google 2, Website 2, WhatsApp 2'), NET = w('Google 5, Instagram 4, Website 3, Facebook 3, Email 2, Referral 1');
+const FROM: Record<string, string[]> = {
+  mortgage: w('Realtor 5, Referral 4, Website 3, Google 3, Facebook 2'), 'real-estate': w('Open house 4, The sign 3, Website 4, Referral 3, Google 2, Facebook 2'), 'e-commerce': NET, restaurant: w('Walk-in 5, Google 4, Referral 3, Website 2, Instagram 2'), retail: SHOP, 'salon-spa': w('Referral 5, Instagram 4, WhatsApp 3, Walk-in 2, Google 2'),
+  'auto-repair': w('Google 5, Referral 4, Walk-in 3, Website 2, Phone book 2'), 'event-venue': w('Referral 4, Google 4, Website 3, Instagram 3, Was a guest here 3'), gym: w('Referral 4, Instagram 4, Google 3, Website 3, Walk-in 3'), nonprofit: w('Referral 5, Website 4, WhatsApp 3, Mailing 3, The dinner 2'), school: w('Referral 5, Website 4, Open house 3, Phone book 2, Facebook 2'),
+  'travel-agency': w('Referral 5, WhatsApp 4, Website 3, Google 3, Phone book 2'), 'medical-dental': w('Referral 5, Google 4, Website 3, Insurance list 3, Phone book 2'), staffing: w('Referral 5, Website 4, Facebook 3, Phone book 3, Google 2'), 'property-management': w('Website 5, The sign 4, Referral 3, Google 3, Facebook 2'), 'marketing-agency': w('Referral 5, Website 4, Instagram 3, Google 3, LinkedIn 2'), coaching: w('Referral 5, Website 4, LinkedIn 3, Instagram 2, Google 2'),
+}, OUT = new Set(['home-services', 'construction', 'electricians', 'solo-contractor']), KIND: Record<string, string[]> = { out: ROAD, shop: SHOP, online: NET, order: w('Google 4, Referral 4, Walk-in 3, Instagram 3, Website 3') };
+const SAID = /knows? (?:us|me) from|came from/i, SOMEBODY = /\b(?:his|her|a|another|our|the)\b.*\b(?:sister|brother|neighbor|builder|friend|cousin|member|parent|uncle|mother|father)\b|told us|second opinion/i;
+/** Where each of them heard of the business. What already stands on somebody ("Knows us from: Google") is what it is. */
+export function heardOf(contacts: Contact[], key: string, kind = ''): Contact[] {
+  const from = FROM[key] ?? (OUT.has(key) ? ROAD : KIND[kind] ?? DESK), known = new Set([...from, 'Google', 'Website', 'Referral', 'Facebook', 'Phone book', 'Walk-in', 'Instagram']);
+  // everybody gets the next one out of a shuffled hat, so the shares come out right also for fifty people
+  const hat = [...from].map((name, i) => ({ name, at: roll(`${key}hat${i}`) })).sort((a, b) => a.at - b.at).map((x) => x.name); let n = 0;
+  return contacts.map((c) => { const said = Object.entries(c.customFields).find(([k]) => SAID.test(k))?.[1], own = typeof said === 'string' ? (known.has(said) ? said : SOMEBODY.test(said) ? 'Referral' : '') : '', source = own || hat[n++ % hat.length]; return source === c.source ? c : { ...c, source }; });
+}
+export const cameBy = (opportunities: Opportunity[], contacts: Contact[]): Opportunity[] => { const by = new Map(contacts.map((c) => [c.id, c.source])); return opportunities.map((o) => { const s = by.get(o.contactId); return s && s !== o.source ? { ...o, source: s } : o; }); };
