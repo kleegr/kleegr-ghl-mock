@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { SelectField } from '@/components/ui/SelectField';
 import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
@@ -7,13 +7,15 @@ import { AREA, LABEL } from '../shared';
 import { PILLS } from '../words';
 
 /** Words with pills to press: {first} is shown as "First name". */
-export function WordsField({ label, value, onChange, placeholder, pills = true, rows = 4 }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; pills?: boolean; rows?: number }) {
+export function WordsField({ label, value, onChange, placeholder, pills = true, rows = 4, over, foot }: { /** Between the name and the box. */ over?: ReactNode; /** Under the box: how long it is. */ foot?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; pills?: boolean; rows?: number }) {
   const id = useId(), area = useRef<HTMLTextAreaElement>(null);
   const put = (key: string) => { const a = area.current, i = a?.selectionStart ?? value.length, j = a?.selectionEnd ?? i, word = `{${key}}`, left = value.slice(0, i), gap = left && !/\s$/.test(left) ? ' ' : ''; onChange(`${left}${gap}${word}${value.slice(j)}`); requestAnimationFrame(() => { a?.focus(); const at = i + gap.length + word.length; a?.setSelectionRange(at, at); }); };
   return (
     <div>
       <label htmlFor={id} className={LABEL}>{label}</label>
+      {over}
       <textarea id={id} ref={area} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={AREA} />
+      {foot && <p className="mt-1 text-right text-xs text-ink-gray">{foot}</p>}
       {pills && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Put in">{PILLS.map(([key, name]) => <button key={key} type="button" onClick={() => put(key)} title={`{${key}}`} className="h-7 rounded-full border border-brand-line bg-brand-soft px-2.5 text-xs font-medium text-brand-link hover:bg-[#dbe6ff]">{name}</button>)}</div>}
     </div>
   );

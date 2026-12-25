@@ -1,13 +1,13 @@
 /** Small things the deeper pages of marketing, sites and courses share: a second row of parts, a line of a setting, folders over a list, what falls into which days. */
 import { useState, type ReactNode } from 'react';
-import { Folder as FolderIcon, Plus } from 'lucide-react';
+import { ChevronRight, Folder as FolderIcon, FolderPlus, Plus } from 'lucide-react';
 import type { ID } from '@/types';
 import type { FolderOf } from '@/data/office';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { usePref } from '@/modules/settings/usePref';
-import { Dots, Drawer, Field, INPUT, say, Switch, type MenuItem } from '../../office/kit';
+import { Dots, Drawer, Field, INPUT, say, Switch, type Folder, type MenuItem } from '../../office/kit';
 
 /** Parts inside a page: small buttons in a row, or one under the other at the left. */
 export function Parts<T extends string>({ list, at, set, side, label }: { list: readonly (readonly [T, string])[]; at: T; set: (v: T) => void; side?: boolean; label: string }) {
@@ -47,7 +47,11 @@ export function useFolders(of: FolderOf, many: string) {
     {name && <Drawer open width={420} onClose={() => setName(null)} title={name.id ? 'Rename the folder' : 'Create folder'} foot={<><Button variant="secondary" onClick={() => setName(null)}>Cancel</Button><Button disabled={!name.name.trim()} onClick={keep}>Save</Button></>}><Field label="Name"><input autoFocus className={INPUT} value={name.name} onChange={(e) => setName({ ...name, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && keep()} /></Field></Drawer>}
     {move && !name && <Drawer open width={420} onClose={() => setMove(null)} title="Move to folder"><div className="space-y-1.5">{[{ id: '', name: 'No folder', ids: l.some((f) => f.ids.includes(move)) ? [] : [move] }, ...l].map((f) => <button key={f.id} type="button" aria-pressed={f.ids.includes(move)} onClick={() => { put(move, f.id); setMove(null); say(f.id ? `It stands in "${f.name}"` : 'Out of the folder'); }} className={cx('flex h-11 w-full items-center gap-2.5 rounded-lg border px-3 text-left text-sm font-medium text-ink', f.ids.includes(move) ? 'border-brand bg-brand-soft/50' : 'border-line hover:border-line-strong')}><FolderIcon size={16} className="text-ink-gray" />{f.name}</button>)}<button type="button" onClick={() => setName({ name: '' })} className="flex h-11 w-full items-center gap-2.5 px-3 text-sm font-medium text-brand-link"><Plus size={16} />New folder</button></div></Drawer>}
   </>;
-  return { bar, layer, open: here, has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
+  /** As the real lists have it: "Create folder" at the top right, the folders as the first lines, and the way back over the list when one is open. */
+  const create = <Button variant="secondary" data-tour={`folders.${of}`} onClick={() => setName({ name: '' })}><FolderPlus size={15} />Create folder</Button>;
+  const top: Folder[] = here ? [] : l.map((f) => ({ id: f.id, name: f.name, open: () => setAt(f.id), menu: [{ label: 'Rename', run: () => setName({ id: f.id, name: f.name }) }, { label: 'Delete', bad: true, run: () => { dropFrom('folders', f.id); say('The folder is gone', `The ${many} in it stay.`); } }] }));
+  const crumb = here && <p className="mb-3 flex items-center gap-1.5 text-sm text-ink-gray"><button type="button" onClick={() => setAt('')} className="font-medium text-brand-link">Home</button><ChevronRight size={14} /><span className="font-medium text-ink">{here.name}</span></p>;
+  return { bar, layer, create, top, crumb, /** Not in a folder yet, or in the one that's open. */ here: (id: ID) => (here ? here.ids.includes(id) : !l.some((f) => f.ids.includes(id))), open: here, has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
 }
 
 /** "Last 7 days" and so on, for every page that counts. */

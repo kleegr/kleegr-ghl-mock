@@ -1,18 +1,8 @@
-/** The close-up under the desktop: which part of the real page it shows. Mirror.tsx draws it. */
+/** What the light on the desktop is on right now: the part of the real page he should look at. Light.tsx draws it. */
 import { create } from 'zustand';
 
-interface State { /** The part of the real page that's close. Nothing = no close-up. */ e: Element | null; /** The very thing in it that changed: a cell of that row, a word on that card. */ spot: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger is there. */ hand: boolean; /** Since when somebody wants exactly this one. A page's beginning nobody asked for: whatever changes there may take it over at once. */ at: number }
-export const useNear = create<State>()(() => ({ e: null, spot: null, n: 0, hand: false, at: -1e9 }));
-const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`[data-shell] main ${q}`)].filter((x) => x.offsetWidth > 20);
-/** What's worth seeing first on a page when nobody said what: the next appointment, the last words of the talk, a job on the board. */
-const FIRST: [RegExp, () => Element | undefined][] = [
-  [/^\/calendars/, () => all('[data-tour="calendars.appointmentChip"]')[0]], [/^\/conversations/, () => all('[data-tour="conversations.thread"] [data-id]').at(-1)],
-  [/^\/opportunities/, () => all('[data-tour="opportunities.card"]')[0]], [/^\/contacts/, () => all('[data-tour="contacts.row"]')[0]],
-  // the pages of the lane PIECES: who's on the way next, the bill that's late, the numbers, what somebody wrote about him; then the first line or card of whatever stands there
-  [/^\/field-services\/schedule/, () => { const l = all('[data-tour="field.visit"]'); return l.find((x) => !/completed/i.test(x.getAttribute('aria-label') ?? '')) ?? l[0]; }], [/^\/payments/, () => all('[data-tour="payments.invoiceRow"]').find((x) => /overdue/i.test(x.innerText))],
-  [/^\/reporting/, () => all('[data-tour="reporting.charts"],[data-tour="reporting.kpis"],.recharts-responsive-container')[0]], [/^\/reputation/, () => all('[data-tour="reputation.reviews"] [data-id],[data-tour="reputation.reviews"]')[0]],
-];
-const LINE = '[data-tour$="Row"],[data-tour$=".row"],[data-tour$=".card"],tbody tr[data-id],[data-id]:not(button)';
+interface State { /** Nothing = no light. */ e: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger was just there: it needs no light, he knows where he pressed. */ hand: boolean; at: number }
+export const useNear = create<State>()(() => ({ e: null, n: 0, hand: false, at: -1e9 }));
 /** The list it stands in brings it into sight. */
 export function reveal(e: Element): void {
   for (let p = e.parentElement; p && !p.matches('[data-shell]'); p = p.parentElement) {
@@ -22,8 +12,8 @@ export function reveal(e: Element): void {
   }
 }
 export const near = {
-  /** Closer to this one. Nothing = what's worth seeing first on this page (`path`). */
-  look(e?: Element, hand = false, path = '', spot: Element | null = null) { const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? (path && path !== '/' ? all(LINE).find((y) => y.offsetHeight > 24) : undefined) ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, spot, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
-  rest() { useNear.setState({ e: null, spot: null, hand: false }); },
+  /** The light goes there. Nothing = it goes out: the whole page is what he should see. */
+  look(e?: Element, hand = false) { useNear.setState((s) => ({ e: e ?? null, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
+  rest() { useNear.setState({ e: null, hand: false }); },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klNear: near });

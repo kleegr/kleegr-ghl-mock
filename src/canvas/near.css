@@ -1,6 +1,0 @@
-/* The close-up (Mirror.tsx): fills the box it's put in. And the line around its part on the desktop above. */
-.nr-glass{position:relative;width:100%;height:100%;overflow:hidden;overflow:clip;border-radius:inherit;background:#fff;opacity:0;transition:opacity .35s ease;contain:strict}.nr-glass[data-on]{opacity:1}
-.nr-lens{position:absolute;z-index:3;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px rgb(140 38 242/.55),0 6px 22px -6px rgb(76 29 149/.35);opacity:0;transition:left .7s cubic-bezier(.4,0,.1,1),top .7s cubic-bezier(.4,0,.1,1),width .7s cubic-bezier(.4,0,.1,1),height .7s cubic-bezier(.4,0,.1,1),opacity .4s}.nr-lens[data-on]{opacity:1}
-/* where it stands, until the bottom has its own place for it (src/low) */
-.fr-place.fr-near{left:calc(var(--fr-x,0px) + 32px);width:1016px;border-radius:40px;transition:box-shadow .4s}.fr-near:has(>[data-on]){box-shadow:0 0 0 2px var(--k-line),0 18px 50px -20px rgb(15 23 43/.35)}.fr-near:not(:has(>[data-on])){pointer-events:none}html.kl-wide .fr-near{display:none}
-@media (prefers-reduced-motion:reduce){.nr-lens{transition:opacity .4s}}

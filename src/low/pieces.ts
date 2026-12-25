@@ -44,7 +44,7 @@ let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor
 export function useFull(calls = ''): Partial<Record<Key, Full>> {
   const did = usePieces((s) => s.did), plan = useStore((s) => s.plan), out: Partial<Record<Key, Full>> = {};
   if (plan !== HOME_PLAN) { const k = plan.kit ?? '', t = TEMPLATES.find((x) => x.key === k || x.also?.some((a) => a.key === k)); out.business = { say: door.name(k) || calls || t?.short || nowIndustry()?.label || String(plan.trade ?? '') }; }
-  for (const { key } of PIECES) { const l = did.filter((x) => x.key === key); if (!l.length) continue; const last = l[l.length - 1]; out[key] = { say: key === 'in' ? [...new Set(l.map((x) => x.say))].slice(-2).join(', ') : last.say, path: last.path }; }
+  for (const { key } of PIECES) { const l = did.filter((x) => x.key === key); if (!l.length) continue; const last = l[l.length - 1]; out[key] = { say: key === 'in' ? (l.find((x) => x.path === undefined) ?? last).say : last.say, path: last.path }; }
   return out;
 }
 /** The one it's about now: where the walk stands, else the first that's empty. */

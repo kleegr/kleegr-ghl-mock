@@ -34,7 +34,7 @@ export const whatClashes = () => clashes(nowIndustry(), S());
 export const hisNumbers = () => figures(nowIndustry(), S());
 /** So many new customers, everyone somebody else, for the business that's open. `said`: his own word for them ("tenants", "workers"). They don't stand anywhere yet. */
 const pays = () => nowIndustry()?.kit(whenFrom(Date.now())).roles[0];
-export const newPeople = (n: number, said = '') => madePeople(n, S(), { said, main: pays() });
+export const newPeople = (n: number, said = '', where = '') => madePeople(n, S(), { said, main: pays(), where });
 /** So many more lines for one of his own lists. */
 export const newRows = (n: number, l: OwnList) => madeRows(n, l, S(), Date.now(), pays());
 /** The trades he can press with his finger, in groups. */

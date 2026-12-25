@@ -367,6 +367,8 @@ export interface Step {
   id: ID;
   kind: StepKind;
   label: string;
+  /** "Action name": what he calls this box himself. */
+  name?: string;
   /** The words that go out, the tag, the task. {first} {business} {service} {when} {amount} are filled in. */
   text?: string;
   minutes?: number;

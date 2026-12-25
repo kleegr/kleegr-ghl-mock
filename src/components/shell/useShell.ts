@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { useStore } from '@/store/useStore';
@@ -76,6 +76,9 @@ const none = () => undefined;
  * them as the path ("CRM > Contacts > Smart Lists"), and an address with
  * `?tab=forecast` opens that part. So no page needs a header band of its own.
  */
+/** Which part of a page stands open: the one in the address from the first moment on, so nobody sees another one flash by. */
+export function useTab(tabs: readonly { id: string }[], first: string) { const [q] = useSearchParams(), w = q.get('tab'); return useState(() => (w && tabs.some((t) => t.id === w) ? w : first)); }
+
 export function usePagePath(title: string, tabs: PathTab[] = [], active: string | null = null, onTab: (id: string) => void = () => {}) {
   // cut out on the empty canvas it isn't the open page: the top bar isn't there, or belongs to another one
   const tell = useShell((s) => s.setPage), cut = useContext(Home), setPage = cut && !cut.hasAttribute(OPEN) ? none : tell;
