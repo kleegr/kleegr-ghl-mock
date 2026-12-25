@@ -34,8 +34,8 @@ const HOME: Partial<Record<FocusKind, string>> = {
 
 const words = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
 
-export function Thread({ contact, messages, newFrom, find, typing, does, notes = true }: {
-  contact: Contact; messages: Message[]; /** The team's own notes stand between the messages. */ notes?: boolean;
+export function Thread({ contact, messages, newFrom, find, typing, does, notes = true, some }: {
+  contact: Contact; messages: Message[]; /** The team's own notes stand between the messages. */ notes?: boolean; /** Only a part of the talk is asked for. */ some?: boolean;
   /** The first message that wasn't read yet: a blue line stands above it. */
   newFrom?: ID; find?: string; typing?: boolean; /** He has what we sent him open: he pays, signs, picks an hour. */ does?: Sheet;
 }) {
@@ -64,7 +64,7 @@ export function Thread({ contact, messages, newFrom, find, typing, does, notes =
   let before = '';
   return (
     <div ref={box} data-tour="conversations.thread" className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-4 pt-3">
-      {items.length === 0 && <p className="grid h-full place-items-center text-sm text-ink-gray">{q ? 'Nothing with these words.' : 'No messages yet. Write the first one below.'}</p>}
+      {items.length === 0 && <p className="grid h-full place-items-center text-sm text-ink-gray">{q ? 'Nothing with these words.' : some ? 'Nothing of this kind in this conversation.' : 'No messages yet. Write the first one below.'}</p>}
       {items.map((i) => {
         const d = day(i.at);
         const pill = d !== before;

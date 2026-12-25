@@ -10,7 +10,7 @@ import { SelectField } from '@/components/ui/SelectField';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
 import { rangeWords, titled } from '../time';
-import { StatusPick } from './BookWindow';
+import { StatusPick } from './StatusPick';
 
 const COLUMNS = [['contact', 'Contact', 226], ['status', 'Status', 208], ['time', 'Appointment time', 288], ['calendar', 'Calendar', 200], ['owner', 'Appointment owner', 180], ['place', 'Location', 230]] as const;
 type Key = (typeof COLUMNS)[number][0];

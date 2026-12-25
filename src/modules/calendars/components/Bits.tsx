@@ -1,0 +1,18 @@
+/** Two small things of the calendar's bar: the month that drops from the date, and "Scheduling tips". */
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { OldFoot, Win } from '@/components/ui/Pop';
+import { cx } from '@/utils';
+
+export function MonthPick({ value, onPick }: { value: Date; onPick: (d: Date) => void }) {
+  const [m, setM] = useState(() => new Date(value.getFullYear(), value.getMonth(), 1)), first = new Date(m.getFullYear(), m.getMonth(), 1 - m.getDay()), to = (n: number) => () => setM(new Date(m.getFullYear(), m.getMonth() + n, 1)), nav = 'grid h-7 w-6 place-items-center text-ink-subtle hover:text-ink';
+  return (
+    <div role="dialog" aria-label="Pick a date" className="animate-pop absolute left-1/2 top-full z-40 mt-1.5 w-[288px] -translate-x-1/2 rounded-lg bg-surface p-2.5 shadow-pop">
+      <p className="flex items-center text-sm text-ink"><button type="button" onClick={to(-12)} aria-label="A year back" className={nav}><ArrowLeft size={15} /></button><button type="button" onClick={to(-1)} aria-label="A month back" className={nav}><ChevronLeft size={15} /></button><span className="flex-1 text-center font-semibold">{m.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span><button type="button" onClick={to(1)} aria-label="A month on" className={nav}><ChevronRight size={15} /></button><button type="button" onClick={to(12)} aria-label="A year on" className={nav}><ArrowRight size={15} /></button></p>
+      <div className="mt-1 grid grid-cols-7 border-b border-line pb-1 text-center text-sm font-medium text-ink-strong">{['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => <span key={d} className="leading-7">{d}</span>)}</div>
+      <div className="mt-1 grid grid-cols-7 justify-items-center text-sm">{Array.from({ length: 42 }, (_, i) => { const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i), on = d.toDateString() === value.toDateString(), today = d.toDateString() === new Date().toDateString(), here = d.getMonth() === m.getMonth(); return <button key={i} type="button" data-day={d.toDateString()} aria-label={d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} aria-pressed={on} onClick={() => onPick(d)} className={cx('my-0.5 grid h-7 w-7 place-items-center rounded-full', on ? 'bg-brand font-medium text-white' : !here ? 'text-ink-subtle' : today ? 'border border-brand text-brand-link' : 'text-brand-link hover:bg-brand-soft')}>{d.getDate()}</button>; })}</div>
+    </div>);
+}
+
+const TIPS: [string, string][] = [['Press an empty hour', 'Somebody is booked in it at once, with the day and the time already filled in.'], ['Drag an appointment', 'Pull it to another hour or another day, and the customer hears about it.'], ['Press an appointment', 'You see everything about it: the customer, the messages, the payments, the notes.'], ['Close hours', 'New, then "Blocked time": nobody can book there any more.'], ['Look at one person only', '"Manage view" shows the calendar of one of your people, or of a few beside each other.']];
+export const Tips = ({ onClose }: { onClose: () => void }) => <Win title="Scheduling tips" width={480} onClose={onClose} footer={<OldFoot main onClick={onClose}>Got it</OldFoot>}><ol className="space-y-3.5">{TIPS.map(([a, b], i) => <li key={a} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-13 font-semibold text-brand-link">{i + 1}</span><span><b className="block text-sm font-semibold text-ink">{a}</b><span className="block text-sm text-ink-muted">{b}</span></span></li>)}</ol></Win>;
