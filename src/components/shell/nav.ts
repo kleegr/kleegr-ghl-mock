@@ -3,7 +3,7 @@ import { REAL } from '@/data/real';
 import { isFresh } from '@/data/which';
 import {
   Activity, AppWindow, BarChart3, CircleDollarSign, ClipboardList, FileBarChart, GitBranch, MessageSquare, Monitor, PieChart, ReceiptText, Bell, BriefcaseBusiness, FileClock, MessageSquareText, MessagesSquare, Mic, Puzzle, RadioTower, Upload, Wand2, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, CircleDashed, Clock,
-  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
+  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap, Handshake,
   Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
@@ -159,6 +159,17 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Ad Manager', path: '/marketing/email?tab=ads', icon: CircleDollarSign },
+      {
+        label: 'Affiliate Manager', path: '/marketing/affiliates', icon: Handshake,
+        children: [
+          { label: 'Affiliate Dashboard', path: '/marketing/affiliates?tab=dashboard' },
+          { label: 'Campaign', path: '/marketing/affiliates?tab=campaigns' },
+          { label: 'Affiliate', path: '/marketing/affiliates?tab=affiliates' },
+          { label: 'Payout', path: '/marketing/affiliates?tab=payouts' },
+          { label: 'Media', path: '/marketing/affiliates?tab=media' },
+          { label: 'Affiliate Settings', path: '/marketing/affiliates?tab=settings' },
+        ],
+      },
       { label: 'Brand Boards', path: '/marketing/email?tab=brands', icon: Palette },
       { label: 'Snippets', path: '/marketing/email?tab=snippets', icon: FileText },
       { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', icon: Link2 },

@@ -2,7 +2,7 @@ import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, Invoice
 import { at, DAY, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
 import { answered } from '@/modules/payments/lib/pieces';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
-import { commerceSlice, COUPON, orderFrom, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
+import { commerceSlice, COUPON, orderFrom, stateIn, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 import { billVars, deepDue, fillIn, takenOff } from './moneyDeep';
 
 export interface NewInvoice { contactId: ID; items: { name: string; qty?: number; unitPrice: number; productId?: ID; about?: string; photos?: string[] }[]; name?: string; status?: Invoice['status']; dueInDays?: number; jobId?: ID; recurring?: Invoice['recurring']; part?: Invoice['part']; note?: string; link?: ID; order?: Invoice['order']; /** Nothing said: what Commerce Settings puts on every new one. null = none. */ tax?: Invoice['taxed'] | null }
@@ -25,7 +25,7 @@ export interface MoneySlice extends CommerceSlice {
   /** The next one of a repeating invoice, made and sent. */
   billAgain: (id: ID) => Invoice | undefined;
   /** Somebody buys a service or a product on its own page: a paid bill. */
-  payByLink: (productId: ID, contactId: ID, qty?: number, o?: Pick<NewOrder, 'code' | 'gift' | 'way'>) => Invoice | undefined;
+  payByLink: (productId: ID, contactId: ID, qty?: number, o?: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'>) => Invoice | undefined;
   removeInvoice: (id: ID) => void;
 
   addEstimate: (input: Pick<NewInvoice, 'contactId' | 'items' | 'name' | 'note' | 'tax'> & { requestId?: ID; jobId?: ID }) => Estimate;
@@ -137,7 +137,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   return {
     ...commerceSlice(set, get),
     addInvoice: (x) => {
-      const now = Date.now(), v: Invoice = { id: newId('inv'), number: nextInvoice(get().invoices), name: x.name ?? x.items[0]?.name ?? 'Invoice', contactId: x.contactId, status: x.status ?? 'draft', issuedAt: nowIso(), dueAt: new Date(weekday(now + (x.dueInDays ?? get().account.billing?.dueDays ?? 14) * DAY)).toISOString(), ...taxed(lines(dressed(x)), x.tax === undefined ? taxNow(get().commerce) : x.tax), jobId: x.jobId, recurring: x.recurring, part: x.part, note: x.note, link: x.link, order: x.order, ...(x.link || x.order ? {} : { late: get().account.billing?.late, tips: get().account.billing?.tips }) };
+      const now = Date.now(), v: Invoice = { id: newId('inv'), number: nextInvoice(get().invoices), name: x.name ?? x.items[0]?.name ?? 'Invoice', contactId: x.contactId, status: x.status ?? 'draft', issuedAt: nowIso(), dueAt: new Date(weekday(now + (x.dueInDays ?? get().account.billing?.dueDays ?? 14) * DAY)).toISOString(), ...taxed(lines(dressed(x)), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), jobId: x.jobId, recurring: x.recurring, part: x.part, note: x.note, link: x.link, order: x.order, ...(x.link || x.order ? {} : { late: get().account.billing?.late, tips: get().account.billing?.tips }) };
       set((s) => ({ invoices: [v, ...s.invoices], ...(orderFrom(v) && v.order?.from !== 'gift' && x.status !== 'paid' ? ((products) => (products === s.products ? {} : { products }))(takenOff(s.products, v.lineItems)) : {}), jobs: x.jobId ? s.jobs.map((j) => (j.id === x.jobId ? { ...j, invoiceIds: [...j.invoiceIds, v.id] } : j)) : s.jobs })); return v;
     },
     updateInvoice: (id, { items, tax, ...patch }) => set((s) => ({ invoices: s.invoices.map((v) => (v.id === id ? { ...v, ...(items && v.coupon && !items.some((l) => COUPON.test(l.name)) ? { coupon: undefined } : {}), ...patch, ...(items || tax !== undefined ? ((n) => ({ ...n, total: cents(n.total + onTop({ ...v, ...patch })) }))(again(v, items, tax)) : {}), id: v.id } : v)) })),
@@ -165,6 +165,8 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       else if (note.payment) get().tell({ type: 'payment', title: 'Payment came in', body: `${who(v.contactId)} paid ${usd(got)}${all ? '' : ` of ${usd(v.total)}`}.`, link: '/payments' });
       if (receipt) sendReceipt({ ...v, payments }, payments[payments.length - 1]);
       if (all) get().emit('invoice.paid', { contactId: v.contactId, ref, vars: { amount: usd(got) } });
+      // somebody sent this customer: his part is counted from the bill, and he hears of it over an automation
+      const from = all ? get().partners.find((p) => !p.off && p.brought.some((b) => b.contactId === v.contactId)) : undefined; if (from) get().emit('partner.sale', { contactId: from.contactId ?? v.contactId, ref, vars: { amount: usd(got), partner: from.name } }); if (from?.contactId && get().prefs.find((p) => p.id === 'partner.tell')?.value === true) get().write(from.contactId, `Good news, ${from.name.split(' ')[0]}: ${who(v.contactId)}, who you sent us, just paid. Your part is on its way.`, { auto: 'Affiliate Manager' });
     },
     refundInvoice: (id, o) => {
       const v = get().invoices.find((x) => x.id === id); if (!v) return 0; const l = paymentsOf(v).map((p) => ({ ...p })), can = cents(l.reduce((t, p) => t + p.amount - (p.back?.amount ?? 0), 0)); let left = Math.min(can, o?.amount ?? can); const all = left; if (all <= 0) return 0;
@@ -185,7 +187,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     removeInvoice: (id) => set((s) => ({ invoices: s.invoices.filter((v) => v.id !== id), estimates: s.estimates.map((e) => (e.invoiceId === id ? { ...e, status: 'accepted' as const, invoiceId: undefined } : e)), jobs: s.jobs.map((j) => (j.invoiceIds.includes(id) ? { ...j, invoiceIds: j.invoiceIds.filter((x) => x !== id) } : j)) })),
 
     addEstimate: (x) => {
-      const e: Estimate = { id: newId('est'), number: nextEstimate(get().estimates), name: x.name ?? x.items[0]?.name ?? 'Estimate', contactId: x.contactId, status: 'draft', issuedAt: nowIso(), validUntil: new Date(overRest(Date.now() + 30 * DAY)).toISOString(), ...taxed(lines(x.items), x.tax === undefined ? taxNow(get().commerce) : x.tax), requestId: x.requestId, jobId: x.jobId, note: x.note, by: get().users.find((u) => u.isCurrentUser)?.id };
+      const e: Estimate = { id: newId('est'), number: nextEstimate(get().estimates), name: x.name ?? x.items[0]?.name ?? 'Estimate', contactId: x.contactId, status: 'draft', issuedAt: nowIso(), validUntil: new Date(overRest(Date.now() + 30 * DAY)).toISOString(), ...taxed(lines(x.items), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), requestId: x.requestId, jobId: x.jobId, note: x.note, by: get().users.find((u) => u.isCurrentUser)?.id };
       set((s) => ({ estimates: [e, ...s.estimates], requests: x.requestId ? replace(s.requests, x.requestId, { estimateId: e.id, status: 'converted' }) : s.requests })); return e;
     },
     updateEstimate: (id, { items, tax, ...patch }) => set((s) => ({ estimates: s.estimates.map((v) => (v.id === id ? { ...v, ...patch, ...(items || tax !== undefined ? again(v, items, tax) : {}), id: v.id } : v)) })),
