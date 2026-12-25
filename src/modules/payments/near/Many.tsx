@@ -1,5 +1,5 @@
 /** Several of anything around money, one under the other: what he asked for on top, the sum of them big. What the assistant does to them happens on the rows, and each row has the one button that fits it. */
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePress } from '@/frame/steady';
 import { Switch } from '@/modules/automations/shared';
@@ -41,7 +41,8 @@ function rowOf(what: What, x: { id: string }, s: StoreState): Row {
 }
 /** What waits for somebody goes first. */
 const turnOf = (r: Row) => (r.tone === 'bad' && r.press ? 0 : r.press ? 1 : r.turn || !r.tone ? 2 : 3);
-const MOST = 6, SUMS: What[] = ['invoice', 'estimate', 'order', 'monthly', 'gift', 'cart', 'payment'];
+/** Four stand there big enough to read from two steps away; the rest comes four by four. */
+const MOST = 4, UNIT: Partial<Record<What, [string, string]>> = { price: ['price', 'prices'], link: ['link', 'links'], coupon: ['coupon', 'coupons'], paper: ['paper', 'papers'] }, SUMS: What[] = ['invoice', 'estimate', 'order', 'monthly', 'gift', 'cart', 'payment'];
 /** `ids`: those he named, they stand on top. `only`: nothing else is wanted. */
 export function Many({ what, ids, only, title }: { what: What; ids: ID[]; only?: boolean; title?: string }) {
   const invoices = useStore((s) => s.invoices), estimates = useStore((s) => s.estimates), papers = useStore((s) => s.papers), products = useStore((s) => s.products), coupons = useStore((s) => s.coupons), cards = useStore((s) => s.giftCards), carts = useStore((s) => s.checkouts);
@@ -52,7 +53,7 @@ export function Many({ what, ids, only, title }: { what: What; ids: ID[]; only?:
     // no jumping about: who stood there keeps his place, also when he was away in between; somebody new comes in on top
     if (kept.current.length) kept.current = [...l.map((r) => r.id).filter((i) => !kept.current.includes(i)), ...kept.current]; else kept.current = l.map((r) => r.id); return l.sort((a, b) => kept.current.indexOf(a.id) - kept.current.indexOf(b.id));
   }, [what, key, only, invoices, estimates, papers, products, coupons, cards, carts]); // eslint-disable-line react-hooks/exhaustive-deps
-  const seen = rows.slice(0, MOST), open = what === 'invoice' && rows.some((r) => r.press), sum = Math.round(rows.reduce((t, r) => t + (open && !r.press ? 0 : r.sum), 0) * 100) / 100, says = Object.fromEntries(rows.map((r) => [r.id, `${r.side}|${r.line}`]));
+  const [at, setAt] = useState(0), from = at < rows.length ? at : 0, seen = rows.slice(from, from + MOST), after = rows.length - from - MOST, next = usePress(() => setAt(after > 0 ? from + MOST : 0)), unit = UNIT[what], open = what === 'invoice' && rows.some((r) => r.press), sum = Math.round(rows.reduce((t, r) => t + (open && !r.press ? 0 : r.sum), 0) * 100) / 100, says = Object.fromEntries(rows.map((r) => [r.id, `${r.side}|${r.line}`]));
   // what goes away folds up where it stood
   const [gone, setGone] = useState<{ row: Row; at: number; n: number }[]>([]), before = useRef<Row[]>(seen), [touched, setTouched] = useState<Record<ID, string>>({}), then = useRef(says);
   useEffect(() => {
@@ -62,11 +63,11 @@ export function Many({ what, ids, only, title }: { what: What; ids: ID[]; only?:
   return (
     <div data-real data-tour="payments.nearMany" className="bg-surface pb-1" style={{ width: WIDE }}>
       <p className="px-4 pt-3.5 text-[17px] leading-6 text-ink-muted">{title || (open ? 'Bills, still to come in' : TITLE[what])}</p>
-      <p className="px-4 pb-2.5 text-[42px] font-semibold leading-[50px] tracking-[-0.02em] text-ink">{SUMS.includes(what) ? <Count n={sum} /> : <span className="tabular-nums" data-sum={rows.length}>{rows.length}</span>}</p>
+      <p className="px-4 pb-2.5 text-[42px] font-semibold leading-[50px] tracking-[-0.02em] text-ink">{SUMS.includes(what) ? <Count n={sum} /> : <span className="tabular-nums" data-sum={rows.length}>{rows.length}{unit && <span className="ml-2 text-[24px] font-medium tracking-normal text-ink-muted">{unit[rows.length === 1 ? 0 : 1]}</span>}</span>}</p>
       {gone.length > 0 && gone.map((x) => <div key={x.row.id} aria-hidden className="near-gone border-t border-line px-4"><Line r={x.row} /></div>)}
-      <ul>{seen.map((r) => <li key={r.id} data-id={r.id} className={cx('near-row border-t border-line pl-4 pr-2', touched[r.id] === says[r.id] && 'near-lit')}><Line key={touched[r.id] ?? ''} r={r} live /></li>)}</ul>
+      <ul key={from}>{seen.map((r) => <li key={r.id} data-id={r.id} className={cx('near-row border-t border-line pl-4 pr-2', touched[r.id] === says[r.id] && 'near-lit')}><Line key={touched[r.id] ?? ''} r={r} live /></li>)}</ul>
       {!rows.length && <p className="border-t border-line px-4 py-5 text-[17px] text-ink-muted">{kept.current.length ? 'Nothing here any more' : 'Nothing here yet'}</p>}
-      {rows.length > MOST && <p className="border-t border-line px-4 py-3 text-[15px] text-ink-muted">and {rows.length - MOST} more</p>}
+      {rows.length > MOST && <div className="border-t border-line py-2.5"><button type="button" {...next} className="mx-auto flex h-10 touch-manipulation items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-muted">{after > 0 ? `${after} more` : 'Back to the first'}<ChevronDown size={17} className={after > 0 ? undefined : 'rotate-180'} /></button></div>}
     </div>
   );
 }
