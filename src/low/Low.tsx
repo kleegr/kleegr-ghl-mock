@@ -76,11 +76,11 @@ export function Low() {
   const acts: [string, () => void][] = [...(story ? [['more', () => void visit.more()], quick ? ['slower', () => void visit.speed('normal')] : ['faster', () => void visit.speed('faster')]] as [string, () => void][] : steps.again && !first ? [['show again', showAgain]] as [string, () => void][] : []), ['type', type], ['start over', () => startOver(() => { Alone.next(); })]];
   if (wide) return <Strip {...{ first, asks, picks: can, note, more, setMore, acts, goesBack, back, start, pick }} />;
 
-  const looks = (name: string, at: string) => { const l = leads(); if (l) l.looksAt(name, at); else void canvas.system(at); };
+  const looks = (name: string, at: string) => { const l = leads(); if (!name) { setPop('industry'); return; } if (l) l.looksAt(name, at); else void canvas.system(at); };
   const ways = (['industry', 'feature'] as const).map((k) => <button key={k} type="button" data-tour={`frame.${k}`} aria-expanded={pop === k} className="lo-btn" {...byPress(() => setPop(pop === k ? '' : k))}>By {k}<ChevronUp aria-hidden /></button>);
   return (<>
     <Place part="low" className="lo-light" style={{ top: 0, height: '100%' }}><i className="lo-glow" data-rest={first || undefined} />{first && <>{[0, 1].map((i) => <i key={i} className="lo-wave" style={{ '--i': i } as CSSProperties} />)}{BEADS.map(([x, y, px, py, w, c], i) => <i key={i} className="lo-bead" data-c={c} style={{ '--x': `${x}px`, '--y': `${y}px`, '--px': `${px}px`, '--py': `${py}px`, '--w': `${w}px`, '--i': i } as CSSProperties} />)}</>}<i className="lo-floor" /></Place>
-    <Place part="low" className="lo" style={{ top: 0, height: '100%' }}>
+    <Place part="low" className={pop ? 'lo lo-under' : 'lo'} style={{ top: 0, height: '100%' }}>
       {first ? <>
         <h1 className="lo-big">let&rsquo;s build <br /><b>your Kleegr.</b></h1>
         <button type="button" data-tour="frame.talk" className="fr-first lo-me" onClick={start}>{rest ? 'talk to me.' : 'i\u2019m listening.'}</button>
