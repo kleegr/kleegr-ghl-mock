@@ -3,28 +3,16 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import logo from '@/assets/kleegr-logo.svg';
 import { Close } from '@/modules/close/Close';
-import { closing } from '@/modules/close';
-import { BIG, CREDIT, LINK, SMALL, valid } from '@/modules/close/offer';
-import { QrArt } from '@/modules/office/QrArt';
+import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
+import { Code } from './Code';
 import { useFrame } from './parts';
 import { Low } from './Low';
 import { Place } from './Place';
 
-/** Always there: whose screen this is, what he gets, the way to sign up right here, and the code, big. Nothing else. */
-function Top() {
-  const signs = useFrame((s) => s.signs), cut = BIG.indexOf(CREDIT);
-  return (
-    <Place part="top" className="fr-top">
-      <div className="fr-say">
-        <img src={logo} alt="Kleegr" />
-        <p>{BIG.slice(0, cut)}</p><b>{BIG.slice(cut)}</b>
-        <div><button type="button" data-ai data-tour="frame.sign_up" aria-pressed={signs} className="fr-sign" onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? 'Back to Kleegr' : 'Sign up'}</button><small>{SMALL.replace(': ', ':\n')}{'\n'}{valid()}</small></div>
-      </div>
-      <div className="fr-code"><QrArt words={LINK} size={404} color="#121214" /><span>Scan the QR code</span></div>
-    </Place>);
-}
+/** Always there, without a word: whose screen this is, and the code. Under each other in the middle, exactly equally wide. */
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={236} color="#2c1656" /></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {

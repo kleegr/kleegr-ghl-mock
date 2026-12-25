@@ -5,6 +5,7 @@ import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 
 export interface NewInvoice { contactId: ID; items: { name: string; qty?: number; unitPrice: number; productId?: ID; about?: string; photos?: string[] }[]; name?: string; status?: Invoice['status']; dueInDays?: number; jobId?: ID; recurring?: Invoice['recurring']; part?: Invoice['part']; note?: string; link?: ID; order?: Invoice['order']; /** Nothing said: what Commerce Settings puts on every new one. null = none. */ tax?: Invoice['taxed'] | null }
+const low = (x = '') => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x);
 export type SendBy = 'sms' | 'email' | 'whatsapp';
 export interface MoneySlice extends CommerceSlice {
   addInvoice: (input: NewInvoice) => Invoice;
@@ -93,8 +94,8 @@ export function* repeatsDue(get: Get, from: number, to: number): Generator<{ at:
 
 type Named = { firstName: string } | undefined;
 /** What goes along when nobody writes something else. */
-export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `Hi ${c?.firstName || 'there'}, here's your invoice for ${v.name}, ${usd(v.total)}. You can pay right from your phone.` : `Hi ${c?.firstName || 'there'}, a reminder about ${usd(dueOf(v))} for ${v.name}. You can pay right from your phone.`);
-export const estimateWords = (c: Named, e: Estimate) => `Hi ${c?.firstName || 'there'}, here's the price for ${e.name}: ${usd(e.total)}. Look it over and say yes right on your phone.`;
+export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `Hi ${c?.firstName || 'there'}, here's your invoice for ${low(v.name)}, ${usd(v.total)}. You can pay right from your phone.` : `Hi ${c?.firstName || 'there'}, a reminder about ${usd(dueOf(v))} for ${low(v.name)}. You can pay right from your phone.`);
+export const estimateWords = (c: Named, e: Estimate) => `Hi ${c?.firstName || 'there'}, here's the price for ${low(e.name)}: ${usd(e.total)}. Look it over and say yes right on your phone.`;
 export const paperWords = (c: Named, d: Paper) => `Hi ${c?.firstName || 'there'}, here's the paper: ${d.title}. You can read and sign it right on your phone.`;
 
 /** The receipt, word for word as it goes out. Commerce Settings shows it with these. */

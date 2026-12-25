@@ -35,6 +35,8 @@ const TROUBLE = /\b(nobody|no one|never|forgets?|forgot|miss(es|ed)?|late|cancel
 const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
 /** They show a place or go on beside the talk, so there's nothing to report as done. */
 /** He says go. */
+/** "Forty-two thousand five hundred instead of thirty-eight": both are thousands. "Forty instead of thirty-eight" too, when 38,000 is what stands there. */
+const thousands = (a: number | undefined, b: number | undefined, known: string): [number | undefined, number | undefined] => { if (!a || !b) return [a, b]; const k = (n: number) => n * 1000, near = (x: number, y: number) => x / y > 0.2 && x / y < 5; if (a >= 1000 && b < 1000 && near(k(b), a)) return [a, k(b)]; if (b >= 1000 && a < 1000 && near(k(a), b)) return [k(a), b]; if (a < 1000 && b < 1000 && (known.match(/\d[\d,]*\d/g) ?? []).some((x) => { const n = Number(x.replace(/,/g, '')); return n >= 5000 && Math.abs(n - k(b)) <= k(b) * 0.03; })) return [k(a), k(b)]; return [a, b]; };
 const CALLIT = /you call|call your own|what your customers hear/i, TELLS = /\b(tell|told|hear|hears|heard|know|knows|text|texts|send|message|ask|asks|asking)\b/i, WISH = /\b(let me|let's|i want|i'd like|i'll|can i|could i|may i|how does (it|he|she) (sound|talk)|talk (to|with) (it|him|her)|hear (it|him|her|what)|call (it|my|our|the) ?(own )?(business|office|shop|store|number)?|try)\b/i;
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 /** Are these nearly the visitor's own words? */
@@ -61,7 +63,7 @@ export class Talk {
 
   /** The line of whoever picks up, for tests. */ phone: Line | null = null;
   /** Something on top of the page that's over once the next thing happens. */ before?: (command: string) => void;
-  private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private asked = 0; /** he was asked whether he wants to call his own business, and hasn't answered yet */ private offered = -1e9; private lastHe = 0; private lastYou = 0; private sentence = ''; private just = new Map<string, number>(); private lastAsk = -1e9; private opening = false; private seen = '';
+  private subs = new Set<() => void>(); private t: Record<string, ReturnType<typeof setTimeout>> = {}; private run = 0; private lastDone = -1e9; private asked = 0; /** he was asked whether he wants to call his own business, and hasn't answered yet */ private offered = -1e9; /** when the last thing couldn't be done and he was asked about it */ private lastBad = -1e9; private lastHe = 0; private lastYou = 0; private sentence = ''; private just = new Map<string, number>(); private lastAsk = -1e9; private opening = false; private seen = '';
 
   constructor(host: Host, commands: Command[], line: Line, o: Options) {
     this.host = host; this.o = o; this.line = line; this.all = commands; this.work = new Work(host, commands); Biz.open = () => !this.work.busy;
@@ -128,7 +130,7 @@ export class Talk {
     if (never(all.slice(-60))) { this.line.hush(true); this.after('hush', 2500, () => this.line.hush(false)); this.line.rule('You were about to say a name you never say. Go on without it: this is Kleegr.'); return; }
     this.set({ line: tail(clean(all, 900)), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
     if (DID.test(s) && !/\b(not|n't|before|earlier|when|if|once|after)\b/i.test(s) && idle && performance.now() - this.lastDone > 25_000) { this.o.log?.('said without doing', s); this.after('claim', 900, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 25_000) void this.hand('', 'The voice just said something is done, and nothing was done. If he asked for it: do it now. Else NOTHING.', true, true); }); }
-    else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
+    else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500 && performance.now() - this.lastBad > 7000) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
   /** Does he work for the builder, and isn't a customer? */
   private sub(who: string) { const w = who.toLowerCase().split(/\s+/).filter((x) => x.length > 2); return this.host.store().contacts.some((c) => c.tags.includes('sub') && w.some((x) => `${c.firstName} ${c.lastName} ${c.tags.join(' ')}`.toLowerCase().includes(x))); }
@@ -137,7 +139,7 @@ export class Talk {
   private amounts(a: Record<string, unknown>, known: string, /** something new gets its price: only he can name it, what stands on the screen is the price of something else */ fresh = false) {
     const his = this.memory.turns.filter((t) => t.who === 'he').slice(-6).map((t) => t.text.replace(/(\d),(?=\d{3})/g, '$1')), k = fresh ? '' : known.replace(/,/g, '');
     for (const n of Object.keys(a)) {
-      if (!/^(price|amount|total|cost|budget)$/.test(n) || a[n] === '' || a[n] === undefined || /%|half|third|quarter|percent/i.test(String(a[n]))) continue; const inst = his[his.length - 1]?.match(/(\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4}) (?:instead of|rather than|not) (\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4})/i) ?? his[his.length - 1]?.match(/(?:from) (\$?\d[\d.]*k?) (?:up )?to (\$?\d[\d.]*k?)/i), p1 = inst && num(inst[1]), p2 = inst && num(inst[2]); if (fresh && p1 && p2 && p1 !== p2 && [p1, p2, Math.abs(p1 - p2)].includes(num(a[n]) ?? -1)) { a[n] = String(Math.abs(p1 - p2)); continue; }
+      if (!/^(price|amount|total|cost|budget)$/.test(n) || a[n] === '' || a[n] === undefined || /%|half|third|quarter|percent/i.test(String(a[n]))) continue; const inst = his[his.length - 1]?.match(/(\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4}) (?:instead of|rather than|not) (\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4})/i) ?? his[his.length - 1]?.match(/(?:from) (\$?\d[\d.]*k?) (?:up )?to (\$?\d[\d.]*k?)/i), [p1, p2] = thousands(inst ? num(inst[1]) : undefined, inst ? num(inst[2]) : undefined, known); if (fresh && p1 && p2 && p1 !== p2 && [p1, p2, Math.abs(p1 - p2), ...(inst ? [num(inst[1]), num(inst[2]), Math.abs((num(inst[1]) ?? 0) - (num(inst[2]) ?? 0))] : [])].includes(num(a[n]) ?? -1)) { a[n] = String(Math.abs(p1 - p2)); continue; }
       const w = String(a[n]), two = w.match(/([\d$,.]+k?)\s*(?:becomes|->|→|=>|instead|to now)\s*([\d$,.]+k?)/i), x = two ? Math.abs((num(two[2]) ?? 0) - (num(two[1]) ?? 0)) : num(w); if (!x) continue;
       const seen = two ? num(two[2]) ?? 0 : x, there = new RegExp(`(^|\\D)${String(seen).replace('.', '\\.')}(\\D|$)`).test(k) || his.some((t) => t.split(/[,.](?!\d)|;|\band\b|\bfor\b|\bat\b|\bis\b/).some((y) => num(y) === seen)); if (there) a[n] = String(x); else { this.o.log?.('a price nobody said', { [n]: w }); delete a[n]; }
     }
@@ -217,7 +219,7 @@ export class Talk {
         // It didn't work. What stands after it hangs on it, so nothing of that happens, and he hears the truth and a way on.
         const rest = line.splice(0).filter((y) => y.kind === 'DO').map((y) => y.text), say = r.say || "That one can't be done here."; this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.text}. ${say}` }); for (const y of rest) this.memory.turns.push({ who: 'screen', text: `NOT done either: ${y}` });
         if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), yes: async () => { const z = await this.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; }
-        bad.push(say); this.just.delete(key); me.ctl.abort(); break;
+        bad.push(say); this.lastBad = performance.now(); this.just.delete(key); me.ctl.abort(); break;
       }
       if (failed && (failed as AskFail).code !== 'gone' && !me.jobs.length && !spoke) { me.over = true; this.o.log?.('brain failed', (failed as AskFail).code); if (!quiet) this.line.tell("That didn't come through, nothing was changed. Ask him to say it once more.", id); this.settle(); return; }
       if (id && !why && !round && !me.jobs.length && !spoke && !bad.length && !failed && this.says(YES)) { why = `The voice offered or told him something, and he said go. Something has to move on the screen now: do it, or open the place it's about and point at the record. Not NOTHING, not ASK.`; continue; }

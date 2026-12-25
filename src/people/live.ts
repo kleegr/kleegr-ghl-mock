@@ -144,7 +144,13 @@ function arrives(m: Message) {
     later(id, start + 1500, () => { if (!still(m)) return; const pick = hash(id) % 3; L().setSheet(id, { kind: d.do, id: d.id, step: 1, pick }); });
     later(id, start + 2300, () => { if (!still(m)) return; act(id, d, { pick: hash(id) % 3 }); L().setSheet(id, { kind: d.do, id: d.id, step: 2, pick: hash(id) % 3 }); });
     later(id, start + 3700, () => { L().setSheet(id); says(); });
+    if (d.do === 'yes') { const since = Date.now(); later(id, start + 8600, () => signsNext(id, since)); }
   } else later(id, start, says);
+}
+/** He said yes to the price, and a rule sent him the letter or the agreement in that second: he signs that too, unless somebody wrote him since. */
+function signsNext(id: ID, since: number) {
+  const l = talkWith(id).filter((x) => !x.event && x.direction === 'outbound' && +new Date(x.createdAt) >= since), m = l.find((x) => x.auto && x.ref?.kind === 'document' && S().papers.some((d) => d.id === x.ref!.id && d.status === 'waiting'));
+  if (m && !l.some((x) => !x.auto) && !L().sheet[id]) arrives(m);
 }
 /** What somebody answers to the next thing he gets, when it's a number that has to fit: a carrier's price, a supplier's day. */
 export const answersWith = new Map<ID, string>();

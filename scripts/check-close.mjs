@@ -2,6 +2,7 @@
 /** Signing up: what somebody typed about himself survives any tap. It goes when he closes it, when the screen starts over, or when he's gone. */
 import { load, ok, end } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
+import { low } from './lib/frame.mjs';
 
 Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
 const p = await page('/contacts');
@@ -12,9 +13,8 @@ const one = (q) => all(q).at(-1);
 Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
 await p.do(() => dispatchEvent(new Event('resize')));
 const v = () => window.kleegrClose.state();
-const open = () => p.press(one('[data-tour="frame.sign_up"]'));
+const { sign: open, trade } = low(p);
 const write = (x) => p.do(() => v().put(x));
-const trade = (key) => p.press(one(`[data-key="${key}"]`));
 const him = { name: 'Joel Klein', phone: '8455550107', email: 'joel@tappanmail.com' };
 const stands = (what) => ok(what, v().name === him.name && v().phone === him.phone && v().email === him.email, JSON.stringify(v()));
 

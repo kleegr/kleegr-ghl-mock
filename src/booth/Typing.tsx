@@ -18,7 +18,7 @@ interface Now { field: Field | null; kind: Kind; name: string; words: string; at
 const none: Now = { field: null, kind: 'text', name: '', words: '', at: 0 };
 export const useTyping = create<Now>(() => none);
 const set = useTyping.setState, get = useTyping.getState;
-const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, toAi = (e: Field) => !!e.closest('#kl-ai');
+const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, toAi = (e: Field) => !!e.closest('#kl-ai'), /** Enter sends it, and then the keys go down: to the AI, and what he says on a call. */ sends = (e: Field) => !!e.closest('#kl-ai,.kl-says');
 
 /** What the field said about its keys before it became ours. */
 const was = new WeakMap<Field, string | null>();
@@ -32,7 +32,7 @@ function look(): void { const e = get().field; if (!e) return; const words = e.g
 function type(k: string): void {
   const e = get().field; if (!e) return; if (!e.isConnected) { shut(); return; } const ai = toAi(e), t = talk(); press(e, k);
   if (ai) t?.here(); else t?.goesOn('keydown'); // he's writing: the AI waits until he's done
-  if (k === 'enter' && ai) { e.blur(); shut(); return; } look();
+  if (k === 'enter' && sends(e)) { e.blur(); shut(); return; } look();
 }
 
 const active = () => fieldOf(document.activeElement);
@@ -62,6 +62,6 @@ export function Typing() {
     <Place part="low" className="fr-keys">
       {/* data-pop: a list under the field stays open while he writes */}
       <div data-pop className="flex flex-col gap-5"><div className="fr-now"><p>{name || 'Write'}<b data-private>{a}<i className="fr-caret" />{b}</b></p><button type="button" data-tour="keys.done" onMouseDown={(e) => e.preventDefault()} onClick={done} className="inline-flex h-16 items-center justify-center rounded-2xl border-2 border-[#ded3f5] bg-white px-7 text-lg font-semibold text-[#3b2a63]">Done</button></div>
-      <div style={{ zoom: 1.18 }}><Pad tour="keys.pad" kind={kind} words={words} big={big} signs={signs} enter={toAi(field) ? 'Send' : 'Enter'} onKey={(k) => { type(k); setBig(false); }} onDel={() => type('del')} onEnter={() => type('enter')} onBig={() => setBig((x) => !x)} onSigns={() => setSigns((x) => !x)} /></div></div>
+      <div style={{ zoom: 1.18 }}><Pad tour="keys.pad" kind={kind} words={words} big={big} signs={signs} enter={sends(field) ? 'Send' : 'Enter'} onKey={(k) => { type(k); setBig(false); }} onDel={() => type('del')} onEnter={() => type('enter')} onBig={() => setBig((x) => !x)} onSigns={() => setSigns((x) => !x)} /></div></div>
     </Place>);
 }
