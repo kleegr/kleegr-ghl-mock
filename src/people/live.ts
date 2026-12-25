@@ -149,6 +149,7 @@ export const answersWith = new Map<ID, string>();
 const still = (m: Message) => S().messages.some((x) => x.id === m.id);
 
 /** "I need two more people for Monday, seven instead of five", as a text: it stands on his order at once, the office says yes, and he gets an answer. */
+ownThing.about = (id, words) => { const x = aboutHis(id, words); return x?.line && !x.many ? x.line.replace(/ Anything else\?$/, '') : undefined; };
 ownThing.of = (id, m) => {
   if (m.channel === 'call') return undefined; const was = S().messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft && x.id !== m.id).slice(-1)[0], of = was?.direction === 'outbound' ? was.body.match(/^How many ((?:more|fewer) for [\w ]+)\?/)?.[1] : undefined, k = of && onlyNumber(m.body);
   const x = aboutHis(id, k ? `${k} ${of}` : m.body), a = x?.ask; if (!x || (!a?.wish && !x.many && !x.texts)) return undefined;
