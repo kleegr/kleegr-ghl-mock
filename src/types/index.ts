@@ -609,9 +609,11 @@ export interface Product {
   updatedAt?: string;
   /** Has a page of its own where anybody can buy it. false = switched off. Nothing said: a product has one, a service doesn't. */
   link?: boolean;
+  /** How many are there. None = nobody counts them. */
+  stock?: number;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** The number of the receipt that went out for it. */ receipt?: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -870,7 +872,7 @@ export interface OwnList { id: ID; one: string; many: string; icon: string; fiel
 
 /* ── pages and forms ─────────────────────────────────────────────────── */
 export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string; updatedAt?: string }
-export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[]; /** The price stands over the title. */ priceUp?: boolean; /** What the form asks. */ fields?: ListField[]; /** The picture he picked. */ src?: string }
+export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[]; /** The price stands over the title. */ priceUp?: boolean; /** What the form asks. */ fields?: ListField[]; /** The picture he picked. */ src?: string; /** The button's own color, when he said one for the button. */ buttonColor?: string }
 export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string; starred?: boolean; /** The talk that made it. */ talk?: { who: 'you' | 'ai'; text: string }[] }
 
 /* ── the account itself ──────────────────────────────────────────────── */

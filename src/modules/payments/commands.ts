@@ -10,6 +10,7 @@ import { cartSum, checkoutWords, couponState, giftLeft, giftState, offWords, ord
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
 import { thingsOf } from './components/OrdersPage';
 import { linkOf } from './lib/links';
+import { more } from './more.commands';
 import { STARTS } from './lib/papers';
 import { offOf } from './lib/paper';
 import { day, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
@@ -31,13 +32,13 @@ const via = (c: Ctx, id: string) => { const m = c.store().messages.filter((x) =>
 
 const what = (l: { name: string; qty: number }[]) => l.map((x) => (x.qty > 1 ? `${x.qty} x ` : '') + x.name).join(' and ');
 const invoice = (c: Ctx, id: string) => c.store().invoices.find((x) => x.id === id)!;
-const line = (c: Ctx, id: string) => { const v = invoice(c, id), came = cameIn(v); return `${v.number}, ${named(c, v.contactId)}, ${what(v.lineItems)}, ${dollars(v.total)}, ${v.status === 'paid' ? 'paid' : `${v.status === 'draft' ? 'a draft' : isLate(v) ? 'overdue' : 'sent'}${came ? `, ${dollars(came)} came in, ${dollars(dueOf(v))} still open` : ''}, due ${day(v.dueAt)}`}${v.recurring && !v.stoppedAt ? `, ${EVERY[v.recurring].toLowerCase()}` : ''}`; };
+export const line = (c: Ctx, id: string) => { const v = invoice(c, id), came = cameIn(v); return `${v.number}, ${named(c, v.contactId)}, ${what(v.lineItems)}, ${dollars(v.total)}, ${v.status === 'paid' ? 'paid' : `${v.status === 'draft' ? 'a draft' : isLate(v) ? 'overdue' : 'sent'}${came ? `, ${dollars(came)} came in, ${dollars(dueOf(v))} still open` : ''}, due ${day(v.dueAt)}`}${v.recurring && !v.stoppedAt ? `, ${EVERY[v.recurring].toLowerCase()}` : ''}`; };
 const estimate = (c: Ctx, id: string) => c.store().estimates.find((x) => x.id === id)!;
-const offer = (c: Ctx, id: string) => { const e = estimate(c, id); return `${e.number}, ${named(c, e.contactId)}, ${what(e.lineItems)}, ${dollars(e.total)}, ${e.status === 'draft' ? 'a draft' : e.status === 'sent' ? 'sent, no answer yet' : e.status === 'invoiced' ? 'accepted, the invoice is made' : e.status}`; };
-const paperLine = (c: Ctx, id: string) => { const d = c.store().papers.find((x) => x.id === id)!; return `"${d.title}" for ${named(c, d.contactId)}, ${d.signedAt ? `signed ${day(d.signedAt)}` : d.status === 'waiting' ? 'sent, waiting for the signature' : d.status === 'archived' ? 'in the archive' : 'a draft'}`; };
+export const offer = (c: Ctx, id: string) => { const e = estimate(c, id); return `${e.number}, ${named(c, e.contactId)}, ${what(e.lineItems)}, ${dollars(e.total)}, ${e.status === 'draft' ? 'a draft' : e.status === 'sent' ? 'sent, no answer yet' : e.status === 'invoiced' ? 'accepted, the invoice is made' : e.status}`; };
+export const paperLine = (c: Ctx, id: string) => { const d = c.store().papers.find((x) => x.id === id)!; return `"${d.title}" for ${named(c, d.contactId)}, ${d.signedAt ? `signed ${day(d.signedAt)}` : d.status === 'waiting' ? 'sent, waiting for the signature' : d.status === 'archived' ? 'in the archive' : 'a draft'}`; };
 
 /** "spring 280, remote 60" or what + amount. A name from the price list brings its price; sums are made in the store, never by the AI. */
-function items(c: Ctx, a: Args): NewInvoice['items'] {
+export function items(c: Ctx, a: Args): NewInvoice['items'] {
   const products = c.store().products, list = str(a.lines || a.items).split(/;|\n|,(?=\s*\D)/).map((x) => x.trim()).filter(Boolean), out: NewInvoice['items'] = [];
   const known = (name: string) => { const w = name.toLowerCase(); return products.find((x) => x.name.toLowerCase() === w) || (w.length > 3 ? products.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())) : undefined); };
   const add = (words: string, n?: number) => { const q = words.match(/^(\d+)\s*(?:x|times)?\s+(.+)$/i), name = (q ? q[2] : words).trim(), p = known(name), price = n ?? p?.price; if (price === undefined) throw new Problem(`How much is ${name}?`); out.push({ productId: p?.id, name: n === undefined && p ? p.name : Up(name), qty: q ? Number(q[1]) : 1, unitPrice: price }); };
@@ -121,7 +122,7 @@ export const commands: Command[] = [
 
   { name: 'estimate.make', does: 'makes an estimate, a price before the work starts', needs: { who: 'name', 'what?': 'what for', 'amount?': "when it's one thing", 'lines?': 'several things: "cabinets 30000, counter 8000"' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), p = c.make(str(a.who)), e = c.store().addEstimate({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: offer(c, e.id), point: 'payments.sheet' }; } },
-  { name: 'paper.look', does: 'changes how every invoice or estimate looks: the color of the line and of the pay button, the words on the button, what a column or the title is called, what doesn\'t stand on it', needs: { 'which?': 'estimate; none means invoice', 'line?': 'a color for the line', 'pay?': 'a color for the pay button', 'button?': 'words on the button', 'call?': 'new names: "quantity: hours; item: work"', 'hide?': 'price, quantity, tax, subtotal, logo, phone, address, email, website, due date', 'show?': 'one of those again', 'add?': 'a line under the business: "License 04512"', 'usual?': 'yes, everything as it was' }, screen: '/payments',
+  { name: 'paper.look', does: 'how every invoice or estimate looks: colors, words on the button, column names, what stands on it', needs: { 'which?': 'estimate; none means invoice', 'line?': 'a color for the line', 'pay?': 'a color for the pay button', 'button?': 'words on the button', 'call?': 'new names: "quantity: hours; item: work"', 'hide?': 'price, quantity, tax, subtotal, logo, phone, address, email, website, due date', 'show?': 'one of those again', 'add?': 'a line under the business: "License 04512"', 'usual?': 'yes, everything as it was' }, screen: '/payments',
     async run(a, c) {
       const s = c.store(), kind = /estimate|quote|price/i.test(str(a.which)) ? 'estimate' as const : 'invoice' as const, was = s.account.billing?.papers?.[kind], look = yes(a.usual) ? {} : { ...was }, did: string[] = [];
       const paint = (v: unknown, k: 'line' | 'pay', words: string) => { if (!str(v)) return; const x = colorOf(str(v)); if (!x) throw new Problem(`Which color is ${str(v)}?`); look[k] = x; did.push(`${words} ${str(v).toLowerCase()}`); };
@@ -134,7 +135,7 @@ export const commands: Command[] = [
       s.setAccount({ billing: { ...s.account.billing, papers: { ...s.account.billing?.papers, [kind]: Object.keys(look).length ? look : undefined } } });
       const l = kind === 'invoice' ? s.invoices : s.estimates, x = l.find((y) => y.id === s.focus?.id) ?? l.find((y) => y.status === 'sent') ?? l[0]; if (x) await focus(c, kind, x.id, at(x.id)); return { did: `On every ${kind} from now on: ${did.join(', ')}`, point: 'payments.sheet' };
     } },
-  { name: 'invoice.extras', does: 'puts something more on an invoice or an estimate: a few words under a line, a late fee, a tip the customer may add, or that the invoice goes out by itself after a yes', needs: { who: 'name', 'which?': 'estimate; none means invoice', 'words?': 'what stands under the line', 'line?': 'which line, a word out of it', 'late?': '"5% after 7 days", "$25", or no', 'tip?': 'yes or no', 'bill?': 'for an estimate: yes, the invoice goes out by itself when the customer says yes' }, screen: '/payments',
+  { name: 'invoice.extras', does: 'more on an invoice or estimate: words under a line, late fee, tip, or billed by itself after a yes', needs: { who: 'name', 'which?': 'estimate; none means invoice', 'words?': 'what stands under the line', 'line?': 'which line, a word out of it', 'late?': '"5% after 7 days", "$25", or no', 'tip?': 'yes or no', 'bill?': 'for an estimate: yes, the invoice goes out by itself when the customer says yes' }, screen: '/payments',
     async run(a, c) {
       const s = c.store(), price = /estimate|quote/i.test(str(a.which)) || !!a.bill, x = price ? theirOffer(c, { ...a, which: '' }, (e) => e.status === 'draft' || e.status === 'sent') : theirs(c, { ...a, which: '' }), did: string[] = [];
       if (a.words) { const w = str(a.line).toLowerCase(), i = Math.max(0, x.lineItems.findIndex((l) => l.name.toLowerCase().includes(w))), items = x.lineItems.map((l, k) => (k === i ? { ...l, about: Up(str(a.words)) } : l)); if (price) s.updateEstimate(x.id, { items }); else s.updateInvoice(x.id, { items }); did.push(`under ${x.lineItems[i].name}: "${Up(str(a.words))}"`); }
@@ -147,7 +148,7 @@ export const commands: Command[] = [
     } },
   { name: 'estimate.send', does: 'sends the estimate, the customer says yes or no on the phone', needs: { who: 'name', 'words?': 'the text that goes with it', 'how?': 'text, email or whatsapp' }, screen: '/payments',
     async run(a, c) { const e = theirOffer(c, a, (x) => x.status === 'draft' || x.status === 'sent'); mayGet(c, e.contactId); c.store().sendEstimate(e.id, { channel: by(a.how), words: a.words ? `${str(a.words)} ${e.number}, ${dollars(e.total)}. Tap here to look it over.` : undefined }); await focus(c, 'estimate', e.id, at(e.id)); return { did: `${offer(c, e.id)}, went out ${via(c, e.id)}`, point: 'payments.happened' }; } },
-  { name: 'estimate.change', does: 'changes a price that is out already, because the customer asked: takes a line out ("without the bathroom"), or another amount. The card on the board gets the new amount too', needs: { who: 'name', 'without?': 'a word out of the line that goes', 'amount?': 'the new price' }, screen: '/payments',
+  { name: 'estimate.change', does: 'changes a price that is out already: takes a line out, or another amount; the board follows', needs: { who: 'name', 'without?': 'a word out of the line that goes', 'amount?': 'the new price' }, screen: '/payments',
     async run(a, c) {
       const e = theirOffer(c, a, (x) => x.status === 'draft' || x.status === 'sent'), was = e.total, w = str(a.without).toLowerCase().replace(/^(the|a|an) /, ''), out = w ? e.lineItems.filter((l) => l.name.toLowerCase().includes(w) || w.split(/[^a-z]+/).some((x) => x.length > 3 && l.name.toLowerCase().includes(x))) : [], to = num(a.amount);
       if (w && !out.length && to === undefined) throw new Problem(`I don't see that on it. There's ${what(e.lineItems)}. How much does it make?`); if (!w && to === undefined) throw new Problem('What should change on it?'); if (out.length === e.lineItems.length) throw new Problem('Then nothing is left on it. How much is it now?');
@@ -165,7 +166,7 @@ export const commands: Command[] = [
       const s = c.store(), w = str(a.what), low = w.toLowerCase(), n = num(a.amount), known = low ? s.products.find((x) => x.name.toLowerCase() === low) || s.products.find((x) => x.name.toLowerCase().includes(low) || low.includes(x.name.toLowerCase())) : undefined, start = STARTS.find((x) => x.id === (/extra|change|on top|more/i.test(str(a.kind)) ? 'extra' : /approv|proof|spell|look/i.test(str(a.kind)) ? 'approval' : 'agreement'))!;
       const about = known ?? (w ? { id: '', name: w, price: n ?? 0, type: 'one_time' as const } : undefined), p = c.make(str(a.who)), d = s.addPaper({ contactId: p.id, title: /^(lease|policy)\b/i.test(w) ? w : start.title(about), body: str(a.words) || start.body(s.account, about, n), value: start.service ? n ?? known?.price : undefined }); await focus(c, 'document', d.id, at(d.id)); return { did: `${paperLine(c, d.id)}: ${d.body.replace(/\s+/g, ' ').slice(0, 160)}`, point: 'payments.paperSheet' };
     } },
-  { name: 'paper.sign', does: 'sends the paper if it didn\'t go out yet and opens it the way the customer sees it, so he can sign it himself with his finger', needs: { who: 'name', 'what?': 'words out of its title', 'signed?': 'yes, only when he says the customer signed already' }, screen: '/documents',
+  { name: 'paper.sign', does: 'opens the paper the way the customer sees it, so he can sign it with his finger', needs: { who: 'name', 'what?': 'words out of its title', 'signed?': 'yes, only when he says the customer signed already' }, screen: '/documents',
     async run(a, c) {
       const d = theirPaper(c, a, (x) => !x.signedAt && x.status !== 'archived'); if (yes(a.signed)) { c.store().signPaper(d.id); await focus(c, 'document', d.id, at(d.id)); return { did: paperLine(c, d.id), point: 'payments.signature' }; }
       if (d.status === 'draft') { mayGet(c, d.contactId); c.store().sendPaper(d.id); } await focus(c, 'phone', d.id, at(d.id)); return { did: `${paperLine(c, d.id)}. It stands there the way the customer sees it, with a place to sign with the finger`, point: 'payments.signPad' };
@@ -219,4 +220,5 @@ export const commands: Command[] = [
       for (const x of l) { const who = person(c, x.contactId)!; c.store().remindCheckout(x.id, { channel: by(a.how), coupon: code?.id, words: a.words ? `${str(a.words)} ${checkoutWords(who.firstName || who.lastName, x, s.account.website, code).replace(/^Hi [^,]*, y/, 'Y')}` : undefined }); }
       await focus(c, 'checkout', l[0].id, at(l[0].id)); return { did: `reminder to ${l.length}: ${l.slice(0, 5).map((x) => cart(c, x)).join('; ')}${code ? `, with ${code.code}, ${offWords(code)} off` : ''}`, point: at(l[0].id) };
     } },
+  ...more,
 ];

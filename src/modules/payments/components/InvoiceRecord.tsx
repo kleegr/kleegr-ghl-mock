@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banknote, Bell, CirclePlus, Copy, Eye, Gift, Pencil, Send, Smartphone, TicketPercent, Trash2, X } from 'lucide-react';
+import { Banknote, Bell, CirclePlus, Copy, Eye, Gift, Pencil, Send, Smartphone, TicketPercent, Trash2, X, Undo2 } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { couponState, giftLeft, giftState, offWords, withoutCoupon } from '@/store/commerce';
@@ -43,7 +43,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
           <Box title="Payment" right={<Pill state={invoiceState(v)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink" data-tour="payments.due"><Cents words={cash(open ? due : v.total)} /></p>
             <p data-paid={open ? undefined : ''} className={cx('mt-1 text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{open ? `${isLate(v) ? 'Was due' : 'Due'} ${day(v.dueAt)}` : `Paid ${day(v.paidAt ?? v.issuedAt)}`}{open && isLate(v) && <span data-ago>, {since(v.dueAt)}</span>}</p>
-            {pays.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line">{pays.map((p) => <li key={p.id} className="flex justify-between gap-3 py-2.5 text-sm"><span className="text-ink-muted">{HOW[p.how]}, {day(p.at)}{p.receipt && <span className="block text-xs text-ink-gray">{p.receipt}</span>}</span><span className="font-medium text-ink">{cash(p.amount)}</span></li>)}</ul>}
+            {pays.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line">{pays.map((p) => <li key={p.id} className="flex justify-between gap-3 py-2.5 text-sm"><span className="text-ink-muted">{HOW[p.how]}, {day(p.at)}{p.receipt && <span className="block text-xs text-ink-gray">{p.receipt}</span>}{p.back && <span className="block text-xs text-ink-gray">{cash(p.back.amount)} went back, {day(p.back.at)}</span>}</span><span className="font-medium text-ink">{cash(p.amount)}</span></li>)}</ul>}
             {v.recurring && <p className="mt-3 border-t border-line pt-3 text-sm text-ink-muted">{v.stoppedAt ? `${EVERY[v.recurring]}, stopped ${day(v.stoppedAt)}` : `${EVERY[v.recurring]}. The next one goes out ${day(nextBill(v))}.`}</p>}
           </Box>
           {parts.length > 1 && (
@@ -56,7 +56,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
           <Own on="invoices" id={id} />
           <Happened list={[
             { at: v.issuedAt, words: v.link ? 'Bought over a payment link' : 'Made', icon: CirclePlus }, { at: v.sentAt, words: `Sent${sentBy(v.sentAt)}`, icon: Send }, { at: v.seenAt, words: 'Customer opened it', icon: Eye },
-            ...(v.reminders ?? []).map((at) => ({ at, words: `Reminder sent${sentBy(at)}`, icon: Bell })), ...pays.map((p) => ({ at: p.at, words: `${cash(p.amount)} paid by ${HOW[p.how].toLowerCase()}`, icon: Banknote, good: true })), { at: v.stoppedAt, words: 'Stopped repeating', icon: CirclePlus },
+            ...(v.reminders ?? []).map((at) => ({ at, words: `Reminder sent${sentBy(at)}`, icon: Bell })), ...pays.flatMap((p) => (p.back ? [{ at: p.back.at, words: `${cash(p.back.amount)} went back to the customer`, icon: Undo2 }] : [])), ...pays.map((p) => ({ at: p.at, words: `${cash(p.amount)} paid by ${HOW[p.how].toLowerCase()}`, icon: Banknote, good: true })), { at: v.stoppedAt, words: 'Stopped repeating', icon: CirclePlus },
           ]} />
           <CustomerBox id={v.contactId} />
         </>}

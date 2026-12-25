@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FileText, UserRound } from 'lucide-react';
+import { FileText, Undo2, UserRound } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import { paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -33,9 +33,9 @@ export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) 
                 <td className={cx(CELL, 'hidden whitespace-nowrap font-medium text-ink md:table-cell')}>{HOW[p.how]}{p.how === 'card' && <span className="block text-xs text-ink-gray">{processorOf(account)}</span>}</td>
                 <td className={cx(CELL, 'hidden max-w-[240px] sm:table-cell')}><span className="block truncate text-ink">{p.name}</span><span className="block text-xs text-ink-gray">{p.link ? 'Payment link' : 'Invoice'}, {p.number}</span></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted sm:table-cell')}>{day(p.at)}</td>
-                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(p.amount)}</td>
-                <td className={CELL}><Pill state={{ text: 'Succeeded', tone: 'green' }} /></td>
-                <td className="pr-2 align-middle"><Dots label={`More for the payment of ${p.who}`} up={i > 5 && i > pages.shown.length - 3} items={[{ label: 'Open the invoice', icon: FileText, onPress: () => onOpen(p.invoice) }, { label: 'Open the customer', icon: UserRound, onPress: () => go('/contacts', ['contact', p.contact]) }]} /></td>
+                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(p.amount)}{p.back && <span className="block text-xs font-normal text-ink-gray">{cash(p.back.amount)} went back</span>}</td>
+                <td className={CELL}><Pill state={!p.back ? { text: 'Succeeded', tone: 'green' } : p.back.amount >= p.amount ? { text: 'Refunded', tone: 'gray' } : { text: 'Partially refunded', tone: 'orange' }} /></td>
+                <td className="pr-2 align-middle"><Dots label={`More for the payment of ${p.who}`} up={i > 5 && i > pages.shown.length - 3} items={[...(!p.back || p.back.amount < p.amount ? [{ label: 'Refund', icon: Undo2, onPress: () => { useStore.getState().refundInvoice(p.invoice, { amount: p.amount - (p.back?.amount ?? 0) }); } }] : []), { label: 'Open the invoice', icon: FileText, onPress: () => onOpen(p.invoice) }, { label: 'Open the customer', icon: UserRound, onPress: () => go('/contacts', ['contact', p.contact]) }]} /></td>
               </tr>
             ))}
           </tbody>

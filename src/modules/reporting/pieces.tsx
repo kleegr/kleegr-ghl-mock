@@ -6,6 +6,7 @@ import { cx, fullName } from '@/utils';
 import { usd } from '../office/kit';
 import { Picks, Sheet } from '../office/Big';
 import { numbers } from './numbers';
+import { why } from './why';
 
 type Kind = 'money' | 'people' | 'from' | 'team';
 const KIND = [['money', 'Money'], ['people', 'New'], ['from', 'Where'], ['team', 'Team']] as const, SAID = { money: 'came in', people: 'new customers', from: 'customers', team: 'done by us' };
@@ -26,7 +27,16 @@ function Report({ about, time }: { about: string; time: string }) {
       <div className="mt-5"><Picks of={KIND} now={kind} put={(k) => { setKind(k); setOn(null); }} /></div></Sheet>
   );
 }
+/** Two times beside each other, big, and under them why. A press on a reason shows what's behind it. */
+function Why({ when }: { when: string }) {
+  const s = useStore(), color = s.account.color, w = useMemo(() => why(useStore.getState(), when), [when, s.invoices, s.contacts]), top = Math.max(1, w.a.money, w.b.money), [on, setOn] = useState<'a' | 'b' | null>(null), side = on ? w[on] : undefined, Cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1); // eslint-disable-line react-hooks/exhaustive-deps
+  const who = (id: string) => { const c = s.contacts.find((x) => x.id === id); return c ? fullName(c).trim() : 'Somebody'; };
+  return <Sheet><p className="flex items-baseline justify-between gap-3"><b className="text-[44px] font-semibold leading-[52px] tracking-tight tabular-nums">{usd(Math.round((side ?? w.a).money))}</b>{!side && w.b.money > 0 && w.diff !== 0 && <span className={cx('text-xl font-semibold tabular-nums', w.diff < 0 ? 'text-bad' : 'text-good')}>{usd(Math.abs(Math.round(w.diff)))} {w.diff < 0 ? 'less' : 'more'}</span>}</p>
+    <div className="mt-3 space-y-2.5">{(['b', 'a'] as const).map((k) => <button key={k} type="button" aria-pressed={on === k} onClick={() => setOn(on === k ? null : k)} className="block w-full text-left"><span className="flex justify-between text-base leading-6 text-ink-muted"><span>{Cap(w[k].name)}</span><span className="tabular-nums">{usd(Math.round(w[k].money))}</span></span><span className="block h-9 overflow-hidden rounded-lg bg-surface-sunken"><span className={cx('cv-bar block h-full rounded-lg transition-[width] duration-700', on && on !== k && 'opacity-40')} style={{ width: `${Math.max(2, (w[k].money / top) * 100)}%`, background: k === 'a' ? color : '#98a2b3' }} /></span></button>)}</div>
+    <div key={on ?? ''} className="animate-in mt-4">{side ? [...side.bills].sort((x, y) => y.total - x.total).slice(0, 4).map((v) => <p key={v.id} className="flex min-h-[46px] items-center justify-between gap-3 border-b border-line text-lg last:border-0"><span className="truncate">{who(v.contactId)}</span><b className="font-semibold tabular-nums">{usd(Math.round(v.total))}</b></p>) : w.reasons.slice(0, 3).map((x) => <p key={x} className="border-b border-line py-2.5 text-lg leading-6 last:border-0">{Cap(x)}</p>)}</div></Sheet>;
+}
 export const pieces: Piece[] = [
+  { name: 'report.why', label: 'More or less', shows: 'how much came in beside the time before it, and why it is more or less', needs: { 'when?': 'last month, this month, this week' }, at: '/reporting', wide: 385, draw: (a) => <Why key={String(a.when ?? '')} when={String(a.when ?? '')} />, try: 'press one of the two bars, and the bills behind it come out', for: ['report.why'], next: ['report', 'invoice.owing'] },
   { name: 'report', label: 'Reports', shows: 'one number of his business, big: money, new customers, where they come from, the team', needs: { 'about?': 'money, new customers, where they come from, or the team', 'time?': 'week, month, quarter, year' }, at: '/reporting', wide: 380, draw: (a) => <Report key={`${a.about ?? ''}/${a.time ?? ''}`} about={String(a.about ?? '')} time={String(a.time ?? '')} />,
     try: 'press a bar, the names behind it come out, or Money, New, Where, Team', for: ['report.*', 'numbers.*'], next: ['invoice.pay', 'site.way', 'ad'] },
 ];
