@@ -77,6 +77,7 @@ function tick() {
   const idle = (now() - since) / 1000;
   if (m === 'empty' && idle > EMPTY) void story();
   else if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
+  else if (m === 'his' && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
   else if (m === 'his' && idle > (useVisit.getState().busy ? 2 * ASK : ASK)) { /* while something comes by itself he only looks */ since = now(); set({ mode: 'asks', left: GONE }); }
   else if (m === 'asks') { const left = Math.ceil(GONE - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }
 }
