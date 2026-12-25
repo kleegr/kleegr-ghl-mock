@@ -2,7 +2,7 @@
 import { app } from './lib/app.mjs';
 const m = await app({ begins: '@/frame/begin', hangs: '@/visit/early', lost: '@/visit/early' }); let right = 0, wrong = 0; const ok = (n, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', n, String(why).slice(0, 200)); } }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let clicks = 0, state = 'rest', orb = null; const q = document.querySelector?.bind(document); document.querySelector = (s) => (/\.orb/.test(s) ? orb : q?.(s) ?? null); delete globalThis.klTalk; window.klTalk = undefined;
-const comes = () => { orb = { click: () => { clicks++; state = 'listening'; } }; window.klTalk = { get: () => ({ state, call: '' }) }; };
+const comes = () => { orb = {}; window.klTalk = { get: () => ({ state, call: '' }), start: () => { clicks++; state = 'listening'; }, cut: () => {} }; };
 m.begins(); m.begins(); await wait(200); ok('nothing there yet: nothing is pressed', clicks === 0, clicks); comes(); await wait(200); ok('it comes: the talk begins by itself, once', clicks === 1, clicks); await wait(200); ok('and only once', clicks === 1, clicks);
 state = 'rest'; m.begins(); ok('there already: at once', clicks === 2, clicks); orb = null; window.klTalk = undefined; m.begins(); comes(); state = 'listening'; await wait(200); ok('he pressed the ball himself meanwhile: not a second time', clicks === 2, clicks);
 for (const w of ['I am doing', 'I do', "I'm working", 'we are running', "I'm a"]) ok(`"${w}" isn't over yet`, m.hangs(w)); for (const w of ['I am doing plumbing', "I'm an electrician", 'plumbing']) ok(`"${w}" is`, !m.hangs(w));

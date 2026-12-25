@@ -25,10 +25,11 @@ export function Day({ room }: { room: Room }) {
     for (const [r, v] of [[dawn, l.dawn], [dusk, l.dusk], [night, l.night]] as const) if (r.current) r.current.style.opacity = v.toFixed(3); if (home.current) home.current.style.opacity = Math.max(l.night, l.dusk * 0.9).toFixed(2);
     const [c, h] = clock(Math.round(t / 5) * 5); if (big.current && big.current.textContent !== c) big.current.textContent = c; if (half.current && half.current.textContent !== h) half.current.textContent = h;
     if (glow.current) { glow.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; glow.current.style.opacity = (1 - l.night * 0.45).toFixed(2); }
-    if (hint.current) { hint.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; hint.current.toggleAttribute('data-left', t > 900); }
-  }, [s, room.top]);
+    if (hint.current) { hint.current.style.transform = `translate(${x.toFixed(1)}px,${(y - (room.phone ? 0 : Math.max(0, Math.min(170, (y - 400) * 0.72)))).toFixed(1)}px)`; /* low at the edges it stands over the clock, not on it */ hint.current.classList.toggle('dy-left', t > 900); }
+  }, [s, room.top, room.phone]);
   useEffect(() => { day.begins(); return () => day.ends(); }, []);
   useEffect(() => { day.fits(); setPop(false); }, [kit, visitor]);
+  useEffect(() => { day.waits(signs); }, [signs]);
   // the sun goes there
   useLayoutEffect(() => { if (held || signs) return; if (!ms) { draw(to); return; } const from = at.current, t0 = performance.now(); let f = 0; const step = (n: number) => { const p = Math.min(1, (n - t0) / ms); draw(from + (to - from) * ease(p)); if (p < 1) f = requestAnimationFrame(step); }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [to, ms, held, signs, draw]);
   useLayoutEffect(() => { if (signs) return; let i: ReturnType<typeof setInterval> | undefined; if (!ball()) i = setInterval(() => { if (ball()) { clearInterval(i); draw(at.current); } }, 120); draw(at.current); return () => { clearInterval(i); const b = ball(); if (b) b.style.transition = b.style.transform = b.style.opacity = ''; }; }, [signs, draw]);
@@ -52,7 +53,7 @@ export function Day({ room }: { room: Room }) {
       <svg className="dy-home" style={{ top: s.hill + (room.phone ? 52 : -34), right: 84 }} viewBox="0 0 120 110" aria-hidden><path d="M60 8 112 50V104H8V50Z" fill="#fff" /><path d="M2 54 60 6 118 54" fill="none" stroke="#cbb9f6" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /><rect x="34" y="56" width="22" height="22" rx="4" fill="#e6dcfb" /><rect x="68" y="56" width="22" height="48" rx="4" fill="#e6dcfb" /><g ref={home} style={{ opacity: 0 }}><rect x="34" y="56" width="22" height="22" rx="4" fill="#ffc94d" /><circle cx="45" cy="67" r="26" fill="#ffd873" fillOpacity=".35" /></g></svg>
       <div className="dy-air" ref={air} />
       <div className="dy-words" style={{ top: s.words.y, height: s.words.h }}>
-        {say && <p key={say} style={{ fontSize: s.words.say }}>{small(say)}</p>}{did && <h2 key={did} style={{ fontSize: did.length > 34 ? s.words.did * 0.84 : s.words.did }}>{small(did)}</h2>}
+        {say && <p key={say} style={{ fontSize: s.words.say }}>{small(say)}</p>}{did && <h2 key={did} style={{ fontSize: did.length > 25 ? s.words.did * 0.86 : s.words.did }}>{small(did)}</h2>}
       </div>
       <div className="dy-clock fr-first" style={{ top: s.clock.y, fontSize: s.clock.font }} aria-live="off"><b ref={big} /><small ref={half} /></div>
       <div className="dy-hint" ref={hint} data-off={his || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>

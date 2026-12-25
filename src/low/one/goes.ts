@@ -29,14 +29,15 @@ function next(ms: number) { clearTimeout(timer); if (!alive) return; timer = set
 /** The sun goes to that hour, and it happens. */
 async function hour(i: number, ms = GLIDE): Promise<void> {
   if (seen.has(i)) { hours = hoursOf(); seen.clear(); } const h = hours[i]; if (!h) return; seen.add(i); const my = ++turn; on = i; stop.abort(); stop = new AbortController(); clearTimeout(timer); set({ to: h.at, ms, say: h.say, did: '' });
+  if (!i && !get().his) { await Promise.all([sleep(3200), canvas.system('/').catch(() => false)]); if (my !== turn) return; } // every day begins on his Dashboard (Chaim, Dec 25, 1:42 PM: "I want to see the regular clear dashboard")
   await Promise.all([sleep(Math.min(ms, 1500)), canvas.system(h.path).catch(() => false)]); if (my !== turn) return; await sleep(h.say ? 500 : 0); if (my !== turn) return;
   if (h.soon) void sleep(h.soon).then(() => { if (my === turn && !get().did) set({ did: h.did }); }); const r = await h.run(does(stop.signal)).catch(() => ''); if (my !== turn) return; if (r !== '') { if (get().did !== (r || h.did)) set({ did: r || h.did }); if (voice()) leads()?.tell(`${h.say} ${r || h.did}`.trim(), null); }
   next(get().his ? HIS : REST);
 }
 /** Behind the hill, and up again. */
 async function midnight(): Promise<void> {
-  const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return;
-  if (useAlone.getState().mode === 'empty') { const k = String(S().plan.kit ?? ''); day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); return; } hours = hoursOf(); seen.clear(); set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my === turn) void hour(0);
+  const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return; if (!free() || voice()) { next(1500); return; }
+  if (useAlone.getState().mode === 'empty' && !get().his) { const k = String(S().plan.kit ?? ''); day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); return; } hours = hoursOf(); seen.clear(); set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my === turn) void hour(0);
 }
 const NAMED: [RegExp, number][] = [[/night|sleep|late/i, 1390], [/evening|home|supper/i, 1110], [/afternoon/i, 900], [/lunch|noon/i, 780], [/morning|early/i, 420]];
 export const day = {
@@ -45,6 +46,8 @@ export const day = {
   ends() { alive = false; turn++; stop.abort(); clearTimeout(timer); },
   /** Another business stands above, or another visitor stands in front of it: his day begins in the morning. */
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; whose = w; hours = hoursOf(); seen.clear(); on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false }); clearTimeout(timer); timer = setTimeout(() => void hour(0, 1600), 350); },
+  /** He signs up: the day stands still under it, and goes on when he's back. */
+  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) next(HIS / 2); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
   holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true }); },

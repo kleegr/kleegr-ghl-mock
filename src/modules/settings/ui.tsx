@@ -5,10 +5,10 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { Popover } from '@/modules/dashboard/Popover';
 
-export function Head({ title, line, big, children }: { title: string; line?: string; /** Business Profile's own, larger and lighter. */ big?: boolean; children?: ReactNode }) {
+export function Head({ title, line, big, tall, children }: { title: string; line?: string; /** Business Profile's own, larger and lighter. */ big?: boolean; /** Large and strong. */ tall?: boolean; children?: ReactNode }) {
   return (
     <header className={cx('flex flex-wrap items-start justify-between gap-3', big && 'pb-5 pt-7')}>
-      <div className="min-w-0"><h1 className={big ? 'text-[28px] font-medium leading-9 text-black' : 'text-2xl font-semibold text-ink'}>{title}</h1>{line && <p className={cx('text-ink-muted', big ? 'text-base' : 'mt-1 text-sm')}>{line}</p>}</div>
+      <div className="min-w-0"><h1 className={big ? 'text-[30px] font-medium leading-[38px] text-black' : tall ? 'text-[30px] font-semibold leading-[38px] text-ink' : 'text-2xl font-semibold leading-8 text-ink'}>{title}</h1>{line && <p className={cx('text-ink-muted', big ? 'text-base' : 'mt-2 text-sm')}>{line}</p>}</div>
       {children && <div className="flex flex-wrap items-center gap-2.5">{children}</div>}
     </header>
   );
