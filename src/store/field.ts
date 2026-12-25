@@ -1,17 +1,25 @@
 import type { FieldRequest, ID, Invoice, Job, JobLine, ServiceArea, TimeEntry, Visit, VisitStatus } from '@/types';
 import { dayKey, MIN, nextOpen } from '@/data/hours';
+import { MOST_PHOTOS, nextShot, SITE_LIST, siteJob } from '@/data/more/field';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
-import { areaOf, bestRoute, coverFor, jobMinutes, jobTotal, live, money, over, servicesOf, type Plan } from './fieldMath';
+import { areaOf, bestRoute, coverFor, jobMinutes, jobTotal, live, money, over, servicesOf, townsOf, zipAreaOf, type Plan } from './fieldMath';
 import { fillNote, labelsOf, onJob, PLAIN_RULES, rulesOf, STATUSES, usualLabel, VISIT_WORDS, type Checklist, type FieldRules, type Label, type OfficeNote } from './fieldRules';
 
 export { VISIT_WORDS };
 
-type Line = { productId?: ID; name: string; qty?: number; rate?: number; kind?: JobLine['kind'] };
+type Line = { productId?: ID; name: string; qty?: number; rate?: number; minutes?: number; kind?: JobLine['kind'] };
 export interface FieldSlice {
-  addRequest: (x: { contactId: ID; title: string; about?: string; serviceIds?: ID[]; from?: string }) => FieldRequest;
+  addRequest: (x: { contactId: ID; title: string; about?: string; serviceIds?: ID[]; goodIds?: ID[]; photos?: string[]; notes?: FieldRequest['notes']; from?: string }) => FieldRequest;
   updateRequest: (id: ID, patch: Partial<FieldRequest>) => void;
   removeRequest: (id: ID) => void;
   jobFromRequest: (id: ID) => Job | undefined;
+  /** The same once more, new and without a visit or a job. */
+  copyRequest: (id: ID) => FieldRequest | undefined;
+  /** One more picture on it: his own, or the next made-up one. False when ten stand there. */
+  addPhoto: (id: ID, photo?: string) => boolean;
+  addRequestNote: (id: ID, body: string) => void;
+  /** Somebody comes and looks before there's a price. Once more = the visit that's there moves. */
+  bookSite: (x: { requestId: ID; start: number; minutes?: number; userIds: ID[]; tell?: boolean }) => Visit | undefined;
 
   addJob: (x: { contactId: ID; title?: string; lines?: Line[]; requestId?: ID; estimateId?: ID }) => Job;
   updateJob: (id: ID, patch: Partial<Job>) => void;
@@ -54,7 +62,10 @@ export interface FieldSlice {
   /** Goes out to customers from now on, or not any more. Counts for every area. */
   putOnSchedule: (userId: ID, on: boolean) => void;
 
-  addArea: (x: Omit<ServiceArea, 'id'>) => void;
+  /** He goes to these ZIP codes and nowhere else. None = he goes everywhere again. */
+  onlyZips: (userId: ID, zips: string[]) => void;
+
+  addArea: (x: Omit<ServiceArea, 'id'>) => ServiceArea;
   updateArea: (id: ID, patch: Partial<ServiceArea>) => void;
   removeArea: (id: ID) => void;
 
@@ -71,7 +82,7 @@ export interface FieldSlice {
 
 export const fieldSlice = (set: Set, get: Get): FieldSlice => {
   const next = (list: { number: string }[]) => String(Math.max(0, ...list.map((x) => Number(x.number.replace(/\D/g, '')) || 0)) + 1).padStart(6, '0');
-  const line = (l: Line): JobLine => { const p = get().products.find((x) => (l.productId ? x.id === l.productId : x.name.toLowerCase() === l.name.toLowerCase())); return { id: newId('jl'), productId: p?.id, name: l.name || p?.name || 'Work', kind: l.kind ?? p?.kind ?? 'service', qty: l.qty ?? 1, rate: l.rate ?? p?.price ?? 0 }; };
+  const line = (l: Line): JobLine => { const p = get().products.find((x) => (l.productId ? x.id === l.productId : x.name.toLowerCase() === l.name.toLowerCase())); return { id: newId('jl'), productId: p?.id, name: l.name || p?.name || 'Work', kind: l.kind ?? p?.kind ?? 'service', qty: l.qty ?? 1, rate: l.rate ?? p?.price ?? 0, ...(l.minutes ? { minutes: l.minutes } : {}) }; };
   const jobOf = (v?: Visit) => get().jobs.find((j) => j.id === v?.jobId);
   const clockOf = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   /** "Tuesday at 2:00 PM", or with an arrival window "Tuesday between 2:00 PM and 2:30 PM". */
@@ -93,8 +104,17 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
   return {
     addRequest: (x) => { const r: FieldRequest = { id: newId('req'), number: `REQ-${next(get().requests)}`, about: '', serviceIds: [], status: 'new', createdAt: nowIso(), ...x }; set((s) => ({ requests: [r, ...s.requests] })); if (rulesOf(get()).office.request) get().tell({ type: 'job', title: 'New request', body: x.title, link: '/field-services/requests' }); get().emit('request.created', { contactId: x.contactId, ref: { kind: 'request', id: r.id } }); return r; },
     updateRequest: (id, patch) => set((s) => ({ requests: replace(s.requests, id, patch) })),
-    removeRequest: (id) => set((s) => ({ requests: s.requests.filter((r) => r.id !== id) })),
-    jobFromRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const j = get().addJob({ contactId: r.contactId, title: r.title, lines: r.serviceIds.map((p) => ({ productId: p, name: '' })), requestId: id }); set((s) => ({ requests: replace(s.requests, id, { status: 'converted', jobId: j.id }) })); return j; },
+    removeRequest: (id) => set((s) => { const looks = s.jobs.filter((j) => j.siteOf === id).map((j) => j.id); return { requests: s.requests.filter((r) => r.id !== id), ...(looks.length ? { jobs: s.jobs.filter((j) => !looks.includes(j.id)), visits: s.visits.filter((v) => !looks.includes(v.jobId)) } : {}) }; }),
+    jobFromRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const j = get().addJob({ contactId: r.contactId, title: r.title, lines: [...r.serviceIds, ...(r.goodIds ?? [])].map((p) => ({ productId: p, name: '' })), requestId: id }); [...(r.notes ?? [])].reverse().forEach((n) => get().addJobNote(j.id, n.body)); set((s) => ({ requests: replace(s.requests, id, { status: 'converted', jobId: j.id }) })); return j; },
+    copyRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const n: FieldRequest = { ...r, id: newId('req'), number: `REQ-${next(get().requests)}`, status: 'new', createdAt: nowIso(), siteVisitId: undefined, jobId: undefined, estimateId: undefined, reason: undefined }; set((s) => ({ requests: [n, ...s.requests] })); return n; },
+    addPhoto: (id, photo) => { const l = get().requests.find((x) => x.id === id)?.photos ?? []; if (l.length >= MOST_PHOTOS || !get().requests.some((x) => x.id === id)) return false; set((s) => ({ requests: replace(s.requests, id, { photos: [...l, photo ?? nextShot(l)] }) })); return true; },
+    addRequestNote: (id, body) => { if (body.trim()) set((s) => ({ requests: s.requests.map((r) => (r.id === id ? { ...r, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...(r.notes ?? [])] } : r)) })); },
+    bookSite: (x) => {
+      const r = get().requests.find((y) => y.id === x.requestId), was = get().visits.find((v) => v.id === r?.siteVisitId && ahead(v)); if (!r) return undefined;
+      if (was) { get().updateVisit(was.id, { start: new Date(x.start).toISOString(), end: new Date(x.start + (x.minutes ?? 45) * MIN).toISOString(), userIds: x.userIds, status: 'pending', anytime: undefined }); if (x.tell) get().tellVisit(was.id); return get().visits.find((v) => v.id === was.id); }
+      const j = siteJob(r, newId('job')); set((s) => ({ jobs: [...s.jobs, j] })); const v = get().addVisit({ jobId: j.id, start: x.start, minutes: x.minutes ?? 45, userIds: x.userIds, tell: x.tell }); get().updateVisit(v.id, { checklist: SITE_LIST.map((title) => ({ id: newId('ck'), title, done: false, list: 'site' })) });
+      set((s) => ({ requests: replace(s.requests, r.id, { siteVisitId: v.id, ...(r.status === 'new' || r.status === 'action' ? { status: 'scheduled' as const } : {}) }) })); return get().visits.find((y) => y.id === v.id);
+    },
 
     addJob: (x) => { const fee = areaOf(get(), get().contacts.find((c) => c.id === x.contactId))?.fee, lines = [...(x.lines ?? []), ...(fee && x.lines?.length ? [{ name: 'Travel fee', kind: 'product' as const, rate: fee }] : [])].map(line), j: Job = { id: newId('job'), number: `JOB-${next(get().jobs)}`, title: x.title?.trim() || lines[0]?.name || get().account.work.one, contactId: x.contactId, lines, createdAt: nowIso(), createdBy: 'u_me', notes: [], invoiceIds: [], requestId: x.requestId, estimateId: x.estimateId }; set((s) => ({ jobs: [j, ...s.jobs] })); return j; },
     updateJob: (id, patch) => { const was = get().jobs.find((j) => j.id === id); set((s) => ({ jobs: replace(s.jobs, id, patch) })); if (was && patch.closed && !was.closed) get().emit('job.status', { contactId: was.contactId, only: 'closed', ref: { kind: 'job', id }, vars: { service: was.title } }); },
@@ -104,7 +124,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     addJobNote: (id, body) => { if (body.trim()) set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...j.notes] } : j)) })); },
     cancelJob: (id) => set((s) => ({ jobs: replace(s.jobs, id, { cancelled: true }), visits: s.visits.map((v) => (v.jobId === id && v.status === 'pending' ? { ...v, status: 'cancelled' } : v)) })),
     removeJob: (id) => set((s) => ({ jobs: s.jobs.filter((j) => j.id !== id), visits: s.visits.filter((v) => v.jobId !== id) })),
-    invoiceJob: (id) => { const j = get().jobs.find((x) => x.id === id); const m = j && money(get(), j); if (!j || !m || !j.lines.length || (m.invoiced && !m.left)) return undefined; return get().addInvoice({ contactId: j.contactId, name: j.title, items: m.invoiced ? [{ name: `${j.title}, what's left`, unitPrice: m.left }] : j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), jobId: id }); },
+    invoiceJob: (id) => { const j = get().jobs.find((x) => x.id === id); const m = j && money(get(), j); if (!j || !m || !j.lines.length || (m.invoiced && !m.left)) return undefined; return get().addInvoice({ contactId: j.contactId, name: j.title, items: m.invoiced ? [{ name: `${j.title}, what's left`, unitPrice: m.left }] : j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), jobId: id, ...(j.lines.every((l) => !l.rate || get().products.find((p) => p.id === l.productId)?.noTax) ? { tax: null } : {}) }); },
 
     addVisit: (x) => {
       const j = get().jobs.find((y) => y.id === x.jobId), minutes = x.minutes ?? (j ? jobMinutes(get(), j) : 60), v: Visit = { id: newId('vis'), jobId: x.jobId, title: x.title ?? j?.title ?? 'Visit', start: new Date(x.start).toISOString(), end: new Date(x.start + minutes * MIN).toISOString(), anytime: x.anytime, userIds: x.userIds, status: 'pending', notes: [], checklist: items(j) };
@@ -120,6 +140,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
       const v = get().visits.find((x) => x.id === id), j = jobOf(v), rules = rulesOf(get()), label = word && word !== usualLabel(rules, status).id ? word : undefined; if (!v || (v.status === status && v.label === label)) return; set((s) => ({ visits: replace(s.visits, id, { status, label }) })); if (v.status === status) return;
       if (status === 'checkedin' && rules.clock) v.userIds.forEach((u) => get().startTimer(id, u)); if (status === 'completed' || status === 'noshow') v.userIds.forEach((u) => get().stopTimer(id, u));
       if (j) { if (status === 'completed') get().happened(j.contactId, 'job', `${v.title}: done`, { kind: 'visit', id }); get().emit('visit.status', { contactId: j.contactId, only: status, ref: { kind: 'visit', id }, vars: { worker: names(v.userIds), when: spoken(v.start), service: v.title } }); if (status === 'completed') get().emit('appointment.done', { contactId: j.contactId, ref: { kind: 'visit', id } }); }
+      if (j?.siteOf) { const r = get().requests.find((x) => x.id === j.siteOf); if (r && (r.status === 'scheduled' || r.status === 'new' || r.status === 'action')) set((s) => ({ requests: replace(s.requests, r.id, { status: over({ ...v, status }) ? 'action' : 'scheduled' }) })); if (status !== 'onway') return; } // he looked: now it needs a price
       if (j && status === 'completed') { office('completed', j, 'Visit completed', v.title); const mine = get().visits.filter((x) => x.jobId === j.id && live(x)); if (rules.billDone && jobTotal(j) > 0 && mine.every(over)) get().invoiceJob(j.id); }
       if (j && status === 'noshow') office('noshow', j, 'Nobody was there', v.title); if (j && status === 'cancelled') office('cancelled', j, 'Visit cancelled', v.title);
       // "On my way" is pressed by a person, now. Tomorrow morning it wouldn't be true any more, so it doesn't wait for the quiet hours to end.
@@ -128,7 +149,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     tickVisit: (id, item) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, checklist: v.checklist.map((c) => (c.id === item ? { ...c, done: !c.done } : c)) } : v)) })),
     fillVisit: (id, item, value) => set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, checklist: v.checklist.map((c) => (c.id === item ? { ...c, value: value.trim() ? value : undefined, done: !!value.trim() } : c)) } : v)) })),
     addVisitNote: (id, body) => { if (body.trim()) set((s) => ({ visits: s.visits.map((v) => (v.id === id ? { ...v, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...v.notes] } : v)) })); },
-    removeVisit: (id) => set((s) => ({ visits: s.visits.filter((v) => v.id !== id), timeEntries: s.timeEntries.filter((t) => t.visitId !== id) })),
+    removeVisit: (id) => set((s) => { const site = s.requests.find((r) => r.siteVisitId === id), j = s.visits.find((v) => v.id === id)?.jobId; return { visits: s.visits.filter((v) => v.id !== id), timeEntries: s.timeEntries.filter((t) => t.visitId !== id), ...(site ? { jobs: s.jobs.filter((x) => x.id !== j || !x.siteOf), requests: replace(s.requests, site.id, { siteVisitId: undefined, ...(site.status === 'scheduled' ? { status: 'new' as const } : {}) }) } : {}) }; }),
 
     startTimer: (visitId, userId) => set((s) => (s.timeEntries.some((t) => t.visitId === visitId && t.userId === userId && !t.end) ? {} : { timeEntries: [{ id: newId('te'), visitId, userId, start: nowIso() }, ...s.timeEntries] })),
     stopTimer: (visitId, userId) => set((s) => ({ timeEntries: s.timeEntries.map((t) => (t.visitId === visitId && t.userId === userId && !t.end ? { ...t, end: nowIso() } : t)) })),
@@ -144,9 +165,16 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
       return l.map((x) => ({ visitId: x.visitId, userId: x.slot?.userId, start: x.slot?.start, sameDay: x.sameDay }));
     },
 
-    putOnSchedule: (id, on) => set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, field: on, home: u.home ?? { x: 50, y: 50 } } : u)), areas: on ? s.areas.map((a) => (a.userIds.includes(id) ? a : { ...a, userIds: [...a.userIds, id] })) : s.areas })),
+    putOnSchedule: (id, on) => set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, field: on, home: u.home ?? { x: 50, y: 50 } } : u)), areas: on ? s.areas.map((a) => (a.userIds.includes(id) || (a.zips?.length && a.userIds.length === 1) ? a : { ...a, userIds: [...a.userIds, id] })) : s.areas })),
 
-    addArea: (x) => set((s) => ({ areas: [...s.areas, { ...x, id: newId('area') }] })),
+    onlyZips: (id, zips) => set((s) => {
+      const own = zipAreaOf(s, id), u = s.users.find((x) => x.id === id), l = [...new Set(zips.map((z) => z.trim().slice(0, 5)).filter(Boolean))]; if (!u) return {};
+      if (!l.length) return { areas: s.areas.filter((a) => a.id !== own?.id).map((a) => (own && !a.userIds.includes(id) ? { ...a, userIds: [...a.userIds, id] } : a)) };
+      const area: ServiceArea = { ...(own ?? { id: newId('area'), name: `${u.name.split(' ')[0]}'s ZIP codes`, radius: 5, spot: u.home ?? { x: 50, y: 50 }, userIds: [id] }), zips: l, towns: [] }, full = { ...area, towns: townsOf(area) };
+      return { areas: own ? s.areas.map((a) => (a.id === own.id ? full : a)) : [...s.areas.map((a) => (a.userIds.includes(id) ? { ...a, userIds: a.userIds.filter((x) => x !== id) } : a)), full] };
+    }),
+
+    addArea: (x) => { const a: ServiceArea = { ...x, id: newId('area') }; set((s) => ({ areas: [...s.areas, a] })); return a; },
     updateArea: (id, patch) => set((s) => ({ areas: replace(s.areas, id, patch) })),
     removeArea: (id) => set((s) => ({ areas: s.areas.filter((a) => a.id !== id) })),
 

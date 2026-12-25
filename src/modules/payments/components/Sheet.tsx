@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { taxWords } from '@/store/commerce';
+import { useStore } from '@/store/useStore';
 import type { Account, Contact, InvoiceLineItem, Invoice, LateFee } from '@/types';
 import { cx } from '@/utils';
 import { cash as dollars, lateWords, longDay, onColor } from '../lib/words';
@@ -11,13 +12,14 @@ import { Pic } from './Extras';
 export interface SheetData {
   kind: 'invoice' | 'estimate'; number: string; name: string; contact?: Contact; items: InvoiceLineItem[];
   subtotal: number; tax: number; /** What the tax is called and how much. */ taxed?: Invoice['taxed']; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined'; /** when it was paid or answered */ stampAt?: string; part?: string;
-  late?: LateFee; lateFee?: number; tip?: number; files?: string[]; /** With the button to pay, as the customer gets it. */ pay?: boolean;
+  /** His own fields: name and what stands there. */ fields?: [string, string][]; late?: LateFee; lateFee?: number; tip?: number; files?: string[]; /** With the button to pay, as the customer gets it. */ pay?: boolean;
 }
 
 /** The small square mark every business has: its letters on its color. */
-export const Mark = ({ account, size = 48 }: { account: Account; size?: number }) => (
-  <span className="grid shrink-0 place-items-center rounded-lg font-semibold" style={{ width: size, height: size, fontSize: size * 0.36, background: account.color, color: onColor(account.color) }}>{account.logoText}</span>
-);
+export function Mark({ account, size = 48 }: { account: Account; size?: number }) {
+  const logo = useStore((s) => s.prefs.find((p) => p.id === 'logo.full')?.value); if (logo) return <span data-logo className="grid shrink-0 place-items-center overflow-hidden rounded-lg" style={{ width: size, height: size }}>{String(logo).startsWith('data:') ? <img src={String(logo)} alt={account.name} className="max-h-full max-w-full object-contain" /> : <Pic id={String(logo)} size={size} />}</span>;
+  return <span className="grid shrink-0 place-items-center rounded-lg font-semibold" style={{ width: size, height: size, fontSize: size * 0.36, background: account.color, color: onColor(account.color) }}>{account.logoText}</span>;
+}
 
 export const addressOf = (a: Pick<Account, 'street' | 'town' | 'state' | 'zip'>) => [a.street, [a.town, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean);
 /** Money taken off stands under the subtotal, not between the things he sells. */
@@ -60,7 +62,7 @@ export function Sheet({ account, bill, className, narrow, live, round }: { accou
       </div>
       <div data-sheet-facts className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:grid-cols-[minmax(190px,1.4fr)_repeat(auto-fit,minmax(126px,1fr))] gap-x-4 gap-y-4 pt-5">
         <div className="min-w-0"><p className="font-semibold text-ink">{says('billed')}</p>{c ? <><p>{`${c.firstName} ${c.lastName}`.trim()}</p>{c.phone && <p>{c.phone}</p>}{c.email && <p className="break-all">{c.email}</p>}{c.street && <p>{c.street}</p>}{c.town && <p>{[c.town, c.zip].filter(Boolean).join(' ')}</p>}</> : <p>No customer chosen yet</p>}</div>
-        <div><p className="font-semibold text-ink">{invoice ? 'Invoice No' : 'Estimate No'}</p><p>{bill.number}</p>{bill.part && <p>{bill.part}</p>}</div>
+        <div><p className="font-semibold text-ink">{invoice ? 'Invoice No' : 'Estimate No'}</p><p>{bill.number}</p>{bill.part && <p>{bill.part}</p>}{bill.fields?.map(([a, b]) => <div key={a} data-own-field className="mt-3"><p className="font-semibold text-ink">{a}</p><p className="break-words">{b}</p></div>)}</div>
         <div className="space-y-3"><div><p className="font-semibold text-ink">Issue Date</p><p>{longDay(bill.issued)}</p></div>{on('due') && <div><p className="font-semibold text-ink">{invoice ? 'Due Date' : 'Expiry Date'}</p><p>{longDay(bill.until)}</p></div>}</div>
         {bill.pay && <div className="min-w-0"><span className="block rounded px-3 py-2 text-center text-sm font-medium" style={{ background: look?.pay ?? account.color, color: onColor(look?.pay ?? account.color) }}>{look?.button?.trim() || 'Pay'} {cash(due)}</span></div>}
       </div>
