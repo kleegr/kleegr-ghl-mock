@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { HOME_PLAN } from '@/data/business';
 import { useStore } from '@/store/useStore';
 import { useAlone } from '@/frame/alone';
+import { shows } from '@/frame/glass';
 import { system as room } from '@/frame/parts';
 import { alone, pieceAt, pieces } from './list';
 import { bare, canvas, stay, useCanvas } from './state';
@@ -51,4 +52,5 @@ let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor
 /** "Show me the whole system": it stands there, on the page his trade lives on. "More": every page there is. */
 const whole = async (home: string) => { useCanvas.setState({ invite: false, full: true }); if (!home) { useSy.setState({ asked: true, all: true }); return; } useSy.setState({ asked: true, all: false }); system.shut(); await canvas.show(home).catch(() => undefined); };
 stay.whole = whole;
+stay.system = async (path) => { useCanvas.setState({ invite: false }); useSy.setState({ asked: true, all: false }); if (!useCanvas.getState().on) canvas.on(); if (path) await canvas.show(path).catch(() => undefined); else system.shut(); return !(await shows()); };
 if (typeof window !== 'undefined') Object.assign(window, { klSystem: system });
