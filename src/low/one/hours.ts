@@ -60,7 +60,7 @@ function story(kit: string): { who: string; hours: Hour[] } {
   }).filter((b): b is Bit => !!b);
   let man = T; const hours = bits.map((b, n): Hour => {
     const all = (o: Order | Order[]): Order | Order[] => (typeof o[0] === 'string' ? order(o as Order) : (o as Order[]).map(order)), last = [b.does[b.does.length - 1]].flat(2).find((o) => typeof o === 'string') as string | undefined;
-    return { at: [at(11, 45), at(14), at(15, 45)][n], say: put(b.say), did: put(b.did), path: b.path, does: b.does.map(all), part: true, ...(kit === 'mortgage' && !n ? { before: () => here(who, /pay stub/i) } : {}),
+    return { at: [at(11, 45), at(16), at(17, 15)][n], say: put(b.say), did: put(b.did), path: b.path, does: b.does.map(all), part: true, ...(kit === 'mortgage' && !n ? { before: () => here(who, /pay stub/i) } : {}),
       better: (did) => { const m = /, with ([A-Z][\w'-]+)/.exec(did[0] ?? '')?.[1]; if (last === 'job.plan' && m) { man = m; if (men.length > 1) return `${m} has it. ${w} knows.`; } return b.did.includes('{$}') ? put(b.did).replace(/ \{\$\}/, dollars(who) && ` ${dollars(who)}`) : undefined; },
       again: last === 'job.plan' || last === 'job.done' ? ['job.open', { who }] : last === 'job.invoice' || last === 'invoice.open' ? ['invoice.open', { who }] : last === 'message.answered' || last === 'message.talk' ? ['message.read', { who }] : undefined };
   });
