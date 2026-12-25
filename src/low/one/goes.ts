@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import type { Talk } from '@/assistant/talk';
 import { canvas, nav } from '@/canvas/state';
-import { useAlone } from '@/frame/alone';
+import { Alone, useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
@@ -46,18 +46,20 @@ export function hourIn(x: string): number | undefined {
   if (!m) return NAMED.find(([r]) => r.test(x))?.[1]; const h = Number(m[1]), half = m[3]?.toLowerCase(); if (h > 23) return undefined; if (h > 12) return h * 60 + Number(m[2] ?? 0); if (h === 12) return half === 'am' ? 1440 : 720 + Number(m[2] ?? 0);
   return (h + (half === 'pm' || (!half && h < 7) ? 12 : 0)) * 60 + Number(m[2] ?? 0);
 }
+/** The page of the hour stands above, he hasn't gone to another one. */
+const there = () => { const p = nav.path().split('?')[0], own = (hours[on]?.path ?? '-').split('?')[0]; return own === '/' ? p === '/' : p.startsWith(own); };
 export const day = {
   /** It stands there, and goes by. */
   begins() { alive = true; whose = ''; day.fits(); },
   ends() { alive = false; turn++; stop.abort(); clearTimeout(timer); },
   /** Another business stands above, or another visitor stands in front of it: his day begins in the morning. */
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; whose = w; hours = hoursOf(); seen.clear(); on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false }); clearTimeout(timer); timer = setTimeout(() => void hour(0, 1600), 350); },
-  /** He signs up: the day stands still under it, and goes on when he's back. */
-  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) next(HIS / 2); },
+  /** He signs up: the day stands still under it, and goes on when he's back. An hour that was cut off in the middle comes once more, half a sentence says nothing. */
+  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) { if (get().say && !get().did && there()) void hour(on, 0); else next(HIS / 2); } },
   /** An order or a page of his own: the hour that was going on ends here, not a word more about it. */
   leaves() { if (!alive) return; turn++; stop.abort(); set({ say: '', did: '', his: true }); next(LOOKS); },
   /** His finger is in the Kleegr above: no other hour comes. What was going on may end, unless he went to another page. */
-  touches() { if (!alive || on < 0) return; calm = performance.now() + LOOKS; const was = nav.path(); set({ his: true }); setTimeout(() => { const p = nav.path().split('?')[0], own = (hours[on]?.path ?? '-').split('?')[0]; if (nav.path() !== was && !(own === '/' ? p === '/' : p.startsWith(own))) day.leaves(); }, 800); },
+  touches() { if (!alive || on < 0) return; calm = performance.now() + LOOKS; const was = nav.path(); set({ his: true }); setTimeout(() => { if (nav.path() !== was && !there()) day.leaves(); }, 800); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
   holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true, knows: true }); },
@@ -67,8 +69,11 @@ export const day = {
   /** "What happens at night?" */
   at(x: string) { const t = hourIn(x); if (t !== undefined) day.drops(t); return t !== undefined; },
   /** "Show me more", "what else": the next hour. */
-  more() { if (!hours.length) return; const i = on + 1 < hours.length ? on + 1 : 0; set({ held: false, his: true }); void hour(i, 1200); },
+  more() { if (!hours.length) return; calm = 0; const i = on + 1 < hours.length ? on + 1 : 0; set({ held: false, his: true, knows: true }); void hour(i, 900); },
+  /** His day still goes by: whoever only looks isn't gone (frame/alone.ts). */
+  goes: () => alive && on >= 0 && on < hours.length - 1,
   hours: () => hours,
 };
+Alone.shows = () => day.goes();
 useAlone.subscribe((s, was) => { if (s.mode === 'empty' && was.mode !== 'empty') set({ knows: false }); });
 if (typeof window !== 'undefined') Object.assign(window, { klDay: day });

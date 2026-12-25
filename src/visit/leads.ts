@@ -29,7 +29,8 @@ import { page, type Page } from './walk.pages';
 import { told, wishes, type Wish } from './wishes';
 import { team } from './walk.asks';
 import { manner } from './best';
-import { lost, plainly } from './calm';
+import { asksHow, HOW, lost, plainly } from './calm';
+import { idea } from '@/low/idea';
 import { connects, places, type Place } from './walk.hears';
 import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
@@ -326,7 +327,7 @@ export class Leads implements Lead {
   /** What he said since his last answer. */
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
-    const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(); return true; }
+    const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
     if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }
     if (w && this.guest && !this.led && this.nowKnown(words, id)) return true;
@@ -414,9 +415,9 @@ export class Leads implements Lead {
     })();
   }
   /** "What do you mean?", "I don't understand": everything stops, the page stays, and one plain sentence says what he's looking at. Nothing changes, nothing is asked, and it goes on when he says or presses something. */
-  private plain_(what = false) {
+  private plain_(what = false, how = '') {
     const again = what || this.dull > 0 && now() - this.dullAt < 40_000 * this.pace; this.dull = again ? this.dull + 1 : 1; this.dullAt = now(); this.stops(); this.card(false); const n = this.now_, first = !walk.at.on && (n === 'want' || n === 'business'), my = this.begins(first ? n : 'his'); this.deal = this.to = null; this.held = false; this.nudged = first ? 1 : 2; this.stopped = !first; this.log('explains', nav.path());
-    if (!first) this.ask('', this.more()); void this.speak(plainly(nav.path(), again || !walk.at.on), my).then(() => { if (my === this.turn) this.asked = now(); });
+    if (!first) this.ask('', this.more()); void this.speak(how || plainly(nav.path(), again || !walk.at.on), my).then(() => { if (my === this.turn) this.asked = now(); });
   }
   private dull = 0; private dullAt = 0; private twice = false;
   private wire(): number { const my = this.begins('walk'); this.deal = null; this.to = null; this.open_ = ''; this.orders = false; walk.use({ pace: this.pace, say: (l) => this.speak(l, my), ask: (p, says) => this.ask('', p, says) }); return my; }
