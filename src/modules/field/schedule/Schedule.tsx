@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DndContext, DragOverlay, pointerWithin, type Modifier } from '@dnd-kit/core';
+import { DndContext, pointerWithin } from '@dnd-kit/core';
 import { Ban, CalendarX2, ChevronLeft, ChevronRight, Inbox, Map as MapIcon, MoreVertical, Plus, Route as RouteIcon, Smartphone, UserCheck, UserX, Wrench, X } from 'lucide-react';
-import type { ID, User, Visit } from '@/types';
-import { addDays, dayKey, MIN, startOfDay, workday } from '@/data/hours';
-import { dayRoute, findTimes, servicesOf } from '@/store/fieldMath';
+import type { ID, User } from '@/types';
+import { addDays, dayKey, startOfDay, workday } from '@/data/hours';
+import { dayRoute } from '@/store/fieldMath';
 import { usePagePath } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { Button, EmptyState } from '@/components/ui/primitives';
@@ -17,22 +17,19 @@ import { FieldMap } from '../map/FieldMap';
 import { NewJob, NewRequest } from '../NewJob';
 import { backAgain, SickDialog } from '../SickDialog';
 import { act, useField, useNow } from '../useField';
-import { cannot, inTheWay } from '../visit';
 import { VisitCard } from '../VisitCard';
 import { VisitPanel } from '../VisitPanel';
 import { WorkerPhone } from '../WorkerPhone';
-import { between, clock, first, hours, longDay, many, nameOf, shortDay, VISIT_GROUPS } from '../words';
+import { clock, first, longDay, many, nameOf, shortDay, VISIT_GROUPS } from '../words';
 import { DayBoard } from './DayBoard';
-import { useDrag, type Target, type What } from './drag';
-import { JobFace, JobsToSchedule, waiting } from './JobsToSchedule';
+import { JobsToSchedule, waiting } from './JobsToSchedule';
 import { shown, type Filters } from './lanes';
+import { Bar, Held, useMoves } from './moves';
 import { RouteView } from './RouteView';
 import { WeekBoard } from './WeekBoard';
 
 type Asked = 'job' | 'request' | 'block' | null;
-interface News { words: string; warn?: boolean; visitId?: ID; back?: () => void; later?: number; told?: boolean }
 const square = 'grid h-9 w-11 place-items-center rounded border shadow-xs';
-const straight: Modifier = ({ transform }) => { const k = scale(); return { ...transform, x: transform.x / k, y: transform.y / k }; };
 /** The day a route or a phone is asked for: "u_3|2026-12-29". */
 const readDay = (id?: string): [ID, number] => { const [u, k] = (id ?? '').split('|'); return [u, k ? startOfDay(+new Date(`${k}T12:00`)) : workday(0)]; };
 
@@ -40,7 +37,7 @@ export function Schedule() {
   const d = useField(), now = useNow(), go = useGo(), root = useRef<HTMLDivElement>(null), [params] = useSearchParams(), part = params.get('tab');
   const [day, setDay] = useState(() => workday(0, Date.now(), d.account.hours)), [view, setView] = useState<'day' | 'week'>('day'), [filters, setFilters] = useState<Filters>({ status: 'all', area: 'all', hidden: [] }), [roads, setRoads] = useState(true);
   const [map, setMap] = useState(true), [side, setSide] = useState<'jobs' | 'phone' | null>(part === 'jobs' ? 'jobs' : null), [phone, setPhone] = useState<ID>(''), [route, setRoute] = useState<{ user: ID; ready?: boolean } | null>(null);
-  const [picked, setPicked] = useState<ID>(), [panel, setPanel] = useState<{ id: ID; edit?: boolean } | null>(null), [asked, setAsked] = useState<Asked>(null), [find, setFind] = useState<ID | null>(null), [sick, setSick] = useState<ID | null>(null), [news, setNews] = useState<News | null>(null);
+  const [picked, setPicked] = useState<ID>(), [panel, setPanel] = useState<{ id: ID; edit?: boolean } | null>(null), [asked, setAsked] = useState<Asked>(null), [find, setFind] = useState<ID | null>(null), [sick, setSick] = useState<ID | null>(null), { drag, news, setNews, bar } = useMoves(d, () => setPicked(undefined));
   usePagePath('Schedule');
   useEffect(() => { if (part === 'jobs') setSide('jobs'); }, [part]);
 
@@ -52,22 +49,10 @@ export function Schedule() {
     if (kind === 'worker') { const [u, t] = readDay(id); setDay(t); setView('day'); setPhone(u); setSide('phone'); setPicked(undefined); act().setFieldRules({ phoneSeen: true }); return; }
     if (v) { show(v.start); setFilters({ status: 'all', area: 'all', hidden: [] }); setPicked(v.id); return; } if (kind === 'job') { setSide('jobs'); return; } if (kind === 'day' && id) { show(`${id}T12:00`); setView('day'); setPicked(undefined); }
   });
-  useEffect(() => { if (!news) return; const t = window.setTimeout(() => setNews(null), 14_000); return () => window.clearTimeout(t); }, [news]);
 
   const crew = d.crew.filter((u) => !filters.hidden.includes(u.id)), week = useMemo(() => { const s = addDays(day, -new Date(day).getDay()); return Array.from({ length: 7 }, (_, i) => addDays(s, i)); }, [day]), wait = waiting(d);
   const step = (n: number) => { setPicked(undefined); if (view === 'week') { setDay(addDays(day, n * 7)); return; } let t = addDays(day, n); for (let i = 0; i < 7 && !d.account.hours[new Date(t).getDay()] && !d.visits.some((v) => dayKey(v.start) === dayKey(t)); i++) t = addDays(t, n); setDay(t); };
 
-  /** The next hour that fits on the same day for the same person, when two stand on top of each other. */
-  const instead = (v: { id?: ID; jobId: ID }, userId: ID, t: Target, minutes: number) => findTimes(act(), { minutes, contactId: d.customer(v.jobId)?.id, serviceIds: servicesOf(d.job(v.jobId)), userIds: [userId], from: t.day, days: 1, except: v.id }).sort((a, b) => Math.abs(a.start - t.start) - Math.abs(b.start - t.start))[0]?.start;
-  const drop = (what: What, to: Target) => {
-    const v = what.kind === 'visit' ? d.visit(what.id) : undefined, jobId = v?.jobId ?? what.id, no = cannot(d, { start: to.start, minutes: what.minutes, userId: to.userId });
-    if (v && +new Date(v.start) === to.start && (v.userIds[0] ?? null) === to.userId) return; if (no) { setNews({ words: no, warn: true }); return; }
-    const way = inTheWay(d, to.userId ?? undefined, to.start, to.start + what.minutes * MIN, v?.id), later = way && to.userId ? instead({ id: v?.id, jobId }, to.userId, to, what.minutes) : undefined, who = nameOf(d.customer(jobId)); let id = v?.id, back: () => void;
-    if (v) { const was: Partial<Visit> = { start: v.start, end: v.end, userIds: v.userIds, status: v.status }; act().moveVisit(v.id, { start: to.start, userId: to.userId }); back = () => act().updateVisit(v.id, was); }
-    else { id = act().addVisit({ jobId, start: to.start, minutes: what.minutes, userIds: to.userId ? [to.userId] : [] }).id; back = () => act().removeVisit(id!); }
-    setPicked(undefined); setNews({ words: `${way ? `${way} ` : ''}${who} is ${v ? 'now' : 'in'} ${shortDay(to.start)}, ${clock(to.start)}${to.userId ? ` with ${first(d.user(to.userId))}` : ', with nobody yet'}.`, warn: !!way, visitId: id, back, later });
-  };
-  const drag = useDrag(d, drop);
 
   const staffMenu = (u: User, button: (toggle: () => void) => React.ReactNode) => {
     const off = u.daysOff?.includes(dayKey(day)), items: Item[] = [
@@ -84,7 +69,7 @@ export function Schedule() {
   const onMap = view === 'day' ? crew.map((u) => ({ u, stops: dayRoute(d, u, day, shown(d, day, u.id, filters)).stops })).filter((x) => x.stops.length) : crew.map((u) => ({ u, stops: week.flatMap((t) => dayRoute(d, u, t, shown(d, t, u.id, filters)).stops) })).filter((x) => x.stops.length);
   const pins = onMap.flatMap(({ u, stops }) => stops.filter((s) => s.contact?.spot).map((s) => ({ id: s.visit.id, spot: s.contact!.spot!, color: u.avatarColor, label: view === 'day' ? String(stops.indexOf(s) + 1) : undefined, name: `${nameOf(s.contact)}, ${shortDay(s.start)}, ${clock(s.start)}, ${u.name}`, on: picked === s.visit.id, done: s.visit.status === 'completed' || s.visit.status === 'noshow' })));
   const ways = view === 'day' ? onMap.filter(({ u }) => u.home).map(({ u, stops }) => ({ id: u.id, color: u.avatarColor, spots: [u.home!, ...stops.flatMap((s) => (s.contact?.spot ? [s.contact.spot] : [])), u.home!] })) : [], homes = view === 'day' ? onMap.filter(({ u }) => u.home).map(({ u }) => ({ spot: u.home!, color: u.avatarColor, name: `${u.name} starts here` })) : [];
-  const total = onMap.reduce((t, x) => t + x.stops.length, 0), unplaced = total - pins.length, dragJob = drag.what?.kind === 'job' ? d.job(drag.what.id) : undefined, dragVisit = drag.what?.kind === 'visit' ? d.visit(drag.what.id) : undefined;
+  const total = onMap.reduce((t, x) => t + x.stops.length, 0), unplaced = total - pins.length;
   const lower = map || side;
 
   return (
@@ -129,14 +114,11 @@ export function Schedule() {
             </div>
           )}
         </div>
-        <DragOverlay dropAnimation={null} modifiers={[straight]} zIndex={60}>
-          {dragVisit ? <div className="w-max max-w-[220px] rounded px-2 py-1 text-xs leading-4 text-white shadow-pop" style={{ background: d.user(dragVisit.userIds[0])?.avatarColor ?? '#667085' }}><b className="block truncate font-semibold">{nameOf(d.customer(dragVisit.jobId))}</b>{drag.target ? hours(drag.target.start, drag.target.start + between(dragVisit.start, dragVisit.end) * MIN) : hours(dragVisit.start, dragVisit.end)}</div>
-            : dragJob ? <div className="w-[260px] rounded-lg border border-brand-line bg-surface p-3 shadow-pop"><JobFace j={dragJob} d={d} />{drag.target && <p className="mt-1.5 text-13 font-semibold text-brand-link">{clock(drag.target.start)}{drag.target.userId ? `, ${first(d.user(drag.target.userId))}` : ''}</p>}</div> : null}
-        </DragOverlay>
+        <Held d={d} drag={drag} />
       </DndContext>
 
       {picked && d.visit(picked) && !panel && <Beside root={root} id={picked} dep={`${view}${day}${d.visit(picked)?.start}${d.visit(picked)?.userIds}${lower}`}><VisitCard id={picked} onClose={() => setPicked(undefined)} onOpen={(edit) => setPanel({ id: picked, edit })} /></Beside>}
-      {news && <Bar news={news} onClose={() => setNews(null)} onLater={() => { const v = d.visit(news.visitId); if (v && news.later) { act().moveVisit(v.id, { start: news.later }); setNews({ ...news, words: `${nameOf(d.customer(v.jobId))} is now ${shortDay(news.later)}, ${clock(news.later)} with ${first(d.user(v.userIds[0]))}.`, warn: false, later: undefined }); } }} onTell={() => { if (news.visitId && act().tellVisit(news.visitId)) setNews({ ...news, words: `${nameOf(d.customer(d.visit(news.visitId)?.jobId))} got a text with the time.`, told: true, back: undefined, later: undefined, warn: false }); }} canTell={!news.told && !news.warn && !!news.visitId && !d.customer(d.visit(news.visitId)?.jobId)?.dnd} />}
+      {news && <Bar {...bar} />}
 
       {panel && <VisitPanel id={panel.id} edit={panel.edit} onClose={() => { setPanel(null); setPicked(undefined); }} />}
       {asked === 'job' && <NewJob onClose={() => setAsked(null)} onMade={(id, plan) => { if (plan) setFind(id); else { setSide('jobs'); setNews({ words: `${d.job(id)?.number ?? 'The job'} waits for a day.` }); } }} />}
@@ -160,17 +142,4 @@ function Beside({ root, id, dep, children }: { root: React.RefObject<HTMLElement
     place(); const t = window.setTimeout(place, 520); return () => window.clearTimeout(t); // again once it has slid to its place
   }, [id, dep, root]);
   return <div ref={box} className="absolute z-40 transition-[left,top] duration-200" style={at}>{children}</div>;
-}
-
-/** What just changed, with the way back. */
-function Bar({ news, onClose, onLater, onTell, canTell }: { news: News; onClose: () => void; onLater: () => void; onTell: () => void; canTell: boolean }) {
-  return (
-    <div role="status" data-card data-tour="field.news" className="animate-in absolute bottom-5 left-1/2 z-40 flex w-max max-w-[94%] -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-pop">
-      <span className={cx('text-sm font-medium', news.warn ? 'text-warn' : 'text-ink')}>{news.words}</span>
-      {news.later && <Button size="sm" data-tour="field.news.later" onClick={onLater}>Move to {clock(news.later)}</Button>}
-      {canTell && <Button size="sm" variant="secondary" data-tour="field.news.tell" onClick={onTell}>Text the customer</Button>}
-      {news.back && <Button size="sm" variant="ghost" data-tour="field.news.undo" onClick={() => { news.back!(); onClose(); }}>Undo</Button>}
-      <button type="button" aria-label="Close" onClick={onClose} className="grid h-7 w-7 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken"><X size={15} /></button>
-    </div>
-  );
 }
