@@ -15,7 +15,7 @@ const big = (x: Element) => { const r = real.rect(x); return r.width >= 6 && r.h
 function part(p: Piece, args: Args): Element | null | undefined {
   const s = shell(), sel = told(p.zoom, args, kit()) ?? (p.draw ? undefined : told(p.part, args, kit())); if (!s) return null;
   if (sel) return [...s.querySelectorAll(sel)].find(big) ?? null;
-  for (const id of [args.deal, args.invoice, args.id, args.who, args.contact]) if (typeof id === 'string' && id) { const e = [...s.querySelectorAll(`main [data-id="${CSS.escape(id)}"]`)].find(big); if (e) return e; }
+  for (const id of [args.deal, args.invoice, args.id, ...Object.entries(args).filter(([k]) => !/^(who|contact|worker|from|to)$/.test(k)).flatMap(([, v]) => v as unknown), args.worker, args.who, args.contact]) if (typeof id === 'string' && id) { const e = [...s.querySelectorAll(`main [data-id="${CSS.escape(id)}"]`)].find(big); if (e) return e; }
   return undefined;
 }
 /** The page is really there: the right address, something on it, and the part he should see stands in sight. Only then it counts as shown. The close-up under it goes to that part (near.ts). */
