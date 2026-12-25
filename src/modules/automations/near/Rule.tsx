@@ -20,6 +20,7 @@ import { KindIcon, TALKS } from '../kinds';
 import { endTrial, playThrough, usePlay } from '../play';
 import { plain, USUAL } from '../words';
 import { Big, brief, GROUND, long, minutesOf, other, partsOf, partWords, Round, setTime, sign, startWords, useBehind, WIDE, type Part } from './bits';
+import { Days } from './When';
 import './near.css';
 
 /** What came out so far. It stays to be looked at when the try is over and the clock is back. */
@@ -72,6 +73,7 @@ export function Rule({ who }: { who?: string }) {
           <Box p={p} w={w!} who={person?.id} calls={!touched && p.id === calls && !trial && !building} here={show?.now === p.id && !!trial} did={show?.done[p.id]} done={!!show && (p.trigger ? true : p.id in show.done)} days={days?.box === p.id ? days : null}
             onOpen={() => { endTrial(); setSide({ on: p.id }); }} onTime={(m) => { setTouched(true); setTime(w!, p, m); }} answer={show?.stopped && last3(show, parts) === p.id ? show.answer : undefined} name={person?.firstName || person?.lastName} />
         </div>))}
+      {w && !building && <div className="pt-3 empty:hidden"><Days w={w} /></div>}
       {draft ? <div className="pt-3"><Big on={() => { useStore.getState().switchWorkflow(w!.id, true); play(); }}><Zap size={20} />Switch it on</Big></div>
         : more > 0 && !trial && !building && !show && <button type="button" {...byPress(() => setAll(true))} className="mx-auto mt-2 flex h-9 touch-manipulation items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-muted">{more} more<ChevronDown size={17} /></button>}
     </div></div>
