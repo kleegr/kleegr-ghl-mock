@@ -75,7 +75,7 @@ export function Low() {
   return (
     <Space className="l3">
       <div className="l3-room">
-        <header className="l3-head">{head ? <h1 key={head} data-long={head.length > 34 || undefined}>{head}</h1> : <h1 key="desk">throw your desk <br /><b>into Kleegr.</b></h1>}</header>
+        <header className="l3-head">{head ? <h1 key={head} data-long={head.length > 28 || undefined}>{head}</h1> : <h1 key="desk">throw your desk <br /><b>into Kleegr.</b></h1>}</header>
         <div className="l3-desk" ref={desk}>
           {hers.length ? hers.map((x, i) => <Sheet key={x} i={i} look="pick" go={() => picked.on(x)}><p data-long={x.length > 26 || undefined}>{x}</p></Sheet>) : <>
             {papers.map((p, i) => (off.includes(p.id) ? <i key={p.id} /> : <Sheet key={p.id} i={i} id={p.id} look={p.look} go={() => void up(p)}><Inside p={p} /></Sheet>))}
