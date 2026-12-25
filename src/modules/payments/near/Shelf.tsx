@@ -12,6 +12,7 @@ import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { cx } from '@/utils';
 import { linkLook, THEMES } from '../lib/linkLook';
+import { onColor } from '../lib/words';
 import { Cover, Stars } from '../more/shop';
 import { full, trade } from './cast';
 import { Count, Good, Tick, useLater } from './bits';
@@ -71,7 +72,7 @@ export function Look({ id }: { id: ID }) {
   const color = brands[0]?.colors[0];
   return (
     <div data-real data-tour="payments.nearLook" className="bg-surface p-3" style={{ width: WIDE }}>
-      <div data-look={k.theme} className="overflow-hidden rounded-xl border border-line bg-surface transition-colors duration-300" style={look.vars}>{look.band && <div className="h-3.5" style={{ background: look.band }} />}<div className="px-4 pb-4 pt-3"><p className="truncate text-[15px] leading-5 text-ink-muted">{account.name}</p><p className="mt-0.5 truncate text-[19px] font-semibold leading-6 text-ink">{p.name}</p><p className="text-[40px] font-semibold leading-[48px] tracking-[-0.02em] text-ink"><Count n={p.price} /></p><p className="mt-2 grid h-12 place-items-center rounded-xl px-3 text-[17px] font-semibold text-white transition-colors duration-300" style={{ background: look.button }}><span className="max-w-full truncate">{k.button.trim() || 'Buy for'} {usd(p.price)}</span></p></div></div>
+      <div data-look={k.theme} className="overflow-hidden rounded-xl border border-line bg-surface transition-colors duration-300" style={look.vars}>{look.band && <div className="h-3.5" style={{ background: look.band }} />}<div className="px-4 pb-4 pt-3"><p className="truncate text-[15px] leading-5 text-ink-muted">{account.name}</p><p className="mt-0.5 truncate text-[19px] font-semibold leading-6 text-ink">{p.name}</p><p className="text-[40px] font-semibold leading-[48px] tracking-[-0.02em] text-ink"><Count n={p.price} /></p><p className="mt-2 grid h-12 place-items-center rounded-xl px-3 text-[17px] font-semibold transition-colors duration-300" style={{ background: look.button, color: onColor(look.button) }}><span className="max-w-full truncate">{k.button.trim() || 'Buy for'} {usd(p.price)}</span></p></div></div>
       <div className="mt-2.5 grid grid-cols-2 gap-2">{THEMES.map((t) => <button key={t.id} type="button" aria-pressed={k.theme === t.id} {...byPress(() => set('link', { theme: t.id, ground: undefined }))} className={cx('min-h-[56px] touch-manipulation rounded-xl border-2 px-3 text-left', k.theme === t.id ? 'border-brand bg-brand-soft' : 'border-line')}><span className="block text-[17px] font-semibold leading-[21px] text-ink">{t.label}</span></button>)}</div>
       {color && <div className="mt-1.5 flex min-h-[50px] items-center gap-3 pl-1"><span className="h-7 w-7 shrink-0 rounded-full" style={{ background: color }} /><p className="min-w-0 flex-1 text-[16px] font-medium text-ink">Your brand's color</p><span className="near-switch"><Switch on={!!k.brand} onChange={(y) => set('link', { brand: y ? brands[0].id : undefined, color: undefined })} label="Your brand's color" /></span></div>}
     </div>

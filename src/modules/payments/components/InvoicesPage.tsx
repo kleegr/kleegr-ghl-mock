@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Banknote, Bell, Copy, FileText, Pencil, Plus, Repeat, Send, Settings, Smartphone, Split, Trash2 } from 'lucide-react';
+import { Banknote, Bell, Copy, FilePlus2, FileText, LayoutTemplate, Pencil, Repeat, Send, Settings, Smartphone, Split, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { cameIn, dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -8,6 +8,7 @@ import { cx } from '@/utils';
 import { cash, day, invoiceState, isLate, isOpen, nameOf } from '../lib/words';
 import { useKept } from '../lib/useKept';
 import { copyInvoice, DeleteInvoice } from './InvoiceRecord';
+import { fromKept, ImportBills, keep, NewMenu, PickTemplate } from '../more/Open';
 import { Bar, CELL, Cents, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SaveList, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
 type Group = 'draft' | 'due' | 'paid' | 'late';
@@ -17,15 +18,15 @@ export const ALL: InvoiceView = { find: '', span: { from: '', to: '' }, groups: 
 /** Who owes: everything that's open, the oldest on top. */
 export const OWING: InvoiceView = { ...ALL, groups: ['due', 'late'], sort: { key: 'issued', down: false } };
 
-interface Props { onOpen: (id: ID) => void; onNew: () => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPay: (id: ID) => void; onPhone: (id: ID) => void; onSettings: () => void }
+interface Props { onOpen: (id: ID) => void; onNew: (o?: { every?: Invoice['recurring']; template?: ID }) => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPay: (id: ID) => void; onPhone: (id: ID) => void; onSettings: () => void }
 
 export function InvoicesPage(on: Props) {
-  const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>();
+  const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [win, setWin] = useState<'import' | 'template'>();
   const put = (p: Partial<InvoiceView>) => { setView({ ...view, only: undefined, ...p }); pages.toFirst(); };
 
   const rows = useMemo(() => {
     const q = view.find.trim().toLowerCase(), name = (v: Invoice) => nameOf(contacts, v.contactId);
-    const key: Record<string, (v: Invoice) => string | number> = { name: (v) => (v.name ?? '').toLowerCase(), number: (v) => v.number, customer: (v) => name(v).toLowerCase(), issued: (v) => v.issuedAt, amount: (v) => v.total, status: (v) => groupOf(v) }, by = key[view.sort.key];
+    const key: Record<string, (v: Invoice) => string | number> = { name: (v) => (v.name ?? '').toLowerCase(), number: (v) => Number(v.number.replace(/\D/g, '')), customer: (v) => name(v).toLowerCase(), issued: (v) => v.issuedAt, amount: (v) => v.total, status: (v) => groupOf(v) }, by = key[view.sort.key];
     return invoices
       .filter((v) => (!view.only || view.only.includes(v.id)) && (!q || `${v.name} ${v.number} ${name(v)} ${v.total}`.toLowerCase().includes(q)) && inside(v.issuedAt, view.span) && (!view.groups.length || view.groups.includes(groupOf(v))) && (!view.repeats || !!v.recurring) && (!view.min || v.total >= Number(view.min)) && (!view.max || v.total <= Number(view.max)))
       .sort((a, b) => { if (view.only) return view.only.indexOf(a.id) - view.only.indexOf(b.id); const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (view.sort.down ? -1 : 1); });
@@ -41,7 +42,7 @@ export function InvoicesPage(on: Props) {
     <div className="space-y-6 p-4 md:p-6">
       <PageTop title="Invoices" line="Create and manage all invoices generated for your business">
         <Button variant="secondary" size="lg" onClick={on.onSettings} data-tour="payments.settings"><Settings size={17} />Settings</Button>
-        <Button size="lg" className="px-9" onClick={on.onNew} data-tour="payments.createInvoice"><Plus size={17} />New</Button>
+        <NewMenu tour="payments.createInvoice" list={[{ name: 'New Invoice', line: 'Write one from scratch', icon: FilePlus2, run: () => on.onNew(), tour: 'payments.newInvoice' }, { name: 'New Recurring Invoice', line: 'Goes out by itself, every week, month or year', icon: Repeat, run: () => on.onNew({ every: 'monthly' }), tour: 'payments.newRecurring' }, { name: 'Import Invoices using CSV', line: 'Bring them in from another program', icon: Upload, run: () => setWin('import'), tour: 'payments.importBills' }, fromKept('invoice', () => setWin('template'))]} />
       </PageTop>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-tour="payments.summary">
         {cards.map((c) => { const alone = view.groups.length === 1 && view.groups[0] === c.id; return <SumCard key={c.id} id={c.id} label={c.label} value={cash(c.value)} on={alone} onPress={() => put({ groups: alone ? [] : [c.id] })} />; })}
@@ -74,7 +75,7 @@ export function InvoicesPage(on: Props) {
                 <td className="pr-2 text-right align-middle">
                   <Dots label={`More for ${v.number}`} up={i > 5 && i > pages.shown.length - 5} items={[
                     { label: 'Open', icon: FileText, onPress: () => on.onOpen(v.id) }, v.status !== 'paid' && { label: 'Edit', icon: Pencil, onPress: () => on.onEdit(v.id) }, v.status !== 'paid' && { label: v.status === 'draft' ? 'Send' : 'Send a reminder', icon: v.status === 'draft' ? Send : Bell, onPress: () => on.onSend(v.id) },
-                    v.status !== 'paid' && { label: 'Record a payment', icon: Banknote, onPress: () => on.onPay(v.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => on.onPhone(v.id) }, { label: 'Copy', icon: Copy, onPress: () => on.onOpen(copyInvoice(v).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(v.id) },
+                    v.status !== 'paid' && { label: 'Record a payment', icon: Banknote, onPress: () => on.onPay(v.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => on.onPhone(v.id) }, { label: 'Copy', icon: Copy, onPress: () => on.onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', v.id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(v.id) },
                   ]} />
                 </td>
               </tr>
@@ -83,6 +84,8 @@ export function InvoicesPage(on: Props) {
         </Table>
         {pages.foot}
       </TableCard>
+      {win === 'import' && <ImportBills onClose={() => setWin(undefined)} onDone={() => { setWin(undefined); setView({ ...ALL, sort: { key: 'number', down: true } }); pages.toFirst(); }} />}
+      {win === 'template' && <PickTemplate kind="invoice" onClose={() => setWin(undefined)} onPick={(template) => on.onNew({ template })} />}
       {del && <DeleteInvoice invoice={del} onNo={() => setGone(undefined)} onDone={() => setGone(undefined)} />}
     </div>
   );

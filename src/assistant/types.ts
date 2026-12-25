@@ -20,6 +20,7 @@ export class Problem extends Error {
   say: string;
   /** What to do when he answers yes to it. */
   yes?: { name: string; args: Args };
+  /** It stands like that already: among many that's none that failed. */ same = false; static already(say: string) { const p = new Problem(say); p.same = true; return p; }
   constructor(say: string, yes?: { name: string; args: Args }) { super(say); this.name = 'Problem'; this.say = say; this.yes = yes; }
 }
 
