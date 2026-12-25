@@ -11,7 +11,7 @@ import { Box, Pill } from './parts';
 
 export function RecordTop({ title, number, state, onBack, children }: { title: string; number?: string; state: State; onBack: () => void; children: ReactNode }) {
   return (
-    <div className="sticky top-0 z-20 flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-2.5 md:px-6">
+    <div data-record-top className="sticky top-0 z-20 flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-2.5 md:px-6">
       <button type="button" onClick={onBack} aria-label="Back to the list" data-tour="payments.back" className="grid h-9 w-9 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><ArrowLeft size={18} /></button>
       <h1 className="min-w-0 truncate text-base font-semibold text-ink">{title}</h1>
       {number && <span className="rounded-md border border-line-strong bg-surface-sunken px-2 py-0.5 text-xs font-medium text-ink-muted">{number}</span>}
@@ -23,7 +23,7 @@ export function RecordTop({ title, number, state, onBack, children }: { title: s
 /** With the customer's phone beside it, everything goes into one row under the other. */
 export const Two = ({ narrow, main, side }: { narrow?: boolean; main: ReactNode; side: ReactNode }) => (
   <div className={cx('grid items-start gap-5 bg-surface-sunken p-4 md:p-6', narrow ? '2xl:grid-cols-[minmax(0,1fr)_300px]' : 'md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]')}>
-    <div className={cx('min-w-0', narrow && 'order-2 2xl:order-1')}>{main}</div><div className={cx('min-w-0 space-y-5', narrow && 'order-1 2xl:order-2')}>{side}</div>
+    <div data-paper-side className={cx('min-w-0', narrow && 'order-2 2xl:order-1')}>{main}</div><div data-facts className={cx('min-w-0 space-y-5', narrow && 'order-1 2xl:order-2')}>{side}</div>
   </div>
 );
 

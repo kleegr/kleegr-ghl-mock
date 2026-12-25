@@ -17,6 +17,7 @@ import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
 import { Quiet } from '@/canvas/Whole';
 import { useCanvas } from '@/canvas/state';
+import { Show } from '@/show/player';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
 function SeenAs() {
@@ -46,6 +47,9 @@ export function AppShell() {
     return () => watch.disconnect();
   }, [setWidth, his]);
   useEffect(() => setColumn(null), [pathname, setColumn]);
+
+  // the show of whole pages rests while it's built in front of him, and in his own Kleegr after it
+  const rests = canvas || his; useEffect(() => { Show.allow(!rests); }, [rests]);
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
