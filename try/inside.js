@@ -13,7 +13,6 @@
   /** Nobody hears it here, so a long answer shows its first sentence. The whole list stands on the screen. */
   const brief = (t) => { if (t.length < 100) return t; const one = (/^[\s\S]*?[a-z)%"][.!?]+(?=\s|$)/.exec(t) || [t])[0]; return one.length > 100 && one.includes(': ') ? one.slice(0, one.indexOf(': ')) : one; };
   const plain = (t) => /^The page for his free demo/.test(t) ? 'It\'s open in the middle. Fill it in, or scan the code.'
-    : /^Want to hear what your customers/.test(t) ? 'Calling works at the booth.'
     : t.replace(/It did NOT happen\. /, '').replace(/But the rest did NOT happen: /, '').replace(/^Done: /, '').replace(/Ask him to say it once more\./, 'Say it once more.');
   const line = {
     on: false, max: 900,
@@ -37,7 +36,10 @@
     [/last week'?s hours|bill from/i, 'staffing', 'shift.hours', { client: 'Ridgeline Warehouse' }],
     [/no heat|water comes|pipe bursts|automation|by itself|signs? up|missed call/i, '', 'watch.open', null],
   ];
+  /** He calls his own business and plays the customer: with the three answers, or in his own words. */
+  const CALL = /\bcall (?:in|my|our|the|your)\b|hear what (?:my|your|the) customers|play the customer|want to call|let me call/i, offered = () => /You call your own business/.test([...(talk()?.memory?.turns || [])].reverse().find((x) => x.who === 'you')?.text || '');
   function does(t) {
+    if (CALL.test(t) || (offered() && /^(yes|yeah|sure|ok|okay|go|call|let'?s)\b/i.test(t))) return 'DO: call.comes-in {"why":"wants to know the price, and when somebody can come","answered":"himself"}';
     for (const [re, k, name, args] of DEEDS) if (re.test(t) && (!k || k === kit())) return `DO: ${name} ${JSON.stringify(args || { start: t })}`;
     let m = /^(?:please )?(?:show me|show|open|go to|take me to)\s+(?:the |my )?(.+?)[.!?]*$/i.exec(t); if (m) return `DO: screen.open ${JSON.stringify({ where: m[1] })}`;
     m = /^(?:i'?m|i am|we'?re|we are|i have|we have|i run|we run|my business is|we do|i do)\s+(?:an? )?(.+?)[.!?]*$/i.exec(t); if (m) return `DO: business.fit ${JSON.stringify({ does: m[1] })}`;
