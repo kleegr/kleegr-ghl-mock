@@ -15,6 +15,7 @@ export interface Kind<T extends { id: string }> {
   /** "late", "over 5,000", "from Google": what fits, or undefined when these words are no rule. */ rule?: (words: string) => T[] | undefined;
   /** For "the biggest", */ size?: (x: T) => number;
   /** and for "the oldest", "the last three": when it came. */ came?: (x: T) => number;
+  /** His own ones, for "my tasks". */ me?: T[];
   /** Nothing fits: what he could say. */ hint?: string;
 }
 const N: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -36,7 +37,7 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   w = plain(w.replace(/^ (please|just|only|now) /, ' '));
   const mine = `(?:${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|cards?|jobs?|deals?|orders?|leads?|opportunit(?:y|ies)|ones?|things?|of them|of these|of those|them|it)`, every = /\b(all|every(thing|body|one)?|each|the whole|both|any)\b/.test(w), many = every || new RegExp(`\\b(${esc(k.many.toLowerCase())}|cards|jobs|deals|orders|ones|these|those|them)\\b`).test(w);
   const rest = plain(w.replace(new RegExp(`\\b(all|every(thing|body|one)?|each|the whole|whole|entire|of|the|my|his|her|our|their|these|those|this|here|there|that|are|is|stand|stands|shown|on the (screen|board|list|page)|board|list|page|lot|${mine})\\b`, 'g'), ' '));
-  if (!rest.replace(/[^\p{L}\p{N}]/gu, '')) return every || many ? k.shown : [];
+  if (!rest.replace(/[^\p{L}\p{N}]/gu, '')) return k.me?.length && new RegExp(`\\bmy (own |open )?(${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|ones)\\b`).test(w) ? k.me : every || many ? k.shown : [];
   // the three biggest, the last two from Google
   const top = w.match(/ (?:the )?(?:(\d+|a|one|two|three|four|five|six|seven|eight|nine|ten) )?(biggest|largest|highest|most expensive|smallest|cheapest|lowest|oldest|longest|newest|latest|last|first|top)(?: (\d+|two|three|four|five|six|seven|eight|nine|ten))?(?= |$)(?! (week|month|year|day|quarter|night|time))(.*)$/);
   if (top) {
@@ -69,7 +70,43 @@ export const counted = (n: number, k: { one: string; many: string }) => `${n} ${
 export async function each<T>(l: T[], f: (x: T, i: number) => void, most = 2400) { const gap = l.length > 1 ? Math.min(170, most / l.length) : 0, from = Date.now(); for (let i = 0; i < l.length;) { do f(l[i], i++); while (i < l.length && Date.now() - from > i * gap); if (i < l.length) await new Promise((r) => setTimeout(r, Math.max(16, i * gap - (Date.now() - from)))); } }
 /** "500 more", "10% off", "double it", "5,000": the new amount out of the old one. */
 export function amountTo(old: number, said: string): number | undefined {
-  const w = said.toLowerCase(), n = num(w.replace(/%|percent/g, '')), down = /\b(off|less|down|lower|minus|cheaper|discount|take|subtract)\b|^\s*-/.test(w), up = /\b(more|up|raise|higher|plus|add|extra|on top)\b|^\s*\+/.test(w);
+  const w = said.toLowerCase(), at = num(w.replace(/%|percent/g, '')), n = at === undefined ? at : Math.abs(at), down = /\b(off|less|down|lower|minus|cheaper|discount|take|subtract)\b|^\s*-/.test(w), up = /\b(more|up|raise|higher|plus|add|extra|on top)\b|^\s*\+/.test(w);
   if (/\b(double|twice)\b/.test(w)) return old * 2; if (/\b(half|halve)\b/.test(w) && !/million|thousand/.test(w)) return Math.round(old / 2); if (n === undefined) return undefined;
-  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -n : n) / 100)); return Math.max(0, down ? old - Math.abs(n) : up ? old + n : n);
+  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -n : n) / 100)); return Math.max(0, down ? old - n : up ? old + n : n);
+}
+
+/** One thing he can say about them, and what fits it. */
+export type Rule<T> = [says: RegExp, fits: (m: RegExpMatchArray) => ((x: T) => boolean) | undefined];
+const FLUFF = /^(all|every\w*|the|a|an|my|our|his|her|their|of|for|with|that|which|who|whose|whoever|whatever|whichever|somebody|anybody|anything|is|are|was|were|has|have|had|and|or|one|ones|them|it|these|those|this|still|just|only|please|from|to|in|on|at|by|about|due|not|yet|now|there|here|what|when|not|be|been|got|get|me|us|i|we|s)$/;
+/** Everything he said about them has to fit. `usual`: what he means when he says nothing about it (only the open ones). Words nobody made anything of have to stand on them. */
+export function ruled<T>(l: T[], words: string, rules: Rule<T>[], text: (x: T) => string, usual?: { fits: (x: T) => boolean; not: RegExp }, fluff = /^$/): T[] | undefined {
+  let left = ` ${words.toLowerCase()} `; const all: ((x: T) => boolean)[] = []; for (const [r, f] of rules) { const m = left.match(r), fits = m && f(m); if (m && fits) { all.push(fits); left = left.replace(m[0], ' '); } }
+  if (!all.length) return undefined; if (usual && !usual.not.test(words.toLowerCase())) all.push(usual.fits); const hit = l.filter((x) => all.every((f) => f(x))), more = left.replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).map((x) => x.replace(/'s?$/, '')).filter((x) => x && !FLUFF.test(x) && !fluff.test(x)); if (!more.length) return hit;
+  const both = hit.filter((x) => { const t = text(x).toLowerCase(); return more.every((w) => t.includes(w)); }); return both.length ? both : undefined;
+}
+const DAY = 864e5, dawn = (t = Date.now()) => new Date(t).setHours(0, 0, 0, 0), WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+/** "Today", "this week", "on Monday", "last month", "older than 30 days": from when to when. Weeks begin on Sunday. */
+export function span(w: string): [number, number, string] | undefined {
+  const d0 = dawn(), week = dawn(d0 - new Date(d0).getDay() * DAY), n = (x?: string) => (!x ? 1 : num(x) ?? 1), D = new Date(d0), first = (m: number) => +new Date(D.getFullYear(), D.getMonth() + m, 1); let m: RegExpMatchArray | null;
+  if ((m = w.match(/\btoday\b/))) return [d0, d0 + DAY, m[0]]; if ((m = w.match(/\btomorrow\b/))) return [d0 + DAY, dawn(d0 + 1.5 * DAY) + DAY, m[0]]; if ((m = w.match(/\byesterday\b/))) return [dawn(d0 - DAY / 2), d0, m[0]];
+  if ((m = w.match(/\b(this|next|last) (week|month|year)\b/))) { const k = m[1] === 'next' ? 1 : m[1] === 'last' ? -1 : 0; return m[2] === 'week' ? [dawn(week + k * 7 * DAY + 36e5 * 3), dawn(week + (k + 1) * 7 * DAY + 36e5 * 3), m[0]] : m[2] === 'month' ? [first(k), first(k + 1), m[0]] : [+new Date(D.getFullYear() + k, 0, 1), +new Date(D.getFullYear() + k + 1, 0, 1), m[0]]; }
+  if ((m = w.match(/\b(?:the )?(?:last|past) (\w+) (day|week|month)s?\b/))) return [d0 - n(m[1]) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[m[2]] * DAY, Date.now() + DAY, m[0]];
+  if ((m = w.match(/\b(?:older|longer|more) than (?:a |an )?(\w+ )?(day|week|month|year)s?\b/))) return [0, Date.now() - n(m[1]?.trim()) * ({ day: 1, week: 7, month: 30, year: 365 } as Record<string, number>)[m[2]] * DAY, m[0]];
+  if ((m = w.match(/\b(?:on |for )?(next )?(sun|mon|tues?|wed|wednes|thu|thurs|fri|satur|sat)(?:day)?s?\b/))) { const i = WEEK.indexOf(m[2].slice(0, 3)); if (i < 0) return undefined; const at = dawn(d0 + (((i - D.getDay() + 7) % 7) + (m[1] && i - D.getDay() > 0 ? 7 : 0)) * DAY + 36e5 * 3); return [at, at + DAY, m[0]]; }
+  return undefined;
+}
+/** The rule for a day of theirs. */
+export const byDay = <T>(of: (x: T) => string | undefined, words = ''): Rule<T> => [new RegExp(`${words}\\b(?:today|tomorrow|yesterday|(?:this|next|last) (?:week|month|year)|(?:the )?(?:last|past) \\w+ (?:day|week|month)s?|(?:older|longer|more) than (?:an? )?(?:\\w+ )?(?:day|week|month|year)s?|(?:next )?(?:sun|mon|tues?|wednes|thurs|fri|satur)day)s?\\b`), (m) => { const s = span(m[0]); return s && ((x) => { const v = of(x), t = v ? +new Date(v) : NaN; return t >= s[0] && t < s[1]; }); }];
+/** The rule for one of his people: "Rivky's", "the ones Moshe has", "mine", "nobody's". */
+export const byUser = <T>(users: { id: string; name: string; isCurrentUser?: boolean }[], of: (x: T) => string | undefined): Rule<T>[] => [
+  [/\b(nobody|no one|noone)('s)?( has)?\b|\bwithout (a person|an? owner|somebody|anybody)\b|\bunassigned\b/, () => (x) => !of(x) || !users.some((u) => u.id === of(x))], [/\b(mine|my own|i have)\b/, () => { const me = users.find((u) => u.isCurrentUser); return me && ((x) => of(x) === me.id); }],
+  ...users.map((u): Rule<T> => [new RegExp(`(?<![\\p{L}])(?:${esc(u.name.toLowerCase())}|${esc(u.name.split(' ')[0].toLowerCase())})(?:'s|s')?(?: (?:has|have|does|have to do|has to do))?(?![\\p{L}])`, 'u'), () => (x) => of(x) === u.id]),
+];
+/** The day he means for a thing that has one: "next week" keeps its weekday, "two days later" goes on from where it is. Never on Saturday. */
+export function dayFor(said: string, day: (w: string) => Date | undefined, work: (n: number, from?: number) => number, end: (t: number) => number): ((old?: string) => string) | undefined {
+  const w = said.toLowerCase().trim(); if (!w) return undefined; const fit = (t: number) => new Date(end(work(0, t))).toISOString(), m = w.match(/\b(\d+|a|an|one|two|three|four|five|six|seven|ten) (day|week|month)s?\b/), back = /\b(earlier|sooner|before|back)\b/.test(w);
+  if (m && /\b(later|more|earlier|sooner|back|push|on|further|extra)\b/.test(w)) { const n = (num(m[1]) ?? 1) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[m[2]] * (back ? -1 : 1); return (old) => fit(+new Date(old ?? Date.now()) + n * DAY); }
+  if (/^(to |in |into )?next week$/.test(w)) { const [from] = span('next week')!; return (old) => { const i = old ? new Date(old).getDay() : 1; return fit(from + (i === 6 ? 1 : i) * DAY + 36e5 * 12); }; }
+  if (m && /\bin\b/.test(w)) { const n = (num(m[1]) ?? 1) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[m[2]]; return () => fit(Date.now() + n * DAY); }
+  const d = day(w); return d && (() => fit(+d));
 }

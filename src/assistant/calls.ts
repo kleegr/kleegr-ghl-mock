@@ -1,4 +1,5 @@
 import { callVoice, people, useCall, useLive } from '@/people';
+import { comeBack } from '@/people/came';
 import { inTurn } from '@/people/inturn';
 import { useStore } from '@/store/useStore';
 import { fullName } from './people';
@@ -16,7 +17,7 @@ const HOW = { woman: 'A normal woman on the phone at home, warm, a little busy. 
 export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine()): void {
   talk.phone = line; let sound: AudioContext | null = null, playing: AudioBufferSourceNode | null = null, t: ReturnType<typeof setTimeout> | undefined;
   // Read once, played once: a line that was got ready is there when its turn comes.
-  const got = new Map<string, Promise<ArrayBuffer | null>>(), sounds = (text: string, voice: keyof typeof VOICES) => { const k = `${voice} ${text}`, p = got.get(k) ?? fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: VOICES[voice], how: HOW[voice] }) }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); if (got.size > 40) got.clear(); got.set(k, p); void p.then((x) => { if (!x) got.delete(k); }); return p; };
+  const got = new Map<string, Promise<ArrayBuffer | null>>(), sounds = (text: string, voice: keyof typeof VOICES, how?: string) => { const k = `${voice} ${how ?? ''} ${text}`, p = got.get(k) ?? fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: VOICES[voice], how: how ? `${HOW[voice].split('.')[0]}. ${how}` : HOW[voice] }) }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); if (got.size > 40) got.clear(); got.set(k, p); void p.then((x) => { if (!x) got.delete(k); }); return p; };
   callVoice.use({
     async open(c) {
       await talk.away(who(), false); let bye = false, over = false, idle: ReturnType<typeof setTimeout> | undefined, leaving = false; const last = (s: string) => clean(s, 600);
@@ -29,10 +30,10 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
     },
     mic: (on) => line.mic(on), know: (x) => line.know(x), tell: (x) => line.tell(x),
     close: () => { clearTimeout(t); void line.close(); },
-    ready(text, voice) { void sounds(text, voice); },
-    async say(text, voice) {
+    ready(text, voice, how) { void sounds(text, voice, how); },
+    async say(text, voice, how) {
       try {
-        const got = await sounds(text, voice); if (!got) return false;
+        const got = await sounds(text, voice, how); if (!got) return false;
         sound ||= new AudioContext(); const b = await sound.decodeAudioData(got.slice(0)), s = sound.createBufferSource(); s.buffer = b; if (!('klEar' in globalThis)) s.connect(sound.destination); else { const g = sound.createGain(); g.gain.value = 0; s.connect(g).connect(sound.destination); } playing = s; await new Promise<void>((ok) => { s.onended = () => ok(); s.start(); }); return true;
       } catch { return false; }
     },
@@ -42,7 +43,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   useCall.subscribe((s, was) => {
     if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest, s.call.guest ? store().account.name : '');
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
-    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); void talk.back(l && p ? `${l.guest ? 'GUEST. He played his own customer and called his business, and the phone AI picked up' : l.by === 'you' ? 'He talked himself' : 'He listened'}. ${fullName(p)}: ${l.lines.map((x) => `${x.who === 'us' ? 'our side' : fullName(p)}: "${x.text}"`).join(' ').slice(-900)} What stands there now: ${l.summary} ${l.did.join('. ')}` : ''); }
+    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); const back = l && p ? comeBack(l, store()) : undefined; void talk.back(back?.what ?? '', back?.rule, l?.out); }
   });
   talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
   /** He hears it as soon as nobody is in the middle of something. */

@@ -97,7 +97,7 @@ export function aboutHis(contactId: ID, words: string): Mine | undefined {
   return { line: `I'm writing that on your ${best.name}. ${today}. ${end}`, title: `About the ${best.name}`, did: `Written on the ${best.name}`, ask: { words: `${first}, about the ${best.name}`, under: words.trim(), yes: 'We\'re on it', no: 'call', list: best.list.id, row: best.id, thanks: `Hi ${first}, about your ${best.name}: we're on it, and you hear from us today.` } };
 }
 /** "Hi, I want to change the sink to a bigger one." > "Change the sink to a bigger one" */
-export const gistOf = (w: string) => { const x = w.trim().replace(/^(hi|hello|hey|good (morning|day|afternoon))\b[^a-z]*/i, '').replace(/^(so |well |um |ok |listen,? )*(i|we)('d| would)? ?(want|need|like|have)( to| you to)?( have)? /i, '').split(/(?<=[.!?])\s+/)[0].replace(/[.!?]+$/, ''); return x ? cap(x.length > 64 ? `${x.slice(0, 60).replace(/\s\S*$/, '')}...` : x) : 'A question'; };
+export const gistOf = (w: string) => { const x = w.trim().replace(/^(hi|hello|hey|good (morning|day|afternoon))\b[^a-z]*/i, '').replace(/^((i'?m|we'?re|i am|we are) looking for|do you (still )?(have|sell)) (?=\S+ \S)/i, '').replace(/^(so |well |um |ok |listen,? )*(i|we)('d| would)? ?(want|need|like|have)( to| you to)?( have)? /i, '').split(/(?<=[.!?])\s+/)[0].replace(/[.!?]+$/, ''); return x ? cap(x.length > 64 ? `${x.slice(0, 60).replace(/\s\S*$/, '')}...` : x) : 'A question'; };
 
 // ── the yes ───────────────────────────────────────────────────────────────
 type Store = ReturnType<typeof S>;
