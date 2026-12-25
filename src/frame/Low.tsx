@@ -55,7 +55,7 @@ export function Low() {
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
-      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(70, Math.round(2060 / asks.length)) }}>{asks}</p>}
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(70, Math.round(1980 / asks.length)) }}>{asks}</p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play"><b>it&rsquo;s all real.</b> <Pen x="play." at={0.5} /></p>}
       {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note === 'Just listen' ? <Pen x="just listen" /> : note}</p> : null}

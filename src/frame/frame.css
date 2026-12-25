@@ -41,7 +41,7 @@ html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s eas
 /* below it: at most two answers, light. Their place never moves */
 .fr-row{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 180px);display:flex;align-items:flex-start;justify-content:center;gap:14px}
 .fr-soft{flex:none;height:68px;padding:0 28px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 2px var(--k-line);color:var(--k-text);font:600 28px/36px var(--k-big);letter-spacing:-.01em;white-space:nowrap}.fr-soft:active{background:#fff}
-.fr-act{display:flex;flex-direction:column;align-items:center;gap:12px;width:142px;border:0;background:none;color:var(--k-soft);font:600 24px/30px var(--k-big)}.fr-act i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
+.fr-act{display:flex;flex-direction:column;align-items:center;gap:12px;width:160px;border:0;background:none;color:var(--k-soft);font:600 28px/34px var(--k-big)}.fr-act i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
 .fr-in{animation:fr-in .5s cubic-bezier(.2,.7,.2,1) both}@keyframes fr-in{from{opacity:0}}
 @keyframes fr-up{from{opacity:0;transform:translateY(14px)}}
 
