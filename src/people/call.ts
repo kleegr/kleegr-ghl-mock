@@ -50,7 +50,7 @@ async function say(id: string, who: Line['who'], text: string, aloud = true): Pr
   if (!on(id)) return false; const c = now()!, p = contact(c.contactId), v = callVoice.now, words = text.split(' ');
   while (now()?.held && on(id)) await wait(200);
   const loud = aloud && v?.say ? v.say(text, who === 'us' ? 'office' : p ? personOf(p).voice : 'man').catch(() => false) : Promise.resolve(false), t0 = performance.now(); let out = false; if (aloud && v?.say) { if (c.aloud === undefined) patch({ aloud: true }); void loud.then((ok) => { if (!ok && now()?.id === id) patch({ aloud: false }); }); } void loud.then(() => { out = true; });
-  const each = v?.say && aloud ? 330 : 135; for (let i = 1; i <= words.length; i++) { if (!on(id)) return false; patch({ now: { who, text: words.slice(0, i).join(' ') } }); if (people.pace) await wait(each); }
+  const each = v?.say && aloud ? 330 : 135; for (let i = 0; i < words.length;) { if (!on(id)) return false; i = Math.min(words.length, people.pace ? Math.max(i + 1, 1 + Math.floor((performance.now() - t0) / (each * people.pace))) : i + 1); patch({ now: { who, text: words.slice(0, i).join(' ') } }); if (people.pace) await wait(each); }      // by the clock: a slow computer doesn't make the call longer
   if (await Promise.race([loud, wait(out ? 0 : v?.say ? 9000 : 0).then(() => false)])) await wait(Math.max(0, 250 - (performance.now() - t0) * 0));
   if (!on(id)) return false; useCall.setState((s) => (s.call?.id === id ? { call: { ...s.call, lines: [...s.call.lines, { who, text }], now: undefined } } : {})); await wait(380); return on(id);
 }
@@ -140,6 +140,7 @@ export async function callIn(contactId: ID, o: { why?: string; answered?: By | '
   if (by === 'you') { await wait((s.phoneRules?.timeout ?? 20) * 1000); if (on(id) && now()!.state === 'rings') await nobody(id, o.why); return id; }
   if (by === 'nobody') { await wait(6500); if (on(id)) await nobody(id, o.why); return id; }
   const wantsVoice = o.guest && by === 'ai' && callVoice.now ? openVoice(voiceFor(id, officeRole(), greet, 'woman', 'office')) : Promise.resolve(false);
+  if (by === 'ai' && !o.guest) { const v = callVoice.now; v?.ready?.(o.lines?.[0]?.text ?? greet, o.lines && o.lines[0]?.who !== 'us' ? personOf(c).voice : 'office'); if (!o.lines?.length) v?.ready?.(spokenWell(o.why ?? personOf(c).asks), personOf(c).voice); }
   await wait(4200); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
   if (o.lines?.length) { for (const l of o.lines) { if (!(await say(id, l.who, l.text))) return id; } note(o.why ?? ''); const at = [...o.lines].reverse().find((l) => l.who === 'us' && /you'?re in|see you|booked/i.test(l.text)); if (at) await book(id, at.text); if (on(id)) finish('done'); return id; }
   const menu = s.phoneRules?.menu ?? []; if (menu.length > 1) { if (!(await say(id, 'us', `Thank you for calling ${s.account.name}. ${menu.map((m) => `Press ${m.key} ${m.words}.`).join(' ')}`))) return id; if (o.guest) { patch({ menu: true }); return id; } const key = menu.find((m) => /new|appoint|book/i.test(m.words)) ?? menu[0]; if (!(await say(id, 'caller', `Pressed ${key.key}`, false))) return id; }
@@ -152,7 +153,9 @@ export async function pickUp() { const c = now(); if (!c || c.state !== 'rings')
 async function ourTurn(id: string, heard: string, n = 0): Promise<void> {
   const c = now(); if (!c || !on(id)) return; const notes = c.desk ?? fresh(), first = !c.desk, r = turn(c.contactId, notes, heard, c.lines.slice(0, -1).map((l) => l.text)); let { line, bye } = r;
   if (notes.turns > 8 && !bye) { line = r.at ? line.replace(/ Anything else\?$/, ' Have a good day!') : 'I have everything, and you hear from us today. Have a good day!'; bye = true; }
+  if (!c.guest && r.at && / Anything else\?$/.test(line)) { line = line.replace(/ Anything else\?$/, ' Have a good day!'); bye = true; }      // one listens to it: the hour is taken, and that's it
   patch({ desk: notes, title: notes.title || c.title }); if (first) note(heard); r.did?.forEach(did); await wait(420); if (!on(id)) return;
+  const v = callVoice.now, who = personOf(contact(c.contactId)!).voice; v?.ready?.(line, 'office'); if (bye && !c.guest) v?.ready?.('Thank you, bye!', who);
   if (r.at) put(id, r.at); if (!(await say(id, 'us', line))) return; if (r.at) text(id);
   if (bye) { if (!c.guest) await say(id, 'caller', 'Thank you, bye!'); if (on(id)) { await wait(400); finish('done'); } return; } if (c.guest) return;
   const t = await theirs(id, line); if (await say(id, 'caller', t.text)) await ourTurn(id, t.text, n + 1);

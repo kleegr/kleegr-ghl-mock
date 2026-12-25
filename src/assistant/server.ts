@@ -3,7 +3,7 @@ import { Used, type Think } from './brain';
 
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
 export interface Count { ok: boolean; why?: string; left?: number; minutesToday?: number; today?: number; total?: number; talks?: number }
-export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string }
+export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string; led?: boolean }
 let pass = '', wrote = { pass: '', till: 0 }; const done = new Set<string>();
 /** One after the other: the count travels with the answer, so two at once would lose one of them. */
 let row: Promise<unknown> = Promise.resolve();
@@ -40,7 +40,7 @@ export const Server = {
   },
   /** What it says on a visit (src/visit). It isn't in this page: only our own devices get it. */
   async lines(): Promise<Record<string, string | string[]> | undefined> { try { const r = await fetch('/api/lines', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return undefined; const j = (await r.json()) as { lines?: Record<string, string | string[]> }; return j.lines; } catch { return undefined; } },
-  async start(sdp: string, input: { role: string; content: string }[], as?: Role): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };
