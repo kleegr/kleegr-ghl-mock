@@ -39,7 +39,7 @@ const born = S(), asBorn = () => { const s = S(); return !s.visitor && (Object.k
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.on();
+  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.clear(); canvas.on();
   const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */

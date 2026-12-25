@@ -1,6 +1,6 @@
 /** What the AI can do with the empty middle. Every other command brings its own piece by itself (assistant/work.ts asks canvas.before). */
 import { Problem, type Args, type Command } from '@/assistant/types';
-import { canvas } from './state';
+import { canvas, useCanvas } from './state';
 import type { Shown } from './state';
 
 const rest = (a: Args): Args => { const { piece: _p, args, ...more } = a; return { ...more, ...(args && typeof args === 'object' ? args as Args : {}) }; };
@@ -11,5 +11,5 @@ export const commands: Command[] = [
   { name: 'canvas.show', does: 'one piece of Kleegr comes onto the screen, big and alone. Say first what comes', needs: { piece: 'its name from the list of pieces', 'who?': 'whose, a name', 'args?': 'what else it needs' }, looks: true, run: async (a) => said(await canvas.show(String(a.piece), rest(a))) },
   { name: 'canvas.focus', does: 'a piece from before comes to the front again', needs: { piece: 'its name' }, looks: true, run: async (a) => said(await canvas.focus(String(a.piece))) },
   { name: 'canvas.clear', does: 'the screen is empty again', looks: true, run: () => { canvas.clear(); return { did: 'the screen is empty' }; } },
-  { name: 'canvas.whole', does: 'the end: his whole Kleegr stands there, grown out of his pieces. Say it before', looks: true, run: async () => { await canvas.whole(); return { did: 'his whole Kleegr stands there, with only his pieces in the menu' }; } },
+  { name: 'canvas.whole', does: 'the end: his whole Kleegr stands there, grown out of his pieces. Say it before', looks: true, run: async () => { await canvas.whole(); return { did: useCanvas.getState().full ? 'his whole Kleegr stands there, big, every page of it' : 'his whole Kleegr stands there, with only his pieces in the menu' }; } },
 ];
