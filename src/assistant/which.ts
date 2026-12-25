@@ -30,6 +30,9 @@ export const forgetThem = () => { last.clear(); fresh = []; };
 /** The ones from just now, whatever tool they came through (tools/which.ts asks here too). */
 export const justNow = () => fresh;
 const N: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const NTH = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+/** "the third one", "number four", "row 2" said alone: 3, 4, 2. Nothing for "the first one" and "the last one", they have their own way */
+export const nth = (said: string): number | undefined => { const m = said.toLowerCase().replace(/[.!,]/g, ' ').replace(/\b(the|one|line|row|card|job|entry|there|please|list)\b(?! \d)/g, ' ').replace(/\s+/g, ' ').trim().match(/^(?:(second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)|(?:number|row|line|no) (\d+|two|three|four|five|six|seven|eight|nine|ten))$/); return m ? (m[1] ? NTH.indexOf(m[1]) + 2 : /^\d/.test(m[2]) ? Number(m[2]) || undefined : N[m[2]]) : undefined; };
 const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), plain = (w: string) => ` ${w.toLowerCase().replace(/[’`]/g, "'").replace(/[?!"]/g, ' ').replace(/\s+/g, ' ').trim()} `;
 /** How far two words are from being the same one: "Kline" is Klein. */
 const near = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length - b.length) > 1 || a.length < 4) return false; const row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let was = row[0]; row[0] = i; for (let j = 1; j <= b.length; j++) { const up = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, was + (a[i - 1] === b[j - 1] ? 0 : 1)); was = up; } } return row[b.length] <= (a.length > 6 ? 2 : 1) || [...a].sort().join('') === [...b].sort().join(''); };
@@ -61,6 +64,8 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
     if (from.length && /first|last|top/.test(top[2])) return /last/.test(top[2]) ? from.slice(-n) : from.slice(0, n); /* a list without days or sizes: the way it stands there */
   }
   const rule = k.rule?.(w.trim()); if (rule?.length) return rule;
+  // the third one, number four: counted down the page, the way it stands there
+  const at = nth(rest); if (at) { if (k.shown[at - 1]) return [k.shown[at - 1]]; throw new Problem(`There ${k.shown.length === 1 ? 'is only one' : `are only ${k.shown.length}`} there.`); }
   const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named; if (rule) return rule;
   for (const from of [w, rest]) { const parts = from.split(/ and |,/).map((x) => x.trim()).filter(Boolean); if (parts.length > 1) { const all = parts.map((x) => some(k, x)); if (all.every((x) => x.length)) return uniq(all.flat()); } }
   return [];

@@ -86,8 +86,8 @@ export function Asks() {
   }
   const n = view === 'asks' && !done(v.step) ? l.filter((a) => answer(a, v, day)).length / l.length : 0;
   // as big as there's room under the desktop, down to the keys or the ball
-  const stack = useRef<HTMLDivElement>(null), fits = useCallback(() => { const e = stack.current, p = e?.parentElement, h = document.documentElement; if (!e || !p) return; e.style.zoom = ''; if (!sys()) return; const k = parseFloat(h.style.getPropertyValue('--fr-k')) || 1, room = glass.rect(p).height - (field ? (parseFloat(h.style.getPropertyValue('--fr-ask-keys')) + 20) * k : 0), high = glass.rect(e).height; if (room > 0 && high > room) e.style.zoom = String(Math.max(0.5, Math.floor((room / high) * 100) / 100)); }, [field]);
-  useLayoutEffect(fits, [fits, key, heads.length, times, bad, others]); useEffect(() => { addEventListener('resize', fits); return () => removeEventListener('resize', fits); }, [fits]);
+  const stack = useRef<HTMLDivElement>(null), fits = useCallback(() => { const e = stack.current, p = e?.parentElement, h = document.documentElement; if (!e || !p) return; e.style.zoom = ''; if (!sys()) return; const of = (n: string) => parseFloat(h.style.getPropertyValue(`--fr-ask-${n}`)) || 0, room = glass.rect(p).height * (field ? 1 - (of('keys') + 20) / (of('h') || 1e4) : 1), high = glass.rect(e).height; if (room > 0 && high > room) e.style.zoom = String(Math.max(0.5, Math.floor((room / high) * 100) / 100)); }, [field]);
+  useLayoutEffect(fits, [fits, key, heads.length, times, bad, others]); useEffect(() => { addEventListener('resize', fits); const c = stack.current?.lastElementChild, o = c && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => fits()) : null; if (c && o) o.observe(c); return () => { removeEventListener('resize', fits); o?.disconnect(); }; }, [fits, key]);
   return (
     <>
       <Place part="asks" className="ak" style={{ top: 330, height: 1330 }}>
