@@ -6,6 +6,8 @@ import { NAV } from '@/components/shell/nav';
 import { CHANNEL_META } from '@/utils/channels';
 import type { AgentSession, Channel, Go } from '@/types';
 import { addDays, dayKey, startOfDay } from '@/data/hours';
+import type { Span } from '@/modules/payments/components/parts';
+import { fieldDay } from '@/modules/payments/lib/words';
 import { cx } from '@/utils';
 
 /** Pages that aren't there yet: the menu says `soon`. */
@@ -17,10 +19,11 @@ export function useOpen() {
   return (to: Go) => { if (stands(to.path)) go(to.path, to.focus); else if (to.path.startsWith('/field-services')) go('/calendars'); };
 }
 
-export function Head({ title, line, children }: { title: string; line: string; children?: ReactNode }) {
+/** `big`: as the phone agents have it. */
+export function Head({ title, line, children, big }: { title: string; line: string; children?: ReactNode; big?: boolean }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0"><h1 className="text-[26px] font-semibold leading-8 text-ink">{title}</h1><p className="mt-1 text-13 text-ink-gray">{line}</p></div>
+      <div className="min-w-0"><h1 className={cx('text-ink', big ? 'text-[30px] font-medium leading-[38px]' : 'text-2xl font-semibold leading-8')}>{title}</h1><p className={cx('text-ink-muted', big ? 'text-13' : 'mt-2 text-sm')}>{line}</p></div>
       {children && <div className="flex flex-wrap items-center gap-2.5">{children}</div>}
     </div>
   );
@@ -30,24 +33,25 @@ export function Whole({ label, className, children, tour }: { label: string; cla
   return <section aria-label={label} data-tour={tour} className={cx('absolute inset-0 z-[45] flex min-h-0', !/\bbg-/.test(className ?? '') && 'bg-surface', className)}>{children}</section>;
 }
 
-export function StatCard({ label, value, line, on, onClick, tour }: { label: string; value: string; line?: string; on?: boolean; onClick?: () => void; tour?: string }) {
+/** `low`: as the phone agents have it. */
+export function StatCard({ label, value, line, on, onClick, tour, low }: { label: string; value: string; line?: string; on?: boolean; onClick?: () => void; tour?: string; low?: boolean }) {
   return (
-    <button type="button" onClick={onClick} data-tour={tour} aria-pressed={on} className={cx('min-w-0 rounded-lg border p-4 text-left shadow-card', on ? 'border-[#2970ff] bg-[#f5f8ff]' : 'border-line bg-surface hover:border-line-strong')}>
-      <span className="block truncate text-base font-medium text-ink-muted">{label}</span>
-      <span className="mt-2 block truncate text-[30px] font-medium leading-9 text-ink">{value}</span>
-      {line && <span className="mt-1 block truncate text-xs text-ink-gray">{line}</span>}
+    <button type="button" onClick={onClick} data-tour={tour} aria-pressed={on} className={cx('min-w-0 rounded-lg border bg-surface px-6 text-left shadow-card', low ? 'min-h-[109px] pb-3 pt-2.5' : 'min-h-[154px] py-6', on ? cx('border-[#84adff]', low && '!bg-[#f5f8ff]') : 'border-line hover:border-line-strong')}>
+      <span className={cx('block truncate font-medium', low ? 'text-base text-ink-strong' : 'text-sm text-ink-muted')}>{label}</span>
+      <span className={cx('block truncate text-[30px] font-medium text-ink', low ? 'mt-1 leading-9' : 'mt-3 leading-[38px]')}>{value}</span>
+      {line && <span className={cx('block truncate text-xs text-ink-muted', low ? 'mt-1.5' : 'mt-3')}>{line}</span>}
     </button>
   );
 }
 
 /** One bar for each day. A finger on a bar tells the day and the number. */
-export function DayChart({ title, days, count, unit }: { title: string; days: number; count: (day: string) => number; unit: string }) {
-  const [at, setAt] = useState<string | null>(null), today = startOfDay(Date.now());
+export function DayChart({ title, days, count, unit, until }: { title: string; days: number; count: (day: string) => number; unit: string; /** The last day, today when nothing is said. */ until?: string }) {
+  const [at, setAt] = useState<string | null>(null), today = startOfDay(until ? +new Date(`${until}T12:00:00`) : Date.now());
   const list = Array.from({ length: days }, (_, i) => addDays(today, i - days + 1)).map((t) => ({ t, key: dayKey(t), n: count(dayKey(t)) })), top = Math.max(4, ...list.map((d) => d.n)), step = Math.ceil(top / 4), end = step * 4, all = list.reduce((s, d) => s + d.n, 0), now = list.find((d) => d.key === at);
   const name = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return (
-    <div className="rounded-lg border border-line bg-surface p-5 shadow-card">
-      <div className="flex items-baseline justify-between gap-3"><p className="text-base font-medium text-ink-strong">{title}</p><p className="text-13 text-ink-gray">{now ? `${name(now.t)}: ${now.n} ${unit}` : `${all} ${unit} in ${days} days`}</p></div>
+    <div className="rounded-lg border border-line bg-surface px-6 pb-5 pt-[21px] shadow-card">
+      <div className="flex items-baseline justify-between gap-3"><p className="text-base font-medium text-ink">{title}</p><p className="text-13 text-ink-gray">{now ? `${name(now.t)}: ${now.n} ${unit}` : `${all} ${unit} in ${days} days`}</p></div>
       <div className="mt-5 flex h-52">
         <div className="flex w-8 shrink-0 flex-col justify-between pb-6 text-xs text-ink-gray">{[4, 3, 2, 1, 0].map((k) => <span key={k} className="-mt-2 leading-4">{k * step}</span>)}</div>
         <div className="relative min-w-0 flex-1">
@@ -82,7 +86,7 @@ export function ChannelMark({ channel, size = 28 }: { channel: Channel; size?: n
 export const MODES = [{ id: 'off', label: 'Off', line: 'The agent doesn\'t reply. Turn it on when you\'re ready.' }, { id: 'suggest', label: 'Suggestive', line: 'It writes the answer, and a person presses send.' }, { id: 'auto', label: 'Auto-pilot', line: 'It answers by itself, right away.' }] as const;
 export type Mode = (typeof MODES)[number]['id'];
 export function ModePill({ mode }: { mode: Mode }) {
-  return <span className={cx('inline-flex h-6 items-center rounded-full px-2.5 text-13 font-medium', mode === 'auto' ? 'bg-good-soft text-good' : mode === 'suggest' ? 'bg-brand-soft text-brand-link' : 'bg-[#f2f4f7] text-ink-muted')}>{MODES.find((m) => m.id === mode)?.label}</span>;
+  return <span className={cx('inline-flex h-7 items-center rounded-full px-2.5 text-sm font-medium', mode === 'auto' ? 'bg-good-soft text-good' : mode === 'suggest' ? 'bg-brand-soft text-brand-link' : 'bg-[#f2f4f7] text-ink-muted')}>{MODES.find((m) => m.id === mode)?.label}</span>;
 }
 /** Two or three words beside each other, one is chosen. */
 export function Switch<T extends string>({ label, value, options, onChange, tour }: { label: string; value: T; options: readonly { id: T; label: string }[]; onChange: (v: T) => void; tour?: string }) {
@@ -143,11 +147,20 @@ export function Drawer({ title, line, onClose, children, foot }: { title: string
 export function useBottom(dep: unknown) { const ref = useRef<HTMLDivElement>(null); useEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight; }, [dep]); return ref; }
 
 // ── counted out of the talks ──────────────────────────────────────────────
+/** Two halves on grey, the chosen one is white. */
+export function Two<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  return <div role="tablist" aria-label={label} className="flex h-10 shrink-0 rounded bg-[#f2f4f7] p-[3px]">{options.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={value === id} onClick={() => onChange(id)} className={cx('w-[109px] rounded text-sm font-semibold text-ink', value === id && 'border border-line bg-surface')}>{l}</button>)}</div>;
+}
+/** From the first of the month until today. In the first week of a month: the last thirty days. */
+export const thisMonth = (): Span => { const d = new Date(), first = d.getDate() > 7 ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(addDays(startOfDay(+d), -29)); return { from: fieldDay(first.toISOString()), to: fieldDay(d.toISOString()) }; };
+export const daysOf = (v: Span) => { const end = v.to || fieldDay(new Date().toISOString()), from = v.from || fieldDay(new Date(addDays(startOfDay(+new Date(`${end}T12:00:00`)), -29)).toISOString()); return { days: Math.max(1, Math.min(92, Math.round((+new Date(`${end}T12:00:00`) - +new Date(`${from}T12:00:00`)) / 864e5) + 1)), until: end }; };
 export const RANGES = [{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }];
 export const inDays = (l: AgentSession[], days: number) => { const from = addDays(startOfDay(Date.now()), 1 - days); return l.filter((x) => +new Date(x.at) >= from); };
 export const booked = (x: AgentSession) => x.did.filter((d) => /^book/i.test(d)).length;
 export const handed = (x: AgentSession) => (x.did.some((d) => /hand|message|passed/i.test(d)) ? 1 : 0);
 export const onDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 export const atHour = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+/** As the lists of agents write a day: 18 Dec 2026, 03.51 PM. */
+export const dayFirst = (iso: string) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getFullYear()}, ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}`; };
 export const TH = 'h-9 whitespace-nowrap border-b border-line bg-surface-sunken px-3 text-left text-13 font-semibold text-ink-muted';
 export const TD = 'border-b border-line px-3 py-2.5 align-middle text-sm text-ink';
