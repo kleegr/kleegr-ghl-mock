@@ -59,7 +59,7 @@ export function read(text: string, from: number, done: boolean): { lines: Line[]
     const l = all[i].trim(); if (!l || /^```/.test(l)) continue; const m = l.match(LINE);
     if (!m) continue;
     const kind = m[1].toUpperCase() as Line['kind'], rest = m[2].trim();
-    if (kind === 'DO') { const d = rest.match(/^([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d) out.push({ kind: 'DO', name: d[1].toLowerCase(), args: json(d[2]), text: rest }); }
+    if (kind === 'DO') { const d = rest.match(/^([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d) out.push({ kind: 'DO', name: d[1].toLowerCase(), args: json(d[2]), text: rest }); else if (/^[\s*#>-]*DO\**\s*:/.test(l) && !/^(nothing|none|no)\b/i.test(rest)) { const n = rest.split('{')[0].trim().toLowerCase().replace(/[^a-z]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 60); if (n) out.push({ kind: 'DO', name: n, args: json(rest.slice(rest.indexOf('{') < 0 ? rest.length : rest.indexOf('{'))), text: rest }); } }      // "DO: undo {}" is an order too, only not one that exists: it has to come back as not done, never get lost while the words before it go out
     else if (kind === 'OFFER' && /^[a-z][\w-]*$/i.test(rest)) out.push({ kind: 'OFFER', text: '', yes: '', name: '', args: {}, key: rest.toLowerCase() });
     else if (kind === 'OFFER') { const [q, y, c] = rest.split(/\s*\|\s*(?![^{]*\})/), d = (c ?? y ?? '').match(/^(?:DO:\s*)?([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d && q) out.push({ kind: 'OFFER', text: clean(q), yes: c ? clean(y, 26) : 'Yes, show me', name: d[1].toLowerCase(), args: json(d[2]) }); }
     else out.push({ kind: kind as 'ASK', text: clean(rest) });
