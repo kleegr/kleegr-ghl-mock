@@ -11,6 +11,12 @@ import './canvas.css';
 /** Who hears his finger on one of the picks (the AI). Until somebody listens, nothing happens. */
 export const picked = { on: (_: string) => undefined as void };
 
+/** In his own Kleegr at the end: what he can pick stands where it always stood, right below it. */
+export function Foot() {
+  const { on, mine, picks } = useCanvas(); if (on || !mine || !picks.length) return null;
+  return <div className="cv-foot"><Ask line="" picks={picks} empty={false} go={(say) => picked.on(say)} /></div>;
+}
+
 export function Canvas() {
   const { stands, line, picks, invite, whole } = useCanvas(), box = useRef<HTMLDivElement>(null), [at, setAt] = useState<{ W: number; H: number } | null>(null), here = useLocation(), go = useNavigate();
   const path = here.pathname + here.search; nav.go = go; nav.path = () => here.pathname;

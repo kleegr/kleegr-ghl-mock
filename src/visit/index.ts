@@ -64,7 +64,7 @@ async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
     else if ('do' in x) await work!.run(x.do, withHis(x.with), ctl.signal, live);
     else if (signs && x.until === 'Signed') {
       set({ his: true });      // nobody signs for him while his finger is still at it
-      for (let t = 0; live() && !done(x); t += 120) { if (t > 9000 * pace && quietFor() > 5000 * pace) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * pace); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
+      for (let t = 0; live() && !done(x); t += 120) { if (t > 9000 * pace && quietFor() > 5000 * pace) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); const own = typeof document !== 'undefined' && document.querySelector<HTMLButtonElement>('[data-piece^="paper"] [data-tour="payments.phoneSign"]:not([disabled])'); if (own) own.click(); /* he drew and forgot the button: it stays his own signature */ else if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * pace); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
     } else for (let t = 0; live() && !done(x) && t < (x.most ?? 14) * 1000; t += 120) await sleep(120);
   }
   if ('call' in p.sight) for (let t = 0; live() && t < 90_000 && (t < 1500 || (useCall.getState().call && useCall.getState().call!.state !== 'over')); t += 200) await sleep(200);

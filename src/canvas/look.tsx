@@ -16,9 +16,9 @@ export function places(W: number, H: number, n: number): Box[] {
 export const MOST = 2.7;
 
 function Pick({ say, go }: { say: string; go: (say: string) => void }) { return <button type="button" className="cv-pick" {...usePress(() => go(say))}>{say}</button>; }
-/** The friendly line and the two or three things to pick. Empty: big in the middle. With a piece there: only the picks, below it. */
+/** The friendly line and the two or three things to pick (four at most, on the empty screen). Empty: big in the middle. With a piece there: only the picks, below it. */
 export function Ask({ line, picks, empty, go }: { line: string; picks: string[]; empty: boolean; go: (say: string) => void }) {
-  return <div className={empty ? 'cv-ask cv-empty' : 'cv-ask cv-below'}>{empty && <h1>{line}</h1>}<div>{picks.slice(0, 3).map((p) => <Pick key={p} say={p} go={go} />)}</div></div>;
+  return <div className={empty ? 'cv-ask cv-empty' : 'cv-ask cv-below'}>{empty && <h1>{line}</h1>}<div>{picks.slice(0, empty ? 4 : 3).map((p) => <Pick key={p} say={p} go={go} />)}</div></div>;
 }
 /** It's real: put a finger on it. Comes once, when the first piece rests, and goes at the first touch. */
 export function Invite() { return <div className="cv-invite" aria-live="polite"><Hand strokeWidth={2.2} /><b>It&rsquo;s real. Touch it.</b></div>; }

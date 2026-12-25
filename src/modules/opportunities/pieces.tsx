@@ -1,10 +1,10 @@
 /** The board, cut into pieces: one job, then the two steps around it, then all of it (BUILD-SYSTEM.md, "Blank start and pieces"). */
 import type { Args, Kit, Piece } from '@/canvas/types';
 
-const COLUMN = '[data-tour="opportunities.stageColumn"]', CARD = '[data-tour="opportunities.card"]', PAD = { '[data-tour="opportunities.board"]': 'padding-left:4px;padding-right:4px', [`${CARD} input,${CARD} [data-cents]`]: 'display:none' };
+const COLUMN = '[data-tour="opportunities.stageColumn"]', CARD = '[data-tour="opportunities.card"]', PAD = { '[data-tour="opportunities.board"]': 'padding-left:4px;padding-right:4px', [`${CARD} input,[data-cents]`]: 'display:none' };
 /** Who, how much, how many days. The rest of the card comes when he touches it. */
 const REST = `${CARD} dl > div:not(:first-child),${CARD} dt,${CARD} [data-foot],${CARD} [data-face],${CARD} [data-tour="opportunities.labels"] > :not(:first-child)`;
-const ONE = { ...PAD, [COLUMN]: 'width:392px', [`${CARD} [data-name]`]: 'font-size:21px;line-height:28px', [`${CARD} dl`]: 'font-size:17px;line-height:26px;min-height:0', [`${CARD} [data-tour="opportunities.labels"] > *`]: 'font-size:14px;line-height:22px' }, TWO = { ...PAD, [COLUMN]: 'width:196px', [`${CARD} dl`]: 'font-size:14px;line-height:20px;min-height:0' };
+const ONE = { ...PAD, [COLUMN]: 'width:392px', [`${CARD} [data-name]`]: 'font-size:21px;line-height:28px', [`${CARD} dl`]: 'font-size:17px;line-height:26px;min-height:0', [`${CARD} dt`]: 'width:168px', [`${CARD} [data-tour="opportunities.labels"] > *`]: 'font-size:14px;line-height:22px' }, TWO = { ...PAD, [COLUMN]: 'width:196px', [`${CARD} dl`]: 'font-size:14px;line-height:20px;min-height:0' };
 /** From which step to which: where the card stands when it comes, and where a yes takes it (or the step he said). Kept, so both columns stay when it has walked. */
 function steps(a: Args, k: Kit): Args {
   const o = k.deal(a.who), l = [...(k.s.pipelines.find((p) => p.id === o.pipelineId)?.stages ?? [])].sort((x, y) => x.order - y.order), i = l.findIndex((x) => x.id === o.stageId), named = (n?: string) => (n ? l.find((x) => x.name.toLowerCase() === n.toLowerCase()) : undefined);
@@ -18,6 +18,6 @@ export const pieces: Piece[] = [
     try: 'touch the card, it opens and more of the job stands there', for: ['deal.add', 'deal.change', 'deal.urgent', 'deal.label', 'card.*'], next: ['talk', 'paper.sign', 'deal.board'] },
   { name: 'deal.board', shows: 'the board, two steps of it side by side, each job a card', needs: { 'who?': 'the customer whose card should be seen', 'step?': 'where it goes next' },
     at: '/opportunities', part: '[data-tour="opportunities.board"]', ready: (a, k) => { k.s.revealDeal(k.deal(a.who).id); return a.from ? undefined : steps(a, k); }, look: TWO, hide: (a) => `${REST},${COLUMN} header button,${two(a)}`,
-    end: { hide: '[data-tour="opportunities.page"] > div:has(+ div)', look: { [COLUMN]: 'width:214px', [`${CARD} [data-name]`]: 'font-size:15px' } },
+    end: { hide: '[data-tour="opportunities.page"] > div:has(+ div)', look: { [COLUMN]: 'width:214px', [`${CARD} [data-name]`]: 'font-size:16px;line-height:20px;white-space:normal;overflow:visible', [`${CARD} div:has(> [data-name])`]: 'height:auto' } },
     try: 'pull a card over to the next step', for: ['deal.move', 'deal.won', 'deal.lost', 'deal.*', 'board.*'], next: ['invoice.pay', 'day', 'talk'] },
 ];
