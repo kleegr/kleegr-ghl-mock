@@ -1,8 +1,9 @@
-/** The code on top, calm: the smallest real code our address fits in (version 2, 25 x 25, level M), drawn in fine round dots. Fewer and bigger dots than office/QrArt.tsx, so a phone reads it from further away. */
+/** The code on top, calm: the smallest real code our address fits in (version 2, 25 x 25, level M), drawn in fine round dots. Fewer and bigger dots than office/QrArt.tsx, so a phone reads it from further away.
+ *  The corners stay nearly square: with really round ones only one of three readers finds the code (tried Dec 24). */
 import { useMemo } from 'react';
 import { rest } from '@/modules/office/QrArt';
 
-const N = 25, eye = (x: number, y: number) => (x < 7 && y < 7) || (x > N - 8 && y < 7) || (x < 7 && y > N - 8);
+const N = 25, eye = (x: number, y: number) => (x < 7 && y < 7) || (x > N - 8 && y < 7) || (x < 7 && y > N - 8) || (x > 15 && x < 21 && y > 15 && y < 21);
 /** 26 letters fit; a longer address would need the bigger code. */
 export function small(words: string): boolean[][] {
   const bytes = [...new TextEncoder().encode(words)].slice(0, 26), bits: number[] = [], put = (v: number, n: number) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
@@ -19,10 +20,11 @@ export function small(words: string): boolean[][] {
   return m.map((r) => r.map((v) => !!v));
 }
 export function Code({ words, size, color }: { words: string; size: number; color: string }) {
-  const dots = useMemo(() => small(words).flatMap((r, y) => r.map((v, x) => (v && !eye(x, y) ? `M${x + 0.05} ${y + 0.5}a.45.45 0 1 0 .9 0a.45.45 0 1 0-.9 0` : ''))).join(''), [words]);
+  const dots = useMemo(() => small(words).flatMap((r, y) => r.map((v, x) => (v && !eye(x, y) ? `M${x + 0.02} ${y + 0.5}a.48.48 0 1 0 .96 0a.48.48 0 1 0-.96 0` : ''))).join(''), [words]);
   return (
     <svg viewBox={`0 0 ${N} ${N}`} width={size} height={size} role="img" aria-label="QR code" fill={color}>
       <path d={dots} />
-      {[[0, 0], [N - 7, 0], [0, N - 7]].map(([x, y]) => <g key={`${x} ${y}`}><rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={2} fill="none" stroke={color} /><rect x={x + 2} y={y + 2} width={3} height={3} rx={1.05} /></g>)}
+      {[[0, 0], [N - 7, 0], [0, N - 7]].map(([x, y]) => <g key={`${x} ${y}`}><rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={0.5} fill="none" stroke={color} /><rect x={x + 2} y={y + 2} width={3} height={3} rx={0.45} /></g>)}
+      <rect x={16.5} y={16.5} width={4} height={4} rx={0.4} fill="none" stroke={color} /><circle cx={18.5} cy={18.5} r={0.55} />
     </svg>);
 }

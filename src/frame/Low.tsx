@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import { create } from 'zustand';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Keyboard, Mic, PhoneOff, UserPlus } from 'lucide-react';
+import { ArrowLeft, Keyboard, Mic, PhoneOff, CalendarPlus } from 'lucide-react';
 import type { State, Talk } from '@/assistant/talk';
 import { turn } from '@/assistant/turn';
 import { Pad } from '@/booth/Keys';
@@ -97,7 +97,7 @@ export function Low() {
   const doing = v?.doing ?? '', said = v?.heard ?? '', state: State = v?.state ?? 'rest', busy = state === 'thinking' || state === 'talking'; // it hears him or does something: it has the control again
   useEffect(() => { if (!rest && (doing || said)) here({ mine: false, began: true }); }, [doing, said, rest]); useEffect(() => { if (busy) here({ mine: false }); }, [busy]);
   useEffect(() => { if (!wall) return; const x = setTimeout(() => here({ wall: false }), 12_000); return () => clearTimeout(x); }, [wall]);
-  const ai = !plays && !rest && !mine, lit = (plays || ai) && !signs, phone = !!v?.guest, call = phone || !!v?.call, idle = !call && !signs && (plays || (rest && !began)), open = !call && (idle || wall);
+  const ai = !plays && !rest && !mine, lit = (plays || ai) && !signs, phone = !!v?.guest, call = phone || !!v?.call, idle = !call && !signs && (plays || (rest && !began)), open = !call && !signs && (!ai || wall);
   useEffect(() => { const c = document.documentElement.classList; c.toggle('ln-lit', lit); return () => c.remove('ln-lit'); }, [lit]);
   // nobody there: the question comes and goes by itself
   const [asks, setAsks] = useState(true); useEffect(() => { if (!idle) { setAsks(true); return; } const x = setTimeout(() => setAsks((y) => !y), asks ? 9000 : 5000); return () => clearTimeout(x); }, [idle, asks]);
@@ -120,11 +120,11 @@ export function Low() {
         <Voice state={signs || mine ? 'rest' : plays ? 'listening' : state} level={t ? () => t.line.level() : undefined} />
         <button ref={pearl} type="button" className="ln-pearl" data-on={ai || undefined} data-call={phone || undefined} data-holds={holds || undefined} aria-label={phone ? 'Hang up' : ai ? 'Stop' : 'Talk'} onPointerDown={down} onPointerUp={let1} onPointerCancel={let1} onClick={() => { if (!held.current.on) press(); }}>{phone ? <PhoneOff size={40} strokeWidth={1.8} /> : <Mic size={42} strokeWidth={1.6} />}</button>
         {!signs && <button type="button" className="ln-sign" data-side="left" aria-label="Type" onClick={() => setWrites(true)}><Keyboard size={42} strokeWidth={1.5} /></button>}
-        <button type="button" className="ln-sign" data-side="right" data-tour="frame.sign_up" aria-label={signs ? 'Back to Kleegr' : 'Sign up'} aria-pressed={signs} onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? <ArrowLeft size={44} strokeWidth={1.5} /> : <UserPlus size={42} strokeWidth={1.5} />}</button>
+        <button type="button" className="ln-sign" data-side="right" data-tour="frame.sign_up" aria-label={signs ? 'Back to Kleegr' : 'Sign up'} aria-pressed={signs} onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? <ArrowLeft size={44} strokeWidth={1.5} /> : <CalendarPlus size={42} strokeWidth={1.5} />}</button>
       </div>
       <div className="ln-under">
         <div className="ln-taps" data-on={taps.length > 0 || undefined}>{taps.map((b) => <button key={b.textContent} type="button" onClick={() => b.click()}>{b.textContent}</button>)}</div>
-        <div className="ln-names" data-on={(!call && !signs && !taps.length) || undefined}><Scale open={open} onOpen={() => here({ wall: true })} /></div>
+        <div className="ln-names" data-on={open || undefined}><Scale open={open} onOpen={() => here({ wall: true })} /></div>
       </div>
     </Place>);
 }

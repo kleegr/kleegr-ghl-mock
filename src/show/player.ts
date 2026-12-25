@@ -78,7 +78,7 @@ function sceneAt(n: number): [Scene | undefined, number] { for (let i = 0; i < 2
 async function run(my: number): Promise<void> {
   while (my === turn) {
     const [x, now] = sceneAt(at); if (!x) return; at = now + 1;
-    beatAt = performance.now(); people.pace = 0.6; people.ready = true; if (framed()) { dispatchEvent(new CustomEvent('kl-wheel', { detail: x.trade })); if (!(await rest(1100, my))) return; } const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
+    beatAt = performance.now(); people.pace = 0.6; people.ready = true; if (framed()) { dispatchEvent(new CustomEvent('kl-wheel', { detail: x.trade })); if (!(await rest(850, my))) return; } const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
     const page = x.page ?? '/'; atOnce(() => {
       clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
       set({ title: x.title, scene: x.name, line: '' }); nav.go(page);

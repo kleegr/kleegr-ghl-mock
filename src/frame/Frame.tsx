@@ -19,7 +19,7 @@ function Top() {
   return (
     <Place part="top" className="ln-top">
       <img src={logo} alt="Kleegr" draggable={false} onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} />
-      <Code words={LINK} size={208} color="#2a1052" />
+      <Code words={LINK} size={200} color="#2a1052" />
     </Place>);
 }
 
