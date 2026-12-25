@@ -37,6 +37,7 @@
       // The same sums as frame/parts.ts (desk), for the first screen. Only there: an address of its own, or his own version, opens by itself.
       (function () {
         var f = document.getElementById('kl-first'), page = f.children[0], hand = f.children[1], q = function (s) { return f.querySelector(s); }, w = window; if (!/(^|\/)(index\.html)?$/.test(location.pathname) || w.kleegrStart || w.kleegrWide === false) return;
+        var idea = (/[?#&]idea=([2-4])\b/.exec(location.search + location.hash) || [])[1] || (w.kleegrIdea > 1 ? w.kleegrIdea : 0); if (idea) { [q('.f-ball'), q('.f-halo')].forEach(function (b) { b.style.visibility = 'hidden'; }); q('.f-big').innerHTML = 'one <br />moment.'; q('.f-say').style.visibility = 'hidden'; } // another idea for the space under the desktop (src/low/idea.ts): it brings its own first picture
         var put = function () {
           var W = innerWidth, h = innerHeight, wide = W > h, phone = !wide && W < 480, k = wide ? Math.max(0.36, Math.min(0.62, h / 1250)) : Math.min(W / 1080, h / 1800), H = h / k, full = W / k, top = wide ? 0 : phone ? 150 : 172, D = wide ? Math.max(1440, W) : 1440, z = (wide ? full : 1080) / D, x = Math.max(0, full - 1080) / 2, high = wide ? H - 150 : 900 * z, foot = top + high;
           page.style.width = D + 'px'; page.style.height = high / z + 'px'; page.style.transform = 'translate(' + (wide ? 0 : x) * k + 'px,' + top * k + 'px) scale(' + z * k + ')'; hand.style.transform = 'translate(' + (wide ? 0 : x * k) + 'px,0) scale(' + k + ')';
