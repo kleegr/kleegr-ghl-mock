@@ -32,10 +32,11 @@ class Mirror {
   constructor(private from: HTMLElement, private into: HTMLElement, private saw: (e: Element[]) => void) {
     this.root = this.copy(from) as HTMLElement; into.append(this.root); this.lists(from); this.eye = new MutationObserver((l) => this.sees(l)); this.eye.observe(from, { subtree: true, childList: true, attributes: true, characterData: true }); from.addEventListener('scroll', this.scrolls, true); from.addEventListener('input', this.writes, true); into.addEventListener('scroll', this.pushes, true); this.flies();
   }
-  end() { this.eye?.disconnect(); this.from.removeEventListener('scroll', this.scrolls, true); this.from.removeEventListener('input', this.writes, true); this.into.removeEventListener('scroll', this.pushes, true); this.root?.remove(); this.twin.clear(); }
+  end() { this.eye?.disconnect(); clearTimeout(this.due); this.from.removeEventListener('scroll', this.scrolls, true); this.from.removeEventListener('input', this.writes, true); this.into.removeEventListener('scroll', this.pushes, true); this.root?.remove(); this.twin.clear(); }
   /** The real one behind this one. */
   of(n: Node | null): Node | null { for (let x = n; x; x = x.parentNode) { const r = this.back.get(x); if (r) return r; } return null; }
-  private copy(n: Node): Node { const t = n.cloneNode(true); this.pair(n, t); return t; }
+  /** The menu at the left stays empty down here: nobody ever sees it close, and half as many nodes is half the work on a slow glass. */
+  private copy(n: Node): Node { const t = n.cloneNode(true); if (n instanceof Element && !n.closest('main')) for (const a of n.matches('aside') ? [t as Element] : Array.from((t as Element).querySelectorAll('aside'))) if (!a.closest('main')) a.replaceChildren(); this.pair(n, t); return t; }
   private pair(a: Node, b: Node) { this.twin.set(a, b); this.back.set(b, a); if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement) (b as HTMLInputElement).value = a.value; if (a instanceof HTMLCanvasElement && a.width) try { (b as HTMLCanvasElement).getContext('2d')?.drawImage(a, 0, 0); } catch { /* it stays empty */ } for (let x = a.firstChild, y = b.firstChild; x && y; x = x.nextSibling, y = y.nextSibling) this.pair(x, y); }
   private drop(n: Node) { this.twin.delete(n); for (let x = n.firstChild; x; x = x.nextSibling) this.drop(x); }
   /** How far every list is pushed. */
@@ -45,8 +46,11 @@ class Mirror {
   /** His finger pushes a list in the close-up: the real one goes along. */
   private pushes = (e: Event) => { const t = e.target as Element, r = this.back.get(t) as Element | undefined; if (r && (Math.abs(t.scrollTop - r.scrollTop) > 1 || Math.abs(t.scrollLeft - r.scrollLeft) > 1)) { r.scrollTop = t.scrollTop; r.scrollLeft = t.scrollLeft; } };
   private writes = (e: Event) => { const x = e.target as HTMLInputElement, t = this.twin.get(x) as HTMLInputElement | undefined; if (t && 'value' in x) t.value = x.value; };
-  private sees(l: MutationRecord[]) {
-    const fresh = new Set<Element>();
+  private late: MutationRecord[] = []; private due: ReturnType<typeof setTimeout> | undefined;
+  /** A small change stands here in the same moment. A whole new page comes on the desktop first, and a blink later down here: both at once would be one long stop. */
+  private sees(l: MutationRecord[]) { this.late.push(...l); if (this.due) return; let n = 0; for (const m of l) m.addedNodes.forEach((x) => { if (n < 200 && x instanceof Element) n += 1 + x.getElementsByTagName('*').length; }); if (n < 200) this.follows(); else this.due = setTimeout(() => this.follows(), 70); }
+  private follows() {
+    const l = this.late, fresh = new Set<Element>(); this.late = []; this.due = undefined;
     for (const m of l) {
       const t = this.twin.get(m.target); if (!t) continue;
       if (m.type === 'characterData') { t.nodeValue = m.target.nodeValue; if (m.target.parentElement) fresh.add(m.target.parentElement); }
@@ -73,10 +77,10 @@ export function around(e: Element): Element {
 }
 interface Part { left: number; top: number; width: number; height: number }
 /** Where the page has to stand so that this part fills the box: how big, and which point of it at the corner. In the page's own points. Is it wider than the box (a row of a list), its beginning, where the name is; higher (a whole list), then its beginning first, then its `end`; and with a `spot` in it, that. */
-export function shot(r: Part, W: number, H: number, spot?: Part, end = false): { z: number; x: number; y: number; tall: boolean } {
+export function shot(r: Part, W: number, H: number, spot?: Part, end = false, from = 0): { z: number; x: number; y: number; tall: boolean } {
   const z = Math.max(LEAST, Math.min(MOST, (W * 0.92) / r.width, Math.max((H * 0.88) / r.height, (W * 0.5) / r.width))), w = W / z, h = H / z, tall = r.height > h * 0.92, wide = r.width > w * 0.96, mid = (at: number, long: number, room: number) => at + long / 2 - room / 2;
   const x = !wide ? mid(r.left, r.width, w) : spot ? Math.max(r.left - 10, Math.min(r.left + r.width + 10 - w, mid(spot.left, spot.width, w))) : r.left - 10, y = !tall ? mid(r.top, r.height, h) : spot ? Math.max(r.top - 10, Math.min(r.top + r.height + 10 - h, mid(spot.top, spot.height, h))) : end ? Math.min(r.top + r.height, SYS.H) + 10 - h : Math.max(r.top - 10, 0);
-  return { z, x: Math.max(0, Math.min(SYS.W - w, x)), y: Math.max(0, Math.min(SYS.H - h, y)), tall: tall && !spot };
+  return { z, x: Math.max(from, Math.min(SYS.W - w, x)), y: Math.max(0, Math.min(SYS.H - h, y)), tall: tall && !spot };
 }
 
 export function Near() {
@@ -95,7 +99,7 @@ export function Near() {
     const m = new Mirror(from, page, saw);
     const go = () => {
       const s = useNear.getState(), e = s.e?.isConnected ? around(s.e) : null; if (!e) { if (s.e && !s.e.isConnected) near.look(); return; } const W = host.offsetWidth, H = host.offsetHeight; if (!W || !H) return;
-      if (s.n !== n) { n = s.n; since = performance.now(); } const ms = performance.now() - since, spot = s.spot?.isConnected && e.contains(s.spot) && s.spot !== e ? s.spot.getBoundingClientRect() : undefined, a = e.matches('main') ? { z: Math.max(LEAST, W / 700), x: SYS.menu, y: SYS.top, tall: false } : shot(e.getBoundingClientRect(), W, H, spot, ms > GLIDE && ms < 3 * GLIDE), glides = a.tall && ms > GLIDE, t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
+      if (s.n !== n) { n = s.n; since = performance.now(); } const ms = performance.now() - since, spot = s.spot?.isConnected && e.contains(s.spot) && s.spot !== e ? s.spot.getBoundingClientRect() : undefined, a = e.matches('main') ? { z: Math.max(LEAST, W / 700), x: SYS.menu, y: SYS.top, tall: false } : shot(e.getBoundingClientRect(), W, H, spot, ms > GLIDE && ms < 3 * GLIDE, e.closest('main')?.getBoundingClientRect().left /* never half a word of the menu at the edge */), glides = a.tall && ms > GLIDE, t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
       page.style.transition = first ? 'none' : `transform ${pace.ms(glides ? 1500 : 700)}ms cubic-bezier(.4,0,.1,1)`; page.style.transform = last = t; first = false; lens({ x: a.x, y: a.y, w: W / a.z, h: H / a.z });
     };
     const un = useNear.subscribe(go), every = setInterval(go, 140); go();
