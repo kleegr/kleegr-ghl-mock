@@ -1,12 +1,11 @@
 /** The shorter pages of Commerce Settings: who hears what, repeating bills, extra charges, payment links. */
 import { useState } from 'react';
-import { CreditCard, Plus, Smartphone, Trash2 } from 'lucide-react';
+import { CreditCard, Plus, Trash2 } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { newId } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { CommerceSettings, ID } from '@/types';
-import { hasLink } from '../../lib/links';
 import { DAY, weekday } from '@/data/hours';
 import { plainName, repeating } from '@/store/money';
 import { cash, day, nameOf } from '../../lib/words';
@@ -20,11 +19,6 @@ function Bells({ list }: { list: [Bell, string, string][] }) {
   return <div className="space-y-5">{list.map(([id, label, line]) => <Toggle key={id} label={label} on={n[id]} onChange={(on) => set('notify', { [id]: on })} tour={`payments.notify.${id}`}>{line}</Toggle>)}</div>;
 }
 export const Team = () => <Card title="Team" line="What rings the bell at the top for you and your team."><Bells list={[['payment', 'A payment comes in', 'For an invoice, all of it or a part.'], ['order', 'A new order', 'From your store, a payment link or a gift card.'], ['estimate', 'An estimate gets an answer', 'The customer said yes or no.'], ['document', 'A document is signed', 'The minute the customer signs.']]} /></Card>;
-export function Customers({ onReceipts }: { onReceipts: () => void }) {
-  const r = useStore((s) => s.commerce.receipts.on);
-  return <Card title="Customers" line="What goes out to the customer by itself."><Bells list={[['ready', 'An order is on its way or ready', 'When you mark it as fulfilled.'], ['gift', 'A gift card with its code', 'Right after it was sold.']]} /><p className="border-t border-line pt-4 text-sm text-ink-muted">Receipts for payments are {r ? 'on' : 'off'}. <button type="button" onClick={onReceipts} className="font-semibold text-brand-link">Open receipts</button></p></Card>;
-}
-
 export function Repeats() {
   const r = useStore((s) => s.commerce.repeats), set = useStore((s) => s.setCommerce);
   return (
@@ -64,19 +58,6 @@ export function Charges() {
         {!l.length && <p className="text-sm text-ink-muted">No extra charges yet.</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_104px_110px_auto] items-center gap-3 border-t border-line pt-4"><input aria-label="Name of a new charge" value={name} placeholder="Late fee" onChange={(e) => setName(e.target.value)} className={FIELD} />{Sum({ label: 'Amount of a new charge', value: amount, of: percent, onChange: setAmount })}{Kind({ label: 'The new charge is counted in', value: percent, onChange: setPercent })}<Button variant="secondary" size="lg" disabled={!good} data-tour="payments.addCharge" onClick={() => { set('charges', [...l, { id: newId('charge'), name: name.trim(), amount: n, percent }]); setName(''); setAmount(''); }}><Plus size={16} />Add</Button></div>
       </div>
-    </Card>
-  );
-}
-
-export function LinkLook({ onPhone }: { onPhone: (product: ID) => void }) {
-  const k = useStore((s) => s.commerce.link), set = useStore((s) => s.setCommerce), p = useStore((s) => s.products.find(hasLink)), put = (x: Partial<typeof k>) => set('link', x);
-  return (
-    <Card title="Payment Link Customization" line="How the page looks where somebody buys one of your products.">
-      <Long text="Words on the button" line="The price stands behind it."><input value={k.button} maxLength={24} onChange={(e) => put({ button: e.target.value })} className={FIELD} /></Long>
-      <Long text="After the payment" line="The first thing they read when it went through."><input value={k.thanks} maxLength={60} onChange={(e) => put({ thanks: e.target.value })} className={FIELD} /></Long>
-      <Toggle label="They can buy more than one" on={k.qty} onChange={(qty) => put({ qty })} />
-      <Toggle label="They can type in a coupon or a gift card" on={k.code} onChange={(code) => put({ code })}>Also on invoices.</Toggle>
-      {p ? <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5"><Button variant="secondary" size="lg" data-tour="payments.linkLook" onClick={() => onPhone(p.id)}><Smartphone size={16} />Open as customer</Button><span className="text-sm text-ink-muted">{p.name}, {k.button || 'Buy for'} {cash(p.price)}</span></div> : <p className="border-t border-line pt-5 text-sm text-ink-muted">You have no payment link yet. Make one under Payment Links, and it looks like this.</p>}
     </Card>
   );
 }

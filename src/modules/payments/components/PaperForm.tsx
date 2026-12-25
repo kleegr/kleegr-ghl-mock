@@ -26,6 +26,7 @@ export function PaperForm({ id, start = 'agreement', onClose, onSaved }: { id?: 
   const s = useStore.getState(), old = s.papers.find((d) => d.id === id), account = useStore((x) => x.account), contacts = useStore((x) => x.contacts), products = useStore((x) => x.products), toast = useStore((x) => x.pushToast);
   const [doc, setDoc] = useState<Doc>(() => {
     if (old) return { ...old, pieces: piecesOf(old) };
+    const kept = s.billTemplates.find((x) => x.id === start); if (kept) return { title: kept.name, contactId: '', value: kept.value, pieces: kept.pieces?.length ? kept.pieces.map((x) => ({ ...x, id: newId('pc') })) : piecesOf({ title: kept.name, body: kept.body ?? '' }) };
     const at = STARTS.find((x) => x.id === start) ?? STARTS[0], p = at.service ? products.find((x) => x.price > 0) ?? products[0] : undefined, title = at.title(p), l = piecesOf({ title: title || 'Untitled', body: at.body(account, p) });
     return { title, contactId: '', value: p?.price, pieces: p?.price ? [...l.slice(0, -1), { id: newId('pc'), kind: 'products', items: [{ productId: p.id, name: p.name, qty: 1, unitPrice: p.price }] }, l[l.length - 1]] : l };
   });
