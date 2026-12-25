@@ -13,7 +13,7 @@ const one = (q) => all(q).at(-1);
 Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
 await p.do(() => dispatchEvent(new Event('resize')));
 const v = () => window.kleegrClose.state();
-const { sign: open, trade } = low(p);
+const { sign, trade } = low(p); /** "Schedule a demo", and on the offer that comes first "Right here". */ const open = async () => { await sign(); await p.wait(10); const b = one('[data-tour="close.start"]'); if (b) await p.press(b); };
 const write = (x) => p.do(() => v().put(x));
 const him = { name: 'Joel Klein', phone: '8455550107', email: 'joel@tappanmail.com' };
 const stands = (what) => ok(what, v().name === him.name && v().phone === him.phone && v().email === him.email, JSON.stringify(v()));
