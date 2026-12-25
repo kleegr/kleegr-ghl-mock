@@ -4,7 +4,9 @@
  * The work goes out one by one and not all in one blink (`flow`), on the page where it can be seen: the bills come in on the list, the texts go out in the inbox, and the button counts along.
  */
 import { HOME_PLAN } from '@/data/business';
+import { isLate } from '@/modules/payments/lib/words';
 import { coverFor, jobStatus, jobTotal, visitsOn } from '@/store/fieldMath';
+import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { FocusKind, ID } from '@/types';
 import { order, page } from '../shared';
@@ -42,10 +44,10 @@ const bills: Make = () => {
 };
 /** Who still owes him. A moment later one of them pays. */
 const owe: Make = () => {
-  const l = S().invoices.filter((x) => x.status === 'overdue'), who = [...new Set(l.map((x) => x.contactId))]; if (who.length < 2) return; const sum = (id: ID) => l.filter((x) => x.contactId === id).reduce((a, x) => a + x.total, 0), pays = [...l].sort((a, b) => b.total - a.total)[1];
-  return { key: 'owe', n: who.length, line: [`${who.length} people owe you.`, `${money(l.reduce((a, x) => a + x.total, 0))}.`], press: `ask ${all(who.length)}`, show: () => at(BILLS, 'invoice', 'owing'),
+  const l = S().invoices.filter(isLate), who = [...new Set(l.map((x) => x.contactId))]; if (who.length < 2) return; const sum = (id: ID) => l.filter((x) => x.contactId === id).reduce((a, x) => a + dueOf(x), 0), pays = [...l].sort((a, b) => dueOf(b) - dueOf(a))[1], owed = dueOf(pays);
+  return { key: 'owe', n: who.length, line: [`${who.length} people owe you.`, `${money(l.reduce((a, x) => a + dueOf(x), 0))}.`], press: `ask ${all(who.length)}`, show: () => at(BILLS, 'invoice', 'owing'),
     async go(tick) { at(TALKS); await flow(who, (id) => S().sendInvoice(l.find((x) => x.contactId === id)!.id, { words: `Hi ${first(id)}, just a friendly reminder: ${money(sum(id))}. Tap here to pay.`, channel: how(id) }), tick, see); return [`${all(who.length)} got a reminder.`, 'a nice one.']; },
-    async then() { S().payInvoice(pays.id, 'card'); at(BILLS); return S().invoices.find((x) => x.id === pays.id)?.status === 'paid' ? [`${first(pays.contactId)} just paid.`, `${money(pays.total)}.`] : undefined; } };
+    async then() { S().payInvoice(pays.id, 'card'); at(BILLS); return S().invoices.find((x) => x.id === pays.id)?.status === 'paid' ? [`${first(pays.contactId)} just paid.`, `${money(owed)}.`] : undefined; } };
 };
 /** One of his people isn't coming: everything that stood on that day goes to who is free. The next day on which somebody has two or more. */
 const sick: Make = () => {
