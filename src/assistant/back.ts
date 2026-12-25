@@ -1,5 +1,7 @@
 import { hush } from '@/store/starts';
 import { small } from '@/utils/perVisitor';
+import { isMade } from '@/store/base';
+import type { Message } from '@/types';
 import type { Store } from './types';
 
 /* "No, take that back": only what the last command changed, record by record. What a person did with a finger in between stays. */
@@ -44,6 +46,7 @@ export function undo(list: (Change | Whole)[], s: Store): Partial<Store> {
     if ('whole' in c && c.key[0] === '~') { const x = small.get(c.key.slice(1)); if (x && x.getState() === c.to) x.setState(c.whole as object, true); continue; }
     if ('whole' in c) { if ((s as unknown as Record<string, unknown>)[c.key] === c.to) p[c.key] = c.whole; continue; }
     let a = [...((s as unknown as Record<string, Rec[]>)[c.key] || [])]; const add = new Set(c.added);
+    if (c.key === 'messages') { /* what they answered to a text that never went out, and what went back to that by itself */ const l = a as unknown as Message[], open = new Set<string>(); for (const m of l) { if (add.has(m.id)) { if (m.direction === 'outbound') open.add(m.conversationId); } else if (open.has(m.conversationId) && isMade(m.id)) { if (m.direction === 'inbound' || m.auto || m.event) add.add(m.id); else open.delete(m.conversationId); } } }
     a = a.filter((x) => !add.has(x.id)).map((x) => { const w = c.was.find((y) => y.id === x.id); if (!w) return x; const n = c.now[x.id] as Record<string, unknown>, now = x as Record<string, unknown>, back: Record<string, unknown> = { ...now };
       for (const k of new Set([...Object.keys(w), ...Object.keys(n)])) if (n[k] !== (w as Record<string, unknown>)[k] && now[k] === n[k]) back[k] = (w as Record<string, unknown>)[k];      // only the fields the command changed, and only if nobody changed them since
       return back as Rec; });

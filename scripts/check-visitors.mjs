@@ -2,7 +2,7 @@
 /**
  * The checker's visitors (demo-system/PASS-FAIL.md), word for word: his own first talk, a plumber, a mortgage broker alone and with six loan officers, somebody nobody
  * prepared, a cut-off sentence. On the real store with a stand-in for the voice, the glass and the thinking part (what a quick one would order stands beside the words).
- * After every sentence: does something move in the middle, and the right thing? How it looks is seen in Chrome only. WHO=plumber one of them, SHOW=1 prints the talk.
+ * After every sentence: does something move in the middle, and the right thing? How it looks is seen in Chrome only. WHO=plumber one of them, SHOW=1 prints the talk, IDEA=1..4 says the same to one of the four ideas under the desktop.
  */
 import { spawn } from 'node:child_process';
 const R = Date, off = +new R(2026, 11, 30, 10, 0, 0) - R.now();
@@ -10,11 +10,11 @@ globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.getComputedStyle ??= () => ({});
 const NAMES = ['first', 'electrician', 'plumber', 'alone', 'six', 'violins', 'cut', 'pressed', 'pressedLate', 'turns'];
 if (!process.env.WHO) {      // three at a time
-  let right = 0, wrong = 0; const l = [...NAMES], one = (k) => new Promise((done) => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, WHO: k } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', () => { const n = t.match(/visitor: (\d+) right, (\d+) wrong/); if (n) { right += +n[1]; wrong += +n[2]; } else wrong++; process.stdout.write(n ? t.replace(/visitor: .*\n/, '') : `${k}: ${t.slice(-500)}\n`); done(); }); });
+  let right = 0, wrong = 0; const l = NAMES.filter((k) => !process.env.IDEA || !/^pressed/.test(k)), one = (k) => new Promise((done) => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, WHO: k } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', () => { const n = t.match(/visitor: (\d+) right, (\d+) wrong/); if (n) { right += +n[1]; wrong += +n[2]; } else wrong++; process.stdout.write(n ? t.replace(/visitor: .*\n/, '') : `${k}: ${t.slice(-500)}\n`); done(); }); });
   await Promise.all([0, 1, 2].map(async () => { while (l.length) await one(l.shift()); })); console.log(`the visitors: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
 }
 const { app } = await import('./lib/app.mjs');
-const m = await app({ Talk: '@/assistant/talk', Brain: '@/assistant/brain', Leads: '@/visit/leads', visit: '@/visit', canvas: '@/canvas/state', useCanvas: '@/canvas/state', Lines: '@/visit/lines', people: '@/people/think', useCall: '@/people/call', walk: '@/visit/walk' }, { all: true });
+const m = await app({ Talk: '@/assistant/talk', Brain: '@/assistant/brain', Leads: '@/visit/leads', visit: '@/visit', canvas: '@/canvas/state', useCanvas: '@/canvas/state', Lines: '@/visit/lines', people: '@/people/think', useCall: '@/people/call', walk: '@/visit/walk', ideaFor: '@/visit/ideas', day: '@/low/one/goes', big: '@/low/four/run', board: '@/low/two/board' }, { all: true });
 const show = !!process.env.SHOW, who = process.env.WHO, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), PACE = 0.12; let right = 0, wrong = 0, path = '/';
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log(`  FAIL ${who}: ${name} | ${String(why).replace(/\s+/g, ' ').slice(0, 420)}`); } }, until = async (is, ms) => { const end = performance.now() + ms; while (performance.now() < end) { if (is()) return true; await wait(15); } return !!is(); };
 globalThis.kleegrPeople.start(); m.people.pace = 0.03; m.follow();
@@ -23,6 +23,7 @@ const seen = []; m.canvas.show = async (n, a) => { seen.push(`${n} ${JSON.string
 S().resetDemo(); for (const c of m.commands) if (!c.bare) { const r = c.run; c.bare = true; c.run = (a, x) => r(a, { ...x, hand: { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} } }); }
 const done = []; m.visit.tools(m.commands, PACE); const t = new m.Talk({ store: m.useStore.getState, patch: (p) => m.useStore.setState(p), go: (p) => { path = p; seen.push(`PAGE ${p}`); }, path: () => path, root: () => document.body }, m.commands, l, { fresh: () => S().resetDemo(), log: (w, d) => { if (w === 'do') done.push(d); } });
 const v = new m.Leads(t); v.pace = PACE; v.log = (w, d) => { if (show && !/^(says|once more)$/.test(w)) console.log(`      (${w} ${d === undefined ? '' : JSON.stringify(d).slice(0, 160)})`); }; t.lead = v; v.begin();
+if (process.env.IDEA) { globalThis.klDay = m.day; globalThis.klBig = m.big; globalThis.klSwitch = m.board.say; globalThis.klBoard = m.board; v.follows(m.ideaFor(+process.env.IDEA)); }
 let next = '', asked = ''; m.Brain.think = async (now, o) => { if (o.kind !== 'steer') return 'NOTHING'; asked = now; const x = next || 'NOTHING'; next = ''; o.onText?.(x); await wait(5); return x; };
 const picks = () => m.useCanvas.getState().picks, LISTS = ['contacts', 'opportunities', 'appointments', 'visits', 'jobs', 'invoices', 'estimates', 'messages', 'workflows', 'users', 'tasks', 'calls', 'calendars', 'lists', 'papers', 'reviews', 'products', 'tags'];
 const photo = () => { const s = S(); return Object.fromEntries(LISTS.filter((k) => Array.isArray(s[k])).map((k) => [k, s[k]])); }, moved = (a) => { const b = photo(); return LISTS.filter((k) => a[k] && a[k] !== b[k]).map((k) => `${k} ${a[k].length}${a[k].length === b[k].length ? ' changed' : ` to ${b[k].length}`}`); };
@@ -38,6 +39,7 @@ const page = (r) => ({ pages }) => pages.some((p) => r.test(p)) || r.test(path),
 const steps = () => { const b = S().pipelines[0], open = S().opportunities.filter((o) => o.pipelineId === b.id && o.status !== 'lost'); return new Set(open.map((o) => o.stageId)).size; };
 setInterval(() => { if (v.nudged) { v.nudged = 0; v.stir = performance.now(); } }, 100).unref?.();      // nobody walks away here, however fast it runs
 if (!/^pressed/.test(who)) { await t.start(); await until(() => l.said.length > 0, 3000); }
+const idea = !!process.env.IDEA;      // an idea leads: quiet, one sentence is enough for a question
 const TALKS = {
   // Chaim's own talk of Dec 25, 3:33 PM, on his phone, 97 seconds, and then he left: "I have no clue what you're talking about, it's so complicated for me"
   electrician: async () => {
@@ -57,9 +59,9 @@ const TALKS = {
     await he('Show me my calendar', { is: page(day), what: 'he is in control again: his calendar' });
   },
   first: async () => {
-    await he('I want to see the system', { brain: 'TELL: Your whole system. Here it is.\nDO: canvas.whole {}' });
+    await he('I want to see the system', { still: idea, brain: 'TELL: Your whole system. Here it is.\nDO: canvas.whole {}' });
     await he("I'm a plumber. What can you give me", { brain: 'DO: business.fit {"does":"plumber"}', is: () => /home-services|solo/.test(S().plan.kit ?? '') || /plumb/i.test(S().plan.trade ?? ''), what: 'it is a plumber\'s now' });
-    await he('I want to see a system, not a call', { brain: 'TELL: Okay.\nDO: screen.open {"where":"calendar"}' });
+    await he('I want to see a system, not a call', { still: idea, brain: 'TELL: Okay.\nDO: screen.open {"where":"calendar"}' });
     await he("You're going to show me how Kleegr can give me a good system, from scheduling, invoicing, billing, etcetera. What are you showing me? You're not showing me anything", { brain: 'DO: screen.open {"where":"calendar"}\nDO: screen.open {"where":"invoices"}', is: ({ pages }) => pages.some((p) => day.test(p)) && pages.some((p) => money.test(p)), what: 'the schedule and the invoices both come', ms: 9000 });
   },
   plumber: async () => {
@@ -81,7 +83,7 @@ const TALKS = {
     await he('My leads come from Zillow', { brain: 'DO: lead.from {"source":"Zillow"}', is: ({ was }) => S().contacts.length > was.contacts.length || S().opportunities.length > was.opportunities.length, what: 'one drops in' });
     await he('I use Encompass, can I integrate?', { brain: 'DO: program.connect {"name":"Encompass"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /our team (?:sets that up with|connects .+ for) you/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'shown what goes over' });
     await he('Who still owes me papers?', { brain: 'DO: screen.open {"where":"Papers"}', is: page(/lists|document|payments|contacts/), what: 'the papers stand there' }); let n = S().messages.length;
-    await he('Text all of them', { brain: 'DO: person.text {"who":"everybody who owes papers","words":"Please send the papers"}', is: () => S().messages.length > n, what: 'texts go out' });
+    await he('Text all of them', { brain: 'DO: message.many {"which":"all","words":"Please send the papers","sure":"yes"}', is: () => S().messages.length > n, what: 'texts go out' });
     await he('Take that back', { brain: 'DO: take.back {}', is: () => S().messages.length === n, what: 'they are gone again' });
     await he('What rate can you give me?', { still: true, brain: 'TELL: The rates are yours. I make sure nobody waits for one.', is: ({ said }) => said.length > 0 && !said.some((x) => /\d(\.\d+)? ?(%|percent)/.test(x)), what: 'no rate from her' });
   },
@@ -98,7 +100,7 @@ const TALKS = {
   violins: async () => {
     await he('I fix violins', { brain: 'DO: business.fit {"does":"fixes violins"}', is: () => /violin/i.test(JSON.stringify([S().products, S().opportunities.slice(0, 8)])), what: 'violins stand on the cards and the price list' }); await wait(900);
     await he('Two of us', { brain: 'DO: team.set {"people":"two"}', is: () => S().users.length === 2, what: 'two stand there' }); ok('nothing of another trade', !/boiler|lock ends|loan|faucet|shift/i.test(JSON.stringify([S().opportunities.map((o) => o.name), S().products.map((p) => p.name)])), S().opportunities.map((o) => o.name).slice(0, 12));
-    await he('What do you have for me?', {}); await he('Show me my calendar', { is: page(/calendar/), what: 'his calendar' });
+    await he('What do you have for me?', { still: idea }); await he('Show me my calendar', { is: page(/calendar/), what: 'his calendar' });
     await he("I don't like that", { still: true }); let n = S().lists.length;
     await he('Add a list of violins that are here for repair', { brain: 'DO: part.make {"name":"Violins here for repair","fields":"Violin; Customer: customer; Problem; Ready by: date"}', is: () => S().lists.length === n + 1, what: 'the list stands there' }); const k = () => S().lists.at(-1)?.rows.length, had = k();
     await he('Delete the third one', { brain: 'DO: record.delete {"what":"Violins here for repair","who":"the third"}', is: () => k() === had - 1, what: 'one line less' });
@@ -112,7 +114,7 @@ const TALKS = {
   turns: async () => {
     await he("I'm a plumber", { is: () => /home-services|solo/.test(S().plan.kit ?? ''), what: 'it is a plumber\'s now' }); await wait(900);
     await he('Stop, show me the invoices', { brain: 'DO: screen.open {"where":"invoices"}', is: page(money), what: 'the invoices stand there' });
-    await he('Wait, go back to my calendar', { brain: 'DO: screen.open {"where":"calendar"}', is: page(/calendar/), what: 'his calendar' });
+    await he('Wait, go back to my calendar', { brain: 'DO: screen.open {"where":"calendar"}', is: page(day), what: 'his calendar' });
     await he('Who is late with paying?', { brain: 'TELL: Three are late.\nDO: screen.open {"where":"invoices"}', is: page(money), what: 'the bills, not a story' }); ok('and nobody says that something goes out', !l.said.slice(-3).some((x) => /it goes out/i.test(x)), l.said.slice(-3).join(' / '));
     await he("Actually I'm a mortgage broker", { brain: 'DO: business.fit {"does":"mortgages"}', is: () => S().plan.kit === 'mortgage', what: 'it is a mortgage broker\'s now' }); await wait(900);
     await he('No, I have a bakery', { brain: 'DO: business.fit {"does":"bakery"}', is: () => S().plan.kit !== 'mortgage', what: 'and a bakery after that' });

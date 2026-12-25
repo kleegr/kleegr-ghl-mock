@@ -25,7 +25,7 @@ const FIRST: Line = ["a whole day's work.", 'one press.'], END: Line = ['nothing
 export const useBig = create<State>(() => ({ phase: 'first', line: FIRST, gone: 0, hit: 0, down: false }));
 const set = useBig.setState, get = useBig.getState, S = useStore.getState, rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const ABOUT: Record<string, Place> = { bills: 'bill', owe: 'owe', sick: 'sick', waiting: 'talk', stuck: 'stand', ready: 'own', quotes: 'price', prices: 'price', stars: 'stars', papers: 'paper' };
-let turn = 0, solved = new Set<string>(), seen = new Set<string>(), was: ReturnType<typeof picture> | null = null;
+let at = -1, turn = 0, solved = new Set<string>(), seen = new Set<string>(), was: ReturnType<typeof picture> | null = null;
 
 /** What the voice says too, when it's on (visit/leads.ts, SALES). Nothing otherwise. */
 const tell = (l: Line) => { try { (window as unknown as { klLeads?: { tell?: (x: string, next: null) => void } }).klLeads?.tell?.(l.join(' '), null); } catch { /* it isn't there yet */ } };
@@ -37,7 +37,7 @@ function next() {
 async function does() {
   const p = get().pile; if (!p) return; const my = ++turn; was = picture(S()); pace.hurry = false; set((s) => ({ phase: 'works', gone: 0, pair: null, hit: s.hit + 1 })); const [r] = await Promise.all([p.go((gone) => { if (my === turn) set({ gone }); }, (pair) => { if (my === turn) set({ pair }); }).catch(() => undefined), rest(900)]); if (my !== turn) return; set({ pair: null });
   if (!r) { solved.add(p.key); next(); return; } // it didn't work: nothing is said that isn't true, the next one stands there
-  solved.add(p.key); set({ phase: 'done', line: r }); ping(); tell(r); if (!p.then) return;
+  solved.add(p.key); at = performance.now(); set({ phase: 'done', line: r }); ping(); tell(r); if (!p.then) return;
   await rest(2600); if (my !== turn) return; const t = await p.then().catch(() => undefined); if (my !== turn || !t) return; set({ line: t }); ping(); tell(t);
 }
 export const big = {
@@ -47,7 +47,9 @@ export const big = {
   /** He told what bothers him, and there's a pile of just that (visit/ideas.ts): it stands there now, and his next press does it. */
   bring(keys: string[]): boolean { if (get().phase === 'works') return false; const l = piles().filter((x) => !solved.has(x.key)), p = keys.map((k) => l.find((x) => x.key === k)).find(Boolean); if (!p) return false; turn++; was = null; seen.add(p.key); set({ phase: 'wait', pile: p, line: p.line, gone: 0, pair: null }); p.show(); tell(p.line); return true; },
   /** Everything stands again as it did before he pressed. */
-  back() { const p = get().pile; if (!was || !p || get().phase !== 'done') return; click(); turn++; useStore.setState(undo(changes(was, S()), S())); was = null; solved.delete(p.key); set({ phase: 'wait', line: p.line, gone: 0 }); p.show(); },
+  back(): boolean { const p = get().pile; if (!was || !p || get().phase !== 'done') return false; click(); turn++; useStore.setState(undo(changes(was, S()), S())); was = null; solved.delete(p.key); set({ phase: 'wait', line: p.line, gone: 0 }); p.show(); return true; },
+  /** When a pile was gone last, as long as it can still come back. */
+  did(): number { return was && get().phase === 'done' ? at : -1; },
   /** Nobody's there any more: the first picture again, nothing of what he did can be pressed or undone. */
   leaves() { if (get().phase === 'first') return; turn++; pace.hurry = true; solved = new Set(); seen = new Set(); was = null; set({ phase: 'first', line: FIRST, pile: undefined, pair: null, gone: 0, down: false }); },
   /** Another business stands there now, whoever opened it: his finger or his word. Or it's all empty again. */

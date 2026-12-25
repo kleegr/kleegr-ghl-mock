@@ -184,7 +184,11 @@ export class Talk {
   private asks(r: RegExp) { const t = this.lastSaid(); return r.test(t) && !CALLIT.test(t); }
   private says(r: RegExp) { const t = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text.trim() || ''; return t.split(/\s+/).length < 9 && r.test(t); }
   /** Is he taking something back right now? */
+  /** An order of his is in the middle. */
+  get atWork() { return this.turns.some((y) => !y.over); }
   private wavers() { if (performance.now() - this.lastHe > 3200) return false; const t = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || ''; return /\b(no|nope|nah|not|wait|hold on|stop|actually|sorry|instead|forget)\b/i.test(t.slice(-60)); }
+  /** "Take that back" while his order is still being thought about or done: what hasn't begun never happens ('cut'), what has begun is waited for ('ran'). */
+  async drops(): Promise<'cut' | 'ran' | ''> { const on = this.turns.filter((y) => !y.over), ran = on.filter((y) => y.begun); for (const y of on) { y.cut = true; for (const j of y.jobs) if (j.state === 'waits') j.dropped = true; y.queue.length = 0; if (!y.begun) { y.over = true; y.ctl.abort(); } } for (let i = 0; i < 100 && ran.some((y) => !y.over); i++) await pause(80); return ran.length ? 'ran' : on.length ? 'cut' : ''; }
   private settle() { if (this.view.state === 'rest') return; if (this.line.level() > 0.04) { this.after('settle', 300, () => this.settle()); return; } this.set({ state: this.turns.some((x) => !x.over) ? 'thinking' : 'listening' }); }
 
   /** It speaks about a house, a car, one of the cases of his trade: that page opens, when the screen shows something else. Never while something is being done, right after it, or under his finger. */
@@ -219,7 +223,7 @@ export class Talk {
     }
     // A plain order ("move all the cards to one", "delete the late tasks", "put them back") needs no thinking about either: it's done in the same second (tools/order.ts, lane 9). Not whole, or it didn't work: then the thinking part has it, as always.
     if (him && !why && this.memory.does && !NOTYET.test(words)) {
-      const l = this.work.order(words), done: string[] = []; if (l) { me.begun = true; wants(); this.set({ hand: true }); let ok = true; if (led?.on && l[0] && !FREE.has(l[0].name) && !this.did_(keyOf(l[0].name, l[0].args))) { this.first_(led, l[0]); await pause(420); if (!live()) { me.over = true; this.set({ hand: false }); return; } } /* she says what comes, then it comes (HIS-LIST 21) */
+      const own = led?.on && id ? led.last ?? '' : '', l = (own && words.length > own.length ? this.work.order(own) : undefined) ?? this.work.order(words), done: string[] = []; /* an idea leads: what he said just now by itself first, "Text all of them. Take that back." is two things */ if (l) { me.begun = true; wants(); this.set({ hand: true }); let ok = true; if (led?.on && l[0] && !FREE.has(l[0].name) && !this.did_(keyOf(l[0].name, l[0].args))) { this.first_(led, l[0]); await pause(420); if (!live()) { me.over = true; this.set({ hand: false }); return; } } /* she says what comes, then it comes (HIS-LIST 21) */
         for (const x of l) { const key = keyOf(x.name, x.args); if (this.did_(key)) continue; this.just.set(key, performance.now()); const r = await this.work.run(x.name, x.args, me.ctl.signal, live); if (!live()) { me.over = true; this.set({ hand: false }); return; } this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say, plain: true }); if (!r.ok) { ok = false; this.just.delete(key); this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.name} ${JSON.stringify(x.args)}. ${r.say}` }); break; } done.push(r.did); this.memory.turns.push({ who: 'screen', text: `done: ${r.did}` }); if (!r.looks) { this.lastDone = performance.now(); this.set({ doing: r.did }); Hands.offer = null; } }
         this.set({ hand: false }); if (ok) { me.over = true; if (done.length) { if (led?.on) { led.did(done.join('. '), id || null); led.settled(false); } else this.line.tell(`Done: ${done.join('. ')}`, id); } this.settle(); return; } if (done.length) did.push(...done);
       }
