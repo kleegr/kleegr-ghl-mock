@@ -14,6 +14,7 @@ import { PartsLayer } from '@/parts/Layer';
 import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
 import { AfterBar } from '@/modules/whatsapp/app/after';
+import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
@@ -67,7 +68,7 @@ export function AppShell() {
         {!full && !own && !his && !sys && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <Safe small name="after a voice note"><AfterBar /></Safe>
-        <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
+        <main className={cx('min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface', !sys && !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
           {!waits && (sys ? layer && <SysPage path={pathname}><Outlet /></SysPage> : ownPage ?? <Outlet />)}

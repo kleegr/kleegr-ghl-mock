@@ -13,7 +13,7 @@ import { EditMenu } from './EditMenu';
 import { useAccount, useComesIn, useMenu } from './useMenu';
 
 const ROW = 'group relative flex h-[34px] w-full items-center gap-2 rounded-[7px] border border-transparent px-2 text-left text-sm text-ink-strong transition-colors hover:border-line hover:bg-surface';
-const ROW_ON = 'border-line bg-surface font-medium text-ink';
+const ROW_ON = '!border-line !bg-surface font-medium !text-ink';
 const BOX = 'relative grid h-9 w-9 shrink-0 place-items-center rounded-[7px] border border-transparent text-ink-strong transition-colors hover:border-line hover:bg-surface';
 const BETA = 'inline-flex h-[22px] items-center rounded-sm bg-[#fef0c7] px-2 text-[10px] font-semibold text-[#b54708]';
 
@@ -169,23 +169,23 @@ export function Sidebar() {
               {!his && <button
                 onClick={() => go(LAUNCHPAD.path)}
                 data-tour={LAUNCHPAD.tour}
-                className={cx('mt-1.5 block h-[50px] w-full rounded-lg border border-line px-2.5 pt-[3px] text-left hover:bg-surface', pathname === LAUNCHPAD.path && !column && 'bg-surface')}
+                className={cx('mt-1.5 block h-[50px] w-full rounded-lg border border-line px-2.5 text-left hover:bg-surface', pathname === LAUNCHPAD.path && !column && 'bg-surface')}
               >
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-ink-strong"><Rocket size={16} strokeWidth={1.6} className="text-brand" />Launchpad</span>
-                <span className="mt-[9px] block h-0.5 overflow-hidden rounded-full bg-line"><span className="block h-full w-[56%] rounded-full bg-brand" /></span>
+                <span className="mt-[13px] block h-0.5 overflow-hidden rounded-full bg-line"><span className="block h-full w-[56%] rounded-full bg-brand" /></span>
               </button>}
             </div>
             {editing ? <EditMenu onClose={() => setEditing(false)} pinned={top} /> : <>
             <nav aria-label="Main navigation" className="no-bar min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-3.5">
               {top}
-              <div data-pinned-line className="mx-0 my-1.5 h-px bg-line" />
+              <div data-pinned-line className="my-[7px] h-px bg-line" />
               <div className="space-y-px">
                 {lines.filter(([g]) => !g.own).map(([g, way]) => <Stirs key={g.id} way={way}>{row(g)}</Stirs>)}
               </div>
-              {lines.some(([g]) => g.own) && <><div className="my-2 h-px bg-line" /><div className="space-y-px">
+              {lines.some(([g]) => g.own) && <><div className="mb-[9px] mt-2 h-px bg-line" /><div className="space-y-px">
                 {lines.filter(([g]) => g.own).map(([g, way]) => <Stirs key={g.id} way={way}>{row(g)}</Stirs>)}
               </div></>}
-              {settings.pages.length > 0 && <><div className="my-2 h-px bg-line" /><GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} /></>}
+              {settings.pages.length > 0 && <><div className="mb-[9px] mt-2 h-px bg-line" /><GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} /></>}
             </nav>
             {his && <button onClick={() => setColumn(column === 'all' ? null : 'all')} aria-expanded={column === 'all'} data-more className="mx-2.5 mb-3 flex min-h-[44px] shrink-0 items-center gap-[9px] rounded-[7px] px-2 text-left text-[15px] text-ink-gray"><LayoutGrid size={16} strokeWidth={1.6} className="shrink-0" />More</button>}
             <button onClick={edit} aria-label="Edit the menu" className="mb-3 ml-auto mr-3 flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink-strong hover:bg-surface-sunken"><SquarePen size={12} strokeWidth={1.8} />Edit</button>

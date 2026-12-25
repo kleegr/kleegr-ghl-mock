@@ -4,7 +4,7 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import {
-  CalendarDays, Check, ChevronDown, Copy, EllipsisVertical, LayoutDashboard, Plus, RefreshCw, Send, SquarePen, StickyNote, Trash2, X,
+  Check, LayoutDashboard, Plus, RefreshCw, Send, SquarePen, StickyNote, X,
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -15,13 +15,14 @@ import { usePagePath } from '@/components/shell/useShell';
 import { cx } from '@/utils';
 import { arrange } from '@/parts/use';
 import { partById, partId, tellPart } from '@/parts/registry';
-import { useIndustry } from '@/store/industry';
-import { DATE_RANGES, WIDGET_META, emptyDashboard, initialDashboards, makeWidget, placeOfDashboard, type DashWidget, type DashboardConfig, type DateRangeId, type WidgetKind } from './dashboardData';
+import { WIDGET_META, emptyDashboard, initialDashboards, makeWidget, placeOfDashboard, type DashWidget, type DashboardConfig, type Days, type WidgetKind } from './dashboardData';
 import { computeMetrics, useDashboardData } from './metrics';
 import { WidgetGrid } from './WidgetGrid';
 import { AddWidgetModal } from './AddWidgetModal';
 import { Popover } from './Popover';
 import { Summary } from './Summary';
+import { More, Switcher } from './Boards';
+import { DaysPick, comparedWith, type Compare } from './DaysPick';
 
 const BASE = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50';
 const BTN = `${BASE} px-3.5`;
@@ -38,10 +39,10 @@ export function Dashboard() {
   const everything = useDashboardData();
   const pushToast = useStore((s) => s.pushToast);
   const { dashboards, dashboardOn: activeId, openDashboard: setActiveId, changeDashboard, addDashboard: put, removeDashboard, parts, made, takeOut, putBack, orderParts, changeMade } = useStore();
-  const [days, setDays] = useState<DateRangeId>('last30');
+  const [days, setDays] = useState<Days>({ id: 'last30' }), [compare, setCompare] = useState<Compare>('no');
   const [owner, setOwner] = useState('');
   const [editing, setEditing] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false), [down, setDown] = useState(false);
   const [open, setOpen] = useState<Window>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const before = useRef<Pick<ReturnType<typeof useStore.getState>, 'dashboards' | 'parts' | 'made'> | null>(null);
@@ -56,11 +57,11 @@ export function Dashboard() {
     contacts: everything.contacts,
     tasks: everything.tasks.filter((t) => t.assigneeId === owner),
   } : everything), [everything, owner]);
-  const ctx = useMemo(() => computeMetrics(data, days), [data, days]);
+  const ctx = useMemo(() => { const w = comparedWith(days, compare); return { ...computeMetrics(data, days), ...(w ? { was: computeMetrics(data, w) } : {}) }; }, [data, days, compare]);
 
   // His own cards stand first: that's where he looks. After that everything goes by his order.
-  const place = placeOfDashboard(active), trade = !!useIndustry();
-  const all = useMemo<DashWidget[]>(() => [...(trade && active.id === 'dash_default' ? [{ id: 'trade', kind: 'trade', span: 24 } as DashWidget] : []), ...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place, trade]);
+  const place = placeOfDashboard(active);
+  const all = useMemo<DashWidget[]>(() => [...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place]);
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
   const keep = () => { const { dashboards: d, parts: p, made: m } = useStore.getState(); before.current = { dashboards: d, parts: p, made: m }; };
@@ -84,9 +85,9 @@ export function Dashboard() {
   const refresh = () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 700); };
 
   return (
-    <div data-tour="dashboard.page" className="h-full overflow-y-auto bg-surface">
-      <div className="px-4 pb-6 pt-3">
-        <div data-tour="dashboard.onboardingChecklist" className="flex flex-wrap items-center justify-between gap-2.5">
+    <div data-tour="dashboard.page" className="font-page h-full overflow-y-auto bg-surface" onScroll={(e) => setDown(e.currentTarget.scrollTop > 4)}>
+      <div className="pb-6 pl-5 pr-4">
+        <div data-tour="dashboard.onboardingChecklist" className={cx('sticky top-0 z-20 -ml-5 -mr-4 flex flex-wrap items-center justify-between gap-2.5 border-b bg-surface py-3 pl-5 pr-4', down ? 'border-line' : 'border-transparent')}>
           <div className="flex h-9 items-stretch rounded-lg border border-line-strong bg-surface">
             <Switcher dashboards={dashboards} activeId={active.id} disabled={editing} onSelect={setActiveId} />
             <span className="w-px bg-line-strong" />
@@ -107,21 +108,23 @@ export function Dashboard() {
               <>
                 <button className={SQUARE} onClick={refresh} aria-label="Refresh" title="Refresh"><RefreshCw size={17} className={cx(refreshing && 'animate-spin')} /></button>
                 <button className={SQUARE} onClick={() => setOpen('note')} aria-label="Note" title="Note"><StickyNote size={17} />{notes[active.id] && <span className="sr-only">has a note</span>}</button>
-                <Days value={days} onChange={setDays} />
+                <DaysPick value={days} compare={compare} onChange={(d, c) => { setDays(d); setCompare(c); }} className={BTN} />
                 <button className={BTN} onClick={() => setOpen('summary')} data-tour="dashboard.summary">Dashboard summary<Stars size={17} /></button>
                 <button className={BTN} onClick={edit}><SquarePen size={16} />Edit dashboard</button>
                 <button className={SQUARE} onClick={() => setOpen('send')} aria-label="Send this dashboard" title="Send"><Send size={16} /></button>
                 <More
-                  canDelete={dashboards.length > 1 && !active.isDefault}
+                  board={active} square={SQUARE}
                   onDuplicate={() => addDashboard({ ...structuredClone(active), widgets: structuredClone(widgets.filter((w) => w.kind !== 'made')), id: `dash_${Date.now().toString(36)}`, name: `${active.name}, copy`, isDefault: false })}
-                  onDelete={() => { removeDashboard(active.id); setActiveId(dashboards[0].id); pushToast({ title: `${active.name} deleted`, variant: 'success' }); }}
+                  onTemplate={(name) => { addDashboard({ ...initialDashboards()[1], id: `dash_${Date.now().toString(36)}`, name, description: '' }); pushToast({ title: `${name} is in`, variant: 'success' }); }}
+                  onDefault={() => { dashboards.forEach((d) => { if (!!d.isDefault !== (d.id === active.id)) changeDashboard(d.id, { isDefault: d.id === active.id }); }); pushToast({ title: `${active.name} opens first from now on`, variant: 'success' }); }}
+                  onDelete={() => { removeDashboard(active.id); setActiveId(dashboards.find((d) => d.isDefault)?.id ?? dashboards[0].id); pushToast({ title: `${active.name} deleted`, variant: 'success' }); }}
                 />
               </>
             )}
           </div>
         </div>
 
-        <div className="mb-3 mt-3 flex h-7 items-center gap-3">
+        <div className="mb-3 flex h-7 items-center gap-3">
           <QuickFilters owner={owner} onOwner={setOwner} users={everything.users} />
           {editing && (
             <label className="flex items-center gap-2 text-sm text-ink-gray">Name
@@ -158,40 +161,6 @@ export function Dashboard() {
   );
 }
 
-function Switcher({ dashboards, activeId, onSelect, disabled }: { dashboards: DashboardConfig[]; activeId: string; onSelect: (id: string) => void; disabled: boolean }) {
-  const [open, setOpen] = useState(false);
-  const active = dashboards.find((d) => d.id === activeId);
-  return (
-    <Popover
-      open={open} setOpen={setOpen} align="left" width="w-72"
-      trigger={<button disabled={disabled} onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-full max-w-[220px] items-center gap-2 rounded-l-lg px-3.5 text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50"><span className="truncate">{active?.name}</span><ChevronDown size={18} className="shrink-0" /></button>}
-    >
-      <div className="py-1">
-        {dashboards.map((d) => (
-          <button key={d.id} onClick={() => { onSelect(d.id); setOpen(false); }} className={ROW}>
-            <Check size={16} className={cx('shrink-0', d.id === activeId ? 'text-brand' : 'text-transparent')} />
-            <span className="min-w-0"><span className="block truncate font-medium text-ink">{d.name}{d.isDefault && <span className="ml-2 rounded-full bg-surface-behind px-2 py-0.5 text-11 text-ink-muted">Default</span>}</span><span className="block truncate text-13 text-ink-gray">{d.description}</span></span>
-          </button>
-        ))}
-      </div>
-    </Popover>
-  );
-}
-
-function Days({ value, onChange }: { value: DateRangeId; onChange: (id: DateRangeId) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover
-      open={open} setOpen={setOpen} width="w-52"
-      trigger={<button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Which days" className={BTN}><CalendarDays size={17} />{DATE_RANGES.find((r) => r.id === value)?.label}<ChevronDown size={18} /></button>}
-    >
-      <div className="py-1">
-        {DATE_RANGES.map((r) => <button key={r.id} onClick={() => { onChange(r.id); setOpen(false); }} className={ROW}><Check size={16} className={cx('shrink-0', r.id === value ? 'text-brand' : 'text-transparent')} />{r.label}</button>)}
-      </div>
-    </Popover>
-  );
-}
-
 function QuickFilters({ owner, onOwner, users }: { owner: string; onOwner: (id: string) => void; users: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const person = users.find((u) => u.id === owner);
@@ -208,19 +177,6 @@ function QuickFilters({ owner, onOwner, users }: { owner: string; onOwner: (id: 
       </Popover>
       {person && <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-brand-soft pl-3 pr-1.5 text-13 font-medium text-brand-link">Owner: {person.name}<button onClick={() => onOwner('')} aria-label="Take the filter off" className="grid h-5 w-5 place-items-center rounded-full hover:bg-brand/10"><X size={13} /></button></span>}
     </>
-  );
-}
-
-function More({ canDelete, onDuplicate, onDelete }: { canDelete: boolean; onDuplicate: () => void; onDelete: () => void }) {
-  const [open, setOpen] = useState(false);
-  const act = (what: () => void) => () => { setOpen(false); what(); };
-  return (
-    <Popover open={open} setOpen={setOpen} width="w-52" trigger={<button onClick={() => setOpen(!open)} aria-label="More" title="More" className={SQUARE}><EllipsisVertical size={18} /></button>}>
-      <div className="py-1">
-        <button onClick={act(onDuplicate)} className={ROW}><Copy size={15} />Duplicate</button>
-        <button onClick={act(onDelete)} disabled={!canDelete} className={cx(ROW, canDelete && 'text-bad')}><Trash2 size={15} />Delete</button>
-      </div>
-    </Popover>
   );
 }
 
