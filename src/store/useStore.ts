@@ -734,7 +734,7 @@ export const useStore = create<StoreState>((write, get, api) => {
     set((s) => ({
       appointments: s.appointments
         .map((appointment) =>
-          appointment.id === id ? { ...appointment, ...patch, id: appointment.id } : appointment,
+          appointment.id === id ? { ...appointment, ...patch, ...(patch.startTime && patch.startTime !== was.startTime && !was.blocked ? { moved: [...(was.moved ?? []), { from: was.startTime, at: new Date().toISOString() }] } : {}), id: appointment.id } : appointment,
         )
         .sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)),
     }));

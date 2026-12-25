@@ -47,6 +47,7 @@ export function watchStarts(s: StoreState, was: StoreState): void {
     if (x.status === 'read' && old && old.status !== 'read' && x.channel === 'email' && x.direction === 'outbound') say('email.opened', who);
   }
   for (const { x, old } of moved(s.appointments, was.appointments)) if (!old && !x.blocked) { say('booking.service', x.contactId, { of: ['appointment', x.id] }); if (/\brent/i.test(`${x.title} ${s.calendars.find((c) => c.id === x.calendarId)?.name ?? ''}`)) say('booking.rental', x.contactId, { of: ['appointment', x.id] }); }
+  for (const { x, old } of moved(s.rented, was.rented)) if (!old) say('booking.rental', x.contactId);
   for (const { x, old } of moved(s.opportunities, was.opportunities)) if (old && (x.monetaryValue !== old.monetaryValue || x.name !== old.name || x.ownerId !== old.ownerId || x.source !== old.source || x.tags !== old.tags)) say('deal.changed', x.contactId, { of: ['opportunity', x.id], vars: { amount: usd(x.monetaryValue) } });
   for (const { x, old } of moved(s.estimates, was.estimates)) if (old && x.status === 'declined' && old.status !== 'declined') say('estimate.declined', x.contactId, { of: ['estimate', x.id], vars: { amount: usd(x.total) } });
   for (const { x, old } of moved(s.invoices, was.invoices)) {

@@ -3,8 +3,10 @@ import type { useStore } from '@/store/useStore';
 import { DAY, startOfDay } from '@/data/hours';
 
 type S = ReturnType<typeof useStore.getState>;
-export function numbers(s: S, days: number) {
-  const from = startOfDay(Date.now()) - (days - 1) * DAY, inside = (iso?: string) => !!iso && +new Date(iso) >= from && +new Date(iso) <= Date.now();
+/** The last moment that counts; without it: now. */
+export type Until = number;
+export function numbers(s: S, days: number, until: Until = Date.now()) {
+  const end = Math.min(until, Date.now()), from = startOfDay(end) - (days - 1) * DAY, inside = (iso?: string) => !!iso && +new Date(iso) >= from && +new Date(iso) <= end;
   const paid = s.invoices.filter((v) => v.status === 'paid' && inside(v.paidAt ?? v.issuedAt)), fresh = s.contacts.filter((c) => inside(c.createdAt)), calls = s.calls.filter((c) => inside(c.createdAt)), apps = s.appointments.filter((a) => !a.blocked && inside(a.startTime)), sum = (l: { total: number }[]) => l.reduce((a, v) => a + v.total, 0);
   const parts = Math.min(12, days <= 7 ? 7 : days <= 30 ? 10 : 12), wide = (days * DAY) / parts, line = (l: { at: string; n: number }[]) => Array.from({ length: parts }, (_, i) => { const a = from + i * wide, b = a + wide; return { label: new Date(b - DAY / 2).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), n: l.filter((x) => +new Date(x.at) >= a && +new Date(x.at) < b).reduce((q, x) => q + x.n, 0) }; });
   const sources = [...new Set(s.contacts.map((c) => c.source))].map((src) => { const who = s.contacts.filter((c) => c.source === src), id = new Set(who.map((c) => c.id)), won = s.opportunities.filter((o) => id.has(o.contactId) && o.status === 'won'), money = s.invoices.filter((v) => id.has(v.contactId) && v.status === 'paid'); return { id: src, people: who.length, fresh: who.filter((c) => inside(c.createdAt)).length, deals: s.opportunities.filter((o) => id.has(o.contactId)).length, won: won.length, money: sum(money) }; }).sort((a, b) => b.money - a.money);

@@ -1,0 +1,37 @@
+/** Reporting > Agent: who works best, in points. What a won deal or a message is worth he sets himself. Two can stand beside each other. */
+import { useMemo, useState } from 'react';
+import { Award, SlidersHorizontal, X } from 'lucide-react';
+import type { ID } from '@/types';
+import { useStore } from '@/store/useStore';
+import { Button } from '@/components/ui/primitives';
+import { usePref } from '@/modules/settings/usePref';
+import { cx } from '@/utils';
+import { Lines } from '../../office/Charts';
+import { Box, Drawer, INPUT, Pill, Table, usd } from '../../office/kit';
+import { useColumns, type Column } from './bits';
+import { best, BY, WORTH, worthOf, type Best as Row, type By } from './facts';
+
+const Face = ({ r, size = 28 }: { r: Row; size?: number }) => <span className="grid shrink-0 place-items-center rounded-full font-bold text-white" style={{ background: r.u.avatarColor, width: size, height: size, fontSize: size * 0.39 }}>{r.u.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>;
+export const BEST_COLS: Column<Row>[] = [
+  { id: 'rank', head: 'Rank', cell: (r) => <span className={cx('grid h-7 w-7 place-items-center rounded-full text-13 font-bold', r.rank === 1 ? 'bg-[#fef0c7] text-[#b54708]' : 'bg-surface-sunken text-ink-muted')}>{r.rank}</span>, text: (r) => r.rank },
+  { id: 'name', head: 'Agent name', cell: (r) => <span className="flex items-center gap-2.5 whitespace-nowrap font-semibold"><Face r={r} />{r.u.name}</span>, text: (r) => r.u.name }, { id: 'points', head: 'Points', right: true, cell: (r) => <b className="font-semibold tabular-nums">{r.points}</b>, text: (r) => r.points },
+  { id: 'deals', head: 'Opportunities', right: true, cell: (r) => <span className="whitespace-nowrap">{r.open} open, {r.won} won</span>, text: (r) => `${r.open} open, ${r.won} won` }, { id: 'money', head: 'Won', right: true, cell: (r) => usd(Math.round(r.money)), text: (r) => Math.round(r.money) }, { id: 'share', head: 'Efficiency', right: true, cell: (r) => (r.won + r.lost ? `${r.share}%` : '-'), text: (r) => r.share },
+  { id: 'came', head: 'Conversions', right: true, cell: (r) => r.came, text: (r) => r.came }, { id: 'sms', head: 'SMS', right: true, cell: (r) => r.sms, text: (r) => r.sms }, { id: 'email', head: 'Email', right: true, cell: (r) => r.email, text: (r) => r.email }, { id: 'calls', head: 'Calls', right: true, cell: (r) => r.calls, text: (r) => r.calls }, { id: 'tasks', head: 'Tasks done', right: true, cell: (r) => r.tasks, text: (r) => r.tasks }];
+export const BEST_USUAL = ['rank', 'name', 'points', 'deals', 'money', 'share', 'sms', 'email', 'calls'];
+const show = (r: Row, by: By) => (by === 'money' ? usd(Math.round(r.money)) : by === 'share' ? `${r.share}%` : by === 'points' ? `${r.points} points` : `${r[by]}`);
+
+export function Best({ days, until }: { days: number; until?: number }) {
+  const s = useStore(), [by, setBy] = usePref('reports.best.by', 'points'), [pipe, setPipe] = usePref('reports.best.pipeline', ''), [two, setTwo] = useState<ID[]>([]), [set, setSet] = useState(false), [comparing, setComparing] = useState(false), c = useColumns('agents', BEST_COLS, BEST_USUAL), B = by as By;
+  const l = useMemo(() => [...best(s, days, pipe, until)].sort((a, b) => (B === 'points' ? b.points - a.points : (b[B] as number) - (a[B] as number) || b.points - a.points)), [s, days, pipe, until, B]), top = l[0], side = two.map((id) => l.find((r) => r.id === id)).filter((r): r is Row => !!r);
+  const ways: [string, (r: Row) => number][] = [['Automation calls', (r) => r.auto], ['Manual action calls', (r) => r.manual], ['Dialer calls', (r) => r.dialer], ['Incoming calls', (r) => r.incoming]];
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2"><select aria-label="Pipeline" value={pipe} onChange={(e) => setPipe(e.target.value)} className={cx(INPUT, '!w-auto')}><option value="">All pipelines</option>{s.pipelines.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><select aria-label="Order" value={by} onChange={(e) => setBy(e.target.value)} className={cx(INPUT, '!w-auto')}>{BY.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select><span className="flex-1" /><Button variant="secondary" aria-pressed={comparing} onClick={() => { setComparing(!comparing); setTwo(comparing ? [] : l.slice(0, 2).map((r) => r.id)); }}>Compare</Button><Button variant="secondary" onClick={() => setSet(true)}><SlidersHorizontal size={15} />Points</Button>{c.button}</div>
+      {top && !comparing && <div data-tour="reporting.best" className="grid gap-4 md:grid-cols-3">{l.slice(0, 3).map((r, i) => <Box key={r.id} data-id={`top_${r.id}`}><div className="flex items-center gap-3 p-4"><Face r={r} size={44} /><span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-semibold text-ink">{r.u.name}</b><span className="text-13 text-ink-gray">{show(r, B)}{B === 'points' ? `, ${usd(Math.round(r.money))} won` : ''}</span></span>{i === 0 && <Award size={26} className="shrink-0 text-[#f79009]" />}</div></Box>)}</div>}
+      {comparing && <div data-tour="reporting.compare" className="grid gap-4 md:grid-cols-2">{side.map((r, i) => <Box key={i} title={<select aria-label={`Person ${i + 1}`} value={r.id} onChange={(e) => setTwo(two.map((x, j) => (j === i ? e.target.value : x)))} className={cx(INPUT, '!w-auto !font-semibold')}>{l.map((x) => <option key={x.id} value={x.id}>{x.u.name}</option>)}</select>} right={i === 1 ? <button type="button" aria-label="Close" onClick={() => { setComparing(false); setTwo([]); }} className="grid h-8 w-8 place-items-center rounded text-ink-gray"><X size={16} /></button> : <Pill tone="orange">Rank {r.rank}</Pill>}><dl className="divide-y divide-line">{([['Points', 'points'], ['Won', 'money'], ['Won deals', 'won'], ['Efficiency', 'share'], ['Conversions', 'came'], ['Calls', 'calls'], ['SMS', 'sms'], ['Email', 'email'], ['Tasks done', 'tasks']] as const).map(([w, k]) => { const o = side[1 - i], more = !!o && r[k] > o[k]; return <div key={k} className="flex items-center justify-between px-4 py-2.5 text-sm"><dt className="text-ink-muted">{w}</dt><dd className={cx('font-semibold tabular-nums', more ? 'text-good' : 'text-ink')}>{k === 'money' ? usd(Math.round(r[k])) : k === 'share' ? `${r[k]}%` : r[k]}</dd></div>; })}</dl></Box>)}</div>}
+      <div data-tour="reporting.agents"><Table rows={l} cols={c.cols} /></div>
+      <div className="grid gap-5 lg:grid-cols-2"><Box title="Call metrics"><Lines color="#0e7490" data={ways.map(([w, f]) => ({ key: w, label: w, n: l.reduce((a, r) => a + f(r), 0) }))} /></Box><Box title="Points"><Lines color="#f79009" data={[...l].sort((a, b) => b.points - a.points).filter((r) => r.points).slice(0, 7).map((r) => ({ key: r.id, label: r.u.name, n: r.points }))} /></Box></div>
+      {set && <Drawer open width={400} onClose={() => setSet(false)} title="What gives points" foot={<Button onClick={() => setSet(false)}>Done</Button>}><div className="space-y-3">{WORTH.map(([k, w]) => <label key={k} className="flex items-center gap-3 text-sm text-ink"><span className="flex-1">{w}</span><input type="number" min={0} max={100} aria-label={w} value={worthOf(s, k)} onChange={(e) => s.setPref(`points.${k}`, Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className={cx(INPUT, '!w-20 text-right')} /></label>)}<p className="text-13 text-ink-gray">Everybody is counted again at once.</p></div></Drawer>}{c.layer}
+    </div>
+  );
+}
