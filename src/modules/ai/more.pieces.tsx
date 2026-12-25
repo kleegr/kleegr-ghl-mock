@@ -13,12 +13,13 @@ import { PhotoArt } from '../sites/PhotoArt';
 import { noteOf, outcomes, readCall, saveUpdates, touch, callFor, whenWas } from './more/callNotes';
 import { asNever, bossOf, READY } from './more/Chat';
 import { askOf, insteadOf, isNever, tryAgainst, usualFlow } from './more/mind';
+import { scoreOf } from './more/jobs';
 import { CASES } from './more/Phone';
 import { saidSteps, stepsOf, teach, useSkill as run } from './more/skills';
 import { keyOf, sees, SOURCES } from './more/sources';
 import { finishIn, isTongue, talkIn, type Tongue } from './more/tongues';
 import { Ring } from './more/WriteUp';
-import { again, countOf, FOR, takeOver } from './more/written';
+import { aboutOf, again, countOf, FOR, takeOver } from './more/written';
 import { byNew } from './more/Content';
 import { atHour, Face, onDate, useBottom } from './parts';
 import { askPrice } from './pick';
@@ -39,7 +40,7 @@ function Notes({ id }: { id: ID }) {
       <p className="mt-4 text-lg leading-[26px]">{w.summary}</p>
       <p className="mt-3 flex items-start gap-2.5 text-lg font-medium leading-[26px]"><ArrowRight size={22} className="mt-0.5 shrink-0 text-brand" />{w.next[0]}</p>
       {tip && <p className="mt-3 flex items-start gap-2.5 rounded-xl bg-[#fffaeb] px-3.5 py-3 text-base leading-[22px] text-[#93370d]" data-tour="call.tip"><Lightbulb size={20} className="mt-0.5 shrink-0" />{tip.tip}</p>}
-      <div className="mt-3" data-tour="call.updates">{!n?.savedAt && w.changes.slice(0, 3).map((x) => <Row key={x.key} head={x.label} sub={x.value} on={!off.has(x.key)} run={() => flip(x.key)} right={<Dot on={!off.has(x.key)} />} />)}</div>
+      <div className="mt-3" data-tour="call.updates">{!n?.savedAt && w.changes.slice(0, 2).map((x) => <Row key={x.key} head={x.label} sub={x.value} on={!off.has(x.key)} run={() => flip(x.key)} right={<Dot on={!off.has(x.key)} />} />)}</div>
       <div className="mt-4">{n?.savedAt ? <button type="button" data-tour="call.saved" onClick={() => to('contact.card', { who: call.contactId })} className="animate-in flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-good text-lg font-semibold text-white"><Check size={22} />Saved. Open {who?.firstName || 'the customer'}<ChevronRight size={22} /></button> : <Go tour="call.save" off={w.changes.every((x) => off.has(x.key))} run={() => saveUpdates(id)}>Save Updates</Go>}</div>
     </Sheet>);
 }
@@ -126,7 +127,7 @@ function Taught({ first }: { first?: ID }) {
 }
 
 /* ── what it may look into ── */
-const Looks = () => { const s = useStore(); return <Sheet><p className="text-xl font-semibold">What the AI may look into</p><div className="mt-2">{SOURCES.map((x) => { const on = sees(s, x.id); return <Row key={x.id} id={x.id} head={x.name} sub={on ? x.what : 'Leaves it alone'} on={on} run={() => s.setPref(keyOf(x.id), !on)} right={<Dot on={on} />} />; })}</div></Sheet>; };
+const Looks = () => { const s = useStore(); return <Sheet><p className="text-xl font-semibold">What the AI may look into</p><div className="mt-2">{SOURCES.filter((x) => x.id !== 'work' && x.id !== 'board').map((x) => { const on = sees(s, x.id); return <Row key={x.id} id={x.id} head={x.name} sub={on ? x.what : 'Leaves it alone'} on={on} run={() => s.setPref(keyOf(x.id), !on)} right={<Dot on={on} />} />; })}</div></Sheet>; };
 
 /* ── what it wrote ── */
 function Wrote({ first }: { first?: ID }) {
@@ -137,7 +138,14 @@ function Wrote({ first }: { first?: ID }) {
       {x.type === 'picture' ? <div className="mt-3 overflow-hidden rounded-xl" key={x.ways}><PhotoArt words={`${x.text}${x.ways % 2 ? '' : ' close up'}`} color={color} height={220} /></div> : <p key={x.ways} className="animate-in mt-3 max-h-[260px] overflow-y-auto whitespace-pre-line rounded-2xl bg-[#f2f4f7] p-4 text-lg leading-[26px]" data-tour="written.text">{x.text}</p>}
       <div className="mt-4 flex gap-3"><button type="button" data-tour="written.again" onClick={() => again(x.id)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-line-strong text-lg font-semibold">Another way</button><span className="min-w-0 flex-1"><Go tour="written.use" done={did ? 'In use' : undefined} run={() => { const r = takeOver(x.id); if (r) setDid(r.did); }}>Use it</Go></span></div>{did && <p role="status" className="animate-in mt-3 text-center text-base text-ink-muted">{did}</p>}
     </Sheet>);
-  return <Sheet><p className="flex items-baseline gap-3"><b className="text-[40px] font-semibold leading-[44px] tabular-nums text-brand-link">{words.toLocaleString('en-US')}</b><span className="text-lg text-ink-muted">words the AI wrote for you</span></p><div className="mt-2">{l.slice(0, 5).map((y) => <Row key={y.id} id={y.id} head={y.ask} sub={`${FOR[y.for]}, ${onDate(y.at).replace(/, \d{4}$/, '')}, ${atHour(y.at)}`} run={() => setId(y.id)} right={<ChevronRight size={24} className="shrink-0 text-ink-gray" />} />)}</div></Sheet>;
+  return <Sheet><p className="flex items-baseline gap-3"><b className="text-[40px] font-semibold leading-[44px] tabular-nums text-brand-link">{words.toLocaleString('en-US')}</b><span className="text-lg text-ink-muted">words the AI wrote for you</span></p><div className="mt-2">{l.slice(0, 4).map((y) => <Row key={y.id} id={y.id} head={aboutOf(y).replace(/^./, (c) => c.toUpperCase())} sub={`${y.type === 'picture' ? 'A picture' : FOR[y.for]}, ${onDate(y.at).replace(/, \d{4}$/, '')}, ${atHour(y.at)}`} run={() => setId(y.id)} right={<ChevronRight size={24} className="shrink-0 text-ink-gray" />} />)}</div></Sheet>;
+}
+
+/* ── how good a lead is ── */
+/** The newest leads, each with its number. One press, and it says why. */
+function Leads({ first }: { first?: ID }) {
+  const s = useStore(), [ids] = useState(() => { const paid = new Set(S().invoices.filter((v) => v.status === 'paid').map((v) => v.contactId)), l = [...S().contacts].filter((c) => c.id === first || (!paid.has(c.id) && !c.tags.includes('team') && !c.dnd)).sort((a, b) => +(b.id === first) - +(a.id === first) || +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4).map((c) => c.id); return l.sort((a, b) => scoreOf(S(), b).n - scoreOf(S(), a).n); }), [on, setOn] = useState(first ?? ids[0] ?? ''), color = (n: number) => (n >= 70 ? '#12b76a' : n >= 45 ? '#f79009' : '#98a2b3');
+  return <Sheet><p className="text-xl font-semibold">Whom to call first</p><div className="mt-1">{ids.map((id) => { const c = s.contacts.find((x) => x.id === id), x = scoreOf(s, id); return c && <div key={id} className="border-b border-line last:border-0"><button type="button" data-id={id} aria-expanded={on === id} onClick={() => setOn(on === id ? '' : id)} className="flex min-h-[68px] w-full items-center gap-3.5 text-left"><b className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-semibold text-white" style={{ background: color(x.n) }}>{x.n}</b><span className="min-w-0 flex-1 truncate text-lg font-medium">{fullName(c)}</span><ChevronRight size={24} className={cx('shrink-0 text-ink-gray transition-transform', on === id && 'rotate-90')} /></button>{on === id && <ul className="animate-in space-y-1.5 pb-3 pl-[62px]">{x.why.map((w) => <li key={w} className="text-base leading-[22px] text-ink-muted">{w.charAt(0).toUpperCase() + w.slice(1)}</li>)}<li><button type="button" data-tour="lead.open" onClick={() => to('contact.card', { who: id })} className="flex min-h-11 items-center gap-1 text-lg font-semibold text-brand-link">Open {c.firstName || c.lastName}<ChevronRight size={20} /></button></li></ul>}</div>; })}</div></Sheet>;
 }
 
 const voice = (k: Kit) => k.s.voiceAgents.find((x) => x.published) ?? k.s.voiceAgents[0], chat = (a: Args, k: Kit) => { const w = low(a.agent); return (w && k.s.chatAgents.find((x) => x.name.toLowerCase().includes(w))) || k.s.chatAgents[0]; };
@@ -159,6 +167,8 @@ export const pieces: Piece[] = [
   { name: 'skill.once', label: 'Ask AI', shows: 'he says once how he does something, and from then on it\'s one press', needs: { 'which?': 'one it knows already' }, at: '/ask-ai', wide: 370,
     ready: (a, k) => ({ ...a, id: near(k.s.skills, low(a.which), (x) => x.name)?.id }), draw: (a) => <Taught key={String(a.id ?? '')} first={a.id as string | undefined} />, try: 'press Teach it, then the button with its name', for: ['skill.*'], next: ['ask.sees', 'office.morning'] },
   { name: 'ask.sees', label: 'Ask AI', shows: 'what the AI may look into, each with its own switch', at: '/ask-ai', wide: 370, draw: () => <Looks />, try: 'switch Money off, and ask it who owes you', for: ['ask.sees'], next: ['skill.once'] },
+  { name: 'lead.score', label: 'Contacts', shows: 'the newest leads, each with a score out of 100 and why: whom to call first', needs: { 'who?': 'one lead' }, at: '/contacts', wide: 370,
+    ready: (a, k) => ({ ...a, id: a.who ? k.person(a.who)?.id : undefined }), draw: (a) => <Leads key={String(a.id ?? '')} first={a.id as string | undefined} />, try: 'press one, and it says why', for: ['lead.score'], next: ['contact.card', 'office.job'] },
   { name: 'written.list', label: 'Content AI', shows: 'everything the AI wrote: posts, emails, articles, pictures, and one more way of each', needs: { 'which?': 'words out of it' }, at: '/ai/content', wide: 370,
     ready: (a, k) => ({ ...a, id: near(byNew(k.s.written), low(a.which), (x) => x.ask)?.id }), draw: (a) => <Wrote key={String(a.id ?? '')} first={a.id as string | undefined} />, try: 'open one, press Another way, then Use it', for: ['written.*'], next: ['skill.once'] },
 ];

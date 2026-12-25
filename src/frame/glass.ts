@@ -13,7 +13,9 @@ const LEAST = { letter: 20, W: 900, H: 760, piece: 180 };
 export function glass(): string {
   if (typeof document === 'undefined' || typeof innerWidth !== 'number' || !document.querySelector || !framed()) return '';
   const c = useCanvas.getState(), all = real.rect(document.documentElement), as = (document.documentElement.offsetWidth ? all.width / document.documentElement.offsetWidth : 1) || 1 /* the whole page made smaller, on a page we only look at */, k = as * Math.min(innerWidth / 1080, innerHeight / 1920); if (!k) return '';
-  const big = c.on ? c.stands.find((x) => x.where === 'big') : undefined; if (c.on && !big) return 'only the empty first screen stands there';
+  const sys = document.documentElement.classList.contains('kl-sys'), front = c.stands.find((x) => x.where === 'big'), lies = front && document.querySelector(`.cv [data-piece="${CSS.escape(front.name)}"]`); /* his Kleegr stands there all the time (canvas/system.ts): the card on top of it, else its page */
+  if (sys && front && !front.there) return 'it isn\'t there yet';
+  const big = c.on && (!sys || lies) ? front : undefined; if (c.on && !sys && !big) return 'only the empty first screen stands there';
   const el = big ? document.querySelector<HTMLElement>(`.cv [data-piece="${CSS.escape(big.name)}"]`) : document.querySelector<HTMLElement>('[data-shell]'); if (!el) return 'nothing stands there';
   const r = real.rect(el), W = r.width / k, H = r.height / k, look = getComputedStyle(el); if (look.visibility === 'hidden' || +look.opacity < 0.5 || !W || !H) return 'it can\'t be seen';
   if (r.bottom < 0 || r.top > innerHeight * as || r.right < 0 || r.left > innerWidth * as) return 'it stands beside the screen'; if (big) return H < LEAST.piece ? 'it\'s too small to see' : '';

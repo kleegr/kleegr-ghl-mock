@@ -15,10 +15,11 @@ import { nameOf } from '../askRead';
 import { askPrice } from '../pick';
 import { atHour, onDate } from '../parts';
 import { tryReply, tryWords } from '../tries';
-import { about, commands as asks } from './askCommands';
+import { about, commands as asks } from './ask.commands';
 import { callFor, canWrite, noteOf, outcomes, readCall, saveUpdates, touch, whenWas } from './callNotes';
 import { ACTS, actTitle, actWhen, asNever, bossOf, FIELDS, starterLine } from './Chat';
 import { askOf, insteadOf, isNever, tryAgainst, usualFlow } from './mind';
+import { commands as numbers } from './number.commands';
 import { CASES, goesTo } from './Phone';
 import { isTongue, TONGUES, TongueTalk, type Tongue } from './tongues';
 import './watch';
@@ -134,4 +135,4 @@ const deeper: Command[] = [
   { name: 'agent.quiet', does: 'the AI keeps quiet with one customer and a person answers, or may answer that customer again', needs: { who: 'the customer', 'again?': 'yes, to let it answer again' }, screen: CHATS,
     async run(a, c) { const l = whom(c, str(a.who)), again = yes(a.again), g = chat(c); if (!l.length) throw new Problem('With whom?'); if (again) aiFor(l.map((p) => p.id), true); l.forEach((p) => { const s = c.store(), b = s.botStops.filter((x) => x.contactId === p.id); if (again) b.forEach((x) => s.dropFrom('botStops', x.id)); else if (!b.length) s.addTo('botStops', { contactId: p.id, agentId: g.id, at: nowIso(), why: 'You said so' }); }); await focus(c, 'agent', g.id, { text: g.name }); return { did: again ? `${g.name} answers ${people(l)} again` : `${g.name} keeps quiet with ${people(l)}, a person answers`, point: again ? 'ai.actions' : 'ai.quiet' }; } },
 ];
-export const commands: Command[] = [...own(deeper), ...own(asks)];
+export const commands: Command[] = [...own(deeper), ...own(asks), ...own(numbers)];

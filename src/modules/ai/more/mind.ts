@@ -11,6 +11,9 @@ const SMALL = new Set('a an the is are do does did you your i my we our it its t
 export const bits = (s: string) => [...new Set(s.toLowerCase().replace(/['’]s\b/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !SMALL.has(w)).map((w) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w.replace(/s$/, ''))))];
 const HOT = /flood|\bfire\b|smell gas|gas (leak|smell)|smoke|burst|emergency|\burgent|can'?t wait|right (now|away)\b|water (is )?(coming|pouring|running)/i;
 
+/** What the AI on the phone speaks besides English. */
+export const SPEAKS = ['Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian'] as const;
+
 /* ── "when he asks for a price", "it's urgent", "somebody asks for Rivky" ── */
 const CASES: [when: RegExp, words: RegExp][] = [
   [/\bstop\b|leave (me|him) alone|unsubscribe/i, /^\W*(please )?(stop|unsubscribe|leave me alone|no more (messages|texts)|don'?t (text|write|message) me)\b/i], [/urgent|can'?t wait|emergenc|right away|no heat|water|fire|gas/i, HOT],

@@ -1,4 +1,4 @@
-import { noCents } from '@/utils';
+import { moneyCents } from '@/utils';
 import type { Channel, Contact, Coupon, Estimate, GiftCard, ID, Invoice, OrderFrom, Paper, Payment } from '@/types';
 import { DAY, startOfDay } from '@/data/hours';
 import { couponState, giftLeft, giftState } from '@/store/commerce';
@@ -7,7 +7,7 @@ import { cameIn } from '@/store/money';
 export type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red';
 export interface State { text: string; tone: Tone }
 
-export const cash = (n: number) => noCents(new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n));
+export const cash = moneyCents;
 /** "Dec 22 at 05:18 PM" */
 export const when = (iso?: string) => (iso ? `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : '');
 export const longDay = (iso: string | number) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
