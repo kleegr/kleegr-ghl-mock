@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import type { Talk } from '@/assistant/talk';
-import { canvas } from '@/canvas/state';
+import { canvas, nav } from '@/canvas/state';
 import { useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { openIndustry } from '@/store/industry';
@@ -13,14 +13,14 @@ import type { Leads } from '@/visit/leads';
 import { hoursOf, type Hour } from './hours';
 import { FROM, TO } from './sky';
 
-interface Now { /** Where the sun is going, in minutes; `ms`: how long it takes. */ to: number; ms: number; say: string; did: string; /** He moved it himself once: the hint is gone. */ his: boolean; /** His finger is on it. */ held: boolean }
-export const useDay = create<Now>()(() => ({ to: FROM, ms: 0, say: '', did: '', his: false, held: false }));
+interface Now { /** Where the sun is going, in minutes; `ms`: how long it takes. */ to: number; ms: number; say: string; did: string; /** He moved it himself, in the day that stands there. */ his: boolean; /** He knows how: "push the sun" stays away until somebody else comes, also when he takes another trade. */ knows: boolean; /** His finger is on it. */ held: boolean }
+export const useDay = create<Now>()(() => ({ to: FROM, ms: 0, say: '', did: '', his: false, knows: false, held: false }));
 const set = useDay.setState, get = useDay.getState, S = useStore.getState, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, leads = () => { const l = (window as unknown as { klLeads?: Leads }).klLeads; return l?.on ? l : undefined; };
 /** The trades that go by on the empty screen, the ones that come most to the show first. */
 const ROUND = ['electricians', 'mortgage', 'home-services', 'insurance', 'retail', 'construction', 'real-estate', 'property-management', 'accounting', 'restaurant'];
 /** How long an hour stands there, once it has happened: long enough to read it and look up. */
-const REST = 4600, HIS = 12000, GLIDE = 2200;
+const REST = 4600, HIS = 12000, GLIDE = 2200, /** He does something himself in the Kleegr above: so long the day stands still after his last press. */ LOOKS = 25000;
 
 let hours: Hour[] = [], /** The ones he saw already: once more means somebody else. */ seen = new Set<number>(), on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '';
 const free = () => !get().held && !useFrame.getState().signs && !document.querySelector('.lo-pop'), voice = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
@@ -39,7 +39,13 @@ async function midnight(): Promise<void> {
   const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return; if (!free() || voice()) { next(1500); return; }
   if (useAlone.getState().mode === 'empty' && !get().his) { const k = String(S().plan.kit ?? ''); day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); return; } hours = hoursOf(); seen.clear(); set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my === turn) void hour(0);
 }
-const NAMED: [RegExp, number][] = [[/night|sleep|late/i, 1390], [/evening|home|supper/i, 1110], [/afternoon/i, 900], [/lunch|noon/i, 780], [/morning|early/i, 420]];
+const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], NAMED: [RegExp, number][] = [[/night|sleep|late/i, 1390], [/evening|home|supper|after (?:work|hours)/i, 1110], [/afternoon/i, 900], [/lunch|noon/i, 780], [/morning|early/i, 420]];
+/** The hour he means: "at two o'clock", "10:20", "at night". Before seven and nothing said: the afternoon. */
+export function hourIn(x: string): number | undefined {
+  const m = /\b(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/i.exec(x.replace(/\ba\.?m\.?(?=\W|$)/gi, 'am').replace(/\bp\.?m\.?(?=\W|$)/gi, 'pm').replace(new RegExp(`(?<=\\b(?:at|to) )(?:${WORDS.join('|')})\\b|\\b(?:${WORDS.join('|')})(?= ?(?:am|pm|o'?clock)\\b)`, 'gi'), (w) => String(WORDS.indexOf(w.toLowerCase()) + 1)));
+  if (!m) return NAMED.find(([r]) => r.test(x))?.[1]; const h = Number(m[1]), half = m[3]?.toLowerCase(); if (h > 23) return undefined; if (h > 12) return h * 60 + Number(m[2] ?? 0); if (h === 12) return half === 'am' ? 1440 : 720 + Number(m[2] ?? 0);
+  return (h + (half === 'pm' || (!half && h < 7) ? 12 : 0)) * 60 + Number(m[2] ?? 0);
+}
 export const day = {
   /** It stands there, and goes by. */
   begins() { alive = true; whose = ''; day.fits(); },
@@ -48,14 +54,21 @@ export const day = {
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; whose = w; hours = hoursOf(); seen.clear(); on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false }); clearTimeout(timer); timer = setTimeout(() => void hour(0, 1600), 350); },
   /** He signs up: the day stands still under it, and goes on when he's back. */
   waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) next(HIS / 2); },
+  /** An order or a page of his own: the hour that was going on ends here, not a word more about it. */
+  leaves() { if (!alive) return; turn++; stop.abort(); set({ say: '', did: '', his: true }); next(LOOKS); },
+  /** His finger is in the Kleegr above: the day waits. What it says stays, as long as that page stands there. */
+  touches() { if (!alive || on < 0) return; const done = !!get().did, was = nav.path(), my = ++turn; stop.abort(); set({ his: true, ...(done ? {} : { say: '' }) }); next(LOOKS); setTimeout(() => { if (my === turn && nav.path() !== was) set({ say: '', did: '' }); }, 800); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
-  holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true }); },
+  holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true, knows: true }); },
   over(t: number) { const h = day.near(t); if (h && (h.say || h.did) !== get().say) set({ say: h.say || h.did, did: '' }); },
   near: (t: number): Hour | undefined => hours.reduce<Hour | undefined>((a, h) => (!a || Math.abs(h.at - t) < Math.abs(a.at - t) ? h : a), undefined),
-  drops(t: number) { set({ held: false, his: true }); const h = day.near(t); if (h) void hour(hours.indexOf(h), 420); },
+  drops(t: number) { set({ held: false, his: true, knows: true }); const h = day.near(t); if (h) void hour(hours.indexOf(h), 420); },
   /** "What happens at night?" */
-  at(x: string) { const m = /(\d{1,2})(?::(\d\d))?\s*(am|pm)?/i.exec(x), t = m ? ((Number(m[1]) % 12) + (/pm/i.test(m[3] ?? '') || (!m[3] && Number(m[1]) < 7) || m[1] === '12' ? 12 : 0)) * 60 + Number(m[2] ?? 0) : NAMED.find(([r]) => r.test(x))?.[1]; if (t !== undefined) day.drops(t); return t !== undefined; },
+  at(x: string) { const t = hourIn(x); if (t !== undefined) day.drops(t); return t !== undefined; },
+  /** "Show me more", "what else": the next hour. */
+  more() { if (!hours.length) return; const i = on + 1 < hours.length ? on + 1 : 0; set({ held: false, his: true }); void hour(i, 1200); },
   hours: () => hours,
 };
+useAlone.subscribe((s, was) => { if (s.mode === 'empty' && was.mode !== 'empty') set({ knows: false }); });
 if (typeof window !== 'undefined') Object.assign(window, { klDay: day });
