@@ -23,6 +23,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 .two{display:flex;background:var(--up);border-radius:12px}.two button{background:none;min-width:48px}
 .two button[aria-pressed=true]{background:var(--ink);color:#1c1a24}
 .near button{font-size:22px;line-height:1}
+#made{font-weight:400;white-space:nowrap}
 #kept{margin:0;padding:4px 12px 0;font-size:12px;line-height:16px;color:var(--soft);text-align:center}
 #ear{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-width:96px;justify-content:flex-end}
 #ear i{display:block;width:44px;height:8px;border-radius:4px;background:var(--up);overflow:hidden}#ear i::after{content:"";display:block;height:100%;width:100%;border-radius:4px;background:#8fe3b0;transform-origin:0 0;transform:scaleX(var(--v,0))}
@@ -38,9 +39,9 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
     <section id="card" role="alert" hidden><h1></h1><ol></ol><p></p><button type="button" class="main"></button></section>
     <p id="tell" role="status" hidden></p>
   </div>
-  <p id="kept">What's said here is kept as text, to make it better.</p>
+  <p id="kept">What's said here is kept as text, to make it better. <b id="made"></b></p>
   <div id="bar">
-    <div class="two" role="group" aria-label="Which design"><button id="toB" type="button">B</button><button id="toC" type="button">C</button></div>
+    <div class="two" role="group" aria-label="Which design"><button id="toN" type="button">New</button><button id="toB" type="button">B</button><button id="toC" type="button">C</button></div>
     <div class="two near" role="group" aria-label="Closer or back"><button id="less" type="button" aria-label="Back">−</button><button id="plus" type="button" aria-label="Closer">+</button></div>
     <span id="ear" aria-hidden="true"><b>Mic off</b><i></i></span>
   </div>
@@ -51,19 +52,32 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 const $ = (id) => document.getElementById(id), W = 1080, H = 1920, phone = matchMedia('(pointer:coarse)').matches;
 const box = { get(k) { try { return localStorage.getItem('kl.phone.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kl.phone.' + k, v); } catch { /* only for now */ } } };
 
+let on = false, quiet = 0;
 /* ── one design at a time: only one of them may hold the microphone and the line ── */
-let design = box.get('design') === 'C' ? 'C' : 'B', frame = null;
+// the new one (blank start, it leads him) stands behind ?new until the main session has seen it. Then OUT = true: everybody gets it, and B and C stay as buttons
+const OUT = false, isNew = /[?&]new\b/.test(location.search), all = OUT || isNew ? ['N', 'B', 'C'] : ['B', 'C']; $('toN').hidden = !all.includes('N');
+let design = isNew ? 'N' : all.includes(box.get('design')) ? box.get('design') : all[0], frame = null;
+if (OUT && box.get('out') !== '1') { box.set('out', '1'); design = 'N'; }
 function show(d) {
-  design = d; box.set('design', d); $('toB').setAttribute('aria-pressed', d === 'B'); $('toC').setAttribute('aria-pressed', d === 'C'); mic(null); card();
+  design = d; box.set('design', d); for (const x of ['N', 'B', 'C']) $('to' + x).setAttribute('aria-pressed', d === x); mic(null); card();
   // the old one closes its line first, else nobody hears that the talk is over
   const old = frame; if (old) { old.style.visibility = 'hidden'; const gone = () => { removeEventListener('message', left); clearTimeout(late); old.remove(); }, left = (e) => { if (e.source === old.contentWindow && e.data?.k === 'left') gone(); }, late = setTimeout(gone, 2500); addEventListener('message', left); send({ k: 'bye' }); }
-  frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Design ' + d; frame.src = d.toLowerCase() + '/index.html'; $('pic').append(frame);
+  frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Design ' + d; frame.src = d.toLowerCase() + '/index.html' + (d === 'N' ? '#visit' : ''); $('pic').append(frame);
 }
 const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, location.origin);
-$('toB').onclick = () => { if (design !== 'B') show('B'); }; $('toC').onclick = () => { if (design !== 'C') show('C'); };
+for (const x of ['N', 'B', 'C']) $('to' + x).onclick = () => { if (design !== x) show(x); };
+
+/* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a talk. And one sees it: the hour below, and a line on top the first time ── */
+const MADE = 'Dec 24, 11:58 PM';      // make.sh writes the hour in here and into made.json
+const tellIt = (t, ms) => { $('tell').textContent = t; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, ms); };
+async function newer() {
+  if (on || document.visibilityState !== 'visible') return; const r = await fetch('made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null);
+  if (!r?.made || r.made === MADE || on || box.get('tried') === r.made) return; box.set('tried', r.made); location.reload();
+}
+$('made').textContent = `This page: ${MADE}.`; document.addEventListener('visibilitychange', () => void newer()); addEventListener('pageshow', (e) => { if (e.persisted) void newer(); }); setInterval(() => void newer(), 60_000);
 
 /* ── how big it stands there ── */
-let quiet = 0, z = 1, x = 0, y = 0, k0 = 1, sw = 0, sh = 0, from = null;
+let z = 1, x = 0, y = 0, k0 = 1, sw = 0, sh = 0, from = null;
 function draw() { const k = k0 * z, w = W * k, h = H * k; x = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, x)); y = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, y)); $('pic').style.transform = `translate(${x}px,${y}px) scale(${k})`; $('less').disabled = z <= 1; $('plus').disabled = z >= 5; }
 const closer = () => send({ k: 'closer', on: z > 1.02 });
 function near(to, cx = sw / 2, cy = sh / 2) { const n = Math.min(5, Math.max(1, to)), px = (cx - x) / (k0 * z), py = (cy - y) / (k0 * z); z = n < 1.05 ? 1 : n; x = cx - px * k0 * z; y = cy - py * k0 * z; draw(); closer(); }
@@ -102,11 +116,11 @@ addEventListener('message', (e) => {
   if (m.k === 'mic') { if (m.ok) card(); else void closed(m.name, m.message); }
   if (m.k === 'ear') mic(m.on ? m : null);
   if (m.k === 'talks') awake(m.on);
-  if (m.k === 'nothing') { $('tell').textContent = 'Only for trying. Nothing was sent.'; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, 7000); }
+  if (m.k === 'nothing') tellIt('Only for trying. Nothing was sent.', 7000);
 });
 
 /* ── the phone doesn't go dark in the middle of a talk ── */
-let lock = null, on = false;
+let lock = null;
 async function awake(v) { on = v; try { if (v && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } if (!v && lock) { await lock.release(); lock = null; } } catch { /* then the phone does what it always does */ } }
 document.addEventListener('visibilitychange', () => { if (on && document.visibilityState === 'visible') void awake(true); });
 
@@ -119,6 +133,7 @@ async function letIn() {
   else if (r.why === 'off') card('The voice is switched off right now.', [], 'Write to Claude in the chat, it turns it on.', 'Try again', letIn);
   else card('One moment, this phone isn\'t let in yet.', [], 'Write "I\'m on it" to Claude in the chat. Then press the button.', 'Try again', letIn);
 }
+if (box.get('made') !== MADE) { if (box.get('made')) tellIt('New version.', 5000); box.set('made', MADE); }
 size(); void letIn();
 }
 </script>

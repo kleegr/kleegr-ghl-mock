@@ -1,9 +1,9 @@
-// Runs inside b/ and c/ before the demo, on the phone page. The voice and the thinking AI are the real ones here. What it does:
+// Runs inside n/, b/ and c/ before the demo, on the phone page. The voice and the thinking AI are the real ones here. What it does:
 // 1. Tells the cover (../index.html) how it stands with the microphone and the talk.
 // 2. Two fingers, and moving the picture while it's closer (lane 1's, from tall-screen/try-it/page/inside.js).
 // 3. Signing up: made-up free times, and nothing goes out.
 (function () {
-  window.kleegrShow = 'booth';
+  window.kleegrShow = 'booth'; const DESIGN = (location.pathname.match(/\/([nbc])\/[^/]*$/)?.[1] ?? 'b').toUpperCase();
   const tell = (m) => { if (parent !== window) parent.postMessage({ kleegr: 1, ...m }, location.origin); };
   const talk = () => window.klTalk;
 
@@ -12,7 +12,7 @@
   const step = (w) => { if (!/^touched/.test(w)) note('step', w); steps.push(`${w}:${((performance.now() - t0) / 1000).toFixed(1)}`); if (steps.length > 40) steps.splice(5, 1); };
   const sum = () => {
     const c = { hears: 0, says: 0, hands: 0, does: [], bad: 0 }; for (const [, w, d] of log) { if (/input_transcript/.test(w)) c.hears += String(d || '').length; else if (/output_transcript/.test(w)) c.says += String(d || '').length; else if (/delegation.created/.test(w)) c.hands++; else if (w === 'do') c.does.push(`${(d && d.name) || ''}${d && d.ok ? '' : '-no'}`); else if (/failed|error|disconnected/.test(w + String(d || ''))) c.bad++; }
-    const h = window.klHear, u = h && h.using, x = window.klSound; return `design=${location.pathname.includes('/c/') ? 'C' : 'B'} hears=${c.hears} says=${c.says} hands=${c.hands} does=${c.does.slice(0, 8).join('+') || 'none'} bad=${c.bad} top=${Math.round(top)} floor=${h ? Math.round(h.now().floor) : 0} opens=${opens} hand=${u ? +!!u.hand : 'x'} sound=${x || 'x'} steps=${steps.join(',')}`.replace(/[^\w .:,=>+-]/g, '').slice(0, 700);
+    const h = window.klHear, u = h && h.using, x = window.klSound; return `design=${DESIGN} hears=${c.hears} says=${c.says} hands=${c.hands} does=${c.does.slice(0, 8).join('+') || 'none'} bad=${c.bad} top=${Math.round(top)} floor=${h ? Math.round(h.now().floor) : 0} opens=${opens} hand=${u ? +!!u.hand : 'x'} sound=${x || 'x'} steps=${steps.join(',')}`.replace(/[^\w .:,=>+-]/g, '').slice(0, 700);
   };
   const Ctx = window.AudioContext; if (Ctx) window.AudioContext = class extends Ctx { constructor(...a) { super(...a); const say = () => { window.klSound = `${this.state}-${this.sampleRate}`; }; say(); this.addEventListener('statechange', say); } };
   const go = window.fetch.bind(window); window.fetch = (u, o) => { try { if (/\/api\/talk$/.test(String(u)) && o && typeof o.body === 'string') { const b = JSON.parse(o.body); if (b.do === 'start') { t0 = performance.now(); log.length = 0; steps = []; top = -90; opens = 0; } if (b.do === 'end') { note('the talk', sum()); if (b.think) setTimeout(() => send(), 50); } } } catch { /* then as it was */ } return go(u, o); };
@@ -25,9 +25,9 @@
   const seen = ([, w, d]) => {
     const v = talk()?.get(), phone = !!(v && (v.call || v.guest));
     if (w === '< session.input_transcript.delta') word(phone ? 'he, on the phone' : 'he', String(d || '')); else if (w === '< session.output_transcript.delta') word(phone ? 'the phone' : 'AI', String(d || ''));
-    else if (w === 'do') note(d && d.ok ? 'does' : 'does NOT', `${d && d.name} ${JSON.stringify((d && d.args) || {}).slice(0, 160)} > ${String((d && (d.did || d.say)) || '').slice(0, 200)}`); else if (w === 'brain' && d) note('thinks', `${d.ms} ms ${String(d.text || '').slice(0, 160)}`); else if (/^(no line|line back|internet|brain failed|untold|trouble|said without|promised|twice)/.test(w)) note('note', `${w} ${typeof d === 'string' ? d : JSON.stringify(d ?? '')}`.slice(0, 160)); else if (/error|failed|disconnected/.test(w + (typeof d === 'string' ? d : ''))) note('line', `${w} ${typeof d === 'string' ? d : ''}`);
+    else if (w === 'do') note(d && d.ok ? 'does' : 'does NOT', `${d && d.name} ${JSON.stringify((d && d.args) || {}).slice(0, 160)} > ${String((d && (d.did || d.say)) || '').slice(0, 200)}`); else if (w === 'brain' && d) note('thinks', `${d.ms} ms ${String(d.text || '').slice(0, 160)}`); else if (/^(visit|no line|line back|internet|brain failed|untold|trouble|said without|promised|twice)/.test(w)) note('note', `${w} ${typeof d === 'string' ? d : JSON.stringify(d ?? '')}`.slice(0, 160)); else if (/error|failed|disconnected/.test(w + (typeof d === 'string' ? d : ''))) note('line', `${w} ${typeof d === 'string' ? d : ''}`);
   };
-  const send = (leaving) => { shut(); if (!rows.length) return; const body = JSON.stringify({ visit, part: ++part, design: location.pathname.includes('/c/') ? 'C' : 'B', rows: rows.splice(0) }); void go('/api/watch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!leaving && body.length < 60000 }).catch(() => undefined); };
+  const send = (leaving) => { shut(); if (!rows.length) return; const body = JSON.stringify({ visit, part: ++part, design: DESIGN, rows: rows.splice(0) }); void go('/api/watch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: !!leaving && body.length < 60000 }).catch(() => undefined); };
   setInterval(() => { if (said && performance.now() - said[3] > 2500) shut(); const t = talk(), at = t && t.host ? t.host.path() : ''; if (at && at !== place) { place = at; note('page', at); } if (rows.length) send(); }, 5000);
   addEventListener('pagehide', () => { note('leaves', ''); send(true); }); document.addEventListener('visibilitychange', () => { note(document.hidden ? 'looks away' : 'is back', ''); if (document.hidden) send(true); });
   addEventListener('pointerup', (e) => { if (!e.isTrusted) return; const el = e.target instanceof Element ? e.target : null, b = el?.closest('button,a,[role=button],[role=tab],[role=option],[data-press],input,textarea,select,.orb'), name = !b ? '' : b.matches('.orb,#kl-tab') ? 'the ball' : b.matches('input,textarea,select') ? `field ${b.getAttribute('aria-label') || b.getAttribute('placeholder') || b.getAttribute('name') || ''}` : b.closest('[data-private]') ? 'a key of the sign up' : (b.getAttribute('aria-label') || b.textContent || '').trim(); note('presses', `${name.slice(0, 60) || 'the picture'} (${Math.round(e.clientX)}, ${Math.round(e.clientY)})`); }, true);
