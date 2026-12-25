@@ -11,6 +11,7 @@
  * and in both, always at the same place, "schedule a demo". What she says is never written (Dec 24, 9:09 PM: no subtitles), only a question that waits for him.
  * A glass wider than high (a computer) has only a slim strip: Strip.tsx.
  */
+import { begins } from '@/frame/begin';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronUp, Ellipsis, Undo2, X } from 'lucide-react';
@@ -50,7 +51,7 @@ function useTalk(): Talk | undefined {
   useEffect(() => t?.subscribe(() => again((n) => n + 1)), [t]); return t;
 }
 const useWide = () => { const [w, set] = useState(() => SYS.wide); useEffect(() => { const f = () => set(SYS.wide); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return w; };
-const FREE = /^free demo$/i, start = () => document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
+const FREE = /^free demo$/i, start = () => begins();
 /** Every business there is, and every feature: what a press on it does. The voice opens with it, whichever it is (visit/leads.ts). */
 function items(what: 'industry' | 'feature', kit: string | undefined, t: Talk | undefined): Item[] {
   if (what === 'feature') return FEATURES.flatMap(({ name, place, or }) => { const p = walk.can(place) ? place : or; return p ? [{ key: place, name, go: () => { const l = leads(); if (l) l.feature(p, name); else touch.feature(p); } }] : []; });
