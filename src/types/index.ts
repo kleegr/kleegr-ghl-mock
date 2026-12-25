@@ -290,7 +290,7 @@ export interface Appointment {
   title: string;
   startTime: string;
   endTime: string;
-  status: 'confirmed' | 'showed' | 'no_show' | 'cancelled';
+  status: 'unconfirmed' | 'confirmed' | 'showed' | 'no_show' | 'cancelled';
   location?: string;
   notes?: string;
   /** Who takes it. */

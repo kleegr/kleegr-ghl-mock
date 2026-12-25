@@ -1,3 +1,5 @@
+import { menuOf } from '@/components/shell/useMenu';
+import { useStore } from '@/store/useStore';
 import { Meant } from '../one';
 import { isFresh } from '@/data/which';
 import type { FocusKind } from '@/types';
@@ -33,9 +35,17 @@ export const PLACES: [path: string, name: string, words: RegExp][] = [
   ['/settings/staff', 'Users', /\b(staff|my team|logins?|permissions)\b/],
   ['/settings', 'Settings', /\b(settings)\b/],
 ];
+/** The pages the way they're called in his own menu: every business has a page of its own ("Bags for today"), and its own words for the others ("Jobs", "Bills"). */
+const his = (words: string, near = false): [string, string] | null => {
+  const s = useStore.getState(), tidy = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\b(the|my|our|page|list|tab|please|open|show|me|all)\b/g, ' ').replace(/\s+/g, ' ').trim(), w = tidy(words); if (!w) return null;
+  const { groups, pinned } = menuOf(s.parts, s.lists, s.made, s.pins, [], true), l = [...pinned.map((p): [string, string] => [p.path, p.label]), ...groups.flatMap((g): [string, string][] => (g.path ? [[g.path, g.label]] : g.pages.map((p) => [p.path, p.label])))], hit = l.find(([, n]) => tidy(n) === w);
+/* these two words mean the whole page, not the one tab that's called like it */ if (/^(reports?|bills?|invoices?)$/.test(w)) return null; if (hit || !near) return hit ?? null;
+  const big = (t: string) => tidy(t).split(' ').filter((x) => x.length > 3 && !/^(today|tomorrow|week|what|that|with|from|this|for)$/.test(x)).map((x) => x.replace(/s$/, '')), mine = big(words); return l.find(([, n]) => { const b = big(n); return b.length && b.every((x) => mine.includes(x)); }) ?? null;
+};
 export function place(words: string): [string, string] | null {
+  const own = his(words); if (own) return own;
   const w = ' ' + words.toLowerCase().trim() + ' ', named = PLACES.find(([p, n]) => w.trim() === n.toLowerCase() || w.trim() === p); if (named) return [named[0], named[1]];
-  let best: [string, string] | null = null, at = 1e9; for (const [p, n, r] of PLACES) { const m = w.match(r); if (m && m.index! < at) { at = m.index!; best = [p, n]; } } return best;
+  let best: [string, string] | null = null, at = 1e9; for (const [p, n, r] of PLACES) { const m = w.match(r); if (m && m.index! < at) { at = m.index!; best = [p, n]; } } return his(words, true) ?? best;
 }
 
 /** Opens exactly that record: the screen does it itself when it listens for it, else the hand presses it. */

@@ -12,7 +12,7 @@ export const EVERYTHING: Shown = { type: 'all', users: [], calendars: [] };
 export function ManageView({ value, onChange, onClose }: { value: Shown; onChange: (v: Shown) => void; onClose: () => void }) {
   const users = useStore((s) => s.users), calendars = useStore((s) => s.calendars), groups = useMore((s) => s.groups);
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<string[]>(['Users', 'Calendars']);
+  const [open, setOpen] = useState<string[]>(['Users']), [every, setEvery] = useState(false);
   const fits = (w: string) => w.toLowerCase().includes(q.trim().toLowerCase());
   const flip = (l: ID[], id: ID) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
   /** A group is all of its calendars at once. */
@@ -28,7 +28,7 @@ export function ManageView({ value, onChange, onClose }: { value: Shown; onChang
         {parts.map((p) => { const on = open.includes(p.name); return (
           <div key={p.name} className="-mx-4 border-b border-line px-4 py-3 last:border-0">
             <button onClick={() => setOpen(on ? open.filter((x) => x !== p.name) : [...open, p.name])} aria-expanded={on} className="flex items-center gap-2 text-sm font-semibold text-ink">{on ? <ChevronUp size={14} /> : <ChevronDown size={14} />}{p.name}{p.on.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#d1e0ff] px-1 text-xs font-medium text-brand-link">{p.on.length}</span>}</button>
-            {on && !p.list.length && <p className="mt-1.5 text-13 text-ink-gray">No group has a calendar in it yet.</p>}{on && <div className="mt-1.5">{p.list.filter((x) => fits(x.name)).map((x) => <label key={x.id} data-id={x.id} className="flex h-7 cursor-pointer items-center gap-2 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={p.on.includes(x.id)} onChange={() => p.set(x.id)} />{x.color && <i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: x.color }} />}<span className="truncate">{x.name}</span></label>)}</div>}
+            {on && !p.list.length && <p className="mt-1.5 text-13 text-ink-gray">No group has a calendar in it yet.</p>}{on && <div className="mt-1.5">{p.list.filter((x) => fits(x.name)).slice(0, every || q || p.name !== 'Calendars' ? undefined : 5).map((x) => <label key={x.id} data-id={x.id} className="flex h-7 cursor-pointer items-center gap-2 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={p.on.includes(x.id)} onChange={() => p.set(x.id)} />{x.color && <i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: x.color }} />}<span className="truncate">{x.name}</span></label>)}</div>}
           </div>); })}
       </div>
     </aside>

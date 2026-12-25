@@ -3,7 +3,7 @@
  * the customer at the right. On a small page one of them at a time.
  */
 import { Safe } from '@/utils/Safe';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
 import type { ID } from '@/types';
@@ -37,7 +37,9 @@ export function Conversations() {
 
   // The newest one is open at first; one that somebody asked for (search, assistant) goes before it.
   const newest = useMemo(() => [...rows].sort((a, b) => +new Date(b.talk.lastMessageAt) - +new Date(a.talk.lastMessageAt))[0]?.talk.id ?? null, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const row = rows.find((r) => r.talk.id === (chosen ?? newest)) ?? rows[0];
+  const row = rows.find((r) => r.talk.id === (chosen ?? newest)) ?? rows.reduce<(typeof rows)[number] | undefined>((a, b) => (!a || +new Date(b.talk.lastMessageAt) > +new Date(a.talk.lastMessageAt) ? b : a), undefined);
+  // another inbox: what's open there comes out of it
+  const was = useRef(look); useEffect(() => { if (was.current === look) return; was.current = look; if (look === 'chat') return; const s = useStore.getState(), here = rows.filter((r) => inLook(r, look, s)); if (row && here.some((r) => r.talk.id === row.talk.id)) return; const first = here.sort((a, b) => +new Date(b.talk.lastMessageAt) - +new Date(a.talk.lastMessageAt))[0]; if (first) setChosen(first.talk.id); }, [look]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (id: ID) => { setChosen(id); setSmall('talk'); if (row?.talk.id === id) markRead(id); };
 
   useFocus(['conversation', 'message', 'call'], (id, kind) => {
