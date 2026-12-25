@@ -16,6 +16,7 @@ import { forCustomers, onDay, threeFree } from './hours';
 import { Big, plainKind, rows, yes } from '@/assistant/rows';
 import { byUser, ruled } from '@/assistant/which';
 import { colorOf } from '@/modules/sites/builder';
+import { booking } from './more/commands';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -93,4 +94,5 @@ export const commands: Command[] = [
   ...rows<Calendar>({ area: 'calendar', alone: true, kind: (s) => plainKind<Calendar>('calendar', 'calendars', s.calendars, (x) => x.name, { came: (x) => (x.updatedAt ? +new Date(x.updatedAt) : 0), rule: (w) => ruled<Calendar>(s.calendars, w, [[/\b(switched off|off|closed)\b/, () => (x) => !!x.off], [/\bclass(es)?\b/, () => (x) => kindOf(x) === 'class'], ...byUser<Calendar>(s.users, (x) => (x.userIds?.length === 1 ? x.userIds[0] : undefined))], (x) => x.name) }), screen: '/calendars?tab=settings', like: '"the classes", "the ones that are off"', gone: 'with the appointments on it', line: (x, s) => `"${x.name}", ${minutesOf(x)} minutes${x.off ? ', switched off' : ''}, ${s.appointments.filter((v) => v.calendarId === x.id && +new Date(v.startTime) > Date.now() && v.status === 'confirmed').length} coming`, put: (c, id, p) => c.store().updateCalendar(id, p), drop: (c, id) => c.store().removeCalendar(id),
     set: { name: ['', (v) => ({ name: Big(v) })], minutes: ['how long one takes', (v) => { const n = num(v); if (!n) throw new Problem('How many minutes?'); return { minutes: Math.min(480, Math.max(5, /hour/i.test(v) ? n * 60 : n)) }; }], on: ['yes = people can book it, no = switched off', (v) => ({ off: !yes(v) })], color: ['', (v) => ({ color: colorOf(v) ?? '#155eef' })], about: ['what stands under its name on the booking page', (v) => ({ about: v })], online: ['yes = it stands on the booking page', (v) => ({ online: yes(v) })] },
     copy: (c, x, name) => { const { id: _, ...y } = x; void _; return c.store().addCalendar({ ...y, name: name || `${x.name} (copy)` }); } }),
+  ...booking,
 ];

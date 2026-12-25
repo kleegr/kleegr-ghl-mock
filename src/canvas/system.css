@@ -49,3 +49,6 @@ html.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 230px);line-height:1.1;l
 html.kl-two.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 350px)}html.kl-two.kl-sys .fr-note{top:calc(var(--fr-mid) - 300px)}
 html.kl-sys .cv-invite{--f:88px;left:0;width:1080px;top:calc(var(--sy-y) + var(--sy-h)*var(--sy-z) + 34px);justify-content:center;flex-wrap:nowrap}html.kl-sys .cv-ring{display:none}
 html.kl-sys .fr-note{top:calc(var(--fr-mid) - 180px);font-size:42px}
+
+html.kl-sys .sy-twice{display:none}
+.sy-menu nav button[data-long]{gap:7px;padding:0 5px 0 9px;font-size:12.5px;letter-spacing:-.035em}

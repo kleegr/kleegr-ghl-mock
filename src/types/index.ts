@@ -303,6 +303,8 @@ export interface Appointment {
   left?: number;
   /** The customer picked it himself on the booking page. */
   online?: boolean;
+  /** When it stood before, each time it was moved, the newest last. */
+  moved?: { from: string; at: string }[];
   /** The rooms and the equipment it has. */
   roomIds?: ID[];
   /** A closed hour, not a customer. */
