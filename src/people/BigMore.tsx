@@ -16,10 +16,10 @@ const S = () => useStore.getState(), box = 'flex w-full flex-col bg-surface px-5
 const words = (c: Contact) => (noName(c) ? c.phone : nameOf(c));
 
 /** The talk with somebody, wherever it goes on: a text, WhatsApp, or an email when that's what goes out. */
-export function Talk({ contact, channel, words: w }: { contact: Contact; channel?: string; words?: string }) {
+export function Talk({ contact, channel, words: w, waits }: { contact: Contact; channel?: string; words?: string; waits?: boolean }) {
   const talks = useStore((s) => s.conversations), all = useStore((s) => s.messages);
   const now = useMemo(() => { const ids = new Set(talks.filter((c) => c.contactId === contact.id).map((c) => c.id)); return all.filter((m) => ids.has(m.conversationId) && !m.draft && !m.event && !m.auto && m.channel !== 'call' && isToday(m.createdAt)).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0]?.channel; }, [talks, all, contact.id]), ch = channel || now || 'sms';
-  return /mail/i.test(ch) ? <BigMail key={contact.id} contact={contact} words={w} /> : <BigTalk key={contact.id} contact={contact} wa={/whats/i.test(ch)} words={w} />;
+  return /mail/i.test(ch) ? <BigMail key={contact.id} contact={contact} words={w} /> : <BigTalk key={contact.id} contact={contact} wa={/whats/i.test(ch)} words={w} waits={waits} />;
 }
 
 /** Whoever is on the line. Nobody picked up: then one sees in the same place what goes out by itself, and the answer. */

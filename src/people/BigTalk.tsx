@@ -21,15 +21,15 @@ const today = (iso: string) => new Date(iso).toDateString() === new Date().toDat
 const plain = (t: string) => t.replace(/,? ?\(?\b(INV|EST|REC|DOC)-\d+\)?/g, '').replace(/(\$[\d,]+)\.00\b/g, '$1').trim();
 
 /** What was said in here, the way it should be seen: today's, and nothing twice. */
-function useTalk(contact: Contact, wa: boolean, voice: boolean): Message[] {
+function useTalk(contact: Contact, wa: boolean, voice: boolean, /** He waits for an answer: then what he wrote stands there, also from yesterday. */ waits = false): Message[] {
   const talks = useStore((s) => s.conversations), all = useStore((s) => s.messages), came = useRef(new Date(Date.now() - 2500).toISOString()).current;
   return useMemo(() => {
     const ids = new Set(talks.filter((c) => c.contactId === contact.id).map((c) => c.id)), l = all.filter((m) => ids.has(m.conversationId) && !m.draft && m.channel !== 'email' && m.channel !== 'call').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
     const near = (a: Message, b: Message) => Math.abs(+new Date(a.createdAt) - +new Date(b.createdAt)) < 4000;
     // an hour that's booked: the text says it. Something paid or signed: the line says it, and the thank-you that goes out by itself isn't a second new thing
     const l2 = l.filter((m) => (m.event ? m.event !== 'appointment' && m.event !== 'deal' : !(m.auto && l.some((x) => (x.event === 'invoice' || x.event === 'estimate' || x.event === 'document') && near(x, m)))));
-    const now = l2.filter((m) => today(m.createdAt)), words = l2.filter((m) => !m.event && (wa ? m.channel === 'whatsapp' : true)), note = voice ? words.filter((m) => m.voice && m.direction === 'inbound').pop() : undefined; if (note) return l2.filter((m) => m === note || m.createdAt > came); return now.length ? now : wa ? words.slice(-3) : [];
-  }, [talks, all, contact.id, wa, voice, came]);
+    const now = l2.filter((m) => today(m.createdAt)), words = l2.filter((m) => !m.event && (wa ? m.channel === 'whatsapp' : true)), note = voice ? words.filter((m) => m.voice && m.direction === 'inbound').pop() : undefined; if (note) return l2.filter((m) => m === note || m.createdAt > came); return now.some((m) => !m.event) ? now : wa ? words.slice(-3) : waits ? [...words.filter((m) => m.direction === 'inbound').slice(-1), ...now] : now;
+  }, [talks, all, contact.id, wa, voice, waits, came]);
 }
 /** Things that come in the same second come one after the other. */
 function useOneByOne(l: Message[], gap = 1100): { seen: Message[]; fresh: (id: ID) => boolean } {
@@ -74,8 +74,8 @@ function Bubble({ m, contact, all, come, wa }: { m: Message; contact: Contact; a
     </div>);
 }
 
-export function BigTalk({ contact, wa = false, calls = false, voice = false, words }: { /** Only the voice note he sent, and what comes after it. */ voice?: boolean; contact: Contact; /** The talk on WhatsApp. */ wa?: boolean; /** A call nobody picked up belongs to it. */ calls?: boolean; /** Stands in the box, ready to go: he presses Send, or the AI sends the same. */ words?: string }) {
-  const l = useTalk(contact, wa, voice), { seen, fresh } = useOneByOne(l), typing = useLive((s) => s.typing[contact.id] !== undefined), does = useLive((s) => s.sheet[contact.id]), mine = useLive((s) => s.mine === contact.id), box = useRef<HTMLDivElement>(null), [t, setT] = useState(''), first = contact.firstName || contact.lastName;
+export function BigTalk({ contact, wa = false, calls = false, voice = false, waits = false, words }: { waits?: boolean; /** Only the voice note he sent, and what comes after it. */ voice?: boolean; contact: Contact; /** The talk on WhatsApp. */ wa?: boolean; /** A call nobody picked up belongs to it. */ calls?: boolean; /** Stands in the box, ready to go: he presses Send, or the AI sends the same. */ words?: string }) {
+  const l = useTalk(contact, wa, voice, waits), { seen, fresh } = useOneByOne(l), typing = useLive((s) => s.typing[contact.id] !== undefined), does = useLive((s) => s.sheet[contact.id]), mine = useLive((s) => s.mine === contact.id), box = useRef<HTMLDivElement>(null), [t, setT] = useState(''), first = contact.firstName || contact.lastName;
   const all = useStore((s) => s.messages), write = useStore((s) => s.write), last = [...seen].reverse().find((m) => m.direction === 'outbound' && !m.event), ready = words && !l.some((m) => m.direction === 'outbound' && m.body.trim() === words.trim()) ? words.trim() : '', whole = seen.length === l.length;
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [seen.length, typing, does?.step, ready]);
   const send = (w: string) => { if (!w.trim()) return; setT(''); if (mine) void writes(contact.id, w.trim(), { at_once: true, channel: wa ? 'whatsapp' : 'sms' }); else write(contact.id, w.trim(), { channel: wa ? 'whatsapp' : 'sms' }); };

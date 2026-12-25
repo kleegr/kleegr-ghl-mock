@@ -22,6 +22,11 @@ function mailFrom(k: Kit): string | undefined {
   const last = new Map<string, Message>(); k.s.messages.forEach((m) => { if (m.channel === 'email' && !m.draft && !m.auto && !(last.get(m.conversationId)?.createdAt! > m.createdAt)) last.set(m.conversationId, m); });
   const l = [...last.values()].filter((m) => m.direction === 'inbound').sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt)), good = l.find((m) => /\?/.test(m.body) && m.body.split(' ').length > 7) ?? l.find((m) => m.body.split(' ').length > 9) ?? l[0]; return k.s.conversations.find((x) => x.id === good?.conversationId)?.contactId;
 }
+/** Nobody is named and nobody was talked about yet: somebody who wrote us and waits for an answer, the ones who ask something first. */
+function waits(k: Kit): string | undefined {
+  const l = k.s.conversations.filter((t) => !t.group && t.channel !== 'email').map((t) => ({ t, m: k.s.messages.filter((m) => m.conversationId === t.id && !m.draft && !m.event && !m.auto && m.channel !== 'email').sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0] })).filter((x) => x.m?.direction === 'inbound' && x.m.body && !x.m.callId && !x.m.voice).sort((a, b) => +new Date(b.m.createdAt) - +new Date(a.m.createdAt));
+  return (l.find((x) => /\?/.test(x.m.body)) ?? l[0])?.t.contactId;
+}
 export const pieces: Piece[] = [
   { name: 'call', shows: 'the phone. Nobody on it: his own office with a green button, he presses it and is the customer who calls. Somebody on it: who, what it\'s about and what\'s done already, while they talk', at: '/phone', ...size, head: '[data-tour="phone.about"]',
     draw: (a) => <CallPiece who={str(a.who) || undefined} soon={!!(a.answered || a.about || a.talks || a.why)} />, try: 'press Call and talk as a customer, or Hang up', for: ['call.*', 'phone.*'], next: ['day', 'talk', 'voicemail', 'call.missed'] },
@@ -29,8 +34,8 @@ export const pieces: Piece[] = [
     draw: (a, k) => <Missed contact={k.person(a.who)} why={str(a.why) || undefined} />, try: 'press Decline, or let it ring', next: ['talk', 'call', 'voicemail', 'rule'] },
   { name: 'voicemail', shows: 'a voicemail, written down word for word', needs: { 'who?': 'who left it' }, at: '/phone', ...size, ready: (a, k) => { const l = k.s.calls.filter((c) => c.voicemailTranscript), w = str(a.who) ? k.person(a.who).id : ''; k.person((l.find((c) => c.contactId === w) ?? l[0])?.contactId ?? w); },
     draw: (a) => <BigVoicemail who={str(a.who)} />, try: 'press the play button, the words write themselves', next: ['call', 'talk', 'call.missed'] },
-  { name: 'talk', shows: 'the texts with one customer, and the answer as it comes', needs: { 'who?': 'the customer', 'words?': 'a text that stands ready to send', 'channel?': 'text, whatsapp or email' }, at: '/conversations', ...size, ready: (a, k) => { k.person(a.who); },
-    draw: (a, k) => <Talk contact={k.person(a.who)} channel={str(a.channel) || undefined} words={draft(a)} />, try: 'press Send, or write something: the customer answers', for: ['message.*', 'customer.*', 'paper.put-in'], next: ['deal.card', 'deal.board', 'day', 'paper.sign', 'call'] },
+  { name: 'talk', shows: 'the texts with one customer, and the answer as it comes', needs: { 'who?': 'the customer', 'words?': 'a text that stands ready to send', 'channel?': 'text, whatsapp or email' }, at: '/conversations', ...size, ready: (a, k) => { const w = !str(a.who) && !last.who ? waits(k) : undefined; k.person(str(a.who) || w); return w ? { ...a, waits: 'yes' } : undefined; },
+    draw: (a, k) => <Talk contact={k.person(a.who)} channel={str(a.channel) || undefined} words={draft(a)} waits={!!a.waits} />, try: 'press Send, or write something: the customer answers', for: ['message.*', 'customer.*', 'paper.put-in'], next: ['deal.card', 'deal.board', 'day', 'paper.sign', 'call'] },
   { name: 'whatsapp', shows: 'the WhatsApp with one customer, inside Kleegr', needs: { 'who?': 'the customer', 'words?': 'a message that stands ready to send' }, at: '/conversations?channel=whatsapp', ...size, ready: (a, k) => { onWhatsapp(a, k); },
     draw: (a, k) => <BigTalk contact={k.person(a.who)} wa words={draft(a)} />, try: 'press the customer\'s message, it gets a heart. Or press Send', for: ['whatsapp.*'], next: ['talk', 'status.write', 'whatsapp.voice'] },
   { name: 'whatsapp.voice', shows: 'a voice note a customer sent on WhatsApp, written down', needs: { 'who?': 'the customer' }, at: '/conversations?channel=whatsapp', ...size, ready: (a, k) => { onWhatsapp(a, k, true); },
