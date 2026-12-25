@@ -8,21 +8,22 @@ import { useStore } from '@/store/useStore';
 import { guard } from '@/utils/Safe';
 import { boot } from '@/booth';
 import { quickWords } from '@/utils/quick';
-import { LINE, useCanvas } from '@/canvas/state';
 import { Alone, useAlone } from '@/frame/alone';
 
 /** The first screen out of index.html goes when the real one stands under it, and what he pressed there meanwhile is done now. */
 interface First { say: string | null; gone: () => void }
 function first(): void {
   const f = (window as { klFirst?: First }).klFirst; if (!f) return; const html = document.documentElement, from = performance.now(); html.classList.add('kl-came');
+  const swap = (say: string | null) => {
+    if (say !== null) Alone.here(); f.gone(); setTimeout(() => html.classList.remove('kl-came'), 1500);
+    if (say) [...document.querySelectorAll<HTMLElement>('.cv-ask .cv-pick')].find((b) => b.textContent === say)?.click(); else if (say === '') document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
+  };
   const see = () => {
-    const c = useCanvas.getState(), there = !!document.querySelector('.cv-ask h1') && !!document.querySelector('#kl-ai .orb canvas') && useAlone.getState().mode === 'empty' && (c.asks || c.line || LINE) === LINE, late = performance.now() - from > 4000;
-    if (!there && !late) { setTimeout(see, 40); return; }
-    // one more picture, so the ball has its light
-    setTimeout(() => {
-      const say = f.say; if (say !== null && there) Alone.here(); f.gone(); setTimeout(() => html.classList.remove('kl-came'), 1500); if (say === null || !there) return;
-      if (say) [...document.querySelectorAll<HTMLElement>('.cv-ask .cv-pick')].find((b) => b.textContent === say)?.click(); else document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
-    }, 90);
+    const there = !!document.querySelector('.cv-ask h1') && useAlone.getState().mode === 'empty', ball = !!document.querySelector('#kl-ai .orb canvas'), ms = performance.now() - from;
+    if (there && f.say) swap(f.say); // a want doesn't wait for the ball
+    else if (there && ball) setTimeout(() => swap(f.say), 90); // one more picture, so the ball has its light
+    else if (ms > (there ? 2500 : 6000)) swap(null); // no voice on this device: then without the ball
+    else setTimeout(see, 40);
   };
   see();
 }
