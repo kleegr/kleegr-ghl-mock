@@ -30,7 +30,7 @@ function which(c: Ctx, name: unknown, rather: (w: Workflow) => boolean = () => f
 async function show(c: Ctx, id: string) { await c.go(`/automations/workflow/${id}`); c.store().setFocus('workflow', id); }
 /** "The night before a shift": his trade counts from its own list, and one of its rules knows which date that is. */
 function nightBefore(c: Ctx, when: string, t: Trigger | undefined, rest = ''): Trigger | undefined {
-  if (!/\b(night|evening|day|hours?)\b.*\bbefore\b|\bbefore (they|he|she|every|each|a|the) (work|shift|order|start|come)/i.test(when) || /appointment|visit|interview|booking/i.test(when) || !/\b(shifts?|works?|working|workers?|orders?|starts?|they|crew|people)\b/i.test(`${when} ${rest}`)) return t; // "the night before" alone: what the text says tells whose night it is
+  if (!/\b(night|evening|day|hours?)\b.*\bbefore\b|\bbefore (they|he|she|every|each|a|the) (work|shift|order|start|come)/i.test(when) || /appointment|visit|interview|booking/i.test(when) ) return t; const work = /\b(shifts?|works?|working|workers?|orders?|starts?|they|crew|people)\b/i.test(`${when} ${rest}`), send = c.store().contacts.some((x) => x.customFields?.type === 'Worker'); if (!work && !send) return t; // "the night before" alone: what the text says tells whose night it is, and who sends people out means theirs
   const his = c.store().workflows.flatMap((w) => w.triggers ?? []).find((x) => x.kind === 'list.date' && x.only && (x.minutes ?? 0) <= 2880); return his ? { ...his, id: `trg_${Date.now()}`, label: when, minutes: 1440 } : t;
 }
 const firstOnes = (n: { ids: string[]; day: string } | undefined) => (n?.ids.length ? `. ${many(n.ids.length, 'worker gets', 'workers get')} it the evening before ${n.day}` : '');
