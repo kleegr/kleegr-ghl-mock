@@ -1,52 +1,36 @@
-/** Lies over his Kleegr (system.ts): the card that opened on top, the light veil under it, its way back, and what brings a page into sight. */
+/** What goes on with the real Kleegr on the glass (system.ts): the AI goes to a page the way a person does, and the close-up under it shows the part it means. Draws nothing. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { X } from 'lucide-react';
 import { real } from '@/frame/eyes';
-import { pace } from '@/frame/pace';
-import { SYS } from '@/frame/parts';
-import { ball } from '@/frame/signs';
-import { useBuilt } from './built';
+import { near, reveal } from './near';
 import { kit, told } from './list';
 import { bare, canvas, nav, useCanvas } from './state';
 import { pieceOf, system } from './system';
-import type { Box, Stands } from './types';
-
-/** Where a card opens: over the page it belongs to. At its foot, near the hand: the menu, or the tabs, the line on top and the head of the page stay in sight. */
-export function over(): Box { const { x, y, z, W, H, menu, tabs, top, phone } = SYS, pad = phone ? 34 : 24, left = x + menu * z + pad, up = y + top * z + (phone ? 150 : 96); return { x: left, y: up, w: (W - menu) * z - 2 * pad, h: y + (H - tabs - foot()) * z - pad - up, foot: true }; }
-/** What was built for him stands at the foot of his Kleegr (Foot.tsx): no card lies over it. */
-const foot = () => (useBuilt.getState().seen ? 44 : 0);
+import type { Args, Piece, Stands } from './types';
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
-/** The page is really there: the right address, the right part, big enough to be seen. Only then it counts as shown. */
+const big = (x: Element) => { const r = real.rect(x); return r.width >= 6 && r.height >= 4 && getComputedStyle(x).visibility !== 'hidden'; };
+/** Which part of the real page it means: what the piece names (`zoom`, or the part it was cut out of), else the thing it's about, wherever it stands on that page. Nothing = the whole page. */
+function part(p: Piece, args: Args): Element | null | undefined {
+  const s = shell(), sel = told(p.zoom, args, kit()) ?? (p.draw ? undefined : told(p.part, args, kit())); if (!s) return null;
+  if (sel) return [...s.querySelectorAll(sel)].find(big) ?? null;
+  for (const id of [args.deal, args.invoice, args.id, args.who, args.contact]) if (typeof id === 'string' && id) { const e = [...s.querySelectorAll(`main [data-id="${CSS.escape(id)}"]`)].find(big); if (e) return e; }
+  return undefined;
+}
+/** The page is really there: the right address, something on it, and the part he should see stands in sight. Only then it counts as shown. The close-up under it goes to that part (near.ts). */
 function Brings({ s }: { s: Stands }) {
   useEffect(() => {
-    if (s.there) return; const p = pieceOf(s), sel = p.draw ? undefined : told(p.part, s.args, kit()); let n = 0;
+    if (s.there) return; const p = pieceOf(s); let n = 0;
     const t = setInterval(() => {
-      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 48) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path)) return;
-      const big = (x: Element) => { const r = real.rect(x); return r.width >= 60 && r.height >= 24; }, e = (sel ? [...shell()!.querySelectorAll<HTMLElement>(sel)] : [...main.children] as HTMLElement[]).find(big); if (!e) return; const r = real.rect(e); clearInterval(t);
-      if (sel) { const m = real.rect(main); if (r.top < m.top - 2 || r.bottom > m.bottom + 2) e.scrollIntoView({ block: r.height > m.height ? 'start' : 'center', inline: 'nearest', behavior: 'smooth' }); if (r.height < m.height * 0.8) { e.classList.add('sy-lit'); setTimeout(() => e.classList.remove('sy-lit'), 2600); } }
-      canvas.here(s.id);
+      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 46) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path) || (main.textContent ?? '').trim().length < 12) return;
+      const e = part(p, s.args); if (e === null && n < 22) return; /* that part may still be on its way */ clearInterval(t); if (e) reveal(e); near.look(e ?? undefined); canvas.here(s.id);
     }, 60);
     return () => clearInterval(t);
   }, [s]);
   return null;
 }
-export function System({ s, top }: { /** The one in front. */ s?: Stands; /** It lies on top of the page. */ top?: Stands }) {
-  const came = useRef(false);
-  // it grows out of the ball and stays
-  useLayoutEffect(() => {
-    const e = shell(); if (!e || came.current) return; came.current = true; system.room(true); const p = e.offsetParent as HTMLElement | null, b = ball(), r = p && real.rect(p), k = r && p ? r.width / p.offsetWidth : 0, to = `translate(${SYS.x}px,${SYS.y}px) scale(${SYS.z})`;
-    if (!e.animate) return; const from = b && r && k ? `translate(${(b.x - r.left) / k - SYS.W * 0.05}px,${(b.y - r.top) / k - SYS.H * 0.05}px) scale(.1)` : `translate(${SYS.x + 60}px,${SYS.y + 60}px) scale(${SYS.z * 0.9})`;
-    e.animate([{ opacity: 0, transform: from }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: to }], { duration: pace.ms(720), easing: 'cubic-bezier(.22,.9,.24,1)' });
-    // it stands: "it's real. touch it.", once
-    const t = setTimeout(() => { const c = useCanvas.getState(); if (!c.touch && !c.stands.length && !c.picks.length) useCanvas.setState({ invite: true }); }, 1500); return () => clearTimeout(t);
-  }, []);
-  return <>{s && s !== top && <Brings key={s.id} s={s} />}{top && <><button type="button" aria-label="Back to the page" className="sy-veil" style={{ left: SYS.x + SYS.menu * SYS.z, top: SYS.y + SYS.top * SYS.z, width: (SYS.W - SYS.menu) * SYS.z, height: (SYS.H - SYS.top - SYS.tabs - foot()) * SYS.z }} onClick={system.shut} /><button key={top.id} type="button" aria-label="Close" className="sy-x" data-there={top.there || undefined} onClick={system.shut}><X strokeWidth={2.2} /></button></>}</>;
+export function System({ s }: { /** The one he looks at. */ s?: Stands }) {
+  const came = useRef(false); useLayoutEffect(() => { if (came.current) return; came.current = true; system.room(true); }, []);
+  return s ? <Brings key={s.id} s={s} /> : null;
 }
-/** Out of which place a card grows, and where it goes back to: what he just pressed, else its page's line in the menu. In points of the canvas. */
-let last = { x: 0, y: 0, at: -1e9 };
-if (typeof addEventListener === 'function') addEventListener('pointerdown', (e) => { if (e.isTrusted && (e.target as Element | null)?.closest?.('[data-shell]')) { const s = shell(); if (!s) return; const r = real.rect(s), x = e as unknown as { clientX: number; clientY: number }; /* told in the page's own points (frame/eyes.ts) */ const k = r.width / s.offsetWidth; last = { x: r.left + x.clientX * k, y: r.top + x.clientY * k, at: performance.now() }; } }, true);
-export function origin(): { x: number; y: number } | null {
-  if (!document.documentElement.classList.contains('kl-sys')) return null; if (performance.now() - last.at < 1600) return last;
-  const e = shell()?.querySelector('.sy-menu [data-on], .sy-tabs [data-on]'); if (!e) return null; const r = real.rect(e); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
+/** His finger is on it. */
+export const pressed = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), at = useCanvas.getState().stands.find((x) => x.where === 'big')?.name ?? 'whole'; canvas.finger(at, what); near.look(e.target as Element, true); };

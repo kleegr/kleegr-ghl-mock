@@ -43,6 +43,9 @@ if (browser) {
   if (typeof Touch !== 'undefined') for (const [k, way] of [['clientX', 'x'], ['clientY', 'y'], ['pageX', 'x'], ['pageY', 'y']] as const) patch(Touch.prototype, k, way, ((t: Touch) => small && inPage(t.target)) as (o: never) => boolean, ((t: Touch) => cut(t.target)) as (o: never) => HTMLElement | null);
 }
 
+/** Where a finger is on the glass itself, whatever page it touches. */
+export function glassAt(t: Touch): [number, number] { const was = small; small = false; try { return [t.clientX, t.clientY]; } finally { small = was; } }
+
 /* ── a finger is thicker than a mouse ── */
 const PRESS = 'button,a[href],input,select,textarea,label,summary,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],[contenteditable=true],[data-press]';
 /** What he meant, when his finger came down beside a small button: the nearest one, at most this far away on the glass (1/40 inch each). */

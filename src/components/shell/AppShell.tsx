@@ -20,10 +20,8 @@ import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, nav, useCanvas } from '@/canvas/state';
 import { Home, OPEN } from '@/canvas/home';
-import { BuiltLine } from '@/canvas/Foot';
 import { useSystem } from '@/canvas/system';
-import { AllPages, SysMenu, SysTabs, SysTop, SysPage, pressed } from '@/canvas/SysShell';
-import { SYS } from '@/frame/parts';
+import { pressed } from '@/canvas/Over';
 import { Show } from '@/show/player';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
@@ -60,21 +58,18 @@ export function AppShell() {
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
-    <Home.Provider value={sys ? layer : null}><div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu">{sys ? !SYS.phone && <SysMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
+    <Home.Provider value={sys ? layer : null}><div data-stage>{/* the glass it stands on: canvas/camera.ts brings a part of it closer */}<div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+      {!full && <Safe name="menu">{his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
-        {sys && !full && !own && <Safe small name="where he is"><SysTop /></Safe>}
         <HomeBar />
-        {!full && !own && !his && !sys && <Safe name="top bar"><TopBar /></Safe>}
+        {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <Safe small name="after a voice note"><AfterBar /></Safe>
-        <main className={cx('min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface', !sys && !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
+        <main className={cx('min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface', !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
-          {!waits && (sys ? layer && <SysPage path={pathname}><Outlet /></SysPage> : ownPage ?? <Outlet />)}
+          {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet />)}
         </main>
-        {sys && !full && <Safe small name="what was built"><BuiltLine /></Safe>}
-        {sys && SYS.phone && !full && <Safe small name="his pages"><SysTabs /></Safe>}
         <HomeFoot />
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
@@ -84,6 +79,6 @@ export function AppShell() {
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
-    </div></Home.Provider>
+    </div></div></Home.Provider>
   </>);
 }

@@ -1,7 +1,7 @@
 /* The tall touchscreen, one calm room: one light ground, no line, no frame, no box. Kleegr's own page keeps its look, it floats in the middle like a computer screen. */
 html.kl-frame{overflow:hidden;background:#fff}
 html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index:-1;background:#fff}
-html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
+html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-bx,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
 html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
 html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
 .fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--k-ink);-webkit-user-select:none;user-select:none}
@@ -15,11 +15,11 @@ html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 4px rgb(140 38 242/.3)}
 html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:calc((1080px - 2*var(--fr-free))*var(--fr-k));height:calc(var(--fr-page-h)*var(--fr-k));border-radius:calc(15px*var(--fr-k));overflow:hidden}
 
 /* on top: the logo at the left, the code small at the right. Not a word */
-.fr-top{display:flex;align-items:center;justify-content:space-between;height:150px!important;margin-top:58px;padding:0 58px}.fr-top img{display:block;width:256px;height:auto}.fr-top svg{display:block}
+.fr-top{display:flex;align-items:center;gap:26px;padding:0 36px}.fr-top img{display:block;width:250px;height:auto;margin-right:auto}.fr-top svg{display:block}.fr-top p{margin:0;font-size:62px;line-height:1;transform:rotate(-3deg)}html.kl-wide .fr-top{display:none}
 
 /* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
 html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
-html.kl-frame.fr-empty{--fr-ball-y:calc(540px + var(--fr-long,0px)*.36);--fr-ball-z:1}
+html.kl-frame.kl-frame.fr-empty{--fr-ball-y:var(--fr-first-y);--fr-ball-z:.78}html.kl-frame.kl-phone.fr-empty{--fr-ball-z:1.05}
 html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
 html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}

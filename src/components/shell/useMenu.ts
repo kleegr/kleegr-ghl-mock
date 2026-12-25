@@ -6,7 +6,9 @@ import { tellPart } from '@/parts/registry';
 import { icon } from '@/parts/icons';
 import { waits } from '@/parts/uses';
 import { hiddenFor } from '@/store/settings';
-import { hisWords, type MadePart, type PartChange } from '@/store/parts';
+import { pageWords, type MadePart, type PartChange } from '@/store/parts';
+import { REAL } from '@/data/real';
+import { isMade } from '@/store/base';
 import type { OwnList } from '@/types';
 import { hisOwn, useCanvas } from '@/canvas/state';
 import { NAV, SETTINGS_NAV, findPlace, pageOf, visibleGroups, visiblePages, type NavGroup, type NavPage } from './nav';
@@ -33,7 +35,7 @@ NAV.forEach((g) => {
 visiblePages(SETTINGS_NAV).forEach((p) => tellPart({ id: `menu.settings/${p.path}`, name: p.label, kind: 'page', where: 'in Settings' }));
 
 const own = (lists: OwnList[], made: MadePart[]): NavPage[] => [
-  ...lists.map((l) => ({ label: l.many, path: `/lists/${l.id}`, icon: icon(l.icon) })),
+  ...lists.filter((l) => !REAL || isMade(l.id)).map((l) => ({ label: l.many, path: `/lists/${l.id}`, icon: icon(l.icon) })),
   ...made.filter((m) => m.place === 'menu').map((m) => ({ label: m.name, path: `/own/${m.id}`, icon: icon(m.icon) })),
 ];
 
@@ -41,7 +43,7 @@ const groupsOf = (p: NavPage) => NAV.filter((g) => g.pages.some((x) => x.path ==
 export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], pins: { id: string }[], /** what the person it's looked at as may not open */ closed: string[] = [], /** also what waits under All products */ whole = false) {
   if (whole) parts = parts.filter((c) => !waits(c));
   const may = (p: { path: string }) => !closed.includes(p.path);
-  const named = <T extends { label: string }>(x: T, label: string): T => ({ ...x, label }), words = hisWords({ parts }), his = <T extends { label: string }>(x: T): T => (words[x.label] ? named(x, words[x.label]) : x);
+  const named = <T extends { label: string }>(x: T, label: string): T => ({ ...x, label }), words = pageWords({ parts }), his = <T extends { label: string }>(x: T): T => (words[x.label] ? named(x, words[x.label]) : x);
   const inside = (g: NavGroup, pages: NavPage[]): NavPage[] => arrange(`menu.${g.id}`, pages.map(his), parts, (p) => p.path, named)
     .map((p) => (p.children ? { ...p, children: arrange(`menu.${g.id}`, p.children.map(his), parts.filter((c) => c.id !== `menu.${g.id}/${p.path}`), (c) => c.path, named) } : p));
   const group = (g: NavGroup): NavGroup => {
@@ -62,8 +64,8 @@ export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: Nav
     lists.forEach((l) => tellPart({ id: `menu.crm//lists/${l.id}`, name: l.many, kind: 'list', where: 'in the menu, under CRM' }));
     const shut = closed ? closed.split('|') : [], m = menuOf(parts, lists, made, pins, shut, whole), rest = menuOf(parts, lists, made, pins, shut, true).groups, all = rest.flatMap((g) => g.pages);
     // it was built in front of him: only his own pieces stand in the menu, his own lists and what he put in himself; the rest sleeps under More
-    const his = mine && !whole ? (comes ? linesOf(mine, NONE, [], rest) : linesOf(mine, own, lists, rest)) : undefined;
-    return { ...m, ...(his ? { groups: [], pinned: his, settings: { ...m.settings, pages: [] } } : {}), all: rest, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
+    const his = mine && !whole && !REAL ? (comes ? linesOf(mine, NONE, [], rest) : linesOf(mine, own, lists, rest)) : undefined;
+    return { ...m, ...(his ? { groups: [], pinned: his, settings: { ...m.settings, pages: [] } } : {}), all: rest, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => pageWords({ parts })[usual] ?? usual };
   }, [parts, lists, made, pins, closed, whole, mine, comes, own]);
 }
 

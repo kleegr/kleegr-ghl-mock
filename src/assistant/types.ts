@@ -1,6 +1,6 @@
 import type { useStore } from '@/store/useStore';
 import type { Contact } from '@/types';
-import type { Built } from '@/canvas/built';
+import type { Made } from '@/canvas/built';
 
 export type Store = ReturnType<typeof useStore.getState>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,8 +13,8 @@ export interface Done {
   /** What is true now, read back out of the store: "Klein, Tuesday 2:00 PM, boiler check". */
   did: string;
   point?: Target;
-  /** What exists now that wasn't there before, one short line for each ("6 loan officers added"): shown at the foot of his Kleegr (canvas/built.ts). */
-  built?: Built[];
+  /** What exists now that wasn't there before, one short line for each ("6 loan officers"): shown at the foot of his Kleegr (canvas/built.ts). */
+  made?: Made[];
   /** The step that lies right behind it: the voice asks whether they should hear about it, he says yes, and this happens. */
   yes?: { name: string; args: Args };
 }

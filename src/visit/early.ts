@@ -1,0 +1,18 @@
+/**
+ * While he's still speaking (Chaim, Dec 25: "a person should be freaked out to see that while I'm talking he's actually accomplishing stuff for me"). His words come in
+ * one by one. As soon as a part of the sentence stands, because he went on with something new behind it, it happens, and the rest comes on top of it: "I'm a plumber"
+ * and his Kleegr is there while he says "and I have four guys". Only what he told about himself or wants to see, everything of it can be taken back. Never a yes, a no or a
+ * question, those need the whole sentence. Words only in here, so that a check can read it without the page. leads.ts does it.
+ */
+/** Something new begins: after a comma or a full stop, or with one of these. "And" alone isn't one ("plumbing and heating"). */
+const NEW = /[.!?;,]\s+|\s+(?=(?:(?:and|but|so|because|cause|'cause|now|then|also|plus|like)\s+)*(?:i|i'm|i've|i'd|we|we're|we've|my|our|they|it's|there's|you|how|what|can|could|show|with|because|cause|but|so|mostly|mainly|here in|in|for|for example)\b)/gi;
+/** The part of it that stands already: up to where something new began, and at least one whole word of that is there. */
+export function front(words: string): string {
+  const w = words.replace(/[’`]/g, "'").trimEnd(); let cut = 0;
+  for (const m of w.matchAll(NEW)) { const behind = w.slice(m.index + m[0].length).trim().split(/\s+/).filter(Boolean); if (behind.length > 1) cut = m.index + (/^[.!?;,]/.test(m[0]) ? 1 : 0); }
+  return w.slice(0, cut).trim();
+}
+/** It's about somebody else, or about what was: that opens nothing. */
+export const others = (w: string): boolean => /\b(?:brother|father|son|daughter|wife|husband|friend|cousin|uncle|partner|neighbou?r|he|she)(?:'s|s)?\b.{0,16}\b(?:is|has|does|was|owns|runs)\b|\b(?:used to|was an? |were |ex-|former|looking for an?|need an?|know an?|not an? |isn't|ain't|if i)\b/i.test(w);
+/** What else may happen before he's done, by whoever hears it without thinking (team of so many, where his leads come from): add your own `hears` here. It has to be something that can be taken back. */
+export const early: { hears: ((words: string) => boolean)[] } = { hears: [] };

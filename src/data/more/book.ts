@@ -1,4 +1,5 @@
 /** What the deeper calendar holds: what one can rent by the hour or the day, what goes with it, fees, who has what when; plans of hours; other calendars and video that are connected; places to meet. */
+import { workMailOf } from '@/data/addresses';
 import type { ID } from '@/types';
 import type { BusinessPlan } from '../business';
 import { at, HOUR, OPEN, startOfDay, workday } from '../hours';
@@ -52,7 +53,7 @@ export function bookMore(p: BusinessPlan, x: Around): BookMore {
     { id: 'plan_1', name: 'Summer hours', hours: OPEN.map((h, i) => (h && i < 5 ? [480, 1140] : h ? [480, 780] : null)), calendarIds: [], at: ago('pl1', 90, 160) },
     { id: 'plan_2', name: 'The week before a Yom Tov', hours: OPEN.map((h, i) => (h && i < 5 ? [540, 960] : h ? [540, 720] : null)), calendarIds: [], at: ago('pl2', 60, 90) },
   ];
-  const mail = (who: string) => `${who.split(' ')[0].toLowerCase()}@${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '')}.com`;
+  const mail = (who: string) => workMailOf(who.split(' ')[0], p.name);
   const calendarLinks: CalendarLink[] = me ? [
     { id: 'clink_1', with: 'google', userId: me.id, address: mail(me.name), on: true, busy: true, write: true, at: ago('cl1', 60, 200), log: [{ at: ago('cl1a', 0), words: 'Looked, nothing new' }, { at: ago('cl1b', 1), words: 'Two appointments went over' }, { at: ago('cl1c', 2), words: 'One hour closed: something private' }] },
     { id: 'clink_2', with: 'zoom', userId: me.id, address: mail(me.name), on: true, busy: false, write: false, at: ago('cl2', 60, 200), log: [{ at: ago('cl2a', 3), words: 'A link was made for a talk by video' }] },
