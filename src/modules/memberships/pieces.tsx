@@ -5,6 +5,7 @@ import type { Piece } from '@/canvas/types';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
+import { at, workday } from '@/data/hours';
 import { guest } from '@/people';
 import { cx, fullName } from '@/utils';
 import { onColor, usd } from '../office/kit';
@@ -13,6 +14,8 @@ import { Dot, Go, Row, Sheet, useNew } from '../office/Big';
 const S = () => useStore.getState(), str = (x: unknown) => String(x ?? '').trim(), named = (id: ID) => S().users.find((u) => u.id === id)?.name ?? (() => { const c = S().contacts.find((x) => x.id === id); return c ? fullName(c) : 'Somebody'; })();
 /** Whoever has something to pay and a time that's coming, when nobody was named. */
 const guestOf = (): ID => { const s = S(); return (s.contacts.find((y) => s.invoices.some((v) => v.contactId === y.id && v.status !== 'paid' && v.status !== 'draft') && s.appointments.some((p) => p.contactId === y.id && +new Date(p.startTime) > Date.now())) ?? s.contacts[0]).id; };
+/** The first free morning hour, and it's his. */
+const soon = (id: ID) => { const s = S(), cal = s.calendars[0], h = [1, 2, 3, 4, 5].flatMap((d) => [600, 660, 720].map((m) => at(workday(d), m))).find((t) => !s.appointments.some((x) => x.status !== 'cancelled' && +new Date(x.startTime) < t + 36e5 && +new Date(x.endTime) > t)); if (cal && h) s.addAppointment({ calendarId: cal.id, contactId: id, title: cal.name, startTime: new Date(h).toISOString(), endTime: new Date(h + 36e5).toISOString() }); };
 function Mine({ who }: { who?: ID }) {
   const [id] = useState(() => who ?? guestOf());
   const a = useStore((s) => s.account), c = useStore((s) => s.contacts.find((x) => x.id === id)), bills = useStore((s) => s.invoices).filter((v) => v.contactId === id && v.status !== 'draft').sort((x, y) => +(x.status === 'paid') - +(y.status === 'paid')), papers = useStore((s) => s.papers).filter((p) => p.contactId === id && p.status !== 'draft'), next = useStore((s) => s.appointments).filter((x) => x.contactId === id && x.status !== 'cancelled' && +new Date(x.startTime) > Date.now()).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime))[0], [v0] = useState(bills[0]?.id), v = bills.find((x) => x.id === v0) ?? bills[0], p = papers.find((x) => x.status === 'waiting') ?? papers[0]; if (!c) return null;
@@ -20,7 +23,7 @@ function Mine({ who }: { who?: ID }) {
   return <div className="bg-white text-ink"><p className="px-5 py-5 text-[26px] font-semibold leading-8" style={color}>Hello {c.firstName || c.lastName}</p><div className="px-5 py-2">
     {v && <div className={line}><span className="min-w-0 flex-1"><span className="block truncate text-base text-ink-muted">{v.name ?? v.number}</span><b className="text-xl font-semibold">{usd(v.total)}</b></span>{v.status === 'paid' ? <Dot on /> : <button type="button" onClick={() => S().payInvoice(v.id, 'card')} className={go} style={color}>Pay</button>}</div>}
     {p && <div className={line}><span className="min-w-0 flex-1 truncate text-lg font-medium">{p.title}</span>{p.status === 'waiting' ? <button type="button" onClick={() => S().signPaper(p.id, { name: fullName(c) })} className={go} style={color}>Sign</button> : <Dot on />}</div>}
-    <div className={line}><span className="min-w-0 flex-1"><span className="block text-base text-ink-muted">Next time</span><span className="text-lg font-medium first-letter:uppercase">{next ? spoken(next.startTime) : 'Nothing planned'}</span></span></div></div></div>;
+    <div className={line}><span className="min-w-0 flex-1"><span className="block text-base text-ink-muted">Next time</span><span className="block text-lg font-medium first-letter:uppercase">{next ? spoken(next.startTime) : 'Not planned yet'}</span></span>{!next && <button type="button" onClick={() => soon(id)} className={go} style={color}>Pick</button>}</div></div></div>;
 }
 /** The lessons, and how far one learner is. After the last one the certificate is there. */
 function Course({ which, who }: { which: string; who?: ID }) {

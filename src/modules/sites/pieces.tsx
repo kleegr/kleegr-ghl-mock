@@ -1,17 +1,19 @@
 /** The website, cut into pieces: the page on a phone, the form and what comes of it, who filled it in, the shop, the way from a look to a customer. */
 import { useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Check, Plus, Send } from 'lucide-react';
 import type { FormDef, ID } from '@/types';
 import type { Piece } from '@/canvas/types';
 import { useStore } from '@/store/useStore';
 import { cx, fullName } from '@/utils';
 import { onColor, usd } from '../office/kit';
 import { Go, Row, Sheet, useNew } from '../office/Big';
+import { guest } from '@/people/live';
 import { slugOf } from './LivePage';
+import { PhotoArt } from './PhotoArt';
 import { traffic } from './Sites';
 import { FormView, SiteView } from './SiteView';
 
-const S = () => useStore.getState(), str = (x: unknown) => String(x ?? '').trim(), COLORS = ['#155eef', '#0f766e', '#15803d', '#b45309', '#b42318', '#111827'];
+const S = () => useStore.getState(), str = (x: unknown) => String(x ?? '').trim(), low = (w: string) => (/^[A-Z]{2}/.test(w) ? w : w[0].toLowerCase() + w.slice(1)), COLORS = ['#155eef', '#0f766e', '#15803d', '#b45309', '#b42318', '#111827'];
 /** A page of the website on a phone, the newest change on top. Under it the colors. */
 function Page({ which }: { which: string }) {
   const pages = useStore((s) => s.pages), color = useStore((s) => s.account.color), w = which.toLowerCase(), made = useNew((s) => s.pages), p = made ?? pages.find((x) => w && x.name.toLowerCase().includes(w)) ?? [...pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]; if (!p) return <p className="p-10 text-center text-lg text-ink-muted">No page yet.</p>;
@@ -49,6 +51,37 @@ function Way() {
   const who = [...new Set(seen.sent(p).map((r) => r.contactId))], came = seen.came(p), l = [['Saw the page', Math.max(seen.page(p.id), came)], ['Signed up', came], ['Got a time or a price', who.filter((c) => apps.some((a) => a.contactId === c) || deals.some((d) => d.contactId === c)).length], ['Became a customer', who.filter((c) => deals.some((d) => d.contactId === c && d.status === 'won')).length]] as [string, number][];
   return <Sheet className="space-y-2.5">{l.map(([w, n], i) => <button key={w} type="button" onClick={() => setOn(i)} className="mx-auto flex h-[72px] items-center justify-between rounded-2xl px-5 text-left" style={{ width: `${100 - i * 9}%`, background: on === i ? color : `${color}1c`, color: on === i ? onColor(color) : undefined }}><span className="text-[17px] font-medium leading-5">{w}</span><b className="text-[26px] font-semibold tabular-nums">{n.toLocaleString('en-US')}</b></button>)}{on > 0 && l[on - 1][1] > 0 && <p className="pt-2 text-center text-lg text-ink-muted">{Math.round((l[on][1] / l[on - 1][1]) * 100)} of a hundred get here</p>}</Sheet>;
 }
+/** The small chat of the website. Whoever writes there gets an answer from the AI right away. */
+function Chat() {
+  const a = useStore((s) => s.account), b = useStore((s) => s.chatBox), [who, setWho] = useState<ID | null>(null), [words, setWords] = useState(''), msgs = useStore((s) => s.messages), conv = useStore((s) => s.conversations.find((x) => x.contactId === who)?.id), talk = conv ? msgs.filter((m) => m.conversationId === conv && !m.event && !m.draft).slice(-3) : [], waits = talk[talk.length - 1]?.direction === 'inbound';
+  const thing = S().products.find((p) => p.kind !== 'product' && p.price > 0), asks = [`What does ${/^[aeiou]/i.test(thing?.name ?? '') ? 'an' : 'a'} ${thing ? low(thing.name) : 'visit'} cost?`, 'When can you come?'];
+  const send = (w: string) => { if (!w.trim() || waits) return; const ai = S().chatAgents[0]; if (ai && ai.mode !== 'auto') S().updateChatAgent(ai.id, { mode: 'auto' }); const id = who ?? guest('New visitor').id; setWho(id); S().hear(id, w.trim(), { channel: 'webchat' }); setWords(''); };
+  return <div className="bg-white text-ink"><p className="flex items-center gap-3 px-5 py-4 text-lg font-semibold" style={{ background: a.color, color: onColor(a.color) }}><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/25 text-base font-bold">{a.logoText}</span><span className="truncate">{a.name}</span></p>
+    <div className="flex min-h-[230px] flex-col justify-end gap-2.5 p-5 text-[17px] leading-6">{!talk.length && <p className="mb-auto w-fit rounded-2xl rounded-bl-sm bg-surface-sunken px-4 py-3">{b.greeting}</p>}{!talk.length && asks.map((x) => <button key={x} type="button" onClick={() => send(x)} className="ml-auto rounded-2xl border-2 px-4 py-2.5 text-left font-medium" style={{ borderColor: a.color, color: a.color }}>{x}</button>)}
+      {talk.map((m) => <p key={m.id} className={cx('animate-in w-fit max-w-[88%] rounded-2xl px-4 py-3', m.direction === 'inbound' ? 'ml-auto rounded-br-sm' : 'rounded-bl-sm bg-surface-sunken')} style={m.direction === 'inbound' ? { background: a.color, color: onColor(a.color) } : undefined}>{m.body}</p>)}{waits && <p aria-label="Writes" className="w-fit rounded-2xl rounded-bl-sm bg-surface-sunken px-4 py-2 text-2xl leading-6 text-ink-gray"><span className="animate-pulse">...</span></p>}</div>
+    <form onSubmit={(e) => { e.preventDefault(); send(words); }} className="flex gap-2.5 border-t border-line p-4"><input aria-label="Write" placeholder="Write something" value={words} onChange={(e) => setWords(e.target.value)} className="h-[52px] min-w-0 flex-1 rounded-xl border border-line-strong px-4 text-[17px] outline-none" /><button type="submit" aria-label="Send" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-xl" style={{ background: a.color, color: onColor(a.color) }}><Send size={24} /></button></form></div>;
+}
+/** A quiz or a survey, one question at a time. The name comes last. */
+function Quiz({ kind }: { kind: 'quizzes' | 'surveys' }) {
+  const l = useStore((s) => s[kind]), made = useNew((s) => s[kind]), a = useStore((s) => s.account), f = made ?? l[0], [says, setSays] = useState<Record<ID, string>>({}), [name, setName] = useState(''), [done, setDone] = useState(false); if (!f) return <p className="p-10 text-center text-lg text-ink-muted">Nothing to ask yet.</p>;
+  const nameOf = f.fields.find((q) => /name/i.test(q.name)), asks = f.fields.filter((q) => q !== nameOf && (q.type === 'yesno' || !!q.options?.length)).slice(0, 4), at = asks.findIndex((q) => !says[q.id]), q = asks[at], n = asks.length + 1, now = done ? n : at < 0 ? n - 1 : at;
+  const send = () => { S().submitForm(f.id, { ...says, ...(nameOf ? { [nameOf.id]: name.trim() } : {}) }); setDone(true); };
+  const line = 'animate-in flex min-h-[58px] w-full items-center rounded-2xl border-2 border-line px-5 py-3 text-left text-lg font-medium leading-6';
+  return <Sheet key={f.id}><p className="mb-5 flex gap-1.5">{Array.from({ length: n }, (_, i) => <span key={i} className="h-2.5 flex-1 rounded-full transition-colors duration-300" style={{ background: i < now ? a.color : '#eaecf0' }} />)}</p>
+    {done ? <div className="animate-in py-6 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#12b76a] text-white"><Check size={36} strokeWidth={3} /></span><p className="mt-4 text-xl font-semibold leading-8">{f.thanks}</p></div>
+      : q ? <div key={q.id} className="animate-in"><p className="mb-4 text-[24px] font-semibold leading-8">{q.name}</p><div className="space-y-2.5">{(q.type === 'yesno' ? ['Yes', 'No'] : q.options!).slice(0, 5).map((x) => <button key={x} type="button" onClick={() => setSays({ ...says, [q.id]: x })} className={line}>{x}</button>)}</div></div>
+        : <div className="animate-in space-y-4"><p className="text-[24px] font-semibold leading-8">What is your name?</p><input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} className="h-14 w-full rounded-xl border-2 border-line-strong px-4 text-lg outline-none" /><Go off={!name.trim()} run={send}>{f.button ?? 'Send'}</Go></div>}</Sheet>;
+}
+/** An article the way it stands on the website. */
+function Article({ about }: { about: string }) {
+  const l = useStore((s) => s.blog), made = useNew((s) => s.blog), a = useStore((s) => s.account), w = about.toLowerCase(), x = made ?? l.find((y) => w && y.title.toLowerCase().includes(w)) ?? l.find((y) => !y.published) ?? l[0]; if (!x) return <p className="p-10 text-center text-lg text-ink-muted">No article yet.</p>;
+  return <div key={x.id} className="bg-white text-ink"><PhotoArt words={x.title} color={a.color} height={130} /><div className="space-y-3 p-5"><p className="text-[22px] font-semibold leading-8">{x.title}</p><p className="line-clamp-5 whitespace-pre-line text-[17px] leading-7">{x.body}</p><Go done={x.published && 'On the website'} run={() => S().changeIn('blog', x.id, { published: true, at: new Date().toISOString() })}>Put it on the website</Go></div></div>;
+}
+/** How many came to the website, day by day. A press on a day says how many. */
+function Visits() {
+  const pages = useStore((s) => s.pages), forms = useStore((s) => s.forms), a = useStore((s) => s.account), seen = traffic(pages, forms), days = seen.days.slice(-7), [on, setOn] = useState(-1), top = Math.max(1, ...days.map((x) => x.v)), x = days[on], n = x ? x.v : days.reduce((t, y) => t + y.v, 0), f = x ? x.n : days.reduce((t, y) => t + y.n, 0), name = (d: number) => new Date(d + 432e5).toLocaleDateString('en-US', { weekday: 'long' });
+  return <Sheet><b className="block text-[52px] font-semibold leading-[56px] tabular-nums">{n}</b><p className="text-lg text-ink-muted">looked at the website {x ? `on ${name(x.d)}` : 'in 7 days'}</p><div className="mt-5 flex h-[190px] items-end gap-2.5">{days.map((y, i) => <button key={y.d} type="button" aria-label={name(y.d)} aria-pressed={i === on} onClick={() => setOn(i === on ? -1 : i)} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><span className="w-full rounded-lg transition-opacity" style={{ height: `${Math.max(3, (y.v / top) * 80)}%`, background: a.color, opacity: on < 0 || on === i ? 1 : 0.3 }} /><span className="text-base font-medium text-ink-muted">{name(y.d).slice(0, 2)}</span></button>)}</div><p className="mt-5 border-t border-line pt-4 text-lg"><b className="font-semibold">{f}</b> of them wrote to us</p></Sheet>;
+}
 const BIG = { 'form': 'box-shadow:none;padding:20px', 'label>span:first-child': 'font-size:17px', 'label>span.text-xs': 'display:none', 'input,textarea,select': 'font-size:18px;height:52px', 'label button': 'font-size:17px;min-height:50px', 'form>button': 'height:56px;font-size:18px' };
 export const pieces: Piece[] = [
   { name: 'page', label: 'Website', shows: 'a page of the website the way it looks on a phone', needs: { 'page?': 'its name' }, at: '/sites?tab=websites', wide: 380, draw: (a) => <Page key={str(a.page)} which={str(a.page)} />, look: { '.text-sm': 'font-size:16px;line-height:23px', '.text-13': 'font-size:16px' },
@@ -56,7 +89,11 @@ export const pieces: Piece[] = [
   { name: 'form', label: 'Sign-up form', shows: 'the form on the website, and after it is sent everything the office has the same second', at: '/sites?tab=forms', wide: 375, draw: () => <Form />, look: BIG,
     try: 'be the customer: a name, then send it', for: ['form.*'], next: ['form.answers', 'deal.board', 'talk'] },
   { name: 'form.answers', label: 'Forms', shows: 'the last people who filled in a form', at: '/sites?tab=forms', wide: 380, draw: () => <Rows />, try: 'press a name and read what they said', for: ['form.answers'], next: ['form', 'talk'] },
-  { name: 'chatbox', label: 'Website chat', shows: 'the small chat on the website', at: '/sites?tab=chat-widget', part: '[data-tour="chatbox"]', look: { '[data-tour="chatbox"] *': 'font-size:16px;line-height:23px', '[data-tour="chatbox"]': 'width:345px;height:380px' }, try: 'write something, the answer comes', next: ['talk', 'page'] },
+  { name: 'chatbox', label: 'Website chat', shows: 'the small chat on the website', at: '/sites?tab=chat-widget', wide: 375, draw: () => <Chat />, try: 'press a question, or write one, the AI answers', next: ['talk', 'page'] },
   { name: 'shop', label: 'Shop', shows: 'the shop on the website', needs: { 'who?': 'the customer' }, at: '/sites?tab=stores', wide: 380, draw: (a, k) => <Shop who={k.person(a.who).id} />, try: 'press plus, then Order, and the bill is out', next: ['invoice.pay'] },
   { name: 'site.way', label: 'Funnel', shows: 'how many saw the page, signed up, got a time and became customers', at: '/sites?tab=funnels', wide: 370, draw: () => <Way />, try: 'press a step and see how many get there', next: ['page', 'report'] },
+  { name: 'quiz', label: 'Quiz', shows: 'a few questions on the website, one at a time, that tell him what somebody needs', at: '/sites?tab=quizzes', wide: 380, draw: () => <Quiz key="quizzes" kind="quizzes" />, try: 'be the customer and press the answers', next: ['form.answers', 'talk'] },
+  { name: 'survey', label: 'Survey', shows: 'how did we do, asked after the work, one question at a time', at: '/sites?tab=surveys', wide: 380, draw: () => <Quiz key="surveys" kind="surveys" />, try: 'be the customer and press the answers', next: ['form.answers', 'review.ask'] },
+  { name: 'article', label: 'Blog', shows: 'an article on the website', needs: { 'about?': 'a word of its title' }, at: '/sites?tab=blogs', wide: 375, draw: (a) => <Article key={str(a.about)} about={str(a.about)} />, try: 'press Put it on the website', next: ['page', 'post'] },
+  { name: 'visits', label: 'Site Analytics', shows: 'how many looked at the website, day by day', at: '/sites?tab=analytics', wide: 370, draw: () => <Visits />, try: 'press a day', next: ['site.way', 'ad'] },
 ];
