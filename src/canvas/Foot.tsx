@@ -1,4 +1,4 @@
-/** What was just built for him, at the edge of the page, small: the last thing, and how many there are. One press on it goes there, one on the number shows all of them (built.ts). A part of the AI's own layer (frame/Low.tsx), never of Kleegr. */
+/** What was just built for him, right under the page, small: the last thing, and how many there are. One press on it goes there, one on the number shows all of them (built.ts). A part of the AI's own layer (frame/Low.tsx), never of Kleegr. */
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { pace } from '@/frame/pace';
