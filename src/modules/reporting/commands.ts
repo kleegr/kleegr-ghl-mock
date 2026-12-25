@@ -4,6 +4,7 @@ import { focus } from '@/assistant/hands/screen';
 import { nowIso } from '@/store/base';
 import { nameOf, numbers, partsOf } from './numbers';
 import { why } from './why';
+import { deeper } from './more/commands';
 import { Big, plainKind, rows } from '@/assistant/rows';
 import { Problem } from '@/assistant/types';
 import { each, which, type Kind } from '@/assistant/which';
@@ -37,4 +38,5 @@ export const commands: Command[] = [
   { name: 'report.part', does: 'puts parts into reports or takes them out: money, new customers, deals, where they come from, who did how much, calls, appointments, reviews, late bills', needs: { 'which?': 'the report, or all', do: 'add, remove or only', parts: 'which parts, in his words' }, screen: '/reporting?tab=custom',
     async run(a, c) { const l = str(a.which) ? which(reports(c.store()), a.which) : c.store().reports.slice(0, 1), p = partsOf(str(a.parts)), w = str(a.do).toLowerCase(); if (!l.length) throw new Problem('There\'s no report yet. Should I make one?', { name: 'report.make', args: { about: str(a.parts) } }); if (l.length === 1) await focus(c, 'report', l[0].id, { text: l[0].name }); await each(l, (x) => { const next = /only|just/.test(w) ? p : /rem|out|del|take/.test(w) ? x.parts.filter((y) => !p.includes(y)) : [...new Set([...x.parts, ...p])]; if (!next.length) throw new Problem('One part has to stay.'); c.store().changeIn('reports', x.id, { parts: next }); }); return { did: `${l.length === 1 ? `"${l[0].name}" shows` : `${l.length} reports, the first shows`} ${c.store().reports.find((x) => x.id === l[0].id)!.parts.map((x) => PART[x]).join(', ')}`, point: { id: l[0].id } }; } },
   ...rows<SavedReport>({ area: 'report', alone: true, kind: reports, screen: '/reporting?tab=custom', open: 'report', like: 'by its name', line: (x) => `"${x.name}": ${x.parts.map((y) => PART[y]).join(', ')}`, put: (c, id, p) => c.store().changeIn('reports', id, p), drop: (c, id) => c.store().dropFrom('reports', id), set: { name: ['', (v) => ({ name: Big(v) })] }, copy: (c, x, name) => c.store().addTo('reports', { ...x, name: name || `${x.name} (copy)`, createdAt: nowIso() }) }),
+  ...deeper,
 ];
