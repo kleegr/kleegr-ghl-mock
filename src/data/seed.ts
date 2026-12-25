@@ -7,6 +7,7 @@
  */
 import { withSite } from './more/field';
 import { settingsData } from './settings';
+import type { Calendar } from '@/types';
 import type {
   Account, AgentSession, Appointment, Call, Campaign, ChatAgent, Company, Contact, Conversation, DemoData, Estimate, FieldRequest, FormDef,
   Gap, Invoice, InvoiceLineItem, Job, JobLine, Message, Notification, Opportunity, OwnList, Paper, Pipeline, Product, Project, Review, ReviewRequest,
@@ -301,7 +302,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
 function withTeams(d: DemoData): DemoData {
   return { ...d, calendars: d.calendars.map((c) => {
     const n = new Map<string, number>(); d.appointments.forEach((a) => { if (a.calendarId === c.id && a.userId && !a.blocked) n.set(a.userId, (n.get(a.userId) ?? 0) + 1); });
-    const most = Math.max(0, ...n.values()), userIds = d.users.filter((u) => (n.get(u.id) ?? 0) * 3 >= most && n.has(u.id)).map((u) => u.id); return userIds.length ? { ...c, userIds } : c;
+    const most = Math.max(0, ...n.values()), userIds = d.users.filter((u) => (n.get(u.id) ?? 0) * 3 >= most && n.has(u.id)).map((u) => u.id); const many = /^(tables?|dinner|lanes?|open play)$/i.test(c.name) ? { together: 12, hours: d.account.hours.map((h, i) => (h && i < 5 ? [Math.min(h[0], 660), 1320] : h)) as Calendar['hours'] } : {}; return { ...c, ...(userIds.length ? { userIds } : {}), ...many };
   }) };
 }
 export { cap, isOpen };

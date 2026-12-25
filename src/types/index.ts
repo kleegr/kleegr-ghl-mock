@@ -281,6 +281,8 @@ export interface Calendar {
   gap?: number;
   notice?: number;
   most?: number;
+  /** So many at the same hour: the tables of a restaurant, the chairs of a shop. None = one for each person on it. */
+  together?: number;
   updatedAt?: string;
 }
 export interface Appointment {

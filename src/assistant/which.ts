@@ -2,6 +2,7 @@
  * Which ones he means. One tool takes one, some or all: "all", "Klein", "Klein; Weiss", "Luis's", "late", "over 5,000",
  * "the three biggest", "all but Klein", "these". Every kind of thing says once what it is (Kind), the rest is the same everywhere.
  */
+import { at, places } from '@/tools/nth';
 import { num } from './num';
 import { meantAll } from './one';
 import { Problem } from './types';
@@ -45,6 +46,7 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
   if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (k.pool.some((x) => fresh.includes(x.id)) ? fresh : last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
   if (/ half (of )?(the |my |them|those|it|of)/.test(w) || / half $/.test(w)) return k.shown.slice(0, Math.ceil(k.shown.length / 2));
+  const nth = places(w, [k.one, k.many, ...(k.nouns ?? '').split('|').filter((x) => /^[\w -]+$/.test(x))], /appointment|visit|event/.test(k.one)); if (nth && !k.pool.some((x) => plain(k.name(x)) === w)) { const l = at(k.shown.length ? k.shown : k.pool, nth, fresh); if (l.length) return [...new Set(l)]; }
   const exact = w.trim().length > 3 ? k.pool.filter((x) => plain(k.name(x)) === w) : []; if (exact.length === 1) return exact; // its own name, word for word, before any rule
   // all but these
   const but = w.match(/^(.*?)[\s,]+(?:except(?: for)?|but(?: not)?|besides|other than|apart from|only not|just not) (.+)$/); if (but) { const no = new Set(some(k, but[2]).map((x) => x.id)); if (!no.size) throw new Problem(`I don't see "${but[2].trim()}" in the ${k.many}. Which one should stay out?`); return some(k, but[1].trim() || 'all').filter((x) => !no.has(x.id)); }
