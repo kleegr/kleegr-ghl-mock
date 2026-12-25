@@ -137,6 +137,11 @@ export const walk = {
   fits(words: string): boolean { const q = now.asks; return !!q && !now.busy && words.trim().split(/\s+/).length < 15 && (q.picks.some((p) => p.toLowerCase() === words.trim().toLowerCase()) || !q.fits || q.fits(words)); },
   /** He named something: that comes now, before the rest. false = nothing of that is in here. */
   wants(l: Place[]): boolean { if (!l.length || !now.on) return false; now.no = now.no.filter((x) => !l.includes(x)); now.seen = now.seen.filter((x) => !l.includes(x)); now.queue = [...l, ...now.queue.filter((x) => !l.includes(x))]; now.row = l.length > 1 ? l.length : 0; return true; },
+  /** He names one more while he's still speaking: it comes behind the ones he named before, and nobody asks in between. */
+  adds(l: Place[]): boolean {
+    if (!now.on) return false; const row = now.busy ? Math.max(1, now.row) : now.row, ahead = now.queue.slice(0, now.busy ? row - 1 : row), more = l.filter((x) => x !== now.at && !ahead.includes(x)); if (!more.length) return true;
+    now.no = now.no.filter((x) => !more.includes(x)); now.seen = now.seen.filter((x) => !more.includes(x)); now.queue = [...ahead, ...more, ...now.queue.slice(ahead.length).filter((x) => !more.includes(x))]; now.row = row + more.length; if (!now.busy) now.asks = undefined; return true;
+  },
   /** He doesn't want that: it never comes by itself. */
   not(k: Place | undefined = now.at) { if (k && !now.no.includes(k)) now.no.push(k); },
   /** Everything stands still, at once. */
