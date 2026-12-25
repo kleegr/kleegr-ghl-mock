@@ -1,5 +1,5 @@
 import type { useStore } from '@/store/useStore';
-import type { Contact } from '@/types';
+import type { Calendar, Contact } from '@/types';
 import type { Made } from '@/canvas/built';
 
 export type Store = ReturnType<typeof useStore.getState>;
@@ -71,7 +71,7 @@ export interface Ctx {
   /** The one he means, or a new contact with that name. Only for adding, booking and new deals. */
   make: (name: string, /** also when somebody sounds alike */ anew?: boolean) => Contact;
   /** The time he said, or a Problem with the reason and two free ones. Never another time without a word. */
-  when: (words: string, o?: { minutes?: number; except?: string; was?: Date; /** only what stands with this one of his people counts as taken */ of?: string; /** two at the same hour are fine */ anyway?: boolean }) => When;
+  when: (words: string, o?: { minutes?: number; except?: string; was?: Date; /** only what stands with this one of his people counts as taken */ of?: string; /** two at the same hour are fine */ anyway?: boolean; /** The calendar it goes on: one with twelve tables is only full when all twelve are. */ cal?: Calendar }) => When;
   go: (path: string) => Promise<void>;
   hand: Hand;
   signal: AbortSignal;
