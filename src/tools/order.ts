@@ -14,6 +14,7 @@ import type { Thing } from './types';
 import { bald, choose, days, last, None, several } from './which';
 import { stepMeant } from './step';
 import { early, more } from './plain';
+import { stayed } from '@/modules/opportunities/more.commands';
 
 export interface Order { name: string; args: Args }
 /** Where he stands: the page (or the piece) in front of him says what "all of them" means. */
@@ -62,14 +63,17 @@ const PLACE: [RegExp, string][] = [[/\bin progress|working\b/i, 'In Progress'], 
 
 /** Somewhere else: another step, day, person, column. */
 export function go(sel: string, to: string, c: Ctx, here: Here): Order | undefined {
-  const n = noun(sel, c, here), s = c.store(), w = to.replace(/^(?:the )?(?:step|stage|column|status|list) (?:called |named )?/i, '').trim(); if (!w) return undefined; const u = person(w, c), day = DAYISH.test(w) || HOURISH.test(w) || readDay(w) !== undefined;
+  const n = noun(sel, c, here), s = c.store(); let w = to.replace(/^(?:the )?(?:step|stage|column|status|list) (?:called |named )?/i, '').trim(), withh = '', about = ''; if (!w) return undefined;
+  // "Sunday with Pedro", "tomorrow at 2 for the attic": the day, who goes and what for are three things
+  if (readDay(w) || HOURISH.test(w)) { const a = w.match(/^(.+?)\s+for\s+(?!\w+ (?:hours?|minutes?|days?|weeks?)\b)(.+)$/i); if (a && (readDay(a[1]) || HOURISH.test(a[1]))) { w = a[1]; about = a[2]; } const b = w.match(/^(.+?)\s+with\s+(\w+)$/i); if (b && person(b[2], c)) { w = b[1]; withh = person(b[2], c)!.name; } }
+  const u = person(w, c), day = DAYISH.test(w) || HOURISH.test(w) || readDay(w) !== undefined;
   // the cards on the board, also when he says no noun at all: only a board has steps
   const card = thing('card')!, step = !u && !/\s(?:to|into)\s/i.test(w) && stepMeant(stepsNow(c), w), stepSure = step && (!day || step.name.toLowerCase() === w.toLowerCase());
   for (const t of [n?.t, n?.said ? undefined : card].filter((x): x is Thing => !!x)) {
     if (!fits(t, sel, c)) continue; const which = who(t, sel, c);
     if (t.key === 'card') { if (u) return { name: 'deal.change', args: { who: which, with: u.name } }; if (stepSure) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
-    if (t.key === 'meeting') { if (u) return { name: 'calendar.move', args: { who: which, with: u.name } }; if (day) return { name: 'calendar.move', args: { who: which, when: w } }; continue; }
-    if (t.key === 'visit' || t.key === 'job') { if (u) return { name: 'job.move', args: { who: which, with: u.name } }; if (day) return { name: 'job.move', args: { who: which, when: w } }; if (stepSure && !n?.said) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
+    if (t.key === 'meeting') { if (u) return { name: 'calendar.move', args: { who: which, with: u.name } }; if (day && !about) return { name: 'calendar.move', args: { who: which, when: w, ...(withh ? { with: withh } : {}) } }; continue; }
+    if (t.key === 'visit' || t.key === 'job') { if (u) return { name: 'job.move', args: { who: which, with: u.name } }; if (day && !about) return { name: 'job.move', args: { who: which, when: w, ...(withh ? { with: withh } : {}) } }; if (stepSure && !n?.said) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
     if (t.key === 'task') { if (u) return { name: 'task.give', args: { which, to: u.name } }; const k = COLUMN.find(([r]) => r.test(w)); if (day) return { name: 'task.change', args: { which, when: w } }; if (k) return { name: 'task.move', args: { which, to: k[1] } }; continue; }
     if (t.key === 'ticket') { if (u) return { name: 'ticket.give', args: { which, to: u.name } }; const k = PLACE.find(([r]) => r.test(w)); if (k) return { name: 'ticket.move', args: { which, to: k[1] } }; continue; }
     if (t.key === 'talk') { if (u) return { name: 'message.give', args: { who: which, to: u.name } }; continue; }
@@ -135,6 +139,11 @@ function base(w: string, c: Ctx, here: Here): Order | undefined {
   // back
   if (/^(?:undo|undo (?:it|that|this|the last (?:one|thing))|(?:take|put|bring|move|get|send|change) (?:it|that|this|them|those|everything|everybody|everyone|all of (?:it|them)|the (?:cards?|last one|customers?|jobs?|people)|it all|them all)(?: all)? back(?: (?:where|the way|how|to (?:where|how)).*)?|never ?mind(?: that)?|(?:that was|that's|this is) (?:wrong|not right|a mistake)|not that,? back|i didn'?t mean that|i want (?:it|them) back)$/i.test(w)) return { name: 'take.back', args: {} };
   if ((m = w.match(/^undo (?:the last )?(\w+)(?: things| steps| times)?$/i)) && num(m[1])) return { name: 'take.back', args: { steps: num(m[1]) } }; if (/^(?:undo|take back|put back) (?:everything|all(?: of (?:it|that))?|it all)$/i.test(w)) return { name: 'take.back', args: { steps: 8 } };
+  if (stayed.ids.length && /^(?:yes,? |and )*(?:those|them|these|that one|it|the lost(?: ones?)?|the rest|the others?)(?:,? (?:too|also|as well))$/i.test(w)) return { name: 'deal.move', args: { which: 'those too', step: stayed.step } };
+  // everything he has goes with somebody else
+  if ((m = w.match(/^(?:put|move|give|book|set)\s+(.+?)\s+(?:in\s+)?with\s+(\w+)$/i)) && person(m[2], c)) { const o = go(m[1], m[2], c, here); if (o) return o; }
+  // "Katz back one", "Weiss one further"
+  if ((m = w.match(/^(\p{L}[\p{L}' ]+?)\s+(?:(?:one|a) (?:step )?)?(back|further|forward|ahead|on)(?: (?:one|a) ?(?:step)?)?$/iu)) && !/^(?:move|put|bring|take|go|come|call|get|send|turn|give|text|open|write|start|we|i|you|show)\b/i.test(w) && fits(thing('card')!, m[1], c)) return { name: 'deal.move', args: { who: who(thing('card')!, m[1], c), step: /back/i.test(m[2]) ? 'back' : 'next' } };
   // somewhere else
   if ((m = w.match(/^(?:move|put|shift|bring|drag|push|send|take|throw|get|switch|slide|transfer|stick|set|pull|reschedule|change|place|drop|turn)\s+(?:me\s+|us\s+)?(.+)$/i))) {
     const rest = m[1].replace(/\s+(?:over|back|down|up|all|straight|right)\s+(?=(?:to|into|in|under|onto)\b)/i, ' '); for (const [sel, to] of cuts(rest, /\s+(?:to|into|in|under|onto|on|for)\s+/)) { const o = !/^(send|get|take|change|set|turn)/i.test(w) || /\s(?:to|into|under|onto|on)\s/i.test(rest) ? go(sel, to, c, here) : undefined; if (o) return o; }
