@@ -15,8 +15,8 @@ import { booth, useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
 
 export interface Piece { part: string; high?: number }
-export const WIDE = 1080, LEAST = 560, SCREEN = { W: 1536, H: 864 };
-export const LAYOUT: Piece[] = [{ part: 'top', high: 470 }, { part: 'page', high: Math.round((WIDE * SCREEN.H) / SCREEN.W) }, { part: 'trades', high: 158 }, { part: 'talk' }];
+export const WIDE = 1080, LEAST = 600, SCREEN = { W: 1536, H: 864 };
+export const LAYOUT: Piece[] = [{ part: 'top', high: 470 }, { part: 'page', high: Math.round((WIDE * SCREEN.H) / SCREEN.W) }, { part: 'trades', high: 208 }, { part: 'talk' }];
 /** What belongs to the bottom part, together: the keyboard comes up over it. */
 export const LOW = ['trades', 'talk'];
 

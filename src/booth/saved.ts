@@ -11,7 +11,7 @@ export const useKept = create<Kept>(() => ({ off: true, have: 0, all: 0, stuck: 
 
 const HOW = '/sw.js', AGAIN = [5, 15, 30, 60, 120], EVERY = 10 * 60_000;
 
-let reg: ServiceWorkerRegistration | null = null, tries = 0, timer: ReturnType<typeof setTimeout> | undefined, taking = false, looked = -1e9;
+let reg: ServiceWorkerRegistration | null = null, tries = 0, timer: ReturnType<typeof setTimeout> | undefined, taking = false, due = false, looked = -1e9;
 
 /** How many of the files are there. The newest box that's whole counts, else the one that's furthest. */
 export async function count(): Promise<{ have: number; all: number }> {
@@ -27,6 +27,8 @@ export async function count(): Promise<{ have: number; all: number }> {
 }
 /** At the booth: only while the show plays by itself. Elsewhere the page came fresh from the internet anyway, so there's nothing to wait for. */
 const calm = () => !booth() || useShow.getState().mode === 'plays';
+/** The page comes up fresh with the new one, only while the show plays: somebody can have touched the screen in the second it took. Then after him. */
+const freshen = () => { if (due && calm()) { due = false; location.reload(); } };
 /** The new version, now. At the booth the page comes up fresh with it. */
 export function takeNew(): void { if (!reg?.waiting || taking) return; taking = true; reg.waiting.postMessage('take'); }
 function maybe(): void { useKept.setState({ newer: !!reg?.waiting && !!navigator.serviceWorker.controller }); if (reg?.waiting && navigator.serviceWorker.controller && calm()) takeNew(); }
@@ -48,12 +50,12 @@ async function bring(): Promise<void> {
   } catch { if (!(await count()).all || useKept.getState().have < useKept.getState().all) useKept.setState({ stuck: true }); again(); } // our address didn't answer: no internet, or a sign-in page of the Wi-Fi
 }
 /** Is there something newer? At most every ten minutes, and only while nobody is there. */
-function look(): void { if (!reg || !calm()) return; maybe(); if (performance.now() - looked < EVERY || navigator.onLine === false) return; looked = performance.now(); void reg.update().catch(() => undefined); }
+function look(): void { if (!reg || !calm()) return; freshen(); maybe(); if (performance.now() - looked < EVERY || navigator.onLine === false) return; looked = performance.now(); void reg.update().catch(() => undefined); }
 
 /** Once, from main.tsx. */
 export function keepFiles(): void {
   if (!mayKeep()) return; useKept.setState({ off: false }); void mark(booth());
-  navigator.serviceWorker.addEventListener('controllerchange', () => { const mine = taking; taking = false; useKept.setState({ newer: false }); if (mine && booth()) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { const mine = taking; taking = false; useKept.setState({ newer: false }); if (mine && booth()) { due = true; freshen(); } });
   const go = () => { looked = performance.now(); void bring(); }; if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
   addEventListener('online', () => { if (useKept.getState().stuck) { tries = 0; void bring(); } }); useShow.subscribe((s, was) => { if (s.mode !== was.mode || s.scene !== was.scene) look(); }); document.addEventListener('visibilitychange', look);
 }
