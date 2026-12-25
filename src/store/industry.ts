@@ -8,8 +8,11 @@ import { door } from '@/data/industries/made/link';
 import { rowsOf, whenFrom } from '@/data/industries/kit';
 import { madePeople, madeRows } from '@/data/making';
 import { trade } from '@/data/industries/fits';
+import { teamWay } from '@/data/industries/ways';
+import { MOST, teamOf, type Made } from '@/data/team';
 import type { ID, OwnList } from '@/types';
 import { planAhead } from './account';
+import { hisWords } from './parts';
 import { useStore } from './useStore';
 
 const S = () => useStore.getState();
@@ -36,6 +39,16 @@ export const newPeople = (n: number, said = '') => madePeople(n, S(), { said, ma
 export const newRows = (n: number, l: OwnList) => madeRows(n, l, S(), Date.now(), pays());
 /** The trades he can press with his finger, in groups. */
 export const tradeButtons = () => INDUSTRIES.map((x) => ({ key: x.key, label: x.label, group: x.group }));
+
+/**
+ * Him alone, or so many people: `n` = 1 is just him, 6 are six who work for him. `what`: his own word for them ("loan officers"), `names`: who they are, when he said it.
+ * One write in the store. `made`: what really stands there now, short, each with its page.
+ */
+export function haveTeam(n: number, o: { what?: string; names?: string[] } = {}): { n: number; one: string; many: string; made: Made[] } {
+  const s = S(), x = nowIndustry(), asked = o.names?.length && n <= 1 ? o.names.length : n <= 1 ? 0 : Math.round(n), way = { ...teamWay(x?.key ?? '', Math.min(MOST, asked), o.what, o.names), people: (hisWords(s).Contacts ?? 'customers').toLowerCase().replace(/^contacts$|.* and .*/, 'customers'), main: x?.kit(whenFrom(Date.now())).roles[0] }, { patch, made, team } = teamOf(s, way);
+  useStore.setState({ ...(patch as object), plan: { ...s.plan, way }, ...(team.some((u) => u.id === s.viewAs) || !s.viewAs ? {} : { viewAs: '' }) });
+  return { n: team.length, one: way.one, many: way.many, made };
+}
 
 // ── people on an order (staffing, home care, anything with seats) ─────────
 const list = (part: string): OwnList | undefined => { const many = nowIndustry()?.special.uses[part]; return S().lists.find((l) => l.many === many); };

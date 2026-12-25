@@ -21,6 +21,8 @@ export interface Piece {
   at?: Told<string>;
   /** and which part of that page: a CSS selector. Missing = the whole page, without the menu and the top bar. */
   part?: Told<string>;
+  /** Where the camera goes on the real page, when `part` isn't it: a CSS selector for what's really there. Missing = the thing it's about, by its data-id, else the whole page. */
+  zoom?: Told<string | undefined>;
   /** Puts the page where that part can be seen: opens the right board, the right day. What comes back is kept with its args (from which step it came). */
   ready?: (a: Args, k: Kit, /** the command whose work is about to be seen on it, when it comes for one */ by?: string) => Args | void;
   /** What looks out above when it lies behind another one: the line that says whose it is. A CSS selector. Missing = its upper edge. */

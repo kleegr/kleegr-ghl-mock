@@ -12,13 +12,12 @@ import { Low } from './Low';
 import { Place } from './Place';
 import { Away } from './Away';
 import { canvas, useCanvas } from '@/canvas/state';
-import { useSystem } from '@/canvas/system';
 import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
 import { Still } from './Still';
 
 /** Always there, without a word: whose screen this is at the left, the code small at the right. */
-const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={136} color="#0f172b" /></Place>;
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={118} color="#0f172b" /></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {
@@ -33,10 +32,9 @@ const Words = () => <Place part="talk" className="fr-words"><div data-show-line 
 
 /** The empty middle. The screen looks after itself (alone.ts): empty, a small story, his, and empty again. When his pieces have grown together, his Kleegr comes in their place, with only them in it. */
 function Middle() {
-  const { on, stands, whole, mine } = useCanvas(), sys = useSystem(), empty = on && !stands.length && !whole && !sys, off = useAlone((s) => s.mode === 'off'), root = document.documentElement.classList;
+  const { on, mine } = useCanvas(), off = useAlone((s) => s.mode === 'off');
   useEffect(() => () => { Alone.end(); touch.off(); canvas.off(); }, []);
   useEffect(() => { if (!off || on || mine) return; const t = setTimeout(() => Alone.begin(), 0); return () => clearTimeout(t); }, [off, on, mine]);
-  useEffect(() => { root.toggle('fr-empty', empty); return () => root.remove('fr-empty'); }, [empty, root]);
   return null;
 }
 export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Low /><Signs /><Still /><Away /></> : null; }
