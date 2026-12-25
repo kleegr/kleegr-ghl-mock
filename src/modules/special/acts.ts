@@ -3,6 +3,7 @@
  * assistant press the same ones. Everything goes through the store, so texts go out, boards move
  * and automations start like anywhere else.
  */
+import { create } from 'zustand';
 import { askMany, takeOne, useLive } from '@/people/live';
 import { rowsOf, type Row } from '@/data/industries/kit';
 import { workday, startOfDay, DAY } from '@/data/hours';
@@ -117,18 +118,23 @@ export function visitsWith(l: Moved[]): { id: ID; title: string; start: string; 
   if (!l.length) return []; const d = read(), his = site(String(l[0].step.Job))?.Customer, stems = (t: unknown) => low(String(t)).split(/[^a-z]+/).filter((w) => w.length > 2 && w !== 'and').map((w) => w.replace(/s$/, ''));
   return l.flatMap((m) => S().appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && (a.contactId === his || a.contactId === m.step.Who) && d.day(a.startTime) === d.day(m.step.From) && stems(m.step.Step).some((w) => stems(a.title).includes(w))).map((a) => { const by = (d.day(m.from) - d.day(m.step.From)), go = (t: string) => { const x = new Date(t); x.setDate(x.getDate() + by); return x.toISOString(); }; return { id: a.id, title: a.title, start: go(a.startTime), end: go(a.endTime) }; }));
 }
+const upper = (t: string) => t[0].toUpperCase() + t.slice(1);
+/** He's the one who can't come: he said it last, so nobody asks him if it's good. */
+const asked = (id: ID) => { const m = S().messages.filter((x) => !x.event && x.channel !== 'call' && S().conversations.find((c) => c.id === x.conversationId)?.contactId === id).slice(-1)[0]; return m?.direction === 'inbound' && Date.now() - +new Date(m.createdAt) < 864e5 && /can'?t|cannot|won'?t|broke|late|another day|day after|delay/i.test(m.body ?? ''); };
 /** Who has to know: the ones on those steps, and the customer. */
 export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
   if (!l.length) return []; const d = read(), s = site(String(l[0].step.Job)), out = new Map<ID, string>(), house = String(l[0].step.Job).split(',')[0];
-  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${daySaid(m.from)}. Is that good?`); }
+  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, asked(id) ? `${upper(daySaid(m.from))} it is, ${d.first(id)}. Thanks for telling me.` : `Hi ${d.first(id)}, a new day at ${house}: ${daySaid(m.from)}. Is that good?`); }
   if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, ${/^(close|take|dig|hang|put)\b/i.test(String(l[0].step.Step)) ? `"${low(String(l[0].step.Step))}"` : `the ${low(String(l[0].step.Step)).split(' and ')[0]}`} ${/s$/.test(String(l[0].step.Step).split(' and ')[0]) ? 'move' : 'moves'} to ${daySaid(l[0].from)}. Everybody knows.`); return [...out].map(([id, words]) => ({ id, words }));
 }
 export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
-  const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); untold.set(job, who); if (tell) tellMoved(job); return l;
+  const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); untold.set(job, who); useTold.setState({ job: '', l: [] }); if (tell) tellMoved(job); return l;
 }
 /** Moved, and nobody heard it yet: he says when the texts go out. */
 const untold = new Map<string, { id: ID; words: string }[]>();
-export function tellMoved(job: string): ID[] { const l = untold.get(job) ?? []; untold.delete(job); l.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l.map((w) => w.id); }
+export function tellMoved(job: string): ID[] { const l = untold.get(job) ?? []; untold.delete(job); l.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); useTold.setState({ job, l: l.map((w) => w.id) }); return l.map((w) => w.id); }
+/** Who has the new day already: a small "knows" beside each name, one after the other. */
+export const useTold = create<{ job: string; l: ID[] }>(() => ({ job: '', l: [] }));
 /** A step is done: the bill that hangs on it goes out, and the next one hears that he can come. */
 export function stepDone(job: string, step: string): { bill?: string; next?: string } {
   const l = stepsOf(job), x = l.find((s) => String(s.Step).toLowerCase() === step.toLowerCase()) ?? l.find((s) => String(s.Step).toLowerCase().includes(step.toLowerCase())); if (!x || x['Stands at'] === 'Done') return {}; const d = read(), out: { bill?: string; next?: string } = {};

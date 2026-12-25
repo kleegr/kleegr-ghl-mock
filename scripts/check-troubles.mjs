@@ -25,7 +25,7 @@ function there(x) {
   if ('call' in x) return !!who(x.call);
   if ('paper' in x) return !!who(x.paper) && (!x.title || S().papers.some((p) => p.contactId === who(x.paper).id && p.status === 'completed' && p.title.toLowerCase().includes(x.title)));
   if ('price' in x) return S().estimates.some((v) => v.contactId === who(x.price)?.id && v.status === 'sent');
-  if ('bill' in x) return S().invoices.some((v) => v.contactId === who(x.bill)?.id && v.status !== 'paid');
+  if ('bill' in x) return S().invoices.some((v) => v.contactId === who(x.bill)?.id);
   if ('owing' in x) return S().invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').length > 2;
   if ('own' in x) return !!row(x.own);
   if ('rule' in x) return S().workflows.some((w) => w.name === x.rule);

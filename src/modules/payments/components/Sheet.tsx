@@ -4,7 +4,7 @@ import { Paperclip } from 'lucide-react';
 import { taxWords } from '@/store/commerce';
 import type { Account, Contact, InvoiceLineItem, Invoice, LateFee } from '@/types';
 import { cx } from '@/utils';
-import { cash, lateWords, longDay, onColor } from '../lib/words';
+import { cash as dollars, lateWords, longDay, onColor } from '../lib/words';
 import { HEAD, showsOn, wordOf } from '../lib/paper';
 import { Pic } from './Extras';
 
@@ -42,10 +42,11 @@ function Leaves({ children }: { children: (ref: React.RefObject<HTMLTableRowElem
 function Runs({ n, on }: { n: number; on?: boolean }) {
   const [shown, set] = useState(n), from = useRef(n);
   useEffect(() => { const a = from.current; from.current = n; if (!on || a === n) { set(n); return; } let gone = false; const t0 = performance.now() + 700, step = () => { if (gone) return; const t = Math.max(0, Math.min(1, (performance.now() - t0) / 1100)), e = 1 - (1 - t) ** 3; set(t < 1 ? Math.round(a + (n - a) * e) : n); if (t < 1) requestAnimationFrame(step); }; step(); return () => { gone = true; }; }, [n, on]);
-  const w = cash(shown); return /\.00$/.test(w) ? <>{w.slice(0, -3)}<span data-cents>.00</span></> : <>{w}</>;
+  const w = dollars(shown); return /\.00$/.test(w) ? <>{w.slice(0, -3)}<span data-cents>.00</span></> : <>{w}</>;
 }
 
-export function Sheet({ account, bill, className, narrow, live }: { account: Account; bill: SheetData; className?: string; /** little room: without the tax column */ narrow?: boolean; /** One looks at the finished paper: what changes on it, changes in front of him. */ live?: boolean }) {
+export function Sheet({ account, bill, className, narrow, live, round }: { account: Account; bill: SheetData; className?: string; /** whole dollars, for the big screen */ round?: boolean; /** little room: without the tax column */ narrow?: boolean; /** One looks at the finished paper: what changes on it, changes in front of him. */ live?: boolean }) {
+  const cash = round ? (n: number) => dollars(n).replace(/\.00$/, '') : dollars;
   const c = bill.contact, invoice = bill.kind === 'invoice', due = Math.max(0, bill.total - (bill.came ?? 0)), paid = bill.stamp === 'Paid', items = bill.items.filter((l) => !isOff(l)), off = bill.items.filter(isOff), before = items.reduce((t, l) => t + l.qty * l.unitPrice, 0);
   const look = account.billing?.papers?.[bill.kind], on = (k: string) => showsOn(look, k) && !(narrow && k === 'tax'), says = (k: keyof typeof HEAD) => wordOf(look, k, bill.kind), own = (k: string, usual?: string) => look?.words?.[k]?.trim() || usual, color = look?.line ?? account.color;
   const lines = useLeaving(items, bill.number, live);

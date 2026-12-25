@@ -10,7 +10,7 @@ import type { Clash } from '@/data/industries';
 import { rowsOf, type Part, type Row } from '@/data/industries/kit';
 import { useStore } from '@/store/useStore';
 import { cx, money as currency } from '@/utils';
-import { daySaid, dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
+import { dayWord, useTold, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
 import { Columns } from './Columns';
 import { keepOpen, keptOpen } from './kept';
@@ -88,22 +88,24 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
   );
 }
 /** One step of a house: done or not, who, which day, and to another day. `big`: alone on the empty screen (pieces.tsx), then the day is what one reads. */
+/** Which day it is, so that one sees at once what comes first: "Thu, Jan 7". */
+const dated = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 function StepLine({ x, s, d, wrong, big }: { x: Row; s: Row; d: D; wrong?: boolean; big?: boolean }) {
-  const toast = useSay(), job = String(s.Job), st = String(x['Stands at']), done = st === 'Done', [moving, setMoving] = useState(false), from = String(x.From), [was, setWas] = useState(from), moved = big && was !== from;
+  const toast = useSay(), job = String(s.Job), knows = useTold((t) => (big && t.job === job ? t.l.indexOf(String(x.Who)) : -1)), st = String(x['Stands at']), done = st === 'Done', [moving, setMoving] = useState(false), from = String(x.From), [was, setWas] = useState(from), moved = big && was !== from;
   useEffect(() => { if (!big || was === from) return; const t = setTimeout(() => setWas(from), 2600); return () => clearTimeout(t); }, [big, was, from]);
   return (
     <li data-id={x.id} className={cx('rounded-lg px-2 transition-colors duration-500', big ? 'py-3' : 'py-1.5', wrong && 'bg-bad-soft', moved && 'bg-brand-soft')}>
       <div className={cx('flex items-center', big ? 'gap-3' : 'gap-2.5')}>
         <button type="button" aria-label={done ? `${x.Step} is done` : `Mark ${x.Step} as done`} disabled={done} onClick={() => { const r = stepDone(job, String(x.Step)); toast([`${x.Step}: done`, r.bill && `bill ${r.bill} went out`, r.next && `${r.next} knows`].filter(Boolean).join(', ')); }} className={cx('flex shrink-0 items-center justify-center rounded-full border', big ? 'h-7 w-7' : 'h-6 w-6', done ? 'border-good bg-good text-white' : 'border-line-strong text-transparent hover:border-good hover:text-good')}><Check className="h-3.5 w-3.5" /></button>
-        <span className="min-w-0 flex-1"><span className={cx('block truncate', big ? 'text-lg' : 'text-sm', done ? 'text-ink-gray' : 'font-medium text-ink')}>{big ? short1(x.Step) : String(x.Step)}</span><span className={cx('block truncate', big ? 'text-base' : 'text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{big ? (x.Who && x.Who !== s.Customer ? d.first(x.Who) : '') : [x.Who && x.Who !== s.Customer ? d.name(x.Who) : '', done ? '' : dayWord(x.From), x['Waits for'] ? `waits for ${low(x['Waits for'])}` : ''].filter(Boolean).join(', ')}</span></span>
-        {big ? !done && <button type="button" aria-label={`Move ${x.Step}`} onClick={() => setMoving(!moving)} className="flex shrink-0 flex-col items-end rounded-lg border border-line-strong bg-surface px-3 py-1.5">{moved && <s className="animate-pop text-13 text-ink-gray">{upper(daySaid(was))}</s>}<b key={from} className={cx('text-lg font-semibold', moved ? 'animate-pop text-brand-link' : 'text-ink')}>{upper(daySaid(from))}</b></button>
+        <span className="min-w-0 flex-1"><span className={cx('block truncate', big ? 'text-lg' : 'text-sm', done ? 'text-ink-gray' : 'font-medium text-ink')}>{big ? short1(x.Step) : String(x.Step)}</span><span className={cx('block truncate', big ? 'text-base' : 'text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{big ? <>{x.Who && x.Who !== s.Customer ? d.first(x.Who) : ''}{knows >= 0 && <b className="ml-2 inline-block animate-pop font-semibold text-good" style={{ animationDelay: `${knows * 0.5}s`, animationFillMode: 'backwards' }}>knows</b>}</> : [x.Who && x.Who !== s.Customer ? d.name(x.Who) : '', done ? '' : dayWord(x.From), x['Waits for'] ? `waits for ${low(x['Waits for'])}` : ''].filter(Boolean).join(', ')}</span></span>
+        {big ? !done && <button type="button" aria-label={`Move ${x.Step}`} onClick={() => setMoving(!moving)} className="flex shrink-0 flex-col items-end rounded-lg border border-line-strong bg-surface px-3 py-1.5">{moved && <s className="animate-pop text-13 text-ink-gray">{dated(was)}</s>}<b key={from} className={cx('text-lg font-semibold', moved ? 'animate-pop text-brand-link' : 'text-ink')}>{dated(from)}</b></button>
           : !done && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-ink-gray hover:bg-surface-sunken hover:text-ink" onClick={() => setMoving(!moving)}>Move</button>}
       </div>
       {moving && <Move job={job} step={String(x.Step)} done={(w) => { setMoving(false); if (w) toast(w); }} />}
     </li>
   );
 }
-const short1 = (x: unknown) => String(x).split(' and ')[0], upper = (t: string) => t[0].toUpperCase() + t.slice(1);
+const short1 = (x: unknown) => String(x).split(' and ')[0];
 /** One house alone: what it is, and the steps that are still to come. */
 export function NextSteps({ job, most = 3, uses }: { job: string; most?: number; uses: Record<string, string> }) {
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps

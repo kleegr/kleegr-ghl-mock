@@ -15,7 +15,7 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
 /** What the canvas has to be able to do (src/canvas/state.ts). */
-export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[]) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown }
+export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[], /** her question to them, only written while nobody talks */ asks?: string) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown }
 /** Where he is. `first` belongs to what comes next, everything else to the piece that stands there. */
 export interface At { trade: string; trouble: string; place: Place; n: number; standing?: string; turn?: string; then?: string; asks?: string; picks: string[]; or?: string[]; finger?: Piece['touch']; as?: string; first?: string; /** It's his turn: he signs, or presses. `then` counts only after that, visit.done() says when. */ his: boolean; over: boolean }
 /** before = nothing stands there yet · story = one of the three · itself = the rule · phone · end = it came together */
@@ -98,7 +98,7 @@ async function come(place: Place, n: number): Promise<At> {
     if (firstOne && !get().alone) { stage?.invite?.(true); await says?.('touch', p, place); } if (my !== turn) return;
     if (firstOne && !get().alone) for (let t = 0; my === turn && t < 4000 * pace && !(quietFor() < 60_000 && quietFor() > 1200); t += 100) await sleep(100);
     if (firstOne && !get().alone && says) { stage?.invite?.(false); if (quietFor() < 60_000) await says('good', p, place); }
-    if (my !== turn) return; set({ busy: false, his: false }); if (!get().alone) { stage?.ask('', picksOf(p).map((x) => x.say)); void says?.('asks', p, place); }
+    if (my !== turn) return; set({ busy: false, his: false }); if (!get().alone) { stage?.ask('', picksOf(p).map((x) => x.say), p.asks); void says?.('asks', p, place); }
   })();
   going = over; if (p.turn && !get().alone) await Promise.race([over, (async () => { while (my === turn && get().busy && !get().his) await sleep(50); })()]); else await over; return visit.at();
 }
@@ -116,7 +116,7 @@ export const visit = {
   /** The AI that talks says the words. Without it nobody does, and it goes as fast as the pieces come. */
   voice(f?: Says) { says = f; },
   /** He called his own office and hung up: what comes after a call comes now. */
-  async rang(): Promise<At> { if (!get().on) return visit.at(); turn++; const my = turn, p = pieceAt('phone', 0); set({ place: 'phone', n: 0, rang: true, busy: true, his: false }); stage?.ask('', []); if (p) await says?.('then', p, 'phone'); if (my !== turn) return visit.at(); set({ busy: false }); if (p) { stage?.ask('', picksOf(p).map((x) => x.say)); void says?.('asks', p, 'phone'); } return visit.at(); },
+  async rang(): Promise<At> { if (!get().on) return visit.at(); turn++; const my = turn, p = pieceAt('phone', 0); set({ place: 'phone', n: 0, rang: true, busy: true, his: false }); stage?.ask('', []); if (p) await says?.('then', p, 'phone'); if (my !== turn) return visit.at(); set({ busy: false }); if (p) { stage?.ask('', picksOf(p).map((x) => x.say), p.asks); void says?.('asks', p, 'phone'); } return visit.at(); },
   /** Is it still at it? Then nothing can be picked yet. */
   get busy() { return get().busy; },
   /** For tests without a browser: the commands, already collected, and how fast it goes. */
