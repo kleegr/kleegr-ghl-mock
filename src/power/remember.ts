@@ -156,7 +156,7 @@ export function marked(t: string): { text: string; from: number; to: number } { 
 export function pick(kit: string, way: Way, used: ReadonlySet<string>): Memory | undefined { const own = TRADES[kit]; return [...(own?.way === way ? [own] : []), ...ANYBODY.filter((x) => x.way === way)].find((x) => !used.has(x.now)); }
 
 /** What stands in a talk now and is remembered in the answer: Words.tsx looks here when the AI writes. */
-export interface Known { old: ID; put: string; from: number; to: number; words: string; /** All of it, as it stands in the customer's card. */ note: string; done?: boolean }
+export interface Known { old: ID; put: string; from: number; to: number; words: string; /** All of it, as it stands in the customer's card. */ note: string; /** The answer without it, and with it. */ was: string; now: string; done?: boolean }
 export const known = new Map<ID, Known>();
 /** The old lines, so that nobody takes them for something that just came in. */
 export const planted = new Set<ID>();
@@ -167,9 +167,11 @@ export function remembers(p: Contact, lines: string[], channel: 'whatsapp' | 'sm
   const s = useStore.getState(), now = Date.now(); if (s.visitor !== visitor) { visitor = s.visitor; used.clear(); known.clear(); planted.clear(); }
   const at_ = lines.reduce((n, l, i) => (l.startsWith('>') ? n : i), -1); if (!power.on || channel === 'email' || at_ < 0 || lines.length < 2 || used.size >= MOST || known.has(p.id) || /\]$/.test(lines[at_])) return lines;
   const way = wayOf(lines[at_]), m = way && pick(s.plan.kit ?? '', way, used), v = s.conversations.filter((c) => c.contactId === p.id && !c.group).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]; if (!m || now - +new Date(v ? v.lastMessageAt : p.createdAt) < (v ? 12 : 20) * HOUR /* somebody new has nothing we could remember */ || v?.aiOff) return lines;
-  const old = marked(m.old), add = marked(m.now); used.add(m.now); const id = stands(p, v, old.text, channel), note = old.text.replace(/^(?:one more thing: |please )/i, '').replace(/^[a-z]/, (x) => x.toUpperCase()); s.updateContact(p.id, { customFields: { ...p.customFields, good_to_know: note } }); known.set(p.id, { old: id, put: old.text.slice(old.from, old.to), from: old.from, to: old.to, words: add.text.slice(add.from, add.to), note });
+  const old = marked(m.old), add = marked(m.now); used.add(m.now); const id = stands(p, v, old.text, channel), note = old.text.replace(/^(?:one more thing: |please )/i, '').replace(/^[a-z]/, (x) => x.toUpperCase()); s.updateContact(p.id, { customFields: { ...p.customFields, good_to_know: note } }); known.set(p.id, { old: id, put: old.text.slice(old.from, old.to), from: old.from, to: old.to, words: add.text.slice(add.from, add.to), note, was: lines[at_], now: `${lines[at_]} ${add.text}` });
   return lines.map((l, i) => (i === at_ ? `${l} ${add.text}` : l));
 }
+/** This line as it was really written to them: whoever finishes a talk that was cut off asks here. */
+export const asWritten = (who: ID | undefined, line: string) => { const k = who ? known.get(who) : undefined; return k && k.was === line ? k.now : line; };
 /** It stands behind what they wrote last time. Did they never write here, though they're a customer: a short talk from some weeks ago. */
 function stands(p: Contact, v: Conversation | undefined, words: string, channel: 'whatsapp' | 'sms'): ID {
   const s = useStore.getState(), id = v?.id ?? newId('conv'), mine = v ? s.messages.filter((m) => m.conversationId === v.id) : [], end = mine[mine.length - 1], t0 = v ? +new Date(v.lastMessageAt) : Math.max(+weekday(at(addDays(startOfDay(Date.now()), -(37 + (words.length % 20))), 11 * 60 + 18)), +new Date(p.createdAt) + 36e5);
