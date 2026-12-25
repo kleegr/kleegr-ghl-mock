@@ -87,9 +87,9 @@ const kit = (t: When): Kit => {
     },
     others: [c('soup', ['regular']), c('outside in summer', []), c('early, with children', []), c('ribs', ['regular'])],
     boards: [
-      { cards: [...L.filter((x) => x[2] > -40).map((x): [string, string, number, number, number, string] => [x[0], `${full(x[0])}, ${x[1][0].toLowerCase()}${x[1].slice(1)}`, sum(x), step[x[8]], x[8] === 'Done' ? -x[2] : x[0] === 'Diane' ? 16 : Math.min(x[12], 4), `Parties/${full(x[0])}`]), ['Raizy', 'Raizy Engel, birthday', 1900, 7, 9]] },
+      { cards: [...L.filter((x) => x[2] > -40).map((x): [string, string, number, number, number, string] => [x[0], `${full(x[0])}, ${x[1][0].toLowerCase()}${x[1].slice(1)}`, sum(x), step[x[8]], x[8] === 'Done' ? -x[2] : x[0] === 'Diane' ? 16 : Math.min(x[12], 4), `Parties/${full(x[0])}`]), ['Nancy', 'Nancy Ferraro, ladies\' lunch', 1240, 3, 1], ['Raizy', 'Raizy Engel, birthday', 1900, 7, 9]] },
       { name: 'Lunch for offices', steps: ['Asked', 'Tasting', 'Once in a while', 'Every week', 'Stopped'], cards: [['Joel', 'Klein Deliveries', 1560, 3, 1], ['Kevin', 'Howard Engineering', 980, 2, 6], ['Patricia', 'Clover Lane Preschool', 750, 3, 9], ['Eli', 'Eli Mandel, 30 people', 1020, 1, 1], ['Robert', 'Hayes Insurance', 640, 4, 3], ['James', 'Sullivan & Sons', 520, 5, 40]] },
-      { name: 'Waiters we look for', steps: ['Wrote us', 'Came to talk', 'Trial evening', 'Works here', 'No'], cards: [['Yitzy', 'Yitzy, evenings', 0, 2, 2], ['Teresa', 'Her nephew, weekends', 0, 1, 1], ['Zalmen', 'Zalmen, lunch', 0, 4, 12]] },
+      { name: 'Waiters we look for', steps: ['Wrote us', 'Came to talk', 'Trial evening', 'Works here', 'No'], cards: [['Frank', 'A student, Sundays', 0, 3, 1], ['George', 'His son, came late twice', 0, 5, 9], ['Yitzy', 'Yitzy, evenings', 0, 2, 2], ['Teresa', 'Her nephew, weekends', 0, 1, 1], ['Zalmen', 'Zalmen, lunch', 0, 4, 12]] },
     ],
     dates: [
       [2, 'Rachel', 'Looks at the rooms', w(0), h(14), 30, 2], [0, 'Usher', 'Table for 4', w(0), h(13), 60, 3], [0, 'Steven', 'Table for 6', w(0), h(19), 90, 3], [0, 'Pinchas', 'Table for 2', w(0), h(17, 30), 60, 3], [2, 'Linda', 'Tasting for two', w(0), h(15), 45, 2], [3, 'Tom', 'Meat for tomorrow', w(0), h(11, 30), 15, 1],

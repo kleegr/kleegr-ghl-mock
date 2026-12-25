@@ -40,6 +40,7 @@ const plan = (t: When): KitPlan => {
       { who: 'Hershy', ago: 28, channel: 'whatsapp', words: ['What does it mean, to lock?', 'It means that nobody can change your rate until that day. Dovid explains it in five minutes.', 'Ok tell him to call me'] },
       { who: 'Kevin', ago: 47, channel: 'sms', words: ['How many bank statements do you need?', 'The last two months, every page, also the empty ones.', 'Why the empty ones?? ok'] },
       { who: 'Esty', ago: 4, channel: 'email', subject: 'Statements', words: ['Here are all pages now. Sorry about that.', 'Perfect, thank you.'] },
+      { who: 'Isaac', ago: 9, channel: 'webchat', words: ['Hi, how much do we need to put down for a first house?', 'It can start at 3.5%. Dovid goes over it with you, half an hour. Tomorrow at 11 or at 4?', '4 is better'] },
       { who: 'Steven', ago: 23, channel: 'email', subject: 'Feldman, 8 Ridge Road', words: ['The deposit letter and the insurance are in review. Anything else on this one?', 'No, that\'s all. Thank you, Steven.'] },
     ],
     deals: [], visits: [], tasks: [],
@@ -88,9 +89,9 @@ const kit = (t: When): Kit => {
     },
     others: [c('Closed last year', ['closed']), c('Closed two years ago', ['closed']), c('New loan, last spring', ['closed'])],
     boards: [
-      { cards: [...L.map(([who, house, , , , loan, , , s]): [string, string, number, number, number, string] => [who, `${full(who)}, ${house}`, loan, step[s], s === 'Closed' ? { Leah: 6, Avrumy: 13, Linda: 21 }[who] ?? 9 : 2, `Loans/${house}`]), ...letters(t).map(([who, upTo, , , , since]): [string, string, number, number, number] => [who, `${full(who)}, looks for a house`, upTo, 1, -since]), ['Tom', 'Tom Bennett, 7 River Street', 390000, 7, 11]] },
+      { cards: [...L.map(([who, house, , , , loan, , , s]): [string, string, number, number, number, string] => [who, `${full(who)}, ${house}`, loan, step[s], s === 'Closed' ? { Leah: 6, Avrumy: 13, Linda: 21 }[who] ?? 9 : 2, `Loans/${house}`]), ...letters(t).map(([who, upTo, , , , since]): [string, string, number, number, number] => [who, `${full(who)}, looks for a house`, upTo, 1, -since]), ['George', 'George Pappas, 9 Maple Lane', 610000, 5, 1], ['Tom', 'Tom Bennett, 7 River Street', 390000, 7, 11]] },
       { name: 'New people', steps: ['Asked us', 'First talk', 'Papers for the letter', 'Letter is out', 'Not now'], cards: [['Isaac', 'Isaac Blum, first house', 500000, 1, 0], ['Raizy', 'Raizy Engel, a bigger house', 700000, 2, 1], ['Yitzy', 'Yitzy Friedman, new loan', 350000, 3, 4], ['Duvid', 'Duvid Perlman, two family', 850000, 2, 2], ['Perl', 'Perl Jacobs, first house', 480000, 4, 4], ['Teresa', 'Teresa Lopez, first house', 380000, 5, 16]] },
-      { name: 'Realtors', steps: ['Met once', 'Sent the first', 'Sends more', 'Quiet', 'Stopped'], cards: [['Blimy', 'Blimy, Four Corners', 0, 3, 12], ['George', 'George, Hillcrest', 0, 3, 27], ['Frank', 'Frank, Hillcrest', 0, 2, 33], ['Bracha', 'Bracha, Lakeside Homes', 0, 4, 131], ['Nancy', 'Nancy, met at a closing', 0, 1, 8]] },
+      { name: 'Realtors', steps: ['Met once', 'Sent the first', 'Sends more', 'Quiet', 'Stopped'], cards: [['Maria', 'Maria, moved to Florida', 0, 5, 160], ['Blimy', 'Blimy, Four Corners', 0, 3, 12], ['George', 'George, Hillcrest', 0, 3, 27], ['Frank', 'Frank, Hillcrest', 0, 2, 33], ['Bracha', 'Bracha, Lakeside Homes', 0, 4, 131], ['Nancy', 'Nancy, met at a closing', 0, 1, 8]] },
     ],
     dates: [
       [0, 'Isaac', 'First talk, first house', w(0), h(11), 30, 1], [2, 'Hershy', 'What does it mean, to lock?', w(0), h(12), 15, 1], [2, 'Kevin', 'Goes through what\'s missing', w(0), h(13, 30), 20, 2], [0, 'Raizy', 'First talk, a bigger house', w(0), h(15), 30, 0], [3, 'George', 'Coffee', w(0), h(16), 45, 3],

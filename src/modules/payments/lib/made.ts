@@ -30,7 +30,7 @@ export function withOrders(d: DemoData, plan: BusinessPlan): DemoData {
   /** A customer who was one by then. */
   const buyer = (i: number, t: number): ID => { const l = buyers.filter((c) => +new Date(c.createdAt) < t); return (l[(i * 5 + 3) % Math.max(1, l.length)] ?? d.contacts[0]).id; };
 
-  const coupons: Coupon[] = away('coupons') ? [] : [
+  const coupons: Coupon[] = away('coupons') ? d.coupons : [
     { id: 'coup_1', name: 'First order', code: 'WELCOME10', kind: 'percent', off: 10, on: true, starts: iso(past('cp1', 60, 70)), once: true },
     { id: 'coup_2', name: 'Thank you for coming back', code: 'THANKYOU15', kind: 'percent', off: 15, on: true, starts: iso(past('cp2', 40, 50)), limit: 100 },
     { id: 'coup_3', name: 'Left in the cart', code: 'COMEBACK5', kind: 'percent', off: 5, on: true, starts: iso(past('cp3', 28, 34)) },
@@ -64,5 +64,9 @@ export function withOrders(d: DemoData, plan: BusinessPlan): DemoData {
     }
   }
   const invoices = [...d.invoices, ...made].sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt));
-  return { ...d, estimates, coupons, giftCards, checkouts, invoices: made.length ? invoices : d.invoices };
+  return { ...d, estimates, coupons, giftCards, checkouts, invoices: made.length ? invoices : d.invoices, products: counted(d.products, goods) };
 }
+/** His own number for a thing: "Lavender soap" is LS-104. */
+export const skuOf = (name: string, no: number) => `${(name.match(/[A-Za-z]+/g) ?? ['P']).slice(0, 2).map((w) => w[0].toUpperCase()).join('').padEnd(2, 'X')}-${100 + no}`;
+/** How many of each stand on the shelf. The last one runs low. */
+const counted = (l: Product[], goods: Product[]) => l.map((p) => { const i = goods.findIndex((g) => g.id === p.id); return i < 0 ? p : { ...p, sku: p.sku ?? skuOf(p.name, i + 1), stock: p.stock ?? (i === goods.length - 1 && i > 0 ? 2 : int(`stock${p.id}`, 9, 42)) }; });

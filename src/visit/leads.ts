@@ -63,7 +63,7 @@ export class Leads implements Lead {
   private got = ''; private saidAt = 0; private all = ''; private used = ''; private words = ''; private wordsAt = -1e9; private taken = ''; private id: string | null = null; private finger = false; private began = 0;
 
   constructor(talk: Talk) {
-    this.talk = talk;
+    this.talk = talk; talk.typed = (w) => touch.business(w);      // also when only the finger leads
     useCall.subscribe((s, was) => { if (this.now_ === 'call' && was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) void this.hungUp(); });
     // his own finger on the offer: he fills it in now, so she's quiet. And when he closes it again, the three ways stand there as before
     useClose.subscribe((s, was) => { if (this.now_ === 'close' && s.step !== was.step && (s.step === 'who' || s.step === 'about' || s.step === 'when')) { this.begins('form'); this.offered = true; } });
@@ -79,7 +79,7 @@ export class Leads implements Lead {
   get begun() { return !this.first || this.now_ !== 'want' || visit.at().trouble !== ''; }
   private voice() { return this.talk.line.on; }
   /** The empty screen, for whoever comes next. */
-  begin() { this.reset(); this.now_ = 'want'; this.talk.typed = (w) => touch.business(w); touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says, true); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
+  begin() { this.reset(); this.now_ = 'want'; touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says, true); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
   end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); useCanvas.setState({ voice: false }); }
   private reset() { this.turn++; clearTimeout(this.hush); mind.clear(); Object.assign(this, { no_: [], said_no: false, deal: null, to: null, open_: '', line_: Promise.resolve(), picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', over: '', heardIt: '', own: 0, saying: false, id: null, nudged: 0, asked: 0, stir: now(), began: 0, voiced: false }); }
   /** Nothing stands there: then her question is what's written big, never the first line of an empty screen (CHECK 365). */
