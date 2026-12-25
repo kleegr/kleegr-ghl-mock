@@ -18,7 +18,7 @@ import { small } from '@/frame/pen';
 import { dropCall } from '@/people/call';
 import { useLive } from '@/people/live';
 import { useStore } from '@/store/useStore';
-import { business, byPress, demo, say, Space, templates, useBall, useSpace, useVoice } from '../shared';
+import { business, byPress, demo, fits, Note, say, Space, templates, useBall, useHears, useSpace, useVoice } from '../shared';
 import { deskOf, finishTalk, hisOwn, keyNow, nameOf, outcome, play, type Look, type Paper } from './desk';
 import './three.css';
 
@@ -41,7 +41,7 @@ async function flies(e: HTMLElement, lands: Promise<unknown>): Promise<void> {
 }
 
 export function Low() {
-  const v = useVoice(), room = useSpace(), signs = useFrame((s) => s.signs), kit = useStore((s) => s.plan.kit ?? ''), visitor = useStore((s) => s.visitor), rev = useStore((s) => s.demoRevision), mode = useAlone((s) => s.mode), empty = mode === 'empty';
+  const hears = useHears(useVoice()), room = useSpace(), signs = useFrame((s) => s.signs), kit = useStore((s) => s.plan.kit ?? ''), visitor = useStore((s) => s.visitor), rev = useStore((s) => s.demoRevision), mode = useAlone((s) => s.mode), empty = mode === 'empty';
   const [off, setOff] = useState<string[]>([]), [own, setOwn] = useState<Paper[]>([]), [says, setSays] = useState(''), /** Whose turn it is, beside the ball, while what happens stands big where the paper lay. */ [title, setTitle] = useState(''), /** A moment longer than the paper is on its way. */ [told, setTold] = useState(false), [open, setOpen] = useState(false), [writes, setWrites] = useState<'' | 'note' | 'trade'>(''), /** Papers on their way: until the last one has landed nothing new is offered. */ [flying, setFlying] = useState(0), /** He picked it, or said it: only then his business has a name down there. */ [mine_, setMine] = useState(false);
   const ctl = useRef<AbortController>(), /** Another business, or another visitor: what was on its way belongs to nobody. */ life = useRef(0), waits = useRef(0), hurry = useRef<() => void>(() => undefined), line_ = useRef<Promise<void>>(Promise.resolve()), desk = useRef<HTMLDivElement>(null), /** When his finger was last in the Kleegr above: then no page opens under it by itself. */ above = useRef(0), turn = useRef(0), /** What flew up while nobody was there. */ showed = useRef<string[]>([]);
   // the papers are made once for a desk: what he throws up changes his Kleegr, not what still lies here. `more`: what came in the place of one that's gone
@@ -82,7 +82,7 @@ export function Low() {
   /** Whoever got a reminder pays a moment later: then that's what stands there, unless something newer does. */
   const pays = (p: Paper, still: () => boolean) => { const said = p.then(), end = setTimeout(() => stop(), 60_000), stop = useStore.subscribe((s, was) => { if (s.invoices === was.invoices || p.then() === said) return; stop(); clearTimeout(end); if (still()) setSays((x) => (x === said ? p.then() : x)); }); };
   /** The rest of it, one after the other, and then nothing waits any more. */
-  const all = useCallback(async (list: Paper[]) => { const my = life.current; let last: Promise<void> = Promise.resolve(); for (const l of ['chat', ...REST] as Look[]) { const p = list.find((x) => x.look === l); if (!p || my !== life.current) continue; last = up(p, true); await wait(2700); } await last; if (my === life.current) { await wait(1800); if (my === life.current && !waits.current) setSays(''); } }, [up]);
+  const all = useCallback(async (list: Paper[]) => { const my = life.current; let last: Promise<void> = Promise.resolve(); for (const l of ['chat', ...REST] as Look[]) { const p = list.find((x) => x.look === l); if (!p || my !== life.current) continue; last = up(p, true); await wait(3400); } await last; if (my === life.current) { await wait(1800); if (my === life.current && !waits.current) setSays(''); } }, [up]);
   /** His own words: a question about somebody, an order, or something for his office. The note lies there a moment, then it flies like the others. */
   const mine = async (words: string) => { setWrites(''); const x = words.trim(); if (!x) return; const p = hisOwn(x, talk()?.work.order(x)?.map((o) => [o.name, o.args as Record<string, string>]), Date.now()); setOwn((o) => [...o, p]); await wait(900); if (!p.tell) { void up(p); return; } const e = desk.current?.querySelector<HTMLElement>(`[data-paper="${CSS.escape(p.id)}"]`); setSays(''); if (e) { e.dataset.off = 'yes'; await flies(e, Promise.resolve()).catch(() => undefined); } setOff((o) => [...o, p.id]); say(x); };
 
@@ -105,13 +105,13 @@ export function Low() {
   // his business by voice, or by what he wrote: from then on it has its name. What the show itself opens doesn't count
   const was = useRef(kit); useEffect(() => { if (kit !== was.current && !useAlone.getState().mode.startsWith('empty')) setMine(true); was.current = kit; }, [kit]);
   // an empty desk stays empty for a moment, that's the point of it. Then it's the next day
-  useEffect(() => { if (!clear || empty) return; const a = setTimeout(() => setSays(''), 5000), b = setTimeout(() => { const x = now.current; x.refill(x.papers, x.off); }, 24_000); return () => { clearTimeout(a); clearTimeout(b); }; }, [clear, empty]);
+  useEffect(() => { if (!clear || empty || writes) return; const a = setTimeout(() => setSays(''), 5000), b = setTimeout(() => { const x = now.current; x.refill(x.papers, x.off); }, 24_000); return () => { clearTimeout(a); clearTimeout(b); }; }, [clear, empty, writes]);
   useEffect(() => { if (flying) { setTold(true); return; } const x = setTimeout(() => setTold(false), 4500); return () => clearTimeout(x); }, [flying]);
   const pick = (key: string) => { setOpen(false); setMine(true); life.current++; ctl.current?.abort(); dropCall(); useLive.getState().hide(); setSays(''); setTitle(''); setTold(false); setOwn([]); setOff([]); business(key); talk()?.memory.turns.push({ who: 'he', text: `${nameOf(key)} (pressed on the screen: that's his business)` }); };
   /** Not on the list: he writes what he does, and it's made for him, his desk too. */
-  const other = async (words: string) => { setWrites(''); const does = words.trim(); if (!does) return; setMine(true); life.current++; ctl.current?.abort(); const r = await talk()?.work.run('business.fit', { does }, new AbortController().signal); if (r?.ok) talk()?.memory.turns.push({ who: 'he', text: `${does} (written on the screen: that's his business)` }); };
+  const other = async (words: string) => { setWrites(''); const does = words.trim(); if (!does) return; setMine(true); life.current++; ctl.current?.abort(); await fits(does); };
   const his = own.filter((p) => !off.includes(p.id)), rest = left.filter((p) => p.look !== 'chat' && !p.id.startsWith('his-')), free = !front && !his.length, big = told && free && says ? write(says) : '';
-  const head = v?.state === 'listening' && !flying ? 'i\u2019m listening.' : told && title && (big || !says) ? write(title) : says ? write(says) : clear ? 'nothing waits.' : '';
+  const head = hears && !told ? write(hears) : told && title && (big || !says) ? write(title) : says ? write(says) : clear ? 'nothing waits.' : '';
   return (
     <Space className="l3">
       <div className="l3-room">
@@ -128,7 +128,7 @@ export function Low() {
           <button type="button" data-tour="frame.industry" aria-expanded={open} className="l3-btn" {...byPress(() => setOpen(!open))}>{(mine_ && nameOf(kit)) || 'My business'}<ChevronUp aria-hidden /></button>
           <button type="button" data-tour="frame.demo" className="l3-btn l3-demo" {...byPress(demo)}>Schedule a demo</button>
         </div>
-        {writes && <Writes key={writes} hint={writes === 'note' ? 'where is Klein holding?' : 'what do you do?'} press={writes === 'note' ? 'Throw it up' : 'Show me'} done={(x) => void (writes === 'note' ? mine(x) : other(x))} />}
+        {writes && <Note key={writes} hint={writes === 'note' ? 'where is Klein holding?' : 'what do you do?'} press={writes === 'note' ? 'Throw it up' : 'Show me'} done={(x) => void (writes === 'note' ? mine(x) : other(x))} />}
         {open && <All now={mine_ ? kit : ''} go={pick} other={() => { setOpen(false); setWrites('trade'); }} close={() => setOpen(false)} />}
       </div>
     </Space>);
@@ -143,12 +143,6 @@ function Sheet({ p, go }: { p: Paper; go: () => void }) {
     {p.look === 'chat' && <span className="l3-who"><MessageCircle aria-hidden /><span>{p.who}</span></span>}{p.look === 'call' && <PhoneMissed aria-hidden />}
     <p data-long={p.words.length > 44 || undefined}>{p.look === 'call' ? 'missed call' : p.words}</p>{p.look === 'bill' && <span className="l3-stamp">not paid</span>}
   </button>;
-}
-/** The empty note, big: he writes, and it goes up when he's done. The keys come by themselves under his finger (booth/Typing.tsx). */
-function Writes({ hint, press, done }: { hint: string; press: string; done: (words: string) => void }) {
-  const box = useRef<HTMLInputElement>(null), over = useRef(false), end = () => { if (over.current) return; over.current = true; done(box.current?.value ?? ''); };
-  useEffect(() => { box.current?.focus(); }, []);
-  return <form className="l3-write" onSubmit={(e) => { e.preventDefault(); end(); }}><input ref={box} aria-label={hint} placeholder={hint} maxLength={90} autoComplete="off" onBlur={() => setTimeout(end, 150)} /><div><button type="submit" className="l3-btn">{press}</button></div></form>;
 }
 function All({ now, go, other, close }: { now: string; go: (key: string) => void; other: () => void; close: () => void }) {
   const box = useRef<HTMLDivElement>(null);

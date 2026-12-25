@@ -102,7 +102,7 @@ export function deskOf(key: string, turn = 0, not: string[] = []): Paper[] {
   // the question he asks all day (38 of 75 owners in the meetings, demo-system/STRUGGLES.md)
   if (c) out.push({ id: id('note'), look: 'note', who: '', words: `where is ${c.lastName} holding?`, orders: [['contact.open', { who: full(c) }]], then: () => whereIs(c.id) });
   // the bill nobody paid: the biggest late one that's really open in his Kleegr
-  const owes = h.s.invoices.filter((v) => isOpen(v)).sort((x, y) => Number(isLate(y)) - Number(isLate(x)) || dueOf(y) - dueOf(x)).map((v) => ({ v, p: h.s.contacts.find((x) => x.id === v.contactId) })).filter((x) => x.p && !x.p.dnd && ![who, b, full(c), ...not].includes(full(x.p)) && dueOf(x.v) > 0), late = owes[turn % Math.max(1, Math.min(4, owes.length))];
+  const owes = h.s.invoices.filter((v) => isOpen(v)).sort((x, y) => Number(isLate(y)) - Number(isLate(x)) || dueOf(y) - dueOf(x)).map((v) => ({ v, p: h.s.contacts.find((x) => x.id === v.contactId) })).filter((x) => x.p && !x.p.dnd && ![who, b, full(c), ...not].includes(full(x.p)) && dueOf(x.v) > 0), /** One bill, so what's on the paper is what they pay. */ one = owes.filter((x) => owes.filter((y) => y.p === x.p).length === 1), from_ = one.length ? one : owes, late = from_[turn % Math.max(1, Math.min(4, from_.length))];
   if (late) { const much = `$${Math.round(dueOf(late.v)).toLocaleString('en-US')}`, paid = () => S().invoices.find((x) => x.id === late.v.id)?.status === 'paid'; out.push({ id: id('bill'), look: 'bill', who: full(late.p), words: much, orders: [['invoice.remind', { who: full(late.p), sure: 'yes' }]], then: () => (paid() ? `${late.p!.firstName} paid. ${much}.` : `${late.p!.firstName} got a reminder.`) }); }
   return out;
 }

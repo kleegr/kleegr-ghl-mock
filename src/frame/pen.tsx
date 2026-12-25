@@ -25,4 +25,4 @@ export function Arrow({ from, to, bend = 0.3, at = 0.6, wide = 8 }: { from: [num
 /** As on his site: big words begin with a small letter. A name keeps its big one, and so does a sentence with an "I". */
 export const small = (x: string) => (/\bI\b/.test(x) ? x : x.replace(/(^|[.?!]\s+)([A-Z])([\w\u2019']*)/g, (all, before: string, a: string, rest: string) => (named(a + rest) ? all : before + a.toLowerCase() + rest))).replace(/'/g, '\u2019');
 /** Somebody he knows: a customer, or one of his people. */
-const named = (w: string) => { const n = w.replace(/[\u2019']s$/, ''), s = useStore.getState(); return s.contacts.some((c) => c.firstName === n || c.lastName === n) || s.users.some((u) => u.name.split(' ').includes(n)); };
+const named = (w: string) => { const n = w.replace(/[\u2019']s$/, ''), s = useStore.getState(); return n === 'Kleegr' || s.contacts.some((c) => c.firstName === n || c.lastName === n) || s.users.some((u) => u.name.split(' ').includes(n)); };
