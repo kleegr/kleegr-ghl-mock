@@ -1,0 +1,16 @@
+// arguments: SHA. Opens the tall screen with the empty middle; downloads blocked, the show that plays by itself off.
+const w=window, si=w.setInterval; w.setInterval=(f,ms,...a)=>{ if(typeof f==='function'&&String(f).includes('/free-demo')) return 0; return si(f,ms,...a)};
+w.SAVED=[]; const ac=HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click=function(){ if(this.download){w.SAVED.push(this.download);return} return ac.call(this)};
+const W=1080,H=1920, play=await fetch(`https://raw.githubusercontent.com/kleegr/kleegr-ghl-mock/${SHA}/built/play.js`).then(r=>r.text());
+await new (Object.getPrototypeOf(async function(){}).constructor)('SHA','W','H',play)(SHA,W,H); const nap=w.nap;
+/** a real finger: down, holds, goes, up. Points on the glass (client px) */
+w.finger=async(el,x0,y0,x1,y1,{hold=260,steps=14}={})=>{const mk=(type,x,y,end)=>{const t=new Touch({identifier:7,target:el,clientX:x,clientY:y,pageX:x,pageY:y});return new TouchEvent(type,{bubbles:true,cancelable:true,touches:end?[]:[t],targetTouches:end?[]:[t],changedTouches:[t]})};const pe=(type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,buttons:/up/.test(type)?0:1}));pe('pointerdown',x0,y0);el.dispatchEvent(mk('touchstart',x0,y0));await nap(hold);for(let i=1;i<=steps;i++){const x=x0+(x1-x0)*i/steps,y=y0+(y1-y0)*i/steps;pe('pointermove',x,y);el.dispatchEvent(mk('touchmove',x,y));await nap(30)}await w.MID?.();await nap(60);pe('pointerup',x1,y1);el.dispatchEvent(mk('touchend',x1,y1,true));await nap(700)};
+/** letters on the front piece under 34 */
+w.small=()=>{const f=[...document.querySelectorAll('.cv-win')].find(x=>x.dataset.deep==='0'),o=[];if(!f)return[];const it=document.createTreeWalker(f,NodeFilter.SHOW_TEXT),m=new DOMMatrix(getComputedStyle(f.querySelector('.cv-page')).transform).a;while(it.nextNode()){const n=it.currentNode,e=n.parentElement;if(!n.data.trim()||/^(STYLE|SCRIPT|TITLE)$/i.test(e.tagName))continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||!e.getClientRects().length||parseFloat(cs.fontSize)<2)continue;const z=parseFloat(cs.fontSize)*m;if(z<33.5)o.push(Math.round(z)+':'+n.data.trim().slice(0,30))}return [m.toFixed(2),...new Set(o)]};
+w.faults=()=>[w.errs,(w.kleegrFaults||[]).length];
+w.go=async(n,a={})=>{const q=await w.klCanvas.show(n,a);await nap(1000);return JSON.stringify([q.ok,w.small(),...w.faults()])};
+/** press something on the front piece by its words or data-tour */
+w.tap=async(x,ms=900)=>{const f=[...document.querySelectorAll('.cv-win')].find(y=>y.dataset.deep==='0'),l=[...f.querySelectorAll('button,a,label,[role=button],[role=menuitem],input,[data-tap]')].filter(b=>(b.offsetWidth||b.getClientRects().length)&&(b.dataset.tour===x||(b.getAttribute('aria-label')||'')===x||(x instanceof RegExp?x.test(b.textContent)||x.test(b.getAttribute('aria-label')||''):b.textContent.trim()===x)));if(!l.length)return 'no '+x;l[0].click();await nap(ms);return JSON.stringify([w.small(),...w.faults()])};
+/** the point on the glass (client px) of an element, for a real click */
+w.where=(e)=>{const z=document.documentElement.getBoundingClientRect;const m=new DOMMatrix(getComputedStyle(document.documentElement).transform).a;return m};
+w.klCanvas.on(); await nap(500); return 'open';
