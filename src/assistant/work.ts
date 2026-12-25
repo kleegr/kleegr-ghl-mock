@@ -13,6 +13,13 @@ class Stopped extends Error {}
 interface Step { before: ReturnType<typeof picture>; stop: boolean; /** something of it stood there already when he took over: then the rest of it still goes in, without moving anything */ had: boolean }
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** The brain sometimes says "day" where a command says "when": the calendar showed today when he asked for tomorrow, and nobody noticed. */
+const TWINS = [['when', 'day', 'date'], ['who', 'customer', 'contact', 'name'], ['what', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body']];
+export function named(args: Args, needs: Record<string, string> = {}): Args {
+  const has = (k: string) => k in needs || `${k}?` in needs, empty = (k: string) => args[k] === undefined || args[k] === ''; let out = args;
+  for (const k of Object.keys(args)) { if (has(k) || empty(k)) continue; const to = TWINS.find((t) => t.includes(k))?.find((x) => has(x) && empty(x)); if (to) { out = { ...out, [to]: args[k] }; delete out[k]; } }
+  return out;
+}
 export class Work {
   busy = false; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
@@ -45,9 +52,9 @@ export class Work {
   private line: Promise<unknown> = Promise.resolve();
   /** One after the other, also when he cuts in while one is still at it. */
   run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> { const r = this.line.then(() => (still() ? this.one(name, args, signal) : { ok: false, name: 'dropped', did: '', say: '', looks: false })); this.line = r.catch(() => undefined); return r; }
-  private async one(name: string, args: Args, signal: AbortSignal): Promise<Result> {
-    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(args.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
-    const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off);
+  private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
+    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
+    const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
     try {
