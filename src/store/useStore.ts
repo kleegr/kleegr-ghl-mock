@@ -11,7 +11,7 @@ import { nowIso, spoken } from './base';
 import { refuse, Sane } from './sane';
 import { stepSince } from './cardRules';
 import { calendarSlice, minutesOf, whoTakes, type CalendarSlice } from './calendars';
-import { cardsFor, cardsSlice, type CardsSlice } from './cards';
+import { cardsFor, cardsSlice, type CardsSlice, statusAt } from './cards';
 import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
 import { fieldSlice, type FieldSlice } from './field';
@@ -639,9 +639,7 @@ export const useStore = create<StoreState>((write, get, api) => {
   moveOpportunity: (opportunityId, toStageId) => {
     const s = get(), was = s.opportunities.find((o) => o.id === opportunityId), pipe = s.pipelines.find((p) => p.stages.some((x) => x.id === toStageId));
     if (!was || !pipe || was.stageId === toStageId) return;
-    const i = pipe.stages.findIndex((x) => x.id === toStageId), last = pipe.stages.length, name = pipe.stages[i].name;
-    const status: Opportunity['status'] = last > 2 && i === last - 2 && !/lost|no\b/i.test(name) ? 'won' : last > 2 && i === last - 1 && !/won|paid|done|yes/i.test(name) ? 'lost' : /^won$/i.test(name) ? 'won' : /^lost$/i.test(name) ? 'lost' : 'open';
-    get().updateOpportunity(opportunityId, { stageId: toStageId, pipelineId: pipe.id, status, lastActivityAt: nowIso() });
+    get().updateOpportunity(opportunityId, { stageId: toStageId, pipelineId: pipe.id, status: statusAt(pipe, toStageId), lastActivityAt: nowIso() });
   },
 
   addOpportunity: (input) => {
