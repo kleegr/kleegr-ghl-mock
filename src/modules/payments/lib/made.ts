@@ -64,9 +64,12 @@ export function withOrders(d: DemoData, plan: BusinessPlan): DemoData {
     }
   }
   const invoices = [...d.invoices, ...made].sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt));
-  return { ...d, estimates, coupons, giftCards, checkouts, invoices: made.length ? invoices : d.invoices, products: counted(d.products, goods) };
+  return { ...d, estimates, coupons, giftCards, checkouts, invoices: made.length ? invoices : d.invoices, products: counted(d.products, plan.kit ?? plan.trade) };
 }
 /** His own number for a thing: "Lavender soap" is LS-104. */
 export const skuOf = (name: string, no: number) => `${(name.match(/[A-Za-z]+/g) ?? ['P']).slice(0, 2).map((w) => w[0].toUpperCase()).join('').padEnd(2, 'X')}-${100 + no}`;
-/** How many of each stand on the shelf. The last one runs low. */
-const counted = (l: Product[], goods: Product[]) => l.map((p) => { const i = goods.findIndex((g) => g.id === p.id); return i < 0 ? p : { ...p, sku: p.sku ?? skuOf(p.name, i + 1), stock: p.stock ?? (i === goods.length - 1 && i > 0 ? 2 : int(`stock${p.id}`, 9, 42)) }; });
+/** What really stands on a shelf and can run out: his goods, in a store everything that isn't work. */
+const WORK = /gift card|hemming|extension|copy of|half a day|\b(repair|alteration|fitting|catering|delivery|gift wrap)/i;
+export const onShelf = (products: Product[], trade = ''): Product[] => { const goods = goodsOf(products, trade).filter((p) => !WORK.test(p.name)), l = STORE.test(trade) && goods.length < 3 ? [...goods, ...products.filter((p) => !goods.includes(p) && p.type === 'one_time' && p.price > 0 && p.price < 600 && !NOT.test(p.name))] : goods, own = l.filter((p) => !WORK.test(p.name)); return own.slice(0, 9); };
+/** How many of each stand there. The last one runs low. */
+const counted = (l: Product[], trade: string, goods = onShelf(l, trade)) => l.map((p) => { const i = goods.findIndex((g) => g.id === p.id); return i < 0 ? p : { ...p, sku: p.sku ?? skuOf(p.name, i + 1), stock: p.stock ?? (i === goods.length - 1 && i > 0 ? 2 : int(`stock${p.id}`, 9, 42)) }; });
