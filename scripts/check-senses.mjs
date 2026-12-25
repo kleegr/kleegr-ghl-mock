@@ -32,4 +32,4 @@ if (!at && !process.env.ONLY && !show) {      // three of them side by side
 }
 const [i, n] = at ? at.split('/').map(Number) : [0, 1], mine = keys.filter((k, j) => (process.env.ONLY ? k === process.env.ONLY : j % n === i));
 for (const want of mine) { const kit = trades ? want : process.env.KIT ?? 'electricians', l = trades ? LIST.TRADES[want] : LIST.SAYS[want]; let x = await start(kit); for (const [j, w] of l.entries()) { if (j && j % 6 === 0) x = await start(kit); const r = await says(x, w); report(want, w, r, trades ? (r.pages.length && r.said.length ? 'right' : r.took ? 'wrong' : 'left') : judge(want, w, r)); } }
-if (!show) for (const b of [...bad.map((y) => `  FAIL ${y}`), ...later.map((y) => `  LEFT ${y}`)]) console.log(b); console.log(`what he means: ${right} right at once, ${left} left to the thinking part, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
+if (!globalThis.asLibrary) { if (!show) for (const b of [...bad.map((y) => `  FAIL ${y}`), ...later.map((y) => `  LEFT ${y}`)]) console.log(b); console.log(`what he means: ${right} right at once, ${left} left to the thinking part, ${wrong} wrong`); process.exit(wrong ? 1 : 0); }
