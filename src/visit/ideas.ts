@@ -7,7 +7,7 @@ import type { Idea } from '@/low/idea';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import type { Follow } from './leads';
 
-interface Day { trade(key: string): void; at(words: string): boolean; more?(): void }
+interface Day { trade(key: string): void; at(words: string): boolean; more?(): void; leaves?(): void }
 interface Big { press(): void; other(): void; back(): void }
 interface Desk { up(words: string): boolean; more?(): void }
 type There = { klDay?: Day; klSwitch?: (words: string) => string; klBoard?: { turns(): void }; klDesk?: Desk; klBig?: Big };
@@ -19,7 +19,7 @@ const short = (w: string, n: number) => w.trim().split(/\s+/).length <= n;
 
 const IDEAS: Record<Idea, Follow> = {
   // his day: "what happens at night?", "show me the evening", "at two o'clock"
-  1: { business: (k) => { const d = there().klDay; if (d && nowIndustry()?.key !== k) d.trade(k); else his(k); }, more: () => there().klDay?.more?.(),
+  1: { business: (k) => { const d = there().klDay; if (d && nowIndustry()?.key !== k) d.trade(k); else his(k); }, more: () => there().klDay?.more?.(), other: () => there().klDay?.leaves?.(),
     hears: (w) => short(w, 9) && has(/\b(?:(?:at|in the|this|every|by|to) (?:night|evening|morning|afternoon|noon|lunch(?: ?time)?|supper(?: ?time)?)|tonight|(?:at|to) (?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::\d\d)?(?: ?(?:am|pm|o'?clock))?[.?! ]*$|\d{1,2} ?(?:am|pm|o'?clock)|when i (?:sleep|'?m asleep|'?m home)|while i sleep|after (?:hours|work))\b/i, w) && !has(/\b(?:book|put|move|make|add|call|text|send|set|change|appointment|remind)\b/i, w) && !!there().klDay?.at(w) },
   // the switches: "switch on the bills", "turn everything off"
   2: { business: his, more: () => there().klBoard?.turns(), hears: (w) => short(w, 8) && has(/\b(?:switch|turn|flip|shut|put)\b.*\b(?:on|off)\b|^(?:(?:ok(?:ay)?|now|and|please|so)[, ]+)*(?:switch|turn|flip)\b|\b(?:on|off)[.! ]*$/i, w) && !!there().klSwitch?.(w) },

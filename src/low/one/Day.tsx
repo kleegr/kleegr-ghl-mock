@@ -17,7 +17,7 @@ import './day.css';
 
 const ball = () => document.querySelector<HTMLElement>('#kl-ai'), ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
 export function Day({ room }: { room: Room }) {
-  const { to, ms, say, did, his, held } = useDay(), signs = useFrame((s) => s.signs), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', [pop, setPop] = useState(false), shut = useCallback(() => setPop(false), []);
+  const { to, ms, say, did, knows, held } = useDay(), signs = useFrame((s) => s.signs), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', [pop, setPop] = useState(false), shut = useCallback(() => setPop(false), []);
   const s = useMemo(() => skyOf(room), [room]), at = useRef(to), big = useRef<HTMLElement>(null), half = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), dawn = useRef<HTMLElement>(null), dusk = useRef<HTMLElement>(null), night = useRef<HTMLElement>(null), home = useRef<SVGGElement>(null), glow = useRef<HTMLDivElement>(null), air = useRef<HTMLDivElement>(null);
   /** The whole picture at that minute. */
   const draw = useCallback((t: number) => {
@@ -36,7 +36,7 @@ export function Day({ room }: { room: Room }) {
   // his finger: on the sun it pushes it, a short press on the sun talks to her; anywhere else in the sky the sun comes there
   useEffect(() => {
     if (signs) return; let from: { x: number; y: number; id: number; sun: boolean; dx: number } | null = null, moved = false; /* measured on the sky itself, so it's right on every glass, however much it's made bigger or smaller */ const unit = (e: PointerEvent) => { const r = air.current?.getBoundingClientRect(), k = r?.width ? 1080 / r.width : 1; return { x: (e.clientX - (r?.left ?? 0)) * k, y: (e.clientY - (r?.top ?? 0)) * k }; };
-    const down = (e: PointerEvent) => { const el = e.target as Element | null, sun = !!el?.closest?.('#kl-ai .orb'); if (from || document.querySelector('.lo-pop') || (!sun && !el?.closest?.('.dy-air'))) return; const p = unit(e); from = { ...p, id: e.pointerId, sun, dx: sun ? xOf(s, at.current) - p.x : 0 }; moved = false; if (sun) { e.stopPropagation(); e.preventDefault(); } };
+    const down = (e: PointerEvent) => { const el = e.target as Element | null; if (e.isTrusted && el?.closest?.('[data-shell]')) { day.touches(); return; } const sun = !!el?.closest?.('#kl-ai .orb'); if (from || document.querySelector('.lo-pop') || (!sun && !el?.closest?.('.dy-air'))) return; const p = unit(e); from = { ...p, id: e.pointerId, sun, dx: sun ? xOf(s, at.current) - p.x : 0 }; moved = false; if (sun) { e.stopPropagation(); e.preventDefault(); } };
     const move = (e: PointerEvent) => { if (!from || e.pointerId !== from.id) return; const p = unit(e); if (!moved && Math.hypot(p.x - from.x, p.y - from.y) < 14) return; if (!moved) { moved = true; day.holds(); } const t = timeAt(s, p.x + from.dx); draw(t); day.over(t); };
     const up = (e: PointerEvent) => { if (!from || e.pointerId !== from.id) return; const f = from, p = unit(e); from = null; if (f.sun) e.stopPropagation(); if (moved) { day.drops(at.current); return; } if (e.type === 'pointercancel') return; if (f.sun) { begin(); return; } day.drops(timeAt(s, p.x)); };
     const no = (e: MouseEvent) => { if (e.isTrusted && (e.target as Element | null)?.closest?.('#kl-ai .orb')) { e.stopPropagation(); e.preventDefault(); } };
@@ -44,7 +44,7 @@ export function Day({ room }: { room: Room }) {
     return () => { removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); removeEventListener('click', no, true); };
   }, [signs, s, room.top, draw]);
 
-  const trade = TEMPLATES.find((x) => x.key === (kit || 'home-services') || x.also?.some((a) => a.key === kit))?.short ?? 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: x.key === kit, go: () => { day.holds(); useDay.setState({ held: false }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: begin }];
+  const trade = TEMPLATES.find((x) => x.key === (kit || 'home-services') || x.also?.some((a) => a.key === kit))?.short ?? 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: x.key === kit, go: () => { const { knows: k } = useDay.getState(); day.holds(); useDay.setState({ held: false, knows: k }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: begin }];
   return (
     <Space className="dy">
       <i className="dy-day" /><i className="dy-dawn" ref={dawn} /><i className="dy-dusk" ref={dusk} /><i className="dy-night" ref={night}>{STARS.map(([x, y, w], i) => <u key={i} style={{ left: `${x}%`, top: `${y}%`, width: w, height: w }} />)}</i>
@@ -56,7 +56,7 @@ export function Day({ room }: { room: Room }) {
         {say && <p key={say} style={{ fontSize: s.words.say }}>{small(say)}</p>}{did && <h2 key={did} style={{ fontSize: did.length > 25 ? s.words.did * 0.86 : s.words.did }}>{small(did)}</h2>}
       </div>
       <div className="dy-clock fr-first" style={{ top: s.clock.y, fontSize: s.clock.font }} aria-live="off"><b ref={big} /><small ref={half} /></div>
-      <div className="dy-hint" ref={hint} data-off={his || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
+      <div className="dy-hint" ref={hint} data-off={knows || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
       <div className="dy-foot" style={{ top: s.foot.y, height: s.foot.h, fontSize: s.foot.font }}>
         <button type="button" data-tour="frame.industry" aria-expanded={pop} className="dy-btn" {...byPress(() => setPop(!pop))}><span>{trade}</span><ChevronUp aria-hidden /></button>
         <button type="button" data-tour="frame.talk" aria-label="Talk to me" aria-pressed={talks} className="dy-btn dy-ask" {...byPress(begin)}><Mic aria-hidden /></button>

@@ -18,7 +18,7 @@ const SIGN: Record<Sign, LucideIcon> = { phone: PhoneMissed, chat: MessageCircle
 const tap = (go: () => void) => ({ onPointerDown: (e: PointerEvent) => { if (!e.isTrusted || e.button) return; let did = false; const now = () => { if (did) return; did = true; go(); }; requestAnimationFrame(() => setTimeout(now)); setTimeout(now, 90); }, onClick: (e: MouseEvent) => { if (!e.isTrusted || !e.detail) go(); } });
 /** Where things stand, from the top of the space, in units: 1080 are the whole width, on the big screen 40 are an inch, on a phone a finger wants 130. */
 function where(H: number, last: number, phone: boolean) {
-  const g = phone ? { line: 250, tile: 440, ways: 142, demo: 138, gap: 28, top: 30, ball: 0.98 } : { line: 112, tile: 228, ways: 88, demo: 74, gap: 24, top: 24, ball: 0.62 }, free = Math.max(0, last - g.top - g.line - 2 * g.tile - g.gap - g.ways - g.demo), f = Math.min(phone ? 70 : 40, free / 3), tiles = g.top + g.line + f, ways = tiles + 2 * g.tile + g.gap + f;
+  /* on his phone's page the glass is shorter than the phone (345 x 718) */ const small_ = phone && last < 1540, tile = small_ ? Math.min(440, (last - 24 - 205 - 24 - 132 - 110 - 60) / 2) : 440, g = small_ ? { line: 205, tile, ways: 132, demo: 110, gap: 24, top: 24, ball: (0.98 * tile) / 440 } : phone ? { line: 250, tile: 440, ways: 142, demo: 138, gap: 28, top: 30, ball: 0.98 } : { line: 112, tile: 228, ways: 88, demo: 74, gap: 24, top: 24, ball: 0.62 }, free = Math.max(0, last - g.top - g.line - 2 * g.tile - g.gap - g.ways - g.demo), f = Math.min(phone ? 70 : 40, free / 3), tiles = g.top + g.line + f, ways = tiles + 2 * g.tile + g.gap + f;
   return { ...g, way: g.ways, tiles, y: tiles + g.tile + g.gap / 2, ways, foot: ways + g.ways + f, H };
 }
 export function Low() {
@@ -28,7 +28,7 @@ export function Low() {
   const hears = up && !busy && !line, px = (n: number) => `${Math.round(n)}px`;
   return (
     <Space className="l2">
-      <div className="l2-in" data-wide={wide || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-tiles': px(at.tiles), '--l2-tile': px(at.tile), '--l2-gap': px(at.gap), '--l2-hub': px(at.ball * 266 + (phone ? 84 : 54)), '--l2-ways': px(at.ways), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
+      <div className="l2-in" data-wide={wide || undefined} data-short={(phone && at.tile < 438) || undefined} data-least={(phone && at.tile < 372) || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-tiles': px(at.tiles), '--l2-tile': px(at.tile), '--l2-gap': px(at.gap), '--l2-hub': px(at.ball * 266 + (phone ? 84 : 54)), '--l2-ways': px(at.ways), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
         <p className="l2-line" key={line || (hears ? 'hears' : 'start')} data-start={!line || undefined} data-hears={hears || undefined}>{line ? small(line) : hears ? <>i&rsquo;m listening.</> : <>switch it on. <br /><b>sit back.</b></>}</p>
         <div className="l2-board" key={`${kit ?? ''} ${side}`}>
           <i className="l2-hub" data-lit={Object.keys(on).length > 0 || undefined} />
