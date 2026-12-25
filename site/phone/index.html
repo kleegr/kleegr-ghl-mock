@@ -29,6 +29,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 #ear i{display:block;width:44px;height:8px;border-radius:4px;background:var(--up);overflow:hidden}#ear i::after{content:"";display:block;height:100%;width:100%;border-radius:4px;background:#8fe3b0;transform-origin:0 0;transform:scaleX(var(--v,0))}
 #card{position:absolute;z-index:5;left:10px;right:10px;top:10px;max-width:460px;margin:auto;padding:18px;border-radius:18px;background:#1c1a24;border:1px solid var(--line);box-shadow:0 16px 50px rgb(0 0 0/.5)}
 #card h1{margin:0;font-size:22px;line-height:28px}#card ol{margin:12px 0 16px;padding-left:24px;font-size:17px;line-height:25px}#card li{margin:6px 0}#card p{margin:10px 0 16px;font-size:17px;line-height:25px}
+#without{background:none;width:100%;margin-top:6px;color:var(--soft)}#note{padding:0 12px}#write{position:absolute;z-index:6;left:10px;right:10px;bottom:10px;max-width:460px;margin:auto;padding:16px;border-radius:18px;background:#1c1a24;border:1px solid var(--line);box-shadow:0 16px 50px rgb(0 0 0/.5)}#write label{display:block;font-size:18px;font-weight:600;margin-bottom:8px}#write textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--up);border:1px solid var(--line);border-radius:12px;padding:10px;resize:none}#write div{display:flex;gap:8px;margin-top:8px}#write .main{flex:2}#no{flex:1}
 #tell{position:absolute;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:12px 16px;border-radius:14px;background:#1c1a24;box-shadow:0 6px 24px rgb(0 0 0/.35);white-space:nowrap}
 </style>
 </head>
@@ -36,13 +37,15 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 <div id="app">
   <div id="stage">
     <div id="pic"></div>
-    <section id="card" role="alert" hidden><h1></h1><ol></ol><p></p><button type="button" class="main"></button></section>
+    <section id="card" role="alert" hidden><h1></h1><ol></ol><p></p><button type="button" class="main"></button><button type="button" id="without">Go on by touch</button></section>
     <p id="tell" role="status" hidden></p>
+    <form id="write" hidden><label for="words">A note for the team</label><textarea id="words" rows="4" maxlength="500" enterkeyhint="send" placeholder="Too small, too slow, missing, wrong..."></textarea><div><button type="button" id="no">Cancel</button><button type="submit" class="main">Keep it</button></div></form>
   </div>
-  <p id="kept">What's said here is kept as text, to make it better. <b id="made"></b></p>
+  <p id="kept">What you say and press here is kept as text, so we can make it better. No sound is kept. <b id="made"></b></p>
   <div id="bar">
     <div class="two" role="group" aria-label="Which design"><button id="toN" type="button">New</button><button id="toB" type="button">B</button><button id="toC" type="button">C</button></div>
     <div class="two near" role="group" aria-label="Closer or back"><button id="less" type="button" aria-label="Back">−</button><button id="plus" type="button" aria-label="Closer">+</button></div>
+    <button id="note" type="button">Note</button>
     <span id="ear" aria-hidden="true"><b>Mic off</b><i></i></span>
   </div>
 </div>
@@ -68,7 +71,7 @@ const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, locat
 for (const x of ['N', 'B', 'C']) $('to' + x).onclick = () => { if (design !== x) show(x); };
 
 /* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a talk. And one sees it: the hour below, and a line on top the first time ── */
-const MADE = 'Dec 25, 12:39 AM';      // make.sh writes the hour in here and into made.json
+const MADE = 'Dec 25, 1:26 AM';      // make.sh writes the hour in here and into made.json
 const tellIt = (t, ms) => { $('tell').textContent = t; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, ms); };
 async function newer() {
   if (on || document.visibilityState !== 'visible') return; const r = await fetch('made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null);
@@ -88,18 +91,24 @@ $('less').onclick = () => near(z / 1.5 < 1.3 ? 1 : z / 1.5);
 
 /* ── one card for what stands in the way, in big words ── */
 let doing = null;
-function card(head, steps, text, button, go) { const c = $('card'); c.hidden = !head; doing = go; if (!head) return; c.children[0].textContent = head; c.children[1].hidden = !steps?.length; c.children[1].replaceChildren(...(steps || []).map((s) => { const li = document.createElement('li'); li.textContent = s; return li; })); c.children[2].hidden = !text; c.children[2].textContent = text || ''; c.children[3].textContent = button; }
-$('card').lastElementChild.onclick = () => void doing?.();
+function card(head, steps, text, button, go) { const c = $('card'); c.hidden = !head; doing = go; if (!head) return; c.children[0].textContent = head; c.children[1].hidden = !steps?.length; c.children[1].replaceChildren(...(steps || []).map((s) => { const li = document.createElement('li'); li.textContent = s; return li; })); c.children[2].hidden = !text; c.children[2].textContent = text || ''; c.children[3].textContent = button; $('without').hidden = !/ask\b|Turn on/.test(String(go?.name || '')); }
+$('card').children[3].onclick = () => void doing?.(); $('without').onclick = () => card();
+
+/* ── a note for us, written (or spoken into the phone's own keyboard). Said out loud works too: "note, this is too small" (inside.js) ── */
+$('note').onclick = () => { $('write').hidden = !$('write').hidden; if (!$('write').hidden) $('words').focus(); }; $('no').onclick = () => { $('write').hidden = true; };
+$('write').onsubmit = (e) => { e.preventDefault(); const t = $('words').value.trim(); if (t) send({ k: 'note', text: t }); $('words').value = ''; $('words').blur(); $('write').hidden = true; };
 
 /* ── the microphone ── */
-function mic(v) { $('ear').firstElementChild.textContent = v ? (v.talks ? 'I hear you' : 'Listening') : 'Mic off'; $('ear').lastElementChild.style.setProperty('--v', v ? Math.min(1, Math.max(0, (v.level + 62) / 42)).toFixed(2) : 0); }
+let none = false;
+function mic(v) { if (v) none = false; $('ear').lastElementChild.hidden = none; $('ear').firstElementChild.textContent = v ? (v.talks ? 'I hear you' : 'Listening') : none ? 'No mic, just touch' : 'Mic off'; $('ear').lastElementChild.style.setProperty('--v', v ? Math.min(1, Math.max(0, (v.level + 62) / 42)).toFixed(2) : 0); }
 /** Asked once more, with his own finger on the button. */
 async function ask() {
   try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); card('It can hear you now.', [], 'Press the ball and talk.', 'Good', () => card()); return true; } catch (e) { await closed(e.name, e.message, true); return false; }
 }
 async function closed(name, message, again) {
   const state = await navigator.permissions?.query({ name: 'microphone' }).then((p) => p.state, () => '') || '';
-  if (name === 'NotFoundError') card('There is no microphone here.', [], 'Chrome finds none on this device.', 'Try again', ask);
+  // no microphone at all: nothing in the way, everything goes on by finger. One small line, down in the bar
+  if (name === 'NotFoundError') { none = true; mic(null); return; }
   else if (name === 'NotReadableError' || name === 'AbortError') card('The microphone is busy.', ['Close the other app that uses it, a call or a voice note.', 'Press the button here.'], '', 'Try again', ask);
   else if (/system/i.test(message)) card('Your phone keeps the microphone from Chrome.', ['Open the phone\'s Settings, then Apps, then Chrome.', 'Press Permissions, then Microphone, then Allow.', 'Come back here and press the button.'], '', 'Try again', ask);
   else if (state === 'denied') card('Chrome keeps your microphone closed.', ['Press the small sign on the left of the address, on top.', 'Press Permissions, then turn Microphone on.', 'Come back here and press the button.'], '', 'Try again', ask);
@@ -116,6 +125,7 @@ addEventListener('message', (e) => {
   if (m.k === 'mic') { if (m.ok) card(); else void closed(m.name, m.message); }
   if (m.k === 'ear') mic(m.on ? m : null);
   if (m.k === 'talks') awake(m.on);
+  if (m.k === 'noted') tellIt('Noted.', 2500);
   if (m.k === 'nothing') tellIt('Only for trying. Nothing was sent.', 7000);
 });
 
