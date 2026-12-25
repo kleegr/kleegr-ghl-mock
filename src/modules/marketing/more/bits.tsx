@@ -1,7 +1,7 @@
 /** Small things the deeper pages of marketing, sites and courses share: a second row of parts, a line of a setting, folders over a list, what falls into which days. */
 import { startOfDay } from '@/data/hours';
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, Folder as FolderIcon, FolderPlus, Plus } from 'lucide-react';
+import { ChevronRight, Clock, Folder as FolderIcon, FolderPlus, Home, List, Plus } from 'lucide-react';
 import type { ID } from '@/types';
 import type { FolderOf } from '@/data/office';
 import { useStore } from '@/store/useStore';
@@ -13,6 +13,17 @@ import { Dots, Drawer, Field, INPUT, say, Switch, type Folder, type MenuItem } f
 /** Parts inside a page: small buttons in a row, or one under the other at the left. */
 export function Parts<T extends string>({ list, at, set, side, label }: { list: readonly (readonly [T, string])[]; at: T; set: (v: T) => void; side?: boolean; label: string }) {
   return <div role="group" aria-label={label} className={side ? 'w-[210px] shrink-0 space-y-0.5 max-[900px]:flex max-[900px]:w-full max-[900px]:flex-wrap max-[900px]:gap-1 max-[900px]:space-y-0' : 'mb-4 flex flex-wrap gap-1'}>{list.map(([k, v]) => <button key={k} type="button" aria-pressed={at === k} onClick={() => set(k)} className={cx('h-9 rounded-md px-3 text-left text-sm font-medium', side && 'w-full max-[900px]:w-auto', at === k ? 'bg-brand-soft text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{v}</button>)}</div>;
+}
+/** The same as words with a blue line under the one that's open, the way the real lists have it. */
+export function Under<T extends string>({ list, at, set, label }: { list: readonly (readonly [T, string])[]; at: T; set: (v: T) => void; label: string }) {
+  return <div role="group" aria-label={label} className="mb-4 flex flex-wrap gap-5 border-b border-line">{list.map(([k, v]) => <button key={k} type="button" aria-pressed={at === k} onClick={() => set(k)} className={cx('-mb-px h-9 border-b-2 text-sm font-medium', at === k ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{v}</button>)}</div>;
+}
+/** The white strip over a list, the search at its right. */
+export function Strip({ children, left }: { children: ReactNode; left?: ReactNode }) { return <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-2">{left}<span className="flex-1" />{children}</div>; }
+/** The row over the lists of Sites: home at the left, newest first or by name, and the search. */
+export function HomeRow({ home, here, recent, setRecent, children }: { home: () => void; here?: string; recent: boolean; setRecent: (v: boolean) => void; children: ReactNode }) {
+  const b = (on: boolean) => cx('grid h-8 w-8 place-items-center', on ? 'rounded bg-brand-soft text-brand-link' : 'text-ink-gray');
+  return <div className="mb-3 flex flex-wrap items-center gap-2"><button type="button" aria-label="Home" title="Home" onClick={home} className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><Home size={18} /></button>{here && <><ChevronRight size={14} className="text-ink-gray" /><span className="text-sm font-medium text-ink">{here}</span></>}<span className="flex-1" /><span className="flex rounded-md border border-line-strong bg-surface p-px"><button type="button" aria-label="Newest first" title="Newest first" aria-pressed={recent} onClick={() => setRecent(true)} className={b(recent)}><Clock size={16} /></button><button type="button" aria-label="By name" title="By name" aria-pressed={!recent} onClick={() => setRecent(false)} className={b(!recent)}><List size={16} /></button></span>{children}</div>;
 }
 /** One setting: what it is, a small line, and the thing to press at the right. */
 export function Line({ title, line, children }: { title: string; line?: ReactNode; children: ReactNode }) {
@@ -50,9 +61,10 @@ export function useFolders(of: FolderOf, many: string) {
   </>;
   /** As the real lists have it: "Create folder" at the top right, the folders as the first lines, and the way back over the list when one is open. */
   const create = <Button variant="secondary" data-tour={`folders.${of}`} onClick={() => setName({ name: '' })}><FolderPlus size={15} />Create folder</Button>;
+  const icon = <button type="button" aria-label="Create folder" title="Create folder" data-tour={`folders.${of}`} onClick={() => setName({ name: '' })} className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken"><FolderPlus size={17} /></button>;
   const top: Folder[] = here ? [] : l.map((f) => ({ id: f.id, name: f.name, open: () => setAt(f.id), menu: [{ label: 'Rename', run: () => setName({ id: f.id, name: f.name }) }, { label: 'Delete', bad: true, run: () => { dropFrom('folders', f.id); say('The folder is gone', `The ${many} in it stay.`); } }] }));
   const crumb = here && <p className="mb-3 flex items-center gap-1.5 text-sm text-ink-gray"><button type="button" onClick={() => setAt('')} className="font-medium text-brand-link">Home</button><ChevronRight size={14} /><span className="font-medium text-ink">{here.name}</span></p>;
-  return { bar, layer, create, top, crumb, /** Not in a folder yet, or in the one that's open. */ here: (id: ID) => (here ? here.ids.includes(id) : !l.some((f) => f.ids.includes(id))), open: here, /** The folder it stands in. */ of: (id: ID) => l.find((f) => f.ids.includes(id))?.name ?? '', has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
+  return { bar, layer, create, icon, home: () => setAt(''), top, crumb, /** Not in a folder yet, or in the one that's open. */ here: (id: ID) => (here ? here.ids.includes(id) : !l.some((f) => f.ids.includes(id))), open: here, /** The folder it stands in. */ of: (id: ID) => l.find((f) => f.ids.includes(id))?.name ?? '', has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
 }
 
 /** "Last 7 days" and so on, for every page that counts. */

@@ -26,7 +26,7 @@ const plan = (t: When): KitPlan => {
       { who: 'Moshe', ago: 20, channel: 'whatsapp', words: ['Here is the label you asked for', 'Thanks! That\'s from 2009, it did its job. Yossi can look at it tomorrow, or do you want a price right away?', 'Price'] },
       { who: 'Gitty', ago: 26, channel: 'sms', words: ['We have 60 children here and one bathroom is out', 'On our way. Luis comes before 12.', 'You saved us'] },
       { who: 'George', ago: 30, channel: 'email', subject: 'Your order', words: [`The gas valve for the Goldberger boiler is on its way. ${t.say(w(3)).split(',')[0]} at your door.`, 'Thanks. Is it covered? The warranty ends next week.', 'If you send me the claim before it ends, yes'] },
-      { who: 'Sarah', ago: 50, channel: 'sms', words: ['Can you come Friday?', 'Friday until 12, yes. 9 or 10:30?', '9 please'] },
+      { who: 'Sarah', ago: 50, channel: 'sms', words: ['When can you come for the boiler?', 'This week still. 9 or 10:30 in the morning?', '9 please'] },
       { who: 'Burich', ago: 74, channel: 'whatsapp', words: ['The oven room is 95 degrees', 'Pedro looks at the fan tomorrow at 6, before you open.', 'Good man'] },
       { who: 'Rachel', ago: 98, channel: 'email', subject: 'We sold the house', words: ['We moved out last week. The new people are very nice, their name is Tauber.', 'Mazel tov! We put the furnace on their name, so they don\'t have to start from the beginning.'] },
     ],
