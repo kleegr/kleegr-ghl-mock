@@ -18,7 +18,7 @@ import { BookWindow } from './components/BookWindow';
 import { Details } from './components/Details';
 import { Grid, type Column } from './components/Grid';
 import { Home } from '@/canvas/home';
-import { ManageView, EVERYTHING, type Shown } from './components/ManageView';
+import { ManageView, EVERYTHING, VISITS, type Shown } from './components/ManageView';
 import { nowIndustry } from '@/store/industry';
 import { Month } from './components/Month';
 import { MeetingCalendars } from './MeetingCalendars';
@@ -38,7 +38,8 @@ export function Calendars() {
   const [anchor, setAnchor] = useState(() => midnight(Date.now()));
   const [kind, setKind] = useState<'Meetings' | 'Services'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);
-  const [panel, setPanel] = useState(false);
+  // it stands open beside the calendar, where there's room for both
+  const [panel, setPanel] = useState(() => !cut && !useShell.getState().narrow);
   const [menu, setMenu] = useState<'view' | 'kind' | 'more' | 'date' | null>(null);
   const [open, setOpen] = useState<ID | null>(null), [tips, setTips] = useState(false);
   const [book, setBook] = useState<{ day?: Date; minute?: number; userId?: ID; calendarId?: ID; edit?: ID } | null>(null);
@@ -52,19 +53,19 @@ export function Calendars() {
   });
 
   const lit = useLit(), litAt = lit.hours[0] ?? +new Date(s.appointments.find((a) => a.id === lit.visit)?.startTime ?? 0);
-  useEffect(() => { if (!litAt) return; setPart('calendar'); setOpen(null); setBook(null); setKind('Meetings'); setShown(EVERYTHING); setPanel(false); if (view === 'month') setView('week'); setAnchor(midnight(litAt)); }, [litAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!litAt) return; setPart('calendar'); setOpen(null); setBook(null); setKind('Meetings'); setShown(EVERYTHING); if (cut || useShell.getState().narrow) setPanel(false); if (view === 'month') setView('week'); setAnchor(midnight(litAt)); }, [litAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visits = /visit|service|repair|install|job/i;
   const days = useMemo(() => daysOf(view, anchor), [view, anchor]);
   const list = useMemo(() => {
     const from = +days[0], to = +plus(days[days.length - 1], 1);
-    const service = new Set(s.calendars.filter((c) => kindOf(c) === 'service' || visits.test(c.name)).map((c) => c.id)), mine = (a: { userId?: ID; withIds?: ID[] }) => !shown.users.length || shown.users.some((u) => isThere(a, u));
-    const list = s.appointments.filter((a) => +new Date(a.startTime) >= from && +new Date(a.startTime) < to && (shown.type === 'all' || (shown.type === 'blocked') === !!a.blocked) && mine(a) && (!shown.calendars.length || shown.calendars.includes(a.calendarId)) && (kind === 'Meetings' || service.has(a.calendarId)));
+    const service = new Set(s.calendars.filter((c) => kindOf(c) === 'service' || visits.test(c.name)).map((c) => c.id)), mine = (a: { userId?: ID; withIds?: ID[] }) => !shown.users || shown.users.some((u) => isThere(a, u));
+    const list = s.appointments.filter((a) => +new Date(a.startTime) >= from && +new Date(a.startTime) < to && (shown.type === 'all' || (shown.type === 'blocked') === !!a.blocked) && mine(a) && (!shown.calendars || shown.calendars.includes(a.calendarId)) && (kind === 'Meetings' || service.has(a.calendarId)));
     // who goes out stands on the field schedule; under Services it stands here too, and what customers booked themselves always does
-    const road = shown.type === 'blocked' || shown.calendars.length ? [] : visitBlocks(s, '#4e5ba6', from, to, kind === 'Meetings').filter(mine);
+    const road = shown.type === 'blocked' || (shown.calendars && !shown.calendars.includes(VISITS)) ? [] : visitBlocks(s, '#4e5ba6', from, to, kind === 'Meetings').filter(mine);
     return [...blocksOf(list, s.calendars), ...road];
   }, [s.appointments, s.calendars, s.visits, s.jobs, days, shown, kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const people = s.users.filter((u) => (shown.users.length ? shown.users.includes(u.id) : list.some((a) => isThere(a, u.id)) || u.isCurrentUser));
+  const people = s.users.filter((u) => (shown.users ? shown.users.includes(u.id) : list.some((a) => isThere(a, u.id)) || u.isCurrentUser));
   const busy = (id: ID) => list.filter((a) => isThere(a, id)).length + (list.some((a) => a.id === lit.visit && isThere(a, id)) ? 100 : 0), few = cut && people.length > 2 ? [...people].sort((a, b) => busy(b.id) - busy(a.id)).slice(0, 2) : people;
   const columns: Column[] = view === 'day' ? few.map((user) => ({ id: user.id, day: days[0], user, head: user.name })) : days.slice(0, 7).map((d) => ({ id: d.toDateString(), day: d, head: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}` }));
   const step = (n: number) => setAnchor(view === 'day' ? plus(anchor, n) : view === 'week' ? plus(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1));
