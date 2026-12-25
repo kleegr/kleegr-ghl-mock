@@ -63,6 +63,9 @@ export function kind(s: S): Kind<Opportunity> {
     hint: 'Say a name, a step, who has it, or an amount.',
     rule: (w) => {
       const bare = w.replace(/^(the|my) /, ''); if (bare.length > 3 && s.opportunities.some((o) => o.name.toLowerCase() === bare)) return undefined;
+      // "all the open boxes": what they're called says nothing, only how they stand does
+      const names = `${called(s, 1)} and ${called(s, 2)}`.toLowerCase().split(/ and |, /).map((y) => y.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean).sort((p, q) => q.length - p.length), how = w.toLowerCase().replace(new RegExp(`\\b(${names.join('|')}|cards?|deals?|jobs?|leads?|orders?|ones?|opportunit(?:y|ies))\\b`, 'g'), ' ').replace(/\b(all|every|each|the|my|our|of|them|still|that|are|is|which|who)\b/g, ' ').trim();
+      if (/^(open|won|lost|abandoned)$/.test(how) && !stepsOf(boardOf(s)).some((y) => y.name.toLowerCase() === how)) return all.filter((o) => o.status === how);
       const whole = plain(ABOUT(s), w, shownOn(s), s.opportunities, s, true); if (whole?.length) return whole;
       const at = numbered(w, stepsOf(boardOf(s))); if (at) return all.filter((o) => o.stageId === at.id);
       // a step by its whole name goes first: "We looked at it" is no "it"

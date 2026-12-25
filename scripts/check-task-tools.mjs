@@ -10,7 +10,7 @@ async function say(cmd, args, right, want = true) {
   ok(`${trade}: ${cmd} ${JSON.stringify(args)}`, good, r.did || r.say || 'nothing said'); if (process.env.SHOW) console.log(`${r.ok ? '' : '✗ '}${cmd} ${JSON.stringify(args)}\n     ${r.did || r.say}`);
   if (r.ok && want && key() !== was) { const b = await p.back(); ok(`${trade}: taken back: ${cmd} ${JSON.stringify(args)}`, b.ok && key() === was, b.did || b.say); if (key() !== was) p.useStore.setState({ tasks: mark.tasks, projects: mark.projects }); }
 }
-const F = (u) => u.name.split(' ')[0], late = (t) => t.status === 'open' && +new Date(t.dueDate) < Date.now(), wd = (iso) => new Date(iso).getDay();
+const F = (u) => u.name.split(' ')[0], late = (t) => t.status === 'open' && +new Date(t.dueDate) < new Date().setHours(0, 0, 0, 0), wd = (iso) => new Date(iso).getDay();
 for (const t of only ? [only] : ['construction', 'home-services', 'staffing', 'salon-spa', 'law-firm', 'retail']) {
   trade = t; await p.do(() => S().fitBusiness(planOf(INDUSTRIES.find((x) => x.key === t)), { anew: true })); await p.go('/'); await p.go('/productivity');
   const n = open().length, one = open()[0], words = one.title, owner = S().users.map((u) => [u, open().filter((x) => x.assigneeId === u.id).length]).sort((a, b) => b[1] - a[1])[0][0], other = S().users.find((u) => u.id !== owner.id && !u.isCurrentUser && F(u) !== F(owner)), me = S().users.find((u) => u.isCurrentUser), his = (id, s = S()) => s.tasks.filter((x) => x.status === 'open' && x.assigneeId === id);
