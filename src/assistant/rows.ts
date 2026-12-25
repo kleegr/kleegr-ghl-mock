@@ -4,6 +4,7 @@
  */
 import type { FocusKind } from '@/types';
 import type { StoreState } from '@/store/useStore';
+import { area } from './areas';
 import { focus } from './hands/screen';
 import { Problem, type Args, type Command, type Ctx } from './types';
 import { counted, dayFor, each, names, some, which, type Kind } from './which';
@@ -20,10 +21,12 @@ export interface Rows<T extends { id: string }> {
   /** One of them in one line, for the ear. */ line: (x: T, s: StoreState) => string;
   /** What can be changed: how the AI fills it in, and what comes of it. */ set: Record<string, [says: string, to: (v: string, x: T, c: Ctx, a: Args) => Partial<T>]>;
   put: (c: Ctx, id: string, p: Partial<T>) => void; drop: (c: Ctx, id: string) => void;
+  /** Its own piece shows one of them well. */ alone?: boolean;
   /** Without it there's no copy. */ copy?: (c: Ctx, x: T, name: string) => T;
   open?: FocusKind; /** Another word instead of "change", where that one is taken. */ change?: string; /** Behind "gone". */ gone?: string;
 }
 export function rows<T extends { id: string }>(r: Rows<T>): Command[] {
+  area<T>(r.area, { kind: r.kind, fact: (x, s) => r.line(x, s).replace(/^"[^"]*"[,:]? ?/, ''), screen: typeof r.screen === 'function' ? r.screen({}) : r.screen ?? '/', alone: r.alone });
   const K = (c: Ctx) => r.kind(c.store()), probe = { one: '', many: '' }, now = (c: Ctx, x: T) => K(c).pool.find((y) => y.id === x.id) ?? x, ALL = `one, some or all, in his words${/^by /.test(r.like) ? '' : `, also ${r.like}`}`; Object.assign(probe, WORDS[r.area] ?? { one: r.area, many: `${r.area}s` });
   const show = async (c: Ctx, x: T) => { if (r.open) await focus(c, r.open, x.id, { id: x.id, text: K(c).name(now(c, x)) }); else await c.hand.ring({ id: x.id, text: K(c).name(now(c, x)) }); };
   return [

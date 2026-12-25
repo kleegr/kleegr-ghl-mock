@@ -1,6 +1,7 @@
 /** What the AI can do in Tasks / Projects one, some or all of them. */
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
+import { area } from '@/assistant/areas';
 import { focus } from '@/assistant/hands/screen';
 import type { Project, Task } from '@/types';
 import { isFresh } from '@/data/which';
@@ -29,6 +30,8 @@ const SAME = 'which ones';
 const told = (c: Ctx, l: Task[], one: string, many: string) => { const left = c.store().tasks.filter((t) => t.status === 'open').length; return l.length === 1 ? one : `${counted(l.length, T)} ${many}: ${some(l)}. ${left ? `${left} still open` : 'Nothing is open any more'}`; };
 const WHICH = 'which ones: its words, several with ; between, "all", "Rivky\'s", "late", "today", "urgent", "all but the invoice"';
 
+area<Task>('task', { kind: (s) => kind(s, true), alone: true, not: /^(step|say|repeat)$/, screen: '/productivity', done: (t) => t.status !== 'open', fact: (t, s) => `${s.users.find((u) => u.id === t.assigneeId)?.name.split(' ')[0] ?? 'Nobody'}, ${when(t.dueDate)}${t.priority === 'urgent' ? ', urgent' : ''}` });
+area<Project>('project', { kind: projectsOf, alone: true, screen: '/productivity?tab=projects', done: (p) => p.status === 'completed', fact: (p, s) => { const l = s.tasks.filter((t) => t.projectId === p.id); return `${l.filter((t) => t.status === 'completed').length} of ${l.length} done${p.dueAt ? `, ready by ${when(p.dueAt)}` : ''}`; } });
 export const commands: Command[] = [
   { name: 'task.add', does: 'a task for him or one of his people, or several at once', needs: { what: 'his words, several with ; between', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words', 'priority?': 'urgent, high, normal, low', 'often?': 'daily, weekly, monthly', 'project?': 'its name' }, screen: '/productivity',
     async run(a, c) {

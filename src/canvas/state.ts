@@ -87,7 +87,7 @@ export const canvas = {
   /** Before a command does its work: its piece comes first. Then `done`. */
   async before(command: string, args: Args): Promise<() => void> {
     const p = get().on && !get().whole ? pieceFor(command, args) : undefined; if (!p) return () => undefined; quiet++; const over = () => { setTimeout(() => quiet--, 300); };
-    try { await bring(p, args); } catch (e) { over(); throw e; } return over;
+    try { await bring(p, p.name === 'these' ? { ...args, area: command.split('.')[0] } : args); } catch (e) { over(); throw e; } return over;
   },
   /** The page's address changed: he pressed something that leads there, or a command went there that has no piece of its own. */
   went(path: string) {

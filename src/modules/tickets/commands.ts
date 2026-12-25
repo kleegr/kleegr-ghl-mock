@@ -1,6 +1,7 @@
 /** What the AI can do with tickets: one, some or all of them. */
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
+import { area } from '@/assistant/areas';
 import { focus } from '@/assistant/hands/screen';
 import { worker } from '@/assistant/hands/office';
 import { readDay } from '@/assistant/time';
@@ -23,6 +24,7 @@ const level = (w: string) => { const l = useDesk.getState().priorities.filter((p
 async function put(c: Ctx, l: Ticket[], s: Status) { if (l.length === 1) await c.hand.ring({ id: l[0].id }); await each(l, (t) => toStatus(now(c, t), s)); return l.length === 1 ? line(c, l[0]) : `${counted(l.length, T)}, now ${s.label}: ${few(c, l)}. ${left(c)}`; }
 
 const SAME = 'which ones';
+area<Ticket>('ticket', { kind: (s) => kind(s, true), alone: true, not: /^(status|open)$/, screen: '/tickets', done: isDone, fact: (t, s) => `${whoOf(s, t)}, ${statusOf(t, useDesk.getState().statuses).label.toLowerCase()}${t.assigneeId ? `, ${s.users.find((u) => u.id === t.assigneeId)?.name.split(' ')[0]}` : ''}` });
 export const commands: Command[] = [
   { name: 'ticket.add', does: 'opens a ticket when somebody complains, asks for something that takes time, or something has to be fixed; several at once too', needs: { about: 'what it is, in his words, several with ; between', 'who?': 'the customer', 'urgent?': 'yes when it can\'t wait', 'give?': 'who takes care of it', 'category?': '', 'when?': 'until when' }, screen: '/tickets',
     async run(a, c) {
