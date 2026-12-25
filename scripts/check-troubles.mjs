@@ -6,7 +6,8 @@
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
-const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live' });
+const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live', aCard: '@/modules/special/commands' });
+let his = {}; const fill = (x) => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? his[x.slice(1, -1)] ?? x : x.replace(/\{(\$?\w+)\}/g, (a, k) => (k === '$price' ? `$${Number(his.price).toLocaleString('en-US')}` : his[k] ?? a))) : Array.isArray(x) ? x.map(fill) : x && typeof x === 'object' && !(x instanceof RegExp) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fill(v)])) : x);
 const P = globalThis.kleegrPeople, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), show = !!process.env.SHOW;
 let right = 0, wrong = 0;
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 400)); } };
@@ -28,6 +29,7 @@ function there(x) {
   if ('bill' in x) return S().invoices.some((v) => v.contactId === who(x.bill)?.id);
   if ('owing' in x) return S().invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').length > 2;
   if ('own' in x) return !!row(x.own);
+  if ('thing' in x) { try { return !!m.aCard({ what: x.thing }).x; } catch { return false; } }
   if ('rule' in x) return S().workflows.some((w) => w.name === x.rule);
   return 'day' in x;
 }
@@ -41,14 +43,15 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     if (show) console.log(`\n== ${trade}, ${x.key}: "${x.pick}"`);
     ok(`${x.key}: three pieces and the end`, x.pieces.length === 3 && !!x.end);
     ok(`${x.key}: the words on the button find it`, m.troubleIn(x.pick, trade)?.key === x.key, m.troubleIn(x.pick, trade)?.key);
-    const all = [...x.pieces, ...(x === t.three[0] ? [t.phone] : []), x.end]; if (x.itself) ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
+    his = { month: 'December', ...x.his }; const all = [...x.pieces, ...(x === t.three[0] ? [t.phone] : []), x.end].map(fill); if (typeof x.itself === 'string') ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
     for (const [i, p] of all.entries()) {
       const at = `${trade}, ${x.key}, ${i + 1}`, old = new Set(S().messages.map((y) => y.id));
       const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.price ?? p.sight.bill ?? '')?.id;
       ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
       for (const y of [...(p.ready ?? []), ...(p.moves ?? [])]) {
         if ('rest' in y) continue; if ('show' in y) { ok(`${at}: and then`, there(y.show), JSON.stringify(y.show)); continue; }
-        if ('do' in y) { const r = await m.run(y.do, Object.fromEntries(Object.entries(y.with ?? {}).map(([k, v]) => [k, v === '{his price}' ? 1850 : v]))); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
+        if ('press' in y) { const r = await m.run('special.do', { what: y.on, press: y.press }); ok(`${at}: press ${y.press}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.press}: ${r.did ?? r.say}`); }
+        else if ('do' in y) { const r = await m.run(y.do, y.with ?? {}); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
         else if ('says' in y) m.answersWith.set(who(y.says).id, y.words);
         else {
           let is = false;
