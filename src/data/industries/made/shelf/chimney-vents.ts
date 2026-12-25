@@ -108,5 +108,5 @@ FIRM: Pizza shop | The oven chimney, every three months
 NEWS: Before the first fire | Hi {first}, before you light the first fire: when was the chimney cleaned? $245, with pictures from inside.
 NEWS: Once a year, the dryer | Hi {first}, it's a year since we cleaned your dryer vent. If the towels take longer again, write "yes".
 CAREFUL: Kleegr doesn't see into a chimney, and the AI never says that a fire is safe. It keeps the pictures, the day, and who's first when the roof is dry.
-HEARS: chimney, chimneys, chimney sweep, chimney sweeping, dryer vent, dryer vents, air ducts, air duct, duct cleaning | vents, fireplaces, fireplace
+HEARS: chimney, chimneys, chimney cleaning, chimney sweep, chimney sweeping, dryer vent, dryer vents, air ducts, air duct, duct cleaning | vents, fireplaces, fireplace
 `;

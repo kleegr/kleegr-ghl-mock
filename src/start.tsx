@@ -10,6 +10,7 @@ import { boot } from '@/booth';
 import { quickWords } from '@/utils/quick';
 import { canvas } from '@/canvas/state';
 import { Alone, useAlone } from '@/frame/alone';
+import { begins } from '@/frame/begin';
 import { framed } from '@/frame/parts';
 
 /** The first screen out of index.html goes when the real one stands under it, and what he pressed there meanwhile is done now. */
@@ -19,13 +20,13 @@ function first(): void {
   const swap = (say: string | null) => {
     mark('there');
     if (say !== null) Alone.here(); f.gone(); setTimeout(() => html.classList.remove('kl-came'), 1500);
-    if (say !== null) document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
+    if (say !== null) begins();
   };
   const see = () => {
-    const there = !!document.querySelector('.fr-first') && (document.querySelector('[data-shell] main')?.textContent ?? '').length > 40 && useAlone.getState().mode === 'empty', ball = !!document.querySelector('#kl-ai .orb canvas'), ms = performance.now() - from;
+    const there = !!document.querySelector('.fr-first,[data-idea]') && (document.querySelector('[data-shell] main')?.textContent ?? '').length > 40 && useAlone.getState().mode === 'empty', ball = !!document.querySelector('#kl-ai .orb canvas') || !!document.querySelector('[data-idea]'), ms = performance.now() - from;
     if (there && f.say) swap(f.say); // a want doesn't wait for the ball
     else if (there && ball) setTimeout(() => swap(f.say), 90); // one more picture, so the ball has its light
-    else if (ms > (there ? 2500 : 6000)) swap(null); // no voice on this device: then without the ball
+    else if (ms > (there ? 2500 : 6000)) swap(f.say); // no voice on this device, or it comes later: then without the ball, and a press waits for it
     else setTimeout(see, 40);
   };
   mark('drawn'); setTimeout(() => { if (framed() && useAlone.getState().mode === 'off') Alone.begin(); see(); }, 0); // the canvas was on already, so frame/Frame.tsx doesn't begin it

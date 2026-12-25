@@ -13,7 +13,7 @@ export function front(words: string): string {
   return w.slice(0, cut).trim();
 }
 /** He's in the middle of it: that last word needs another one behind it. "I do", and a second later "software" (his talk of Dec 25, 1:41 PM: "do" became the business). */
-const OPEN = /(?:^|\s)(?:a|an|the|my|our|your|his|her|their|this|these|some|any|and|or|but|so|because|for|of|with|from|to|in|on|at|by|about|like|i|we|i'm|we're|i've|we've|it's|is|are|am|do|does|have|has|run|own|sell|make|fix|build|got|want|need|can|could|will|would|really|very|mostly|mainly|also|then|when|if|how|how (?:much|many|long|often|soon|fast)|what|called)$/i;
+const OPEN = /(?:^|\s)(?:a|an|the|my|our|your|his|her|their|this|these|some|any|and|or|but|so|because|for|of|with|from|to|in|on|at|by|about|like|i|we|i'm|we're|i've|we've|it's|is|are|am|do|does|doing|working|running|selling|making|have|has|run|own|sell|make|fix|build|got|want|need|can|could|will|would|really|very|mostly|mainly|also|then|when|if|how|how (?:much|many|long|often|soon|fast)|what|called)$/i;
 export const hangs = (words: string): boolean => OPEN.test(words.replace(/[’`]/g, "'").trim().replace(/,$/, ''));
 /** What he goes on with right behind it, up to where something new begins: "software" after "I do", "supply store" after "I'm a plumbing". '' = he begins something new. */
 export function goesOn(rest: string): string {
@@ -24,3 +24,10 @@ export function goesOn(rest: string): string {
 export const others = (w: string): boolean => /\b(?:brother|father|son|daughter|wife|husband|friend|cousin|uncle|partner|neighbou?r|he|she)(?:'s|s)?\b.{0,16}\b(?:is|has|does|was|owns|runs)\b|\b(?:used to|was an? |were |ex-|former|looking for an?|need an?|know an?|not an? |isn't|ain't|if i)\b/i.test(w);
 /** What else may happen before he's done, by whoever hears it without thinking (team of so many, where his leads come from): add your own `hears` here. It has to be something that can be taken back. */
 export const early: { hears: ((words: string) => boolean)[] } = { hears: [] };
+
+/** He doesn't follow, or he asks back: "what do you mean guys", "I don't understand", "it's so complicated" (his talk of Dec 25, 3:33 PM: that became "3 guys", and the tour ran on). Never an answer, never an order: everything stops and it's said simpler. */
+export const lost = (words: string): boolean => {
+  const w = words.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return /\bwhat (?:do|did|does) (?:you|that|this|it) mean\b|\bwhat (?:are|r) you (?:doing|talking|saying|showing|trying)\b|\bwhat'?s (?:going on|happening)\b|\bwhat is (?:going on|happening)\b|\bwhat am i (?:looking at|seeing)\b|\b(?:don't|do not|didn't|can't|cannot) (?:really )?(?:understand|follow|get (?:it|this|that|you))\b|\bno (?:clue|idea) what\b|\bnot sure what (?:you|this|that|i'm)\b|\b(?:so|too|very|really|it's|this is|that's) (?:\w+ )?(?:complicated|confusing)\b|\b(?:i'm|you're|you are|i am) (?:\w+ )?(?:lost|confused|confusing)\b|\byou lost me\b|\b(?:makes|make|making) no sense\b|\bdoesn't make (?:any )?sense\b/.test(w)
+    && !/\b(?:customers?|they|he|she|people|my wife|workers?) (?:don't|do not|can't|doesn't|didn't|always|never)\b/.test(w);      // his customers don't understand their bill: that's his trouble, not ours
+};
