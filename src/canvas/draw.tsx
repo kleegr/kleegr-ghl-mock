@@ -33,10 +33,10 @@ export function OneTalk({ id }: { id: ID }) {
   const messages = useMemo(() => { const ids = new Set(talks.filter((c) => c.contactId === id).map((c) => c.id)), l = all.filter((m) => ids.has(m.conversationId) && !m.event && !m.draft && m.channel !== 'email').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)), day = new Date().toDateString(), now = l.filter((m) => new Date(m.createdAt).toDateString() === day); return now.slice(-3); }, [talks, all, id]);
   return contact ? <div className="flex flex-col pb-2"><div className="flex h-12 shrink-0 items-center gap-2.5 px-4"><Avatar name={fullName(contact)} size="sm" /><b className="text-base font-medium text-ink">{fullName(contact)}</b></div>{messages.length || typing ? <Thread contact={{ ...contact, notes: [] }} messages={messages} typing={typing} /> : <div className="h-24" />}</div> : null;
 }
-/** A paper, and the place for his own finger. */
+/** A paper, and the place for his own finger. The button alone signs too: then the name is written by itself, and no press goes nowhere. */
 export function OnePaper({ id }: { id: ID }) {
   const paper = useStore((s) => s.papers.find((x) => x.id === id)), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === paper?.contactId)), [path, setPath] = useState(''); if (!paper || !contact) return null; const name = fullName(contact);
-  return <div className="px-4 pb-4 pt-4"><PaperSheet small account={account} paper={paper} customer={name} sign={<><SignPad onChange={setPath} /><button type="button" data-tour="payments.phoneSign" disabled={!path} onClick={() => useStore.getState().signPaper(paper.id, { signature: path, name })} className="mt-2.5 h-11 w-full rounded-xl bg-brand text-base font-semibold text-white disabled:opacity-35">Sign</button></>} /></div>;
+  return <div className="cv-paper px-4 pb-4 pt-4"><PaperSheet small account={account} paper={paper} customer={name} sign={<><SignPad big onChange={setPath} /><button type="button" data-tour="payments.phoneSign" onClick={() => useStore.getState().signPaper(paper.id, { signature: path, name })} className="mt-3 h-[54px] w-full rounded-2xl bg-brand text-xl font-semibold text-white">Sign</button></>} /></div>;
 }
 /** A long name stops at its comma, never in the middle of a word. */
 const short = (name: string) => (name.length > 20 ? name.split(',')[0] : name);

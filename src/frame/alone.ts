@@ -7,7 +7,7 @@
  * A finger that takes over the story only ends it: what lay under it is gone by then. On the empty screen the first touch counts right away.
  */
 import { create } from 'zustand';
-import { canvas, nav, useCanvas } from '@/canvas/state';
+import { canvas, goQuiet, useCanvas } from '@/canvas/state';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
 import { useCall } from '@/people/call';
@@ -35,7 +35,7 @@ let since = now(), turn = 0, swallow = false, mine = false;
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); nav.go('/'); }); canvas.on();
+  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.on();
   const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */

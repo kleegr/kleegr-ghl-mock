@@ -78,7 +78,7 @@ function Square({ c, at, open, bad, pick }: { c: Cell; at: string; open?: string
 function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: (id: string) => boolean; pick: (id: string) => void }) {
   const tight = grid.cols.length > 12, cols = { gridTemplateColumns: `${grid.narrow ? '64px' : 'minmax(112px,1.6fr)'} repeat(${grid.cols.length}, minmax(${tight ? 38 : 44}px,1fr))`, columnGap: tight ? 3 : undefined };
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface p-3 shadow-xs">
+    <div data-made-grid className="overflow-x-auto rounded-xl border border-line bg-surface p-3 shadow-xs">
       <div className="min-w-[560px] space-y-1.5">
         <div className="grid gap-1.5 pb-1" style={cols}><span />{grid.cols.map(([w, u], i) => <span key={i} className="min-w-0 px-1 text-center"><span className="block truncate text-xs font-semibold text-ink-strong">{w}</span>{u && <span className="block truncate text-11 text-ink-subtle">{u}</span>}</span>)}</div>
         {grid.rows.map((r, i) => <div key={r.id} className={r.group && r.group !== grid.rows[i - 1]?.group ? 'pt-1.5' : ''}>{r.group && r.group !== grid.rows[i - 1]?.group && <h2 className="pb-1.5 pl-1.5 text-13 font-semibold text-ink">{r.group}</h2>}<div className="grid items-stretch gap-1.5 border-t border-line pt-1.5" style={cols}><button type="button" data-id={r.id} onClick={() => pick(r.id)} className={cx('min-w-0 rounded-lg px-1.5 py-1 text-left hover:bg-surface-sunken', open === r.id && 'bg-brand-soft')}><span className="block truncate text-13 font-semibold text-ink">{r.title}</span>{r.under && <span className="block truncate text-11 text-ink-gray">{r.under}</span>}</button>{r.cells.map((c, i) => <Square key={i} c={c} at={`${r.id}/${i}`} open={open} bad={c.bad || (!!c.id && wrong(c.id))} pick={() => pick(c.id ?? r.id)} />)}</div></div>)}
@@ -91,6 +91,11 @@ export function OneThing({ id, only, press }: { id: string; only?: string[]; pre
   useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.papers); useStore((s) => s.estimates); const p = pageNow(), b = (() => { try { return p?.beside(id); } catch { return undefined; } })(); if (!b) return <p className="p-10 text-center text-base text-ink-muted">It isn&rsquo;t here any more.</p>;
   const has = (l: string[], w: string) => l.some((x) => w.toLowerCase().includes(x.toLowerCase()));
   return <div data-thing><Beside id={id} side={{ ...b, who: undefined, facts: only ? b.facts?.filter(([k]) => has(only, k)) : b.facts?.slice(0, 2), press: press ? pressesOf(id).filter((x) => has(press, x.label)).slice(0, 2) : b.press?.slice(0, 2), parts: b.parts.filter((x) => only && has(only, x.head)) }} close={() => undefined} there={() => false} /></div>;
+}
+/** Only these boxes of what stands below his list, one under the other: his buildings, one line each. */
+export function OneLines({ heads }: { heads: string[] }) {
+  useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.messages); const l = pageNow()?.below?.filter((p) => heads.some((h) => p.head.toLowerCase().startsWith(h.toLowerCase()))) ?? [];
+  return <div data-lines-only className="space-y-3 p-4">{l.map((p) => <section key={p.head} className="rounded-xl border border-line bg-surface pb-2"><Rows part={p} box /></section>)}</div>;
 }
 function Beside({ id, side, close, there }: { id?: string; side: Side; close: () => void; there: (id: string) => boolean }) {
   const go = useGo(), said = <Talk place={id} open there={there} lines={side.parts.flatMap((p) => p.rows.map((r) => r.who).filter(Boolean))} className="empty:hidden" />;

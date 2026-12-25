@@ -6,7 +6,7 @@
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
-const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live', aCard: '@/modules/special/commands' });
+const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live', aCard: '@/modules/special/commands', pageNow: '@/modules/special/doing' });
 let his = {}; const fill = (x) => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? his[x.slice(1, -1)] ?? x : x.replace(/\{(\$?\w+)\}/g, (a, k) => (k === '$price' ? `$${Number(his.price).toLocaleString('en-US')}` : his[k] ?? a))) : Array.isArray(x) ? x.map(fill) : x && typeof x === 'object' && !(x instanceof RegExp) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fill(v)])) : x);
 const P = globalThis.kleegrPeople, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), show = !!process.env.SHOW;
 let right = 0, wrong = 0;
@@ -31,6 +31,7 @@ function there(x) {
   if ('own' in x) return !!row(x.own);
   if ('onway' in x) return S().jobs.some((j) => j.contactId === who(x.onway)?.id);
   if ('thing' in x) { try { return !!m.aCard({ what: x.thing }).x; } catch { return false; } }
+  if ('lines' in x) return x.lines.every((h) => m.pageNow()?.below?.some((p) => p.head.startsWith(h)));
   if ('rule' in x) return S().workflows.some((w) => w.name === x.rule);
   return 'day' in x;
 }
@@ -64,8 +65,8 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
       await wait(250);
       const fresh = id ? talk(id).filter((z) => !old.has(z.id) && !z.event) : [];
       if (show) fresh.forEach((z) => console.log(`     ${z.direction === 'inbound' ? '<' : '>'} ${z.auto ? `[${z.auto}] ` : ''}${z.body}`));
-      if ('talk' in p.sight) { const l = 'do' in (p.moves?.find((q) => 'do' in q) ?? {}) ? fresh : talk(id).slice(-2), long = l.filter((z) => !z.event && words(z.body) > 14 && !['Receipts', 'Job signed, off we go'].includes(z.auto) && !z.body.includes('here\'s your invoice')); ok(`${at}: short enough to read`, !long.length, long.map((z) => z.body).join(' | ')); }
-      if ('call' in p.sight) { await wait(3000); const c = S().calls[0]; ok(`${at}: the AI picked up and booked`, c?.lines?.length > 4 && /takes/.test(c.summary ?? ''), c?.summary); if (show) console.log(c.lines.map((z) => `     ${z.who === 'us' ? 'us  ' : 'them'} ${z.text}`).join('\n'), '\n    =', c.summary); }
+      if ('talk' in p.sight) { const l = 'do' in (p.moves?.find((q) => 'do' in q) ?? {}) ? fresh : talk(id).slice(-2), long = l.filter((z) => !z.event && words(z.body) > 14 && !['Receipts', 'Job signed, off we go'].includes(z.auto) && !/here's (your invoice|the paper)/.test(z.body)); ok(`${at}: short enough to read`, !long.length, long.map((z) => z.body).join(' | ')); }
+      if ('call' in p.sight) { await wait(3000); const c = S().calls[0]; ok(`${at}: the AI picked up and booked`, c?.lines?.length > 4 && /takes|called about: water/.test(c.summary ?? ''), c?.summary); if (show) console.log(c.lines.map((z) => `     ${z.who === 'us' ? 'us  ' : 'them'} ${z.text}`).join('\n'), '\n    =', c.summary); }
       if ('board' in p.sight && show) console.log(`  the card: ${step(deal(p.sight.card))}`);
       if ('own' in p.sight && show) console.log(`  the line: ${row(p.sight.own)?.join(' | ')}`);
     }

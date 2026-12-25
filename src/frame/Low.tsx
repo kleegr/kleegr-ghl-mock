@@ -54,7 +54,7 @@ export function Low() {
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
-      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks">{asks}</p>}
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(56, Math.round(2080 / asks.length)) }}>{asks}</p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
       {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note}</p> : null}

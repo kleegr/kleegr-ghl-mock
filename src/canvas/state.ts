@@ -32,6 +32,8 @@ export const nav = { go: (_: string) => undefined as void, path: () => '/' };
 /** While a command does its work, the pages it opens for itself bring nothing new on the canvas: its own piece stands there. */
 let quiet = 0, ids = 0, turns = 0;
 export const isQuiet = () => quiet > 0;
+/** To an address, and it brings no piece: the screen is made ready for the next one. */
+export const goQuiet = (path: string) => { quiet++; nav.go(path); setTimeout(() => quiet--, 400); };
 
 const pieceOf = (s: Stands): Piece => pieces().get(s.name) ?? pieceAt(s.path ?? '/');
 const same = (a: Args, b: Args) => JSON.stringify(a) === JSON.stringify(b);

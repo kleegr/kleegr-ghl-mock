@@ -12,8 +12,10 @@ import type { ID } from '@/types';
 const S = () => useStore.getState(), listCalled = (many: string) => S().lists.find((l) => l.many.toLowerCase() === many.toLowerCase());
 export const pageNow = (): Page | undefined => nowIndustry()?.special.page?.(rowsOf(S()));
 export const cardsOf = (p: Page): Card[] => [...(p.groups ?? []).flatMap((g) => g.cards), ...(p.grid?.rows ?? []).flatMap((r) => [{ id: r.id, title: r.title, under: r.under }, ...r.cells.filter((c) => c.id).map((c) => ({ id: c.id!, title: `${c.words ?? ''}`.trim(), under: [r.title, c.under].filter(Boolean).join(', ') }))])];
+/** One line of what stands below his list: a building, a lease that ends. */
+const lineOf = (id: ID, p?: Page) => p?.below?.flatMap((x) => x.rows).find((r) => r.id === id);
 /** Every button that belongs to one thing: the big ones, and the small ones in its lists. */
-export const pressesOf = (id: ID, p = pageNow()): Press[] => { const b = p?.beside(id); return b ? [...(b.press ?? []), ...b.parts.flatMap((x) => x.rows.flatMap((r) => (r.press ?? []).map((y) => ({ ...y, label: b.press?.some((z) => z.label === y.label) || b.parts.flatMap((q) => q.rows).filter((q) => q.press?.some((z) => z.label === y.label)).length > 1 ? `${y.label}, ${r.title}` : y.label }))))].filter((x) => !x.off).flatMap((x) => (x.pick ? x.pick.map((w) => ({ ...x, pick: undefined, label: `${x.label}: ${w.toLowerCase()}`, does: picked(x.does, w) })) : [x])) : []; };
+export const pressesOf = (id: ID, p = pageNow()): Press[] => { const b = p?.beside(id); if (!b) return (lineOf(id, p)?.press ?? []).filter((x) => !x.off); return b ? [...(b.press ?? []), ...b.parts.flatMap((x) => x.rows.flatMap((r) => (r.press ?? []).map((y) => ({ ...y, label: b.press?.some((z) => z.label === y.label) || b.parts.flatMap((q) => q.rows).filter((q) => q.press?.some((z) => z.label === y.label)).length > 1 ? `${y.label}, ${r.title}` : y.label }))))].filter((x) => !x.off).flatMap((x) => (x.pick ? x.pick.map((w) => ({ ...x, pick: undefined, label: `${x.label}: ${w.toLowerCase()}`, does: picked(x.does, w) })) : [x])) : []; };
 /** What he tapped, put into the words. */
 export const picked = (l: Do[], w: string): Do[] => JSON.parse(JSON.stringify(l).replace(/\{pick\}/g, w.replace(/"/g, '')).replace(/\{pick low\}/g, w.toLowerCase())) as Do[];
 
