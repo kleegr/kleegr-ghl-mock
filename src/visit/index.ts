@@ -108,15 +108,15 @@ let going: Promise<unknown> = Promise.resolve();
 async function come(place: Place, n: number): Promise<At> {
   const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); const k = keyOf(place, n), had = was.get(k), again = had === 'done', from = typeof had === 'object' ? had : undefined, past = (x: Phase) => again || (!!from && PHASES.indexOf(from.from) > PHASES.indexOf(x));
   const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before' && !had; set({ place, n, busy: true, his: false, rests: false, settled: !!from?.settled, ...(place === 'phone' ? { rang: true } : {}) }); if (!('call' in p.sight) && !trail.some((x) => x[0] === place && x[1] === n)) trail.push([place, n]);
-  const seen = (since = from?.seen ?? old()), say: Says = async (what, q, w) => { const v = get(); if (!v.quick || (what === 'first' && v.quick === 1)) await says?.(what, q, w); }, over = (async () => {
+  const seen = (since = from?.seen ?? old()), say: Says = async (what, q, w) => { const v = get(); if (!v.quick || (what === 'first' && v.quick === 1)) await says?.(what, q, w); }, quietly = () => stage?.ask('', get().quick ? ['Stop'] : []), over = (async () => {
     if (place !== 'phone' && useCall.getState().call?.state === 'over') useCall.setState({ call: null });
-    stage?.ask('', []); if (!past('first')) { phase = 'first'; await say('first', p, place); } if (my !== turn) return;      // said first, then it comes
-    if (p.ready && !past('ready')) { phase = 'ready'; stage?.ask('', []); await happens({ ...p, moves: (from?.from === 'ready' && from.moves) || p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return; }
+    quietly(); if (!past('first')) { phase = 'first'; await say('first', p, place); } if (my !== turn) return;      // said first, then it comes
+    if (p.ready && !past('ready')) { phase = 'ready'; quietly(); await happens({ ...p, moves: (from?.from === 'ready' && from.moves) || p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return; }
     if (!past('show')) phase = 'show'; if (!('call' in p.sight)) { await bring(place === 'end' ? 'whole' : 'show', name, args); } if (my !== turn) return; from?.goOn?.();
-    let moves = true; if (p.press && !past('press')) { phase = 'press'; go = false; if (!get().alone) { set({ his: true }); stage?.ask('', [p.press, 'Free demo']); void say('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
+    let moves = true; if (p.press && !past('press')) { phase = 'press'; go = false; if (!get().alone) { set({ his: true }); stage?.ask('', [p.press, 'Free demo']); void say('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); quietly(); }
     if (!past('moves')) { phase = 'moves'; await happens(from?.from === 'moves' && from.moves ? { ...p, moves: from.moves } : moves ? p : { ...p, moves: p.moves?.filter((x) => !('do' in x) && !('press' in x)) }, my, seen); if (my !== turn) return; }
     phase = 'then'; if (!again) { await say('then', p, place); if (my !== turn) return; } was.set(k, 'done');
-    if (goesOn()) { set({ his: false }); if (get().quick) stage?.ask('', ['Stop']); await sleep(1100 * beat()); if (my !== turn) return; if (eager) { eager = false; drive(mood.speed); } if (goesOn(true)) { set({ busy: false }); void visit.next(); return; } }
+    if (goesOn()) { set({ his: false }); await sleep(1100 * beat()); if (my !== turn) return; if (eager) { eager = false; drive(mood.speed); } if (goesOn(true)) { set({ busy: false }); void visit.next(); return; } }
     // the invitation stands there alone: he touches it and looks, or it goes by itself after four seconds. Only then something to pick
     if (firstOne && !get().alone && !get().quick) { stage?.invite?.(true); await say('touch', p, place); } if (my !== turn) return;
     if (firstOne && !get().alone && !get().quick) for (let t = 0; my === turn && !eager && !get().quick && t < 4000 * beat() && !(quietFor() < 60_000 && quietFor() > 1200); t += 100) await sleep(100);

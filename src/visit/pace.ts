@@ -31,7 +31,7 @@ const talk = () => (typeof window === 'undefined' ? undefined : (window as unkno
 /** The next two or three for him. */
 export const offers = (n = 2): Offer[] => { const h = him(), k = S().plan.kit ?? '', x = industryOf(k), v = useVisit.getState(); return fitting({ trade: k, kinds: h.kinds || undefined, want: h.want || WANTS.find((w) => w.key === v.key)?.key, shown: h.shown, no: h.no, noArea: h.noArea, away: x?.away ?? [] }, n); };
 /** The buttons under what stands there: the next two that fit him, and the free demo. */
-function ask() { const l = offers(2); set({ offers: l }); canvas.ask('', [...l.map((o) => o.pick), DEMO]); }
+function ask() { const l = offers(2); set({ offers: l }); useCanvas.setState({ invite: false }); canvas.ask('', [...l.map((o) => o.pick), DEMO]); }
 async function bring(o: Offer): Promise<void> {
   const my = ++turn; set({ offers: [] }); if (!useCanvas.getState().on) canvas.on(); canvas.ask('', []); if (get().runs === false || speed > 0.3) await says?.(o.say); if (my !== turn) return;
   try { await canvas.show(o.piece, o.args ?? {}); } catch (e) { console.warn(`pace: ${o.piece} didn't come`, e); } if (!get().shown.includes(o.piece)) set({ shown: [...get().shown, o.piece] }); if (my === turn && !get().runs) ask();
@@ -82,7 +82,7 @@ export const pace = {
       }
       case 'empty': halt(); goOn = undefined; empty(); return { ok: true, did: 'the screen is empty, everything is still kept', begins: 'want' };
       case 'everything': {
-        halt(); goOn = undefined; if (v.on) visit.end(); if (!useCanvas.getState().on && !useCanvas.getState().mine) { canvas.more(); return { ok: true, did: 'all of Kleegr stands there, every page' }; } canvas.ask('', []); if (useCanvas.getState().on) await canvas.whole(); canvas.more(); return { ok: true, did: 'all of Kleegr stands there, every page' };
+        halt(); goOn = undefined; if (v.on) visit.end(); if (!useCanvas.getState().on && !useCanvas.getState().mine) { canvas.more(); return { ok: true, did: 'all of Kleegr stands there, every page' }; } canvas.ask('', []); if (useCanvas.getState().on) await canvas.whole(); canvas.more(); for (let i = 0; i < 40 && useCanvas.getState().on; i++) await sleep(50); canvas.ask('', ['Something else', DEMO]); return { ok: true, did: 'all of Kleegr stands there, every page' };
       }
       case 'only': {
         const t = thing(what, lists()); if (!t) return { ok: false, did: `There's no ${what} by itself.` }; halt(); goOn = undefined; if (v.on) visit.end(); canvas.clear(); canvas.on(); canvas.ask('', []); await canvas.show(t.piece, t.args); ask(); return { ok: true, did: `only ${what} stands there` };
