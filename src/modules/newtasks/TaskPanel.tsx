@@ -31,7 +31,7 @@ export function TaskPanel({ id, start, spaces, order, onOpen, onClose }: { id?: 
   };
   const row = (I: ElementType, label: string, children: ReactNode) => <div className="flex min-h-[35px] items-center rounded px-1.5 hover:bg-surface-sunken"><span className="flex w-[117px] shrink-0 items-center gap-3 text-[15px] text-ink-muted"><I size={16} strokeWidth={1.8} className="text-ink-strong" />{label}</span><span className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-ink">{children}</span></div>;
   return createPortal(
-    <aside role="dialog" aria-label={id ? v.title : 'New task'} data-tour="tasks.window" data-id={id} className="animate-side fixed right-0 top-0 z-40 flex h-full max-w-full flex-col border-l border-line bg-surface shadow-pop" style={{ width: big ? '86%' : 528 }}>
+    <aside role="dialog" aria-label={id ? v.title : 'New task'} data-tour="tasks.window" data-id={id} className="animate-side fixed inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-line bg-surface shadow-pop" style={{ width: big ? '86%' : 528 }}>
       <header className="flex h-[45px] shrink-0 items-center gap-1 border-b border-line px-3 text-[15px] text-ink-muted">
         {id && <><button type="button" aria-label="The one before" disabled={at < 1} onClick={() => onOpen(order[at - 1])} className={TOP}><ChevronUp size={17} /></button><button type="button" aria-label="The next one" disabled={at < 0 || at >= order.length - 1} onClick={() => onOpen(order[at + 1])} className={TOP}><ChevronDown size={17} /></button></>}
         <span className="ml-1 flex-1 truncate">{space.name} / {list?.name}</span>
