@@ -16,6 +16,8 @@ export interface MoneySlice extends CommerceSlice {
   splitInvoice: (input: { contactId: ID; name: string; total: number; parts: { share: number; label?: string; inDays?: number }[]; jobId?: ID }) => Invoice[];
   sendInvoice: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** Without an amount: the whole rest. With less than the rest it stays open for what's missing. */
+  /** Gives money back: all that came in, or so much of it, the last payment first. How much really went back. */
+  refundInvoice: (id: ID, o?: { amount?: number; why?: string; tell?: boolean }) => number;
   payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number) => void;
   /** The late fee he set goes on top, once. */
   chargeLate: (id: ID) => void;
@@ -70,6 +72,8 @@ export function cut(sum: number, shares: number[]): number[] {
 }
 /** What came in on a bill. Older ones only know that they're paid. */
 export const paymentsOf = (v: Invoice): Payment[] => v.payments ?? (v.status === 'paid' ? [{ id: `${v.id}_pay`, amount: v.total, how: v.paidBy ?? 'card', at: v.paidAt ?? v.issuedAt }] : []);
+/** What went back of it. */
+export const wentBack = (v: Invoice) => cents(paymentsOf(v).reduce((t, p) => t + (p.back?.amount ?? 0), 0));
 export const cameIn = (v: Invoice) => cents(paymentsOf(v).reduce((t, p) => t + p.amount, 0));
 /** What's still open. */
 export const dueOf = (v: Invoice) => Math.max(0, cents(v.total - cameIn(v)));
@@ -155,6 +159,13 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       else if (note.payment) get().tell({ type: 'payment', title: 'Payment came in', body: `${who(v.contactId)} paid ${usd(got)}${all ? '' : ` of ${usd(v.total)}`}.`, link: '/payments' });
       if (receipt) sendReceipt({ ...v, payments }, payments[payments.length - 1]);
       if (all) get().emit('invoice.paid', { contactId: v.contactId, ref, vars: { amount: usd(got) } });
+    },
+    refundInvoice: (id, o) => {
+      const v = get().invoices.find((x) => x.id === id); if (!v) return 0; const l = paymentsOf(v).map((p) => ({ ...p })), can = cents(l.reduce((t, p) => t + p.amount - (p.back?.amount ?? 0), 0)); let left = Math.min(can, o?.amount ?? can); const all = left; if (all <= 0) return 0;
+      for (const p of [...l].reverse()) { const n = Math.min(left, cents(p.amount - (p.back?.amount ?? 0))); if (n <= 0) continue; p.back = { amount: cents((p.back?.amount ?? 0) + n), at: nowIso(), why: o?.why }; left = cents(left - n); if (left <= 0) break; }
+      set((s) => ({ invoices: replace(s.invoices, id, { payments: l }) })); get().happened(v.contactId, 'invoice', `${usd(all)} went back, ${v.number}`, { kind: 'invoice', id });
+      if (o?.tell !== false && !person(v.contactId)?.dnd) get().write(v.contactId, `Hi ${person(v.contactId)?.firstName || 'there'}, we sent ${usd(all)} back to you for ${low(v.name)}. It's there in a few days.`, { ref: { kind: 'invoice', id } });
+      get().emit('refund', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(all) } }); return all;
     },
     billAgain: (id) => {
       const v = get().invoices.find((x) => x.id === id); if (!v?.recurring) return undefined; const name = plainName(v), month = new Date().toLocaleDateString('en-US', { month: 'long' });

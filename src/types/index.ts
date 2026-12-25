@@ -609,9 +609,11 @@ export interface Product {
   updatedAt?: string;
   /** Has a page of its own where anybody can buy it. false = switched off. Nothing said: a product has one, a service doesn't. */
   link?: boolean;
+  /** How many are there. None = nobody counts them. */
+  stock?: number;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** The number of the receipt that went out for it. */ receipt?: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;

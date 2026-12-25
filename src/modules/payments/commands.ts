@@ -10,6 +10,7 @@ import { cartSum, checkoutWords, couponState, giftLeft, giftState, offWords, ord
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
 import { thingsOf } from './components/OrdersPage';
 import { linkOf } from './lib/links';
+import { more } from './more.commands';
 import { STARTS } from './lib/papers';
 import { offOf } from './lib/paper';
 import { day, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
@@ -31,13 +32,13 @@ const via = (c: Ctx, id: string) => { const m = c.store().messages.filter((x) =>
 
 const what = (l: { name: string; qty: number }[]) => l.map((x) => (x.qty > 1 ? `${x.qty} x ` : '') + x.name).join(' and ');
 const invoice = (c: Ctx, id: string) => c.store().invoices.find((x) => x.id === id)!;
-const line = (c: Ctx, id: string) => { const v = invoice(c, id), came = cameIn(v); return `${v.number}, ${named(c, v.contactId)}, ${what(v.lineItems)}, ${dollars(v.total)}, ${v.status === 'paid' ? 'paid' : `${v.status === 'draft' ? 'a draft' : isLate(v) ? 'overdue' : 'sent'}${came ? `, ${dollars(came)} came in, ${dollars(dueOf(v))} still open` : ''}, due ${day(v.dueAt)}`}${v.recurring && !v.stoppedAt ? `, ${EVERY[v.recurring].toLowerCase()}` : ''}`; };
+export const line = (c: Ctx, id: string) => { const v = invoice(c, id), came = cameIn(v); return `${v.number}, ${named(c, v.contactId)}, ${what(v.lineItems)}, ${dollars(v.total)}, ${v.status === 'paid' ? 'paid' : `${v.status === 'draft' ? 'a draft' : isLate(v) ? 'overdue' : 'sent'}${came ? `, ${dollars(came)} came in, ${dollars(dueOf(v))} still open` : ''}, due ${day(v.dueAt)}`}${v.recurring && !v.stoppedAt ? `, ${EVERY[v.recurring].toLowerCase()}` : ''}`; };
 const estimate = (c: Ctx, id: string) => c.store().estimates.find((x) => x.id === id)!;
-const offer = (c: Ctx, id: string) => { const e = estimate(c, id); return `${e.number}, ${named(c, e.contactId)}, ${what(e.lineItems)}, ${dollars(e.total)}, ${e.status === 'draft' ? 'a draft' : e.status === 'sent' ? 'sent, no answer yet' : e.status === 'invoiced' ? 'accepted, the invoice is made' : e.status}`; };
-const paperLine = (c: Ctx, id: string) => { const d = c.store().papers.find((x) => x.id === id)!; return `"${d.title}" for ${named(c, d.contactId)}, ${d.signedAt ? `signed ${day(d.signedAt)}` : d.status === 'waiting' ? 'sent, waiting for the signature' : d.status === 'archived' ? 'in the archive' : 'a draft'}`; };
+export const offer = (c: Ctx, id: string) => { const e = estimate(c, id); return `${e.number}, ${named(c, e.contactId)}, ${what(e.lineItems)}, ${dollars(e.total)}, ${e.status === 'draft' ? 'a draft' : e.status === 'sent' ? 'sent, no answer yet' : e.status === 'invoiced' ? 'accepted, the invoice is made' : e.status}`; };
+export const paperLine = (c: Ctx, id: string) => { const d = c.store().papers.find((x) => x.id === id)!; return `"${d.title}" for ${named(c, d.contactId)}, ${d.signedAt ? `signed ${day(d.signedAt)}` : d.status === 'waiting' ? 'sent, waiting for the signature' : d.status === 'archived' ? 'in the archive' : 'a draft'}`; };
 
 /** "spring 280, remote 60" or what + amount. A name from the price list brings its price; sums are made in the store, never by the AI. */
-function items(c: Ctx, a: Args): NewInvoice['items'] {
+export function items(c: Ctx, a: Args): NewInvoice['items'] {
   const products = c.store().products, list = str(a.lines || a.items).split(/;|\n|,(?=\s*\D)/).map((x) => x.trim()).filter(Boolean), out: NewInvoice['items'] = [];
   const known = (name: string) => { const w = name.toLowerCase(); return products.find((x) => x.name.toLowerCase() === w) || (w.length > 3 ? products.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())) : undefined); };
   const add = (words: string, n?: number) => { const q = words.match(/^(\d+)\s*(?:x|times)?\s+(.+)$/i), name = (q ? q[2] : words).trim(), p = known(name), price = n ?? p?.price; if (price === undefined) throw new Problem(`How much is ${name}?`); out.push({ productId: p?.id, name: n === undefined && p ? p.name : Up(name), qty: q ? Number(q[1]) : 1, unitPrice: price }); };
@@ -219,4 +220,5 @@ export const commands: Command[] = [
       for (const x of l) { const who = person(c, x.contactId)!; c.store().remindCheckout(x.id, { channel: by(a.how), coupon: code?.id, words: a.words ? `${str(a.words)} ${checkoutWords(who.firstName || who.lastName, x, s.account.website, code).replace(/^Hi [^,]*, y/, 'Y')}` : undefined }); }
       await focus(c, 'checkout', l[0].id, at(l[0].id)); return { did: `reminder to ${l.length}: ${l.slice(0, 5).map((x) => cart(c, x)).join('; ')}${code ? `, with ${code.code}, ${offWords(code)} off` : ''}`, point: at(l[0].id) };
     } },
+  ...more,
 ];
