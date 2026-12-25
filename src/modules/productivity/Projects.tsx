@@ -17,7 +17,7 @@ export const PLANS: { name: string; about: string; steps: string[] }[] = [
   { name: 'New customer, from the first call to the bill', about: 'Nothing gets forgotten in the first two weeks.', steps: ['Call and ask what he needs', 'Send the price in writing', 'Get the agreement signed', 'Set the first day', 'Call after the first day', 'Send the bill'] },
   { name: 'New worker', about: 'Ready on the first morning.', steps: ['Papers and phone number', 'Login and access', 'First day next to somebody', 'Talk after one week', 'Talk after a month'] },
   { name: 'Moving to a new place', about: 'Office, phones and signs, in the right order.', steps: ['Ask three movers for a price', 'Phones and internet at the new place', 'Tell every customer', 'Change the address online', 'Moving day', 'Sign at the door'] },
-  { name: 'Getting ready for a Yom Tov', about: 'Three weeks before, step by step.', steps: ['Decide the hours', 'Order what runs out', 'Tell the customers the hours', 'Who works when', 'Set the phones for the days we\'re closed'] },
+  { name: 'Getting ready for the holidays', about: 'Three weeks before, step by step.', steps: ['Decide the hours', 'Order what runs out', 'Tell the customers the hours', 'Who works when', 'Set the phones for the days we\'re closed'] },
 ];
 
 function Card({ p, open, drag, edit }: { p: Project; open: () => void; drag?: object; edit: () => void }) {

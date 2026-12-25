@@ -4,6 +4,7 @@ import type { ID, TimeEntry } from '@/types';
 import { addDays, dayKey, MIN, startOfDay } from '@/data/hours';
 import { usePagePath } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
+import { say } from '../office/kit';
 import { Dot, Face, Head, Page, Seg } from './bits';
 import { List } from './List';
 import { TimeForm } from './TimeForm';
@@ -19,7 +20,7 @@ export function Timesheets() {
   const job = (t: TimeEntry) => d.job(d.visit(t.visitId)?.jobId), who = (id: ID) => d.user(id);
   const save = () => { // a table for whoever does the payroll
     const cell = (x: string | number) => `"${String(x).replace(/"/g, '""')}"`, rows = [['Date', 'Staff member', 'Job', 'Customer', 'Start', 'End', 'Hours', 'Note'], ...[...list].reverse().map((t) => [date(t.start), who(t.userId)?.name ?? '', job(t)?.number ?? '', nameOf(d.customer(job(t)?.id)), clock(t.start), t.end ? clock(t.end) : '', (min(t) / 60).toFixed(2), t.note ?? ''])];
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `timesheets-${dayKey(from)}.csv`; a.click(); window.setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `timesheets-${dayKey(from)}.csv`; a.click(); window.setTimeout(() => URL.revokeObjectURL(a.href), 2000); say(`Saved as ${a.download}`, `${list.length} ${list.length === 1 ? 'entry' : 'entries'}, ${span(sum)}`);
   };
   return (
     <Page>
