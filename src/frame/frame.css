@@ -19,7 +19,7 @@ html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k))
 
 /* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
 html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
-html.kl-frame.fr-empty{--fr-ball-y:540px;--fr-ball-z:1}
+html.kl-frame.fr-empty{--fr-ball-y:calc(540px + var(--fr-long,0px)*.36);--fr-ball-z:1}
 html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
 html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
@@ -32,7 +32,7 @@ html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
 html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
 html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
 .fr-picks{position:absolute;left:40px;right:40px;top:calc(var(--fr-mid) - 208px);display:flex;justify-content:center;gap:14px}
-.fr-picks .cv-pick{padding:0 32px;font-size:44px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 8px;font-size:40px;line-height:44px}.fr-picks[data-demo] .cv-free{grid-column:3}
+.fr-picks .cv-pick{min-width:236px;padding:0 32px;font-size:44px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 8px;font-size:40px;line-height:44px}.fr-picks[data-demo] .cv-free{grid-column:3}
 .fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 312px);margin:0;text-align:center;white-space:nowrap;font-family:var(--k-big);font-size:70px;line-height:80px;font-weight:700;letter-spacing:-.025em;color:var(--k-ink);animation:cv-in .4s ease both}
 .fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 424px);display:flex;align-items:baseline;justify-content:center;gap:26px;margin:0;font:800 112px/1 var(--k-big);letter-spacing:-.035em;color:var(--k-ink);pointer-events:none}.fr-play b{font-weight:800;animation:cv-up .8s var(--k-land) both}.fr-play .pen-hand{font-size:1.42em;line-height:.9}
 
