@@ -53,7 +53,7 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
     <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
       <header className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
         <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
-        <p className="text-xs text-ink-gray">{mine.length} {mine.length === 1 ? "opportunity" : "opportunities"} <span className="ml-1.5 font-medium text-ink">{sum}</span></p>
+        <p className="text-xs text-ink-gray">{mine.length} {mine.length === 1 ? "opportunity" : "opportunities"} <span className="ml-1.5 font-medium text-ink">{/\.00$/.test(sum) ? <>{sum.slice(0, -3)}<span data-cents>.00</span></> : sum}</span></p>
       </header>
       <div ref={setNodeRef} className={cx('min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg pb-2', isOver && 'bg-brand-soft ring-1 ring-inset ring-brand/40')}>
         {mine.map((o) => <Card key={o.id} {...p} deal={o} />)}

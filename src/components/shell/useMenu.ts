@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { comesIn, homeOf, linesOf, useHis } from '@/parts/his';
 import { useStore } from '@/store/useStore';
 import { arrange } from '@/parts/use';
 import { tellPart } from '@/parts/registry';
@@ -54,21 +55,24 @@ export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], 
   return { groups, settings, pinned };
 }
 
+const NONE = { in: [], out: [] };
 export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: NavPage[]; all: NavGroup[]; name: (page: NavPage) => string; word: (usual: string) => string } {
-  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole), mine = useCanvas(hisOwn);
+  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole), mine = useCanvas(hisOwn), comes = useCanvas((s) => s.whole === 'comes'), own = useHis();
   return useMemo(() => {
     lists.forEach((l) => tellPart({ id: `menu.crm//lists/${l.id}`, name: l.many, kind: 'list', where: 'in the menu, under CRM' }));
     const shut = closed ? closed.split('|') : [], m = menuOf(parts, lists, made, pins, shut, whole), rest = menuOf(parts, lists, made, pins, shut, true).groups, all = rest.flatMap((g) => g.pages);
-    // it was built in front of him: only his own pieces stand in the menu, the rest sleeps under All products
-    const his = mine?.flatMap((p) => all.find((x) => x.path.split('?')[0] === p) ?? rest.filter((g) => g.path === p).map((g) => ({ label: g.label, path: p, icon: g.icon }))[0] ?? []);
+    // it was built in front of him: only his own pieces stand in the menu, his own lists and what he put in himself; the rest sleeps under More
+    const his = mine && !whole ? (comes ? linesOf(mine, NONE, [], rest) : linesOf(mine, own, lists, rest)) : undefined;
     return { ...m, ...(his ? { groups: [], pinned: his, settings: { ...m.settings, pages: [] } } : {}), all: rest, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
-  }, [parts, lists, made, pins, closed, whole, mine]);
+  }, [parts, lists, made, pins, closed, whole, mine, comes, own]);
 }
 
 /** He opens a page that waited under All products, or the assistant does: from then on it stands in his menu. */
 export function useComesIn(pathname: string, tab: string | null) {
   const mine = useCanvas(hisOwn), on = useCanvas((s) => s.on), here = pathname.replace(/\/$/, '') || '/';
   useEffect(() => { if (mine && !on && !mine.includes(here) && findPlace(pathname, tab)) useCanvas.setState({ mine: [...mine, here] }); }, [mine, on, here]); // eslint-disable-line react-hooks/exhaustive-deps
+  // he took it out before, and now he opens it: it's his again
+  useEffect(() => { if (!mine || on) return; const h = homeOf(tab ? `${pathname}?tab=${tab}` : pathname); if (useHis.getState().out.includes(h)) comesIn(h); }, [here, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useStore((s) => s.parts), whole = useStore((s) => s.menuWhole), putBack = useStore((s) => s.putBack);
   useEffect(() => {
     if (whole) return; const at = findPlace(pathname, tab); if (!at) return;

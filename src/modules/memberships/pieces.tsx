@@ -25,6 +25,11 @@ function Mine({ who }: { who?: ID }) {
     {p && <div className={line}><span className="min-w-0 flex-1 truncate text-lg font-medium">{p.title}</span>{p.status === 'waiting' ? <button type="button" onClick={() => S().signPaper(p.id, { name: fullName(c) })} className={go} style={color}>Sign</button> : <Dot on />}</div>}
     <div className={line}><span className="min-w-0 flex-1"><span className="block text-base text-ink-muted">Next time</span><span className="block text-lg font-medium first-letter:uppercase">{next ? spoken(next.startTime) : 'Not planned yet'}</span></span>{!next && <button type="button" onClick={() => soon(id)} className={go} style={color}>Pick</button>}</div></div></div>;
 }
+/** The app on his customer's phone, with his own sign on it. A tap opens it. */
+function App({ who }: { who?: ID }) {
+  const a = useStore((s) => s.account), [open, setOpen] = useState(false); if (open) return <div className="animate-in"><Mine who={who} /></div>;
+  return <div className="grid place-items-center px-5 py-16 text-white" style={{ background: `linear-gradient(160deg, #101828, ${a.color})` }}><button type="button" aria-label={`Open ${a.name}`} onClick={() => setOpen(true)} className="transition active:scale-95"><span className="mx-auto grid h-[124px] w-[124px] place-items-center rounded-[30px] bg-white text-[46px] font-bold shadow-2xl" style={{ color: a.color }}>{a.logoText}</span><span className="mt-4 block max-w-[280px] text-xl font-semibold">{a.name}</span></button></div>;
+}
 /** The lessons, and how far one learner is. After the last one the certificate is there. */
 function Course({ which, who }: { which: string; who?: ID }) {
   const all = useStore((s) => s.courses), made = useNew((s) => s.courses), a = useStore((s) => s.account), w = which.toLowerCase(), [one] = useState(() => (all.find((x) => w && x.name.toLowerCase().includes(w)) ?? all.find((x) => x.published && x.students.length) ?? all[0])?.id), c = made ?? all.find((x) => x.id === one), [first] = useState(() => who ?? all.find((x) => x.id === one)?.students.slice().sort((p, q) => q.done.length - p.done.length).find((q) => q.done.length < (all.find((x) => x.id === one)?.lessons.length ?? 0))?.contactId ?? S().contacts[0].id); if (!c) return null;
@@ -47,6 +52,7 @@ function Event({ which }: { which: string }) {
 export const pieces: Piece[] = [
   { name: 'portal', label: 'Client portal', shows: 'what one customer sees after signing in: a bill, a paper, the next time', needs: { 'who?': 'the customer' }, at: '/memberships?tab=portal', wide: 375, draw: (a, k) => <Mine key={str(a.who)} who={a.who ? k.person(a.who).id : undefined} />,
     try: 'be the customer: press Pay', for: ['portal.*'], next: ['invoice.pay', 'book'] },
+  { name: 'app', label: 'App for his customers', shows: "an app with his own name and sign on the customer's phone", needs: { 'who?': 'the customer' }, at: '/memberships?tab=portal', wide: 375, draw: (a, k) => <App key={str(a.who)} who={a.who ? k.person(a.who).id : undefined} />, try: 'tap the sign, it opens', next: ['portal', 'colors'] },
   { name: 'course', label: 'Courses', shows: 'one course with its lessons, and how far somebody is', needs: { 'which?': 'its name', 'who?': 'the learner' }, at: '/memberships?tab=courses', wide: 380, draw: (a, k) => <Course key={str(a.which) + str(a.who)} which={str(a.which)} who={a.who ? k.person(a.who).id : undefined} />,
     try: 'press the lessons, after the last one comes the certificate', for: ['course.*'], next: ['group', 'event'] },
   { name: 'group', label: 'Community', shows: 'what one customer wrote in the group, and the answers', needs: { 'which?': 'the group' }, at: '/memberships?tab=communities', wide: 380, draw: (a) => <Group which={str(a.which)} />, try: 'press the heart', for: ['group.*'], next: ['event'] },

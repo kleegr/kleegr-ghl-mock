@@ -69,7 +69,7 @@ async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
     else if ('do' in x) await work!.run(x.do, withHis(x.with), ctl.signal, live);
     else if (signs && x.until === 'Signed') {
       set({ his: true }); void says?.('turn', p, get().place);      // nobody signs for him while his finger is still at it
-      for (let t = 0; live() && !done(x); t += 120) { if (t > 9000 * pace && quietFor() > 5000 * pace) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * pace); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
+      for (let t = 0; live() && !done(x); t += 120) { if (t > 12000 * pace && quietFor() > 5000 * pace) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); const own = typeof document !== 'undefined' && document.querySelector<HTMLButtonElement>('[data-piece^="paper"] [data-tour="payments.phoneSign"]:not([disabled])'); if (own) own.click(); /* he drew and forgot the button: it stays his own signature */ else if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * pace); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
     } else for (let t = 0; live() && !done(x) && t < (x.most ?? 14) * 1000; t += 120) await sleep(120);
   }
   if ('call' in p.sight) for (let t = 0; live() && t < 90_000 && (t < 1500 || (useCall.getState().call && useCall.getState().call!.state !== 'over')); t += 200) await sleep(200);
@@ -151,9 +151,12 @@ export const visit = {
    * Comes back when it's over or when somebody ends it.
    */
   async story(trade = 'construction'): Promise<void> {
-    told = !told; const at = visit.start(told ? 'more' : 'paid', trade, true); if (!at) return; const my = turn, rest = (s: number) => sleep(s * 1000 * pace);
-    for (let i = 0; i < (told ? 3 : 2) && my === turn; i++) { await visit.next(); if (my !== turn) return; await rest(i ? 4 : 3); }
-    if (my !== turn) return; stage?.clear(); visit.end(); openIndustry(trade);
+    told = !told; const at = visit.start(told ? 'more' : 'paid', trade, true); if (!at) return; const my = turn, t = now(), rest = (s: number) => sleep(s * 1000 * pace);
+    for (const x of t?.story ?? [0, 1, 2]) {
+      const p = typeof x === 'number' ? t?.pieces[x] : x; if (!p) continue; const seen = old(); if (p.ready) await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return;
+      await bring('show', ...pieceOf(p.sight)); if (my !== turn) return; await rest(1.2); if (my !== turn) return; await happens(p, my, seen); if (my !== turn) return; await rest(2.8); if (my !== turn) return;
+    }
+    stage?.clear(); visit.end(); openIndustry(trade);
   },
 }; let told = false;
 if (typeof window !== 'undefined') Object.assign(window, { klVisit: visit });

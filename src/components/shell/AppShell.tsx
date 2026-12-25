@@ -55,7 +55,7 @@ export function AppShell() {
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
     <div ref={frame} data-shell data-his={his ? true : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu">{his ? <HisMenu paths={his} /> : <Sidebar />}</Safe>}
+      {!full && <Safe name="menu">{his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
         {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}

@@ -27,8 +27,14 @@ const shows = (e: Element) => { const r = real.rect(e); return r.width > 8 && r.
 function reveal(e: Element, page: Element) {
   for (let p = e.parentElement; p && p !== page.parentElement; p = p.parentElement) {
     if (p.scrollWidth <= p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 1) continue; const a = real.rect(e), b = real.rect(p), k = b.width / ((p as HTMLElement).offsetWidth || b.width);
-    if (a.left < b.left - 1 || a.right > b.right + 1) p.scrollLeft += ((a.left + a.width / 2) - (b.left + b.width / 2)) / k; if (a.top < b.top - 1 || a.bottom > b.bottom + 1) p.scrollTop += (a.height > b.height ? a.top - b.top : (a.top + a.height / 2) - (b.top + b.height / 2)) / k;
+    if (a.left < b.left - 1 || a.right > b.right + 1) p.scrollLeft += ((a.left + a.width / 2) - (b.left + b.width / 2)) / k; if (a.height > b.height) { if (a.top > b.top + 1) p.scrollTop += (a.top - b.top) / k; else if (a.bottom < b.bottom - 1) p.scrollTop += (a.bottom - b.bottom) / k; } /* higher than the list: his finger pushes it, only a gap closes */ else if (a.top < b.top - 1 || a.bottom > b.bottom + 1) p.scrollTop += ((a.top + a.height / 2) - (b.top + b.height / 2)) / k;
   }
+}
+/** What one can see of the part where it stands: a long page shows as much as its own list does, big, and the rest comes with the finger. */
+function sees(e: Element, page: Element): { left: number; top: number; right: number; bottom: number } {
+  let { left, top, right, bottom } = real.rect(e);
+  for (let p = e.parentElement; p; p = p === page ? null : p.parentElement) { if (p !== page && getComputedStyle(p).overflowY === 'visible') continue; const b = real.rect(p); left = Math.max(left, b.left); right = Math.min(right, b.right); top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); }
+  return right - left > 8 && bottom - top > 8 ? { left, top, right, bottom } : real.rect(e);
 }
 /** Most windows are a dark cloth over everything with the real window in it: that one is meant. */
 function inside(e: Element, page: DOMRect): Element {
@@ -39,10 +45,10 @@ function inside(e: Element, page: DOMRect): Element {
 /** `deep`: another one lies in front of it, it goes in a moment. */
 export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box; deep: boolean }) {
   const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), [opened, setOpened] = useState(false), first = useRef(box), size = first.current;
-  const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(520, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
+  const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
   const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece }); at.current = { box, s, piece };
   const shut = !!piece.opens && !opened && !!piece.hide;
-  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args) : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
+  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
 
   useLayoutEffect(() => {
     if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0, stood: { box: Box; lit: Element | null } | undefined;
@@ -54,7 +60,7 @@ export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box
       const sel = p.at && !p.draw ? told(p.part, me.args, kit()) : undefined, over = [...page.querySelectorAll('[role=dialog]')].filter(shows).pop();
       const part = over ? inside(over, whole) : sel ? page.querySelector(sel) : page; if (!part || !shows(part)) { if (++tries < 22) return; if (!lit) lit = page; }
       if (part && shows(part)) { tries = 0; if (part !== lit) { lit?.removeAttribute('data-lit'); lit = part; if (part !== page) part.setAttribute('data-lit', ''); } else if (part !== page && !part.hasAttribute('data-lit')) part.setAttribute('data-lit', ''); if (part !== page && !over) reveal(part, page); }
-      let { left, top, right, bottom } = real.rect(lit!); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
+      let { left, top, right, bottom } = lit === page || over ? real.rect(lit!) : sees(lit!, page); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
       const room = lit === page || over ? 0 : ROOM, T = { x: (left - whole.left) / k - room, y: (top - whole.top) / k - room, w: (right - left) / k + 2 * room, h: (bottom - top) / k + 2 * room };
       const z = Math.min(b.w / T.w, b.h / T.h, MOST), high = T.h * z, mid = b.y + (b.h - high) / 2, same = !!stood && stood.box.y === b.y && stood.box.h === b.h && stood.lit === lit; /* it grew or shrank under his finger: its head stays where it is */ const to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: same && Math.abs(high - goal.current!.h) < 400 ? Math.max(b.y, Math.min(goal.current!.y, b.y + b.h - high)) : mid, w: T.w * z, h: high, px: T.x, py: T.y, z }; stood = { box: b, lit };
       if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const a = w.animate([{ opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)' }); setTimeout(() => { if (!gone) canvas.here(me.id); }, 640); void a.finished.catch(() => undefined); return; }

@@ -33,4 +33,6 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 .cv-ring{position:absolute;z-index:6;left:calc(var(--cv-x) + var(--cv-w)*.8);top:calc(var(--cv-y) + var(--cv-h)*.5);width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;background:rgb(124 58 237/.12);animation:cv-ring 2s ease-in-out infinite}.cv-ring::after{content:'';position:absolute;inset:36px;border-radius:50%;background:rgb(124 58 237/.4)}
 @keyframes cv-in{from{opacity:0}}@keyframes cv-up{from{opacity:0;transform:translateY(14px)}}@keyframes cv-edge{from{transform:translateY(92px)}}@keyframes cv-ring{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.1);opacity:1}}
 /* nothing comes that nobody announced */
-html:is(.kl-build,.kl-his) [data-toasts]{display:none}
+html:is(.kl-build,.kl-his) [data-toasts],html.kl-his [data-tour="people.corner"]{display:none}
+/* nobody points at things here: the piece itself is what one looks at */
+html:is(.kl-build,.kl-his) #kl-hand{display:none!important}

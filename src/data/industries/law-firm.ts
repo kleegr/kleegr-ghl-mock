@@ -197,7 +197,6 @@ const below = (d: Rows): Part[] => {
 
 export const lawFirm: Industry = {
   key: 'law-firm', label: 'Law firm', group: 'Offices', site: 'law-firms',
-  words: ['law firm', 'law office', 'lawyer', 'lawyers', 'attorney', 'attorneys', 'law', 'legal', 'closings', 'estate lawyer', 'injury lawyer', 'real estate attorney'],
   plan, kit, names: { Opportunities: 'New clients', Contacts: 'Clients', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'On the board', 'Won revenue': 'Opened' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/calendars', 'tasks', '/conversations', '/contacts', '/documents', '/payments?tab=invoices'],

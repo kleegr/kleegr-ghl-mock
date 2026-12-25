@@ -35,7 +35,7 @@ function Row({ is, children }: { is: string; children: ReactNode }) { const fres
 
 const FREE = /^free demo$/i;
 export function Low() {
-  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), picks = useCanvas((s) => s.picks), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
+  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), picks = useCanvas((s) => s.picks), asks = useCanvas((s) => s.asks), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
   const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';
   useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
   useEffect(() => { setMore(false); }, [visitor, at]); useEffect(() => { if (!rest) useCanvas.setState({ knows: true }); }, [rest]);
@@ -48,13 +48,14 @@ export function Low() {
 
   /** The only line that may stand here: something doesn't work, and he couldn't know it. */
   const note = v?.away && rest ? 'No internet for a moment. Pressing still works.' : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
-  const taps = rest || more ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
+  const taps = rest || more || (at !== 'empty' && picks.length > 0) /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
   // "Free demo" is always the one at the right, however many stand beside it
   const demo = picks.some((x) => FREE.test(x));
   const pick = (x: string) => { if (FREE.test(x)) closing.open({ way: 'type' }); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
-      {at !== 'empty' && picks.length > 0 && !more && !taps.length && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks">{asks}</p>}
+      {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
       {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note}</p> : null}
       {more && <div className="fr-acts"><Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { if (t) t.next(); else useStore.getState().resetDemo(); touch.empty(); }))} /></div>}
