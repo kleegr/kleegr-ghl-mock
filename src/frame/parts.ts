@@ -11,7 +11,7 @@
  * we have on a computer"): SCREEN is how big it thinks it is. 1536 x 864 is what a usual laptop shows; from 1920 the letters come out too small up close.
  */
 import { create } from 'zustand';
-import { booth, useBooth } from '@/booth/flag';
+import { useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
 
 export interface Piece { part: string; high?: number }
@@ -21,6 +21,8 @@ export const LAYOUT: Piece[] = [{ part: 'top', high: 560 }, { part: 'page', high
 export const BUILD: Piece[] = [{ part: 'top', high: 230 }, { part: 'page', high: 1400 }, { part: 'talk' }], LEAST_BUILD = 170, /** The ball's middle: at the hand, and nothing to press lower than that. What one touches begins at 360, that's 5 foot 6 on his 55 inches. */ BALL = 1730, /** The talking begins here, over the lowest edge of the canvas: the keys and what one says on a call need the room. */ TALK = 1500;
 /** His own Kleegr, right after it was built: a small computer, so everything on it is big (CHECK.md, 145 and 158). It stands in the middle. */
 export const HIS = { W: 540, H: 466 }, END: Piece[] = [{ part: 'top', high: 360 }, { part: 'page', high: Math.round(((WIDE - 2 * FREE) * HIS.H) / HIS.W) }, { part: 'talk' }];
+/** A phone is longer than the big screen: the free middle grows, and the ball goes down to the thumb with it. Up to so much, in units of 1080. */
+const LONGER = 480, HIGH = BUILD[1].high!, HEAD = END[0].high!;
 let way: '' | 'build' | 'his' = '';
 /** The canvas is on ('build'), his Kleegr stands there ('his'), or all of it as always (''). canvas/state.ts says so. */
 export const build = (w: typeof way) => { way = w; place(); };
@@ -32,13 +34,13 @@ export const framed = () => useFrame.getState().on;
 
 /** At home, on his own phone, it isn't a booth. */
 let away = false;
-const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth * 1.3 && (innerWidth >= 700 || booth()) && !away; // at the booth also when Windows shows everything twice as big: then a page sees only 540
+const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth * 1.3 && !away; // every upright screen: the big one, and a phone (Chaim, Dec 25: he tries it on his Android phone)
 
 export function place(): void {
-  if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); h.classList.toggle('kl-his', way === 'his'); smaller(on); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
+  if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); h.classList.toggle('kl-his', way === 'his'); smaller(on); const long = on && way ? Math.max(0, Math.min(LONGER, (innerHeight / innerWidth) * WIDE - 1920)) : 0; BUILD[1].high = HIGH + long; END[0].high = HEAD + Math.round(long / 2); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
   const now = way === 'build', l = now ? BUILD : way ? END : LAYOUT, free = now ? 0 : FREE, screen = now ? { W: WIDE, H: BUILD[1].high! } : way ? HIS : SCREEN, least = way ? LEAST_BUILD : LEAST, fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), k = Math.min(innerWidth / WIDE, innerHeight / (fixed + least)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
-  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-his-w', `${HIS.W}px`); h.style.setProperty('--fr-his-h', `${HIS.H}px`); h.style.setProperty('--fr-z', String((WIDE - 2 * free) / screen.W)); h.style.setProperty('--fr-free', `${free}px`); h.style.setProperty('--fr-w', `${screen.W}px`); h.style.setProperty('--fr-wh', `${screen.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } if (way) { from = TALK; set('talk', from, H - from); } set('low', from, H - from);
-  h.style.setProperty('--fr-mid', `${BALL - from}px`); // the ball stays where it is, whatever stands above it
+  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-his-w', `${HIS.W}px`); h.style.setProperty('--fr-his-h', `${HIS.H}px`); h.style.setProperty('--fr-z', String((WIDE - 2 * free) / screen.W)); h.style.setProperty('--fr-free', `${free}px`); h.style.setProperty('--fr-w', `${screen.W}px`); h.style.setProperty('--fr-wh', `${screen.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } if (way) { from = TALK + long; set('talk', from, H - from); } set('low', from, H - from);
+  h.style.setProperty('--fr-mid', `${BALL + long - from}px`); h.style.setProperty('--fr-long', `${long}px`); // the ball stays where it is, whatever stands above it
 }
 /** Not a booth (his own version at home). */
 export const noFrame = (x: boolean) => { away = x; place(); };
