@@ -13,7 +13,7 @@ import { testLabel } from '@/data/spoken';
 import { areas, person, team } from '@/modules/settings/commands';
 import { APPS } from '@/modules/settings/Apps';
 import { BOOKS } from '@/modules/payments/lib/billing';
-import { newPeople } from '@/store/industry';
+import { haveTeam, newPeople } from '@/store/industry';
 import { givenOut, noted, whoseTurn } from '@/store/leads';
 import type { ID, Step, Trigger, User } from '@/types';
 import { fullName } from '@/utils';
@@ -67,10 +67,22 @@ export const WHERE: { name: string; hears: RegExp; app?: string; own?: boolean }
   { name: 'Facebook', hears: /face ?book|\bfb\b|meta/i, app: 'facebook' }, { name: 'Instagram', hears: /instagram|insta/i, app: 'instagram' }, { name: 'Google', hears: /google|ad ?words|\bads?\b|lsa/i, app: 'leads' }, { name: 'LinkedIn', hears: /linked ?in/i, app: 'linkedin' }, { name: 'Website', hears: /web ?site|web page|landing|\bform\b|online|my site/i, own: true }, { name: 'WhatsApp', hears: /whats ?app/i, app: 'whatsapp' },
   { name: 'Phone call', hears: /phone|calls?\b|call in/i, own: true }, { name: 'Referral', hears: /referr|word of mouth|mouth|recommend|friends?|realtor|neighbou?r/i, own: true }, { name: 'Walk-in', hears: /walk|street|store/i, own: true }, { name: 'Google Sheet', hears: /sheet|excel|list i (buy|bought)/i, app: 'sheets' },
 ];
+/** One name for the only one who works for him, when he said none. */
+const helper = (c: Ctx) => c.store().users.find((u) => !u.isCurrentUser)?.name ?? 'Yossi Landau';
 const appOn = (c: Ctx, id: string) => c.store().connections.some((x) => x.id === id && x.on);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const commands: Command[] = [
+  { name: 'team.set', does: 'who works with him, the whole team at once: "I have six loan officers", "it\'s just me", "me and two guys, Moshe and Ari". They stand there with their own customers and days. One more person: staff.new', needs: { 'people?': 'how many work for him, a number; 0 = just him', 'names?': 'when he said them, with ; between', 'what?': 'his word for them: loan officers, guys, secretaries' }, screen: '/settings/staff',
+    async run(a: Args, c: Ctx) {
+      const w = str(a.people), l = str(a.names).split(/;|,|\band\b/i).map((x) => x.trim()).filter((x) => x && !ME.test(x)).map(Big), alone = /\b(just|only) (me|him|myself|he|you)\b|^(me|alone|none|nobody|no ?one|no|0|zero|myself|himself)$|by (my|him)self|\balone\b/i.test(w), n = alone ? 1 : Math.max(num(w.replace(/\b(me and|us|and me|with me|plus me|a couple( of)?)\b/gi, (x) => (/couple/i.test(x) ? 'two' : ' ')).trim()) ?? l.length, l.length); if (!alone && !n) throw new Problem('How many are you?');
+      // "one guy" is one who works for him, he alone is said in words
+      const one = !alone && n === 1, r = haveTeam(one ? 1 : n, { what: str(a.what) || undefined, names: l.length ? l : one ? [helper(c)] : undefined }), said = Math.round(n), s = c.store();
+      // whoever got new leads and isn't there any more: the ones who are there now get them
+      const rule = s.workflows.find((x) => x.name === RULE), here = new Set(s.users.map((u) => u.id)), ids = sellers(c, '').map((u) => u.id), fix = (x: Step): Step => (x.kind !== 'assign' ? { ...x, ...(x.yes ? { yes: x.yes.map(fix) } : {}), ...(x.no ? { no: x.no.map(fix) } : {}) } : x.userIds ? { ...x, userIds: ids } : x.userId && !here.has(x.userId) ? { ...x, userId: undefined, userIds: ids } : x); if (rule?.steps) s.updateWorkflow(rule.id, { steps: rule.steps.map(fix) });
+      const team = c.store().users.filter((u) => !u.isCurrentUser), new_ = alone ? [] : team.slice(-r.n);
+      return { did: `${alone ? 'just him now, nobody else stands there: every customer, day and task is his' : `${r.n} ${r.n === 1 ? r.one : r.many}: ${names(new_.map((u) => u.name), 6)}`}${said > r.n && !alone ? `. He said ${said}, ${r.n} are shown, the rest fits the same way` : ''}. There now: ${r.made.map((x) => x.say).join(', ')}`, made: r.made.map((x) => ({ say: x.say, path: x.path, id: x.id })), point: new_[0] ? { id: new_[0].id, text: new_[0].name } : undefined };
+    } },
   { name: 'lead.to', does: 'who gets somebody new, for good: his people in turn, one of them, he himself, or by a rule. "They go round", "all to me", "Monsey to Ari, refinance to Shaya, the rest in turn". The new ones that stand there now are given out too', needs: { how: 'in his words', 'after?': '"5 minutes" = nobody of us wrote or called by then, it goes to the next one', 'off?': 'yes = no rule any more' }, screen: '/opportunities',
     async run(a: Args, c: Ctx) {
       const s = c.store(), old = s.workflows.find((w) => w.name === RULE); if (yes(a.off)) { if (!old) throw Problem.already('There\'s no rule for new leads.'); s.removeWorkflow(old.id); return { did: 'no rule for new leads any more, whoever answers has it' }; }
