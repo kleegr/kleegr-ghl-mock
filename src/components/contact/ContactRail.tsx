@@ -1,11 +1,11 @@
 /**
  * The strip of signs at the right edge of a customer, and the panel each one
- * opens: automations, opportunities, tasks, notes, appointments, documents,
+ * opens: the contact, what hangs on it, opportunities, tasks, notes, appointments, documents,
  * payments, tickets. Everything here is read from the store and changed in it.
  */
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, Workflow, X, type LucideIcon } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { minutesOf } from '@/store/calendars';
@@ -22,7 +22,7 @@ import { arranged, useView } from '@/modules/contacts/more/boxes';
 import { Ties } from '@/modules/contacts/more/Ties';
 import { AgentLogs } from '@/modules/contacts/more/AgentLogs';
 
-export type RailKey = 'contact' | 'ties' | 'agent' | 'automations' | 'opportunities' | 'tasks' | 'notes' | 'appointments' | 'documents' | 'payments' | 'tickets';
+export type RailKey = 'contact' | 'ties' | 'agent' | 'opportunities' | 'tasks' | 'notes' | 'appointments' | 'documents' | 'payments' | 'tickets';
 
 const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
   { key: 'contact', label: 'Contact details', icon: CircleUserRound },
@@ -68,7 +68,7 @@ export function RailPanel({ contact, active, onClose, wide }: { contact: Contact
 const NOTHING: Partial<Record<RailKey, [icon: LucideIcon, title: string, line: string, button: string]>> = {
   appointments: [CalendarDays, 'No Appointments!', "It looks like you don't have any appointments scheduled. Would you like to set one up?", 'New appointment'], tasks: [Search, 'No tasks found', 'Create a task and it stands here until it is done', 'New task'], notes: [PenLine, 'No notes yet', 'Keep track of important details by adding your first note', 'Add note'],
   payments: [CircleDollarSign, 'No transactions found', 'Bills and payments of this contact stand here', 'New invoice'], documents: [FileText, 'No documents yet', 'Agreements and estimates to sign stand here', 'New document'], opportunities: [Deal as unknown as LucideIcon, 'No opportunities found', 'Create one and it stands on the board right away', 'Add opportunity'],
-  tickets: [Ticket, 'No tickets found', 'What this contact asked for or complained about stands here', 'New ticket'], automations: [Workflow, 'No automations yet', 'Add this contact to an automation and it runs from here', 'Add to automation'],
+  tickets: [Ticket, 'No tickets found', 'What this contact asked for or complained about stands here', 'New ticket'],
 };
 function Panel({ contact, active, label, onClose, wide }: { contact: Contact; active: Exclude<RailKey, 'contact' | 'ties' | 'agent'>; label: string; onClose?: () => void; wide?: boolean }) {
   const s = useStore();
@@ -130,10 +130,6 @@ function Panel({ contact, active, label, onClose, wide }: { contact: Contact; ac
     rows = mine(s.tickets).map((t) => <button key={t.id} data-id={t.id} onClick={() => go('/tickets', ['ticket', t.id])} className={cx(CARD, 'block w-full text-left text-sm hover:border-line-strong')}><span className="flex justify-between gap-2"><span className="text-13 font-medium text-brand-link">{t.number}</span><span className="text-13 capitalize text-ink-gray">{t.priority}</span></span><span className="block font-medium text-ink">{t.title}</span><span className="mt-1 flex justify-between text-13 text-ink-gray">{dayYear(t.createdAt)}<Said word={t.stage === 'progress' ? 'in progress' : t.stage} /></span></button>);
     form = <Quick fields={[['title', 'What is it about', '']]} onCancel={() => setAdding(false)} onSave={(v) => { if (!v.title) return; s.addTicket({ title: v.title, contactId: contact.id }); saved('Ticket opened'); }} />;
   }
-  if (active === 'automations') {
-    rows = mine(s.runs).map((r) => <div key={r.id} data-id={r.id} className={cx(CARD, 'text-sm')}><div className="flex justify-between gap-2"><span className="truncate font-medium text-ink">{s.workflows.find((w) => w.id === r.workflowId)?.name}</span><Said word={r.endedAt ? 'completed' : 'running'} /></div><p className="mt-0.5 text-13 text-ink-gray">{r.log[r.log.length - 1]?.did ?? 'Just started'}</p>{!r.endedAt && <Button size="xs" variant="secondary" className="mt-2" onClick={() => { s.stopRun(r.id); saved('Stopped'); }}>Take out</Button>}</div>);
-    form = <Enroll contact={contact} onDone={saved} onCancel={() => setAdding(false)} />;
-  }
 
   return (
     <>
@@ -184,17 +180,6 @@ function Free({ contact, onDone, onCancel }: { contact: Contact; onDone: () => v
         {freeTimes(cal, 6, length).map((t) => <button key={t} onClick={() => { addAppointment({ calendarId: cal, contactId: contact.id, title: `${c?.name}: ${fullName(contact)}`, startTime: new Date(t).toISOString(), endTime: new Date(t + length * 60_000).toISOString() }); onDone(); }} className="rounded border border-line-strong px-2 py-1.5 text-13 text-ink-strong hover:border-brand hover:text-brand">{new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}<span className="block font-medium">{new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></button>)}
       </div>
       <Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button>
-    </div>
-  );
-}
-
-function Enroll({ contact, onDone, onCancel }: { contact: Contact; onDone: (title: string) => void; onCancel: () => void }) {
-  const flows = useStore((s) => s.workflows);
-  const [id, setId] = useState(flows[0]?.id ?? '');
-  return (
-    <div className="space-y-3">
-      <SelectField label="Automation" className="w-full" value={id} options={flows.map((w) => ({ value: w.id, label: w.name }))} onChange={setId} />
-      <div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button><Button size="sm" disabled={!id} onClick={() => { useStore.getState().tryWorkflow(id, contact.id); onDone('Added'); }}>Add</Button></div>
     </div>
   );
 }

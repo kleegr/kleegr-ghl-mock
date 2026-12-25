@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
-import { ClipboardPaste, Maximize, Minus, Plus } from 'lucide-react';
+import { ClipboardPaste, Hand, Keyboard, Maximize, Minus, Plus } from 'lucide-react';
 import type { Where } from '@/store/automations';
 import { newId } from '@/store/base';
 import { useStore } from '@/store/useStore';
@@ -15,12 +15,13 @@ const clamp = (z: number) => Math.min(1.6, Math.max(0.3, z));
 
 export interface GroundProps { workflow: Workflow; picked: ID | null; adding: Where | 'trigger' | null; came: number; onPick: (id: ID, kind: 'step' | 'trigger') => void; onAdd: (where: Where) => void; onAddTrigger: () => void; onStats: () => void; /** Something is picked up: where a plus may take it. */ held?: (where: Where) => boolean; deeds: Omit<BoxDeeds, 'pick'> }
 
+const KEYS = [['Take a step out', 'Delete'], ['Open a step', 'Enter'], ['Bigger, smaller', 'Ctrl + wheel'], ['Put nothing down', 'Esc']];
 /** The ground with the boxes on it: pull it, make it bigger and smaller, see all of it. */
 export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTrigger, onStats, held, deeds }: GroundProps) {
   const users = useStore((s) => s.users), removeTrigger = (id: ID) => useStore.getState().updateWorkflow(workflow.id, { triggers: (workflow.triggers ?? []).filter((t) => t.id !== id) });
   const eye = usePlay((s) => s.eye), trial = usePlay((s) => (s.trial?.workflowId === workflow.id ? s.trial : null));
   const plan = useMemo(() => layOut(workflow), [workflow.triggers, workflow.steps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ground = useRef<HTMLDivElement>(null), size = useRef({ w: 1000, h: 800 }), [view, setView] = useState<View>({ x: 500, y: 40, z: 1 }), [smooth, setSmooth] = useState(false), [box, setBox] = useState({ w: 1000, h: 800 });
+  const [keys, setKeys] = useState(false), ground = useRef<HTMLDivElement>(null), size = useRef({ w: 1000, h: 800 }), [view, setView] = useState<View>({ x: 500, y: 80, z: 1 }), [smooth, setSmooth] = useState(false), [box, setBox] = useState({ w: 1000, h: 800 });
   const glide = useCallback((v: (now: View) => View) => { setSmooth(true); setView(v); }, []);
 
   // A panel opens beside it: what stood in the middle stays in the middle.
@@ -37,7 +38,7 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
 
   // It's built: all of it when that can still be read, otherwise from the top.
   const all0 = usePlay((s) => (s.whole?.id === workflow.id ? s.whole : null));
-  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), z = Math.max(0.55, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= 0.55 || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(40, (h - plan.bottom * z) / 2 - 10) })); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), z = Math.max(0.55, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= 0.55 || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(80, (h - plan.bottom * z) / 2 - 10) })); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoom = useCallback((to: (z: number) => number, at?: { x: number; y: number }) => setView((v) => { const z = clamp(to(v.z)), px = at?.x ?? size.current.w / 2, py = at?.y ?? size.current.h / 2; return { z, x: px - ((px - v.x) / v.z) * z, y: py - ((py - v.y) / v.z) * z }; }), []);
   useEffect(() => {
@@ -57,12 +58,12 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
   };
   const up = (e: Press) => { fingers.current.delete(e.pointerId); };
 
-  const whole = () => glide(() => { const { w, h } = size.current, z = clamp(Math.min(1, (w - 100) / (plan.right - plan.left), (h - 90) / plan.bottom)); return { z, x: w / 2 - (z * (plan.left + plan.right)) / 2, y: Math.max(40, (h - plan.bottom * z) / 2 - 10) }; });
+  const whole = () => glide(() => { const { w, h } = size.current, z = clamp(Math.min(1, (w - 100) / (plan.right - plan.left), (h - 90) / plan.bottom)); return { z, x: w / 2 - (z * (plan.left + plan.right)) / 2, y: Math.max(80, (h - plan.bottom * z) / 2 - 10) }; });
   const all = useMemo<BoxDeeds>(() => ({ ...deeds, pick: (id) => onPick(id, 'step') }), [deeds, onPick]);
   const glow = (id: ID): Glow => (!trial ? undefined : trial.now === id ? (trial.state === 'waits' ? 'waits' : 'now') : id in trial.done ? 'done' : undefined);
   const way = (w?: string) => { const [id, branch] = w?.split(':') ?? [], went = trial && id && trial.done[id]; return !went ? '' : went.toLowerCase() === branch ? 'taken' : 'left'; };
-  const small = { w: 128, h: 92 }, scale = Math.min(small.w / (plan.right - plan.left + 80), small.h / (plan.bottom + 60)), mx = (x: number) => small.w / 2 + (x - (plan.left + plan.right) / 2) * scale, my = (y: number) => (y + 30) * scale;
-  const control = 'grid h-9 w-9 place-items-center text-ink-muted hover:bg-surface-sunken hover:text-ink';
+  const small = { w: 151, h: 113 }, scale = Math.min(small.w / (plan.right - plan.left + 80), small.h / (plan.bottom + 60)), mx = (x: number) => small.w / 2 + (x - (plan.left + plan.right) / 2) * scale, my = (y: number) => (y + 30) * scale;
+  const control = 'grid h-10 w-12 place-items-center text-ink-muted hover:bg-surface-sunken hover:text-ink';
 
   return (
     <div ref={ground} data-tour="automations.canvas" aria-label="Workflow" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (pulled.current) { e.stopPropagation(); e.preventDefault(); pulled.current = false; } }}
@@ -73,7 +74,7 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
           {plan.lines.map((l, i) => { const w = way(l.way); return <path key={i} d={l.d} fill="none" stroke={w === 'taken' ? '#155eef' : w === 'left' ? '#d0d5dd' : '#98a2b3'} strokeWidth={w === 'taken' ? 2 : 1.25} />; })}
         </svg>
         {plan.signs.map((s) => { const w = way(s.way); return <span key={`${s.way ?? 'end'}${s.text}`} style={{ left: s.x, top: s.y }} className={cx('absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 text-xs font-medium leading-[22px]', s.text === 'End' ? 'border-line bg-[#f2f4f7] text-ink-gray' : w === 'taken' ? 'border-brand bg-brand text-white' : s.text === 'Yes' ? 'border-[#abefc6] bg-good-soft text-good' : 'border-line bg-surface text-ink-muted')}>{s.text}</span>; })}
-        {plan.pluses.map((p) => { const on = (!!adding && adding !== 'trigger' && keyOf(adding) === p.key) || !!held?.(p.where); return <button key={p.key} type="button" aria-label={held ? 'Put it here' : 'Add a step here'} title={held ? 'Put it here' : 'Add a step here'} disabled={!!held && !held(p.where)} data-tour="automations.addNodeButton" onClick={() => onAdd(p.where)} style={{ left: p.x - 16, top: p.y - 16 }} className="group absolute grid h-8 w-8 place-items-center"><span className={cx('grid h-[22px] w-[22px] place-items-center rounded-full border transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-[#f2f4f7] text-ink-muted group-hover:border-brand group-hover:bg-brand group-hover:text-white')}>{held && held(p.where) ? <ClipboardPaste size={12} strokeWidth={2.2} /> : <Plus size={13} strokeWidth={2.4} />}</span></button>; })}
+        {plan.pluses.map((p) => { const on = (!!adding && adding !== 'trigger' && keyOf(adding) === p.key) || !!held?.(p.where); return <button key={p.key} type="button" aria-label={held ? 'Put it here' : 'Add a step here'} title={held ? 'Put it here' : 'Add a step here'} disabled={!!held && !held(p.where)} data-tour="automations.addNodeButton" onClick={() => onAdd(p.where)} style={{ left: p.x - 16, top: p.y - 16 }} className="group absolute grid h-8 w-8 place-items-center"><span className={cx('grid h-[22px] w-[22px] place-items-center rounded-full border transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-[#f2f4f7] text-ink-muted group-hover:border-brand group-hover:bg-brand group-hover:text-white')}>{held && held(p.where) ? <ClipboardPaste size={12} strokeWidth={2.2} /> : <Plus size={13} strokeWidth={2.4} />}</span>{on && !held && <span className="animate-pop pointer-events-none absolute left-9 top-1 whitespace-nowrap rounded-md border border-dashed border-[#53b1fd] bg-[#eff8ff] px-2.5 text-xs font-medium leading-6 text-brand-link">Please select action</span>}</button>; })}
         {plan.boxes.map((b) => {
           if (b.kind === 'step') return <StepBox key={b.id} box={b} step={b.step!} users={users} on={picked === b.id} glow={glow(b.id)} deeds={all} />;
           if (b.kind === 'add-trigger') return <AddTrigger key={b.id} box={b} on={adding === 'trigger'} alone={!workflow.triggers?.length} onPick={onAddTrigger} />;
@@ -81,10 +82,13 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
         })}
       </div>
 
+      <button type="button" data-still aria-label="Keyboard shortcuts" title="Keyboard shortcuts" aria-expanded={keys} onClick={() => setKeys(!keys)} className="absolute left-3 top-3 grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-line bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><Keyboard size={18} strokeWidth={1.7} /></button>
+      {keys && <dl data-still className="animate-pop absolute left-3 top-[60px] z-10 w-[270px] cursor-default rounded-lg border border-line bg-surface px-4 py-2 text-sm shadow-pop">{KEYS.map(([what, key]) => <div key={what} className="flex items-center justify-between border-b border-line py-2 last:border-0"><dt className="text-ink-strong">{what}</dt><dd className="rounded border border-line-strong bg-surface-sunken px-1.5 text-xs leading-5 text-ink-strong">{key}</dd></div>)}</dl>}
       <div data-still className="absolute bottom-3 left-3 cursor-default space-y-2">
+        <button type="button" aria-label="Pull the page" title="Pull the page" aria-pressed="true" className={cx(control, 'rounded-lg border border-line bg-surface shadow-xs')} onClick={() => useStore.getState().pushToast({ title: 'Hold the page and pull it', variant: 'info' })}><Hand size={17} strokeWidth={1.7} /></button>
         <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
           <button type="button" aria-label="Bigger" title="Bigger" className={control} onClick={() => { setSmooth(true); zoom((z) => z + 0.15); }}><Plus size={16} /></button>
-          <button type="button" aria-label="Back to 100%" title="Back to 100%" className="h-9 w-9 border-y border-line text-[11px] font-medium tabular-nums text-ink-muted hover:bg-surface-sunken" onClick={() => { setSmooth(true); zoom(() => 1); }}>{Math.round(view.z * 100)}%</button>
+          <button type="button" aria-label="Back to 100%" title="Back to 100%" className="h-10 w-12 border-y border-line text-xs font-medium tabular-nums text-ink-muted hover:bg-surface-sunken" onClick={() => { setSmooth(true); zoom(() => 1); }}>{Math.round(view.z * 100)}%</button>
           <button type="button" aria-label="Smaller" title="Smaller" className={control} onClick={() => { setSmooth(true); zoom((z) => z - 0.15); }}><Minus size={16} /></button>
         </div>
         <button type="button" aria-label="See all of it" title="See all of it" onClick={whole} className={cx(control, 'rounded-lg border border-line bg-surface shadow-xs')}><Maximize size={15} /></button>

@@ -3,7 +3,7 @@ import type { CustomerView } from '@/data/more/people';
 import { useStore, type StoreState } from '@/store/useStore';
 
 /** The boxes at the left, and the ones behind the signs at the right. */
-export const BOXES: [id: string, name: string, side: 'left' | 'right'][] = [['contact', 'Contact', 'left'], ['general', 'General Info', 'left'], ['more', 'Additional Info', 'left'], ['ties', 'Associations', 'right'], ['opportunities', 'Opportunities', 'right'], ['tasks', 'Tasks', 'right'], ['notes', 'Notes', 'right'], ['appointments', 'Appointments', 'right'], ['documents', 'Documents', 'right'], ['payments', 'Payments', 'right'], ['tickets', 'Tickets', 'right'], ['automations', 'Automations', 'right'], ['agent', 'Agent Logs', 'right']];
+export const BOXES: [id: string, name: string, side: 'left' | 'right'][] = [['contact', 'Contact', 'left'], ['general', 'General Info', 'left'], ['more', 'Additional Info', 'left'], ['ties', 'Associations', 'right'], ['opportunities', 'Opportunities', 'right'], ['tasks', 'Tasks', 'right'], ['notes', 'Notes', 'right'], ['appointments', 'Appointments', 'right'], ['documents', 'Documents', 'right'], ['payments', 'Payments', 'right'], ['tickets', 'Tickets', 'right'], ['agent', 'Agent Logs', 'right']];
 export const nameOf = (id: string) => BOXES.find((b) => b[0] === id)?.[1] ?? id;
 /** The one for whoever looks now: his own goes before the one for everybody. */
 export function viewNow(s: Pick<StoreState, 'customerViews' | 'users' | 'viewAs'>): CustomerView | undefined { const me = s.viewAs || s.users.find((u) => u.isCurrentUser)?.id || ''; return s.customerViews.find((v) => v.who !== 'all' && v.who.includes(me)) ?? s.customerViews.find((v) => v.who === 'all'); }

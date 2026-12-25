@@ -126,7 +126,7 @@ export const commands: Command[] = [
     async run(a, c) {
       const min = num(a.days) || 0, not = a.without ? c.find(str(a.without)).id : '', l = c.store().invoices.filter((v) => isOpen(v) && v.contactId !== not && age(v) >= min).sort((x, y) => +new Date(x.dueAt) - +new Date(y.dueAt)), late = l.filter(isLate), due = l.filter((v) => !isLate(v)), all = (x: Invoice[]) => dollars(cents(x.reduce((t, v) => t + dueOf(v), 0))); await focus(c, 'invoice', 'owing', 'payments.invoiceList');
       // the same two sums that stand on top of the page: overdue, and due later
-      return { did: [late.length ? `${late.length} overdue, ${all(late)}: ${late.slice(0, 6).map((v) => `${named(c, v.contactId)} ${dollars(dueOf(v))}, ${age(v)} day${age(v) === 1 ? '' : 's'} late`).join('; ')}` : l.length ? 'nobody is late' : 'nobody owes', due.length ? `${due.length} more due later, ${all(due)}` : ''].filter(Boolean).join('. '), point: 'payments.summary' };
+      return { ids: [...late, ...due].flatMap((v) => [v.id, v.contactId]), did: [late.length ? `${late.length} overdue, ${all(late)}: ${late.slice(0, 6).map((v) => `${named(c, v.contactId)} ${dollars(dueOf(v))}, ${age(v)} day${age(v) === 1 ? '' : 's'} late`).join('; ')}` : l.length ? 'nobody is late' : 'nobody owes', due.length ? `${due.length} more due later, ${all(due)}` : ''].filter(Boolean).join('. '), point: 'payments.summary' };
     } },
   { name: 'invoice.open', does: 'opens an invoice, an estimate or a paper, or shows what the customer sees of it', needs: { who: 'name', 'what?': 'invoice, estimate or paper', 'which?': 'its number or words out of it', 'phone?': 'yes, to see it as the customer does' }, screen: '/payments', looks: true,
     async run(a, c) {

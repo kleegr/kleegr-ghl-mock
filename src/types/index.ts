@@ -281,6 +281,8 @@ export interface Calendar {
   gap?: number;
   notice?: number;
   most?: number;
+  /** So many at the same hour: the tables of a restaurant, the chairs of a shop. None = one for each person on it. */
+  together?: number;
   updatedAt?: string;
 }
 export interface Appointment {
@@ -336,6 +338,8 @@ export interface Trigger {
   kind: TriggerKind;
   /** The owner's own words for it. */
   label: string;
+  /** The name he gave it. */
+  name?: string;
   /** Narrows it: a stage, a tag, a status, a form, a list. */
   only?: string;
   /** For "before" and "late": how many minutes. */

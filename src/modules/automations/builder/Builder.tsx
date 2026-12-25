@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { out } from '@/canvas/home';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileClock, PanelLeft, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
+import { Map as MapIcon, ArrowLeft, FileClock, PanelLeft, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { allSteps, mapSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
@@ -46,7 +46,7 @@ export function newStep(kind: StepKind, fill?: Partial<Step>): Step {
   return { ...base, text: USUAL[kind], minutes: kind === 'wait' ? 1440 : kind === 'wait.reply' ? 1440 : undefined };
 }
 
-export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; first: string | null; onBack: () => void }) {
+export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Workflow; first: string | null; onBack: () => void; onMaps: () => void }) {
   const navigate = useNavigate(), start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
   const s = useStore.getState(), me = useStore((x) => x.users.find((u) => u.isCurrentUser)), came = useStore((x) => x.runs.reduce((n, r) => n + (r.workflowId === w.id ? 1 : 0), 0));
   const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [rail, setRail] = useState<Open>(null), [naming, setNaming] = useState<string | null>(null), [held, setHeld] = useState<Held | null>(null);
@@ -104,6 +104,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
       </header>
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <span className="relative hidden w-[166px] shrink-0 md:block"><select aria-label="Which builder" className="field !h-8 cursor-pointer text-[13px]" defaultValue="Standard builder"><option>Standard builder</option></select></span>
+        <button type="button" onClick={onMaps} className="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-13 font-medium text-ink-strong hover:bg-surface-sunken md:flex"><MapIcon size={15} />Maps</button>
         <div role="tablist" aria-label="Parts" className="flex h-full flex-1 items-stretch justify-center gap-5">
           {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink hover:text-brand-link')}>{label}</button>)}
         </div>
@@ -120,7 +121,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
           <div className="relative min-w-0 flex-1">
             <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (held) putHeld(where); else if (!trial) setSide({ kind: 'add', where }); }} held={held ? (where) => !nowhere(w.steps ?? [], held, where) : undefined} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
             {held && <p role="status" className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-lg bg-ink py-1.5 pl-4 pr-1.5 text-sm text-white shadow-pop">{held.title}: press where it goes<button type="button" onClick={() => setHeld(null)} className="h-7 rounded-md px-2.5 font-semibold hover:bg-white/15">Cancel</button></p>}
-            {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-9 rounded-lg px-3" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
+            {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 !h-10 w-[88px] rounded-lg !px-0" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
           </div>
           {panel}
         </div>

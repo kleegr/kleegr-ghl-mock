@@ -69,7 +69,7 @@ export interface Asking { minutes?: number; serviceId?: ID; /** Only with this p
 function taken(d: D, team: User[], c: Calendar, from: number, days: number, except?: ID): Map<ID, [number, number][]> {
   const m = new Map<ID, [number, number][]>(team.map((u) => [u.id, []])), end = addDays(from, days + 1);
   const put = (id: ID | undefined, s: string | number, e: string | number) => { const l = id && m.get(id); if (!l) return; const a = +new Date(s), b = +new Date(e); if (b > from && a < end) l.push([a, b]); };
-  for (const a of d.appointments) if (a.status !== 'cancelled' && a.id !== except) { put(a.userId, a.startTime, a.endTime); a.withIds?.forEach((u) => put(u, a.startTime, a.endTime)); }
+  for (const a of d.appointments) if (a.status !== 'cancelled' && a.id !== except && !((c.together ?? 1) > 1 && a.calendarId === c.id && !a.blocked)) { put(a.userId, a.startTime, a.endTime); a.withIds?.forEach((u) => put(u, a.startTime, a.endTime)); }
   for (const v of d.visits) if (!v.anytime && v.status !== 'cancelled' && v.status !== 'invalid') v.userIds.forEach((u) => put(u, v.start, v.end));
   for (const x of d.calendars) if (x.id !== c.id && kindOf(x) === 'class' && !x.off) { const host = teamOf(d, x)[0]; if (host && m.has(host.id)) classDates(d, x, from, days).forEach((s) => put(host.id, s, s + minutesOf(x) * MIN)); }
   return m;
@@ -88,7 +88,7 @@ export function openings(d: D, c: Calendar, o: Asking = {}): Opening[] {
     const day = addDays(from, i), wd = new Date(day).getDay(), h = d.account.hours[wd] && (c.hours ?? d.account.hours)[wd], here = h ? order.filter((u) => !u.daysOff?.includes(dayKey(day)) && (!u.hours || u.hours[wd])) : []; if (!h || !here.length || (kind === 'together' && here.length < team.length)) continue;
     if (c.most && d.appointments.filter((a) => a.calendarId === c.id && a.id !== o.except && !a.blocked && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)).length >= c.most) continue;
     for (let m = h[0]; m + minutes <= h[1]; m += o.step ?? 30) {
-      const s = at(day, m), e = s + minutes * MIN; if (s <= soon || rests(s, e)) continue;
+      const s = at(day, m), e = s + minutes * MIN; if (s <= soon || rests(s, e) || ((c.together ?? 1) > 1 && d.appointments.filter((a) => a.calendarId === c.id && a.id !== o.except && !a.blocked && a.status !== 'cancelled' && +new Date(a.startTime) < e && +new Date(a.endTime) > s).length >= c.together!)) continue;
       const free = here.filter((u) => (!u.hours?.[wd] || (m >= u.hours[wd]![0] && m + minutes <= u.hours[wd]![1])) && !busy.get(u.id)!.some(([a, b]) => a < e + gap && b + gap > s)); if (!free.length || (kind === 'together' && free.length < team.length)) continue;
       out.push({ start: s, end: e, userId: free[0].id, ...(kind === 'together' && free.length > 1 ? { withIds: free.slice(1).map((u) => u.id) } : {}) });
     }

@@ -30,6 +30,8 @@ export const FIRST: Record<string, First[]> = {
   restaurant: [['a table for six', 'Hi, do you have a table for six tonight?'], ['a party', 'Hi, we\'re making a party for forty people. Do you do that?']],
   'e-commerce': [['boxes with a name on them', 'Hi, I need sixty boxes with our name on them. How long does it take?'], ['the parcel', 'Hi, where is my order? It should have come yesterday.']],
 };
+/** What new ones want in this trade, as a thing: "a lower rate". Nothing for a trade nobody wrote down. */
+export const newWants = (kit: string | undefined): string[] => { const m = new Date().getMonth(), now = m > 3 && m < 9 ? 'hot' : 'cold'; return (FIRST[kit ?? ''] ?? []).filter((x) => !x[2] || x[2] === now).map((x) => x[0]); };
 /** Somebody new, who isn't on the board yet: what brings him. The same one always says the same. */
 export function firstWords(c: Pick<Contact, 'id' | 'phone'>, kit: string | undefined, n: number): { wants: string; asks: string } | undefined {
   if (!/_new_|\d{12}/.test(c.id)) return undefined; const m = new Date().getMonth(), now = m > 3 && m < 9 ? 'hot' : 'cold', l = FIRST[kit ?? '']?.filter((x) => !x[2] || x[2] === now); if (!l?.length) return undefined;

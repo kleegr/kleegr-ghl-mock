@@ -2,8 +2,8 @@
 import type { ID, Step, Workflow } from '@/types';
 import type { Where } from '@/store/automations';
 
-export const W = 240, H = 70, TRIGGER_H = 138;
-const GAP = 76, SIDE = 48, R = 12;
+export const W = 240, H = 70, TRIGGER_H = 149;
+const GAP = 90, SIDE = 48, R = 12;
 
 export interface Box { id: ID; x: number; y: number; h: number; step?: Step; kind: 'trigger' | 'add-trigger' | 'step' }
 export interface Line { d: string; /** The line belongs to this way of a condition. */ way?: string }

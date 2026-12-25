@@ -9,9 +9,10 @@ import { Builder } from './builder/Builder';
 import { GlobalSettings } from './GlobalSettings';
 import { Overview } from './Overview';
 import { usePlay } from './play';
+import { Maps } from './Maps';
 import { WorkflowsList } from './WorkflowsList';
 
-const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }, { id: 'global', label: 'Global Workflow Settings' }];
+const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }, { id: 'global', label: 'Global Workflow Settings' }, { id: 'maps', label: 'Workflow Maps' }];
 
 /** The one that stood open last, and in which business. A new business draws the whole page anew, so it can't be kept inside. */
 let stood: { id: ID; of: number } | undefined;
@@ -32,9 +33,9 @@ export function Automations() {
 
   return (
     <div className="h-full" data-tour="automations.page">
-      {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => { setTab('workflows'); navigate('/automations'); }} />
+      {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => { setTab('workflows'); navigate('/automations'); }} onMaps={() => { setTab('maps'); navigate('/automations?tab=maps'); }} />
         : tab === 'overview' ? <Overview onOpen={open} onList={() => setTab('workflows')} />
-          : tab === 'global' ? <GlobalSettings key={rests} /> : <WorkflowsList onOpen={open} missing={missing} />}
+          : tab === 'global' ? <GlobalSettings key={rests} /> : tab === 'maps' ? <Maps onOpen={open} onBack={() => setTab('workflows')} /> : <WorkflowsList onOpen={open} onMaps={() => setTab('maps')} missing={missing} />}
     </div>
   );
 }

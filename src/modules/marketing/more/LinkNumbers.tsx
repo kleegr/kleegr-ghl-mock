@@ -1,21 +1,27 @@
-/** Who pressed which link, by day. */
+/** Trigger links, Analyze: from one day to another, how often each link was pressed. A press on a line says who. */
 import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import type { TriggerLink } from '@/data/office';
 import { useStore } from '@/store/useStore';
-import { startOfDay } from '@/data/hours';
+import { DAY, dayEnd, dayKey, startOfDay } from '@/data/hours';
 import { useGo } from '@/components/shell/useGo';
+import { Button } from '@/components/ui/primitives';
 import { cx, fullName } from '@/utils';
-import { Box, day, dayTime, INPUT, Number as Stat, Table } from '../../office/kit';
-import { Bars, Since, within } from './bits';
+import { dayTime, Drawer, INPUT, say, Table } from '../../office/kit';
 
+const at = (k: string) => { const [y, m, d] = k.split('-').map(Number); return +new Date(y, m - 1, d); };
 export function LinkNumbers({ l }: { l: TriggerLink[] }) {
-  const contacts = useStore((s) => s.contacts), go = useGo(), [days, setDays] = useState('30'), [one, setOne] = useState(''), hits = l.filter((x) => !one || x.id === one).flatMap((x) => x.clicks.filter((k) => within(k.at, days)).map((k, i) => ({ ...k, id: `${x.id}${i}`, link: x.name }))).sort((a, b) => (a.at < b.at ? 1 : -1));
-  const n = Math.min(30, Number(days)), row = Array.from({ length: n }, (_, i) => { const d = new Date(startOfDay(Date.now())); d.setDate(d.getDate() - (n - 1 - i)); return { d: +d, n: hits.filter((h) => startOfDay(+new Date(h.at)) === +d).length }; }), top = Math.max(1, ...row.map((r) => r.n));
+  const contacts = useStore((s) => s.contacts), go = useGo(), [from, setFrom] = useState(dayKey(startOfDay(Date.now()) - 30 * DAY)), [to, setTo] = useState(dayKey(Date.now())), [one, setOne] = useState(''), [turn, setTurn] = useState(false);
+  const inside = (iso: string) => +new Date(iso) >= at(from) && +new Date(iso) <= dayEnd(at(to)), rows = l.map((x) => ({ id: x.id, name: x.name, hits: x.clicks.filter((k) => inside(k.at)).sort((a, b) => (a.at < b.at ? 1 : -1)) })).sort((a, b) => b.hits.length - a.hits.length).map((x, i) => ({ ...x, i: i + 1 })), x = rows.find((r) => r.id === one);
   return (
-    <div className="space-y-5" data-tour="links.numbers"><div className="flex flex-wrap gap-2"><Since value={days} set={setDays} /><select aria-label="Which link" value={one} onChange={(e) => setOne(e.target.value)} className={cx(INPUT, '!w-auto')}><option value="">All links</option>{l.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-      <div className="grid gap-4 sm:grid-cols-3"><Stat label="Pressed" value={hits.length} /><Stat label="People" value={new Set(hits.map((h) => h.contactId)).size} /><Stat label="More than once" value={new Set(hits.filter((h, i) => hits.findIndex((x) => x.contactId === h.contactId) !== i).map((h) => h.contactId)).size} /></div>
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]"><Box title="By day"><div className="flex h-[180px] items-end gap-1 px-4 pb-3 pt-6">{row.map((r) => <span key={r.d} title={`${day(r.d)}: ${r.n}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1"><span className="w-full rounded-t bg-brand" style={{ height: `${(r.n / top) * 82}%` }} /><span className="text-[10px] text-ink-gray">{n > 14 && new Date(r.d).getDate() % 2 ? '' : new Date(r.d).getDate()}</span></span>)}</div></Box><Box title="By link"><Bars rows={l.map((x): [string, number] => [x.name, x.clicks.filter((k) => within(k.at, days)).length]).sort((a, b) => b[1] - a[1])} /></Box></div>
-      <Table rows={hits} onRow={(h) => go('/contacts', ['contact', h.contactId])} empty="Nobody in these days." cols={[{ head: 'Who', wide: true, cell: (h) => { const c = contacts.find((x) => x.id === h.contactId); return <b className="font-semibold">{c ? fullName(c) : 'Somebody'}</b>; } }, { head: 'Link', cell: (h) => h.link }, { head: 'When', cell: (h) => <span className="text-ink-muted">{dayTime(h.at)}</span> }]} />
+    <div data-tour="links.numbers">
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <label className="text-13 font-medium text-ink-strong">Start date<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={cx(INPUT, 'mt-1 block !w-auto')} /></label>
+        <label className="text-13 font-medium text-ink-strong">End date<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={cx(INPUT, 'mt-1 block !w-auto')} /></label>
+        <Button variant="secondary" onClick={() => { setTurn(true); setTimeout(() => { setTurn(false); say('Up to date'); }, 700); }}><RefreshCw size={15} className={turn ? 'animate-spin' : undefined} />Refresh Analytics Data</Button>
+      </div>
+      <Table rows={rows} onRow={(r) => setOne(r.id)} empty="No link yet." cols={[{ head: 'Index', cell: (r) => <span className="text-ink-muted">{r.i}</span> }, { head: 'Name', wide: true, cell: (r) => <span className="text-ink-strong">{r.name}</span> }, { head: 'Clicks', cell: (r) => r.hits.length }]} />
+      {x && <Drawer open onClose={() => setOne('')} title={x.name}><p className="mb-3 text-sm text-ink-muted">Pressed {x.hits.length === 1 ? 'once' : `${x.hits.length} times`} in these days.</p><div className="divide-y divide-line rounded-lg border border-line">{x.hits.map((k, i) => { const c = contacts.find((y) => y.id === k.contactId); return <button key={i} type="button" onClick={() => c && go('/contacts', ['contact', c.id])} className="flex w-full justify-between px-3 py-2.5 text-sm hover:bg-surface-sunken"><span className="font-medium text-ink">{c ? fullName(c) : 'Somebody'}</span><span className="text-ink-gray">{dayTime(k.at)}</span></button>; })}{!x.hits.length && <p className="px-3 py-6 text-center text-sm text-ink-gray">Nobody in these days.</p>}</div></Drawer>}
     </div>
   );
 }
