@@ -22,7 +22,7 @@ import { phones } from './phones';
 import { isOpen } from './mine';
 import { answers, leaves, opens, sounds, type Mood } from './moods';
 import { stepsOut } from './role';
-import { deskNow, deskRole, follow, fresh, helloNow, hisAnswer, hourIn, moveCard, turn, type Notes } from './desk';
+import { deskNow, kitNear, deskRole, follow, fresh, helloNow, hisAnswer, hourIn, moveCard, turn, type Notes } from './desk';
 
 export type By = /** the visitor himself, with his voice or his finger */ 'you' | /** our AI on the phone */ 'ai' | /** one of the office people */ 'office';
 export interface Line { who: 'caller' | 'us'; text: string }
@@ -60,7 +60,7 @@ const saidBy = (who: Line['who']) => now()?.lines.filter((l) => l.who === who).m
 
 /** What the customer answers to what was just said to him. */
 async function theirs(id: string, words: string): Promise<{ text: string; bye: boolean; time?: string; about: string }> {
-  const c = now()!, his = c.by === 'ai' && c.way === 'in' ? (c.mood && answers(c.mood, S().plan.kit, words, saidBy('caller'))) ?? hisAnswer(c.contactId, words) : undefined; if (his) return { text: his, bye: false, about: '' };
+  const c = now()!, his = c.by === 'ai' && c.way === 'in' ? (c.mood && answers(c.mood, kitNear(), words, saidBy('caller'))) ?? hisAnswer(c.contactId, words) : undefined; if (his) return { text: his, bye: false, about: '' };
   const p = personOf(contact(c.contactId)!), a = wouldSay(c.contactId, words, 'call', { call: true, said: saidBy('caller') }) ?? { words: 'Ok, thank you.', about: '' }, plain = a.words ?? 'Ok. Thank you, bye.';
   if (c.way === 'out' && a.deed && (a.deed.do === 'yes' || a.deed.do === 'pay')) patch({ will: { do: a.deed.do, id: a.deed.id } });
   const about = a.deed?.do === 'pay' ? 'will pay it today' : a.about, own = a.deed?.do === 'pay' ? 'I\'ll pay it right after we hang up. Send me the link again?' : a.deed?.do === 'sign' ? 'Send it again, I\'ll sign it today.' : a.deed?.do === 'yes' ? 'Yes, it\'s good. Go ahead.' : a.deed?.do === 'review' ? 'Sure, send me the link.' : plain.replace(/^C\. ?/, 'Yes, I\'ll be there. ').replace(/^C$/, 'Yes, I\'ll be there.');
@@ -150,12 +150,12 @@ export async function callIn(contactId: ID, o: { why?: string; mood?: Mood; answ
   if (by === 'you') { await wait((s.phoneRules?.timeout ?? 20) * 1000); if (on(id) && now()!.state === 'rings') await nobody(id, o.why); return id; }
   if (by === 'nobody') { await wait(6500); if (on(id)) await nobody(id, o.why); return id; }
   const wantsVoice = o.guest && by === 'ai' && callVoice.now ? openVoice(voiceFor(id, officeRole(), greet, 'woman', 'office')) : Promise.resolve(false);
-  if (by === 'ai' && !o.guest) { const v = callVoice.now; v?.ready?.(o.lines?.[0]?.text ?? greet, o.lines && o.lines[0]?.who !== 'us' ? personOf(c).voice : 'office'); if (!o.lines?.length) v?.ready?.(spokenWell(o.mood ? opens(o.mood, s.plan.kit, spokenWell(o.why ?? personOf(c).asks)) : o.why ?? personOf(c).asks), personOf(c).voice, o.mood && sounds[o.mood]); }
+  if (by === 'ai' && !o.guest) { const v = callVoice.now; v?.ready?.(o.lines?.[0]?.text ?? greet, o.lines && o.lines[0]?.who !== 'us' ? personOf(c).voice : 'office'); if (!o.lines?.length) v?.ready?.(spokenWell(o.mood ? opens(o.mood, kitNear(), spokenWell(o.why ?? personOf(c).asks)) : o.why ?? personOf(c).asks), personOf(c).voice, o.mood && sounds[o.mood]); }
   await wait(4200); if (!on(id)) return id; const loud = await wantsVoice; if (!on(id)) return id; quiet(); click(); patch({ state: 'talks', since: performance.now(), voice: loud }); if (loud) return id;
   if (o.lines?.length) { for (const l of o.lines) { if (!(await say(id, l.who, l.text))) return id; } note(o.why ?? ''); const at = [...o.lines].reverse().find((l) => l.who === 'us' && /you'?re in|see you|booked/i.test(l.text)); if (at) await book(id, at.text); if (on(id)) finish('done'); return id; }
   const menu = o.straight ? [] : s.phoneRules?.menu ?? []; if (menu.length > 1) { if (!(await say(id, 'us', `Thank you for calling ${s.account.name}. ${menu.map((m) => `Press ${m.key} ${m.words}.`).join(' ')}`))) return id; if (o.guest) { patch({ menu: true }); return id; } const key = menu.find((m) => /new|appoint|book/i.test(m.words)) ?? menu[0]; if (!(await say(id, 'caller', `Pressed ${key.key}`, false))) return id; }
   if (!(await say(id, 'us', by === 'ai' ? greet : `${s.account.name}, how can I help?`))) return id; if (o.guest) return id;
-  const why = o.mood ? opens(o.mood, s.plan.kit, spokenWell(o.why ?? personOf(c).asks)) : o.why ?? personOf(c).asks; void (async () => { if (await say(id, 'caller', spokenWell(why))) await ourTurn(id, why); })(); return id;
+  const why = o.mood ? opens(o.mood, kitNear(), spokenWell(o.why ?? personOf(c).asks)) : o.why ?? personOf(c).asks; void (async () => { if (await say(id, 'caller', spokenWell(why))) await ourTurn(id, why); })(); return id;
 }
 /** The visitor takes the call that's ringing. */
 export async function pickUp() { const c = now(); if (!c || c.state !== 'rings') return; quiet(); click(); patch({ state: 'talks', since: performance.now(), by: 'you' }); const p = personOf(contact(c.contactId)!); if (callVoice.now && (await openVoice(voiceFor(c.id, roleOf(c.contactId, c.why).replace('Somebody from there calls you, and you pick up the phone.', `You call them. You say: ${c.why ?? p.asks}`), c.why ?? p.asks, p.voice)))) { patch({ voice: true }); return; } await say(c.id, 'caller', spokenWell(c.why ?? p.asks)); }

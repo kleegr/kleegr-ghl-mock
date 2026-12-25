@@ -43,17 +43,17 @@ const ASKS: [words: RegExp, key: string, question: string][] = [
 ];
 const set = (t: string) => new Set(t.split(/[|\s]+/).filter(Boolean));
 /** Words that say nothing about the trade. */
-const PLAIN = set('i m re ve s d we my our it its is are am be a an the this that there do does doing have has had own owns owned run runs manage work works working as just only mostly mainly actually so um uh well yeah yes hi hello hey like kind sort of called name small big bigger little nice good new old local busy family general residential commercial private full licensed certified custom kosher professional independent all also some few couple one two three four five six ten of in business company kids kid children childrens men mens women womens ladies baby home house homes houses office offices apartment apartments city town sell sells selling make makes making open opened started regular real basic whole own');
+const PLAIN = set('install i m re ve s d we my our it its is are am be a an the this that there do does doing have has had own owns owned run runs manage work works working as just only mostly mainly actually so um uh well yeah yes hi hello hey like kind sort of called name small big bigger little nice good new old local busy family general residential commercial private full licensed certified custom kosher professional independent all also some few couple one two three four five six ten of in business company kids kid children childrens men mens women womens ladies baby home house homes houses office offices apartment apartments city town sell sells selling make makes making open opened started regular real basic whole own');
 /** What may always stand behind it. */
 const AFTER = set('business businesses company companies co inc llc corp guy guys man men people person owner owners team here too also mostly mainly now etc stuff things work jobs job service services office offices s');
 const CUT = /\b(for|in|at|to|near|from|with|who|that|which|where|because|since|by|until|under|around)\b.*$/;
-const clean = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const clean = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\bput(s|ting)? (in|up)\b/g, 'install').trim();
 /** "I'm in real estate" is what he does, "a store in Monsey" is where. */
 const inIt = (t: string) => { const w = t.split(' '), i = w.indexOf('in'); return i > 0 && i < w.length - 1 && w.slice(0, i).every((x) => PLAIN.has(x)) ? w.slice(i + 1).join(' ') : t; };
 const craft = ([key, w]: [string, Words]) => ({ key, after: set(w.after ?? ''), l: (['strong', 'mid', 'wide'] as const).flatMap((how) => (w[how] ?? '').split('|').filter(Boolean).map((x) => ({ how, x: x.split(' ') }))) });
 const CRAFT = Object.entries(HEARS).map(craft);
-/** A trade that brings its own words with it (kit.ts, `hears`). */
-export function learn(key: string, w: Words & { ask?: [RegExp, string][] }) { if (CRAFT.some((c) => c.key === key)) return; CRAFT.push(craft([key, w])); w.ask?.forEach(([re, q]) => ASKS.push([re, key, q])); }
+/** A trade that brings its own words with it (kit.ts, `hears`). `first`: it wins when another one has the very same words, because it's the closer one: a toy store before a store. */
+export function learn(key: string, w: Words & { ask?: [RegExp, string][] }, first = false) { if (CRAFT.some((c) => c.key === key)) return; CRAFT[first ? 'unshift' : 'push'](craft([key, w])); w.ask?.forEach(([re, q]) => ASKS.push([re, key, q])); }
 type Found = { key: string; how: 'strong' | 'mid' | 'wide' | 'maybe'; n: number };
 function look(t: string[], first: boolean): Found | undefined {
   let best: Found | undefined; const rank = { strong: 3, mid: 2, wide: 1, maybe: 0 };

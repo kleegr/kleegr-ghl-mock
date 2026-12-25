@@ -1,4 +1,5 @@
 import { num } from '@/assistant/num';
+import { ownThing } from './ai';
 import type { Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
 import { clockOffset, setClock } from '@/data/clock';
 import { resting } from '@/data/rests';
@@ -6,7 +7,7 @@ import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remind
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { trade } from '@/data/industries/fits';
 import { GOES_OUT } from '@/data/moreSteps';
-import { newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
+import { isMade, newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
 import { lateAt, repeatsDue } from './money';
 import { ACTS, decides } from './moreActs';
 import { folks } from './starts';
@@ -211,7 +212,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   function act(step: Step, r: Run, w: Workflow, c: Contact): string {
     const s = get(), text = fill(step.text ?? '', r, c), person = s.users.find((u) => step.userId === u.id) ?? s.users.find((u) => u.name.toLowerCase().split(' ').some((n) => n.length > 2 && `${step.label} ${text}`.toLowerCase().includes(n))), auto = w.name;
     switch (step.kind) {
-      case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; if (/^Hi [^,]*, thanks for writing to .*hear from us today\.$/.test(text)) { const mine = new Set(s.conversations.filter((v) => v.contactId === c.id).map((v) => v.id)); if (s.messages.some((m) => mine.has(m.conversationId) && m.direction === 'outbound' && m.auto && !m.draft && Date.now() - +new Date(m.createdAt) < 2e4)) return 'Another rule answered already'; } const say = step.kind === 'email' ? text : helloOnce(c.id, text); const went = s.write(c.id, say || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind === 'sms' && wroteOn(r) === 'whatsapp' ? 'whatsapp' : step.kind, auto, subject: step.kind === 'email' ? w.sender?.name ?? s.account.name : undefined }); on('message', went); if (w.read && went) s.setConversationUnread(went.conversationId, false); return text;
+      case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; if (ownThing.newHis?.(c.id) && !isMade(r.workflowId) && s.workflows.find((w) => w.id === r.workflowId)?.triggers?.[0]?.kind === 'deal.created') return 'The AI answers already'; if (/^Hi [^,]*, thanks for writing to .*hear from us today\.$/.test(text)) { const mine = new Set(s.conversations.filter((v) => v.contactId === c.id).map((v) => v.id)); if (s.messages.some((m) => mine.has(m.conversationId) && m.direction === 'outbound' && m.auto && !m.draft && Date.now() - +new Date(m.createdAt) < 2e4)) return 'Another rule answered already'; } const say = step.kind === 'email' ? text : helloOnce(c.id, text); const went = s.write(c.id, say || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind === 'sms' && wroteOn(r) === 'whatsapp' ? 'whatsapp' : step.kind, auto, subject: step.kind === 'email' ? w.sender?.name ?? s.account.name : undefined }); on('message', went); if (w.read && went) s.setConversationUnread(went.conversationId, false); return text;
       case 'review': if (c.dnd) return "Doesn't want messages, left out"; if (s.reviewRequests.some((x) => x.contactId === c.id && Date.now() - +new Date(x.at) < 30 * DAY)) return 'Was asked this month already, so not twice'; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return text || 'Asked for a review';
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return text || 'Sent the booking link';
       case 'invoice': {
@@ -360,7 +361,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       if (!get().contacts.some((c) => c.id === x.contactId)) return; if (kind === 'ticket.created' && within) return; // an automation opened it, so it's taken care of already
       // he answers what a rule just wrote him: that doesn't start the same rule over, whatever words are in it
       const said = kind === 'message.in' && x.ref ? get().messages.filter((m) => m.conversationId === x.ref!.id && m.direction === 'outbound' && !m.event && !m.draft).slice(-1)[0] : undefined, his = said?.auto && Date.now() - +new Date(said.createdAt) < 15 * 60_000 ? said.auto : undefined;
-      for (const w of get().workflows) { if (w.status !== 'published' || (his && w.name === his) || resting(get(), w.id, atNow || Date.now())) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call')) || beenIn(w, x.contactId)) continue; start(w, x); }
+      for (const w of get().workflows) { if (/* the visitor writes himself: he gets an answer to every word (people/his.ts), only rules he made here go with it */ kind === 'message.in' && ownThing.newHis?.(x.contactId) && !isMade(w.id)) continue; if (w.status !== 'published' || (his && w.name === his) || resting(get(), w.id, atNow || Date.now())) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call')) || beenIn(w, x.contactId)) continue; start(w, x); }
     },
     heard: (contactId, m) => {
       const s = get(), waiting = s.runs.filter((r) => r.contactId === contactId && open(r));

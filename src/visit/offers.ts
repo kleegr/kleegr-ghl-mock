@@ -6,6 +6,7 @@
 import type { Args } from '@/canvas/types';
 import { canvas } from '@/canvas/state';
 import { SELL, type Kind, type Offer, type What } from '@/data/sell';
+import { madeOf } from '@/data/industries/made/now';
 import type { Move, Want } from '@/data/industries/troubles';
 import { useStore } from '@/store/useStore';
 import { useVisit, visit } from './index';
@@ -17,7 +18,8 @@ export interface Question { key: string; says: string; picks: string[] }
 export interface Known { asked?: string[]; seen?: string[]; no?: string[] }
 export const NOT_NOW = 'Not now', WRONG = 'Then I had it wrong. What would you want to see?';
 
-const sell = (trade: string) => SELL[trade] ?? SELL.any, S = useStore.getState;
+/** A business nobody prepared brings its own (data/industries/made). */
+const sell = (trade: string) => SELL[trade] ?? madeOf(trade)?.sell() ?? SELL.any, S = useStore.getState;
 const next_ = (o: Offer): Next => ({ key: o.key, offer: o.says, yes: o.yes, word: o.word, kind: o.kind, does: o.what });
 const question = (trade: string, key: string): Question | undefined => { const a = sell(trade).asks[key]; return a && { key, says: a.says, picks: Object.keys(a.picks) }; };
 const by = (trade: string, key: string) => sell(trade).offers.find((o) => o.key === key);

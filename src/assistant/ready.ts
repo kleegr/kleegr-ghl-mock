@@ -1,15 +1,23 @@
 import { askIndustry, findIndustry, INDUSTRIES } from '@/data/industries';
+import { likely, madeBy, madeFrom, madeOf } from '@/data/industries/made/now';
 import { nowIndustry, openIndustry, whatClashes } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { Brain } from './brain';
+import { goOnFitting } from './fit';
 
 /* The trades that stand ready (lane 7), and what the voice and the brain know about the one that's open. */
 /** What he does instead of what he is: "I build houses". Only when no word of a trade was in it. */
 const DOES: [RegExp, string][] = [[/\b(build|building|redo|gut|remodel\w*|renovat\w*)\b.*\b(house|home|kitchen|basement|attic|bathroom|extension|apartment|office)s?\b/i, 'construction'], [/\bsell(ing)? (houses|homes|property|properties)\b/i, 'real-estate'], [/\b(own|rent|manag)\w*\b.*\b(buildings?|apartments?|houses|units)\b/i, 'property-management'], [/\bsell\w*\b.*\b(online|amazon|internet)\b/i, 'e-commerce'], [/\b(fix|repair)(ing)? (cars|trucks|vans)\b/i, 'auto-repair']];
 /** His trade comes first in what he says, his people after it. Only when it's sure (data/industries/hears.ts), garage doors are no car shop. */
-export const tradeOf = (words: string) => { const x = findIndustry(words) ?? (askIndustry(words) ? undefined : INDUSTRIES.find((y) => y.key === DOES.find(([r]) => r.test(words))?.[1])); return x?.key === 'construction' && /\b(just me|only me|by myself|on my own|one man|alone)\b/i.test(words) ? INDUSTRIES.find((y) => y.key === 'solo-contractor') ?? x : x; };
+export const tradeOf = (words: string) => { const x = findIndustry(words) ?? madeBy(words)?.industry ?? (askIndustry(words) ? undefined : INDUSTRIES.find((y) => y.key === DOES.find(([r]) => r.test(words))?.[1])); return x?.key === 'construction' && /\b(just me|only me|by myself|on my own|one man|alone)\b/i.test(words) ? INDUSTRIES.find((y) => y.key === 'solo-contractor') ?? x : x; };
 /** It could be one of the 16, and it could be something else: this settles it. "Wigs, or haircuts?" */
 export const tradeAsk = (words: string) => (tradeOf(words) ? undefined : askIndustry(words));
-export const openTrade = (words: string, name = '') => openIndustry(words, name ? { name } : {});
+export const openTrade = (words: string, name = '') => { const x = openIndustry(words, name ? { name } : {}); if (x && madeOf(x.key)) goOnFitting(x.key, name); return x; };
+/** A business nobody prepared, out of his own words (lane 12). It stands there at once, and the AI makes it better while the talk goes on. Without the AI the closest one from the shelf is better than a thin one. */
+export const tradeFrom = (words: string) => tradeOf(words) ?? ((!Brain.ready() && likely(words)) || madeFrom(words)).industry;
+/** Does he say what he does? For whoever just asked him: "I tune pianos", "ice cream truck", but not "what do you mean?", "I don't know", "show me". */
+export const saysBusiness = (words: string) => { const t = words.trim().toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' '), n = t.split(' ').length; return n < 40 && !/\?\s*$/.test(words) && !NOTHING.test(t) && (/\b(i|we|my (husband|wife|father|brother|son))( \w+){0,2} (do|sell|fix|make|have|own|run|rent|teach|clean|build|install|deliver|drive|import|design|print|repair|train|bake|cook|write|buy|ship|help|work|tune|grow|plan|organize|manage|supply|import|breed|paint|cut|sew|take|bring|move|pack|collect|restore|publish|record|translate|train)\b|\b(business|company|store|shop|office|agency|service|broker)\b|\bi'?m (a|an|in|the)\b/.test(t) || (n < 6 && /[a-z]{4,}/.test(t))); };
+const NOTHING = /^(yes|yeah|no|nah|ok|okay|sure|hello|hi|hey|what|why|how|who|where|when|wait|stop|nothing|none|show|tell|let|can|could|do you|are you|is (it|this|that)|give|go|next|more|please|thanks?|thank you|maybe|i (don'?t|want|need|like|think|know|just want|would|can|can'?t|see|love|hate|am just)|i'?m (just|only|not|here|looking|good|fine|walking)|just looking|not (now|really)|nobody|somebody|something|different|other|all|both|one)\b/;
 const safe = <T,>(f: () => T, or: T): T => { try { return f(); } catch { return or; } };
 /** What doesn't go together right now, out of the records. Gone when it's fixed. */
 export const sticksOut = () => safe(() => whatClashes().map((c) => c.facts), [] as string[]);

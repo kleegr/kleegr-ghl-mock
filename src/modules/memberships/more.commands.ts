@@ -5,7 +5,9 @@ import { Big, cut, onDay, plainKind, rows, str, whenFor, yes } from '@/assistant
 import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { byDay, counted, each, ruled, which, type Kind } from '@/assistant/which';
-import { people, whom } from '@/assistant/whom';
+import { area } from '@/assistant/areas';
+import { crowd, customers, people, whom } from '@/assistant/whom';
+import type { Contact } from '@/types';
 import type { Certificate, Course, Group, OfficeEvent } from '@/data/office';
 import { newId, nowIso } from '@/store/base';
 import type { StoreState } from '@/store/useStore';
@@ -19,6 +21,7 @@ const first = <T extends { id: string }>(c: Ctx, k: Kind<T>, w: unknown, fits: (
 const price = (v: string) => { const n = /free|nothing|no\b/i.test(v) ? 0 : num(v); if (n === undefined) throw new Problem('What should it cost?'); return n; };
 const usd = (n: number) => (n ? `$${n.toLocaleString('en-US')}` : 'free'), P = { one: 'person', many: 'people' };
 
+area<Contact>('portal', { alone: true, screen: '/memberships?tab=portal', kind: (s) => ({ ...customers(s), rule: (w) => { const l = crowd(s, w); return l.length ? l.filter((x) => !x.dnd) : undefined; } }), fact: (x, s) => { const p = s.portal.find((y) => y.contactId === x.id); return p ? `has the way in${x.phone ? `, ${x.phone}` : ''}` : 'can\'t sign in yet'; } });
 export const tools: Command[] = [
   ...rows<Course>({ area: 'course', alone: true, kind: courses, screen: '/memberships?tab=courses', open: 'course', like: '"the drafts", "the ones nobody is in"', line: (x) => `"${x.name}", ${x.lessons.length} lessons, ${usd(x.price)}, ${x.students.length} learners, ${x.published ? 'open' : 'a draft'}`, put: (c, id, p) => c.store().changeIn('courses', id, p), drop: (c, id) => c.store().dropFrom('courses', id),
     set: { name: ['', (v) => ({ name: Big(v) })], price: ['dollars, or free', (v) => ({ price: price(v) })], open: ['yes = people can start, no = a draft', (v) => ({ published: yes(v) })], about: ['one sentence what it is', (v) => ({ about: v })] },

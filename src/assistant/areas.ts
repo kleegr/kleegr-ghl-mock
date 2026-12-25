@@ -24,5 +24,5 @@ export function meantBy(name: string, words: unknown, s: StoreState, verb?: unkn
 /** Does this command's work belong into the list? */
 export function many(command: string, args: Args, s: StoreState): boolean {
   const [name, verb] = command.split('.'), a = areas.get(name); if (!a || a.not?.test(verb) || /^(make|add|write|open|send|ask)$/.test(verb)) return false; if (!a.alone) return true;
-  if (verb === 'list') return !args.who || !!args.which; return !!(args.which ?? args.what) && meantBy(name, args.which ?? args.what, s, verb).length > 1;
+  if (verb === 'list') return !args.who || !!args.which; const w = args.which ?? args.what ?? args.who; return !!w && meantBy(name, w, s, verb).length > 1;
 }
