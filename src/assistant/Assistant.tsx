@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { shows } from '@/frame/glass';
 import { Ear } from './ear';
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -35,7 +36,7 @@ export function Assistant() {
     const come = (away: boolean) => {
       if (panel) return; performance.mark?.('kl-voice'); Brain.think = stand ? stand.think : think; Brain.writes = true;
       const talk = new Talk(
-        { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body, before: (name, args) => canvas.before(name, args) },
+        { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body, before: (name, args) => canvas.before(name, args), shown: shows },
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { Alone.fresh(); useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );

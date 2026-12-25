@@ -10,7 +10,7 @@ import { useStore } from '@/store/useStore';
 import { useAlone } from '@/frame/alone';
 import { system as room } from '@/frame/parts';
 import { alone, pieceAt, pieces } from './list';
-import { bare, canvas, useCanvas } from './state';
+import { bare, canvas, stay, useCanvas } from './state';
 import type { Args, Piece, Stands } from './types';
 
 interface Sy { /** "Show me the system", before anybody knows his business. */ asked: boolean; /** The page as a piece left it, by address: his board stays the way the last order drew it. */ pages: Record<string, { name: string; args: Args }>; /** "More": every page there is. */ all: boolean }
@@ -48,4 +48,7 @@ export const system = {
 useCanvas.subscribe((s, was) => { if (s.stands === was.stands) return; const f = s.stands.find((x) => x.where === 'big'); if (f && f.path && pieces().has(f.name) && isPage(pieceOf(f)) && !was.stands.includes(f)) useSy.setState((x) => ({ pages: { ...x.pages, [bare(f.path)]: { name: f.name, args: f.args } }, all: false })); });
 /** Somebody else, or another business: nothing of the one before. */
 let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; useSy.setState({ pages: {}, all: false, ...(s.plan === HOME_PLAN ? { asked: false } : {}) }); });
+/** "Show me the whole system": it stands there, on the page his trade lives on. "More": every page there is. */
+const whole = async (home: string) => { useCanvas.setState({ invite: false, full: true }); if (!home) { useSy.setState({ asked: true, all: true }); return; } useSy.setState({ asked: true, all: false }); system.shut(); await canvas.show(home).catch(() => undefined); };
+stay.whole = whole;
 if (typeof window !== 'undefined') Object.assign(window, { klSystem: system });

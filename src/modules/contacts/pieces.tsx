@@ -18,6 +18,7 @@ import { Say } from '../ai/pieces';
 import { Go, Sheet } from '../office/Big';
 import { SAMPLE_IMPORT } from './data';
 import { COLUMNS, excel, useExcel } from './excel';
+import { any, rule, useList } from './list';
 import { mergeContacts } from './merge';
 
 const S = () => useStore.getState(), usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -136,7 +137,7 @@ function List({ words }: { words?: string }) {
         {on < 0 ? <span className="text-xl font-medium">{hisWords({ parts: S().parts }).Contacts ?? 'Customers'}</span> : <button type="button" aria-label="Pick another one" onClick={() => { setOn(-1); setKept(false); setCame(''); }} className="animate-in flex h-12 min-w-0 items-center gap-2 rounded-full bg-white/15 pl-5 pr-3 text-lg font-semibold"><span className="truncate">{ways[on][0]}</span><X size={22} className="shrink-0" /></button>}</p>
       {on < 0 ? <div className="space-y-3 pt-5">{ways.slice(0, 3).map(([w], i) => <button key={w} type="button" data-tour="contacts.listBy" onClick={() => setOn(i)} className="flex h-[58px] w-full items-center gap-3 rounded-2xl bg-white/15 px-5 text-left text-xl font-semibold"><span className="min-w-0 flex-1 truncate">{w}</span><ChevronRight size={26} className="shrink-0" /></button>)}</div>
         : <><div className="flex h-[150px] flex-wrap content-start gap-2 overflow-hidden pt-4">{l.slice(0, 12).map((c, i) => <button key={c.id} type="button" data-id={c.id} onClick={() => to('contact.card', { who: c.id })} className={cx('h-10 rounded-full px-4 text-base font-medium', c.id === came ? 'bg-[#fedf89] text-ink' : 'bg-white/90 text-ink')} style={{ animation: `falls .5s ${came ? 0 : i * 0.07}s cubic-bezier(.2,.8,.25,1) both` }}>{fullName(c)}</button>)}</div>
-          <button type="button" data-tour="contacts.keepList" onClick={() => setKept(true)} disabled={kept} className={cx('mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-lg font-semibold', kept ? 'bg-white/15 text-white' : 'bg-white text-[#053f36]')}>{kept ? <><Check size={22} />{came ? 'Kept, and it fills itself' : 'Kept'}</> : 'Keep this list'}</button></>}
+          <button type="button" data-tour="contacts.keepList" onClick={() => { setKept(true); const r = want?.source ? rule('source', 'is', want.source) : want?.town ? rule('town', 'is', want.town) : words && on === 0 ? null : rule('lastActivity', 'is', 'more', '30'); if (r) useList.getState().make(ways[on][0], false, any(r)); /* the same list stands on top of his contacts */ }} disabled={kept} className={cx('mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-lg font-semibold', kept ? 'bg-white/15 text-white' : 'bg-white text-[#053f36]')}>{kept ? <><Check size={22} />{came ? 'Kept, and it fills itself' : 'Kept'}</> : 'Keep this list'}</button></>}
     </div>);
 }
 

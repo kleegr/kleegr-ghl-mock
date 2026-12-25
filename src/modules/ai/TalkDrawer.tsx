@@ -6,6 +6,7 @@ import { useStore } from '@/store/useStore';
 import type { AgentSession } from '@/types';
 import { cx } from '@/utils';
 import { nameOf } from './askRead';
+import { WriteUp } from './more/WriteUp';
 import { atHour, channelName, Drawer, onDate, useBottom, useOpen } from './parts';
 
 export interface Said { who: 'them' | 'us'; text: string }
@@ -19,7 +20,7 @@ export function Lines({ lines, us, them }: { lines: Said[]; us: string; them: st
 
 export function TalkDrawer({ session, onClose, play }: { session: AgentSession; onClose: () => void; play?: boolean }) {
   const s = useStore(), open = useOpen(), call = s.calls.find((c) => c.id === session.callId), agent = [...s.chatAgents, ...s.voiceAgents].find((a) => a.id === session.agentId)?.name ?? 'AI', who = nameOf(s, session.contactId);
-  const lines: Said[] = call || session.lines ? (call?.lines ?? session.lines ?? []).map((l) => ({ who: l.who === 'us' ? 'us' : 'them', text: l.text })) : s.messages.filter((m) => m.conversationId === session.conversationId && !m.event).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)).map((m) => ({ who: m.direction === 'outbound' ? 'us' : 'them', text: m.body }));
+  const lines: Said[] = call || session.lines ? (call?.lines ?? session.lines ?? []).map((l) => ({ who: l.who === 'us' ? 'us' : 'them', text: 'en' in l && l.en ? `${l.text}\n(${l.en})` : l.text })) : s.messages.filter((m) => m.conversationId === session.conversationId && !m.event).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)).map((m) => ({ who: m.direction === 'outbound' ? 'us' : 'them', text: m.body }));
   const [shown, setShown] = useState(play ? 1 : lines.length), box = useBottom(shown);
   useEffect(() => { if (shown >= lines.length) return; const t = window.setTimeout(() => setShown((n) => n + 1), lineMs(lines[shown - 1]?.text ?? '')); return () => window.clearTimeout(t); }, [shown, lines.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const over = shown >= lines.length, talk = s.conversations.find((c) => c.id === session.conversationId) ?? s.conversations.find((c) => c.contactId === session.contactId);
@@ -33,6 +34,7 @@ export function TalkDrawer({ session, onClose, play }: { session: AgentSession; 
             {session.did.length > 0 && <ul className={cx('space-y-1', call?.summary && 'mt-3')}>{session.did.map((d) => <li key={d} className="flex items-start gap-2 text-sm text-ink"><span className="mt-0.5 text-good">{/book/i.test(d) ? <CalendarCheck size={15} /> : /list|to do|task/i.test(d) ? <ListChecks size={15} /> : <Check size={15} />}</span>{d}</li>)}</ul>}
           </div>
         )}
+        {over && call && <WriteUp callId={call.id} />}
         {!over && <button type="button" onClick={() => setShown(lines.length)} className="mb-3 inline-flex items-center gap-1.5 text-13 font-medium text-brand-link hover:underline"><SkipForward size={14} />Show all of it</button>}
         <Lines lines={lines.slice(0, shown)} us={agent} them={who} />
         {!lines.length && <p className="py-8 text-center text-sm text-ink-gray">This talk isn't in the inbox any more.</p>}

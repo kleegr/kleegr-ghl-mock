@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -17,7 +17,7 @@ import { AfterBar } from '@/modules/whatsapp/app/after';
 import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
-import { hisOwn, useCanvas } from '@/canvas/state';
+import { hisOwn, nav, useCanvas } from '@/canvas/state';
 import { Home, OPEN } from '@/canvas/home';
 import { useSystem } from '@/canvas/system';
 import { AllPages, SysMenu, SysTabs, SysTop, SysPage, pressed } from '@/canvas/SysShell';
@@ -36,7 +36,7 @@ export function AppShell() {
   const setColumn = useShell((s) => s.setColumn);
   const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny);
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
-  const { pathname } = useLocation();
+  const { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
   const changing = useShell((s) => s.changing);
   const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
 

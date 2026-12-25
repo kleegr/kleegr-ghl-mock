@@ -10,12 +10,12 @@ import { cx, fullName } from '@/utils';
 import { Box, Drawer, Field, Find, INPUT, say, Switch, Table } from '../../office/kit';
 import { Points } from './OnCard';
 import { EVENTS, ruleWords, scores, signed } from './score';
-import { setColumns, columnsOf, SORTING } from './columns';
+import { setColumns, columnsOf, sortBy } from './columns';
 
 export function ScoreRules() {
   const s = useStore(), go = useGo(), [on, setOn] = usePref('score.on', true), [q, setQ] = useState(''), [open, setOpen] = useState<Partial<ScoreRule> & { less?: boolean; by?: string } | null>(null), map = scores(s), top = [...s.contacts].sort((a, b) => (map.get(b.id)?.total ?? 0) - (map.get(a.id)?.total ?? 0)), rows = s.scoreRules.filter((r) => ruleWords(r).toLowerCase().includes(q.trim().toLowerCase()));
   const keep = () => { const n = Math.abs(Number(open?.by)); if (!open?.when || !n) return; const x = { when: open.when, points: open.less ? -n : n, on: open.on ?? true, what: open.when === 'quiet' ? String(Number(open.what) || 30) : open.when === 'tag' ? open.what?.trim() || 'vip' : undefined }; if (open.id) s.changeIn('scoreRules', open.id, x); else s.addTo('scoreRules', x); setOpen(null); say(open.id ? 'Saved, everybody is counted again' : 'One more rule, everybody is counted again'); };
-  const show = () => { const l = columnsOf(s); if (!l.includes('score')) setColumns(['score', ...l]); s.setPref(SORTING, 'score'); go('/contacts?tab=contacts'); };
+  const show = () => { const l = columnsOf(); if (!l.includes('score')) setColumns(['score', ...l]); sortBy('score'); go('/contacts?tab=contacts'); };
   return (
     <div data-tour="contacts.scoreRules" className="h-full overflow-y-auto bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-center gap-3"><div className="mr-auto"><h1 className="text-lg font-semibold text-ink">Engagement score</h1><p className="text-13 text-ink-gray">What a customer does in 90 days gives points or takes them. The highest are the ones to call first.</p></div><label className="flex items-center gap-2 text-sm text-ink-strong">{on ? 'On' : 'Off'}<Switch label="Engagement score" on={on} onChange={setOn} /></label><Find value={q} onChange={setQ} /><Button onClick={() => setOpen({ when: 'opened', by: '5' })}><Plus size={16} />Add new rule</Button></div>

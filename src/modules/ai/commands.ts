@@ -15,6 +15,7 @@ import { inBase, named, openGaps, QUOTA } from './knowledge/look';
 import { buildOffice, nextRun, runOffice } from './office';
 import { addressOf, backTo, makePage, servicesIn, tellPage } from './page';
 import { MODES } from './parts';
+import { commands as deeper } from './more/commands';
 import { tryReply, tryWords } from './tries';
 
 const str = (v: unknown) => String(v ?? '').trim(), low = (v: unknown) => str(v).toLowerCase(), usd = (n: number) => '$' + n.toLocaleString('en-US', n % 1 ? { minimumFractionDigits: 2 } : undefined);
@@ -119,4 +120,5 @@ export const commands: Command[] = [
   { name: 'agent.whatsapp', does: 'lets the AI answer WhatsApps by itself', off: `${NOTYET} Your WhatsApps come into the same inbox, and you and your people answer there.`, run: () => ({ did: '' }) },
   { name: 'ask.away', does: 'Ask AI by WhatsApp, by a phone call or in Slack, away from the screen', off: NOTYET, run: () => ({ did: '' }) },
   { name: 'phone.field', does: 'lets the AI on the phone book straight into the schedule of the field workers', off: `${NOTYET} It books on a normal calendar, that it can do.`, run: () => ({ did: '' }) },
+  ...deeper,
 ];
