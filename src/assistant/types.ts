@@ -90,7 +90,7 @@ export interface Host {
   /** The part of the page the system lives in. */
   root: () => HTMLElement;
   /** On the empty canvas: the command's own piece comes before it does its work. What comes back is called when it's done. */
-  before?: (command: string, args: Args) => Promise<() => void>;
+  before?: (command: string, args: Args) => Promise<(point?: Target) => void>;
   /** What he sees right now is there, whole and big enough: ''. Else what's wrong (frame/glass.ts). */
   shown?: () => Promise<string>;
 }
