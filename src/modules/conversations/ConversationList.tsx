@@ -101,7 +101,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, onFilter,
 
         <div data-tour="conversations.filters" role="tablist" className="mx-2 flex shrink-0 border-b border-line">
           {([['unread', 'Unread', Mail], ['all', 'All', Inbox], ['recent', 'Recent', Clock], ['starred', 'Starred', Star]] as const).map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => onTab(id)} className={cx('relative flex h-[52px] flex-1 flex-col items-center justify-center gap-1 border-b-2 text-sm', tab === id ? 'border-[#1570ef] font-medium text-ink' : 'border-transparent text-ink-strong hover:text-ink')}>
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => onTab(id)} className={cx('relative flex h-[58px] flex-1 flex-col items-center justify-center gap-1 border-b-2 text-sm font-medium', tab === id ? 'border-[#1570ef] text-ink' : 'border-transparent text-ink-muted hover:text-ink')}>
               <Icon size={18} strokeWidth={1.7} />{label}
               {id === 'unread' && unread > 0 && <span className="absolute left-1/2 top-0 ml-1 rounded bg-brand px-1 text-11 font-medium text-white">{unread}</span>}
             </button>
@@ -110,7 +110,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, onFilter,
 
         {find !== null && <label className="mx-3 mt-2.5 flex h-8 shrink-0 items-center gap-2 rounded border border-line-strong bg-surface px-2 focus-within:border-brand"><Search size={15} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => onFind(e.target.value)} placeholder="Search" aria-label="Search in the list" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button type="button" onClick={() => onFind(null)} aria-label="Close search" className="text-ink-gray"><X size={14} /></button></label>}
 
-        <div className="flex h-11 shrink-0 items-center gap-2.5 px-6 text-sm text-ink-strong md:px-5 xl:px-6">
+        <div className="flex h-11 shrink-0 items-center gap-2.5 px-6 text-sm font-medium text-ink-muted md:px-5 xl:px-6">
           <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5"><input type="checkbox" className="tick" checked={rows.length > 0 && some.length === rows.length} onChange={(e) => setTicked(e.target.checked ? rows.map((r) => r.talk.id) : [])} />{some.length ? `${some.length} selected` : 'Select all'}</label>
           {some.length > 0 && <span data-pop className="relative"><button type="button" onClick={() => setMenu(menu === 'many' ? null : 'many')} aria-expanded={menu === 'many'} className="flex h-7 items-center gap-1.5 rounded bg-brand px-2.5 text-[13px] font-medium text-white hover:bg-brand-link">Actions<ChevronDown size={14} /></button>
             {menu === 'many' && <OldMenu className="right-0 top-full mt-1.5 w-[200px]">{many.map(([Icon, words, press]) => <button key={words} type="button" role="menuitem" className={line} onClick={press}><Icon size={15} strokeWidth={1.8} className="shrink-0" />{words}</button>)}</OldMenu>}</span>}
