@@ -1,4 +1,4 @@
-/** Heating and plumbing: a visit (PITCH.md, "Home services"). Diane waits for a winter price, Tom wants the man back for free, and Chany has no heat at ten to six. */
+/** Heating and plumbing: a visit (PITCH.md, "Home services"). Diane waits for a winter price, Tom wants the man back for free, and Chany's emergency is a switch. */
 import type { Troubles } from '../troubles';
 import { BY_ITSELF, DEMO, ELSE, hears, LATE, PHONE } from './words';
 
@@ -15,7 +15,7 @@ export const homeServices: Troubles = {
           first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'You just sold an air conditioner in {month}. Back to you.', picks: [PHONE, BY_ITSELF, DEMO], or: ['That was dead this morning.'],
           moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', amount: '{price}' } }, { rest: 3.2 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The air conditioner', words: 'A new air conditioner upstairs, in two days. {$price}.', amount: '{price}' } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman' } }, { until: 'Signed' }] },
       ],
-      end: { sight: { board: 'New units', card: 'Coleman, air conditioner' }, touch: 'drag',
+      end: { sight: { board: 'New units', card: 'Coleman, air conditioner', to: 'Yes' }, touch: 'drag',
         first: 'Now I put it together. Watch the air conditioner.', then: 'Twenty-six days quiet. Now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
         moves: [{ rest: 1 }, { do: 'estimate.yes', with: { who: 'Diane Coleman' } }] } },
     // the leak is closed and the bill isn't, then the one who wants the man back for free. He signed no
@@ -28,28 +28,29 @@ export const homeServices: Troubles = {
           moves: [{ says: 'Shloime Brach', words: 'Sorry, hectic week. Just paid it!' }, { do: 'invoice.remind', with: { who: 'Shloime Brach', how: 'text', words: 'Hi Shloime, the leak is still open:' } }, { until: 'Paid $370' }, { rest: 1.6 }, { show: { bill: 'Shloime Brach' } }] },
         { sight: { talk: 'Tom Bennett' },
           first: 'This one says your man broke it.', then: 'Your man told him. He signed no.', asks: 'Does every man of yours write that down?', picks: [PHONE, { say: 'I wish' }, DEMO], or: ['He forgot. The paper didn\'t.'],
-          moves: [{ do: 'message.comes-in', with: { who: 'Tom Bennett', words: 'Since your visit the heat goes off. Your man broke it.', channel: 'text' } }, { rest: 2 }, { show: { paper: 'Tom Bennett', title: 'what we found' } }, { rest: 3.4 }, { show: { talk: 'Tom Bennett' } }, { says: 'Tom Bennett', words: 'I see it. Fine, put it in.' }, { do: 'message.send', with: { who: 'Tom Bennett', channel: 'sms', words: 'Hi Tom, here\'s your paper: a new pump, $385. You signed no.' } }, { until: 'put it in' }] },
+          moves: [{ do: 'message.comes-in', with: { who: 'Tom Bennett', words: 'Since your visit the heat goes off. Your man broke it.', channel: 'text' } }, { rest: 2 }, { show: { paper: 'Tom Bennett', title: 'what we found', line: 'I don\'t want it' } }, { rest: 3.4 }, { show: { talk: 'Tom Bennett' } }, { says: 'Tom Bennett', words: 'I see it. Fine, put it in.' }, { do: 'message.send', with: { who: 'Tom Bennett', channel: 'sms', words: 'Hi Tom, here\'s your paper: a new pump, $385. You signed no.' } }, { until: 'put it in' }] },
       ],
       end: LATE },
-    // half the emergencies are one question, and nobody drives
-    { key: 'cold', want: 'less', pick: 'Emergencies at night', hears: hears('less', 'no heat|no hot water|cold|on call|drive'),
+    // Chany's red switch, Angela who waits for the man, and the bill that goes out from the driveway (lane 4, VISIT-2.md)
+    { key: 'cold', want: 'less', pick: 'Everybody calls me', itself: 'No heat', hears: hears('less', 'calls? me|phone (never|doesn\'?t) stop|no heat|wakes? me|where (is|are) (he|they|my)|who\'?s where|show up|\\bcrew\\b|my (guys|men|techs|workers)'),
       pieces: [
-        { sight: { talk: 'Chany Moskowitz' },
-          first: 'Say it\'s ten to six in the morning. You\'re asleep.', then: 'You know this one.', asks: 'What does she get from you now?', picks: [{ say: 'Answer her' }, { say: 'She waits till eight' }], or: ['And the baby is up.'],
-          ready: [{ do: 'automation.switch', with: { name: 'No heat', on: 'no' } }], moves: [{ do: 'message.comes-in', with: { who: 'Chany Moskowitz', words: 'We have no heat, it\'s 58 in here and the baby is up', channel: 'whatsapp' } }] },
-        { sight: { talk: 'Chany Moskowitz' }, touch: 'send',
-          first: 'She gets an answer. Now.', then: 'It was the switch. Nobody got out of bed.', asks: 'How many of those did you drive to last winter?', picks: [{ say: 'Free up seven o\'clock' }, { say: 'Too many' }], or: ['One question. And you sleep.'],
-          ready: [{ do: 'automation.switch', with: { name: 'No heat', on: 'yes' } }, { do: 'calendar.book', with: { who: 'Chany Moskowitz', when: 'tomorrow at 7 am', what: 'No heat', with: 'Yossi', minutes: 60 } }],
-          moves: [{ says: 'Chany Moskowitz', words: 'The switch was off! It\'s running now, thank you!!' }, { do: 'message.send', with: { who: 'Chany Moskowitz', channel: 'whatsapp', words: 'You\'re first, Yossi comes at seven. Is the red switch by the stairs on?' } }, { until: 'running now' }] },
-        { sight: { day: 'tomorrow' }, touch: 'drag',
-          first: 'So seven o\'clock is open again.', then: 'One more customer before breakfast.', asks: 'And if they all call at once?', picks: [PHONE, DEMO],
-          moves: [{ rest: 1.6 }, { do: 'calendar.cancel', with: { who: 'Chany Moskowitz', which: 'No heat' } }, { rest: 1.6 }, { do: 'calendar.move', with: { who: 'Angela Russo', when: 'tomorrow at 7 am' } }, { rest: 1 }] },
+        { sight: { talk: 'Chany Moskowitz' }, touch: 'answer',
+          first: 'First cold morning. This comes in.', then: 'It was the switch. You didn\'t even wake up.', asks: 'How many of those did you drive to last winter?', picks: [{ say: 'And when you do drive?' }, { say: 'Too many' }], or: ['One question. That\'s the whole emergency.'],
+          moves: [{ says: 'Chany Moskowitz', words: 'The switch was off! It\'s running now, thank you!!' }, { do: 'message.comes-in', with: { who: 'Chany Moskowitz', words: 'We have no heat, it\'s 58 in here and the baby is up', channel: 'whatsapp' } }, { until: 'running now' }] },
+        // the next stop on Luis's phone and one big button. He's Luis for a moment
+        { sight: { onway: 'Angela Russo' }, touch: 'send', press: 'On my way',
+          first: 'Now the one who asks: where is he?', turn: 'You\'re Luis, in the van. Press.', then: 'One button in the van. She doesn\'t call you.', asks: 'And when he\'s done, who writes the bill?', picks: [{ say: 'The bill, by itself' }, { say: 'My wife, at night' }], or: ['She knows. So she doesn\'t call.'],
+          ready: [{ says: 'Angela Russo', words: 'Great, the door is open!' }], moves: [{ do: 'job.status', with: { who: 'Angela Russo', is: 'on the way' } }, { until: 'the door is open' }] },
+        { sight: { talk: 'Angela Russo' },
+          first: 'He\'s done. Don\'t do anything.', then: 'He\'s still in the driveway, and it\'s paid.', picks: [PHONE, DEMO], or: ['You didn\'t write it. You didn\'t send it.'],
+          moves: [{ do: 'job.done', with: { who: 'Angela Russo' } }, { do: 'job.invoice', with: { who: 'Angela Russo', send: 'yes' } }, { until: 'Paid $125' }, { rest: 1.6 }, { show: { bill: 'Angela Russo' } }] },
       ],
-      end: { sight: { day: 'tomorrow' },
-        first: 'Now I put it together. Your morning, tomorrow.', then: 'The switch was off, and nobody drove.', picks: [DEMO, ELSE] } },
+      end: { sight: { board: 'Service calls', card: 'Loud pipes', to: 'Fixed' }, touch: 'drag',
+        first: 'Now all your calls, on one page.', then: 'One switch, one button, one bill. And your phone was quiet.', picks: [DEMO, ELSE],
+        moves: [{ rest: 1 }, { do: 'deal.move', with: { who: 'Loud pipes', step: 'Fixed' } }] } },
   ],
-  // the first cold morning: everybody calls at once
-  phone: { sight: { call: 'Esty Lefkowitz' }, touch: 'speak', as: 'Esty Lefkowitz',
-    first: 'First cold morning, everybody calls at once. You\'re on a job.', then: 'She\'s in, and nobody got off the ladder.', asks: 'How many called you since you walked in here?', picks: [{ say: 'Put it together', goes: 'end' }, { say: 'Too many' }, DEMO],
-    moves: [{ do: 'call.comes-in', with: { who: 'Esty Lefkowitz', why: 'Hi, it\'s Esty. We have no heat since this morning.', answered: 'ai' } }] },
+  // no hot water, and nobody has to come out from under the boiler
+  phone: { sight: { call: 'Malky Stern' }, touch: 'speak', as: 'Malky Stern',
+    first: 'You\'re under a boiler. The phone rings.', then: 'She has a time. And nobody got up.', asks: 'How many called you since you walked in here?', picks: [{ say: 'Put it together', goes: 'end' }, { say: 'Too many' }, DEMO],
+    moves: [{ do: 'call.comes-in', with: { who: 'Malky Stern', why: 'Hi, it\'s Malky. We have no hot water.', answered: 'ai' } }] },
 };

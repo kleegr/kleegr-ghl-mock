@@ -41,9 +41,9 @@ const plan = (t: When): KitPlan => {
     rules: [
       { name: 'No heat', when: 'Somebody writes that he has no heat or no water', kind: 'message.in', says: 'no heat, no hot water, it\'s cold, its cold, freezing, boiler is off, heat is off, flood, burst, water everywhere', always: true, steps: [
         'Book an appointment: Service, today',
-        'Text: Hi {first}, we have it, and you\'re first in line. Yossi is with you {when}. Until then: is the red switch at the top of the basement stairs on?',
+        'Text: Yossi comes {when}. Is the red switch by the stairs on?',
         'Tell Yossi: no heat at {name}, {where}. {unit}, in since {in since}. Can you go?', { kind: 'ticket', text: 'No heat, {name}' }, 'Add a tag: no heat', 'Make a task: Call {first} now, no heat', 'Wait for an answer, 1 hour',
-        { kind: 'if', label: 'Does it run again?', test: { of: 'says', value: 'running now or runs again or runs now or works again or heat is back or it was off or switch was off' }, yes: ['Cancel the appointment', 'Text: Good to hear, {first}! Then Yossi goes to the next one. If it goes off again, write right away.', 'Write a note: It was the red switch, it runs again'], no: [] },
+        { kind: 'if', label: 'Does it run again?', test: { of: 'says', value: 'running now or runs again or runs now or works again or heat is back or it was off or switch was off' }, yes: ['Cancel the appointment', 'Text: Good to hear, {first}! If it goes off again, write right away.', 'Write a note: It was the red switch, it runs again'], no: [] },
       ], show: { who: 'Chany', words: 'We have no heat, it\'s 58 in here and the baby is up', channel: 'whatsapp', at: 'Monday 5:50 AM' } },
       { name: 'Service is due', when: '30 days before the next service', kind: 'list.date', only: 'Next service', minutes: 43200, steps: ['Text: Hi {first}, your {unit} is due for its yearly service. Answer with a day that\'s good for you.', 'Wait for an answer, 5 days', "If he didn't answer, make a task: Call {first} about the service"] },
       { name: 'Plan renews', when: '14 days before a plan renews', kind: 'list.date', only: 'Renews', minutes: 20160, steps: ['Text: Hi {first}, your house plan goes on for another year on {when}. You don\'t have to do anything. Do you still have the same boiler?', 'Make a task: Does {first} still have a visit left?'] },

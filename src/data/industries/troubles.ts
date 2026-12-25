@@ -19,12 +19,12 @@ export type Sight =
   | { card: string }
   | { talk: string }
   /** The board his card stands on, with only the steps around it. */
-  | { board: string; card: string }
+  | { board: string; card: string; /** The step beside it: where it goes. */ to?: string }
   | { bill: string }
   /** Everybody who owes, the oldest on top. `most` lines. */
   | { owing: true; most?: number }
   /** A paper, one line and a place for the name. The newest one, or the one with these words in its title. */
-  | { paper: string; title?: string }
+  | { paper: string; title?: string; /** Words of the one paragraph that counts. */ line?: string }
   /** One line of his own list with what hangs on it: the house and its steps. `most` steps, the ones that are still to come. */
   | { own: string; most?: number }
   /** One day of the calendar. */
@@ -33,6 +33,8 @@ export type Sight =
   | { price: string }
   /** One thing of the page only his trade has: a job, an apartment, a car. `only`: which lines of it, `press`: which buttons. */
   | { thing: string; only?: string[]; press?: string[] }
+  /** The next stop on a worker's phone, with one big button: this customer gets the text. */
+  | { onway: string }
   | { call: string }
   | { rule: string };
 /** What happens in a piece, one after the other. */

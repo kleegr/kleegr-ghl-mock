@@ -34,8 +34,8 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 
 /** Every kind of piece by the name the canvas has for it. */
 export function pieceOf(x: Sight): [string, Args] {
-  if ('board' in x) return ['deal.board', { which: x.board, who: x.card }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
-  if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}) }];
+  if ('board' in x) return ['deal.board', { which: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
+  if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}), ...(x.line ? { line: x.line } : {}) }];
   if ('price' in x) return ['estimate.card', { who: x.price }]; if ('thing' in x) return ['thing', { what: x.thing, ...(x.only ? { only: x.only } : {}), ...(x.press ? { press: x.press } : {}) }];
   if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: dayOf(x.day), ...(x.who ? { who: x.who } : {}) }];
 }
@@ -93,10 +93,10 @@ async function come(place: Place, n: number): Promise<At> {
   const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before'; set({ place, n, busy: true, his: false, ...(place === 'phone' ? { rang: true } : {}) });
   const seen = old(), over = (async () => {
     if (place !== 'phone' && useCall.getState().call?.state === 'over') useCall.setState({ call: null });
-    await says?.('first', p, place); if (my !== turn) return;      // said first, then it comes
+    stage?.ask('', []); await says?.('first', p, place); if (my !== turn) return;      // said first, then it comes
     if (p.ready) { stage?.ask('', []); await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return; }
     if (!('call' in p.sight)) { await bring(place === 'end' ? 'whole' : 'show', name, args); } if (my !== turn) return;
-    let moves = true; if (p.press) { go = false; if (!get().alone) { stage?.ask('', [p.press, 'Free demo']); set({ his: true }); void says?.('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
+    let moves = true; if (p.press) { go = false; if (!get().alone) { set({ his: true }); stage?.ask('', [p.press, 'Free demo']); void says?.('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
     await happens(moves ? p : { ...p, moves: p.moves?.filter((x) => !('do' in x) && !('press' in x)) }, my, seen); if (my !== turn) return;
     await says?.('then', p, place); if (my !== turn) return;
     // the invitation stands there alone: he touches it and looks, or it goes by itself after four seconds. Only then something to pick
