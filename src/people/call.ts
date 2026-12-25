@@ -229,6 +229,8 @@ function finish(why: string) {
   // it goes away by itself, never under his finger, and never with a yes that still waits in it
   const t0 = performance.now(), away = () => { if (now()?.id !== c.id) return; const ask = !c.guest && callId ? S().calls.find((x) => x.id === callId) : undefined, held = typeof document !== 'undefined' && /* a finger leaves "hover" behind on what it touched last */ typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches && !!document.querySelector('[data-tour="phone.call"]:hover,[data-tour="phone.bar"]:hover'); if ((held || (ask && isOpen(ask))) && performance.now() - t0 < 60_000) { setTimeout(away, 1500); return; } useCall.setState({ call: null, open: false }); }; setTimeout(away, 4200);
 }
+/** "Stop": the call is gone, as if it never rang. Nobody missed it, nothing gets booked and no text goes out after it. */
+export const dropCall = () => { const c = now(); if (!c) return; quiet(); if (c.voice) callVoice.now?.close(); callVoice.now?.hush?.(); useCall.setState({ call: null }); };
 export const hangUp = () => { const c = now(); if (!c) return; if (c.state === 'over') { useCall.setState({ call: null }); return; } if (c.state === 'rings' && c.way === 'in' && !c.guest) finish('nobody'); else finish('hung up'); };
 export const mute = () => { const c = now(); if (c) { patch({ muted: !c.muted }); callVoice.now?.mic?.(c.muted); } };
 export const hold = () => { const c = now(); if (c) patch({ held: !c.held }); };
