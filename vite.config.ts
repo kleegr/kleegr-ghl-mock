@@ -15,8 +15,13 @@ const plainFiles = (): Plugin => ({
     html
       .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, '<script defer src="$1"></script>')
       .replace(/ crossorigin(?=[ >])/g, '')
-      .replace(/\s*<link rel="manifest"[^>]*>/, ''),
+      .replace(/\s*<link rel="manifest"[^>]*>/, '')
+      // its looks may not hold back the first screen (src/start.tsx waits for them)
+      .replace(/<link rel="stylesheet" href="([^"]+)">/, `<link rel="stylesheet" data-late href="$1" media="print" onload="this.media='all'">`),
 });
+
+/** The logo stands in the page itself: nothing to load for the first screen. */
+const firstScreen = (): Plugin => ({ name: 'first-screen', transformIndexHtml: (html) => html.replace('<!--logo-->', fs.readFileSync(path.resolve(__dirname, 'src/assets/kleegr-logo.svg'), 'utf8').replace(/<\?xml[^>]*>/, '').replace(/kleegrGrad/g, 'klFirstGrad').replace(/\s*\n\s*/g, ' ').trim()) });
 
 /**
  * After the build: sw.js, the keeper of all files (src/booth/sw.js), with the list of everything that came out, so the
@@ -44,7 +49,7 @@ const OLDEST = ['es2020', 'chrome87', 'edge88', 'safari14', 'firefox78'];
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'page' ? './' : '/',
-  plugins: [react(), ...(mode === 'page' ? [plainFiles()] : [keptFiles()])],
+  plugins: [react(), firstScreen(), ...(mode === 'page' ? [plainFiles()] : [keptFiles()])],
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
