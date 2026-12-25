@@ -64,5 +64,9 @@ export function withOrders(d: DemoData, plan: BusinessPlan): DemoData {
     }
   }
   const invoices = [...d.invoices, ...made].sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt));
-  return { ...d, estimates, coupons, giftCards, checkouts, invoices: made.length ? invoices : d.invoices };
+  return { ...d, estimates, coupons, giftCards, checkouts, invoices: made.length ? invoices : d.invoices, products: counted(d.products, goods) };
 }
+/** His own number for a thing: "Lavender soap" is LS-104. */
+export const skuOf = (name: string, no: number) => `${(name.match(/[A-Za-z]+/g) ?? ['P']).slice(0, 2).map((w) => w[0].toUpperCase()).join('').padEnd(2, 'X')}-${100 + no}`;
+/** How many of each stand on the shelf. The last one runs low. */
+const counted = (l: Product[], goods: Product[]) => l.map((p) => { const i = goods.findIndex((g) => g.id === p.id); return i < 0 ? p : { ...p, sku: p.sku ?? skuOf(p.name, i + 1), stock: p.stock ?? (i === goods.length - 1 && i > 0 ? 2 : int(`stock${p.id}`, 9, 42)) }; });

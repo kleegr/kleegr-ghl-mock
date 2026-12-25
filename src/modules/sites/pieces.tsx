@@ -13,6 +13,8 @@ import { slugOf } from './LivePage';
 import { PhotoArt } from './PhotoArt';
 import { traffic } from './Sites';
 import { FormView, SiteView } from './SiteView';
+import { Beside } from '../payments/more/shop';
+import { canBuy } from '@/store/moneyDeep';
 
 const S = () => useStore.getState(), str = (x: unknown) => String(x ?? '').trim(), low = (w: string) => (/^[A-Z]{2}/.test(w) ? w : w[0].toLowerCase() + w.slice(1)), COLORS = ['#155eef', '#0f766e', '#15803d', '#b45309', '#b42318', '#111827'];
 /** A page of the website on a phone, the newest change on top. Under it the colors. */
@@ -43,8 +45,8 @@ function Rows() {
 function Shop({ who }: { who: ID }) {
   const all = useStore((s) => s.products), shop = useStore((s) => s.shop), a = useStore((s) => s.account), [cart, setCart] = useState<Record<ID, number>>({}), [bill, setBill] = useState<ID | null>(null), v = useStore((s) => s.invoices.find((x) => x.id === bill));
   const goods = all.filter((p) => p.kind === 'product' && !shop.hidden.includes(p.id) && p.price), l = (goods.length > 2 ? goods : [...goods, ...all.filter((p) => p.kind !== 'product' && p.price > 0 && p.price < 500)]).slice(0, 3), sum = l.reduce((n, p) => n + p.price * (cart[p.id] ?? 0), 0);
-  const order = () => { const x = S().addInvoice({ contactId: who, name: 'Order from the shop', items: l.filter((p) => cart[p.id]).map((p) => ({ name: p.name, unitPrice: p.price, qty: cart[p.id] })) }); S().sendInvoice(x.id, { words: "Thank you for your order! Here's the bill to pay." }); setBill(x.id); };
-  return <Sheet>{l.map((p) => <div key={p.id} data-id={p.id} className="flex min-h-[72px] items-center gap-3 border-b border-line last:border-0"><span className="min-w-0 flex-1"><b className="block truncate text-lg font-semibold leading-6">{p.name}</b><span className="text-lg text-ink-muted">{usd(p.price)}</span></span>{!!cart[p.id] && <b className="text-xl font-semibold tabular-nums">{cart[p.id]}</b>}<button type="button" aria-label={`One more ${p.name}`} disabled={!!v} onClick={() => setCart({ ...cart, [p.id]: (cart[p.id] ?? 0) + 1 })} className="grid h-12 w-12 place-items-center rounded-full" style={{ background: `${a.color}18`, color: a.color }}><Plus size={26} /></button></div>)}<div className="mt-4"><Go off={!sum} done={v && `Ordered, ${usd(v.total)}`} run={order}>{sum ? `Order, ${usd(sum)}` : 'Order'}</Go></div></Sheet>;
+  const order = () => { const x = S().addInvoice({ contactId: who, name: 'Order from the shop', items: l.filter((p) => cart[p.id]).map((p) => ({ productId: p.id, name: p.name, unitPrice: p.price, qty: cart[p.id] })) }); S().sendInvoice(x.id, { words: "Thank you for your order! Here's the bill to pay." }); setBill(x.id); };
+  return <Sheet>{l.map((p) => <div key={p.id} data-id={p.id} className="flex min-h-[72px] items-center gap-3 border-b border-line last:border-0"><span className="min-w-0 flex-1"><b className="block truncate text-lg font-semibold leading-6">{p.name}</b><span className="text-lg text-ink-muted">{usd(p.price)}</span><Beside id={p.id} /></span>{!!cart[p.id] && <b className="text-xl font-semibold tabular-nums">{cart[p.id]}</b>}<button type="button" aria-label={`One more ${p.name}`} disabled={!!v || canBuy(p) <= (cart[p.id] ?? 0)} onClick={() => setCart({ ...cart, [p.id]: (cart[p.id] ?? 0) + 1 })} className="grid h-12 w-12 place-items-center rounded-full" style={{ background: `${a.color}18`, color: a.color }}><Plus size={26} /></button></div>)}<div className="mt-4"><Go off={!sum} done={v && `Ordered, ${usd(v.total)}`} run={order}>{sum ? `Order, ${usd(sum)}` : 'Order'}</Go></div></Sheet>;
 }
 /** From the first look to a customer. */
 function Way() {

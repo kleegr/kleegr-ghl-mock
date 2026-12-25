@@ -9,10 +9,13 @@ import { useCanvas } from '@/canvas/state';
 import { weekday } from '@/data/hours';
 import { cartSum, couponState, giftLeft, offWords, readCode, thingsIn } from '@/store/commerce';
 import { cameIn, nextBill, plainName, wentBack } from '@/store/money';
+import { lacks } from '@/store/moneyDeep';
 import type { Coupon, GiftCard, ID, Invoice, Paper, Product } from '@/types';
 import { items, line, offer, paperLine } from './commands';
 import { kindOf, whatOf, type Things, type What } from './kinds';
 import { cash as whole, day, EVERY } from './lib/words';
+import { after } from './after.commands';
+import { shelf } from './shelf.commands';
 
 /** For the ear: $595, not $595.00. */
 const cash = (n: number) => whole(n).replace(/\.00$/, ''), names = (l: string[], n = 3) => (l.length > n + 1 ? `${l.slice(0, n).join('; ')}; and ${l.length - n} more` : l.join('; '));
@@ -37,7 +40,7 @@ export function lineOf<K extends What>(c: Ctx, what: K, x: Things[K]): string {
   const s = c.store(); switch (what) {
     case 'invoice': case 'order': return line(c, x.id); case 'estimate': return offer(c, x.id); case 'paper': return paperLine(c, x.id);
     case 'monthly': { const v = x as Invoice; return `${who(c, v.contactId)}, ${plainName(v)}, ${cash(v.total)} ${EVERY[v.recurring ?? 'monthly'].toLowerCase()}${v.stoppedAt ? ', stopped' : `, the next one ${day(nextBill(v))}`}`; }
-    case 'price': case 'link': { const p = x as Product; return `${p.name} ${p.price ? cash(p.price) : 'without a price'}${p.type === 'recurring' ? ' a month' : ''}${p.stock !== undefined ? `, ${p.stock} in stock` : ''}`; }
+    case 'price': case 'link': { const p = x as Product; return `${p.name} ${p.price ? cash(p.price) : 'without a price'}${p.type === 'recurring' ? ' a month' : ''}${p.stock !== undefined && p.stock < 6 ? `, ${p.stock ? `only ${p.stock} left` : p.oversell ? 'none left, sold on' : 'sold out'}` : ''}`; }
     case 'coupon': { const k = x as Coupon, st = couponState(k, s.invoices), n = s.invoices.filter((v) => v.coupon === k.id).length; return `${k.code}, ${offWords(k)} off, ${st === 'active' ? 'on' : st === 'scheduled' ? `starts ${day(k.starts)}` : st}${k.ends ? `, until ${day(k.ends)}` : ''}${n ? `, used ${n === 1 ? 'once' : `${n} times`}` : ''}`; }
     case 'gift': { const g = x as GiftCard; return `${g.code}, ${who(c, g.contactId)}, ${giftLeft(g) ? `${cash(giftLeft(g))} left of ${cash(g.amount)}` : 'used up'}${g.off ? ', off' : ''}`; }
     case 'cart': { const k = x as Things['cart']; return `${who(c, k.contactId)}, ${thingsIn(k.items)}, ${cash(cartSum(k))}${k.reminders.length ? ', reminded already' : ''}`; }
@@ -122,8 +125,8 @@ export const more: Command[] = [
       const l = mine(c, 'price', a), said: string[] = [], old = l.map((p) => p.price); if (!a.price && a.stock === undefined && !a.group && !a.about && !a.every) throw new Problem('What should change on it: the price, how many are there, or the group?');
       await each(l, (p) => {
         const price = a.price ? amountTo(p.price, str(a.price)) : undefined, stock = a.stock !== undefined && str(a.stock) !== '' ? (no(a.stock) && num(a.stock) === undefined ? null : amountTo(p.stock ?? 0, str(a.stock))) : undefined; if (a.price && price === undefined) throw new Problem(`${p.name} is ${cash(p.price)}. What should it be?`);
-        if (price !== undefined && !p.price && /%|more|less|up|down/i.test(str(a.price))) return; c.store().updateProduct(p.id, { ...(price !== undefined ? { price: /%|percent/i.test(str(a.price)) ? cents(price) : price } : {}), ...(stock !== undefined ? { stock: stock === null ? undefined : stock } : {}), ...(a.group ? { category: Up(str(a.group)) } : {}), ...(a.about ? { about: Up(str(a.about)) } : {}), ...(a.every ? { type: /month/i.test(str(a.every)) ? 'recurring' : 'one_time' } : {}), updatedAt: new Date().toISOString() }); said.push(lineOf(c, 'price', c.store().products.find((x) => x.id === p.id)!));
-      }); c.store().setFocus('product', `list:${l[0].id}`); return { did: `${said.length === 1 ? `${said[0]}${a.price && old[0] ? `, it was ${cash(old[0])}` : ''}` : `${said.length} changed: ${names(said, 4)}`}${said.length < l.length ? `. ${l.length - said.length} without a price stay${l.length - said.length === 1 ? 's' : ''} as ${l.length - said.length === 1 ? 'it is' : 'they are'}` : ''}`, point: at(l[0].id) };
+        if (price !== undefined && !p.price && /%|more|less|up|down/i.test(str(a.price))) return; c.store().updateProduct(p.id, { ...(price !== undefined ? { price: /%|percent/i.test(str(a.price)) ? cents(price) : price } : {}), ...(stock !== undefined ? { stock: stock === null ? undefined : stock, counted: undefined } : {}), ...(a.group ? { category: Up(str(a.group)) } : {}), ...(a.about ? { about: Up(str(a.about)) } : {}), ...(a.every ? { type: /month/i.test(str(a.every)) ? 'recurring' : 'one_time' } : {}), updatedAt: new Date().toISOString() }); said.push(lineOf(c, 'price', c.store().products.find((x) => x.id === p.id)!));
+      }); c.store().setFocus('product', `list:${l[0].id}`); const kept = c.store().products.find((x) => x.id === l[0].id); return { did: `${said.length === 1 ? `${said[0]}${a.stock && kept?.stock !== undefined && kept.stock > 5 ? `, ${kept.stock} in stock` : ''}${a.price && old[0] ? `, it was ${cash(old[0])}` : ''}` : `${said.length} changed: ${names(said, 4)}`}${said.length < l.length ? `. ${l.length - said.length} without a price stay${l.length - said.length === 1 ? 's' : ''} as ${l.length - said.length === 1 ? 'it is' : 'they are'}` : ''}`, point: at(l[0].id) };
     } },
   { name: 'coupon.change', does: 'changes coupons: how much is off, the days, how often, for what, the code, on or off. One, some or all', needs: { which: 'the code, "all", "expired"', 'off?': '"15%", "$20"', 'until?': 'last day, or no end', 'from?': 'first day', 'limit?': 'how many times in all', 'once?': 'yes, one time for each customer', 'only?': 'only for this one on the price list', 'code?': 'new code', 'on?': 'yes or no' }, screen: '/payments?tab=coupons', all: true,
     async run(a, c) {
@@ -146,7 +149,7 @@ export const more: Command[] = [
     } },
   { name: 'order.make', does: 'puts in an order for a customer, paid by card, as if it came from the shop', needs: { who: 'name', what: 'what: "2 lamps, a chair"', 'coupon?': 'a code', 'way?': 'pickup or shipping' }, screen: '/payments?tab=orders',
     async run(a, c) {
-      const l = items(c, { ...a, lines: a.lines ?? a.what, what: '' }), p = c.make(str(a.who)), s = c.store(), way = /pick/i.test(str(a.way)) ? 'pickup' : /ship|send|deliver|mail/i.test(str(a.way)) ? s.commerce.shipping.rates[0]?.id : undefined, v = s.placeOrder({ contactId: p.id, items: l.map((x) => ({ productId: x.productId ?? '', name: x.name, qty: x.qty ?? 1, unitPrice: x.unitPrice })), from: 'shop', way, code: str(a.coupon) || undefined }); await focus(c, 'order', v.id, at(v.id));
+      const l = items(c, { ...a, lines: a.lines ?? a.what, what: '' }), out = lacks(c.store().products, l); if (out) throw new Problem(`${out.left ? `Only ${out.left} of ${out.product.name} are` : `${out.product.name} is sold out, none is`} left. Should I put 10 more on the shelf?`, { name: 'stock.set', args: { which: out.product.name, left: '10 more' } }); const p = c.make(str(a.who)), s = c.store(), way = /pick/i.test(str(a.way)) ? 'pickup' : /ship|send|deliver|mail/i.test(str(a.way)) ? s.commerce.shipping.rates[0]?.id : undefined, v = s.placeOrder({ contactId: p.id, items: l.map((x) => ({ productId: x.productId ?? '', name: x.name, qty: x.qty ?? 1, unitPrice: x.unitPrice })), from: 'shop', way, code: str(a.coupon) || undefined }); await focus(c, 'order', v.id, at(v.id));
       return { did: `an order from ${fullName(p)}: ${thingsIn(l)}, ${cash(c.store().invoices.find((x) => x.id === v.id)!.total)}, paid. It waits to be packed`, point: at(v.id) };
     } },
   { name: 'order.out', does: 'the order is packed or on its way, the customer hears it: one, some or all that wait', needs: { 'which?': 'name, number, or all that wait', 'words?': 'the text to the customer' }, screen: '/payments?tab=orders', all: true,
@@ -168,4 +171,5 @@ export const more: Command[] = [
       if (a.pickup) { c.store().setCommerce('pickup', { on: yes(a.pickup) }); did.push(yes(a.pickup) ? 'customers can pick it up' : 'no pickup'); } if (!did.length) throw new Problem('What should hold for all bills: a tax, days to pay, a late fee, tips, or shipping?');
       c.store().setAccount({ billing: bill }); return { did: `from now on: ${did.join(', ')}` };
     } },
+  ...shelf, ...after,
 ];

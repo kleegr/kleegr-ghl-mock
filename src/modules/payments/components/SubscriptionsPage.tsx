@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { CirclePause, CirclePlay, FileText, Plus, Send } from 'lucide-react';
+import { CirclePause, CirclePlay, CreditCard, FileText, Plus, Send } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { nextBill, plainName, repeating } from '@/store/money';
+import { failing, triesOf } from '@/store/moneyDeep';
 import { useStore } from '@/store/useStore';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
@@ -12,20 +13,20 @@ import { Bar, CELL, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person
 /** Everything that's billed again and again: one line for each customer and thing, with the newest invoice behind it. */
 export function SubscriptionsPage({ onOpen, onNew }: { onOpen: (invoice: ID) => void; onNew: () => void }) {
   const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), update = useStore((s) => s.updateInvoice), again = useStore((s) => s.billAgain), toast = useStore((s) => s.pushToast), [stop, setStop] = useState<ID>();
-  const account = useStore((s) => s.account), [find, setFind] = useState(''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [states, setStates] = useState<('on' | 'off')[]>([]), [sort, setSort] = useState<Sort>({ key: 'state', down: false });
-  const all = useMemo(() => repeating(invoices), [invoices]);
+  const account = useStore((s) => s.account), [find, setFind] = useState(''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [states, setStates] = useState<('on' | 'off' | 'bad')[]>([]), [sort, setSort] = useState<Sort>({ key: 'state', down: false });
+  const all = useMemo(() => repeating(invoices), [invoices]), repeats = useStore((s) => s.commerce.repeats), { cardFails, tryCard } = useStore.getState();
   /** The day the first one of them went out. */
   const made = (v: Invoice) => invoices.reduce((t, x) => (x.recurring && x.contactId === v.contactId && plainName(x) === plainName(v) && x.issuedAt < t ? x.issuedAt : t), v.issuedAt);
   const rows = useMemo(() => {
     const q = find.trim().toLowerCase(), by = (v: Invoice) => (sort.key === 'who' ? nameOf(contacts, v.contactId).toLowerCase() : sort.key === 'amount' ? v.total : sort.key === 'made' ? +new Date(made(v)) : Number(!!v.stoppedAt) * 1e15 + nextBill(v));
-    return all.filter((v) => (!q || `${nameOf(contacts, v.contactId)} ${plainName(v)} ${v.number}`.toLowerCase().includes(q)) && inside(made(v), span) && (!states.length || states.includes(v.stoppedAt ? 'off' : 'on'))).sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1); });
+    return all.filter((v) => (!q || `${nameOf(contacts, v.contactId)} ${plainName(v)} ${v.number}`.toLowerCase().includes(q)) && inside(made(v), span) && (!states.length || states.includes(v.stoppedAt ? 'off' : failing(v) ? 'bad' : 'on'))).sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1); });
   }, [all, invoices, contacts, find, span, states, sort]);
   const pages = usePages(rows), th = { sort, onSort: setSort }, stopping = all.find((v) => v.id === stop);
   return (
     <div className="space-y-6 p-4 md:p-6">
       <PageTop title="Subscriptions" line="Keep track of customer subscriptions"><Button size="lg" onClick={onNew} data-tour="payments.createRepeating"><Plus size={17} />Add Subscription</Button></PageTop>
       <TableCard data-tour="payments.subscriptionList">
-        <Bar><Dates value={span} onChange={(v) => { setSpan(v); pages.toFirst(); }} /><div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto"><Find value={find} onChange={(v) => { setFind(v); pages.toFirst(); }} label="Search subscriptions" /><Filters count={states.length ? 1 : 0} onClear={() => setStates([])}><Ticks title="Status" options={[{ id: 'on', label: 'Active' }, { id: 'off', label: 'Cancelled' }]} value={states} onChange={(v) => { setStates(v); pages.toFirst(); }} /></Filters><SaveList name="subscriptions" rows={() => [['Provider', 'Customer', 'Source', 'Created', 'Amount', 'Every', 'Status'], ...rows.map((v) => [processorOf(account), nameOf(contacts, v.contactId), plainName(v), day(made(v)), cash(v.total), v.recurring ? EVERY[v.recurring] : '', v.stoppedAt ? 'Cancelled' : 'Active'])]} /></div></Bar>
+        <Bar><Dates value={span} onChange={(v) => { setSpan(v); pages.toFirst(); }} /><div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto"><Find value={find} onChange={(v) => { setFind(v); pages.toFirst(); }} label="Search subscriptions" /><Filters count={states.length ? 1 : 0} onClear={() => setStates([])}><Ticks title="Status" options={[{ id: 'on', label: 'Active' }, { id: 'bad', label: 'Card didn\'t go through' }, { id: 'off', label: 'Cancelled' }]} value={states} onChange={(v) => { setStates(v); pages.toFirst(); }} /></Filters><SaveList name="subscriptions" rows={() => [['Provider', 'Customer', 'Source', 'Created', 'Amount', 'Every', 'Status'], ...rows.map((v) => [processorOf(account), nameOf(contacts, v.contactId), plainName(v), day(made(v)), cash(v.total), v.recurring ? EVERY[v.recurring] : '', v.stoppedAt ? 'Cancelled' : failing(v) ? 'Past due' : 'Active'])]} /></div></Bar>
         <Table>
           <thead><tr><Th className="hidden md:table-cell">Provider</Th><Th by="who" {...th}>Customer</Th><Th>Source</Th><Th by="made" {...th} className="hidden sm:table-cell">Created</Th><Th by="amount" {...th}>Amount</Th><Th>Status</Th><Th className="w-12" /></tr></thead>
           <tbody>
@@ -35,12 +36,13 @@ export function SubscriptionsPage({ onOpen, onNew }: { onOpen: (invoice: ID) => 
                 <td className={cx(CELL, 'hidden whitespace-nowrap font-medium text-ink md:table-cell')}>{processorOf(account)}</td>
                 <td className={CELL}><Person name={nameOf(contacts, v.contactId)} /></td>
                 <td className={CELL}><button type="button" className="block text-left text-ink">{plainName(v)}</button><span className="block text-xs text-ink-gray">Last one {v.number}</span></td>
-                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted sm:table-cell')}>{day(made(v))}<span className="block text-xs text-ink-gray">{v.stoppedAt ? `Cancelled ${day(v.stoppedAt)}` : `Next ${day(nextBill(v))}`}</span></td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted sm:table-cell')}>{day(made(v))}<span className="block text-xs text-ink-gray">{v.stoppedAt ? `Cancelled ${day(v.stoppedAt)}` : failing(v) ? ((t) => (t ? `The card again ${day(t.at)}` : 'The card failed'))(triesOf(repeats, v).find((x) => !x.done)) : `Next ${day(nextBill(v))}`}</span></td>
                 <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(v.total)}<span className="block text-xs font-normal text-ink-gray">{v.recurring && EVERY[v.recurring]}</span></td>
-                <td className={CELL}><Pill state={v.stoppedAt ? { text: 'Cancelled', tone: 'gray' } : { text: 'Active', tone: 'green' }} /></td>
+                <td className={CELL}><Pill state={v.stoppedAt ? { text: 'Cancelled', tone: 'gray' } : failing(v) ? { text: 'Past due', tone: 'red' } : { text: 'Active', tone: 'green' }} /></td>
                 <td className="pr-2 align-middle"><Dots label={`More for ${plainName(v)}`} up={i > 5 && i > pages.shown.length - 5} items={[
                   { label: 'Open the last invoice', icon: FileText, onPress: () => onOpen(v.id) }, !v.stoppedAt && { label: 'Send the next one now', icon: Send, onPress: () => { const n = again(v.id); if (n) toast({ title: 'Sent', description: `${n.number} to ${nameOf(contacts, v.contactId)}`, variant: 'success' }); } },
-                  v.stoppedAt ? { label: 'Start again', icon: CirclePlay, onPress: () => update(v.id, { stoppedAt: undefined }) } : { label: 'Cancel it', icon: CirclePause, bad: true, onPress: () => setStop(v.id) },
+                  !v.stoppedAt && (failing(v) ? { label: 'Try the card now', icon: CreditCard, onPress: () => tryCard(v.id) } : { label: 'The card didn\'t go through', icon: CreditCard, onPress: () => { const n = cardFails(v.id); if (n) toast({ title: 'The card didn\'t go through', description: `${nameOf(contacts, v.contactId)}, ${plainName(v)}`, variant: 'info' }); } }),
+                  v.stoppedAt ? { label: 'Start again', icon: CirclePlay, onPress: () => update(v.id, { stoppedAt: undefined, fail: undefined }) } : { label: 'Cancel it', icon: CirclePause, bad: true, onPress: () => setStop(v.id) },
                 ]} /></td>
               </tr>
             ))}
