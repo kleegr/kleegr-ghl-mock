@@ -60,7 +60,7 @@ export interface Found { start?: Date; end?: Date; picked?: boolean; why?: strin
 
 /** The time he said when it's free. Otherwise why not, and two free ones near it. */
 export function findTime(words: string, busy: Slot[], minutes = 60, except?: string, now = new Date(), was?: Date): Found {
-  const day = readDay(words, now), time = readTime(words), first = day ?? (was ? day0(was) : add(day0(now), 1)), want = time ?? (was ? mins(was) : 600);
+  const day = readDay(words, now), time = readTime(words), first = day ?? (was ? day0(was) : add(day0(now), now.getDay() === 5 ? 2 : 1)), want = time ?? (was ? mins(was) : 600);
   const taken = (s: Date, e: Date) => busy.some((b) => b.id !== except && b.status !== 'cancelled' && +new Date(b.startTime) < +e && +new Date(b.endTime) > +s);
   const put = (d: Date, m: number) => { const s = new Date(d); s.setHours(0, m, 0, 0); return { s, e: new Date(+s + minutes * 6e4) }; };
   const free = (d: Date) => { const out: number[] = []; for (let m = 480; m + minutes <= closes(d); m += 30) { const { s, e } = put(d, m); if (+s > +now + 9e5 && !taken(s, e)) out.push(m); } return out; };
