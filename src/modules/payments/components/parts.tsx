@@ -92,9 +92,9 @@ export const Find = ({ value, onChange, label = 'Search' }: { value: string; onC
 
 export interface Span { from: string; to: string }
 export const inside = (iso: string, s: Span) => { const k = fieldDay(iso); return (!s.from || k >= s.from) && (!s.to || k <= s.to); };
-export function Dates({ value, onChange }: { value: Span; onChange: (v: Span) => void }) {
+export function Dates({ value, onChange, low }: { value: Span; onChange: (v: Span) => void; /** As low as the boxes of Reviews and Sites. */ low?: boolean }) {
   return (
-    <div className="flex h-10 w-full items-center rounded-lg border border-line-strong bg-surface pr-3 focus-within:border-brand sm:w-[340px] xl:w-[408px]" data-tour="payments.dates">
+    <div className={cx('flex items-center border border-line-strong bg-surface pr-3 focus-within:border-brand', low ? 'h-9 w-[290px] rounded-md' : 'h-10 w-full rounded-lg sm:w-[340px] xl:w-[408px]')} data-tour="payments.dates">
       <Day label="Start Date" value={value.from} max={value.to} onChange={(from) => onChange({ ...value, from })} />
       <ArrowRight size={16} className="shrink-0 text-ink-subtle" />
       <Day label="End Date" value={value.to} min={value.from} onChange={(to) => onChange({ ...value, to })} />

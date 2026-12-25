@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Check, ChevronDown, ChevronRight, CircleHelp, LogOut, Menu, Phone, Rocket, RotateCcw, Smartphone, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, DollarSign, Menu, MessageSquareText, Phone, PhoneMissed, QrCode, Rocket, RotateCcw, Smartphone, Star, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
+import { REAL } from '@/data/real';
+import type { Notification } from '@/types';
 import { useStore } from '@/store/useStore';
 import { cx, initials, relativeTime } from '@/utils';
 import { findPlace, type NavPage } from './nav';
@@ -17,6 +19,8 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, cb: () => voi
   }, [ref, cb]);
 }
 
+/** The round sign of each kind of notification. */
+const SIGNS: Record<Notification['type'], [LucideIcon, string]> = { task: [Check, '#7fb8b3'], appointment: [CalendarDays, '#7388ba'], new_lead: [MessageSquareText, '#7a74b8'], payment: [DollarSign, '#7fb8b3'], review: [Star, '#c79a4b'], ticket: [Ticket, '#7a74b8'], job: [Wrench, '#7388ba'], missed_call: [PhoneMissed, '#c77b7b'] };
 const ICON = 'relative grid h-8 w-8 place-items-center rounded-full text-ink-gray hover:bg-line';
 
 export const Stars = ({ size = 18, className }: { size?: number; className?: string }) => (
@@ -57,12 +61,12 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
 
 /** CRM > Contacts > Smart Lists. It says where you are and is the way to the places beside it. */
 function Path() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation(), part = new URLSearchParams(search).get('part');
   const page = useShell((s) => s.page), tiny = useShell((s) => s.tiny);
   const { groups, settings } = useMenu();
   const go = useGo();
   const all = [...groups, settings];
-  const place = findPlace(pathname, page?.active ?? null, all) ?? findPlace(pathname, page?.active ?? null);
+  const place = findPlace(pathname, page?.active ?? null, all, part) ?? findPlace(pathname, page?.active ?? null, undefined, part);
   const group = place && all.find((g) => g.id === place.group.id);
   const mine = place?.page && (group?.pages.find((p) => p.path === place.page?.path) ?? place.page);
   const child = place?.child && (mine?.children?.find((c) => c.path === place.child?.path) ?? place.child);
@@ -99,7 +103,7 @@ export function TopBar() {
   const openDialer = useStore((s) => s.openDialer);
   const notifications = useStore((s) => s.notifications);
   const markAllRead = useStore((s) => s.markAllNotificationsRead);
-  const users = useStore((s) => s.users);
+  const users = useStore((s) => s.users), account = useStore((s) => s.account);
   const navigate = useNavigate();
   const me = users.find((u) => u.isCurrentUser) ?? users[0];
   const unread = notifications.filter((n) => !n.read).length;
@@ -172,17 +176,19 @@ export function TopBar() {
               {me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : '?'}
             </button>
             {open === 'me' && (
-              <div className={cx(card, 'w-80 p-2')} role="menu">
+              <div className={cx(card, 'w-[316px] p-2')} role="menu">
                 <div className="flex items-center gap-3 px-3 py-3">
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-[#eceef2] text-sm font-semibold text-ink-strong">{me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : '?'}</span>
-                  <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{me?.name}</span><span className="block truncate text-[13px] text-ink-gray">{me?.email}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{me?.name}</span><span className="block truncate text-xs text-ink-gray">{me?.email}</span></span><button type="button" aria-label="The app on your phone" title="The app on your phone" onClick={() => { setOpen(null); navigate('/mobile-app'); }} className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><QrCode size={18} /></button>
                 </div>
                 <div className="my-1 h-px bg-line" />
                 <button role="menuitem" className={row} onClick={() => { setOpen(null); navigate('/mobile-app'); }}><Smartphone size={16} className="text-ink-gray" />Download mobile apps</button>
+                {!REAL && <>
                 <button role="menuitem" data-tour="topbar.modeToggle" className={row} onClick={() => { setMode(mode === 'demo' ? 'tutorial' : 'demo'); setOpen(null); if (mode === 'demo') navigate('/guides'); }}><CircleHelp size={16} className="text-ink-gray" />{mode === 'demo' ? 'Guided tour' : 'Leave the guided tour'}</button>
                 <button role="menuitem" data-tour="topbar.resetDemo" className={row} onClick={() => { resetDemo(); setOpen(null); navigate('/'); }}><RotateCcw size={16} className="text-ink-gray" />Start over</button>
+                </>}
                 <div className="my-1 h-px bg-line" />
-                <button role="menuitem" className={row} onClick={() => { resetDemo(); setOpen(null); navigate('/'); }}><LogOut size={16} className="text-ink-gray" />Sign out</button>
+                <button role="menuitem" className={row} onClick={() => { resetDemo(); setOpen(null); navigate('/'); }}>Sign out</button>
               </div>
             )}
           </div>
@@ -191,29 +197,33 @@ export function TopBar() {
 
       {open === 'bell' && (
         <div className="fixed inset-0 z-50">
-          <button aria-label="Close notifications" tabIndex={-1} className="absolute inset-0 cursor-default" onClick={() => setOpen(null)} />
-          <section role="dialog" aria-label="Notifications" className="animate-side absolute inset-y-0 right-0 flex w-[370px] max-w-full flex-col border-l border-line bg-surface shadow-pop">
-            <div className="flex items-center justify-between px-5 pb-2 pt-4">
+          <button aria-label="Close notifications" tabIndex={-1} className="absolute inset-0 cursor-default bg-ink/50" onClick={() => setOpen(null)} />
+          <section role="dialog" aria-label="Notifications" className="animate-side absolute inset-y-0 right-0 flex w-[416px] max-w-full flex-col bg-surface shadow-pop">
+            <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
               <h2 className="text-lg font-semibold text-ink">Notifications</h2>
               <button onClick={() => setOpen(null)} aria-label="Close" className={ICON}><X size={18} /></button>
             </div>
-            <div className="flex items-center gap-5 border-b border-line px-5">
+            <div role="tablist" aria-label="Which ones" className="flex items-center gap-6 border-b border-line px-4">
               {(['system', 'alert'] as const).map((t) => (
-                <button key={t} onClick={() => setBellTab(t)} className={cx('-mb-px border-b-2 py-2 text-sm font-medium capitalize', bellTab === t ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink')}>{t}</button>
+                <button key={t} type="button" role="tab" aria-selected={bellTab === t} onClick={() => setBellTab(t)} className={cx('-mb-px border-b-2 pb-2 pt-1 text-13 font-semibold capitalize', bellTab === t ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{t}</button>
               ))}
-              {unread > 0 && <button onClick={markAllRead} className="ml-auto text-[13px] font-medium text-brand-link hover:underline">Mark all as read</button>}
             </div>
+            <div className="flex h-[38px] shrink-0 items-center justify-between border-b border-line pl-4 pr-2"><button type="button" disabled={!unread} onClick={markAllRead} className="text-13 font-semibold text-ink underline disabled:text-ink-subtle">Mark all as read</button></div>
             <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-              {notifications.filter((n) => (bellTab === 'alert') === (n.type === 'missed_call')).map((n) => (
-                <li key={n.id} className={cx('relative flex min-h-[92px] items-start gap-3 px-5 py-3.5', !n.read && 'bg-[#f5f8ff]')}>
-                  {!n.read && <span className="absolute left-2 top-8 h-2 w-2 rounded-full bg-brand" />}
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#d1e0ff] text-[13px] font-semibold text-ink-muted">{n.title.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-start gap-2"><span className="min-w-0 flex-1 text-sm font-semibold text-ink">{n.title}</span><span className="shrink-0 text-xs leading-5 text-ink-gray">{relativeTime(n.createdAt)}</span></p>
-                    <p className="mt-0.5 line-clamp-2 text-[13px] leading-[18px] text-ink-muted">{n.body}</p>
-                  </div>
+              {notifications.filter((n) => (bellTab === 'alert') === (n.type === 'missed_call')).map((n) => { const [Icon, color] = SIGNS[n.type]; return (
+                <li key={n.id} className={cx('relative', !n.read && 'bg-[#eff6ff]')}>
+                  <button type="button" data-id={n.id} disabled={!n.link} onClick={() => { useStore.setState((x) => ({ notifications: x.notifications.map((y) => (y.id === n.id ? { ...y, read: true } : y)) })); setOpen(null); navigate(n.link!); }} className="flex min-h-[108px] w-full items-start gap-4 py-3 pl-5 pr-3 text-left">
+                    {!n.read && <span className="absolute left-2 top-[50px] h-2 w-2 rounded-full bg-brand" />}
+                    <span className="mt-4 grid h-12 w-12 shrink-0 place-items-center rounded-full text-white" style={{ background: color }}><Icon size={19} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2 text-xs"><span className="text-[#067647]">System Notification</span><span className="shrink-0 text-ink-gray">{relativeTime(n.createdAt)}</span></span>
+                      <span className="mt-1.5 block truncate text-sm font-semibold text-ink">{n.title}</span>
+                      <span className="mt-1 line-clamp-1 text-xs text-ink-strong">{n.body}</span>
+                      <span className="mt-1.5 block truncate text-xs text-ink-gray">Sub-account {account.name}</span>
+                    </span>
+                  </button>
                 </li>
-              ))}
+              ); })}
               {!notifications.some((n) => (bellTab === 'alert') === (n.type === 'missed_call')) && <li className="px-5 py-10 text-center text-sm text-ink-gray">Nothing new here.</li>}
             </ul>
           </section>
