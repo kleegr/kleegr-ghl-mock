@@ -10,6 +10,8 @@ import { useCanvas } from '@/canvas/state';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
 import { EditMenu } from './EditMenu';
+import { HisMenu } from './HisMenu';
+import { useCanvas } from '@/canvas/state';
 import { useAccount, useComesIn, useMenu } from './useMenu';
 
 const ROW = 'group relative flex h-[34px] w-full items-center gap-2 rounded-[7px] border border-transparent px-2 text-left text-sm text-ink-strong transition-colors hover:border-line hover:bg-surface';
@@ -53,6 +55,10 @@ function Hint({ children }: { children: string }) {
  * folded 64. A press on a group slides a second column over the page.
  */
 export function Sidebar() {
+  const his = useCanvas((s) => !!s.mine && (!s.on || !!s.whole)), whole = useStore((s) => s.menuWhole);
+  return his && !whole ? <HisMenu /> : <FullMenu />;
+}
+function FullMenu() {
   const { pathname } = useLocation();
   const page = useShell((s) => s.page);
   const { narrow, tiny, menuOver, column, setColumn, setMenuOver, stir } = useShell();
@@ -233,7 +239,7 @@ function GroupRow({ group, on, open, onPress }: { group: NavGroup; on: boolean; 
 }
 
 /** The column that slides over the page: one group's pages, or all of them. */
-function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
+export function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
   title: string; groups: NavGroup[]; all: boolean; onGo: (path: string) => void; onClose: () => void; isOn: (page: NavPage) => boolean;
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(
