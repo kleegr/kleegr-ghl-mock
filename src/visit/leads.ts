@@ -120,11 +120,12 @@ export class Leads implements Lead {
     this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (!this.voice()) { this.line_opens(() => this.joins(name)); void touch.begin(key); return; }
     this.talk.line.know(`He pressed "${name}" on the screen: that's his business now.`); this.stops(); walk.end(); this.card(false); this.his = this.word = ''; this.deal = this.to = null; mind.clear(); this.trade = key; this.into();
   }
-  /** One of the features under the desktop (src/low): its page comes right away, and it's shown to him there. Nobody's business yet: then on the Kleegr that stands there. */
+  /** One of the features under the desktop (src/low): its page comes right away, and she shows it to him there. Nobody's business yet: then on the Kleegr that stands there. */
   feature(place: Place, name: string) {
-    this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (!this.voice()) { this.line_opens(() => this.joins(name)); touch.feature(place); return; }
-    this.talk.line.know(`He pressed "${name}" on the screen: he wants to see that now.`); this.stops(); this.card(false); this.deal = this.to = null; visit.end(); if (!this.trade) this.trade = nowIndustry()?.key ?? 'any'; if (!walk.at.on) walk.begins({ wants: this.want || undefined }); walk.wants([place]); this.walks();
+    this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (this.voice()) { this.features(place, name); return; }
+    this.line_opens(() => { this.want = touch.at().want; touch.joined(); this.features(place, name); }); touch.feature(place);
   }
+  private features(place: Place, name: string) { this.talk.line.know(`He pressed "${name}" on the screen: he wants to see that now.`); this.stops(); this.card(false); this.deal = this.to = null; visit.end(); if (!this.trade) this.trade = nowIndustry()?.key ?? 'any'; if (!walk.at.on) walk.begins({ wants: this.want || undefined }); walk.wants([place]); this.walks(); }
   /** A piece of what was built for him, under the desktop: that page stands there now, and nothing goes on by itself. */
   looksAt(name: string, path: string) { this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('looks at', name); if (this.voice()) { this.talk.line.know(`He pressed "${name}" on the screen and looks at that page now.`); this.yields(true); this.settled(false); } else if (walk.at.on || visit.at().trouble) void touch.press('Stop'); void canvas.system(path); }
   /** How he calls himself: "Plumber". */
@@ -133,7 +134,7 @@ export class Leads implements Lead {
   private opens: Promise<void> | null = null;
   /** The voice is there. His finger was faster: it goes on where he stands now. */
   private joins(say: string) {
-    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
+    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; /* what he pressed is what she begins with, never the place after it: "New leads" stays New leads, and his first question is still asked */ const stands = walk.at.at; touch.joined(); if (stands && !walk.at.told.includes(stands)) walk.wants([stands]); this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
     if (f.here && f.here !== GROUPS) { this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = f.here; this.picks = Object.keys(f.here); this.asked = now(); return; } this.go(say);
   }
   heard(all: string, anew = false) {
