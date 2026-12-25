@@ -10,7 +10,7 @@ import { useHis } from '@/parts/his';
 import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
 import { css } from './css';
-import { kit } from './list';
+import { kit, told } from './list';
 import { canvas, useCanvas } from './state';
 import { onPage, system, useSy } from './system';
 
@@ -29,9 +29,14 @@ export function useSysLines(): { lines: NavPage[]; all: NavGroup[] } {
 /** He goes there himself. What he was asked stays. */
 const goes = (path: string) => () => system.open(path);
 const useHere = (lines: NavPage[]) => { const { pathname, search } = useLocation(), at = pathname + search; return (lines.find((p) => p.path === at) ?? lines.find((p) => p.path === pathname) ?? lines.find((p) => bare(p.path) === pathname) ?? lines.find((p) => p.path !== '/' && pathname.startsWith(`${bare(p.path)}/`)))?.path; };
+/** The page he is on always stands in the menu, also one that isn't there every day: Calls, Documents. */
+function useLines(): { lines: NavPage[]; here?: string } {
+  const { lines, all } = useSysLines(), { pathname, search } = useLocation(), tab = useShell((s) => s.page)?.active ?? new URLSearchParams(search).get('tab'), found = useHere(lines), at = found ? undefined : findPlace(pathname, tab, all), more = at?.page ?? (at?.group ? { label: at.group.label, path: pathname + search, icon: at.group.icon } as NavPage : undefined);
+  return { lines: more ? [...lines, { ...more, icon: more.icon ?? at?.group.icon }] : lines, here: found ?? more?.path };
+}
 
 export function SysMenu() {
-  const { name: his, short } = useAccount(), { lines } = useSysLines(), here = useHere(lines), all = useSy((s) => s.all);
+  const { name: his, short } = useAccount(), { lines, here } = useLines(), all = useSy((s) => s.all);
   return (
     <aside aria-label="Menu" data-tour="sidebar.nav" className="sy-menu" style={{ width: SYS.menu }}>
       <p className="sy-his"><i>{short}</i><b>{his}</b></p>
@@ -39,12 +44,14 @@ export function SysMenu() {
         <button type="button" data-on={all || undefined} style={{ animationDelay: `${0.35 + lines.length * 0.045}s` }} onClick={() => system.all(!all)}><LayoutGrid strokeWidth={1.7} /><span>More</span></button></nav>
     </aside>);
 }
+/** Under a sign there's room for eleven letters: whole words, never a cut one. */
+const short = (l: string) => { const w = l.split(' '); let out = w[0]; for (const x of w.slice(1)) { if (`${out} ${x}`.length > 11) break; out += ` ${x}`; } return out; };
 /** On a phone, at the thumb: four and the edge of the fifth, the rest comes with the finger. "More" stays. */
 export function SysTabs() {
-  const { lines } = useSysLines(), here = useHere(lines), all = useSy((s) => s.all), row = useRef<HTMLElement>(null);
+  const { lines, here } = useLines(), all = useSy((s) => s.all), row = useRef<HTMLElement>(null);
   useEffect(() => { const b = row.current, e = b?.querySelector<HTMLElement>('[data-on]'); if (b && e) b.scrollTo?.({ left: e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2, behavior: 'smooth' }); }, [here]);
   return (
-    <div className="sy-tabs"><nav ref={row} aria-label="Main navigation" data-tour="sidebar.nav">{lines.map((p) => { const Icon = p.icon ?? LayoutGrid; return <button key={p.path} type="button" data-on={(!all && p.path === here) || undefined} onClick={goes(p.path)}><Icon strokeWidth={1.8} /><span>{name(p.label).split(' ').slice(0, 2).join(' ')}</span></button>; })}</nav>
+    <div className="sy-tabs"><nav ref={row} aria-label="Main navigation" data-tour="sidebar.nav">{lines.map((p) => { const Icon = p.icon ?? LayoutGrid; return <button key={p.path} type="button" data-on={(!all && p.path === here) || undefined} onClick={goes(p.path)}><Icon strokeWidth={1.8} /><span>{short(name(p.label))}</span></button>; })}</nav>
       <button type="button" data-on={all || undefined} onClick={() => system.all(!all)}><LayoutGrid strokeWidth={1.8} /><span>More</span></button></div>);
 }
 /** Where he is. On a phone whose it is, too: the menu that says it isn't there. */
@@ -58,7 +65,8 @@ export function SysTop() {
 /** The page itself, alive. His board as it's drawn for a tall screen, everything else is Kleegr's own page. */
 export function SysPage({ path, children }: { path: string; children: ReactNode }) {
   const stands = useCanvas((s) => s.stands), pages = useSy((s) => s.pages), all = useSy((s) => s.all), here = onPage(path, stands, pages), p = here?.p;
-  return <>{p?.look && !p.draw && <style>{css('[data-shell] main', p.look)}</style>}{p?.draw ? <div key={p.name} className="sy-own"><Safe name={`page ${p.name}`} small>{p.draw(here!.args, kit())}</Safe></div> : children}{all && <AllPages />}</>;
+  const away = p?.draw && told(p.hide, here!.args, kit());
+  return <>{away && <style>{`[data-shell] main .sy-own :is(${away}){display:none!important}`}</style>}{p?.look && !p.draw && <style>{css('[data-shell] main', p.look)}</style>}{p?.draw ? <div key={p.name} className="sy-own"><Safe name={`page ${p.name}`} small>{p.draw(here!.args, kit())}</Safe></div> : children}{all && <AllPages />}</>;
 }
 /** Every page of Kleegr, big enough for a finger: he sees how much there is, and one press opens it. */
 export function AllPages() {

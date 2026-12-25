@@ -16,6 +16,7 @@ import type { Stands } from './types';
 import './canvas.css';
 import './motion.css';
 import './system.css';
+import './narrow.css';
 
 /** Who hears his finger on one of the picks (the AI). Until somebody listens, nothing happens. */
 export const picked = { on: (_: string) => undefined as void };

@@ -45,7 +45,7 @@ export const system = {
   /** It stands there, or it doesn't: the room around it follows. */
   room(on: boolean) { alone.page = on; room(on); },
 };
-useCanvas.subscribe((s, was) => { if (s.stands === was.stands) return; const f = s.stands.find((x) => x.where === 'big'); if (f && f.path && pieces().has(f.name) && isPage(pieceOf(f)) && !was.stands.includes(f)) useSy.setState((x) => ({ pages: { ...x.pages, [bare(f.path)]: { name: f.name, args: f.args } }, all: false })); });
+useCanvas.subscribe((s, was) => { if (s.stands === was.stands) return; const f = s.stands.find((x) => x.where === 'big'); if (f && !was.stands.includes(f) && useSy.getState().all) useSy.setState({ all: false }); if (f && f.path && pieces().has(f.name) && isPage(pieceOf(f)) && !was.stands.includes(f)) useSy.setState((x) => ({ pages: { ...x.pages, [bare(f.path)]: { name: f.name, args: f.args } }, all: false })); });
 /** Somebody else, or another business: nothing of the one before. */
 let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; useSy.setState({ pages: {}, all: false, ...(s.plan === HOME_PLAN ? { asked: false } : {}) }); });
 /** "Show me the whole system": it stands there, on the page his trade lives on. "More": every page there is. */
