@@ -61,7 +61,7 @@ const old = () => new Set([...S().messages.map((m) => m.id), ...S().papers.filte
 async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
   const as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone, live = () => my === turn;
   if (signs && as) be(as.id);
-  const done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !seen.has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
+  const began = old(), done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !(x.fresh ? began : seen).has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
   for (const x of p.moves ?? []) {
     if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
