@@ -7,6 +7,7 @@ import { useStore } from '@/store/useStore';
 import { cx, fullName } from '@/utils';
 import { onColor, usd } from '../office/kit';
 import { Go, Row, Sheet, useNew } from '../office/Big';
+import { QrArt } from '../office/QrArt';
 import { guest } from '@/people/live';
 import { slugOf } from './LivePage';
 import { PhotoArt } from './PhotoArt';
@@ -89,12 +90,19 @@ function Asks({ which }: { which: string }) {
   const from = Math.max(0, Math.min(f.fields.length - 7, f.fields.findIndex((q, i) => had.get(q.id) !== `${q.name}/${i}`) - 3)), l = f.fields.length > 7 ? f.fields.slice(from, from + 7) : f.fields;
   return <Sheet><p className="text-[24px] font-semibold leading-8">{f.name}</p><p className="text-lg text-ink-muted">asks {f.fields.length} things</p><div className="mt-2">{l.map((q) => { const was = had.get(q.id), fresh = was === undefined || was.split('/')[0] !== q.name, sub = q.type === 'choice' ? (q.options ?? []).slice(0, 4).join(', ') : HOW[q.type] ?? ''; return <button key={q.id} type="button" data-id={q.id} aria-pressed={!!q.must} onClick={() => must(q.id)} className={cx('flex min-h-[58px] w-full items-center gap-3 border-b border-line py-1.5 text-left last:border-0', was === undefined && 'cv-line')}><span className="min-w-0 flex-1"><span className={cx('block text-lg leading-6', fresh ? 'font-semibold text-[#6d28d9]' : 'text-ink')}>{q.name}</span>{sub && <span className="block truncate text-base leading-5 text-ink-muted">{sub}</span>}</span>{q.must && <span className="shrink-0 rounded-full bg-surface-sunken px-3 py-1 text-base text-ink-muted">must</span>}</button>; })}</div></Sheet>;
 }
+/** One code, big enough to be read by the phone in his hand, and where it leads. */
+function Code({ which }: { which: string }) {
+  const l = useStore((s) => s.qrCodes), a = useStore((s) => s.account), pages = useStore((s) => s.pages), made = useNew((s) => s.qrCodes), w = which.toLowerCase(), q = made ?? l.find((x) => w && x.name.toLowerCase().includes(w)) ?? l[0]; if (!q) return <p className="p-10 text-center text-lg text-ink-muted">No code yet.</p>;
+  const to = q.to === '/book' ? 'Pick a time' : q.to === '/review' ? 'Write a review' : q.to === '/sign-up' ? 'Sign up' : pages.find((p) => p.slug === q.to)?.name ?? 'The website';
+  return <Sheet><div key={q.id} className="animate-in text-center"><div className="flex justify-center pt-2"><QrArt words={`${a.website}${q.to}`.slice(0, 62)} size={210} /></div><p className="mt-4 text-[24px] font-semibold leading-8">{q.name}</p><p className="text-lg text-ink-muted">{to}</p><p className="mt-1 text-lg text-ink-muted">{q.scans ? `scanned ${q.scans} times` : 'new, nobody scanned it yet'}</p></div></Sheet>;
+}
 const BIG = { 'form': 'box-shadow:none;padding:20px', 'label>span:first-child': 'font-size:17px', 'label>span.text-xs': 'display:none', 'input,textarea,select': 'font-size:18px;height:52px', 'label button': 'font-size:17px;min-height:50px', 'form>button': 'height:56px;font-size:18px', 'label button:nth-child(n+5):not([aria-pressed="true"])': 'display:none' };
 export const pieces: Piece[] = [
   { name: 'page', label: 'Website', shows: 'a page of the website the way it looks on a phone', needs: { 'page?': 'its name' }, at: '/sites?tab=websites', wide: 380, draw: (a) => <Page key={str(a.page)} which={str(a.page)} />, look: { '.text-sm': 'font-size:16px;line-height:23px', '.text-13': 'font-size:16px' },
     try: 'press a color, the page wears it, and push it up', for: ['page.*'], next: ['form', 'book', 'review.site'] },
   { name: 'form', label: 'Sign-up form', shows: 'the form on the website, and after it is sent everything the office has the same second', at: '/sites?tab=forms', wide: 375, draw: () => <Form />, look: BIG,
     try: 'be the customer: a name, then send it', for: ['form.*'], next: ['form.answers', 'deal.board', 'talk'] },
+  { name: 'qr', label: 'QR code', shows: 'one QR code, big: for the truck, the counter, the bill, and where it leads', needs: { 'name?': 'which one' }, at: '/sites?tab=qr-codes', wide: 370, draw: (a) => <Code key={str(a.name)} which={str(a.name)} />, try: 'hold a phone over it', for: ['qr.make'], next: ['page', 'book'] },
   { name: 'form.questions', label: 'What it asks', shows: 'the questions of a form, one under the other; what was put in just now stands there in purple', needs: { 'which?': 'the form' }, at: '/sites?tab=forms', wide: 385, draw: (a) => <Asks key={str(a.which)} which={str(a.which)} />, try: 'press a question: they have to answer it, or not', for: ['form.ask', 'form.make'], next: ['form', 'form.answers'] },
   { name: 'form.answers', label: 'Forms', shows: 'the last people who filled in a form', at: '/sites?tab=forms', wide: 380, draw: () => <Rows />, try: 'press a name and read what they said', for: ['form.answers'], next: ['form', 'talk'] },
   { name: 'chatbox', label: 'Website chat', shows: 'the small chat on the website', at: '/sites?tab=chat-widget', wide: 375, draw: () => <Chat />, try: 'press a question, or write one, the AI answers', for: ['chatbox.*'], next: ['talk', 'page'] },

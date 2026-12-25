@@ -25,10 +25,14 @@ export function brief(s: Store): string {
   const who = (id?: string) => { const c = s.contacts.find((x) => x.id === id); return c ? fullName(c) : ''; }, soon = s.appointments.filter((a) => +new Date(a.startTime) > Date.now() && a.status !== 'cancelled').slice(0, 3), wait = s.conversations.filter((c) => c.unread).slice(0, 3);
   return [`On the screen: ${s.account.name}, made up.`, `His people: ${s.users.slice(0, 5).map((u) => u.name).join(', ')}.`, soon.length ? `Next: ${soon.map((a) => `${who(a.contactId)}, ${a.title}, ${day(a.startTime)}`).join('; ')}.` : '', wait.length ? `Waiting for an answer: ${wait.map((c) => who(c.contactId)).join(', ')}.` : ''].filter(Boolean).join(' ').slice(0, 700);
 }
-const has = (n: Record<string, string>, may: boolean) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${v})` : '')).join(', ');
-export const listing = (c: Command[]) => c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false) ? ' Needs ' + has(x.needs || {}, false) + '.' : ''}${has(x.needs || {}, true) ? ' May have ' + has(x.needs || {}, true) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`).join('\n');
+const has = (n: Record<string, string>, may: boolean, as: Map<string, string>) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${as.get(v) ?? v})` : '')).join(', ');
+/** Every command with what it needs. The same long words behind many of them stand once, on top: it reads faster, and costs less. */
+export function listing(c: Command[]): string {
+  const n = new Map<string, number>(); for (const x of c) for (const v of Object.values(x.needs || {})) if (v.length > 70) n.set(v, (n.get(v) ?? 0) + 1); const as = new Map([...n].filter(([, k]) => k > 2).map(([v], i) => [v, `*${i + 1}`]));
+  return [...[...as].map(([v, k]) => `${k} means: ${v}`), ...c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false, as) ? ' Needs ' + has(x.needs || {}, false, as) + '.' : ''}${has(x.needs || {}, true, as) ? ' May have ' + has(x.needs || {}, true, as) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`)].join('\n');
+}
 
-export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string }
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string }
 export function now(o: Now): string {
   const m = o.memory, last = [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
   return `THIS MOMENT
@@ -42,12 +46,12 @@ UNDER WAY: ${o.under.join(' | ') || 'nothing'}
 THE TALK
 ${talk || '(nothing yet)'}
 
-${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+${o.steer ? o.steer + '\n\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
-type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING';
-export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string };
-const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING)\**\s*:?\**\s*(.*)$/i;
+type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK';
+export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string } | { /** "Want me to text her?", what the button says, and what happens after his yes */ kind: 'OFFER'; text: string; yes: string; name: string; args: Record<string, unknown>; /** one that stands ready (data/sell.ts) */ key?: string };
+const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING|PICK|OFFER)\**\s*:?\**\s*(.*)$/i;
 /** Reads the lines that are finished. `done` = the answer is complete, so the last one counts too. */
 export function read(text: string, from: number, done: boolean): { lines: Line[]; next: number } {
   const all = text.split('\n'), end = done ? all.length : all.length - 1, out: Line[] = [];
@@ -56,6 +60,8 @@ export function read(text: string, from: number, done: boolean): { lines: Line[]
     if (!m) continue;
     const kind = m[1].toUpperCase() as Line['kind'], rest = m[2].trim();
     if (kind === 'DO') { const d = rest.match(/^([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d) out.push({ kind: 'DO', name: d[1].toLowerCase(), args: json(d[2]), text: rest }); }
+    else if (kind === 'OFFER' && /^[a-z][\w-]*$/i.test(rest)) out.push({ kind: 'OFFER', text: '', yes: '', name: '', args: {}, key: rest.toLowerCase() });
+    else if (kind === 'OFFER') { const [q, y, c] = rest.split(/\s*\|\s*(?![^{]*\})/), d = (c ?? y ?? '').match(/^(?:DO:\s*)?([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d && q) out.push({ kind: 'OFFER', text: clean(q), yes: c ? clean(y, 26) : 'Yes, show me', name: d[1].toLowerCase(), args: json(d[2]) }); }
     else out.push({ kind: kind as 'ASK', text: clean(rest) });
   }
   return { lines: out, next: Math.max(from, end) };
@@ -85,32 +91,62 @@ export function honest(s: string, known: string): boolean {
   return !/guarantee|unlimited|never miss|for free|completely free|hundred percent/i.test(s);
 }
 
-/** The second question to the AI, beside the talk: his whole office, made up out of what he said. */
+/**
+ * The second question to the AI, beside the talk: a business nobody prepared, in the same short lines as the ones on the shelf (data/industries/made). It goes in two
+ * halves at the same time, so that his story is there after a few seconds: `story` is what he sees first, `world` everybody and everything around it.
+ */
 const FIRST = ['Star', 'Main Street', 'Hudson', 'Royal', 'Prime', 'Golden', 'Valley', 'City', 'Express', 'Ridge', 'First Class', 'Diamond', 'Riverside', 'Bright', 'Heritage'];
 const three = () => { const i = Math.floor(Math.random() * FIRST.length); return [0, 4, 9].map((x) => FIRST[(i + x) % FIRST.length]).join(', '); };
-export const make = (biz: string, does: string, notes: string[], steps: number, again = false) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
-The business: ${biz || 'no name yet'}. What it does, in the owner's own words: "${does}".${notes.length ? ' He also said: ' + notes.join('; ') + '.' : ''}
-Every line below belongs to this trade and to no other one: what's sold, what's asked, the steps, the list, the questions. A car service drives people, it doesn't repair anything. A school has classes, grades, tuition and parents, it isn't tutoring. A store has orders and shelves.
-Around New York, about half of the customers are Orthodox Jewish families and businesses. Plain words, the way customers and workers say it, never the way software says it. Prices as they really are in this trade, for one usual sale, never 0. No percent, no real companies, no phone numbers, nothing on Friday afternoon or Saturday, nothing sad like a funeral or an illness, nothing not fit for a child.
-Answer only with lines like these, in this order, no other words. In brackets stands how many of each: write every single one of them, each different. That's about 75 lines.${again ? ' The last time most of them were missing.' : ''}
-TRADE [1]: who comes to this business, what they pay for, and what he has to keep track of every day, at most 30 words
-${biz ? '' : `NAME [1]: a name such a business around here could have, two or three words. Start it with the one that fits best: ${three()}\n`}SERVICE [6]: what he sells or does | price in dollars, only the number
-BOARD [1]: one word for what goes over his board: Orders, Rides, Students, Rentals, Cases, whatever fits
-CALENDAR [3]: a kind of appointment he has, two or three words
-STEP [${steps}]: a step it goes through here, in his words, one to three words, no comma. First the new ones, the second last is where it's won and finished, the last where it's lost, in his words
-JOB [10]: what a customer wants, in the customer's words, two to six words | price, only the number | number of the step it's at
-OWN [1]: the one list only this trade keeps, what its owner looks at first in the morning. Eight parts with | between: many | one | the first column, which one it is (never a person: the customer stands beside it by himself) | a column with a day | a column with a word that matters in this trade, headed by what it is, like Teacher or Size, never "word" | a column with a number that belongs to this one line, never how many there are in all | a column with money | where it can stand, three to five, with / between. A part that doesn't fit this trade is only -
-ROW [9]: one line of that list, six parts: which one, in words, without anybody's name | days from today, only the number, like 0, 3, 12 or -2 | the word, never a number | the number | dollars, only the number | where it stands
-VISIT [8]: what for, two to five words
-CHAT [5]: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | the answer | the customer writes back. Each part at most 18 words. The last ones still wait for an answer: leave out the parts after the first
-TASK [5]: something for him or his people to do today, at most 7 words
-REVIEW [3]: 5, 4 or 2 | what the customer wrote, at most 16 words
-ASK [1]: what somebody new writes to this business first, in his own words, at most 14 words
-KNOW [5]: what people ask on the phone here | the answer, at most 18 words, with the hour or the price in it
-RULE [3]: a name | when it starts, in plain words | step; step; step. What he'd want to happen by itself, like text the customer; wait 1 day; call him
-This is how it looks, out of a boat rental:
-SERVICE: Pontoon, half a day | 280
-SERVICE: Kayak, one hour | 25
-OWN: Boats out | Boat | Boat | Back on | Captain | People | Deposit | Booked/On the water/Back/Late
-ROW: Blue pontoon, 10 seats | 2 | Moshe | 8 | 200 | Booked
-ROW: Two kayaks | 0 | no captain | 2 | 50 | On the water`;
+interface Half { biz: string; does: string; notes: string[]; again?: boolean }
+const about = (f: Half) => `Make up the office of a real small business for a demonstration, so true that its owner says "that's my day".
+The business: ${f.biz || 'no name yet'}. What it does, in the owner's own words: "${f.does}".${f.notes.length ? ' He also said: ' + f.notes.join('; ') + '. What he said counts more than anything you know.' : ''}
+Test every line: could it stand in another trade too? Then it's too thin. Take what really happens in this one: the thing people always forget, the part that's never there, the question that comes twenty times a day. Plain words, the way customers and workers say it. Prices as they really are around New York.
+Never: a person's name (not even "Mrs. Klein"), a phone number, a street, a link, a real company or brand, a percent sign, a long dash, a weekday or date that has to fit, anything on Friday afternoon or Saturday, anything sad, about illness or bodies, nothing not fit for a child, no question of what religion allows. About half of the customers are Orthodox Jewish families and shops, so a simcha or a yeshiva may come up once or twice where it's natural.
+{first} is the customer's first name, in texts to a customer only.
+Answer only with lines like these, in this order, no other words, parts with | between. In brackets stands how many of each: write every one of them, each different.${f.again ? ' The last time some of them were missing.' : ''}`;
+export const story = (f: Half) => `${about(f)}
+KIND [1]: how he works, one word: out (he drives to the customer), in (they come at a set hour), shop (sells goods over a counter), online (sends parcels), order (they bring it or order it, it's made, they pick it up), cases (papers and files), rent (goes out and comes back), class (lessons, groups), events (parties, one big day), broker (brings two sides together), shifts (sends people to work), rides (drives people or goods)
+TRADE [1]: two to four words for a button | what he does, one sentence without "we"
+${f.biz ? '' : `NAME [1]: a name such a business around here could have, two or three words, nobody's name. Start it with the one that fits best: ${three()}\n`}WORK [1]: one piece of his work, one word | many of them
+STEP [1]: seven steps it goes through, ; between, one to three words each. First the new ones, the sixth is finished and paid, the seventh we didn't get, in his words
+WAITS [1]: the step where they have the price and don't answer | the step it goes to with a yes, both word for word out of STEP
+PRICE [4]: what he sells or does | dollars, only the number | minutes it takes
+QUIET [1]: somebody got a price and then nothing: what it was, small letters, two to five words | dollars | days ago, 9 to 35 | our text, one short question, may begin with "Hi {first}," | the answer: they wanted it all along, one small funny thing was in the way, it ends in a yes, at most 14 words | what it really was, begins with "They", 5 to 9 words
+OWES [1]: what was done, small letters | dollars | days late, 9 to 40 | what the customer writes when he pays, begins with "Just paid it", and why it took so long
+CLAIM [1]: somebody says he never agreed: what it's about, small letters | dollars | his angry words, at most 13 | the one line on the paper he signed that answers it, at most 13 words | what he writes when he sees it, at most 11
+CALL [1]: how somebody begins on the phone, one or two sentences | what it's about, one to four words
+LIST [1]: the list this owner looks at first in the morning, one to three words, plural | one of them, one word
+COLUMN [3]: the first is the day that counts: what's written over the days | date. Then one with a word that matters here | text. Then what it costs | money. Never the customer, never where it stands
+STANDS [1]: where one of them can stand, four or five, / between, the last means done
+ROW [8]: one of that list, two to five words, no person | days from today, only the number, like 0, 2, 5 or -2 | the word | dollars | where it stands. The first one is for today and not done, one is late
+MESS [1]: the message that comes at the worst moment, twenty times a week, about the first ROW, at most 13 words | 1 | what the owner has to do then, said to him, 5 to 10 words
+ACT [3]: where such a line stands, the first one where the first ROW stands | the words on a button, one to four | where it goes then | the text the customer gets, a true answer to MESS in the first one, at most 17 words, {what} is the name of the line in it | what the customer answers, at most 8 words
+PAPER [1]: what he lets them sign, one to four words | its text, two short sentences, with a price or a number of days in it
+HELLO [1]: the question somebody hears first on the phone, ends with ?
+ASKS [1]: what somebody new writes first, at most 13 words
+This is how it sounds, out of sewing machine repair:
+QUIET: a serger with a broken timing | 240 | 19 | Hi {first}, your serger is still here. Should I order the part? | Oh! I thought you were waiting for the part. Yes, do it. | They thought you were waiting for a part.
+CLAIM: storage after ninety days | 45 | Forty-five dollars for storage? Nobody told me that. | After 90 days a machine that isn't picked up costs $15 a month. | Ok, I signed that. I'm coming to get it.
+ROW: Black one in the wood table | 0 | Belt is torn | 95 | On the table
+MESS: Is my machine ready? I have a dress to finish tonight | 1 | You put down the screwdriver and look on three shelves.
+ACT: On the table | It's ready | Ready | Hi {first}, {what} is ready. It runs like new. We're open until 6. | Wonderful, I'm coming at 5!`;
+/** `known`: the first lines of the story, so that both halves are the same business. */
+export const world = (f: Half, known: string) => `${about(f)}
+These lines stand already, it's the same business. Don't write them again:
+${known}
+JOB [10]: what a customer wants, small letters, two to five words | dollars | the number of the step it's at, 1 to 7: three at 1, two at 2, two at 3, one at 4, 6 and 7
+VISIT [6]: what stands on his calendar for somebody, two to five words
+CALENDAR [3]: a kind of appointment he has, one to three words
+CHAT [6]: sms, whatsapp, email, webchat, facebook or instagram | the customer writes | we answer | the customer writes back. At most 15 words each. The last two have only the customer's part: they still wait
+TICKET [3]: a complaint in two to five words | the customer's own words, one or two sentences
+TASK [6]: something for him or his people to do, at most 7 words
+PROJECT [2]: something bigger next to the daily work, two to four words | one sentence
+REVIEW [4]: 5, 5, 4 or 2 | what the customer wrote, at most 16 words
+KNOW [5]: what people ask here all day | the answer, at most 17 words, with a price or a number of days in it, never his hours
+RULE [2]: a name | moves to and one of the steps, word for word | the text to the customer, begins with Hi {first}
+TEAM [3]: who works there, one to three words, the first is the office or the counter | out if he drives to customers, else in
+STATUS [2]: what he puts on his WhatsApp Status, at most 16 words
+FORM [1]: the question on his website form | four or five answers, ; between
+FIRM [2]: a kind of company that buys from him | what for, two to six words
+NEWS [2]: a name for a text to all customers | the text, begins with Hi {first}, at most 25 words
+CAREFUL [1]: what a system for customers, messages and bills can't do in this trade, one sentence`;

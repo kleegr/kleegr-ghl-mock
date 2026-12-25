@@ -92,6 +92,13 @@ export function nextAfter(c: LiveCall, s: Store): [ask: string, yes: string] {
   if (asked.of !== s.visitor) { asked.of = s.visitor; asked.l.clear(); }
   const l = NEXT[howOf(c)].filter((x) => !(c.mood && /angry/.test(x[1]))), x = l.find((y) => !asked.l.has(y[0])) ?? l[l.length - 1] ?? NEXT.said[0]; asked.l.add(x[0]); return x;
 }
+/** He wrote as his own customer, and it's handled: what she says to it, once. */
+export function wroteBack(c: LiveCall, channel: string, s: Store): string {
+  const came = cameOf(c, s).filter((x) => x.kind !== 'text' && x.kind !== 'new').map((x) => (x.kind === 'when' ? `${x.words} is in the calendar` : x.words)), who = channel === 'sms' ? 'his AI answered' : 'his office answered', how = channel === 'sms' ? 'text' : channel === 'email' ? 'email' : 'WhatsApp';
+  const l: [string, string][] = [['Who answers his texts when he\'s on a job?', ''], ['Does he want to try the same thing on the phone?', 'call.comes-in himself'], ['What do people write him the most?', '']]; if (asked.of !== s.visitor) { asked.of = s.visitor; asked.l.clear(); }
+  const [ask] = l.find((x) => !asked.l.has(x[0])) ?? l[2]; asked.l.add(ask);
+  return `He wrote as his own customer by ${how}, and ${who}. It's handled, and it stands on the screen${came.length ? `: ${came.join('; ')}` : ''}. He's himself again. Say in ONE short sentence what came of it, out of that and nothing else, the way one says "See? He's in your calendar already." Then ONE short question, in your own words: ${ask} Then wait. Don't read the texts to him.`;
+}
 /** She's herself again. `what` stands in her memory, `rule` is what she says first. */
 export function comeBack(c: Last, s: Store): { what: string; rule: string } {
   const p = s.contacts.find((x) => x.id === c.contactId), name = p && !noName(p) ? `${p.firstName} ${p.lastName}`.trim() : 'the customer', her = c.by === 'ai';

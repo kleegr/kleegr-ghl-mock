@@ -12,7 +12,7 @@ export function kind(s: S, done = false): Kind<Task> {
   return {
     one: 'task', many: 'tasks', pool: [...open, ...s.tasks.filter((t) => t.status !== 'open')], shown: done ? s.tasks : open, name: (t) => t.title, also: about, me: open.filter((t) => t.assigneeId === s.users.find((u) => u.isCurrentUser)?.id), came: (t) => +new Date(t.createdAt ?? t.dueDate), hint: 'Say its words, whose it is, or "late".',
     rule: (w) => {
-      if (w.length > 5 && s.tasks.some((t) => t.title.toLowerCase().includes(w.replace(/^the /, '')))) return undefined; const pri = (p: Task['priority'][]) => (t: Task) => p.includes(t.priority);
+      if (w.length > 5 && !/^(on |due |for |next )*\w*(day|tomorrow)$/.test(w) && s.tasks.some((t) => t.title.toLowerCase().includes(w.replace(/^the /, '')))) return undefined; const pri = (p: Task['priority'][]) => (t: Task) => p.includes(t.priority);
       return ruled<Task>(s.tasks, w, [
         [/\b(over ?due|late|too late|past due|missed)\b/, () => isLate], [/\b(done|finished|completed|closed|ticked off)\b/, () => (t) => t.status !== 'open'], [/\bopen\b/, () => (t) => t.status === 'open'], [/\b(urgent|asap|right away)\b/, () => pri(['urgent'])], [/\b(important|high)( priority)?\b/, () => pri(['urgent', 'high'])], [/\blow( priority)?\b|\bcan wait\b/, () => pri(['low'])],
         [/\b(in progress|started|doing|being done|working on)\b/, () => (t) => t.column === 'doing'], [/\b(in )?review\b/, () => (t) => t.column === 'review'], [/\b(not started|to do yet)\b/, () => (t) => !t.column || t.column === 'todo' || t.column === 'backlog'], [/\b(repeat(s|ing)?|come back|every week|every day)\b/, () => (t) => !!t.repeats], [/\bwithout a (day|date)\b/, () => (t) => !t.dueDate],

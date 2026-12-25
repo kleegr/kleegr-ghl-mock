@@ -1,7 +1,7 @@
 /* The working brain beside the voice. One function, so another one can be put in: it gets what stands now and answers in lines, while they come. */
 export interface AskFail { code: string; text: string }
-export interface AskOptions { /** 'do' = the next step in the talk, 'office' = his whole made-up office, 'ask' = Ask AI in writing */ kind?: 'do' | 'office' | 'ask'; /** the commands, the same every time, so they cost next to nothing */ list?: string; /** ms allowed until the first words, and for all of it */ first?: number; all?: number; onText?: (t: string) => void; signal?: AbortSignal }
-export type Think = (now: string, o: { kind: 'do' | 'office' | 'ask'; list: string; signal: AbortSignal; onText: (t: string) => void }) => Promise<string>;
+export interface AskOptions { /** 'do' = the next step in the talk, 'steer' = the same in a visit, where he steers, 'office' = his whole made-up office, 'ask' = Ask AI in writing */ kind?: 'do' | 'steer' | 'office' | 'ask'; /** the commands, the same every time, so they cost next to nothing */ list?: string; /** ms allowed until the first words, and for all of it */ first?: number; all?: number; onText?: (t: string) => void; signal?: AbortSignal }
+export type Think = (now: string, o: { kind: 'do' | 'steer' | 'office' | 'ask'; list: string; signal: AbortSignal; onText: (t: string) => void }) => Promise<string>;
 
 /** What it used, for the count of what a talk cost. */
 export const Used = { in: 0, cached: 0, out: 0 };

@@ -5,7 +5,8 @@ import { Mine } from '@/parts/Own';
 import { useGo } from '@/components/shell/useGo';
 import { Avatar } from '@/components/ui/primitives';
 import type { Clash } from '@/data/industries';
-import { rowsOf, type Beside as Side, type Card, type Cell, type Grid, type Part, type Press, type Special, type Tone } from '@/data/industries/kit';
+import { rowsOf, type Beside as Side, type Card, type Cell, type Grid, type Page, type Part, type Press, type Special, type Tone } from '@/data/industries/kit';
+import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { press, pressMain, Spot, useSay } from './bits';
@@ -93,8 +94,10 @@ export function OneThing({ id, only, press }: { id: string; only?: string[]; pre
   return <div data-thing><Beside id={id} side={{ ...b, who: undefined, facts: only ? b.facts?.filter(([k]) => has(only, k)) : b.facts?.slice(0, 2), press: press ? pressesOf(id).filter((x) => has(press, x.label)).slice(0, 2).map((x, _, l) => ({ ...x, main: l.length === 1 || x.main })) : b.press?.slice(0, 2), parts: b.parts.filter((x) => only && has(only, x.head)) }} close={() => undefined} there={() => true} alone /></div>;
 }
 /** Only these boxes of what stands below his list, one under the other: his buildings, one line each. */
+/** Nobody said which lines: then what he has open, one line each, the late ones on top. */
+const allOfIt = (p: Page): Part => { const l = (p.groups ?? []).flatMap((g, i) => g.cards.map((c) => ({ c, i }))).sort((a, b) => Number(!!b.c.bad) - Number(!!a.c.bad) || a.i - b.i); return { head: nowIndustry()?.special.name ?? 'Yours', rows: l.slice(0, 7).map(({ c }) => ({ id: c.id, title: c.title, under: c.under, tag: c.tag ?? (c.sum ? [c.sum, 'quiet'] : undefined), bad: c.bad })) }; };
 export function OneLines({ heads }: { heads: string[] }) {
-  useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.messages); const l = pageNow()?.below?.filter((p) => heads.some((h) => p.head.toLowerCase().startsWith(h.toLowerCase()))) ?? [];
+  useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.messages); const p0 = pageNow(), some = p0?.below?.filter((p) => heads.some((h) => p.head.toLowerCase().startsWith(h.toLowerCase()))) ?? [], l = some.length || !p0 ? some : [allOfIt(p0)];
   return <div data-lines-only className="space-y-3 p-4">{l.map((p) => <section key={p.head} className="rounded-xl border border-line bg-surface pb-2"><Rows part={p} box /></section>)}</div>;
 }
 function Beside({ id, side, close, there, alone }: { id?: string; side: Side; close: () => void; there: (id: string) => boolean; /** Nothing but this one: a talk that belongs to another one stays away. */ alone?: boolean }) {

@@ -2,6 +2,7 @@ import { electricians } from './visits/electricians';
 import { PROPERTY } from './visits/property-management';
 import { homeServices } from './visits/home-services';
 import { DEMO, ELSE, PHONE } from './visits/words';
+import { madeOf } from './made/now';
 
 /**
  * What bothers him, and what gets built for it on the empty screen, one piece after the other (Chaim, Dec 24, 9:07 PM: "It should be a blank
@@ -204,8 +205,8 @@ const CONTRACTOR: Troubles = {
 };
 /** By the business's key in INDUSTRIES. Contractors first, the others come after Chaim has seen the first visit. */
 export const TROUBLES: Record<string, Troubles> = { construction: CONTRACTOR, 'home-services': homeServices, electricians, 'property-management': PROPERTY };
-export const troublesOf = (trade?: string): Troubles | undefined => (trade ? TROUBLES[trade] : undefined);
+export const troublesOf = (trade?: string): Troubles | undefined => (trade ? TROUBLES[trade] ?? madeOf(trade)?.troubles() : undefined);
 /** Which one he means when he says it his own way. */
-export const troubleIn = (words: string, trade = 'construction'): Trouble | undefined => { const t = TROUBLES[trade]; return t && [...(t.more ?? []), ...t.three].find((x) => x.hears.test(words)); };
+export const troubleIn = (words: string, trade = 'construction'): Trouble | undefined => { const t = troublesOf(trade); return t && [...(t.more ?? []), ...t.three].find((x) => x.hears.test(words)); };
 /** The one he picked with a want. */
-export const troubleFor = (want: Want, trade = 'construction'): Trouble | undefined => TROUBLES[trade]?.three.find((x) => x.want === want);
+export const troubleFor = (want: Want, trade = 'construction'): Trouble | undefined => troublesOf(trade)?.three.find((x) => x.want === want);

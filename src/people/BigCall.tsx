@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Bot, CalendarDays, Check, ChevronRight, CircleCheck, FileText, KanbanSquare, ListChecks, MessageSquareText, Phone as Handset, PhoneMissed, PhoneOff, RotateCcw, UserPlus, Voicemail } from 'lucide-react';
 import { useStore } from '@/store/useStore';
-import { useFresh, usePress } from '@/frame/steady';
+import { useFresh, byPress } from '@/frame/steady';
 import { cx, noName } from '@/utils';
 import { cameOf, howOf, type Came, type Kind } from './came';
 import type { LiveCall } from './call';
@@ -24,14 +24,14 @@ export function Wave({ on, n = 21, className }: { on: boolean; n?: number; class
 }
 /** One big button: a finger from arm's length. */
 export function Press({ go, red, green, plain, className, children, label }: { go: () => void; red?: boolean; green?: boolean; plain?: boolean; className?: string; children: React.ReactNode; label?: string }) {
-  return <button type="button" aria-label={label} className={cx('flex h-[60px] w-full items-center justify-center gap-3 rounded-2xl text-[21px] font-semibold active:scale-[.98]', red ? 'bg-bad text-white' : green ? 'bg-[#17a34a] text-white' : plain ? 'bg-surface-behind text-ink' : 'bg-brand text-white', className)} {...usePress(go)}>{children}</button>;
+  return <button type="button" aria-label={label} className={cx('flex h-[60px] w-full items-center justify-center gap-3 rounded-2xl text-[21px] font-semibold active:scale-[.98]', red ? 'bg-bad text-white' : green ? 'bg-[#17a34a] text-white' : plain ? 'bg-surface-behind text-ink' : 'bg-brand text-white', className)} {...byPress(go)}>{children}</button>;
 }
 /** What stands on a button: without the hello, and never more than two lines. What he says is the whole of it. */
 export function brief(o: string): string {
   const l = o.replace(/^(One more thing|Hi [^,.]{2,20}),? ?:? ?/, (m, a: string) => (/^One/.test(a) || /, \w+ from |, you|, the |, did|, is |, do /.test(o.slice(0, 60)) ? '' : m)).replace(/^\w+ from [^.?!]+\. /, '').replace(/(\d)(?::00)? (AM|PM)/g, '$1\u00a0$2').split(/(?<=[.!?]) +/); while (l.length > 2 && l.join(' ').length > 72) l.splice(1, 1); while (l.length > 1 && l.join(' ').length > 72) l.shift(); const t = l.join(' '); return t[0].toUpperCase() + t.slice(1);
 }
-const Say = ({ o }: { o: string }) => <button type="button" className="big-say min-h-[52px] w-full rounded-xl border-[1.5px] border-brand-line bg-surface px-4 py-2 text-left text-[18px] font-medium leading-6 text-brand-link active:bg-brand-soft" {...usePress(() => void talk(o))}>{brief(o)}</button>;
-const HangUp = () => <button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button>;
+const Say = ({ o }: { o: string }) => <button type="button" className="big-say min-h-[52px] w-full rounded-xl border-[1.5px] border-brand-line bg-surface px-4 py-2 text-left text-[18px] font-medium leading-6 text-brand-link active:bg-brand-soft" {...byPress(() => void talk(o))}>{brief(o)}</button>;
+const HangUp = () => <button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...byPress(hangUp)}><PhoneOff size={22} /></button>;
 /** The last sentence or two: what she said just before nobody has to read any more. */
 const tail = (t: string) => { const l = t.split(/(?<=[.!?])\s+/); let out = l.pop() ?? ''; while (l.length && (out.length + l[l.length - 1].length < 74 || out.length < 24)) out = `${l.pop()} ${out}`; return out; };
 /** "Address: 42 Elm Street" -> "42 Elm Street" */
@@ -48,7 +48,7 @@ const ICON: Record<Kind, typeof Check> = { when: CalendarDays, yes: ListChecks, 
 const line = 'flex h-[56px] w-full items-center gap-3.5 rounded-2xl px-4 text-left';
 /** One thing that came of it. A finger opens it where it stands. */
 function CameLine({ x, go, late, callId }: { x: Came; go?: Go; late: number; callId?: string }) {
-  const I = ICON[x.kind], press = usePress(() => { if (x.piece) go?.(x.piece, x.args ?? {}); }), yes = usePress(() => { if (callId) sayYes(callId); }), no = usePress(() => { if (callId) sayNo(callId); }), open = useStore((s) => !!s.calls.find((c) => c.id === callId)?.ask && !s.calls.find((c) => c.id === callId)?.ask?.done), style = { animationDelay: `${late * 380}ms` };
+  const I = ICON[x.kind], press = byPress(() => { if (x.piece) go?.(x.piece, x.args ?? {}); }), yes = byPress(() => { if (callId) sayYes(callId); }), no = byPress(() => { if (callId) sayNo(callId); }), open = useStore((s) => !!s.calls.find((c) => c.id === callId)?.ask && !s.calls.find((c) => c.id === callId)?.ask?.done), style = { animationDelay: `${late * 380}ms` };
   if (x.kind === 'yes') return <span data-came="yes" className={cx('big-come', line, 'bg-brand-soft pr-2')} style={style}><b className="min-w-0 flex-1 truncate text-[18px] font-semibold">{x.words}</b>{open ? <><button type="button" className="h-11 rounded-xl px-3 text-[17px] font-semibold text-ink-strong" {...no}>No</button><button type="button" className="h-11 rounded-xl bg-brand px-4 text-[17px] font-semibold text-white" {...yes}>Yes</button></> : <Check size={25} strokeWidth={2.6} className="mr-2 shrink-0 text-good" />}</span>;
   return <button type="button" data-came={x.kind} className={cx('big-come', line, 'bg-surface-behind active:scale-[.98]')} style={style} {...press}><I size={25} strokeWidth={2} className={cx('shrink-0', x.kind === 'paid' || x.kind === 'price' ? 'text-good' : 'text-brand')} /><b className="min-w-0 flex-1 truncate text-[20px] font-semibold">{x.words}</b>{go && x.piece ? <ChevronRight size={24} className="shrink-0 text-ink-gray" /> : <Check size={24} strokeWidth={2.6} className="shrink-0 text-good" />}</button>;
 }

@@ -1,0 +1,121 @@
+/**
+ * Lane 12. The businesses written ahead: one file of lines each (pack.ts says how they're read). `node scripts/check-shelf.mjs` looks at every line of them.
+ * Another one: put its file into shelf/, and its name here.
+ */
+import ambulette from './shelf/ambulette';
+import applianceRepair from './shelf/appliance-repair';
+import artClasses from './shelf/art-classes';
+import bakery from './shelf/bakery';
+import balloonsBooths from './shelf/balloons-booths';
+import barber from './shelf/barber';
+import bikes from './shelf/bikes';
+import blinds from './shelf/blinds';
+import bounceHouses from './shelf/bounce-houses';
+import businessLoans from './shelf/business-loans';
+import camerasAlarms from './shelf/cameras-alarms';
+import carLeasing from './shelf/car-leasing';
+import carRental from './shelf/car-rental';
+import carService from './shelf/car-service';
+import carWash from './shelf/car-wash';
+import cardProcessing from './shelf/card-processing';
+import carpetCleaning from './shelf/carpet-cleaning';
+import catering from './shelf/catering';
+import childrensClothing from './shelf/childrens-clothing';
+import chimneyVents from './shelf/chimney-vents';
+import closetsCabinets from './shelf/closets-cabinets';
+import countertops from './shelf/countertops';
+import courier from './shelf/courier';
+import dayCamp from './shelf/day-camp';
+import dayCare from './shelf/day-care';
+import dogGrooming from './shelf/dog-grooming';
+import drivingSchool from './shelf/driving-school';
+import dryCleaner from './shelf/dry-cleaner';
+import embroidery from './shelf/embroidery';
+import energyBroker from './shelf/energy-broker';
+import engraving from './shelf/engraving';
+import eventPlanner from './shelf/event-planner';
+import fences from './shelf/fences';
+import flooring from './shelf/flooring';
+import flowers from './shelf/flowers';
+import foodDistributor from './shelf/food-distributor';
+import framing from './shelf/framing';
+import furniture from './shelf/furniture';
+import garageDoors from './shelf/garage-doors';
+import gownRental from './shelf/gown-rental';
+import grantWriter from './shelf/grant-writer';
+import grocery from './shelf/grocery';
+import handyman from './shelf/handyman';
+import hardwareStore from './shelf/hardware-store';
+import homeCare from './shelf/home-care';
+import homeInspector from './shelf/home-inspector';
+import houseCleaning from './shelf/house-cleaning';
+import interiorDesign from './shelf/interior-design';
+import itSupport from './shelf/it-support';
+import jewelry from './shelf/jewelry';
+import judaicaBooks from './shelf/judaica-books';
+import junkDumpsters from './shelf/junk-dumpsters';
+import landscapingSnow from './shelf/landscaping-snow';
+import lighting from './shelf/lighting';
+import locksmith from './shelf/locksmith';
+import medicalBilling from './shelf/medical-billing';
+import moving from './shelf/moving';
+import musicLessons from './shelf/music-lessons';
+import music from './shelf/music';
+import officeCleaning from './shelf/office-cleaning';
+import officeCoffee from './shelf/office-coffee';
+import painting from './shelf/painting';
+import paperGoods from './shelf/paper-goods';
+import partyRental from './shelf/party-rental';
+import paving from './shelf/paving';
+import payrollCompany from './shelf/payroll-company';
+import permits from './shelf/permits';
+import pestControl from './shelf/pest-control';
+import phoneComputerRepair from './shelf/phone-computer-repair';
+import photographer from './shelf/photographer';
+import pianoTuner from './shelf/piano-tuner';
+import pools from './shelf/pools';
+import printShop from './shelf/print-shop';
+import recruiting from './shelf/recruiting';
+import roofing from './shelf/roofing';
+import schoolBuses from './shelf/school-buses';
+import selfStorage from './shelf/self-storage';
+import sewingMachines from './shelf/sewing-machines';
+import shippingAbroad from './shelf/shipping-abroad';
+import shoeRepair from './shelf/shoe-repair';
+import signs from './shelf/signs';
+import sofer from './shelf/sofer';
+import solar from './shelf/solar';
+import sprinklers from './shelf/sprinklers';
+import swimLessons from './shelf/swim-lessons';
+import tailor from './shelf/tailor';
+import toolRental from './shelf/tool-rental';
+import towing from './shelf/towing';
+import toys from './shelf/toys';
+import translatorNotary from './shelf/translator-notary';
+import trees from './shelf/trees';
+import trucking from './shelf/trucking';
+import tutoring from './shelf/tutoring';
+import upholstery from './shelf/upholstery';
+import usedCars from './shelf/used-cars';
+import videographer from './shelf/videographer';
+import webDesign from './shelf/web-design';
+
+export const SHELF: Record<string, string> = {
+  ambulette, 'appliance-repair': applianceRepair, 'art-classes': artClasses, bakery, 'balloons-booths': balloonsBooths, barber,
+  bikes, blinds, 'bounce-houses': bounceHouses, 'business-loans': businessLoans, 'cameras-alarms': camerasAlarms, 'car-leasing': carLeasing,
+  'car-rental': carRental, 'car-service': carService, 'car-wash': carWash, 'card-processing': cardProcessing, 'carpet-cleaning': carpetCleaning, catering,
+  'childrens-clothing': childrensClothing, 'chimney-vents': chimneyVents, 'closets-cabinets': closetsCabinets, countertops, courier, 'day-camp': dayCamp,
+  'day-care': dayCare, 'dog-grooming': dogGrooming, 'driving-school': drivingSchool, 'dry-cleaner': dryCleaner, embroidery, 'energy-broker': energyBroker,
+  engraving, 'event-planner': eventPlanner, fences, flooring, flowers, 'food-distributor': foodDistributor,
+  framing, furniture, 'garage-doors': garageDoors, 'gown-rental': gownRental, 'grant-writer': grantWriter, grocery,
+  handyman, 'hardware-store': hardwareStore, 'home-care': homeCare, 'home-inspector': homeInspector, 'house-cleaning': houseCleaning, 'interior-design': interiorDesign,
+  'it-support': itSupport, jewelry, 'judaica-books': judaicaBooks, 'junk-dumpsters': junkDumpsters, 'landscaping-snow': landscapingSnow, lighting,
+  locksmith, 'medical-billing': medicalBilling, moving, 'music-lessons': musicLessons, music, 'office-cleaning': officeCleaning,
+  'office-coffee': officeCoffee, painting, 'paper-goods': paperGoods, 'party-rental': partyRental, paving, 'payroll-company': payrollCompany,
+  permits, 'pest-control': pestControl, 'phone-computer-repair': phoneComputerRepair, photographer, 'piano-tuner': pianoTuner, pools,
+  'print-shop': printShop, recruiting, roofing, 'school-buses': schoolBuses, 'self-storage': selfStorage, 'sewing-machines': sewingMachines,
+  'shipping-abroad': shippingAbroad, 'shoe-repair': shoeRepair, signs, sofer, solar, sprinklers,
+  'swim-lessons': swimLessons, tailor, 'tool-rental': toolRental, towing, toys, 'translator-notary': translatorNotary,
+  trees, trucking, tutoring, upholstery, 'used-cars': usedCars, videographer,
+  'web-design': webDesign,
+};

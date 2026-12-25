@@ -28,7 +28,7 @@ export interface Piece {
   /** The real component itself instead of the cut. `at` (and `part`) then say where it lives in Kleegr. */
   draw?: (a: Args, k: Kit) => ReactNode;
   /** How wide (and high) the page thinks it is, in its own points. Narrow = big letters: 430 makes them two and a half times as big. That's what it is when nothing stands here. */
-  wide?: number; high?: number;
+  wide?: Told<number>; high?: number;
   /** What in it isn't needed here (tool bars, filters): a CSS selector. */
   hide?: Told<string>;
   /** In his whole Kleegr at the end this page keeps quiet too: what sleeps there, and other sizes. */

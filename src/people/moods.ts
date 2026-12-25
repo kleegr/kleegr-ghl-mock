@@ -21,6 +21,7 @@ export const moodOf = (words: string): Mood | undefined => WORDS.find(([, re]) =
 
 /** [what he says first, what it was about] */
 const ANGRY: Record<string, [string, string]> = {
+  goes: ['You said Tuesday. I was home the whole day, and nobody came!', 'The work at my house. I took off from work for it.'],
   construction: ['Your men left yesterday, and my whole kitchen is full of dust. Nobody called me!', 'The mess in the kitchen. I want it clean today.'],
   'home-services': ['This is the third time I\'m calling! I still have no hot water.', 'The hot water. Somebody was here Monday, and it stopped again.'],
   electricians: ['Somebody was here yesterday, and half my lights are out again. Nobody called me back!', 'The lights in the kitchen. They were fixed yesterday.'],

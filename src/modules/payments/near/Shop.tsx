@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Link2, PackageCheck, Send } from 'lucide-react';
 import { addDays, at, startOfDay } from '@/data/hours';
-import { usePress } from '@/frame/steady';
+import { byPress } from '@/frame/steady';
 import { Big, Head, Round, WIDE } from '@/modules/automations/near/bits';
 import '@/modules/automations/near/near.css';
 import { usd } from '@/store/base';
@@ -31,7 +31,7 @@ export function Prices({ ids }: { ids: ID[] }) {
       <Head>Your prices</Head>
       <ul>{rows.map((p) => (p.id === one.id
         ? <li key={p.id} data-id={p.id} className="near-in border-t border-line bg-brand-soft/60 px-4 py-2.5"><p className="text-center text-[17px] font-semibold leading-6 text-ink">{p.name}</p><div className="mt-1 flex items-center justify-between"><Round less label={`${p.name}: less`} off={p.price <= step} on={() => to(-1)} /><span className="text-[36px] font-semibold leading-[44px] tracking-[-0.02em] text-ink"><Count n={p.price} /></span><Round label={`${p.name}: more`} calls={!touched} on={() => to(1)} /></div></li>
-        : <li key={p.id} data-id={p.id} className="border-t border-line"><button type="button" {...usePress(() => { setTouched(true); setOn(p.id); })} className="flex min-h-[46px] w-full touch-manipulation items-center justify-between gap-3 px-4 text-left text-[17px] text-ink active:bg-brand-soft"><span className="min-w-0 truncate">{p.name}</span><span className="shrink-0 font-semibold tabular-nums">{usd(p.price)}</span></button></li>))}</ul>
+        : <li key={p.id} data-id={p.id} className="border-t border-line"><button type="button" {...byPress(() => { setTouched(true); setOn(p.id); })} className="flex min-h-[46px] w-full touch-manipulation items-center justify-between gap-3 px-4 text-left text-[17px] text-ink active:bg-brand-soft"><span className="min-w-0 truncate">{p.name}</span><span className="shrink-0 font-semibold tabular-nums">{usd(p.price)}</span></button></li>))}</ul>
       <div className="mx-3 mt-1 rounded-xl border border-line bg-surface-sunken px-3.5 py-2.5"><p className="text-[14px] leading-[18px] text-ink-muted">On the next bill</p><p className="flex items-baseline justify-between gap-3 text-[17px] font-semibold leading-6 text-ink"><span className="min-w-0 truncate">{one.name}</span><span data-bill={one.price} className="shrink-0"><Count n={one.price} /></span></p></div>
     </div>
   );
@@ -43,7 +43,7 @@ export function PayLink({ id }: { id: ID }) {
   // he paid: he sees the thank you for a moment, then what the office has
   useEffect(() => { if (sold.length > n.current && open) { setFresh(sold[0].id); later(() => setOpen(false), 2600); } n.current = sold.length; }, [sold.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return null; const last = sold.find((v) => v.id === fresh);
-  if (open) return <div data-real data-tour="payments.nearLink" className="relative" style={{ width: WIDE, height: 392 }}><Theirs kind="link" id={p.id} />{!last && <button type="button" aria-label="Back" {...usePress(() => setOpen(false))} className="absolute right-3 top-3 grid h-11 w-11 touch-manipulation place-items-center rounded-full bg-surface-sunken text-ink-muted"><ArrowLeft size={22} /></button>}</div>;
+  if (open) return <div data-real data-tour="payments.nearLink" className="relative" style={{ width: WIDE, height: 392 }}><Theirs kind="link" id={p.id} />{!last && <button type="button" aria-label="Back" {...byPress(() => setOpen(false))} className="absolute right-3 top-3 grid h-11 w-11 touch-manipulation place-items-center rounded-full bg-surface-sunken text-ink-muted"><ArrowLeft size={22} /></button>}</div>;
   return (
     <div data-real data-tour="payments.nearLink" className="bg-surface px-4 pb-3 pt-3.5" style={{ width: WIDE }}>
       <h2 className="text-[19px] font-semibold leading-6 tracking-[-0.01em] text-ink">{p.name}</h2><p className="text-[42px] font-semibold leading-[50px] tracking-[-0.02em] text-ink">{usd(p.price)}</p>

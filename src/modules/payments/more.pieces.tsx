@@ -17,10 +17,12 @@ const order = (a: Args, k: Kit) => { const l = toPack(k.s), who = whom(a, k), v 
 const cart = (a: Args, k: Kit) => { const x = forCart(a, k); if (x) return { id: x.id }; const made = { id: `cart_${Date.now()}`, contactId: k.person(a.who).id, items: twoThings(k.s), from: 'shop' as const, at: new Date(Date.now() - 3 * 36e5).toISOString(), reminders: [] }; useStore.setState((s) => ({ checkouts: [made, ...s.checkouts] })); return { id: made.id }; };
 /** Which list a command works on, when he didn't say it: "all prices 10% up" is about the price list. */
 const LIST: Record<string, What> = { 'price.set': 'price', 'coupon.change': 'coupon', 'coupon.switch': 'coupon', 'giftcard.change': 'gift', 'order.out': 'order', 'order.make': 'order', 'estimate.again': 'estimate', 'paper.send': 'paper', 'invoice.repeat': 'monthly', 'checkout.finish': 'cart', 'invoice.refund': 'payment', 'coupon.put': 'invoice', 'invoice.remind': 'invoice' };
+/** "the late ones" is "Late bills"; "over 5,000" stands behind it. */
+const said = (w: string, what: What): string => { const x = w.toLowerCase().replace(/^(all|the|every) (the )?/, '').replace(/ (ones?|bills?|invoices?|estimates?|orders?|coupons?|papers?|carts?|payments?)$/, '').trim(), name = TITLE[what]; return /^(late|open|paid|unpaid|signed|unsigned|new|old|expired|used)$/.test(x) ? `${x[0].toUpperCase()}${x.slice(1)} ${name.toLowerCase()}` : `${name}, ${x}`.slice(0, 34); };
 const list = (a: Args, k: Kit, by?: string) => {
   const w = [a.which, a.who].filter(Boolean).join(' ').trim(), what = LIST[by ?? ''] ?? whatOf(a.what) ?? whatOf(w) ?? 'invoice', kind = kindOf(what, k.s) as { pool: { id: string }[]; shown: { id: string }[] }; let ids: string[] = [];
   try { ids = w ? some(kind as never, w).map((x: { id: string }) => x.id) : []; } catch { /* the command itself asks which one */ } const asked = by === 'money.show' || !by, all = ids.length === kind.shown.length, only = asked && ids.length > 0 && !all;
-  return { list: what, ids: all ? [] : ids, only, title: only && ids.length > 1 ? `${TITLE[what]}, ${w.toLowerCase().replace(/^(the|all) | ones?$/g, '')}`.slice(0, 34) : undefined };
+  return { list: what, ids: all ? [] : ids, only, title: only && ids.length > 1 ? said(w, what) : undefined };
 };
 const WHO = { 'who?': 'the customer' }, WHAT = { 'what?': 'which one on his price list' };
 

@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 import { usd } from '@/store/base';
 import { crowdAnswers } from '@/store/watch';
 import { Avatar } from '@/components/ui/primitives';
-import { usePress } from '@/frame/steady';
+import { byPress } from '@/frame/steady';
 import { cx } from '@/utils';
 import { brief, Big, useBehind } from '@/modules/automations/near/bits';
 import { nowWords, startOf, things, useWatch, watch, type Thing, type Tile } from './director';
@@ -41,8 +41,8 @@ export function Chain() {
         : <p className="flex h-[42px] shrink-0 items-center gap-2.5 px-1 pb-2.5"><Avatar name={w.who} size="sm" /><span className="min-w-0 flex-1 truncate text-[15px] leading-5 text-ink-muted"><b className="font-semibold text-ink">{first}</b> {text ? w.words : nowWords(wf)}</span></p>}
       <div className="relative min-h-0 flex-1">{big && <div key={`${big.tile}${big.n}`} className="near-in absolute inset-0">{big.n === -1 && big.tile === 'papers' ? <Prices list={wf.show?.price ?? []} /> : <Thing1 tile={big.tile} mine={done.filter((x) => x.tile === big.tile)} />}</div>}</div>
       <div className={cx('flex shrink-0 items-center gap-2 pt-3', big?.n === -1 && big.tile === 'papers' && 'hidden')}>
-        {came.slice(-5).map((t) => { const I = PLACE[t].icon; return <button key={t} type="button" data-tile={t} aria-label={PLACE[t].name} aria-pressed={t === big?.tile} {...usePress(() => show(t))} className={cx('near-in relative grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-xl border', t === big?.tile ? 'border-brand bg-brand-soft text-brand-link' : 'border-line bg-surface text-ink-muted')}><I size={21} /><span className="near-ok absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-[#12b76a] text-white"><Check size={12} strokeWidth={3.5} /></span></button>; })}
-        {over && <button type="button" aria-label="Again" {...usePress(() => void watch.again())} className="near-in ml-auto grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand text-white"><RotateCcw size={21} /></button>}
+        {came.slice(-5).map((t) => { const I = PLACE[t].icon; return <button key={t} type="button" data-tile={t} aria-label={PLACE[t].name} aria-pressed={t === big?.tile} {...byPress(() => show(t))} className={cx('near-in relative grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-xl border', t === big?.tile ? 'border-brand bg-brand-soft text-brand-link' : 'border-line bg-surface text-ink-muted')}><I size={21} /><span className="near-ok absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-[#12b76a] text-white"><Check size={12} strokeWidth={3.5} /></span></button>; })}
+        {over && <button type="button" aria-label="Again" {...byPress(() => void watch.again())} className="near-in ml-auto grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand text-white"><RotateCcw size={21} /></button>}
       </div>
     </div>);
 }
@@ -62,7 +62,7 @@ function Thing1({ tile, mine }: { tile: Tile; mine: Thing[] }) {
 }
 const Card = ({ tile, title, children }: { tile: Tile; title: string; children: React.ReactNode }) => { const P = PLACE[tile].icon; return <section data-tile={tile} className="flex h-full flex-col overflow-hidden rounded-xl border border-brand-line bg-surface px-3.5 pb-3 pt-3 shadow-pop"><p className="flex items-center gap-2 text-[14px] font-medium leading-5 text-ink-gray"><P size={17} />{PLACE[tile].name}</p><p className="truncate text-[20px] font-semibold leading-7 text-ink">{title}</p><div className="min-h-0 flex-1 pt-2">{children}</div></section>; };
 /** The one thing nobody can do for him: he says what it costs. One press, and everything after that goes by itself again. */
-const Prices = ({ list }: { list: number[] }) => <div className="flex h-full flex-col gap-2.5 pt-1"><b className="px-1 text-[20px] font-semibold leading-7 text-ink">What does it cost?</b>{list.slice(0, 3).map((n) => <button key={n} type="button" data-tour={`watch.price.${n}`} {...usePress(() => watch.price(n))} className="min-h-0 flex-1 touch-manipulation rounded-xl border border-brand-line bg-surface text-[25px] font-semibold tabular-nums text-brand-link shadow-card active:bg-brand active:text-white">{usd(n)}</button>)}</div>;
+const Prices = ({ list }: { list: number[] }) => <div className="flex h-full flex-col gap-2.5 pt-1"><b className="px-1 text-[20px] font-semibold leading-7 text-ink">What does it cost?</b>{list.slice(0, 3).map((n) => <button key={n} type="button" data-tour={`watch.price.${n}`} {...byPress(() => watch.price(n))} className="min-h-0 flex-1 touch-manipulation rounded-xl border border-brand-line bg-surface text-[25px] font-semibold tabular-nums text-brand-link shadow-card active:bg-brand active:text-white">{usd(n)}</button>)}</div>;
 /** The text that went out, alone and big. He answers, and it goes on below it: his words, and ours after that. */
 function Said({ mine }: { mine: Thing[] }) {
   const w = useWatch(), id = mine[mine.length - 1]?.ref?.id, all = useStore((s) => s.messages), typing = useLive((s) => (w.contactId ? s.typing[w.contactId] !== undefined : false)), m = all.find((x) => x.id === id), talk = m ? all.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft && x.channel !== 'call') : [], after = m ? talk.slice(talk.indexOf(m) + 1) : [], his = after.find((x) => x.direction === 'inbound'), ours = his && after.slice(after.indexOf(his) + 1).find((x) => x.direction === 'outbound');

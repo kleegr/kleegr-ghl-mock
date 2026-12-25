@@ -13,7 +13,7 @@ for (const x of m.INDUSTRIES.filter((i) => !only || i.key === only)) {
   // people
   need('Contacts', 'people', d.contacts.length, 40); need('Contacts', 'companies', d.companies.length, 4); need('Contacts', 'new in 30 days', d.contacts.filter((c) => day(c.createdAt) > -30).length, 6); need('Contacts', 'tags', new Set(d.contacts.flatMap((c) => c.tags)).size, 6); need('Contacts', 'sources', new Set(d.contacts.map((c) => c.source)).size, 4);
   // talks
-  need('Conversations', 'talks', d.conversations.length, 12); each('Conversations', d.conversations, (c) => c.channel, ['sms', 'whatsapp', 'email', 'webchat']); need('Conversations', 'not read', d.conversations.filter((c) => c.unreadCount > 0).length, 3); need('Conversations', 'three or more messages', d.conversations.filter((c) => c.messageIds.length > 2).length, 8);
+  need('Conversations', 'talks', d.conversations.length, 12); each('Conversations', d.conversations, (c) => c.channel, ['sms', 'whatsapp', 'email', 'webchat']); need('Conversations', 'not read', d.conversations.filter((c) => c.unread).length, 3); need('Conversations', 'three or more messages', d.conversations.filter((c) => c.messageIds.length > 2).length, 8);
   // boards: something on every step
   for (const p of d.pipelines) { const c = count(d.opportunities.filter((o) => o.pipelineId === p.id), (o) => o.stageId), empty = p.stages.filter((s) => !c[s.id]).map((s) => s.name); n[`Board ${d.pipelines.indexOf(p) + 1}`] = d.opportunities.filter((o) => o.pipelineId === p.id).length; ok(`${x.key}, Opportunities: something on every step of "${p.name}"`, !empty.length, empty.join(', ')); }
   need('Opportunities', 'boards', d.pipelines.length, 2);
