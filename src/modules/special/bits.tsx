@@ -6,6 +6,7 @@ import type { Clash, Figure } from '@/data/industries';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { PaperCame } from '@/people/Paper';
+import { useShown } from './shown';
 
 /** "special" is this page, "/lists/Cards" his list with that name, everything else an address. */
 export function useOpen() {
@@ -13,13 +14,13 @@ export function useOpen() {
   return (to: string) => { const [page, head] = to.split('#'); if (page === 'special') { go('/special'); if (head) setTimeout(() => showPart(head), 120); return; } const many = to.match(/^\/lists\/(.+)$/)?.[1], l = many && lists.find((x) => x.many === many); go(l ? `/lists/${l.id}` : to); };
 }
 /** Brings that part of the page up and marks it for a moment. */
-function showPart(head: string) { const el = [...document.querySelectorAll<HTMLElement>('[data-part]')].find((x) => x.dataset.part === head); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('ring-2', 'ring-brand'); setTimeout(() => el.classList.remove('ring-2', 'ring-brand'), 2400); }
+function showPart(head: string) { const el = [...document.querySelectorAll<HTMLElement>('[data-part]')].find((x) => x.dataset.part?.startsWith(head)); if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('ring-2', 'ring-brand'); setTimeout(() => el.classList.remove('ring-2', 'ring-brand'), 2400); }
 export function Figures({ list }: { list: Figure[] }) {
   const open = useOpen();
   return (
     <div data-tour="special.numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
       {list.map((f) => (
-        <button key={f.label} type="button" onClick={() => open(f.opens)} className="min-w-0 rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-xs hover:border-brand-line">
+        <button key={f.label} type="button" onClick={() => { open(f.opens); if (f.shows?.length) setTimeout(() => { useShown.getState().show(f.shows!); if (!f.opens.includes('#')) document.querySelector(`[data-tour="special"] [data-id="${CSS.escape(f.shows![0])}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); }} className="min-w-0 rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-xs hover:border-brand-line">
           <span className="block truncate text-13 text-ink-gray">{f.label}</span>
           <span className={cx('mt-1 block text-2xl font-semibold tabular-nums', f.good ? 'text-good' : 'text-ink')}>{f.value}</span>
           <span className="block truncate text-xs text-ink-subtle">{f.under}</span>

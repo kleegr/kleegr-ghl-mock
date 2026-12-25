@@ -44,7 +44,7 @@ export class LiveLine implements Line {
     pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); Ear.mouth(out.srcObject as MediaStream); };
     this.ear.getAudioTracks().forEach((t) => pc.addTrack(t, this.ear!));
     const dc = (this.dc = pc.createDataChannel('oai-events')), gone = () => { if (this.on && this.pc === pc) this.lost('net'); }, started = new Promise<string>((ok) => { dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
-    dc.onclose = gone; pc.onconnectionstatechange = () => { if (/failed|closed/.test(pc.connectionState)) gone(); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') gone(); }, 3000); };
+    dc.onclose = () => { trace('state', 'channel closed'); gone(); }; pc.oniceconnectionstatechange = () => trace('state', `ice ${pc.iceConnectionState}`); pc.onconnectionstatechange = () => { trace('state', pc.connectionState); if (/failed|closed/.test(pc.connectionState)) gone(); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') gone(); }, 3000); };
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
       if (closing.size) await within(Promise.all([...closing]), 1800, []);

@@ -1,4 +1,5 @@
 /** What the AI can do on the page where one automation is watched: start one, slow it down, stop it, point at what just happened. */
+import { num } from '@/assistant/num';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import type { TriggerKind, Workflow } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -44,7 +45,7 @@ export const commands: Command[] = [
     } },
   { name: 'watch.price', does: 'he says what the change costs: the paper with that sum goes to the customer, he signs, and everything behind it follows', needs: { sum: 'the price, a number' },
     async run(a: Args) {
-      const n = Number(str(a.sum).replace(/[^\d.]/g, '')), w = useWatch.getState(); if (!n) throw new Problem('What does it cost?'); if (w.phase !== 'pick' || paperOf(useStore.getState(), w)) throw new Problem('There\'s no price open right now.');
+      const n = num(a.sum), w = useWatch.getState(); if (!n) throw new Problem('What does it cost?'); if (w.phase !== 'pick' || paperOf(useStore.getState(), w)) throw new Problem('There\'s no price open right now.');
       const p = watch.price(n); if (!p) throw new Problem('There\'s no price open right now.'); for (let i = 0; i < 140 && !useStore.getState().papers.find((x) => x.id === p.id)?.signedAt; i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 1200));
       const l = all().filter((x) => +new Date(x.at) >= +new Date(p.createdAt)); return { did: `${usd(n)} on paper, sent to him${l.some((x) => x.did === 'Signed') ? `, and signed. ${say(l.filter((x) => !/^(The paper|Signed)/.test(x.did)))}` : '. It waits for his signature'}`, point: 'watch.papers' };
     } },

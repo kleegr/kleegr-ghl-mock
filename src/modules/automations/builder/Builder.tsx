@@ -74,7 +74,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
 
   // The builder takes the whole page, without the menu. The assistant's card stands outside of it.
   return createPortal(
-    <div data-tour="automations.builder" data-workflow={w.id} className="fixed inset-0 z-[42] flex flex-col bg-[#eff1f5] text-ink">
+    <div data-real data-tour="automations.builder" data-workflow={w.id} className="fixed inset-0 z-[42] flex flex-col bg-[#eff1f5] text-ink">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <button type="button" onClick={onBack} data-tour="automations.back" className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium text-ink hover:bg-surface-sunken"><ArrowLeft size={17} />Workflows list</button>
         <button type="button" aria-label="All workflows" title="All workflows" aria-pressed={rail === 'all'} onClick={() => { setTab('builder'); setAi(false); setRail(rail === 'all' ? null : 'all'); }} className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-surface-sunken sm:grid"><PanelLeft size={17} /></button>

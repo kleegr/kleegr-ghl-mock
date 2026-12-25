@@ -104,7 +104,7 @@ export interface Message {
   /** Written by the AI, waiting for a person to send it. */
   draft?: boolean;
   /** A suggested answer that gives him this hour: sent, it stands on the calendar. */
-  takes?: number;
+  takes?: number; /** What stands on the calendar then. */ takesAs?: string;
   /** A picture of his new card or insurance paper: what it is, where it stands in the lists, the date it had and the new one. done = the new date is in. */
   paper?: { thing: string; name: string; list: ID; row: ID; field: ID; was: string; until: string; done?: 'in' };
   /** A line about something that happened, not a message. */
@@ -222,10 +222,40 @@ export interface Opportunity {
   customFields?: Record<string, string | number | boolean>;
 }
 
+/** One person, a team in turn, everybody together, a class with places, or services with several workers. */
+export type CalendarKind = 'one' | 'turn' | 'together' | 'class' | 'service';
+/** What a customer pays while he books. */
+export interface CalendarPay {
+  part: 'deposit' | 'full';
+  /** The whole price. 0 = the one of the service, or it isn't known yet. */
+  price: number;
+  /** With a deposit: how much of it, in dollars or as a part of the price. */
+  deposit: number;
+  of: '$' | '%';
+}
 export interface Calendar {
   id: ID;
   name: string;
   color: string;
+  /** None = the usual one: his own when one person is on it, otherwise the team in turn. */
+  kind?: CalendarKind;
+  minutes?: number;
+  /** Who takes it. None = everybody in the office. */
+  userIds?: ID[];
+  /** A class: how many places, on which days, and the minute of the day it starts. */
+  seats?: number;
+  days?: number[];
+  starts?: number;
+  /** A calendar of services: which ones. None = all of them. */
+  serviceIds?: ID[];
+  pay?: CalendarPay;
+  /** Stands on the booking page by itself. */
+  online?: boolean;
+  /** Switched off: nobody can book it. */
+  off?: boolean;
+  group?: string;
+  about?: string;
+  updatedAt?: string;
 }
 export interface Appointment {
   id: ID;
@@ -239,6 +269,14 @@ export interface Appointment {
   notes?: string;
   /** Who takes it. */
   userId?: ID;
+  /** Who else of the team is there. */
+  withIds?: ID[];
+  serviceId?: ID;
+  /** Paid while booking: the invoice, and what's left to pay when he comes. */
+  invoiceId?: ID;
+  left?: number;
+  /** The customer picked it himself on the booking page. */
+  online?: boolean;
   /** A closed hour, not a customer. */
   blocked?: boolean;
   createdAt?: string;
@@ -285,7 +323,7 @@ export interface Step {
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
   /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
   userId?: ID;
@@ -401,8 +439,13 @@ export interface Task {
   status: 'open' | 'completed';
   /** Column on the board; done = completed. */
   column?: 'backlog' | 'todo' | 'doing' | 'review' | 'done';
+  /** On the new page: a status of its own (Doing, Blocked, one he made). `column` holds the nearest of the five. */
+  state?: string;
   projectId?: ID;
-  steps?: { id: ID; title: string; done: boolean }[];
+  /** On the new page: which list of its space. */
+  list?: ID;
+  startDate?: string;
+  steps?: { id: ID; title: string; done: boolean; who?: ID; priority?: 'low' | 'medium' | 'high' | 'urgent'; due?: string }[];
   comments?: Note[];
   createdAt?: string;
   /** Comes back by itself when it's done. */
@@ -445,7 +488,7 @@ export interface Ticket {
   unread?: boolean;
   createdAt: string;
   /** What the customer wrote and what we answered; notes stand apart. */
-  thread: { id: ID; from: 'customer' | 'us'; body: string; at: string; by?: ID }[];
+  thread: { id: ID; from: 'customer' | 'us'; body: string; at: string; by?: ID; files?: string[] }[];
   notes: Note[];
   kind?: 'question' | 'incident' | 'problem' | 'request';
   tags?: string[];
@@ -453,6 +496,16 @@ export interface Ticket {
   steps?: { id: ID; title: string; done: boolean }[];
   /** Out of sight until then. */
   snoozedUntil?: string;
+  /** On the new page: its own status (Blocked, one he made). `stage` holds the nearest of the five. */
+  state?: string;
+  /** The same for a priority he made. */
+  level?: string;
+  sub?: string;
+  /** What was changed on it, newest last. */
+  log?: { at: string; by: ID; words: string }[];
+  files?: string[];
+  linked?: ID[];
+  cc?: string[];
 }
 
 export interface Review {
@@ -659,6 +712,35 @@ export interface Paper {
   /** What was drawn with the finger, as an svg path in a 300 x 90 box. */
   signature?: string;
   signedName?: string;
+  /** Written in the editor: piece by piece. Without them it's only the text in `body`. */
+  pieces?: PaperPiece[];
+  /** Who else signs it, and whether one waits for the other. */
+  more?: ID[];
+  order?: boolean;
+  signs?: { by: ID; name: string; at: string; signature?: string }[];
+  /** What happens with the money once it's signed. */
+  pay?: { every?: 'monthly'; now?: boolean; send?: boolean; auto?: boolean; parts?: { name: string; percent: number }[] };
+  mail?: { from?: string; email?: string; subject?: string };
+  look?: { ground?: string; side?: number };
+  values?: { name: string; value: string }[];
+  /** The bill that came out of it by itself. */
+  invoiceId?: ID;
+}
+/** One piece of a paper, one under the other. "break" starts a new page. */
+export interface PaperPiece {
+  id: ID;
+  kind: 'heading' | 'text' | 'list' | 'image' | 'video' | 'table' | 'products' | 'break' | 'signature' | 'field' | 'date' | 'initials' | 'check' | 'card';
+  text?: string;
+  align?: 'center' | 'right';
+  bold?: boolean;
+  italic?: boolean;
+  rows?: string[][];
+  items?: InvoiceLineItem[];
+  /** A picture of the Media Storage, or "logo". */
+  photo?: string;
+  must?: boolean;
+  /** What the customer put in. */
+  answer?: string;
 }
 
 /* ── field services ──────────────────────────────────────────────────── */
@@ -683,6 +765,7 @@ export type VisitStatus = 'pending' | 'onway' | 'checkedin' | 'completed' | 'nos
 export interface Visit {
   id: ID; jobId: ID; title: string; start: string; end: string; anytime?: boolean; userIds: ID[];
   status: VisitStatus; /** The team's own word for that state, when it isn't the usual one. */ label?: ID; notes: Note[]; checklist: CheckItem[];
+  /** The customer picked it himself on the booking page. */ online?: boolean;
 }
 export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
 export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }

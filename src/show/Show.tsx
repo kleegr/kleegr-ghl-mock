@@ -27,12 +27,12 @@ export function ShowLayer() {
       {plays && createPortal(<div className={own ? 'show-in' : 'show-strip'} aria-hidden>{words}</div>, own ?? document.documentElement)}
       <div className="pointer-events-none fixed inset-0 z-[90] select-none" aria-hidden={mode !== 'asks'}>
         <div className={cx('show-card absolute inset-0 grid place-items-center bg-surface', card && 'show-card-on')}>
-          <div className="px-8 text-center">
+          {card !== 'blank' && <div className="px-8 text-center">
             <p className="text-[clamp(34px,5vw,68px)] font-semibold leading-tight tracking-[-0.02em] text-ink">{'It\u2019s yours.'}</p>
             <p className="mt-2 text-[clamp(19px,2.2vw,30px)] font-medium text-brand">Press anything, or say what you do.</p>
-          </div>
+          </div>}
         </div>
-        {mode === 'asks' && <div role="alertdialog" aria-label="Still there?" className="absolute inset-0 grid place-items-center bg-ink/45"><div className="rounded-3xl bg-surface px-16 py-12 text-center shadow-pop"><p className="text-[44px] font-semibold leading-tight text-ink">Still there?</p><p className="mt-2 text-[22px] text-ink-muted">Touch the screen and go on. {left}</p></div></div>}
+        {mode === 'asks' && <div role="alertdialog" aria-label="Still there?" className="absolute inset-0 grid place-items-center bg-ink/45"><div data-still className="rounded-3xl bg-surface px-16 py-12 text-center shadow-pop"><p className="text-[44px] font-semibold leading-tight text-ink">Still there?</p><p className="mt-2 text-[22px] text-ink-muted">Touch the screen and go on. {left}</p></div></div>}
       </div>
     </>
   );

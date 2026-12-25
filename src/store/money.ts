@@ -1,5 +1,6 @@
 import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, LateFee, Paper, Payment } from '@/types';
-import { DAY, overRest, weekday } from '@/data/hours';
+import { at, DAY, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
+import { answered } from '@/modules/payments/lib/pieces';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 
@@ -11,7 +12,7 @@ export interface MoneySlice extends CommerceSlice {
   updateInvoice: (id: ID, patch: Partial<Omit<Invoice, 'lineItems' | 'tax'>> & Pick<NewInvoice, 'tax'> & { items?: NewInvoice['items'] }) => void;
   /** One price in several bills that add up to it, to the cent. parts are shares that make 1. */
   splitInvoice: (input: { contactId: ID; name: string; total: number; parts: { share: number; label?: string; inDays?: number }[]; jobId?: ID }) => Invoice[];
-  sendInvoice: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
+  sendInvoice: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** Without an amount: the whole rest. With less than the rest it stays open for what's missing. */
   payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number) => void;
   /** The late fee he set goes on top, once. */
@@ -24,16 +25,16 @@ export interface MoneySlice extends CommerceSlice {
 
   addEstimate: (input: Pick<NewInvoice, 'contactId' | 'items' | 'name' | 'note' | 'tax'> & { requestId?: ID; jobId?: ID }) => Estimate;
   updateEstimate: (id: ID, patch: Partial<Omit<Estimate, 'lineItems' | 'tax'>> & Pick<NewInvoice, 'tax'> & { items?: NewInvoice['items'] }) => void;
-  sendEstimate: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
+  sendEstimate: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** The customer says yes or no on the phone. */
   answerEstimate: (id: ID, yes: boolean) => void;
   invoiceFromEstimate: (id: ID) => Invoice | undefined;
   removeEstimate: (id: ID) => void;
 
-  addPaper: (input: { contactId: ID; title: string; body: string; value?: number }) => Paper;
+  addPaper: (input: { contactId: ID; title: string; body: string; value?: number } & Partial<Pick<Paper, 'pieces' | 'more' | 'order' | 'pay' | 'mail' | 'look' | 'values'>>) => Paper;
   updatePaper: (id: ID, patch: Partial<Paper>) => void;
-  sendPaper: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
-  signPaper: (id: ID, o?: { signature?: string; name?: string }) => void;
+  sendPaper: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
+  signPaper: (id: ID, o?: { signature?: string; name?: string; /** What he put into the fields. */ answers?: Record<ID, string> }) => void;
   removePaper: (id: ID) => void;
 
   /** The customer opened it on the phone. */
@@ -80,10 +81,10 @@ export function repeating(l: Invoice[]): Invoice[] {
   for (const v of l) if (v.recurring) { const key = `${v.contactId}|${plainName(v)}`, was = newest.get(key); if (!was || +new Date(v.issuedAt) > +new Date(was.issuedAt)) newest.set(key, v); }
   return [...newest.values()];
 }
-/** When the next one goes out. Never on a Friday afternoon or a Saturday. */
+/** When the next one goes out: in the morning, never at midnight, never on a Friday afternoon or a Saturday. */
 export function nextBill(v: Invoice): number {
   const d = new Date(v.issuedAt); if (v.recurring === 'weekly') d.setDate(d.getDate() + 7); else if (v.recurring === 'yearly') d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
-  return weekday(+d);
+  const t = weekday(+d); return minuteOf(t) < 480 ? at(startOfDay(t), 540) : t;
 }
 /** Repeating bills that fall due between two moments, for the clock (automations.ts, `clocked`). */
 export function* repeatsDue(get: Get, from: number, to: number): Generator<{ at: number; run: () => void }> {
@@ -107,6 +108,13 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   const who = (id: ID) => { const c = get().contacts.find((x) => x.id === id); return c ? `${c.firstName} ${c.lastName}` : 'Customer'; };
   const subject = (o: { channel?: SendBy } | undefined, words: string) => (o?.channel === 'email' ? `${words}, ${get().account.name}` : undefined);
   const person = (id: ID) => get().contacts.find((x) => x.id === id);
+  /** Signed, and it says what happens with the money: the bill is made and goes out by itself. */
+  const billOf = (id: ID) => {
+    const d = get().papers.find((x) => x.id === id), pay = d?.pay; if (!d?.value || d.invoiceId || !(pay?.now || pay?.send)) return;
+    const items = d.pieces?.flatMap((q) => (q.kind === 'products' ? q.items ?? [] : [])) ?? [], whole = Math.round(items.reduce((n, l) => n + l.qty * l.unitPrice, 0) * 100) === Math.round(d.value * 100);
+    const made = pay.parts && pay.parts.length > 1 ? get().splitInvoice({ contactId: d.contactId, name: d.title, total: d.value, parts: pay.parts.map((q, i) => ({ share: q.percent / 100, label: q.name, inDays: i * 30 })) }) : [get().addInvoice({ contactId: d.contactId, name: d.title, items: whole ? items : [{ name: d.title, unitPrice: d.value }], dueInDays: pay.now ? 0 : undefined, recurring: pay.every })];
+    if (!made[0]) return; set((s) => ({ papers: replace(s.papers, id, { invoiceId: made[0].id }) })); get().sendInvoice(made[0].id);
+  };
   /** The next number, when receipts go out at all. */
   const receiptNo = () => { const r = get().commerce.receipts; return r.on ? `${r.prefix}-${Math.max(r.start - 1, ...get().invoices.flatMap((v) => (v.payments ?? []).map((p) => (p.receipt?.startsWith(`${r.prefix}-`) ? Number(p.receipt.slice(r.prefix.length + 1)) || 0 : 0)))) + 1}` : undefined; };
   /** By email, as the real one. It doesn't turn a chat of texts into one of emails. */
@@ -129,7 +137,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     sendInvoice: (id, o) => {
       const v = get().invoices.find((x) => x.id === id); if (!v) return; const first = v.status === 'draft', words = o?.words ?? invoiceWords(person(v.contactId), v);
       set((s) => ({ invoices: replace(s.invoices, id, first ? { status: 'sent', sentAt: nowIso() } : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
-      get().write(v.contactId, words, { channel: o?.channel, subject: subject(o, `Invoice ${v.number}`), ref: { kind: 'invoice', id } });
+      get().write(v.contactId, words, { channel: o?.channel, auto: o?.auto, subject: subject(o, `Invoice ${v.number}`), ref: { kind: 'invoice', id } });
       if (first) get().emit('invoice.sent', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(v.total) } });
     },
     chargeLate: (id) => {
@@ -162,7 +170,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       set((s) => ({ estimates: [e, ...s.estimates], requests: x.requestId ? replace(s.requests, x.requestId, { estimateId: e.id, status: 'converted' }) : s.requests })); return e;
     },
     updateEstimate: (id, { items, tax, ...patch }) => set((s) => ({ estimates: s.estimates.map((v) => (v.id === id ? { ...v, ...patch, ...(items || tax !== undefined ? again(v, items, tax) : {}), id: v.id } : v)) })),
-    sendEstimate: (id, o) => { const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, { status: e.status === 'draft' ? 'sent' : e.status, sentAt: nowIso() }) })); get().write(e.contactId, o?.words ?? estimateWords(person(e.contactId), e), { channel: o?.channel, subject: subject(o, `Estimate ${e.number}`), ref: { kind: 'estimate', id } }); get().emit('estimate.sent', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); },
+    sendEstimate: (id, o) => { const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, { status: e.status === 'draft' ? 'sent' : e.status, sentAt: nowIso() }) })); get().write(e.contactId, o?.words ?? estimateWords(person(e.contactId), e), { channel: o?.channel, auto: o?.auto, subject: subject(o, `Estimate ${e.number}`), ref: { kind: 'estimate', id } }); get().emit('estimate.sent', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); },
     answerEstimate: (id, yes) => {
       const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, yes ? { status: 'accepted', acceptedAt: nowIso() } : { status: 'declined', declinedAt: nowIso() }) })); get().happened(e.contactId, 'estimate', `${yes ? 'Said yes to' : 'Said no to'} ${e.number}, ${usd(e.total)}`, { kind: 'estimate', id });
       const bell = get().commerce.notify.estimate;
@@ -174,9 +182,17 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     removeEstimate: (id) => set((s) => ({ estimates: s.estimates.filter((e) => e.id !== id) })),
 
     addPaper: (x) => { const d: Paper = { ...x, id: newId('doc'), status: 'draft', createdAt: nowIso(), updatedAt: nowIso() }; set((s) => ({ papers: [d, ...s.papers] })); return d; },
-    updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...patch, updatedAt: nowIso() }) })),
-    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, subject: subject(o, d.title), ref: { kind: 'document', id } }); },
-    signPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: 'completed', signedAt: nowIso(), updatedAt: nowIso(), signature: o?.signature, signedName: o?.name ?? who(d.contactId) }) })); get().happened(d.contactId, 'document', `Signed: ${d.title}`, { kind: 'document', id }); if (get().commerce.notify.document) get().tell({ type: 'payment', title: 'Paper signed', body: `${who(d.contactId)} signed "${d.title}".`, link: '/documents' }); get().emit('document.signed', { contactId: d.contactId, only: d.title, ref: { kind: 'document', id } }); },
+    // new words from somewhere else (the AI, a card): then the pieces of the editor don't hold any more
+    updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...('body' in patch && !('pieces' in patch) ? { pieces: undefined } : {}), ...patch, updatedAt: nowIso() }) })),
+    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, auto: o?.auto, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } }); if (!d.order) d.more?.forEach((x) => get().write(x, paperWords(person(x), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } })); },
+    signPaper: (id, o) => {
+      const d = get().papers.find((x) => x.id === id); if (!d) return;
+      if (d.more?.length && !d.signedAt) {
+        const all = [d.contactId, ...d.more], by = all.find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, signs = [...(d.signs ?? []), { by, name: o?.name ?? who(by), at: nowIso(), signature: o?.signature }], next = all.find((x) => !signs.some((y) => y.by === x));
+        set((s) => ({ papers: replace(s.papers, id, { signs, updatedAt: nowIso(), ...(d.pieces && { pieces: answered(d.pieces, o?.answers, person(by)) }) }) }));
+        if (next) { get().happened(by, 'document', `Signed: ${d.title}`, { kind: 'document', id }); if (d.order) get().write(next, paperWords(person(next), d), { subject: d.mail?.subject || d.title, ref: { kind: 'document', id } }); return; }
+      }
+      set((s) => ({ papers: replace(s.papers, id, { status: 'completed', signedAt: nowIso(), updatedAt: nowIso(), signature: o?.signature, signedName: o?.name ?? who(d.contactId), ...(d.pieces && { pieces: answered(d.pieces, o?.answers, get().contacts.find((c) => c.id === d.contactId)) }) }) })); billOf(id); get().happened(d.contactId, 'document', `Signed: ${d.title}`, { kind: 'document', id }); if (get().commerce.notify.document) get().tell({ type: 'payment', title: 'Paper signed', body: `${who(d.contactId)} signed "${d.title}".`, link: '/documents' }); get().emit('document.signed', { contactId: d.contactId, only: d.title, ref: { kind: 'document', id } }); },
     removePaper: (id) => set((s) => ({ papers: s.papers.filter((d) => d.id !== id) })),
 
     seen: (kind, id) => {

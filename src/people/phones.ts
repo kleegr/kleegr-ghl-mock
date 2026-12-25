@@ -1,14 +1,12 @@
 /**
- * The phones beside the page (the customer's, the eight at once, the owner's own) can be put away for the whole screen. On the tall
- * touchscreen they are (Chaim, Dec 24: "I don't know why we need this phone"): what a customer gets and answers is seen inside Kleegr.
- * They only aren't drawn: who's asked, what they answer and what comes in goes on just the same.
+ * No customer's phone on any screen, tall or wide (Chaim, Dec 24: "I don't know why we need this phone"): what a customer gets
+ * and answers is seen inside Kleegr, a call in Kleegr's own call window, a text in the talk or in the corner. The old phones only
+ * aren't drawn: `kleegrPhones.put(false)` brings them back, to compare.
  */
 import { create } from 'zustand';
-import { useFrame } from '@/frame/parts';
 
-/** Undefined: as the screen wants it. */
 export const useAway = create<{ set?: boolean }>()(() => ({}));
-export const phones = { get off(): boolean { return useAway.getState().set ?? useFrame.getState().on; }, put(away?: boolean) { useAway.setState({ set: away }); } };
+export const phones = { get off(): boolean { return useAway.getState().set ?? true; }, put(away?: boolean) { useAway.setState({ set: away }); } };
 /** True: no phone on this screen. */
-export function usePhonesOff(): boolean { const set = useAway((s) => s.set), tall = useFrame((s) => s.on); return set ?? tall; }
+export function usePhonesOff(): boolean { return useAway((s) => s.set) ?? true; }
 if (typeof window !== 'undefined') Object.assign(window, { kleegrPhones: phones });

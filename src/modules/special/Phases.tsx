@@ -1,5 +1,6 @@
 /** Construction: every house as one line of steps on their days, its money under it, and what's in the way beside it. */
-import { Fragment, useMemo, useState } from 'react';
+import { num } from '@/assistant/num';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Mine } from '@/parts/Own';
 import { useFrame } from '@/frame/parts';
 import { usePage } from '@/people/People';
@@ -12,6 +13,8 @@ import { cx, money as currency } from '@/utils';
 import { dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
 import { Columns } from './Columns';
+import { keepOpen, keptOpen } from './kept';
+import { useShown } from './shown';
 import { Talk } from './Talk';
 
 type D = ReturnType<typeof rowsOf>;
@@ -22,8 +25,9 @@ export function Phases({ uses, clashes, below }: { uses: Record<string, string>;
   const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), focus = useStore((s) => s.focus);
   const d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
   const sites = d.rows(uses.sites), steps = d.rows(uses.steps), pays = d.rows(uses.payments), badRow = (id: string) => clashes.some((c) => c.records.some((r) => r.id === id));
-  const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>();
-  const job = String(picked ?? outside ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job);
+  const outside = focus?.kind === 'row' ? sites.find((s) => s.id === focus.id)?.Job ?? steps.find((s) => s.id === focus.id)?.Job : undefined, [picked, setPicked] = useState<string>(), [kept] = useState(keptOpen);
+  const job = String(picked ?? outside ?? sites.find((s) => s.Job === kept)?.Job ?? steps.find((s) => badRow(s.id))?.Job ?? sites[0]?.Job ?? ''), open = sites.find((s) => s.Job === job); keepOpen(job);
+  const lit = useShown((q) => q.n); useEffect(() => { const f = sites.find((s) => s.id === useShown.getState().ids[0]); if (f) setPicked(String(f.Job)); }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
   const weeks = Array.from({ length: Math.ceil(DAYS / 7) }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + FROM + i * 7); return { at: FROM + i * 7, words: t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }; });
   // the tall screen with a narrow middle has no room beside the houses: what's open stands right under its own line then
   const { W } = usePage(), booth = useFrame((s) => s.on) && W < 1280, side = open && <Beside key={job} s={open} d={d} uses={uses} steps={steps.filter((x) => x.Job === job)} pays={pays.filter((p) => p.Job === job)} bad={badRow} close={() => setPicked(undefined)} />;
@@ -94,7 +98,7 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
 function Change({ job, row, is = '', done }: { job: string; /** It stands on the list already. */ row?: string; is?: string; done: (words?: string) => void }) {
   const [what, setWhat] = useState(is), [price, setPrice] = useState(''), box = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none';
   return (
-    <form className="w-full space-y-2" onSubmit={(e) => { e.preventDefault(); const n = Number(price.replace(/[^\d.]/g, '')); if (!what.trim() || !n) return; if (row) priceIt(row, n); else newChange(job, what.trim(), n); done('The paper is on the customer\'s phone'); }}>
+    <form className="w-full space-y-2" onSubmit={(e) => { e.preventDefault(); const n = num(price); if (!what.trim() || !n) return; if (row) priceIt(row, n); else newChange(job, what.trim(), n); done('The paper is on the customer\'s phone'); }}>
       {!row && <input autoFocus aria-label="What should be different?" value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What should be different?" className={box} />}
       <div className="flex gap-2"><input autoFocus={!!row} aria-label="Price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" className={box} /><button type="submit" className={pressMain}><Hammer className="h-4 w-4" />Send to sign</button><button type="button" className={press} onClick={() => done()}>Close</button></div>
     </form>

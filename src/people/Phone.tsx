@@ -71,7 +71,7 @@ function OpenStory({ contactId, s, typing, mine }: { contactId: ID; s: WaStatus;
 }
 
 const cut = (w: string) => (w.length > 74 ? `${w.slice(0, 70).replace(/\s\S*$/, '')}...` : w);
-const LINK = /((?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.example\.com\/?\S*)/g;
+const LINK = /((?<![\w@.\/-])(?:https?:\/\/)?[\w-]+(?:\.[\w-]+)*\.com(?:\/[\w\/?=&%-]*)?)/g;
 const BUTTON: Record<string, [string, React.ElementType, Sheet['kind']]> = { invoice: ['Pay', CreditCard, 'pay'], checkout: ['Finish the order', CreditCard, 'pay'], estimate: ['Look at the price', FileText, 'yes'], document: ['Read and sign', FileText, 'sign'], day: ['Pick a time', CalendarCheck, 'book'], review: ['Write a review', Star, 'review'] };
 
 function Bubble({ m, wa, small, contactId, mine }: { m: Message; wa: boolean; small: boolean; contactId: ID; mine: boolean }) {

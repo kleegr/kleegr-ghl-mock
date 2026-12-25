@@ -3,6 +3,7 @@ import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
 import type { Project, Task } from '@/types';
+import { isFresh } from '@/data/which';
 import { isLate, isToday, STAGES, stageOf, when as on } from './look';
 import { PLANS } from './Projects';
 
@@ -29,6 +30,6 @@ export const commands: Command[] = [
       return { did: `${p.name}: ${l.length} tasks, ready by ${when(p.dueAt!)}. First: ${l[0]?.title}, ${s.users.find((u) => u.id === l[0]?.assigneeId)?.name.split(' ')[0]}, ${when(l[0]?.dueDate)}`, point: { id } }; } },
   { name: 'project.show', does: 'opens a project and says how far it is', needs: { name: '' }, screen: '/productivity?tab=projects', looks: true,
     async run(a, c) { const p = project(c, str(a.name)); await focus(c, 'project', p.id, { text: p.name }); const l = c.store().tasks.filter((t) => t.projectId === p.id), d = l.filter((t) => t.status === 'completed').length, late = l.filter(isLate); return { did: `${p.name}: ${d} of ${l.length} done${late.length ? `, late: ${late.map((t) => t.title).slice(0, 3).join('; ')}` : ''}${p.dueAt ? `, due ${when(p.dueAt)}` : ''}`, point: { id: p.id } }; } },
-  { name: 'note.write', does: 'writes down how something is done here, step by step, or a note for everybody', needs: { title: '', words: 'the text', 'steps?': 'the steps with ; between' }, screen: '/productivity?tab=sops',
-    run(a, c) { const steps = (Array.isArray(a.steps) ? a.steps.map(str) : str(a.steps).split(/;|\n/)).map((x) => x.trim()).filter(Boolean), d = c.store().addTo('docs', { kind: steps.length ? 'sop' : 'doc', title: str(a.title), body: str(a.words), steps: steps.length ? steps : undefined, by: 'u_me', updatedAt: new Date().toISOString() }); if (!steps.length) void c.go('/productivity?tab=docs'); return { did: `"${d.title}" stands under ${steps.length ? `SOPs, ${steps.length} steps` : 'Docs & Notes'}`, point: { id: d.id } }; } },
+  ...(isFresh() ? [] : [{ name: 'note.write', does: 'writes down how something is done here, step by step, or a note for everybody', needs: { title: '', words: 'the text', 'steps?': 'the steps with ; between' }, screen: '/productivity?tab=sops',
+    run(a, c) { const steps = (Array.isArray(a.steps) ? a.steps.map(str) : str(a.steps).split(/;|\n/)).map((x) => x.trim()).filter(Boolean), d = c.store().addTo('docs', { kind: steps.length ? 'sop' : 'doc', title: str(a.title), body: str(a.words), steps: steps.length ? steps : undefined, by: 'u_me', updatedAt: new Date().toISOString() }); if (!steps.length) void c.go('/productivity?tab=docs'); return { did: `"${d.title}" stands under ${steps.length ? `SOPs, ${steps.length} steps` : 'Docs & Notes'}`, point: { id: d.id } }; } }] as Command[]),
 ];

@@ -17,6 +17,12 @@ export const minuteOf = (t: number) => { const d = new Date(t); return d.getHour
 export const dayKey = (t: number | string | Date) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const at = (day: number, minutes: number) => { const d = new Date(day); d.setHours(0, minutes, 0, 0); return d.getTime(); };
 
+/** "Sunday to Thursday 9 AM to 6 PM, Friday until 1 PM" */
+export function openLine(h: Hours = OPEN): string {
+  const D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], c = (m: number) => `${((Math.floor(m / 60) + 11) % 12) + 1}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''} ${m < 720 ? 'AM' : 'PM'}`, out: string[] = [];
+  for (let i = 0; i < 6; ) { const x = h[i]; if (!x) { i++; continue; } let j = i; while (j < 5 && JSON.stringify(h[j + 1]) === JSON.stringify(x)) j++; out.push(`${D[i]}${j > i ? ` to ${D[j]}` : ''} ${out.length && x[0] === h[0]?.[0] ? `until ${c(x[1])}` : `${c(x[0])} to ${c(x[1])}`}`); i = j + 1; }
+  return out.join(', ');
+}
 export const isOpen = (t: number, hours: Hours = OPEN) => { const h = hours[new Date(t).getDay()]; if (!h) return false; const m = minuteOf(t); return m >= h[0] && m < h[1]; };
 /** This time when it's open, otherwise the next moment it opens. */
 export function nextOpen(t: number, hours: Hours = OPEN): number {

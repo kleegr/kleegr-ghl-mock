@@ -5,6 +5,7 @@
 import { everybody, rowsOf, whenFrom, type Industry, type KitPlan, type Rows } from './kit';
 import { accounting } from './accounting';
 import { autoRepair } from './auto-repair';
+import { OFFICE_WORDS } from './office-words';
 import { construction } from './construction';
 import { onlineStore } from './e-commerce';
 import { electricians } from './electricians';
@@ -32,7 +33,7 @@ export function findIndustry(said: string): Industry | undefined {
   return best;
 }
 /** The plan that makes the whole account. `kit` tells seed.ts whose own things go over it. */
-export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => { const t = whenFrom(now); return { ...x.plan(t), kit: x.key, people: everybody(x.kit(t)) }; };
+export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => { const t = whenFrom(now), plan = x.plan(t), office = OFFICE_WORDS[x.key]; return { ...plan, products: [...plan.products, ...(office?.shop.add ?? []).map(([name, price]) => ({ name, price }))], office, kit: x.key, people: everybody(x.kit(t)) }; };
 export const lookOf = (x: Industry) => ({ names: { ...x.names, 'Your business': x.special.name }, uses: x.uses, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top.map((p) => (p === 'special' ? '/special' : p)) });
 /** How the assistant (src/assistant/ready.ts) takes a trade off the shelf. The plan is made fresh each time, so its Mondays are the coming ones. */
 export const trades = INDUSTRIES.map((x) => ({ id: x.key, name: x.label, first: true, offers: x.offers.map((o) => o.say), get plan() { return planOf(x); } }));

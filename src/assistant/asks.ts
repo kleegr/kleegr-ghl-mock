@@ -9,6 +9,7 @@ const pieces = (t: string) => t.replace(/\s+/g, ' ').split(/(?<=[.?!])\s+/).map(
 
 /** The question about his business in what he just said, or ''. */
 export function asking(said: string, /** something was asked before, so a short "and last week?" is one too */ follows = false): string {
+  if (/\b(on paper|in my head|in (a|my) (notebook|note ?book|spread ?sheet|excel|head)|by hand|on the wall|on a (board|whiteboard))\b/i.test(said)) return ''; // he says what he still has beside it: that gets built, not looked up
   const l = pieces(said).slice(-3); for (let i = l.length - 1; i >= 0; i--) {
     const x = l[i].replace(/[\s,]+([?.!])/g, '$1'), t = x.replace(LEAD, ''); if (t.split(' ').length > 26) continue;
     const n = t.split(' ').length, again = follows && AGAIN.test(t) && n < (/^(only|what about)/i.test(t) ? 9 : 4) && !/\b(is|works|good|fine|okay|great)\b/i.test(t);

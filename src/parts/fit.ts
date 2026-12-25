@@ -1,4 +1,5 @@
 /** Out of a few words: fields, lines that look like his business, and "which ones". */
+import { num } from '@/assistant/num';
 import { useStore, type StoreState } from '@/store/useStore';
 import type { Only } from '@/store/parts';
 import type { Contact, FieldType, ListField, OwnList } from '@/types';
@@ -123,7 +124,7 @@ export function valueFrom(f: NewField, words: string, s: S): Value {
     case 'customer': return sameWords(s.contacts, w, fullName, 0.45)?.id ?? person(w, s);
     case 'link': { const src = source(s, f.of ?? ''); return src ? sameWords(src.rows, w, (r) => nameOf(s, src.id, r.id), 0.45)?.id ?? sameWords(src.rows, w, (r) => src.fields.map((x) => show(s, x, r.get(x.id))).join(' '), 0.35)?.id ?? w : w; }
     case 'date': { const d = dayFrom(w); return d ? new Date(d).toISOString() : w; }
-    case 'money': case 'number': { const n = Number(w.replace(/[^\d.-]/g, '')); return Number.isFinite(n) && /\d/.test(w) ? n * (/\dk\b/i.test(w) ? 1000 : 1) : w; }
+    case 'money': case 'number': { const n = num(w) ?? Number(w.match(/-?\d+(\.\d+)?/)?.[0] ?? NaN); return Number.isFinite(n) ? n : w; }
     case 'yesno': return /^(y|true|x|✓|done|in|ok)/i.test(w);
     case 'choice': return sameWords(f.options ?? [], w, (x) => x, 0.4) ?? cap(w);
     default: return cap(w);
@@ -134,9 +135,18 @@ export function linesFrom(words: string | undefined, fields: NewField[], s: S, o
   const said = cut(words ?? '').slice(0, 20).map((l) => { const v = l.split(/\s*\|\s*/); return fields.map((f, i): Value => (v[i] ? valueFrom(f, v[i], s) : '')); });
   const more = Math.max(0, least - said.length), used = new Set<string>(); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => forward(fields.reduce<Value[]>((l, f) => [...l, fill(f, i + said.length, s, one, l)], []), fields, i + said.length)).map((l, i) => agree(l[0] === '' && fields[0].type === 'text' ? [`${cap(one)} ${i + 1 + said.length}`, ...l.slice(1)] : l, fields, s)).map((l) => together(l, fields, s, used)))];
 }
+/** Who drives whom: somebody with a car and somebody who needs a ride, both on the same order. */
+function pair(line: Value[], fields: NewField[], s: S, used: Set<string>): Value[] {
+  const d = fields.findIndex((f) => f.type === 'customer' && /\b(driver|who drives)\b/i.test(f.name)), r = fields.findIndex((f, i) => i !== d && f.type === 'customer' && /\b(rid(e|es|er|ers|ing)|whom|they drive|he drives|passengers?|who|workers?)\b/i.test(f.name)); if (d < 0 || r < 0) return line;
+  const on = s.lists.flatMap((l) => { const p = l.fields.find((f) => f.type === 'customer'), o = l.fields.find((f) => /^order$/i.test(f.name)), g = l.fields.find((f) => f.options?.some((x) => /needs a ride/i.test(x))), day = l.fields.find((f) => f.type === 'date'); return p && o && g ? l.rows.filter((x) => Object.values(x.values).includes('Yes') && (!day || +new Date(String(x.values[day.id])) > startOfDay(Date.now()))).map((x) => ({ id: String(x.values[p.id]), order: String(x.values[o.id]), to: s.lists.flatMap((k) => { const a = k.id !== l.id && k.fields.find((f) => /^order$/i.test(f.name)), b = a && k.fields.find((f) => /^client$/i.test(f.name)), row = a && b && k.rows.find((q) => q.values[a.id] === x.values[o.id]); return row ? [String(row.values[(b as { id: string }).id])] : []; })[0], rides: /ride/i.test(String(x.values[g.id])) })) : []; });
+  const free = (x: (typeof on)[number]) => !used.has(x.id), car = (x: (typeof on)[number], y: (typeof on)[number]) => y.order === x.order && y.id !== x.id && !y.rides;
+  const who = on.find((x) => x.rides && free(x) && on.some((y) => car(x, y))) ?? on.find((x) => free(x) && on.some((y) => car(x, y) && free(y))), by = who && (on.find((y) => car(who, y) && free(y)) ?? on.find((y) => car(who, y))); if (!who || !by) return line;
+  used.add(who.id); used.add(by.id); const c = s.contacts.find((x) => x.id === who.id);
+  return line.map((v, i) => (i === d ? by.id : i === r ? who.id : fields[i].type !== 'text' ? v : who.to && /\b(to|goes|drop(ped)?( ?off)?|client|job|warehouse|place)\b/i.test(fields[i].name) ? who.to : c?.street && /from|pick(ed)? ?up|address|street/i.test(fields[i].name) ? `${c.street}, ${c.town}` : v));
+}
 /** Who rides for order 1048 are the ones who work on order 1048, when another list knows them: first the ones it says it of ("Needs a ride"), each only once. */
 function together(line: Value[], fields: NewField[], s: S, used: Set<string>): Value[] {
-  const k = fields.findIndex((f) => f.type === 'link' && f.of !== 'staff'), who = fields.flatMap((f, i) => (f.type === 'customer' && f.of ? [i] : [])), to = k < 0 ? undefined : source(s, fields[k].of ?? ''); if (!to || !who.length || !line[k]) return line;
+  const k = fields.findIndex((f) => f.type === 'link' && f.of !== 'staff'), who = fields.flatMap((f, i) => (f.type === 'customer' && f.of ? [i] : [])), to = k < 0 ? undefined : source(s, fields[k].of ?? ''); if (!to || !who.length || !line[k]) return pair(line, fields, s, used);
   const title = to.fields[0], called = String(to.rows.find((r) => r.id === line[k])?.get(title.id) ?? '');
   const on = s.lists.filter((l) => l.id !== to.id).flatMap((l) => { const at = l.fields.find((f) => (f.type === 'link' && f.of === to.id) || (f.type === 'text' && f.name === title.name)), p = l.fields.find((f) => f.type === 'customer'); return at && p ? l.rows.filter((r) => [line[k], called].includes(r.values[at.id] as string) && !Object.values(r.values).some((v) => v === 'No' || v === "Didn't come")).map((r) => ({ id: String(r.values[p.id] ?? ''), words: Object.values(r.values).join(' ') })) : []; }).filter((x) => { const c = s.contacts.find((y) => y.id === x.id); return !!c && roleOf(c) === fields[who[0]].of; });
   const l = [...line]; for (const i of who) { const want = /driver/i.test(fields[i].name) ? /own car|\bvan\b/i : /needs a ride/i, x = [...on].sort((a, b) => Number(want.test(b.words)) - Number(want.test(a.words))).find((y) => !used.has(y.id) && !l.some((v, j) => j !== i && v === y.id)); if (x) { l[i] = x.id; used.add(x.id); } } return l;

@@ -21,5 +21,5 @@ const search = () => p.all('input').find((e) => /search/i.test(e.getAttribute('p
 const was = search(); await p.press(all('[data-tour="frame.sign_up"]').at(-1)); ok('signing up stands in the middle', p.all('[data-tour="close.page"]').length === 1); ok('the keyboard stands in the bottom part', all('[data-part="low"]').length > 0); ok('Kleegr still stands below it', was.isConnected && was.value === 'Kl');
 await p.press(all('[data-tour="close.done"]').at(-1)); ok('Done puts the keyboard away, and nothing else can be pressed down there', !all('[data-tour="close.keys"]').length && new Set(all('[data-part="low"]')).size === 1); await p.press(all('[data-tour="frame.sign_up"]').at(-1)); ok('back to Kleegr as he left it', !p.all('[data-tour="close.page"]').length && search() === was && was.value === 'Kl' && p.at() === '/contacts', p.at());
 const c = S().contacts[0]; await p.do(() => window.kleegrPeople.useLive.getState().show(c.id)); await p.wait(60); ok('no phone on the tall screen', !p.all('[data-tour="people.close"]').length && window.kleegrPhones.off === true);
-await size(1920, 1080); await p.wait(60); ok('on a computer it stands there', window.kleegrPhones.off === false);
+await size(1920, 1080); await p.wait(60); ok('no phone on a computer either', window.kleegrPhones.off === true && !p.all('[data-tour="people.close"]').length);
 end('the three parts');

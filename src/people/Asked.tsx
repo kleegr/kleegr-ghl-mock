@@ -27,7 +27,7 @@ export function Asked({ flat, onTake }: { /** Below the page: two beside each ot
         {flat && !over && !crowd.every && n('yes') > 0 && <span className="ml-auto text-base font-medium text-brand-link">{left > 1 ? `Take ${COUNT[left] ?? left} of them` : got.length ? 'Take one more' : 'Take the one you want'}</span>}
         <button type="button" aria-label="Close" onClick={close} className={cx('grid h-9 w-9 shrink-0 place-items-center rounded text-ink-gray hover:bg-surface-sunken', !(flat && !over && !crowd.every && n('yes') > 0) && 'ml-auto')}><X size={18} /></button>
       </header>
-      <p className={cx('shrink-0 border-b border-line bg-surface-panel px-4 py-2 text-ink-muted', flat ? 'line-clamp-1 text-[15px]' : 'line-clamp-2 text-13')}>{crowd.words.replace(/^Hi \{\w+\}, */, '').replace(/\{\w*first\w*\}/g, '').replace(/^./, (x) => x.toUpperCase())}</p>
+      <p className={cx('shrink-0 border-b border-line bg-surface-panel px-4 py-2 text-ink-muted', flat ? 'line-clamp-1 text-[15px]' : 'line-clamp-2 text-13')}>{crowd.words.replace(/^(hi|hey|hello|good morning) \{\w+\}[,!]* */i, '').replace(/\{\w*first\w*\}/g, '').replace(/^./, (x) => x.toUpperCase())}</p>
       <div className={cx('min-h-0 overflow-y-auto', flat ? 'grid grid-cols-2' : 'flex flex-col')}>
         {crowd.ids.map((id, i) => {
           const c = contacts.find((x) => x.id === id), k = crowd.said[id], won = crowd.taken === id || got.includes(id), l = said.get(id) ?? [], mine = l[0], last = l.length > 1 ? l[l.length - 1] : undefined; if (!c) return null;
