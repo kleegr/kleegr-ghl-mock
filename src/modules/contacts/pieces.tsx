@@ -9,6 +9,7 @@ import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { phoneWords } from '@/components/talk/channels';
+import { hisWords } from '@/store/parts';
 import { cx, fullName } from '@/utils';
 import { Go, Sheet } from '../office/Big';
 import { SAMPLE_IMPORT } from './data';
@@ -32,7 +33,7 @@ function File() {
     </div>);
 }
 function Excel() {
-  const { step, found, ids } = useExcel(), all = useStore((s) => s.contacts), done = found >= COLUMNS.length, came = ids.map((id) => all.find((c) => c.id === id)).filter((c): c is Contact => !!c);
+  const { step, found, ids } = useExcel(), all = useStore((s) => s.contacts), parts = useStore((s) => s.parts), done = found >= COLUMNS.length, came = ids.map((id) => all.find((c) => c.id === id)).filter((c): c is Contact => !!c);
   if (step === 'file') return <Sheet><File /></Sheet>;
   if (step === 'map') return (
     <Sheet><div className="h-[300px]">
@@ -42,7 +43,7 @@ function Excel() {
     </div></Sheet>);
   return (
     <Sheet><div className="h-[300px]">
-      <p className="mb-1 flex items-baseline justify-between"><b className="text-xl font-semibold text-ink">Customers</b><Count to={all.length} from={all.length - came.length} /></p>
+      <p className="mb-1 flex items-baseline justify-between"><b className="text-xl font-semibold text-ink">{hisWords({ parts }).Contacts ?? 'Customers'}</b><Count to={all.length} from={all.length - came.length} /></p>
       {came.map((c, i) => <button key={c.id} type="button" data-id={c.id} onClick={() => to('contact.card', { who: c.id })} className="flex h-[52px] w-full items-center gap-3 border-b border-line text-left last:border-0" style={{ animation: `fade-in .35s ${0.12 + i * 0.16}s both` }}><Avatar name={fullName(c)} /><span className="min-w-0 flex-1 truncate text-lg font-medium text-ink">{fullName(c)}</span><span className="text-base text-ink-muted">{phoneWords(c.phone)}</span></button>)}
     </div></Sheet>);
 }
@@ -80,9 +81,11 @@ function Everything({ id }: { id: ID }) {
     </Sheet>);
 }
 
+/** In his own Kleegr at the end: the names and the phones, nothing else of that page. */
+const TABLE = '[data-tour="contacts.table"]', LIST = { hide: `[data-tour="contacts.smartLists"],[data-tour="contacts.smartLists"] + div,${TABLE} :is(th,td):nth-child(n+3),${TABLE} input,${TABLE} td button`, look: { [`${TABLE}`]: 'margin:0;border:0', [`${TABLE} table`]: 'width:100%;table-layout:auto', [`${TABLE} :is(td,th)`]: 'height:48px;font-size:16px;line-height:22px;border-right:0' } };
 export const pieces: Piece[] = [
-  { name: 'contact.excel', label: 'Import', shows: 'his old list goes in, every column finds its place, and his people stand there', at: '/contacts?tab=imports', wide: 380, ready: () => { if (useExcel.getState().step === 'in') excel.fresh(); }, draw: () => <Excel />,
-    try: 'pull the file into the box, then press Bring them in', for: ['contact.bring'], next: ['contact.twins', 'contact.card'] },
-  { name: 'contact.card', shows: 'one customer: the last words, what is open, what is paid', needs: { 'who?': 'name' }, at: '/contacts', wide: 380, ready: (a, k) => { if (!a.who && !last.who) k.person(best(k)); }, draw: (a, k) => <Everything key={k.person(a.who).id} id={k.person(a.who).id} />,
+  { name: 'contact.card', shows: 'one customer: the last words, what is open, what is paid', needs: { 'who?': 'name' }, at: '/contacts', wide: 380, ready: (a, k) => { if (!a.who && !last.who) k.person(best(k)); }, draw: (a, k) => <Everything key={k.person(a.who).id} id={k.person(a.who).id} />, end: LIST,
     try: 'press a line, and that opens', for: ['contact.open', 'contact.add', 'contact.change', 'contact.*'], next: ['talk', 'deal.card', 'contact.note'] },
+  { name: 'contact.excel', label: 'Import', shows: 'his old list goes in, every column finds its place, and his people stand there', at: '/contacts', wide: 380, ready: () => { if (useExcel.getState().step === 'in') excel.fresh(); }, draw: () => <Excel />, end: LIST,
+    try: 'pull the file into the box, then press Bring them in', for: ['contact.bring'], next: ['contact.twins', 'contact.card'] },
 ];
