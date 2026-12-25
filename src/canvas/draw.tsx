@@ -51,7 +51,7 @@ export function TwoSteps({ id }: { id: ID }) {
     void e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x * 0.5}px,${y * 0.5 - 14}px) rotate(2deg)`, offset: 0.5 }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.5,.05,.2,1)' }).finished.then(() => { e.style.zIndex = ''; }).catch(() => undefined);
     cards.filter((c) => { const at = place(c); return c !== e && Math.abs(at.x - old.x) < 4 && Math.abs(at.y - old.y) < 4; }).forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'backwards' }));
   }, [at, id]);
-  if (!o || !p) return null; const stages = twoSteps(o, p), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 1 : 2), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
+  if (!o || !p) return null; const stages = twoSteps(o, p), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
   return <div ref={box} className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed${moved ? ';background:#f6f1ff' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */

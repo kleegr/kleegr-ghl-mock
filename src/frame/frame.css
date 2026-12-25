@@ -19,7 +19,7 @@ html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k))
 
 /* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
 html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
-html.kl-frame.fr-empty{--fr-ball-y:530px;--fr-ball-z:1}
+html.kl-frame.fr-empty{--fr-ball-y:650px;--fr-ball-z:1}
 html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
 html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
@@ -31,9 +31,9 @@ html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
 /* while it's built the page is the empty middle itself: no ground, no shadow. At the end the whole Kleegr comes in its place */
 html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
 html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
-.fr-picks{position:absolute;left:60px;right:60px;top:calc(var(--fr-mid) - 202px);display:flex;justify-content:center;gap:16px}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 12px}.fr-picks[data-demo] .cv-free{grid-column:3}
-.fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 262px);margin:0;text-align:center;font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.02em;color:#4b3a6e;animation:cv-in .4s ease both}
-.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 380px);margin:0;text-align:center;font-size:96px;line-height:108px;font-weight:600;letter-spacing:-.045em;color:#1d1233;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
+.fr-picks{position:absolute;left:60px;right:60px;top:calc(var(--fr-mid) - 184px);display:flex;justify-content:center;gap:16px}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 8px;font-size:35px}.fr-picks[data-demo] .cv-free{grid-column:3}
+.fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 252px);margin:0;text-align:center;font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.02em;color:#4b3a6e;animation:cv-in .4s ease both}
+.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 406px);margin:0;text-align:center;font-size:96px;line-height:108px;font-weight:600;letter-spacing:-.045em;color:#1d1233;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
 
 .fr-low{pointer-events:none}.fr-low button{pointer-events:auto}
 .fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 44px);display:grid;place-items:center;width:88px;height:88px;border:0;background:none;color:#b4abc6}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:30px;line-height:40px;font-weight:500;color:#6a5f80}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}

@@ -63,7 +63,9 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
 }
 
 /** One card alone, outside of a board: the tall screen builds with it. */
-export function DealCard(p: BoardProps & { deal: Opportunity }) { return <DndContext><Card {...p} /></DndContext>; }
+/* Nothing to drag it to, so nothing listens for a drag: it would swallow the finger's touch. */
+const STILL: never[] = [];
+export function DealCard(p: BoardProps & { deal: Opportunity }) { return <DndContext sensors={STILL}><Card {...p} /></DndContext>; }
 
 function Card(p: BoardProps & { deal: Opportunity }) {
   const o = p.deal, on = p.chosen.includes(o.id);

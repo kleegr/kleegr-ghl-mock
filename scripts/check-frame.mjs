@@ -13,7 +13,7 @@ Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
 const size = async (w, h) => { Object.assign(globalThis, { innerWidth: w, innerHeight: h }); await p.do(() => dispatchEvent(new Event('resize'))); };
 for (const [w, h] of [[1080, 1920], [864, 1536], [720, 1280], [2160, 3840], [1080, 1800]]) {
   await size(w, h); const k = w / 1080, H = h / k, at = ['top', 'page', 'talk'].map((n) => [px(`${n}-y`), px(`${n}-h`)]); ok(`${w} x ${h}: it's on`, html.classList.contains('kl-frame'));
-  ok(`${w} x ${h}: one under the other, no gap`, at.every(([y, a], i) => Math.abs(y - (i ? at[i - 1][0] + at[i - 1][1] : 0)) < 1), at); ok(`${w} x ${h}: down to the edge`, Math.abs((at[2][0] + at[2][1]) * px('k') - h) < 1, at); ok(`${w} x ${h}: scale`, Math.abs(px('k') - k) < 0.001); ok(`${w} x ${h}: the empty middle is as high as it can be`, Math.abs(at[1][0] - 230) < 1 && Math.abs(at[1][1] - 1270) < 1, at[1]);
+  ok(`${w} x ${h}: one under the other, no gap`, at[0][0] === 0 && Math.abs(at[1][0] - at[0][1]) < 1 && Math.abs(at[2][0] - 1500) < 1 /* the talking lies over the lowest edge of the canvas: only the picks stand there */, at); ok(`${w} x ${h}: down to the edge`, Math.abs((at[2][0] + at[2][1]) * px('k') - h) < 1, at); ok(`${w} x ${h}: scale`, Math.abs(px('k') - k) < 0.001); ok(`${w} x ${h}: the empty middle is as high as it can be`, Math.abs(at[1][0] - 230) < 1 && Math.abs(at[1][1] - 1400) < 1, at[1]);
 }
 await size(1920, 1080); ok('a wide screen is as before', !html.classList.contains('kl-frame') && !all('[data-part="top"]').length);
 await size(390, 844); ok('a phone is as before', !html.classList.contains('kl-frame')); await size(1080, 1920);

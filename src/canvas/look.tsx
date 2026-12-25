@@ -7,15 +7,15 @@ import { usePress } from '@/frame/steady';
 import type { Box } from './types';
 
 /** How much of an older piece stays to be seen, and how many of them. */
-export const EDGE = 40, STRIP = 92, BEHIND = 2;
+export const EDGE = 40, STRIP = 88, BEHIND = 2;
 /** Where the piece in front stands, in the canvas of W x H. Below it the invitation (only for the first one), then the picks: nothing ever moves for them. */
 export function places(W: number, H: number, _n: number, edges: number, first = false, voice = true): Box[] {
-  const top = 20 + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (first ? 300 : voice ? 160 : 160 + MUTE) }];
+  const top = (H > 1000 ? 130 : 20) + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (first ? 300 : voice ? 114 : 114 + MUTE) }];
 }
 /** So much more stays free below while nobody talks: there her question is written (Low.tsx). */
 export const MUTE = 64;
 /** The biggest a piece gets: a small card doesn't fill the whole wall. */
-export const MOST = 3.1;
+export const MOST = 4;
 
 /** The round apostrophe, as in print. */
 const nice = (s: string) => s.replace(/'/g, '\u2019');

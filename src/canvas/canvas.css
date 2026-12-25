@@ -1,5 +1,5 @@
 /* The empty middle and what stands on it. The tall lanes own this file (and look.tsx); .cv-win and .cv-page keep their positions, Win.tsx moves them. */
-html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:var(--fr-his-w,600px);height:var(--fr-his-h,400px);border-radius:12px;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 30px 54px -36px rgb(44 22 86/.3)}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
+html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:var(--fr-his-w,540px);height:var(--fr-his-h,466px);border-radius:12px;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 30px 54px -36px rgb(44 22 86/.3)}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
 .cv{position:absolute;inset:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d1233;-webkit-user-select:none;user-select:none;transition:opacity .4s ease}
 .cv[data-whole]{opacity:0;pointer-events:none}.cv *{box-sizing:border-box}.cv button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cv-win{position:absolute;left:0;top:0;z-index:4;overflow:clip;border-radius:28px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 44px 80px -54px rgb(44 22 86/.4);transform-origin:50% 50%;opacity:0}
@@ -14,24 +14,24 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 /* two steps side by side. His job is lit, so one finds it before it walks */
 .cv-two [data-tour="opportunities.board"]{height:auto;gap:12px;padding:12px;overflow:visible}.cv-two [data-tour="opportunities.stageColumn"]{flex:1;width:0}.cv-two [data-tour="opportunities.stageColumn"]>div{overflow:visible;min-height:0;flex:none}
 .cv-two header{height:auto;margin-bottom:10px;border:0;box-shadow:none;padding:2px 4px}.cv-two [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.12);box-shadow:none;transition:background .6s ease 1.4s}.cv-two [data-tour="opportunities.labels"]{display:none}.cv-two dl{padding-top:4px;padding-bottom:6px}.cv-two dd{font-size:14px;color:#6a5f80}
-[data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-foot],input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:12px;padding:0 14px}
-[data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:17px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:12px 6px 10px}[data-shell] .cv-two [data-name]{font-size:17px}[data-shell] .cv-two dd{font-size:16px;line-height:24px}
+[data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-foot],input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:10px;padding:0 10px}
+[data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:18px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:17px 0 15px;margin-bottom:12px}[data-shell] .cv-two [data-name]{font-size:18px;line-height:24px;letter-spacing:-.02em;white-space:normal;overflow:visible}[data-shell] .cv-two dd{font-size:18px;line-height:26px}
 .cv-own{min-height:100%;background:#fff;padding:18px 0}.cv-own:has(.cv-two){padding-top:22px}.cv-line{animation:cv-up .5s cubic-bezier(.2,.7,.2,1) both}
 
 /* the empty screen. The ball stands above the line (frame.css) */
-.cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:490px}
-.cv-ask p{position:absolute;top:456px;margin:0;font-size:36px;line-height:46px;font-weight:500;letter-spacing:-.015em;color:#8a7fa3;animation:cv-in 1s .5s ease both}
+.cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:610px}
+.cv-ask p{position:absolute;top:576px;margin:0;font-size:36px;line-height:46px;font-weight:500;letter-spacing:-.015em;color:#8a7fa3;animation:cv-in 1s .5s ease both}
 .cv-ask h1{margin:100px 0 56px;font-size:88px;line-height:100px;font-weight:600;letter-spacing:-.042em;animation:cv-in .8s ease both}
 .cv-pick{height:92px;padding:0 42px;border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 24px 50px -34px rgb(44 22 86/.4);font:500 36px/46px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;color:#3b2270;white-space:nowrap;animation:cv-up .7s cubic-bezier(.2,.7,.2,1) both}.cv-pick:active{background:#f3eefe}.cv-pick.cv-free{background:#6d28d9;color:#fff;box-shadow:none}
 .cv-ask[data-n="4"]{gap:20px}.cv-ask .cv-pick{height:112px;padding:0 60px;font-size:42px;line-height:50px}
 
 /* the older pieces: only their upper edge, behind the one in front */
-.cv-edge{position:absolute;left:calc(var(--cv-x) + var(--cv-w)*.0175*var(--back));top:calc(var(--cv-y) - 92px*var(--back));width:calc(var(--cv-w)*(1 - .035*var(--back)));height:200px;display:flex;align-items:flex-start;gap:20px;padding:24px 36px;border:0;border-radius:26px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 30px 60px -50px rgb(44 22 86/.4);color:#4b3a6e;font:500 34px/44px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.015em;text-align:left;animation:cv-edge .8s cubic-bezier(.32,.72,.16,1) both}
+.cv-edge{position:absolute;left:calc(var(--cv-x) + var(--cv-w)*.0175*var(--back));top:calc(var(--cv-y) - 88px*var(--back));width:calc(var(--cv-w)*(1 - .035*var(--back)));height:200px;display:flex;align-items:flex-start;gap:20px;padding:24px 36px;border:0;border-radius:26px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 30px 60px -50px rgb(44 22 86/.4);color:#4b3a6e;font:500 34px/44px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.015em;text-align:left;animation:cv-edge .8s cubic-bezier(.32,.72,.16,1) both}
 .cv-edge svg{flex:none;width:38px;height:38px;margin-top:3px;color:#8a7fa3}
 /* the invitation, big, and a soft ring on the piece where a finger goes */
 .cv-invite{position:absolute;left:0;right:0;top:calc(var(--cv-y) + var(--cv-h) + 76px);margin:0;text-align:center;font-size:96px;line-height:108px;font-weight:600;letter-spacing:-.045em;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
 .cv-ring{position:absolute;z-index:6;left:calc(var(--cv-x) + var(--cv-w)*.8);top:calc(var(--cv-y) + var(--cv-h)*.5);width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;background:rgb(124 58 237/.12);animation:cv-ring 2s ease-in-out infinite}.cv-ring::after{content:'';position:absolute;inset:36px;border-radius:50%;background:rgb(124 58 237/.4)}
-@keyframes cv-in{from{opacity:0}}@keyframes cv-up{from{opacity:0;transform:translateY(14px)}}@keyframes cv-edge{from{transform:translateY(92px)}}@keyframes cv-ring{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.1);opacity:1}}
+@keyframes cv-in{from{opacity:0}}@keyframes cv-up{from{opacity:0;transform:translateY(14px)}}@keyframes cv-edge{from{transform:translateY(88px)}}@keyframes cv-ring{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.1);opacity:1}}
 /* nothing comes that nobody announced */
 html:is(.kl-build,.kl-his) [data-toasts],html.kl-his [data-tour="people.corner"]{display:none}
 /* nobody points at things here: the piece itself is what one looks at */
