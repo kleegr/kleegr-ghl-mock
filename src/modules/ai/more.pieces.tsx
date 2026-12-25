@@ -13,6 +13,7 @@ import { PhotoArt } from '../sites/PhotoArt';
 import { noteOf, outcomes, readCall, saveUpdates, touch, callFor, whenWas } from './more/callNotes';
 import { asNever, bossOf, READY } from './more/Chat';
 import { askOf, insteadOf, isNever, tryAgainst, usualFlow } from './more/mind';
+import { scoreOf } from './more/jobs';
 import { CASES } from './more/Phone';
 import { saidSteps, stepsOf, teach, useSkill as run } from './more/skills';
 import { keyOf, sees, SOURCES } from './more/sources';
@@ -140,6 +141,13 @@ function Wrote({ first }: { first?: ID }) {
   return <Sheet><p className="flex items-baseline gap-3"><b className="text-[40px] font-semibold leading-[44px] tabular-nums text-brand-link">{words.toLocaleString('en-US')}</b><span className="text-lg text-ink-muted">words the AI wrote for you</span></p><div className="mt-2">{l.slice(0, 5).map((y) => <Row key={y.id} id={y.id} head={y.ask} sub={`${FOR[y.for]}, ${onDate(y.at).replace(/, \d{4}$/, '')}, ${atHour(y.at)}`} run={() => setId(y.id)} right={<ChevronRight size={24} className="shrink-0 text-ink-gray" />} />)}</div></Sheet>;
 }
 
+/* ── how good a lead is ── */
+/** The newest leads, each with its number. One press, and it says why. */
+function Leads({ first }: { first?: ID }) {
+  const s = useStore(), [ids] = useState(() => { const paid = new Set(S().invoices.filter((v) => v.status === 'paid').map((v) => v.contactId)), l = [...S().contacts].filter((c) => c.id === first || (!paid.has(c.id) && !c.tags.includes('team') && !c.dnd)).sort((a, b) => +(b.id === first) - +(a.id === first) || +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4).map((c) => c.id); return l.sort((a, b) => scoreOf(S(), b).n - scoreOf(S(), a).n); }), [on, setOn] = useState(first ?? ids[0] ?? ''), color = (n: number) => (n >= 70 ? '#12b76a' : n >= 45 ? '#f79009' : '#98a2b3');
+  return <Sheet><p className="text-xl font-semibold">Whom to call first</p><div className="mt-1">{ids.map((id) => { const c = s.contacts.find((x) => x.id === id), x = scoreOf(s, id); return c && <div key={id} className="border-b border-line last:border-0"><button type="button" data-id={id} aria-expanded={on === id} onClick={() => setOn(on === id ? '' : id)} className="flex min-h-[68px] w-full items-center gap-3.5 text-left"><b className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-semibold text-white" style={{ background: color(x.n) }}>{x.n}</b><span className="min-w-0 flex-1 truncate text-lg font-medium">{fullName(c)}</span><ChevronRight size={24} className={cx('shrink-0 text-ink-gray transition-transform', on === id && 'rotate-90')} /></button>{on === id && <ul className="animate-in space-y-1.5 pb-3 pl-[62px]">{x.why.map((w) => <li key={w} className="text-base leading-[22px] text-ink-muted">{w.charAt(0).toUpperCase() + w.slice(1)}</li>)}<li><button type="button" data-tour="lead.open" onClick={() => to('contact.card', { who: id })} className="flex min-h-11 items-center gap-1 text-lg font-semibold text-brand-link">Open {c.firstName || c.lastName}<ChevronRight size={20} /></button></li></ul>}</div>; })}</div></Sheet>;
+}
+
 const voice = (k: Kit) => k.s.voiceAgents.find((x) => x.published) ?? k.s.voiceAgents[0], chat = (a: Args, k: Kit) => { const w = low(a.agent); return (w && k.s.chatAgents.find((x) => x.name.toLowerCase().includes(w))) || k.s.chatAgents[0]; };
 const near = <T extends { id: string }>(l: T[], w: string, text: (x: T) => string) => { const q = w.split(/\W+/).filter((x) => x.length > 3); return q.length ? l.find((x) => q.some((y) => text(x).toLowerCase().includes(y.slice(0, 6)))) : undefined; };
 export const pieces: Piece[] = [
@@ -159,6 +167,8 @@ export const pieces: Piece[] = [
   { name: 'skill.once', label: 'Ask AI', shows: 'he says once how he does something, and from then on it\'s one press', needs: { 'which?': 'one it knows already' }, at: '/ask-ai', wide: 370,
     ready: (a, k) => ({ ...a, id: near(k.s.skills, low(a.which), (x) => x.name)?.id }), draw: (a) => <Taught key={String(a.id ?? '')} first={a.id as string | undefined} />, try: 'press Teach it, then the button with its name', for: ['skill.*'], next: ['ask.sees', 'office.morning'] },
   { name: 'ask.sees', label: 'Ask AI', shows: 'what the AI may look into, each with its own switch', at: '/ask-ai', wide: 370, draw: () => <Looks />, try: 'switch Money off, and ask it who owes you', for: ['ask.sees'], next: ['skill.once'] },
+  { name: 'lead.score', label: 'Contacts', shows: 'the newest leads, each with a score out of 100 and why: whom to call first', needs: { 'who?': 'one lead' }, at: '/contacts', wide: 370,
+    ready: (a, k) => ({ ...a, id: a.who ? k.person(a.who)?.id : undefined }), draw: (a) => <Leads key={String(a.id ?? '')} first={a.id as string | undefined} />, try: 'press one, and it says why', for: ['lead.score'], next: ['contact.card', 'office.job'] },
   { name: 'written.list', label: 'Content AI', shows: 'everything the AI wrote: posts, emails, articles, pictures, and one more way of each', needs: { 'which?': 'words out of it' }, at: '/ai/content', wide: 370,
     ready: (a, k) => ({ ...a, id: near(byNew(k.s.written), low(a.which), (x) => x.ask)?.id }), draw: (a) => <Wrote key={String(a.id ?? '')} first={a.id as string | undefined} />, try: 'open one, press Another way, then Use it', for: ['written.*'], next: ['skill.once'] },
 ];
