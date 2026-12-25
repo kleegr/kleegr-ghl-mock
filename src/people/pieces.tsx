@@ -1,11 +1,13 @@
 /** Messages and calls, cut into pieces: one talk, one call, one voicemail, one Status. Lane 8 owns these. Each is 400 wide and just as high as the others: nothing jumps when one turns into the next. */
-import type { Message } from '@/types';
+import type { Channel, Message } from '@/types';
 import type { Args, Kit, Piece } from '@/canvas/types';
 import { last } from '@/canvas/list';
 import { canvas, useCanvas } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
 import { HIGH } from './BigCall';
 import { BigTalk } from './BigTalk';
+import { plays, useHis } from './his';
+import { MyTalk } from './MyTalk';
 import { BigAsked, BigInbox, BigVoicemail, CallPiece, Missed, newCaller, Talk } from './BigMore';
 import { useCall } from './call';
 import { useLive } from './live';
@@ -13,6 +15,8 @@ import { useLive } from './live';
 const str = (v: unknown) => String(v ?? '').trim(), size = { wide: 400, high: HIGH };
 /** The words that go out: they stand ready in the box, he presses Send or the AI does. */
 const draft = (a: Args) => str(a.draft ?? a.words ?? a.text) || undefined;
+const isVoice = (a: Args) => /^(y|t)/i.test(str(a.voice)) || /voice/i.test(str(a.channel));
+const channelOf = (a: Args): Channel => (/whats/i.test(str(a.channel)) || isVoice(a) ? 'whatsapp' : /mail/i.test(str(a.channel)) ? 'email' : 'sms');
 /** Whose WhatsApp it is when nobody is named: the last one who wrote there, a voice note first when that's what it's about. */
 function onWhatsapp(a: Args, k: Kit, voice = false) {
   if (str(a.who)) return k.person(a.who); const l = k.s.messages.filter((m) => m.channel === 'whatsapp' && m.direction === 'inbound' && !m.from && (!voice || m.voice)).sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt)), talk = l.length ? k.s.conversations.find((c) => c.id === l[0].conversationId && !c.group) : undefined; return k.person(talk?.contactId);
@@ -36,6 +40,9 @@ export const pieces: Piece[] = [
     draw: (a) => <BigVoicemail who={str(a.who)} />, try: 'press the play button, the words write themselves', next: ['call', 'talk', 'call.missed'] },
   { name: 'talk', shows: 'the texts with one customer, and the answer as it comes', needs: { 'who?': 'the customer', 'words?': 'a text that stands ready to send', 'channel?': 'text, whatsapp or email' }, at: '/conversations', ...size, ready: (a, k) => { const w = !str(a.who) && !last.who ? waits(k) : undefined; k.person(str(a.who) || w); return w ? { ...a, waits: 'yes' } : undefined; },
     draw: (a, k) => <Talk contact={k.person(a.who)} channel={str(a.channel) || undefined} words={draft(a)} waits={!!a.waits} />, try: 'press Send, or write something: the customer answers', for: ['message.*', 'customer.*', 'paper.put-in'], next: ['deal.card', 'deal.board', 'day', 'paper.sign', 'call'] },
+  { name: 'talk.me', label: 'Conversations', shows: 'HE is the customer: he writes to his own business by text, WhatsApp, email or a voice note, the answer comes in two seconds, it goes on until the hour is in the calendar, and what came of it stands under it', needs: { 'channel?': 'text, whatsapp or email', 'voice?': 'yes = what he says goes as a voice note', 'words?': 'his first words, only when he said them already', 'who?': 'only when he wants to be somebody who is there already' }, at: '/conversations', ...size,
+    ready: (a, k) => { const h = useHis.getState(), going = h.id && useLive.getState().mine === h.id && !a.again; last.who = plays(str(a.who) ? k.person(a.who).id : going ? h.id! : undefined, going && !str(a.channel) && !a.voice ? h.channel : channelOf(a), going && !str(a.channel) && !a.voice ? h.voice : isVoice(a)); },
+    draw: (a) => <MyTalk words={draft(a)} go={(piece, args) => void canvas.show(piece, args).catch(() => undefined)} />, try: 'press Send, or write or say what a customer would', for: ['customer.me', 'customer.be', 'customer.says', 'customer.writes'], next: ['day', 'deal.card', 'call', 'inbox'] },
   { name: 'whatsapp', shows: 'the WhatsApp with one customer, inside Kleegr', needs: { 'who?': 'the customer', 'words?': 'a message that stands ready to send' }, at: '/conversations?channel=whatsapp', ...size, ready: (a, k) => { onWhatsapp(a, k); },
     draw: (a, k) => <BigTalk contact={k.person(a.who)} wa words={draft(a)} />, try: 'press the customer\'s message, it gets a heart. Or press Send', for: ['whatsapp.*'], next: ['talk', 'status.write', 'whatsapp.voice'] },
   { name: 'whatsapp.voice', shows: 'a voice note a customer sent on WhatsApp, written down', needs: { 'who?': 'the customer' }, at: '/conversations?channel=whatsapp', ...size, ready: (a, k) => { onWhatsapp(a, k, true); },

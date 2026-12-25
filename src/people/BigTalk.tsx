@@ -42,8 +42,9 @@ const Dots = () => <span aria-label="is writing" className="big-come flex h-[46p
 const DOES: Record<Sheet['kind'], string> = { pay: 'is paying', yes: 'says yes', sign: 'is signing', book: 'picks an hour', review: 'gives five stars', confirm: 'says yes' };
 
 /** Plays, and the words write themselves along: read instead of listening. */
-export function BigVoice({ words, seconds, big, done }: { words: string; seconds: number; big?: boolean; done?: () => void }) {
+export function BigVoice({ words, seconds, big, done, self }: { words: string; seconds: number; big?: boolean; done?: () => void; /** Begins by itself: he has just said it. */ self?: boolean }) {
   const l = useMemo(() => words.split(' '), [words]), [at, setAt] = useState(-1), on = at >= 0 && at < l.length, over = at >= l.length, each = Math.max(150, Math.min(330, (seconds * 1000) / l.length));
+  useEffect(() => { if (!self) return; const t = setTimeout(() => setAt(0), 500); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!on) { if (over) done?.(); return; } const t = setTimeout(() => setAt((n) => n + 1), each); return () => clearTimeout(t); }, [at, on]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span className="block">

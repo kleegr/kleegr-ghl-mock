@@ -13,8 +13,10 @@ const kept = new Map<ID, Notes>(); let of = '';
 const talks = { get now() { const s = useStore.getState(), k = `${s.demoRevision} ${s.plan.kit}`; if (k !== of) { of = k; kept.clear(); } return kept; }, get: (id: ID) => talks.now.get(id), has: (id: ID) => talks.now.has(id), set: (id: ID, n: Notes) => talks.now.set(id, n) };
 /** The AI asked him something, and he answers that. */
 export const inDesk = (id: ID): boolean => { const n = talks.get(id); return !!n && !n.answered && n.turns > 0; };
+/** What was said in his talk so far. */
+export const notesOf = (id: ID): Notes => { let n = talks.get(id); if (!n) talks.set(id, (n = fresh())); return n; };
 /** What's said on the phone, as one writes it. */
-const written = (line: string) => line.replace(/ You'll get a text\./, ' You get a reminder before.').replace(/ ?Anything else\?$/, '').replace(/ to this number\b/, ' here').replace(/\bcall me back\b/, 'write me').trim();
+export const written = (line: string) => line.replace(/ You'll get a text\./, ' You get a reminder before.').replace(/ ?Anything else\?$/, '').replace(/ to this number\b/, ' here').replace(/\bcall me back\b/, 'write me').replace(/ text with (a picture|everything)\b/, ' text').trim();
 
 /** He came just now, and this is the first thing he writes. One of his rules may have made a card for it already. */
 const fresher = (id: ID) => { const s = useStore.getState(), c = s.contacts.find((x) => x.id === id), mine = new Set(s.conversations.filter((x) => x.contactId === id).map((x) => x.id)); return !!c?.createdAt && Math.abs(Date.now() - +new Date(c.createdAt)) < 6e5 && !s.invoices.some((x) => x.contactId === id) && !s.appointments.some((x) => x.contactId === id) && s.messages.filter((x) => mine.has(x.conversationId) && x.direction === 'inbound').length < 2; };

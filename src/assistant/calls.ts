@@ -1,5 +1,6 @@
 import { callVoice, people, useCall, useLive } from '@/people';
-import { comeBack } from '@/people/came';
+import { comeBack, wroteBack } from '@/people/came';
+import { asCall, useHis } from '@/people/his';
 import { inTurn } from '@/people/inturn';
 import { useStore } from '@/store/useStore';
 import { fullName } from './people';
@@ -48,6 +49,9 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
     if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); const back = l && p ? comeBack(l, store()) : undefined; void talk.back(back?.what ?? '', back?.rule, l?.out); }
   });
+  // he wrote as a customer, and it's handled: she says what came of it, a moment after he has read the last answer
+  let told = '';
+  useHis.subscribe((h) => { const k = `${h.id} ${h.at}`; if (!h.id || !h.done || h.more || told === k) return; told = k; setTimeout(() => { const x = useHis.getState(), c = asCall(); if (`${x.id} ${x.at}` !== k || x.answers || !c || (useCall.getState().call && useCall.getState().call!.state !== 'over')) return; talk.news(wroteBack(c, x.channel, store()), true); }, 2800); });
   talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
   /** He hears it as soon as nobody is in the middle of something. */
   const firstYes = new WeakSet<string[]>(), tell = (words: string, aloud: boolean, tries = 0) => { if (talk.work.busy && tries < 12) { setTimeout(() => tell(words, aloud, tries + 1), 700); return; } talk.news(words, aloud); };
