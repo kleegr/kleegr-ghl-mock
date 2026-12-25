@@ -3,6 +3,7 @@
  * "the three biggest", "all but Klein", "these". Every kind of thing says once what it is (Kind), the rest is the same everywhere.
  */
 import { num } from './num';
+import { meantAll } from './one';
 import { Problem } from './types';
 
 export interface Kind<T extends { id: string }> {
@@ -21,9 +22,11 @@ export interface Kind<T extends { id: string }> {
   /** Nothing fits: what he could say. */ hint?: string;
 }
 /** What was meant last, by the word for it: "them", "those two", "it". */
-const last = new Map<string, string[]>();
-export const remember = (many: string, ids: string[]) => { last.set(many, ids); };
-export const forgetThem = () => last.clear();
+const last = new Map<string, string[]>(); let fresh: string[] = [];
+export const remember = (many: string, ids: string[]) => { last.set(many, ids); fresh = ids; };
+export const forgetThem = () => { last.clear(); fresh = []; };
+/** The ones from just now, whatever tool they came through (tools/which.ts asks here too). */
+export const justNow = () => fresh;
 const N: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), plain = (w: string) => ` ${w.toLowerCase().replace(/[’`]/g, "'").replace(/[?!"]/g, ' ').replace(/\s+/g, ' ').trim()} `;
 /** How far two words are from being the same one: "Kline" is Klein. */
@@ -31,13 +34,14 @@ const near = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length 
 
 /** The things he means. Never an empty list: then it's a Problem, with what he could say. */
 export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] {
-  got = false; const l = some(k, String(said ?? '')); if (l.length) { last.set(k.many, l.map((x) => x.id)); return l; } const w = String(said ?? '').trim();
+  const known = meantAll(k.pool); if (known) return known;      // found already, at the one place all tools go through (tools/many.ts)
+  got = false; const l = some(k, String(said ?? '')); if (l.length) { remember(k.many, l.map((x) => x.id)); return l; } const w = String(said ?? '').trim();
   throw new Problem(!w ? `Which ${k.one}?` : got && k.pool.length ? `Right now there's no ${k.one} like that, all ${k.pool.length} ${k.many} looked at.` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
 }
 /** The same, but nothing is a good answer too. */
 export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
-  if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
+  if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (k.pool.some((x) => fresh.includes(x.id)) ? fresh : last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
   if (/ half (of )?(the |my |them|those|it|of)/.test(w) || / half $/.test(w)) return k.shown.slice(0, Math.ceil(k.shown.length / 2));
   const exact = w.trim().length > 3 ? k.pool.filter((x) => plain(k.name(x)) === w) : []; if (exact.length === 1) return exact; // its own name, word for word, before any rule
   // all but these

@@ -7,6 +7,9 @@ import { beginsWith } from './his';
 import { DateCard, dateFor } from './Remind';
 import { kindFrom } from './make';
 import { source } from './source';
+import { These } from '@/tools/These';
+import { kindOf } from '@/tools/of';
+import { thing } from '@/tools/things';
 
 const said = (x: unknown) => String(x ?? '').trim();
 /** A field or a button on a record, or a list by itself: that's another piece. */
@@ -18,6 +21,8 @@ const fieldAt = (a: Args, k: Kit) => { const f = fieldFor(k.s, a.name ?? a.field
 const QUIET = { hide: '[data-tour="lists.page"]>div:nth-child(2),[data-tour="lists.page"]>div:nth-child(3),[data-tour="lists.page"] table input.tick,[data-tour="lists.page"] [aria-label="More"],[data-tour="lists.page"] table :is(td,th):first-child', look: { '[data-tour="lists.page"]>div:last-child': 'padding-top:16px', '[data-tour="lists.page"] table': 'font-size:15px' } };
 
 export const pieces: Piece[] = [
+  { name: 'several', label: 'The list', shows: 'any list, one line each with what it is about at the right: his customers by who owes most, the cheapest price first, the late tasks; and when something is done to many at once, every line as it changes', needs: { what: 'customers, tasks, bills, estimates, papers, prices, appointments, tickets, chats, reviews', 'which?': 'only which ones', 'by?': 'the order: who owes most, name, cheapest, newest' }, at: (a) => thing(said(a.kind) || kindOf(a.what) || '')?.page ?? '/contacts', wide: 380,
+    draw: (a) => <These key={Array.isArray(a.many) ? a.many.join() : said(a.what)} a={a} />, try: 'press a line and it opens', for: ['record.show'], next: ['contact.card', 'talk'] },
   { name: 'own.list', shows: 'a list of his own, line by line, each with where it stands', needs: { 'list?': 'its name: Keys, Permits. Missing = the newest one' }, at: listAt, wide: 360, high: 322, end: QUIET,
     draw: (a) => <OwnListCard key={said(a.list ?? a.what)} name={a.list ?? a.what} />, try: 'press the colored word on a line and it goes one step on; press the line and it opens', for: ['list.*', 'part.change'], next: ['own.field', 'own.menu', 'talk'] },
   { name: 'own.new', shows: 'what he just asked for, while it comes in: a list, or a field on a customer', needs: { name: 'what he calls it', 'kind?': 'list or field' }, at: (a, k) => (small(a) ? fieldAt(a, k) : listAt(a, k)), wide: 360, end: QUIET,

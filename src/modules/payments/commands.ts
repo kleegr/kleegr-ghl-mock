@@ -1,3 +1,5 @@
+import { newAmount } from '@/tools/amount';
+import { meant } from '@/assistant/one';
 import type { Checkout, Contact, Coupon, Estimate, GiftCard, Invoice, Paper, Payment } from '@/types';
 import { ask } from '@/assistant/hands/more';
 import { focus } from '@/assistant/hands/screen';
@@ -55,6 +57,7 @@ const how = (v: unknown): Payment['how'] => (/check|cheque/i.test(str(v)) ? 'che
 
 /** The one he means: by number, by words out of it, the one that's open on the screen, or that customer's newest. */
 function mine<T extends { id: string; contactId: string }>(c: Ctx, a: Args, all: T[], o: { number: (x: T) => string; words: (x: T) => string; none: (p?: Contact) => Problem }): T {
+  const it = meant(all); if (it) return it;
   const n = str(a.number || a.which || a.who).match(/\d{1,6}\b/)?.[0], low = str(a.which || a.what).toLowerCase(), focused = c.store().focus?.id; if (n) { const x = all.find((y) => Number(o.number(y).replace(/\D/g, '')) === Number(n)); if (x) return x; }
   const p = a.who && !/^\D{0,5}\d+$/.test(str(a.who)) ? c.find(str(a.who)) : undefined, l = p ? all.filter((x) => x.contactId === p.id) : [], q = low && (p ? l : all).find((x) => o.words(x).toLowerCase().includes(low)); if (q) return q;
   const seen = (p ? l : all).find((x) => x.id === focused); if (seen) return seen; if (!l.length) throw o.none(p); return l[0];
@@ -67,7 +70,7 @@ const mayGet = (c: Ctx, id: string) => { const p = person(c, id); if (p?.dnd) th
 
 const order = (c: Ctx, v: Invoice) => `${named(c, v.contactId)}, ${thingsIn(thingsOf(v))}, ${dollars(v.total)}, ${v.status === 'paid' ? 'paid' : 'not paid yet'}, ${FROM[orderFrom(v)!].toLowerCase()}, ${day(v.issuedAt)}${v.order?.done ? '' : ', not sent out yet'}`;
 const couponLine = (c: Ctx, id: string) => { const x = c.store().coupons.find((y) => y.id === id)!, l = c.store().invoices, n = usesOf(x, l).length, st = couponState(x, l); return `${x.code}, ${offWords(x)} off${x.productIds?.length ? ` ${c.store().products.filter((p) => x.productIds!.includes(p.id)).map((p) => p.name).join(' and ')}` : ''}, ${st === 'scheduled' ? `starts ${day(x.starts)}` : st === 'active' ? 'on' : st}${x.ends ? `, until ${day(x.ends)}` : ''}${n ? `, used ${n} times` : ''}`; };
-const theCoupon = (c: Ctx, words: string): Coupon => { const w = words.toLowerCase().replace(/[^a-z0-9]/g, ''), l = c.store().coupons, hit = l.find((x) => x.code.toLowerCase() === w) ?? l.find((x) => w.length > 2 && (x.code.toLowerCase().includes(w) || x.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w))) ?? (l.length === 1 && !w ? l[0] : undefined); if (!hit) throw new Problem(l.length ? `Which coupon: ${l.slice(0, 4).map((x) => x.code).join(', ')}?` : 'There\'s no coupon yet. Should I make one?'); return hit; };
+const theCoupon = (c: Ctx, words: string): Coupon => { const it = meant(c.store().coupons); if (it) return it; const w = words.toLowerCase().replace(/[^a-z0-9]/g, ''), l = c.store().coupons, hit = l.find((x) => x.code.toLowerCase() === w) ?? l.find((x) => w.length > 2 && (x.code.toLowerCase().includes(w) || x.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w))) ?? (l.length === 1 && !w ? l[0] : undefined); if (!hit) throw new Problem(l.length ? `Which coupon: ${l.slice(0, 4).map((x) => x.code).join(', ')}?` : 'There\'s no coupon yet. Should I make one?'); return hit; };
 const cart = (c: Ctx, x: Checkout) => `${named(c, x.contactId)}, ${thingsIn(x.items)}, ${dollars(cartSum(x))}`;
 
 /** What he calls a part of the paper, and what it is in there. */
@@ -174,8 +177,8 @@ export const commands: Command[] = [
 
   { name: 'price.change', does: 'changes a price or a name on the list of services and products, or puts a new one on it', needs: { what: 'which service or product', 'price?': 'new price', 'name?': 'new name', 'minutes?': 'how long it takes', 'new?': 'yes, when it isn\'t on the list yet' }, screen: '/payments',
     async run(a, c) {
-      const s = c.store(), w = str(a.what).toLowerCase(), price = num(a.price), minutes = num(a.minutes), deal = payerOf(s, w); if (deal && !s.products.some((x) => x.name.toLowerCase() === w)) { if (price === undefined) throw new Problem(`${deal.name}: ${deal.now}. What should it be?`); await c.go(`/lists/${deal.list}`); s.updateRow(deal.list, deal.row, { [deal.field]: price }); return { did: `${deal.name} pays $${price} now, it was $${deal.now}`, point: { id: deal.row } }; }
-      const fit = s.products.filter((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())), p = s.products.find((x) => x.name.toLowerCase() === w) ?? fit[0]; if (!w) throw new Problem('Which one on the price list?');
+      const s = c.store(), w = str(a.what).toLowerCase(), was = (meant(s.products) ?? s.products.find((x) => x.name.toLowerCase() === w) ?? s.products.find((x) => w && x.name.toLowerCase().includes(w)))?.price, price = was === undefined ? num(a.price) : newAmount(a.price, was), minutes = num(a.minutes), deal = payerOf(s, w); if (deal && !s.products.some((x) => x.name.toLowerCase() === w)) { if (price === undefined) throw new Problem(`${deal.name}: ${deal.now}. What should it be?`); await c.go(`/lists/${deal.list}`); s.updateRow(deal.list, deal.row, { [deal.field]: price }); return { did: `${deal.name} pays $${price} now, it was $${deal.now}`, point: { id: deal.row } }; }
+      const it = meant(s.products), fit = it ? [it] : s.products.filter((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())), p = it ?? s.products.find((x) => x.name.toLowerCase() === w) ?? fit[0]; if (!w) throw new Problem('Which one on the price list?');
       const show = async (id: string) => { await focus(c, 'product', `list:${id}`, at(id)); const x = c.store().products.find((y) => y.id === id)!; return { did: `${x.name} is ${dollars(x.price)}${x.minutes ? `, ${x.minutes} minutes` : ''}`, point: at(id) }; };
       if (!p || yes(a.new)) { if (price === undefined) throw new Problem(yes(a.new) ? `What does ${str(a.what)} cost?` : `${str(a.what)} isn't on the price list. What does it cost?`); return show(s.addProduct({ name: Up(str(a.name) || str(a.what)), price, minutes: minutes ?? 60 }).id); }
       if (fit.length > 1 && p.name.toLowerCase() !== w) throw new Problem(`Which one: ${fit.slice(0, 4).map((x) => x.name).join(', ')}?`); if (price === undefined && !a.name && !minutes) throw new Problem(`${p.name} is ${dollars(p.price)}. What should it be?`);

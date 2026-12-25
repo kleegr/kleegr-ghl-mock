@@ -1,4 +1,5 @@
 /** What the assistant can do with the AI pages. Each one does what the button there does, and says what stands in the store after it. */
+import { meant } from '@/assistant/one';
 import type { ChatAgent, Knowledge, OfficeAgent, SitePage, VoiceAgent } from '@/types';
 import { focus } from '@/assistant/hands/screen';
 import { num } from '@/assistant/num';
@@ -31,11 +32,13 @@ const works = (c: Ctx) => { const u = c.store().aiUsage; if (usedAi(u) >= u.limi
 const modeOf = (w: string): ChatAgent['mode'] | undefined => (/auto|by itself|alone|\bon\b|full/.test(w) ? 'auto' : /sugg|draft|write|press|check|first/.test(w) ? 'suggest' : /\boff\b|stop/.test(w) ? 'off' : undefined);
 
 function office(c: Ctx, w: string): OfficeAgent | undefined {
+  const it = meant(c.store().officeAgents); if (it) return it;
   const l = c.store().officeAgents, q = w.toLowerCase(), same = l.find((x) => x.name.toLowerCase() === q) ?? l.find((x) => q.includes(x.name.toLowerCase())); if (same) return same;
   const has = q.replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 3 && !/^(agent|office|that|this|turn|switch|every|when|with|them|they|make|once)$/.test(x)), n = l.map((x) => ({ x, n: has.filter((h) => `${x.name} ${x.about}`.toLowerCase().includes(h.slice(0, 6))).length })).sort((a, b) => b.n - a.n)[0]; return n && n.n >= Math.max(1, Math.ceil(has.length / 2)) ? n.x : undefined;
 }
 /** The page he means: by its name, or the one that was touched last. */
 function page(c: Ctx, name: unknown): SitePage {
+  const it = meant(c.store().pages); if (it) return it;
   const l = [...c.store().pages].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)), w = low(name).replace(/\b(page|the|my|our)\b/g, '').trim(), f = c.store().focus, open = f?.kind === 'page' ? l.find((x) => x.id === f.id) : undefined, x = w ? l.find((y) => y.name.toLowerCase().includes(w) || w.includes(y.name.toLowerCase())) : open ?? l[0];
   if (!x) throw new Problem(w ? `There's no page called ${str(name)}.${l.length ? ` There's ${l.slice(0, 3).map((y) => y.name).join(', ')}.` : ''}` : 'There\'s no page yet. What should the first one be about?'); return x;
 }

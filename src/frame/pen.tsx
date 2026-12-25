@@ -13,8 +13,8 @@ export function Pen({ x, at = 0.1, className, style }: { x: string; at?: number;
 }
 /** The words that count, on the marker. */
 export const Mark = ({ x, at = 0.5 }: { x: string; at?: number }) => <span className="pen-mark" style={t(at)}>{x}</span>;
-/** Around whatever stands in the same box. */
-export const Oval = ({ at = 0.3, wide = 7 }: { at?: number; wide?: number }) => <svg className="pen-line pen-oval" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path pathLength={1} vectorEffect="non-scaling-stroke" strokeWidth={wide} style={t(at)} d="M85 25C60 10 20 15 10 40C0 65 20 90 60 90C90 90 100 65 95 45C92 30 75 15 60 15" /></svg>;
+/** Around whatever stands in the same box; `is`: how wide that box is to its height. No non-scaling-stroke here: with it Chrome measures the dash on the screen and only a piece of the line comes. */
+export const Oval = ({ at = 0.3, wide = 7, is = 2.6, high = 130 }: { at?: number; wide?: number; is?: number; high?: number }) => { const x = (n: number) => +((n / 100) * is * high).toFixed(1), y = (n: number) => +((n / 100) * high).toFixed(1); return <svg className="pen-line pen-oval" viewBox={`0 0 ${x(100)} ${high}`} preserveAspectRatio="none" aria-hidden><path pathLength={1} strokeWidth={wide} style={t(at)} d={`M${x(85)} ${y(25)}C${x(60)} ${y(10)} ${x(20)} ${y(15)} ${x(10)} ${y(40)}C${x(0)} ${y(65)} ${x(20)} ${y(90)} ${x(60)} ${y(90)}C${x(90)} ${y(90)} ${x(100)} ${y(65)} ${x(95)} ${y(45)}C${x(92)} ${y(30)} ${x(75)} ${y(15)} ${x(60)} ${y(15)}`} /></svg>; };
 /** A swing from one point to another, in the pixels of the box it stands in. `bend`: which way it swings, and how much. The head looks where the line ends. */
 export function Arrow({ from, to, bend = 0.3, at = 0.6, wide = 8 }: { from: [number, number]; to: [number, number]; bend?: number; at?: number; wide?: number }) {
   const [x, y] = from, [u, v] = to, dx = u - x, dy = v - y, far = Math.hypot(dx, dy) || 1, cx = (x + u) / 2 - dy * bend, cy = (y + v) / 2 + dx * bend, a = Math.atan2(v - cy, u - cx), h = Math.min(40, 14 + far * 0.12);

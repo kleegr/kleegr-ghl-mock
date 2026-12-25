@@ -11,6 +11,7 @@ import { single } from '@/parts/words';
 import { fullName } from '@/utils';
 import { colorMeant, fieldMeant, hear, sortMeant } from './hear';
 import { pick } from './deals';
+import { meant } from '@/assistant/one';
 import { tools } from './more.commands';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => !!str(v) && !/^(no|false|0)\b/i.test(str(v));
@@ -29,6 +30,7 @@ const count = (c: Ctx, l: Opportunity[]) => `${l.length} ${called(c, l.length)}$
 
 /** The one he means: by the words on the card, or by whose it is. The open one first. */
 function deal(c: Ctx, words: string): Opportunity {
+  const it = meant(c.store().opportunities); if (it) return it;
   const s = c.store(), w = words.toLowerCase().replace(/^(the|my)\s+|\s+(deal|job|order|card|quote)$/g, '').trim(), open = s.opportunities.filter((o) => o.status === 'open'); if (!w) throw new Problem('Which one?');
   const by = open.filter((o) => o.name.toLowerCase().includes(w)), main = by.filter((o) => o.pipelineId === (s.boardView[0].pipeline || s.pipelines[0]?.id)); if (by.length === 1) return by[0]; if (main.length === 1) return main[0];
   const all = w.split(/\s+/).filter((x) => x.length > 2), most = open.filter((o) => all.length > 1 && all.every((x) => o.name.toLowerCase().includes(x))); if (most.length === 1) return most[0];

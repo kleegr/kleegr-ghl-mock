@@ -1,4 +1,5 @@
 import type { Contact } from '@/types';
+import { Meant } from './one';
 import { Problem } from './types';
 
 /* "Cline" isn't a new customer, it's Klein said out loud. */
@@ -22,6 +23,7 @@ export const fullName = (c: Contact) => `${c.firstName} ${c.lastName}`.trim();
 /** The same name first, then one that sounds alike. `sure` is false for "sounds alike". */
 export function look(name: string, all: Contact[]): { hit?: Contact; sure: boolean; more: Contact[] } {
   const q = low(name), parts = q.split(' '), last = parts[parts.length - 1]; if (!q) return { sure: false, more: [] };
+  const that = all.find((c) => c.id === name) ?? (Meant.ids.length ? all.find((c) => Meant.ids.includes(c.id) && low(fullName(c)) === q) : undefined); if (that) return { hit: that, sure: true, more: [] };
   const t = titled(name), mine = t ? all.find((c) => c.firstName.toLowerCase().replace('.', '') === t && low(c.lastName) === q) : undefined; if (mine) return { hit: mine, sure: true, more: [] };
   const full = all.filter((c) => low(fullName(c)) === q); if (full.length) return { hit: full[0], sure: full.length === 1, more: full.slice(1) };
   const some = all.filter((c) => parts.length === 1 ? low(c.lastName) === q || low(c.firstName) === q : low(c.lastName) === last && low(c.firstName)[0] === parts[0][0]);

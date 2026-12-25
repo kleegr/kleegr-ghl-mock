@@ -23,7 +23,7 @@ html.kl-frame.fr-empty{--fr-ball-y:calc(540px + var(--fr-long,0px)*.36);--fr-bal
 html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
 html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
-html.kl-frame.fr-more #kl-ai{opacity:0!important}html.kl-frame.fr-more #kl-ai .orb{pointer-events:none}
+html.kl-frame.fr-more:not(.fr-empty) #kl-ai{opacity:0!important}html.kl-frame.fr-more:not(.fr-empty) #kl-ai .orb{pointer-events:none}
 html.kl-frame #kl-ai :is(.head,.say,.code,.foot,.wave,.hang){display:none!important}html.kl-frame.kl-below #kl-ai .low{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;margin:0;opacity:0;overflow:hidden;pointer-events:none}html.kl-frame.fr-signs{--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
 html.kl-frame:has(.fr-keys) #kl-ai,html.kl-frame:has(.kl-says) #kl-ai{opacity:0!important;pointer-events:none}html.kl-frame:has(.fr-keys) .fr-low,html.kl-frame:has(.kl-says) .fr-low{display:none}
 /* the keys have no ground of their own: what stands below them goes, but keeps the finger's place (hidden for real, the line he writes in would lose it) */

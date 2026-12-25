@@ -38,8 +38,17 @@ export interface Command {
   off?: string;
   /** Changes nothing, so there's nothing to take back. */
   looks?: boolean;
-  /** It takes one, some or all by itself: nothing has to run it once for each. */
+  /**
+   * It works on one of these (src/tools/things): 'card', 'person', 'task', 'bill'... Then it works on some and on all of them too, without a word more in here:
+   * "all", "the three late ones", "everybody from Monsey", "all but Weiss". It's run once for each, `by` holds that one's id. (TOOLS.md)
+   */
+  of?: string | ((a: Args) => string | undefined);
+  /** Which need says the one: 'who' or 'what'. */
+  by?: string;
+  /** It does all of them itself, in one go (deal.move, automation.switch): then it's run once and hears which ones (`meantAll`, one.ts). */
   all?: boolean;
+  /** What's true about them afterwards, for the sentence: "14 jobs [stand in Signed now]". */
+  now?: string | ((a: Args, c: Ctx) => string);
 }
 
 export interface When { start: Date; end: Date; /** He named no time, so this one was picked: say it out loud. */ picked?: boolean }

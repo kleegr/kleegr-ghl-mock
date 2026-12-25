@@ -3,6 +3,9 @@ import { allSteps, TRIGGERS } from '@/data/rules';
 import { useStore } from '@/store/useStore';
 import type { StepKind, Workflow } from '@/types';
 import { useCanvas } from '@/canvas/state';
+import type { Ctx } from '@/assistant/types';
+import { thing } from '@/tools/things';
+import { choose } from '@/tools/which';
 import { keptOf } from './kept';
 import { usePlay } from './play';
 import { inWords } from './words';
@@ -39,6 +42,6 @@ export function those(words: unknown, l = S().workflows, one = oneOnly(words)): 
   let q = low(words); const named = q ? l.filter((w) => low(w.name) === q) : []; if (named.length) return one ? named.slice(0, 1) : named; const but = q.match(/^(.*?)\s*,?\s*\b(?:but not|except(?: for)?|all but|besides|without|other than)\s+(.+)$/); const not = but ? those(but[2], l, false) : []; if (but) q = but[1].trim() || 'all';
   const cut = /;/.test(q) ? q.split(/\s*;\s*/) : l.some((w) => w.name.toLowerCase() === bare(q)) ? [q] : q.split(/\s*,\s*(?:and\s+)?|\s+and\s+(?:also\s+)?(?:the\s+)?/), whole = cut.length > 1 ? some(q, l) : [];
   const found = whole.length && cut.length > 1 && !/;/.test(q) && whole.some((w) => w.name.toLowerCase().includes(bare(q))) ? whole : cut.filter(Boolean).length ? cut.filter(Boolean).flatMap((x) => some(x, l)) : some('', l);
-  const out = [...new Map(found.map((w) => [w.id, w])).values()].filter((w) => !not.includes(w)); if (!one || out.length < 2) return out;
+  let out = [...new Map(found.map((w) => [w.id, w])).values()].filter((w) => !not.includes(w)); if (!out.length && String(words ?? '').trim()) try { const y = choose(thing('rule')!, String(words), { store: S } as Ctx, l).rows as Workflow[]; out = y; one = false; } catch { /* there's none like that */ } if (!one || out.length < 2) return out;
   const words2 = bare(q).split(/\W+/).filter((x) => x.length > 2), score = (w: Workflow) => (w === openOne(l) ? 2 : 0) + words2.filter((x) => w.name.toLowerCase().includes(x.replace(/s$/, ''))).length * 10 + words2.filter((x) => inWords(w, S()).toLowerCase().includes(x)).length + (w.status === 'published' ? 1 : 0) + (w.show ? -3 : 0); return [...out].sort((x, y) => score(y) - score(x)).slice(0, 1);
 }
