@@ -10,8 +10,9 @@ import { dueOf, full, industryFrom, linesOf } from './build';
 import { read, whole, type Pack } from './pack';
 import { sellOf } from './sell';
 import { SHELF } from './shelf';
-import { KINDS } from './kinds';
+import { KINDS, kindOf } from './kinds';
 import { storyOf } from './story';
+import { hear } from './thing';
 
 export interface Made {
   key: string; /** What he said, when it was made out of that. */ said: string; pack: Pack; industry: Industry; troubles: () => Troubles; sell: () => Sell; /** What it is, for the offers. */ letters: string;
@@ -37,4 +38,12 @@ export function madeFrom(said: string): Made { const was = madeBy(said); if (was
 /** How people say the ones on the shelf. Without the internet the words that only make it likely count too: better a business close to his than a thin one. */
 const words = (name: string, i: 0 | 1) => (SHELF[name].match(/^HEARS: (.+)$/m)?.[1].split('|')[i] ?? '').split(',').map(plain).filter(Boolean);
 for (const name of Object.keys(SHELF)) learn(`own-${name}`, { strong: words(name, 0).join('|') }, true);
-export function likely(said: string): Made | undefined { if (/\b(polish|rent|supply|buy|refinish|lease|wholesale|manufacture)(s|ing)?\b/i.test(said)) return undefined; /* he does something else with it: his own words then, never somebody else's shop (CHECK 348) */ const t = ` ${plain(said)} `; let best = '', len = 0; for (const name of Object.keys(SHELF)) for (const w of words(name, 1)) if (w.length > len && t.includes(` ${w} `)) { best = name; len = w.length; } return best ? madeOf(`own-${best}`) : undefined; }
+/** What can stand in front of a thing without making another thing out of it: used books are books, hospital beds aren't furniture. */
+const NEUTRAL = /^(?:new|used|old|custom|small|big|large|commercial|residential|kosher|cheap|nice|fancy|luxury|office|home|house|kids|childrens|mens|ladies|womens|wholesale|retail|modern|beautiful|high|end|quality|local|heimish|jewish|all|kinds|of|and|the|full|service|professional|private|mobile|emergency)$/;
+/** The closest one on the shelf. A word that's only a part of his thing doesn't make it that one (CHECK 348), and somebody who teaches it isn't somebody who sells it. */
+export function likely(said: string): Made | undefined {
+  if (/\b(polish|rent|supply|buy|refinish|lease|wholesale|manufacture)(s|ing)?\b/i.test(said)) return undefined; const t = ` ${plain(said)} `, h = hear(said), mine = plain(h.thing), kind = kindOf(said); let best = '', len = 0;
+  const plainWork = /^(inspections?|repairs?|repairing|rentals?|delivery|deliveries|cleaning|testing|lessons|installations?|classes)$/;
+  for (const name of Object.keys(SHELF)) for (const w of words(name, 1)) { if (w.length <= len || !t.includes(` ${w} `)) continue; if ((/^(teach|person)$/.test(h.verb) && kindOf(SHELF[name].match(/^KIND: (\w+)/m)?.[1] ?? '') !== kind) || (plainWork.test(w) && mine.split(' ').some((x) => !NEUTRAL.test(x)))) continue; if (` ${mine} `.includes(` ${w} `)) { const more = ` ${mine} `.replace(` ${w} `, ' ').split(' ').filter((x) => x && !NEUTRAL.test(x)), all = ` ${[...words(name, 0), ...words(name, 1)].join(' ')} `; if (more.some((x) => !all.includes(` ${x} `)) || kindOf(SHELF[name].match(/^KIND: (\w+)/m)?.[1] ?? '') !== kind) continue; } best = name; len = w.length; }
+  return best ? madeOf(`own-${best}`) : undefined;
+}
