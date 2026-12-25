@@ -7,6 +7,7 @@ import { waits } from '@/parts/uses';
 import { hiddenFor } from '@/store/settings';
 import { hisWords, type MadePart, type PartChange } from '@/store/parts';
 import type { OwnList } from '@/types';
+import { useCanvas } from '@/canvas/state';
 import { NAV, SETTINGS_NAV, findPlace, pageOf, visibleGroups, visiblePages, type NavGroup, type NavPage } from './nav';
 
 export function useAccount(): { name: string; short: string } {
@@ -54,16 +55,20 @@ export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], 
 }
 
 export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: NavPage[]; all: NavGroup[]; name: (page: NavPage) => string; word: (usual: string) => string } {
-  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole);
+  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole), mine = useCanvas((s) => s.mine);
   return useMemo(() => {
     lists.forEach((l) => tellPart({ id: `menu.crm//lists/${l.id}`, name: l.many, kind: 'list', where: 'in the menu, under CRM' }));
     const shut = closed ? closed.split('|') : [], m = menuOf(parts, lists, made, pins, shut, whole), rest = menuOf(parts, lists, made, pins, shut, true).groups, all = rest.flatMap((g) => g.pages);
-    return { ...m, all: rest, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
-  }, [parts, lists, made, pins, closed, whole]);
+    // it was built in front of him: only his own pieces stand in the menu, the rest sleeps under All products
+    const his = mine?.flatMap((p) => all.find((x) => x.path.split('?')[0] === p) ?? rest.filter((g) => g.path === p).map((g) => ({ label: g.label, path: p, icon: g.icon }))[0] ?? []);
+    return { ...m, ...(his ? { groups: [], pinned: his, settings: { ...m.settings, pages: [] } } : {}), all: rest, name: (p: NavPage) => all.find((x) => x.path === p.path)?.label ?? p.label, word: (usual: string) => hisWords({ parts })[usual] ?? usual };
+  }, [parts, lists, made, pins, closed, whole, mine]);
 }
 
 /** He opens a page that waited under All products, or the assistant does: from then on it stands in his menu. */
 export function useComesIn(pathname: string, tab: string | null) {
+  const mine = useCanvas((s) => s.mine), on = useCanvas((s) => s.on), here = pathname.replace(/\/$/, '') || '/';
+  useEffect(() => { if (mine && !on && !mine.includes(here) && findPlace(pathname, tab)) useCanvas.setState({ mine: [...mine, here] }); }, [mine, on, here]); // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useStore((s) => s.parts), whole = useStore((s) => s.menuWhole), putBack = useStore((s) => s.putBack);
   useEffect(() => {
     if (whole) return; const at = findPlace(pathname, tab); if (!at) return;

@@ -19,9 +19,11 @@ export const WIDE = 1080, LEAST = 600, SCREEN = { W: 1536, H: 864 };
 export const LAYOUT: Piece[] = [{ part: 'top', high: 470 }, { part: 'page', high: Math.round((WIDE * SCREEN.H) / SCREEN.W) }, { part: 'trades', high: 208 }, { part: 'talk' }];
 /** While it's built in front of him (src/canvas): a small top, the empty middle as high as it can be, and the talking. The page is the canvas then, point for point as on the glass. */
 export const BUILD: Piece[] = [{ part: 'top', high: 200 }, { part: 'page', high: 1240 }, { part: 'talk' }], LEAST_BUILD = 400;
-let building = false;
-/** The canvas is on, or off (canvas/state.ts). */
-export const build = (on: boolean) => { building = on; place(); };
+/** His own Kleegr, right after it was built: the same computer screen, only a small one, so that everything on it is twice as big (CHECK.md, 145). */
+export const HIS = { W: 780, H: 585 }, END: Piece[] = [{ part: 'top', high: 200 }, { part: 'page', high: (WIDE * HIS.H) / HIS.W }, { part: 'talk' }];
+let way: '' | 'build' | 'his' = '';
+/** The canvas is on ('build'), his Kleegr stands there ('his'), or the whole demo as always (''). canvas/state.ts says so. */
+export const build = (w: typeof way) => { way = w; place(); };
 /** What belongs to the bottom part, together: the keyboard comes up over it. */
 export const LOW = ['trades', 'talk'];
 
@@ -33,9 +35,9 @@ let away = false;
 const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth * 1.3 && (innerWidth >= 700 || booth()) && !away; // at the booth also when Windows shows everything twice as big: then a page sees only 540
 
 export function place(): void {
-  if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); smaller(on); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
-  const l = building ? BUILD : LAYOUT, W = building ? WIDE : SCREEN.W, least = building ? LEAST_BUILD : LEAST, fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), k = Math.min(innerWidth / WIDE, innerHeight / (fixed + least)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
-  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-z', String(WIDE / W)); h.style.setProperty('--fr-w', `${W}px`); h.style.setProperty('--fr-wh', `${building ? l.find((p) => p.part === 'page')!.high ?? rest : SCREEN.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } set('low', from, H - from);
+  if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); h.classList.toggle('kl-his', way === 'his'); smaller(on); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
+  const l = way === 'build' ? BUILD : way ? END : LAYOUT, W = way === 'build' ? WIDE : way ? HIS.W : SCREEN.W, least = way ? LEAST_BUILD : LEAST, fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), k = Math.min(innerWidth / WIDE, innerHeight / (fixed + least)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
+  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-z', String(WIDE / W)); h.style.setProperty('--fr-w', `${W}px`); h.style.setProperty('--fr-wh', `${way === 'build' ? l.find((p) => p.part === 'page')!.high ?? rest : way ? HIS.H : SCREEN.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } set('low', from, H - from);
 }
 /** Not a booth (his own version at home). */
 export const noFrame = (x: boolean) => { away = x; place(); };

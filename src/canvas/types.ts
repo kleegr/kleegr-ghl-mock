@@ -19,14 +19,18 @@ export interface Piece {
   at?: Told<string>;
   /** and which part of that page: a CSS selector. Missing = the whole page, without the menu and the top bar. */
   part?: Told<string>;
-  /** Puts the page where that part can be seen: opens the right board, the right day. */
-  ready?: (a: Args, k: Kit) => void;
+  /** Puts the page where that part can be seen: opens the right board, the right day. What comes back is kept with its args (from which step it came). */
+  ready?: (a: Args, k: Kit) => Args | void;
   /** The real component itself instead of the cut. `at` (and `part`) then say where it lives in Kleegr. */
   draw?: (a: Args, k: Kit) => ReactNode;
   /** How wide (and high) the page thinks it is, in its own points. Narrow = big letters: 430 makes them two and a half times as big. That's what it is when nothing stands here. */
   wide?: number; high?: number;
   /** What in it isn't needed here (tool bars, filters): a CSS selector. */
-  hide?: string;
+  hide?: Told<string>;
+  /** In his whole Kleegr at the end this page keeps quiet too: what sleeps there, and other sizes. */
+  end?: { hide?: Told<string>; look?: Record<string, string> };
+  /** What `hide` keeps away comes at his first touch: the card opens under his finger. After that every touch goes to the page itself. */
+  opens?: boolean;
   /** Small changes of size, only for this piece: { 'section': 'width:215px' } */
   look?: Record<string, string>;
   /** What a finger can do on it, a plain sentence. It works at once. */
@@ -42,6 +46,7 @@ export interface Step { piece: string; args?: Args; beside?: boolean; before: st
 export interface Trouble { /** What he wants, one of the three that fit everybody. */ want: string; say: string; steps: Step[] }
 export interface Visit { trade: string; troubles: Trouble[] }
 
-export type Where = 'big' | 'beside' | 'small';
-export interface Stands { id: number; name: string; args: Args; /** the page's address now, it may move on inside */ path?: string; where: Where; /** it rests and can be seen */ there: boolean }
+/** big: in front. behind: one or two before it, their heads look out above it. small: not on the screen any more, only in his menu at the end. */
+export type Where = 'big' | 'behind' | 'small';
+export interface Stands { id: number; /** the highest one lies in front */ turn: number; name: string; args: Args; /** the page's address now, it may move on inside */ path?: string; where: Where; /** it rests and can be seen */ there: boolean }
 export interface Box { x: number; y: number; w: number; h: number }

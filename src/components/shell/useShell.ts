@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { useStore } from '@/store/useStore';
+import { Home } from '@/canvas/home';
 
 /** `aside`: opens by its address, but doesn't stand in the list on top. */
 export interface PathTab { id: string; label: string; count?: number; disabled?: boolean; aside?: boolean }
@@ -69,13 +70,15 @@ export const useShell = create<ShellState>((set) => ({
 /** The next visitor finds nothing open. */
 useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) useShell.setState({ column: null, menuOver: false, changing: false, stir: 0 }); });
 
+const none = () => undefined;
 /**
  * A page says here what it's called and which parts it has. The top bar shows
  * them as the path ("CRM > Contacts > Smart Lists"), and an address with
  * `?tab=forecast` opens that part. So no page needs a header band of its own.
  */
 export function usePagePath(title: string, tabs: PathTab[] = [], active: string | null = null, onTab: (id: string) => void = () => {}) {
-  const setPage = useShell((s) => s.setPage);
+  // cut out on the empty canvas it isn't the open page: the top bar isn't there, or belongs to another one
+  const tell = useShell((s) => s.setPage), cut = useContext(Home), setPage = cut ? none : tell;
   const latest = useRef(onTab);
   latest.current = onTab;
   const key = `${title}|${active}|${tabs.map((t) => `${t.id}:${t.label}:${t.count ?? ''}`).join(',')}`;

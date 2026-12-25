@@ -8,6 +8,7 @@ import { Routes } from 'react-router-dom';
 import { PAGES } from '@/pages';
 import { real } from '@/frame/eyes';
 import { Safe } from '@/utils/Safe';
+import { css } from './css';
 import { Home } from './home';
 import { canvas } from './state';
 import { kit, told } from './list';
@@ -35,11 +36,13 @@ function inside(e: Element, page: DOMRect): Element {
   return e;
 }
 
-export function Win({ s, piece, box, W, H }: { s: Stands; piece: Piece; box: Box; W: number; H: number }) {
-  const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), first = useRef(box), size = first.current;
+/** `deep`: how many lie in front of it. `low`: tells where the front piece ends, for what stands below it. */
+export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box: Box; deep: number; low: (y: number) => void }) {
+  const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), [opened, setOpened] = useState(false), first = useRef(box), size = first.current;
   const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(520, Math.min(1.5 * wide, (wide * size.h) / size.w))) : undefined);
-  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece }); at.current = { box, s, piece };
-  const css = [...(piece.hide ? [`[data-cut="${s.id}"] :is(${piece.hide}){display:none!important}`] : []), ...Object.entries(piece.look ?? {}).map(([k, v]) => `[data-cut="${s.id}"] :is(${k}){${v.split(';').filter(Boolean).map((x) => `${x}!important`).join(';')}}`)].join('\n');
+  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep, low }); at.current = { box, s, piece, deep, low };
+  const shut = !!piece.opens && !opened && !!piece.hide;
+  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args) : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
 
   useLayoutEffect(() => {
     if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0;
@@ -50,10 +53,10 @@ export function Win({ s, piece, box, W, H }: { s: Stands; piece: Piece; box: Box
       if (gone) return; const { box: b, s: me, piece: p } = at.current, whole = real.rect(page), k = whole.width / page.offsetWidth; if (!k) return;
       const sel = p.at && !p.draw ? told(p.part, me.args, kit()) : undefined, over = [...page.querySelectorAll('[role=dialog]')].filter(shows).pop();
       const part = over ? inside(over, whole) : sel ? page.querySelector(sel) : page; if (!part || !shows(part)) { if (++tries < 22) return; if (!lit) lit = page; }
-      if (part && shows(part)) { tries = 0; if (part !== lit) { lit?.removeAttribute('data-lit'); lit = part; if (part !== page) { part.setAttribute('data-lit', ''); if (!over) reveal(part, page); } } else if (part !== page && !part.hasAttribute('data-lit')) part.setAttribute('data-lit', ''); }
+      if (part && shows(part)) { tries = 0; if (part !== lit) { lit?.removeAttribute('data-lit'); lit = part; if (part !== page) part.setAttribute('data-lit', ''); } else if (part !== page && !part.hasAttribute('data-lit')) part.setAttribute('data-lit', ''); if (part !== page && !over) reveal(part, page); }
       let { left, top, right, bottom } = real.rect(lit!); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
       const room = lit === page || over ? 0 : ROOM, T = { x: (left - whole.left) / k - room, y: (top - whole.top) / k - room, w: (right - left) / k + 2 * room, h: (bottom - top) / k + 2 * room };
-      const z = Math.min(b.w / T.w, b.h / T.h, MOST), to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: b.y + (b.h - T.h * z) / 2, w: T.w * z, h: T.h * z, px: T.x, py: T.y, z };
+      const back = at.current.deep > 0, z = back ? Math.min(b.w / T.w, MOST) : Math.min(b.w / T.w, b.h / T.h, MOST), high = back ? Math.min(T.h * z, b.h) : T.h * z, to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: b.y, w: T.w * z, h: high, px: T.x, py: T.y, z }; if (!back) at.current.low(b.y + high);
       if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const a = w.animate([{ opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)' }); setTimeout(() => { if (!gone) canvas.here(me.id); }, 640); void a.finished.catch(() => undefined); return; }
       const d = far(goal.current!, to); if (d > 1.5) go(to, d > 60 ? 760 : 260); else if (!me.there && run.current && now.current === goal.current) canvas.here(me.id);
     };
@@ -63,9 +66,11 @@ export function Win({ s, piece, box, W, H }: { s: Stands; piece: Piece; box: Box
   // a new part of the same page that happens to stand in the very same place rests at once
   useEffect(() => { if (s.there) return; const t = setTimeout(() => { if (now.current && now.current === goal.current) canvas.here(s.id); }, 900); return () => clearTimeout(t); }, [s]);
   const touch = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80); canvas.finger(s.name, what); };
+  // lying behind: a touch brings it to the front. Still shut: the first touch opens it
+  const holds = deep > 0 || shut, take = (e: React.SyntheticEvent) => { if (!holds) return; e.preventDefault(); e.stopPropagation(); if (e.type !== 'click') return; if (deep > 0) void canvas.focus(s.id); else setOpened(true); };
   return (
-    <section ref={win} className="cv-win" data-piece={s.name} onPointerDown={touch} style={{ maxWidth: W * 3, maxHeight: H * 3 }}>
-      {css && <style>{css}</style>}
+    <section ref={win} className="cv-win" data-piece={s.name} data-deep={deep} onPointerDownCapture={(e) => { touch(e); if (holds) e.stopPropagation(); }} onMouseDownCapture={(e) => { if (holds) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (holds) e.stopPropagation(); }} onClickCapture={take} style={{ zIndex: 10 - deep }}>
+      {rules && <style>{rules}</style>}
       <div ref={setPage} className="cv-page" data-cut={s.id} style={{ width: wide, height: high, ['--vh' as string]: `${(high ?? 700) / 100}px` }}>
         <Home.Provider value={page}>{page && <Safe name={`piece ${s.name}`} at={s.path} small>{piece.draw ? piece.draw(s.args, kit()) : <Routes location={s.path ?? '/'}>{PAGES}</Routes>}</Safe>}</Home.Provider>
       </div>
