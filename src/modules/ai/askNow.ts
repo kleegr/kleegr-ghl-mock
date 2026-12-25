@@ -7,6 +7,8 @@ import { doDeed, readDeed, waits } from './deeds';
 import { labelOf, PAGES } from './askPages';
 import { canAsk, carryOut, counted, look, told } from './askLook';
 import { nameOf, read, type State } from './askRead';
+import { inMyWay } from './more/skills';
+import { shut } from './more/sources';
 
 /** What was asked in the days before. The answers are counted when somebody opens them. */
 const EARLIER: [string, number, number][] = [['Who owes me money?', 1, 610], ['What\'s stuck on the board?', 2, 875], ['How was last week?', 4, 545], ['Where do my customers come from?', 6, 700], ['Who didn\'t show up this month?', 12, 640], ['What sells best?', 19, 930], ['Which estimates are still open?', 24, 815]];
@@ -23,7 +25,7 @@ export function withWho(words: string, name: string): string {
   const order = /^((?:please |can you |could you )?(?:text|tell|write|message|email|whatsapp|call|ask|remind|bill|invoice|charge|book|schedule|cancel|move|reschedule|tag|answer|let|send|note))\b(?! (?:me|us)\b)( (?:him|her|them)\b)?/i;
   return order.test(w) ? w.replace(order, (_m, verb: string) => `${verb} ${name}`) : `${w} (${name})`;
 }
-export interface Added { /** a customer */ who?: ID; /** a page of the menu */ page?: string }
+export interface Added { /** a customer */ who?: ID; /** a page of the menu */ page?: string; /** a step of a skill, counted right here */ here?: boolean }
 export function askNow(words: string, talkId?: ID, add: Added = {}): Asked {
   const page = add.page ? PAGES[add.page] : undefined, plus = [add.who && nameOf(useStore.getState(), add.who), page && labelOf(add.page!)].filter((x): x is string => !!x);
   const s = useStore.getState(), typed = words.trim() || (add.who ? `Tell me about ${nameOf(s, add.who)}` : page?.ask ?? ''), said = add.who ? withWho(typed, nameOf(s, add.who)) : typed, all = talksOf(s), old = all.find((t) => t.id === talkId), base: Partial<AskTalk> | undefined = old && (s.askTalks.some((t) => t.id === old.id) ? old : { from: old.id, title: old.title, turns: old.turns });
@@ -33,13 +35,15 @@ export function askNow(words: string, talkId?: ID, add: Added = {}): Asked {
   const here = (talk?: ID, turn?: ID): Asked => {
     const n = useStore.getState(), put = (l: Omit<AskTurn, 'id'>): ID => { if (talk && turn) { n.updateAskTurn(talk, turn, { busy: undefined, ...l }); return talk; } return n.addAskTurns(base, [you, l]); };
     if (heard?.deed) {
+      if (heard.deed.words) heard.deed.words = inMyWay(heard.deed.words, n.skills);
       if (waits(heard.deed, n.askMode)) return { talkId: put({ who: 'ai', text: '', deed: heard.deed, state: 'waiting' }), waiting: true, say: `Waits for your yes: ${heard.deed.title}` };
       const d = doDeed(heard.deed, useStore.getState); return { talkId: put({ who: 'ai', text: d.did, deed: heard.deed, state: 'done', go: d.go }), say: d.did };
     }
     if (heard?.problem) return { talkId: put({ who: 'ai', text: heard.problem, picks: heard.picks }), say: heard.problem };
-    const a = counted(said, n, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics); return { talkId: put({ who: 'ai', text: a.say, answer: a }), answer: a, say: a.say };
+    const a = counted(said, n, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics), no = shut(n, a.topic); if (no) { const say = `${no.name} is switched off for me. Turn it on under Connectors, and I look right away.`; return { talkId: put({ who: 'ai', text: say }), say }; }
+    return { talkId: put({ who: 'ai', text: a.say, answer: a }), answer: a, say: a.say };
   };
-  if (!canAsk()) return here();
+  if (!canAsk() || add.here || shut(s, answer(said, s).topic)) return here();
   const said0 = told(old, s), id = s.addAskTurns(base, [you, { who: 'ai', text: '', busy: 'Looking' }]), turn = useStore.getState().askTalks.find((t) => t.id === id)!.turns.slice(-1)[0].id;
   void look(id, turn, `${typed}${plus.length ? ` (about ${plus.join(', ')})` : ''}`, said0, () => void here(id, turn)); return { talkId: id, waiting: true, say: '' };
 }
