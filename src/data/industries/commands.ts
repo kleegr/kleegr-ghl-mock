@@ -5,6 +5,8 @@ import { Problem, type Command, type Ctx } from '@/assistant/types';
 import { people } from '@/people/think';
 import { useLive, writes } from '@/people/live';
 import { given } from '@/store/ai';
+import { landed } from '@/power/air';
+import { remembers } from '@/power/remember';
 import type { Contact } from '@/types';
 
 const str = (v: unknown) => String(v ?? '').trim(), wait = (ms: number, s: AbortSignal) => new Promise<void>((ok) => { if (s.aborted || !people.pace) return ok(); const t = setTimeout(ok, ms * people.pace); s.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
@@ -24,10 +26,11 @@ export const commands: Command[] = [
     async run(a, c) { const p = c.find(str(a.who)), words = str(a.words); if (!words) throw new Problem('What should it write?'); answered(c, p, words, str(a.file) || undefined); const v = chat(c, p); if (v) await focus(c, 'conversation', v.id, { text: fullName(p) }); return { did: `the AI wrote to ${fullName(p)}: "${words.slice(0, 160)}"${a.file ? `, with ${str(a.file)}` : ''}`, point: { text: words.slice(0, 60) } }; } },
   { name: 'message.talk', does: 'plays a whole talk between a customer and the AI that answers his customers, word for word, line after line, on WhatsApp: "show me how it asks them for the address". You write both sides, four lines or so', needs: { who: 'the customer', lines: 'every line, with | between them, the customer\'s lines begin with >: "> Can I get a COI? | Of course. Who is it for? | > Kestrel Builders"', 'channel?': 'whatsapp when nothing stands here, text, email' }, screen: '/conversations',
     async run(a, c) {
-      const lines = str(a.lines).split('|').map((l) => l.trim()).filter((l) => l.replace(/^>\s*/, '')); if (!lines.length) throw new Problem('What do they write?'); const p = str(a.who) ? c.make(str(a.who)) : c.find(''), w = str(a.channel), channel = /mail/i.test(w) ? 'email' as const : /text|sms/i.test(w) ? 'sms' as const : 'whatsapp' as const, was = chat(c, p); given.add(p.id); useLive.getState().show(p.id, channel === 'email' ? 'mail' : channel === 'sms' ? 'texts' : 'whatsapp');
+      const typed = str(a.lines).split('|').map((l) => l.trim()).filter((l) => l.replace(/^>\s*/, '')); if (!typed.length) throw new Problem('What do they write?'); const p = str(a.who) ? c.make(str(a.who)) : c.find(''), w = str(a.channel), channel = /mail/i.test(w) ? 'email' as const : /text|sms/i.test(w) ? 'sms' as const : 'whatsapp' as const, lines = remembers(p, typed, channel) /* a line from weeks ago, and the answer knows it */, was = chat(c, p); given.add(p.id); useLive.getState().show(p.id, channel === 'email' ? 'mail' : channel === 'sms' ? 'texts' : 'whatsapp');
       try {
         if (was) await focus(c, 'conversation', was.id, { text: fullName(p) }); let n = 0;
         for (const l of lines) { if (c.signal.aborted) break; if (n) await wait(l.startsWith('>') ? 700 : 900 + Math.min(1100, l.length * 12), c.signal); if (l.startsWith('>')) await writes(p.id, l.replace(/^>\s*/, ''), { channel }); else { const x = parted(l); answered(c, p, x.words, x.file); } if (!n++ && !was) { const v = chat(c, p); if (v) await focus(c, 'conversation', v.id, { text: fullName(p) }); } }
+        await landed(c.signal);
       } finally { setTimeout(() => given.delete(p.id), 400); }
       const last = parted(lines[lines.length - 1]).words.replace(/^>\s*/, ''); return { did: `${fullName(p)} and the AI wrote back and forth, ${lines.length} lines, the last one: "${last.slice(0, 120)}"`, point: { text: last.slice(0, 60) } };
     } },
