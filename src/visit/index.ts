@@ -157,7 +157,7 @@ export const visit = {
       const p = typeof x === 'number' ? t?.pieces[x] : x; if (!p) continue; const seen = old(); if (p.ready) await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return;
       await bring('show', ...pieceOf(p.sight)); if (my !== turn) return; await rest(1.2); if (my !== turn) return; await happens(p, my, seen); if (my !== turn) return; await rest(2.8); if (my !== turn) return;
     }
-    stage?.clear(); visit.end(); openIndustry(trade);
+    stage?.clear(); visit.end(); openIndustry(trade); stage?.ask('', WANTS.map((x) => x.pick));      // the empty screen again, with what he can pick
   },
 }; let told = false;
 if (typeof window !== 'undefined') Object.assign(window, { klVisit: visit });
