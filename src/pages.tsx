@@ -10,6 +10,7 @@ import { Automations } from '@/modules/automations/Automations';
 import { Watch } from '@/modules/watch';
 import { Sites } from '@/modules/sites/Sites';
 import { BookPage } from '@/modules/booking/BookPage';
+import { RentPage } from '@/modules/booking/RentPage';
 import { LivePage } from '@/modules/sites/LivePage';
 import { Reputation } from '@/modules/reputation/Reputation';
 import { Reporting } from '@/modules/reporting/Reporting';
@@ -68,6 +69,7 @@ export const PAGES = (
 <Route path="/watch" element={<Watch />} />
 <Route path="/sites" element={<Sites />} />
 <Route path="/book" element={<BookPage />} />
+<Route path="/rent" element={<RentPage />} />
 <Route path="/book/:slug" element={<BookPage />} />
 <Route path="/sites/:slug" element={<LivePage />} />
 <Route path="/reputation" element={<Reputation />} />

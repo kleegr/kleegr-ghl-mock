@@ -11,7 +11,8 @@ import { KINDS, kindName, kindOf, minutesOf, pageOf, payWords, seatsOf, teamOf }
 import { cx } from '@/utils';
 import { CalendarForm } from './components/CalendarForm';
 import { Rooms } from './components/Rooms';
-import { Availability, Preferences } from './components/Rules';
+import { Preferences } from './components/Rules';
+import { Schedules } from './more/Plans';
 import { long, useMore, useRules } from './more';
 
 export function MeetingCalendars() {
@@ -65,7 +66,7 @@ export function MeetingCalendars() {
         </div>
       )}
       {part === 'preferences' && <Preferences />}
-      {part === 'hours' && <Availability />}{(part === 'room' || part === 'thing') && <Rooms key={part} kind={part} />}
+      {part === 'hours' && <Schedules />}{(part === 'room' || part === 'thing') && <Rooms key={part} kind={part} />}
       {edit && <CalendarForm key={edit === 'new' ? 'new' : edit.id} calendar={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
     </div>
   );
