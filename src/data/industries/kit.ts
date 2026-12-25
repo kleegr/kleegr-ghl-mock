@@ -150,6 +150,12 @@ export interface Industry {
   argument: { who: First; facts: string; proof: string };
   /** Where the assistant would say something that isn't true. */
   careful: string;
+  /** How people call it (hears.ts), for a trade whose words don't stand there. `ask`: this one could be something else too, and the question that settles it. */
+  hears?: { strong: string; mid?: string; wide?: string; after?: string; ask?: [words: RegExp, question: string][] };
+  /** What the marketing and office pages say (office-words.ts), for a trade that doesn't stand there. */
+  office?: import('./office-words').OfficeWords;
+  /** The word the sign-up form has for it (modules/close/choices.ts). */
+  word?: string;
 }
 
 // ── helpers for the trade files ──────────────────────────────────────────
