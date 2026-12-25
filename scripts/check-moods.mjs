@@ -2,6 +2,7 @@
 /** Every kind of customer calls every business: angry, haggling, a wrong number. The phone AI has to be good with all of them, something has to come of it, and when he stops being the customer in the middle the helper gets his words. SHOW=1 prints the calls, K=construction, M=angry only these. */
 globalThis.location ??= { pathname: '/', search: '', hash: '', href: 'http://x/' };
 import { app } from './lib/app.mjs';
+const R = Date, off = +new R(2026, 11, 30, 10, 20, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };      // the show's day, whatever day the test runs on
 const m = await app({ people: '@/people/think', callIn: '@/people/call', talk: '@/people/call', hangUp: '@/people/call', sayable: '@/people/call', start: '@/people/live', guest: '@/people/live', useCall: '@/people/call', INDUSTRIES: '@/data/industries', cameOf: '@/people/came', comeBack: '@/people/came', howOf: '@/people/came', named: '@/people/moods', moodOf: '@/people/moods', stepsOut: '@/people/role', withUs: '@/data/answers' });
 const S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => m.useCall.getState().call, last = () => m.useCall.getState().last; m.start(); m.people.pace = 0;
 let right = 0, wrong = 0; const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 300)); } };

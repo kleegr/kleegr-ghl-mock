@@ -1,5 +1,6 @@
 /** Lane 7. Every button on the own page of every trade, pressed once on the real store: nothing breaks, also on a card that's gone from the list, and nothing lands in the next trade. */
 import { load, ok, end } from './lib/load.mjs';
+const R = Date, off = +new R(2026, 11, 30, 10, 20, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };      // the show's day, whatever day the test runs on
 const m = await load(`export * from './src/data/industries/index.ts'; export { useStore } from './src/store/useStore.ts'; export { openIndustry } from './src/store/industry.ts'; export { run, pageNow, cardsOf } from './src/modules/special/doing.ts'; export * as people from './src/people/live.ts'; export { people as P } from './src/people/think.ts'; export { rowsOf } from './src/data/industries/kit.ts'; export { setClock } from './src/data/clock.ts'; export { begin, useTalk } from './src/modules/special/begin.ts';`);
 const S = () => m.useStore.getState(), wait = (n) => new Promise((r) => setTimeout(r, n)); m.setClock?.(+new Date('2026-12-30T10:20')); 
 m.P.pace = 0; m.people.start();
