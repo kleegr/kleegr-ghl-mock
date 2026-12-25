@@ -41,7 +41,7 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 /** Every kind of piece by the name the canvas has for it. */
 export function pieceOf(x: Sight): [string, Args] {
   if ('piece' in x) return [x.piece, x.args ?? {}];
-  if ('board' in x) return ['deal.board', { which: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
+  if ('board' in x) return ['deal.board', { board: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
   if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}), ...(x.line ? { line: x.line } : {}) }];
   if ('price' in x) return ['estimate.card', { who: x.price }]; if ('thing' in x) return ['thing', { what: x.thing, ...(x.only ? { only: x.only } : {}), ...(x.press ? { press: x.press } : {}) }];
   if ('lines' in x) return ['thing.lines', { what: x.lines }]; if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: dayOf(x.day), ...(x.who ? { who: x.who } : {}) }];
