@@ -10,7 +10,7 @@ if (process.env.NEW) globalThis.kleegrNew = true;      // with the new Tasks and
 /** `more`: { name: '@/file' }, things a check wants to take in its hand, out of the same bundle. `all`: the empty middle knows every piece, as on the page. */
 export async function app(more = {}, { all = false } = {}) {
   const root = resolve(import.meta.dirname, '../..'), out = join(mkdtempSync(join(tmpdir(), 'kleegr-')), 'app.cjs');
-  const mods = [...readdirSync(join(root, 'src/modules')).map((m) => `modules/${m}`), 'people', 'parts', 'data/industries'].filter((m) => existsSync(join(root, 'src', m, 'commands.ts')));
+  const mods = [...readdirSync(join(root, 'src/modules')).map((m) => `modules/${m}`), 'people', 'parts', ...(all ? ['canvas'] : []), 'data/industries'].filter((m) => existsSync(join(root, 'src', m, 'commands.ts')));
   const big = all ? [...readdirSync(join(root, 'src/modules')).flatMap((m) => [`modules/${m}/pieces`, `modules/${m}/more.pieces`]), 'people/pieces', 'parts/pieces'].filter((m) => existsSync(join(root, 'src', `${m}.tsx`))) : [];
   const entry = `
 import React from 'react'; import { renderToString } from 'react-dom/server';
