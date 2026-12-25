@@ -39,6 +39,7 @@ async function rests(id: number, visitor: number) { for (let i = 0; i < 60; i++)
 export interface Shown { ok: boolean; sees: string; finger: string; next: string[] }
 async function bring(p: Piece, args: Args): Promise<Shown> {
   const k = kit(), path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
+  if (args.who && !p.part && !p.ready) k.person(args.who);      // he named somebody: it's not the one from before
   const more = p.ready?.(args, k) ?? {}; told(p.part, { ...args, ...more }, k);
   const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: last.who } : {}) };       // from now on it's this one, whoever comes next
   // the same page stands there already: the camera goes from one part of it to the other, the card stays and the board comes around it
@@ -63,7 +64,7 @@ export const canvas = {
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
-  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 3) }); },
+  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 4) }); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. */
   async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),

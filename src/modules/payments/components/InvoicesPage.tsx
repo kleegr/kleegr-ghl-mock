@@ -12,7 +12,7 @@ import { Bar, CELL, Cents, Dates, Dots, FIELD, Filters, Find, inside, Label, Not
 
 type Group = 'draft' | 'due' | 'paid' | 'late';
 const groupOf = (v: Invoice): Group => (v.status === 'draft' ? 'draft' : v.status === 'paid' ? 'paid' : isLate(v) ? 'late' : 'due');
-export interface InvoiceView { find: string; span: Span; groups: Group[]; repeats: boolean; min: string; max: string; sort: Sort }
+export interface InvoiceView { find: string; span: Span; groups: Group[]; repeats: boolean; min: string; max: string; sort: Sort; /** Only these ones: they stay when one of them is paid (pieces.tsx). */ only?: ID[] }
 export const ALL: InvoiceView = { find: '', span: { from: '', to: '' }, groups: [], repeats: false, min: '', max: '', sort: { key: 'issued', down: true } };
 /** Who owes: everything that's open, the oldest on top. */
 export const OWING: InvoiceView = { ...ALL, groups: ['due', 'late'], sort: { key: 'issued', down: false } };
@@ -21,13 +21,13 @@ interface Props { onOpen: (id: ID) => void; onNew: () => void; onEdit: (id: ID) 
 
 export function InvoicesPage(on: Props) {
   const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>();
-  const put = (p: Partial<InvoiceView>) => { setView({ ...view, ...p }); pages.toFirst(); };
+  const put = (p: Partial<InvoiceView>) => { setView({ ...view, only: undefined, ...p }); pages.toFirst(); };
 
   const rows = useMemo(() => {
     const q = view.find.trim().toLowerCase(), name = (v: Invoice) => nameOf(contacts, v.contactId);
     const key: Record<string, (v: Invoice) => string | number> = { name: (v) => (v.name ?? '').toLowerCase(), number: (v) => v.number, customer: (v) => name(v).toLowerCase(), issued: (v) => v.issuedAt, amount: (v) => v.total, status: (v) => groupOf(v) }, by = key[view.sort.key];
     return invoices
-      .filter((v) => (!q || `${v.name} ${v.number} ${name(v)} ${v.total}`.toLowerCase().includes(q)) && inside(v.issuedAt, view.span) && (!view.groups.length || view.groups.includes(groupOf(v))) && (!view.repeats || !!v.recurring) && (!view.min || v.total >= Number(view.min)) && (!view.max || v.total <= Number(view.max)))
+      .filter((v) => (!view.only || view.only.includes(v.id)) && (!q || `${v.name} ${v.number} ${name(v)} ${v.total}`.toLowerCase().includes(q)) && inside(v.issuedAt, view.span) && (!view.groups.length || view.groups.includes(groupOf(v))) && (!view.repeats || !!v.recurring) && (!view.min || v.total >= Number(view.min)) && (!view.max || v.total <= Number(view.max)))
       .sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (view.sort.down ? -1 : 1); });
   }, [invoices, contacts, view]);
   const pages = usePages(rows), sum = (g: Group) => { const l = invoices.filter((v) => groupOf(v) === g); return { n: l.length, all: l.reduce((t, v) => t + dueOf(v), 0) }; };

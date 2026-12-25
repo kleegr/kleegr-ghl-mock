@@ -21,17 +21,19 @@ let want: Want = 'more', here: Record<string, unknown> | undefined, trade = '', 
 const wants = () => { here = undefined; canvas.ask(LINE, WANTS.map((x) => x.pick)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(BUSINESS, Object.keys(g)); };
 async function begin(t: string) { here = undefined; trade = t; canvas.ask('', []); if (visit.start(want, t)) { await visit.next(); return; } openIndustry(t); await canvas.show('deal.card'); canvas.ask('', ['Something else', 'Free demo']); }
 
+/** The empty screen again. After the end the canvas was gone, so it comes back. */
+const fresh = () => { visit.end(); canvas.clear(); canvas.on(); wants(); };
 export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
-  on(signUp: () => void) { demo = signUp; canvas.on(); visit.use({ ...canvas, ask: (line, picks) => { if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched }); picked.on = (say) => void touch.press(say); wants(); },
+  on(signUp: () => void) { demo = signUp; canvas.on(); visit.use({ ...canvas, ask: (line, picks) => { if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
   off() { picked.on = () => undefined; visit.end(); },
   /** Nothing of the last one stands there any more. */
-  empty() { visit.end(); trade = ''; canvas.clear(); wants(); },
+  empty() { fresh(); trade = ''; },
   async press(say: string): Promise<void> {
     const w = WANTS.find((x) => x.pick === say), next = here?.[say];
     if (typeof next === 'string') return begin(next); if (next) return ask(next as Record<string, unknown>);
     if (w) { want = w.key; if (trade) return begin(trade); return ask(GROUPS); }
-    if (visit.at().trouble) { const r = await visit.pick(say); if (r.demo) demo(); else if (r.else) { const t = trade; visit.end(); canvas.clear(); wants(); trade = t; } return; }
+    if (visit.at().trouble) { const r = await visit.pick(say); if (r.demo) demo(); else if (r.else) fresh(); return; }
     if (say === 'Free demo') demo(); else touch.empty();
   },
 };
