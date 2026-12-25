@@ -45,7 +45,7 @@ function wayFor(a: Args, k: Kit): Args {
   const s = k.s, he = worker(s, a.who), l = dayIn(a, 6).flatMap((day) => s.users.filter((u) => isCrew(u) && (!he || u.id === he.id)).map((u) => { const free = visitsOn(s, day, u.id).filter((v) => v.status === 'pending' && v.userIds.length === 1).map((v) => v.id), p = free.length > 1 ? s.planRoute(u.id, day, free) : undefined; return { u, day, n: visitsOn(s, day, u.id).length, win: p?.moves.length ? p.before.drive - p.after.drive : 0 }; }));
   const best = l.sort((x, y) => y.win - x.win || y.n - x.n)[0]; return best?.n ? { worker: best.u.id, day: best.day } : {};
 }
-const WAY = { ...HEAD, ...SENT, '[data-gain] span': 'font-size:15px;line-height:20px', '[data-gain] b': 'font-size:23px;line-height:30px', '[data-gain] s': 'font-size:16px;line-height:22px', '.select-none': 'transition:height .5s ease' };
+const WAY = { ...HEAD, ...SENT, '[data-gain] span': 'font-size:15px;line-height:20px', '[data-gain] b': 'font-size:23px;line-height:30px', '[data-gain] s': 'font-size:16px;line-height:22px', '.select-none': 'transition:height .5s ease', '.select-none svg text': 'font-size:15px' };
 
 /* ── somebody is sick: who takes what, one press ── */
 function Sick({ who, day }: { who: ID; day: number }) {
@@ -69,7 +69,7 @@ function sickFor(a: Args, k: Kit): Args {
   const s = k.s, he = worker(s, a.who), l = dayIn(a, 5).flatMap((day, i) => s.users.filter((u) => isCrew(u) && (!he || u.id === he.id) && (he || !u.daysOff?.includes(dayKey(day)))).map((u) => { const p = coverFor(s, u.id, day), n = p.length; return { u, day, rate: (a.when || he ? 0 : -i) + Math.min(n, 3) * 3 - Math.max(0, n - 4) * 2 - p.filter((x) => !x.slot).length * 6 + (p.some((x) => x.slot && x.slot.start !== +new Date(s.visits.find((v) => v.id === x.visitId)!.start)) ? 2 : 0) - p.filter((x) => !x.sameDay).length * 3 - (he && !n ? i : 0) }; })).sort((x, y) => y.rate - x.rate);
   return l[0] ? { worker: l[0].u.id, day: l[0].day } : {};
 }
-const SICK = { ...HEAD, ...SENT, '[data-cover]': 'grid-template-columns:1fr 20px 1.05fr;gap:8px;padding:9px 12px', '[data-cover] b': 'font-size:17px;line-height:22px', '[data-cover] .text-xs': 'font-size:15px;line-height:20px', '[data-cover] .text-sm.text-bad': 'font-size:16px' };
+const SICK = { ...HEAD, ...SENT, '[data-cover]': 'grid-template-columns:1fr 20px 1.05fr;gap:8px;padding:9px 12px', '[data-cover] b': 'font-size:17px;line-height:22px', '[data-cover] .text-xs': 'font-size:15px;line-height:20px', '[data-cover] .text-sm.text-bad': 'font-size:16px', '[data-cover] [aria-hidden].rounded-full': 'width:34px;height:34px;font-size:15px' };
 
 /* ── the hours: one man, his week, and a line one can put right ── */
 const mins = (t: TimeEntry, now: number) => (+new Date(t.end ?? now) - +new Date(t.start)) / MIN;
