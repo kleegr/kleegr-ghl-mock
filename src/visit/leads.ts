@@ -133,7 +133,7 @@ export class Leads implements Lead {
   private opens: Promise<void> | null = null;
   /** The voice is there. His finger was faster: it goes on where he stands now. */
   private joins(say: string) {
-    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
+    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; /* what he pressed is what she begins with, never the place after it: "New leads" stays New leads, and his first question is still asked */ const stands = walk.at.at; touch.joined(); if (stands && !walk.at.told.includes(stands)) walk.wants([stands]); this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
     if (f.here && f.here !== GROUPS) { this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = f.here; this.picks = Object.keys(f.here); this.asked = now(); return; } this.go(say);
   }
   heard(all: string, anew = false) {
