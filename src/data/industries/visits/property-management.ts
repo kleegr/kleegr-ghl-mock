@@ -17,7 +17,7 @@ export const PROPERTY: Troubles = {
           moves: [{ says: 'Diane Coleman', words: 'Good. We take it!' }, { do: 'message.send', with: { who: 'Diane Coleman', channel: 'sms', words: '{lift} Here\'s the lease.' } }, { until: 'We take it' }, { rest: 1.2 }, { do: 'paper.make', with: { who: 'Diane Coleman', what: 'Lease, Union Road 3L', words: 'Apartment 3L, 40 Union Road. $2,500 a month, twelve months.', amount: 2500 } }, { do: 'paper.sign', with: { who: 'Diane Coleman', what: 'Lease' } }, { show: { paper: 'Diane Coleman', title: 'lease' } }, { until: 'Signed' }] },
       ],
       end: { sight: HOUSES, touch: 'open', first: 'Now your buildings, one line each. Watch Union Road.', then: 'Union Road is full. You see it from your chair.', picks: [DEMO, ELSE],
-        moves: [{ rest: 1.4 }, { press: 'Key is given', on: '40 Union Road 3L' }, { until: 'Welcome home' }] } },
+        moves: [{ rest: 1.4 }, { says: 'Diane Coleman', words: 'We\'re so happy. Thank you!' }, { press: 'Key is given', on: '40 Union Road 3L' }, { until: 'Welcome home' }] } },
     { key: 'rent', want: 'paid', pick: 'They don\'t pay the rent', itself: 'Rent is late', hears: hears('paid', '\\brent\\b|behind|knock|nobody told me|evict'),
       pieces: [
         { sight: { bill: 'Duvid Perlman' }, touch: 'open',
@@ -39,7 +39,7 @@ export const PROPERTY: Troubles = {
           ready: [{ do: 'automation.switch', with: { name: 'Something broke', on: 'no' } }], moves: [{ do: 'message.comes-in', with: { who: 'Faigy Schwartz', words: 'Water is dripping from the bathroom ceiling, it\'s getting more', channel: 'whatsapp' } }] },
         { sight: { thing: '40 Union Road 1L', only: ['Rent', 'Rooms'], press: ['water drips'] }, touch: 'done', press: 'Water drips',
           first: 'Stay where you are. One press.', turn: 'Press it.', then: 'Your super has the day, and he has her yes.', asks: 'And the owner?', picks: [{ say: 'Tell the owner' }, { say: 'He calls me first' }], or: ['He knows the door before he puts his shoes on.'],
-          moves: [{ says: 'Faigy Schwartz', words: 'Yes, go right in! Please lock it after.' }, { press: 'Something broke: water drips', on: '40 Union Road 1L' }, { rest: 1.2 }, { show: { talk: 'Faigy Schwartz' } }, { until: 'He locks' }] },
+          moves: [{ press: 'Something broke: water drips', on: '40 Union Road 1L' }, { rest: 1.2 }, { show: { talk: 'Faigy Schwartz' } }, { until: 'He locks' }] },
         { sight: { lines: ['40 Union Road'] }, touch: 'done', press: 'Tell the owner',
           first: 'One line for the whole building. Send it.', turn: 'Press it.', then: 'They hear it from you, not from the tenant.', asks: 'And when she calls?', picks: [PHONE, { say: 'I pick up', goes: 'phone' }], also: [DEMO], or: ['Three sentences. You didn\'t write one.'],
           moves: [{ says: 'Patricia Doyle', words: 'Good. I like when I hear it first.' }, { press: 'Tell the owner', on: '40 Union Road' }, { rest: 1.2 }, { show: { talk: 'Patricia Doyle' } }, { until: 'hear it first' }] },

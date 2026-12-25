@@ -138,7 +138,7 @@ const kit = (t: When): Kit => {
   };
 };
 
-const monthOf = (v: unknown) => new Date(String(v)).toLocaleDateString('en-US', { month: 'long' }), yesGoIn = (id: string) => ['Yes, go in. Thank you for coming so fast.', 'yes, no problem', 'Yes. The baby sleeps till 2, please ring once.'][id.length ? id.charCodeAt(id.length - 1) % 3 : 0];
+const monthOf = (v: unknown) => new Date(String(v)).toLocaleDateString('en-US', { month: 'long' }), yesGoIn = (id: string) => ['Yes, go in. Thank you for coming so fast.', 'Yes, go right in! Please lock it after.', 'Yes. The baby sleeps till 2, please ring once.'][id.length ? id.charCodeAt(id.length - 1) % 3 : 0];
 const page = (d: Rows): Page => {
   const flats = d.rows('Apartments'), rents = d.rows('Rent by month'), moves = d.rows('Move in, move out'), fixes = d.rows('Repairs'), when = (v: unknown) => d.date(v as string), say = (v: unknown) => d.say(v as string), name = (f: Row) => `${f.Building} ${f.Door}`, now = new Date();
   const months = [3, 2, 1, 0].map((b) => new Date(now.getFullYear(), now.getMonth() - b, 1)), same = (v: unknown, m: Date) => { const x = new Date(String(v)); return x.getMonth() === m.getMonth() && x.getFullYear() === m.getFullYear(); };
