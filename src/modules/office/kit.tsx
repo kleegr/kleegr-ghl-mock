@@ -1,7 +1,7 @@
 /** The small pieces the office pages share: head, table, pill, drawer, menu of three dots. Sizes and colors as in today's Kleegr. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { out } from '@/canvas/home';
-import { MoreVertical, Search, X } from 'lucide-react';
+import { Folder as FolderIcon, MoreVertical, Search, X } from 'lucide-react';
 import { cx } from '@/utils';
 import { useStore } from '@/store/useStore';
 import { place } from './Pop';
@@ -63,7 +63,7 @@ export function Pill({ tone = 'gray', children }: { tone?: Tone; children: React
 
 export interface Col<T> { head: string; cell: (row: T) => ReactNode; right?: boolean; wide?: boolean; hide?: 'sm' | 'md' | 'lg' }
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
-export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'Nothing here yet.', menu, step = 10 }: { rows: T[]; cols: Col<T>[]; onRow?: (row: T) => void; empty?: ReactNode; menu?: (row: T) => MenuItem[]; step?: number }) {
+export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'Nothing here yet.', menu, step = 10, top = [] }: { rows: T[]; cols: Col<T>[]; onRow?: (row: T) => void; empty?: ReactNode; menu?: (row: T) => MenuItem[]; step?: number; /** Folders: they stand first, on the first page. */ top?: Folder[] }) {
   const [page, setPage] = useState(0), [size, setSize] = useState(step), pages = Math.max(1, Math.ceil(rows.length / size)), at = Math.min(page, pages - 1), shown = rows.slice(at * size, at * size + size), sizes = Array.from(new Set([step, 10, 20, 50])).sort((a, b) => a - b), move = 'h-8 rounded border border-line bg-surface px-2.5 font-medium text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle disabled:hover:bg-surface';
   return (<div>
     <div className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -71,6 +71,12 @@ export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'No
         <table className="w-full border-collapse text-left text-sm">
           <thead><tr className="h-[42px] bg-surface-sunken text-sm text-ink-strong [&>th+th]:border-l [&>th]:border-line">{cols.map((c) => <th key={c.head} className={cx('whitespace-nowrap px-4 font-semibold', c.right && 'text-right', c.wide && 'w-[40%]', c.hide && HIDE[c.hide])}>{c.head}</th>)}{menu && <th className="w-12" aria-label="More" />}</tr></thead>
           <tbody>
+            {!at && top.map((f) => (
+              <tr key={f.id} data-id={f.id} data-drop={f.id} onClick={f.open} className="cursor-pointer border-t border-line text-ink hover:bg-surface-sunken">
+                {cols.map((c, i) => <td key={c.head} className={cx('px-4 py-3 align-middle', c.right && 'text-right', c.hide && HIDE[c.hide])}>{!i && <span className="flex items-center gap-2.5 text-ink-strong"><FolderIcon size={17} className="shrink-0 text-ink-gray" />{f.name}</span>}</td>)}
+                {menu && <td className="pr-2 text-right" onClick={(e) => e.stopPropagation()}><Dots items={f.menu} label={`More for ${f.name}`} /></td>}
+              </tr>
+            ))}
             {shown.map((r) => (
               <tr key={r.id} data-id={r.id} onClick={onRow ? () => onRow(r) : undefined} className={cx('border-t border-line text-ink', onRow && 'cursor-pointer hover:bg-surface-sunken')}>
                 {cols.map((c) => <td key={c.head} className={cx('px-4 py-3 align-middle', c.right && 'text-right', c.hide && HIDE[c.hide])}>{c.cell(r)}</td>)}
@@ -80,7 +86,7 @@ export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'No
           </tbody>
         </table>
       </div>
-      {!rows.length && <div className="border-t border-line px-4 py-14 text-center text-sm text-ink-gray">{empty}</div>}
+      {!rows.length && !top.length && <div className="border-t border-line px-4 py-14 text-center text-sm text-ink-gray">{empty}</div>}
     </div>
       {!!rows.length && (
         <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5 text-13 text-ink-strong">
@@ -93,6 +99,7 @@ export function Table<T extends { id: string }>({ rows, cols, onRow, empty = 'No
   );
 }
 
+export interface Folder { id: string; name: string; open: () => void; menu: MenuItem[] }
 export interface MenuItem { label: string; run: () => void; bad?: boolean }
 export function Dots({ items, label = 'More', children }: { items: MenuItem[]; label?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null), layer = useRef<HTMLDivElement>(null), [at, setAt] = useState({ x: 0, y: 0 });

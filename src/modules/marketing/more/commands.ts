@@ -25,7 +25,7 @@ import { knobs, meant, reads, valueOf } from './settings';
 type S = StoreState;
 /** Opens the page and presses its way to the part. */
 const stand = async (c: Ctx, path: string, ...press: string[]) => { await c.go(path); for (const text of press) await c.hand.click({ text }); };
-const said = (v: unknown) => !!str(v), MAIL = '/marketing/email?tab=emails', SOCIAL = '/marketing/email?tab=social', COURSE = '/memberships?tab=courses', BLOG = '/sites?tab=blogs', CHAT = '/sites?tab=chat-widget', BRAND = '/marketing/email?tab=brands';
+const said = (v: unknown) => !!str(v), MAIL = '/marketing/email?tab=emails', SOCIAL = '/marketing/email?tab=social', COURSE = '/memberships?tab=courses', BLOG = '/sites?tab=blogs&part=articles', CHAT = '/sites?tab=chat-widget', BRAND = '/marketing/email?tab=brands';
 const isOn = <T extends { on: boolean }>(l: T[], w: string, text: (x: T) => string, fluff: RegExp) => ruled<T>(l, w, [[/\b(off|stopped|not running|paused)\b/, () => (x) => !x.on], [/\b(on|running|live|open)\b/, () => (x) => x.on]], text, undefined, fluff);
 
 /* ---------- emails one after the other ---------- */
@@ -42,8 +42,8 @@ export function stepsFrom(w: string): SequenceStep[] {
 const getsIn = (s: S, w: string) => { const l = w.toLowerCase(), src = [...new Set(s.contacts.map((c) => c.source))].find((x) => x && l.includes(x.toLowerCase())); return /nobody|no one|by hand|none/.test(l) ? 'Nobody by himself' : src ? `From: ${src}` : `Tag: ${[...new Set(s.contacts.flatMap((c) => c.tags))].find((t) => l.includes(t.toLowerCase())) ?? (l.replace(/\b(the |tag(ged)?|with|everybody|whoever|people|customers?|from|who|are|is|has)\b/g, '').trim() || 'new')}`; };
 
 /* ---------- folders ---------- */
-const HOLDS: Record<FolderOf, [string, RegExp, string, string[]]> = { campaigns: ['mailing', /mail|campaign/, MAIL, ['Campaigns']], snippets: ['ready answer', /snippet|answer|template/, '/marketing/email?tab=snippets', []], links: ['trigger link', /link/, '/marketing/email?tab=trigger-links', []], forms: ['form', /form/, '/sites?tab=forms', []], surveys: ['survey', /survey/, '/sites?tab=surveys', []], quizzes: ['quiz', /quiz/, '/sites?tab=quizzes', []], pages: ['page', /page|site|funnel/, '/sites?tab=websites', []], blog: ['article', /blog|article/, BLOG, []], voiceAgents: ['phone agent', /agent/, '/ai/voice?tab=agents', []] };
-const holds = (s: S, of: FolderOf): { id: string; name: string }[] => (of === 'blog' ? s.blog.map((x) => ({ id: x.id, name: x.title })) : of === 'campaigns' ? s.campaigns.filter((x) => x.type === 'email') : s[of]);
+const HOLDS: Record<FolderOf, [string, RegExp, string, string[]]> = { campaigns: ['mailing', /mail|campaign/, MAIL, ['Campaigns']], snippets: ['ready answer', /snippet|answer|template/, '/marketing/email?tab=snippets', []], links: ['trigger link', /link/, '/marketing/email?tab=trigger-links', []], forms: ['form', /form/, '/sites?tab=forms', []], surveys: ['survey', /survey/, '/sites?tab=surveys', []], quizzes: ['quiz', /quiz/, '/sites?tab=quizzes', []], funnels: ['funnel', /funnel/, '/sites?tab=funnels', []], pages: ['page', /page|site/, '/sites?tab=websites', []], blog: ['article', /blog|article/, BLOG, []], voiceAgents: ['phone agent', /agent/, '/ai/voice?tab=agents', []] };
+const holds = (s: S, of: FolderOf): { id: string; name: string }[] => (of === 'blog' ? s.blog.map((x) => ({ id: x.id, name: x.title })) : of === 'campaigns' ? s.campaigns.filter((x) => x.type === 'email') : of === 'funnels' ? s.pages.filter((x) => x.blocks.some((b) => b.kind === 'form')) : s[of]);
 const kindOf = (w: string) => (Object.keys(HOLDS) as FolderOf[]).find((k) => HOLDS[k][1].test(w.toLowerCase()));
 const folders = (s: S): Kind<Folder> => plainKind<Folder>('folder', 'folders', s.folders, (x) => x.name, { size: (x) => x.ids.length, also: (x) => HOLDS[x.of][0] });
 
