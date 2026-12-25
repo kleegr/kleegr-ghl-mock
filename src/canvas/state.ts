@@ -72,7 +72,7 @@ export const waits = (s: State) => s.on && !s.touch && s.stands.length === 1 && 
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };
 
 /** On the glass his Kleegr stands there all the time (system.ts says how it comes): then nothing leaves the canvas for it. */
-export const stay: { whole?: (home: string) => Promise<void> } = {};
+export const stay: { whole?: (home: string) => Promise<void>; system?: (path?: string) => Promise<boolean> } = {};
 const empties = () => { if (get().on) return; document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); };
 export const canvas = {
   /** The name of every piece there is. */
@@ -86,6 +86,8 @@ export const canvas = {
   add: (name: string, args: Args = {}) => bring(named(name), args),
   /** One that lies behind, or was there before, comes to the front again. */
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); const { picks, asks, line } = get(), r = await bring(pieceOf(s), s.args); if (picks.length && !get().picks.length) set({ picks, asks, line }); /* what stands open stays open, whichever card he looks at (CHECK 315) */ return r; },
+  /** His whole Kleegr stands there, on this page, and stays till `clear`; what lay on top goes back into it. True only when he really sees it. Also from page to page. */
+  system: (path?: string): Promise<boolean> => stay.system?.(path) ?? Promise.resolve(false),
   /** "More": all of Kleegr, as it is on his computer. */
   more() { if (get().on && stay.whole) { void stay.whole(''); return; } set({ full: true }); if (!get().on) build(''); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },

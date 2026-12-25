@@ -10,7 +10,7 @@ html.kl-sys{--sy-p:calc(var(--sy-w) - 168px)}html.kl-phone.kl-sys{--sy-p:var(--s
 .kl-sys main [data-tour="payments.dates"]{display:none}.kl-sys main [data-tour="payments.invoiceList"]>div:first-child{padding:10px}.kl-sys main [data-tour="payments.invoiceList"]>div:first-child>div:last-child{flex-wrap:nowrap;gap:8px}.kl-sys main [data-tour="payments.filters"]>button{gap:0;padding:0 11px;font-size:0}
 .kl-sys main [data-tour="payments.invoiceList"] table{min-width:0}.kl-sys main [data-tour="payments.invoiceList"] :is(th,td){padding-left:10px;padding-right:6px}.kl-sys main [data-tour="payments.invoiceList"] td .rounded-full.h-10{display:none}
 /* automations: the name, on or off, how many went through */
-.kl-sys main h1.text-\[28px\]{display:none}.kl-sys main div:has(>div>div>[data-tour="automations.addButton"]){padding:12px 12px 40px}
+.kl-sys main h1.text-\[28px\]{display:none}.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6{padding:12px 12px 40px}
 .kl-sys main [data-tour="automations.list"] table{min-width:0}.kl-sys main [data-tour="automations.list"] :is(col,th,td):is(:nth-child(1),:nth-child(5),:nth-child(8)):not([colspan]){display:none}.kl-sys main [data-tour="automations.list"] col:nth-child(2){width:calc(var(--sy-p) - 246px)}.kl-sys main [data-tour="automations.list"] col:nth-child(4){width:72px}.kl-sys main [data-tour="automations.list"] col:nth-child(9){width:40px}.kl-sys main [data-tour="automations.list"] th{line-height:15px;font-size:12px}
 .kl-sys main [data-tour="automations.row"] td:nth-child(2) .truncate{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:18px}
 /* the assistants */
@@ -22,3 +22,4 @@ html.kl-sys{--sy-p:calc(var(--sy-w) - 168px)}html.kl-phone.kl-sys{--sy-p:var(--s
 /* pages with their parts as tabs: the name stands on top already */
 .kl-sys main .min-h-\[56px\]:has(>h1+.overflow-x-auto){min-height:46px;padding:0 8px}.kl-sys main .min-h-\[56px\]>h1:has(+.overflow-x-auto){display:none}
 .kl-sys main .sm\:p-5{padding:12px}
+.kl-sys main [data-tour="special"]>.space-y-5{padding:12px}

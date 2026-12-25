@@ -13,7 +13,7 @@ const K = process.env.K; if (!K && !process.env.SHOW) {      // all of it: every
   await Promise.all([0, 1, 2, 3].map(async () => { while (keys.length) await one(keys.shift()); })); console.log(`the voice on the visit: ${r} right, ${w} wrong`); process.exit(w ? 1 : 0);
 }
 const { app } = await import('./lib/app.mjs');
-const m = await app({ Talk: '@/assistant/talk', Brain: '@/assistant/brain', Leads: '@/visit/leads', visit: '@/visit', canvas: '@/canvas/state', useCanvas: '@/canvas/state', system: '@/canvas/system', Lines: '@/visit/lines', people: '@/people/think', useCall: '@/people/call', useClose: '@/modules/close/state', left: '@/visit/offers', walk: '@/visit/walk' }, { all: true });
+const m = await app({ Talk: '@/assistant/talk', Brain: '@/assistant/brain', Leads: '@/visit/leads', visit: '@/visit', canvas: '@/canvas/state', useCanvas: '@/canvas/state', Lines: '@/visit/lines', people: '@/people/think', useCall: '@/people/call', useClose: '@/modules/close/state', left: '@/visit/offers', walk: '@/visit/walk' }, { all: true });
 const show = !!process.env.SHOW, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let right = 0, wrong = 0;
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 500)); } };
 const LINES = process.env.LINES ? JSON.parse(readFileSync(process.env.LINES, 'utf8')) : undefined;
@@ -25,7 +25,7 @@ function line() {
     know(t, id) { l.known = [...(l.known ?? []), [t, id]]; }, rule(t) { l.rules = [...(l.rules ?? []), t]; }, quiet(id) { l.quiets = (l.quiets ?? 0) + 1; void id; }, hush(on) { l.hushed = on; }, mic() {}, level: () => 0, async close() { l.on = false; } };
   l.he = async (t, hand = true) => { if (show) console.log(`   HE: ${t}`); for (const w of t.match(/\S+\s*/g)) { l.ev.heard(w); await wait(4); } if (hand) { await wait(60); l.ev.hand(`h${++l.n}`); } }; l.n = 0; return l;
 }
-const seen = []; m.canvas.show = async (n, a) => { seen.push(`${n} ${JSON.stringify(a)}`); if (show) console.log(`      [piece ${n} ${Object.values(a).filter(Boolean).join(', ')}]`); await wait(20); return { ok: true }; }; m.canvas.whole = async () => { seen.push('whole'); if (show) console.log('      [all of it]'); await wait(20); }; m.system.stands = async (p) => { path = p; seen.push(`KLEEGR ${p}`); if (show) console.log(`      [HIS KLEEGR, open at ${p}]`); await wait(20); return true; };
+const seen = []; m.canvas.show = async (n, a) => { seen.push(`${n} ${JSON.stringify(a)}`); if (show) console.log(`      [piece ${n} ${Object.values(a).filter(Boolean).join(', ')}]`); await wait(20); return { ok: true }; }; m.canvas.whole = async () => { seen.push('whole'); if (show) console.log('      [all of it]'); await wait(20); }; m.canvas.system = async (p) => { path = p; seen.push(`KLEEGR ${p}`); if (show) console.log(`      [HIS KLEEGR, open at ${p}]`); await wait(20); return true; };
 let last = ''; m.useCanvas.subscribe((c) => { const x = `${c.picks.join(' · ')}${c.invite ? ' [It\'s real. Touch it.]' : ''}`; if (show && x !== last) console.log(`      [${x || '-'}]`); last = x; }); const picks = () => m.useCanvas.getState().picks;
 let old; function start() {
   old?.v.end(); S().resetDemo(); m.useCall.setState({ call: null, last: null }); seen.length = 0; const l = line(), log = []; m.Lines.use(LINES ?? KEYS);

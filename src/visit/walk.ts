@@ -6,7 +6,6 @@
  * The voice (leads.ts) says the words, by finger it goes the same way without them (touch.ts). What one sees of it is the canvas.
  */
 import { canvas } from '@/canvas/state';
-import { system } from '@/canvas/system';
 import type { Args } from '@/assistant/types';
 import { handsOff } from '@/store/ai';
 import { nowIndustry } from '@/store/industry';
@@ -111,7 +110,7 @@ async function bills() {
 interface Now { on: boolean; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; asks?: Asks; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other, before he's asked again: he named them. */ row: number }
 const none = (): Now => ({ on: false, queue: [], seen: [], no: [], busy: false, rests: false, quick: false, row: 0 }); let now: Now = none();
 /** His Kleegr stands there, at that page. It never goes away for the next one. */
-export const stand = (path: string): Promise<boolean> => system.stands(path);
+export const stand = (path: string): Promise<boolean> => canvas.system(path);
 /** What comes when nobody says what. */
 const next = (): Place | undefined => { while (now.queue.length) { const p = now.queue.shift()!; if (!now.no.includes(p) && !now.seen.includes(p)) return p; } return undefined; };
 /** What he wants most comes first (troubles.ts, WANTS). */

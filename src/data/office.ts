@@ -20,10 +20,13 @@ export * from './more/people';
 export interface Doc { id: ID; kind: 'doc' | 'sop'; title: string; body: string; steps?: string[]; by: ID; updatedAt: string; status?: 'draft' | 'review' | 'approved' | 'archived' }
 export interface Goal { id: ID; name: string; dueAt: string; projectIds: ID[]; target: number; now: number; unit: string }
 export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube' | 'pinterest' | 'threads' | 'tiktok';
-export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean }
+/** What somebody wrote under a post, and what he answered. */
+export interface PostTalk { id: ID; who: string; words: string; at: string; answer?: string; hidden?: boolean }
+export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean; /** What people wrote under it, once he answered or hid something. */ talk?: PostTalk[] }
 export interface TriggerLink { id: ID; name: string; to: string; clicks: { contactId: ID; at: string }[] }
 export interface MediaFile { id: ID; name: string; folder: string; kind: 'picture' | 'pdf' | 'sheet' | 'video'; kb: number; at: string; contactId?: ID }
-export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: { id: ID; title: string; minutes: number; text: string }[]; students: { contactId: ID; at: string; done: ID[] }[]; createdAt: string }
+export interface Quiz { q: string; options: string[]; right: number }
+export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: { id: ID; title: string; minutes: number; text: string; quiz?: Quiz[]; homework?: string }[]; students: { contactId: ID; at: string; done: ID[] }[]; createdAt: string }
 export interface Group { id: ID; name: string; about: string; members: ID[]; posts: { id: ID; by: ID; text: string; at: string; likes: number; answers: { id: ID; by: ID; text: string; at: string }[] }[] }
 export interface OfficeEvent { id: ID; name: string; about: string; place: string; at: string; places: number; price: number; guests: { contactId: ID; at: string; here?: boolean }[] }
 export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?: string }

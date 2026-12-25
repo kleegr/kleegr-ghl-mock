@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { HOME_PLAN } from '@/data/business';
 import { useStore } from '@/store/useStore';
 import { useAlone } from '@/frame/alone';
+import { shows } from '@/frame/glass';
 import { system as room } from '@/frame/parts';
 import { alone, pieceAt, pieces } from './list';
 import { bare, canvas, stay, useCanvas } from './state';
@@ -36,8 +37,6 @@ export function onPage(path: string, l: Stands[], kept: Sy['pages']): { p: Piece
 export const system = {
   /** His Kleegr comes, also before anybody knows what he does. */
   comes(path?: string) { useSy.setState({ asked: true, all: false }); if (!useCanvas.getState().on) canvas.on(); if (path) void canvas.show(path).catch(() => undefined); },
-  /** The walk (visit/walk.ts): it stands there, open at that page, and stays there for the next one. true = he really sees it. */
-  async stands(path: string): Promise<boolean> { useSy.setState({ asked: true, all: false }); if (!useCanvas.getState().on) canvas.on(); alone.page = true; system.shut(); return !!(await canvas.show(path).catch(() => undefined))?.ok; },
   goes() { useSy.setState({ asked: false, pages: {}, all: false }); },
   /** He opens a page himself: what lay on top goes, and what he was asked stays there. */
   open(path: string) { const { picks, asks, line } = useCanvas.getState(); system.shut(); useSy.setState({ all: false }); void canvas.show(path).catch(() => undefined); if (picks.length && !useCanvas.getState().picks.length) useCanvas.setState({ picks, asks, line }); },
@@ -53,4 +52,5 @@ let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor
 /** "Show me the whole system": it stands there, on the page his trade lives on. "More": every page there is. */
 const whole = async (home: string) => { useCanvas.setState({ invite: false, full: true }); if (!home) { useSy.setState({ asked: true, all: true }); return; } useSy.setState({ asked: true, all: false }); system.shut(); await canvas.show(home).catch(() => undefined); };
 stay.whole = whole;
+stay.system = async (path) => { useCanvas.setState({ invite: false }); useSy.setState({ asked: true, all: false }); if (!useCanvas.getState().on) canvas.on(); if (path) await canvas.show(path).catch(() => undefined); else system.shut(); return !(await shows()); };
 if (typeof window !== 'undefined') Object.assign(window, { klSystem: system });
