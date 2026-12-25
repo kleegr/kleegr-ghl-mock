@@ -20,7 +20,7 @@ export interface Pile {
 type Make = () => Pile | undefined;
 const S = useStore.getState, rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), all = (n: number) => (n === 2 ? 'both' : `all ${n}`);
 export const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
-const person = (id: ID) => S().contacts.find((x) => x.id === id), first = (id: ID) => person(id)?.firstName ?? 'one', reached = () => S().contacts.filter((x) => !x.dnd);
+const person = (id: ID) => S().contacts.find((x) => x.id === id), first = (id: ID) => person(id)?.firstName ?? 'one', /** Who said "no texts" gets a mail. */ how = (id: ID) => (person(id)?.dnd ? ('email' as const) : undefined), reached = () => S().contacts.filter((x) => (x.dnd ? x.email : x.phone || x.email));
 /** A page, and what on it: the day on the schedule, the bills that are late, the talk with one customer. */
 const at = (path: string, kind?: FocusKind, id?: ID) => { page(path); if (kind) setTimeout(() => S().setFocus(kind, id), 90); };
 const BILLS = '/payments?tab=invoices', TALKS = '/conversations';
@@ -31,7 +31,7 @@ async function flow<T>(l: T[], does: (x: T) => void, tick: Tick, after?: (x: T) 
   for (let i = 0; i < l.length; i += by) { const some = l.slice(i, i + by); some.forEach(does); after?.(some[some.length - 1]); tick(Math.min(l.length, i + by)); if (pace.on) await rest(gap); }
 }
 /** A text to one of them, in his own talk, and that talk is open above. */
-const text = (id: ID, words: string) => { const v = S().conversations.find((x) => x.contactId === id); if (v) S().sendMessage(v.id, words); else S().startConversation({ contactId: id, channel: 'sms', body: words }); };
+const text = (id: ID, words: string) => { const v = S().conversations.find((x) => x.contactId === id); if (v) S().sendMessage(v.id, words, { channel: how(id) }); else S().startConversation({ contactId: id, channel: how(id) ?? 'sms', body: words }); };
 const see = (id: ID) => S().setFocus('conversation', S().conversations.find((x) => x.contactId === id)?.id ?? id);
 
 /** The work is done and nobody wrote the bill. */
@@ -42,9 +42,9 @@ const bills: Make = () => {
 };
 /** Who still owes him. A moment later one of them pays. */
 const owe: Make = () => {
-  const l = S().invoices.filter((x) => x.status === 'overdue' && !person(x.contactId)?.dnd), who = [...new Set(l.map((x) => x.contactId))]; if (who.length < 2) return; const sum = (id: ID) => l.filter((x) => x.contactId === id).reduce((a, x) => a + x.total, 0), pays = [...l].sort((a, b) => b.total - a.total)[1];
+  const l = S().invoices.filter((x) => x.status === 'overdue'), who = [...new Set(l.map((x) => x.contactId))]; if (who.length < 2) return; const sum = (id: ID) => l.filter((x) => x.contactId === id).reduce((a, x) => a + x.total, 0), pays = [...l].sort((a, b) => b.total - a.total)[1];
   return { key: 'owe', n: who.length, line: [`${who.length} people owe you.`, `${money(l.reduce((a, x) => a + x.total, 0))}.`], press: `ask ${all(who.length)}`, show: () => at(BILLS, 'invoice', 'owing'),
-    async go(tick) { at(TALKS); await flow(who, (id) => S().sendInvoice(l.find((x) => x.contactId === id)!.id, { words: `Hi ${first(id)}, just a friendly reminder: ${money(sum(id))}. Tap here to pay.` }), tick, see); return [`${all(who.length)} got a text.`, 'a nice one.']; },
+    async go(tick) { at(TALKS); await flow(who, (id) => S().sendInvoice(l.find((x) => x.contactId === id)!.id, { words: `Hi ${first(id)}, just a friendly reminder: ${money(sum(id))}. Tap here to pay.`, channel: how(id) }), tick, see); return [`${all(who.length)} got a reminder.`, 'a nice one.']; },
     async then() { S().payInvoice(pays.id, 'card'); at(BILLS); return S().invoices.find((x) => x.id === pays.id)?.status === 'paid' ? [`${first(pays.contactId)} just paid.`, `${money(pays.total)}.`] : undefined; } };
 };
 /** One of his people isn't coming: everything that stood on that day goes to who is free. The next day on which somebody has two or more. */
@@ -66,15 +66,15 @@ const sick: Make = () => {
 };
 /** People who wrote and got nothing back. */
 const waiting: Make = () => {
-  const l = S().conversations.filter((x) => x.unread && !person(x.contactId)?.dnd); if (l.length < 2) return;
+  const l = S().conversations.filter((x) => x.unread); if (l.length < 2) return;
   return { key: 'waiting', n: l.length, line: [`${l.length} people wrote you.`, 'nobody answered.'], press: `answer ${all(l.length)}`, show: () => at(TALKS),
-    async go(tick) { await flow(l, (v) => { S().sendMessage(v.id, `Hi ${first(v.contactId)}, thank you, I got it! You hear from us today.`); S().markConversationRead(v.id); }, tick, (v) => see(v.contactId)); return [`${all(l.length)} got an answer.`, 'nobody waits.']; } };
+    async go(tick) { await flow(l, (v) => { S().sendMessage(v.id, `Hi ${first(v.contactId)}, thank you, I got it! You hear from us today.`, { channel: how(v.contactId) }); S().markConversationRead(v.id); }, tick, (v) => see(v.contactId)); return [`${all(l.length)} got an answer.`, 'nobody waits.']; } };
 };
 /** Prices he gave that nobody said yes to. A moment later one does. */
 const quotes: Make = () => {
-  const l = S().estimates.filter((x) => (x.status === 'sent' || x.status === 'draft') && !person(x.contactId)?.dnd), one = l.filter((x, i) => l.findIndex((y) => y.contactId === x.contactId) === i); if (one.length < 2) return; const yes = one.find((x) => x.status === 'sent') ?? one[0];
+  const l = S().estimates.filter((x) => x.status === 'sent' || x.status === 'draft'), one = l.filter((x, i) => l.findIndex((y) => y.contactId === x.contactId) === i); if (one.length < 2) return; const yes = one.find((x) => x.status === 'sent') ?? one[0];
   return { key: 'quotes', n: one.length, line: [`${one.length} people got a price.`, 'no answer since.'], press: `ask ${all(one.length)}`, show: () => at('/payments?tab=estimates'),
-    async go(tick) { at(TALKS); await flow(one, (x) => S().sendEstimate(x.id, { words: `Hi ${first(x.contactId)}, did you have a minute to look at the price${x.name ? ` for ${x.name}` : ''}, ${money(x.total)}? If you have a question, just write here.` }), tick, (x) => see(x.contactId)); return [`${all(one.length)} got a text.`, 'each by name.']; },
+    async go(tick) { at(TALKS); await flow(one, (x) => S().sendEstimate(x.id, { words: `Hi ${first(x.contactId)}, did you have a minute to look at the price${x.name ? ` for ${x.name}` : ''}, ${money(x.total)}? If you have a question, just write here.`, channel: how(x.contactId) }), tick, (x) => see(x.contactId)); return [`${all(one.length)} heard from you.`, 'each by name.']; },
     async then() { S().answerEstimate(yes.id, true); at('/payments?tab=estimates'); return S().estimates.find((x) => x.id === yes.id)?.status === 'accepted' ? [`${first(yes.contactId)} just said yes.`, `${money(yes.total)}.`] : undefined; } };
 };
 const prices: Make = () => {
