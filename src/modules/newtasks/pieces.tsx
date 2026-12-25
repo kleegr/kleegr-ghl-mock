@@ -48,7 +48,7 @@ function Steps({ id }: { id: ID }) {
   );
 }
 export const pieces: Piece[] = [
-  { name: 'tasks', shows: 'what one of his people has to do, four at most, a new one slides in on top', needs: { 'who?': 'one of his people, or me', 'what?': 'words out of a task' }, at: '/productivity', wide: 380, draw: (a) => <Todo key={`${a.who ?? ''}/${a.what ?? ''}`} who={String(a.who ?? '')} what={String(a.what ?? '')} />,
+  { name: 'tasks', shows: 'what one of his people has to do, four at most, a new one slides in on top', needs: { 'staff?': 'one of his people, or me', 'what?': 'words out of a task' }, at: '/productivity', wide: 380, draw: (a) => <Todo key={`${a.staff ?? a.who ?? ''}/${a.what ?? ''}`} who={String(a.staff ?? a.who ?? '')} what={String(a.what ?? '')} />,
     try: 'press a circle and it is done, press the words and give it to somebody else', for: ['task.*'], next: ['project', 'ticket'] },
   { name: 'project', shows: 'one project: its steps, who does each one, and how far it is', needs: { 'name?': 'words out of its name' }, at: '/productivity?tab=projects', wide: 380, draw: (a) => <Project key={String(a.name ?? '')} name={String(a.name ?? '')} />,
     try: 'press a circle, and the bar moves', for: ['project.*'], next: ['tasks'] },

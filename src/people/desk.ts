@@ -112,7 +112,7 @@ const OTHERS: [RegExp, Desk][] = [
   [/wig|sheitel|hair|salon/i, { topics: [
     { re: /new|buy|first|kallah|bride|try/i, title: 'A new one', then: 'time', asks: [['by', 'When do you need it?'], ['name', 'And your name?']] }, { re: /wash|set|style|cut|color|fix|repair|tighten|\bcap\b|lace/i, title: (w) => cap(w.match(/wash and set|wash|set|style|cut|color|repair|fix/i)?.[0] ?? 'Wash and set'), then: 'time', asks: NAME }, { re: /ready|pick (it )?up/i, title: 'Is it ready?', then: 'office', card: false, asks: NAME, end: 'I\'m asking the girls right now. You get a text in a few minutes.' }] }],
   [/restaurant|cater|pizza|cafe|bakery/i, { topics: [
-    { re: /cater|event|party|platters?|sheva|kiddush|vort|bar mitzvah/i, title: 'Catering', then: 'office', asks: [['when', 'Which day is it?'], ['rooms', 'For how many people?'], ['name', 'And your name?']], end: 'You get a menu with prices today.' }, { re: /to go|take ?out|deliver|order|pick (it )?up/i, title: 'An order to go', then: 'office', card: false, asks: [['what', 'What can I put down for you?'], ['when', 'For what time?'], ['name', 'And your name?']], end: 'The kitchen has it. You get a text when it\'s ready.' },
+    { re: /cater|event|party|platters?|sheva|kiddush|vort|bar mitzvah/i, title: 'Catering', then: 'office', asks: [['when', 'Which day is it?'], ['rooms', 'For how many people?'], ['name', 'And your name?']], end: 'You get a menu with prices today.' }, { re: /to go|take ?out|deliver|(?<!\bmy )order(?! from (last|yesterday))|pick (it )?up/i, title: 'An order to go', then: 'office', card: false, asks: [['what', 'What can I put down for you?'], ['when', 'For what time?'], ['name', 'And your name?']], end: 'The kitchen has it. You get a text when it\'s ready.' },
     { re: /table|seat|reserv|people|tonight|dinner|lunch|eat/i, title: (w) => { const n = num(w.match(/\b(two|three|four|five|six|seven|eight|nine|ten|twelve|\d{1,2})\b(?! ?(am|pm|o'?clock|:))/i)?.[0]); return n ? `A table for ${inWords(n)}` : 'A table'; }, then: 'time', card: false, hours: tables, asks: [['rooms', 'For how many?'], ['name', 'What name should it be on?']] }] }],
   [/retail|e-?commerce|online|store|shop/i, { topics: [
     { re: /\b(our|my|the company'?s?) (name|logo)\b|\blogo\b|for (our|the) (company|office|school|workers)|wholesale|in bulk|\b(fifty|sixty|eighty|a hundred|two hundred|\d{2,4}) (boxes|gifts|pieces|sets|shirts)/i, title: 'A big order', then: 'office', asks: [['by', 'By when do you need it?'], ['name', 'And your name?']], end: 'It\'s on the desk now. You hear today what it costs and when it\'s ready.' },
@@ -120,9 +120,10 @@ const OTHERS: [RegExp, Desk][] = [
     { re: /do you (have|carry|sell)|looking for|in stock|size|color|buy|want|need/i, title: (w) => gistOf(w), then: 'office', asks: NAME, end: 'I\'m asking on the floor. You get a text with a picture in a few minutes.' }] }],
 ];
 /** Words in the name of a price that say nothing about what it is. */
-const COUNT = /^(four|five|seven|eight|nine|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|small|large|half|full|with|from|each|first|hour|hours|year|month|monthly|yearly|week|size|sets?|pack|pair|night|tonight|last|table|apartment|ready|make)$/;
+const FOOD = /restaurant|pizza|food|cater|baker|deli\b|kitchenette|candy|sweets|ice cream|sushi|burger/i;
+const COUNT = /^(today|tomorrow|same|day|four|five|seven|eight|nine|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|small|large|half|full|with|from|each|first|hour|hours|year|month|monthly|yearly|week|size|sets?|pack|pair|night|tonight|last|table|apartment|ready|make)$/;
 /** "Front brakes are $486", "A checkup is $120". */
-const costs = (name: string, price: number) => `${name} ${/[^su]s$/i.test(name) ? 'are' : 'is'} $${price.toLocaleString('en-US')}`;
+const costs = (name: string, price: number) => `${name} ${/[^su]s$/i.test(/* a tray of danishes */ name.split(/ of | for | with /)[0]) ? 'are' : 'is'} $${price.toLocaleString('en-US')}`;
 /** What people say before they say what they want. */
 const FILL = /^((hello|hi|hey|yes|well|okay|ok|so|listen|look)[,. ]*)*((hello|hi)[?!.]*|how are you( doing)?( today)?|quick, i'?m at work|i'?m (at work|in a hurry|driving)|i'?m sorry (that )?it'?s so late|i (don'?t|do not) know if i('?m| am)? ?(called|calling|have) the right (place|number)|i got your (number|name) from .*|(my|a) (sister|brother|friend|neighbor)\b.*\b(told me|said)\b.*)[.!?]*$/i;
 const plain = (w: string) => { const l = w.split(/(?<=[.!?])\s+/), x = l.filter((y) => !FILL.test(y.trim())); return x.length && x.length < l.length ? x.join(' ') : w; };
@@ -133,6 +134,8 @@ const KEYS: [RegExp, string][] = [[/home.?service|plumb|heating|hvac|air conditi
 /** Somebody drives out to him: then we need the street. */
 const GOES = /roof|paint|landscap|lawn|snow|clean|\block|garage door|\bmov(e|ing|ers?)\b|pest|extermin|pool|window|gutter|chimney|fence|paving|driveway|carpet|\btile|glass|sprinkler|appliance|repairs?|install|securit|camera|solar|septic|tree|junk|mason|iron|railing|blinds|closet|carpent|water damage|mold/i, SHOP = /store|shop|bakery|grocer|seforim|jewel|furniture|cloth|shoes|toys|flowers|gifts?|printing|wine|hats|boxes|wholesale|distribut/i;
 let made: { k: string; d: Desk } | undefined;
+/** Whose angry customer is it, also when nobody prepared this business: a trade we know, or 'goes' = they come to his house. */
+export const kitNear = (): string | undefined => { const { plan, account } = S(), near = plan.kit ?? KEYS.find(([re]) => re.test(account.trade))?.[1]; return near && !(near === 'construction' && /roof|floor/i.test(account.trade)) ? near : GOES.test(account.trade) ? 'goes' : undefined; };
 /** A business nobody wrote. What people call about is what he sells; everything else is taken by what they say. */
 const anyDesk = (): Desk => {
   const s = S(), what = `${s.account.trade} ${s.account.name}`, k = `${s.visitor} ${what} ${s.products.map((p) => p.name).join()}`; if (made?.k === k) return made.d;
@@ -159,7 +162,8 @@ export interface Turn { line: string; bye?: boolean; /** He took this hour. */ a
 
 const BOSS = /\b(speak|talk|get|give|want|put|connect|transfer|pass)\b[^.?!]{0,24}\b(boss|owner|manager|human|real person|person|somebody real|(?:someone|somebody)(?! (?:to )?(?:come|look|fix|see|who|that|for|in|from|out|here|today|tonight|tomorrow)\b)|representative|operator|OWNER)\b/i;
 /** Who in the office picks up the phone. */
-const office = () => { const s = S(), l = s.users.filter((u) => !u.field && u.status !== 'invited' && u.status !== 'disabled' && u.name !== s.account.owner); return (l.find((u) => !u.isCurrentUser) ?? l[0] ?? s.users[0])?.name.split(' ')[0] ?? boss(); };
+export const officeName = () => { const s = S(), l = s.users.filter((u) => !u.field && u.status !== 'invited' && u.status !== 'disabled' && u.name !== s.account.owner); return (l.find((u) => !u.isCurrentUser) ?? l[0] ?? s.users[0])?.name.split(' ')[0] ?? boss(); };
+const office = officeName;
 /** When somebody can call him back: today while there's time, and never on Friday afternoon or Saturday. */
 const backAt = () => { const d = new Date(), h = d.getHours(), day = d.getDay(); return day === 6 || (day === 5 && h >= 9) || (day === 4 && h >= 16 && !S().account.hours[5]) ? 'nine on Sunday' : day === 5 ? '11' : h < 13 ? '2' : h < 16 ? '5' : 'nine tomorrow'; };
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -225,7 +229,7 @@ export const nobody = (id: ID) => { const s = S(); return !rowsOfHis(id).length 
 /** One turn: what he said, what she says. Two short sentences at most, one question at a time. */
 export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   const s = S(), d = deskNow(), w = plain(words.trim()), t = w.toLowerCase(), c = s.contacts.find((x) => x.id === id)!, did: string[] = [], topic = n.topic === undefined ? undefined : d.topics[n.topic], out = (line: string, more: Partial<Turn> = {}): Turn => ({ line, did, ...more }); n.turns++;
-  const askedNow = topic && !n.answered && n.want ? topic.asks?.find(([k]) => k === n.want)?.[1] ?? '' : '', rest = restIn(w, askedNow); n.heard = `${n.heard} ${rest?.how === 'ask' ? without(w) : w}`.trim();
+  const askedNow = /\b(can|could|will) (you|somebody|someone|he|they|we) (come|do|make|see|look|fix)\b/.test(t) ? '' : topic && !n.answered && n.want ? topic.asks?.find(([k]) => k === n.want)?.[1] ?? '' : '', rest = restIn(w, askedNow); n.heard = `${n.heard} ${rest?.how === 'ask' ? without(w) : w}`.trim();
   const when = n.want === 'by' || n.want === 'since' || n.want === 'when' ? undefined : wishOf(w); if (when && !rest && !n.offers.length && !n.answered) n.wish = joined(n.wish, when);
   // somebody new says his name along the way
   if (noName(c)) { const who = w.match(/\b(?:[Mm]y name is|[Tt]his is|[Ii]t'?s|[Ii]'?m) ((?!A\b|The\b|Not\b)[A-Z][a-z'-]+(?: [A-Z][a-z'-]+)?)/)?.[1]; if (who) { const k = n.want; n.want = 'name'; did.push(...learn(id, n, who)); n.want = k; } }
@@ -243,7 +247,7 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
     if (topic && !n.answered && !rest && (k === 'street' || k === 'area' || only)) return out(`${k === 'street' || k === 'area' || !full ? '' : 'Got it. '}${n.offers.length ? `${cap(offer(n.offers))}?` : next()}`); if (n.answered && only && !rest) return out('Got it. Anything else?');
   }
   // somebody who wanted the pizza store
-  if (n.topic === undefined && !n.title && /\bwrong number\b/.test(t)) { n.told = n.answered = true; n.title = 'Wrong number'; return out('No problem. Have a good day!', { bye: true }); }
+  if ((n.topic === undefined && !n.title && /\bwrong number\b/.test(t)) || (!n.booked && /never ?mind.{0,12}wrong (number|place)|^(oh,? )?(sorry,? )?wrong (number|place)\b/.test(t))) { n.told = n.answered = true; n.title = 'Wrong number'; return out('No problem. Have a good day!', { bye: true }); }
   if (n.topic === undefined && !n.title && (/restaurant|pizza|food|cater/i.test(`${s.plan.kit ?? ''} ${s.account.trade}`) ? /is my car ready|\b(tires?|oil change)\b/ : /\b(\d+|a|one|two|three|four|large|small) (\w+ )?pizzas?\b|is (this|it) the pizza/).test(t)) { n.told = n.answered = true; n.title = 'Wrong number'; return out(`You've reached ${s.account.name.replace(/\.$/, '')}. I think that's a wrong number.`); }
   // danger first, always
   if (GAS.re.test(t) && /gas|smoke|fire|burn|spark/.test(t) && !n.said911) { n.said911 = n.answered = true; n.title = 'Danger'; did.push('Everybody in the office knows'); s.addTask({ title: `Now: ${noName(c) ? 'somebody new' : c.firstName} smells gas or smoke`, contactId: id, dueDate: new Date().toISOString() } as Parameters<typeof s.addTask>[0]); return out(GAS.end as string); }
@@ -335,7 +339,7 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   // we asked something else, and he says when he can: that's kept, and asked again
   if (n.want && when && topic && !n.answered && onlyWhen(w) && !(n.want === 'name' && nameIn(w)) && !(n.want === 'rooms' && num(w.match(/^\W*([a-z]+|\d{1,3})\b/i)?.[1])) && !(/^(switch|warm|in|ok)$/.test(n.want) && /\b(yes|yeah|no|nope|on|off|sure)\b/.test(t))) return out(`${heardIt(when)} ${next()}`.trim());
   // an answer to what we asked
-  const fits = d.topics.findIndex((x) => x.re.test(w)), price = !(fits >= 0 && d.topics[fits].then === 'office' && n.topic === undefined) && !/how much (longer|time|more|(can|could|do|did|will|would|should|may) (i|we)\b(?! (pay|have to pay|need to pay))|(i|we) (can|could|owe|need|qualify))/.test(t) && /how much|what (does|do|would|will|is) .{0,20}(cost|price)|\bprice\b|\bcost\b|expensive|just about|ballpark|roughly|under (ten|five|\$|\d)/.test(t);
+  const fits = d.topics.findIndex((x) => x.re.test(w)), priced = fits >= 0 && d.topics[fits].then === 'office' && n.topic === undefined && !d.noPrice && s.products.some((p) => p.price && p.name === d.topics[fits].title), price = !(fits >= 0 && d.topics[fits].then === 'office' && n.topic === undefined && !priced) && !/how much (longer|time|more|(can|could|do|did|will|would|should|may) (i|we)\b(?! (pay|have to pay|need to pay))|(i|we) (can|could|owe|need|qualify))/.test(t) && /how much|what (does|do|would|will|is) .{0,20}(cost|price)|\bprice\b|\bcost\b|expensive|just about|ballpark|roughly|under (ten|five|\$|\d)/.test(t);
   if (n.many) { const k = onlyNumber(w), of = n.many; n.many = undefined; const x = k ? aboutHis(id, `${k} ${of}`) : undefined; if (x?.ask) { n.title = x.title; n.ask = x.ask; putWish(x.ask); n.answered = true; if (x.did) did.push(x.did); return out(x.line); } }
   if (n.want === 'name' && /\?$/.test(w) && /\bname\b|^why\b|who'?s asking/.test(t)) return out('Only so the office knows who to ask for. What name should I put it on?');
   // "That's a lot, the other one takes half": she hears it, says what's good about it, and goes on. Never the same twice
@@ -362,7 +366,7 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   const his = price && n.price === 0 ? s.estimates.find((e) => e.contactId === id && e.status === 'sent') : undefined;
   if (his) { n.price++; n.card = s.opportunities.find((o) => o.contactId === id && o.status === 'open')?.id ?? n.card; if (n.topic === undefined && fits >= 0 && d.topics[fits].then === 'time') { begin(fits, w, `Go over the price, ${low(his.name)}`); n.got.need = his.name; n.want = undefined; } const goes = n.topic !== undefined && !n.answered; n.title ||= `Go over the price, ${low(his.name)}`; return out(`It's $${his.total.toLocaleString('en-US')}, everything in it. ${goes ? `${boss()} goes over it with you. ${next()}` : 'What else can I do for you?'}`); }
   if (price) {
-    const began = n.topic === undefined && fits >= 0 && d.topics[fits].then === 'time' && !!(begin(fits, w), 1);
+    const began = n.topic === undefined && fits >= 0 && (d.topics[fits].then === 'time' || priced) && !!(begin(fits, w), 1);
     n.price++; const many = (p: { name: string }, y: string) => p.name.toLowerCase().split(/[^a-z]+/).filter((x) => (x.length > 3 || x === 'new') && !COUNT.test(x) && new RegExp(`\\b${x.replace(/s$/, '')}`).test(y)).length, ofIt = (y: string) => s.products.filter((p) => p.price && many(p, y.replace(/\bnew\b/g, ''))).sort((a, b) => many(b, y) - many(a, y)), l = d.noPrice ? [] : ((x) => (x.length ? x : ofIt(`${n.title} ${n.got.need ?? ''}`.toLowerCase())))(ofIt(t)), come = !d.noPrice && d.goes && s.products.find((p) => /comes and looks|come and look/i.test(p.name)), more = n.topic !== undefined && !n.answered && n.want === undefined && (n.price === 1 || !!topic) ? ` ${next()}` : n.want ? ` ${(topic?.asks ?? []).find(([k]) => k === n.want)?.[1] ?? ''}` : ''; n.title ||= 'Wants to know the price';
     if (n.price > 1 && !l.length) return out(`Nice try.${more || ` ${boss()} says that, and you hear it today. Anything else?`}`);
     if (come && (/\b(come|coming|visit|look|out)\b/.test(t) || !l.length)) return out(`$${come.price}, and it comes off when we fix it.${more || ' What is it about?'}`);
@@ -372,7 +376,7 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
     if (began) return out(`${boss()} goes over that with you.${more}`);
     return out(`${boss()} says that himself, and you hear it today.${more || ' Anything else?'}`.replace('himself, and', topic?.then === 'time' ? 'when it\'s in front of us, and' : 'himself, and').replace(/ when it's in front of us, and you hear it today/, ' when it\'s in front of us'));
   }
-  if (/\b(pizza|sushi|burger|joke|sing|dance|marry|ice cream|candy|lottery|president)\b/.test(t)) return out(`Not today. ${n.want ? (topic?.asks ?? []).find(([k]) => k === n.want)?.[1] : n.answered ? 'Anything else?' : topic ? next() : 'Anything I can really help with?'}`);
+  if (/\b(pizzas?|sushi|burgers?|joke|sing|dance|marry|ice cream|candy|lottery|president)\b/.test(t) && !FOOD.test(`${s.plan.kit ?? ''} ${s.account.trade}`)) return out(`Not today. ${n.want ? (topic?.asks ?? []).find(([k]) => k === n.want)?.[1] : n.answered ? 'Anything else?' : topic ? next() : 'Anything I can really help with?'}`);
   if (/\b(yiddish|spanish|hebrew|español|habla|redt|ivrit)\b/.test(t)) { n.back = backAt(); return out(`English is easier for me. Should somebody call you back at ${n.back}?`); }
   // the street, though nobody asked for it right now
   if (/^\d+[a-z]? [a-z]+/i.test(w) && /\b(street|st|road|rd|avenue|ave|lane|ln|drive|dr|court|ct|place|way|boulevard|blvd|circle|terrace)\b/i.test(w) && w.length < 60) { const k = n.want; n.want = 'street'; did.push(...learn(id, n, w)); n.want = k; return out(`Got it. ${n.offers.length && !n.answered ? `${cap(offer(n.offers))}?` : topic && !n.answered ? next() : 'Anything else?'}`); }
@@ -389,11 +393,15 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   const r = s.tryAgent(s.voiceAgents.find((a) => a.published)?.id ?? s.voiceAgents[0]?.id ?? '', w, before, id); if (/^have a good day/i.test(r.text)) return out('You hear from us today. Have a good day!', { bye: true }); if (!r.gap && !r.hand && !r.offers && r.takes === undefined && r.text) { n.title ||= clean(w); return out(`${r.text.split(/(?<=[.!?]) /).slice(0, 2).join(' ')}${/\?$/.test(r.text) ? '' : ' Anything else?'}`); }
   if (withUs(c.tags)) { n.title ||= clean(w); n.answered = true; did.push(`Asked ${boss()}: ${clean(w)}`); return out(`I'm asking ${boss()}, and you get a text in a few minutes. Anything else?`); }
   if (n.sorry && !n.gap) { n.gap++; n.title = clean(w); n.answered = true; did.push(`Asked ${boss()}: ${clean(w)}`); return out(`It's written down, every word. ${boss()} calls you today. Anything else?`); }
+  // "asdf": a finger that slipped
+  if (!n.gap && !n.title && !n.answered && /^[a-z]{2,14}[.!?]*$/.test(t) && !d.topics.some((x) => x.re.test(t)) && !/^(info|price|prices|hours|help|open|where|when|who|quote|appointment|emergency|urgent|cancel|bill|invoice)\b/.test(t)) { n.gap = 0; return out('Sorry, I didn\'t get that. What can I do for you?'); }
   n.gap++; n.title ||= clean(w); if (n.gap === 1) { s.addGap(w, 'Phone', s.voiceAgents[0]?.id); did.push(`Asked ${boss()}: ${clean(w)}`); return out(`That one I don't know. I'm writing it down for ${boss()}, and you hear it today. Anything else?`); }
   if (n.gap === 2) n.back = backAt(); return out(n.gap === 2 ? `That goes on the same note. Should somebody call you back at ${n.back}?` : 'It\'s all written down, and you hear from us today. Have a good day!', n.gap === 2 ? {} : { bye: true });
 }
 /** What she asked him just now, out of her own words. */
 const ASKED: [RegExp, Slot][] = [[/what name should it be on/, 'name'], [/red switch/, 'switch'], [/warm|smell/, 'warm'], [/may (we|he|the super) (go|come) in/, 'in'], [/(which|what) (building|door|apartment)/, 'door'], [/anybody hurt|everybody (ok|okay|fine)/, 'ok'], [/street|address|where (is|are) (it|you|the house)|which house|what house/, 'street'], [/made out to|whose name|name (is it|should it be) on/, 'who'], [/your name|who am i talking|what name/, 'name'], [/bring|wear/, 'wear'], [/how many (bedrooms|people|of you)|for how many/, 'rooms'], [/since when|how long (has|does) (it|this)/, 'since'], [/(what|which) car|what year/, 'car'], [/which area|which one did you see/, 'area'], [/from when|which day|what day|what hours/, 'when'], [/by when|when do (you|they) need/, 'by'], [/which place|which job/, 'place'], [/did you do|worked/, 'did']];
+/** What a question of ours is about. */
+export const asksFor = (line: string): Slot | undefined => { const q = line.split(/(?<=[.!?])\s+/).filter((x) => /\?$/.test(x)).pop()?.toLowerCase() ?? ''; return ASKED.find(([re]) => re.test(q))?.[1]; };
 /** A real voice talks: what he said goes where it belongs, by what she asked him before. Her own words stay hers. */
 export function follow(id: ID, n: Notes, words: string, asked: string): Turn {
   n.aloud = true; const q = asked.split(/(?<=[.!?])\s+/).filter((x) => /\?$/.test(x)).pop()?.toLowerCase() ?? '', c = S().calendars[deskNow().topics[n.topic ?? -1]?.cal ?? 0]?.id;

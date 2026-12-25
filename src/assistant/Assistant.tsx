@@ -33,7 +33,7 @@ export function Assistant() {
   useEffect(() => {
     if (asked) return; asked = true; const stand = import.meta.env.VITE_STAND ? (window as unknown as { klStand?: Stand }).klStand : undefined;
     const come = (away: boolean) => {
-      if (panel) return; Brain.think = stand ? stand.think : think; Brain.writes = true;
+      if (panel) return; performance.mark?.('kl-voice'); Brain.think = stand ? stand.think : think; Brain.writes = true;
       const talk = new Talk(
         { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body, before: (name, args) => canvas.before(name, args) },
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
@@ -46,7 +46,7 @@ export function Assistant() {
       Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();
       addEventListener('kl-close', (e) => { const d = (e as CustomEvent<{ ok?: boolean; what?: string }>).detail; if (visit.on) visit.booked(!!d?.ok); else if (d?.what) talk.news(`${d.ok ? '' : 'It did NOT go out. '}${d.what}`, true); });
       addEventListener('kl-hold', (e) => talk.still(!!(e as CustomEvent).detail));
-      hangIn(talk, useStore.getState, stand?.phone); Show.hear(talk); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open && !framed() }) }); Object.assign(window, { klTalk: talk, klHear: Ear }); if (stand) Object.assign(window, { klStore: useStore }); if (away) talk.lost(); addEventListener('offline', () => { const v = talk.get(); if (v.state === 'rest' && !v.call && !v.away) talk.lost(v.paused); });
+      hangIn(talk, useStore.getState, stand?.phone); Show.hear(talk); panel = new Panel(talk, { onOpen: (open) => useStore.setState({ sidebarCollapsed: open && !framed() }) }); Object.assign(window, { klTalk: talk, klHear: Ear }); if (stand) Object.assign(window, { klStore: useStore }); performance.mark?.('kl-voice-there'); if (away) talk.lost(); addEventListener('offline', () => { const v = talk.get(); if (v.state === 'rest' && !v.call && !v.away) talk.lost(v.paused); });
     };
     // nobody answers: one of our own screens has the card all the same, and it says so. On any other device it's asked again, later and later, because it may be one of ours that isn't known yet
     if (stand) come(false); else void Server.look().then((may) => { if (may) come(false); else if (!Server.there && Server.ours) come(true); else if (!Server.there) watch(async () => { if (await Server.look()) come(false); return Server.there; }, () => undefined).lost(); });

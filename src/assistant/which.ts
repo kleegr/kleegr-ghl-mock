@@ -35,8 +35,8 @@ const near = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length 
 /** The things he means. Never an empty list: then it's a Problem, with what he could say. */
 export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] {
   const known = meantAll(k.pool); if (known) return known;      // found already, at the one place all tools go through (tools/many.ts)
-  const l = some(k, String(said ?? '')); if (l.length) { remember(k.many, l.map((x) => x.id)); return l; } const w = String(said ?? '').trim();
-  throw new Problem(!w ? `Which ${k.one}?` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
+  got = false; const l = some(k, String(said ?? '')); if (l.length) { remember(k.many, l.map((x) => x.id)); return l; } const w = String(said ?? '').trim();
+  throw new Problem(!w ? `Which ${k.one}?` : got && k.pool.length ? `Right now there's no ${k.one} like that, all ${k.pool.length} ${k.many} looked at.` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
 }
 /** The same, but nothing is a good answer too. */
 export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
@@ -92,9 +92,11 @@ export function amountTo(old: number, said: string): number | undefined {
 export type Rule<T> = [says: RegExp, fits: (m: RegExpMatchArray) => ((x: T) => boolean) | undefined];
 const FLUFF = /^(all|every\w*|the|a|an|my|our|his|her|their|of|for|with|that|which|who|whose|whoever|whatever|whichever|somebody|anybody|anything|is|are|was|were|has|have|had|and|or|one|ones|them|it|these|those|this|still|just|only|please|from|to|in|on|at|by|about|due|not|yet|now|there|here|what|when|not|be|been|got|get|me|us|i|we|s)$/;
 /** Everything he said about them has to fit. `usual`: what he means when he says nothing about it (only the open ones). Words nobody made anything of have to stand on them. */
+/** Every word of his was understood, there's just nothing like it. */
+let got = false;
 export function ruled<T>(l: T[], words: string, rules: Rule<T>[], text: (x: T) => string, usual?: { fits: (x: T) => boolean; not: RegExp }, fluff = /^$/): T[] | undefined {
   let left = ` ${words.toLowerCase()} `; const all: ((x: T) => boolean)[] = []; for (const [r, f] of rules) { const m = left.match(r), fits = m && f(m); if (m && fits) { all.push(fits); left = left.replace(m[0], ' '); } }
-  if (!all.length) return undefined; if (usual && !usual.not.test(words.toLowerCase())) all.push(usual.fits); const hit = l.filter((x) => all.every((f) => f(x))), more = left.replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).map((x) => x.replace(/'s?$/, '')).filter((x) => x && !FLUFF.test(x) && !fluff.test(x)); if (!more.length) return hit;
+  if (!all.length) return undefined; if (usual && !usual.not.test(words.toLowerCase())) all.push(usual.fits); const hit = l.filter((x) => all.every((f) => f(x))), more = left.replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).map((x) => x.replace(/'s?$/, '')).filter((x) => x && !FLUFF.test(x) && !fluff.test(x)); if (!more.length) { got = true; return hit; }
   const both = hit.filter((x) => { const t = text(x).toLowerCase(); return more.every((w) => t.includes(w)); }); return both.length ? both : undefined;
 }
 const DAY = 864e5, dawn = (t = Date.now()) => new Date(t).setHours(0, 0, 0, 0), WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
