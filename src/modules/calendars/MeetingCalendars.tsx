@@ -10,7 +10,8 @@ import { useGo } from '@/components/shell/useGo';
 import { KINDS, kindName, kindOf, minutesOf, pageOf, payWords, seatsOf, teamOf } from '@/store/calendars';
 import { cx } from '@/utils';
 import { CalendarForm } from './components/CalendarForm';
-import { Availability, Preferences } from './components/Rules';
+import { Preferences } from './components/Rules';
+import { Schedules } from './more/Plans';
 import { long, useMore } from './more';
 
 export function MeetingCalendars() {
@@ -64,7 +65,7 @@ export function MeetingCalendars() {
         </div>
       )}
       {part === 'preferences' && <Preferences />}
-      {part === 'hours' && <Availability />}
+      {part === 'hours' && <Schedules />}
       {edit && <CalendarForm key={edit === 'new' ? 'new' : edit.id} calendar={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
     </div>
   );
