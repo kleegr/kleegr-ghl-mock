@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarPlus, Eye, Filter, Plus, Receipt, Trash2, XCircle } from 'lucide-react';
 import type { ID, Job, JobStatus } from '@/types';
-import { jobStatus, jobTotal, live, money } from '@/store/fieldMath';
+import { isJob, jobStatus, jobTotal, live, money } from '@/store/fieldMath';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { useFocus } from '@/utils/useFocus';
@@ -19,7 +19,7 @@ const TABS = [{ id: 'all', label: 'All jobs' }, ...(Object.keys(JOB) as JobStatu
 export function Jobs() {
   const d = useField(), go = useGo(), [tab, setTab] = useTab('Jobs', TABS), [open, setOpen] = useState<ID | null>(null), [form, setForm] = useState(false), [find, setFind] = useState<ID | null>(null), [gone, setGone] = useState<{ job: Job; what: 'cancel' | 'delete' } | null>(null);
   useFocus('job', (id) => { setForm(false); setFind(null); setOpen(id ?? null); });
-  const status = new Map(d.jobs.map((j) => [j.id, jobStatus(d, j)])), rows = d.jobs.filter((j) => tab === 'all' || status.get(j.id) === tab).sort((a, b) => b.number.localeCompare(a.number));
+  const status = new Map(d.jobs.map((j) => [j.id, jobStatus(d, j)])), rows = d.jobs.filter((j) => isJob(j) && (tab === 'all' || status.get(j.id) === tab)).sort((a, b) => b.number.localeCompare(a.number));
   if (open && d.job(open)) return <JobPage key={open} id={open} onBack={() => setOpen(null)} />;
   const menu = (j: Job): Item[] => { const s = status.get(j.id), out = s === 'cancelled' || s === 'closed'; return [{ label: 'Open', icon: Eye, onPick: () => setOpen(j.id) }, ...(out ? [] : [{ label: 'Find a time', icon: CalendarPlus, onPick: () => setFind(j.id) }]), ...(money(d, j).left > 0 && s !== 'cancelled' ? [{ label: 'Create invoice', icon: Receipt, onPick: () => { act().invoiceJob(j.id); setOpen(j.id); } }] : []), ...(out ? [] : [{ label: 'Cancel job', icon: XCircle, onPick: () => setGone({ job: j, what: 'cancel' }) }]), { label: 'Delete', icon: Trash2, danger: true, line: true, onPick: () => setGone({ job: j, what: 'delete' }) }]; };
   return (

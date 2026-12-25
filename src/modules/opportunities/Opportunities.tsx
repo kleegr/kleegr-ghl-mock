@@ -28,8 +28,11 @@ import { PipelineWindow, Pipelines } from './components/Pipelines';
 import { FieldSide } from './components/FieldSide';
 import { FilterSide } from './components/FilterSide';
 import { DealSettings } from './components/SmartTags';
+import { Insights } from './components/Insights';
+import { Views } from './components/Views';
+import { Restore } from '../contacts/more/Restore';
 
-const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }, { id: 'settings', label: 'Opportunity Settings' }];
+const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }, { id: 'settings', label: 'Opportunity Settings' }, { id: 'views', label: 'Manage smart lists', aside: true }, { id: 'restore', label: 'Restore opportunities', aside: true }];
 type Menu = 'pipeline' | 'sort' | 'more' | 'stage' | 'owner' | 'status' | null;
 
 export function Opportunities() {
@@ -39,7 +42,7 @@ export function Opportunities() {
   const [chosen, setChosen] = useState<ID[]>([]);
   const [open, setOpen] = useState<{ id?: ID; part?: Part } | null>(null);
   const [sheet, setSheet] = useState<{ id: ID; talk?: boolean } | null>(null);
-  const [side, setSide] = useState<'filters' | 'fields' | 'settings' | 'list' | 'pipeline' | null>(null);
+  const [side, setSide] = useState<'filters' | 'fields' | 'settings' | 'list' | 'pipeline' | 'insights' | null>(null);
   const [menu, setMenu] = useState<Menu>(null);
 
   const view = s.boardView[0], { words, table } = view, look = s.cardLook[0], facts = factsOf(s), setPipelineId = (pipeline: ID) => s.setBoard({ pipeline });
@@ -77,6 +80,8 @@ export function Opportunities() {
       {part === 'forecast' ? <Forecast onOpen={(id) => setOpen({ id })} />
         : part === 'pipelines' ? <Pipelines onOpen={(id) => { setPipelineId(id); setPart('opportunities'); }} />
         : part === 'bulk' ? <BulkLog area="opportunities" />
+        : part === 'views' ? <Views onOpen={(id, pipe) => { s.setBoard({ list: id, words: '', ...(pipe ? { pipeline: pipe } : {}) }); setPart('opportunities'); }} />
+        : part === 'restore' ? <Restore kind="deal" onBack={() => setPart('opportunities')} />
         : part === 'settings' ? <OwnerRules onTags={() => setSide('settings')} onFields={() => setSide('fields')} />
         : (
           <>
@@ -95,7 +100,7 @@ export function Opportunities() {
                 <span data-tour="opportunities.viewToggle" className="mr-1 flex h-[33px] overflow-hidden rounded border border-line-strong">{([[false, LayoutGrid, 'Board'], [true, List, 'List']] as const).map(([v, Icon, label]) => <button key={label} aria-label={label} aria-pressed={table === v} title={label} onClick={() => s.setBoard({ table: v })} className={cx('grid w-9 place-items-center first:border-r first:border-line-strong', table === v ? 'bg-[#eff4ff] text-brand-link' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={16} /></button>)}</span>
                 <Button size="sm" variant="secondary" className="!text-brand-link" onClick={() => go('/contacts?tab=imports')}><Download size={15} />Import</Button>
                 <Button size="sm" data-tour="opportunities.add" onClick={() => setOpen({})}><Plus size={16} />Add opportunity</Button>
-                <span data-pop className="relative"><button data-tour="opportunities.more" onClick={press('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><EllipsisVertical size={18} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-56')}><button className={row} onClick={() => { setMenu(null); setSide('settings'); }}>Opportunity settings</button><button className={row} onClick={() => { setMenu(null); toFile(deals); }}>Save as a file</button><button className={row} onClick={() => { setMenu(null); setPart('pipelines'); }}>Change the pipelines</button></span>}</span>
+                <span data-pop className="relative"><button data-tour="opportunities.more" onClick={press('more')} aria-label="More" className="grid h-8 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><EllipsisVertical size={18} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-56')}><button className={row} onClick={() => { setMenu(null); setSide('settings'); }}>Opportunity settings</button><button className={row} onClick={() => { setMenu(null); toFile(deals); }}>Export</button><button className={row} onClick={() => { setMenu(null); setPart('restore'); }}>Restore opportunities</button><button className={row} onClick={() => { setMenu(null); setPart('views'); }}>Manage smart lists</button><button className={row} onClick={() => { setMenu(null); setSide('insights'); }}>Dashboard insights</button><button className={row} onClick={() => { setMenu(null); setPart('pipelines'); }}>Change the pipelines</button></span>}</span>
               </div>
             </div>
 
@@ -147,6 +152,7 @@ export function Opportunities() {
       {(side === 'filters' || side === 'list') && <FilterSide naming={side === 'list'} value={list.filters} deals={here} onApply={(f) => change({ filters: f })} onSave={(name, f) => s.addDealList(name, f, list.sort)} onClose={() => setSide(null)} />}
       {side === 'fields' && <FieldSide onTags={() => setSide('settings')} onClose={() => setSide(null)} />}
       {side === 'settings' && <DealSettings deals={here.filter((o) => RUNNING.status.includes(o.status))} onFields={() => setSide('fields')} onClose={() => setSide(null)} />}
+      {side === 'insights' && <Insights pipeline={pipeline} onClose={() => setSide(null)} onShow={(x) => { setSide(null); if (x.open) setOpen({ id: x.open }); else if (x.f) change({ filters: x.f }); }} />}
       {side === 'pipeline' && <PipelineWindow onClose={() => setSide(null)} onMade={setPipelineId} />}
     </div>
   );

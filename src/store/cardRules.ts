@@ -6,6 +6,7 @@ import type { ID, Message, Opportunity, OwnList, Stage, Pipeline, Task } from '@
 import { startOfDay } from '@/data/hours';
 import { valueOf } from '@/data/sums';
 import { noCents } from '@/utils';
+import { closeOf, slippedBy } from './closes';
 import type { StoreState } from './useStore';
 
 type Must = 'opportunities' | 'contacts' | 'users' | 'tasks' | 'appointments' | 'jobs' | 'visits' | 'conversations' | 'messages' | 'calls' | 'pipelines' | 'lists';
@@ -90,6 +91,7 @@ function look(s: CardData): Facts {
     F(DEAL, 'stage', 'Stage', 'choice', (o) => o.stageId, { say: (o) => stages.get(o.stageId)?.stage.name ?? '', options: of([...stages.values()], (x) => [x.stage.id, several ? `${x.stage.name} (${x.pipeline.name})` : x.stage.name]) }),
     F(DEAL, 'status', 'Status', 'choice', (o) => o.status, { say: (o) => big(o.status), options: () => ['open', 'won', 'lost', 'abandoned'].map((x) => [x, big(x)]) }),
     F(DEAL, 'days', 'Days in this step', 'days', daysHere, { say: (o) => { const n = daysHere(o); return n === 0 ? 'Since today' : `${n} ${n === 1 ? 'day' : 'days'}`; } }),
+    F(DEAL, 'close', 'Expected close date', 'date', (o) => (OPEN(o) ? closeOf(o) : undefined), { late: (o) => slippedBy(o) > 0 }),
     F(DEAL, 'created', 'Created on', 'date', (o) => o.createdAt),
     F(DEAL, 'updated', 'Updated on', 'date', (o) => o.updatedAt),
     F(DEAL, 'tags', 'Tags', 'tags', tagsOf, { options: some(tagsOf) }),
@@ -110,7 +112,7 @@ function look(s: CardData): Facts {
 }
 
 /** Kept with a customer, but nobody looks for it on a card. */
-const NOT = /^(dob|type|timezone|followers|phone_type|second_email|second_phone|dnd .*)$/;
+const NOT = /^(dob|type|timezone|followers|ai_off|wa_calls|leadScore|phone_type|second_email|second_phone|dnd .*)$/;
 type Make = (group: string, id: string, name: string, kind: Kind, get: CardField['get'], more?: Partial<CardField>) => CardField;
 const KIND: Partial<Record<string, Kind>> = { text: 'text', choice: 'choice', date: 'date', money: 'money', number: 'number', yesno: 'yesno', sum: 'number', link: 'text' };
 /** His own: what he put on every deal himself, the line of his own list this deal stands for (the order, the house), and what he keeps about the customer. */

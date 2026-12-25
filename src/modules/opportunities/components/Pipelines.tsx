@@ -5,6 +5,8 @@ import type { ID, Pipeline } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { clock, dayYear } from '@/components/talk/channels';
+import { cx } from '@/utils';
+import { STEP_COLORS } from '../paint';
 import { BIG, Box, Window } from './Window';
 
 export function Pipelines({ onOpen }: { onOpen: (id: ID) => void }) {
@@ -51,13 +53,14 @@ export function Pipelines({ onOpen }: { onOpen: (id: ID) => void }) {
 export function PipelineWindow({ pipeline, onClose, onMade }: { pipeline?: Pipeline; onClose: () => void; onMade?: (id: ID) => void }) {
   const s = useStore();
   const [name, setName] = useState(pipeline?.name ?? '');
-  const [stages, setStages] = useState<{ id: ID; name: string }[]>(() => pipeline ? [...pipeline.stages].sort((a, b) => a.order - b.order) : ['New lead', 'Contacted', 'Price sent', 'Won', 'Lost'].map((x, i) => ({ id: `n${i}`, name: x })));
+  const [stages, setStages] = useState<{ id: ID; name: string; color?: string }[]>(() => pipeline ? [...pipeline.stages].sort((a, b) => a.order - b.order) : ['New lead', 'Contacted', 'Price sent', 'Won', 'Lost'].map((x, i) => ({ id: `n${i}`, name: x })));
+  const [paint, setPaint] = useState<Pipeline['paint']>(pipeline?.paint), [picking, setPicking] = useState<ID | null>(null);
   const ready = !!name.trim() && stages.some((x) => x.name.trim());
   const move = (i: number, by: number) => setStages((l) => { const n = [...l]; const [x] = n.splice(i, 1); n.splice(i + by, 0, x); return n; });
   const save = () => {
     const list = stages.filter((x) => x.name.trim()).map((x) => ({ ...x, name: x.name.trim() }));
-    if (pipeline) s.updatePipeline(pipeline.id, { name: name.trim(), stages: list.map((x, order) => ({ ...x, order })) });
-    else onMade?.(s.addPipeline(name.trim(), list.map((x) => x.name)).id);
+    if (pipeline) s.updatePipeline(pipeline.id, { name: name.trim(), paint, stages: list.map((x, order) => ({ ...x, order })) });
+    else { const p = s.addPipeline(name.trim(), list.map((x) => x.name)); if (paint) s.updatePipeline(p.id, { paint, stages: p.stages.map((x, i) => ({ ...x, color: list[i].color })) }); onMade?.(p.id); }
     s.pushToast({ title: pipeline ? 'Pipeline saved' : `${name.trim()} is ready`, variant: 'success' });
     onClose();
   };
@@ -66,13 +69,17 @@ export function PipelineWindow({ pipeline, onClose, onMade }: { pipeline?: Pipel
     <Window title={pipeline ? `Edit "${pipeline.name}"` : 'Create pipeline'} width="max-w-[720px]" tour="opportunities.createPipeline" onClose={onClose} footer={<span className="ml-auto flex gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!ready} onClick={save}>{pipeline ? 'Save' : 'Create'}</Button></span>}>
       <div className="min-h-0 overflow-y-auto p-4">
         <Box label="Pipeline name" need><input autoFocus className={BIG} value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter pipeline name" /></Box>
+        <p className="mb-2 mt-5 text-sm font-medium text-ink">Stage colors</p>
+        <div role="radiogroup" aria-label="Stage colors" className="grid grid-cols-3 gap-2">{([[undefined, 'Default (no color)'], ['dot', 'Colored dot'], ['tint', 'Background tint']] as const).map(([k, w]) => <button key={w} type="button" role="radio" aria-checked={paint === k} onClick={() => setPaint(k)} className={cx('flex h-11 items-center justify-center gap-2 rounded-lg border px-2 text-13 font-medium', paint === k ? 'border-brand bg-[#eff4ff] text-brand-link' : 'border-line text-ink-strong hover:bg-surface-sunken')}>{k === 'dot' && <i className="h-2.5 w-2.5 rounded-full bg-[#155eef]" />}{k === 'tint' && <i className="h-4 w-6 rounded bg-[#d1e0ff]" />}{w}</button>)}</div>
         <p className="mb-2 mt-5 text-sm font-medium text-ink">Stages ({stages.length})</p>
         <div className="rounded-lg border border-line">
           {stages.map((x, i) => (
-            <div key={x.id} className="flex items-center gap-1 border-b border-line px-3 py-2">
+            <div key={x.id} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2">
+              {paint && <button type="button" aria-label={`Color of ${x.name}`} aria-expanded={picking === x.id} onClick={() => setPicking(picking === x.id ? null : x.id)} className="grid h-9 w-8 place-items-center rounded hover:bg-surface-sunken"><i className="h-4 w-4 rounded-full" style={{ background: x.color ?? STEP_COLORS[i % STEP_COLORS.length][0] }} /></button>}
               <span className="w-6 text-13 text-ink-gray">{i + 1}</span>
               <input aria-label={`Stage ${i + 1}`} value={x.name} onChange={(e) => setStages(stages.map((y) => (y.id === x.id ? { ...y, name: e.target.value } : y)))} placeholder="Stage name" className="field !h-9 flex-1" />
               <button className={tool} disabled={i === 0} aria-label={`${x.name} up`} onClick={() => move(i, -1)}><ArrowUp size={15} /></button><button className={tool} disabled={i === stages.length - 1} aria-label={`${x.name} down`} onClick={() => move(i, 1)}><ArrowDown size={15} /></button><button className={tool} disabled={stages.length === 1} aria-label={`Delete ${x.name}`} onClick={() => setStages(stages.filter((y) => y.id !== x.id))}><Trash2 size={15} /></button>
+              {paint && picking === x.id && <span className="flex w-full gap-1.5 py-1.5 pl-8">{STEP_COLORS.map(([hex, n]) => <button key={hex} type="button" aria-label={n} title={n} onClick={() => { setStages(stages.map((y) => (y.id === x.id ? { ...y, color: hex } : y))); setPicking(null); }} className="grid h-9 w-9 place-items-center rounded-full border border-line hover:border-ink-gray"><i className="h-6 w-6 rounded-full" style={{ background: hex }} /></button>)}</span>}
             </div>
           ))}
           <button onClick={() => setStages([...stages, { id: `st_new_${Date.now()}`, name: '' }])} className="flex h-11 w-full items-center gap-1.5 px-3 text-sm font-medium text-brand-link hover:bg-surface-sunken"><Plus size={15} />Add stage</button>

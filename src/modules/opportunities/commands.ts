@@ -13,6 +13,7 @@ import { colorMeant, fieldMeant, hear, sortMeant } from './hear';
 import { pick } from './deals';
 import { meant } from '@/assistant/one';
 import { tools } from './more.commands';
+import { boardMore } from './board.commands';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => !!str(v) && !/^(no|false|0)\b/i.test(str(v));
 const facts = (c: Ctx) => factsOf(c.store());
@@ -49,6 +50,7 @@ const labelLine = (c: Ctx, t: SmartTag) => { const x = facts(c), l = here(c).fil
 
 export const commands: Command[] = [
   ...tools,
+  ...boardMore,
   { name: 'deal.urgent', does: 'marks one, some or all deals urgent, a red label stands on the card. Or takes the mark off again', needs: { which: 'which ones: a name, several with ; between, "all", "over 5,000"', 'off?': 'yes, when it isn\'t urgent any more' }, screen: '/opportunities',
     run(a, c) {
       const l = which(kind(c.store()), a.which ?? a.who), o = l[0], off = yes(a.off); if (l.length === 1) c.store().revealDeal(o.id); c.store().markUrgent(l.map((x) => x.id), !off); if (l.length > 1) return { did: `${counted(l.length, kind(c.store()))} ${off ? 'without the mark now' : 'are marked urgent, in red on the card'}: ${said3(l.map((x) => x.name.split(', ')[0]))}`, point: { id: o.id } };
@@ -91,7 +93,7 @@ export const commands: Command[] = [
   { name: 'deal.sort', does: 'puts the cards in another order: urgent first, the biggest amount, the longest standing, the newest, by name', needs: { by: 'his words' }, screen: '/opportunities',
     run(a, c) {
       const to = sortMeant(str(a.by)); if (!to) throw new Problem('I can sort by urgent, by amount, by how long they stand, by newest, or by name.'); c.store().changeDealList(list(c).id, { sort: to }); const by = list(c).sort.by, up = list(c).sort.up, l = shown(c).filter((o) => o.status === 'open');
-      const word: Record<SortBy, [string, string]> = { urgent: ['the urgent ones first', 'the urgent ones last'], value: ['the biggest amount first', 'the smallest amount first'], days: ['the longest standing first', 'the newest on their step first'], created: ['the newest first', 'the oldest first'], updated: ['the last changed first', 'the longest untouched first'], name: ['by name, Z to A', 'by name, A to Z'] };
+      const word: Record<SortBy, [string, string]> = { close: ['the latest close date first', 'the soonest close date first'], urgent: ['the urgent ones first', 'the urgent ones last'], value: ['the biggest amount first', 'the smallest amount first'], days: ['the longest standing first', 'the newest on their step first'], created: ['the newest first', 'the oldest first'], updated: ['the last changed first', 'the longest untouched first'], name: ['by name, Z to A', 'by name, A to Z'] };
       return { did: `in every column ${word[by][up ? 1 : 0]}. On top of all: ${l.slice(0, 3).map((o) => { const t = labelsOn(o, facts(c)); return `${o.name}${by === 'value' ? ` (${round(o.monetaryValue)})` : t[0] ? ` (${t.map((y) => labelWords(y.name, o)).join(', ')})` : ''}`; }).join('; ')}`, point: l[0] && { id: l[0].id } };
     } },
 ];

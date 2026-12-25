@@ -2,7 +2,13 @@
 import type { Contact, Estimate, FieldRequest, Invoice, JobStatus, User, VisitStatus } from '@/types';
 import { MIN } from '@/data/hours';
 
-const part = (t: number | string | Date, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleString('en-US', o);
+/** Whose clock the hours are read on: '' is the office's. The schedule's menu sets it (schedule/look.ts, useField.ts). */
+let away = '';
+export const lookIn = (zone: string) => { away = zone; };
+export const isAway = () => !!away;
+const part = (t: number | string | Date, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleString('en-US', away ? { ...o, timeZone: away } : o);
+/** "9 AM" on the edge of a board. */
+export const hourAt = (t: number) => part(t, { hour: 'numeric', ...(away ? { minute: '2-digit' } : {}) }).replace(':00', '');
 export const clock = (t: number | string) => part(t, { hour: 'numeric', minute: '2-digit' });
 /** "9:00 – 11:00 AM", "11:15 AM – 1:15 PM" */
 export function hours(a: number | string, b: number | string): string {
@@ -22,10 +28,12 @@ export const between = (a: number | string, b: number | string) => (+new Date(b)
 
 /** "Times in America/New_York (GMT-5)": where this screen stands. */
 export function zone(): string {
-  const off = -new Date().getTimezoneOffset() / 60;
-  return `Times in ${Intl.DateTimeFormat().resolvedOptions().timeZone} (${gmt(off)})`;
+  return `Times in ${away || Intl.DateTimeFormat().resolvedOptions().timeZone} (${gmt()})`;
 }
-export const gmt = (off = -new Date().getTimezoneOffset() / 60) => `GMT${off < 0 ? '-' : '+'}${Math.abs(off)}`;
+export function gmt(): string {
+  if (away) return new Intl.DateTimeFormat('en-US', { timeZone: away, timeZoneName: 'shortOffset' } as Intl.DateTimeFormatOptions).formatToParts(new Date()).find((x) => x.type === 'timeZoneName')?.value ?? away;
+  const off = -new Date().getTimezoneOffset() / 60; return `GMT${off < 0 ? '-' : '+'}${Math.abs(off)}`;
+}
 
 export const cash = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 export const nameOf = (c?: Pick<Contact, 'firstName' | 'lastName'>) => (c ? `${c.firstName} ${c.lastName}`.trim() : 'No customer');

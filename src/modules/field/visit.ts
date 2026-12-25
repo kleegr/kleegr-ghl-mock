@@ -1,7 +1,7 @@
 /** What a screen needs to know about one visit, worked out of the store. */
 import type { ID, Visit } from '@/types';
 import { dayKey, startOfDay } from '@/data/hours';
-import { areaOf, busyOn, clash, closed, dayRoute, drive, over, type Busy } from '@/store/fieldMath';
+import { areaOf, busyOn, clash, closed, dayRoute, drive, load, over, type Busy } from '@/store/fieldMath';
 import type { FieldData } from './useField';
 import { clock, first, nameOf } from './words';
 
@@ -21,7 +21,7 @@ export function cannot(d: FieldData, to: { userId?: ID | null; start: number; mi
 }
 /** What stands in the way at that hour: "Luis is at Weiss until 3:00 PM". */
 export function inTheWay(d: FieldData, userId: ID | undefined, start: number, end: number, except?: ID): string {
-  const b = userId && clash(d, userId, start, end, except); return b ? `${first(d.user(userId))} ${busyWith(d, b)} until ${clock(b.e)}.` : '';
+  const b = userId && clash(d, userId, start, end, except), l = userId && !b ? load(d, d.user(userId), start, except) : undefined; return b ? `${first(d.user(userId))} ${busyWith(d, b)} until ${clock(b.e)}.` : l?.full ? `${first(d.user(userId))} has ${l.has} visits that ${l.per} already, that's the most.` : '';
 }
 export const busyWith = (d: FieldData, b: Busy) => (b.visit ? `is at ${nameOf(d.customer(b.visit.jobId))}` : `has "${b.appointment?.title}"`);
 export const movable = (v: Visit) => v.status === 'pending' || v.status === 'onway';
