@@ -1,5 +1,5 @@
 /** Calendars: the bar on top, 70 high, then the day, the week or the month, and what is shown at the right. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useContext } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, FileSpreadsheet, FileText, Filter, Plus, Settings } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -17,6 +17,7 @@ import { AppointmentList } from './components/AppointmentList';
 import { BookWindow } from './components/BookWindow';
 import { Details } from './components/Details';
 import { Grid, type Column } from './components/Grid';
+import { Home } from '@/canvas/home';
 import { ManageView, EVERYTHING, type Shown } from './components/ManageView';
 import { nowIndustry } from '@/store/industry';
 import { Month } from './components/Month';
@@ -30,7 +31,9 @@ export function Calendars() {
   const go = useGo();
   const tiny = useShell((x) => x.tiny);
   const [part, setPart] = useTab('Calendars', PARTS);
-  const [view, setView] = useState<View>(() => (tiny || nowIndustry()?.byDay ? 'day' : 'week'));
+  // alone and big on the empty canvas: one day, and at most two people in it
+  const cut = !!useContext(Home);
+  const [view, setView] = useState<View>(() => (cut || tiny || nowIndustry()?.byDay ? 'day' : 'week'));
   const [anchor, setAnchor] = useState(() => midnight(Date.now()));
   const [kind, setKind] = useState<'Meetings' | 'Services'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);
@@ -61,7 +64,8 @@ export function Calendars() {
     return [...blocksOf(list, s.calendars), ...road];
   }, [s.appointments, s.calendars, s.visits, s.jobs, days, shown, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const people = s.users.filter((u) => (shown.users.length ? shown.users.includes(u.id) : list.some((a) => isThere(a, u.id)) || u.isCurrentUser));
-  const columns: Column[] = view === 'day' ? people.map((user) => ({ id: user.id, day: days[0], user, head: user.name })) : days.slice(0, 7).map((d) => ({ id: d.toDateString(), day: d, head: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}` }));
+  const busy = (id: ID) => list.filter((a) => isThere(a, id)).length + (list.some((a) => a.id === lit.visit && isThere(a, id)) ? 100 : 0), few = cut && people.length > 2 ? [...people].sort((a, b) => busy(b.id) - busy(a.id)).slice(0, 2) : people;
+  const columns: Column[] = view === 'day' ? few.map((user) => ({ id: user.id, day: days[0], user, head: user.name })) : days.slice(0, 7).map((d) => ({ id: d.toDateString(), day: d, head: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}` }));
   const step = (n: number) => setAnchor(view === 'day' ? plus(anchor, n) : view === 'week' ? plus(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1));
   /** A visit opens on the field schedule, where everything about it stands. */
   const show = (id: ID) => (s.visits.some((v) => v.id === id) ? go('/field-services/schedule', ['visit', id]) : setOpen(id));

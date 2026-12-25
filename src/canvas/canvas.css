@@ -27,3 +27,5 @@ html.kl-his [data-shell]{border-radius:14px;box-shadow:0 0 0 1px rgb(16 24 40/.0
 /* and only what he asked for is awake: his words in the menu, the name of the page, the AI, the phone, himself */
 [data-his] :is([data-tour="topbar.search"],[data-tour="nav.collapseToggle"],[data-tour="topbar.guides"],[data-tour="topbar.notifications"],[aria-label="What's new"],[aria-label="Edit the menu"],[data-pinned-head],[data-pinned-line],[data-tour="sidebar.nav"] nav svg.fill-current){display:none}
 [data-his] [data-tour="sidebar.nav"] nav button{height:44px;font-size:15px;gap:10px}
+/* nobody points at things here: the piece itself is what one looks at */
+html.kl-build #kl-hand{display:none!important}

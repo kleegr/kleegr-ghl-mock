@@ -1,9 +1,9 @@
 /** The board, cut into pieces: one job, then the two steps around it, then all of it (BUILD-SYSTEM.md, "Blank start and pieces"). */
 import type { Args, Kit, Piece } from '@/canvas/types';
 
-const COLUMN = '[data-tour="opportunities.stageColumn"]', CARD = '[data-tour="opportunities.card"]', PAD = { '[data-tour="opportunities.board"]': 'padding-left:4px;padding-right:4px' };
+const COLUMN = '[data-tour="opportunities.stageColumn"]', CARD = '[data-tour="opportunities.card"]', PAD = { '[data-tour="opportunities.board"]': 'padding-left:4px;padding-right:4px', [`${CARD} input,${CARD} [data-cents]`]: 'display:none' };
 /** Who, how much, how many days. The rest of the card comes when he touches it. */
-const REST = `${CARD} dl > div:not(:first-child),${CARD} dt,${CARD} [data-foot],${CARD} [data-face],${CARD} input,${CARD} [data-cents],${CARD} [data-tour="opportunities.labels"] > :not(:first-child)`;
+const REST = `${CARD} dl > div:not(:first-child),${CARD} dt,${CARD} [data-foot],${CARD} [data-face],${CARD} [data-tour="opportunities.labels"] > :not(:first-child)`;
 const ONE = { ...PAD, [COLUMN]: 'width:392px', [`${CARD} [data-name]`]: 'font-size:21px;line-height:28px', [`${CARD} dl`]: 'font-size:17px;line-height:26px;min-height:0', [`${CARD} [data-tour="opportunities.labels"] > *`]: 'font-size:14px;line-height:22px' }, TWO = { ...PAD, [COLUMN]: 'width:196px', [`${CARD} dl`]: 'font-size:14px;line-height:20px;min-height:0' };
 /** From which step to which: where the card stands when it comes, and where a yes takes it (or the step he said). Kept, so both columns stay when it has walked. */
 function steps(a: Args, k: Kit): Args {
@@ -14,7 +14,7 @@ function steps(a: Args, k: Kit): Args {
 const two = (a: Args) => `${COLUMN}:not([data-id="${a.from}"],[data-id="${a.to}"]),[data-tour="opportunities.board"] > button,${COLUMN} ${CARD}:nth-child(n+3):not([data-id="${a.deal}"]),${COLUMN}[data-id="${a.from}"] ${CARD}:nth-child(n+2):not([data-id="${a.deal}"])`;
 export const pieces: Piece[] = [
   { name: 'deal.card', shows: 'one job as a card: who, how much, how many days it stands there', needs: { 'who?': 'the customer, or a word on the card' },
-    at: '/opportunities', part: (a, k) => `${CARD}[data-id="${k.deal(a.who).id}"]`, ready: (a, k) => k.s.revealDeal(k.deal(a.who).id), look: ONE, hide: REST, opens: true,
+    at: '/opportunities', part: (a, k) => `${CARD}[data-id="${k.deal(a.who).id}"]`, ready: (a, k) => k.s.revealDeal(k.deal(a.who).id), look: ONE, hide: REST, opens: true, high: 720,
     try: 'touch the card, it opens and more of the job stands there', for: ['deal.add', 'deal.change', 'deal.urgent', 'deal.label', 'card.*'], next: ['talk', 'paper.sign', 'deal.board'] },
   { name: 'deal.board', shows: 'the board, two steps of it side by side, each job a card', needs: { 'who?': 'the customer whose card should be seen', 'step?': 'where it goes next' },
     at: '/opportunities', part: '[data-tour="opportunities.board"]', ready: (a, k) => { k.s.revealDeal(k.deal(a.who).id); return a.from ? undefined : steps(a, k); }, look: TWO, hide: (a) => `${REST},${COLUMN} header button,${two(a)}`,
