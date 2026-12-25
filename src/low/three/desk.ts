@@ -11,6 +11,7 @@ import { given } from '@/store/ai';
 import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { Contact } from '@/types';
+import { standsWith, whereIs } from '@/visit/where';
 
 export type Order = [name: string, args: Record<string, string>];
 /** An order, or one that's only known when it's its turn. Nothing back: it isn't needed any more. */
@@ -21,6 +22,7 @@ export interface Paper {
   /** The one line of the talk that shows it understands: it stands there big from the moment it's written above. */ knows?: string;
   /** What came of it, once it stands there: six words or so. */ then: () => string;
   /** Not a thing to do but something he asks, or what bothers him: that goes to her, as if he had said it. */ tell?: boolean;
+  /** Beside the ball while it happens, instead of what's written on it. */ title?: string; /** Only a page to look at. */ page?: string;
 }
 
 /** What a trade has lying around: why somebody called, and a WhatsApp of its own when the example of the day (data/industries/example.ts) isn't one. */
@@ -44,13 +46,8 @@ function here(turn: number, not: string[] = []) {
 }
 type Here = ReturnType<typeof here>;
 
-/** Where somebody is holding, and who has it, the way his own people say it: "With the bank. Malky has it." Out of the board, a job that's coming, an hour in the calendar. */
-export function whereIs(id: string): string {
-  const s = S(), who = (u?: string) => { const x = s.users.find((y) => y.id === u); return x ? (x.isCurrentUser ? 'You have it.' : `${first(x.name)} has it.`) : ''; }, o = s.opportunities.find((x) => x.contactId === id && x.status === 'open'), st = o && s.pipelines.find((x) => x.id === o.pipelineId)?.stages.find((x) => x.id === o.stageId)?.name;
-  if (o && st) return `${st}. ${who(o.ownerId)}`.trim(); const jobs = new Set(s.jobs.filter((j) => j.contactId === id).map((j) => j.id)), next = <T extends { start: string }>(l: T[]) => l.filter((x) => +new Date(x.start) > Date.now()).sort((a, b) => +new Date(a.start) - +new Date(b.start))[0];
-  const v = next(s.visits.filter((x) => jobs.has(x.jobId) && x.status !== 'cancelled')), man = s.users.find((u) => v?.userIds?.includes(u.id)); if (v) return man && !man.isCurrentUser ? `${first(man.name)} goes ${day(v.start)}.` : `It\u2019s set for ${day(v.start)}.`;
-  const a = next(s.appointments.filter((x) => x.contactId === id && x.status !== 'cancelled').map((x) => ({ start: x.startTime }))); if (a) return `Comes ${day(a.start)}.`; const t = s.tasks.find((x) => x.contactId === id && x.status === 'open'); return t ? who(t.assigneeId) : 'All done. Nothing is open.';
-}
+/** Where somebody is holding: SALES' one sentence about it (visit/where.ts), said shorter, because here it stands big under the question: "With the bank. Malky has it." */
+const brief = (line: string) => line.replace(/^(\S+) has .+?, and it stands at "(.+)"\.$/, '$2. $1 has it.').replace(/^.+ stands at "(.+)", and you have it\.$/, '$1. You have it.');
 /** Somebody he'd ask about: in the middle of the board, with one of his people, and nobody who lies on the desk already. */
 function asked(s: ReturnType<typeof S>, turn: number, not: string[]): Contact | undefined {
   const b = s.pipelines[0], me = s.users.find((u) => u.isCurrentUser)?.id, n = (o: { stageId: string }) => b.stages.findIndex((x) => x.id === o.stageId), mid = (b?.stages.length ?? 0) / 2;
@@ -100,7 +97,7 @@ export function deskOf(key: string, turn = 0, not: string[] = []): Paper[] {
   const says = [`Hi ${first(b)}, sorry we missed you. ${m.back[0]}`, `> ${m.back[1]}`, m.back[2]].join(' | ');
   out.push({ id: id('call'), look: 'call', who: b, words: '', knows: m.back[0], orders: [async () => { S().addCall({ contactId: h.s.contacts.find((x) => full(x) === b)!.id, direction: 'missed', durationSec: 0, summary: 'Missed call', voicemailTranscript: m.call }); useStore.setState((x) => ({ conversations: x.conversations.map((v) => (v.channel === 'call' && full(x.contacts.find((q) => q.id === v.contactId)) === b ? { ...v, channel: 'sms' as const } : v)) })); /* the answer is a text, not a call */ return ['message.talk', { who: b, channel: 'text', lines: says }]; }], then: () => `${first(b)} has an answer.` });
   // the question he asks all day (38 of 75 owners in the meetings, demo-system/STRUGGLES.md)
-  if (c) out.push({ id: id('note'), look: 'note', who: '', words: `where is ${c.lastName} holding?`, orders: [['contact.open', { who: full(c) }]], then: () => whereIs(c.id) });
+  if (c) out.push({ id: id('note'), look: 'note', who: '', words: `where is ${c.lastName} holding?`, orders: [['contact.open', { who: full(c) }]], then: () => brief(standsWith(c)) });
   // the bill nobody paid: the biggest late one that's really open in his Kleegr
   const owes = h.s.invoices.filter((v) => isOpen(v)).sort((x, y) => Number(isLate(y)) - Number(isLate(x)) || dueOf(y) - dueOf(x)).map((v) => ({ v, p: h.s.contacts.find((x) => x.id === v.contactId) })).filter((x) => x.p && !x.p.dnd && ![who, b, full(c), ...not].includes(full(x.p)) && dueOf(x.v) > 0), /** One bill, so what's on the paper is what they pay. */ one = owes.filter((x) => owes.filter((y) => y.p === x.p).length === 1), from_ = one.length ? one : owes, late = from_[turn % Math.max(1, Math.min(4, from_.length))];
   if (late) { const much = `$${Math.round(dueOf(late.v)).toLocaleString('en-US')}`, paid = () => S().invoices.find((x) => x.id === late.v.id)?.status === 'paid'; out.push({ id: id('bill'), look: 'bill', who: full(late.p), words: much, orders: [['invoice.remind', { who: full(late.p), sure: 'yes' }]], then: () => (paid() ? `${late.p!.firstName} paid. ${much}.` : `${late.p!.firstName} got a reminder.`) }); }
@@ -123,7 +120,7 @@ const meant = (w: string): Contact | undefined => { const l = ` ${w.toLowerCase(
  * is off his desk too: somebody in his office has it, never "it's on your list" (STRATEGY, 5:23 PM: that was homework).
  */
 export function hisOwn(words: string, orders: Order[] | undefined, n: number): Paper {
-  const id = `his-${n}`, c = ASKS.test(words) ? meant(words) : undefined, to = here(0).office; if (c) return { id, look: 'note', who: '', words, orders: [['contact.open', { who: full(c) }]], then: () => whereIs(c.id) };
+  const id = `his-${n}`, w = whereIs(words), to = here(0).office; if (w) return { id, look: 'note', who: '', words, title: w.first, ...(w.who ? { orders: [['contact.open', { who: w.name }]] } : { orders: [], page: w.path }), then: () => brief(w.line) };
   const about = meant(words); if (orders?.length) return { id, look: 'note', who: '', words, orders, then: () => (orders.length === 1 ? outcome(orders[0]) : 'done.') };
   if (!about && (ASKS.test(words) || TELLS.test(words))) return { id, look: 'note', who: '', words, orders: [], tell: true, then: () => '' };
   return { id, look: 'note', who: '', words, orders: [['task.add', { what: words, who: to, when: 'today', ...(about ? { about: full(about) } : {}) }]], then: () => (to === 'me' ? 'it\u2019s on your list for today.' : `${to} has it.`) };

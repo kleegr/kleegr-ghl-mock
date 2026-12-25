@@ -18,7 +18,7 @@ import { small } from '@/frame/pen';
 import { dropCall } from '@/people/call';
 import { useLive } from '@/people/live';
 import { useStore } from '@/store/useStore';
-import { business, byPress, demo, fits, Note, say, Space, templates, useBall, useHears, useSpace, useVoice } from '../shared';
+import { business, byPress, demo, fits, Note, page, say, Space, templates, useBall, useHears, useSpace, useVoice } from '../shared';
 import { deskOf, finishTalk, hisOwn, keyNow, nameOf, outcome, play, type Look, type Paper } from './desk';
 import './three.css';
 
@@ -66,7 +66,7 @@ export function Low() {
     waits.current++; setFlying((n) => n + 1); hurry.current();
     const work = line_.current.then(async () => {
       waits.current--; if (!still()) return; dropCall(); useLive.getState().hide(); Hand.rest(); let c = (ctl.current = new AbortController()), talks_ = false, rush = quick || waits.current > 0, no = ''; hurry.current = () => { rush = true; if (talks_) c.abort(); };
-      setSays(''); if (!itself || alone()) setTitle(p.look === 'chat' ? `Kleegr answers ${name}.` : /^(call|bill)$/.test(p.look) ? `Kleegr writes to ${name}.` : p.words);
+      setSays(''); if (!itself || alone()) setTitle(p.look === 'chat' ? `Kleegr answers ${name}.` : /^(call|bill)$/.test(p.look) ? `Kleegr writes to ${name}.` : p.title ?? p.words);
       // the moment our answer stands there above, it stands here big: that's where he sees that it understood
       const hears = p.knows ? useStore.subscribe((s, was) => { if (s.messages !== was.messages && still() && s.messages.slice(-3).some((m) => m.direction === 'outbound' && m.body.includes(p.knows!))) { hears(); tells(`\u201c${p.knows}\u201d`); } }) : () => undefined;
       const ok = await play(p, async ([name, args], i) => {
@@ -84,7 +84,7 @@ export function Low() {
   /** The rest of it, one after the other, and then nothing waits any more. */
   const all = useCallback(async (list: Paper[]) => { const my = life.current; let last: Promise<void> = Promise.resolve(); for (const l of ['chat', ...REST] as Look[]) { const p = list.find((x) => x.look === l); if (!p || my !== life.current) continue; last = up(p, true); await wait(3400); } await last; if (my === life.current) { await wait(1800); if (my === life.current && !waits.current) setSays(''); } }, [up]);
   /** His own words: a question about somebody, an order, or something for his office. The note lies there a moment, then it flies like the others. */
-  const mine = async (words: string) => { setWrites(''); const x = words.trim(); if (!x) return; const p = hisOwn(x, talk()?.work.order(x)?.map((o) => [o.name, o.args as Record<string, string>]), Date.now()); setOwn((o) => [...o, p]); await wait(900); if (!p.tell) { void up(p); return; } const e = desk.current?.querySelector<HTMLElement>(`[data-paper="${CSS.escape(p.id)}"]`); setSays(''); if (e) { e.dataset.off = 'yes'; await flies(e, Promise.resolve()).catch(() => undefined); } setOff((o) => [...o, p.id]); say(x); };
+  const mine = async (words: string) => { setWrites(''); const x = words.trim(); if (!x) return; const p = hisOwn(x, talk()?.work.order(x)?.map((o) => [o.name, o.args as Record<string, string>]), Date.now()); setOwn((o) => [...o, p]); await wait(900); if (!p.tell && !p.page) { void up(p); return; } const e = desk.current?.querySelector<HTMLElement>(`[data-paper="${CSS.escape(p.id)}"]`); setSays(''); if (e) { e.dataset.off = 'yes'; await flies(e, Promise.resolve()).catch(() => undefined); } setOff((o) => [...o, p.id]); if (p.page) { page(p.page); setSays(p.then()); } else say(x); };
 
   /** That customer's page: beside the talk stands what came of it, not an empty "No opportunities found". A job in the field stands in the talk itself, so there the talk gets the room. */
   const beside = async (p: Paper, last: string, still: () => boolean) => { const label = last === 'task.add' ? 'Tasks' : last === 'calendar.book' ? 'Appointments' : /^(order|invoice)\.make$/.test(last) ? 'Payments' : '', find = (x: string) => document.querySelector<HTMLElement>(`[data-shell] nav[aria-label="About this contact"] button[aria-label="${x}"]`); await wait(900); if (!still() || above.current > performance.now() - 4000) return; const s = useStore.getState(), c = s.contacts.find((x) => `${x.firstName} ${x.lastName}`.trim() === p.who), deal = s.opportunities.some((o) => o.contactId === c?.id && o.status === 'open'), b = label ? find(label) : deal ? null : find('Opportunities'); if (b && (label ? b.ariaPressed !== 'true' : b.ariaPressed === 'true')) b.click(); };
