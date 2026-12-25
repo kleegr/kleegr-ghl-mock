@@ -62,7 +62,7 @@ CALENDAR: Big cleanings
 CALENDAR: First time
 CHAT: whatsapp | Can it be the same person as last week? The spice shelf finally makes sense | Yes. Tuesdays at 9, and it stays that way | Don't tell my sister-in-law who it is
 CHAT: sms | Do I have to clean up before they come? | Only what's on the floor. Toys take an hour, and that's not cleaning | The kids are working on it
-CHAT: whatsapp | Is Thursday still free? | Thursday is full until spring. Wednesday at 1 I have somebody very good | Wednesday then. We'll eat out Thursday
+CHAT: whatsapp | Is Thursday still free? | Thursday is full until spring. On another morning I have somebody very good | That one, please. We'll eat out Thursday
 CHAT: email | Two rentals: guests leave at 11, new ones come at 4. Can you do both? | Yes, $145 each, with sheets and towels. Send me the dates | All dates are attached
 CHAT: sms | I can't find my peeler since Tuesday. Where do they put things?
 CHAT: webchat | Do you do windows from outside too?

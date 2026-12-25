@@ -39,7 +39,7 @@ import { BUSINESS, touch } from '@/visit/touch';
 import { walk } from '@/visit/walk';
 import { usePlan } from '@/visit/walk.plan';
 import { Build } from './Build';
-import { FEATURES } from './features';
+import { FEATURES } from '../features';
 import { Pop, type Item } from './Pop';
 import { Strip } from './Strip';
 import './low.css';
@@ -58,7 +58,7 @@ function items(what: 'industry' | 'feature', kit: string | undefined, t: Talk | 
   return [...templates().map((x) => ({ key: x.key, name: x.short, on: x.key === kit || !!x.also?.some((a) => a.key === kit), go: () => { const l = leads(); if (l) l.business(x.key, x.short); else void touch.begin(x.key); } })), { key: 'else', name: 'Something else', go: () => { if (t && t.get().state !== 'rest') void t.pick(''); else start(); } }];
 }
 
-export function Low() {
+export function Talk_() {
   const t = useTalk(), v = t?.get(), signs = useFrame((s) => s.signs), wide = useWide(), all = useCanvas((s) => s.picks), written = useCanvas((s) => s.asks), shown = useCanvas((s) => s.stands.length > 0), nobody = useStore((s) => s.plan === HOME_PLAN), kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), empty = useAlone((s) => s.mode === 'empty'), rest = !v || v.state === 'rest', steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname); path.current = pathname;
   const /** Nobody's business stands there yet, and nothing of his is asked but that. */ first = useCanvas((s) => s.on && !s.stands.length && (s.line === LINE || s.line === BUSINESS)) && nobody && !signs, ready = usePlan((s) => s.on && s.ready), fresh = useNews(useNew()), [more, setMore] = useState(false), [pop, setPop] = useState<'industry' | 'feature' | ''>(''), shut = useCallback(() => setPop(''), []);
   // he steers, by finger as by voice: the one before, the next one, faster
