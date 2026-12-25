@@ -62,7 +62,7 @@ CALENDAR: First talks
 CALENDAR: At their house
 CHAT: whatsapp | Did he learn something today, or only talk? | Both. Four pages, and a long story about a turtle | Yes. We have a turtle now
 CHAT: sms | Can two children share one hour? | In the same grade, yes, $55 each | One grade apart, but she's ahead of him
-CHAT: whatsapp | She says you explain it better than the teacher | Please don't tell the teacher. Same time on Tuesday? | Same time
+CHAT: whatsapp | She says you explain it better than the teacher | Please don't tell the teacher. Same time next week? | Same time
 CHAT: email | Our school needs somebody for reading, ten hours a week. What does it cost? | $700 a week, always the same person. Two of ours can come and meet you | Please send both, the principal is in on Monday
 CHAT: whatsapp | The teacher moved the test to tomorrow. Help
 CHAT: sms | The blue notebook stayed by you, and it's the one with the homework
