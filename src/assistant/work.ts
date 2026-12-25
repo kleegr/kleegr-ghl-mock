@@ -11,6 +11,7 @@ import { about, each, meantBy } from '@/tools/many';
 import { orderOf, type Order } from '@/tools/order';
 import { forgetThem } from '@/tools/which';
 import { Sane } from '@/store/sane';
+import { whereIs } from './where';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
 export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; /** What is there now because of it, shown at the foot of his Kleegr. */ made?: Made[]; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
@@ -69,6 +70,7 @@ export class Work {
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
+      if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
       if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
