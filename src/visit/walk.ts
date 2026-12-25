@@ -167,6 +167,11 @@ export const walk = {
   async page(path: string, line: string): Promise<boolean> { const my = ++turn; Object.assign(now, { on: true, asks: undefined, busy: true, rests: false }); ask([]); const ok = await stand(path); if (my !== turn) return true; now.busy = false; if (ok) await say(line); return ok; },
   /** He named something: that comes now, before the rest. false = nothing of that is in here. */
   wants(l: Place[]): boolean { if (!l.length || !now.on) return false; const t = performance.now(); if (t - wantedAt < 2600 * pace) l = [...new Set([...wanted.filter((x) => x === now.at || !now.seen.includes(x)), ...l])]; /* "scheduling..." and then "invoicing, billing": he's still counting them up */ wantedAt = t; wanted = l; now.no = now.no.filter((x) => !l.includes(x)); now.seen = now.seen.filter((x) => !l.includes(x)); now.named = [...l]; now.queue = [...l, ...now.queue.filter((x) => !l.includes(x))]; now.row = l.length > 1 ? l.length : 0; return true; },
+  /** He names one more while he's still speaking: it comes behind the ones he named before, and nobody asks in between. */
+  adds(l: Place[]): boolean {
+    if (!now.on) return false; const row = now.busy ? Math.max(1, now.row) : now.row, ahead = now.queue.slice(0, now.busy ? row - 1 : row), more = l.filter((x) => x !== now.at && !ahead.includes(x)); if (!more.length) return true;
+    now.no = now.no.filter((x) => !more.includes(x)); now.seen = now.seen.filter((x) => !more.includes(x)); now.queue = [...ahead, ...more, ...now.queue.slice(ahead.length).filter((x) => !more.includes(x))]; now.row = row + more.length; if (!now.busy) now.asks = undefined; return true;
+  },
   /** He doesn't want that: it never comes by itself. */
   not(k: Place | undefined = now.at) { if (k && !now.no.includes(k)) now.no.push(k); },
   /** Everything stands still, at once. */
