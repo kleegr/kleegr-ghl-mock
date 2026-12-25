@@ -11,7 +11,7 @@ import { pace } from '@/frame/pace';
 import { SYS } from '@/frame/parts';
 import { useStore } from '@/store/useStore';
 import { HOME_PLAN } from '@/data/business';
-import { near, useNear } from './near';
+import { near, reveal, useNear } from './near';
 import { canvas, useCanvas } from './state';
 import './near.css';
 
@@ -84,15 +84,16 @@ export function Near() {
     const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' }), page = document.createElement('div'), css = looks(); if (css && 'adoptedStyleSheets' in root) root.adoptedStyleSheets = [css]; root.replaceChildren(page);
     const as = getComputedStyle(from); Object.assign(page.style, { position: 'absolute', left: '0', top: '0', width: `${SYS.W}px`, height: `${SYS.H}px`, transformOrigin: '0 0', font: as.font, color: as.color, letterSpacing: as.letterSpacing, contain: 'layout style' });
     let last = '', first = true;
-    /** What changed by itself is close when nobody asked for something else a moment ago. A whole new page isn't a change. */
+    /** What changed by itself is close when nobody asked for something else a moment ago. A whole new page isn't a change. Many at once: the list they came into. */
     const saw = (l: Element[]) => {
-      const s = useNear.getState(), now = performance.now(); if (now - s.at < HOLD || (s.hand && now - s.at < 2 * HOLD)) return;
-      const e = l.map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ x, r }) => x.isConnected && r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3 && !x.closest('.kl-fly,[data-toasts]') && (x.closest('main') || x.closest('[role=dialog]'))).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)[0]?.x; if (e) near.look(e);
+      const s = useNear.getState(), now = performance.now(); if (now - s.at < (s.hand ? 2 : 1) * HOLD) return;
+      const fits = l.map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ x, r }) => x.isConnected && r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3 && !x.closest('.kl-fly,[data-toasts]') && (x.closest('main') || x.closest('[role=dialog]'))).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height); if (!fits.length) return;
+      const into = new Map<Element, number>(); fits.forEach(({ x }) => { const p = x.parentElement?.closest(WHOLE); if (p && p.tagName !== 'MAIN') into.set(p, (into.get(p) ?? 0) + 1); }); const [list, n] = [...into].sort((a, b) => b[1] - a[1])[0] ?? []; const e = list && n! > 2 && list.getBoundingClientRect().width < SYS.W * 0.6 ? list : fits[0].x; reveal(e); near.look(e);
     };
     const m = new Mirror(from, page, saw);
     const go = () => {
       const s = useNear.getState(), e = s.e?.isConnected ? around(s.e) : null; if (!e) { if (s.e && !s.e.isConnected) near.look(); return; } const W = host.offsetWidth, H = host.offsetHeight; if (!W || !H) return;
-      const a = shot(e.matches('main') ? { left: SYS.menu, top: SYS.top, width: 620, height: 300 } : e.getBoundingClientRect(), W, H), t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
+      const a = e.matches('main') ? { z: Math.max(LEAST, W / 700), x: SYS.menu, y: SYS.top } : shot(e.getBoundingClientRect(), W, H), t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
       page.style.transition = first ? 'none' : `transform ${pace.ms(700)}ms cubic-bezier(.4,0,.1,1)`; page.style.transform = last = t; first = false; lens({ x: a.x, y: a.y, w: W / a.z, h: H / a.z });
     };
     const un = useNear.subscribe(go), every = setInterval(go, 140); go();
