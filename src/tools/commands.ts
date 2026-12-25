@@ -8,6 +8,7 @@ import { focus } from '@/assistant/hands/screen';
 import { clock, dayName, readDay, readTime } from '@/assistant/time';
 import { num } from '@/assistant/num';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
+import { commands as parts } from '@/parts/commands';
 import { alike } from '@/parts/near';
 import { madeCompanies, madeReviews, madeTickets } from '@/data/making';
 import { newPeople, newRows, nowIndustry, whatClashes } from '@/store/industry';
@@ -114,7 +115,10 @@ export const commands: Command[] = [
     run(a, c) { const { t, rows, by } = listed(a, c); if (!rows.length) throw new Problem(`There are no ${called(t, 2, c)} here.`); return { did: `${rows.length} ${called(t, rows.length, c)}${by ? ` by ${by.by}` : ''}: ${rows.slice(0, 5).map((r) => `${t.title(r, c)}${by?.shows(r) ? ` (${by.shows(r)})` : ''}`).join('; ')}${rows.length > 5 ? ` and ${rows.length - 5} more` : ''}` }; } },
   { name: 'record.delete', does: `takes away any thing, one, some or all: "delete the two late tasks", "all the drafts", "everybody from Monsey". It can always come back with take.back`, needs: { what: KINDS(), who: 'which: a name, words out of it, or "all", "the late ones", "all but Weiss"' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '',
     of: (a) => kindOf(a.what) ?? kindOf(a.who), by: 'who', now: 'gone',
-    run(a, c) { const t = theThing(a); if (!t.remove) throw new Problem(`${called(t, 2, c)} can't be deleted in Kleegr.`); const r = one(t, str(a.who), c), name = t.title(r, c); t.remove([r], c); if ([...t.rows(c), ...(t.more?.(c) ?? [])].some((x) => x.id === r.id)) throw new Problem(`${name} can't go, that's the last one there.`); return { did: `${name} is gone` }; } },
+    run(a, c) {
+      // one of his own lists, by its name: "the third one" out of "Violins here for repair"
+      const l = kindOf(a.what) ? undefined : c.store().lists.find((x) => [x.many, x.one].some((n) => n.toLowerCase() === str(a.what).toLowerCase())); if (l) return parts.find((x) => x.name === 'list.take')!.run({ list: l.many, which: str(a.who) }, c);
+      const t = theThing(a); if (!t.remove) throw new Problem(`${called(t, 2, c)} can't be deleted in Kleegr.`); const r = one(t, str(a.who), c), name = t.title(r, c); t.remove([r], c); if ([...t.rows(c), ...(t.more?.(c) ?? [])].some((x) => x.id === r.id)) throw new Problem(`${name} can't go, that's the last one there.`); return { did: `${name} is gone` }; } },
   { name: 'record.change', does: `changes what stands on any thing, on one, some or all of them, when no other command does it. Fields, like: name, amount, day, worker, priority, source, on or off`, needs: { what: KINDS(), who: 'which: a name, or "all", "the late ones"', field: 'what of it: name, amount, due day, length, worker, priority, state, tag, answer', 'to?': 'the new value, his words; an amount may be "10% more". None = empty' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '',
     of: (a) => kindOf(a.what), by: 'who', now: (a) => (/^read$/i.test(str(a.field)) ? (/^(no|not|un|off)/i.test(str(a.to)) ? ': unread again' : ': all read now') : str(a.to) ? `: ${str(a.field)} is ${/^(not|no|normal|regular|off)\b/i.test(str(a.to)) && /priority|urgent/i.test(str(a.field)) ? 'normal' : str(a.to)} now` : `: ${str(a.field)} is empty now`),
     run(a, c) { const t = theThing(a), r = one(t, str(a.who), c), f = fieldOf(t, str(a.field)), was = f.get(r, c), [v, says] = valueOf(f, str(a.to), was, c), name = t.title(r, c); f.set!(r, v, c); return { did: `${name}: ${f.name} is ${says} now`, point: { id: r.id } }; } },
