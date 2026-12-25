@@ -165,7 +165,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     if (short.length) for (let b = 1, full = 0; full < 7 && b < 12; b++) {
       const t = addDays(today, -b), wd = new Date(t).getDay(); if (wd === 6) continue; full++; const slots = wd === 5 ? [540, 660] : [495, 615, 780, 900];
       [...goesOut].forEach((who, w) => slots.forEach((m, i) => {
-        const p = short[(b * 5 + w * 3 + i) % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(t, m + w * 15); if ((b + w + i) % 6 === 0 || !free(who, start - 10 * MIN, start + (len + 10) * MIN)) return;
+        const p = short[(b * 5 + w * 3 + i) % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(t, m + w * 15); if ((b + w + i) % 6 === 0 || (wd === 5 && m + w * 15 + len > 780) || !free(who, start - 10 * MIN, start + (len + 10) * MIN)) return;
         const c = payers[(b * 11 + w * 7 + i * 3) % payers.length].id, j = add(p.name.split(',')[0], c, weekday(start - 2 * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }], { closed: true }, 'completed'); jobOf.set(j.id, c);
       }));
     }

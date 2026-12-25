@@ -7,6 +7,8 @@ import { create } from 'zustand';
 import { collect } from '@/assistant/commands';
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Work } from '@/assistant/work';
+import { madeOf } from '@/data/industries/made/now';
+import { gate } from '@/assistant/fit';
 import { troubleFor, troubleIn, troublesOf, WANTS, type Move, type Pick, type Piece, type Sight, type Trouble, type Want } from '@/data/industries/troubles';
 import { dropCall, useCall } from '@/people/call';
 import { act, answersWith, be, everybodyStops, useLive } from '@/people/live';
@@ -38,6 +40,8 @@ const was = new Map<string, 'done' | Left>(), trail: [Place, number][] = [], key
 /** Which stories stood here already for this visitor: a second time it starts with fresh data. */
 const played = { visitor: undefined as unknown, keys: new Set<string>() };
 
+/** Nothing of his business changes while a piece is on its way (assistant/fit.ts). */
+gate.busy = () => get().on && get().busy && get().place !== 'before';
 /** Every kind of piece by the name the canvas has for it. */
 export function pieceOf(x: Sight): [string, Args] {
   if ('piece' in x) return [x.piece, x.args ?? {}];
@@ -53,6 +57,8 @@ const fill = <T,>(x: T): T => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? is
 const dayOf = (w: string) => { const d = new Date(), t = w.toLowerCase(), i = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex((x) => t.includes(x)); if (/^\d{4}-/.test(w)) return w; if (t.includes('tomorrow')) d.setDate(d.getDate() + 1); else if (i >= 0) d.setDate(d.getDate() + (((i - d.getDay() + 6) % 7) + 1)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
 const now = (): Trouble | undefined => all().find((x) => x.key === get().key);
+/** What stands there while his business is being written. */
+const MAKING = 'One second. I\'m making it yours.';
 const NEXT: Pick[] = [{ say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }];
 /** The rule that does it from now on, as a piece of its own. Only one that waits for an answer is asked how many days. */
 const RULE = (name: string, want?: Want): Piece => ({ sight: { rule: name }, touch: 'switch', first: 'Then let\'s make it happen by itself.', ...(want === 'less' ? { then: 'You switch it on once. It does it every time.' } : { then: 'They answer, it stops.', asks: 'After how many days, three or four?' }), picks: want === 'less' ? NEXT : [3, 4].map((n) => ({ say: `${n} days`, does: [{ do: 'automation.step', with: { name, do: 'change', step: 'the first wait', words: `wait ${n} days` } }], good: `${n === 3 ? 'Three' : 'Four'}. You just made that.` })), also: NEXT });
@@ -168,7 +174,10 @@ export const visit = {
   },
   /** What comes next comes, and what belongs to it happens. The answer comes when it rests: then `then` is true. */
   async next(): Promise<At> {
-    const v = get(); if (!v.on || v.busy) return visit.at(); if (v.rests && typeof was.get(keyOf(v.place, v.n)) === 'object') return come(v.place, v.n); const x = after(); if (x) return come(...x);
+    const v = get(); if (!v.on || v.busy) return visit.at();
+    // a business nobody prepared is still being written: his own first line comes in a few seconds, and that's worth it. Never longer than six
+    const soon = v.place === 'before' ? madeOf(v.trade)?.soon : undefined; if (soon) { const my = turn; set({ busy: true }); stage?.ask(MAKING, []); await Promise.race([soon(now()?.want), sleep(6000 * Math.min(1, beat()))]); if (my !== turn) return visit.at(); stage?.ask(' ', []); set({ busy: false }); before = old(); }
+    if (v.rests && typeof was.get(keyOf(v.place, v.n)) === 'object') return come(v.place, v.n); const x = after(); if (x) return come(...x);
     if (v.rests) { set({ rests: false }); const p = standing(); stage?.ask('', picksOf(p).map((y) => y.say), asksOf(p)); } return visit.at();
   },
   // ── he steers (modules/steps) ──

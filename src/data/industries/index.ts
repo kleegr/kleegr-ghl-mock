@@ -31,11 +31,12 @@ import { school } from './school';
 import { travelAgency } from './travel-agency';
 
 import { hears, learn } from './hears';
+import { madeOf } from './made/now';
 
 export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon, autoRepair, lawFirm, mortgage, restaurant, onlineStore, coaching, eventVenue, gym, marketingAgency, nonprofit, school, travelAgency].filter(Boolean);
 INDUSTRIES.forEach((x) => x.hears && learn(x.key, x.hears));
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
-export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
+export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) ?? madeOf(key)?.industry : undefined);
 
 const labelOf = (key: string) => byKey.get(key)?.label ?? key;
 /** "I have a place that sends out workers": the one he is, for sure (hears.ts). Garage doors are no car shop: then nothing comes back. */

@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import type { Talk } from '@/assistant/talk';
 import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { industryOf } from '@/data/industries';
+import { madeOf } from '@/data/industries/made/now';
 import { WANTS } from '@/data/industries/troubles';
 import { everybodyStops } from '@/people/live';
 import { dropCall, useCall } from '@/people/call';
@@ -29,7 +30,7 @@ useCanvas.subscribe((s, was) => { if (s.stands === was.stands) return; const n =
 const talk = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klTalk?: Talk }).klTalk);
 
 /** The next two or three for him. */
-export const offers = (n = 2): Offer[] => { const h = him(), k = S().plan.kit ?? '', x = industryOf(k), v = useVisit.getState(); return fitting({ trade: k, kinds: h.kinds || undefined, want: h.want || WANTS.find((w) => w.key === v.key)?.key, shown: h.shown, no: h.no, noArea: h.noArea, away: x?.away ?? [] }, n); };
+export const offers = (n = 2): Offer[] => { const h = him(), k = S().plan.kit ?? '', x = industryOf(k), v = useVisit.getState(); return fitting({ trade: k, kinds: h.kinds || madeOf(k)?.letters, want: h.want || WANTS.find((w) => w.key === v.key)?.key, shown: h.shown, no: h.no, noArea: h.noArea, away: x?.away ?? [] }, n); };
 /** The buttons under what stands there: the next two that fit him, and the free demo. */
 function ask() { const l = offers(2); set({ offers: l }); useCanvas.setState({ invite: false }); canvas.ask('', [...l.map((o) => o.pick), DEMO]); }
 async function bring(o: Offer): Promise<void> {
