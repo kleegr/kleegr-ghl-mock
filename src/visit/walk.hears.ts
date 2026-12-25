@@ -1,5 +1,5 @@
 /** The places of the walk (walk.ts), and the words he has for them. Only words in here, so that a check can read it without the page. */
-export type Place = 'home' | 'own' | 'paper' | 'from' | 'more' | 'program' | 'work' | 'day' | 'talk' | 'bill' | 'owe' | 'price' | 'people' | 'forgot' | 'night' | 'stars' | 'week' | 'site' | 'team' | 'first' | 'helper' | 'time';
+export type Place = 'home' | 'own' | 'paper' | 'from' | 'more' | 'program' | 'work' | 'day' | 'talk' | 'bill' | 'owe' | 'price' | 'people' | 'forgot' | 'night' | 'stars' | 'week' | 'site' | 'team' | 'first' | 'helper' | 'time' | 'today' | 'hard' | 'solve' | 'tasks' | 'sick' | 'stand' | 'steps';
 
 /** "Scheduling, invoicing, billing": which places he names, in his order. */
 const HEARS: [Place, RegExp][] = [
