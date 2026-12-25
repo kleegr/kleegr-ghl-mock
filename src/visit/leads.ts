@@ -129,12 +129,13 @@ export class Leads implements Lead {
   /** A piece of what was built for him, under the desktop: that page stands there now, and nothing goes on by itself. */
   looksAt(name: string, path: string) { this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('looks at', name); if (this.voice()) { this.talk.line.know(`He pressed "${name}" on the screen and looks at that page now.`); this.yields(true); this.settled(false); } else if (walk.at.on || visit.at().trouble) void touch.press('Stop'); void canvas.system(path); }
   /** How he calls himself: "Plumber". */
+  get calls(): string { return this.word; }
   /** Her question that stands open now, for the big letters under the desktop. Never anything else she says (his word: no subtitles). */
   get question(): string { return this.now_ === 'walk' ? walk.at.asks?.says ?? '' : this.now_ === 'his' ? this.deal?.q ?? '' : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'business' ? which(this.here ?? GROUPS) : ''; }
   private opens: Promise<void> | null = null;
   /** The voice is there. His finger was faster: it goes on where he stands now. */
   private joins(say: string) {
-    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
+    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; /* what he pressed is what she begins with, never the place after it: "New leads" stays New leads, and his first question is still asked */ const stands = walk.at.at; touch.joined(); if (stands && !walk.at.told.includes(stands)) walk.wants([stands]); this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
     if (f.here && f.here !== GROUPS) { this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = f.here; this.picks = Object.keys(f.here); this.asked = now(); return; } this.go(say);
   }
   heard(all: string, anew = false) {

@@ -8,7 +8,7 @@ import { int } from './rand';
 /** Emails (or texts) that go out one after the other. `day` counts from the day somebody came in. */
 export interface SequenceStep { id: ID; day: number; hour: number; by: 'email' | 'sms'; subject: string; body: string }
 export interface Sequence { id: ID; name: string; on: boolean; /** Who gets in by himself: a tag, a source, or nobody. */ from: string; steps: SequenceStep[]; people: { contactId: ID; at: string; done: number; out?: boolean }[] }
-export type FolderOf = 'snippets' | 'links' | 'campaigns' | 'forms' | 'surveys' | 'quizzes' | 'pages' | 'funnels' | 'blog' | 'voiceAgents';
+export type FolderOf = 'snippets' | 'links' | 'campaigns' | 'forms' | 'surveys' | 'quizzes' | 'pages' | 'funnels' | 'webinars' | 'blog' | 'voiceAgents';
 export interface Folder { id: ID; name: string; of: FolderOf; ids: ID[] }
 /** What people pay to get into one or more courses. */
 export interface Offer { id: ID; name: string; courseIds: ID[]; kind: 'free' | 'once' | 'monthly' | 'parts'; price: number; parts?: number; on: boolean; sold: { contactId: ID; at: string }[] }
