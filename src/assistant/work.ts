@@ -1,4 +1,4 @@
-import { changes, picture, undo } from './back';
+import { changes, own, picture, told, undo } from './back';
 import { Hand } from './hand';
 import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
@@ -14,14 +14,14 @@ interface Step { before: ReturnType<typeof picture>; stop: boolean; /** somethin
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The brain sometimes says "day" where a command says "when": the calendar showed today when he asked for tomorrow, and nobody noticed. */
-const TWINS = [['when', 'day', 'date'], ['who', 'which', 'customer', 'contact', 'name'], ['what', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body']];
+const TWINS = [['when', 'day', 'date'], ['who', 'which', 'customer', 'contact', 'name'], ['what', 'which', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body'], ['step', 'to', 'stage']];
 export function named(args: Args, needs: Record<string, string> = {}): Args {
   const has = (k: string) => k in needs || `${k}?` in needs, empty = (k: string) => args[k] === undefined || args[k] === ''; let out = args;
-  for (const k of Object.keys(args)) { if (has(k) || empty(k)) continue; const to = TWINS.find((t) => t.includes(k))?.find((x) => has(x) && empty(x)); if (to) { out = { ...out, [to]: args[k] }; delete out[k]; } }
+  for (const k of Object.keys(args)) { if (has(k) || empty(k)) continue; const to = TWINS.filter((t) => t.includes(k)).flat().find((x) => has(x) && empty(x)); if (to) { out = { ...out, [to]: args[k] }; delete out[k]; } }
   return out;
 }
 export class Work {
-  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
+  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
   async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
@@ -53,7 +53,7 @@ export class Work {
   /** One after the other, also when he cuts in while one is still at it. */
   run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> { const r = this.line.then(() => (still() ? this.one(name, args, signal) : { ok: false, name: 'dropped', did: '', say: '', looks: false })); this.line = r.catch(() => undefined); return r; }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
-    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
+    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1)) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) this.step?.(); const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
@@ -62,14 +62,22 @@ export class Work {
       ended = await this.host.before?.(name, args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = await c.run(args, this.ctx(signal, step)); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
-      if (!c.looks && list.length && !gone()) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
+      if (!c.looks && list.length && !gone()) this.keep({ name, did: d.did, list, path });
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay
+      if (!c.looks) this.missed = true;
       return no.length ? bad(no[0].say) : e instanceof Problem ? bad(e.say, e.yes, !!c.looks) : bad("That one didn't work.");
     } finally { ended?.(); this.busy = false; if (Sane.into === no) Sane.into = null; if (this.now === step) this.now = null; }
+  }
+  private keep(x: { name: string; did: string; list: ReturnType<typeof changes>; path: string }) { this.missed = false; this.past.push(x); if (this.past.length > 20) this.past.shift(); }
+  /** What he did with his own finger can be taken back like an order: from the moment it goes down until the page has done it. What came in meanwhile by itself (somebody wrote) isn't his. */
+  finger(root: Document | HTMLElement = document) {
+    let before: ReturnType<typeof picture> | null = null, path = '', visitor: unknown, t: ReturnType<typeof setTimeout> | undefined; const h = this.host;
+    const down = (e: Event) => { if (!e.isTrusted || this.busy || before) return; before = picture(h.store()); path = h.path(); visitor = h.store().visitor; }, up = (e: Event) => { if (!e.isTrusted || !before) return; clearTimeout(t); t = setTimeout(() => { const was = before!; before = null; if (this.busy || h.store().visitor !== visitor) return; const list = own(changes(was, h.store())); if (list.length) this.keep({ name: 'finger', did: told(list, h.store()), list, path }); }, 260); };
+    root.addEventListener('pointerdown', down, true); root.addEventListener('pointerup', up, true); root.addEventListener('pointercancel', up, true); return () => { clearTimeout(t); root.removeEventListener('pointerdown', down, true); root.removeEventListener('pointerup', up, true); root.removeEventListener('pointercancel', up, true); };
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
@@ -77,6 +85,6 @@ export class Work {
   }
   /** Goes there once more and circles it. Nothing is done twice, nobody gets the same text again. */
   async again(): Promise<boolean> { const l = this.last; if (!l || this.busy) return false; await this.open(l.path); return l.point ? Hand.ring(l.point) : true; }
-  forget() { this.past = []; this.last = undefined; }
+  forget() { this.past = []; this.last = undefined; this.missed = false; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
 }
