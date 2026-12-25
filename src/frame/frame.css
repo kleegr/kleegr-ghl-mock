@@ -1,6 +1,6 @@
 /* The tall touchscreen, one calm room: one light ground, no line, no frame, no box. Kleegr's own page keeps its look, it floats in the middle like a computer screen. */
 html.kl-frame{overflow:hidden;background:#fff}
-html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index:-1;background:#fcfbff}
+html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index:-1;background:#fff}
 html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
 html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
 html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
@@ -10,8 +10,8 @@ html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}ht
 /* a touchscreen draws no bars to scroll with */
 html.kl-frame :is(body,.fr-stage) ::-webkit-scrollbar{width:0;height:0}html.kl-frame :is(body,.fr-stage) *{scrollbar-width:none}
 /* it floats, hardly a shadow; while the AI or the show works a fine line of light runs around it */
-html.kl-frame.kl-frame body{border-radius:20px;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 50px 90px -60px rgb(44 22 86/.3)}
-html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 2px rgb(124 58 237/.3),0 50px 90px -60px rgb(44 22 86/.26)}
+html.kl-frame.kl-frame body{border-radius:20px;box-shadow:0 0 0 1px var(--k-line),0 7px 24px rgb(15 23 43/.05)}
+html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 4px rgb(140 38 242/.3)}
 html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:calc((1080px - 2*var(--fr-free))*var(--fr-k));height:calc(var(--fr-page-h)*var(--fr-k));border-radius:calc(15px*var(--fr-k));overflow:hidden}
 
 /* on top: the logo at the left, the code small at the right. Not a word */
@@ -19,7 +19,7 @@ html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k))
 
 /* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
 html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
-html.kl-frame.fr-empty{--fr-ball-y:650px;--fr-ball-z:1}
+html.kl-frame.fr-empty{--fr-ball-y:540px;--fr-ball-z:1}
 html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
 html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
@@ -31,16 +31,17 @@ html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
 /* while it's built the page is the empty middle itself: no ground, no shadow. At the end the whole Kleegr comes in its place */
 html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
 html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
-.fr-picks{position:absolute;left:40px;right:40px;top:calc(var(--fr-mid) - 208px);display:flex;justify-content:center;gap:14px}.fr-picks .cv-pick{padding:0 30px;font-size:45px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 10px;font-size:41px;line-height:44px}.fr-picks[data-demo] .cv-free{grid-column:3}
-.fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 290px);margin:0;text-align:center;white-space:nowrap;font-size:56px;line-height:64px;font-weight:500;letter-spacing:-.03em;color:#2c1656;animation:cv-in .4s ease both}
-.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 436px);margin:0;text-align:center;font-size:122px;line-height:134px;font-weight:600;letter-spacing:-.045em;color:#1d1233;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
+.fr-picks{position:absolute;left:40px;right:40px;top:calc(var(--fr-mid) - 208px);display:flex;justify-content:center;gap:14px}
+.fr-picks .cv-pick{padding:0 32px;font-size:44px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 8px;font-size:40px;line-height:44px}.fr-picks[data-demo] .cv-free{grid-column:3}
+.fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 312px);margin:0;text-align:center;white-space:nowrap;font-family:var(--k-big);font-size:70px;line-height:80px;font-weight:700;letter-spacing:-.025em;color:var(--k-ink);animation:cv-in .4s ease both}
+.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 424px);display:flex;align-items:baseline;justify-content:center;gap:26px;margin:0;font:800 112px/1 var(--k-big);letter-spacing:-.035em;color:var(--k-ink);pointer-events:none}.fr-play b{font-weight:800;animation:cv-up .8s var(--k-land) both}.fr-play .pen-hand{font-size:1.42em;line-height:.9}
 
 .fr-low{pointer-events:none}.fr-low button{pointer-events:auto}
-.fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 44px);display:grid;place-items:center;width:88px;height:88px;border:0;background:none;color:#b4abc6}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:30px;line-height:40px;font-weight:500;color:#6a5f80}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}
+.fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 44px);display:grid;place-items:center;width:88px;height:88px;border:0;background:none;color:var(--k-faint)}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:34px;line-height:44px;font-weight:600;color:var(--k-soft)}.fr-note .pen-hand{font-size:76px;line-height:1}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}
 /* below it: at most two answers, light. Their place never moves */
 .fr-row{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 180px);display:flex;align-items:flex-start;justify-content:center;gap:14px}
-.fr-soft{flex:none;height:68px;padding:0 28px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 1.5px rgb(70 40 130/.12);color:#5f527b;font:500 25px/34px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap}.fr-soft:active{background:#fff}
-.fr-act{display:flex;flex-direction:column;align-items:center;gap:12px;width:142px;border:0;background:none;color:#756a8e;font:500 21px/28px Inter,"Segoe UI",system-ui,sans-serif}.fr-act i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#fff;color:#4a3777;box-shadow:0 0 0 1px rgb(44 22 86/.07)}
+.fr-soft{flex:none;height:68px;padding:0 28px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 2px var(--k-line);color:var(--k-text);font:600 28px/36px var(--k-big);letter-spacing:-.01em;white-space:nowrap}.fr-soft:active{background:#fff}
+.fr-act{display:flex;flex-direction:column;align-items:center;gap:12px;width:142px;border:0;background:none;color:var(--k-soft);font:600 24px/30px var(--k-big)}.fr-act i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
 .fr-in{animation:fr-in .5s cubic-bezier(.2,.7,.2,1) both}@keyframes fr-in{from{opacity:0}}
 @keyframes fr-up{from{opacity:0;transform:translateY(14px)}}
 

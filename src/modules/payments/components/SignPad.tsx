@@ -31,7 +31,7 @@ export function SignPad({ onChange, big }: { onChange: (path: string) => void; /
       >
         <path d={`M20 70H${W - 20}`} stroke="#d0d5dd" strokeWidth={1} />
         <text x={8} y={74} fontSize={13} fill="#98a2b3">×</text>
-        {!lines.length && <text x={W / 2} y={big ? 50 : 46} textAnchor="middle" fontSize={big ? 21 : 12} fontWeight={big ? 500 : 400} fill={big ? '#3b2270' : '#667085'}>Sign here with your finger</text>}
+        {!lines.length && <text x={W / 2} y={big ? 50 : 46} textAnchor="middle" fontSize={big ? 31 : 12} fontWeight={big ? 700 : 400} fontFamily={big ? 'Caveat,cursive' : undefined} fill={big ? '#8c26f2' : '#667085'}>Sign here with your finger</text>}
         <path d={lines.map(smooth).join('')} fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       {lines.length > 0 && <button type="button" onClick={() => { put([]); onChange(''); }} className="absolute right-1.5 top-1.5 h-8 rounded-md bg-surface px-2.5 text-xs font-medium text-brand-link shadow-xs">Clear</button>}

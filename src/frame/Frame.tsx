@@ -16,7 +16,7 @@ import { Alone, useAlone } from './alone';
 import { Still } from './Still';
 
 /** Always there, without a word: whose screen this is at the left, the code small at the right. */
-const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={136} color="#2c1656" /></Place>;
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={136} color="#0f172b" /></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {
