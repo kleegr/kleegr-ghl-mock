@@ -1,3 +1,4 @@
+import { built } from '@/canvas/built';
 import { done, signs } from '@/frame/signs';
 import { changes, own, picture, told, undo } from './back';
 import { Hand } from './hand';
@@ -67,7 +68,7 @@ export class Work {
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
-      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); done(); /* the ball shows it */ }
+      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.built, list); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
@@ -88,7 +89,7 @@ export class Work {
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
-    this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
+    this.host.patch(undo(l.list, this.host.store())); built.back(l.list); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
   }
   /** What he ordered, when it's plain enough to be done at once, without the brain (tools/order.ts). */
   order(words: string): Order[] | undefined { const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
