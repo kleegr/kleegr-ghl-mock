@@ -7,7 +7,7 @@ import { fieldsFrom, onlyKind, fill, linesFrom, madeUp, onlyFrom, plainFields, s
 import { iconFor } from './icons';
 import { pointing, recordByWords, source, sourceByWords, titleField, type Source } from './source';
 import { hisWords } from '@/store/parts';
-import { notOurs, TEAM } from './ours';
+import { instead, notOurs } from './ours';
 import { plural, single, translate } from './words';
 
 type S = StoreState;
@@ -91,7 +91,7 @@ export const sumField = (src: Pick<Source, 'fields'>) => src.fields.find((f) => 
 
 export function build(get: () => S, a: Ask): Built { const r = make(get, a); return { ...r, did: hisWay(get(), r.did) }; }
 function make(get: () => S, a: Ask): Built {
-  const name = cap((a.name ?? '').trim().replace(/^(a|an|the|my|our)\s+/i, '')); if (!name) throw new Unclear('What should it be called?'); if (notOurs(name, a.fields, a.only, a.kind === 'button' || a.kind === 'note' ? undefined : a.does)) throw new Unclear(TEAM);
+  const name = cap((a.name ?? '').trim().replace(/^(a|an|the|my|our)\s+/i, '')); if (!name) throw new Unclear('What should it be called?'); if (notOurs(name, a.fields, a.only, a.kind === 'button' || a.kind === 'note' ? undefined : a.does)) throw new Unclear(instead(name, a.fields, a.only));
   const kind = kindFrom(a.kind) ?? (a.fields ? 'list' : a.does ? 'button' : a.only ? 'list' : a.sum ? 'table' : a.by ? 'chart' : 'list'), said = placesFrom(get(), a.where), made: MadePart[] = [];
   const put = (x: Omit<MadePart, 'id'>) => { const old = get().made.find((y) => y.kind === x.kind && y.place === x.place && y.name.toLowerCase() === x.name.toLowerCase()); if (old) { get().changeMade(old.id, x); const now = get().made.find((y) => y.id === old.id)!; made.push(now); return now; } const m = get().addMade(x); made.push(m); return m; };      // asked twice is one piece, not two
   const recordOf = (p: string) => source(get(), p.slice(3)), path = (p: string) => (p === 'dashboard' ? '/' : p.startsWith('top:') ? p.slice(4) : p.startsWith('on:') ? recordOf(p)?.path ?? '/' : '/');
@@ -118,7 +118,7 @@ function make(get: () => S, a: Ask): Built {
   if (!id && !a.fields) { const own = get().lists.find((l) => alike(l.many, name) > 0.85 || alike(l.one, name) > 0.85); id = own?.id ?? (a.kind || a.only || a.by || a.sum ? sourceByWords(get(), name) : undefined); }
   let fresh: OwnList | undefined;
   if (!id) {
-    const ticks = kind === 'check' && !a.fields, asks = /^(who|whose|what|which|where|when|how)\s/i.test(name), one = asks ? 'Line' : cap(single(name)), many = asks ? cap(name) : cap(plural(single(name))), fields = ticks ? [{ name: 'What', type: 'text' as const }, { name: 'Done', type: 'yesno' as const }] : standsFor(one, a.fields ? fieldsFrom(a.fields, get()) : plainFields(one)); if (kind === 'check' && !fields.some((f) => f.type === 'yesno')) fields.push({ name: 'Done', type: 'yesno' });
+    const ticks = kind === 'check' && !a.fields, asks = /^(who|whose|what|which|where|when|how)\s/i.test(name), /* "keys we hold": the keys are the many, not the hold */ tail = name.match(/^(\S+(?: \S+)?) (?:we|they|he|she|i|you|that|which|who|to|for|of|from|in|on|at|with|without|by) .*\S$|^(\S+(?: \S+)?) (?:we|they|he|she|i|you) \S+$/i), head = tail?.[1] ?? tail?.[2], one = asks ? 'Line' : cap(single(head ?? name)), many = asks || head ? cap(name) : cap(plural(single(name))), fields = ticks ? [{ name: 'What', type: 'text' as const }, { name: 'Done', type: 'yesno' as const }] : standsFor(one, a.fields ? fieldsFrom(a.fields, get()) : plainFields(one)); if (kind === 'check' && !fields.some((f) => f.type === 'yesno')) fields.push({ name: 'Done', type: 'yesno' });
     if (kind === 'board' && !fields.some((f) => f.type === 'choice')) fields.push({ name: 'Status', type: 'choice', options: a.by ? a.by.split(/\s*[,;]\s*/).map(cap) : ['New', 'In work', 'Done'] });
     fresh = get().addList({ one, many, icon: iconFor(name), fields, rows: ticks && !a.rows ? ticksFor(name).map((x, i) => [x, i < 2]) : linesFrom(a.rows, fields, get(), one) }); if (fresh) madeUp(fresh, (a.rows ?? '').split(/[;\n]/).filter((x) => x.trim()).length); if (!fresh) throw new Unclear('Ten lists of his own is what one account can have. Which one should go?'); id = fresh.id;
   }
@@ -145,7 +145,7 @@ function make(get: () => S, a: Ask): Built {
 export interface Change { what: string; add?: string; take?: string; name?: string; kind?: string; only?: string; by?: string; sum?: string }
 export const madeByWords = (s: S, words: string): MadePart | undefined => sameWords(s.made, words, (m) => m.name, 0.6);
 export function change(get: () => S, c: Change): Built {
-  if (notOurs(c.name, c.add)) throw new Unclear(TEAM);
+  if (notOurs(c.name, c.add)) throw new Unclear(instead(c.name, c.add));
   const s = get(), listId = s.lists.find((l) => alike(l.many, c.what) > 0.7 || alike(l.one, c.what) > 0.7)?.id ?? (() => { const x = sourceByWords(s, c.what); return s.lists.some((l) => l.id === x) ? x : undefined; })(), m = madeByWords(s, c.what), did: string[] = [];
   if (!listId && !m) throw new Unclear(`I don't see ${c.what}.`); const id = listId ?? (m && s.lists.some((l) => l.id === m.from) ? m.from : undefined), list = () => get().lists.find((l) => l.id === id)!;
   if (c.add) { if (!id) throw new Unclear('That one has no lines of its own. Which list should get it?'); for (const f of fieldsFrom(c.add, get())) { const n: ListField = get().addListField(id, f); list().rows.forEach((r, i) => get().updateRow(id, r.id, { [n.id]: ofWhom(get(), source(get(), id)!, r.id, n) ?? fill(n, i, get(), list().one, Object.values(r.values)) })); did.push(`has ${n.name}`); } }

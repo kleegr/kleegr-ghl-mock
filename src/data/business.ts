@@ -75,6 +75,8 @@ export interface BusinessPlan {
   /** Several get asked the same thing at once ("can you come Monday?"): what one of them asks back first. */
   askBack?: string[];
   /** Who the customers are, in the order of the contacts: what each one wants and says (src/people). */
+  /** Alone, or so many people: the two ways a business can stand (data/team.ts). None = the way it was written. */
+  way?: import('./team').TeamWay;
   people?: { wants?: string; asks?: string; manner?: 'short' | 'warm' | 'careful' | 'busy' | 'formal'; knows?: { about: string; says: string }[] }[];
 }
 export interface PlanSignUp { title: string; text?: string; /** The one question, with what to pick from. */ question: string; options: string[]; button?: string; thanks?: string; more?: { name: string; type?: FieldType; options?: string[] }[] }
@@ -190,6 +192,7 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
   ];
   return {
     parts: p.parts,
+    ...(p.way ? { way: p.way } : {}),
     name: p.name?.trim() || 'My Business',
     owner: p.owner?.trim() || OWNER,
     trade,

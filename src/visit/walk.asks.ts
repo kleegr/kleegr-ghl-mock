@@ -5,16 +5,17 @@
  * changes nothing on the glass. `node scripts/check-walk.mjs` plays every way.
  */
 import type { Args } from '@/assistant/types';
+import { wayOf } from '@/data/industries/ways';
 
 export interface Way {
   /** Alone, or how many. */ asks: string; picks: string[];
   /** He's alone: his calendar stands there, and the AI picks up. */ alone: string;
-  /** {n} people: they stand there. */ team: string;
+  /** {n} people: they stand there. */ team: string; /** He and one more. */ two?: string;
   /** Another thing, behind it: the worker's phone, or a new one that goes round. */ even: string; evenDoes: [string, Args];
   /** Where his new ones come from. */ from: string; froms: string[];
 }
 const ROAD: [string, Args] = ['crew.phone', {}], ROUND: [string, Args] = ['lead.to', { how: 'in turn', after: '5 minutes' }];
-const PHONE = 'And this is what he has on his phone. No prices, one button.', NEXT = 'And a new one nobody calls in five minutes goes to the next.';
+const PHONE = 'And this is your worker\'s phone. No prices, one button.', NEXT = 'And a new one nobody calls in five minutes goes to the next.';
 const ANY: Way = { asks: 'Just you, or do you have a team?', picks: ['Just me', '3 people', '8 people'], alone: 'One calendar, all yours. You\'re busy, and it picks up the phone.', team: '{n} people, each one with their own calendar.', even: NEXT, evenDoes: ROUND, from: 'How do new people find you?', froms: ['Google', 'Facebook', 'Word of mouth'] };
 const field = (asks: string, one: string, x: Partial<Way> = {}): Partial<Way> => ({ asks, picks: ['Just me', `3 ${one}`, `6 ${one}`], alone: 'One day, all yours. You\'re under a sink, and it picks up.', team: `{n} ${one}, and everybody's day stands there.`, even: PHONE, evenDoes: ROAD, froms: ['Google', 'Word of mouth', 'My website'], ...x });
 const W: Record<string, Partial<Way>> = {
@@ -46,7 +47,8 @@ const W: Record<string, Partial<Way>> = {
   'travel-agency': { asks: 'Just you, or do you have agents?', picks: ['Just me', '3 agents', '8 agents'], alone: 'One calendar, all yours. You\'re on a call, and it picks up.', team: '{n} agents, each one with their own trips.', froms: ['Word of mouth', 'Google', 'WhatsApp'] },
   staffing: { asks: 'Just you, or more people in the office?', team: '{n} people, each one with their own clients.', from: 'Where do your workers come from?', froms: ['Facebook', 'Indeed', 'Friends'] },
 };
-export const wayOf_ = (trade: string): Way => ({ ...ANY, ...W[trade] });
+/** A business nobody wrote about gets its question and its word for the people from what kind of work it is (data/industries/ways.ts). */
+export const wayOf_ = (trade: string): Way => { if (W[trade] || !trade) return { ...ANY, ...W[trade] }; const x = wayOf(trade); return { ...ANY, asks: x.ask, picks: [x.alone, `3 ${x.many}`, `6 ${x.many}`].map((p) => (p.length > 22 ? p.replace(/ (?:on|in|who) .*$/, '') : p)), team: x.out ? `{n} ${x.many}, and everybody's day stands there.` : `{n} ${x.many}, each one with their own customers.`, even: x.out ? PHONE : NEXT, evenDoes: x.out ? ROAD : ROUND }; };
 
 const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 /** "{n} guys, {n} columns." The first word is big, the second isn't. */
@@ -56,9 +58,10 @@ export const team = (words: string): boolean => /\b(?:\d+|one|two|three|four|fiv
 /** What people in his trade work with, until he says it himself. Which of them are really ready stands in data/industries/ways.ts. */
 const USES: Record<string, string[]> = { mortgage: ['Encompass', 'Calyx', 'LendingPad'], 'home-services': ['QuickBooks', 'Housecall Pro', 'ServiceTitan'], electricians: ['QuickBooks', 'Jobber', 'Housecall Pro'], construction: ['QuickBooks', 'Buildertrend', 'Excel'], 'solo-contractor': ['QuickBooks', 'My phone', 'Paper'], 'property-management': ['AppFolio', 'Buildium', 'Yardi'], insurance: ['EZLynx', 'Applied Epic', 'HawkSoft'], accounting: ['QuickBooks', 'Drake', 'Lacerte'], 'medical-dental': ['Dentrix', 'Open Dental', 'Eaglesoft'], 'law-firm': ['Clio', 'MyCase', 'Outlook'], retail: ['Square', 'Shopify', 'Clover'], 'e-commerce': ['Shopify', 'WooCommerce', 'Mailchimp'], gym: ['Mindbody', 'Stripe', 'Excel'], restaurant: ['Toast', 'Square', 'Paper'] };
 export const uses = (trade: string) => USES[trade] ?? ['QuickBooks', 'Google Calendar', 'Excel'];
-/** "Just me", "me and my brother", "six guys", "we're a big office": how many work there. Nothing = that was no answer to it. */
-export function people(words: string, many: (w: string) => number | undefined): number | undefined {
-  const w = words.toLowerCase().replace(/[’`]/g, "'"), n = many(w.replace(/\b(?:one|a) of\b/g, '')), two = /\b(?:me|i|just) and (?:my |a |an |one )?(?:wife|husband|brother|sister|son|daughter|father|partner|helper|secretary|assistant|guy|man|super|friend)\b|\b(?:a|an|one|my) (?:super|helper|partner|secretary|assistant|wife|husband|brother|son)\b|\bboth of us\b|\bthe two of us\b/;
-  if (/\b(?:just|only) (?:me|myself|one)\b|\balone\b|\bby myself\b|\bmyself\b|\bone[- ]man\b|\bsolo\b|\bno (?:team|one else|employees|workers|guys)\b|^\W*(?:me|one|1|no+|nobody|none|nobody else|i'm it)\W*$/.test(w)) return 1; if (two.test(w)) return 2;
-  if (n && n > 0) return Math.min(/\bme and\b/.test(w) ? n + 1 : n, 40); return /\b(?:team|crew|staff|office|guys|men|workers|agents?|officers?|employees|people|yes|yeah|yep|of course|sure|others|company|more)\b/.test(w) ? 4 : undefined;
+/** "Just me", "me and my brother", "six guys", "we're a big office": how many work for him (0 = he's alone), and his own word for them. Nothing = that was no answer to it. */
+export function people(words: string, many: (w: string) => number | undefined): { n: number; what?: string } | undefined {
+  const w = words.toLowerCase().replace(/[’`]/g, "'").replace(/[.!?,]+$/, '').trim(), n = many(w.replace(/\b(?:one|a) of\b/g, '')), what = w.match(/\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|a few|few|a couple of|couple of|some) (?:other |more |good |full.?time )?((?:[a-z]+ )?(?:guys|men|workers|officers|brokers|agents|lawyers|attorneys|mechanics|doctors|dentists|coaches|trainers|employees|techs|technicians|plumbers|electricians|installers|drivers|crews|helpers|teachers|secretaries|girls|stylists|managers|recruiters))\b/)?.[1];
+  if (/\b(?:just|only) (?:me|myself|one)\b|\balone\b|\bby myself\b|\bmyself\b|\bone[- ]man\b|\bsolo\b|\bno (?:team|one else|employees|workers|guys)\b|^\W*(?:me|one|1|no+|nobody|none|nobody else|i'm it|i am the agent|one doctor|one crew)$/.test(w)) return { n: 0 };
+  if (/\b(?:me|i|just) and (?:my |a |an |one )(?:wife|husband|brother|sister|son|daughter|father|partner|helper|secretary|assistant|guy|man|super|friend)\b|^(?:a|an|one|my) (?:super|helper|partner|secretary|assistant|wife|husband|brother|son)\b|\bboth of us\b|\bthe two of us\b|\btwo of us\b/.test(w)) return { n: 1 };
+  if (n && n > 0) return { n: Math.min(n, 40), what }; return /\b(?:team|crews?|staff|office|guys|men|workers|agents?|officers?|employees|people|yes|yeah|yep|of course|sure|others|company|more|managers|coaches|teachers|helpers|attorneys|mechanics|a few)\b/.test(w) ? { n: 4, what: undefined } : undefined;
 }

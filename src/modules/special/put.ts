@@ -2,6 +2,7 @@
 import { num } from '@/assistant/num';
 import { Problem } from '@/assistant/types';
 import { workday, startOfDay } from '@/data/hours';
+import { stands } from '@/data/real';
 import { sameWords } from '@/parts/near';
 import { valueFrom } from '@/parts/fit';
 import { nowIndustry, whoFits } from '@/store/industry';
@@ -20,6 +21,8 @@ export function mainList(): OwnList | undefined {
   for (const c of p ? cardsOf(p) : []) { const l = S().lists.find((y) => y.rows.some((r) => r.id === c.id)); if (l) n.set(l, (n.get(l) ?? 0) + 1); }
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
+/** In the real Kleegr that page is one of his own lists (a custom object), or the day of his people when the page is about appointments. */
+stands.special = () => { const l = mainList(); return l ? `/lists/${l.id}` : S().users.some((u) => u.field) ? '/field-services/schedule' : '/calendars'; };
 /** "Houses for sale", "House", "new listing": is that the list his page shows? */
 export function isMain(name: string): boolean { const l = mainList(), w = low(name).replace(/^(new|my|our|the|a|an)\s+/, ''); return !!l && !!w && [l.many, l.one].some((n) => w === low(n) || w.startsWith(`${low(n)} `)); }
 

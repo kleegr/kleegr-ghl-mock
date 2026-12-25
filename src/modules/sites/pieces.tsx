@@ -11,7 +11,7 @@ import { QrArt } from '../office/QrArt';
 import { guest } from '@/people/live';
 import { slugOf } from './LivePage';
 import { PhotoArt } from './PhotoArt';
-import { traffic } from './Sites';
+import { traffic } from './traffic';
 import { FormView, SiteView } from './SiteView';
 import { Beside } from '../payments/more/shop';
 import { canBuy } from '@/store/moneyDeep';

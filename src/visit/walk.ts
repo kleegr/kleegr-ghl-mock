@@ -47,13 +47,14 @@ const board = () => S().pipelines[0], cards = (stage: string) => S().opportuniti
 const at_ = async (path: string, my: number) => { await stand(path); return my === turn; };
 /** "Just me", "six guys": it's built in front of him, on the real pages, one after the other. His people, their calendars, and every card has somebody. */
 async function split(x: string, y: Way): Promise<string | undefined> {
-  const my = turn, n = people(x, many); if (!n) return undefined; const cal = field() ? '/field-services/schedule' : '/calendars';
-  if (n === 1) {
-    if (!(await at_(cal, my))) return ''; if (!(await run('team.set', { people: '1' })).ok) return undefined; if (my !== turn) return ''; await say(y.alone.split(/(?<=[.])\s/)[0]); if (my !== turn) return '';
+  const my = turn, p = people(x, many); if (!p) return undefined; const cal = field() ? '/field-services/schedule' : '/calendars', on = () => my === turn;
+  if (!(await at_('/settings/staff', my))) return ''; if (!(await run('team.set', p.n ? { people: String(p.n), ...(p.what ? { what: p.what } : {}) } : { people: 'just me' })).ok) return undefined; if (!on()) return '';
+  if (!p.n) {      // he's alone: one calendar, and while he works the AI picks up
+    if (!(await at_(cal, my))) return ''; await say(y.alone.split(/(?<=[.])\s/)[0]); if (!on()) return '';
     const c = calm(4); await run('phone.answer', { who: name(c), words: CALLER }); return y.alone.split(/(?<=[.])\s/).slice(1).join(' ');
   }
-  if (!(await at_('/settings/staff', my))) return ''; if (!(await run('team.set', { people: String(n) })).ok) return undefined; if (my !== turn) return ''; await say(inWords(y.team, n)); if (my !== turn) return '';
-  if (!(await at_(cal, my))) return ''; await sleep(1800 * pace); if (my !== turn) return ''; const [e, a] = y.evenDoes; if (e === 'lead.to' && !(await at_('/opportunities', my))) return ''; return knows(e) && (await run(e, a)).ok ? y.even : 'Everybody has their own calendar.';
+  await say(p.n === 1 ? 'The two of you. Each one with their own day.' : inWords(y.team, p.n)); if (!on() || !(await at_(cal, my))) return ''; await sleep(1800 * pace); if (!on()) return '';
+  const [e, a] = y.evenDoes; if (e === 'lead.to' && !(await at_('/opportunities', my))) return ''; return knows(e) && (await run(e, a)).ok ? y.even : 'Everybody has their own calendar.';
 }
 
 /** The rule that ran in front of him jumped over its waits, so the clock stands days ahead. It goes back before anything else happens. */
@@ -62,6 +63,7 @@ const ended = async () => { const p = await import('@/modules/automations/play')
 const STOPS: Record<Place, Stop> = {
   home: {      // the real start page, and what splits his trade: alone, or with a team
     at: () => '/', line: () => 'Look, this is your Kleegr.',
+    moves: async () => { const b = board(), won = b.stages.find((x) => /won|paid|signed|closed|done|sold/i.test(x.name)), o = S().opportunities.find((x) => x.status === 'open' && x.pipelineId === b.id && x.monetaryValue > 0 && x.stageId !== won?.id); await sleep(700 * pace); if (o) S().updateOpportunity(o.id, { status: 'won' }); },      // one is won in this second, and the numbers on the Dashboard go up
     asks: () => { const y = wayOf_(kit()); return knows('team.set') ? { says: y.asks, picks: y.picks, by: '', fits: (x) => people(x, many) !== undefined, takes: (x) => split(x, y) } : undefined; },
   },
   own: {      // what goes wrong in his trade, and the rule in his own Automations that ends it, run in front of him
@@ -168,7 +170,9 @@ const LOOKS = 3200;
 /** "Twenty", and the board is gone already: he was still thinking. It goes where it belongs. */
 const NUMBER = /^\W*(?:(?:about|maybe|like|around|probably|um+|uh+|i'd say|i would say|let's say|a|an|some|or|to|and|a day|a week|a month|\d[\d,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|dozen|couple)[\s,.!-]*)+$/i;
 const late = (words: string): Asks | undefined => (now.late && now.late !== now.asks && team(words) && now.late.fits?.(words) && !now.told.includes('home') ? now.late : now.late && now.asks !== now.late && !now.asks?.fits && NUMBER.test(words) && many(words) !== undefined ? now.late : now.last && now.last !== now.asks && !now.asks?.picks.some((p) => same(p, words)) && now.last.picks.some((p) => same(p, words)) ? now.last : now.doing && could(now.doing, words) ? now.doing : undefined);
-/** Could it be the answer to this one? */ const could = (q: Asks, words: string) => q.picks.some((p) => same(p, words)) || words.trim().split(/\s+/).length < 15 && (q.does?.test(words) || !SHOW.test(words)) && !HAS.test(words) && !(now.at === 'talk' && NUMBER.test(words)) && (!q.fits || q.fits(words));
+/** He talks about one of them: "that kitchen guy, he only just called", "this Klein said yes". That's for the hands, and no answer to a question about his day. */
+const someone = (w: string) => /\b(?:that|this|the) (?:[\w-]+ ){0,3}(?:guy|man|lady|woman|customer|client|patient|tenant|family)\b/i.test(w) || S().contacts.some((c) => c.lastName.length > 3 && new RegExp(`\\b${c.lastName.replace(/[^\w' -]/g, '')}\\b`, 'i').test(w));
+/** Could it be the answer to this one? */ const could = (q: Asks, words: string) => q.picks.some((p) => same(p, words)) || words.trim().split(/\s+/).length < 15 && (q.does?.test(words) || !SHOW.test(words)) && !HAS.test(words) && !someone(words) && !(now.at === 'talk' && NUMBER.test(words)) && (!q.fits || q.fits(words));
 const bare_ = (t: string) => t.toLowerCase().replace(/[.!?]+$/, '').trim(), same = (a: string, b: string) => bare_(a) === bare_(b);
 /** He wants to see something, or has something against it: that's no answer. */
 const SHOW = /^(?:(?:ok(?:ay)?|so|and|now|no|yes|yeah|well|please)[,. ]+)*(?:show|open|let me see|let'?s see|i(?:'d| would)? (?:want|like) to see|go to|give me|add|send|move|delete|put|take|change|make|find|what about|how about|where)\b/i, HAS = /\b(?:i|we) (?:already |just )?(?:have|use|got) (?:a |an |my |our |the )?(?:own )?(?:system|program|software|crm|app|quickbooks|excel already)\b|\btoo (?:expensive|much money|complicated)\b|\bthink about it\b|\bask my (?:wife|partner|husband|boss)\b|\bwhat'?s the catch\b/i;
@@ -201,10 +205,17 @@ export const walk = {
   does(words: string): boolean { const q = now.asks; return !!q?.does && !now.busy && words.trim().split(/\s+/).length < 9 && q.does.test(words) && !/\b(show|see|open)\b/i.test(words); },
   /** Any other page of his Kleegr, by its address: it stands there, and one short line says what it is. */
   async page(path: string, line: string): Promise<boolean> { const my = ++turn; Object.assign(now, { on: true, asks: undefined, busy: true, rests: false }); ask([]); const ok = await stand(path); if (my !== turn) return true; now.busy = false; if (ok) await say(line); return ok; },
+  /** "... with six loan officers", while his Kleegr is only just coming up: it's known then, and nobody asks. */
+  tells(words: string): boolean { if (!now.on || !knows('team.set') || now.told.includes('home') || now.asks || (now.at && now.at !== 'home') || !team(words)) return false; now.given.home = words; return true; },
   /** "Can I connect my system?": what he has now, and whether it works with it. false = nobody here knows that yet. */
   connects(name?: string): boolean { if (!now.on || !knows('program.connect')) return false; now.told = now.told.filter((x) => x !== 'program'); if (name) now.given.program = name; return walk.wants(['program']); },
   /** He named something: that comes now, before the rest. false = nothing of that is in here. */
   wants(l: Place[]): boolean { if (!l.length || !now.on) return false; const t = performance.now(); if (t - wantedAt < 2600 * pace) l = [...new Set([...wanted.filter((x) => x === now.at || !now.seen.includes(x)), ...l])]; /* "scheduling..." and then "invoicing, billing": he's still counting them up */ wantedAt = t; wanted = l; now.no = now.no.filter((x) => !l.includes(x)); now.seen = now.seen.filter((x) => !l.includes(x)); now.named = [...l]; now.queue = [...l, ...now.queue.filter((x) => !l.includes(x))]; now.row = l.length > 1 ? l.length : 0; return true; },
+  /** He names one more while he's still speaking: it comes behind the ones he named before, and nobody asks in between. */
+  adds(l: Place[]): boolean {
+    if (!now.on) return false; const row = now.busy ? Math.max(1, now.row) : now.row, ahead = now.queue.slice(0, now.busy ? row - 1 : row), more = l.filter((x) => x !== now.at && !ahead.includes(x)); if (!more.length) return true;
+    now.no = now.no.filter((x) => !more.includes(x)); now.seen = now.seen.filter((x) => !more.includes(x)); now.named.push(...more); now.queue = [...ahead, ...more, ...now.queue.slice(ahead.length).filter((x) => !more.includes(x))]; now.row = row + more.length; if (!now.busy) now.asks = undefined; return true;
+  },
   /** He doesn't want that: it never comes by itself. */
   not(k: Place | undefined = now.at) { if (k && !now.no.includes(k)) now.no.push(k); },
   /** Everything stands still, at once. */
