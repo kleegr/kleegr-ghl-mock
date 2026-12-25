@@ -13,7 +13,7 @@ export function front(words: string): string {
   return w.slice(0, cut).trim();
 }
 /** He's in the middle of it: that last word needs another one behind it. "I do", and a second later "software" (his talk of Dec 25, 1:41 PM: "do" became the business). */
-const OPEN = /(?:^|\s)(?:a|an|the|my|our|your|his|her|their|this|these|some|any|and|or|but|so|because|for|of|with|from|to|in|on|at|by|about|like|i|we|i'm|we're|i've|we've|it's|is|are|am|do|does|have|has|run|own|sell|make|fix|build|got|want|need|can|could|will|would|really|very|mostly|mainly|also|then|when|if|how|what|called)$/i;
+const OPEN = /(?:^|\s)(?:a|an|the|my|our|your|his|her|their|this|these|some|any|and|or|but|so|because|for|of|with|from|to|in|on|at|by|about|like|i|we|i'm|we're|i've|we've|it's|is|are|am|do|does|have|has|run|own|sell|make|fix|build|got|want|need|can|could|will|would|really|very|mostly|mainly|also|then|when|if|how|how (?:much|many|long|often|soon|fast)|what|called)$/i;
 export const hangs = (words: string): boolean => OPEN.test(words.replace(/[’`]/g, "'").trim().replace(/,$/, ''));
 /** What he goes on with right behind it, up to where something new begins: "software" after "I do", "supply store" after "I'm a plumbing". '' = he begins something new. */
 export function goesOn(rest: string): string {

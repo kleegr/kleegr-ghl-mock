@@ -44,6 +44,8 @@ export type WidgetKind =
   | 'metaAds'
   | 'googleAds'
   | 'salesEfficiency'
+  // Out of the gallery (gallery.ts), and the elements without numbers
+  | 'metric' | 'title' | 'text' | 'embed' | 'image'
   // Made from what the owner said (src/parts)
   | 'made';
 
@@ -73,9 +75,18 @@ export interface DashWidget {
   up?: 'due' | 'dueLast' | 'name';
   /** Manual actions: which kind. */
   only?: 'phone' | 'sms';
+  /** Which one of the gallery. */
+  metric?: string;
+  /** What stands in a title or a text box, the address or the picture. */
+  text?: string;
+  /** How high, when it was pulled. */
+  high?: number;
   /** His own name for it. */
   name?: string;
 }
+
+export type QuickId = 'owner' | 'pipeline' | 'tag' | 'source' | 'calendar';
+export const QUICK: Record<QuickId, string> = { owner: 'Owner', pipeline: 'Pipeline', tag: 'Tag', source: 'Contact source', calendar: 'Calendar' };
 
 /** A saved, switchable dashboard (in-memory only). */
 export interface DashboardConfig {
@@ -84,6 +95,10 @@ export interface DashboardConfig {
   description: string;
   isDefault?: boolean;
   widgets: DashWidget[];
+  /** Its colors (themes.ts). */
+  theme?: string;
+  /** The quick filters that stand on top of it. */
+  filters?: QuickId[];
 }
 
 export type WidgetCategory = 'KPI' | 'Opportunities' | 'Charts' | 'Lists';
@@ -132,6 +147,11 @@ export const WIDGET_META: Record<WidgetKind, WidgetMeta> = {
   leadSourceReport: { title: 'Lead source report', description: 'Every source with its leads and how they ended.', icon: Table2, category: 'Charts', defaultSpan: 24, scoped: true, allowAllPipelines: true },
   recentActivity: { title: 'Recent activity', description: 'Latest events across every module.', icon: Activity, category: 'Lists', defaultSpan: 12 },
   tasksDue: { title: 'Tasks', description: 'Open tasks sorted by due date.', icon: ListTodo, category: 'Lists', defaultSpan: 12 },
+  metric: { title: 'Card', description: '', icon: Hash, category: 'Charts', defaultSpan: 6 },
+  title: { title: 'Title', description: '', icon: Hash, category: 'Lists', defaultSpan: 24 },
+  text: { title: 'Text box', description: '', icon: Hash, category: 'Lists', defaultSpan: 12 },
+  embed: { title: 'Embed', description: '', icon: Hash, category: 'Lists', defaultSpan: 12 },
+  image: { title: 'Image', description: '', icon: Hash, category: 'Lists', defaultSpan: 8 },
   made: { title: 'Your own', description: 'Made here.', icon: ListTodo, category: 'Lists', defaultSpan: 12 },
   appointments: { title: 'Upcoming appointments', description: 'Your next confirmed appointments.', icon: CalendarDays, category: 'Lists', defaultSpan: 12 },
 };

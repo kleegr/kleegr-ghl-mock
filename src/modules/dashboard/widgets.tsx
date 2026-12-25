@@ -13,6 +13,7 @@ import { clockTime, cx, dateLabel, fullName, money, relativeTime } from '@/utils
 import type { DashWidget, DealBasis, WidgetKind } from './dashboardData';
 import type { ActivityType, MetricsCtx } from './metrics';
 import { Nothing, Tip } from './bits';
+import { ElementBody, MetricBody } from './MetricBody';
 import { AdsBody, EfficiencyBody, GoogleProfileBody, ManualBody, SiteChartBody, SiteCountBody, SourceReportBody, TasksBody } from './cards';
 import { CHART, DEAL, Legend, LyingBars, Ring, ShareRing, shortMoney, type Part } from './charts';
 
@@ -102,14 +103,14 @@ function FunnelBody({ ctx, pid, basis }: DealProps) {
   const shape = { clipPath: 'polygon(0 0, 50% 6px, 100% 0, 100% calc(100% - 6px), 50% 100%, 0 calc(100% - 6px))' };
   const grid = 'grid grid-cols-[minmax(0,1fr)_68px_68px] gap-x-6';
   return (
-    <div className="px-6 pb-6 pt-5">
+    <div className="px-6 pb-6 pt-5 font-sans">
       <div className={cx(grid, 'mb-1 items-end text-center text-xs font-medium leading-3 text-ink')}>
         <span className="flex justify-between font-normal text-ink-gray"><span>0</span><span>{all}</span></span><span>Cumulative</span><span>Next step conversion</span>
       </div>
       {m.stages.map((s, i) => (
         <div key={s.id} className={cx(grid, 'mb-0.5')}>
           <div className="relative h-[45px] overflow-hidden bg-[#f0f0f0]" title={`${s.reached} deals got to ${s.name}`}>
-            <span className="absolute inset-y-0 left-0 bg-[#b2ddff] transition-[width] duration-500" style={{ width: `${(s.reached / all) * 100}%` }} />
+            <span className="absolute inset-y-0 left-0 transition-[width] duration-500" style={{ background: `var(--kc4, #b2ddff)`, width: `${(s.reached / all) * 100}%` }} />
             <span className="relative block px-3 pt-1 text-xs leading-[18px] text-ink"><span className="block truncate font-medium">{s.name}</span>{money(s.reachedValue)}</span>
           </div>
           <span className={arrow} style={shape}>{share(s.reached / all)}</span>
@@ -153,7 +154,7 @@ function RevenueBody({ ctx }: { ctx: MetricsCtx }) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={ctx.revenueByMonth} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#eaecf0" /><XAxis dataKey="month" {...AXIS} /><YAxis {...AXIS} width={52} tickFormatter={shortMoney} />
-          <Tooltip content={<Tip dollars />} cursor={{ fill: '#f9fafb' }} /><Bar dataKey="revenue" name="paid" fill="#53b1fd" radius={[4, 4, 0, 0]} maxBarSize={44} />
+          <Tooltip content={<Tip dollars />} cursor={{ fill: '#f9fafb' }} /><Bar dataKey="revenue" name="paid" fill={CHART[0]} radius={[4, 4, 0, 0]} maxBarSize={44} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -166,7 +167,7 @@ function TrendBody({ ctx }: { ctx: MetricsCtx }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={ctx.leadTrend} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#eaecf0" /><XAxis dataKey="day" {...AXIS} /><YAxis {...AXIS} width={28} allowDecimals={false} />
-          <Tooltip content={<Tip />} /><Line type="monotone" dataKey="leads" name="new" stroke="#53b1fd" strokeWidth={2} dot={{ r: 3, fill: '#53b1fd', strokeWidth: 0 }} />
+          <Tooltip content={<Tip />} /><Line type="monotone" dataKey="leads" name="new" stroke={CHART[0]} strokeWidth={2} dot={{ r: 3, fill: CHART[0], strokeWidth: 0 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -221,7 +222,7 @@ function AppointmentsBody({ ctx }: { ctx: MetricsCtx }) {
   );
 }
 
-export function WidgetBody({ widget, ctx, onChange }: { widget: DashWidget; ctx: MetricsCtx; onChange: (patch: Partial<DashWidget>) => void }) {
+export function WidgetBody({ widget, ctx, onChange, editing }: { widget: DashWidget; ctx: MetricsCtx; onChange: (patch: Partial<DashWidget>) => void; editing?: boolean }) {
   const deals = { ctx, pid: widget.pipelineId ?? ctx.primaryPipelineId, basis: widget.basis };
   switch (widget.kind) {
     case 'opportunityStatus': return <StatusBody {...deals} />;
@@ -243,6 +244,8 @@ export function WidgetBody({ widget, ctx, onChange }: { widget: DashWidget; ctx:
     case 'metaAds': return <AdsBody ctx={ctx} place="facebook" />;
     case 'googleAds': return <AdsBody ctx={ctx} place="google" />;
     case 'salesEfficiency': return <EfficiencyBody ctx={ctx} widget={widget} />;
+    case 'metric': return <MetricBody id={widget.metric} ctx={ctx} />;
+    case 'title': case 'text': case 'embed': case 'image': return <ElementBody kind={widget.kind} text={widget.text} onText={editing ? (text) => onChange({ text }) : undefined} />;
     case 'made': return <MadeBody id={widget.id} />;
     default: return <NumberBody kind={widget.kind} ctx={ctx} />;
   }
