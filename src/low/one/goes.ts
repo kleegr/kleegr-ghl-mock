@@ -37,7 +37,7 @@ async function hour(i: number, ms = GLIDE): Promise<void> {
 /** Behind the hill, and up again. */
 async function midnight(): Promise<void> {
   const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return; if (!free() || voice()) { next(1500); return; }
-  if (useAlone.getState().mode === 'empty') { const k = String(S().plan.kit ?? ''); day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); return; } hours = hoursOf(); seen.clear(); set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my === turn) void hour(0);
+  if (useAlone.getState().mode === 'empty' && !get().his) { const k = String(S().plan.kit ?? ''); day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); return; } hours = hoursOf(); seen.clear(); set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my === turn) void hour(0);
 }
 const NAMED: [RegExp, number][] = [[/night|sleep|late/i, 1390], [/evening|home|supper/i, 1110], [/afternoon/i, 900], [/lunch|noon/i, 780], [/morning|early/i, 420]];
 export const day = {
