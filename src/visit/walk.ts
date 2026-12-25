@@ -11,7 +11,7 @@ import { handsOff } from '@/store/ai';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import type { Contact } from '@/types';
-import { bestOf, nameOf, useBest } from './best';
+import { manner, bestOf, nameOf, useBest } from './best';
 import { plainly } from './calm';
 import type { Place } from './walk.hears';
 import { people, team, uses } from './walk.asks';
@@ -202,8 +202,8 @@ export const walk = {
     const k = next(); if (!now.on || !k) return false; const my = ++turn, s = STOPS[k]; if (now.seen.includes('own') || now.seen.includes('forgot')) await ended(); Object.assign(now, { at: k, busy: true, rests: false }); useBest.setState({ key: k, line: '', busy: true });
     named = now.named.includes(k); now.his = named; now.named = now.named.filter((x) => x !== k); const to = (named ? s.page?.() : undefined) ?? s.at(); if (to) await stand(to); if (my !== turn) return true; now.seen.push(k);
     // he asked for that page: it stands there by itself first, and he hears what it is. What happens on it comes after
-    const alone = named && now.row < 2; if (alone) { await Promise.all([silent ? undefined : say(plainly(to)), sleep(LOOKS * pace)]); if (my !== turn) return true; }
-    const did = await s.does?.(hands(my)).catch(() => undefined); if (my !== turn) return true; if (now.row > 0) now.row--; now.busy = false; const line = did || (alone || !to ? '' : plainly(to)); useBest.setState({ line, busy: false }); if (line && !silent) await say(line); return true;
+    const alone = named && now.row < 2; if (alone && manner.goes /* an idea under the desktop leads: one sentence, about what happens there */) { await Promise.all([silent ? undefined : say(plainly(to)), sleep(LOOKS * pace)]); if (my !== turn) return true; }
+    const did = await s.does?.(hands(my)).catch(() => undefined); if (my !== turn) return true; if (now.row > 0) now.row--; now.busy = false; const line = did || ((alone && manner.goes) || !to ? '' : plainly(to)); useBest.setState({ line, busy: false }); if (line && !silent) await say(line); return true;
   },
   /** Any other page of his Kleegr, by its address: it stands there, and one sentence says what it is. */
   async page(path: string, line: string): Promise<boolean> { const my = ++turn; Object.assign(now, { on: true, busy: true, rests: false }); const ok = await stand(path); if (my !== turn) return true; now.busy = false; useBest.setState({ key: undefined, line, busy: false }); if (ok) await say(line); return ok; },
