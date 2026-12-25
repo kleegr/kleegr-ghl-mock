@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kleegr touchscreen, to try</title>
+<meta name="claude:search" content="The tall Kleegr touchscreen for a show booth, to try on a phone or a computer. It shows the whole standing screen, split into three, with a switch between two designs, B and C. People press around in it, come closer with a plus or two fingers, and leave numbered notes on any spot. Also called touchscreen preview, kiosk mock-up or design review.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#1c1a24;--up:#2b2837;--line:#454056;--ink:#f6f4fb;--soft:#b9b3cb;--go:#a86bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--up);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{background:var(--line)}button:disabled{opacity:.35}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+.main{background:#7d2df0;color:#fff}.main:active{background:#6a20d2}
+#app{height:100dvh;display:flex;flex-direction:column}
+h1{margin:0;padding:5px 14px 3px;font-size:13px;line-height:18px;font-weight:500;color:var(--soft);text-align:center}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none}
+#pic{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;background:#fff}
+#pic iframe{position:absolute;inset:0;width:1080px;height:1920px;border:0;background:#fff}
+#tap{position:absolute;inset:0;cursor:crosshair;background:rgb(125 45 240/.1);touch-action:none}
+.pin{position:absolute;width:44px;height:44px;min-height:0;margin:-22px 0 0 -22px;padding:0;background:none;display:grid;place-items:center}
+.pin:active{background:none}
+.pin b{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:#1c1a24;color:#fff;border:2px solid #fff;font-size:13px;line-height:1}
+.pin.wait b{background:#b4430c}.pin.new b{background:#7d2df0}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px}
+.two{display:flex;background:var(--up);border-radius:12px}.two button{background:none;min-width:44px}
+.two button[aria-pressed=true]{background:var(--ink);color:#1c1a24}
+.near button{font-size:22px;line-height:1}
+#hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:14px;background:#1c1a24;box-shadow:0 6px 24px rgb(0 0 0/.35);white-space:nowrap}
+.card{position:absolute;z-index:5;left:8px;right:8px;top:8px;max-width:460px;margin:auto;padding:14px;border-radius:18px;background:#1c1a24;border:1px solid var(--line);box-shadow:0 16px 50px rgb(0 0 0/.5)}
+.card h2{margin:0;font-size:17px}.where{margin:2px 0 10px;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+textarea{display:block;width:100%;height:96px;resize:none;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#15131c;font:16px/1.4 inherit;font-family:inherit}
+.row{display:flex;gap:8px;margin-top:10px}.row .main{flex:1}
+.word{margin:10px 0 0;font-size:14px}.word.bad{color:#ffb27d}.word.good{color:#8fe3b0}
+#list{max-height:calc(100dvh - 90px);display:flex;flex-direction:column}
+#list ul{list-style:none;margin:8px 0 0;padding:0;overflow-y:auto}
+#list li button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:52px;padding:10px;margin-bottom:6px;text-align:left;font-weight:400}
+#list li b{flex:none;display:grid;place-items:center;min-width:26px;height:26px;border-radius:13px;background:var(--ink);color:#1c1a24;font-size:13px}
+#list li span{display:block;overflow-wrap:anywhere}#list small{display:block;color:var(--soft);font-size:13px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wide #app{flex-direction:row}.wide h1{display:none}
+.wide #bar{order:2;flex-direction:column;justify-content:flex-start;align-items:stretch;width:300px;padding:20px;gap:12px}
+.wide #bar::before{content:"The touchscreen, to try";font-size:20px;font-weight:650;line-height:26px}
+.wide .two button{flex:1}
+.wide .card{left:auto;right:16px;top:16px;width:420px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>The touchscreen, to try</h1>
+  <div id="stage">
+    <div id="pic"><div id="pins"></div><div id="tap" hidden></div></div>
+    <div id="hint" hidden><span>Tap the spot</span><button id="nospot" type="button">Cancel</button></div>
+  </div>
+  <div id="bar">
+    <div class="two" role="group" aria-label="Which design"><button id="toB" type="button">B</button><button id="toC" type="button">C</button></div>
+    <div class="two near" role="group" aria-label="Closer or back"><button id="less" type="button" aria-label="Back">−</button><button id="plus" type="button" aria-label="Closer">+</button></div>
+    <button id="note" type="button" class="main">Note</button>
+    <button id="notes" type="button">Notes <span id="count">0</span></button>
+  </div>
+</div>
+<form id="edit" class="card" hidden>
+  <h2 id="etitle">New note</h2><p class="where" id="ewhere"></p>
+  <textarea id="etext" aria-label="Your note" placeholder="What should be different here?"></textarea>
+  <p class="word" id="eword" role="status" hidden></p>
+  <div class="row"><button type="submit" class="main" id="esave">Save</button><button type="button" id="edel">Delete</button><button type="button" id="eclose">Close</button></div>
+</form>
+<section id="list" class="card" hidden aria-label="Your notes"><div class="head"><h2>Your notes</h2><button type="button" id="lclose">Close</button></div><p class="word bad" id="lword" role="status" hidden></p><ul id="lines"></ul></section>
+<script>
+{
+const $ = (id) => document.getElementById(id), W = 1080, H = 1920, phone = matchMedia('(pointer:coarse)').matches;
+const NAMES = { construction: 'Contractors', 'solo-contractor': 'Contractors, one man', 'home-services': 'Home services', electricians: 'Electricians', staffing: 'Staffing', 'property-management': 'Property managers', insurance: 'Insurance', accounting: 'Accounting', 'medical-dental': 'Medical, dental', 'real-estate': 'Real estate', mortgage: 'Mortgage', 'law-firm': 'Law firm', 'auto-repair': 'Auto repair', 'e-commerce': 'Online store', retail: 'Stores', restaurant: 'Restaurants', 'salon-spa': 'Wig salon' };
+const box = { get(k) { try { return JSON.parse(localStorage.getItem('kl.try.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kl.try.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
+const word = (el, t, how) => { el.textContent = t; el.className = 'word' + (how ? ' ' + how : ''); el.hidden = !t; };
+
+/* ── the two designs. A phone keeps one alive at a time, a computer both ── */
+let design = box.get('design') === 'C' ? 'C' : 'B'; const frames = {};
+function show(d) {
+  design = d; box.set('design', d); $('toB').setAttribute('aria-pressed', d === 'B'); $('toC').setAttribute('aria-pressed', d === 'C');
+  for (const k in frames) if (k !== d) { if (phone) { frames[k].remove(); delete frames[k]; } else frames[k].style.visibility = 'hidden'; }
+  if (!frames[d]) { const f = document.createElement('iframe'); f.src = d.toLowerCase() + '/index.html'; f.title = 'Design ' + d; f.allow = ''; $('pic').prepend(f); frames[d] = f; }
+  frames[d].style.visibility = ''; closer(); pins();
+}
+const send = (m) => frames[design]?.contentWindow?.postMessage({ kleegr: 1, ...m }, '*');
+
+/* ── how big it stands there ── */
+let z = 1, x = 0, y = 0, k0 = 1, sw = 0, sh = 0, from = null;
+function draw() {
+  const k = k0 * z, w = W * k, h = H * k; x = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, x)); y = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, y));
+  $('pic').style.transform = `translate(${x}px,${y}px) scale(${k})`; $('pic').style.setProperty('--b', 1 / k); $('less').disabled = z <= 1; $('plus').disabled = z >= 5;
+  for (const p of $('pins').children) p.style.transform = `scale(${1 / k})`;
+}
+const closer = () => send({ k: 'closer', on: z > 1.02 });
+function near(to, cx = sw / 2, cy = sh / 2) { const n = Math.min(5, Math.max(1, to)), px = (cx - x) / (k0 * z), py = (cy - y) / (k0 * z); z = n < 1.05 ? 1 : n; x = cx - px * k0 * z; y = cy - py * k0 * z; draw(); closer(); }
+function size() {
+  document.body.classList.toggle('wide', innerWidth > innerHeight * 0.85 && innerWidth > 640); const r = $('stage').getBoundingClientRect(), px = (sw / 2 - x) / (k0 * z), py = (sh / 2 - y) / (k0 * z), had = sw > 0;
+  sw = r.width; sh = r.height; if (!sw || !sh) return; k0 = Math.min(sw / W, sh / H); if (had && z > 1) { x = sw / 2 - px * k0 * z; y = sh / 2 - py * k0 * z; } draw();
+}
+new ResizeObserver(size).observe($('stage')); addEventListener('resize', size);
+$('plus').onclick = () => { if (z === 1) { const k = k0; near(2.2, x + W / 2 * k, y + 848 * k); y = sh / 2 - 848 * k0 * z; draw(); } else near(z * 1.5); };
+$('less').onclick = () => near(z / 1.5 < 1.3 ? 1 : z / 1.5);
+addEventListener('message', (e) => {
+  const m = e.data; if (!m || m.kleegr !== 1 || e.source !== frames[design]?.contentWindow) return;
+  if (m.k === 'here') closer();
+  if (m.k === 'two') from = { z, x: x + m.x * k0 * z, y: y + m.y * k0 * z, px: m.x, py: m.y };
+  if (m.k === 'pinch' && from) { z = Math.min(5, Math.max(1, from.z * m.by)); x = from.x + m.dx - from.px * k0 * z; y = from.y + m.dy - from.py * k0 * z; draw(); }
+  if (m.k === 'end') { if (z < 1.08) { z = 1; draw(); } closer(); }
+  if (m.k === 'pan') { x += m.dx; y += m.dy; draw(); }
+  if (m.k === 'spot') asked?.(m);
+});
+
+/* ── the notes. Kept on this device until the write has come back, then in the page's own database ── */
+let saved = new Map(), waits = new Map(Object.entries(box.get('waits') || {})), db = null, asked = null, now = null, draft = box.get('draft');
+const every = () => { const all = new Map(saved); waits.forEach((v, id) => all.set(id, { ...v, wait: true })); return [...all].map(([id, v]) => ({ id, ...v })).sort((a, b) => a.no - b.no); };
+const keep = () => box.set('waits', Object.fromEntries(waits));
+const time = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const place = (n) => [`Design ${n.design}`, NAMES[n.business] || n.name, { top: 'top', center: 'center', bottom: 'bottom' }[n.part]].filter(Boolean).join(', ');
+function pins() {
+  const l = every(), here = l.filter((n) => n.design === design); $('count').textContent = l.length; const p = $('pins'); p.textContent = '';
+  const one = (n, name) => { const b = document.createElement('button'), i = document.createElement('b'); b.type = 'button'; b.className = 'pin' + (n.wait ? ' wait' : '') + (name === '+' ? ' new' : ''); b.style.left = n.x + 'px'; b.style.top = n.y + 'px'; i.textContent = name; b.append(i); b.setAttribute('aria-label', name === '+' ? 'New note' : 'Note ' + n.no); if (name !== '+') b.onclick = () => open(n.id); p.append(b); };
+  here.forEach((n) => one(n, String(n.no))); if (now?.fresh && now.design === design) one(now, '+');
+  const u = $('lines'); u.textContent = '';
+  if (!l.length) { const li = document.createElement('li'); li.textContent = db === false ? '' : 'None yet. Press Note, then tap the spot.'; u.append(li); }
+  l.forEach((n) => { const li = document.createElement('li'), b = document.createElement('button'), i = document.createElement('b'), s = document.createElement('span'), m = document.createElement('small'); b.type = 'button'; i.textContent = n.no; s.textContent = n.text; m.textContent = `${place(n)}, ${time(n.at)}${n.wait ? ', not saved yet' : ''}`; s.append(m); b.append(i, s); b.onclick = () => { $('list').hidden = true; if (n.design !== design) show(n.design); open(n.id); }; li.append(b); u.append(li); });
+  word($('lword'), waits.size ? `${waits.size === 1 ? 'One note is' : waits.size + ' notes are'} only on this device so far. I keep trying.` : '', 'bad'); draw();
+}
+const soon = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('late')), ms))]);
+/** True only when it really stands in the database. */
+async function store(id) {
+  const v = waits.get(id); if (!v || !db) return false;
+  try { const ref = db.doc('comments/' + id), { wait, ...data } = v; await soon(ref.set(data), 15000); const back = await soon(ref.get(), 10000); if (!back.exists || back.data().text !== data.text) return false; if (waits.get(id) === v) { waits.delete(id); keep(); } saved.set(id, data); return true; } catch { return false; } finally { pins(); }
+}
+let trying = false; async function again() { if (trying || !db) return; trying = true; for (const id of [...waits.keys()]) if (!(await store(id))) break; trying = false; }
+addEventListener('online', again); setInterval(() => { if (waits.size) void again(); }, 20000);
+
+function card() { $('edit').hidden = !now; if (!now) return; $('etitle').textContent = now.fresh ? 'New note' : 'Note ' + now.no; $('ewhere').textContent = place(now) + (now.fresh ? '' : ', ' + time(now.at)); $('etext').value = now.text; $('edel').hidden = !!now.fresh; $('edel').textContent = 'Delete'; $('eclose').textContent = now.fresh ? 'Cancel' : 'Close'; $('esave').disabled = false; $('esave').textContent = 'Save'; }
+function open(id) { const n = every().find((v) => v.id === id); if (!n) return; now = n; word($('eword'), n.wait ? 'Not saved yet, it\'s only on this device. Press Save to try again.' : '', 'bad'); card(); pins(); }
+function close() { now = null; draft = null; box.set('draft', null); $('edit').hidden = true; pins(); }
+$('etext').oninput = () => { if (!now) return; now.text = $('etext').value; box.set('draft', now); word($('eword'), ''); $('esave').textContent = 'Save'; };
+$('eclose').onclick = close; $('lclose').onclick = () => { $('list').hidden = true; };
+$('notes').onclick = () => { if (now) close(); $('list').hidden = !$('list').hidden; };
+$('toB').onclick = () => { mark(false); show('B'); }; $('toC').onclick = () => { mark(false); show('C'); };
+
+const mark = (on) => { $('tap').hidden = !on; $('hint').hidden = !on; if (on) $('list').hidden = true; };
+$('note').onclick = () => { if (now?.fresh && now.text.trim()) { card(); $('etext').focus(); return; } if (now) close(); mark($('tap').hidden); }; $('nospot').onclick = () => mark(false);
+let hold = null; const tap = $('tap');
+tap.onpointerdown = (e) => { hold = { x: e.clientX, y: e.clientY, far: false }; tap.setPointerCapture(e.pointerId); };
+tap.onpointermove = (e) => { if (!hold || z === 1) return; const dx = e.clientX - hold.x, dy = e.clientY - hold.y; if (!hold.far && Math.hypot(dx, dy) < 8) return; hold = { x: e.clientX, y: e.clientY, far: true }; x += dx; y += dy; draw(); };
+tap.onpointerup = async (e) => {
+  if (!hold || hold.far) { hold = null; return; } hold = null; mark(false); const r = $('stage').getBoundingClientRect(), k = k0 * z, sx = Math.round((e.clientX - r.left - x) / k), sy = Math.round((e.clientY - r.top - y) / k), id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const m = await new Promise((ok) => { asked = (a) => { if (a.id === id) ok(a); }; send({ k: 'spot', id, x: sx, y: sy }); setTimeout(() => ok({}), 700); }); asked = null;
+  now = { id, fresh: true, text: '', design, x: sx, y: sy, part: m.part || (sy < 545 ? 'top' : sy < 1150 ? 'center' : 'bottom'), page: m.page || '', business: m.kit || '', name: m.name || '', on: m.on || '', at: Date.now() }; word($('eword'), ''); card(); pins(); $('etext').focus();
+};
+$('edit').onsubmit = async (e) => {
+  e.preventDefault(); if (!now) return; const text = $('etext').value.trim(); if (!text) { word($('eword'), 'Write a few words first.', 'bad'); return; }
+  const { fresh, wait, id, ...v } = now, data = { ...v, text, at: v.at || Date.now(), changed: Date.now(), no: v.no || Math.max(0, ...every().map((n) => n.no)) + 1 };
+  waits.set(id, data); const kept = keep(); now = { id, ...data }; box.set('draft', null); $('esave').disabled = true; $('esave').textContent = 'Saving'; word($('eword'), ''); pins();
+  const ok = await store(id); if (now?.id !== id) return; $('esave').disabled = false; $('esave').textContent = 'Save'; card();
+  if (ok) { word($('eword'), 'Saved.', 'good'); setTimeout(() => { if (now?.id === id && $('eword').textContent === 'Saved.') close(); }, 1400); }
+  else word($('eword'), kept ? 'Not saved yet. Your words are kept on this device, and I keep trying.' : 'Not saved. Please copy your words before you close this page.', 'bad');
+};
+$('edel').onclick = async () => {
+  if (!now) return; const b = $('edel'), id = now.id; if (b.textContent === 'Delete') { b.textContent = 'Yes, delete'; return; }
+  b.disabled = true; let ok = true; if (saved.has(id)) { ok = false; if (db) try { await soon(db.doc('comments/' + id).delete(), 15000); ok = true; } catch { /* said below */ } }
+  b.disabled = false; if (ok) { saved.delete(id); waits.delete(id); keep(); close(); } else { b.textContent = 'Delete'; word($('eword'), 'It couldn\'t be deleted just now. Try once more.', 'bad'); }
+};
+async function begin() {
+  const c = window.claude; if (!c?.use) { db = false; pins(); return; }
+  const slow = setTimeout(() => { if (!db) word($('lword'), 'The saved notes aren\'t here yet. One moment.', 'bad'); }, 10000);
+  db = (await c.use('db').catch(() => null)) || false; clearTimeout(slow); if (!db) { pins(); word($('lword'), 'Notes can\'t be saved in this window. New ones stay on this device.', 'bad'); return; }
+  db.collection('comments').onSnapshot((s) => { if (s.metadata?.fromCache && !s.docs.length) return; saved = new Map(s.docs.map((d) => [d.id, d.data()])); pins(); }, () => word($('lword'), 'The saved notes can\'t be read just now.', 'bad')); void again();
+}
+const start = (d) => { if (d?.design) design = d.design; if (d?.now) draft = d.now; show(design); size(); if (draft?.id && (draft.text || '').trim()) { now = draft; card(); pins(); } void begin(); };
+window.claude?.hot?.snapshot(() => ({ design, now: now && { ...now, text: $('etext').value } }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

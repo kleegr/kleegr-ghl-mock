@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="theme-color" content="#f9fafb" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Kleegr, a demo with made-up data: customers, messages, calendar, jobs, invoices, automations and AI in one place."
+    />
+    <title>Kleegr touchscreen, design C</title>
+    <script src="../inside.js"></script>
+    <script defer src="./app.js"></script>
+    <link rel="stylesheet" href="./app.css">
+  </head>
+  <body>
+    <div id="root"><p data-wait style="font:600 16px Inter,system-ui,sans-serif;color:#344054;text-align:center;margin:40vh 0 0">One moment</p></div>
+    <script>
+      // Until the app is there. A file didn't come: once more, a little later each time, and at once when the internet is back.
+      // It only takes long: let it load, a page that starts anew in the middle never gets there on a slow line.
+      (function () {
+        var box = document.querySelector('[data-wait]'), n = 0, bare = false, waits = function () { return document.querySelector('[data-wait]'); }, t;
+        try { n = +sessionStorage.getItem('kl.tries') || 0; } catch (e) {}
+        var again = function () { if (!waits() && !bare) return; try { sessionStorage.setItem('kl.tries', n + 1); } catch (e) {} location.reload(); };
+        var soon = function () { clearTimeout(t); t = setTimeout(function () { if (navigator.onLine !== false) again(); }, Math.min(30000, 2000 * Math.pow(2, n))); };
+        addEventListener('error', function (e) {
+          if (e.target && e.target.rel === 'stylesheet') bare = true; // without its looks it isn't there either
+          if (!waits() && !bare) return; if (e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName)) { box.textContent = 'The internet is slow here. One moment'; soon(); }
+          else if (/SyntaxError/.test(e.message || '')) box.textContent = 'This browser is too old for Kleegr. Please open it in a new Chrome or Edge.';
+        }, true);
+        addEventListener('online', again);
+        setTimeout(function () { if (waits()) box.textContent = 'The internet is slow here. One moment'; }, 9000); setTimeout(again, 120000);
+        var seen = setInterval(function () { if (waits()) return; clearInterval(seen); try { sessionStorage.removeItem('kl.tries'); } catch (e) {} }, 1000);
+      })();
+    </script>
+  </body>
+</html>
