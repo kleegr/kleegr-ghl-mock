@@ -13,7 +13,7 @@ import type { Channel, ChatAgent, ID } from '@/types';
 import { cx } from '@/utils';
 import { waiting } from './ask';
 import { nameOf } from './askRead';
-import { tryReply, tryWords } from './tries';
+import { noPrice, useAsk } from './tries';
 import { KnowledgePick } from './knowledge/Pick';
 import { AGENT_CHANNELS, ChannelMark, channelName, Chip, Face, MODES, Pill, Switch, TalkField, useBottom, useOpen, Whole } from './parts';
 
@@ -55,7 +55,7 @@ function Change({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
           <Pill onClick={onTest} icon={<FlaskConical size={14} />} tour="ai.testPill">Test agent</Pill>
           {agent.mode !== 'auto' && <Pill onClick={() => say('Turn on auto-pilot')}>Turn on auto-pilot</Pill>}
           {agent.mode !== 'suggest' && <Pill onClick={() => say('Write the answer, and I press send')}>Write it, and I press send</Pill>}
-          {!agent.rules.some((r) => /never.*pric/i.test(r) && !/isn't on/i.test(r)) && <Pill onClick={() => say('Never say a price')}>Never say a price</Pill>}
+          {!agent.rules.some(noPrice) && <Pill onClick={() => say('Never say a price')}>Never say a price</Pill>}
           {!/one short sentence/.test(agent.role) && <Pill onClick={() => say('Keep the answers short')}>Set replies to concise</Pill>}
         </div>}
       </div></div>
@@ -66,9 +66,7 @@ function Change({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
 
 /** Him as the customer. It answers for real, out of the services, the hours and the answers in here. Nothing is sent to anybody. */
 function Test({ agent, onTell }: { agent: ChatAgent; onTell: () => void }) {
-  const s = useStore(), [busy, setBusy] = useState(false), said = agent.tries ?? [], box = useBottom(`${said.length}${busy}`), timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const ask = (words: string) => { tryWords(agent.id, words); setBusy(true); timer.current = window.setTimeout(() => { tryReply(agent.id); setBusy(false); }, 650); };
+  const s = useStore(), { busy, ask } = useAsk(agent.id), said = agent.tries ?? [], box = useBottom(`${said.length}${busy}`);
   const paid = s.products.find((p) => p.price > 0), again = [...said].reverse().find((x) => x.who === 'you')?.text, tries = [paid && `How much is ${paid.name}?`, 'Can I come in tomorrow?', s.gaps.find((g) => !g.answer)?.q, 'I want to talk to a person'].filter((x): x is string => !!x);
   return (
     <>

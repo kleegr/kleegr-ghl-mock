@@ -25,6 +25,8 @@ export type Sight =
   | { own: string; most?: number }
   /** One day of the calendar. */
   | { day: string; who?: string }
+  /** The price that's out to this customer: its lines and the sum. What comes off, goes in front of him. */
+  | { price: string }
   | { call: string }
   | { rule: string };
 /** What happens in a piece, one after the other. */
@@ -34,7 +36,7 @@ export type Move =
   /** What this person answers to the next message, so that it's the same every time. */
   | { says: string; words: string }
   /** Goes on when these words stand in this person's talk, on the bill or on the paper. */
-  | { until: string; most?: number }
+  | { until: string; most?: number; /** What was there when he pressed doesn't count. */ fresh?: true }
   /** Quiet for so many seconds: he has to be able to read it. */
   | { rest: number }
   /** Another piece comes on top of it, or the one from before comes back. */
@@ -100,16 +102,18 @@ const CONTRACTOR: Troubles = {
           first: 'Watch, I\'m texting her for you.', then: 'She didn\'t disappear. It was the bathroom.', asks: 'Should I take the bathroom out?', picks: [{ say: 'Take the bathroom out' }, { say: 'She\'s just cheap' }],
           or: ['One question. Three weeks.', 'She was waiting for you to ask.'],
           moves: [{ says: 'Diane Coleman', words: 'Can we do it without the bathroom for now?' }, { do: 'message.send', with: { who: 'Diane Coleman', channel: 'sms', words: 'Hi Diane, it\'s Mendy. Any questions on the attic?' } }, { until: 'without the bathroom' }] },
-        { sight: { paper: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
-          first: 'Okay. Here\'s the paper, without the bathroom.', turn: 'Now you\'re Diane. Sign.', then: 'Thank you, Diane. Twenty-four eight, signed. Back to you.', picks: [PHONE, { say: 'By itself, please', goes: 'itself' }, DEMO],
+        // he said it, so he sees it go: two lines, the bathroom goes, the sum runs down. Then the paper to sign
+        { sight: { price: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
+          first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'Thank you, Diane. Back to you.', picks: [PHONE, { say: 'By itself, please', goes: 'itself' }, DEMO],
           or: ['That was dead this morning.'],
-          ready: [{ do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }],
-          moves: [{ until: 'Signed' }] },
+          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { rest: 3.8 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman' } }, { until: 'Signed' }] },
       ],
       end: { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
         first: 'Now I put it together. Watch Diane.', then: 'Twenty-three days quiet, and now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
         moves: [{ rest: 1 }, { do: 'estimate.yes', with: { who: 'Diane Coleman' } }] },
-      story: [1, 2, { sight: { bill: 'Diane Coleman' }, first: '', ready: [{ do: 'estimate.yes', with: { who: 'Diane Coleman' } }], moves: [{ until: 'Paid $' }] }] },
+      story: [1, { sight: { paper: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman', first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'Thank you, Diane. Back to you.',
+        ready: [{ do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }], moves: [{ until: 'Signed' }] },
+        { sight: { bill: 'Diane Coleman' }, first: '', ready: [{ do: 'estimate.yes', with: { who: 'Diane Coleman' } }], moves: [{ until: 'Paid $' }] }] },
     // Sarah's deck, then Kevin, who never agreed to the heated floor. He signed
     { key: 'pay', want: 'paid', pick: 'They don\'t pay me', itself: 'Invoice isn\'t paid',
       hears: /pay|paid|owe|money|bill|invoice|collect|chas|check'?s? in the mail/i,
@@ -128,7 +132,7 @@ const CONTRACTOR: Troubles = {
       ],
       end: { sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all',
         first: 'Now everybody who owes you, on one page.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
-        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] },
+        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $3,150', fresh: true }] },
       story: [0, 1] },
     // Steven's truck: the headache is everybody one has to call after it
     { key: 'subs', want: 'less', pick: 'My guys don\'t show up', itself: 'We come tomorrow',

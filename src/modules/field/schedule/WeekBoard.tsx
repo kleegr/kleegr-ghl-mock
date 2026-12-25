@@ -10,15 +10,15 @@ import type { LaneData, Target, What } from './drag';
 import { hourName, hoursShown, laneId, shown, shutParts, stack, type Filters } from './lanes';
 import { useSlide } from './useSlide';
 
-const HOUR = 61, SIDE = 74, SHUT = 54;
-interface Props { d: FieldData; days: number[]; now: number; crew: User[]; filters: Filters; picked?: ID; what: What | null; target: Target | null; onPick: (id: ID) => void; onDay: (day: number) => void }
+const USUAL = 61, BESIDE = 74, SHUT = 54;
+interface Props { d: FieldData; days: number[]; now: number; crew: User[]; filters: Filters; picked?: ID; what: What | null; target: Target | null; onPick: (id: ID) => void; onDay: (day: number) => void; /** On the empty screen: how high an hour is, how wide the hours beside it, and only from when to when. */ size?: { hour: number; side: number; from: number; to: number } }
 
 /** The week: the days across, and in each day a column for every worker. */
 export function WeekBoard(p: Props) {
-  const { d, days, crew } = p, box = useRef<HTMLDivElement>(null), [wide, setWide] = useState(1000), isOpen = (x: number) => !!d.account.hours[new Date(x).getDay()] || d.visits.some((v) => dayKey(v.start) === dayKey(x));
+  const { d, days, crew } = p, HOUR = p.size?.hour ?? USUAL, SIDE = p.size?.side ?? BESIDE, box = useRef<HTMLDivElement>(null), [wide, setWide] = useState(1000), isOpen = (x: number) => !!d.account.hours[new Date(x).getDay()] || d.visits.some((v) => dayKey(v.start) === dayKey(x));
   useLayoutEffect(() => { const el = box.current; if (!el) return; const look = () => setWide(el.clientWidth); look(); const w = new ResizeObserver(look); w.observe(el); return () => w.disconnect(); }, []);
-  const lost = days.some((x) => shown(d, x, null, p.filters).length), cols: (User | null)[] = [...crew, ...(lost ? [null] : [])], open = days.filter(isOpen).length, col = Math.max(104, Math.floor((wide - SIDE - SHUT * (days.length - open)) / Math.max(1, open * cols.length)));
-  const [from, to] = hoursShown(d, days), y = (m: number) => ((m - from) / 60) * HOUR, width = (x: number) => (isOpen(x) ? col * Math.max(1, cols.length) : SHUT), today = dayKey(p.now), at = minuteOf(p.now);
+  const lost = !p.size && days.some((x) => shown(d, x, null, p.filters).length), cols: (User | null)[] = [...crew, ...(lost ? [null] : [])], open = days.filter(isOpen).length, col = Math.max(104, Math.floor((wide - SIDE - SHUT * (days.length - open)) / Math.max(1, open * cols.length)));
+  const [from, to] = p.size ? [p.size.from, p.size.to] : hoursShown(d, days), y = (m: number) => ((m - from) / 60) * HOUR, width = (x: number) => (isOpen(x) ? col * Math.max(1, cols.length) : SHUT), today = dayKey(p.now), at = minuteOf(p.now);
   useSlide(box, `week${dayKey(days[0])}`, d.visits);
   useLayoutEffect(() => { const el = box.current, i = days.findIndex((x) => dayKey(x) === today); if (el) el.scrollLeft = i > 0 ? days.slice(0, i).reduce((t, x) => t + width(x), 0) : 0; }, [days[0], crew.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const any = days.some((x) => cols.some((u) => shown(d, x, u?.id ?? null, p.filters).some((v) => v.anytime)));
@@ -47,8 +47,8 @@ export function WeekBoard(p: Props) {
   );
 }
 
-function Lane({ d, day, u, from, to, col, filters, picked, what, target, onPick }: Props & { day: number; u: User | null; from: number; to: number; col: number }) {
-  const id = laneId(day, u?.id ?? null), lane: LaneData = { day, userId: u?.id ?? null, from, to, flow: 'y' }, off = !!u?.daysOff?.includes(dayKey(day)), { setNodeRef } = useDroppable({ id, data: lane, disabled: off || !d.account.hours[new Date(day).getDay()] });
+function Lane({ d, day, u, from, to, col, filters, picked, what, target, onPick, size }: Props & { day: number; u: User | null; from: number; to: number; col: number }) {
+  const HOUR = size?.hour ?? USUAL, id = laneId(day, u?.id ?? null), lane: LaneData = { day, userId: u?.id ?? null, from, to, flow: 'y' }, off = !!u?.daysOff?.includes(dayKey(day)), { setNodeRef } = useDroppable({ id, data: lane, disabled: off || !d.account.hours[new Date(day).getDay()] });
   const y = (m: number) => ((m - from) / 60) * HOUR, mark = target?.lane === id ? target : null, other = u ? d.appointments.filter((a) => a.userId === u.id && a.status !== 'cancelled' && !d.visits.some((v) => v.start === a.startTime && v.userIds.includes(u.id)) /* the same thing, once */ && dayKey(a.startTime) === dayKey(day)) : [];
   return (
     <div ref={setNodeRef} data-lane={id} data-flow="y" className={cx('relative shrink-0 border-r border-line', mark && 'bg-brand-soft/60')} style={{ width: col }}>
@@ -56,7 +56,7 @@ function Lane({ d, day, u, from, to, col, filters, picked, what, target, onPick 
       {shutParts(d, day, from, to, u?.id).map(([a, b]) => <i key={a} className="absolute inset-x-0" style={{ top: y(a), height: y(b) - y(a), background: CLOSED }} />)}
       {off && <span className="absolute inset-x-1 top-2 rounded bg-surface py-1 text-center text-xs font-medium text-ink-gray shadow-xs">Off</span>}
       {other.map((a) => <div key={a.id} data-id={a.id} className="absolute inset-x-0.5 overflow-hidden rounded border border-line-strong px-1.5 py-1 text-xs leading-4 text-ink-muted" style={{ top: y(minuteOf(+new Date(a.startTime))), height: Math.max(20, y(minuteOf(+new Date(a.endTime))) - y(minuteOf(+new Date(a.startTime))) - 2), background: STRIPES }}><b className="block truncate font-semibold text-ink">{a.title}</b>{clock(a.startTime)}</div>)}
-      {stack(shown(d, day, u?.id ?? null, filters).filter((v) => !v.anytime)).map(({ x: v, lane: n, of }) => <Block key={v.id} tall v={v} d={d} color={d.user(v.userIds[0])?.avatarColor ?? '#667085'} on={picked === v.id} onPress={() => onPick(v.id)} style={{ top: y(minuteOf(+new Date(v.start))) + 1, height: Math.max(36, ((+new Date(v.end) - +new Date(v.start)) / 36e5) * HOUR - 2), left: `calc(${(n / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }} />)}
+      {stack(shown(d, day, u?.id ?? null, filters).filter((v) => !v.anytime)).map(({ x: v, lane: n, of }) => <Block key={v.id} tall v={v} d={d} color={d.user(v.userIds[0])?.avatarColor ?? '#667085'} on={picked === v.id} onPress={() => onPick(v.id)} style={{ top: y(minuteOf(+new Date(v.start))) + 1, height: Math.max(size ? 40 : 36, ((+new Date(v.end) - +new Date(v.start)) / 36e5) * HOUR - 2), left: `calc(${(n / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }} />)}
       {mark && what && <Shadow words={hours(mark.start, mark.start + what.minutes * 60_000)} style={{ top: y(minuteOf(mark.start)), height: Math.max(24, (what.minutes / 60) * HOUR), left: 2, right: 2 }} />}
     </div>
   );

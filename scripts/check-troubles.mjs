@@ -24,6 +24,7 @@ function there(x) {
   if ('talk' in x) return !!who(x.talk);
   if ('call' in x) return !!who(x.call);
   if ('paper' in x) return !!who(x.paper) && (!x.title || S().papers.some((p) => p.contactId === who(x.paper).id && p.status === 'completed' && p.title.toLowerCase().includes(x.title)));
+  if ('price' in x) return S().estimates.some((v) => v.contactId === who(x.price)?.id && v.status === 'sent');
   if ('bill' in x) return S().invoices.some((v) => v.contactId === who(x.bill)?.id);
   if ('owing' in x) return S().invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').length > 2;
   if ('own' in x) return !!row(x.own);
@@ -43,7 +44,7 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     const all = [...x.pieces, ...(x === t.three[0] ? [t.phone] : []), x.end]; if (x.itself) ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
     for (const [i, p] of all.entries()) {
       const at = `${trade}, ${x.key}, ${i + 1}`, old = new Set(S().messages.map((y) => y.id));
-      const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.bill ?? '')?.id;
+      const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.price ?? p.sight.bill ?? '')?.id;
       ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
       for (const y of [...(p.ready ?? []), ...(p.moves ?? [])]) {
         if ('rest' in y) continue; if ('show' in y) { ok(`${at}: and then`, there(y.show), JSON.stringify(y.show)); continue; }

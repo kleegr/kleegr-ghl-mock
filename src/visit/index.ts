@@ -36,6 +36,7 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 export function pieceOf(x: Sight): [string, Args] {
   if ('board' in x) return ['deal.board', { which: x.board, who: x.card }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
   if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}) }];
+  if ('price' in x) return ['estimate.card', { who: x.price }];
   if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: x.day, ...(x.who ? { who: x.who } : {}) }];
 }
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
@@ -60,7 +61,7 @@ const old = () => new Set([...S().messages.map((m) => m.id), ...S().papers.filte
 async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
   const as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone, live = () => my === turn;
   if (signs && as) be(as.id);
-  const done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !seen.has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
+  const began = old(), done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !(x.fresh ? began : seen).has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
   for (const x of p.moves ?? []) {
     if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
@@ -156,7 +157,7 @@ export const visit = {
       const p = typeof x === 'number' ? t?.pieces[x] : x; if (!p) continue; const seen = old(); if (p.ready) await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return;
       await bring('show', ...pieceOf(p.sight)); if (my !== turn) return; await rest(1.2); if (my !== turn) return; await happens(p, my, seen); if (my !== turn) return; await rest(2.8); if (my !== turn) return;
     }
-    stage?.clear(); visit.end(); openIndustry(trade);
+    stage?.clear(); visit.end(); openIndustry(trade); stage?.ask('', WANTS.map((x) => x.pick));      // the empty screen again, with what he can pick
   },
 }; let told = false;
 if (typeof window !== 'undefined') Object.assign(window, { klVisit: visit });
