@@ -53,6 +53,9 @@
     },
     log: () => {},
   };
+  /* ── signing up: made-up free times, and nothing goes out ── */
+  const times = () => { const l = []; for (let d = 1; l.length < 40; d++) { const t = new Date(Date.now() + d * 864e5); if (t.getDay() < 1 || t.getDay() > 4) continue; for (const h of [10, 10.5, 11, 13, 13.5, 14, 15, 15.5]) { const x = new Date(t); x.setHours(Math.floor(h), h % 1 ? 30 : 0, 0, 0); l.push(x.toISOString()); } } return l; };
+  const door2 = setInterval(() => { if (!window.kleegrClose) return; clearInterval(door2); window.kleegrClose.use(async (o) => { await new Promise((y) => setTimeout(y, 600)); if (o.do === 'times') return { ok: true, times: times() }; if (o.do === 'look') return { ok: false, why: 'off' }; tell({ k: 'nothing' }); return { ok: true, at: o.at }; }); }, 20);
   // he presses the light, or "AI, go on", while the line is open already: the same honest answer
   addEventListener('click', (e) => { const b = e.target instanceof Element && e.target.closest('#kl-ai .orb, .fr-main, .ca-do .main'); if (b && line.on && !/take over/i.test(b.textContent || '')) { clearTimeout(hello); hello = setTimeout(() => say(BOOTH), 250); } }, true);
   // a mouse counts as a finger, so the big keys come up on a computer too
