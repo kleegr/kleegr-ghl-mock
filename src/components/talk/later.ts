@@ -12,6 +12,7 @@ export const useLater = perVisitor(create<{ list: Later[]; add: (x: Omit<Later, 
   add: (x) => {
     set((s) => ({ list: [...s.list, { ...x, id: `later_${Date.now()}_${s.list.length}` }] }));
     clock ??= window.setInterval(() => {
+      if (useStore.getState().onlyHeld) return;
       get().list.filter((l) => l.at <= Date.now()).forEach((l) => { useStore.getState().write(l.contactId, l.body, { channel: l.channel, subject: l.subject }); get().drop(l.id); });
       if (!get().list.length) { window.clearInterval(clock); clock = undefined; }
     }, 1000);

@@ -1,5 +1,6 @@
 import { num } from '@/assistant/num';
 import type { Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
+import { clockOffset, setClock } from '@/data/clock';
 import { resting } from '@/data/rests';
 import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remindAt } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
@@ -55,7 +56,9 @@ export interface AutomationSlice {
   /** The next moment something falls due, for moving the clock. */
   nextDue: () => number | undefined;
   /** Lets time go by, like `moveClock`, and remembers how everything stood before. */
-  goAhead: (to: number) => void;
+  goAhead: (to: number, /** Only the run that's being tried: nothing else falls due meanwhile. */ alone?: boolean) => void;
+  /** A run is tried and the clock stands ahead for it alone. */
+  onlyHeld: boolean;
   /** Back to today: what only happened in the days ahead hasn't happened. Automations changed on the way stay changed, and so do the runs named here. */
   backToNow: (keep?: ID[]) => void;
 }
@@ -179,14 +182,15 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
   /** What it's about when there's no invoice and no estimate yet: this job, his deal, or what he asked for. */
   function forWhat(r: Run, c: Contact): { name: string; items: { productId?: ID; name: string; qty?: number; unitPrice: number }[] } | undefined {
-    const s = get(), said = (r.vars?.said ?? '').toLowerCase(), deal = (r.ref?.kind === 'opportunity' ? s.opportunities.find((x) => x.id === r.ref!.id) : undefined) ?? s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost' && x.monetaryValue > 0), asked = s.products.find((p) => p.price > 0 && said.includes(p.name.toLowerCase())), p = asked ?? (deal?.monetaryValue ? undefined : s.products.find((x) => x.price > 0));
-    if (p) return { name: p.name, items: [{ productId: p.id, name: p.name, unitPrice: p.price }] }; const name = deal && (deal.name.split(', ').slice(1).join(', ') || deal.name); return deal && name ? { name, items: [{ name, unitPrice: deal.monetaryValue }] } : undefined;
+    const s = get(), said = (r.vars?.said ?? '').toLowerCase(), deal = (r.ref?.kind === 'opportunity' ? s.opportunities.find((x) => x.id === r.ref!.id) : undefined) ?? s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost' && x.monetaryValue > 0), was = r.ref?.kind === 'appointment' ? s.appointments.find((x) => x.id === r.ref!.id)?.title.toLowerCase() : undefined /* what he was here for */, asked = s.products.find((p) => p.price > 0 && (said.includes(p.name.toLowerCase()) || was === p.name.toLowerCase())),
+      called = deal && (deal.name.split(', ').slice(1).join(', ') || deal.name), name = called && ![c.lastName, c.firstName, `${c.firstName} ${c.lastName}`].some((x) => same(x, called)) ? called : undefined /* a card with only his name on it says nothing about the work */, p = asked ?? (deal?.monetaryValue && name ? undefined : s.products.find((x) => x.price > 0));
+    if (p) return { name: p.name, items: [{ productId: p.id, name: p.name, unitPrice: p.price }] }; return deal && name ? { name, items: [{ name, unitPrice: deal.monetaryValue }] } : undefined;
   }
   function act(step: Step, r: Run, w: Workflow, c: Contact): string {
     const s = get(), text = fill(step.text ?? '', r, c), person = s.users.find((u) => step.userId === u.id) ?? s.users.find((u) => u.name.toLowerCase().split(' ').some((n) => n.length > 2 && `${step.label} ${text}`.toLowerCase().includes(n))), auto = w.name;
     switch (step.kind) {
       case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; if (/^Hi [^,]*, thanks for writing to .*hear from us today\.$/.test(text)) { const mine = new Set(s.conversations.filter((v) => v.contactId === c.id).map((v) => v.id)); if (s.messages.some((m) => mine.has(m.conversationId) && m.direction === 'outbound' && m.auto && !m.draft && Date.now() - +new Date(m.createdAt) < 2e4)) return 'Another rule answered already'; } const say = step.kind === 'email' ? text : helloOnce(c.id, text); on('message', s.write(c.id, say || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind === 'sms' && wroteOn(r) === 'whatsapp' ? 'whatsapp' : step.kind, auto, subject: step.kind === 'email' ? s.account.name : undefined })); return text;
-      case 'review': if (c.dnd) return "Doesn't want messages, left out"; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return text || 'Asked for a review';
+      case 'review': if (c.dnd) return "Doesn't want messages, left out"; if (s.reviewRequests.some((x) => x.contactId === c.id && Date.now() - +new Date(x.at) < 30 * DAY)) return 'Was asked this month already, so not twice'; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return text || 'Asked for a review';
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return text || 'Sent the booking link';
       case 'invoice': {
         const what = step.what && fill(step.what, r, c), part = what?.match(/^(.*?)[,:]?\s*(\d+)\s*%/), from = !part ? undefined : ((r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost')?.monetaryValue) || num(r.vars?.amount)) || undefined;
@@ -290,7 +294,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
 
   return {
     lastTick: Date.now(),
-    held: null,
+    held: null, onlyHeld: false,
     pace: { ms: 0 },
     setPace: (p) => set((s) => ({ pace: { ...s.pace, ...p } })),
     addWorkflow: (x) => {
@@ -335,14 +339,14 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     },
     stopRun: (id, why) => { const r = get().runs.find((x) => x.id === id); if (r && open(r)) finish(r, why ?? 'Stopped by hand'); },
     tick: () => {
-      const now = Date.now(), from = get().lastTick; if (now < from) { set({ lastTick: now }); return; }
+      if (get().onlyHeld) return; const now = Date.now(), from = get().lastTick; if (now < from) { set({ lastTick: now }); return; }
       const due = now > from ? [...clocked(from, now)].sort((a, b) => a.at - b.at) : []; if (now > from) (get() as { lastTick: number }).lastTick = now; /* on purpose without set: a second going by is no reason to draw anything again */ due.forEach((d) => { atNow = d.at; try { d.run(); } finally { atNow = 0; } });
       get().runs.filter((r) => open(r) && r.at <= now && r.id !== get().held && !busy.has(r.id)).sort((a, b) => a.at - b.at).forEach((r) => go(r.id));
     },
     nextDue: () => {
       const now = Date.now(), runs = get().runs.filter((r) => open(r) && r.id !== get().held && !busy.has(r.id)).map((r) => r.at), later = [...clocked(Math.max(now, get().lastTick), now + 120 * DAY)].map((d) => d.at), all = [...runs, ...later]; return all.length ? Math.max(now, Math.min(...all)) : undefined;
     },
-    goAhead: (to) => { const s = get(); if (!s.clock || !before) before = Object.fromEntries([...MOVES, 'plan' as const].map((k) => [k, s[k]])); s.moveClock(overRest(to)); },
+    goAhead: (to, alone) => { const s = get(); if (!s.clock || !before) before = Object.fromEntries([...MOVES, 'plan' as const].map((k) => [k, s[k]])); if (!alone) { s.moveClock(overRest(to)); return; } setClock(overRest(to)); set({ clock: clockOffset(), lastTick: Date.now(), onlyHeld: true }); },
     backToNow: (keep = []) => {
       const s = get(), was = before; before = null; if (!s.clock) return;
       if (was?.plan === s.plan) { const runs = [...s.runs.filter((r) => keep.includes(r.id)), ...was.runs!.filter((r) => !keep.includes(r.id))]; set({ ...was, runs, workflows: s.workflows.map((w) => ({ ...w, activeEnrolled: runs.filter((r) => r.workflowId === w.id && open(r)).length })), held: null }); }

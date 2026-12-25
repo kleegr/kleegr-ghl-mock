@@ -105,7 +105,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
     clearFocus: () => set({ focus: null }),
 
     moveClock: (to) => {
-      const goal = to ?? realNow();
+      const goal = to ?? realNow(); if (get().onlyHeld) set({ onlyHeld: false });
       if (goal > Date.now()) {
         for (let i = 0; i < 400; i++) { const due = get().nextDue(); if (!due || due > goal) break; if (due > Date.now()) setClock(Math.min(goal, overRest(due))); get().tick(); }
       }

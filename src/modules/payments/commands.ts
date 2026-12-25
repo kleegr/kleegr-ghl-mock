@@ -42,7 +42,7 @@ function items(c: Ctx, a: Args): NewInvoice['items'] {
   const add = (words: string, n?: number) => { const q = words.match(/^(\d+)\s*(?:x|times)?\s+(.+)$/i), name = (q ? q[2] : words).trim(), p = known(name), price = n ?? p?.price; if (price === undefined) throw new Problem(`How much is ${name}?`); out.push({ productId: p?.id, name: n === undefined && p ? p.name : Up(name), qty: q ? Number(q[1]) : 1, unitPrice: price }); };
   const words = /^(.*?)[\s:]+((?:(?:a|an|half|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|hundred|thousand|million|and)[\s-]*)+)$/i;
   if (list.length > 1 || (list.length && !a.what)) for (const l of list) { const m = l.match(/^(.*?)[\s:]*\$?\s*(\d[\d,.]*\s*(?:k|thousand|hundred|million)?)\s*$/i), k = l.match(words); if (m && m[1]) add(m[1], num(m[2])); else if (k && num(k[2]) !== undefined) add(k[1], num(k[2])); else add(l); }
-  else add(str(a.what) || 'the work', num(a.amount));
+  else add(str(a.what) || 'the work', num(a.amount) ?? num(a.price) /* the brain says price for amount now and then */);
   return out;
 }
 const dayless = (v: string) => { const n = num(v.match(/(\d+|\w+)\s*day/i)?.[1]); return n ?? (/week/i.test(v) ? (num(v) ?? 1) * 7 : /month/i.test(v) ? (num(v) ?? 1) * 30 : /today|now|right away/i.test(v) ? 0 : undefined); };

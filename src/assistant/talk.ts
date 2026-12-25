@@ -1,6 +1,7 @@
 import { Ear } from './ear';
 import { ask, Brain, type AskFail } from './brain';
 import { asking, whatIf } from './asks';
+import { framed } from '@/frame/parts';
 import { offerOf, pageOf } from './about';
 import { num } from './num';
 import { canAsk, Hands } from './ask/head';
@@ -31,6 +32,9 @@ const QUIET = 40_000, LEFT = 100_000; // at the booth the show asks "Still there
 
 /** He tells what goes wrong by him. */
 const TROUBLE = /\b(nobody|no one|never|forgets?|forgot|miss(es|ed)?|late|cancels?|cancell?ed|lost|loses?|chas(e|ing)|headache|problem|trouble|mess|doesn't|don't (come|call|pay|answer|know|show)|can't|waits?|waiting|no idea|at night|all day|drives? me)\b/i;
+const CASE = 'He just told what goes wrong by him, and nothing moved on the screen. Make that very case happen now, with people who stand there and with a command that only his trade has, if there is one (the last ones in the list). The business itself is there already: never business.fit. Is it only a remark? Then NOTHING.';
+/** The same business once more, in his words from before. */
+const sameBiz = (a: string, b: string) => { const bag = (t: string) => new Set(t.toLowerCase().match(/[a-z]{4,}/g) ?? []), x = [...bag(a)], y = bag(b); return !!x.length && !!y.size && x.filter((w) => y.has(w)).length / x.length >= 0.6; };
 /** Commands that only one trade has, by the first part of their name. */
 const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
 /** They show a place or go on beside the talk, so there's nothing to report as done. */
@@ -122,13 +126,13 @@ export class Talk {
     if (!t) return; if (this.his?.broke) { this.stopTimer('hush'); this.line.hush(false); this.his.broke = false; } this.stopTimer('quiet2'); this.alive(20_000); const all = this.say2('he', t); this.set({ heard: clean(all, 400).slice(-160), state: this.view.state === 'talking' ? 'talking' : 'hearing' });
     const w = this.turns[this.turns.length - 1]; if (w && !w.over && !w.begun) this.after('more', 220, () => { if (!w.over && !w.begun && !(w.asks && asking([...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || '', this.asked > 0) === w.asks)) { w.ctl.abort(); w.over = true; void this.hand(w.id); } });      // he went on talking before anything had begun
     this.after('peek', 260, () => this.peek(all)); this.after('settle', 900, () => this.settle());
-    if (this.memory.does && all.trim().split(/\s+/).length > 4 && TROUBLE.test(all) && !asking(all)) this.after('trouble', 2200, () => { if (this.turns.some((x) => !x.over) || performance.now() - this.lastDone < 4000 || this.lastDone > this.lastHe || this.his) return; this.o.log?.('trouble, nothing shown'); void this.hand('', 'He just told what goes wrong by him, and nothing moved on the screen. Make that very case happen now, with people who stand there and with a command that only his trade has, if there is one (the last ones in the list). The business itself is there already: never business.fit. Is it only a remark? Then NOTHING.', true); });
+    if (this.memory.does && all.trim().split(/\s+/).length > 4 && TROUBLE.test(all) && !asking(all)) this.after('trouble', 2200, () => { if (this.turns.some((x) => !x.over) || performance.now() - this.lastDone < 4000 || this.lastDone > this.lastHe || this.his) return; this.o.log?.('trouble, nothing shown'); void this.hand('', CASE, true); });
     this.after('alone', 2600, () => { if (!this.memory.does && !this.turns.some((x) => !x.over) && this.lastHe > this.lastDone && all.trim().split(/\s+/).length > 3) void this.hand('', 'The voice handed nothing over. Did he say what his business does? Then business.fit. Else NOTHING.', true); });
   }
   private spoken(t: string) {
     if (!t || this.his?.broke) return; this.alive(); const fresh = !this.lastYou || performance.now() - this.lastYou > 1500; const all = this.say2('you', t); this.sentence = fresh ? t : (this.sentence + t).replace(/^.*[.!?]\s+(?=\S)/s, '');
     if (never(all.slice(-60))) { this.line.hush(true); this.after('hush', 2500, () => this.line.hush(false)); this.line.rule('You were about to say a name you never say. Go on without it: this is Kleegr.'); return; }
-    this.set({ line: tail(clean(all, 900)), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
+    this.set({ line: tail(clean(all, 900), framed() ? 84 : 130), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
     if (DID.test(s) && !/\b(not|n't|before|earlier|when|if|once|after)\b/i.test(s) && idle && performance.now() - this.lastDone > 25_000) { this.o.log?.('said without doing', s); this.after('claim', 900, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 25_000) void this.hand('', 'The voice just said something is done, and nothing was done. If he asked for it: do it now. Else NOTHING.', true, true); }); }
     else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500 && performance.now() - this.lastBad > 7000) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
@@ -181,7 +185,7 @@ export class Talk {
       const x = await this.work.run('ask.numbers', { question: q }, me.ctl.signal, live); if (!live()) { me.over = true; if (my === this.run) this.just.delete(key); return; } this.o.log?.('do', { name: 'ask.numbers', args: { question: q }, ok: x.ok, did: x.did || x.say });
       if (x.ok) { me.over = true; this.asked = this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: `asked: ${q} ${x.did}` }); this.line.tell(x.did, id); this.settle(); return; }
     }
-    const said_ = () => [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || ''; let play = false;
+    const said_ = () => [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || ''; let play = false, case_ = false;
     for (let round = 0; round < 3; round++) {
       const store = this.host.store(), screen = see(), under = this.turns.flatMap((x) => (x === me ? [] : x.jobs.filter((j) => j.state !== 'over' && !j.dropped).map((j) => j.text))), known = `${tell(store)} ${screen} ${this.memory.turns.slice(-40).map((x) => x.text).join(' ')}`;
       const line = me.queue; let over = false, at = 0, failed: AskFail | null = null, more = false, wake: (() => void) | null = null; const poke = () => { wake?.(); wake = null; }, take = (t: string, end: boolean) => { const r = read(t, at, end); at = r.next; line.push(...r.lines); poke(); };
@@ -197,6 +201,7 @@ export class Talk {
         if (x.name === off && me.jobs.some((j) => j.name === off)) continue;
         if (x.name === 'screen.open' && me.jobs.some((j) => j.name === 'business.fit')) continue;        // a new business shows itself, step by step
         if (x.name === 'ask.numbers' && whatIf(said_())) { if (!me.jobs.length && !spoke) play = true; this.o.log?.('what if, never a count', x.text); continue; }
+        if (x.name === 'business.fit' && this.memory.does && !x.args.name && sameBiz(String(x.args.does ?? ''), this.memory.does) && !this.says(/\b(again|start over)\b/i)) { this.o.log?.('twice', x.text); case_ = !me.jobs.length && !why && TROUBLE.test(said_()); continue; }
         const key = `${x.name} ${Object.values(x.args).map((v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).sort().join('|')}`, at_ = performance.now(); if (at_ - (this.just.get(key) ?? -1e9) < 25_000 && !this.says(/\b(again|once more|another|one more)\b/i)) { this.o.log?.('twice', x.text); continue; } this.just.set(key, at_);      // two askings that crossed: once is enough
         const job: Job = { text: x.text, name: x.name, key, state: 'waits', dropped: false }; me.jobs.push(job); if (me.begun && !FREE.has(me.jobs[me.jobs.length - 2]?.name || '')) await pause(900); me.begun = true;        // he has to be able to follow
         for (let i = 0; i < 40 && this.lastHe > since && this.wavers() && live() && !job.dropped && this.turns[this.turns.length - 1] === me; i++) await pause(80);        // he's saying no to something: first hear what
@@ -224,6 +229,7 @@ export class Talk {
       if (failed && (failed as AskFail).code !== 'gone' && !me.jobs.length && !spoke) { me.over = true; this.o.log?.('brain failed', (failed as AskFail).code); if (!quiet) this.line.tell("That didn't come through, nothing was changed. Ask him to say it once more.", id); this.settle(); return; }
       if (id && !why && !round && !me.jobs.length && !spoke && !bad.length && !failed && this.says(YES)) { why = `The voice offered or told him something, and he said go. Something has to move on the screen now: do it, or open the place it's about and point at the record. Not NOTHING, not ASK.`; continue; }
       if (play && !round && !me.jobs.length && !spoke && !bad.length) { play = false; if (/\b(phone|call|calls|pick(?:s|ed)? up|answers?|rings?)\b/i.test(said_())) { const it = [...this.memory.turns].reverse().find((t) => t.who === 'you')?.text || ''; if (!/you call|call your own|what your customers hear/i.test(it.slice(-240))) { this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); this.offered = performance.now(); } spoke = true; break; } why = 'He asked what happens then. Let that very case happen now on the screen, with a command of his trade and people who stand there. Nothing gets looked up or counted, never ask.numbers.'; continue; }
+      if (case_ && !round && !me.jobs.length && !spoke && !bad.length) { case_ = false; why = CASE; continue; }      // it built his business a second time and never came to what bothers him
       if (!more || bad.length) break;
     }
     if (did.length) { const o = offerOf(`${this.memory.turns.slice(-6).map((x) => x.text).join(' ')} ${did.join(' ')}`); if (o) this.over.add(o); }

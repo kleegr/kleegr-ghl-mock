@@ -93,7 +93,7 @@ export function nextRun(a: OfficeAgent, s: State): string { if (!a.on) return ''
 
 // ── it keeps watch ────────────────────────────────────────────────────────
 let looked = Date.now(), busy = false;
-function byClock() { const s = useStore.getState(), now = Date.now(); if (now > looked) for (const a of s.officeAgents) if (a.on) moments(a.starts, looked, now, s).slice(-7).forEach((t) => runOffice(a.id, { at: t })); looked = now; }
+function byClock() { const s = useStore.getState(), now = Date.now(); if (s.onlyHeld) return; if (now > looked) for (const a of s.officeAgents) if (a.on) moments(a.starts, looked, now, s).slice(-7).forEach((t) => runOffice(a.id, { at: t })); looked = now; }
 function byEvent(s: State, was: State) {
   const on = s.officeAgents.filter((a) => a.on && eventOf(a.starts)); if (!on.length) return; const hit: [Event, ID][] = [], fresh = <T extends { id: ID }>(a: T[], b: T[]) => { if (a === b) return []; const old = new Set(b.map((x) => x.id)); return a.filter((x) => !old.has(x.id) && isMade(x.id)); };
   fresh(s.opportunities, was.opportunities).forEach((o) => hit.push(['deal', o.id])); fresh(s.contacts, was.contacts).forEach((c) => hit.push(['customer', c.id]));

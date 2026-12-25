@@ -5,7 +5,7 @@
  */
 import { cartSum } from '@/store/commerce';
 import { useMemo, useState } from 'react';
-import { CalendarCheck, Check, CheckCheck, CreditCard, Eye, FileText, Mic, Send, Star, X } from 'lucide-react';
+import { CalendarCheck, Check, CheckCheck, CreditCard, Eye, FileText, Mail, Mic, Send, Star, X } from 'lucide-react';
 import type { ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
@@ -73,6 +73,7 @@ export function Corner({ contactId, zoom = 1 }: { contactId: ID; zoom?: number }
       <div className="space-y-2.5 px-4 py-3">
         {l.map((m, i) => (m.event && sheet && shown && i === lastEvent ? <Does key="does" contactId={contactId} sheet={sheet} /> : m.event ? <p key={m.id} className="animate-in flex items-center gap-2 text-13 font-medium text-ink-strong"><Check size={15} className="shrink-0 text-good" />{m.body}</p>
           : m.direction === 'inbound' ? <His key={m.id} m={m} big={i === l.length - 1} />
+          : m.auto === 'Receipts' ? <p key={m.id} className="animate-in flex items-center justify-end gap-2 text-13 text-ink-gray"><Mail size={14} className="shrink-0" />The receipt went out by email</p>
           : <div key={m.id} className="flex flex-col items-end"><div className="max-w-[88%] rounded-lg rounded-tr-none bg-[#eaeffc] px-3 py-2 text-13 text-ink"><p className="line-clamp-3 whitespace-pre-wrap break-words">{m.body}</p></div><span className="mt-1 flex items-center gap-1 text-xs text-ink-gray"><Tick m={m} /></span></div>))}
         {sheet && !shown && <Does key="does" contactId={contactId} sheet={sheet} />}
         {typing && <div data-tour="people.typing" aria-live="polite" className="animate-in flex items-center gap-2 text-13 text-ink-muted"><Avatar name={name} size="xs" /><span className="inline-flex h-8 items-center rounded-lg rounded-tl-none bg-surface-behind px-3 text-ink-muted"><Dots /></span>{contact.firstName || name} is writing</div>}
