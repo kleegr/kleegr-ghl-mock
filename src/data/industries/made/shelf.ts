@@ -4,6 +4,7 @@
  */
 import ambulette from './shelf/ambulette';
 import applianceRepair from './shelf/appliance-repair';
+import architect from './shelf/architect';
 import artClasses from './shelf/art-classes';
 import bakery from './shelf/bakery';
 import balloonsBooths from './shelf/balloons-booths';
@@ -11,6 +12,7 @@ import barber from './shelf/barber';
 import bikes from './shelf/bikes';
 import blinds from './shelf/blinds';
 import bounceHouses from './shelf/bounce-houses';
+import buildingSupplies from './shelf/building-supplies';
 import businessLoans from './shelf/business-loans';
 import camerasAlarms from './shelf/cameras-alarms';
 import carLeasing from './shelf/car-leasing';
@@ -39,8 +41,10 @@ import flooring from './shelf/flooring';
 import flowers from './shelf/flowers';
 import foodDistributor from './shelf/food-distributor';
 import framing from './shelf/framing';
+import fulfillment from './shelf/fulfillment';
 import furniture from './shelf/furniture';
 import garageDoors from './shelf/garage-doors';
+import glassMirrors from './shelf/glass-mirrors';
 import gownRental from './shelf/gown-rental';
 import grantWriter from './shelf/grant-writer';
 import grocery from './shelf/grocery';
@@ -50,6 +54,7 @@ import homeCare from './shelf/home-care';
 import homeInspector from './shelf/home-inspector';
 import houseCleaning from './shelf/house-cleaning';
 import interiorDesign from './shelf/interior-design';
+import ironwork from './shelf/ironwork';
 import itSupport from './shelf/it-support';
 import jewelry from './shelf/jewelry';
 import judaicaBooks from './shelf/judaica-books';
@@ -58,11 +63,13 @@ import landscapingSnow from './shelf/landscaping-snow';
 import lighting from './shelf/lighting';
 import locksmith from './shelf/locksmith';
 import medicalBilling from './shelf/medical-billing';
+import medicalSupplies from './shelf/medical-supplies';
 import moving from './shelf/moving';
-import musicLessons from './shelf/music-lessons';
 import music from './shelf/music';
+import musicLessons from './shelf/music-lessons';
 import officeCleaning from './shelf/office-cleaning';
 import officeCoffee from './shelf/office-coffee';
+import optical from './shelf/optical';
 import painting from './shelf/painting';
 import paperGoods from './shelf/paper-goods';
 import partyRental from './shelf/party-rental';
@@ -70,9 +77,11 @@ import paving from './shelf/paving';
 import payrollCompany from './shelf/payroll-company';
 import permits from './shelf/permits';
 import pestControl from './shelf/pest-control';
+import pharmacy from './shelf/pharmacy';
 import phoneComputerRepair from './shelf/phone-computer-repair';
 import photographer from './shelf/photographer';
 import pianoTuner from './shelf/piano-tuner';
+import platters from './shelf/platters';
 import pools from './shelf/pools';
 import printShop from './shelf/print-shop';
 import recruiting from './shelf/recruiting';
@@ -88,6 +97,7 @@ import solar from './shelf/solar';
 import sprinklers from './shelf/sprinklers';
 import swimLessons from './shelf/swim-lessons';
 import tailor from './shelf/tailor';
+import titleCompany from './shelf/title-company';
 import toolRental from './shelf/tool-rental';
 import towing from './shelf/towing';
 import toys from './shelf/toys';
@@ -97,7 +107,9 @@ import trucking from './shelf/trucking';
 import tutoring from './shelf/tutoring';
 import upholstery from './shelf/upholstery';
 import usedCars from './shelf/used-cars';
+import vacationRentals from './shelf/vacation-rentals';
 import videographer from './shelf/videographer';
+import waterDamage from './shelf/water-damage';
 import webDesign from './shelf/web-design';
 
 export const SHELF: Record<string, string> = {
@@ -118,4 +130,5 @@ export const SHELF: Record<string, string> = {
   'swim-lessons': swimLessons, tailor, 'tool-rental': toolRental, towing, toys, 'translator-notary': translatorNotary,
   trees, trucking, tutoring, upholstery, 'used-cars': usedCars, videographer,
   'web-design': webDesign,
+  architect, 'building-supplies': buildingSupplies, fulfillment, 'glass-mirrors': glassMirrors, ironwork, 'medical-supplies': medicalSupplies, optical, pharmacy, platters, 'title-company': titleCompany, 'vacation-rentals': vacationRentals, 'water-damage': waterDamage,
 };

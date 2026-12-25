@@ -35,9 +35,12 @@ export function pieceFor(command: string, args: Args = {}): Piece | undefined {
   if (many(command, args, useStore.getState())) return pieces().get('these');      // several of them, or a kind without a piece of its own
   return l.find((p) => p.for?.some((f) => told.includes(f))) ?? l.find((p) => p.for?.includes(command)) ?? l.find((p) => p.for?.includes(area)) ?? (areaOf(area.slice(0, -2)) ? pieces().get('these') : undefined);
 }
+/** His whole Kleegr stands there (system.ts): an address is the page itself then, never a piece out of it. */
+export const alone = { page: false };
 const bare = (p: string) => p.split('?')[0].replace(/\/$/, '') || '/';
 /** The piece for an address: one that shows the whole page there goes first. A page nobody wrote a piece for is one all the same. */
 export function pieceAt(path: string): Piece {
+  if (alone.page) return { name: `page ${path}`, shows: 'that page of his Kleegr', at: path, try: 'press what you like' };
   const same = [...pieces().values()].filter((p) => typeof p.at === 'string' && bare(p.at) === bare(path)), hit = same.find((p) => p.at === path) ?? same.find((p) => !p.needs && !p.part) ?? same.find((p) => !p.needs);
   return hit ?? { name: `page ${path}`, shows: 'that page', at: path, try: 'press what you like' };
 }
