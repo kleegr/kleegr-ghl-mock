@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarRange, Map as MapIcon, ChevronDown, ChevronRight, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
+import { CalendarRange, ChevronDown, ChevronRight, Clock, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
@@ -11,6 +11,7 @@ import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
 import { BuildWithAi } from './BuildWithAi';
+import { Beta, MapSign } from './Maps';
 import { bringBack, keep, putAway, toFolder, useKept } from './kept';
 import { FlowFilter, MoveWindow } from './ListSides';
 import { flowFits, ruleOf, whole, type FlowRule } from './listRules';
@@ -50,7 +51,7 @@ export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, pa
       <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-[31px]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <h1 className="text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
-          <button type="button" onClick={onMaps} data-tour="automations.mapsButton" className="mr-auto flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong px-3 text-13 font-medium text-ink-strong hover:bg-surface-sunken"><MapIcon size={15} />Workflow Maps<span className="rounded-full bg-[#eff4ff] px-1.5 text-[11px] leading-[18px] text-brand-link">Beta</span></button>
+          <button type="button" onClick={onMaps} data-tour="automations.mapsButton" className="mr-auto flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-line px-3 text-sm font-semibold text-ink-strong shadow-xs hover:bg-surface-sunken"><MapSign />Workflow Maps<Beta /></button>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" className={big} onClick={() => setNaming('folder')}><FolderPlus size={16} />Create folder</Button>
             {ai && <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>}
@@ -76,8 +77,8 @@ export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, pa
             <span>{sel.length} selected</span><button type="button" onClick={() => setSel(fits.map((w) => w.id))}>Select all</button><button type="button" aria-label="None of them" onClick={() => setSel([])}><X size={15} /></button><button type="button" onClick={() => setMoving(sel)}><FolderInput size={15} />Move</button>
             <button type="button" onClick={() => { workflows.filter((w) => sel.includes(w.id) && w.triggers?.length && w.steps?.length).forEach((w) => switchWorkflow(w.id, true)); setSel([]); }}><Power size={15} />Publish</button><button type="button" onClick={() => { sel.forEach((id) => switchWorkflow(id, false)); setSel([]); }}>Switch off</button><button type="button" className="!text-[#b42318]" onClick={() => { workflows.filter((w) => sel.includes(w.id)).forEach(drop); setSel([]); }}><Trash2 size={15} />Delete</button>
           </span>}
-          <button type="button" onClick={() => void startWeek(null)} disabled={!on || !!week} data-tour="automations.week" aria-label="See a week go by" title="See a week go by" className="ml-auto grid h-9 w-10 place-items-center rounded-lg border border-line-strong text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle"><CalendarRange size={16} /></button>
-          <span className="flex overflow-hidden rounded-lg border border-line-strong">{([['new', History, 'Last changed first'], ['name', List, 'By name']] as const).map(([k, I, label]) => <button key={k} type="button" aria-label={label} title={label} aria-pressed={order === k} onClick={() => setOrder(k)} className={cx('grid h-[34px] w-10 place-items-center text-ink-strong', order === k && 'bg-surface-behind')}><I size={16} /></button>)}</span>
+          <button type="button" onClick={() => void startWeek(null)} disabled={!on || !!week} data-tour="automations.week" aria-label="See a week go by" title="See a week go by" className="ml-auto grid h-10 w-[53px] place-items-center rounded-lg border border-line-strong text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle"><History size={18} /></button>
+          <span className="flex overflow-hidden rounded-lg border border-line-strong">{([['new', Clock, 'Last changed first'], ['name', List, 'By name']] as const).map(([k, I, label]) => <button key={k} type="button" aria-label={label} title={label} aria-pressed={order === k} onClick={() => setOrder(k)} className={cx('grid h-[38px] w-[51px] place-items-center text-ink-strong', order === k && 'bg-surface-behind')}><I size={18} /></button>)}</span>
           <label className="relative w-full max-w-[260px]">
             <span className="sr-only">Search workflows</span><Search size={16} className="pointer-events-none absolute left-3 top-2.5 text-ink-gray" />
             <input value={words} onChange={(e) => { setWords(e.target.value); setPage(0); }} placeholder="Search" className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none placeholder:text-ink-gray focus:border-brand focus:ring-2 focus:ring-brand/20" />

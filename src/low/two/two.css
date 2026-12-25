@@ -1,0 +1,48 @@
+/* Idea 2, switch it on (Low.tsx). Units: 1080 is the whole width of the glass. */
+.l2-in{position:absolute;inset:0}.l2-in>*{position:absolute;left:0;right:0}
+.l2-in::before{content:'';position:absolute;left:-200px;right:-200px;top:calc(var(--l2-tiles) + var(--l2-tile) - 520px);height:1080px;background:radial-gradient(closest-side,rgb(140 38 242/.13),rgb(98 172 218/.07) 52%,transparent);pointer-events:none}
+/* the sentence on top */
+.l2-line{top:var(--l2-top);height:var(--l2-line);margin:0;padding:0 52px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:750;font-size:50px;line-height:1.04;letter-spacing:-.034em;text-wrap:balance;color:var(--k-ink);animation:l2-in .4s var(--k-land) both}
+.l2-line[data-start]{display:block;font-weight:800;font-size:94px;line-height:var(--l2-line);letter-spacing:-.04em;white-space:nowrap}.l2-line b{font-weight:inherit;color:var(--k-pen)}
+html.kl-phone .l2-line{font-size:84px}html.kl-phone .l2-line[data-start]{font-size:136px;line-height:.92;white-space:normal;padding:0}html:not(.kl-phone) .l2-line br{display:none}
+@keyframes l2-in{from{opacity:0;transform:translateY(16px)}}
+/* the four */
+.l2-in>.l2-board{top:var(--l2-tiles);left:52px;right:52px;height:calc(2*var(--l2-tile) + var(--l2-gap));display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:var(--l2-tile);gap:var(--l2-gap)}
+.l2 .l2-tile{position:relative;display:block;height:100%;border-radius:46px;text-align:left;color:var(--k-ink);background:linear-gradient(#fff,#f8f4ff);box-shadow:0 0 0 2.5px #e3d6fa,0 6px 0 #e0d1fa,0 26px 44px -20px rgb(88 48 200/.4);transition:transform .16s var(--k-ease),box-shadow .16s,background .3s,color .2s;animation:l2-turn .5s var(--k-land) backwards}
+.l2-tile[data-i="1"]{animation-delay:.07s}.l2-tile[data-i="2"]{animation-delay:.14s}.l2-tile[data-i="3"]{animation-delay:.21s}@keyframes l2-turn{from{opacity:0;transform:rotateX(70deg) scale(.94)}}
+.l2 .l2-tile:active{transform:translateY(6px);box-shadow:0 0 0 2.5px #c9b0f6,0 0 0 #e0d1fa,0 10px 20px -12px rgb(88 48 200/.4)}
+.l2 .l2-tile[data-on]{color:#fff;background:linear-gradient(150deg,#9a3bf5,#5d4df6);box-shadow:0 0 0 2.5px #7a3cf0,0 6px 0 #4b32c8,0 0 70px rgb(140 70 246/.5)}
+.l2-tile b{position:absolute;left:36px;top:26px;width:330px;font-weight:750;font-size:44px;line-height:1.02;letter-spacing:-.032em}
+.l2-sign{position:absolute;right:30px;top:30px;width:52px;height:52px;stroke-width:2;color:var(--k-pen)}.l2-tile[data-on] .l2-sign{color:rgb(255 255 255/.85)}
+/* the switch itself */
+.l2-knob{position:absolute;left:34px;bottom:26px;width:126px;height:68px;border-radius:99px;background:#dcd3ec;box-shadow:inset 0 3px 7px rgb(60 30 130/.2);transition:background .25s}.l2-knob::after{content:'';position:absolute;left:6px;top:6px;width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 3px 9px rgb(40 20 100/.35);transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
+.l2-tile[data-on] .l2-knob{background:#34d399;box-shadow:inset 0 0 0 3px rgb(255 255 255/.35)}.l2-tile[data-on] .l2-knob::after{transform:translateX(58px)}
+.l2-did{position:absolute;left:180px;bottom:26px;height:68px;width:250px;display:flex;align-items:center;font-weight:600;font-size:31px;line-height:1.05;letter-spacing:-.02em;color:rgb(255 255 255/.92)}.l2-did em{font-style:normal;animation:l2-in .4s var(--k-land) both}
+/* round the ball stands nothing: the two at the right keep their words away from it, the two on top their switch */
+.l2-tile:is([data-i="1"],[data-i="3"]) b{left:76px;width:300px}.l2-tile:is([data-i="1"],[data-i="3"]) .l2-knob{left:auto;right:30px}.l2-tile:is([data-i="1"],[data-i="3"]) .l2-did{left:auto;right:172px;width:190px;justify-content:flex-end;text-align:right}
+.l2-tile:is([data-i="0"]) .l2-did{width:180px}
+.l2-tile:is([data-i="2"],[data-i="3"]) b{top:auto;bottom:26px}.l2-tile:is([data-i="2"],[data-i="3"]) .l2-knob{bottom:auto;top:28px}.l2-tile:is([data-i="2"],[data-i="3"]) .l2-did{bottom:auto;top:28px}.l2-tile:is([data-i="2"],[data-i="3"]) .l2-sign{top:auto;bottom:30px}
+.l2-hub{position:absolute;z-index:1;left:50%;top:50%;width:var(--l2-hub);height:var(--l2-hub);margin:calc(var(--l2-hub)/-2) 0 0 calc(var(--l2-hub)/-2);border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px #ece3fb;transition:box-shadow .5s}.l2-hub[data-lit]{box-shadow:0 0 0 2.5px #d9c6fa,0 0 60px rgb(140 70 246/.55)}
+/* it's at it: light runs over the switch */
+.l2-tile[data-busy]::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 35%,rgb(255 255 255/.42) 50%,transparent 65%) 130% 0/260% 100% no-repeat;animation:l2-run 1.3s linear infinite;pointer-events:none}@keyframes l2-run{to{background-position:-40% 0}}
+/* buttons */
+.l2 .l2-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-width:0;padding:0 1.05em;border-radius:999px;background:linear-gradient(#fff,#f9f5ff);box-shadow:0 0 0 2.5px #e3d6fa,0 4px 0 #e3d6fa,0 20px 38px -16px rgb(88 48 200/.38);font-weight:700;line-height:1.06;letter-spacing:-.025em;color:var(--k-ink);white-space:nowrap;transition:transform .16s var(--k-ease),box-shadow .16s}
+.l2 .l2-btn:active{transform:translateY(4px);box-shadow:0 0 0 2.5px #c9b0f6,0 0 0 #e3d6fa;background:var(--k-mark)}.l2-btn svg{flex:none;width:.82em;height:.82em;stroke-width:2.7;color:var(--k-pen)}
+.l2-in>.l2-ways{top:var(--l2-ways);height:var(--l2-way);display:flex;justify-content:center;gap:26px}.l2-ways .l2-btn{height:100%;font-size:40px}html.kl-phone .l2-ways .l2-btn{font-size:51px}html.kl-phone .l2-in>.l2-ways{gap:32px}
+.l2-in>.l2-foot{top:var(--l2-foot);height:var(--l2-demo);display:flex;justify-content:center}.l2 .l2-demo{height:100%;padding:0 1.4em;font-size:36px;background:none;box-shadow:none;color:var(--k-pen)}html.kl-phone .l2 .l2-demo{font-size:54px}
+/* a phone: the same, and bigger letters */
+html.kl-phone .l2-tile{border-radius:64px}html.kl-phone .l2-tile b{left:44px!important;top:40px;width:400px!important;font-size:66px}html.kl-phone .l2-tile:is([data-i="1"],[data-i="3"]) b{left:56px!important}
+html.kl-phone .l2-tile:is([data-i="2"],[data-i="3"]) b{top:auto;bottom:40px}html.kl-phone .l2-sign{display:none}
+html.kl-phone .l2-knob{left:44px;bottom:40px;width:190px;height:102px}html.kl-phone .l2-knob::after{left:9px;top:9px;width:84px;height:84px}html.kl-phone .l2-tile[data-on] .l2-knob::after{transform:translateX(88px)}html.kl-phone .l2-tile:is([data-i="1"],[data-i="3"]) .l2-knob{right:44px}html.kl-phone .l2-tile:is([data-i="2"],[data-i="3"]) .l2-knob{top:40px}
+html.kl-phone .l2-did{left:44px!important;right:44px!important;width:auto!important;height:60px;bottom:162px!important;top:auto!important;font-size:46px;justify-content:flex-start!important}html.kl-phone .l2-tile:is([data-i="1"],[data-i="3"]) .l2-did{justify-content:flex-end!important}html.kl-phone .l2-tile:is([data-i="2"],[data-i="3"]) .l2-did{top:162px!important;bottom:auto!important}
+/* the sixteen */
+.l2-veil{position:absolute;inset:0;z-index:5;background:rgb(255 255 255/.86);animation:l2-veil .22s ease both}@keyframes l2-veil{from{opacity:0}}
+.l2-pop{position:absolute;left:28px;right:28px;top:14px;border-radius:52px;background:#fff;box-shadow:0 0 0 2px #ece4fb,0 40px 90px -30px rgb(76 29 149/.42);pointer-events:auto;animation:l2-pop .34s var(--k-land) both;display:flex;flex-direction:column;padding:0 30px 30px}@keyframes l2-pop{from{opacity:0;transform:translateY(60px) scale(.97)}}
+.l2-pop h2{flex:none;height:118px;margin:0;padding-left:14px;display:flex;align-items:center;font-weight:800;font-size:54px;letter-spacing:-.036em;color:var(--k-ink)}.l2 .l2-shut{position:absolute;right:26px;top:22px;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;color:var(--k-text)}.l2-shut svg{width:46%;height:46%;stroke-width:2.6}
+.l2-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:20px}.l2 .l2-grid .l2-btn{font-size:38px;padding:0 14px;border-radius:44px;white-space:normal;text-wrap:balance}.l2-grid .l2-btn[aria-pressed=true]{background:var(--k-mark)}
+.l2-pop[data-phone]{padding:0 34px 40px}.l2-pop[data-phone] h2{height:180px;font-size:82px}.l2-pop[data-phone] .l2-shut{width:130px;height:130px}.l2-pop[data-phone] .l2-grid{grid-template-columns:1fr 1fr;gap:24px}.l2 .l2-pop[data-phone] .l2-btn{font-size:54px;border-radius:99px;white-space:nowrap}.l2 .l2-pop[data-phone] .l2-btn[data-long]{font-size:48px}
+/* wider than high (a computer): one slim line of switches */
+.l2-in[data-wide]::before,.l2-in[data-wide] :is(.l2-line,.l2-hub,.l2-sign,.l2-did,.l2-ways){display:none}.l2-in[data-wide]>.l2-board{top:22px;left:0;right:290px;height:104px;display:flex;gap:14px}.l2-in[data-wide] .l2-tile{flex:1;border-radius:30px}.l2-in[data-wide] .l2-tile b{left:20px!important;top:10px!important;bottom:auto!important;width:auto!important;font-size:21px;white-space:nowrap}.l2-in[data-wide] .l2-knob{left:20px!important;right:auto!important;top:auto!important;bottom:12px!important;width:84px;height:44px}.l2-in[data-wide] .l2-knob::after{width:34px;height:34px;top:5px}.l2-in[data-wide] .l2-tile[data-on] .l2-knob::after{transform:translateX(38px)}.l2-in[data-wide]>.l2-foot{top:30px;left:auto;right:0;width:270px}
+@media (prefers-reduced-motion:reduce){.l2 *,.l2 *::before,.l2 *::after{animation:none!important}}
+/* nobody is asked whether he's still there, and nothing lies over Kleegr: it just gets dark again for the next one */
+html.l2-on .st-still{display:none!important}
