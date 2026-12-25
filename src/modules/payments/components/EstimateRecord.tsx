@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CirclePlus, Copy, Eye, Pencil, Receipt, Send, Smartphone, SplitSquareHorizontal, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { CirclePlus, Copy, Eye, LayoutTemplate, Pencil, Receipt, Send, Smartphone, SplitSquareHorizontal, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { fieldsOn } from '@/store/moneyDeep';
@@ -7,6 +7,7 @@ import { useStore } from '@/store/useStore';
 import type { Estimate, ID } from '@/types';
 import { cash, day, estimateState } from '../lib/words';
 import type { RecordProps } from './InvoiceRecord';
+import { keep } from '../more/Open';
 import { Box, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
@@ -30,7 +31,7 @@ export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onP
         {yes && <Button variant="secondary" data-tour="payments.toParts" onClick={onParts}><SplitSquareHorizontal size={16} />Several invoices</Button>}
         {yes && <Button data-tour="payments.toInvoice" onClick={make}><Receipt size={16} />Make the invoice</Button>}
         {bill && <Button variant="secondary" data-tour="payments.openInvoice" onClick={() => onInvoice(bill.id)}><Receipt size={16} />Open {bill.number}</Button>}
-        <Dots items={[open && { label: 'Make the invoice now', icon: Receipt, onPress: make }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyEstimate(e).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
+        <Dots items={[open && { label: 'Make the invoice now', icon: Receipt, onPress: make }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyEstimate(e).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('estimate', id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
       </RecordTop>
       <Two
         narrow={narrow}

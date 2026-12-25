@@ -9,9 +9,10 @@ import { clash, isCrew, visitsOn } from '@/store/fieldMath';
 import { look } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
 import { Face } from './bits';
-import { customer, END, NOBODY, open, S, SENT, Sent, str, t0, useSent, useTurn, visitOf, waits, worker, type Store } from './cut';
+import { customer, END, NOBODY, open, S, SENT, Sent, str, t0, UP, useSent, useTurn, visitOf, waits, worker, type Store } from './cut';
 import { day as dayPieces } from './piecesDay';
 import { job as jobPieces } from './piecesJob';
+import { more } from './piecesMore';
 import { useField, useNow } from './useField';
 import { VisitCard } from './VisitCard';
 import { VisitPanel } from './VisitPanel';
@@ -34,10 +35,8 @@ function dayFor(a: Args, k: Kit): Args {
   }));
   return { day: best.day, crew: best.crew.join() };
 }
-const HEAD = '[data-tour="field.weekBoard"] > div > .sticky';
 const DAY = {
-  [`${HEAD} button`]: 'height:38px;font-size:17px;line-height:38px;color:#475467;text-decoration:none', [`${HEAD} > div > .flex`]: 'height:42px', [`${HEAD} > div > .flex > span`]: 'font-size:20px;line-height:42px', [`${HEAD} > .sticky`]: 'font-size:0',
-  '[data-tour="field.weekBoard"] .relative > .sticky > span': 'font-size:15px;right:5px', '[data-lane]': 'overflow:hidden', '[data-block]': 'padding:2px 8px', '[data-block] > span': 'font-size:15px;line-height:18px', '[data-block] > span:first-child > span': 'font-size:17px;line-height:19px', '[data-block] > span:nth-child(n+3)': 'display:none', '[data-block] .lucide-wrench': 'display:none', '[data-lane] > .border-line-strong': 'font-size:15px;line-height:18px;padding:3px 8px', '[data-lane] > .border-line-strong b': 'font-size:16px', '[data-lane] > .border-dashed': 'font-size:15px;line-height:18px;padding:3px 7px',
+  ...UP,
   '[data-tour="field.visitCard"] .text-xs': 'font-size:15px', '[data-tour="field.visitCard"] :is(.text-13,.text-sm)': 'font-size:16px', '[data-tour="field.visitCard"] h3': 'font-size:20px', '[data-tour="field.visitCard"] :is([data-tour="field.visitCard.next"],.grid-cols-2 b)': 'font-size:17px;line-height:22px', '[data-tour="field.visitCard"] .inline-grid': 'display:none',
 };
 function Day({ day, crew }: { day: number; crew: string }) {
@@ -96,5 +95,5 @@ export const pieces: Piece[] = [
     ready: (a, k) => { const v = visitOf(a, k, (x) => /door|bell|dog|\bkeys?\b|park|driveway|gate|stairs/i.test(k.s.jobs.find((j) => j.id === x.jobId)?.notes[0]?.body ?? '')); return { visit: v?.id, worker: v?.userIds[0], day: v && startOfDay(t0(v)) }; },
     draw: (a) => (a.visit ? <Pocket key={str(a.visit)} visit={str(a.visit)} worker={str(a.worker)} day={Number(a.day)} /> : NOBODY), look: PHONE, hide: '[data-tour="field.phone"] .select-none > div,[data-tour="field.phone"] svg > text,[data-part="address"] p + p,[data-part="notes"] > p,[data-part="notes"] > div > div,[data-part="notes"]:not(:has([data-note]))',
     try: 'press the big button, or push the page up: the list to tick and the clock are below', for: ['crew.phone', 'job.note'], next: ['work.onway', 'work.day', 'talk'] },
-  ...jobPieces, ...dayPieces,
+  ...jobPieces, ...dayPieces, ...more,
 ];
