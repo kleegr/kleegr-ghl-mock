@@ -11,9 +11,9 @@ import { clock, dayYear } from '@/components/talk/channels';
 export type BulkArea = 'contacts' | 'opportunities';
 interface Done { id: number; area: BulkArea; label: string; what: string; count: number; at: string; by: string }
 const useDone = perVisitor(create<{ list: Done[] }>(() => ({ list: [] })));
-export const logBulk = (area: BulkArea, what: string, count: number) => {
+export const logBulk = (area: BulkArea, what: string, count: number, label?: string) => {
   const at = new Date();
-  useDone.setState((s) => ({ list: [{ id: s.list.length + 1, area, what, count, label: `${what.toLowerCase().replace(/\s+/g, '-')}-${at.getMonth() + 1}-${at.getDate()}-${count}`, at: at.toISOString(), by: useStore.getState().users.find((u) => u.isCurrentUser)?.name ?? '' }, ...s.list] }));
+  useDone.setState((s) => ({ list: [{ id: s.list.length + 1, area, what, count, label: label ?? `${what.toLowerCase().replace(/\s+/g, '-')}-${at.getMonth() + 1}-${at.getDate()}-${count}`, at: at.toISOString(), by: useStore.getState().users.find((u) => u.isCurrentUser)?.name ?? '' }, ...s.list] }));
 };
 
 export function BulkLog({ area }: { area: BulkArea }) {

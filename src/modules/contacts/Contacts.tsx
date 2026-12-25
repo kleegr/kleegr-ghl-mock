@@ -12,6 +12,7 @@ import { SmartListsView } from './components/SmartListsView';
 import { CompaniesView } from './components/CompaniesView';
 import { TagsView } from './components/TagsView';
 import { ImportsView } from './components/ImportsView';
+import { RestoreView } from './components/RestoreView';
 import { ContactPage } from './components/ContactPage';
 
 const PARTS = [
@@ -21,6 +22,8 @@ const PARTS = [
   { id: 'companies', label: 'Companies', aside: true },
   { id: 'smart-lists', label: 'Manage smart lists', aside: true },
   { id: 'imports', label: 'Import', aside: true },
+  { id: 'restore', label: 'Restore', aside: true },
+  { id: 'list-settings', label: 'Smart lists settings', aside: true },
 ];
 
 function ContactsBody() {
@@ -33,11 +36,12 @@ function ContactsBody() {
       {/* The list stays where it was while one contact is open. */}
       <div className={there ? 'hidden' : 'h-full'}>
         {view === 'contacts' && <ContactsView />}
-        {view === 'smart-lists' && <SmartListsView />}
+        {(view === 'smart-lists' || view === 'list-settings') && <SmartListsView settings={view === 'list-settings'} />}
         {view === 'companies' && <CompaniesView />}
         {view === 'bulk-actions' && <BulkLog area="contacts" />}
         {view === 'tags' && <TagsView />}
         {view === 'imports' && <ImportsView />}
+        {view === 'restore' && <RestoreView />}
       </div>
       {there && <ContactPage />}
     </div>

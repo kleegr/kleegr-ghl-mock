@@ -9,17 +9,11 @@
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-export type ContactsView = 'contacts' | 'smart-lists' | 'companies' | 'bulk-actions' | 'tags' | 'imports';
+export type ContactsView = 'contacts' | 'smart-lists' | 'companies' | 'bulk-actions' | 'tags' | 'imports' | 'restore' | 'list-settings';
 
 interface ContactsModuleValue {
   view: ContactsView;
   setView: (v: ContactsView) => void;
-
-  /** Active smart list / saved view id (shared by the rail + management view). */
-  smartList: string;
-  setSmartList: (id: string) => void;
-  /** Switch to the Contacts table already filtered to a saved view. */
-  openSmartList: (id: string) => void;
 
   openContactId: string | null;
   openContact: (id: string) => void;
@@ -36,7 +30,6 @@ let jobSeq = 0;
 
 export function ContactsModuleProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<ContactsView>('contacts');
-  const [smartList, setSmartList] = useState('all');
   const [openContactId, setOpenContactId] = useState<string | null>(null);
 
   const [order, setOrder] = useState<string[]>([]);
@@ -45,19 +38,13 @@ export function ContactsModuleProvider({ children }: { children: ReactNode }) {
     () => ({
       view,
       setView,
-      smartList,
-      setSmartList,
-      openSmartList: (id) => {
-        setSmartList(id);
-        setView('contacts');
-      },
       openContactId,
       openContact: setOpenContactId,
       closeContact: () => setOpenContactId(null),
       order,
       setOrder,
     }),
-    [view, smartList, openContactId, order],
+    [view, openContactId, order],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
