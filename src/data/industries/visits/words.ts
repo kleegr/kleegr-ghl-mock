@@ -10,7 +10,7 @@ export const HEARS: Record<Want, string> = {
 export const hears = (want: Want, own = '') => new RegExp(own ? `${own}|${HEARS[want]}` : HEARS[want], 'i');
 /** Everybody who's late, one press, and two of them pay in front of him. Who paid already lies on top. */
 export const LATE: Piece = {
-  sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all', first: 'Now everybody who\'s late. One press.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
+  sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all', offer: 'Want to see everybody who\'s late?', yes: 'Yes, all of them', first: 'Now everybody who\'s late. One press.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
   moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $', fresh: true, times: 2 }],
 };
 export type { Troubles };

@@ -23,11 +23,14 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
   for (const x of [...t.three, ...(t.more ?? [])]) {
     if (process.env.K && x.key !== process.env.K) continue;
     shown = []; if (show) console.log(`\n== ${trade}, ${x.key}`); m.openIndustry(trade);
-    let at = m.visit.start(x.key, trade), demo = false; const way = []; ok(`${x.key}: it starts`, at?.first && at.place === 'before', JSON.stringify(at));
+    let at = m.visit.start(x.key, trade), demo = false; const way = []; let offers = 0; ok(`${x.key}: it starts`, at?.first && at.place === 'before', JSON.stringify(at));
     // deaf to every question: he presses the first pick each time
     void m.visit.next(); const settle = async () => { await wait(30); for (let i = 0; i < 900 && ((m.useVisit.getState().busy && !(m.useVisit.getState().his && asked.length)) || !asked.length); i++) await wait(20); await wait(30); };
-    for (let n = 0; n < 9 && !demo; n++) {
-      await settle(); at = m.visit.at(); const picks = [...asked]; if (show) console.log(`   ${at.turn ? `(${at.turn}) ` : ''}"${at.then}" "${at.asks ?? ''}" [${picks.join(' · ')}]`);
+    for (let n = 0; n < 20 && !demo; n++) {
+      await settle(); at = m.visit.at();
+      // she offers it, and nothing comes before he said yes
+      if (at.offer) { const had = shown.length, l = [...asked]; if (show) console.log(`   SHE OFFERS "${at.offer}" [${l.join(' · ')}]`); ok(`${x.key}: "${at.offer}" waits for his yes`, l.length === 2 && l[1] === 'Not now' && words(at.offer) <= 12 && words(l[0]) <= 5 && /\?$/.test(at.offer), l.join()); await wait(60); ok(`${x.key}: nothing came before the yes`, shown.length === had, shown.at(-1)); asked = []; offers++; void m.visit.pick(l[0]); continue; }
+      const picks = [...asked]; if (show) console.log(`   ${at.turn ? `(${at.turn}) ` : ''}"${at.then}" "${at.asks ?? ''}" [${picks.join(' · ')}]`);
       ok(`${x.key}, ${at.place} ${at.n + 1}: something to touch`, picks.length > 0 && picks.length <= 3, picks.join()); if (!picks.length) break;
       asked = []; way.push(picks[0]); const r = await Promise.race([m.visit.pick(picks[0]), wait(80)]); demo = !!r?.demo; if (demo) break;
     }
@@ -35,8 +38,12 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     const lines = [...x.pieces, x.end, t.phone].flatMap((p) => [p.first, p.turn, p.then, p.asks, ...(p.or ?? [])]).filter(Boolean), long = lines.filter((l) => l.split(/(?<=[.?!])\s+/).some((s) => words(s) > 12));
     ok(`${x.key}: twelve words at most in a sentence`, !long.length, long.join(' | ')); ok(`${x.key}: picks are short`, [...x.pieces, x.end].every((p) => (p.picks ?? []).every((q) => words(q.say) <= 5)));
     for (const p of [...x.pieces, t.phone, x.end]) if (p.asks) ok(`${x.key}: every pick answers "${p.asks}"`, !(p.picks ?? []).some((q) => q.goes === 'demo' || q.goes === 'else' || (q.goes === 'phone' && !/calls?\b/.test(p.asks)) || /^put it/i.test(q.say)), (p.picks ?? []).map((q) => q.say).join(' | '));
+    ok(`${x.key}: she offered at least twice`, offers >= 2, offers);
+    // no: it doesn't come, not now and not later. Something of his own is neither yes nor no
+    { m.visit.end(); m.openIndustry(trade); shown = []; asked = []; m.visit.start(x.key, trade); void m.visit.next(); await wait(60); const o = m.visit.at().offer, own = await m.visit.pick('What does it cost?'); ok(`${x.key}: a question is no yes`, own.own && m.visit.at().offer === o && !shown.length, JSON.stringify(own).slice(0, 200));
+      const no = await m.visit.pick('Not now'); ok(`${x.key}: a no is a no`, no.no && !m.visit.at().offer && !shown.length, JSON.stringify(no).slice(0, 200)); asked = []; await m.visit.next(); ok(`${x.key}: and it isn't offered again`, !m.visit.at().offer && !asked.length && !shown.length, asked.join()); }
     // the rule behind it: he says how many days, and it waits that long
-    if (x.itself) { m.visit.end(); m.openIndustry(trade); m.visit.start(x.key, trade); void m.visit.next(); await settle(); if (m.useVisit.getState().his) { void m.visit.pick(asked[0]); await wait(30); await settle(); } asked = []; void m.visit.to('itself'); await settle(); const q = m.visit.at();
+    if (x.itself) { m.visit.end(); m.openIndustry(trade); m.visit.start(x.key, trade); void m.visit.next(); await settle(); if (m.visit.at().offer) { const y = asked[0]; asked = []; void m.visit.pick(y); await settle(); } if (m.useVisit.getState().his) { void m.visit.pick(asked[0]); await wait(30); await settle(); } asked = []; void m.visit.to('itself'); await settle(); const q = m.visit.at();
     ok(`${x.key}: the rule stands there`, q.place === 'itself', JSON.stringify(q)); if (q.picks[0] === '3 days') { const n = '3 days'; const rule = () => S().workflows.find((w) => w.name === x.itself), waits = () => { let l = []; const go = (y) => (y ?? []).forEach((z) => { if (z.kind.startsWith('wait')) l.push(z.minutes); go(z.yes); go(z.no); }); go(rule()?.steps); return l; }; asked = []; void m.visit.pick(n); await settle(); ok(`${x.key}: it waits three days now`, waits()[0] === 4320, waits().join()); ok(`${x.key}: and then it goes on`, asked[0] === 'My phone rings' && !m.visit.at().asks, asked.join(' | ')); } }
     m.visit.end(); ok(`${x.key}: gone`, !m.useVisit.getState().on && !P.useLive.getState().mine);
   }
