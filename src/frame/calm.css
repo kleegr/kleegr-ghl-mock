@@ -26,3 +26,4 @@ html:has(.fr-keys) .ca-low>:not(.ca-sun),html:has(.fr-quiet) .ca-low>:not(.ca-su
 /* On a call without the voice: what he can say, on the light like everything else */
 html.kl-frame .kl-says{background:none;border-top:0}html.kl-frame .kl-says .say,html.kl-frame .kl-says .hang,html.kl-frame .kl-says form{border:0;background:rgb(255 255 255/.85);box-shadow:0 1px 2px rgb(16 24 40/.05)}
 html.kl-frame .kl-says .say{border-radius:28px;color:#101828}html.kl-frame .kl-says .say:active{background:rgb(var(--v,140 38 242)/.1)}html.kl-frame .kl-says .hang{border-radius:28px}html.kl-frame .kl-says form button{background:#8c26f2}
+html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
