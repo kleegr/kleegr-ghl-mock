@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** The list of commands the AI reads. The server takes 120,000 letters and drops the rest without a word, so what stands at the end would be gone for the AI: the ones asked for least stand there (SELDOM in assistant/mind.ts). In a visit the pieces go along. */
 import { app } from './lib/app.mjs';
-const LIMIT = Number(process.env.LIMIT ?? 120000), OWN = { shift: 1, house: 1 };
+const LIMIT = Number(process.env.LIMIT ?? 200000), OWN = { shift: 1, house: 1 };
 const m = await app({ listing: '@/assistant/mind', canvas: '@/canvas/state', MANY: '@/tools/say' }, { all: true }); m.openIndustry('contractor'); await new Promise((r) => setTimeout(r, 30));
 const all = m.commands, base = m.listing(all.filter((c) => !OWN[c.name.split('.')[0]])), own = Math.max(...Object.keys(OWN).map((k) => m.listing(all.filter((c) => c.name.startsWith(`${k}.`))).length)), pieces = m.canvas.list().map((p) => `${p.name}: ${p.shows.slice(0, 48)}`).join('\n').length, sum = base.length + own + pieces + m.MANY.length;
 let wrong = 0; const bad = (t) => { wrong++; console.log(`  WRONG  ${t}`); };
