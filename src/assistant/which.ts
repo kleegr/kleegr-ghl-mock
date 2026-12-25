@@ -69,7 +69,7 @@ export const counted = (n: number, k: { one: string; many: string }) => `${n} ${
 export async function each<T>(l: T[], f: (x: T, i: number) => void, most = 2400) { const gap = l.length > 1 ? Math.min(170, most / l.length) : 0, from = Date.now(); for (let i = 0; i < l.length;) { do f(l[i], i++); while (i < l.length && Date.now() - from > i * gap); if (i < l.length) await new Promise((r) => setTimeout(r, Math.max(16, i * gap - (Date.now() - from)))); } }
 /** "500 more", "10% off", "double it", "5,000": the new amount out of the old one. */
 export function amountTo(old: number, said: string): number | undefined {
-  const w = said.toLowerCase(), n = num(w.replace(/%|percent/g, '')), down = /\b(off|less|down|lower|minus|cheaper|discount|take|subtract)\b|^\s*-/.test(w), up = /\b(more|up|raise|higher|plus|add|extra|on top)\b|^\s*\+/.test(w);
+  const w = said.toLowerCase(), at = num(w.replace(/%|percent/g, '')), n = at === undefined ? at : Math.abs(at), down = /\b(off|less|down|lower|minus|cheaper|discount|take|subtract)\b|^\s*-/.test(w), up = /\b(more|up|raise|higher|plus|add|extra|on top)\b|^\s*\+/.test(w);
   if (/\b(double|twice)\b/.test(w)) return old * 2; if (/\b(half|halve)\b/.test(w) && !/million|thousand/.test(w)) return Math.round(old / 2); if (n === undefined) return undefined;
-  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -n : n) / 100)); return Math.max(0, down ? old - Math.abs(n) : up ? old + n : n);
+  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -n : n) / 100)); return Math.max(0, down ? old - n : up ? old + n : n);
 }
