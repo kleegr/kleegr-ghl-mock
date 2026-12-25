@@ -25,9 +25,9 @@ html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
 html.kl-frame.fr-more:not(.fr-empty) #kl-ai{opacity:0!important}html.kl-frame.fr-more:not(.fr-empty) #kl-ai .orb{pointer-events:none}
 html.kl-frame #kl-ai :is(.head,.say,.code,.foot,.wave,.hang){display:none!important}html.kl-frame.kl-below #kl-ai .low{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;margin:0;opacity:0;overflow:hidden;pointer-events:none}html.kl-frame.fr-signs{--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
-html.kl-frame:has(.fr-keys) #kl-ai,html.kl-frame:has(.kl-says) #kl-ai{opacity:0!important;pointer-events:none}html.kl-frame:has(.fr-keys) .fr-low,html.kl-frame:has(.kl-says) .fr-low{display:none}
+html.kl-frame.up-fr-keys #kl-ai,html.kl-frame.up-kl-says #kl-ai{opacity:0!important;pointer-events:none}html.kl-frame.up-fr-keys .fr-low,html.kl-frame.up-kl-says .fr-low{display:none}
 /* the keys have no ground of their own: what stands below them goes, but keeps the finger's place (hidden for real, the line he writes in would lose it) */
-html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
+html.kl-frame.up-fr-keys .kl-says{opacity:0!important;pointer-events:none}
 /* while it's built the page is the empty middle itself: no ground, no shadow. At the end the whole Kleegr comes in its place */
 html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
 html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
@@ -62,4 +62,4 @@ html.kl-frame .kl-says{padding:24px 48px;background:none;border:0}html.kl-frame 
 /* behind the three dots: then nothing else stands at the foot */
 html.fr-more :is(.cv-invite,.cv-ring){visibility:hidden}
 /* the keys are up: the ball is gone, so nothing points at it */
-html:has(.fr-keys) .cv-tap{display:none}
+html.up-fr-keys .cv-tap{display:none}
