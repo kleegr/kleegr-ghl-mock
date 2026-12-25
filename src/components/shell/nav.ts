@@ -247,7 +247,7 @@ export const NAV: NavGroup[] = [
           { label: 'Branded Mobile App', path: '/mobile-app', tour: 'nav.mobileApp' },
         ],
       },
-      { label: 'Courses', path: '/memberships?tab=courses', icon: GraduationCap },
+      { label: 'Courses', path: '/memberships?tab=courses', icon: GraduationCap, children: [{ label: 'Course Dashboard', path: '/memberships?tab=courses&part=board' }, { label: 'Course Products', path: '/memberships?tab=courses' }, { label: 'Offers', path: '/memberships?tab=courses&part=offers' }, { label: 'Course Analytics', path: '/memberships?tab=courses&part=far' }, { label: 'Course Settings', path: '/memberships?tab=courses&part=settings' }] },
       { label: 'Communities', path: '/memberships?tab=communities', icon: Users },
       { label: 'Events', path: '/memberships?tab=events', icon: Calendar, tag: 'New' },
       { label: 'Credentials', path: '/memberships?tab=credentials', icon: FileCheck2 },

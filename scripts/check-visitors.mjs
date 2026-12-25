@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 const R = Date, off = +new R(2026, 11, 30, 10, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.getComputedStyle ??= () => ({});
-const NAMES = ['first', 'plumber', 'alone', 'six', 'violins', 'cut', 'pressed', 'pressedLate', 'turns'];
+const NAMES = ['first', 'electrician', 'plumber', 'alone', 'six', 'violins', 'cut', 'pressed', 'pressedLate', 'turns'];
 if (!process.env.WHO) {      // three at a time
   let right = 0, wrong = 0; const l = [...NAMES], one = (k) => new Promise((done) => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, WHO: k } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', () => { const n = t.match(/visitor: (\d+) right, (\d+) wrong/); if (n) { right += +n[1]; wrong += +n[2]; } else wrong++; process.stdout.write(n ? t.replace(/visitor: .*\n/, '') : `${k}: ${t.slice(-500)}\n`); done(); }); });
   await Promise.all([0, 1, 2].map(async () => { while (l.length) await one(l.shift()); })); console.log(`the visitors: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
@@ -39,6 +39,23 @@ const steps = () => { const b = S().pipelines[0], open = S().opportunities.filte
 setInterval(() => { if (v.nudged) { v.nudged = 0; v.stir = performance.now(); } }, 100).unref?.();      // nobody walks away here, however fast it runs
 if (!/^pressed/.test(who)) { await t.start(); await until(() => l.said.length > 0, 3000); }
 const TALKS = {
+  // Chaim's own talk of Dec 25, 3:33 PM, on his phone, 97 seconds, and then he left: "I have no clue what you're talking about, it's so complicated for me"
+  electrician: async () => {
+    const people = () => S().users.map((u) => u.id).sort().join(), trade = () => S().plan.kit + S().plan.trade, one = () => S().contacts[0]?.id;
+    /** What he doesn't follow, or only mentions, changes nothing: no page, nobody new, nothing built, no order, and no question he has to answer. And then it's still. */
+    const stays = async (words, brain, { more } = {}) => {
+      const was = [people(), trade(), one(), path], d = done.length, said = l.said.length; await he(words, { still: true, brain }); await wait(1200); const now = [people(), trade(), one(), path], s = l.said.slice(said).join(' / ');
+      ok(`"${words}" changes nothing`, was.join('|') === now.join('|') && done.length === d, `people ${was[0] === now[0] ? 'the same' : S().users.map((u) => `${u.firstName ?? u.name} ${u.role ?? ''}`).join(', ')}, page ${was[3]} to ${path}, orders ${done.slice(d).map((x) => `${x.name} ${JSON.stringify(x.args ?? {})}`).join('; ') || 'none'}, said ${s || 'nothing'}`); if (more) ok(`"${words}": ${more[0]}`, more[1](s), s || 'nothing');
+    };
+    const calm = (s) => !!s && !/\?/.test(s);
+    await stays('Hello, can you hear me'); await he('I am doing', { hand: false, still: true }); await wait(250); ok('"I am doing" is no business yet', !S().plan.kit || S().plan.kit !== 'solo-contractor' && !/doing/i.test(S().plan.trade ?? ''), trade()); await he(", I'm an electrician", { brain: 'DO: business.fit {"does":"electrician"}', is: () => /electric/i.test(trade()), what: 'an electrician\'s Kleegr stands there' }); await wait(2500); ok('and nobody asks him how many they are', !l.said.some((x) => /\b(?:guys|just you|a team)\b.*\?/i.test(x)), l.said.slice(-4).join(' / '));
+    await stays('What do you mean guys', 'DO: team.set {"people":"3 guys"}', { more: ['one plain sentence, and no question', calm] });
+    await stays("What are you doing it ? I don't understand", 'TELL: I\'ll make the system fit your electrical work.\nDO: business.fit {"does":"electrician, 3 guys: Luis Ortega, Mendel Hecht, Michael Barnes"}', { more: ['one plain sentence, and no question', calm] });
+    const men = S().users.filter((u) => /electric/i.test(`${u.role ?? ''} ${u.title ?? ''} ${u.does ?? ''}`)).length; await he('I have one bookkeeper', { still: true, brain: 'NOTHING' }); await wait(1200); ok('one bookkeeper is never an electrician', S().users.filter((u) => /electric/i.test(`${u.role ?? ''} ${u.title ?? ''} ${u.does ?? ''}`)).length <= men && !l.said.slice(-3).some((x) => /two of you|1 electrician/i.test(x)), `${S().users.map((u) => `${u.firstName ?? u.name}: ${u.role ?? u.title ?? ''}`).join(', ')} | ${l.said.slice(-3).join(' / ')}`);
+    await stays("I have no clue what you're talking about, it's so complicated for me", 'ASK: What bothers you most in your week?', { more: ['one plain sentence, and no question', calm] });
+    const n = seen.length, d = done.length; await wait(4000); ok('and then it is still: nothing goes on by itself', seen.length === n && done.length === d, seen.slice(n).join(' · '));
+    await he('Show me my calendar', { is: page(day), what: 'he is in control again: his calendar' });
+  },
   first: async () => {
     await he('I want to see the system', { brain: 'TELL: Your whole system. Here it is.\nDO: canvas.whole {}' });
     await he("I'm a plumber. What can you give me", { brain: 'DO: business.fit {"does":"plumber"}', is: () => /home-services|solo/.test(S().plan.kit ?? '') || /plumb/i.test(S().plan.trade ?? ''), what: 'it is a plumber\'s now' });
