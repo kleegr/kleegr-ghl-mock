@@ -51,7 +51,7 @@ export function Toaster() {
   const dismiss = useStore((s) => s.dismissToast);
   const icon = { default: Info, success: CheckCircle2, info: Info };
   return out(
-    <div className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[340px] max-w-[92%] flex-col gap-2">
+    <div data-toasts className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[340px] max-w-[92%] flex-col gap-2">
       {toasts.map((t) => {
         const Icon = icon[t.variant];
         return (

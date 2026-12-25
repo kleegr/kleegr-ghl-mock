@@ -131,7 +131,7 @@ export function Sidebar() {
         data-tour="sidebar.nav"
         className={cx(
           'z-40 flex h-full shrink-0 flex-col bg-sidebar',
-          folded ? 'relative w-16 items-center' : his ? 'w-[176px]' : 'w-[264px]',
+          folded ? 'relative w-16 items-center' : his ? 'w-[148px]' : 'w-[264px]',
           !folded && ((narrow || peek) && !his ? 'absolute left-0 top-0 shadow-pop' : 'relative'),
           peek && 'animate-column',
         )}
@@ -156,7 +156,7 @@ export function Sidebar() {
           </>
         ) : (
           <>
-            <div className="flex h-12 shrink-0 items-center justify-between pl-[17px] pr-3" data-tour="topbar.accountSwitcher">
+            <div className="flex min-h-12 shrink-0 items-center justify-between pl-[17px] pr-3" data-tour="topbar.accountSwitcher">
               <span className="truncate text-sm font-semibold text-ink-strong" title={name}>{name}</span>
               <button onClick={toggle} aria-label="Fold the menu" title="Collapse" data-tour="nav.collapseToggle" className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-gray hover:bg-line">
                 <PanelLeftClose size={16} strokeWidth={1.6} />
