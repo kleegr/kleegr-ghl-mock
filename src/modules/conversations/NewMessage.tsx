@@ -53,7 +53,7 @@ export function NewMessage({ onClose, onOpen, onTeam }: { onClose: () => void; o
     </Plain>);
   if (part === 'team') {
     const go = () => { const same = chats.find((c) => c.with.length === ids.length && ids.every((id) => c.with.includes(id))); setLook('chat'); onTeam(same?.id ?? s.addTo('teamChats', { with: ids, said: [] }).id); };
-    return <Plain title="Conversation With Teammates" width={450} onClose={onClose} footer={<><OldFoot onClick={onClose}>Cancel</OldFoot><OldFoot main off={!ids.length} onClick={go}>Start Conversation</OldFoot></>}><Who hint="Search Participants" all={team} picked={ids} many onPick={setIds} /></Plain>;
+    return <Plain title="Conversation With Teammates" width={500} onClose={onClose} footer={<><OldFoot onClick={onClose}>Cancel</OldFoot><OldFoot main off={!ids.length} onClick={go}>Start Conversation</OldFoot></>}><Who hint="Search Participants" all={team} picked={ids} many onPick={setIds} /></Plain>;
   }
   const start = () => onOpen(group ? s.waGroup(name || ids.map((id) => people.find((p) => p.id === id)?.name.split(' ')[0]).join(', '), ids.map((id) => people.find((p) => p.id === id)?.name ?? '')) : s.waChatWith(ids[0], 'sms'));
   return (

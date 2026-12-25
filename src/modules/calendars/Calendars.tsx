@@ -1,6 +1,6 @@
 /** Calendars: the bar on top, 70 high, then the day, the week or the month, and what is shown at the right. */
 import { useEffect, useMemo, useState, useContext } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, FileSpreadsheet, FileText, Filter, Plus, Settings } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, FileText, Filter, Lightbulb, Plus, Printer, Settings } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -25,6 +25,7 @@ import { MeetingCalendars } from './MeetingCalendars';
 import { Connections } from './more/Links';
 import { Rentals, rentWords } from './more/Rentals';
 import { Services } from './more/Services';
+import { MonthPick, Tips } from './components/Bits';
 
 const PARTS = [{ id: 'calendar', label: 'Calendar View' }, { id: 'settings', label: 'Meeting Calendars' }, { id: 'appointments', label: 'Appointment List' }, { id: 'services', label: 'Services' }, { id: 'rentals', label: 'Rentals' }, { id: 'connections', label: 'Connections' }];
 const VIEWS: Record<View, string> = { day: 'Day view', week: 'Week view', month: 'Month view' };
@@ -48,8 +49,8 @@ export function Calendars() {
   const [kind, setKind] = useState<'Meetings' | 'Services' | 'Rentals'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);
   const [panel, setPanel] = useState(false);
-  const [menu, setMenu] = useState<'view' | 'kind' | 'more' | null>(null);
-  const [open, setOpen] = useState<ID | null>(null);
+  const [menu, setMenu] = useState<'view' | 'kind' | 'more' | 'date' | null>(null);
+  const [open, setOpen] = useState<ID | null>(null), [tips, setTips] = useState(false);
   const [book, setBook] = useState<{ day?: Date; minute?: number; userId?: ID; calendarId?: ID; edit?: ID } | null>(null);
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
   useFocus(['appointment', 'day'], (id, what) => {
@@ -95,12 +96,12 @@ export function Calendars() {
         <div className="flex h-full min-h-0 flex-col">
           <div className="flex min-h-[70px] shrink-0 flex-wrap items-center gap-2.5 border-b border-line px-4 py-2">
             <button onClick={() => setAnchor(midnight(Date.now()))} className={cx(box, 'px-3.5')}>Today</button>
-            <span className="flex h-9 w-[240px] items-center rounded-lg border border-line-strong text-sm font-medium text-ink-strong"><button onClick={() => step(-1)} aria-label="Previous period" className="grid h-full w-9 place-items-center rounded-l-lg hover:bg-surface-sunken"><ChevronLeft size={16} /></button><span className="min-w-0 flex-1 truncate text-center">{spanWords(view, anchor)}</span><button onClick={() => step(1)} aria-label="Next period" className="grid h-full w-9 place-items-center rounded-r-lg hover:bg-surface-sunken"><ChevronRight size={16} /></button></span>
+            <span className="flex h-9 w-[240px] items-center rounded-lg border border-line-strong text-sm font-medium text-ink-strong"><button onClick={() => step(-1)} aria-label="Previous period" className="grid h-full w-9 place-items-center rounded-l-lg hover:bg-surface-sunken"><ChevronLeft size={16} /></button><span data-pop className="relative min-w-0 flex-1"><button type="button" onClick={press('date')} aria-label="Pick a date" aria-expanded={menu === 'date'} className="h-full w-full truncate text-center">{spanWords(view, anchor)}</button>{menu === 'date' && <MonthPick value={anchor} onPick={(d) => { setAnchor(midnight(+d)); setMenu(null); }} />}</span><button onClick={() => step(1)} aria-label="Next period" className="grid h-full w-9 place-items-center rounded-r-lg hover:bg-surface-sunken"><ChevronRight size={16} /></button></span>
             <span data-pop data-tour="calendars.viewToggle" className="relative"><button onClick={press('view')} aria-expanded={menu === 'view'} className={cx(box, 'w-[120px] justify-between px-3')}>{VIEWS[view]}<ChevronDown size={16} className="text-ink-gray" /></button>{menu === 'view' && <span className={cx(pop, 'left-0 w-36')}>{(Object.keys(VIEWS) as View[]).map((v) => <button key={v} className={cx(row, v === view && 'bg-[#f2f4f7] text-[#155eef]')} onClick={() => { setView(v); setMenu(null); }}><span className="flex-1">{VIEWS[v]}</span>{v === view && <Check size={15} />}</button>)}</span>}</span>
             <span data-pop className="relative"><button onClick={press('kind')} aria-expanded={menu === 'kind'} className="flex h-9 w-[120px] items-center justify-between rounded-lg border border-[#84adff] bg-[#f5f8ff] px-3 text-sm font-medium text-[#155eef]">{kind}<ChevronDown size={16} /></button>{menu === 'kind' && <span className={cx(pop, 'left-0 w-36')}>{(['Meetings', 'Services', 'Rentals'] as const).map((k) => <button key={k} className={cx(row, k === kind && 'bg-[#f2f4f7] text-[#155eef]')} onClick={() => { setKind(k); setMenu(null); }}><span className="flex-1">{k}</span>{k === kind && <Check size={15} />}</button>)}</span>}</span>
             <div className="ml-auto flex items-center gap-3">
               <button onClick={() => setPanel(!panel)} aria-pressed={panel} className={cx(box, 'gap-2 border-[#84adff] px-3 font-semibold !text-[#155eef]')}><Filter size={15} />Manage view</button>
-              <span data-pop className="relative"><button onClick={press('more')} aria-label="More options" className={cx(box, 'w-9 justify-center')}><EllipsisVertical size={17} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-52')} onClick={() => setMenu(null)}><button className={row} onClick={() => setPart('settings')}><Settings size={15} />Calendar view settings</button><button className={row} onClick={toPdf}><FileText size={15} />Export to PDF</button><button className={row} onClick={toFile}><FileSpreadsheet size={15} />Export to CSV</button></span>}</span>
+              <span data-pop className="relative"><button onClick={press('more')} aria-label="More options" className={cx(box, 'w-9 justify-center')}><EllipsisVertical size={17} /></button>{menu === 'more' && <span className={cx(pop, 'right-0 w-52')} onClick={() => setMenu(null)}><button className={row} onClick={() => setPart('settings')}><Settings size={15} />Calendar view settings</button><button className={row} onClick={() => setTips(true)}><Lightbulb size={15} />Scheduling tips</button><span className="my-1 block h-px bg-line" /><button className={row} onClick={toPdf}><Printer size={15} />Export to PDF</button><button className={row} onClick={toFile}><FileText size={15} />Export to CSV</button></span>}</span>
               <Button data-tour="calendars.bookButton" className="!h-9 !rounded-lg" onClick={() => setBook({})}><Plus size={17} />New</Button>
             </div>
           </div>
@@ -112,6 +113,7 @@ export function Calendars() {
           </div>
         </div>
       )}
+      {tips && <Tips onClose={() => setTips(false)} />}
       {open && <Details id={open} onClose={() => setOpen(null)} onOpen={setOpen} onEdit={() => { setBook({ edit: open }); setOpen(null); }} onAdd={(a) => { setBook({ day: midnight(+new Date(a.startTime)), minute: minuteOf(a.startTime), calendarId: a.calendarId }); setOpen(null); }} />}
       {book && <BookWindow start={book.day && { day: book.day, minute: book.minute, userId: book.userId, calendarId: book.calendarId }} edit={s.appointments.find((a) => a.id === book.edit)} onClose={() => setBook(null)} />}
     </div>

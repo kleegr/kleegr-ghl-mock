@@ -138,7 +138,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
           </div>
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
           {sum && <Summary contact={contact} onClose={() => setSum(false)} />}
-          <Thread contact={contact} notes={!only.length || only.includes('comment')} messages={messages.filter((m) => showing(m, only, messages, kindOf(m, bots) === 'ai') && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
+          <Thread contact={contact} some={only.length > 0} notes={!only.length || only.includes('comment')} messages={messages.filter((m) => showing(m, only, messages, kindOf(m, bots) === 'ai') && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
           <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
       )}
