@@ -17,7 +17,7 @@ import { SCENES, type Beat, type Scene } from './scenes';
  * The first touch or the first word ends it. What it did is gone before he sees the page again, and the business that was open stays open for him.
  * At the booth it comes back by itself: a minute without anybody, one "Still there?", then everything is clean and it plays again.
  */
-interface ShowState { mode: 'off' | 'plays' | 'asks'; /** For a moment when somebody takes over. */ card: '' | 'yours'; /** Which business it is, and the big words below. */ title: string; line: string; scene: string; /** How many scenes it has played, for the long run. */ played: number; left: number }
+interface ShowState { mode: 'off' | 'plays' | 'asks'; /** For a moment when somebody takes over. */ card: '' | 'yours' | 'blank'; /** Which business it is, and the big words below. */ title: string; line: string; scene: string; /** How many scenes it has played, for the long run. */ played: number; left: number }
 export const useShow = create<ShowState>(() => ({ mode: 'off', card: '', title: '', line: '', scene: '', played: 0, left: 0 }));
 const set = (p: Partial<ShowState>) => useShow.setState(p), get = useShow.getState, S = useStore.getState;
 export const IDLE = 60, ASK = 20;
@@ -94,12 +94,12 @@ export const Show = {
     work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
     voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); useLive.setState({ stage: true }); void run(turn);
   },
-  /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. */
-  async stop(trade?: string) {
+  /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. `then` is what he pressed: it opens with that same press. */
+  async stop(trade?: string, then?: () => void) {
     if (get().mode === 'asks') { set({ mode: 'off', left: 0 }); touchedAt = performance.now(); return; } if (get().mode !== 'plays') { if (trade) clean(trade); return; }
-    const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: 'yours', line: '' }); Hand.rest();
+    const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: then ? 'blank' : 'yours', line: '' }); Hand.rest();
     Speed.k = 60; people.pace = 0.01; await most(doing, 1200); Speed.k = 1; people.pace = PACE; people.ready = false; if (my !== turn) return;
-    useLive.setState({ stage: false }); atOnce(() => { clean(was); nav.go(was ? '/special' : '/'); }); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my !== turn) return; if (was && nav.path() === '/') nav.go('/special'); set({ card: '' });
+    useLive.setState({ stage: false }); atOnce(() => { clean(was); nav.go(was ? '/special' : '/'); }); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(then ? 140 : 420); if (my !== turn) return; if (was && nav.path() === '/') { nav.go('/special'); if (then) await sleep(80); } set({ card: '' }); then?.();
   },
   /** Only for one who opened his own version at home: nothing plays over it. */
   allow(on: boolean) { allowed = on; if (!on && get().mode !== 'off') { turn++; ctl.abort(); Hand.rest(); set({ mode: 'off', card: '', left: 0 }); } },
@@ -115,12 +115,16 @@ export const Show = {
   atBooth(on = true) { booth = on; },
 };
 
-/** His finger or a key. The first one in the show only ends it, unless it's on one of the trades or on the AI. */
+/** His finger or a key. The first one in the show only ends it, unless it's on something that stands around the pages: a trade, the sign up, the AI. That opens with the same press. On "Still there?" his own page lies there, so what he presses counts. */
 function touched(e: Event) {
-  if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); if (mode === 'off') { if (card) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-  const t = e.target instanceof Element ? e.target : null; if (t?.closest('#kl-ai,#kl-tab,#kl-team')) { void Show.stop(); return; }
+  if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); const t = e.target instanceof Element ? e.target : null, ai = t?.closest('#kl-ai,#kl-tab,#kl-team'); if (mode === 'off') { if (card && !ai) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+  if (ai) { const field = t?.closest<HTMLElement>('input,textarea'); void Show.stop(undefined, field ? () => { if (field.isConnected) field.focus(); } : undefined); return; }
+  if (mode === 'asks' && e.type === 'pointerdown' && !onQuestion(e as PointerEvent)) { void Show.stop(); return; }
+  const around = mode === 'plays' && e.type === 'pointerdown' ? t?.closest<HTMLElement>('.fr-top button,#kl-row button:not([data-key])') : null; if (around) { swallow = performance.now(); void Show.stop(undefined, () => { if (around.isConnected) around.click(); }); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.type === 'pointerdown' || e.type === 'keydown') { swallow = performance.now(); const b = t?.closest<HTMLElement>('[data-trade],#kl-row button[data-key]'); void Show.stop(mode === 'plays' ? b?.dataset.trade ?? b?.dataset.key : undefined); } e.preventDefault(); e.stopImmediatePropagation();
 }
+/** Right on the question itself: that only says he's there, whatever lies under it. */
+const onQuestion = (e: PointerEvent) => { const r = document.querySelector('[data-still]')?.getBoundingClientRect(); return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
 /** The rest of that same touch belongs to it: the click that comes after it presses nothing. */
 let swallow = -1e9;
 function rest1(e: Event) { if (e.isTrusted && performance.now() - swallow < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }
