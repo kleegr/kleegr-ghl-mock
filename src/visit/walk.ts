@@ -19,7 +19,6 @@ import { connects } from './walk.hears';
 import { hurts, stepsIn, todayIn } from './walk.hard';
 import { notes } from './walk.helper';
 import { OWN } from './walk.own';
-import { plan } from './walk.plan';
 import { theirs } from './walk.words';
 
 export type { Place };
@@ -58,7 +57,7 @@ const thing = () => THING[kit()] ?? 'job', num = (n: number) => (['No', 'One', '
 const ended = async () => { const p = await import('@/modules/automations/play'); if (p.usePlay.getState().trial) p.endTrial(); };
 /** His people stand there: on the real staff page with their names, and each one has a day. "I have one bookkeeper" is nobody who drives out: that isn't for here. */
 async function staff(x: string, { good }: Hands): Promise<string | undefined> {
-  const p = people(x, many); if (!p) return undefined; if (!(await good('team.set', p.n ? { people: x, ...(p.what ? { what: p.what } : {}) } : { people: 'just me' }))) return undefined;
+  const p = people(x, many); if (!p) return undefined; if (!(await good('team.set', p.n ? { people: p.n === 1 ? '1' : x, ...(p.what ? { what: p.what } : {}) } : { people: 'just me' }))) return undefined;
   return !p.n ? 'Everything here is yours now, on one calendar.' : p.n === 1 ? 'Now there are two of you, each with a calendar.' : `Your ${num(p.n).toLowerCase()} people are in, each with their own calendar.`;
 }
 /** What he works with today comes over, in front of him. */
@@ -171,7 +170,6 @@ export const stand = (path: string): Promise<boolean> => canvas.system(path);
 const next = (): Place | undefined => { while (now.queue.length) { const p = now.queue.shift()!; if (!now.no.includes(p) && !now.seen.includes(p) && (STOPS[p].has?.() ?? true)) return p; } return undefined; };
 /** That place, or the nearest one that's there in his business. */ const there = (p: Place): Place | undefined => (STOPS[p].has?.() ?? true ? p : p === 'sick' ? 'day' : p === 'own' ? 'forgot' : undefined);
 /** Shown to somebody who didn't say what he does. */ const AROUND: Place[] = ['talk', 'stand', 'night', 'price', 'owe', 'helper'];
-/** Which piece of his system (walk.plan.ts) a place fills. */ const PART: Partial<Record<Place, 'come' | 'team' | 'runs' | 'paid'>> = { talk: 'come', from: 'come', team: 'team', own: 'runs', helper: 'runs', bill: 'paid', paper: 'paid', owe: 'paid' };
 /** What he named last, and when. */ let wanted: Place[] = [], wantedAt = -1e9;
 /** So long a page he asked for stands there by itself, before anything happens on it. */ const LOOKS = 2600;
 /** Office people don't drive out and have no borrowers: "I have one bookkeeper" makes nobody an electrician. */ const OFFICE = /\b(?:book ?keeper|secretar\w+|accountant|receptionist|office manager|cleaning lady)\b/i;
@@ -184,11 +182,10 @@ export const walk = {
   begins(x: { wants?: string; places?: Place[]; /** What goes wrong by him, from his first words: right after the start page. */ hurts?: Place[]; no?: Place[]; /** His first sentence, all of it: he may have said how many they are. */ said?: string; /** Nobody knows his business yet: he's shown around all the same. */ guest?: boolean } = {}) {
     turn++; used.clear(); moved.clear(); billed = ''; const l = x.places ?? [], many_ = !!x.said && team(x.said) && !OFFICE.test(x.said), h = x.said ? hurts(x.said) : undefined;
     now = { ...none(), on: true, guest: !!x.guest, given: many_ ? { team: x.said! } : {}, named: [...l], no: x.no ?? [], queue: [...new Set<Place>([...(x.guest ? [] : ['home' as const]), ...(many_ ? ['team' as const] : []), ...l, ...(x.hurts ?? []), ...(h ? [h] : []), ...(x.guest ? AROUND : bestOf().map((b) => b.key))])], row: l.length > 1 ? l.length + 1 : 0 };
-    if (x.guest) plan.ends(); else plan.begins(kit(), S().account.name, [`${S().contacts.length} ${people_()}`]);
   },
   /** The next place. `silent`: no word about it. false = he saw it all. */
   async next(silent = false): Promise<boolean> {
-    const k = next(); if (!now.on || !k) return false; const my = ++turn, s = STOPS[k]; plan.at(PART[k]); if (now.seen.includes('own') || now.seen.includes('forgot')) await ended(); Object.assign(now, { at: k, busy: true, rests: false }); useBest.setState({ key: k, line: '', busy: true });
+    const k = next(); if (!now.on || !k) return false; const my = ++turn, s = STOPS[k]; if (now.seen.includes('own') || now.seen.includes('forgot')) await ended(); Object.assign(now, { at: k, busy: true, rests: false }); useBest.setState({ key: k, line: '', busy: true });
     named = now.named.includes(k); now.his = named; now.named = now.named.filter((x) => x !== k); const to = (named ? s.page?.() : undefined) ?? s.at(); if (to) await stand(to); if (my !== turn) return true; now.seen.push(k);
     // he asked for that page: it stands there by itself first, and he hears what it is. What happens on it comes after
     const alone = named && now.row < 2; if (alone) { await Promise.all([silent ? undefined : say(plainly(to)), sleep(LOOKS * pace)]); if (my !== turn) return true; }
@@ -225,7 +222,7 @@ export const walk = {
   can: (p: Place): boolean => STOPS[p].has?.() ?? true,
   /** He saw it all and wants more: what he didn't see yet, and then the best ones once more with something new on them. */
   again() { const rest: Place[] = ['price', 'bill', 'people', 'tasks', 'stars', 'forgot', 'day', 'week', 'site', 'sick']; now.queue = [...new Set<Place>([...rest.filter((x) => !now.seen.includes(x)), ...bestOf().map((b) => b.key)])].filter((x) => !now.no.includes(x)); now.seen = []; now.over = false; },
-  end() { turn++; now = none(); plan.ends(); useBest.setState({ key: undefined, line: '', busy: false }); },
+  end() { turn++; now = none(); useBest.setState({ key: undefined, line: '', busy: false }); },
   get at() { return now; },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klWalk: walk });

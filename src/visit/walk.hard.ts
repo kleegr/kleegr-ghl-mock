@@ -8,10 +8,10 @@ import type { Place } from './walk.hears';
 const plain = (t: string) => t.toLowerCase().replace(/[’`]/g, '\'').replace(/["“”.!?]+/g, '').trim();
 /** What hurts, and the place where one sees it end. The first one that fits. */
 const HEARS: [Place, RegExp][] = [
-  ['owe', /\b(?:(?:get(?:ting)?|be(?:ing)?) paid|(?:don'?t|doesn'?t|won'?t|nobody|never|late|not) pay\w*|pay(?:s|ing)? (?:me )?late|collect\w*|chas\w+ (?:the |my )?(?:money|payments?|bills?|checks?)|owes?|(?:my|the|for) money|cash ?flow)\b/i],
+  ['paper', /\b(?:papers?|paper ?work|signatures?) (?:\w+ ){0,3}(?:missing|sign|signed|late|mess)|\b(?:missing|owes? (?:me|us)|wait\w* (?:for|on)) (?:a |the |their |his |my )?(?:papers?|documents?|signatures?)\b/i],
+  ['owe', /\b(?:(?:get(?:ting)?|be(?:ing)?) paid|(?:don'?t|doesn'?t|won'?t|nobody|never|late|not) pay\w*|pay(?:s|ing)? (?:me )?late|collect\w*|chas\w+ (?:the |my )?(?:money|payments?|bills?|checks?)|owes?|(?:for |after |where(?:'s| is) |chase )(?:\w+ )?my money|cash ?flow)\b/i],
   ['sick', /\b(?:(?:guys?|workers?|men|crew|people|employees?|drivers?|staff) (?:\w+ ){0,3}(?:show up|sick|call(?:s|ing)? out|no[- ]show|quit))\b/i],
   ['stand', /\b(?:where (?:each|every|the|my|all|it|things?|jobs?)\b.{0,24}\b(?:stands?|holds?|holding|up to|is|are)|what'?s stuck|call around|where we'?re holding|(?:lose|losing) track|falls? through|cracks?)\b/i],
-  ['paper', /\b(?:papers?|paper ?work|signatures?) (?:\w+ ){0,3}(?:missing|sign|signed|late|mess)|\bmissing (?:a |the )?(?:papers?|documents?|signatures?)\b/i],
   ['night', /\b(?:miss(?:ed|ing)? (?:\w+ ){0,2}calls?|(?:can'?t|don'?t|nobody|never|no one) (?:pick|picks|answer|answers)(?:s|ing)?(?: up)?(?: the phone)?|phone (?:\w+ ){0,3}(?:all day|ringing|rings|non.?stop)|everybody calls)\b/i],
   ['own', /\b(?:follow(?:ing|s)?[- ]?ups?|go(?:es|ing)? (?:cold|quiet)|no answer|(?:don'?t|doesn'?t|never|nobody) (?:get back|call(?:s|ed)? back|write back|follow\w*))\b/i],
   ['talk', /\b(?:write (?:to )?(?:me|us) everywhere|(?:all|everything|everybody) (?:\w+ ){0,3}whats ?app|on whats ?app all|too many (?:messages|texts|chats)|messages everywhere)\b/i],

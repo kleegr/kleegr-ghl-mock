@@ -79,7 +79,7 @@ const TALKS = {
     await he('I do mortgages', { is: () => S().plan.kit === 'mortgage', what: 'it is a mortgage broker\'s now' }); await wait(900);
     await he('Just me', { brain: 'DO: team.set {"people":"0"}', is: () => S().users.length === 1, what: 'he stands there alone' });
     await he('My leads come from Zillow', { brain: 'DO: lead.from {"source":"Zillow"}', is: ({ was }) => S().contacts.length > was.contacts.length || S().opportunities.length > was.opportunities.length, what: 'one drops in' });
-    await he('I use Encompass, can I integrate?', { brain: 'DO: program.connect {"name":"Encompass"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /our team sets that up with you/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'shown what goes over' });
+    await he('I use Encompass, can I integrate?', { brain: 'DO: program.connect {"name":"Encompass"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /our team (?:sets that up with|connects .+ for) you/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'shown what goes over' });
     await he('Who still owes me papers?', { brain: 'DO: screen.open {"where":"Papers"}', is: page(/lists|document|payments|contacts/), what: 'the papers stand there' }); let n = S().messages.length;
     await he('Text all of them', { brain: 'DO: person.text {"who":"everybody who owes papers","words":"Please send the papers"}', is: () => S().messages.length > n, what: 'texts go out' });
     await he('Take that back', { brain: 'DO: take.back {}', is: () => S().messages.length === n, what: 'they are gone again' });
@@ -125,8 +125,7 @@ const TALKS = {
   },
   pressedLate: async () => {
     const opens = l.open; l.open = async (...x) => { await wait(500); return opens(...x); };
-    v.business('mortgage', 'Mortgage'); ok('"Mortgage" pressed first: it is his', await until(() => S().plan.kit === 'mortgage', 2500), S().plan.kit); await wait(1500); ok('and he is asked how many they are', m.walk.at.at === 'home' && picks().some((x) => /officer/i.test(x)), `${m.walk.at.at} ${picks().join()}`);
-    const six = picks().find((x) => /^6/.test(x)); v.press(six ?? '6 officers'); ok('six stand there', await until(() => S().users.length === 7 || S().users.length === 6, 3000), S().users.length); ok('and it goes on from there', await until(() => m.walk.at.at !== 'home', 4000), m.walk.at.at);
+    v.business('mortgage', 'Mortgage'); ok('"Mortgage" pressed first: it is his', await until(() => S().plan.kit === 'mortgage', 2500), S().plan.kit); await wait(1500); ok('and it goes on by itself, nobody asks him anything', await until(() => m.walk.at.at && m.walk.at.at !== 'home', 4000), m.walk.at.at); await he('We are six loan officers', { is: () => S().users.length === 7 || S().users.length === 6, what: 'six stand there' });
   },
 };
 await TALKS[who](); console.log(`visitor: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
