@@ -9,3 +9,5 @@ window.B=(s,i)=>{const e=hit(s,i);if(!e)return 'no '+s;const r=RC(e);return [Mat
 window.P=(s,i)=>{const e=hit(s,i);if(!e)return 'no '+s;e.click();return 'ok'};
 window.F=(s,v)=>{const e=hit(s)||document.querySelector('.cv-win[data-deep="0"] '+s);if(!e)return 'no '+s;const p=e.tagName=='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));return 'ok'};
 window.T=async(n,a={})=>{ERR.length=0;let r;try{r=await klCanvas.show(n,a)}catch(e){return n+' ERROR '+e.message}await W(350);return JSON.stringify([n,r.ok,SMALL(),ERR.slice(0,2)])};
+window.C=(sel,i=0)=>{const e=document.querySelectorAll('.cv-win[data-deep="0"] '+sel)[i]; if(!e) return 'none'; const r=RC(e); return [Math.round((r.left+r.width/2)*1568/IW),Math.round((r.top+r.height/2)*1568/IW)]};
+window.TX=()=>document.querySelector('.cv-win[data-deep="0"]')?.innerText.replace(/\s+/g,' ').slice(0,220);
