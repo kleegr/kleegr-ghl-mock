@@ -10,6 +10,7 @@ import { single } from '@/parts/words';
 import { fullName } from '@/utils';
 import { colorMeant, fieldMeant, hear, sortMeant } from './hear';
 import { pick } from './deals';
+import { commands as deeds } from './deeds';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => !!str(v) && !/^(no|false|0)\b/i.test(str(v));
 const facts = (c: Ctx) => factsOf(c.store());
@@ -47,7 +48,8 @@ const labelLine = (c: Ctx, t: SmartTag) => { const x = facts(c), l = here(c).fil
 const onBoard = (name: string): Command => { const old = office.find((x) => x.name === name)!; return { ...old, run: async (a, c) => { const was = c.store().boardView; if (name !== 'deal.add') try { c.store().revealDeal(deal(c, str(a.who || a.deal || a.which)).id); } catch { /* the command itself says what's missing */ } if (c.store().boardView !== was) await new Promise((r) => setTimeout(r, 60)); const d = await old.run(a, c), p = d.point as { id?: string } | undefined; if (p?.id && name !== 'deal.lost') c.store().revealDeal(p.id); return d; } }; };
 
 export const commands: Command[] = [
-  ...['deal.add', 'deal.move', 'deal.change', 'deal.won', 'deal.lost'].map(onBoard),
+  ...deeds,
+  onBoard('deal.add'),
   { name: 'deal.urgent', does: 'marks a deal urgent, a red label stands on its card. Or takes the mark off again', needs: { who: 'name, or a word that stands on the card', 'off?': 'yes, when it isn\'t urgent any more' }, screen: '/opportunities',
     run(a, c) {
       const o = deal(c, str(a.who)), off = yes(a.off); c.store().revealDeal(o.id); c.store().markUrgent([o.id], !off);

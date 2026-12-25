@@ -21,6 +21,17 @@ export function changes(before: Record<string, Rec[]>, s: Store): (Change | Whol
   }
   return out;
 }
+/** Not his: a message that came in, a word the system wrote by itself, what was only looked at. */
+const LOOKED = new Set(['conversations', 'messages', 'runs', 'calls', 'notifications']);
+export const own = (l: (Change | Whole)[]) => l.filter((c) => ('whole' in c ? c.key !== 'aiUsage' : !LOOKED.has(c.key)));
+/** What he did by hand, in a few words: "Coleman, attic stands in Signed". */
+export function told(l: (Change | Whole)[], s: Store): string {
+  const c = l[0], key = c.key, all = 'whole' in c ? [] : [...Object.keys(c.now), ...c.added], rec = (id: string) => ((s as unknown as Record<string, Rec[]>)[key] ?? []).find((x) => x.id === id) as (Rec & Record<string, unknown>) | undefined;
+  const name = (r?: Record<string, unknown>) => String(r?.name ?? r?.title ?? (r?.firstName !== undefined ? `${r.firstName} ${r.lastName}`.trim() : r?.number) ?? 'that one');
+  if ('whole' in c) return 'what you changed by hand'; const one = rec(all[0]), was = c.was[0] as (Rec & Record<string, unknown>) | undefined;
+  if (key === 'opportunities' && one && was && one.stageId !== was.stageId) return `${name(one)} went to ${s.pipelines.flatMap((p) => p.stages).find((x) => x.id === one.stageId)?.name ?? 'another step'}`;
+  if (c.gone.length) return `${c.gone.length > 1 ? `${c.gone.length} of them` : name(c.gone[0].rec as Rec & Record<string, unknown>)} went away`; if (c.added.length) return `${name(one)} came in`; return `${all.length > 1 ? `${all.length} of them` : name(one)}, changed by hand`;
+}
 export function undo(list: (Change | Whole)[], s: Store): Partial<Store> {
   const p: Record<string, unknown> = {};
   for (const c of list) {

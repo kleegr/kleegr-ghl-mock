@@ -1,3 +1,4 @@
+import './kinds';
 import type { Command } from './types';
 import { commands as screen } from './hands/screen';
 import { commands as office } from './hands/office';
