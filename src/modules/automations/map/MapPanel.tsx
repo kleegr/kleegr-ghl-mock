@@ -1,0 +1,48 @@
+/** The panel beside the map: one workflow with its numbers and everything it uses, or one thing with the workflows that use it. */
+import { useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronRight, Folder, Search, UserRound, UsersRound, X } from 'lucide-react';
+import { Stars } from '@/components/shell/TopBar';
+import { Button } from '@/components/ui/primitives';
+import { useStore } from '@/store/useStore';
+import type { ID, Workflow } from '@/types';
+import { cx } from '@/utils';
+import { useKept } from '../kept';
+import { Dots, running } from '../shared';
+import { KINDS, type Kind, type Node, type Tie, type WorkMap } from './mapOf';
+
+const day = (iso?: string) => { const d = new Date(iso ?? Date.now()); return `${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const many = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export function Tile({ kind, size = 36 }: { kind: Kind; size?: number }) { const k = KINDS[kind]; return <span className="grid shrink-0 place-items-center rounded-md text-white" style={{ width: size, height: size, background: k.top }}><k.icon size={Math.round(size * 0.46)} /></span>; }
+
+/** One line that folds open to the triggers and actions behind it. */
+function Row({ node, ties, onPick }: { node: Node; ties: Tie[]; onPick: () => void }) {
+  const [open, setOpen] = useState(false), t = ties.filter((x) => x.how === 'trigger').flatMap((x) => x.words), a = ties.filter((x) => x.how === 'action').flatMap((x) => x.words);
+  return <li className="py-2"><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 text-left"><Tile kind={node.kind} /><span className="min-w-0 flex-1"><span className="block truncate text-[15px] text-ink">{node.name}</span><span className="block text-13 text-ink-gray">{[t.length && many(t.length, 'trigger'), a.length && many(a.length, 'action')].filter(Boolean).join(', ')}</span></span><ChevronDown size={16} className={cx('mr-1 shrink-0 text-ink-gray transition-transform', open && 'rotate-180')} /></button>
+    {open && <div className="ml-12 mt-1.5 space-y-1 text-13 text-ink-strong">{t.map((x, i) => <p key={`t${i}`}><span className="text-ink-gray">Trigger: </span>{x}</p>)}{a.map((x, i) => <p key={`a${i}`}><span className="text-ink-gray">Action: </span>{x}</p>)}<button type="button" onClick={onPick} className="font-medium text-brand-link hover:underline">Show it on the map</button></div>}</li>;
+}
+
+export function MapPanel({ map, node, flow, onPick, onClose, onPreview, onOpen, onAsk }: { map: WorkMap; node: Node; flow?: Workflow; onPick: (id: string) => void; onClose: () => void; onPreview: () => void; onOpen: (id: ID, part?: string) => void; onAsk: () => void }) {
+  const kept = useKept(), runs = useStore((s) => s.runs), turn = useStore((s) => s.switchWorkflow), [links, setLinks] = useState(false), [q, setQ] = useState(''), [kind, setKind] = useState('');
+  const of = (id: string) => map.nodes.find((n) => n.id === id), mine = map.ties.filter((t) => t.from === node.id || t.to === node.id), sides = [...new Set(mine.map((t) => (t.from === node.id ? t.to : t.from)))].map(of).filter((n): n is Node => !!n), flows = sides.filter((n) => n.kind === 'flow'), things = sides.filter((n) => n.kind !== 'flow'), tiesTo = (id: string) => mine.filter((t) => t.from === id || t.to === id);
+  const words = q.trim().toLowerCase(), shown = things.filter((n) => (!kind || n.kind === kind) && (!words || `${n.name} ${tiesTo(n.id).flatMap((t) => t.words).join(' ')}`.toLowerCase().includes(words))), kinds = [...new Set(things.map((n) => n.kind))], his = runs.filter((r) => r.workflowId === node.id);
+  const card = (label: string, icon: ReactNode, n: number, part: string) => <button type="button" onClick={() => onOpen(node.id, part)} className="flex items-center justify-between rounded-lg border border-line px-3 py-2.5 text-left hover:border-line-strong"><span><span className="block text-13 text-ink-muted">{label}</span><span className="mt-1 flex items-center gap-2.5 text-xl font-medium tabular-nums text-ink">{icon}{n}</span></span><ChevronRight size={18} className="text-ink-gray" /></button>;
+  return (
+    <aside aria-label="Details" data-tour="automations.mapDetails" className="absolute inset-y-0 right-0 z-10 flex w-[449px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card md:static md:shrink-0">
+      <header className="shrink-0 border-b border-line px-4 pb-4 pt-[18px]">
+        <div className="flex items-start gap-3"><Tile kind={node.kind} size={44} /><div className="min-w-0 flex-1"><p className="flex items-center gap-2 text-sm text-ink-muted">{flow ? <><Folder size={15} />{kept.of[node.id] || 'Home'}</> : KINDS[node.kind].one}</p><h2 className="truncate text-base font-semibold leading-6 text-ink" title={node.name}>{node.name}</h2></div><button type="button" aria-label="Ask AI about it" title="Ask AI" onClick={onAsk} className="grid h-8 w-8 place-items-center rounded-md hover:bg-surface-sunken"><Stars size={18} /></button><button type="button" aria-label="Close" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><X size={18} /></button></div>
+        {flow && <><p className="mt-3.5 flex items-center gap-3 text-13 text-ink-gray"><span className={cx('rounded-md px-2 py-1 text-sm font-medium', flow.status === 'published' ? 'bg-good-soft text-good' : 'bg-[#f2f4f7] text-ink-strong')}>{flow.status === 'published' ? 'Published' : 'Draft'}</span>Updated {day(flow.lastUpdatedAt)}</p>
+          <div className="mt-3 flex gap-2"><Button className="!h-10 flex-1 rounded-lg" onClick={onPreview}>Preview workflow</Button><Dots flat label={`More for ${node.name}`} className="[&>button]:!h-10 [&>button]:!w-10 [&>button]:!rounded-lg [&>button]:border [&>button]:border-line-strong" items={[{ label: 'Open in builder', run: () => onOpen(node.id) }, { label: flow.status === 'published' ? 'Switch off' : 'Publish workflow', off: flow.status !== 'published' && !(flow.triggers?.length && flow.steps?.length), run: () => turn(node.id, flow.status !== 'published') }]} /></div>
+          <button type="button" aria-expanded={links} onClick={() => setLinks(!links)} className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-brand-line text-sm font-semibold text-brand-link hover:bg-brand-soft">Linked workflows<span className="rounded bg-[#eff4ff] px-1.5 text-13 font-medium leading-5">{flows.length}</span></button></>}
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {flow && links && <ul className="border-b border-line px-4 py-2">{flows.map((n) => <li key={n.id}><button type="button" onClick={() => onPick(n.id)} className="flex w-full items-center gap-3 py-1.5 text-left text-[15px] text-ink hover:text-brand-link"><Tile kind="flow" size={28} /><span className="truncate">{n.name}</span></button></li>)}{!flows.length && <li className="py-1.5 text-sm text-ink-gray">No other workflow starts it or gets started by it.</li>}</ul>}
+        {flow && <section className="border-b border-line px-4 py-4"><div className="mb-2 flex items-baseline justify-between"><h3 className="text-sm font-semibold text-ink">Enrollments</h3><span className="text-13 text-ink-gray">Select a count to view history</span></div><div className="grid grid-cols-2 gap-2">{card('Total Enrolled', <UsersRound size={20} fill="currentColor" className="text-brand" />, Math.max(flow.enrolled, his.length), 'history')}{card('Currently Enrolled', <UserRound size={20} fill="currentColor" className="text-good" />, his.filter(running).length, 'active')}</div></section>}
+        {flow ? <><section className="px-4 pb-2 pt-4"><h3 className="text-sm font-semibold text-ink">Assets in this workflow ({things.length})</h3><p className="mt-1 text-13 text-ink-gray">Expand an asset to see the actions and triggers that use it.</p>
+          <label className="relative mt-3 block"><span className="sr-only">Search assets, actions, or triggers</span><Search size={16} className="pointer-events-none absolute left-2.5 top-[10px] text-ink-gray" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search assets, actions, or triggers" className="field h-9 !pl-8" /></label>
+          <select aria-label="Asset types" value={kind} onChange={(e) => setKind(e.target.value)} className="field mt-2 !h-9 cursor-pointer text-ink-muted"><option value="">All asset types</option>{kinds.map((k) => <option key={k} value={k}>{KINDS[k].many}</option>)}</select></section>
+          {kinds.filter((k) => shown.some((n) => n.kind === k)).map((k) => <section key={k} className="border-t border-line px-4 py-3"><h4 className="flex items-center justify-between text-13 font-semibold uppercase tracking-wide text-ink-muted">{KINDS[k].many}<span className="rounded bg-[#f2f4f7] px-1.5 text-xs leading-5">{shown.filter((n) => n.kind === k).length}</span></h4><ul>{shown.filter((n) => n.kind === k).map((n) => <Row key={n.id} node={n} ties={tiesTo(n.id)} onPick={() => onPick(n.id)} />)}</ul></section>)}{!shown.length && <p className="px-4 py-3 text-sm text-ink-gray">{things.length ? 'Nothing with these words.' : 'It uses nothing else yet.'}</p>}</>
+          : <section className="px-4 py-4"><h3 className="text-sm font-semibold text-ink">Workflows that use it ({flows.length})</h3><ul className="mt-1">{flows.map((n) => <Row key={n.id} node={n} ties={tiesTo(n.id)} onPick={() => onPick(n.id)} />)}</ul></section>}
+      </div>
+    </aside>
+  );
+}

@@ -23,7 +23,7 @@ export function Day({ room }: { room: Room }) {
   const draw = useCallback((t: number) => {
     at.current = t; const x = xOf(s, t), y = yOf(s, t), l = light(t), b = ball(); if (b) { b.style.transition = 'opacity .25s'; b.style.transform = `translate(${(x - 540).toFixed(1)}px,${(room.top + y - 190).toFixed(1)}px) scale(${s.z})`; b.style.opacity = y > s.edge + 60 ? '0' : '1'; }
     for (const [r, v] of [[dawn, l.dawn], [dusk, l.dusk], [night, l.night]] as const) if (r.current) r.current.style.opacity = v.toFixed(3); if (home.current) home.current.style.opacity = Math.max(l.night, l.dusk * 0.9).toFixed(2);
-    const [c, h] = clock(Math.round(t / 10) * 10); if (big.current && big.current.textContent !== c) big.current.textContent = c; if (half.current && half.current.textContent !== h) half.current.textContent = h;
+    const [c, h] = clock(Math.round(t / 5) * 5); if (big.current && big.current.textContent !== c) big.current.textContent = c; if (half.current && half.current.textContent !== h) half.current.textContent = h;
     if (glow.current) { glow.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; glow.current.style.opacity = (1 - l.night * 0.45).toFixed(2); }
     if (hint.current) { hint.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; hint.current.toggleAttribute('data-left', t > 900); }
   }, [s, room.top]);
@@ -57,7 +57,7 @@ export function Day({ room }: { room: Room }) {
       <div className="dy-clock fr-first" style={{ top: s.clock.y, fontSize: s.clock.font }} aria-live="off"><b ref={big} /><small ref={half} /></div>
       <div className="dy-hint" ref={hint} data-off={his || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
       <div className="dy-foot" style={{ top: s.foot.y, height: s.foot.h, fontSize: s.foot.font }}>
-        <button type="button" data-tour="frame.industry" aria-expanded={pop} className="dy-btn" {...byPress(() => setPop(!pop))}>{trade}<ChevronUp aria-hidden /></button>
+        <button type="button" data-tour="frame.industry" aria-expanded={pop} className="dy-btn" {...byPress(() => setPop(!pop))}><span>{trade}</span><ChevronUp aria-hidden /></button>
         <button type="button" data-tour="frame.talk" aria-label="Talk to me" aria-pressed={talks} className="dy-btn dy-ask" {...byPress(begin)}><Mic aria-hidden /></button>
         <button type="button" data-tour="frame.demo" className="dy-btn dy-demo" {...byPress(demo)}>Schedule a demo</button>
       </div>
