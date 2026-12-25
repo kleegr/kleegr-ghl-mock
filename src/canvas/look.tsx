@@ -1,31 +1,41 @@
 /**
- * What one sees of the canvas itself. The two tall lanes own this file and canvas.css: change what you like, the names and what they
- * get stay. Our own words here are the only ones on the screen: the line, the picks, the invitation. Nobody's sentence is written.
+ * What one sees of the canvas itself. The tall lanes own this file and canvas.css: change what you like, the names and what they get stay.
+ * Our own words here are the only ones on the screen: the line, the picks, the invitation. Nobody's sentence is written.
+ * The pieces lie like cards in a hand: the newest in front, in the middle and big; of the ones before only the upper edge, with its word out of his menu.
  */
-import { Hand } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Arrow, Mark, Pen, small } from '@/frame/pen';
 import { usePress } from '@/frame/steady';
 import type { Box } from './types';
 
-/** The stack (tall lane 1's six pictures): the new piece lies in front, as wide as the canvas; the one or two before it lie behind it, a little narrower, and their heads look out above. FOOT stays free for the picks and the invitation, so nothing ever moves for them. */
-export const EDGE = 40, FOOT = 170, TOP = 20, PEEK = 96, STEP = 22;
-/** Boxes from the furthest behind to the one in front. Everything hangs at the top; what's below the front piece is --cv-low. */
-export function places(W: number, H: number, n: number, foot = FOOT): Box[] {
-  return Array.from({ length: n }, (_, i) => { const deep = (n - 1 - i) * STEP, y = TOP + i * PEEK; return { x: EDGE + deep, y, w: W - 2 * (EDGE + deep), h: i < n - 1 ? PEEK + 60 : H - y - foot }; });
+/** How much of an older piece stays to be seen, and how many of them. */
+export const EDGE = 40, STRIP = 88, BEHIND = 2;
+/** Where the piece in front stands, in the canvas of W x H. Below it the invitation (only for the first one), then the picks: nothing ever moves for them. */
+export function places(W: number, H: number, _n: number, edges: number, voice = true): Box[] {
+  const top = (H > 1000 ? 130 : 20) + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (voice ? 136 : 136 + MUTE) }];
 }
-/** Where the pile hangs: in the middle of the free space, together with the invitation right under it, not at the very top (on a tall screen the hand is lower). `low` = where the front piece ends. */
-export const UNDER = 170;
-export const down = (H: number, low: number, foot = FOOT) => Math.max(0, Math.round((H - foot - low - UNDER) / 2));
-/** So much more stays free below while nobody talks: there her question is written. */
-export const MUTE = 60;
-/** The biggest a piece gets. */
-export const MOST = 3;
+/** So much more stays free below while nobody talks: there her question is written (Low.tsx). */
+export const MUTE = 96;
+/** The biggest a piece gets: a small card doesn't fill the whole wall. */
+export const MOST = 4;
 
-function Pick({ say, go }: { say: string; go: (say: string) => void }) { return <button type="button" className="cv-pick" {...usePress(() => go(say))}>{say}</button>; }
-/** The friendly line and the two or three things to pick (four at most, on the empty screen). Empty: big in the middle. With a piece there: only the picks, below it. */
-export function Ask({ line, picks, empty, go, asks }: { line: string; picks: string[]; empty: boolean; go: (say: string) => void; /** Nobody talks: her question, small, over the picks. With the sound on it's written nowhere. */ asks?: string }) {
-  return <div className={empty ? 'cv-ask cv-empty' : 'cv-ask cv-below'}>{empty ? <h1>{line}</h1> : asks ? <p>{asks}</p> : null}<div>{picks.slice(0, empty ? 4 : 3).map((p) => <Pick key={p} say={p} go={go} />)}</div></div>;
+/** The round apostrophe, as in print. */
+const nice = (s: string) => s.replace(/'/g, '\u2019');
+export function Pick({ say, go, free, late = 0 }: { say: string; go: (say: string) => void; free?: boolean; late?: number }) { return <button type="button" className={free ? 'cv-pick cv-free' : 'cv-pick'} style={{ animationDelay: `${late}s` }} {...usePress(() => go(say))}>{nice(say)}</button>; }
+/** The words that count in what stands big: the pen marks them. */
+const COUNT = /you want|your business|works the same way/i;
+/** The empty screen, like the first page of his website: big black words with the marker, the pen's "tap and talk" at the ball (src/frame), and the two or three wants. */
+export function Ask({ line, picks, knows, go }: { line: string; picks: string[]; /** He talked already. */ knows: boolean; go: (say: string) => void }) {
+  const l = small(line), m = COUNT.exec(l);
+  return <div className="cv-ask" data-n={picks.length}>{!knows && <div className="cv-tap"><Pen x="tap" at={0.5} /><Pen x="and talk" at={0.6} /><Arrow from={[-14, 128]} to={[-98, 58]} bend={0.32} at={1} /></div>}<h1 key={l} data-long={l.length > 30 || undefined}>{m ? <>{l.slice(0, m.index)}<Mark x={m[0]} />{l.slice(m.index + m[0].length)}</> : l}</h1>{picks.slice(0, 4).map((x, i) => <Pick key={x} say={x} go={go} late={0.25 + i * 0.09} />)}</div>;
 }
-/** Big, under his own Kleegr at the end. */
-export const PLAY = 'It\u2019s all real. Play.';
-/** It's real: put a finger on it. Comes once, when the first piece rests, and goes at the first touch. */
-export function Invite() { return <div className="cv-invite" aria-live="polite"><Hand strokeWidth={2.2} /><b>It&rsquo;s real. Touch it.</b></div>; }
+/** It's real: put a finger on it. Comes once, when the first piece rests, and goes at the first touch. The pen's arrow goes up to the piece, and the piece answers with a ring, like the things on his website. */
+export function Invite() {
+  const box = useRef<HTMLParagraphElement>(null), [way, setWay] = useState<{ from: [number, number]; to: [number, number] } | null>(null);
+  useLayoutEffect(() => { const e = box.current, h = e?.querySelector<HTMLElement>('.pen-hand'); if (!e || !h) return; const x = h.offsetLeft + h.offsetWidth, room = e.offsetWidth - x; setWay({ from: [x + 22, h.offsetTop + h.offsetHeight * (room > 200 ? 0.5 : 0.3)], to: [room > 200 ? Math.min(e.offsetWidth - 120, x + 190) : e.offsetWidth - 26, -44] }); }, []);
+  return <><i className="cv-ring" aria-hidden /><p ref={box} className="cv-invite" aria-live="polite"><b>it&rsquo;s real.</b> <Pen x="touch it." at={0.45} />{way && <Arrow {...way} bend={0.3} at={0.8} wide={9} />}</p></>;
+}
+/** What he has already: the edges behind the piece in front. A press brings one back. */
+export function Edges({ list, go }: { list: { id: number; label: string; Icon: React.ElementType }[]; go: (id: number) => void }) {
+  return <>{list.map((x, i) => { const back = list.length - i; return <button key={x.id} type="button" className="cv-edge" style={{ ['--back' as string]: back, zIndex: i }} onClick={() => go(x.id)}><x.Icon strokeWidth={1.7} />{x.label}</button>; })}</>;
+}

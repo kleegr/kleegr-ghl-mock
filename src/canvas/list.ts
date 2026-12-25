@@ -29,6 +29,8 @@ export const told = <T,>(x: T | ((a: Args, k: Kit) => T) | undefined, a: Args, k
 /** The piece one sees a command's work in: the one that names it, else the one for all of that area. 'invoice.make every' = only when he said that too. */
 export function pieceFor(command: string, args: Args = {}): Piece | undefined {
   const l = [...pieces().values()], area = `${command.split('.')[0]}.*`, told = Object.keys(args).filter((k) => args[k] && !/^no?$/i.test(String(args[k]))).map((k) => `${command} ${k}`);
+  // something is done to many at once: one sees the lines change, all of them on one piece (tools/These.tsx)
+  if (Array.isArray(args.many) && args.many.length > 1 && args.kind) return l.find((p) => p.for?.includes(`${command} many`)) ?? pieces().get(args.kind === 'card' ? 'deal.all' : 'these');
   return l.find((p) => p.for?.some((f) => told.includes(f))) ?? l.find((p) => p.for?.includes(command)) ?? l.find((p) => p.for?.includes(area));
 }
 const bare = (p: string) => p.split('?')[0].replace(/\/$/, '') || '/';

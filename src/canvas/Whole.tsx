@@ -4,23 +4,29 @@
  * the menu, one after the other. Nothing else is in it: the rest sleeps until he asks for it.
  */
 import { useEffect } from 'react';
-import { HIS, WIDE } from '@/frame/parts';
+import { BUILD, END, FREE, HIS, WIDE } from '@/frame/parts';
 import { real } from '@/frame/eyes';
 import { kit, pieces, told } from './list';
-import { useCanvas } from './state';
+import { bare, hisOwn, useCanvas } from './state';
+import { Safe } from '@/utils/Safe';
 import { css } from './css';
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), EASE = 'cubic-bezier(.45,.05,.2,1)';
 /** Where the whole screen will stand, in points of the canvas. Without the tall frame the canvas is the page itself. */
 function end(cv: HTMLElement) {
   if (!document.documentElement.classList.contains('kl-frame')) return { x: 0, y: 0, z: cv.offsetWidth / HIS.W };
-  return { x: 0, y: 0, z: WIDE / HIS.W };
+  const y = (l: typeof END) => { let n = 0; for (const p of l) { if (p.part === 'page') return n; n += p.high ?? 0; } return n; }; return { x: FREE, y: y(END) - y(BUILD), z: (WIDE - 2 * FREE) / HIS.W };
 }
 /** His pages keep quiet: the tool bars and all he never asked about sleep, as long as this is his own Kleegr. */
 export function Quiet({ path }: { path: string }) {
-  const { mine, kept, on, whole } = useCanvas(), here = mine && (!on || whole) ? kept[path] : undefined, p = here && pieces().get(here.name); if (!p || !here) return null;
+  const { kept } = useCanvas(), mine = useCanvas(hisOwn), here = mine ? kept[path] : undefined, p = here && pieces().get(here.name); if (!p || !here) return null;
   const hide = [told(p.hide, here.args), told(p.end?.hide, here.args)].filter(Boolean).join(','), look = { ...p.look, ...p.end?.look };
   return <style>{`${hide ? `[data-shell] main :is(${hide}){display:none!important}` : ''}${css('[data-shell] main', look)}`}</style>;
+}
+/** The page he opens in his own small Kleegr: just as it stood on the canvas, alive. Behind "More" waits the page with all it has. */
+export function useOwnPage(path: string) {
+  const kept = useCanvas((s) => s.kept), mine = useCanvas(hisOwn), here = mine ? kept[bare(path)] : undefined, p = here && pieces().get(here.name);
+  return p?.draw && !p.end && here ? <div key={here.name} className="cv-own"><Safe name={`own ${here.name}`} small>{p.draw(here.args, kit())}</Safe></div> : null;
 }
 export function Whole({ done }: { done: (mine: string[]) => void }) {
   useEffect(() => {

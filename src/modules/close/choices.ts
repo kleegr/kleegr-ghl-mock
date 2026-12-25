@@ -4,6 +4,7 @@
  * short name; what gets sent is always the form's own word. "Something else" opens the rest.
  */
 import { tradeButtons } from '@/store/industry';
+import { industryOf } from '@/data/industries';
 import { TEMPLATES } from '@/data/industries/templates';
 import type { Choices } from './real';
 
@@ -22,6 +23,6 @@ export function sorted(trades: string[]): { first: Named[]; rest: string[] } {
 }
 /** The business that's open right now, as the form calls it. One the AI built on the spot: the first real word they share ("Bakery" is "Bakery and catering"). */
 export function wordFor(label: string | undefined, trades: string[]): string | undefined {
-  if (!label) return undefined; const b = tradeButtons().find((x) => x.label === label), w = b && WORD[b.key]; if (w && trades.includes(w)) return w;
+  if (!label) return undefined; const b = tradeButtons().find((x) => x.label === label), w = b && (WORD[b.key] ?? industryOf(b.key)?.word); if (w && trades.includes(w)) return w;
   const parts = (x: string) => x.toLowerCase().split(/[^a-z]+/).filter((y) => y.length > 3).map((y) => y.replace(/(ies|y|s)$/, '')), l = parts(label); return trades.find((x) => parts(x).some((y) => l.includes(y)));
 }

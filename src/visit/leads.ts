@@ -59,6 +59,8 @@ export class Leads implements Lead {
     useVisit.subscribe((v, was) => { if (this.on && was.busy && !v.busy && this.later) { const l = this.later; this.later = ''; setTimeout(() => this.go(l), 60); } });
   }
   get on() { return this.now_ !== 'off'; }
+  /** Somebody pressed or talked since it was empty. */
+  get begun() { return !this.first || this.now_ !== 'want' || visit.at().trouble !== ''; }
   private voice() { return this.talk.line.on; }
   /** The empty screen, for whoever comes next. */
   begin() { setTimeout(asks.ready, 1500); this.reset(); this.now_ = 'want'; touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
@@ -69,10 +71,16 @@ export class Leads implements Lead {
   private get open(): string[] { return this.now_ === 'story' ? visit.at().picks : this.picks; }
 
   // ── what he does ──
-  /** One of the big words under his finger. The first press opens the line. */
+  /** One of the big words under his finger. It counts at once, always. The first one opens the line too, and the voice joins where he is by then; no voice comes, then it simply goes on by finger. */
   press(say: string) {
     this.stir = now(); this.held = false; this.log('presses', say); if (this.now_ === 'wish' && !this.voice()) { this.go(say); return; } if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen.`); this.go(say); return; }
-    if (this.first && this.now_ === 'want') { this.first = false; const my = this.turn; void this.talk.start().then(() => { if (my !== this.turn) return; if (this.voice()) this.go(say); else void touch.press(say); }); return; } void touch.press(say);
+    if (this.first && this.now_ === 'want') { this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) this.joins(say); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); } void touch.press(say);
+  }
+  private opens: Promise<void> | null = null;
+  /** The voice is there. His finger was faster: it goes on where he stands now. */
+  private joins(say: string) {
+    const f = touch.at(), v = visit.at(); this.want = f.want; if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
+    if (f.here && f.here !== GROUPS) { this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = f.here; this.picks = Object.keys(f.here); this.asked = now(); return; } this.go(say);
   }
   heard(all: string) {
     if (!(all.length > this.all.length && all.startsWith(this.all))) Object.assign(this, { used: '', taken: '', over: '', heardIt: '' });      // he starts a new sentence: the same "yes" counts again
@@ -159,7 +167,7 @@ export class Leads implements Lead {
 
   /** The words of the visit, one after the other, and never over him. */
   private says: Says = async (what, p, place) => {
-    if (!this.on) return; const my = this.turn; if (place === 'phone' && what === 'then' && this.voiced) await this.back(my); if (!this.voice()) return; this.voiced = true; if (this.want) this.seen.add(this.want);
+    if (!this.on) return; if (!this.voice() && this.opens) await this.opens; const my = this.turn; if (place === 'phone' && what === 'then' && this.voiced) await this.back(my); if (!this.voice()) return; this.voiced = true; if (this.want) this.seen.add(this.want);
     if (what === 'touch' || what === 'good') { await this.say(`touch.${what === 'touch' ? 'ask' : 'good'}`, my); return; }
     if (place === 'phone' && what === 'first') return;      // that's said already, before he picked how
     if (place === 'phone' && what === 'then') { await this.pause(500); await this.say(!this.when ? 'phone.over' : this.heardOnly && Lines.has('phone.heard') ? 'phone.heard' : 'phone.booked', my); return; }

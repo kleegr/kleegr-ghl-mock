@@ -1,10 +1,13 @@
-import { meant } from '../one';
+import { Meant, meant } from '../one';
+import { thing } from '@/tools/things';
+import { choose } from '@/tools/which';
+import { useStore } from '@/store/useStore';
 import { stepMeant } from '@/tools/step';
 import { newAmount } from '@/tools/amount';
 import { useCanvas } from '@/canvas/state';
 import { excel } from '@/modules/contacts/excel';
 import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
-import { clock, dayName, findTime, readTime, spoken } from '../time';
+import { clock, dayName, findTime, readDay, readTime, spoken } from '../time';
 import { bare, fullName, look } from '../people';
 import { num } from '../num';
 import { same } from '../mind';
@@ -22,7 +25,7 @@ const channel = (v: unknown, or: Channel = 'sms'): Channel => CH[str(v).toLowerC
 const label: Record<Channel, string> = { sms: 'text', email: 'email', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', webchat: 'website chat', telegram: 'Telegram', call: 'call' };
 
 /** What stands on a card: the last name of a person, the whole name of a business. */
-const label1 = (p?: Contact) => (!p ? '' : /\b(bakery|store|shop|school|warehouse|packing|foods?|group|company|co|inc|llc|market|hall|center|catering|electric|plumbing|supply|construction|builders|yeshiva|office|restaurant|pizza|logistics|properties|management|services?|solutions|products)\b/i.test(fullName(p)) ? fullName(p) : p.lastName || fullName(p));
+export const label1 = (p?: Contact) => (!p ? '' : /\b(bakery|store|shop|school|warehouse|packing|foods?|group|company|co|inc|llc|market|hall|center|catering|electric|plumbing|supply|construction|builders|yeshiva|office|restaurant|pizza|logistics|properties|management|services?|solutions|products)\b/i.test(fullName(p)) ? fullName(p) : p.lastName || fullName(p));
 const talkOf = (c: Ctx, p: Contact) => c.store().conversations.filter((x) => x.contactId === p.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
 const visits = (c: Ctx, p: Contact) => c.store().appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && +new Date(a.endTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
 function visit(c: Ctx, a: Args): [Contact, Appointment] {
@@ -51,6 +54,7 @@ export function worker(c: Ctx, name: string) {
 /** People that fit his words: "from Monsey", "who came from Google", "no answer since summer". */
 export function filter(all: Contact[], a: Args): Contact[] {
   const w = str(a.words || a.from || a.tag || a.which).toLowerCase(); if (!w) return all;
+  try { const l = choose(thing('person')!, w, { store: useStore.getState } as Ctx).rows as Contact[], ids = new Set(l.map((x) => x.id)), hit = all.filter((x) => ids.has(x.id)); if (l.length) return hit; } catch { /* the plain way below */ }
   const days = w.match(/(\d+)\s*(day|week|month)/), quiet = /quiet|no answer|didn'?t|haven'?t|not (bought|been)|since/.test(w) && days ? Number(days[1]) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[days[2]] : 0; if (quiet) return all.filter((c) => Date.now() - +new Date(c.lastActivityAt) > quiet * 864e5);
   const k = w.replace(/\b(everybody|everyone|all|the|from|who|came|customers?|people|in|with|tag(ged)?|over|through)\b/g, ' ').split(/\s+/).filter((x) => x.length > 2);
   return all.filter((c) => { const t = `${fullName(c)} ${c.town ?? ''} ${c.tags.join(' ')} ${c.source} ${Object.values(c.customFields).join(' ')}`.toLowerCase(); return k.every((x) => t.includes(x)); });
@@ -87,8 +91,8 @@ export const commands: Command[] = [
     run(a, c) { const n = str(a.company || a.which); if (!n) throw new Problem('Which company?'); const l = str(a.who).split(/\s*;\s*|,| and /).filter(Boolean).map((w) => c.make(w)), s = c.store(), co = s.companies.find((x) => x.name.toLowerCase() === n.toLowerCase()) ?? s.companies.find((x) => x.name.toLowerCase().includes(n.toLowerCase())) ?? s.addCompany({ name: n }); l.forEach((p) => c.store().updateContact(p.id, { companyId: co.id })); const all = c.store().companies.find((x) => x.id === co.id)!.contactIds.length; return { did: `${l.map(fullName).join(' and ')} ${l.length > 1 ? 'are' : 'is'} with ${co.name}, ${all} ${all === 1 ? 'person' : 'people'} there now` }; } },
   { name: 'company.show', does: 'shows a company and the people in it', needs: { 'which?': 'its name, or somebody from there' }, screen: '/contacts', looks: true,
     run(a, c) { const w = str(a.which || a.company || a.who).toLowerCase(), s = c.store(), of = (x: { contactIds: string[] }) => x.contactIds.map((i) => s.contacts.find((p) => p.id === i)).filter((p): p is Contact => !!p), co = w ? s.companies.find((x) => x.name.toLowerCase().includes(w)) ?? s.companies.find((x) => of(x).some((p) => fullName(p).toLowerCase().includes(w))) : [...s.companies].sort((x, y) => y.contactIds.length - x.contactIds.length)[0]; if (!co) throw new Problem(`I don't see a company called ${str(a.which || a.company || a.who)}.`); return { did: `${co.name}: ${of(co).map(fullName).join(', ') || 'nobody yet'}` }; } },
-  { name: 'contact.tag', does: 'puts a tag on a customer, or on all that fit', needs: { 'who?': 'name', 'words?': 'or which ones, like "from Google"', tag: '' }, screen: '/contacts',
-    run(a, c) { const l = a.who ? [c.find(str(a.who))] : filter(c.store().contacts, { words: a.words }); if (!l.length) throw new Problem('Nobody fits that.'); c.store().addTagToContacts(l.map((x) => x.id), str(a.tag)); return { did: `tag "${a.tag}" on ${l.length === 1 ? fullName(l[0]) : l.length + ' customers'}` }; } },
+  { name: 'contact.tag', does: 'puts a tag on a customer, or on all that fit, or takes it off', needs: { 'who?': 'name', 'words?': 'or which ones, like "from Google"', tag: '', 'off?': 'yes takes it off them again' }, screen: '/contacts',
+    run(a, c) { const l = a.who ? [c.find(str(a.who))] : filter(c.store().contacts, { words: a.words }); if (!l.length) throw new Problem('Nobody fits that.'); const gone = /^(y|true|off|1)/i.test(str(a.off)), had = c.store().contacts.flatMap((x) => x.tags).find((t) => t.toLowerCase() === str(a.tag).toLowerCase()); if (gone) { if (!had) throw new Problem(`There's no tag called ${str(a.tag)}.`); c.patch({ contacts: c.store().contacts.map((x) => (l.some((y) => y.id === x.id) ? { ...x, tags: x.tags.filter((t) => t !== had) } : x)) }); return { did: `tag "${had}" is off ${l.length === 1 ? fullName(l[0]) : l.length + ' customers'}` }; } c.store().addTagToContacts(l.map((x) => x.id), had ?? str(a.tag)); return { did: `tag "${a.tag}" on ${l.length === 1 ? fullName(l[0]) : l.length + ' customers'}` }; } },
   { name: 'contact.list', does: 'finds the customers that fit: from Google, from Monsey, with a tag, quiet for 60 days', needs: { words: 'which ones, in his words' }, screen: '/contacts', looks: true,
     run(a, c) { const l = filter(c.store().contacts, a); if (!l.length) throw new Problem('Nobody fits that.'); return { did: `${l.length} fit: ${l.slice(0, 6).map(fullName).join(', ')}${l.length > 6 ? ' and more' : ''}` }; } },
 
@@ -119,7 +123,7 @@ export const commands: Command[] = [
     } },
   { name: 'calendar.move', does: 'moves an appointment, or changes who goes', needs: { who: 'name', 'when?': 'new time in his words', 'with?': 'who goes now, or nobody', 'which?': 'when he has more than one' }, screen: '/calendars',
     async run(a, c) {
-      const [p, v] = visit(c, a), was = new Date(v.startTime), none = /^(nobody|no ?one|none)$/i.test(str(a.with)), u = a.with && !none ? worker(c, str(a.with)) : undefined; let w = a.when ? c.when(str(a.when), { minutes: Math.round((+new Date(v.endTime) - +was) / 6e4), except: v.id, was }) : null; if (w && +w.start === +was) w = null;
+      const [p, v] = visit(c, a), was = new Date(v.startTime), none = /^(nobody|no ?one|none)$/i.test(str(a.with)), u = a.with && !none ? worker(c, str(a.with)) : undefined; let w = a.when ? place_(c, str(a.when), v, was) : null; if (w && +w.start === +was) w = null;
       if (!none && !w && (!u || v.notes === `With ${u.name}`)) { await focus(c, 'appointment', v.id, { text: v.title }); return { did: `${fullName(p)} stands there like that already: ${spoken(was)}${u ? ', with ' + u.name : ''}`, point: { id: v.id, text: v.title } }; }
      
       c.store().updateAppointment(v.id, { ...(w ? { startTime: w.start.toISOString(), endTime: w.end.toISOString() } : {}), ...(u ? { notes: `With ${u.name}` } : none ? { notes: undefined } : {}) }); await focus(c, 'appointment', v.id, { text: v.title });
@@ -127,20 +131,14 @@ export const commands: Command[] = [
     } },
   { name: 'calendar.cancel', does: 'takes an appointment off', needs: { who: 'name', 'which?': '' }, screen: '/calendars',
     run(a, c) { const [p, v] = visit(c, a); c.store().updateAppointment(v.id, { status: 'cancelled' }); return { did: `${fullName(p)}, ${spoken(new Date(v.startTime))}, is cancelled` }; } },
+  { name: 'calendar.swap', does: 'two appointments change places: "switch Klein with Sullivan"', needs: { who: 'the one', with: 'the other' }, screen: '/calendars',
+    async run(a, c) { const [p, v] = visit(c, { who: a.who }), [q, x] = visit(c, { who: a.with }); if (v.id === x.id) throw new Problem('Which two?'); const len = (y: Appointment) => +new Date(y.endTime) - +new Date(y.startTime), put = (y: Appointment, start: string) => c.store().updateAppointment(y.id, { startTime: start, endTime: new Date(+new Date(start) + len(y)).toISOString() }); put(v, x.startTime); put(x, v.startTime); return { did: `${fullName(p)} is ${spoken(new Date(x.startTime))} now, ${fullName(q)} ${spoken(new Date(v.startTime))}`, point: { id: v.id, text: v.title } }; } },
   { name: 'calendar.show', does: 'reads what stands on a day', needs: { 'when?': 'a day, today when he said none' }, screen: '/calendars', looks: true,
     async run(a, c) { const d = day(c, str(a.when) || 'today'), l = on(c, d); await focus(c, 'day', key(d), { text: String(d.getDate()) }); return { did: `${dayName(d)}: ${l.length ? l.map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${clock(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ') : 'nothing'}` }; } },
   { name: 'calendar.free', does: 'finds the next free hour', needs: { 'when?': 'around when', 'minutes?': '' }, screen: '/calendars', looks: true,
     run(a, c) { const w = c.when(str(a.when), { minutes: amount(a.minutes) }); return { did: `free: ${spoken(w.start)}` }; } },
 
-  // ── deals ──────────────────────────────────────────────
-  { name: 'deal.add', does: 'a new deal, job or order on the board', needs: { who: 'name', 'what?': 'his words', 'amount?': '', 'step?': '' }, screen: '/opportunities',
-    async run(a, c) { const p = c.make(str(a.who)), b = board(c, a.board), st = a.step ? stage(b.stages, str(a.step)) : b.stages[0], o = c.store().addOpportunity({ name: `${label1(p)}, ${str(a.what) || 'new'}`, contactId: p.id, pipelineId: b.id, stageId: st.id, monetaryValue: amount(a.amount) || 0, source: p.source }); await c.hand.ring({ id: o.id }); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
-  { name: 'deal.move', does: 'moves a deal to another step', needs: { who: 'name', step: 'a step that stands on the board' }, screen: '/opportunities',
-    async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to), o.stageId); if (st.id !== o.stageId) await c.hand.drag({ id: o.id }, { id: st.id, text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
-  { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
-    run(a, c) { const o = deal(c, a), n = newAmount(a.amount, o.monetaryValue), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
-  { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
-  { name: 'deal.lost', does: 'the deal is lost, and why', needs: { who: 'name', 'why?': 'too expensive, somebody was faster, went quiet, or his words' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
+  // deals and the board: src/modules/opportunities/more.commands.ts
 
   // ── to dos ─────────────────────────────────────────────
   { name: 'task.add', does: 'a to do for him or one of his people', needs: { what: 'his words', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words' }, screen: '/productivity',
@@ -158,13 +156,18 @@ export const commands: Command[] = [
     run(a, c) { return { did: count(c, a) }; } },
 ];
 
-function close(c: Ctx, a: Args, status: 'won' | 'lost') { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId), st = b?.stages.find((x) => x.name.toLowerCase() === status) || b?.stages[b.stages.length - (status === 'won' ? 2 : 1)]; c.store().updateOpportunity(o.id, { status, ...(status === 'lost' && str(a.why) ? { lostWhy: str(a.why) } : {}), ...(st ? { stageId: st.id } : {}) }); return { did: `${dealLine(c, o.id)}${status === 'lost' && str(a.why) ? `, because: ${str(a.why)}` : ''}`, point: { id: o.id } }; }
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const sameDay = (c: Ctx, d: Date) => on(c, d);
 const on = (c: Ctx, d: Date) => c.store().appointments.filter((x) => x.status !== 'cancelled' && key(new Date(x.startTime)) === key(d)).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime));
 /** A day, also when it's full or closed. */
 export function day(c: Ctx, words: string): Date { if (/today|now/i.test(words)) return new Date(); if (/tomorrow/i.test(words)) return new Date(Date.now() + 864e5); const i = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].findIndex((x) => new RegExp('\\b' + x, 'i').test(words)); if (i >= 0) { const d = new Date(); d.setDate(d.getDate() + ((i - d.getDay() + 7) % 7 || (/next/i.test(words) ? 7 : 0))); return d; } return soft(c, words); }
-function soft(c: Ctx, words: string): Date { try { return c.when(words).start; } catch { return new Date(new Date(Date.now() + 864e5).setHours(10, 0, 0, 0)); } }
+function soft(c: Ctx, words: string): Date { const off = (d: Date) => { if (d.getDay() === 6) d.setDate(d.getDate() + 1); return d; }; /* Saturday is closed: then it's Sunday */ try { return off(c.when(words).start); } catch { const d = readDay(words) ?? new Date(Date.now() + 864e5), m = readTime(words); d.setHours(0, m ?? 600, 0, 0); return off(d); } }
+/** The new hour of a visit. "An hour later", "a week later" count from where it stands. One of many, and the hour is taken: the nearest open one. */
+function place_(c: Ctx, words: string, v: Appointment, was: Date): { start: Date; end: Date; picked?: boolean } {
+  const minutes = Math.round((+new Date(v.endTime) - +was) / 6e4), w = words.toLowerCase(), m = w.match(/^(?:by |to )?(half an|an?|\d+|[a-z]+)\s*(?:more )?(minute|hour|day|week)s?\s+(later|earlier|after|before|back|forward|further|up)\b/), to = (d: Date, min?: number) => `${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} at ${clock(min === undefined ? d : new Date(new Date(d).setHours(0, min, 0, 0)))}`;
+  let said = words; if (m) { const n = m[1] === 'half an' ? 0.5 : /^an?$/.test(m[1]) ? 1 : amount(m[1]) ?? 1, d = new Date(+was + n * ({ minute: 6e4, hour: 36e5, day: 864e5, week: 7 * 864e5 } as Record<string, number>)[m[2]] * (/earlier|before|back/.test(m[3]) ? -1 : 1)); said = to(d); }
+  try { return c.when(said, { minutes, except: v.id, was }); } catch (e) { if (!Meant.quick) throw e; const day = readDay(said) ?? was; for (let i = 0; i < 8; i++) { const d = new Date(+day + i * 864e5); try { const r = c.when(`${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`, { minutes, except: v.id }); if (r) return { ...r, picked: true }; } catch { /* that day is full */ } } throw e; }
+}
 function count(c: Ctx, a: Args): string {
   const s = c.store(), of = str(a.of || a.what).toLowerCase(), st = str(a.status).toLowerCase(), days = amount(a.days), since = days ? Date.now() - days * 864e5 : 0, who = a.who ? c.find(str(a.who)).id : '', not = a.without ? c.find(str(a.without)).id : '';
   if (a.by) { const by = str(a.by).toLowerCase(), l = /cust|cont|people|sent/.test(of) || /source|from/.test(by) ? s.contacts.map((x) => [x.source, 1] as const) : s.opportunities.filter((o) => o.status === 'open' && o.pipelineId === board(c, a.board).id).map((o) => [/step|stage/.test(by) ? s.pipelines.flatMap((p) => p.stages).find((x) => x.id === o.stageId)?.name || '' : s.users.find((u) => u.id === o.ownerId)?.name || '', 1] as const), m = new Map<string, number>(); l.forEach(([k, n]) => m.set(k, (m.get(k) || 0) + n)); return [...m].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, n]) => `${k}: ${n}`).join(', '); }

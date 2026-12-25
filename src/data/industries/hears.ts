@@ -3,7 +3,7 @@
  * repair is no handyman, a school bus no car service (COVERAGE.md, A1). Three answers: that's the one · it isn't sure, so he's asked · none of them, then the AI
  * makes his business out of his own words. `node scripts/check-hears.mjs` tries them all.
  */
-interface Words {
+export interface Words {
   /** That's it, whatever stands in front: immigration lawyer, sushi restaurant. */
   strong: string;
   /** That's it, when nothing strange stands in front. Otherwise he's asked. */
@@ -50,7 +50,10 @@ const CUT = /\b(for|in|at|to|near|from|with|who|that|which|where|because|since|b
 const clean = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
 /** "I'm in real estate" is what he does, "a store in Monsey" is where. */
 const inIt = (t: string) => { const w = t.split(' '), i = w.indexOf('in'); return i > 0 && i < w.length - 1 && w.slice(0, i).every((x) => PLAIN.has(x)) ? w.slice(i + 1).join(' ') : t; };
-const CRAFT = [...Object.entries(HEARS)].map(([key, w]) => ({ key, after: set(w.after ?? ''), l: (['strong', 'mid', 'wide'] as const).flatMap((how) => (w[how] ?? '').split('|').filter(Boolean).map((x) => ({ how, x: x.split(' ') }))) }));
+const craft = ([key, w]: [string, Words]) => ({ key, after: set(w.after ?? ''), l: (['strong', 'mid', 'wide'] as const).flatMap((how) => (w[how] ?? '').split('|').filter(Boolean).map((x) => ({ how, x: x.split(' ') }))) });
+const CRAFT = Object.entries(HEARS).map(craft);
+/** A trade that brings its own words with it (kit.ts, `hears`). */
+export function learn(key: string, w: Words & { ask?: [RegExp, string][] }) { if (CRAFT.some((c) => c.key === key)) return; CRAFT.push(craft([key, w])); w.ask?.forEach(([re, q]) => ASKS.push([re, key, q])); }
 type Found = { key: string; how: 'strong' | 'mid' | 'wide' | 'maybe'; n: number };
 function look(t: string[], first: boolean): Found | undefined {
   let best: Found | undefined; const rank = { strong: 3, mid: 2, wide: 1, maybe: 0 };

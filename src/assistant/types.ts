@@ -45,6 +45,8 @@ export interface Command {
   of?: string | ((a: Args) => string | undefined);
   /** Which need says the one: 'who' or 'what'. */
   by?: string;
+  /** It does all of them itself, in one go (deal.move, automation.switch): then it's run once and hears which ones (`meantAll`, one.ts). */
+  all?: boolean;
   /** What's true about them afterwards, for the sentence: "14 jobs [stand in Signed now]". */
   now?: string | ((a: Args, c: Ctx) => string);
 }

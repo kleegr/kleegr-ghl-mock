@@ -17,7 +17,7 @@ export const Pill = ({ look, className }: { look: Look; className?: string }) =>
 export const Dot = ({ color, className }: { color: string; className?: string }) => <i className={cx('inline-block h-2 w-2 shrink-0 rounded-full', className)} style={{ background: color }} />;
 /** A worker's round initials in his own color. */
 export const Face = ({ user, size = 24 }: { user?: User; size?: number }) => (
-  <span className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size < 28 ? 10 : 12, background: user?.avatarColor ?? '#98a2b3' }} aria-hidden>{user ? user.name.split(' ').map((w) => w[0]).slice(0, 2).join('') : '?'}</span>
+  <span className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size < 28 ? 10 : size < 30 ? 12 : 13, background: user?.avatarColor ?? '#98a2b3' }} aria-hidden>{user ? user.name.split(' ').map((w) => w[0]).slice(0, 2).join('') : '?'}</span>
 );
 
 /** The customer's name; a press opens the contact. */

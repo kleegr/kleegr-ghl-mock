@@ -2,6 +2,7 @@
 import type { Campaign, ChatAgent, FormDef, Knowledge, ListRow, OwnList, Review, SitePage, Snippet, Workflow } from '@/types';
 import type { Ctx, Store } from '@/assistant/types';
 import type { Thing } from '../types';
+import { allSteps } from '@/data/rules';
 import { out, put, twin } from './put';
 
 type Lists = Parameters<typeof put>[1];
@@ -12,7 +13,7 @@ const simple = (key: string, says: RegExp, one: string, many: string, page: stri
   ...(on ? { states: [[/(?:switched |turned )?off|drafts?|asleep|paused/, (r) => r[on[0]] !== on[1]], [/(?:switched |turned )?on|running|published|live|active/, (r) => r[on[0]] === on[1]]] as Thing['states'] } : {}),
   copy: (r, n, c) => twin(c, list, r, { [title]: n || `${r[title]} (copy)` }), remove: (l, c) => out(c, list, l.map((r) => r.id)), ...more,
 });
-const rule = simple('rule', /\b(rules?|automations?|workflows?|flows?)\b/, 'automation', 'automations', '/automations', 'workflows', 'name', { text: (w: Workflow) => `${w.explanation ?? ''} ${w.trigger}`, copy: (w: Workflow, n, c) => { const x = c.store().copyWorkflow(w.id); if (x && n) c.store().updateWorkflow(x.id, { name: n }); return x; }, remove: (l, c) => l.forEach((w) => c.store().removeWorkflow(w.id)) }, ['status', 'published', 'draft']);
+const rule = simple('rule', /\b(rules?|automations?|workflows?|flows?)\b/, 'automation', 'automations', '/automations', 'workflows', 'name', { when: (w: Workflow) => w.createdAt, states: [[/(?:switched |turned )?off|drafts?|asleep|sleeping|paused/, (w: Workflow) => w.status !== 'published'], [/(?:goes?|going|sent?|sends?) (?:something |anything )?(?:out )?to (?:my |the |our )?customers?|(?:text|write|message)s? (?:my |the |our )?customers?/, (w: Workflow) => allSteps(w.steps).some((x) => x.kind === 'sms' || x.kind === 'whatsapp' || x.kind === 'email')], [/(?:switched |turned )?on|running|published|live|active/, (w: Workflow) => w.status === 'published']], text: (w: Workflow) => `${w.explanation ?? ''} ${w.trigger}`, copy: (w: Workflow, n, c) => { const x = c.store().copyWorkflow(w.id); if (x && n) c.store().updateWorkflow(x.id, { name: n }); return x; }, remove: (l, c) => l.forEach((w) => c.store().removeWorkflow(w.id)) }, ['status', 'published', 'draft']);
 const agent = simple('agent', /\b(agents?|bots?|assistants?)\b/, 'agent', 'agents', '/ai?tab=agents', 'chatAgents', 'name', { rows: (c) => c.store().chatAgents as ChatAgent[], text: (a) => JSON.stringify(a.channels ?? '') });
 const office = simple('office', /\b(office jobs?|jobs? of the ai|ai jobs?)\b/, 'office job', 'office jobs', '/ai/managed', 'officeAgents', 'name', { text: (a) => a.about }, ['on', true, false]);
 const form = simple('form', /\b(forms?|sign.?ups?|surveys?)\b/, 'form', 'forms', '/sites?tab=forms', 'forms', 'name', { text: (f: FormDef) => f.fields.map((x) => x.name).join(' ') });
@@ -30,7 +31,8 @@ const report = simple('report', /\breports?\b/, 'report', 'reports', '/reporting
 const link = simple('link', /\b(links?|trigger links?)\b/, 'link', 'links', '/links', 'links' as Lists, 'name', { text: (l) => l.to });
 const review: Thing = {
   key: 'review', says: /\b(reviews?|stars?|ratings?)\b/, one: 'review', many: 'reviews', page: '/reputation', rows: (c) => c.store().reviews, title: (r: Review) => `${r.author}, ${r.rating} stars`, text: (r: Review) => `${r.text} ${r.source}`, when: (r) => r.createdAt, amount: (r) => r.rating,
-  states: [[/bad|angry|low|not happy|unhappy/, (r) => r.rating <= 3], [/good|happy|nice/, (r) => r.rating >= 4], [/without an answer|not answered(?: yet)?|unanswered|open|waiting/, (r) => !r.replied], [/answered/, (r) => r.replied], [/one stars?/, (r) => r.rating === 1], [/five stars?/, (r) => r.rating === 5]], remove: (l, c) => out(c, 'reviews', l.map((r) => r.id)),
+  states: [[/bad|angry|low|not happy|unhappy/, (r) => r.rating <= 3], [/good|happy|nice/, (r) => r.rating >= 4], [/without an answer|not answered(?: yet)?|unanswered|open|waiting/, (r) => !r.replied], [/answered/, (r) => r.replied], [/one stars?/, (r) => r.rating === 1], [/five stars?/, (r) => r.rating === 5]],
+  fields: [{ name: 'answer', says: /\b(answer|reply|words)\b/, kind: 'words', get: (r) => r.replyText, set: (r, v, c) => put(c, 'reviews', r.id, { replied: !!String(v).trim(), replyText: String(v).trim() || undefined }) }], remove: (l, c) => out(c, 'reviews', l.map((r) => r.id)),
 };
 /** His own lists: the list itself, and the lines in the one that's open or named. */
 export const listMeant = (words: string, s: Store): OwnList | undefined => { const w = words.toLowerCase(); return s.lists.find((l) => [l.many, l.one].some((n) => n && new RegExp(`(?<![\\w])${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`).test(w))); };

@@ -6,6 +6,7 @@ import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
 import { WANTS, type Want } from '@/data/industries/troubles';
 import { visit } from './index';
+import { pace } from './pace';
 
 /** "What's your business?", by finger: never more than four at a time (PITCH.md, 1). A name leads to the business, or to the next four. */
 export const BUSINESS = 'What\'s your business?';
@@ -28,10 +29,13 @@ const fresh = () => { turn++; visit.end(); canvas.clear(); canvas.on(); wants();
 export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
   on(signUp: () => void) { demo = signUp; canvas.on(); visit.use({ ...canvas, ask: (line, picks) => { if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks, picks.length && !useCanvas.getState().voice && !visit.at().his ? visit.at().asks ?? '' : ''); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
+  /** How far his finger got: the voice joins there. */
+  at: () => ({ want, here }),
   off() { picked.on = () => undefined; visit.end(); },
   /** Nothing of the last one stands there any more. */
   empty() { fresh(); trade = ''; },
   async press(say: string): Promise<void> {
+    const his = pace.hears(say); if (his && his !== 'no') { const r = await pace.do(his); if (r.begins) { if (r.begins === 'business') ask(GROUPS); else wants(); } return; }      // go on, stop, or one of the offers that stand there
     const w = WANTS.find((x) => x.pick === say), next = here?.[say];
     if (typeof next === 'string') return begin(next); if (next) return ask(next as Record<string, unknown>);
     if (w) { want = w.key; if (trade) return begin(trade); return ask(GROUPS); }

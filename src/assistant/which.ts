@@ -1,0 +1,77 @@
+/**
+ * Which ones he means. One tool takes one, some or all: "all", "Klein", "Klein; Weiss", "Luis's", "late", "over 5,000",
+ * "the three biggest", "all but Klein", "these". Every kind of thing says once what it is (Kind), the rest is the same everywhere.
+ */
+import { num } from './num';
+import { meantAll } from './one';
+import { Problem } from './types';
+
+export interface Kind<T extends { id: string }> {
+  /** His words for it: job, jobs. */ one: string; many: string;
+  /** Everything one can mean by its name, */ pool: T[];
+  /** and what "all" means: what stands on the screen now. */ shown: T[];
+  /** What stands on it. */ name: (x: T) => string;
+  /** Other words it can be found by: whose it is, who has it. */ also?: (x: T) => string;
+  /** The person it belongs to: two of the same person is no question, the newest one is meant. */ whose?: (x: T) => string;
+  /** "late", "over 5,000", "from Google": what fits, or undefined when these words are no rule. */ rule?: (words: string) => T[] | undefined;
+  /** For "the biggest", */ size?: (x: T) => number;
+  /** and for "the oldest", "the last three": when it came. */ came?: (x: T) => number;
+  /** Nothing fits: what he could say. */ hint?: string;
+}
+const N: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), plain = (w: string) => ` ${w.toLowerCase().replace(/[’`]/g, "'").replace(/[?!"]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+/** How far two words are from being the same one: "Kline" is Klein. */
+const near = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length - b.length) > 1 || a.length < 4) return false; const row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let was = row[0]; row[0] = i; for (let j = 1; j <= b.length; j++) { const up = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, was + (a[i - 1] === b[j - 1] ? 0 : 1)); was = up; } } return row[b.length] <= (a.length > 6 ? 2 : 1) || [...a].sort().join('') === [...b].sort().join(''); };
+
+/** The things he means. Never an empty list: then it's a Problem, with what he could say. */
+export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] {
+  const known = meantAll(k.pool); if (known) return known;      // found already, at the one place all tools go through (tools/many.ts)
+  const l = some(k, String(said ?? '')); if (l.length) return l; const w = String(said ?? '').trim();
+  throw new Problem(!w ? `Which ${k.one}?` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
+}
+/** The same, but nothing is a good answer too. */
+export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
+  let w = plain(said); if (!w.trim()) return [];
+  // all but these
+  const but = w.match(/^(.*?)[\s,]+(?:except(?: for)?|but(?: not)?|besides|other than|apart from|only not|just not) (.+)$/); if (but) { const no = new Set(some(k, but[2]).map((x) => x.id)); if (!no.size) throw new Problem(`I don't see "${but[2].trim()}" in the ${k.many}. Which one should stay out?`); return some(k, but[1].trim() || 'all').filter((x) => !no.has(x.id)); }
+  if (/;/.test(w)) return uniq(w.split(';').filter((x) => x.trim()).flatMap((x) => { const l = some(k, x); if (!l.length) throw new Problem(`I don't see "${x.trim()}" in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`); return l; }));
+  w = plain(w.replace(/^ (please|just|only|now) /, ' '));
+  const mine = `(?:${esc(k.many.toLowerCase())}|${esc(k.one.toLowerCase())}|cards?|jobs?|deals?|orders?|leads?|opportunit(?:y|ies)|ones?|things?|of them|of these|of those|them|it)`, every = /\b(all|every(thing|body|one)?|each|the whole|both|any)\b/.test(w), many = every || new RegExp(`\\b(${esc(k.many.toLowerCase())}|cards|jobs|deals|orders|ones|these|those|them)\\b`).test(w);
+  const rest = plain(w.replace(new RegExp(`\\b(all|every(thing|body|one)?|each|the whole|whole|entire|of|the|my|his|her|our|their|these|those|this|here|there|that|are|is|stand|stands|shown|on the (screen|board|list|page)|board|list|page|lot|${mine})\\b`, 'g'), ' '));
+  if (!rest.replace(/[^\p{L}\p{N}]/gu, '')) return every || many ? k.shown : [];
+  // the three biggest, the last two from Google
+  const top = w.match(/ (?:the )?(?:(\d+|a|one|two|three|four|five|six|seven|eight|nine|ten) )?(biggest|largest|highest|most expensive|smallest|cheapest|lowest|oldest|longest|newest|latest|last|first|top)(?: (\d+|two|three|four|five|six|seven|eight|nine|ten))?(?= |$)(?! (week|month|year|day|quarter|night|time))(.*)$/);
+  if (top) {
+    const small = /small|cheap|low/.test(top[2]), old = /old|long|first/.test(top[2]), by = /old|long|new|late|last|first/.test(top[2]) ? k.came : k.size ?? k.came, n = num(top[1] ?? top[3] ?? '') ?? N[top[1] ?? top[3] ?? ''] ?? (/\b(ones|cards)\b/.test(w) || w.includes(` ${k.many.toLowerCase()} `) ? 3 : 1), more = `${w.slice(0, top.index)} ${top[5] ?? ''}`.trim();
+    const from = more && plain(more).replace(new RegExp(`\\b(${mine}|the|of|all|please)\\b`, 'g'), '').trim() ? some(k, more) : k.shown; if (by && from.length) return [...from].sort((a, b) => (by(b) - by(a)) * (small || old ? -1 : 1)).slice(0, n);
+  }
+  const rule = k.rule?.(w.trim()); if (rule) return rule;
+  const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named;
+  const parts = rest.split(/ and |,/).map((x) => x.trim()).filter(Boolean); if (parts.length > 1) { const all = parts.map((x) => some(k, x)); if (all.every((x) => x.length)) return uniq(all.flat()); }
+  return [];
+}
+const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
+
+function find<T extends { id: string }>(k: Kind<T>, said: string, all: boolean): T[] | undefined {
+  const w = said.replace(/'s\b/g, '').replace(/^(the|a|my) /, '').trim(); if (w.length < 2) return undefined; const text = (x: T) => plain(`${k.name(x)} ${k.also?.(x) ?? ''}`), words = w.split(' ').filter((x) => x.length > 1 && !/^(from|for|with|about|and|who|which|has|have|at|to|in|on|by)$/.test(x));
+  for (const l of [k.shown, k.pool]) {
+    const same = l.filter((x) => plain(k.name(x)).trim() === w), has = same.length ? same : l.filter((x) => plain(k.name(x)).includes(w)), hits = has.length ? has : words.length ? l.filter((x) => { const t = text(x); return words.every((y) => t.includes(y)); }) : [], close = hits.length || !words.length ? hits : l.filter((x) => { const t = text(x).split(/[^\p{L}\p{N}]+/u); return words.every((y) => t.some((z) => z === y || near(y, z))); });
+    if (!close.length) continue; if (close.length === 1 || all) return close;
+    if (k.whose && new Set(close.map(k.whose)).size === 1) return k.came ? [[...close].sort((a, b) => k.came!(b) - k.came!(a))[0]] : [close[0]];
+    if (new Set(close.map(k.name)).size === 1) return [close[0]];
+    throw new Problem(`I see ${close.slice(0, 3).map(k.name).join(', and ')}. Which one, or all ${close.length}?`);
+  }
+  return undefined;
+}
+/** "Klein, Weiss, Katz and 9 more", for the ear. */
+export const names = (l: string[], n = 3) => (l.length > n + 1 ? `${l.slice(0, n).join(', ')} and ${l.length - n} more` : l.join(', '));
+/** "21 jobs", "1 job". */
+export const counted = (n: number, k: { one: string; many: string }) => `${n} ${n === 1 ? k.one : k.many}`;
+/** One after the other, so that one sees it happen, and the whole of it never longer than about two and a half seconds, also where drawing is slow: then a few go at once. */
+export async function each<T>(l: T[], f: (x: T, i: number) => void, most = 2400) { const gap = l.length > 1 ? Math.min(170, most / l.length) : 0, from = Date.now(); for (let i = 0; i < l.length;) { do f(l[i], i++); while (i < l.length && Date.now() - from > i * gap); if (i < l.length) await new Promise((r) => setTimeout(r, Math.max(16, i * gap - (Date.now() - from)))); } }
+/** "500 more", "10% off", "double it", "5,000": the new amount out of the old one. */
+export function amountTo(old: number, said: string): number | undefined {
+  const w = said.toLowerCase(), n = num(w.replace(/%|percent/g, '')), down = /\b(off|less|down|lower|minus|cheaper|discount|take|subtract)\b|^\s*-/.test(w), up = /\b(more|up|raise|higher|plus|add|extra|on top)\b|^\s*\+/.test(w);
+  if (/\b(double|twice)\b/.test(w)) return old * 2; if (/\b(half|halve)\b/.test(w) && !/million|thousand/.test(w)) return Math.round(old / 2); if (n === undefined) return undefined;
+  if (/%|percent/.test(w)) return Math.round(old * (1 + (down ? -Math.abs(n) : n) / 100)); return Math.max(0, down ? old - Math.abs(n) : up ? old + n : n);
+}

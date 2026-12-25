@@ -1,7 +1,8 @@
 import { meant } from '@/assistant/one';
 import type { Contact, ID, Job, User, Visit, VisitStatus } from '@/types';
 import { addDays, at, dayKey, MIN, startOfDay, workday } from '@/data/hours';
-import { busyOn, clash, closed, coverFor, dayRoute, does, drive, findTimes, isCrew, jobMinutes, jobStatus, jobTotal, live, miles, money, over, rulesOf, servicesOf, visitsOn } from '@/store/fieldMath';
+import { busyOn, clash, closed, coverFor, dayRoute, does, drive, findTimes, inArea, isCrew, jobMinutes, jobStatus, jobTotal, live, miles, money, over, rulesOf, servicesOf, visitsOn } from '@/store/fieldMath';
+import { TOWNS } from '@/data/people';
 import { wordOf } from '@/store/fieldRules';
 import { bare, fullName, look, sound } from '@/assistant/people';
 import { num } from '@/assistant/num';
@@ -57,7 +58,8 @@ function visit(c: Ctx, a: Args, open = true): Visit {
 /** His words to services and add-ons out of the store: "boiler tune-up and a filter". */
 function linesFor(c: Ctx, what: string, price?: number) {
   const s = c.store(), word = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|for|with|his|her|new|has|needs?)$/.test(w));
-  const l = what.split(/\s*(?:;|,(?!\s*\d)|\band\b|\bplus\b)\s*/i).filter(Boolean).map((x) => { const q = x.match(/^(\d+)\s*(?:x|times)?\s+(.+)$/i), name = (q ? q[2] : x).replace(/^(a|an|the|another)\s+/i, '').trim(), mine = word(name), known = s.products.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? s.products.map((p) => { const his = word(p.name); return { p, n: mine.filter((w) => his.some((h) => h.startsWith(w.slice(0, 5)) || w.startsWith(h.slice(0, 5)))).length / Math.max(1, Math.min(mine.length, his.length)) }; }).filter((y) => y.n >= 0.5).sort((a, b) => b.n - a.n)[0]?.p;
+  const whole = (x: string) => s.products.some((p) => p.name.toLowerCase() === x.replace(/^\d+\s*(x|times)?\s+/i, '').trim().toLowerCase()); // "Air filters, four" is one thing
+  const l = what.split(/\s*;\s*/).flatMap((x) => (whole(x) ? [x.trim()] : x.split(/\s*(?:,(?!\s*\d)|\band\b|\bplus\b)\s*/i))).filter(Boolean).map((x) => { const q = x.match(/^(\d+)\s*(?:x|times)?\s+(.+)$/i), name = (q ? q[2] : x).replace(/^(a|an|the|another)\s+/i, '').trim(), mine = word(name), known = s.products.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? s.products.map((p) => { const his = word(p.name); return { p, n: mine.filter((w) => his.some((h) => h.startsWith(w.slice(0, 5)) || w.startsWith(h.slice(0, 5)))).length / Math.max(1, Math.min(mine.length, his.length)) }; }).filter((y) => y.n >= 0.5).sort((a, b) => b.n - a.n)[0]?.p;
     return { productId: known?.id, name: known?.name ?? name[0].toUpperCase() + name.slice(1), qty: q ? Number(q[1]) : 1, rate: known?.price, kind: known?.kind ?? ('service' as const) }; });
   if (price !== undefined && l.length) l[0] = { ...l[0], rate: price }; return l;
 }
@@ -201,6 +203,12 @@ export const commands: Command[] = [
   // ── how it all works ───────────────────────────────────
   { name: 'field.setting', does: 'changes one setting of field services: what customers pick on the booking page (time, window, only a date), booked at once or a request, notice, how far ahead, slots, deposit or pay in person, the arrival window, another word for a visit status, who gets which message, drive time, clock, invoice by itself, Book online on Google', needs: { what: 'which setting, in his words, or the old name of a status', to: 'how it should be: on, off, a number, a time, the new name' }, screen: '/field-services/settings',
     async run(a, c) { if (!str(a.what)) throw new Problem('Which setting?'); const r = sayField(c.store, str(a.what), str(a.to)); await focus(c, 'setting', r.tab, `field.side.${r.tab}`); return { did: r.did, point: r.tab === 'page' ? 'field.settings.page' : `field.side.${r.tab}` }; } },
+  { name: 'field.area', does: 'how far his people go: the circle around his town in miles, and a travel fee for a job in it. He sees which customers live in it', needs: { 'miles?': 'the new radius', 'fee?': 'the travel fee for a job, 0 takes it off', 'around?': 'the town in the middle' }, screen: '/field-services/services?tab=areas',
+    run(a, c) {
+      const s = c.store(), x = s.areas[0], t = a.around ? TOWNS.find((y) => y[0].toLowerCase() === str(a.around).toLowerCase()) : undefined, r = num(a.miles), fee = a.fee === undefined ? undefined : num(a.fee) ?? 0; if (!x) throw new Problem('No service area stands there yet.'); if (a.around && !t) throw new Problem(`${str(a.around)} isn't one of the towns on the map: ${TOWNS.map((y) => y[0]).join(', ')}.`); if (r !== undefined && (r < 1 || r > 25)) throw new Problem('Between 1 and 25 miles.');
+      const spot = t ? { x: t[2], y: t[3] } : x.spot, radius = r === undefined ? x.radius : Math.round(r), towns = TOWNS.filter((y) => inArea({ ...x, radius, spot }, { spot: { x: y[2], y: y[3] } })).map((y) => y[0]); s.updateArea(x.id, { radius, spot, towns, ...(fee === undefined ? {} : { fee: fee || undefined }) });
+      const now = c.store(), l = now.contacts.filter((y) => y.spot), inside = l.filter((y) => now.areas.some((z) => inArea(z, y))).length; return { did: `${many(radius, 'mile')} around ${t?.[0] ?? x.name}: ${towns.join(', ') || 'no whole town'}. ${inside} of ${l.length} customers live in it${fee ? `. Travel fee ${cash(fee)}, it goes on every new job there` : ''}` };
+    } },
   { name: 'field.checklist', does: 'makes a checklist for the workers, or changes one: what has to be done on a visit, for every job or only for some services. Visits that are still to come get it at once', needs: { name: 'its name', items: 'what has to be done, ; between. "must" behind one that has to be done', 'for?': 'one of his services, or a customer when it is only for that job. None means every job', 'add?': 'yes, when these come on top of what stands there' }, screen: '/field-services/settings?tab=checklists',
     async run(a, c) {
       const s = c.store(), name = str(a.name), said = str(a.items).split(/\s*[;\n]\s*/).map((x) => x.trim()).filter(Boolean), was = rulesOf(s).checklists.find((l) => l.name.toLowerCase() === name.toLowerCase()) ?? (name ? rulesOf(s).checklists.find((l) => l.name.toLowerCase().includes(name.toLowerCase())) : undefined); if (!said.length) throw new Problem('What has to stand on it?');

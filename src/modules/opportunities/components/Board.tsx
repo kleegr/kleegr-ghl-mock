@@ -65,6 +65,11 @@ function Column({ stage, shut, all, onShut, ...p }: BoardProps & { stage: Stage;
   );
 }
 
+/** One card alone, outside of a board: the tall screen builds with it. */
+/* Nothing to drag it to, so nothing listens for a drag: it would swallow the finger's touch. */
+const STILL: never[] = [];
+export function DealCard(p: BoardProps & { deal: Opportunity }) { return <DndContext sensors={STILL}><Card {...p} /></DndContext>; }
+
 function Card(p: BoardProps & { deal: Opportunity }) {
   const o = p.deal, on = p.chosen.includes(o.id);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: o.id });

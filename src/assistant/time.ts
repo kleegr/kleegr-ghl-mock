@@ -31,14 +31,19 @@ export function readDay(words: string, now = new Date()): Date | undefined {
     const mo = /\d/.test(m[1]) ? +m[1] - 1 : MONTHS.indexOf(m[1]), d = new Date(t.getFullYear(), mo, +m[2]); return d < t ? new Date(t.getFullYear() + 1, mo, +m[2]) : d;
   }
   if ((m = w.match(/\bthe (\d{1,2})(st|nd|rd|th)\b/))) { const d = new Date(t.getFullYear(), t.getMonth(), +m[1]); return d < t ? new Date(t.getFullYear(), t.getMonth() + 1, +m[1]) : d; }
+  // "next month": the same day of it; "the end of the month", "the end of January", "in two months", "the first of next month"
+  if ((m = w.match(/\bend of (?:the|this|next)?\s*(month|year|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/))) { const mo = MONTHS.indexOf(m[1]), far = /next month/.test(w) ? 1 : 0; return m[1] === 'year' ? new Date(t.getFullYear(), 11, 31) : mo < 0 ? new Date(t.getFullYear(), t.getMonth() + far + 1, 0) : new Date(t.getFullYear() + (mo < t.getMonth() ? 1 : 0), mo + 1, 0); }
+  if (/\b(first|beginning|start) of (the )?(next )?month\b/.test(w)) return new Date(t.getFullYear(), t.getMonth() + 1, 1);
+  if (/\b(next month|(in )?a month (later|from now)|in a month)\b/.test(w)) return new Date(t.getFullYear(), t.getMonth() + 1, Math.min(t.getDate(), new Date(t.getFullYear(), t.getMonth() + 2, 0).getDate())); if ((m = w.match(/\bin (\w+) months\b/)) && n(m[1])) return new Date(t.getFullYear(), t.getMonth() + n(m[1]), t.getDate());
   const i = DAYS.findIndex((x) => new RegExp(`\\b${x.toLowerCase()}\\b|\\b${x.slice(0, 3).toLowerCase()}\\b`).test(w));
   if (i >= 0) { let far = (i - t.getDay() + 7) % 7 || 7; if (far === 1 && new RegExp(`\\bnext ${DAYS[i].slice(0, 3)}`, 'i').test(w)) far = 8; /* on a Wednesday "next Thursday" isn't tomorrow */ return add(t, /\bnext week\b/.test(w) && far + t.getDay() < 7 ? far + 7 : far); }
   if (/\bnext week\b/.test(w)) return add(t, 7 - t.getDay());
   return undefined;
 }
 /** Minutes since midnight. A bare "2" is the afternoon, a bare "9" the morning. */
+const HOURS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve', PAST: Record<string, number> = { 'oh five': 5, ten: 10, fifteen: 15, twenty: 20, 'twenty five': 25, thirty: 30, 'thirty five': 35, forty: 40, 'forty five': 45, fifty: 50, 'fifty five': 55 };
 export function readTime(words: string): number | undefined {
-  const w = words.toLowerCase(); let m;
+  let w = words.toLowerCase(); let m; w = w.replace(new RegExp(`\\b(${HOURS}) (oh five|fifteen|twenty five|twenty|thirty five|thirty|forty five|forty|fifty five|fifty)\\b(?! (?:minutes|dollars|percent|people|days|thousand))`), (_, h, p) => `${n(h)}:${String(PAST[p]).padStart(2, '0')}`); w = w.replace(new RegExp(`\\b(${HOURS})(?= ?(?:o'?clock|am\\b|pm\\b|a\\.m|p\\.m))`), (h) => String(n(h))).replace(/ ?o'?clock/, ':00');
   if ((m = w.match(/\b(\d{1,2})(?::(\d\d))? (?:at|in the) (night|evening|morning|afternoon)/))) { const h = +m[1]; return ((m[3] === 'morning' ? h % 12 : h < 12 ? h + 12 : h)) * 60 + (+m[2] || 0); }
   if ((m = w.match(/\b(\d{1,2})(?::(\d\d))?\s*(a\.?m|p\.?m)\b/)) || (m = w.match(/\b(\d{1,2}):(\d\d)()/)) || (m = w.match(/\b(?:at|to|by|around) (\d{1,2})()()(?!\d|\/|st|nd|rd|th)/)) || (m = w.match(/(?:^|\bit |\bmake it )\s*(\d{1,2})()()\s*$/))) {
     let h = +m[1]; const p = m[3]?.[0]; if (h > 23) return undefined;

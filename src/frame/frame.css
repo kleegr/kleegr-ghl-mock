@@ -1,42 +1,60 @@
-/* The tall touchscreen in three parts. Only places and sizes are here: Kleegr's own page keeps its look, it just gets the middle for itself. */
+/* The tall touchscreen, one calm room: one light ground, no line, no frame, no box. Kleegr's own page keeps its look, it floats in the middle like a computer screen. */
 html.kl-frame{overflow:hidden;background:#fff}
-html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc(var(--fr-x,0px)*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
+html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index:-1;background:#fff}
+html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
 html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
 html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
 .fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
 .fr-place *{box-sizing:border-box}.fr-place button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
-/* the bottom part: the businesses first, at his hand */
-html.kl-frame #kl-row.kl-row-low{left:var(--fr-x,0px);top:var(--fr-trades-y);width:1080px;height:var(--fr-trades-h);zoom:var(--fr-k);background:#f6f2fe;border-top:1px solid #e3d9f8;padding:4px 10px 0}html.kl-frame.kl-tall #kl-row .run{gap:10px;overflow:hidden} /* three whole lines: 6, 6 and 5 */
-html.kl-frame.kl-tall #kl-row button{height:54px;padding:0 17px;border:1.5px solid #d6c8f3;background:#fff;color:#3b2a63;font-size:18px;font-weight:600;border-radius:14px}html.kl-frame.kl-tall #kl-row button:active{background:#ece2fd}html.kl-frame.kl-tall #kl-row button[aria-pressed=true]{background:#7a2ff0;border-color:#7a2ff0;color:#fff}html.kl-frame.kl-tall #kl-row .else{box-shadow:none;border-color:#7a2ff0;background:#fff;color:#5b17c4}
-html.kl-frame #kl-row .two{position:absolute;left:0!important;right:0;width:max-content;max-width:1040px;margin:0 auto;top:auto!important;bottom:calc(100% + 8px);background:#fff;border-radius:20px;border:1px solid #e3d9f8}
-/* then the talking: what's said and where one types up there, what was done quietly below it */
-html.kl-frame.kl-below #kl-ai{top:var(--fr-talk-y);bottom:auto;left:var(--fr-x,0px);right:auto;width:1080px;height:var(--fr-talk-h);zoom:var(--fr-k);border:0;border-radius:0;box-shadow:none;background:#f6f2fe;grid-template-columns:270px 1fr;grid-template-rows:auto auto 1fr;column-gap:0}
-html.kl-frame.kl-below #kl-ai .orb{grid-row:1/3;width:246px;height:246px;margin:32px 0 0 12px;align-self:start}/* Everything in here has its own fixed room, so what he presses never moves (CHECK.md, 96): his line 22 to 52, hers 58 to 190, what he can answer 202 to 318 in two lines, the field 330 to 400, what was done from 418 */
-html.kl-frame.kl-below #kl-ai .say{padding:22px 40px 0 6px;height:330px;min-height:0;overflow:hidden}html.kl-frame.kl-below #kl-ai .he{font-size:23px;line-height:30px;-webkit-line-clamp:1;color:#475467}
-html.kl-frame.kl-below #kl-ai .me{margin-top:6px;min-height:0;height:132px;overflow:hidden;font-size:36px;line-height:44px}html.kl-frame.kl-below #kl-ai .me.long{font-size:30px;line-height:38px}html.kl-frame.kl-below #kl-ai .me.longer{font-size:25px;line-height:33px}html.kl-frame.kl-below #kl-ai .head{right:26px;top:10px}html.kl-frame.kl-below #kl-ai .he{padding-right:60px}
-html.kl-frame.kl-below #kl-ai .low{padding:0 40px 0 6px}html.kl-frame.kl-below #kl-ai .box{height:70px}html.kl-frame.kl-below #kl-ai .wave{background:#7a2ff0}html.kl-frame.kl-below #kl-ai .box:focus-within{border-color:#7a2ff0;box-shadow:0 0 0 3px #7a2ff026}
-html.kl-frame.kl-below #kl-ai .did:has(.trade){position:absolute;left:276px;right:40px;top:202px;height:116px;max-height:none;margin:0;overflow:hidden;align-content:flex-start;gap:12px 10px}html.kl-frame.kl-below #kl-ai .did:not(:has(.trade)){position:absolute;left:276px;right:40px;top:418px;margin:0;gap:12px;font-size:23px;line-height:30px}html.kl-frame.kl-below #kl-ai .did:not(:has(.trade)) svg{width:24px;height:24px}html.kl-frame.kl-below #kl-ai .did .trade{height:52px;font-size:21px;padding:0 22px}html.kl-frame.kl-below #kl-ai .did:has(.trade) span{display:none}
-html.kl-frame #kl-ai .code,html.kl-frame #kl-ai .foot{display:none!important}html.kl-frame.kl-below #kl-ai.code-on .say{padding-right:96px}
-html.kl-frame #kl-turn{top:calc(var(--fr-page-y)*var(--fr-k));width:100vw;height:calc(var(--fr-page-h)*var(--fr-k))}
+/* a touchscreen draws no bars to scroll with */
+html.kl-frame :is(body,.fr-stage) ::-webkit-scrollbar{width:0;height:0}html.kl-frame :is(body,.fr-stage) *{scrollbar-width:none}
+/* it floats, hardly a shadow; while the AI or the show works a fine line of light runs around it */
+html.kl-frame.kl-frame body{border-radius:20px;box-shadow:0 0 0 1px var(--k-line),0 7px 24px rgb(15 23 43/.05)}
+html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 4px rgb(140 38 242/.3)}
+html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:calc((1080px - 2*var(--fr-free))*var(--fr-k));height:calc(var(--fr-page-h)*var(--fr-k));border-radius:calc(15px*var(--fr-k));overflow:hidden}
 
-/* on top: the code and the promotion, big, no boxes */
-.fr-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:40px;padding:0 48px;background:#fff}
-.fr-say img{height:84px;width:auto;display:block;margin:0 0 22px -3px}.fr-say b{display:block;font-size:42px;line-height:48px;font-weight:700;letter-spacing:-.024em;text-wrap:balance}.fr-say em{font-style:normal;color:#7a2ff0}.fr-say small{display:block;font-size:17px;line-height:23px;color:#667085}.fr-say b+small{margin-top:10px}
-.fr-say div{display:flex;align-items:center;gap:26px;margin-top:22px}.fr-say div span{font-size:20px;line-height:26px;font-weight:600;color:#3b2a63;text-wrap:balance}
-.fr-sign{flex:none;height:80px;padding:0 38px;border:0;border-radius:999px;background:#7a2ff0;color:#fff;font:650 26px/30px Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap}.fr-sign:active{background:#6420cf}.fr-sign[aria-pressed=true]{background:#f1eafe;color:#5b17c4}
-.fr-code{text-align:center;font-size:23px;line-height:30px;font-weight:650;color:#3b2a63}.fr-code svg{display:block;margin-bottom:6px}
+/* on top: the logo at the left, the code small at the right. Not a word */
+.fr-top{display:flex;align-items:center;justify-content:space-between;height:150px!important;margin-top:58px;padding:0 58px}.fr-top img{display:block;width:256px;height:auto}.fr-top svg{display:block}
 
-/* his keyboard, over the bottom part while he fills in */
-/* the keys come up over the call: what's under them is out of sight, but not taken away, or the line would lose the finger's place */
+/* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
+html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
+html.kl-frame.fr-empty{--fr-ball-y:calc(540px + var(--fr-long,0px)*.36);--fr-ball-z:1}
+html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
+html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
+html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
+html.kl-frame.fr-more #kl-ai{opacity:0!important}html.kl-frame.fr-more #kl-ai .orb{pointer-events:none}
+html.kl-frame #kl-ai :is(.head,.say,.code,.foot,.wave,.hang){display:none!important}html.kl-frame.kl-below #kl-ai .low{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;margin:0;opacity:0;overflow:hidden;pointer-events:none}html.kl-frame.fr-signs{--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
+html.kl-frame:has(.fr-keys) #kl-ai,html.kl-frame:has(.kl-says) #kl-ai{opacity:0!important;pointer-events:none}html.kl-frame:has(.fr-keys) .fr-low,html.kl-frame:has(.kl-says) .fr-low{display:none}
+/* the keys have no ground of their own: what stands below them goes, but keeps the finger's place (hidden for real, the line he writes in would lose it) */
 html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
-.fr-keys{z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;gap:20px;padding:26px 30px 0;background:#efe8fc;border-top:1px solid #e3d9f8;animation:kl-in .22s ease-out}.fr-keys .fr-now{display:flex;align-items:center;gap:20px;min-height:64px}.fr-keys .fr-now p{flex:1;min-width:0;font-size:20px;line-height:26px;font-weight:600;color:#6a5f80}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:32px;line-height:38px;font-weight:650;color:#1b1230;min-height:38px}
+/* while it's built the page is the empty middle itself: no ground, no shadow. At the end the whole Kleegr comes in its place */
+html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
+html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
+.fr-picks{position:absolute;left:40px;right:40px;top:calc(var(--fr-mid) - 208px);display:flex;justify-content:center;gap:14px}
+.fr-picks .cv-pick{min-width:236px;padding:0 32px;font-size:44px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 8px;font-size:40px;line-height:44px}.fr-picks[data-demo] .cv-free{grid-column:3}
+.fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 312px);margin:0;text-align:center;white-space:nowrap;font-family:var(--k-big);font-size:70px;line-height:80px;font-weight:700;letter-spacing:-.025em;color:var(--k-ink);animation:cv-in .4s ease both}
+.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 424px);display:flex;align-items:baseline;justify-content:center;gap:26px;margin:0;font:800 112px/1 var(--k-big);letter-spacing:-.035em;color:var(--k-ink);pointer-events:none}.fr-play b{font-weight:800;animation:cv-up .8s var(--k-land) both}.fr-play .pen-hand{font-size:1.42em;line-height:.9}
 
+.fr-low{pointer-events:none}.fr-low button{pointer-events:auto}
+.fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 44px);display:grid;place-items:center;width:88px;height:88px;border:0;background:none;color:var(--k-faint)}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:34px;line-height:44px;font-weight:600;color:var(--k-soft)}.fr-note .pen-hand{font-size:76px;line-height:1}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}
+/* below it: at most two answers, light. Their place never moves */
+.fr-row{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 180px);display:flex;align-items:flex-start;justify-content:center;gap:14px}
+.fr-soft{flex:none;height:68px;padding:0 28px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 2px var(--k-line);color:var(--k-text);font:600 28px/36px var(--k-big);letter-spacing:-.01em;white-space:nowrap}.fr-soft:active{background:#fff}
+.fr-act{display:flex;flex-direction:column;align-items:center;gap:12px;width:160px;border:0;background:none;color:var(--k-soft);font:600 28px/34px var(--k-big)}.fr-act i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
+.fr-in{animation:fr-in .5s cubic-bezier(.2,.7,.2,1) both}@keyframes fr-in{from{opacity:0}}
+@keyframes fr-up{from{opacity:0;transform:translateY(14px)}}
+
+/* his keyboard, in the same place, without a box around it */
+.fr-keys{z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;gap:20px;padding:34px 30px 0;animation:kl-in .22s ease-out}.fr-keys .fr-now{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 24px}.fr-keys .fr-now p{flex:1;min-width:0;margin:0;font-size:20px;line-height:26px;font-weight:600;color:#6a5f80}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:32px;line-height:38px;font-weight:650;color:#1b1230;min-height:38px}
 /* while he signs up the bottom belongs to that alone: no business to press, nobody talks in between */
-.fr-quiet{align-items:center;justify-content:center;padding:0 40px 180px}.fr-quiet p{margin:0;text-align:center;font-size:36px;line-height:44px;font-weight:650;color:#1b1230}.fr-quiet span{display:block;margin-top:8px;font-size:24px;line-height:32px;font-weight:500;color:#6a5f80}
+.fr-quiet{align-items:center;justify-content:center;padding:0 40px 180px}.fr-quiet p{margin:0;text-align:center;font-size:46px;line-height:54px;font-weight:600;letter-spacing:-.025em;color:#121214}.fr-quiet span{display:block;margin-top:10px;font-size:27px;line-height:36px;font-weight:500;letter-spacing:0;color:#667085}
 
-/* the show's words, below what one presses */
-.fr-words{pointer-events:none;background:none;z-index:2147482400}.fr-words>div{position:absolute;left:40px;right:40px;top:418px}
-.fr-words .show-in{color:#121214;grid-template-columns:1fr auto;gap:6px 20px;padding-top:18px;border-top:1px solid #e3d9f8}.fr-words .show-who{font-size:23px;color:#475467}.fr-words .show-touch{font-size:23px;color:#5b17c4;font-weight:600}.fr-words .show-touch i{background:#7a2ff0}.fr-words .show-line{grid-column:1/-1;grid-row:2;font-size:46px;line-height:54px;text-align:left;white-space:normal;text-wrap:balance}
+/* while he's on the phone: what he can say, as soft as the rest */
+html.kl-frame .kl-says{padding:44px 48px;background:none;border:0}html.kl-frame .kl-says>p{font-size:25px;line-height:34px;font-weight:500;color:#81779a}html.kl-frame .kl-says>p b{font-weight:500;color:#1d1233}html.kl-frame .kl-says :is(.say,.hang){border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 1.5px rgb(70 40 130/.12)}html.kl-frame .kl-says>div{min-height:0}html.kl-frame .kl-says .say:nth-of-type(n+3){display:none}html.kl-frame .kl-says .say{padding:10px 32px;color:#3f2f63;font-weight:500}html.kl-frame .kl-says form{border:0;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 24px 50px -34px rgb(44 22 86/.4)}
+
+/* the show's own strip: its words stand at the foot (Low.tsx) */
+.fr-words{display:none}
+@media (prefers-reduced-motion:reduce){.fr-in{animation:none}}
 /* answers that just came: nobody presses what jumped under his finger (steady.ts) */
 [data-fresh]>button{pointer-events:none;opacity:.45}

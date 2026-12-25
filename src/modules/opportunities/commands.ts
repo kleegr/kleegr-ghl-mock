@@ -1,7 +1,6 @@
-/** What the AI can do with the cards of the board: urgent, the filters, the fields, the colored labels, the order. The rest (deal.add, deal.move...) stands in assistant/hands/office.ts. */
+/** What the AI can do with the cards of the board: urgent, the filters, the fields, the colored labels, the order. The rest (deal.add, deal.move, the steps...) stands in more.commands.ts. */
 import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
-import { commands as office } from '@/assistant/hands/office';
 import type { Opportunity } from '@/types';
 import { hisWords } from '@/store/parts';
 import { FIRST, MOST, passes, RUNNING, type Filters, type SortBy } from '@/store/cards';
@@ -11,7 +10,7 @@ import { fullName } from '@/utils';
 import { colorMeant, fieldMeant, hear, sortMeant } from './hear';
 import { pick } from './deals';
 import { meant } from '@/assistant/one';
-import { stepMeant } from '@/tools/step';
+import { tools } from './more.commands';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => !!str(v) && !/^(no|false|0)\b/i.test(str(v));
 const facts = (c: Ctx) => factsOf(c.store());
@@ -46,13 +45,8 @@ function tag(c: Ctx, words: string, exact = false): SmartTag | undefined {
 }
 const labelLine = (c: Ctx, t: SmartTag) => { const x = facts(c), l = here(c).filter((o) => RUNNING.status.includes(o.status) && tagFits(t, o, x)); return `the ${COLORS[t.color][2].toLowerCase()} label "${labelTitle(t.name)}" stands on ${l.length ? `${count(c, l)}: ${names(l)}` : 'no card right now'}. It comes and goes by itself: ${rulesWords(t, x)}`; };
 
-/** He sends them to the step of the lost ones: then the board shows those too, else they'd be gone from his eyes. */
-const seeLost = (c: Ctx, o: Opportunity, words: string) => { const s = c.store(), l = [...(s.pipelines.find((p) => p.id === o.pipelineId)?.stages ?? [])].sort((a, b) => a.order - b.order), to = stepMeant(l, words, o.stageId), v = list(c); if (l.length > 3 && to && to.id === l[l.length - 1].id && !/won|paid|done|yes/i.test(to.name) && v.filters.status.length && !v.filters.status.includes('lost')) { s.changeDealList(v.id, { filters: { ...v.filters, status: [] } }); return true; } return false; };
-/** A command of the first list that works on one card: it has to be on the board, whatever is filtered. */
-const onBoard = (name: string): Command => { const old = office.find((x) => x.name === name)!; return { ...old, run: async (a, c) => { const was = c.store().boardView; if (name !== 'deal.add') try { const o = deal(c, str(a.who || a.deal || a.which)); c.store().revealDeal(o.id); if (name === 'deal.move') seeLost(c, o, str(a.step || a.stage || a.to)); } catch { /* the command itself says what's missing */ } if (c.store().boardView !== was) await new Promise((r) => setTimeout(r, 60)); const d = await old.run(a, c), p = d.point as { id?: string } | undefined; if (p?.id && name !== 'deal.lost') c.store().revealDeal(p.id); return d; } }; };
-
 export const commands: Command[] = [
-  ...['deal.add', 'deal.move', 'deal.change', 'deal.won', 'deal.lost'].map(onBoard),
+  ...tools,
   { name: 'deal.urgent', does: 'marks a deal urgent, a red label stands on its card. Or takes the mark off again', needs: { who: 'name, or a word that stands on the card', 'off?': 'yes, when it isn\'t urgent any more' }, screen: '/opportunities',
     run(a, c) {
       const o = deal(c, str(a.who)), off = yes(a.off); c.store().revealDeal(o.id); c.store().markUrgent([o.id], !off);

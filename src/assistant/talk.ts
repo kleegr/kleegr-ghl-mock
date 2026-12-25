@@ -16,6 +16,7 @@ import { forgetClose } from './hands/close';
 import { offersNow, openTrade, tradeNow, nowView } from './ready';
 import { stopFit } from './fit';
 import { Work } from './work';
+import { MANY } from '@/tools/say';
 import { watch } from '@/booth/away';
 import type { Line } from './line';
 import type { Command, Host } from './types';
@@ -70,7 +71,7 @@ export class Talk {
   view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '', guest: '', away: false, got: '' };
   memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private all: Command[]; private lists = new Map<string, string>();
   /** The hands for the brain, without those of another trade: a shorter list is a faster answer. */
-  private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, [listing(this.all.filter((c) => !OWN[c.name.split('.')[0]])), listing(this.all.filter((c) => OWN[c.name.split('.')[0]] === v))].filter(Boolean).join('\n')); return this.lists.get(k)!; }
+  private get list(): string { const v = nowView(), k = v || '-'; if (!this.lists.has(k)) this.lists.set(k, [MANY, listing(this.all.filter((c) => !OWN[c.name.split('.')[0]])), listing(this.all.filter((c) => OWN[c.name.split('.')[0]] === v))].filter(Boolean).join('\n')); return this.lists.get(k)!; }
 
   /** Who leads this visit, if anybody does. */ lead: Lead | null = null; private get led() { return !!this.lead?.on; }
   /** Is something being done or thought about that he asked for? */ get thinks() { return this.turns.some((x) => !x.over); }

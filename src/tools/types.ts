@@ -31,5 +31,6 @@ export interface Thing {
   /** Understands more about them than the rest here does: gives back the ones that fit and the words it didn't use. */ hears?: (words: string, c: Ctx) => { rows: Row[]; left: string } | undefined;
   /** What stands on one and can be changed: record.change. */ fields?: Field[];
   /** The same once more: record.copy. */ copy?: (r: Row, name: string, c: Ctx) => Row;
+  /** What's still open there: "who owes me the most". */ owes?: (r: Row, c: Ctx) => number;
   /** Gone: record.delete. */ remove?: (rows: Row[], c: Ctx) => void;
 }

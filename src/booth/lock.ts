@@ -2,12 +2,14 @@
  * While the booth is on: always full screen, always awake, and no way out of the demo for a visitor. Hung in once, before anything else on the page
  * listens (main.tsx), and it looks at the mark (flag.ts) every time: outside of the booth none of it does anything.
  * What a page can't stop: Windows' own keys (Alt+Tab, the Windows key) when the browser was opened without our shortcut, and a swipe in from the very edge of the glass.
+ * On Android that swipe is stopped by "pin this app" (SHOW MORNING.md), nothing else does it.
  */
 import { closing } from '@/modules/close';
 import { Show } from '@/show/player';
 import { useStore } from '@/store/useStore';
 import { booth, useBooth } from './flag';
-import { deep, goFull, leaveFull } from './full';
+import { asApp } from './device';
+import { deep, goFull, leaveFull, upright } from './full';
 
 let awake: { release: () => Promise<void> } | null = null, asking = false;
 /** The screen never goes dark. Windows may take it back, for example while the page is hidden, so it's asked for again. */
@@ -57,9 +59,11 @@ export function lock(): void {
   // files that are saved, and windows that are opened, by a press in the page: said to be done, but nothing comes up over the demo
   const open = window.open.bind(window), click = HTMLAnchorElement.prototype.click; window.open = ((...a: Parameters<typeof open>) => (booth() ? null : open(...a))) as typeof window.open; HTMLAnchorElement.prototype.click = function () { if (booth() && away(this)) return; click.call(this); };
   // a swipe or a key that means "back" stays inside: below the first page lies a floor that brings him right up again
-  if (booth()) floor(); useBooth.subscribe((s, was) => { document.documentElement.classList.toggle('kl-booth', s.on); if (s.on && !was.on) { floor(); void stayAwake(); Show.atBooth(); } if (!s.on && was.on) { void awake?.release().catch(() => undefined); void leaveFull(); } });
-  document.documentElement.classList.toggle('kl-booth', booth()); if (booth()) { void stayAwake(); Show.atBooth(); }
+  if (booth()) floor(); useBooth.subscribe((s, was) => { document.documentElement.classList.toggle('kl-booth', s.on); glass(s.on); if (s.on && !was.on) { floor(); void stayAwake(); Show.atBooth(); } if (!s.on && was.on) { void awake?.release().catch(() => undefined); void leaveFull(); } });
+  document.documentElement.classList.toggle('kl-booth', booth()); glass(booth()); if (booth()) { void stayAwake(); Show.atBooth(); }
 }
+/** One finger, one picture: two fingers don't make it bigger, and a keyboard of Android that comes anyway lies over the page and pushes nothing. */
+function glass(on: boolean): void { const v = document.querySelector?.('meta[name=viewport]'); v?.setAttribute('content', `width=device-width, initial-scale=1.0${on ? ', maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content' : ''}`); if (on && asApp()) upright(); }
 let laid = false;
 function floor(): void {
   if (history.state?.kl === 'floor') return; history.replaceState({ kl: 'floor' }, ''); history.pushState({ usr: null, key: 'first', idx: 0 }, ''); if (laid) return; laid = true;

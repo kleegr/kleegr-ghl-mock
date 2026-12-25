@@ -39,7 +39,9 @@ export type Sight =
   /** The next stop on a worker's phone, with one big button: this customer gets the text. */
   | { onway: string }
   | { call: string }
-  | { rule: string };
+  | { rule: string }
+  /** Any other piece by its own name (the `pieces.tsx` of the pages): { piece: 'form.answers', args: { which: 'Free class' } } */
+  | { piece: string; args?: Record<string, unknown> };
 /** What happens in a piece, one after the other. */
 export type Move =
   /** One of the AI's commands (COMMANDS.md). */

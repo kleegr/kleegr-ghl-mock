@@ -1,6 +1,7 @@
 /** What the /check page tries, each one for real, and the one sentence it says about it. */
 import { Server } from '@/assistant/server';
 import { browser, LOWEST } from './browser';
+import { here } from './device';
 import { isFull } from './full';
 import type { Kept } from './saved';
 
@@ -10,8 +11,8 @@ export type Net = 'good' | 'slow' | 'off' | 'dead' | 'theirs' | 'door' | 'none';
 /** The picture: does it stand upright, and is it a tall one. */
 export function picture(sw = screen.width, sh = screen.height, k = devicePixelRatio || 1, full = isFull()): Result {
   const size = `${Math.round(sw * k)} x ${Math.round(sh * k)}`;
-  if (sw >= sh) return { good: false, say: `The picture lies on its side (${size}). Turn it in Windows. 1: Settings, System, Display. 2: Display orientation, Portrait, Keep changes. Upside down now? Take Portrait (flipped). On a laptop it stays like this, that's fine.` };
-  if (sh / sw < 1.55 || sh / sw > 1.95) return { good: false, say: `Upright, but it doesn't fill the screen (${size}). In Windows: Settings, System, Display, Display resolution. Take the one that says Recommended.` };
+  if (sw >= sh) return { good: false, say: `The picture lies on its side (${size}). ${here('Turn it in Windows. 1: Settings, System, Display. 2: Display orientation, Portrait, Keep changes. Upside down now? Take Portrait (flipped).', 'Turn it: Settings, Display, Rotation, 90. Upside down now? Take 270.')} On a laptop it stays like this, that's fine.` };
+  if ((sh / sw < 1.55 || sh / sw > 1.95) && here('w', '') === 'w') return { good: false, say: `Upright, but it doesn't fill the screen (${size}). In Windows: Settings, System, Display, Display resolution. Take the one that says Recommended.` };
   return { good: true, say: `Upright, ${size}, shown at ${Math.round(k * 100)} percent. ${full ? 'Full screen.' : 'Full screen comes with the button below.'}` };
 }
 
@@ -30,7 +31,7 @@ export function netSays({ is, ms }: { is: Net; ms: number }): Result {
   const quick = `${(ms / 1000).toFixed(1)} seconds for an answer`;
   if (is === 'good') return { good: true, say: `It's there and quick: ${quick}.` }; if (is === 'none') return { good: true, say: `The internet is there: ${quick}.` };
   if (is === 'slow') return { good: false, say: `It's there, but slow: ${quick}. The demo runs, the talking may stop and start. A phone's hotspot may be better.` };
-  if (is === 'off') return { good: false, say: 'No Wi-Fi. Press the Wi-Fi sign at the bottom right in Windows and pick the hall\'s Wi-Fi. The demo runs without it, only the talking waits.' };
+  if (is === 'off') return { good: false, say: `No Wi-Fi. ${here('Press the Wi-Fi sign at the bottom right in Windows and pick the hall\'s Wi-Fi.', 'Settings, Wi-Fi, pick the hall\'s Wi-Fi.')} The demo runs without it, only the talking waits.` };
   if (is === 'door') return { good: false, say: 'Our own address wants to know who you are. Press Sign in, and you come back here.' };
   if (is === 'theirs') return { good: false, say: 'The Wi-Fi wants you to sign in first. Open any website once, sign in, and come back here.' };
   return { good: false, say: 'The Wi-Fi is on, but nothing comes through. Most of the time it wants you to sign in first: open any website once, sign in, and come back here.' };
@@ -43,7 +44,7 @@ export async function mayTalk(): Promise<Result> {
 }
 export function thisBrowser(ua?: string): Result {
   const b = browser(ua); if (!b.fits) return { good: false, say: `${b.name} is the wrong one for this. Open the same address in Chrome or Edge.` };
-  return b.version >= LOWEST ? { good: true, say: `${b.name} ${b.version}. New enough.` } : { good: false, say: `${b.name} ${b.version} is too old, the pages would fall together. In ${b.name}: the three dots at the top right, Help, About. It updates itself, then press Relaunch.` };
+  return b.version >= LOWEST ? { good: true, say: `${b.name} ${b.version}. New enough.` } : { good: false, say: `${b.name} ${b.version} is too old, the pages would fall together. ${here(`In ${b.name}: the three dots at the top right, Help, About. It updates itself, then press Relaunch.`, 'Open the Play Store, search for Chrome, press Update.')}` };
 }
 export function keptSays(k: Kept): Result {
   if (k.off) return { good: false, say: 'This browser can\'t keep the demo. Open it in Chrome or Edge, in a normal window, not a private one.' }; const n = `${k.have} of ${k.all} files`;

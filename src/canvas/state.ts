@@ -12,12 +12,18 @@ interface State {
   stands: Stands[]; line: string; picks: string[]; /** Her question to the picks, only while nobody talks. */ asks: string; /** She talks right now (leads.ts says so): then nothing of it is written. */ voice: boolean;
   /** The first piece rests and nobody touched it yet. */ invite: boolean; touch: Touch | null; /** his finger is on it right now */ finger: boolean;
   /** The end: all of Kleegr grows out of his pieces. */ whole: '' | 'comes' | 'there';
+  /** He pressed the ball once: he knows that one can talk. */ knows: boolean;
+  /** At the end he pressed "More": everything stands in his menu. */ full: boolean;
   /** The addresses of his pieces: only these stand in his menu at the end. null = the whole menu. */ mine: string[] | null;
   /** And how each of his pages stood there. */ kept: Record<string, { name: string; args: Args }>;
 }
 export const LINE = 'Tell me what you want.';
-const EMPTY = { stands: [], line: LINE, picks: [], asks: '', invite: false, touch: null, finger: false, whole: '', mine: null, kept: {} } satisfies Partial<State>;
+const EMPTY = { stands: [], line: LINE, picks: [], asks: '', invite: false, touch: null, finger: false, whole: '', mine: null, kept: {}, knows: false, full: false } satisfies Partial<State>;
 export const useCanvas = create<State>()(() => ({ on: false, voice: false, ...EMPTY }));
+/** The addresses in his own small Kleegr, as long as he has it: from the moment it grows out of his pieces until he presses "More" or somebody else comes. */
+export const hisOwn = (s: State) => ((!s.on || s.whole) && !s.full ? s.mine : null);
+/** It stands there, the camera rests. */
+export const grown = (s: State) => !s.on && !!s.mine;
 const get = useCanvas.getState, set = useCanvas.setState, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const bare = (p = '') => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
 
@@ -26,6 +32,8 @@ export const nav = { go: (_: string) => undefined as void, path: () => '/' };
 /** While a command does its work, the pages it opens for itself bring nothing new on the canvas: its own piece stands there. */
 let quiet = 0, ids = 0, turns = 0;
 export const isQuiet = () => quiet > 0;
+/** To an address, and it brings no piece: the screen is made ready for the next one. */
+export const goQuiet = (path: string) => { quiet++; nav.go(path); setTimeout(() => quiet--, 400); };
 
 const pieceOf = (s: Stands): Piece => pieces().get(s.name) ?? pieceAt(s.path ?? '/');
 const same = (a: Args, b: Args) => JSON.stringify(a) === JSON.stringify(b);
@@ -56,13 +64,15 @@ const named = (name: string): Piece => { const n = name.trim(), p = pieces().get
 
 export const canvas = {
   on() { if (!get().on) { document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); } },
-  off() { if (!get().on) return; document.documentElement.classList.remove('kl-build'); { const { mine, kept } = get(); set({ on: false, ...EMPTY, mine, kept }); build(mine ? 'his' : ''); } },
+  off() { if (!get().on) return; document.documentElement.classList.remove('kl-build'); { const { mine, kept, knows, full } = get(); set({ on: false, ...EMPTY, mine, kept, knows, full }); build(mine && !full ? 'his' : ''); } },
   /** The piece comes, big, alone. Comes back when it rests. */
   show: (name: string, args: Args = {}) => bring(named(name), args),
   /** The same: every piece lies on the ones before. */
   add: (name: string, args: Args = {}) => bring(named(name), args),
   /** One that lies behind, or was there before, comes to the front again. */
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
+  /** "More": all of Kleegr, as it is on his computer. */
+  more() { set({ full: true }); if (!get().on) build(''); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
   /** `asks`: her question to these picks. It's only written while nobody talks. */
@@ -88,4 +98,6 @@ export const canvas = {
 };
 if (typeof window !== 'undefined') Object.assign(window, { klCanvas: canvas });
 /** Somebody else, or another business: nothing of the one before stands there any more. */
-let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks, asks } = get(); set({ ...EMPTY, line, picks, asks }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });
+let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks, asks, knows } = get(); set({ ...EMPTY, line, picks, asks, knows }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });
+/** "Show me all of it", said and not pressed: the same as More. */
+useStore.subscribe((s, was) => { if (s.menuWhole && !was.menuWhole && s.visitor === was.visitor && get().mine) canvas.more(); });

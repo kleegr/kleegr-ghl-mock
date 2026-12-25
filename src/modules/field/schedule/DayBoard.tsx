@@ -31,7 +31,7 @@ export function DayBoard(p: Props) {
       <div className="flex min-h-full flex-col" style={{ width: side + hour * count }}>
         <div className="sticky top-0 z-30 flex h-[37px] shrink-0 border-b border-[#d5deee] bg-[#f0f4fc] text-sm">
           <div className="sticky left-0 z-10 flex shrink-0 items-center border-r border-[#d5deee] bg-[#f0f4fc] px-3 font-medium text-ink-strong" style={{ width: side }}>Staff</div>
-          <div className="relative flex-1">{Array.from({ length: count }, (_, i) => i && <span key={i} className="absolute top-2 -translate-x-1/2 whitespace-nowrap font-medium text-ink-gray" style={{ left: i * hour }}>{hourName(from + i * 60)}</span>)}</div>
+          <div className="relative flex-1">{Array.from({ length: count }, (_, i) => i > 0 && <span key={i} className="absolute top-2 -translate-x-1/2 whitespace-nowrap font-medium text-ink-gray" style={{ left: i * hour }}>{hourName(from + i * 60)}</span>)}</div>
         </div>
         {rows.map((u) => <Row key={u?.id ?? 'nobody'} {...p} u={u} from={from} to={to} hour={hour} side={side} />)}
         {isToday && at > from && at < to && <div className="pointer-events-none absolute bottom-0 top-[37px] z-20 w-0 border-l-2 border-[#d92d20]" style={{ left: side + ((at - from) / 60) * hour }} data-tour="field.now"><i className="absolute -left-[5px] -top-1 h-2 w-2 rounded-full bg-[#d92d20]" /></div>}

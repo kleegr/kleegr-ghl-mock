@@ -2,7 +2,7 @@
  * The board the way he wants it: what stands on a card, the colored labels that come and go by rule,
  * the saved lists with their filters, and what the page shows now. By hand and by word it's the same.
  */
-import type { ID, Opportunity } from '@/types';
+import type { ID, Opportunity, Pipeline } from '@/types';
 import { isMade, newId, replace, type Get, type Set } from './base';
 import { daysHere, factsOf, fits, isEmpty, ready, say, stepSince, tagFits, URGENT, type CardData, type CardField, type Cond, type Facts, type SmartTag } from './cardRules';
 
@@ -43,6 +43,12 @@ export interface CardsSlice extends CardsData {
   showAllDeals: (pipeline?: ID) => void;
   /** This card is on the board now, whatever was filtered. */
   revealDeal: (id: ID) => void;
+}
+
+/** The step says it: the one before the last is won, the last is lost, or they are called that. */
+export function statusAt(p: Pipeline, stageId: ID): Opportunity['status'] {
+  const i = p.stages.findIndex((x) => x.id === stageId), last = p.stages.length, name = p.stages[i]?.name ?? '';
+  return last > 2 && i === last - 2 && !/lost|no\b/i.test(name) ? 'won' : last > 2 && i === last - 1 && !/won|paid|done|yes/i.test(name) ? 'lost' : /^won$/i.test(name) ? 'won' : /^lost$/i.test(name) ? 'lost' : 'open';
 }
 
 const first = (): DealList => ({ id: FIRST, name: 'Open opportunities', filters: RUNNING, sort: { by: 'urgent', up: false } });
