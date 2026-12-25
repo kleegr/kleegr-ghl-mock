@@ -26,7 +26,7 @@ export function Quiet({ path }: { path: string }) {
 /** The page he opens in his own small Kleegr: just as it stood on the canvas, alive. Behind "More" waits the page with all it has. */
 export function useOwnPage(path: string) {
   const kept = useCanvas((s) => s.kept), mine = useCanvas(hisOwn), here = mine ? kept[bare(path)] : undefined, p = here && pieces().get(here.name);
-  return p?.draw && here ? <div key={here.name} className="cv-own"><Safe name={`own ${here.name}`} small>{p.draw(here.args, kit())}</Safe></div> : null;
+  return p?.draw && !p.end && here ? <div key={here.name} className="cv-own"><Safe name={`own ${here.name}`} small>{p.draw(here.args, kit())}</Safe></div> : null;
 }
 export function Whole({ done }: { done: (mine: string[]) => void }) {
   useEffect(() => {

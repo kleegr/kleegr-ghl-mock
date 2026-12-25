@@ -45,6 +45,7 @@ async function rests(id: number, visitor: number) { for (let i = 0; i < 60; i++)
 export interface Shown { ok: boolean; sees: string; finger: string; next: string[] }
 async function bring(p: Piece, args: Args): Promise<Shown> {
   const k = kit(), path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
+  if (args.who && !p.part && !p.ready) k.person(args.who);      // he named somebody: it's not the one from before
   const more = p.ready?.(args, k) ?? {}; told(p.part, { ...args, ...more }, k);
   const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: last.who } : {}) };       // from now on it's this one, whoever comes next
   // the same page stands there already: the camera goes from one part of it to the other, the card stays and the board comes around it

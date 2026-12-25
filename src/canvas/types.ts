@@ -11,6 +11,8 @@ type Told<T> = T | ((a: Args, k: Kit) => T);
 export interface Piece {
   /** Small letters: deal.card, talk, calendar.day */
   name: string;
+  /** What stands on its small sign when its page isn't in the menu: 'Booking page'. */
+  label?: string;
   /** One plain sentence for the AI: what one sees on it. */
   shows: string;
   /** What it can be told. A ? at the end = may be missing. */

@@ -30,7 +30,7 @@ export function OneCard({ id }: { id: ID }) {
 /** Today's words with one customer. */
 export function OneTalk({ id }: { id: ID }) {
   const contact = useStore((s) => s.contacts.find((c) => c.id === id)), talks = useStore((s) => s.conversations), all = useStore((s) => s.messages), typing = useLive((x) => x.typing[id] !== undefined);
-  const messages = useMemo(() => { const ids = new Set(talks.filter((c) => c.contactId === id).map((c) => c.id)), l = all.filter((m) => ids.has(m.conversationId) && !m.event && !m.draft).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)), day = new Date().toDateString(), now = l.filter((m) => new Date(m.createdAt).toDateString() === day); return now.slice(-3); }, [talks, all, id]);
+  const messages = useMemo(() => { const ids = new Set(talks.filter((c) => c.contactId === id).map((c) => c.id)), l = all.filter((m) => ids.has(m.conversationId) && !m.event && !m.draft && m.channel !== 'email').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)), day = new Date().toDateString(), now = l.filter((m) => new Date(m.createdAt).toDateString() === day); return now.slice(-3); }, [talks, all, id]);
   return contact ? <div className="flex flex-col pb-2"><div className="flex h-12 shrink-0 items-center gap-2.5 px-4"><Avatar name={fullName(contact)} size="sm" /><b className="text-base font-medium text-ink">{fullName(contact)}</b></div>{messages.length || typing ? <Thread contact={{ ...contact, notes: [] }} messages={messages} typing={typing} /> : <div className="h-24" />}</div> : null;
 }
 /** A paper, and the place for his own finger. */

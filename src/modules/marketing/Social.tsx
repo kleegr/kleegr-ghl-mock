@@ -18,7 +18,7 @@ export const PLACES: Record<Place, { label: string; color: string; I?: React.Ele
 export function Logo({ p, size = 20 }: { p: Place; size?: number }) { const x = PLACES[p]; return <span title={x.label} aria-label={x.label} className="grid shrink-0 place-items-center rounded-[5px] font-bold text-white" style={{ width: size, height: size, background: x.color, fontSize: size * 0.6 }}>{x.I ? <x.I size={size * 0.62} /> : x.letter}</span>; }
 /** Out already: planned, and its hour has come. Likes come in over the first day. */
 export const isOut = (p: SocialPost) => p.status === 'planned' && +new Date(p.at) <= Date.now();
-const likes = (p: SocialPost) => p.likes || (isOut(p) ? Math.min(24, Math.floor((Date.now() - +new Date(p.at)) / 6e4 / 2)) : 0);
+export const likes = (p: SocialPost) => p.likes || (isOut(p) ? Math.min(24, Math.floor((Date.now() - +new Date(p.at)) / 6e4 / 2)) : 0);
 
 export function Social({ open, clear }: { open: SocialPost | 'new' | null; clear: () => void }) {
   const posts = useStore((s) => s.posts), account = useStore((s) => s.account), { changeIn, dropFrom, addTo } = useStore.getState(), [view, setView] = useState<'calendar' | 'list' | 'stats'>('calendar'), [n, setN] = useState(0), [edit, setEdit] = useState<Partial<SocialPost> | null>(open === 'new' ? {} : open);

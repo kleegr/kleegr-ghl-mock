@@ -25,7 +25,7 @@ export function Canvas() {
   // the one in front; the one that was there before it stays below it until the new one stands, then only its edge is left
   const front = stands.find((s) => s.where === 'big'), before = useRef<{ now?: number; was?: number }>({}), [, again] = useState(0); if (before.current.now !== front?.id) before.current = { now: front?.id, was: before.current.now };
   useEffect(() => { const t = setTimeout(() => { if (before.current.was !== undefined) { before.current.was = undefined; again((n) => n + 1); } }, 700); return () => clearTimeout(t); }, [front?.id]);
-  const label = (s: Stands) => { const g = s.path ? findPlace(s.path.split('?')[0], null, [...all, settings]) : null; return { id: s.id, label: (g?.page?.label ?? g?.group.label ?? s.name).split(' & ')[0], Icon: g?.page?.icon ?? g?.group.icon ?? LayoutGrid }; };
+  const label = (s: Stands) => { const g = s.path ? findPlace(s.path.split('?')[0], null, [...all, settings]) : null; return { id: s.id, label: (pieces().get(s.name)?.label ?? g?.page?.label ?? g?.group.label ?? s.name).split(' & ')[0], Icon: g?.page?.icon ?? g?.group.icon ?? LayoutGrid }; };
   const empty = !stands.length, his = front && label(front).label, edges = stands.filter((x) => x !== front).map(label).filter((x, i, l) => x.label !== his && !l.slice(i + 1).some((y) => y.label === x.label)).slice(-BEHIND);
   const [one] = at ? places(at.W, at.H, 1, edges.length, stands.length === 1) : [], shown = stands.filter((x) => x === front || x.id === before.current.was);
   return (

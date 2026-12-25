@@ -16,7 +16,7 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 .cv-two header{height:auto;margin-bottom:10px;border:0;box-shadow:none;padding:2px 4px}.cv-two [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.12);box-shadow:none;transition:background .6s ease 1.4s}.cv-two [data-tour="opportunities.labels"]{display:none}.cv-two dl{padding-top:4px;padding-bottom:6px}.cv-two dd{font-size:14px;color:#6a5f80}
 [data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-foot],input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:12px;padding:0 14px}
 [data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:17px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:12px 6px 10px}[data-shell] .cv-two [data-name]{font-size:17px}[data-shell] .cv-two dd{font-size:16px;line-height:24px}
-.cv-line{animation:cv-up .5s cubic-bezier(.2,.7,.2,1) both}
+.cv-own{min-height:100%;background:#fff;padding:18px 0}.cv-own:has(.cv-two){padding-top:22px}.cv-line{animation:cv-up .5s cubic-bezier(.2,.7,.2,1) both}
 
 /* the empty screen. The ball stands above the line (frame.css) */
 .cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:490px}

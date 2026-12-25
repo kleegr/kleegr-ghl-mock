@@ -7,12 +7,12 @@ import { cameIn, dueOf, nextBill, paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
-import { cash, day, EVERY, HOW, invoiceState, isLate } from '../lib/words';
+import { cash, day, EVERY, HOW, invoiceState, isLate, daysTo } from '../lib/words';
 import { Box, Cents, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
 
-const since = (at: string) => { const n = Math.floor((Date.now() - +new Date(at)) / 864e5); return n < 1 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} ago`; };
+const since = (at: string) => { const n = -daysTo(at); return n < 1 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} ago`; };
 /** The same bill once more, as a draft. */
 export function copyInvoice(v: Invoice) { return useStore.getState().addInvoice({ contactId: v.contactId, name: v.name, items: withoutCoupon(v), note: v.note, tax: v.taxed ?? (v.tax ? undefined : null) }); }
 
