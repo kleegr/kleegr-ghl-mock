@@ -36,7 +36,7 @@ async function hour(i: number, ms = GLIDE): Promise<void> {
 }
 /** Behind the hill, and up again. */
 async function midnight(): Promise<void> {
-  const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return;
+  const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return; if (!free() || voice()) { next(1500); return; }
   if (useAlone.getState().mode === 'empty') { const k = String(S().plan.kit ?? ''); day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); return; } hours = hoursOf(); seen.clear(); set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my === turn) void hour(0);
 }
 const NAMED: [RegExp, number][] = [[/night|sleep|late/i, 1390], [/evening|home|supper/i, 1110], [/afternoon/i, 900], [/lunch|noon/i, 780], [/morning|early/i, 420]];
@@ -46,6 +46,8 @@ export const day = {
   ends() { alive = false; turn++; stop.abort(); clearTimeout(timer); },
   /** Another business stands above, or another visitor stands in front of it: his day begins in the morning. */
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; whose = w; hours = hoursOf(); seen.clear(); on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false }); clearTimeout(timer); timer = setTimeout(() => void hour(0, 1600), 350); },
+  /** He signs up: the day stands still under it, and goes on when he's back. */
+  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) next(HIS / 2); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
   holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true }); },
