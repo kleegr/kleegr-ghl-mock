@@ -45,7 +45,7 @@ export function OldRow({ icon: Icon, children, onClick, off }: { icon?: LucideIc
 }
 
 /** A black word under the finger. */
-export const Hint = ({ children }: { children: ReactNode }) => <span role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-40 mt-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-2 py-1.5 text-xs font-medium leading-4 text-white [@media(hover:hover)]:group-hover/hint:block">{children}</span>;
+export const Hint = ({ children, up }: { children: ReactNode; /** Above it, where there's no room below. */ up?: boolean }) => <span role="tooltip" className={cx('pointer-events-none absolute left-1/2 z-40 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-2 py-1.5 text-xs font-medium leading-4 text-white [@media(hover:hover)]:group-hover/hint:block', up ? 'bottom-full mb-1.5' : 'top-full mt-1.5')}>{children}</span>;
 
 function useEsc(close: () => void, on = true) { const now = useRef(close); now.current = close; useEffect(() => { if (!on) return; const key = (e: KeyboardEvent) => { if (e.key === 'Escape') now.current(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [on]); }
 
