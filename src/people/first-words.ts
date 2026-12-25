@@ -20,6 +20,13 @@ export const FIRST: Record<string, First[]> = {
   'auto-repair': [['a time for the car', 'Hi, my car makes a noise when I brake. When can I bring it?'], ['somebody to look at the car', 'Hi, my check engine light came on. When can I bring it?']],
   retail: [['a dress', 'Hi, do you have the navy dress in a size 6?'], ['a suit', 'Hi, I\'m looking for a boy\'s suit, size 10. Do you have it?']],
   'salon-spa': [['a wash and set', 'Hi, I need a wash and set for Sunday. Do you have something?'], ['a new one', 'Hi, I\'m looking for a new one, for the first time. How does it work?']],
+  gym: [['a first visit', 'Hi, I want to come once and try it. When can I come?'], ['a class in the morning', 'Hi, I\'m looking for a class for women in the morning. Can I try it?'], ['one to one', 'Hi, I want ten hours one to one with a coach. When can I start?']],
+  school: [['kindergarten', 'Hi, I\'m looking for a place in kindergarten. Can we come and see it?'], ['a math tutor', 'Hi, we need a math tutor for 7th grade, after 5. How much is it?'], ['the homework group', 'Hi, is there a place in the homework group for third grade?']],
+  'event-venue': [['a hall for a wedding', 'Hi, they got engaged! Do you have a hall for 300 people?'], ['a hall for a dinner', 'Hi, we need a place for a company dinner, about 80 people.']],
+  coaching: [['a first talk', 'Hi, I can\'t take one day off. When can we have a first talk?'], ['somebody for the numbers', 'Hi, I sell a lot and nothing is left. Can somebody look at it with me?']],
+  'marketing-agency': [['a website', 'Hi, how much is a website for a small store?'], ['an ad for the paper', 'Hi, I need an ad for next week. Can you do that?']],
+  'travel-agency': [['a week somewhere warm', 'Hi, we\'re four. How much is a week in Miami in February?'], ['only a ticket', 'Hi, I need a ticket for next week. What does it cost?']],
+  nonprofit: [['to help', 'Hi, I want to help. I have a car and an hour on Thursdays.'], ['something every month', 'Hi, I want to give something every month. How do I do that?']],
   restaurant: [['a table for six', 'Hi, do you have a table for six tonight?'], ['a party', 'Hi, we\'re making a party for forty people. Do you do that?']],
   'e-commerce': [['boxes with a name on them', 'Hi, I need sixty boxes with our name on them. How long does it take?'], ['the parcel', 'Hi, where is my order? It should have come yesterday.']],
 };
