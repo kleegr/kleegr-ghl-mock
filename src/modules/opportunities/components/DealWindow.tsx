@@ -21,7 +21,7 @@ import { BIG, Box, Pick, Window } from './Window';
 export type Part = 'details' | 'tags' | Extract<RailKey, 'appointments' | 'tasks' | 'notes' | 'payments' | 'documents'>;
 const PARTS: [Part, string][] = [['details', 'Opportunity details'], ['appointments', 'Book or update appointment'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['payments', 'Payments'], ['documents', 'Associated objects']];
 
-export function DealWindow({ id, pipelineId, start = 'details', onClose, onFields }: { id?: ID; pipelineId: ID; start?: Part; onClose: () => void; onFields: () => void }) {
+export function DealWindow({ id, pipelineId, who, start = 'details', onClose, onFields }: { id?: ID; pipelineId: ID; /** A new one for this contact. */ who?: ID; start?: Part; onClose: () => void; onFields: () => void }) {
   const s = useStore();
   const go = useGo();
   const deal = s.opportunities.find((o) => o.id === id);
@@ -30,7 +30,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
   const [sum, setSum] = useState(false);
   const tagBox = useRef<HTMLInputElement>(null);
   const [f, setF] = useState(() => ({
-    contactId: deal?.contactId ?? '', name: deal?.name ?? '', pipelineId: deal?.pipelineId ?? pipelineId, stageId: deal?.stageId ?? s.pipelines.find((p) => p.id === pipelineId)?.stages[0]?.id ?? '',
+    contactId: deal?.contactId ?? who ?? '', name: deal?.name ?? '', pipelineId: deal?.pipelineId ?? pipelineId, stageId: deal?.stageId ?? s.pipelines.find((p) => p.id === pipelineId)?.stages[0]?.id ?? '',
     status: (deal?.status ?? 'open') as Opportunity['status'], value: deal ? String(deal.monetaryValue) : '', ownerId: deal?.ownerId ?? s.users.find((u) => u.isCurrentUser)?.id ?? '', followers: deal?.followers ?? [],
     businessName: deal?.businessName ?? '', source: deal?.source ?? '', tags: deal?.tags ?? [], close: deal?.status === 'open' && closeOf(deal) ? dayKey(closeOf(deal)!) : '', more: String(deal?.customFields?.contacts ?? '').split(',').filter(Boolean),
   }));
@@ -68,7 +68,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
 
   return (
     <Window
-      title={deal ? `Edit "${deal.name}"` : 'Add opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create a new opportunity by filling in the details.'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
+      title={deal ? `Edit "${deal.name}"` : 'Add new opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create new opportunity by filling in details and selecting a contact'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
       side={deal && <span className="mt-3 flex flex-wrap justify-end gap-2">{deal.status === 'open' && <button data-tour="opportunities.markUrgent" aria-pressed={urgent} onClick={() => s.markUrgent([deal.id], !urgent)} className={cx('flex h-7 items-center gap-1.5 rounded border px-2.5 text-13 font-medium', urgent ? 'border-bad bg-bad text-white' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Flame size={14} className={urgent ? '' : 'text-bad'} />{urgent ? 'Urgent' : 'Mark as urgent'}</button>}<button onClick={() => setSum(!sum)} className="flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button></span>}
       footer={<>
         {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy === 'By itself' ? 'Automation' : deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)</p>}
