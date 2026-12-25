@@ -8,7 +8,9 @@ import { useStore } from '@/store/useStore';
 import { guard } from '@/utils/Safe';
 import { boot } from '@/booth';
 import { quickWords } from '@/utils/quick';
+import { canvas } from '@/canvas/state';
 import { Alone, useAlone } from '@/frame/alone';
+import { framed } from '@/frame/parts';
 
 /** The first screen out of index.html goes when the real one stands under it, and what he pressed there meanwhile is done now. */
 interface First { say: string | null; gone: () => void }
@@ -39,7 +41,7 @@ export function start(): void {
   boot(); // before anything on the page listens
   // The page build is the one we try things on: the store can be reached from outside there.
   if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrStore: useStore, kleegrTrade: openIndustry });
-  const box = document.getElementById('root')!, draw = () => { guard(box, () => { const root = ReactDOM.createRoot(box); root.render(<React.StrictMode><App /></React.StrictMode>); return () => root.unmount(); }); first(); };
+  const box = document.getElementById('root')!, draw = () => { if ((window as { klFirst?: First }).klFirst && framed()) canvas.on(); /* else a whole Kleegr would be drawn that nobody sees */ guard(box, () => { const root = ReactDOM.createRoot(box); root.render(<React.StrictMode><App /></React.StrictMode>); return () => root.unmount(); }); first(); };
   // the page build loads its looks behind the first screen: without them nothing can be measured
   const looks = document.querySelector<HTMLLinkElement>('link[data-late]'); if (looks && looks.media !== 'all') looks.addEventListener('load', () => setTimeout(draw, 0), { once: true }); else draw();
 }

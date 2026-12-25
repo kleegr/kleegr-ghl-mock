@@ -34,10 +34,12 @@ const voice = () => (typeof window === 'undefined' ? undefined : (window as unkn
 const lead = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klLeads?: { on: boolean; begun: boolean; begin(): void } }).klLeads);
 let since = now(), finger = now(), turn = 0, swallow = false, mine = false;
 
+/** The page just opened and nobody did anything yet: making it all fresh once more would only cost a slow screen its first second. */
+const born = S(), asBorn = () => { const s = S(); return !s.visitor && (Object.keys(born) as (keyof typeof born)[]).every((k) => !Array.isArray(born[k]) || k === 'toasts' || s[k] === born[k]) && s.plan === born.plan; };
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.on();
+  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.on();
   const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */
