@@ -18,7 +18,9 @@ import { colorOf } from '../../sites/builder';
 import { CHATS } from '../../sites/more/Chats';
 import { PLACES } from '../Social';
 import { places, posts } from '../those';
+import { prospectOrders } from '../find/orders';
 import { partnerOrders } from '../partners/orders';
+import { studioOrders } from '../../studio/orders';
 import { postsFrom } from './SocialMore';
 import { sequenceFrom } from './Sequences';
 import { knobs, meant, reads, valueOf } from './settings';
@@ -130,4 +132,4 @@ export const deeper: Command[] = [
 ];
 /** "50", "50 an hour" and "fifty an hour" are the same one. */
 function near(o: string, v: string): boolean { const f = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(), a = f(o), b = f(v); if (!b) return false; if (a.includes(b) || b.includes(a)) return true; const w = b.split(' ').filter((x) => x.length > 2 || /\d/.test(x)); return !!w.length && w.every((x) => a.includes(x.replace(/s$/, ''))); }
-export const commands: Command[] = own([...deeper, ...partnerOrders]);
+export const commands: Command[] = own([...deeper, ...partnerOrders, ...prospectOrders, ...studioOrders]);

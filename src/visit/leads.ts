@@ -36,6 +36,7 @@ import { whose } from './whose';
 import { leans } from './leans';
 import { finds } from './finds';
 import { whereIs, type Where } from './where';
+import { english } from './yiddish';
 import { bestOf } from './best';
 import { connects, places, type Place } from './walk.hears';
 import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
@@ -180,15 +181,16 @@ export class Leads implements Lead {
   /** What his words come to, with his own people and customers known by name. */ private sense(w: string): Sensed | undefined { const s = S(); return senses(w, { men: s.users.filter((u) => !u.isCurrentUser).map((u) => u.name.split(' ')[0]), customers: s.contacts.flatMap((c) => [c.lastName, c.firstName]).filter((n) => n && new RegExp(`\\b${n.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w)) }); }
   /** Half a sentence, or a word: what he means by it (senses.ts), and that place is there in the same second. When it isn't plain, the thinking part has it, and hears what it sounds like. */
   private means_(w: string, words: string, id: string | null): boolean {
-    this.sounds = undefined; const own = whose(w); if (own && this.trade) { this.log('somebody of his', own.name); this.took(words, id); walk.begins_(); walk.about('person', w); walk.first(['person']); this.walks(); return true; }
+    this.sounds = undefined; const own = whose(w); if (own) { this.log('somebody of his', own.name); this.took(words, id); if (!this.trade) { this.guest = true; this.trade = 'any'; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: [] }); } else walk.begins_(); walk.about('person', w); walk.first(['person']); this.walks(); return true; }
     if (!this.trade && (tradeOf(w) || (CLAIMS.test(w) && MAKES.test(w)))) return false; const n = w.split(/\s+/).length, f = this.trade && !asksPrice(w) && !team(w) ? finds(w) : undefined, has = (x: NonNullable<typeof f>) => { this.log('his own word', x.path || x.does?.place); this.took(words, id); this.led?.other?.(); walk.begins_(); walk.finds(x); this.walks(); return true; };
     const s0 = this.sense(w); if (f && f.n >= (n < 4 ? 0.8 : 0.9) && n < 5 && (f.list || !s0?.now)) return has(f); const y = s0 && n > 3 && !/\b(?:show\w*|see|you|here|screen|open)\b/i.test(w) ? undefined : wishes(w); if ((y && (y.kind !== 'places' || n < 3 || /\b(?:show|see|open|go to|take me)\b/i.test(w))) || team(w) || (page(w) && n < 5) || (this.talk.work.order(w) && n > 2)) return false; const s = s0; if (f && n < 12 && ((n < 5 && !s?.now) || (f.n >= 0.9 && f.list)) && !(s?.now && s.sure >= 3 && n > 3)) return has(f); if (!s) return false;
     if (CLAIMS.test(w) && !!tradeOf(w) && (tradeOf(w)?.key ?? '') !== this.trade) return false; if (!s.now) { this.sounds = s; this.log('sounds like', s.place); return false; } this.log('means', `${s.place} ${s.sure.toFixed(1)}`); this.took(words, id); this.needs(s.place, w); return true;
   }
+  /** His words in English, when he said them in Yiddish. */ private yid: string | undefined;
   /** What his words sounded like, when that wasn't plain. */ private sounds: Sensed | undefined;
   /** What he needs, by its place in his Kleegr: the idea shows it, or it happens above. Also for the thinking part (shows.need). */
   needs(k: Place, w = '') {
-    leans.to(k, 3); if (this.led?.needs?.(k, w)) return; this.led?.other?.(); if (!this.trade) { this.tours([k]); return; } if (!walk.at.on) walk.begins({}); if (k === 'talk' || k === 'day') walk.about(k, w); /* only how it's shown: what he said about his people is never guessed */ if (k === 'program' && walk.connects(connects(w)?.name)) { this.walks(); return; } if (!walk.first([k])) walk.wants([k]); this.walks();
+    leans.to(k, 3); if (this.led?.needs?.(k, w)) return; this.led?.other?.(); if (!this.trade) { this.tours([k]); return; } if (!walk.at.on) walk.begins({}); if (k === 'talk' || k === 'day' || k === 'person') walk.about(k, w); /* only how it's shown: what he said about his people is never guessed */ if (k === 'program' && walk.connects(connects(w)?.name)) { this.walks(); return; } if (!walk.first([k])) walk.wants([k]); this.walks();
   }
   /** "Nu?", "what else", "you tell me": the idea's own next thing. It has none: the next of the best things of his trade, the nearest to what he cared for first. */
   private more_() {
@@ -263,7 +265,7 @@ export class Leads implements Lead {
   /** What the thinking part has to know besides the talk. */
   about(): string {
     const q = this.now_ === 'walk' ? '' : this.now_ === 'his' ? this.deal?.q ?? this.open_ : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'want' ? LINE : this.now_ === 'business' ? which(this.here ?? GROUPS) : this.now_ === 'phone' ? 'Want to call your own office, or listen in?' : this.now_ === 'close' ? 'The free demo: right here on the screen, or with your phone?' : '', p = this.open, l = this.trade ? left(this.trade) : [];
-    if (this.led) return [`KLEEGR STANDS ON THE GLASS${this.trade ? `, filled for his business (${this.trade})` : ', nobody knows his business yet'}. What stands under it shows him things by itself, and he presses there. You ask nothing, offer nothing and begin nothing by yourself. Do what he says, and say what happened in ONE whole sentence of at most ten everyday words. Never a question. When he tells you what bothers him, or how things go by him, even in half a sentence, get what he means and bring it with shows.need. Words that have nothing to do with his work: do nothing.`, `OPEN NOW: ${plainly(nav.path())}`, this.sounds ? `IT SOUNDS LIKE: ${this.sounds.place}${this.sounds.or ? `, or ${this.sounds.or}` : ''}` : '', leans.top ? `HE CARED MOST FOR: ${leans.top}` : ''].filter(Boolean).join('\n');
+    if (this.led) return [`KLEEGR STANDS ON THE GLASS${this.trade ? `, filled for his business (${this.trade})` : ', nobody knows his business yet'}. What stands under it shows him things by itself, and he presses there. You ask nothing, offer nothing and begin nothing by yourself. Do what he says, and say what happened in ONE whole sentence of at most ten everyday words. Never a question. When he tells you what bothers him, or how things go by him, even in half a sentence, get what he means and bring it with shows.need. Words that have nothing to do with his work: do nothing.`, `OPEN NOW: ${plainly(nav.path())}`, this.sounds ? `IT SOUNDS LIKE: ${this.sounds.place}${this.sounds.or ? `, or ${this.sounds.or}` : ''}` : '', this.yid ? `HE SAID IT IN YIDDISH, about: "${this.yid}"` : '', leans.top ? `HE CARED MOST FOR: ${leans.top}` : ''].filter(Boolean).join('\n');
     return [walk.at.on ? `HIS KLEEGR STANDS ON THE GLASS, filled for his trade, and it is being shown to him place by place. He saw: ${walk.at.seen.join(', ') || 'nothing yet'}. Open now: ${walk.at.at ?? 'nothing'}. When he says nothing, the next place comes by itself: ${walk.at.queue.filter((x) => !walk.at.seen.includes(x))[0] ?? 'none left'}.` : '', q || p.length ? `SHE ASKED: "${q || 'nothing'}"${p.length ? `, and the buttons are: ${p.join(' · ')}` : ''}` : 'SHE ASKED: nothing, he may say whatever he wants', this.no_.length ? `HE DOESN'T WANT: ${this.no_.slice(-8).join(' · ')}` : '', this.want ? `HE SAID HE WANTS: ${WANTS.find((x) => x.key === this.want)?.pick}` : '', visit.at().trouble && this.now_ === 'story' ? `A SMALL STORY IS ON, about: ${visit.at().trouble}. It goes on only when he wants it to.` : '', l.length ? `READY TO OFFER:\n${l.map((o) => `${o.key}: ${o.offer}`).join('\n')}` : ''].filter(Boolean).join('\n');
   }
   /** He wants something: the story is over, nothing more comes by itself, and it never pushes itself in again. */
@@ -370,7 +372,7 @@ export class Leads implements Lead {
   /** What he said since his last answer. */
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
-    const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } }
+    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } }
     if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it)\b/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
     if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }
@@ -484,7 +486,7 @@ export class Leads implements Lead {
   }
   private guest = false; /** So many places since he was asked. */ private round = 0;
   /** He doesn't say what he does, or he wants to see it first: he's shown around the real pages all the same, and after every two of them she asks again. */
-  private tours(l: Place[] = []) { this.guest = true; this.trade = 'any'; this.his = ''; this.round = 0; this.card(false); if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: l }); else if (l.length) walk.wants(l); this.walks(); }
+  private tours(l: Place[] = []) { this.guest = true; this.trade = 'any'; this.his = ''; this.round = 0; this.card(false); const one = !!this.led && l.length === 1; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: one ? [] : l }); else if (l.length && !one) walk.wants(l); if (one && !walk.first(l)) walk.wants(l); /* one sentence, about what happens there */ this.walks(); }
   /** Now he says it, in the middle of it. */
   private nowKnown(words: string, id: string | null): boolean {
     const w = words.trim(), own = this.now_ === 'business' || w.split(/\s+/).length < 5; const l = [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)];

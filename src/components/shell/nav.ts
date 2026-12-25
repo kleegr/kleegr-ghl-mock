@@ -7,7 +7,7 @@ import {
   Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
-  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, type LucideIcon,
+  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, UserSearch, PanelTop, Radar, LayoutTemplate, Brush, type LucideIcon,
 } from 'lucide-react';
 import { IdCard } from './icons';
 
@@ -57,7 +57,9 @@ export const NAV: NavGroup[] = [
       { label: 'Content AI', path: '/ai/content', icon: FileText },
       { label: 'Agent Logs', path: '/ai/logs', icon: ScrollText },
       { label: 'Agent Health', path: '/ai/health', icon: Activity },
+      { label: 'Agent Templates', path: '/ai/templates', icon: LayoutTemplate },
       { label: 'Knowledge Base', path: '/ai/knowledge', icon: BookOpen },
+      { label: 'Creator Studio', path: '/creator-studio', icon: Brush, tag: 'Beta' },
       { label: 'AI Usage', path: '/ai/usage', icon: Gauge },
     ],
   },
@@ -173,6 +175,7 @@ export const NAV: NavGroup[] = [
       { label: 'Brand Boards', path: '/marketing/email?tab=brands', icon: Palette },
       { label: 'Snippets', path: '/marketing/email?tab=snippets', icon: FileText },
       { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', icon: Link2 },
+      { label: 'Prospecting', path: '/marketing/prospecting', icon: UserSearch },
       { label: 'Countdown Timer', path: '/marketing/email?tab=timers', icon: Timer },
     ],
   },
@@ -192,8 +195,10 @@ export const NAV: NavGroup[] = [
       },
       { label: 'Stores', path: '/sites?tab=stores', icon: Store },
       { label: 'Blogs', path: '/sites?tab=blogs', icon: Newspaper },
+      { label: 'WordPress', path: '/sites?tab=wordpress', icon: PanelTop },
       { label: 'Webinars', path: '/sites?tab=webinars', icon: Presentation },
       { label: 'Site Analytics', path: '/sites?tab=analytics', icon: BarChart3 },
+      { label: 'External Tracking', path: '/sites?tab=external-tracking', icon: Radar },
       { label: 'Chat Widget', path: '/sites?tab=chat-widget', icon: MessageSquare },
       { label: 'QR Codes', path: '/sites?tab=qr-codes', icon: QrCode },
       { label: 'Media Storage', path: '/media', icon: FolderOpen, tour: 'nav.media' },

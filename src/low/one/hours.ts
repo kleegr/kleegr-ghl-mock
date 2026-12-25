@@ -58,14 +58,14 @@ function story(kit: string): { who: string; hours: Hour[] } {
     if (kit === 'mortgage' && !b.does.length) { const m = by('deal.move'), step = m?.run[1].step ?? ''; return { ...b, did: /clear to close/i.test(step) ? b.did : '{w}\'s loan moves on.', does: [...(m ? [m.run as Order] : []), ['message.answered', { who, words: /clear to close/i.test(step) ? 'Good news: the bank said yes. We\'re clear to close!' : 'Good news: your loan moved on today. You hear from us tomorrow.' }]] }; }
     if ((b.does[0] as unknown) === 'order') { const o = by('order.make'); return o && { ...b, does: [o.run as Order] }; } return b;
   }).filter((b): b is Bit => !!b);
-  let man = T; const hours = bits.map((b, n): Hour => {
+  let man = T, sure = men.length < 2; const hours = bits.map((b, n): Hour => {
     const all = (o: Order | Order[]): Order | Order[] => (typeof o[0] === 'string' ? order(o as Order) : (o as Order[]).map(order)), last = [b.does[b.does.length - 1]].flat(2).find((o) => typeof o === 'string') as string | undefined;
     return { at: [at(11, 45), at(16), at(17, 15)][n], say: put(b.say), did: put(b.did), path: b.path, does: b.does.map(all), part: true, ...(kit === 'mortgage' && !n ? { before: () => here(who, /pay stub/i) } : {}),
-      better: (did) => { const m = /, with ([A-Z][\w'-]+)/.exec(did[0] ?? '')?.[1]; if (last === 'job.plan' && m) { man = m; if (men.length > 1) return `${m} has it. ${w} knows.`; } return b.did.includes('{$}') ? put(b.did).replace(/ \{\$\}/, dollars(who) && ` ${dollars(who)}`) : undefined; },
+      better: (did) => { const m = /, with ([A-Z][\w'-]+)/.exec(did[0] ?? '')?.[1]; if (last === 'job.plan' && m) { man = m; sure = true; if (men.length > 1) return `${m} has it. ${w} knows.`; } return b.did.includes('{$}') ? put(b.did).replace(/ \{\$\}/, dollars(who) && ` ${dollars(who)}`) : undefined; },
       again: last === 'job.plan' || last === 'job.done' ? ['job.open', { who }] : last === 'job.invoice' || last === 'invoice.open' ? ['invoice.open', { who }] : last === 'message.answered' || last === 'message.talk' ? ['message.read', { who }] : undefined };
   });
   // who has it is known once it's on the schedule: the sentence takes the name when it's said
-  for (const h of hours) if (/\{t\}/.test(h.say + h.did)) for (const k of ['say', 'did'] as const) { const v = h[k]; if (v.includes('{t}')) Object.defineProperty(h, k, { get: () => v.replace(/\{t\}/g, man), enumerable: true }); }
+  for (const h of hours) if (/\{t\}/.test(h.say + h.did)) for (const k of ['say', 'did'] as const) { const v = h[k]; if (v.includes('{t}')) Object.defineProperty(h, k, { get: () => (sure ? v : v.replace('{t} is done there', 'The job is done') /* nobody has it yet: no name that's another one a moment later */).replace(/\{t\}/g, man), enumerable: true }); }
   return { who, hours: [{ at: at(10, 20), say: put(`${t.busy} {w} writes.`), did: `\u201C${smart}\u201D`, path: CHAT, ...(kit === 'mortgage' ? { before: () => here(who, /insurance/i) } : {}), does: [says(lines.slice(0, 1)), says(lines.slice(1, 2)), ...(lines.length > 2 ? [says(lines.slice(2))] : [])], part: true, talk: { asks: `\u201C${asked(lines[0])}\u201D`, smart: `\u201C${smart}\u201D` }, again: ['message.read', { who }] }, ...hours] };
 }
 /** His whole day, as his Kleegr stands there now. The second hour is where it hurts, and where his day begins to run. */

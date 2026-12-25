@@ -18,7 +18,7 @@ const own = new Map<ID, string>();
 export function FileLook({ f, height }: { f: MediaFile; height: number }) {
   const a = useStore((s) => s.account), I = ICON[f.kind], src = own.get(f.id); if (src) return <img src={src} alt={f.name} className="w-full object-cover" style={{ height }} />;
   if (/^logo/i.test(f.name)) return <div className="grid w-full place-items-center" style={{ height, background: /white/i.test(f.name) ? a.color : '#fff' }}><span className="grid h-14 w-14 place-items-center rounded-xl text-lg font-bold" style={/white/i.test(f.name) ? { background: '#fff', color: a.color } : { background: a.color, color: '#fff' }}>{a.logoText}</span></div>;
-  return f.kind === 'picture' ? <PhotoArt words={f.name} color={a.color} height={height} /> : <div className="grid w-full place-items-center bg-surface-sunken text-ink-gray" style={{ height }}><I size={34} strokeWidth={1.400} /></div>;
+  return f.kind === 'picture' ? <PhotoArt words={f.look ?? f.name} color={a.color} height={height} /> : <div className="grid w-full place-items-center bg-surface-sunken text-ink-gray" style={{ height }}><I size={34} strokeWidth={1.400} /></div>;
 }
 export function Media() {
   const l = useStore((s) => s.files), contacts = useStore((s) => s.contacts), a = useStore((s) => s.account), { addTo, changeIn, dropFrom } = useStore.getState(), go = useGo(), [folder, setFolder] = useState(''), [find, setFind] = useState(''), [view, setView] = useState<'grid' | 'list'>('grid'), [open, setOpen] = useState<ID | null>(null), [over, setOver] = useState(false), input = useRef<HTMLInputElement>(null);

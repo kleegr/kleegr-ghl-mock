@@ -3,6 +3,8 @@
  * either (demo-system/HIS-ASKS.md, 4: he uses everything he hears). That person is in, on the real staff page, and sees exactly that part. "My brother is a plumber" and "my wife
  * should see this" are nobody who works here. Words only; walk.ts does it. `node scripts/check-senses.mjs`.
  */
+import { useStore } from '@/store/useStore';
+
 export type Part = 'bills' | 'messages' | 'schedule' | 'papers' | 'everything';
 export interface Whose { /** As it stands on the list: "My wife". */ name: string; /** As she says it: "Your wife". */ your: string; title: string; part: Part }
 const KIN = 'wife|husband|son(?:-| )in(?:-| )law|son|daughter|brother(?:-| )in(?:-| )law|brother|sister|father|mother|cousin|nephew|partner|friend', JOB = 'book ?keeper|secretary|receptionist|office manager|office girl|assistant|manager|driver|accountant|dispatcher|processor|girl in the office|lady in the office';
@@ -21,6 +23,8 @@ export function whose(words: string): Whose | undefined {
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1), made = (who: string, part: Part): Whose => { const n = who.replace(/ in the office/, '').replace(/bookkeeper|book keeper/, 'bookkeeper'); return { name: `My ${n}`, your: `Your ${n}`, title: new RegExp(`^(?:${JOB})$`).test(who) ? cap(n) : { bills: 'Bills', messages: 'Messages', schedule: 'Schedule', papers: 'Papers', everything: 'Partner' }[part], part }; };
   const does = w.match(new RegExp(`\\b(?:my|our|the) (${KIN}|${JOB}) (?:always |only |usually |still )?(?:does|do|makes?|writes?|sends?|handles?|takes? care of|answers?|picks?|runs?|is (?:doing|on|in charge of|responsible for)|works? (?:on|in|with)|keeps?|has|manages?|sits)\\b(.*)$`));
   if (does) { const part = PARTS.find(([, r]) => r.test(`${does[0].slice(does[0].indexOf(does[1]) + does[1].length)}`))?.[0]; return part && !/\b(?:never|not|forgets?)\b/.test(does[2]) ? made(does[1], part) : undefined; }
+  const by = words.replace(/[’`]/g, '\'').trim().match(/^(?:(?:and|so|but|now|then),? )?(\p{Lu}[\p{L}'-]{2,}) (?:always |only |usually |still )?(?:does|makes|writes|sends|handles|takes care of|answers|is (?:doing|on|in charge of|responsible for)|works (?:on|with)|manages)\b(.*)$/u);      // "Yossi does the bills"
+  if (by && !/^(?:everybody|nobody|somebody|everyone|someone|kleegr|he|she|it|this|that|who|what|which|the|my|our)$/i.test(by[1]) && !/\b(?:never|not|forgets?|me|us|my)\b/.test(by[2].toLowerCase())) { const part = PARTS.find(([, r]) => r.test(by[2].toLowerCase()))?.[0], s = useStore.getState(); if (part && !s.contacts.some((c) => c.lastName === by[1] || c.firstName === by[1])) { const u = s.users.find((x) => !x.isCurrentUser && x.name.split(' ')[0] === by[1]); return { name: u?.name ?? by[1], your: by[1], title: made('friend', part).title, part }; } }
   const has = w.match(new RegExp(`\\b(?:i|we)(?:'ve| have| got| have got)? (?:only |just )?(?:got |have )?(?:a|an|one) (?:full ?time |part ?time |good )?(${JOB})\\b(.*)$`)) ?? w.match(new RegExp(`^(?:it'?s )?(?:only |just )?me and (?:my|a|one) (${JOB}|${KIN})\\b(.*)$`));
   if (!has || /\b(?:don'?t|doesn'?t|never|no)\b/.test(w)) return undefined; return made(has[1], PARTS.find(([, r]) => r.test(has[2]))?.[0] ?? OF.find(([r]) => r.test(has[1]))?.[1] ?? 'everything');
 }
