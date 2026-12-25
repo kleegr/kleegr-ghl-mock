@@ -63,6 +63,7 @@ export function Low() {
     <Place part="talk" className="fr-low">
       {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" key={asks} style={{ fontSize: sys ? Math.min(50, Math.max(38, Math.round(1900 / asks.length))) : askSize(asks) }}><span>{small(asks)}</span></p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
+      {sys && rest && !picks.length && !taps.length && !more && !note && <p className="fr-talk">Talk to me</p>}
       {there && !full && !touched && !more && <p className="fr-play"><b>it&rsquo;s all real.</b> <Pen x="play." at={0.5} /></p>}
       {taps.length > 0 && !held ? <Row is={taps.join('|')} n={taps.length}>{taps.map((x) => <Pick key={x} say={x} go={(say) => void t?.type(say)} />)}</Row> : note && !held && !(picks.length && !more) /* never over his answers */ ? <p className="fr-note fr-in">{note === 'Just listen' ? <Pen x="just listen" /> : note}</p> : null}
       {more && <div className="fr-acts" data-two={steers || undefined}>

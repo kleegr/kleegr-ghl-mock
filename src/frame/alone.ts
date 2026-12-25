@@ -78,7 +78,7 @@ export const Alone = {
   /** He pressed on the first screen before the page was there (src/start.tsx). */
   here() { since = finger = now(); if (get().mode === 'empty') set({ mode: 'his', left: 0 }); },
   /** Nothing built, nothing typed: nothing to ask before it starts over. */
-  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs && !document.documentElement.classList.contains('kl-sys') /* his Kleegr stands there */,
+  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs && asBorn(),
   end() { stop?.(); turn++; set({ mode: 'off' }); },
 };
 function tick() {
@@ -86,8 +86,8 @@ function tick() {
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over')) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
   if (m === 'his' && useVisit.getState().busy && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
-  if (m === 'empty' && idle > EMPTY) void story();
-  else if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
+  // nothing plays by itself any more: the real Dashboard stands there and waits (Chaim, Dec 25, 1:42 PM)
+  if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
   else if (m === 'his' && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
   else if (m === 'his' && idle > ASK) { since = now(); set({ mode: 'asks', left: GONE }); }
   else if (m === 'asks') { const left = Math.ceil(GONE - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }

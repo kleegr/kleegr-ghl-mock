@@ -20,11 +20,11 @@ const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** The page is really there: the right address, the right part, big enough to be seen. Only then it counts as shown. */
 function Brings({ s }: { s: Stands }) {
   useEffect(() => {
-    if (s.there) return; const p = pieceOf(s), sel = p.draw ? undefined : told(p.part, s.args, kit()); let n = 0;
+    if (s.there) return; const p = pieceOf(s), sel = told(p.part, s.args, kit()); let n = 0;
     const t = setInterval(() => {
-      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 48) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path)) return;
-      const big = (x: Element) => { const r = real.rect(x); return r.width >= 60 && r.height >= 24; }, e = (sel ? [...shell()!.querySelectorAll<HTMLElement>(sel)] : [...main.children] as HTMLElement[]).find(big); if (!e) return; const r = real.rect(e); clearInterval(t);
-      if (sel) { const m = real.rect(main); if (r.top < m.top - 2 || r.bottom > m.bottom + 2) e.scrollIntoView({ block: r.height > m.height ? 'start' : 'center', inline: 'nearest', behavior: 'smooth' }); if (r.height < m.height * 0.8) { e.classList.add('sy-lit'); setTimeout(() => e.classList.remove('sy-lit'), 2600); } }
+      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 48) { clearInterval(t); return; } if (!main || (s.path && bare(nav.path()) !== bare(s.path))) return;
+      const big = (x: Element) => { const r = real.rect(x); return r.width >= 60 && r.height >= 24; }, part = sel ? [...shell()!.querySelectorAll<HTMLElement>(sel)].find(big) : undefined, e = part ?? (!sel || n > 24 ? ([...main.children] as HTMLElement[]).find(big) : undefined) /* that part isn't on the real page: the page is what he sees */; if (!e) return; const r = real.rect(e); clearInterval(t);
+      if (part) { const m = real.rect(main); if (r.top < m.top - 2 || r.bottom > m.bottom + 2) e.scrollIntoView({ block: r.height > m.height ? 'start' : 'center', inline: 'nearest', behavior: 'smooth' }); if (r.height < m.height * 0.8) { e.classList.add('sy-lit'); setTimeout(() => e.classList.remove('sy-lit'), 2600); } }
       canvas.here(s.id);
     }, 60);
     return () => clearInterval(t);
@@ -32,15 +32,7 @@ function Brings({ s }: { s: Stands }) {
   return null;
 }
 export function System({ s, top }: { /** The one in front. */ s?: Stands; /** It lies on top of the page. */ top?: Stands }) {
-  const came = useRef(false);
-  // it grows out of the ball and stays
-  useLayoutEffect(() => {
-    const e = shell(); if (!e || came.current) return; came.current = true; system.room(true); const p = e.offsetParent as HTMLElement | null, b = ball(), r = p && real.rect(p), k = r && p ? r.width / p.offsetWidth : 0, to = `translate(${SYS.x}px,${SYS.y}px) scale(${SYS.z})`;
-    if (!e.animate) return; const from = b && r && k ? `translate(${(b.x - r.left) / k - SYS.W * 0.05}px,${(b.y - r.top) / k - SYS.H * 0.05}px) scale(.1)` : `translate(${SYS.x + 60}px,${SYS.y + 60}px) scale(${SYS.z * 0.9})`;
-    e.animate([{ opacity: 0, transform: from }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: to }], { duration: pace.ms(720), easing: 'cubic-bezier(.22,.9,.24,1)' });
-    // it stands: "it's real. touch it.", once
-    const t = setTimeout(() => { const c = useCanvas.getState(); if (!c.touch && !c.stands.length && !c.picks.length) useCanvas.setState({ invite: true }); }, 1500); return () => clearTimeout(t);
-  }, []);
+  useLayoutEffect(() => { system.room(true); }, []);
   return <>{s && s !== top && <Brings key={s.id} s={s} />}{top && <><button type="button" aria-label="Back to the page" className="sy-veil" style={{ left: SYS.x + SYS.menu * SYS.z, top: SYS.y + SYS.top * SYS.z, width: (SYS.W - SYS.menu) * SYS.z, height: (SYS.H - SYS.top - SYS.tabs - foot()) * SYS.z }} onClick={system.shut} /><button key={top.id} type="button" aria-label="Close" className="sy-x" data-there={top.there || undefined} onClick={system.shut}><X strokeWidth={2.2} /></button></>}</>;
 }
 /** Out of which place a card grows, and where it goes back to: what he just pressed, else its page's line in the menu. In points of the canvas. */

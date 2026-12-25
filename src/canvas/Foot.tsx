@@ -25,7 +25,7 @@ export function BuiltLine() {
   if (!now) return null;
   return (
     <div className="sy-built"><button type="button" className="sy-now" onClick={() => opens(now)}><Tick key={now.id} /><span key={`w${now.id}`} role="status">{small(now.say)}</span></button>
-      {seen > 1 && <button type="button" className="sy-count" aria-label={`All ${seen} things that were done`} aria-expanded={list} onClick={() => { system.all(false); built.list(!list); }}><b key={seen}>{seen}</b> done</button>}</div>);
+      {seen > 1 && <button type="button" className="sy-count" aria-label={`All ${seen} things that were done`} aria-expanded={list} onClick={() => { built.list(!list); }}><b key={seen}>{seen}</b> done</button>}</div>);
 }
 /** A sheet over the page begins at its head, however far down he was; after it he is there again. */
 export const over = (e: HTMLElement | null) => { const m = e?.closest('main'); if (m) { keep = m.scrollTop; m.scrollTop = 0; } else if (keep) { const x = document.querySelector('[data-shell] main'), y = keep; keep = 0; if (x) requestAnimationFrame(() => { x.scrollTop = y; }); } };
