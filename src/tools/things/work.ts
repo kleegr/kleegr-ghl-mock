@@ -2,6 +2,7 @@
 import type { Appointment, Calendar, Job, Project, Task, Ticket, Visit } from '@/types';
 import type { Ctx } from '@/assistant/types';
 import { jobStatus, jobTotal } from '@/store/fieldMath';
+import { colorOf } from '@/modules/sites/builder';
 import { fullName } from '@/utils';
 import type { Thing } from '../types';
 import { out, put, twin } from './put';
@@ -24,7 +25,7 @@ const meeting: Thing = {
 };
 const calendar: Thing = {
   key: 'calendar', says: /\bcalendars?\b/, one: 'calendar', many: 'calendars', page: '/calendars', rows: (c) => c.store().calendars, title: (x: Calendar) => x.name, states: [[/(?:switched |turned )?off/, (x) => !!x.off], [/on|open/, (x) => !x.off]],
-  fields: [{ name: 'name', says: /\bname\b/, kind: 'words', get: (x) => x.name, set: (x, v, c) => c.store().updateCalendar(x.id, { name: String(v) }) }, { name: 'color', says: /\bcolou?r\b/, kind: 'words', get: (x) => x.color, set: (x, v, c) => c.store().updateCalendar(x.id, { color: String(v) }) }, { name: 'minutes', says: /\b(minutes|length|long)\b/, kind: 'number', get: (x) => x.minutes, set: (x, v, c) => c.store().updateCalendar(x.id, { minutes: Number(v) }) }, { name: 'on', says: /\b(on|off)\b/, kind: 'yes', get: (x) => !x.off, set: (x, v, c) => c.store().updateCalendar(x.id, { off: !v }) }],
+  fields: [{ name: 'name', says: /\bname\b/, kind: 'words', get: (x) => x.name, set: (x, v, c) => c.store().updateCalendar(x.id, { name: String(v) }) }, { name: 'color', says: /\bcolou?r\b/, kind: 'words', get: (x) => x.color, set: (x, v, c) => c.store().updateCalendar(x.id, { color: colorOf(String(v)) ?? x.color }) }, { name: 'minutes', says: /\b(minutes|length|long)\b/, kind: 'number', get: (x) => x.minutes, set: (x, v, c) => c.store().updateCalendar(x.id, { minutes: Number(v) }) }, { name: 'on', says: /\b(on|off)\b/, kind: 'yes', get: (x) => !x.off, set: (x, v, c) => c.store().updateCalendar(x.id, { off: !v }) }],
   copy: (x: Calendar, n, c) => twin(c, 'calendars', x, { name: n || `${x.name} (copy)` }), remove: (l, c) => l.forEach((x) => c.store().removeCalendar(x.id)),
 };
 const open = (t: Task) => t.status === 'open', late = (t: Task) => open(t) && +new Date(t.dueDate) < new Date().setHours(0, 0, 0, 0);      // as the list shows it: the day is over
