@@ -50,7 +50,7 @@
     think: async (now, o) => {
       if (o.kind && o.kind !== 'do') throw { code: 'off', text: '' };
       const t = typed; typed = ''; let out = 'NOTHING';
-      if (t) { out = does(t); if (!out) { out = 'NOTHING'; setTimeout(() => say('That one needs the AI at the booth. Here, press it on the screen.'), 150); } }
+      if (t) { out = does(t); if (!out) { out = 'NOTHING'; setTimeout(() => say(/\b(calls?|phones?|rings?|picks? up)\b/i.test(t) ? 'Want to hear what your customers hear? You call your own business.' : 'That one needs the AI at the booth. Here, press it on the screen.'), 150); } }
       o.onText?.(out); return out;
     },
     log: () => {},
