@@ -9,7 +9,7 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { visit } from './index';
 import { pace } from './pace';
-import { walk } from './walk';
+import { walk, type Place } from './walk';
 import { wishes } from './wishes';
 import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from './offers';
 
@@ -57,6 +57,8 @@ const fresh = () => { turn++; walk.end(); visit.end(); canvas.clear(); canvas.on
 export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
   on(signUp: () => void) { demo = signUp; mind.clear(); waits = undefined; canvas.on(); visit.use({ ...canvas, talks: () => useCanvas.getState().voice, ask: (line, picks) => { waits = undefined; if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks, picks.length && !useCanvas.getState().voice && !visit.at().his ? visit.at().asks ?? '' : ''); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
+  /** One of the features under the desktop (src/low): its page first, and the walk goes on from there. */
+  feature(place: Place) { here = undefined; waits = undefined; turn++; canvas.ask('', []); visit.end(); if (!walk.at.on) walk.begins({ wants: want }); walk.wants([place]); void strolls(); },
   /** How far his finger got: the voice joins there. */
   at: () => ({ want: chose ? want : '' as const, here }),
   /** His business, when it's known already. */

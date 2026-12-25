@@ -19,10 +19,17 @@ function lights(ids: string[] = []) {
 }
 const opens = (l: Line) => { built.list(false); if (l.path) { if (l.path.startsWith('/')) void canvas.system(l.path); else void canvas.show(l.path, l.args ?? {}).catch(() => undefined); } lights(l.ids); };
 
-export function BuiltLine() {
-  const { lines, seen, list } = useBuilt(), now = lines[seen - 1], n = lines.length;
+/** The last thing that was built, one after the other; what's new lights up on the page. */
+export function useNew(): Line | undefined {
+  const { lines, seen } = useBuilt(), n = lines.length;
   // several at once come one after the other, each long enough to be read
   useEffect(() => { if (seen >= n) return; const t = setTimeout(() => { const next = useBuilt.getState().lines[seen]; useBuilt.setState({ seen: seen + 1 }); lights(next?.ids); }, seen ? pace.ms(1150) : 80); return () => clearTimeout(t); }, [seen, n]);
+  return lines[seen - 1];
+}
+export { opens };
+/** The small pill, only under a glass that's wider than high. On the others his Kleegr is seen growing piece by piece (low/Build.tsx). */
+export function BuiltLine() {
+  const now = useNew(), { lines, seen, list } = useBuilt();
   if (!now) return null;
   return (
     <Place part="built" className="sy-foot" style={{ top: 'calc(var(--fr-page-y) + var(--fr-page-h))', height: 0 }}>

@@ -13,6 +13,7 @@
 import { create } from 'zustand';
 import { useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
+import { vars, where } from '@/low/where';
 
 export interface Piece { part: string; high?: number }
 export const WIDE = 1080, LEAST = 760, /** The screen floats: so much is free at its left and right. */ FREE = 32, /** Where the whole Kleegr stands on the glass, and how high it is: below it come her question, the answers and the ball. */ STANDS = 240, TALL = 1160, SCREEN = { W: 560, H: Math.round((TALL * 560) / (WIDE - 2 * FREE)) };
@@ -68,6 +69,8 @@ function desk(h: HTMLElement): void {
   tell(h, { k, x, bx: wide ? 0 : x, free: 0, w, wh: page, z: 1, long, H, top, page });
   const mid = BALL + long, asks = wide ? 0 : phone && long > 350 ? 336 : 216 /* two rows of answers on a long phone, as big as a thumb wants them */, near = foot + 112 /* between them: what was just built (canvas/Foot.tsx) */, from = wide ? 24 : foot + 24 /* signing up (modules/close): under the desktop, down to the ball. On a wide glass there's no room under it */, room = (wide ? foot : mid - 80) - from - 12, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
   for (const [n, v] of [['sy-w', `${W}px`], ['sy-h', `${SYS.H}px`], ['sy-z', String(z)], ['fr-near-y', `${near}px`], ['fr-near-h', `${Math.max(0, Math.min(1000, mid - asks - 96 - near))}px`], ['fr-first-y', `${wide ? mid : first}px`], ['fr-full', `${full}px`], ['fr-below-y', `${foot}px`], ['fr-ask-y', `${from}px`], ['fr-ask-h', `${room}px`], ['fr-ask-keys', `${Math.max(340, Math.min(640, room * 0.42))}px`], ['fr-below-h', `${H - foot}px`]]) h.style.setProperty(`--${n}`, v);
+  // what's under it, on a glass that's higher than wide: src/low
+  if (!wide) { const l = where({ foot, H, phone }); for (const [n, v] of vars(l)) h.style.setProperty(n, v); h.classList.toggle('lo-three', l.talk.three); }
   h.classList.add('kl-sys'); h.classList.toggle('kl-two', phone && long > 350); h.classList.toggle('kl-phone', phone); h.classList.toggle('kl-wide', wide);
 }
 /** Not a booth (his own version at home). */
