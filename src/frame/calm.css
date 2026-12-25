@@ -23,3 +23,6 @@ html:has(.fr-keys) .ca-low>:not(.ca-sun),html:has(.fr-quiet) .ca-low>:not(.ca-su
 .ca-sun{position:absolute;left:190px;top:355px;width:700px;height:700px;pointer-events:none!important;transition:opacity .7s;-webkit-mask-image:radial-gradient(circle closest-side,#000 46%,rgb(0 0 0/.5) 54%,rgb(0 0 0/.16) 63%,transparent 92%);mask-image:radial-gradient(circle closest-side,#000 46%,rgb(0 0 0/.5) 54%,rgb(0 0 0/.16) 63%,transparent 92%)}.ca-sun canvas{display:block;width:280px;height:280px;transform:scale(2.5);transform-origin:0 0}
 /* the keys and the words that belong to them, also without a plate */
 .fr-keys,.fr-quiet{background:none!important;border:0!important}.fr-keys .bg-white{background:rgb(255 255 255/.9)}
+/* On a call without the voice: what he can say, on the light like everything else */
+html.kl-frame .kl-says{background:none;border-top:0}html.kl-frame .kl-says .say,html.kl-frame .kl-says .hang,html.kl-frame .kl-says form{border:0;background:rgb(255 255 255/.85);box-shadow:0 1px 2px rgb(16 24 40/.05)}
+html.kl-frame .kl-says .say{border-radius:28px;color:#101828}html.kl-frame .kl-says .say:active{background:rgb(var(--v,140 38 242)/.1)}html.kl-frame .kl-says .hang{border-radius:28px}html.kl-frame .kl-says form button{background:#8c26f2}
