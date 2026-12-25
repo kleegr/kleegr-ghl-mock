@@ -1,6 +1,6 @@
 /** How the rest opens the close: `closing.open({ way: 'link', phone })`. What he says about himself goes onto that page and nowhere else. */
 import { realNow } from '@/data/clock';
-import { digits, isMail, isPhone, onward, phoneLook, useClose, type Typed } from './state';
+import { digits, done, isMail, isPhone, onward, phoneLook, useClose, type Typed } from './state';
 
 export interface Way { /** offer: what he gets, big, in Chaim's words, and under it right here or the code */ way?: 'offer' | 'link' | 'type' | 'code'; name?: string; phone?: string; email?: string }
 export const PATH = '/free-demo';
@@ -9,7 +9,7 @@ export const closing = {
   open({ way = 'offer', name, phone, email }: Way = {}): string {
     const tel = digits(says(phone)), mail = says(email).toLowerCase().replace(/\s+at\s+/, '@').replace(/\s+dot\s+/g, '.').replace(/\s/g, ''), okTel = isPhone(tel), okMail = isMail(mail), p: Partial<Typed> = {};
     if (says(name)) p.name = says(name); if (okTel) p.phone = tel; if (okMail) p.email = mail; if (way === 'link' && (okTel || okMail)) { p.to = okTel ? tel : mail; p.by = okTel ? 'text' : 'email'; }
-    const s = useClose.getState(); s.put({ ...p, wanted: realNow(), step: way === 'type' ? onward() : 'ways', scan: way === 'code' });
+    const s = useClose.getState(); if (way === 'offer' && !p.phone && !p.email && !done(s.step) && s.step !== 'ways' && (s.name || s.phone || s.email)) way = 'type'; /* he had begun already: he goes on where he was, and doesn't hear the offer again */ s.put({ ...p, wanted: realNow(), step: way === 'type' ? onward() : 'ways', scan: way === 'code' });
     if ((says(phone) && !okTel) || (says(email) && !okMail)) return 'The page is open, but that number or address isn\'t complete. He says it again or types it in';
     if (way === 'type') return 'The page is open for him to fill in: name, phone, email, his business, a time. He presses Book himself';
     return p.to ? `${okTel ? phoneLook(tel) : mail} stands there. He looks at it and presses Send it himself` : 'Three ways stand there: right here, the link by text or email, or the code to scan';

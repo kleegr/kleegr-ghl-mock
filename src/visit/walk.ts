@@ -233,6 +233,8 @@ export const walk = {
   quick(on: boolean) { now.quick = on; }, /** So many come without a question between them. */ row(n: number) { now.row = Math.max(now.row, n); },
   /** What he can pick when he says what he wants himself. */
   names(n = 2): string[] { return now.queue.filter((x) => !now.seen.includes(x) && !now.no.includes(x)).slice(0, n).map((x) => NAMES[x]); },
+  /** Is that place there at all, in his business? */
+  can: (p: Place): boolean => STOPS[p].has?.() ?? true,
   /** He saw it all and wants more: the places come again, each with something new on it, and nothing is asked twice. */
   again() { now.queue = [...new Set<Place>([...now.seen.filter((x) => x !== 'home' && x !== 'program' && !now.no.includes(x))])]; now.seen = []; now.over = false; },
   end() { turn++; now = none(); plan.ends(); },
