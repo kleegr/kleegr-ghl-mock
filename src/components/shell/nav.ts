@@ -2,11 +2,11 @@ import { trade } from '@/data/industries/fits';
 import { REAL } from '@/data/real';
 import { isFresh } from '@/data/which';
 import {
-  Activity, AudioLines, BarChart3, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
+  Activity, BarChart3, Bell, BriefcaseBusiness, FileClock, MessageSquareText, MessagesSquare, Mic, Puzzle, RadioTower, Upload, Wand2, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, WalletCards, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
-  Hammer, HeartPulse, Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
-  Newspaper, Package, Palette, PanelsTopLeft, PenLine, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
-  Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
+  Hammer, Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
+  Newspaper, Package, Palette, PanelsTopLeft, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
+  Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
 } from 'lucide-react';
 import { IdCard } from './icons';
@@ -49,16 +49,16 @@ export const NAV: NavGroup[] = [
   {
     id: 'ai', label: 'AI', icon: Sparkles, tour: 'nav.ai',
     pages: [
-      { label: 'Ask AI', path: '/ask-ai', icon: Sparkles, tour: 'nav.askAi' },
-      { label: 'Managed Agents', path: '/ai/managed', icon: Bot, tag: 'Beta' },
-      { label: 'AI Studio', path: '/ai-studio', icon: PanelsTopLeft, tour: 'nav.aiStudio' },
-      { label: 'Voice AI', path: '/ai/voice', icon: AudioLines },
-      { label: 'Conversation AI', path: '/ai/conversation', icon: MessageCircle, tour: 'nav.aiAgents' },
-      { label: 'Content AI', path: '/ai/content', icon: PenLine },
+      { label: 'Ask AI', path: '/ask-ai', icon: MessageSquareText, tour: 'nav.askAi' },
+      { label: 'Managed Agents', path: '/ai/managed', icon: Bot },
+      { label: 'AI Studio', path: '/ai-studio', icon: Wand2, tour: 'nav.aiStudio' },
+      { label: 'Voice AI', path: '/ai/voice', icon: Mic },
+      { label: 'Conversation AI', path: '/ai/conversation', icon: MessagesSquare, tour: 'nav.aiAgents' },
+      { label: 'Content AI', path: '/ai/content', icon: FileText },
       { label: 'Agent Logs', path: '/ai/logs', icon: ScrollText },
-      { label: 'Agent Health', path: '/ai/health', icon: HeartPulse },
+      { label: 'Agent Health', path: '/ai/health', icon: Activity },
       { label: 'Knowledge Base', path: '/ai/knowledge', icon: BookOpen },
-      { label: 'AI Usage', path: '/ai/usage', icon: AreaChart },
+      { label: 'AI Usage', path: '/ai/usage', icon: Gauge },
     ],
   },
   {
@@ -263,10 +263,10 @@ export const NAV: NavGroup[] = [
 export const SETTINGS_NAV: NavGroup = {
   id: 'settings', label: 'Settings', icon: Settings, tour: 'nav.settings',
   pages: [
-    { label: 'Business Profile', path: '/settings/business', icon: Building2 },
+    { label: 'Business Profile', path: '/settings/business', icon: BriefcaseBusiness },
     { label: 'Users', path: '/settings/staff', icon: Users },
     {
-      label: 'Communications', path: '/settings/phones', icon: Phone,
+      label: 'Communications', path: '/settings/phones', icon: RadioTower,
       children: [
         { label: 'Phone System', path: '/settings/phones' },
         { label: 'Calls', path: '/phone' },
@@ -274,10 +274,10 @@ export const SETTINGS_NAV: NavGroup = {
         { label: 'WhatsApp', path: '/settings/whatsapp' },
       ],
     },
-    { label: 'Integrations', path: '/settings/integrations', icon: Plug, tour: 'nav.integrations' },
-    { label: 'Preference Management Hub', path: '/settings/preferences', icon: SlidersHorizontal },
-    { label: 'Import', path: '/contacts?tab=imports', icon: Import },
-    { label: 'Audit Logs', path: '/settings/log', icon: ScrollText },
+    { label: 'Integrations', path: '/settings/integrations', icon: Puzzle, tour: 'nav.integrations' },
+    { label: 'Preference Management Hub', path: '/settings/preferences', icon: Bell },
+    { label: 'Import', path: '/contacts?tab=imports', icon: Upload },
+    { label: 'Audit Logs', path: '/settings/log', icon: FileClock },
     { label: 'Guides', path: '/guides', icon: BookOpen, tour: 'nav.guides', soon: true },
   ],
 };
