@@ -17,7 +17,7 @@ const has = (path, ...wanted) => { const w = words(path); for (const x of wanted
 // ── the pages stand, with what's in the store ─────────────────────────────
 has('/ai/conversation', S().chatAgents[0].name, 'Manage Knowledge Base', 'Total Unique Contacts'); has('/ai/conversation?tab=agents', S().chatAgents[0].name, 'SMS');
 has('/ai/voice', 'Call Logs', S().calls.find((c) => c.ai).summary); has('/ai/managed', ...S().officeAgents.map((x) => x.name)); has('/ai/knowledge', S().account.name, 'Knowledge base quota', 'Create with AI', 'KB gaps'); has('/ai/knowledge?base=kb_1&part=faq', ...S().knowledge.filter((k) => k.from !== 'website').map((k) => k.q)); has('/ai/knowledge?base=kb_1', 'Web crawler', 'Rich text', 'Tables', 'File upload', 'Services and prices'); has('/ai/knowledge?tab=gaps', ...S().gaps.filter((g) => !g.answer).map((g) => g.q));
-has('/ai/logs', S().sessions[0] && S().voiceAgents[0].name); has('/ai/usage', `$${S().aiUsage.limit.toFixed(2)}`); has('/ask-ai', "What's on your mind", 'Who owes me money'); has('/ai-studio', "Let's build a", S().pages[0].name); has('/ai-agents');
+has('/ai/logs', S().sessions[0] && S().voiceAgents[0].name); has('/ai/usage', `$${S().aiUsage.limit.toFixed(2)}`); has('/ask-ai', "What's on your mind", 'Ask AI can make mistakes'); has('/ai-studio', "Let's build a", S().pages[0].name); has('/ai-agents');
 for (const [path, name] of [[`/ai/conversation/${S().chatAgents[0].id}`, 'Test agent'], [`/ai/voice/${S().voiceAgents[0].id}`, 'Start Web Call'], ...S().officeAgents.map((x) => [`/ai/managed/${x.id}`, x.about.slice(0, 30)]), [`/ai/logs?open=${S().sessions[0].id}`, 'Open'], [`/ai-studio/${S().pages[0].id}`, 'Visual edits'], [`/ai-studio/${S().pages[0].id}/live`, 'As a visitor sees it']]) has(path, name);
 for (const g of a.NAV.find((x) => x.id === 'ai').pages) ok(`menu: ${g.label} stands`, !g.soon && words(g.path).length > 300);
 ok('nothing there says cost per minute, hours saved, tokens (but on AI Usage, as the real one does) or the old agents', !['/ai/voice', `/ai/voice/${S().voiceAgents[0].id}`, '/ai/conversation', '/ai/usage'].some((p) => (p !== '/ai/usage' && /tokens?\b/i.test(words(p))) || /per minute|MCP|hours saved|\b(Luna|Atlas)\b|gpt/i.test(words(p))));
@@ -102,7 +102,7 @@ crew|how many hours did Yossi work this week
 crew|hours for this week
 unplanned|What isn't on the calendar yet?
 jobs|How many jobs this week?
-jobs|how many jobs did we finish last week
+did|how many jobs did we finish last week
 noshow|who didn't show up
 noshow|any no-shows this month?
 tasks|What's on my list?
