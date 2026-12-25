@@ -62,7 +62,7 @@ async function bring(p: Piece, args: Args, by?: string): Promise<Shown> {
   const id = on?.id ?? ++ids, moved = !on || on.name !== p.name || !same(on.args, full) || on.where !== 'big';
   const now: Stands = { id, turn: ++turns, name: p.name, args: full, path, where: 'big', there: !moved };
   set((s) => ({ stands: back(on ? s.stands.map((x) => (x.id === id ? now : x)) : [...s.stands, now], id), picks: moved ? [] : s.picks, invite: false, mine: path && s.mine && !s.mine.includes(bare(path)) ? [...s.mine, bare(path)] : s.mine, kept: path ? { ...s.kept, [bare(path)]: { name: p.name, args: full } } : s.kept }));
-  if (path && bare(nav.path()) !== bare(path)) { if (stay.walks) await stay.walks(path).catch(() => undefined); if (get().stands.find((x) => x.id === id)?.where === 'big') { quiet++; nav.go(path); setTimeout(() => quiet--, 400); } }
+  if (path && bare(nav.path()) !== bare(path)) { stay.left = performance.now(); if (stay.walks) await stay.walks(path).catch(() => undefined); if (get().stands.find((x) => x.id === id)?.where === 'big') { quiet++; nav.go(path); setTimeout(() => quiet--, 400); } }
   const ok = moved ? await rests(id, visitor) : true; if (ok && moved && !get().touch && get().stands.length === 1) { set({ invite: true }); invited = performance.now(); gives(); }
   return { ok, sees: p.shows, finger: p.try, next: (p.next ?? []).filter((n) => pieces().has(n)) };
 }
@@ -73,7 +73,7 @@ export const waits = (s: State) => s.on && !s.touch && s.stands.length === 1 && 
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };
 
 /** On the glass his Kleegr stands there all the time (system.ts says how it comes): then nothing leaves the canvas for it. */
-export const stay: { whole?: (home: string) => Promise<void>; system?: (path?: string) => Promise<boolean>; /** The hand goes to that page's line in the menu and presses it (Over.tsx). */ walks?: (path: string) => Promise<void>; /** The new page comes in, so one sees from a few steps away that it's another one. */ turns?: () => void } = {};
+export const stay: { whole?: (home: string) => Promise<void>; system?: (path?: string) => Promise<boolean>; /** The hand goes to that page's line in the menu and presses it (Over.tsx). */ walks?: (path: string) => Promise<void>; /** The new page comes in, so one sees from a few steps away that it's another one. */ turns?: () => void; /** When it last set out for another page. */ left?: number } = {};
 const empties = () => { if (get().on) return; document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); };
 export const canvas = {
   /** The name of every piece there is. */
