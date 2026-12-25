@@ -20,6 +20,8 @@ const view = () => { const r = real.rect(root()); return { top: Math.max(0, r.to
 export const Speed = { k: 1 };
 /** Goes up when his finger comes down: whatever the hand was about to do then, it doesn't. */
 let stops = 0;
+/** On the desktop it goes away again a moment after its press: it's there to show where, not to stand on the words. */
+let leaves: ReturnType<typeof setTimeout> | undefined;
 
 function draw() {
   if (layer?.isConnected) return;
@@ -30,7 +32,7 @@ function draw() {
   dot = layer.querySelector('.kl-finger'); ringBox = layer.querySelector('.kl-mark');
 }
 async function moveTo(x: number, y: number) {
-  draw(); if (!dot) return; if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
+  clearTimeout(leaves); if (document.documentElement.classList.contains('kl-sys')) leaves = setTimeout(() => Hand.rest(), 1900 / Speed.k); draw(); if (!dot) return; if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
   const far = Math.hypot(x - at.x, y - at.y), ms = Math.min(520, 150 + far * 0.45) / Speed.k;
   const a = dot.animate([{ transform: `translate(${at.x}px,${at.y}px)` }, { transform: `translate(${(at.x + x) / 2 + (y - at.y) * 0.08}px,${(at.y + y) / 2 - (x - at.x) * 0.08}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
   at.x = x; at.y = y; await Promise.race([a.finished.catch(() => undefined), wait(ms + 120)]);

@@ -17,7 +17,7 @@ import './near.css';
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** How many units a point of the page gets: a letter of 14 is as high as in a big headline on the wall, and can be read on a phone. */
-const MOST = 2.9, LEAST = 1.55, HOLD = 2600, /** A long row: so long its beginning, then it goes along to its end, and back. */ GLIDE = 1500;
+const MOST = 2.9, LEAST = 1.55, HOLD = 2600, /** A long list: so long its beginning, then it goes down to its end, and back. */ GLIDE = 1300;
 let sheet: CSSStyleSheet | null = null;
 /** The page's own looks, once. What hangs on the html itself (where the desktop stands) doesn't reach in here, and isn't needed. */
 function looks(): CSSStyleSheet | null {
@@ -32,10 +32,11 @@ class Mirror {
   constructor(private from: HTMLElement, private into: HTMLElement, private saw: (e: Element[]) => void) {
     this.root = this.copy(from) as HTMLElement; into.append(this.root); this.lists(from); this.eye = new MutationObserver((l) => this.sees(l)); this.eye.observe(from, { subtree: true, childList: true, attributes: true, characterData: true }); from.addEventListener('scroll', this.scrolls, true); from.addEventListener('input', this.writes, true); into.addEventListener('scroll', this.pushes, true); this.flies();
   }
-  end() { this.eye?.disconnect(); this.from.removeEventListener('scroll', this.scrolls, true); this.from.removeEventListener('input', this.writes, true); this.into.removeEventListener('scroll', this.pushes, true); this.root?.remove(); this.twin.clear(); }
+  end() { this.eye?.disconnect(); clearTimeout(this.due); this.from.removeEventListener('scroll', this.scrolls, true); this.from.removeEventListener('input', this.writes, true); this.into.removeEventListener('scroll', this.pushes, true); this.root?.remove(); this.twin.clear(); }
   /** The real one behind this one. */
   of(n: Node | null): Node | null { for (let x = n; x; x = x.parentNode) { const r = this.back.get(x); if (r) return r; } return null; }
-  private copy(n: Node): Node { const t = n.cloneNode(true); this.pair(n, t); return t; }
+  /** The menu at the left stays empty down here: nobody ever sees it close, and half as many nodes is half the work on a slow glass. */
+  private copy(n: Node): Node { const t = n.cloneNode(true); if (n instanceof Element && !n.closest('main')) for (const a of n.matches('aside') ? [t as Element] : Array.from((t as Element).querySelectorAll('aside'))) if (!a.closest('main')) a.replaceChildren(); this.pair(n, t); return t; }
   private pair(a: Node, b: Node) { this.twin.set(a, b); this.back.set(b, a); if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement) (b as HTMLInputElement).value = a.value; if (a instanceof HTMLCanvasElement && a.width) try { (b as HTMLCanvasElement).getContext('2d')?.drawImage(a, 0, 0); } catch { /* it stays empty */ } for (let x = a.firstChild, y = b.firstChild; x && y; x = x.nextSibling, y = y.nextSibling) this.pair(x, y); }
   private drop(n: Node) { this.twin.delete(n); for (let x = n.firstChild; x; x = x.nextSibling) this.drop(x); }
   /** How far every list is pushed. */
@@ -45,8 +46,11 @@ class Mirror {
   /** His finger pushes a list in the close-up: the real one goes along. */
   private pushes = (e: Event) => { const t = e.target as Element, r = this.back.get(t) as Element | undefined; if (r && (Math.abs(t.scrollTop - r.scrollTop) > 1 || Math.abs(t.scrollLeft - r.scrollLeft) > 1)) { r.scrollTop = t.scrollTop; r.scrollLeft = t.scrollLeft; } };
   private writes = (e: Event) => { const x = e.target as HTMLInputElement, t = this.twin.get(x) as HTMLInputElement | undefined; if (t && 'value' in x) t.value = x.value; };
-  private sees(l: MutationRecord[]) {
-    const fresh = new Set<Element>();
+  private late: MutationRecord[] = []; private due: ReturnType<typeof setTimeout> | undefined;
+  /** A small change stands here in the same moment. A whole new page comes on the desktop first, and a blink later down here: both at once would be one long stop. */
+  private sees(l: MutationRecord[]) { this.late.push(...l); if (this.due) return; let n = 0; for (const m of l) m.addedNodes.forEach((x) => { if (n < 200 && x instanceof Element) n += 1 + x.getElementsByTagName('*').length; }); if (n < 200) this.follows(); else this.due = setTimeout(() => this.follows(), 70); }
+  private follows() {
+    const l = this.late, fresh = new Set<Element>(); this.late = []; this.due = undefined;
     for (const m of l) {
       const t = this.twin.get(m.target); if (!t) continue;
       if (m.type === 'characterData') { t.nodeValue = m.target.nodeValue; if (m.target.parentElement) fresh.add(m.target.parentElement); }
@@ -72,11 +76,11 @@ export function around(e: Element): Element {
   if (x && x !== main) return x; x = e; while (x.parentElement && x.parentElement !== main && !big(x)) x = x.parentElement; return x;
 }
 interface Part { left: number; top: number; width: number; height: number }
-/** Where the page has to stand so that this part fills the box: how big, and which point of it at the corner. In the page's own points. Is it wider than the box (a row of a list), its beginning first, then its end; higher, then its beginning; and with a `spot` in it, that. */
-export function shot(r: Part, W: number, H: number, spot?: Part, end = false): { z: number; x: number; y: number; wide: boolean } {
+/** Where the page has to stand so that this part fills the box: how big, and which point of it at the corner. In the page's own points. Is it wider than the box (a row of a list), its beginning, where the name is; higher (a whole list), then its beginning first, then its `end`; and with a `spot` in it, that. */
+export function shot(r: Part, W: number, H: number, spot?: Part, end = false, from = 0): { z: number; x: number; y: number; tall: boolean } {
   const z = Math.max(LEAST, Math.min(MOST, (W * 0.92) / r.width, Math.max((H * 0.88) / r.height, (W * 0.5) / r.width))), w = W / z, h = H / z, tall = r.height > h * 0.92, wide = r.width > w * 0.96, mid = (at: number, long: number, room: number) => at + long / 2 - room / 2;
-  const x = !wide ? mid(r.left, r.width, w) : spot ? Math.max(r.left - 10, Math.min(r.left + r.width + 10 - w, mid(spot.left, spot.width, w))) : end ? r.left + r.width + 10 - w : r.left - 10, y = !tall ? mid(r.top, r.height, h) : spot ? Math.max(r.top - 10, Math.min(r.top + r.height + 10 - h, mid(spot.top, spot.height, h))) : r.top - 10;
-  return { z, x: Math.max(0, Math.min(SYS.W - w, x)), y: Math.max(0, Math.min(SYS.H - h, y)), wide: wide && !spot };
+  const x = !wide ? mid(r.left, r.width, w) : spot ? Math.max(r.left - 10, Math.min(r.left + r.width + 10 - w, mid(spot.left, spot.width, w))) : r.left - 10, y = !tall ? mid(r.top, r.height, h) : spot ? Math.max(r.top - 10, Math.min(r.top + r.height + 10 - h, mid(spot.top, spot.height, h))) : end ? Math.min(r.top + r.height, SYS.H) + 10 - h : Math.max(r.top - 10, 0);
+  return { z, x: Math.max(from, Math.min(SYS.W - w, x)), y: Math.max(0, Math.min(SYS.H - h, y)), tall: tall && !spot };
 }
 
 export function Near() {
@@ -90,12 +94,12 @@ export function Near() {
     const saw = (l: Element[]) => {
       const s = useNear.getState(), now = performance.now(), busy = now - s.at < (s.hand ? 2 : 1) * HOLD; if (busy) { const at = s.hand ? null : s.e, x = at && l.filter((y) => y !== at && at.contains(y)).map((y) => ({ y, r: y.getBoundingClientRect() })).filter(({ r }) => r.width > 4 && r.height > 4).at(-1)?.y; if (at && x) near.look(at, false, '', x); return; } /* what changed on the very card it's about */
       const fits = l.map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ x, r }) => x.isConnected && r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3 && !x.closest('.kl-fly,[data-toasts]') && (x.closest('main') || x.closest('[role=dialog]'))).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height); if (!fits.length) return;
-      const into = new Map<Element, number>(); fits.forEach(({ x }) => { const p = x.parentElement?.closest(WHOLE); if (p && p.tagName !== 'MAIN') into.set(p, (into.get(p) ?? 0) + 1); }); const [list, n] = [...into].sort((a, b) => b[1] - a[1])[0] ?? []; const e = list && n! > 2 && list.getBoundingClientRect().width < SYS.W * 0.6 ? list : fits[0].x; reveal(e); near.look(e, false, '', e === list ? null : e);
+      const into = new Map<Element, number>(); fits.forEach(({ x }) => { const p = x.parentElement?.closest(WHOLE); if (p && p.tagName !== 'MAIN') into.set(p, (into.get(p) ?? 0) + 1); }); const [list, n] = [...into].sort((a, b) => b[1] - a[1])[0] ?? []; const e = list && n! > 2 && list.getBoundingClientRect().height < SYS.H * 0.95 ? list : fits[0].x; reveal(e); near.look(e, false, '', e === list ? null : e);
     };
     const m = new Mirror(from, page, saw);
     const go = () => {
       const s = useNear.getState(), e = s.e?.isConnected ? around(s.e) : null; if (!e) { if (s.e && !s.e.isConnected) near.look(); return; } const W = host.offsetWidth, H = host.offsetHeight; if (!W || !H) return;
-      if (s.n !== n) { n = s.n; since = performance.now(); } const ms = performance.now() - since, spot = s.spot?.isConnected && e.contains(s.spot) && s.spot !== e ? s.spot.getBoundingClientRect() : undefined, a = e.matches('main') ? { z: Math.max(LEAST, W / 700), x: SYS.menu, y: SYS.top, wide: false } : shot(e.getBoundingClientRect(), W, H, spot, ms > GLIDE && ms < 3 * GLIDE), glides = a.wide && ms > GLIDE, t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
+      if (s.n !== n) { n = s.n; since = performance.now(); } const ms = performance.now() - since, spot = s.spot?.isConnected && e.contains(s.spot) && s.spot !== e ? s.spot.getBoundingClientRect() : undefined, a = e.matches('main') ? { z: Math.max(LEAST, W / 700), x: SYS.menu, y: SYS.top, tall: false } : shot(e.getBoundingClientRect(), W, H, spot, ms > GLIDE && ms < 3 * GLIDE, e.closest('main')?.getBoundingClientRect().left /* never half a word of the menu at the edge */), glides = a.tall && ms > GLIDE, t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
       page.style.transition = first ? 'none' : `transform ${pace.ms(glides ? 1500 : 700)}ms cubic-bezier(.4,0,.1,1)`; page.style.transform = last = t; first = false; lens({ x: a.x, y: a.y, w: W / a.z, h: H / a.z });
     };
     const un = useNear.subscribe(go), every = setInterval(go, 140); go();

@@ -23,7 +23,7 @@ export function reveal(e: Element): void {
 }
 export const near = {
   /** Closer to this one. Nothing = what's worth seeing first on this page (`path`). */
-  look(e?: Element, hand = false, path = '', spot: Element | null = null) { const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? (path && path !== '/' ? all(LINE).find((y) => y.offsetHeight > 24) : undefined) ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, spot, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
+  look(e?: Element, hand = false, path = '', spot: Element | null = null) { if (e?.closest('aside') && !e.closest('main')) return; /* the menu: the page it opens comes close */ const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? (path && path !== '/' ? all(LINE).find((y) => y.offsetHeight > 24) : undefined) ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, spot, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
   rest() { useNear.setState({ e: null, spot: null, hand: false }); },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klNear: near });

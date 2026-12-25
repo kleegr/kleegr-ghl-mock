@@ -3,14 +3,15 @@
  * a small head, a touch brings it back. By finger or by voice, up to "You're booked". Only his own finger books. Nothing goes out while sending is off:
  * then the server says no, and he can leave his number instead.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { shut } from '@/booth/Typing';
 import { realNow } from '@/data/clock';
 import { HOME_PLAN } from '@/data/business';
 import { Alone, useAlone } from '@/frame/alone';
 import { Code } from '@/frame/Code';
-import { useFrame } from '@/frame/parts';
+import { real as glass } from '@/frame/eyes';
+import { SYS, useFrame } from '@/frame/parts';
 import { Mark, Oval, Pen, small } from '@/frame/pen';
 import { Place } from '@/frame/Place';
 import { useIndustry } from '@/store/industry';
@@ -29,6 +30,8 @@ import './questions.css';
 const ASKED = 30, GONE = 40, AFTER = 20;
 const himself = (e: { nativeEvent: Event }) => e.nativeEvent.isTrusted, FIELDS: Ask[] = ['name', 'phone', 'email'];
 type View = 'offer' | 'scan' | 'asks';
+/** Kleegr lies there as a desktop: signing up stands under it, in what room there is (frame/parts.ts, --fr-ask-…). */
+const sys = () => document.documentElement.classList.contains('kl-sys');
 
 /** The answers to press. Outside of the page below: made inside, it would be a new list with every tick of the clock, and the button under his finger would be gone before he lets go. */
 const Many = ({ words, pick, cols, on: picked }: { words: { say: string; is: string }[]; pick: (x: string) => void; cols: number; on?: string }) => <div data-tour="close.answers" className="ak-many" style={{ gridTemplateColumns: `repeat(${cols},1fr)` }}>{words.map((w) => <button key={w.is} type="button" aria-pressed={picked === w.is} onClick={() => pick(w.is)}>{w.say}</button>)}</div>;
@@ -62,7 +65,7 @@ export function Asks() {
   };
   const call = () => { callMe({ name: v.name.trim(), phone: digits(v.phone), ...(isMail(v.email) ? { email: v.email.trim() } : {}), ...(v.workers ? { workers: v.workers } : {}), ...(v.trade ? { trade: v.trade } : {}), ...(v.system ? { system: v.system } : {}), ...(v.at ? { wish: v.at } : {}) }); told(true, 'He left his name and number, and somebody from Kleegr calls him'); put({ step: 'called' }); };
 
-  const days = [...new Set((times ?? []).map(dayOf))].slice(0, 6), heads = view === 'asks' && !done(v.step) && now !== 'check' ? l.filter((a) => a !== now && answer(a, v, day) && l.indexOf(a) < l.indexOf(now)).slice(FIELDS.includes(now as Ask) ? -1 : -2) /* the keys need the room, and they end above the light */ : [], field = view === 'asks' && !done(v.step) && FIELDS.includes(now as Ask) ? (now as 'name' | 'phone' | 'email') : null;
+  const days = [...new Set((times ?? []).map(dayOf))].slice(0, 6), heads = view === 'asks' && !done(v.step) && now !== 'check' ? l.filter((a) => a !== now && answer(a, v, day) && l.indexOf(a) < l.indexOf(now)).slice(FIELDS.includes(now as Ask) ? (sys() && !SYS.phone ? l.length : -1) : -2) /* the keys need the room, and they end above the light */ : [], field = view === 'asks' && !done(v.step) && FIELDS.includes(now as Ask) ? (now as 'name' | 'phone' | 'email') : null;
   const same = (x: string[]) => x.map((y) => ({ say: y, is: y })), choose = (p: Parameters<typeof put>[0]) => { put(p); setOthers(false); next(); };
 
   let body: ReactNode, key: string = view;
@@ -75,17 +78,20 @@ export function Asks() {
     body = <><h2>{small(TITLE[now])}</h2>
       {now === 'day' && (times ? <Many cols={2} words={days.map((d) => ({ say: d.replace(/^(\w+), /, '$1, '), is: d }))} pick={(d) => { setBad(''); setDay(d); next(); }} /> : <p className="ak-wait"><Loader2 size={64} className="animate-spin" /></p>)}
       {now === 'hour' && <Many cols={3} words={(times ?? []).filter((t) => dayOf(t) === day).slice(0, 15).map((t) => ({ say: hourOf(t), is: t }))} pick={(t) => choose({ at: t })} />}
-      {field && <><p className="ak-field" data-tour={`close.${field}`} data-private data-long={val.length > 22 || undefined}>{val}<b /></p><p role="status" data-tour="close.bad" className="ak-bad">{bad}</p><button type="button" data-tour="close.next" className="ak-main" onClick={() => on(field)}>Next</button></>}
+      {field && <><div className="ak-line"><p className="ak-field" data-tour={`close.${field}`} data-private data-long={val.length > 28 || undefined} style={{ fontSize: Math.round(Math.max(34, Math.min(68, 1010 / Math.max(1, val.length)))) }}>{val}<b /></p><button type="button" data-tour="close.next" className="ak-main" onClick={() => on(field)}>Next</button></div><p role="status" data-tour="close.bad" className="ak-bad">{bad}</p></>}
       {now === 'trade' && <Many cols={2} words={others ? same(kinds.rest) : [...kinds.first.slice(0, 7).map((x) => ({ say: x.label, is: x.word })), { say: 'Something else', is: '+' }]} pick={(x) => (x === '+' ? setOthers(true) : choose({ trade: x }))} />}
       {now === 'workers' && <Many cols={2} words={same(list.workers)} pick={(x) => choose({ workers: x })} on={v.workers} />}
       {now === 'system' && <Many cols={1} words={same(list.systems)} pick={(x) => choose({ system: x })} on={v.system} />}
       {!field && bad && <p role="alert" className="ak-bad">{bad}</p>}</>;
   }
   const n = view === 'asks' && !done(v.step) ? l.filter((a) => answer(a, v, day)).length / l.length : 0;
+  // as big as there's room under the desktop, down to the keys or the ball
+  const stack = useRef<HTMLDivElement>(null), fits = useCallback(() => { const e = stack.current, p = e?.parentElement, h = document.documentElement; if (!e || !p) return; e.style.zoom = ''; if (!sys()) return; const k = parseFloat(h.style.getPropertyValue('--fr-k')) || 1, room = glass.rect(p).height - (field ? (parseFloat(h.style.getPropertyValue('--fr-ask-keys')) + 20) * k : 0), high = glass.rect(e).height; if (room > 0 && high > room) e.style.zoom = String(Math.max(0.5, Math.floor((room / high) * 100) / 100)); }, [field]);
+  useLayoutEffect(fits, [fits, key, heads.length, times, bad, others]); useEffect(() => { addEventListener('resize', fits); return () => removeEventListener('resize', fits); }, [fits]);
   return (
     <>
       <Place part="asks" className="ak" style={{ top: 330, height: 1330 }}>
-        <div data-tour="close.page" className="ak-stack" data-heads={heads.length}>
+        <div data-tour="close.page" ref={stack} className="ak-stack" data-heads={heads.length}>
           {heads.map((a, i) => <button key={a} type="button" className="ak-head" data-private data-i={heads.length - i} onClick={() => back(a)}>{a === 'workers' && /\d/.test(v.workers) ? `${v.workers} people` : answer(a, v, day)}</button>)}
           <section key={key} data-tour="close.card" className="ak-card" data-view={key}>{n > 0 && <span className="ak-far"><u style={{ width: `${Math.round(n * 100)}%` }} /></span>}{!done(v.step) && <button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={48} strokeWidth={1.8} /></button>}{body}</section>
         </div>
