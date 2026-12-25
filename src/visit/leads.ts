@@ -15,7 +15,7 @@ import { WANTS, type Piece, type Want } from '@/data/industries/troubles';
 import { useCall } from '@/people/call';
 import { useStore } from '@/store/useStore';
 import { Lines } from './lines';
-import { BUSINESS, GROUPS, touch } from './touch';
+import { BUSINESS, GROUPS, ON, touch } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
 
 const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', ELSE = 'Something else';
@@ -120,8 +120,9 @@ export class Leads implements Lead {
   private async into() {
     const w = WANTS.find((x) => x.key === this.want); if (!w) return this.wants('open.hi');
     if (!this.trade) { const my = this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = GROUPS; this.ask(BUSINESS, Object.keys(GROUPS)); if (!(await this.say(TROUBLE.test(this.his) ? 'biz.trouble' : `want.${w.key}`, my))) return; await this.say('biz.ask', my); if (my === this.turn) this.asked = now(); return; }
-    const my = this.begins('story'); this.ask('', []); if (tradeOf(this.talk.memory.does)?.key !== this.trade) this.talk.be(this.trade); const at = (this.his && visit.start(this.his, this.trade)) || visit.start(this.want as Want, this.trade); this.his = '';
-    if (!at) { this.now_ = 'free'; this.log('no visit for', this.trade); this.talk.free(this.trade); return; } if (my === this.turn) this.after(await visit.next());
+    const my = this.begins('story'); this.ask('', []); if (!visit.has(this.trade)) { this.log('no visit for', this.trade); this.trade = ON; this.word = ''; if (!(await this.say('biz.other', my))) return; }      // nobody wrote one for him yet: he sees it on a contractor, and hears that it is one (CHECK 205)
+    if (tradeOf(this.talk.memory.does)?.key !== this.trade) this.talk.be(this.trade); const at = (this.his && visit.start(this.his, this.trade)) || visit.start(this.want as Want, this.trade); this.his = '';
+    if (!at) { this.now_ = 'free'; this.talk.free(this.trade); return; } if (my === this.turn) this.after(await visit.next());
   }
   private async wants(line: string) { const my = this.begins('want'); canvas.clear(); this.ask(LINE, WANTS.map((x) => x.pick)); await this.say(line, my); if (my === this.turn) this.asked = now(); }
   /** Something else: what he hasn't seen yet. */
@@ -164,7 +165,7 @@ export class Leads implements Lead {
   /** The question, a second and a half quiet, the offer, and right here. `asks`: it came here by itself; he said "Free demo", then he wants it already. */
   private async close(line = '', asks = false) {
     const my = this.begins('close'), k = visit.at().trouble; this.offered = false; this.ask('', this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]); if (line) { await this.say(line, my); if (my === this.turn) this.asked = now(); return; }
-    if (asks) { if (!(await this.say('close.ask', my))) return; await this.pause(1500); if (my !== this.turn) return; } this.offered = true; if (!(await this.say('close.offer', my))) return; this.asked = now(); await this.say(this.sends ? 'close.how' : Lines.has(`close.${k}`) ? `close.${k}` : 'close.any', my);
+    if (asks) { if (!(await this.say('close.ask', my))) return; await this.pause(1500); if (my !== this.turn) return; } if (!(await this.say('close.offer', my))) return; this.offered = true; /* only when he heard all of it */ this.asked = now(); await this.say(this.sends ? 'close.how' : Lines.has(`close.${k}`) ? `close.${k}` : 'close.any', my);
   }
   private async form(way: 'type' | 'code' | 'link') { const my = this.begins('form'); /* he said yes before he heard what he gets */ if (!this.offered) { this.offered = true; void this.say('close.offer', my); } const r = await this.talk.work.run('demo.book', { way }, new AbortController().signal); this.log('form', r.did || r.say); }
   /** The sign up went out, or it didn't. */
