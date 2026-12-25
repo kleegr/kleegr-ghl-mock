@@ -58,7 +58,7 @@ export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
   on(signUp: () => void) { demo = signUp; mind.clear(); waits = undefined; canvas.on(); visit.use({ ...canvas, talks: () => useCanvas.getState().voice, ask: (line, picks) => { waits = undefined; if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks, picks.length && !useCanvas.getState().voice && !visit.at().his ? visit.at().asks ?? '' : ''); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
   /** One of the features under the desktop (src/low): its page first, and the walk goes on from there. */
-  feature(place: Place) { here = undefined; waits = undefined; turn++; canvas.ask('', []); visit.end(); if (!walk.at.on) walk.begins({ wants: want }); walk.wants([place]); void strolls(); },
+  feature(place: Place) { here = undefined; waits = undefined; turn++; canvas.ask('', []); visit.end(); if (!nowIndustry()) walk.begins({ guest: true, places: [place] }); else { if (!walk.at.on) walk.begins({ wants: want }); walk.wants([place]); } void strolls(); },
   /** The voice is there: from now on she goes on, and nothing goes on by itself for the finger any more. */
   joined() { turn++; },
   /** How far his finger got: the voice joins there. */
