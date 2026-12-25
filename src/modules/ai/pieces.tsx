@@ -106,7 +106,7 @@ function Reads() {
 }
 
 /* ── a talk of last night ── */
-const evening = (iso: string) => { const d = new Date(iso), y = new Date(); y.setDate(y.getDate() - 1); return dayKey(+d) === dayKey(+y) ? 'Last night' : `${d.toLocaleDateString('en-US', { weekday: 'long' })} night`; };
+const evening = (iso: string) => { const d = new Date(iso), y = new Date(); if (d.getHours() < 7) d.setDate(d.getDate() - 1); y.setDate(y.getDate() - 1); return dayKey(+d) === dayKey(+y) ? 'Last night' : dayKey(+d) === dayKey(Date.now()) ? 'Tonight' : `${d.toLocaleDateString('en-US', { weekday: 'long' })} night`; };
 function Night({ x }: { x: AgentSession }) {
   const s = useStore(), who = s.contacts.find((c) => c.id === x.contactId), [lines] = useState(() => saidIn(S(), x)), [n, setN] = useState(1), over = n >= lines.length, box = useBottom(n), did = x.did.find((d) => /book|moved/i.test(d)) ?? x.did[0];
   useEffect(() => { if (over) return; const t = setTimeout(() => setN(n + 1), 650 + (lines[n - 1]?.text.length ?? 0) * 14); return () => clearTimeout(t); }, [n, over, lines]);
@@ -115,7 +115,7 @@ function Night({ x }: { x: AgentSession }) {
     <div className="bg-[#101a33] text-white">
       <div className="flex items-center gap-4 px-5 pb-4 pt-5"><Moon size={34} className="shrink-0 text-[#fdb022]" fill="currentColor" /><span className="min-w-0"><b className="block text-2xl font-semibold leading-8">{atHour(x.at)}</b><span className="block truncate text-base text-white/75">{evening(x.at)}, {who ? fullName(who) : 'somebody'}</span></span></div>
       <div ref={box} className="h-[196px] overflow-y-auto rounded-t-2xl bg-surface px-4 py-4 [&_.text-sm]:text-base [&_.text-sm]:leading-[22px] [&_.text-xs]:text-sm"><Lines lines={lines.slice(0, n)} us="Your AI" them={who?.firstName || 'Customer'} /></div>
-      <button type="button" disabled={!over} onClick={() => to(date ? 'day' : 'contact.card', date ? { when: dayKey(+new Date(date.startTime)), visit: date.id } : { who: x.contactId })} className={cx('flex h-[68px] w-full items-center gap-3 px-5 text-left text-lg font-semibold transition-colors duration-500', over ? 'bg-good text-white' : 'bg-surface text-transparent')}><CalendarCheck size={26} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{did}</span><ChevronRight size={24} className="shrink-0" /></button>
+      <button type="button" disabled={!over} onClick={() => to(date ? 'day' : 'contact.card', date ? { when: dayKey(+new Date(date.startTime)), who: x.contactId } : { who: x.contactId })} className={cx('flex h-[68px] w-full items-center gap-3 px-5 text-left text-lg font-semibold transition-colors duration-500', over ? 'bg-good text-white' : 'bg-surface text-transparent')}><CalendarCheck size={26} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{did}</span><ChevronRight size={24} className="shrink-0" /></button>
     </div>);
 }
 
@@ -129,7 +129,7 @@ function Limit() {
       <p className="flex items-baseline justify-between"><b className="text-[56px] font-semibold leading-[60px] tabular-nums">${Math.round(used)}</b><span className="text-xl text-ink-muted">used this month</span></p>
       <div className="relative mt-[74px]" ref={bar} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setHeld(true); pull(e.clientX); }} onPointerMove={(e) => held && pull(e.clientX)} onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)} style={{ touchAction: 'none' }}>
         <span className="block h-7 overflow-hidden rounded-full bg-[#eaecf0]"><span className="block h-full bg-[#c7d7fe]" style={{ width: `${at * 100}%` }} /></span>
-        <span className={cx('absolute left-0 top-0 h-7 rounded-l-full transition-colors', stopped ? 'rounded-r-full bg-bad' : 'bg-brand')} style={{ width: `${(Math.min(used, stopped ? u.limit : used) / most) * 100}%` }} />
+        <span className={cx('absolute left-0 top-0 h-7 rounded-l-full transition-colors', stopped ? 'rounded-r-full bg-bad' : 'bg-brand')} style={{ width: `${(used / most) * 100}%` }} />
         <button type="button" role="slider" aria-label="The most it may cost in a month" aria-valuemin={0} aria-valuemax={most} aria-valuenow={u.limit} data-tour="usage.pull" onKeyDown={(e) => { const d = e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0; if (d) put(u.limit + d); }} className="absolute top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-white bg-ink shadow-pop" style={{ left: `${at * 100}%` }}><span className="flex gap-1.5"><i className="h-5 w-1 rounded bg-white/70" /><i className="h-5 w-1 rounded bg-white/70" /></span></button>
         <span className="pointer-events-none absolute -top-[62px] -translate-x-1/2 rounded-xl bg-ink px-4 text-xl font-semibold leading-10 text-white" style={{ left: `clamp(38px, ${at * 100}%, calc(100% - 38px))` }}>${u.limit}</span>
       </div>
@@ -164,7 +164,7 @@ function Morning({ id }: { id: ID }) {
   return (
     <div className="bg-gradient-to-b from-[#b93815] to-[#f38744] p-5 text-white">
       <p className="text-center text-lg font-semibold">{day}</p>
-      <p className="mb-5 mt-1 flex items-center justify-between"><button type="button" aria-label="Earlier" disabled={!i} onClick={() => turn(-1)} className={Turn}><Minus size={26} /></button><b key={hour} className="animate-in text-[46px] font-semibold leading-[52px] tabular-nums">{hour}</b><button type="button" aria-label="Later" disabled={i === HOURS.length - 1} onClick={() => turn(1)} className={Turn}><Plus size={26} /></button></p>
+      <p className="mb-5 mt-1 flex items-center justify-between"><button type="button" aria-label="Earlier" disabled={!i} onClick={() => turn(-1)} className={Turn}><Minus size={26} /></button><b key={hour} className="animate-in text-[40px] font-semibold leading-[52px] tabular-nums">{hour}</b><button type="button" aria-label="Later" disabled={i === HOURS.length - 1} onClick={() => turn(1)} className={Turn}><Plus size={26} /></button></p>
       <div className="rounded-2xl bg-surface p-4 text-ink shadow-pop"><p className="text-lg font-semibold leading-6">{r.say}</p>{rows.slice(0, 2).map((x) => <p key={x.cells.join()} className="mt-2 flex justify-between gap-3 border-t border-line pt-2 text-base"><span className="min-w-0 truncate">{x.cells[0]}</span><span className="shrink-0 font-medium tabular-nums">{x.cells.find((c, n) => n && /\$/.test(c)) ?? ''}</span></p>)}</div>
       <button type="button" data-tour="office.switch" aria-pressed={a.on} onClick={() => s.updateOfficeAgent(id, { on: !a.on })} className={cx('mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-lg font-semibold', a.on ? 'bg-ink text-white' : 'bg-white text-ink')}>{a.on ? <><Check size={22} />{nextRun(a, s)}</> : `Tell me every ${day.replace(/^Every /, '')}`}</button>
     </div>);

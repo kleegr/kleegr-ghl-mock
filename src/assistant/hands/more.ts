@@ -6,6 +6,7 @@ import { focus } from './screen';
 import { filter, worker, day, sameDay } from './office';
 
 /* The second half of the daily orders: many at once, the steps of the board, giving work to somebody, reading back what was said. */
+import { mergeContacts } from '@/modules/contacts/merge';
 const str = (v: unknown) => String(v ?? '').trim();
 const yes = (v: unknown) => /^(y|true|sure|ok)/i.test(str(v));
 const names = (l: Contact[]) => l.slice(0, 5).map(fullName).join(', ') + (l.length > 5 ? ` and ${l.length - 5} more` : '');
@@ -50,8 +51,12 @@ export const commands: Command[] = [
       await new Promise((r) => setTimeout(r, 40)); return { did: steps(c, p.id), point: { text: Name(str(/ren|name|call/.test(what) ? a.to : a.step)) } };
     } },
 
-  { name: 'contact.merge', does: 'puts two cards of the same person together', needs: { who: 'the one that stays', with: 'the one that goes in' }, screen: '/contacts',
-    run(a, c) { const p = c.find(str(a.who)), q = c.find(str(a.with)); if (p.id === q.id) throw new Problem('That\'s one card already.'); const s = c.store(), to = <T extends { contactId?: string }>(l: T[]) => l.map((x) => (x.contactId === q.id ? { ...x, contactId: p.id } : x)); c.patch({ appointments: to(s.appointments), opportunities: to(s.opportunities), conversations: to(s.conversations), invoices: to(s.invoices), calls: to(s.calls), tasks: to(s.tasks), contacts: s.contacts.filter((x) => x.id !== q.id).map((x) => (x.id === p.id ? { ...x, tags: [...new Set([...x.tags, ...q.tags])], phone: x.phone || q.phone, email: x.email || q.email } : x)) }); return { did: `${fullName(q)} is in ${fullName(p)}'s card now` }; } },
+  { name: 'contact.merge', does: 'the same person stands there twice: puts the two cards together, both numbers stay', needs: { who: 'the one that stays', 'with?': 'the one that goes in, when it has another name' }, screen: '/contacts',
+    async run(a, c) {
+      const p = c.find(str(a.who)), l = c.store().contacts, same = (x: typeof p) => `${x.firstName} ${x.lastName}`.trim().toLowerCase(), named = a.with ? c.find(str(a.with)) : undefined, q = named && named.id !== p.id ? named : l.find((x) => x.id !== p.id && same(x) === same(p)); if (!q) throw new Problem(`${fullName(p)} stands there only once.`);
+      const card = document.querySelector<HTMLElement>('.cv-win[data-piece="contact.twins"] [data-tour="contacts.twin"]'); if (card && !named) { card.click(); await new Promise((r) => setTimeout(r, 900)); } else { const [keep, goes] = !named && +new Date(q.createdAt) < +new Date(p.createdAt) ? [q, p] : [p, q]; mergeContacts(keep.id, goes.id); }
+      return { did: `${fullName(p)} is one card now, with everything from both, and both numbers` };
+    } },
   { name: 'screen.size', does: 'everything on the screen bigger or smaller, when he can\'t read it', needs: { how: 'bigger, smaller or normal' }, looks: true,
     run(a) { const r = document.documentElement, now = Number(r.style.getPropertyValue('--kl-zoom')) || 1, w = str(a.how), z = /norm|back/.test(w) ? 1 : Math.min(1.45, Math.max(0.85, now + (/small/.test(w) ? -0.15 : 0.15))); r.style.setProperty('--kl-zoom', String(Math.round(z * 100) / 100)); return { did: `the screen is ${z > 1 ? 'bigger' : z < 1 ? 'smaller' : 'normal'} now` }; } },
 ];

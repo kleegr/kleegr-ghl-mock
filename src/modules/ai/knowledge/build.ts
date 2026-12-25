@@ -9,8 +9,8 @@ export function one(name: string, trade = ''): string | undefined {
   const n = low(name); if (/insur/i.test(trade) && INSURED[n]) return INSURED[n]; if (/^(a|an|the)\b/.test(n)) return n; if (!/^[a-z'-]+( [a-zA-Z'-]+){0,2}$/.test(n) || / (or|and|for|on|it|in|at) /.test(n) || /^(come|comes|somebody|something|i|we|you|your|my|make|sell|find|what|no|same|new|first|free|pick|call|send|bring|order|look|rent|upstairs|tomorrow|buying|tires|clips|valves|walk|two|late|open|rush|front|garden|hole|accident|certificate|color|family)\b/.test(n)) return undefined;
   return (/(ing|work|help|care|books|[^s]s)$/.test(n) && !/(filling|fitting)$/.test(n)) ? n : `${/^[aeiou]/.test(n) ? 'an' : 'a'} ${n}`;
 }
-/** What a customer asks about a service: "What comes with a kitchen?", 'What is "Come and look"?' */
-export const asksOf = (name: string, trade?: string) => { const x = one(name, trade); return /\?$/.test(name) ? name : x ? `What comes with ${x}?` : `What is "${name}"?`; };
+/** What a customer asks about a service: "What about a kitchen?", 'What is "Come and look"?' */
+export const asksOf = (name: string, trade?: string) => { const x = one(name, trade); return /\?$/.test(name) ? name : x ? `What about ${x}?` : `What is "${name}"?`; };
 /** "How much is a bathroom?", "How much are monthly books?", "Your name on the box, how much is it?" */
 export const priceOf = (name: string, trade?: string) => { const x = one(name, trade); return x ? `How much ${/[^s]s$/.test(x) && !/^an? /.test(x) ? 'are' : 'is'} ${x}?` : `${name}, how much is it?`; };
 type Pair = { q: string; a: string; from: Knowledge['from'] };
