@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banknote, Bell, CirclePlus, CreditCard, Copy, Eye, Gift, Pencil, Send, Smartphone, TicketPercent, Trash2, X, Undo2 } from 'lucide-react';
+import { Banknote, Bell, CirclePlus, Copy, CreditCard, Eye, Gift, LayoutTemplate, Pencil, Send, Smartphone, TicketPercent, Trash2, Undo2, X } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { couponState, giftLeft, giftState, offWords, withoutCoupon } from '@/store/commerce';
@@ -10,6 +10,7 @@ import { Ahead } from '../more/Ahead';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
 import { cash, day, EVERY, HOW, invoiceState, isLate, daysTo } from '../lib/words';
+import { keep } from '../more/Open';
 import { Box, Cents, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
@@ -36,7 +37,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
         {open && <Button variant="secondary" data-tour="payments.edit" onClick={onEdit}><Pencil size={15} />Edit</Button>}
         {open && <Button variant={v.status === 'draft' ? 'primary' : 'secondary'} data-tour="payments.send" onClick={onSend}>{v.status === 'draft' ? <Send size={15} /> : <Bell size={15} />}{v.status === 'draft' ? 'Send' : 'Remind'}</Button>}
         {open && <Button variant={v.status === 'draft' ? 'secondary' : 'primary'} data-tour="payments.recordPayment" onClick={onPay}><Banknote size={16} />Record a payment</Button>}
-        <Dots items={[{ label: 'Copy', icon: Copy, onPress: () => onOpen(copyInvoice(v).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
+        <Dots items={[{ label: 'Copy', icon: Copy, onPress: () => onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
       </RecordTop>
       <Two
         narrow={narrow}

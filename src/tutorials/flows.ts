@@ -334,8 +334,16 @@ export const TUTORIAL_FLOWS: TutorialFlow[] = [
         id: 'click-create',
         target: 'payments.createInvoice',
         title: 'Start an invoice',
-        body: 'Use New Invoice to build one from your product catalog.',
+        body: 'Press New, here you also bring in invoices from another program.',
         placement: 'bottom',
+        advanceOn: 'click',
+      },
+      {
+        id: 'click-new',
+        target: 'payments.newInvoice',
+        title: 'New Invoice',
+        body: 'Build one from your product catalog.',
+        placement: 'left',
         advanceOn: 'click',
       },
       {
