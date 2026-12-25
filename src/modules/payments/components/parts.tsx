@@ -1,6 +1,6 @@
 /** What all pages of Commerce are made of, in the sizes of the real one. */
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, ChevronRight, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -117,9 +117,9 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
     <div ref={box} className="relative" data-tour="payments.filters">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cx('inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold shadow-xs', count ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><ListFilter size={17} />Filters{count > 0 && ` (${count})`}</button>
       {open && (
-        <div className="animate-in absolute right-0 top-full z-30 mt-1.5 w-72 rounded-lg border border-line bg-surface shadow-pop">
-          <div className="space-y-4 p-4">{children}</div>
-          <div className="flex justify-between border-t border-line px-4 py-3"><Button size="sm" variant="ghost" onClick={onClear}>Clear</Button><Button size="sm" onClick={() => setOpen(false)}>Done</Button></div>
+        <div role="dialog" aria-label="Filters" className="animate-in absolute right-0 top-full z-30 mt-1.5 w-[270px] rounded-lg border border-line bg-surface shadow-pop">
+          <div className="flex h-12 items-center gap-4 border-b border-line px-4 text-sm font-semibold"><span className="flex-1 text-base text-ink">Filters</span><button type="button" onClick={onClear} className="text-ink-muted hover:text-ink">Clear</button><button type="button" onClick={() => setOpen(false)} className="text-brand-link hover:text-brand">Apply</button></div>
+          <div className="py-1.5">{children}</div>
         </div>
       )}
     </div>
@@ -127,9 +127,15 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
 }
 /** The list as a table file, behind the Filters. */
 export const SaveList = ({ name, rows }: { name: string; rows: () => string[][] }) => <button type="button" aria-label={`Download the ${name}`} title="Download as CSV" onClick={() => saveTable(name.replace(/ /g, '-'), rows())} className="grid h-10 w-12 shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><ArrowDownToLine size={17} /></button>;
-export const Ticks = <T extends string>({ title, options, value, onChange }: { title: string; options: { id: T; label: string }[]; value: T[]; onChange: (v: T[]) => void }) => (
-  <fieldset><legend className="mb-2 text-sm font-medium text-ink">{title}</legend><div className="space-y-2.5">{options.map((o) => <label key={o.id} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={value.includes(o.id)} onChange={() => onChange(value.includes(o.id) ? value.filter((x) => x !== o.id) : [...value, o.id])} />{o.label}</label>)}</div></fieldset>
-);
+/** One line of the Filters, "> Status (All)": it folds open to its boxes. */
+export function Ticks<T extends string>({ title, options, value, onChange }: { title: string; options: { id: T; label: string }[]; value: T[]; onChange: (v: T[]) => void }) {
+  const [open, setOpen] = useState(value.length > 0), said = value.length ? options.filter((o) => value.includes(o.id)).map((o) => o.label).join(', ') : 'All';
+  return (
+    <fieldset>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 w-full items-center gap-2 px-4 text-left text-sm font-medium text-ink-strong hover:bg-surface-sunken"><ChevronRight size={15} className={cx('shrink-0 text-ink-gray transition-transform', open && 'rotate-90')} /><span className="min-w-0 truncate">{title} <span className="font-normal text-ink-gray">({said})</span></span></button>
+      {open && <div className="space-y-2.5 pb-3 pl-[39px] pr-4 pt-1">{options.map((o) => <label key={o.id} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={value.includes(o.id)} onChange={() => onChange(value.includes(o.id) ? value.filter((x) => x !== o.id) : [...value, o.id])} />{o.label}</label>)}</div>}
+    </fieldset>);
+}
 
 /** Ten rows at a time, and the foot under them. */
 /** `show`: the row that has to be in view when the list opens. */
