@@ -9,7 +9,7 @@ import { readDay } from '@/assistant/time';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { usePref } from '@/modules/settings/usePref';
-import { AREA, Box, copy, dayTime, Drawer, Field, Head, INPUT, Pill, say, Table } from '../../office/kit';
+import { AREA, Box, copy, dayTime, Drawer, Field, INPUT, Pill, say, Table } from '../../office/kit';
 import { post as writePost } from '../../office/write';
 import { Logo, PLACES } from '../Social';
 import { Flip } from './bits';

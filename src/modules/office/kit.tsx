@@ -153,6 +153,8 @@ export function Number({ label, value, small, tone }: { label: string; value: Re
 
 export const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) });
 export const dayTime = (iso: string | number) => `${day(iso)}, ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+/** As the lists of Sites and Marketing write it: "Dec 15, 2026 11:41 PM". */
+export const stamp = (iso: string | number) => `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
 export const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 /** White or dark words, whichever can be read on that color. */
 export function onColor(hex: string): string { const m = hex.replace('#', '').match(/../g); if (!m || m.length < 3) return '#fff'; const [r, g, b] = m.map((x) => parseInt(x, 16)); return (r * 299 + g * 587 + b * 114) / 1000 > 165 ? '#101828' : '#ffffff'; }

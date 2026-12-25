@@ -1,7 +1,6 @@
 /** Reporting > Appointment: who asked for which time, who made it, what came of it, and which ones were moved. */
 import { useMemo, useState, type ReactNode } from 'react';
 import { Download, PanelsTopLeft } from 'lucide-react';
-import { useStore } from '@/store/useStore';
 import { useGo } from '@/components/shell/useGo';
 import { usePref } from '@/modules/settings/usePref';
 import { cx } from '@/utils';
