@@ -25,7 +25,7 @@ function Count({ to }: { to: number }) {
   return <>{n}</>;
 }
 export function Low() {
-  const { H, phone, wide, last } = useRoom(), { phase, line, pile, gone, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false);
+  const { H, phone, wide, last } = useRoom(), { phase, line, pile, pair, gone, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false);
   const at = useRef(plan); useEffect(() => { if (at.current === plan && phase !== 'first') return; if (at.current === plan) return; at.current = plan; const t = setTimeout(big.fresh, 60); return () => clearTimeout(t); }, [plan, phase]);
   const empty = mode === 'empty'; useEffect(() => { if (empty && !open) return alone(); }, [empty, open]); useEffect(() => { if (empty) setOpen(false); }, [empty]);
   // where everything stands: the line on top, the button in the middle of what's left, the light ones at the bottom
@@ -36,7 +36,8 @@ export function Low() {
   return (
     <Space className="l4" style={{ '--d': `${d}px`, '--row': `${row}px` } as CSSProperties}>
       {!open && <>
-        <h1 key={line.join()} className="l4-line" data-wide={wide || undefined} style={{ top: wide ? 0 : phone ? 70 * s : 22, height: wide ? H : phone ? 540 * s : 176, fontSize: wide ? 40 : lineSize(line, phone) * s }}><span>{line[0]}</span> <b>{line[1]}</b></h1>
+        {pair && !wide ? <div key={pair.who} className="l4-pair" aria-live="polite" style={{ top: phone ? 40 * s : 14, height: phone ? 580 * s : 190, '--f': `${phone ? 92 * s : 58}px` } as CSSProperties}><small>{pair.who}</small><p>{pair.his}</p><b data-in={!!pair.ours || undefined}>{pair.ours ?? '\u00a0'}</b></div>
+          : <h1 key={line.join()} className="l4-line" data-wide={wide || undefined} style={{ top: wide ? 0 : phone ? 70 * s : 22, height: wide ? H : phone ? 540 * s : 176, fontSize: wide ? 40 : lineSize(line, phone) * s }}><span>{line[0]}</span> <b>{line[1]}</b></h1>}
         <button type="button" className="l4-big" data-tour="big" data-phase={phase} data-down={down || undefined} data-fresh={fresh || undefined} data-wide={wide || undefined} aria-label={words} style={wide ? undefined : { top: mid - d / 2 }} {...byPress(() => { if (!fresh) big.press(); })}>
           <i className="l4-glow" /><i className="l4-plate" />{!!hit && <><i key={`a${hit}`} className="l4-ring" /><i key={`b${hit}`} className="l4-ring l4-late" /></>}
           <span className="l4-dome"><em key={phase === 'works' ? 'n' : words} style={{ fontSize: wide ? 34 : phase === 'works' ? d * 0.42 : size }}>{phase === 'works' ? <Count to={gone} /> : lines.map((x) => <span key={x}>{x}</span>)}</em></span>
