@@ -23,7 +23,7 @@ ${Object.entries(more).map(([name, file]) => `import { ${name} } from '${file}';
 const commands = collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }); let at = '/';
 const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
 const work = new Work({ store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => { at = p; }, path: () => at, root: () => document.body }, commands);
-module.exports = { ${Object.keys(more).map((k) => `${k}, `).join('')}follow, openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
+module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}, `).join('')}follow, openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
   draw: (path) => { fresh(); window.kleegrStart = path; return renderToString(React.createElement(App)); },
   words: (path) => { fresh(); window.kleegrStart = path; return renderToString(React.createElement(App)).replace(/<span data-cents[^>]*>/g, '').replace(/<(style|script)[\\s\\S]*?<\\/\\1>/g, ' ').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim(); },
   run: (name, args = {}) => { const c = work.commands.get(name); if (c) { const r = c.run; if (!c.bare) { c.bare = true; c.run = (a, x) => r(a, { ...x, hand: none }); } } return work.run(name, args, new AbortController().signal); } };`;

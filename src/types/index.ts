@@ -146,6 +146,8 @@ export interface Conversation {
   lastMessageAt: string;
   assignedTo?: ID;
   messageIds: ID[];
+  /** Only a person answers here, not the AI. */
+  aiOff?: boolean;
   /** A WhatsApp group: its name and who's in it. */
   group?: { name: string; members: string[]; about?: string };
   /** Only in the WhatsApp app: on top, silent, put away, among the favorites. */
@@ -173,11 +175,15 @@ export interface Stage {
   id: ID;
   name: string;
   order: number;
+  /** Its own color, when he picked one. */
+  color?: string;
 }
 export interface Pipeline {
   id: ID;
   name: string;
   stages: Stage[];
+  /** How the colors of its steps show on the board: a dot before the name, or the whole step tinted. */
+  paint?: 'dot' | 'tint';
 }
 
 export type OpportunityStatus = 'open' | 'won' | 'lost' | 'abandoned';
@@ -219,6 +225,10 @@ export interface Opportunity {
   lastActivityAt: string;
   /** When the next follow-up is due (set for the follow-up / appointment stages). */
   nextFollowUpAt?: string;
+  /** The day he expects a yes. '' = taken off by hand. Read it with closeOf (store/closes.ts). */
+  closeAt?: string;
+  /** How often that day was moved further away. */
+  pushed?: number;
   /** Who created the record — a user name or an automation label like “Workflow”. */
   createdBy: string;
   createdAt: string;

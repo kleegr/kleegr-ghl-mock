@@ -8,10 +8,11 @@ import { clock, dayYear } from '@/components/talk/channels';
 import { cx, fullName, money } from '@/utils';
 import type { Sort, SortBy } from '@/store/cards';
 import { labelsOn, type Facts } from '@/store/cardRules';
+import { closeOf, slippedBy } from '@/store/closes';
 import { ownerOf } from '../deals';
 import { Label } from './Label';
 
-const HEADS: [string, number, SortBy?][] = [['Opportunity', 300, 'name'], ['Contact', 190], ['Stage', 140], ['Value', 126, 'value'], ['Status', 126], ['Opportunity owner', 160], ['Tags', 160], ['Created on', 126, 'created'], ['Updated on', 126, 'updated']];
+const HEADS: [string, number, SortBy?][] = [['Opportunity', 300, 'name'], ['Contact', 190], ['Stage', 140], ['Value', 126, 'value'], ['Status', 126], ['Opportunity owner', 160], ['Expected close date', 170, 'close'], ['Tags', 160], ['Created on', 126, 'created'], ['Updated on', 126, 'updated']];
 
 export function DealTable({ pipeline, deals, facts, chosen, setChosen, sort, onSort, onOpen, onContact }: {
   pipeline: Pipeline; deals: Opportunity[]; facts: Facts; chosen: ID[]; setChosen: (ids: ID[]) => void; sort: Sort; onSort: (s: Sort) => void; onOpen: (id: ID) => void; onContact: (id: ID) => void;
@@ -45,6 +46,7 @@ export function DealTable({ pipeline, deals, facts, chosen, setChosen, sort, onS
                   <td className={cell}>{money(o.monetaryValue)}</td>
                   <td className={cell}><span className="rounded border border-line px-1.5 py-0.5 text-13">{o.status}</span></td>
                   <td className={cell}>{ownerOf(o, users)?.name}</td>
+                  <td className={cx(cell, slippedBy(o) > 0 && 'font-medium text-bad')}>{o.status === 'open' && closeOf(o) ? dayYear(closeOf(o)!) : ''}</td>
                   <td className={cell}>{facts.tagsOf(o).map((x) => <span key={x} className="mr-1 rounded-full bg-[#f2f4f7] px-2 py-0.5 text-13">{x}</span>)}</td>
                   <td className={cell}>{when(o.createdAt)}</td><td className={cell}>{when(o.updatedAt)}</td>
                 </tr>
