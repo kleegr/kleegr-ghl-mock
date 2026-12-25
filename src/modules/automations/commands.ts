@@ -3,23 +3,25 @@ import { dayKey } from '@/data/hours';
 import { REST, REST_DAYS, restsOf, type Rest } from '@/data/rests';
 import { allSteps, minutesIn, spell, stepFromWords, STEP_LABEL } from '@/data/rules';
 import { useLive } from '@/people/live';
-import type { Step, Workflow, Trigger } from '@/types';
+import type { Workflow, Trigger } from '@/types';
 import { newId } from '@/store/base';
 import { fullName } from '@/utils';
 import { readDay, readTime } from '@/assistant/time';
-import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
+import { Problem, type Args, type Command, type Ctx, type Done } from '@/assistant/types';
 import { useCanvas } from '@/canvas/state';
 import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
 import { nextOnes, somebody } from './cast';
 import { buildSlowly, endTrial, lookAt, playThrough, seeAll, usePlay } from './play';
-import { changeByWords, findPlace, findStep, hearParts, hearSteps, type Remark } from './understand';
+import { changeByWords, findPlace, findSteps, hearParts, hearSteps, type Remark } from './understand';
+import { oneOnly, those } from './many';
+import { ask, eachOf, more, names } from './more.commands';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords } from './words';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|on|true|sure)/i.test(str(v)), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const again = (c: Ctx, id: string) => c.store().workflows.find((w) => w.id === id)!;
-const read = (c: Ctx, id: string) => { const w = again(c, id); return `"${w.name}", ${w.status === 'published' ? "it's on" : 'a draft, not switched on yet'}: ${inWords(w, c.store())}`; };
+const read = (c: Ctx, id: string) => { const w = again(c, id), h = hoursLine(w.hours); return `"${w.name}", ${w.status === 'published' ? "it's on" : 'a draft, not switched on yet'}: ${inWords(w, c.store())}${/not on/.test(h) ? `. It goes out ${h}` : ''}`; };
 const said = (l: Remark[]) => (l.length ? `. ${l.map((r) => r.text).join(' ')}` : '');
 
 /** The automation he means: by name, by what it's about, or the one that's open. */
@@ -35,8 +37,32 @@ function nightBefore(c: Ctx, when: string, t: Trigger | undefined, rest = ''): T
   if (!/\b(night|evening|day|hours?)\b.*\bbefore\b|\bbefore (they|he|she|every|each|a|the) (work|shift|order|start|come)/i.test(when) || /appointment|visit|interview|booking/i.test(when) ) return t; const work = /\b(shifts?|works?|working|workers?|orders?|starts?|they|crew|people)\b/i.test(`${when} ${rest}`), send = c.store().contacts.some((x) => x.customFields?.type === 'Worker'); if (!work && !send) return t; // "the night before" alone: what the text says tells whose night it is, and who sends people out means theirs
   const his = c.store().workflows.flatMap((w) => w.triggers ?? []).find((x) => x.kind === 'list.date' && x.only && (x.minutes ?? 0) <= 2880); return his ? { ...his, id: `trg_${Date.now()}`, label: when, minutes: 1440 } : t;
 }
-const firstOnes = (n: { ids: string[]; day: string } | undefined) => (n?.ids.length ? `. ${many(n.ids.length, 'worker gets', 'workers get')} it the evening before ${n.day}` : '');
 const lines = (v: unknown): string[] | string => { const s = str(v); return /[;\n]/.test(s) ? s.split(/\s*[;\n]\s*/).filter(Boolean) : s; };
+
+/** "the text", "the wait": a step the way he'd call it. */
+const called1 = (x: { kind: string; label: string }) => ({ sms: 'text', email: 'email', whatsapp: 'WhatsApp', wait: 'wait', 'wait.reply': 'wait', if: 'condition', notify: 'word to the team', task: 'task', review: 'ask for a review', tag: 'tag', untag: 'tag', note: 'note', book: 'booking link', invoice: 'invoice', estimate: 'estimate', document: 'paper', ticket: 'ticket', stop: 'stop' } as Record<string, string>)[x.kind] ?? `step "${x.label.toLowerCase()}"`;
+const LIKE = (w: Workflow) => `There's ${allSteps(w.steps).map((s) => called1(s)).join(', ') || 'none yet'}.`;
+/** One change on one rule. `did` empty = there was nothing to change it on. */
+function change(a: Args, c: Ctx, w: Workflow): { did: string; at?: string; remarks?: Remark[]; why?: string } {
+  const what = str(a.do).toLowerCase(), words = str(a.words), id = w.id, put = c.store(), l = findSteps(w, str(a.step) || (/^(add|put|say)/.test(what) ? '' : words)), n = l.length, called = n === 1 ? called1(l[0]) : n && l.every((x) => called1(x) === called1(l[0])) && !called1(l[0]).includes(' ') ? `${n} ${called1(l[0])}s` : `${n} steps`, none = { did: '', why: `I don't see that step. ${LIKE(w)}` };
+  if (/copy|double|twice|again/.test(what)) { if (!n) return none; const other = str(a.where) && those(a.where).find((x) => x.id !== id && x.name.toLowerCase().includes(str(a.where).toLowerCase().replace(/^(into|to|in)\s+/, ''))); if (other) { l.forEach((x) => put.addStep(other.id, { ...x, id: newId('st') })); usePlay.setState({ near: other.id }); return { did: `copied the ${called} into "${other.name}"` }; } const y = l.map((x) => c.store().copyStep(id, x.id)); return { did: `copied the ${called}`, at: y[0]?.id }; }
+  if (/pause|skip|sleep|^off|switch/.test(what) && !/on\b/.test(what)) { if (!n) return none; l.forEach((x) => c.store().updateStep(id, x.id, { off: true })); return { did: `paused the ${called}, it goes past ${n === 1 ? 'it' : 'them'} now`, at: l[0].id }; }
+  if (/^(on|go on|resume|unpause|start)/.test(what)) { const off = l.filter((x) => x.off).length ? l.filter((x) => x.off) : allSteps(w.steps).filter((x) => x.off); if (!off.length) return { did: '', why: 'No step in it is paused.' }; off.forEach((x) => c.store().updateStep(id, x.id, { off: undefined })); return { did: `the ${off.length === 1 ? called1(off[0]) : `${off.length} steps`} ${off.length === 1 ? 'is' : 'are'} on again`, at: off[0].id }; }
+  if (/note|remark|comment/.test(what)) { if (!n) return none; l.forEach((x) => c.store().updateStep(id, x.id, { remark: words || undefined })); return { did: words ? `a note on the ${called}: "${words}"` : `took the note off the ${called}`, at: l[0].id }; }
+  if (/remove|delete|take|out/.test(what)) { if (!n) return none; l.forEach((x) => c.store().removeStep(id, x.id)); return { did: `took out the ${called}` }; }
+  if (/move/.test(what)) {
+    if (!n) return none; const to = str(a.where).toLowerCase(), x = l[0]; if (/^(up|down|higher|lower)/.test(to)) { put.moveStep(id, x.id, /up|higher/.test(to) ? -1 : 1); return { did: `moved the ${called} ${/up|higher/.test(to) ? 'up' : 'down'}`, at: x.id }; }
+    const place = findPlace(w, to) ?? (/end|last|bottom/.test(to) ? {} : undefined), other = !place ? those(to.replace(/^(into|to|in)\s+(the )?/, '')).find((y) => y.id !== id) : undefined; if (other) { l.forEach((y) => { c.store().removeStep(id, y.id); c.store().addStep(other.id, y); }); usePlay.setState({ near: other.id }); return { did: `moved the ${called} into "${other.name}"` }; }
+    if (!place || l.some((y) => y.id === place.after)) return { did: '', why: 'Where should it go? Before or after which step?' }; let at = place; for (const y of l) { c.store().removeStep(id, y.id); c.store().addStep(id, y, at); at = { after: y.id }; } return { did: `moved the ${called} ${to || 'to the end'}`, at: x.id };
+  }
+  if (/add|put|in\b|new/.test(what)) { const remarks: Remark[] = [], steps = hearSteps(lines(words || a.step), remarks, w.triggers?.[0]); if (!steps.length) return { did: '', why: remarks[0]?.text ?? 'What should the step do?' }; let at = findPlace(w, str(a.where)) ?? (/^(not|unless|only)\b/i.test(words) ? { first: true } : {}), one = ''; for (const x of steps) { const y = c.store().addStep(id, x, at); one ||= y.id; at = { after: y.id }; } return { did: `put in: ${steps.map((x) => (x.kind.startsWith('wait') ? `wait ${spell(x.minutes ?? 1440)}` : STEP_LABEL[x.kind].toLowerCase())).join(', ')}`, at: one, remarks }; }
+  if (/change|make|edit|set/.test(what) && (a.step || words) && n) {
+    const m = minutesIn(words); if (l.every((x) => x.kind.startsWith('wait')) && m) { l.forEach((x) => c.store().updateStep(id, x.id, { minutes: m })); return { did: `${n === 1 ? 'it waits' : `all ${n} waits are`} ${spell(m)} now`, at: l[0].id }; }
+    if (words) { const same = !/^(text|send|email|whatsapp|tell|wait|tag|make|move|give|ask|call|if|stop)\b/i.test(words); for (const x of l) { if (same && x.kind !== 'if') c.store().updateStep(id, x.id, { text: words[0].toUpperCase() + words.slice(1) }); else { const [y] = hearSteps([words], [], w.triggers?.[0]); c.store().updateStep(id, x.id, { ...(y ?? stepFromWords(words)), id: x.id }); } } return { did: `changed the ${called}`, at: l[0].id }; }
+  }
+  const r = changeByWords(id, words || str(a.step)); return { did: r.did, at: r.at, remarks: r.remarks, why: r.remarks[0]?.text };
+}
+async function stepOf(a: Args, c: Ctx, w: Workflow): Promise<Done> { await show(c, w.id); const r = change(a, c, w); if (!r.did) throw new Problem(r.why ?? "I didn't get what should change."); if (r.at) lookAt(r.at); const now = usePlay.getState().near ?? w.id; return { did: `${r.did}. ${read(c, now)}${said(r.remarks ?? [])}`, ...(r.at ? { point: { id: r.at } } : {}) }; }
 
 export const commands: Command[] = [
   { name: 'automation.make', does: 'makes a rule that runs by itself, box by box in front of his eyes, or changes the steps of the one with that name. A new one is a draft until he says switch it on', needs: { 'name?': 'short', when: 'what starts it, his words', steps: 'every step he said, in his order, with ; between. A text to a customer is always a whole good text that you write, never his order repeated, and {first} {when} {client} {from} {address} fill themselves in, each with his own: "text: Hi {first}, we got it. What can we do for you?; wait 2 hours for an answer; if he didn\'t answer, task for Rivky: Call {first}; wait 2 hours for an answer; if he still didn\'t answer, tell Yossi: Didn\'t answer us, please call". Also: "if less than 4 stars, tell me: ...", "if he says yes, ...", "otherwise ...", "unless it\'s an emergency", "ask for a review", "invoice for 50%", "book him on the calendar", "wait 1 year"', 'on?': 'yes, only when he said to switch it on' },
@@ -47,26 +73,14 @@ export const commands: Command[] = [
       const first = steps.find((x) => !x.kind.startsWith('wait')) ?? steps[0], name = str(a.name) || `${/^New workflow/.test(plan.name) && when ? when[0].toUpperCase() + when.slice(1, 40) : plan.name.split(',')[0]}, ${first.label.replace(/^Send an? /, '').toLowerCase()}`, id = await build({ ...plan, steps }, str(a.when), (x) => show(c, x), { name, on: yes(a.on), pace: 380, signal: c.signal });
       return { did: `rule ${read(c, id)}${said(remarks)}`, point: { id } };
     } },
-  { name: 'automation.switch', does: 'switches a rule on or off', needs: { 'name?': 'none means the one that\'s open', on: 'yes or no' }, screen: '/automations',
-    run(a, c) { const on = yes(a.on), w = which(c, a.name, (x) => (x.status === 'published') !== on); if (on && !w.triggers?.length) throw new Problem(`"${w.name}" doesn't know yet when it starts. When should it?`); if (on && !w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`); const going = c.store().runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; c.store().switchWorkflow(w.id, on); const now = again(c, w.id); return { did: `"${now.name}" is ${now.status === 'published' ? 'on' : 'off'}${!on && going ? `, and it stopped for ${many(going, 'customer', 'customers')} who ${going === 1 ? 'was' : 'were'} in it` : ''}${on ? firstOnes(nextOnes(now, c.store())) : ''}`, point: { id: w.id } }; } },
   { name: 'automation.open', does: 'opens a rule and reads out what it does', needs: { 'name?': '' }, looks: true, async run(a, c) { const w = which(c, a.name); await show(c, w.id); return { did: `${read(c, w.id)}. ${w.stopOnReply ? 'It stops when the customer answers. ' : ''}It goes out ${hoursLine(w.hours)}` }; } },
   { name: 'automation.list', does: 'shows the rules there are, which are on and how many customers went through', needs: { 'which?': 'on, off, or a word that stands in it' }, screen: '/automations', looks: true,
     run(a, c) { const s = c.store(), q = str(a.which).toLowerCase(), l = s.workflows.filter((w) => !q || (/^(on|published)$/.test(q) ? w.status === 'published' : /^(off|drafts?)$/.test(q) ? w.status === 'draft' : `${w.name} ${inWords(w, s)}`.toLowerCase().includes(q))); if (!l.length) throw new Problem(`There's none${q ? ` with "${q}"` : ''} yet. Should I make one?`); return { did: `${many(l.length, 'rule', 'rules')}: ${l.slice(0, 8).map((w) => `${w.name}, ${w.status === 'published' ? 'on' : 'off'}, ${s.runs.filter((r) => r.workflowId === w.id).length} went through`).join('; ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}` }; } },
-  { name: 'automation.step', does: 'changes one step of a rule: puts one in, changes it, moves it, takes it out. Also the hours, or what else starts it', needs: { 'name?': 'none means the one that\'s open', do: 'add, change, move, remove, or say for a whole sentence of his', 'step?': 'which one: "the text", "the second wait", "step 3"', 'words?': 'the new step or the new words: "wait 3 days", "tell Rivky", "not when it\'s family"', 'where?': '"before the text", "after the wait", "first", "at the end", "if yes", "if no", or up / down when it moves' },
+  { name: 'automation.step', does: 'changes the steps of a rule, or of several rules at once: puts one in, changes it, moves it, copies it, pauses it, takes it out. One step, or all of a kind. Also what starts it, and a whole sentence of his', needs: { 'name?': 'which rule or rules: a name, several with ; between, "all". None means the one that\'s open', do: 'add, change, move, copy, pause, on (go on after a pause), remove, note, or say for a whole sentence of his', 'step?': 'which one: "the text", "the second wait", "step 3", "all the texts", "everything after the wait"', 'words?': 'the new step or the new words: "wait 3 days", "tell Rivky", "not when it\'s family"', 'where?': '"before the text", "after the wait", "first", "at the end", "if yes", "if no", up or down, or the name of another rule' },
     async run(a: Args, c) {
-      const w = which(c, a.name), what = str(a.do).toLowerCase(), words = str(a.words), id = w.id, put = c.store(), here = (x: Step | undefined): Step => { if (x) return x; throw new Problem(`I don't see that step. There's ${allSteps(w.steps).map((s) => STEP_LABEL[s.kind].toLowerCase()).join(', ') || 'none yet'}.`); }; await show(c, id);
-      if (/add|put|in\b|new/.test(what)) { const remarks: Remark[] = [], steps = hearSteps(lines(words || a.step), remarks, w.triggers?.[0]); if (!steps.length) throw new Problem(remarks[0]?.text ?? 'What should the step do?'); const where = findPlace(w, str(a.where)) ?? (/^(not|unless|only)\b/i.test(words) ? { first: true } : {}); let at = where, one = ''; for (const x of steps) { const y = c.store().addStep(id, x, at); one ||= y.id; at = { after: y.id }; } lookAt(one); return { did: read(c, id) + said(remarks), point: { id: one } }; }
-      if (/remove|delete|take|out/.test(what)) { const x = here(findStep(w, str(a.step) || words)); put.removeStep(id, x.id); return { did: `took it out. ${read(c, id)}` }; }
-      if (/move/.test(what)) {
-        const x = here(findStep(w, str(a.step) || words)), to = str(a.where).toLowerCase(); if (/^(up|down|higher|lower)/.test(to)) put.moveStep(id, x.id, /up|higher/.test(to) ? -1 : 1); else { const place = findPlace(w, to) ?? (/end|last/.test(to) ? {} : undefined); if (!place || place.after === x.id) throw new Problem('Where should it go? Before or after which step?'); put.removeStep(id, x.id); put.addStep(id, x, place); }
-        lookAt(x.id); return { did: read(c, id), point: { id: x.id } };
-      }
-      if (/change|make|edit/.test(what) && (a.step || words)) {
-        const x = findStep(w, str(a.step)) ?? (a.step ? undefined : findStep(w, words)), m = minutesIn(words);
-        if (x?.kind.startsWith('wait') && m) { put.updateStep(id, x.id, { minutes: m }); lookAt(x.id); return { did: `it waits ${spell(m)} now. ${read(c, id)}`, point: { id: x.id } }; }
-        if (x && words) { const fresh = stepFromWords(words), same = !/^(text|send|email|whatsapp|tell|wait|tag|make|move|give|ask|if|stop)\b/i.test(words); if (same && x.kind !== 'if') put.updateStep(id, x.id, { text: words[0].toUpperCase() + words.slice(1) }); else { const [y] = hearSteps([words], [], w.triggers?.[0]); put.updateStep(id, x.id, { ...(y ?? fresh), id: x.id }); } lookAt(x.id); return { did: read(c, id), point: { id: x.id } }; }
-      }
-      const r = changeByWords(id, words || str(a.step)); if (!r.did) throw new Problem(r.remarks[0]?.text ?? "I didn't get what should change."); if (r.at) lookAt(r.at); return { did: `${r.did}. ${read(c, id)}${said(r.remarks)}`, ...(r.at ? { point: { id: r.at } } : {}) };
+      const l = oneOnly(a.name) || !str(a.name) ? [which(c, a.name)] : ask(c, a.name); if (l.length === 1) return stepOf(a, c, l[0]);
+      const done: Workflow[] = [], left: string[] = []; let what = ''; await eachOf(l, c, (w) => { const r = change(a, c, w); if (r.did) { done.push(w); what ||= r.did; } else left.push(w.name); }); if (!done.length) throw new Problem(`None of the ${l.length} has a step like that.`); usePlay.setState({ near: done[0].id });
+      what = what.replace(/^(it waits|all \d+ waits are)/, 'the waits are'); return { did: `${what}, in ${done.length === l.length ? `all ${l.length} rules` : `${many(done.length, 'rule', 'rules')}: ${names(done)}`}${left.length ? `. The others don't have it: ${left.slice(0, 4).join(', ')}` : ''}`, point: { id: done[0].id } };
     } },
   { name: 'automation.try', does: 'runs a rule once with one customer, box by box, with the messages on a phone. The waits are jumped', needs: { 'name?': 'none means the one that\'s open', 'who?': 'a customer', 'answers?': 'what the customer answers, when he wants to see that' },
     async run(a, c) {
@@ -92,4 +106,5 @@ export const commands: Command[] = [
       c.signal.addEventListener('abort', stopWeek, { once: true }); await (useCanvas.getState().on ? startWeek(w?.id ?? null, 950, 3) : startWeek(w?.id ?? null)); c.signal.removeEventListener('abort', stopWeek); const week = useWeek.getState().week; if (!week) throw new Problem('The week was closed before it was over.'); const n = count(week), from = c.store().contacts, line = week.lines.filter((l) => l.kind === 'came' && l.text.startsWith('Answered'))[0], p = from.find((x) => x.id === line?.who);
       return { did: `${week.state === 'over' ? 'a week went by' : 'stopped in the middle of the week'}: ${many(n.out, 'message', 'messages')} went out by ${n.out === 1 ? 'itself' : 'themselves'}, ${many(n.answered, 'customer', 'customers')} answered and there it stopped${p ? ` (${fullName(p)}: ${line.text.replace(/^Answered: | So it stopped\.$/g, '')})` : ''}, ${many(n.team, 'thing', 'things')} went to his people, ${many(n.waited + week.held, 'message', 'messages')} waited until it was open again. Nothing on Friday afternoon and Saturday. Say back when he wants today again` };
     } },
+  ...more,
 ];
