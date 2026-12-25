@@ -4,7 +4,7 @@
  * fold. A press on a value changes it right there.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CirclePlus, ExternalLink, ListFilter, Search, Star, Trash2, User, Workflow, X, Plus } from 'lucide-react';
+import { ArrowLeft, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CirclePlus, ExternalLink, ListFilter, Plus, Search, Trash2, User, X } from 'lucide-react';
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Flag } from '@/components/shell/icons';
@@ -13,9 +13,8 @@ import { Modal } from '@/components/ui/Modal';
 import { SelectField } from '@/components/ui/SelectField';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
-import { dayYear, phoneWords } from '@/components/talk/channels';
+import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { Own } from '@/parts/Own';
-import { OnCard } from '@/modules/contacts/more/OnCard';
 import { arranged, useView } from '@/modules/contacts/more/boxes';
 
 interface Field { key: string; label: string; value: string; save?: (v: string) => void; pick?: string[]; words?: string; also?: (v: string) => void; kind?: { value: string; save: (v: string) => void } }
@@ -85,7 +84,7 @@ export function ContactDetails({ contact, onClose, page }: {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
         <div className="rounded-lg border border-line bg-surface px-3 pb-4 pt-3">
           <div className="flex items-center gap-3">
-            <Avatar name={name} size="sm" /><p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{name}</p>
+            <Avatar name={name} size="sm" /><p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{name}</p>
             {page
               ? <button onClick={() => setAsking(true)} aria-label={`Delete ${name}`} title="Delete" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:text-bad"><Trash2 size={17} /></button>
               : <button onClick={() => go('/contacts', ['contact', contact.id])} aria-label="Open the contact" title="Open the contact" className="grid h-7 w-7 place-items-center rounded text-ink-muted hover:text-ink"><ExternalLink size={16} /></button>}
@@ -97,17 +96,16 @@ export function ContactDetails({ contact, onClose, page }: {
             <div><p className="mb-1 text-sm font-medium text-ink-muted">Followers</p><Pill icon={followers.length ? <Avatar name={s.users.find((u) => u.id === followers[0])?.name} size="xs" className="!h-4 !w-4 !text-[7px]" /> : <User size={14} />} label="Followers" value={followers[0] ?? ''} shown={followers.length ? s.users.find((u) => u.id === followers[0])?.name.split(' ')[0] ?? '' : ''} options={[['', 'Nobody'], ...s.users.map((u) => [u.id, u.name] as [string, string])]} onPick={setCustom('followers')} /></div>
           </div>
           <Tags contact={contact} />
-          <OnCard contact={contact} />
         </div>
 
-        <div role="tablist" className="mt-2 flex h-6 rounded bg-surface text-sm">
+        <div role="tablist" className="mt-2 flex h-[25px] rounded bg-surface text-sm">
           {([['fields', 'All fields'], ['dnd', 'DND'], ['actions', 'Actions']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('flex-1 rounded', tab === id ? 'bg-[#eaecf0] font-medium text-ink' : 'text-ink-strong hover:bg-surface-sunken')}>{label}</button>)}
         </div>
 
         {tab === 'fields' && (
           <>
             <label className="mt-2 flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search fields and folders" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-muted" /><button onClick={() => setFilled(!filled)} aria-pressed={filled} aria-label="Only fields that are filled in" title="Only fields that are filled in" className={cx(filled && 'text-brand')}><ListFilter size={16} /></button></label>
-            {!q && <Own on="customers" id={contact.id} side />}
+            {!q && <Own on="customers" id={contact.id} side mine />}
             {groups.map((g) => {
               const open = !!q || !shut.includes(g.id);
               return (
@@ -194,27 +192,31 @@ export function Switch({ on, onFlip, label, disabled }: { on: boolean; onFlip: (
   return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onFlip} className={cx('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', on ? 'bg-brand' : 'bg-line-strong')}><span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform', on && 'translate-x-4')} /></button>;
 }
 
+/** What one can start with this contact, and who made it when. */
 function Actions({ contact }: { contact: Contact }) {
-  const s = useStore();
-  const usable = s.workflows;
-  const [flow, setFlow] = useState<ID>(usable.find((w) => w.status === 'published')?.id ?? usable[0]?.id ?? '');
+  const s = useStore(), go = useGo();
+  const [flow, setFlow] = useState<ID | null>(null);
   const done = (title: string) => s.pushToast({ title, variant: 'success' });
+  const deals = s.opportunities.filter((o) => o.contactId === contact.id), runs = s.runs.filter((r) => r.contactId === contact.id), inside = s.portal.find((x) => x.contactId === contact.id), by = s.users.find((u) => u.id === contact.ownerId)?.name ?? s.account.name;
+  const box = 'overflow-hidden rounded border border-line bg-surface', head = 'flex h-11 items-center bg-[#f2f4f7] px-4 text-sm font-medium text-ink', add = 'ml-auto flex items-center gap-1 text-sm font-medium text-brand-link hover:underline', row = 'flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-left text-sm text-ink first:border-0', none = 'px-4 py-3 text-sm text-ink-gray';
   return (
     <div className="mt-3 space-y-3">
-      <div className="rounded border border-line bg-surface p-4">
-        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink"><Workflow size={15} />Add to an automation</p>
-        <SelectField label="Automation" className="w-full" value={flow} options={usable.map((w) => ({ value: w.id, label: w.name }))} onChange={setFlow} />
-        <Button size="sm" className="mt-3" disabled={!flow} onClick={() => { s.tryWorkflow(flow, contact.id); done(`${contact.firstName} is in "${usable.find((w) => w.id === flow)?.name}"`); }}>Add</Button>
-      </div>
-      <div className="rounded border border-line bg-surface p-4">
-        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink"><Star size={15} />Ask for a review</p>
-        <p className="mb-3 text-sm text-ink-gray">{contact.firstName} gets a text with the link.</p>
-        <Button size="sm" variant="secondary" disabled={contact.dnd} onClick={() => { s.requestReview(contact.id); done('Asked for a review'); }}>Send</Button>
-      </div>
-      <div className="rounded border border-line bg-surface p-4">
-        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink"><Plus size={15} />New opportunity</p>
-        <Button size="sm" variant="secondary" onClick={() => { const p = s.pipelines[0]; s.addOpportunity({ name: `${fullName(contact)}`, contactId: contact.id, pipelineId: p.id, stageId: p.stages[0].id }); done(`On the board under "${p.stages[0].name}"`); }}>Put on the board</Button>
-      </div>
+      <section className={box}>
+        <p className={head}>Opportunities<button className={add} aria-label="Add an opportunity" onClick={() => { const p = s.pipelines[0]; s.addOpportunity({ name: fullName(contact), contactId: contact.id, pipelineId: p.id, stageId: p.stages[0].id }); done(`On the board under "${p.stages[0].name}"`); }}><Plus size={15} />Add</button></p>
+        {deals.slice(0, 5).map((o) => <button key={o.id} data-id={o.id} onClick={() => go('/opportunities', ['opportunity', o.id])} className={cx(row, 'hover:bg-surface-sunken')}><span className="min-w-0 flex-1 truncate">{o.name}</span><span className="shrink-0 text-13 text-ink-gray">{s.pipelines.find((p) => p.id === o.pipelineId)?.stages.find((x) => x.id === o.stageId)?.name}</span></button>)}
+        {!deals.length && <p className={none}>No opportunities yet</p>}
+      </section>
+      <section className={box}>
+        <p className={head}>Workflows<button className={add} aria-label="Add to a workflow" onClick={() => setFlow(flow === null ? s.workflows.find((w) => w.status === 'published')?.id ?? s.workflows[0]?.id ?? '' : null)}><Plus size={15} />Add</button></p>
+        {flow !== null && <div className="border-b border-line p-3"><SelectField label="Workflow" className="w-full" value={flow} options={s.workflows.map((w) => ({ value: w.id, label: w.name }))} onChange={setFlow} /><span className="mt-2 flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={() => setFlow(null)}>Cancel</Button><Button size="sm" disabled={!flow} onClick={() => { s.tryWorkflow(flow, contact.id); done(`${contact.firstName} is in "${s.workflows.find((w) => w.id === flow)?.name}"`); setFlow(null); }}>Add</Button></span></div>}
+        {runs.slice(0, 5).map((r) => <div key={r.id} data-id={r.id} className={row}><span className="min-w-0 flex-1 truncate">{s.workflows.find((w) => w.id === r.workflowId)?.name}</span>{r.endedAt ? <span className="shrink-0 text-13 text-ink-gray">Finished</span> : <button aria-label="Take out of this workflow" title="Take out" onClick={() => { s.stopRun(r.id); done('Stopped'); }} className="shrink-0 text-ink-gray hover:text-bad"><X size={15} /></button>}</div>)}
+        {!runs.length && flow === null && <p className={none}>Not in a workflow</p>}
+      </section>
+      <section className={box}>
+        <p className={head}>Client portal</p>
+        <p className={cx(row, 'text-ink-strong')}><span className="min-w-0 flex-1">{inside ? (inside.lastAt ? `Last there on ${dayYear(inside.lastAt)}` : `Invited on ${dayYear(inside.invitedAt)}`) : 'Not invited yet'}</span><button onClick={() => { s.invite(contact.id); done(`${contact.firstName || contact.lastName} is invited`); }} className="shrink-0 font-medium text-brand-link hover:underline">{inside ? 'Send again' : 'Send invite'}</button></p>
+      </section>
+      <p className="px-1 text-13 leading-5 text-ink-gray">Created by: <span className="text-ink-strong">{contact.source && !/^(manual|by hand)/i.test(contact.source) ? contact.source : by}</span><br />Created on: <span className="text-ink-strong">{dayYear(contact.createdAt)}, {clock(contact.createdAt)}</span><br /><button onClick={() => go('/settings/log')} className="font-medium text-brand-link hover:underline">Audit logs</button></p>
     </div>
   );
 }

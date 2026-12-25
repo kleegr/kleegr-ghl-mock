@@ -5,13 +5,15 @@
  */
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Bot, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Link2, PenLine, Plus, Search, Ticket, Trash2, Workflow, X, type LucideIcon } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, Workflow, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { minutesOf } from '@/store/calendars';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { Deal, Joined } from '@/components/shell/icons';
+import { Stars } from '@/components/shell/TopBar';
+import { Modal } from '@/components/ui/Modal';
 import { useGo } from '@/components/shell/useGo';
 import { cx, fullName, moneyCents } from '@/utils';
 import { clock, dayYear } from '@/components/talk/channels';
@@ -24,8 +26,7 @@ export type RailKey = 'contact' | 'ties' | 'agent' | 'automations' | 'opportunit
 
 const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
   { key: 'contact', label: 'Contact details', icon: CircleUserRound },
-  { key: 'ties', label: 'Associations', icon: Link2 },
-  { key: 'automations', label: 'Automations', icon: Joined },
+  { key: 'ties', label: 'Associations', icon: Joined },
   { key: 'opportunities', label: 'Opportunities', icon: Deal },
   { key: 'tasks', label: 'Tasks', icon: ClipboardCheck },
   { key: 'notes', label: 'Notes', icon: PenLine },
@@ -33,16 +34,21 @@ const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
   { key: 'documents', label: 'Documents', icon: FileText },
   { key: 'payments', label: 'Payments', icon: CircleDollarSign },
   { key: 'tickets', label: 'Tickets', icon: Ticket },
-  { key: 'agent', label: 'Agent Logs', icon: Bot },
+  { key: 'agent', label: 'Agent Logs', icon: Stars as unknown as LucideIcon },
 ];
 
+const KEYS: [what: string, press: string[]][] = [['Search everywhere', ['Ctrl', 'K']], ['Send the message', ['Enter']], ['New line in the message', ['Shift', 'Enter']], ['Close what is open', ['Esc']]];
+
 export function ContactRail({ active, onPick, withContact }: { active: RailKey | null; onPick: (key: RailKey | null) => void; withContact?: boolean }) {
-  const view = useView();
+  const view = useView(), go = useGo(), [keys, setKeys] = useState(false), sign = 'grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink hover:bg-surface/70';
   return (
     <nav aria-label="About this contact" className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto py-3">
+      <button title="Ask AI" aria-label="Ask AI about this contact" onClick={() => { if (document.getElementById('kl-ai')) window.dispatchEvent(new Event('ask-ai')); else go('/ask-ai'); }} className={sign}><Stars size={20} /></button>
       {arranged(SIGNS.filter((x) => withContact || x.key !== 'contact'), (x) => (x.key === 'contact' ? '' : x.key), view).map(({ key, label, icon: Icon }) => (
         <button key={key} title={label} aria-label={label} aria-pressed={active === key} onClick={() => onPick(active === key ? null : key)} className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-lg', active === key ? 'bg-surface text-brand-link shadow-xs' : 'text-ink hover:bg-surface/70')}><Icon size={20} strokeWidth={1.7} /></button>
       ))}
+      <button title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => setKeys(true)} className={cx(sign, 'mt-auto')}><Keyboard size={20} strokeWidth={1.7} /></button>
+      <Modal open={keys} onClose={() => setKeys(false)} title="Keyboard shortcuts" size="sm"><dl className="divide-y divide-line text-sm">{KEYS.map(([what, press]) => <div key={what} className="flex items-center justify-between py-2.5"><dt className="text-ink-strong">{what}</dt><dd className="flex gap-1">{press.map((k) => <kbd key={k} className="rounded border border-line-strong bg-surface-sunken px-1.5 py-0.5 font-sans text-xs text-ink-strong">{k}</kbd>)}</dd></div>)}</dl></Modal>
     </nav>
   );
 }
@@ -67,6 +73,7 @@ const NOTHING: Partial<Record<RailKey, [icon: LucideIcon, title: string, line: s
 function Panel({ contact, active, label, onClose, wide }: { contact: Contact; active: Exclude<RailKey, 'contact' | 'ties' | 'agent'>; label: string; onClose?: () => void; wide?: boolean }) {
   const s = useStore();
   const go = useGo();
+  const bar = !!wide && (active === 'notes' || active === 'tasks'), round = 'grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-ink-strong hover:bg-surface-sunken', [turned, setTurned] = useState(false);
   const [adding, setAdding] = useState(false), [q, setQ] = useState(''), hit = (w: string) => w.toLowerCase().includes(q.trim().toLowerCase());
   const mine = <T extends { contactId?: string }>(l: T[]) => l.filter((x) => x.contactId === contact.id);
   const saved = (title: string) => { setAdding(false); s.pushToast({ title, variant: 'success' }); };
@@ -130,16 +137,18 @@ function Panel({ contact, active, label, onClose, wide }: { contact: Contact; ac
 
   return (
     <>
-      <header className={cx('flex shrink-0 items-center gap-2 px-4', wide ? 'h-12' : 'h-12 border-b border-line')}>
-        <h2 className={cx('min-w-0 flex-1 truncate font-medium text-ink', wide ? 'text-base' : 'text-sm')}>{label}{!wide && ` (${rows.length - (active === 'payments' && rows.length ? 1 : 0)})`}</h2>
-        <button onClick={() => setAdding(!adding)} className={cx('flex items-center gap-1 rounded text-13', wide && active === 'payments' ? 'h-9 rounded-md bg-brand px-3 font-medium text-brand-fg hover:bg-brand-link' : 'h-7 px-1.5 text-ink hover:bg-surface-behind')}><Plus size={14} />Add</button>
+      <header className={cx('flex shrink-0 items-center gap-2 px-4', wide ? 'h-14' : 'h-12 border-b border-line')}>
+        <h2 className={cx('min-w-0 flex-1 truncate', wide ? 'text-lg font-semibold text-ink-strong' : 'text-sm font-medium text-ink')}>{label}{!wide && ` (${rows.length - (active === 'payments' && rows.length ? 1 : 0)})`}</h2>
+        {bar ? <><button onClick={() => setTurned(!turned)} aria-label={turned ? 'Newest first' : 'Oldest first'} title={turned ? 'Newest first' : 'Oldest first'} className={round}><ArrowDownUp size={16} /></button><button onClick={() => { setQ(''); setTurned(false); s.pushToast({ title: 'Up to date', variant: 'success' }); }} aria-label="Refresh" title="Refresh" className={round}><RefreshCw size={16} /></button></>
+          : <button onClick={() => setAdding(!adding)} className={cx('flex items-center gap-1 rounded text-13', wide && active === 'payments' ? 'h-9 rounded-md bg-brand px-3 font-medium text-brand-fg hover:bg-brand-link' : 'h-7 px-1.5 text-ink hover:bg-surface-behind')}><Plus size={14} />Add</button>}
         {onClose && <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded text-ink hover:bg-surface-behind"><X size={16} /></button>}
       </header>
-      {(active === 'tasks' || active === 'notes') && <label className={cx('mx-3.5 flex h-8 shrink-0 items-center gap-2 rounded border border-line-strong bg-surface px-2.5 text-ink-gray focus-within:border-brand', !wide && 'mt-3')}><Search size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active === 'tasks' ? 'Search by title' : 'Search notes'} aria-label={active === 'tasks' ? 'Search by title' : 'Search notes'} className="min-w-0 flex-1 bg-transparent text-13 text-ink outline-none placeholder:text-ink-gray" /></label>}
+      {(active === 'tasks' || active === 'notes') && <label className={cx('flex shrink-0 items-center border border-line-strong bg-surface text-ink-gray focus-within:border-brand', wide ? 'mx-4 h-10 gap-2.5 rounded-lg px-3 text-sm' : 'mx-3.5 mt-3 h-8 gap-2 rounded px-2.5 text-13')}><Search size={wide ? 17 : 14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active === 'tasks' ? 'Search by title' : 'Search notes'} aria-label={active === 'tasks' ? 'Search by title' : 'Search notes'} className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-gray" /></label>}
+      {bar && !adding && <button onClick={() => setAdding(true)} className="mx-4 mt-3 flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#eff4ff] text-sm font-medium text-brand-link hover:bg-brand-soft"><Plus size={16} />{active === 'notes' ? 'Add note' : 'Add task'}</button>}
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {adding && <div className={CARD}>{form}</div>}
-        {rows}
-        {rows.length === 0 && !adding && (() => { const [Icon, title, line, button] = NOTHING[active]!; return <div className="mx-auto max-w-[330px] px-2 py-10 text-center"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#eff4ff] text-brand"><Icon size={20} /></span><p className="mt-3 text-sm font-medium text-ink">{q ? 'Nothing found' : title}</p><p className="mt-1 text-13 text-ink-gray">{q ? 'Your search does not match anything. Clear it or add a new one.' : line}</p>{!q && <Button size="sm" className="mt-4" onClick={() => setAdding(true)}><Plus size={15} />{button}</Button>}</div>; })()}
+        {turned ? [...rows].reverse() : rows}
+        {rows.length === 0 && !adding && (() => { const [Icon, title, line, button] = NOTHING[active]!; return <div className="mx-auto max-w-[330px] px-2 py-10 text-center"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#eff4ff] text-brand"><Icon size={20} /></span><p className="mt-3 text-sm font-medium text-ink">{q ? 'Nothing found' : title}</p><p className="mt-1 text-13 text-ink-gray">{q ? 'Your search does not match anything. Clear it or add a new one.' : line}</p>{!q && !bar && <Button size="sm" className="mt-4" onClick={() => setAdding(true)}><Plus size={15} />{button}</Button>}</div>; })()}
       </div>
     </>
   );
