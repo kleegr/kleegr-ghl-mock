@@ -26,4 +26,4 @@ html:has(.fr-keys:not(.fr-quiet)) .ln-low,html:has(.kl-says) .ln-low{visibility:
 .fr-quiet{display:none!important}
 html.kl-frame .kl-says{background:none;border-top:0}html.kl-frame .kl-says .say,html.kl-frame .kl-says .hang,html.kl-frame .kl-says form{border:0;background:#fff;box-shadow:0 0 0 1.5px rgb(42 16 82/.08)}
 html.kl-frame .kl-says .say{border-radius:28px;color:#1d1235;font-weight:500}html.kl-frame .kl-says .say:active{background:#f2eafc}html.kl-frame .kl-says .hang{border-radius:28px}html.kl-frame .kl-says form button{background:#7a1fd6}
-html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
+html.kl-frame:has(.fr-keys:not(.fr-quiet)) .kl-says{opacity:0!important;pointer-events:none}
