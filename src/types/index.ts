@@ -459,7 +459,13 @@ export interface Campaign {
     bounceRate?: number;
     optOutRate?: number;
   };
-  content: { subject?: string; body: string };
+  content: { subject?: string; body: string; /** The gray line beside the subject. */ preview?: string; /** A second subject: half get this one first, the rest get the better one. */ other?: string };
+  /** Whose name stands on it, and the address it comes from. */
+  from?: { name: string; address: string };
+  /** Goes out in small groups: how many an hour. */
+  batch?: number;
+  /** Put away: not in the list any more, still there. */
+  away?: boolean;
 }
 
 export interface Task {

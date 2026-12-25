@@ -1,0 +1,58 @@
+/** Small things the deeper pages of marketing, sites and courses share: a second row of parts, a line of a setting, folders over a list, what falls into which days. */
+import { useState, type ReactNode } from 'react';
+import { Folder as FolderIcon, Plus } from 'lucide-react';
+import type { ID } from '@/types';
+import type { FolderOf } from '@/data/office';
+import { useStore } from '@/store/useStore';
+import { Button } from '@/components/ui/primitives';
+import { cx } from '@/utils';
+import { usePref } from '@/modules/settings/usePref';
+import { Dots, Drawer, Field, INPUT, say, Switch, type MenuItem } from '../../office/kit';
+
+/** Parts inside a page: small buttons in a row, or one under the other at the left. */
+export function Parts<T extends string>({ list, at, set, side, label }: { list: readonly (readonly [T, string])[]; at: T; set: (v: T) => void; side?: boolean; label: string }) {
+  return <div role="group" aria-label={label} className={side ? 'w-[210px] shrink-0 space-y-0.5 max-[900px]:flex max-[900px]:w-full max-[900px]:flex-wrap max-[900px]:gap-1 max-[900px]:space-y-0' : 'mb-4 flex flex-wrap gap-1'}>{list.map(([k, v]) => <button key={k} type="button" aria-pressed={at === k} onClick={() => set(k)} className={cx('h-9 rounded-md px-3 text-left text-sm font-medium', side && 'w-full max-[900px]:w-auto', at === k ? 'bg-brand-soft text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{v}</button>)}</div>;
+}
+/** One setting: what it is, a small line, and the thing to press at the right. */
+export function Line({ title, line, children }: { title: string; line?: ReactNode; children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5"><span className="min-w-[200px] flex-1"><b className="block text-sm font-medium text-ink">{title}</b>{line && <span className="mt-0.5 block text-13 text-ink-gray">{line}</span>}</span>{children}</div>;
+}
+/** The same with a switch that's kept. */
+export function Flip({ id, usual = true, title, line, onChange }: { id: string; usual?: boolean; title: string; line?: ReactNode; onChange?: (on: boolean) => void }) {
+  const [on, set] = usePref(id, usual); return <Line title={title} line={line}><Switch label={title} on={on} onChange={(v) => { set(v); onChange?.(v); }} /></Line>;
+}
+/** The same with something to pick from. */
+export function Pick({ id, usual, title, line, of }: { id: string; usual: string; title: string; line?: ReactNode; of: readonly string[] }) {
+  const [v, set] = usePref(id, usual); return <Line title={title} line={line}><select aria-label={title} value={v} onChange={(e) => set(e.target.value)} className={cx(INPUT, '!w-auto min-w-[180px]')}>{of.map((x) => <option key={x}>{x}</option>)}</select></Line>;
+}
+/** The same with words to write. */
+export function Word({ id, usual = '', title, hint, wide }: { id: string; usual?: string; title: string; hint?: string; wide?: boolean }) {
+  const [v, set] = usePref(id, usual); return <Field label={title} hint={hint}>{wide ? <textarea rows={3} value={v} onChange={(e) => set(e.target.value)} className="w-full resize-y rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand" /> : <input value={v} onChange={(e) => set(e.target.value)} className={INPUT} />}</Field>;
+}
+
+/** Folders over a list: which one is open, what stands in it, and "Move to folder" for the menu of a row. */
+export function useFolders(of: FolderOf, many: string) {
+  const all = useStore((s) => s.folders), l = all.filter((f) => f.of === of), { addTo, changeIn, dropFrom } = useStore.getState(), [at, setAt] = useState<ID | ''>(''), [name, setName] = useState<{ id?: ID; name: string } | null>(null), [move, setMove] = useState<ID | null>(null), here = l.find((f) => f.id === at);
+  const put = (id: ID, to: ID | '') => { l.forEach((f) => { const has = f.ids.includes(id); if (f.id === to && !has) changeIn('folders', f.id, { ids: [...f.ids, id] }); if (f.id !== to && has) changeIn('folders', f.id, { ids: f.ids.filter((x) => x !== id) }); }); };
+  const keep = () => { const n = name?.name.trim(); if (!name || !n) return; if (name.id) changeIn('folders', name.id, { name: n }); else { const f = addTo('folders', { name: n, of, ids: move ? [move] : [] }); if (move) { l.forEach((q) => q.ids.includes(move) && changeIn('folders', q.id, { ids: q.ids.filter((x) => x !== move) })); setMove(null); } else setAt(f.id); } setName(null); say(name.id ? 'Renamed' : `The folder "${n}" is there`); };
+  const chip = 'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-13 font-medium';
+  const bar = (
+    <div className="mb-3 flex flex-wrap items-center gap-1.5" data-tour={`folders.${of}`}>
+      <button type="button" aria-pressed={!here} onClick={() => setAt('')} className={cx(chip, !here ? 'border-brand bg-brand-soft/60 text-brand-link' : 'border-line-strong bg-surface text-ink-muted')}>All {many}</button>
+      {l.map((f) => <span key={f.id} data-id={f.id} data-drop={f.id} className={cx(chip, '!pr-0', here?.id === f.id ? 'border-brand bg-brand-soft/60 text-brand-link' : 'border-line-strong bg-surface text-ink-muted')}><button type="button" aria-pressed={here?.id === f.id} onClick={() => setAt(f.id)} className="flex items-center gap-1.5"><FolderIcon size={14} />{f.name}<span className="text-ink-gray">{f.ids.length}</span></button><Dots label={`More for ${f.name}`} items={[{ label: 'Rename', run: () => setName({ id: f.id, name: f.name }) }, { label: 'Delete the folder', bad: true, run: () => { dropFrom('folders', f.id); setAt(''); say('The folder is gone', `The ${many} in it stay.`); } }]} /></span>)}
+      <button type="button" onClick={() => setName({ name: '' })} className={cx(chip, 'border-transparent text-brand-link')}><Plus size={14} />Create folder</button>
+    </div>
+  );
+  const layer = <>
+    {name && <Drawer open width={420} onClose={() => setName(null)} title={name.id ? 'Rename the folder' : 'Create folder'} foot={<><Button variant="secondary" onClick={() => setName(null)}>Cancel</Button><Button disabled={!name.name.trim()} onClick={keep}>Save</Button></>}><Field label="Name"><input autoFocus className={INPUT} value={name.name} onChange={(e) => setName({ ...name, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && keep()} /></Field></Drawer>}
+    {move && !name && <Drawer open width={420} onClose={() => setMove(null)} title="Move to folder"><div className="space-y-1.5">{[{ id: '', name: 'No folder', ids: l.some((f) => f.ids.includes(move)) ? [] : [move] }, ...l].map((f) => <button key={f.id} type="button" aria-pressed={f.ids.includes(move)} onClick={() => { put(move, f.id); setMove(null); say(f.id ? `It stands in "${f.name}"` : 'Out of the folder'); }} className={cx('flex h-11 w-full items-center gap-2.5 rounded-lg border px-3 text-left text-sm font-medium text-ink', f.ids.includes(move) ? 'border-brand bg-brand-soft/50' : 'border-line hover:border-line-strong')}><FolderIcon size={16} className="text-ink-gray" />{f.name}</button>)}<button type="button" onClick={() => setName({ name: '' })} className="flex h-11 w-full items-center gap-2.5 px-3 text-sm font-medium text-brand-link"><Plus size={16} />New folder</button></div></Drawer>}
+  </>;
+  return { bar, layer, open: here, has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
+}
+
+/** "Last 7 days" and so on, for every page that counts. */
+export const DAYS = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'This year']] as const;
+export function Since({ value, set, label = 'How far back' }: { value: string; set: (v: string) => void; label?: string }) { return <select aria-label={label} value={value} onChange={(e) => set(e.target.value)} className={cx(INPUT, '!w-auto')}>{DAYS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>; }
+export const within = (iso: string, days: string) => Date.now() - +new Date(iso) < Number(days) * 864e5;
+/** Bars, the biggest on top. */
+export function Bars({ rows, of }: { rows: [string, number][]; of?: (n: number) => string }) { const top = Math.max(1, ...rows.map((r) => r[1])); return <div className="space-y-2.5 p-4">{rows.map(([k, n]) => <p key={k} className="flex items-center gap-3 text-13"><span className="w-32 truncate text-ink-muted" title={k}>{k}</span><span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${(n / top) * 100}%` }} /></span><b className="min-w-8 text-right font-semibold text-ink">{of ? of(n) : n.toLocaleString('en-US')}</b></p>)}{!rows.length && <p className="py-6 text-center text-sm text-ink-gray">Nothing in these days.</p>}</div>; }

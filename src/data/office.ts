@@ -5,11 +5,14 @@ import type { BusinessPlan } from './business';
 import type { OfficeWords } from './industries/office-words';
 import { at, DAY, MIN, startOfDay, weekday, workday } from './hours';
 import { chance, int, pick } from './rand';
+import { officeMore, type OfficeMore } from './office-more';
+
+export * from './office-more';
 
 export interface Doc { id: ID; kind: 'doc' | 'sop'; title: string; body: string; steps?: string[]; by: ID; updatedAt: string; status?: 'draft' | 'review' | 'approved' | 'archived' }
 export interface Goal { id: ID; name: string; dueAt: string; projectIds: ID[]; target: number; now: number; unit: string }
 export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube' | 'pinterest' | 'threads' | 'tiktok';
-export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number }
+export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean }
 export interface TriggerLink { id: ID; name: string; to: string; clicks: { contactId: ID; at: string }[] }
 export interface MediaFile { id: ID; name: string; folder: string; kind: 'picture' | 'pdf' | 'sheet' | 'video'; kb: number; at: string; contactId?: ID }
 export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: { id: ID; title: string; minutes: number; text: string }[]; students: { contactId: ID; at: string; done: ID[] }[]; createdAt: string }
@@ -18,7 +21,7 @@ export interface OfficeEvent { id: ID; name: string; about: string; place: strin
 export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?: string }
 export interface SavedReport { id: ID; name: string; parts: string[]; createdAt: string }
 export interface QrCode { id: ID; name: string; to: string; scans: number }
-export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string }
+export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string; authorId?: ID; kindId?: ID; /** What stands under it in Google. */ line?: string }
 export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string }
 export interface Clip { id: ID; contactId: ID; at: string; status: 'sent' | 'came'; seconds?: number; words?: string; onSite?: boolean }
 /** The same name, address and number everywhere, or not. */
@@ -32,7 +35,7 @@ export interface Certificate { id: ID; name: string; courseId: ID; words: string
 export interface Timer { id: ID; name: string; ends: string; color: string }
 
 
-export interface OfficeData {
+export interface OfficeData extends OfficeMore {
   docs: Doc[]; goals: Goal[]; posts: SocialPost[]; links: TriggerLink[]; files: MediaFile[]; courses: Course[]; groups: Group[]; events: OfficeEvent[];
   portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; clips: Clip[]; listings: Listing[]; google: GoogleStep[]; redirects: Redirect[]; domains: Domain[]; certificates: Certificate[]; surveys: FormDef[]; quizzes: FormDef[];
   /** What the shop shows on the website, and the box to write in. */
@@ -111,5 +114,5 @@ export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: Use
   const times: string[] = own?.quiz.times ?? ['Today', 'This week', 'A while ago', 'I just want to know'], most = own?.quiz.most ?? S.slice(0, 4).map((q) => q.name);
   const quizzes: FormDef[] = [{ id: 'quiz_1', name: 'What do you need?', createdAt: past('qz1', 40, 120), button: 'Show me', thanks: own?.quiz.thanks ?? 'Thank you! We call you with two times.', fields: [{ id: 'qz_1', name: 'Your name', type: 'text', must: true }, { id: 'qz_2', name: own?.quiz.when ?? 'When did it start?', type: 'choice', options: times, must: true }, { id: 'qz_3', name: own?.quiz.yes ?? 'Did somebody look at it already?', type: 'yesno' }, { id: 'qz_4', name: 'What sounds most like you?', type: 'choice', options: most }], rows: Array.from({ length: 7 }, (_, i) => { const c = C(i * 5 + 3); return { id: `qr_r${i + 1}`, at: past(`qzr${i}`, i, i * 4 + 2), contactId: c.id, values: { qz_1: `${c.firstName} ${c.lastName}`, qz_2: pick(`qza${i}`, times.slice(0, 3)), qz_3: chance(`qzb${i}`, 0.4) ? 'Yes' : 'No', qz_4: most[i % most.length] } }; }) }];
   const cart = own && [...own.shop.only, ...(own.shop.add ?? []).map(([name]) => name)], shop = { open: true, hidden: [], note: own?.shop.note ?? 'Pick it up here, or we bring it along.', show: cart && x.products.filter((q) => cart.includes(q.name)).map((q) => q.id) }, chatBox = { on: true, greeting: `Hi! What can we do for you?`, color: p.color, side: 'right' as const, asks: ['What does it cost?', 'When can you come?', 'Where are you?'] };
-  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, clips, listings, google, redirects, domains, certificates, surveys, quizzes, shop, chatBox };
+  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, clips, listings, google, redirects, domains, certificates, surveys, quizzes, shop, chatBox, ...officeMore(p, x, { courses, blog, links }) };
 }
