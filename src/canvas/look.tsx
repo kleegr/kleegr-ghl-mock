@@ -14,8 +14,8 @@ export const EDGE = 40, STRIP = 88, BEHIND = 2;
 export function places(W: number, H: number, _n: number, edges: number, voice = true): Box[] {
   const top = (H > 1000 ? 130 : 20) + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (voice ? 136 : 136 + MUTE) }];
 }
-/** So much more stays free below while nobody talks: there her question is written (Low.tsx). */
-export const MUTE = 96;
+/** So much more stays free below while nobody talks: there her question is written, on two lines when it's long (Low.tsx). The first piece has it with a voice too: "it's real. touch it." stands there. */
+export const MUTE = 172;
 /** The biggest a piece gets: a small card doesn't fill the whole wall. */
 export const MOST = 4;
 
@@ -25,9 +25,9 @@ export function Pick({ say, go, free, late = 0 }: { say: string; go: (say: strin
 /** The words that count in what stands big: the pen marks them. */
 const COUNT = /you want|your business|works the same way/i;
 /** The empty screen, like the first page of his website: big black words with the marker, the pen's "tap and talk" at the ball (src/frame), and the two or three wants. */
-export function Ask({ line, picks, knows, go }: { line: string; picks: string[]; /** He talked already. */ knows: boolean; go: (say: string) => void }) {
+export function Ask({ line, picks, knows, goes, go }: { line: string; picks: string[]; /** He talked already. */ knows: boolean; /** The first piece stands there: the words make room. */ goes?: boolean; go: (say: string) => void }) {
   const l = small(line), m = COUNT.exec(l);
-  return <div className="cv-ask" data-n={picks.length}>{!knows && <div className="cv-tap"><Pen x="tap" at={0.5} /><Pen x="and talk" at={0.6} /><Arrow from={[128, 176]} to={[-34, 126]} bend={-0.3} at={1} /></div>}<h1 key={l} data-long={l.length > 30 || undefined}>{m ? <>{l.slice(0, m.index)}<Mark x={m[0]} />{l.slice(m.index + m[0].length)}</> : l}</h1>{picks.slice(0, 4).map((x, i) => <Pick key={x} say={x} go={go} late={0.25 + i * 0.09} />)}</div>;
+  return <div className="cv-ask" data-n={picks.length} data-goes={goes || undefined}>{!knows && <div className="cv-tap"><Pen x="tap" at={0.5} /><Pen x="and talk" at={0.6} /><Arrow from={[128, 176]} to={[-34, 126]} bend={-0.3} at={1} /></div>}<h1 key={l} data-long={l.length > 30 || undefined}>{m ? <>{l.slice(0, m.index)}<Mark x={m[0]} />{l.slice(m.index + m[0].length)}</> : l}</h1>{picks.slice(0, 4).map((x, i) => <Pick key={x} say={x} go={go} late={0.25 + i * 0.09} />)}</div>;
 }
 /** It's real: put a finger on it. Comes once, when the first piece rests, and goes at the first touch. The pen's arrow goes up to the piece, and the piece answers with a ring, like the things on his website. */
 export function Invite() {

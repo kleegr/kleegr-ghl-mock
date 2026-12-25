@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CirclePlus, Copy, Eye, Pencil, Receipt, Send, Smartphone, SplitSquareHorizontal, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
+import { fieldsOn } from '@/store/moneyDeep';
 import { useStore } from '@/store/useStore';
 import type { Estimate, ID } from '@/types';
 import { cash, day, estimateState } from '../lib/words';
@@ -17,7 +18,7 @@ export function DeleteEstimate({ estimate, onDone, onNo }: { estimate: Estimate;
 }
 
 export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPhone, onInvoice, onParts }: RecordProps & { /** opens the invoice it became */ onInvoice: (id: ID) => void; onParts: () => void }) {
-  const e = useStore((s) => s.estimates.find((x) => x.id === id)), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === e?.contactId)), bill = useStore((s) => s.invoices.find((v) => v.id === e?.invoiceId)), answer = useStore((s) => s.answerEstimate), toInvoice = useStore((s) => s.invoiceFromEstimate), sentBy = useSentBy(id), [gone, setGone] = useState(false);
+  const e = useStore((s) => s.estimates.find((x) => x.id === id)), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === e?.contactId)), bill = useStore((s) => s.invoices.find((v) => v.id === e?.invoiceId)), answer = useStore((s) => s.answerEstimate), toInvoice = useStore((s) => s.invoiceFromEstimate), sentBy = useSentBy(id), billFields = useStore((s) => s.billFields), [gone, setGone] = useState(false);
   if (!e) return null;
   const open = e.status === 'draft' || e.status === 'sent', yes = e.status === 'accepted', make = () => { const v = toInvoice(e.id); if (v) onInvoice(v.id); };
   return (
@@ -33,7 +34,7 @@ export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onP
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet live account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, taxed: e.taxed, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, files: e.files, stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined, stampAt: e.acceptedAt ?? e.declinedAt }} />}
+        main={<Sheet live account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, taxed: e.taxed, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, files: e.files, fields: fieldsOn(billFields, 'estimate', e.fields), stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined, stampAt: e.acceptedAt ?? e.declinedAt }} />}
         side={<>
           <Box title="Answer" right={<Pill state={estimateState(e)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink">{cash(e.total)}</p>

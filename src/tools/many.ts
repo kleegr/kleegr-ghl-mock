@@ -28,7 +28,7 @@ export function meantBy(cmd: Command, a: Args, c: Ctx): Many | undefined {
   const own = cmd.name.startsWith('list.') ? linesOf(a, c) : undefined; if (!all && !several(t, words, c)) return undefined;
   // the board finds its cards itself (modules/opportunities/those.ts); only "them" is known here: the ones from just now
   if (doesAll(cmd)) { const them = PRONOUN.test(words) && (last.ids[t.key]?.length ?? 0) > (/\ball\b/i.test(words) ? 1 : 0); const l = them ? choose(t, words, c).rows : t.key === 'card' ? cards(c.store(), words) : []; return them || l.length > 1 ? { own: true, known: them, t, by: o.by, was: by, rows: l, chosen: { rows: l, all: false }, now: o.now } : undefined; }
-  let chosen: Chosen; try { chosen = choose(t, all ? 'all' : words, c, own); } catch (e) { if (cmd.name === 'office.switch') return undefined; throw e; } let rows = chosen.rows; const fit = FOR[cmd.name], left = rows.length > 1 && fit ? rows.filter((r) => fit(r)) : rows; if (left.length) rows = left; if (chosen.all && (cmd.name === 'record.delete' ? t.key === 'task' || t.key === 'ticket' : cmd.name === 'message.give')) rows = [...rows, ...(t.more?.(c) ?? []).filter((r) => !rows.some((x) => x.id === r.id))];      // all of them, the done ones too
+  let chosen: Chosen; try { chosen = choose(t, all ? 'all' : words, c, own); } catch (e) { if (cmd.name === 'office.switch') return undefined; throw e; } let rows = chosen.rows; const fit = FOR[cmd.name], left = rows.length > 1 && fit ? rows.filter((r) => fit(r, a)) : rows; if (left.length) rows = left; if (chosen.all && (cmd.name === 'record.delete' ? t.key === 'task' || t.key === 'ticket' : cmd.name === 'message.give')) rows = [...rows, ...(t.more?.(c) ?? []).filter((r) => !rows.some((x) => x.id === r.id))];      // all of them, the done ones too
   if (ONCE.has(cmd.name)) { const had = new Set<string>(); rows = rows.filter((r) => { const k = t.who?.(r, c) ?? r.id, first = !had.has(k); had.add(k); return first; }); }
   if (OUT.has(cmd.name) && rows.length > 1 && !/^(y|true|sure|ok)/i.test(said('sure'))) throw new Problem(`That goes to ${rows.length} ${called(t, rows.length, c)}: ${rows.slice(0, 3).map((r) => nameFor(t, r, c)).join(', ')}${rows.length > 3 ? ` and ${rows.length - 3} more` : ''}. Send it?`, { name: cmd.name, args: { ...a, sure: 'yes' } });
   return { t, by: o.by, was: by, rows, chosen, now: o.now };
@@ -46,7 +46,7 @@ export async function each(cmd: Command, m: Many, a: Args, c: Ctx, over: () => b
   try {
     for (const [i, r] of rows.entries()) {
       if (c.signal.aborted && i) break; const was = picture(c.store()), who = t.who?.(r, c); Meant.ids = who && who !== r.id ? [r.id, who] : [r.id]; Meant.quick = n > 1; const x = { ...a, ...(m.was !== by ? { [m.was]: undefined } : {}), [by]: nameFor(t, r, c) };
-      try { if (n === 1) only = await cmd.run(x, c); else await travel(r.id, () => cmd.run(x, quiet), i, n, () => !over()); } catch (e) { if (!(e instanceof Problem)) throw e; if (n === 1) throw e; not.push([r, e.say]); continue; }
+      try { if (n === 1) only = await cmd.run(x, c); else await travel(r.id, () => cmd.run(x, quiet), i, n, () => !over()); } catch (e) { if (!(e instanceof Problem)) throw e; if (n === 1) throw e; if (e.same) same.push(r); else not.push([r, e.say]); continue; }
       (changes(was, c.store()).length ? did : same).push(r);
     }
   } finally { Meant.ids = []; Meant.quick = false; }

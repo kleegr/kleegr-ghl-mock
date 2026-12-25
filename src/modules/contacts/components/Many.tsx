@@ -1,6 +1,6 @@
 /** What to do with everybody who is ticked: the blue bar over the table, its menu, and a window for each act. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Building2, CalendarClock, ChevronDown, Download, GitMerge, Info, Layers, Mail, MessageCircle, MessageSquareText, Paperclip, Plus, Send, Smile, Star, Tag, Tags, Trash2, Workflow, X, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, CalendarClock, ChevronDown, Download, GitMerge, Info, Layers, Mail, MessageCircle, MessageSquareText, Paperclip, PhoneCall, Plus, Send, Smile, Star, Tag, Tags, Trash2, UserCheck, Workflow, X, type LucideIcon } from 'lucide-react';
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { num } from '@/assistant/num';
@@ -12,16 +12,19 @@ import { useLater } from '@/components/talk/later';
 import { phoneWords } from '@/components/talk/channels';
 import { cx, fullName } from '@/utils';
 import { mergeContacts } from '../merge';
+import { aiFor, askWa } from '../more/switches';
 
 type Act = 'sms' | 'email' | 'whatsapp' | 'review' | 'company' | 'deal' | 'flow' | 'tag' | 'untag' | 'merge' | 'delete';
-const MENU: ([Act | 'campaign' | 'export', string, LucideIcon] | null)[] = [
+type Quick = 'campaign' | 'export' | 'ai' | 'person' | 'wa';
+const MENU: ([Act | Quick, string, LucideIcon] | null)[] = [
   ['sms', 'Send SMS', MessageSquareText], ['email', 'Send email', Mail], ['whatsapp', 'Send WhatsApp', MessageCircle], ['review', 'Request reviews', Star], ['campaign', 'Start AI campaign', Send], null,
-  ['company', 'Manage companies', Building2], ['deal', 'Manage opportunities', Layers], ['flow', 'Trigger automation', Workflow], null, ['tag', 'Add tags', Tag], ['untag', 'Remove tags', Tags], null, ['export', 'Export', Download], ['merge', 'Merge', GitMerge], ['delete', 'Delete', Trash2],
+  ['company', 'Manage companies', Building2], ['deal', 'Manage opportunities', Layers], ['flow', 'Trigger automation', Workflow], ['ai', 'AI answers them', Bot], ['person', 'Only a person answers', UserCheck], ['wa', 'Ask for WhatsApp calls', PhoneCall], null, ['tag', 'Add tags', Tag], ['untag', 'Remove tags', Tags], null, ['export', 'Export', Download], ['merge', 'Merge', GitMerge], ['delete', 'Delete', Trash2],
 ];
 
 export function Many({ ids, all, onAll, onClear, onExport }: { ids: ID[]; all: number; onAll: () => void; onClear: () => void; onExport: () => void }) {
   const [menu, setMenu] = useState(false), [act, setAct] = useState<Act | null>(null), go = useGo(); useShut(menu, () => setMenu(false));
-  const run = (k: Act | 'campaign' | 'export') => { setMenu(false); if (k === 'export') onExport(); else if (k === 'campaign') go('/marketing/email?tab=emails'); else setAct(k); };
+  const done = (what: string) => { logBulk('contacts', what, ids.length); useStore.getState().pushToast({ title: `${what}: ${ids.length} ${ids.length === 1 ? 'contact' : 'contacts'}`, variant: 'success' }); };
+  const run = (k: Act | Quick) => { setMenu(false); if (k === 'export') onExport(); else if (k === 'campaign') go('/marketing/email?tab=emails'); else if (k === 'ai' || k === 'person') { aiFor(ids, k === 'ai'); done(k === 'ai' ? 'AI answers' : 'Only a person answers'); } else if (k === 'wa') { askWa(ids); done('Asked for calls on WhatsApp'); } else setAct(k); };
   const open = (k: Act, name: string, Icon: LucideIcon) => <button key={k} type="button" onClick={() => setAct(k)} className="hidden h-7 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-13 font-medium text-ink-strong hover:bg-surface-sunken xl:flex"><Icon size={14} />{name}</button>;
   return (
     <div data-tour="contacts.bulkBar" className="mx-3 mb-2 flex h-[38px] shrink-0 items-center gap-2.5 rounded-lg border border-[#b2ddff] bg-[#eff8ff] px-3">

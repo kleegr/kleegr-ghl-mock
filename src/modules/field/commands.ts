@@ -1,7 +1,9 @@
 import { meant } from '@/assistant/one';
 import type { Contact, ID, Job, User, Visit, VisitStatus } from '@/types';
 import { addDays, at, dayKey, MIN, startOfDay, workday } from '@/data/hours';
-import { busyOn, clash, closed, coverFor, dayRoute, does, drive, findTimes, inArea, isCrew, jobMinutes, jobStatus, jobTotal, live, miles, money, over, rulesOf, servicesOf, visitsOn } from '@/store/fieldMath';
+import { siteJob } from '@/data/more/field';
+import { which } from '@/assistant/which';
+import { busyOn, clash, closed, coverFor, dayRoute, does, drive, findTimes, inArea, isCrew, isJob, jobMinutes, jobStatus, jobTotal, live, miles, money, over, rulesOf, load, servicesOf, townsOf, visitsOn } from '@/store/fieldMath';
 import { TOWNS } from '@/data/people';
 import { wordOf } from '@/store/fieldRules';
 import { bare, fullName, look, sound } from '@/assistant/people';
@@ -11,7 +13,9 @@ import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
 import { inTown } from './ContactPicker';
 import { sayField } from './settings/say';
+import { deeper, requestKind } from './more.commands';
 import { cash, first, INVOICE, JOB, list, many } from './words';
+import { estimateOf } from './ways';
 
 /* Field services by voice: who goes where, when, and what's true afterwards. Every one uses the same store action as its button. */
 const str = (v: unknown) => String(v ?? '').trim();
@@ -39,7 +43,7 @@ function person(c: Ctx, name: unknown): User {
 const staff = (c: Ctx, name: unknown) => { const w = bare(str(name)).toLowerCase().split(' ')[0]; return w ? c.store().users.find((u) => u.name.toLowerCase().split(' ')[0] === w || sound(u.name.split(' ')[0]) === sound(w)) : undefined; };
 const dayOf = (c: Ctx, words: unknown, or = workday(0, Date.now(), c.store().account.hours)) => { const d = readDay(str(words)); return d ? startOfDay(+d) : or; };
 
-const jobsOf = (c: Ctx, p: Contact) => c.store().jobs.filter((j) => j.contactId === p.id && !j.cancelled).sort((a, b) => +D(b.createdAt) - +D(a.createdAt));
+const jobsOf = (c: Ctx, p: Contact) => c.store().jobs.filter((j) => isJob(j) && j.contactId === p.id && !j.cancelled).sort((a, b) => +D(b.createdAt) - +D(a.createdAt));
 /** The job he means: by its number, by what it is, or the one that waits for this step. */
 function job(c: Ctx, a: Args, want: (j: Job) => boolean = () => true): Job {
   const it = meant(c.store().jobs); if (it) return it;
@@ -60,7 +64,7 @@ function linesFor(c: Ctx, what: string, price?: number) {
   const s = c.store(), word = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|for|with|his|her|new|has|needs?)$/.test(w));
   const whole = (x: string) => s.products.some((p) => p.name.toLowerCase() === x.replace(/^\d+\s*(x|times)?\s+/i, '').trim().toLowerCase()); // "Air filters, four" is one thing
   const l = what.split(/\s*;\s*/).flatMap((x) => (whole(x) ? [x.trim()] : x.split(/\s*(?:,(?!\s*\d)|\band\b|\bplus\b)\s*/i))).filter(Boolean).map((x) => { const q = x.match(/^(\d+)\s*(?:x|times)?\s+(.+)$/i), name = (q ? q[2] : x).replace(/^(a|an|the|another)\s+/i, '').trim(), mine = word(name), known = s.products.find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? s.products.map((p) => { const his = word(p.name); return { p, n: mine.filter((w) => his.some((h) => h.startsWith(w.slice(0, 5)) || w.startsWith(h.slice(0, 5)))).length / Math.max(1, Math.min(mine.length, his.length)) }; }).filter((y) => y.n >= 0.5).sort((a, b) => b.n - a.n)[0]?.p;
-    return { productId: known?.id, name: known?.name ?? name[0].toUpperCase() + name.slice(1), qty: q ? Number(q[1]) : 1, rate: known?.price, kind: known?.kind ?? ('service' as const) }; });
+    const z = known?.sizes?.find((y) => new RegExp(`\\b${y.name.toLowerCase()}\\b`).test(name.toLowerCase())); return { productId: known?.id, name: known ? `${known.name}${z ? `, ${z.name.toLowerCase()}` : ''}` : name[0].toUpperCase() + name.slice(1), qty: q ? Number(q[1]) : 1, rate: z?.price ?? known?.price, ...(z?.minutes ? { minutes: z.minutes } : {}), kind: known?.kind ?? ('service' as const) }; });
   if (price !== undefined && l.length) l[0] = { ...l[0], rate: price }; return l;
 }
 /** The job keeps his own words for it, unless they are the service's name anyway. */
@@ -78,10 +82,10 @@ function place(c: Ctx, cmd: string, a: Args, o: { job: Job; minutes: number; use
     const minute = said ?? D(o.was!).getHours() * 60 + D(o.was!).getMinutes(), base = day ? startOfDay(+day) : o.was !== undefined ? startOfDay(o.was) : at(startOfDay(Date.now()), minute) > Date.now() && s.account.hours[new Date().getDay()] ? startOfDay(Date.now()) : workday(1, Date.now(), s.account.hours), start = at(base, minute), end = start + o.minutes * MIN;
     const near = (users?: ID[]) => findTimes(s, { ...ask, userIds: users ?? ask.userIds, from: base, days: 7 }).sort((x, y) => Math.abs(x.start - start) - Math.abs(y.start - start))[0], shut = closed(s, start, end) || (start < Date.now() - 5 * MIN ? 'That time is over already.' : '');
     if (shut) { const n = near(); throw new Problem(`${shut}${n ? ` ${say(n).replace(/^./, (x) => x.toUpperCase())}?` : ''}`, n && again(n.start, n.userId)); }
-    const free = people.filter((u) => !u.daysOff?.includes(dayKey(start)) && !clash(s, u.id, start, end, o.except) && (o.user || does(u, services))).map((u) => ({ u, d: road(u, start) })).sort((x, y) => x.d - y.d); if (free[0]) return { start, userId: free[0].u.id, drive: free[0].d, picked: false };
+    const free = people.filter((u) => !u.daysOff?.includes(dayKey(start)) && !load(s, u, start, o.except)?.full && !clash(s, u.id, start, end, o.except) && (o.user || does(u, services))).map((u) => ({ u, d: road(u, start) })).sort((x, y) => x.d - y.d); if (free[0]) return { start, userId: free[0].u.id, drive: free[0].d, picked: false };
     if (said === undefined) { const n = near(); if (n && dayKey(n.start) === dayKey(start)) return { ...n, picked: true }; }
-    const u = o.user, hit = u && clash(s, u.id, start, end, o.except), why = !u ? `Everybody is out ${spoken(D(start))}.` : u.daysOff?.includes(dayKey(start)) ? `${first(u)} is off that day.` : `${first(u)} is ${hit?.visit ? `at ${nameFor(c, hit.visit)}` : 'taken'} until ${clock(D(hit!.e))}.`;
-    const other = u && s.users.filter((x) => isCrew(x) && x.id !== u.id && !x.daysOff?.includes(dayKey(start)) && !clash(s, x.id, start, end, o.except) && does(x, services))[0], n = near(); if (other) throw new Problem(`${why} ${first(other)} is free then. Should ${first(other)} go?`, again(start, other.id));
+    const u = o.user, hit = u && clash(s, u.id, start, end, o.except), why = !u ? `Everybody is out ${spoken(D(start))}.` : u.daysOff?.includes(dayKey(start)) ? `${first(u)} is off that day.` : !hit && load(s, u, start, o.except)?.full ? `${first(u)} has ${load(s, u, start, o.except)!.has} visits that ${load(s, u, start)!.per} already, that's the most.` : `${first(u)} is ${hit?.visit ? `at ${nameFor(c, hit.visit)}` : 'taken'} until ${clock(D(hit!.e))}.`;
+    const other = u && s.users.filter((x) => isCrew(x) && x.id !== u.id && !x.daysOff?.includes(dayKey(start)) && !load(s, x, start, o.except)?.full && !clash(s, x.id, start, end, o.except) && does(x, services))[0], n = near(); if (other) throw new Problem(`${why} ${first(other)} is free then. Should ${first(other)} go?`, again(start, other.id));
     throw new Problem(n ? `${why} ${say(n).replace(/^./, (x) => x.toUpperCase())}?` : `${why} And nothing is open that week.`, n && again(n.start, n.userId));
   }
   const week = /next week/.test(w), from = day ? startOfDay(+day) : o.was !== undefined && part ? startOfDay(o.was) : undefined, soon = /\b(now|right away|asap|soon|first)\b/.test(w), l = findTimes(s, { ...ask, from, days: week ? 6 : from ? 1 : undefined, part }), x = soon ? l[0] : l.find((y) => y.best); if (x) return { ...x, picked: true };
@@ -128,6 +132,11 @@ export const commands: Command[] = [
   { name: 'job.move', does: 'moves a visit to another hour, or gives it to somebody else. The customer gets a text', needs: { who: 'customer', 'when?': 'new time in his words', 'with?': 'who goes now', 'day?': 'which visit, when there are several', 'tell?': 'no, when the customer should get no text' }, screen: SCHEDULE,
     async run(a, c) {
       const v = visit(c, { ...a, with: undefined }), p = customer(c, v), was = +D(v.start), minutes = (+D(v.end) - was) / MIN, user = a.with ? person(c, a.with) : c.store().users.find((u) => u.id === v.userIds[0]), j = c.store().jobs.find((x) => x.id === v.jobId)!; if (!a.when && !a.with) throw new Problem('To when, or to whom?');
+      // only somebody else goes: it stays at its hour. He said so, also when that one has something then; he hears it
+      if (a.with && !a.when && user && !user.daysOff?.includes(dayKey(was))) {
+        if (v.userIds[0] === user.id) throw Problem.already(`That's how it stands already: ${visitLine(c, v.id)}.`); const before = names(c, v), hit = clash(c.store(), user.id, was, was + minutes * MIN, v.id); c.store().moveVisit(v.id, { userId: user.id, tell: false }); await focus(c, 'visit', v.id, { text: fullName(p!) });
+        return { did: `${visitLine(c, v.id)}${before ? `, was with ${before}` : ''}${hit ? `. ${first(user)} has ${hit.visit ? nameFor(c, hit.visit) : 'something else'} at the same time` : ''}`, point: { id: v.id } };
+      }
       const x = place(c, 'job.move', a, { job: j, minutes, user, except: v.id, was }), n = c.store().messages.length, before = names(c, v); if (x.start === was && v.userIds[0] === x.userId) throw new Problem(`That's how it stands already: ${visitLine(c, v.id)}.`);
       c.store().moveVisit(v.id, { start: x.start, userId: x.userId, tell: !no(a.tell) }); await focus(c, 'visit', v.id, { text: fullName(p!) }); return { did: `${visitLine(c, v.id)}, was ${spoken(D(was))}${before && before !== names(c, c.store().visits.find((y) => y.id === v.id)!) ? ` with ${before}` : ''}${x.picked ? '. That hour was taken, so it is the nearest open one' : ''}${texted(c, p, n)}`, point: { id: v.id } };
     } },
@@ -145,11 +154,14 @@ export const commands: Command[] = [
   { name: 'job.note', does: 'writes on a job what the worker has to know: third floor, side door, a dog', needs: { who: 'customer', words: 'the note' }, screen: JOBS,
     async run(a, c) { const j = job(c, { who: a.who, which: a.which }, (x) => !x.closed); c.store().addJobNote(j.id, str(a.words)); await focus(c, 'job', j.id, { text: j.number }); return { did: `note on ${j.number}: "${c.store().jobs.find((x) => x.id === j.id)!.notes[0].body}". It stands on the worker's phone too`, point: 'field.job.notes' }; } },
   { name: 'job.cancel', does: 'cancels a job. What was done stays, what was coming goes off the schedule', needs: { who: 'customer', 'which?': '' }, screen: JOBS,
-    async run(a, c) { const j = job(c, a, (x) => !x.closed && jobStatus(c.store(), x) !== 'closed'); c.store().cancelJob(j.id); await focus(c, 'job', j.id, { text: j.number }); return { did: `${jobLine(c, j.id)}`, point: { id: j.id } }; } },
+    async run(a, c) { const v = meant(c.store().visits), j = v ? c.store().jobs.find((x) => x.id === v.jobId)! : job(c, a, (x) => !x.closed && jobStatus(c.store(), x) !== 'closed');
+      // only that day of it: the other days of the job stay
+      if (v && c.store().visits.some((x) => x.jobId === j.id && x.id !== v.id && !over(x))) { c.store().removeVisit(v.id); return { did: `${nameFor(c, v)}, ${v.title}, ${dayName(D(v.start))}, is off the schedule. The other days of the job stay`, point: { id: j.id } }; }
+      c.store().cancelJob(j.id); await focus(c, 'job', j.id, { text: j.number }); return { did: `${jobLine(c, j.id)}`, point: { id: j.id } }; } },
   { name: 'job.open', does: 'opens a job with everything about it', needs: { who: 'customer, or the number of the job', 'which?': 'when there are several' }, screen: JOBS, looks: true,
     async run(a, c) { const j = job(c, a), s = c.store(), m = money(s, j), l = s.visits.filter((v) => v.jobId === j.id && live(v)); await focus(c, 'job', j.id, { text: j.number }); return { did: `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}: ${jobLine(c, j.id)}. ${l.length ? l.map((v) => `${spoken(D(v.start))} with ${names(c, v) || 'nobody yet'}, ${wordOf(rulesOf(s), v).toLowerCase()}`).join('; ') : 'No visit yet'}. ${m.invoiced ? `Billed ${cash(m.invoiced)}, ${m.out ? `${cash(m.out)} still open` : 'all paid'}` : 'Not billed'}`, point: { id: j.id } }; } },
   { name: 'job.waiting', does: 'which jobs have no day yet', screen: SCHEDULE, looks: true,
-    run(_a, c) { const s = c.store(), l = s.jobs.filter((j) => jobStatus(s, j) === 'unscheduled' || (!!j.action && !s.visits.some((v) => v.jobId === j.id && v.status === 'pending'))); c.store().setFocus('job'); return { did: l.length ? `${many(l.length, 'job')} without a day: ${l.slice(0, 6).map((j) => `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}, ${j.title}`).join('; ')}` : 'every job has a day' }; } },
+    run(_a, c) { const s = c.store(), l = s.jobs.filter((j) => isJob(j) && (jobStatus(s, j) === 'unscheduled' || (!!j.action && !s.visits.some((v) => v.jobId === j.id && v.status === 'pending')))); c.store().setFocus('job'); return { did: l.length ? `${many(l.length, 'job')} without a day: ${l.slice(0, 6).map((j) => `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}, ${j.title}`).join('; ')}` : 'every job has a day' }; } },
 
   // ── time ───────────────────────────────────────────────
   { name: 'job.find', does: 'who can go, and when: the best and the earliest free time, with the drive', needs: { 'who?': 'customer', 'what?': 'what for', 'when?': 'a day, morning, or "now"', 'with?': 'only this worker', 'minutes?': '' }, screen: SCHEDULE, looks: true,
@@ -200,13 +212,21 @@ export const commands: Command[] = [
     async run(a, c) { const p = c.make(str(a.who)); where(c, p, a); const l = linesFor(c, str(a.what)), r = c.store().addRequest({ contactId: p.id, title: l[0]?.name ?? str(a.what), about: str(a.about), serviceIds: l.filter((x) => x.productId && x.kind === 'service').map((x) => x.productId!), from: str(a.from) || 'Phone' }); await focus(c, 'request', r.id, { text: r.number }); return { did: `${r.number}, ${fullName(p)}: ${r.title}${r.about ? `, "${r.about}"` : ''}. New`, point: { id: r.id } }; } },
   { name: 'request.job', does: 'makes a job out of a request', needs: { who: 'customer' }, screen: JOBS,
     async run(a, c) { const p = c.find(str(a.who)), r = c.store().requests.find((x) => x.contactId === p.id && x.status !== 'converted' && x.status !== 'archived'); if (!r) throw new Problem(`${fullName(p)} has no open request.`); const j = c.store().jobFromRequest(r.id)!; await focus(c, 'job', j.id, { text: j.number }); return { did: `${r.number} is ${jobLine(c, j.id)}`, point: { id: j.id } }; } },
+  { name: 'request.visit', does: 'somebody goes and looks first, before there is a price: a site visit for a request. No time said takes the best one. The customer gets a text', needs: { which: 'whose request', 'when?': 'his words', 'with?': 'who goes', 'tell?': 'no, when the customer should get no text' }, screen: '/field-services/requests',
+    async run(a, c) {
+      const l = which(requestKind(c.store()), a.which ?? a.who), done: string[] = []; let last = ''; if (l.length > 6) throw new Problem(`That's ${l.length} site visits. Which ones first?`);
+      for (const r of l) { if (r.status === 'converted') { if (l.length > 1) continue; throw new Problem(`${r.number} is a job already.`); } const s = c.store(), was = s.visits.find((v) => v.id === r.siteVisitId && v.status === 'pending'), p = s.contacts.find((x) => x.id === r.contactId), n = s.messages.length, x = place(c, 'request.visit', { ...a, which: p ? fullName(p) : r.title }, { job: { ...siteJob(r, 'look'), lines: r.serviceIds.map((id, i) => ({ id: `${i}`, productId: id, name: '', kind: 'service' as const, qty: 1, rate: 0 })) }, minutes: 45, user: a.with ? person(c, a.with) : undefined, except: was?.id }), v = c.store().bookSite({ requestId: r.id, start: x.start, minutes: 45, userIds: [x.userId], tell: !no(a.tell) }); if (!v) continue; last = v.id; done.push(`${p ? fullName(p) : r.title}, ${spoken(D(x.start))} with ${first(c.store().users.find((u) => u.id === x.userId))}, ${long(x.drive)} drive${l.length === 1 ? texted(c, p, n) : ''}`); }
+      if (!done.length) throw new Problem('They all are jobs already.'); if (l.length === 1) await focus(c, 'request', l[0].id, { text: l[0].number }); return { did: `site visit: ${done.join('; ')}`, point: l.length === 1 ? 'field.request.site' : { id: last } };
+    } },
+  { name: 'request.estimate', does: 'makes an estimate, a price in writing, out of a request', needs: { which: 'whose request, one, some or all' }, screen: '/field-services/requests',
+    async run(a, c) { const l = which(requestKind(c.store()), a.which ?? a.who).filter((r) => !r.estimateId && !r.jobId); if (!l.length) throw new Problem('That one has its estimate or its job already.'); const made = l.map((r) => ({ r, e: estimateOf(r) })), s = c.store(), e = s.estimates.find((x) => x.id === made[0].e.id)!; if (l.length === 1) await focus(c, 'estimate', e.id, { text: e.number }); const p = s.contacts.find((x) => x.id === e.contactId); return { did: l.length === 1 ? `${e.number} for ${p ? fullName(p) : ''}, ${e.name}, ${cash(e.total)}, a draft, not sent yet` : `${l.length} estimates, all drafts: ${made.slice(0, 4).map((x) => `${x.r.title} ${cash(x.e.total)}`).join(', ')}`, point: { id: e.id, text: e.number } }; } },
   // ── how it all works ───────────────────────────────────
   { name: 'field.setting', does: 'changes one setting of field services: what customers pick on the booking page (time, window, only a date), booked at once or a request, notice, how far ahead, slots, deposit or pay in person, the arrival window, another word for a visit status, who gets which message, drive time, clock, invoice by itself, Book online on Google', needs: { what: 'which setting, in his words, or the old name of a status', to: 'how it should be: on, off, a number, a time, the new name' }, screen: '/field-services/settings',
     async run(a, c) { if (!str(a.what)) throw new Problem('Which setting?'); const r = sayField(c.store, str(a.what), str(a.to)); await focus(c, 'setting', r.tab, `field.side.${r.tab}`); return { did: r.did, point: r.tab === 'page' ? 'field.settings.page' : `field.side.${r.tab}` }; } },
   { name: 'field.area', does: 'how far his people go: the circle around his town in miles, and a travel fee for a job in it. He sees which customers live in it', needs: { 'miles?': 'the new radius', 'fee?': 'the travel fee for a job, 0 takes it off', 'around?': 'the town in the middle' }, screen: '/field-services/services?tab=areas',
     run(a, c) {
       const s = c.store(), x = s.areas[0], t = a.around ? TOWNS.find((y) => y[0].toLowerCase() === str(a.around).toLowerCase()) : undefined, r = num(a.miles), fee = a.fee === undefined ? undefined : num(a.fee) ?? 0; if (!x) throw new Problem('No service area stands there yet.'); if (a.around && !t) throw new Problem(`${str(a.around)} isn't one of the towns on the map: ${TOWNS.map((y) => y[0]).join(', ')}.`); if (r !== undefined && (r < 1 || r > 25)) throw new Problem('Between 1 and 25 miles.');
-      const spot = t ? { x: t[2], y: t[3] } : x.spot, radius = r === undefined ? x.radius : Math.round(r), towns = TOWNS.filter((y) => inArea({ ...x, radius, spot }, { spot: { x: y[2], y: y[3] } })).map((y) => y[0]); s.updateArea(x.id, { radius, spot, towns, ...(fee === undefined ? {} : { fee: fee || undefined }) });
+      const spot = t ? { x: t[2], y: t[3] } : x.spot, radius = r === undefined ? x.radius : Math.round(r), towns = townsOf({ ...x, radius, spot, zips: undefined }); s.updateArea(x.id, { radius, spot, towns, zips: undefined, ...(fee === undefined ? {} : { fee: fee || undefined }) });
       const now = c.store(), l = now.contacts.filter((y) => y.spot), inside = l.filter((y) => now.areas.some((z) => inArea(z, y))).length; return { did: `${many(radius, 'mile')} around ${t?.[0] ?? x.name}: ${towns.join(', ') || 'no whole town'}. ${inside} of ${l.length} customers live in it${fee ? `. Travel fee ${cash(fee)}, it goes on every new job there` : ''}` };
     } },
   { name: 'field.checklist', does: 'makes a checklist for the workers, or changes one: what has to be done on a visit, for every job or only for some services. Visits that are still to come get it at once', needs: { name: 'its name', items: 'what has to be done, ; between. "must" behind one that has to be done', 'for?': 'one of his services, or a customer when it is only for that job. None means every job', 'add?': 'yes, when these come on top of what stands there' }, screen: '/field-services/settings?tab=checklists',
@@ -219,4 +239,5 @@ export const commands: Command[] = [
     } },
   { name: 'field.open', does: 'opens a page of field services', needs: { page: 'home, schedule, visits, requests, estimates, jobs, invoices, timesheets, staff, service areas, services or settings' }, looks: true,
     async run(a, c) { const w = str(a.page).toLowerCase(), l: [RegExp, string, string][] = [[/sched|calend|board|map/, SCHEDULE, 'the schedule'], [/visit|list/, '/field-services/visits', 'all visits'], [/request/, '/field-services/requests', 'the requests'], [/estim|quote/, '/field-services/estimates', 'the estimates'], [/job/, JOBS, 'the jobs'], [/invoice|bill/, '/field-services/invoices', 'the invoices from jobs'], [/time|hour/, '/field-services/timesheets', 'the timesheets'], [/setting|check|rule/, '/field-services/settings', 'the field settings'], [/staff|area|service/, '/field-services/services', 'services and staff'], [/./, '/field-services', 'the overview']], hit = l.find(([r]) => r.test(w)) ?? l[l.length - 1]; await c.go(hit[1]); return { did: `${hit[2]} ${/s$/.test(hit[2]) ? 'are' : 'is'} open` }; } },
+  ...deeper,
 ];

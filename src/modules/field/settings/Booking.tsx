@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
+import { addDays, dayKey } from '@/data/hours';
 import { windowWords, type Asked } from '@/store/fieldRules';
 import { Switch, Tick } from '../bits';
 import { cash, many, span } from '../words';
@@ -32,7 +33,10 @@ export function BookingRules({ r, set }: Draft) {
       <Part title="Booking availability" sub="Set how far apart slots are, how soon customers can book and how far ahead.">
         <Row label="Time between slots" line="Start times are offered this far apart."><Pick label="Time between slots" tour="field.rules.step" value={r.step} options={[15, 30, 60, 90, 120]} onChange={(step) => set({ step })} /></Row>
         <Row label="Soonest booking" line="How much notice your staff needs before a visit."><PickAs label="Soonest booking" tour="field.rules.lead" value={r.lead} options={[20, 60, 120, 240, 1440, 2880, 4320]} say={LEAD} onChange={(lead) => set({ lead })} /></Row>
-        <Row label="How far ahead" line="Customers can book until then."><PickAs label="How far ahead" tour="field.rules.ahead" value={r.bookAhead} options={[7, 14, 30, 60, 90]} say={(n) => many(n, 'day')} onChange={(bookAhead) => set({ bookAhead })} /></Row>
+        <div className="pt-4"><Rounds name="How far ahead" tour="field.rules.range" value={r.bookDates ? 'dates' : 'range'} onChange={(v) => set({ bookDates: v === 'dates' ? { from: dayKey(Date.now()), to: dayKey(addDays(Date.now(), r.bookAhead)) } : undefined })} options={[
+          { value: 'range', label: 'Range based', line: 'So many days ahead, and it moves along with today.', more: <Row label="How far ahead" line="Customers can book until then."><PickAs label="How far ahead" tour="field.rules.ahead" value={r.bookAhead} options={[7, 14, 30, 60, 90]} say={(n) => many(n, 'day')} onChange={(bookAhead) => set({ bookAhead })} /></Row> },
+          { value: 'dates', label: 'Date-based', line: 'Only between two dates: a season, or the weeks before a holiday.', more: r.bookDates && <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted"><input type="date" aria-label="First day" data-tour="field.rules.from" className="field h-9 !w-40 rounded-md px-2" value={r.bookDates.from} onChange={(e) => e.target.value && set({ bookDates: { from: e.target.value, to: e.target.value > r.bookDates!.to ? e.target.value : r.bookDates!.to } })} />to<input type="date" aria-label="Last day" data-tour="field.rules.until" className="field h-9 !w-40 rounded-md px-2" value={r.bookDates.to} min={r.bookDates.from} onChange={(e) => e.target.value && set({ bookDates: { from: r.bookDates!.from, to: e.target.value } })} /></div> },
+        ]} /></div>
       </Part>
     </Sheet>
   );

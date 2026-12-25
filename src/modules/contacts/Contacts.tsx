@@ -12,18 +12,22 @@ import { SmartListsView } from './components/SmartListsView';
 import { CompaniesView } from './components/CompaniesView';
 import { TagsView } from './components/TagsView';
 import { ImportsView } from './components/ImportsView';
-import { RestoreView } from './components/RestoreView';
 import { ContactPage } from './components/ContactPage';
+import { Faces } from './more/Faces';
+import { Restore } from './more/Restore';
+import { ScoreRules } from './more/ScoreRules';
 
 const PARTS = [
   { id: 'contacts', label: 'Smart Lists' },
   { id: 'bulk-actions', label: 'Bulk Actions' },
   { id: 'tags', label: 'Tags' },
+  { id: 'score', label: 'Engagement Score' },
   { id: 'companies', label: 'Companies', aside: true },
   { id: 'smart-lists', label: 'Manage smart lists', aside: true },
   { id: 'imports', label: 'Import', aside: true },
   { id: 'restore', label: 'Restore', aside: true },
   { id: 'list-settings', label: 'Smart lists settings', aside: true },
+  { id: 'look', label: 'How a customer looks', aside: true },
 ];
 
 function ContactsBody() {
@@ -41,7 +45,9 @@ function ContactsBody() {
         {view === 'bulk-actions' && <BulkLog area="contacts" />}
         {view === 'tags' && <TagsView />}
         {view === 'imports' && <ImportsView />}
-        {view === 'restore' && <RestoreView />}
+        {view === 'restore' && <Restore kind="contact" onBack={() => setView('contacts')} />}
+        {view === 'score' && <ScoreRules />}
+        {view === 'look' && <Faces onBack={() => setView('contacts')} />}
       </div>
       {there && <ContactPage />}
     </div>

@@ -3,7 +3,7 @@
 import { app } from './lib/app.mjs';
 import { end, ok } from './lib/load.mjs';
 console.error = () => {};
-const a = await app({ useList: '@/modules/contacts/list', listFields: '@/modules/contacts/list', filtered: '@/modules/contacts/list', sorted: '@/modules/contacts/list', rule: '@/modules/contacts/list', any: '@/modules/contacts/list', onList: '@/modules/contacts/list', paintOf: '@/modules/contacts/list', READY: '@/modules/contacts/list', wordsOf: '@/modules/contacts/list', lookNow: '@/modules/contacts/list', opsOf: '@/modules/contacts/list', restore: '@/modules/contacts/gone', useGone: '@/modules/contacts/gone', useStore: '@/store/useStore', openIndustry: '@/store/industry', INDUSTRIES: '@/data/industries' });
+const a = await app({ useList: '@/modules/contacts/list', listFields: '@/modules/contacts/list', filtered: '@/modules/contacts/list', sorted: '@/modules/contacts/list', rule: '@/modules/contacts/list', any: '@/modules/contacts/list', onList: '@/modules/contacts/list', paintOf: '@/modules/contacts/list', READY: '@/modules/contacts/list', wordsOf: '@/modules/contacts/list', lookNow: '@/modules/contacts/list', opsOf: '@/modules/contacts/list', bringBack: '@/modules/contacts/more/trash', spokenRules: '@/modules/contacts/list', columnsOf: '@/modules/contacts/more/columns', showColumn: '@/modules/contacts/more/columns', useStore: '@/store/useStore', openIndustry: '@/store/industry', INDUSTRIES: '@/data/industries' });
 const S = () => a.useStore.getState(), L = () => a.useList.getState(), F = () => a.listFields(S());
 /** PART=2/4 looks at the second fourth of the businesses, so that four can run beside each other. */
 const [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number);
@@ -26,7 +26,13 @@ for (const x of a.INDUSTRIES.filter((_, i) => i % parts === part - 1)) {
   for (const r of a.READY) { const n = all.filter((c) => a.paintOf(c, [{ ...r, id: 'x', on: true }], field, r.cells[0]) === r.color).length; say.push(`${r.name} ${n}`); }
   // deleted, and back with everything
   const c = all.find((y) => S().conversations.some((v) => v.contactId === y.id) && S().appointments.some((v) => v.contactId === y.id)) ?? all[0], count = () => [S().contacts.length, S().conversations.length, S().messages.length, S().tasks.length, S().appointments.length].join(); const before = count();
-  S().removeContacts([c.id]); ok(`${x.key}: stands under Restore`, a.useGone.getState().list[0]?.id === c.id && S().contacts.length === all.length - 1); a.restore([c.id]); ok(`${x.key}: back with everything`, count() === before && !a.useGone.getState().list.length, `${before} / ${count()}`);
+  { /* what the assistant does and what the page does are one thing, and it comes back */
+    const ids = () => a.columnsOf().join(), was = ids(), line = S().prefs.find((p) => p.id === 'contacts.list')?.value; a.showColumn('town'); const now = S().prefs.find((p) => p.id === 'contacts.list')?.value; ok(`${x.key}: the list is kept with his things`, ids().startsWith('town') && now !== line, ids());
+    S().setPref('contacts.list', line ?? JSON.stringify({ ...JSON.parse(now), now: {} })); ok(`${x.key}: taken back, the list is as it was`, ids() === was, `${ids()} / ${was}`);
+    const ai = S().addTo('aiColumns', { name: 'Next', asks: 'What do they want next?' }), f = a.listFields(S()).field(`ai:${ai.id}`); ok(`${x.key}: a column of the AI is a field`, !!f && !!a.wordsOf(f, S().contacts[0])); S().dropFrom('aiColumns', ai.id); ok(`${x.key}: and gone with it`, !a.listFields(S()).field(`ai:${ai.id}`));
+    S().addTo('colorRules', { words: 'new this week', color: '#fee4e2', on: true }); const l = a.spokenRules(), hit = S().contacts.filter((y) => a.paintOf(y, l, a.listFields(S()).field) === 'red').length; ok(`${x.key}: a color said in words`, l.length === 1 && l[0].color === 'red' && hit < S().contacts.length, String(hit)); S().dropFrom('colorRules', S().colorRules[0].id);
+  }
+  S().removeContacts([c.id]); ok(`${x.key}: stands under Restore`, S().gone[0]?.contact?.id === c.id && S().contacts.length === all.length - 1); a.bringBack([S().gone[0].id]); ok(`${x.key}: back with everything`, count() === before && !S().gone.length, `${before} / ${count()}`);
   L().set({ board: true });
   if (process.env.SHOW) console.log(x.key, `${Date.now() - t} ms`, say.join(', '));
 }

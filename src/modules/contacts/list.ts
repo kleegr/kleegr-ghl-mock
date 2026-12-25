@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand';
 import {
-  AlignLeft, AtSign, BellOff, Building2, CalendarDays, CalendarClock, CircleDollarSign, CircleUserRound, Clock, Contact as Person, Globe, Hash, Layers, ListFilter, Mail, MapPin, Phone, Receipt, Tag, User, UserCheck, Users, type LucideIcon,
+  AlignLeft, AtSign, BellOff, Building2, CalendarDays, CalendarClock, CircleDollarSign, CircleUserRound, Clock, Contact as Person, Flame, Globe, Hash, Layers, ListFilter, Mail, MapPin, Phone, Receipt, Sparkles, Tag, User, UserCheck, Users, type LucideIcon,
 } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -13,6 +13,9 @@ import { dueOf } from '@/store/money';
 import { perVisitor } from '@/utils/perVisitor';
 import { fullName } from '@/utils';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
+import { aiKey } from './more/key';
+import { cellOf, fitting, TINTS } from './more/reads';
+import { scoreOf, scoreOn } from './more/score';
 
 /* ── what is known about a contact ── */
 export type Kind = 'text' | 'choice' | 'tags' | 'date' | 'number' | 'money' | 'yesno';
@@ -57,16 +60,19 @@ function look(s: Store): ListField[] {
     F(D, 'deals', 'Opportunities', Layers, 'number', 130, (c) => deals.get(c.id) ?? 0, { fixed: true }), F(D, 'worth', 'Open opportunity value', CircleDollarSign, 'money', 190, (c) => worth.get(c.id) ?? 0, { fixed: true }), F(D, 'visits', 'Appointments', CalendarDays, 'number', 130, (c) => visits.get(c.id) ?? 0, { fixed: true }),
     F(D, 'paid', 'Paid so far', Receipt, 'money', 140, (c) => paid.get(c.id) ?? 0, { fixed: true }), F(D, 'owes', 'Still owes', Receipt, 'money', 140, (c) => owes.get(c.id) ?? 0, { fixed: true }),
     ...uniq(s.contacts.flatMap((c) => Object.keys(c.customFields))).filter((k) => !OWN.test(k) && k !== 'Birthday' && k !== 'Followers').map((k) => { const l = s.contacts.map((c) => c.customFields[k]).filter((v) => v !== undefined && v !== ''), few = new Set(l).size <= 12 && l.length > 3; return F(E, `c:${k}`, big(k), l.every((v) => typeof v === 'number') ? Hash : AlignLeft, l.every((v) => typeof v === 'number') ? 'number' : l.every((v) => typeof v === 'boolean') ? 'yesno' : few ? 'choice' : 'text', 170, own(k)); }),
+    ...(scoreOn(s) ? [F(C, 'score', 'Engagement score', Flame, 'number', 150, (c) => scoreOf(useStore.getState(), c.id), { fixed: true })] : []),
+    ...s.aiColumns.map((x) => F('Filled by the AI', aiKey(x.id), x.name, Sparkles, 'text', 260, (c) => { const v = cellOf(useStore.getState(), x, c); return NONE.test(v) ? undefined : v; }, { say: (c) => cellOf(useStore.getState(), x, c), fixed: true })),
     ...made.map((m) => F(E, `own:${m.id}`, m.name, AlignLeft, ({ money: 'money', number: 'number', date: 'date', yesno: 'yesno', choice: 'choice' } as Record<string, Kind>)[m.field?.type ?? 'text'] ?? 'text', 170, (c) => { const v = values.get(`${m.id}|${c.id}`); return v === '' ? undefined : (v as Val); })),
   ];
 }
-const KEYS = ['contacts', 'users', 'companies', 'opportunities', 'appointments', 'invoices', 'made', 'ownValues', 'parts'] as const;
+const NONE = /^(Not said yet|Nothing open|Nothing)$/;
+const KEYS = ['contacts', 'users', 'companies', 'opportunities', 'appointments', 'invoices', 'made', 'ownValues', 'parts', 'aiColumns'] as const;
 type Known = { list: ListField[]; field: (id: string) => ListField | undefined };
 let kept: { s: Store; min: number; known: Known } | null = null;
 /** Counted once for each state of the store, and the very same thing comes back until something changes. */
 export function listFields(s: Store): Known {
   const min = Math.floor(Date.now() / 60_000);
-  if (!kept || kept.min !== min || KEYS.some((k) => kept!.s[k] !== s[k])) { const list = [...look(s), ...useList.getState().dynamic.map(dynamicField)]; const by = new Map(list.map((f) => [f.id, f])); kept = { s, min, known: { list, field: (id) => by.get(id) } }; }
+  if (!kept || kept.min !== min || scoreOn(kept.s) !== scoreOn(s) || KEYS.some((k) => kept!.s[k] !== s[k])) { const list = [...look(s), ...useList.getState().dynamic.map(dynamicField)]; const by = new Map(list.map((f) => [f.id, f])); kept = { s, min, known: { list, field: (id) => by.get(id) } }; }
   return kept.known;
 }
 /** What stands in the table. Dates come with their hour behind them. */
@@ -143,15 +149,22 @@ export function sorted(l: Contact[], sorts: SortBy[], field: (id: string) => Lis
 /* ── colors by what stands in it ── */
 export const PAINT = { red: ['#f04438', '#fee4e2'], orange: ['#ef6820', '#fce7d8'], amber: ['#f79009', '#fef0c7'], green: ['#12b76a', '#d1fadf'], teal: ['#15b79e', '#ccfbef'], blue: ['#2e90fa', '#d1e9ff'], indigo: ['#6172f3', '#e0eaff'], purple: ['#875bf7', '#ece9fe'], pink: ['#ee46bc', '#fce7f6'], gray: ['#98a2b3', '#eaecf0'] } as const;
 export type Paint = keyof typeof PAINT;
-export interface ColorRule { id: string; name: string; color: Paint; /** Nothing: the whole row. */ cells: string[]; rules: Rule[]; on: boolean }
+export interface ColorRule { id: string; name: string; color: Paint; /** Nothing: the whole row. */ cells: string[]; rules: Rule[]; on: boolean; /** Said in words instead of conditions ("owes us"): how the assistant makes them. They hold on every list. */ words?: string }
 export const READY: (Omit<ColorRule, 'id' | 'on'> & { about: string })[] = [
   { name: 'Going cold', about: 'No activity for 30 days', color: 'amber', cells: [], rules: [rule('lastActivity', 'is', 'more', '30')] }, { name: 'VIP contacts', about: "Tagged 'vip'", color: 'purple', cells: [], rules: [rule('tags', 'is', 'vip')] },
   { name: 'New this week', about: 'Added in the last 7 days', color: 'green', cells: [], rules: [rule('created', 'is', 'last', '7')] }, { name: 'Missing email', about: 'The Email cell, when empty', color: 'red', cells: ['email'], rules: [rule('email', 'empty')] },
   { name: 'Missing phone', about: 'The Phone cell, when empty', color: 'orange', cells: ['phone'], rules: [rule('phone', 'empty')] }, { name: 'Do not disturb', about: 'Contacts with DND on', color: 'gray', cells: [], rules: [rule('dnd', 'is', 'yes')] },
 ];
+const AS: Record<string, Paint> = { Yellow: 'amber', Red: 'red', Green: 'green', Blue: 'blue', Purple: 'purple', Orange: 'orange', Pink: 'pink', Gray: 'gray' };
+/** The rules said in words, as rules of the window. */
+export const spokenRules = (s: Store = useStore.getState()): ColorRule[] => s.colorRules.map((r) => ({ id: r.id, name: r.words.replace(/^./, (x) => x.toUpperCase()), words: r.words, color: AS[TINTS.find(([h]) => h === r.color)?.[1] ?? 'Blue'] ?? 'blue', cells: [], rules: [], on: r.on }));
+/** What was changed on them in the window goes back where the assistant keeps them. */
+export function keepSpoken(l: ColorRule[]) { const s = useStore.getState(), hex = (c: Paint) => TINTS.find(([, n]) => AS[n] === (c === 'teal' ? 'green' : c === 'indigo' ? 'blue' : c))![0], next = l.flatMap((r) => (r.words ? [{ id: r.id, words: r.words, color: hex(r.color), on: r.on }] : [])); if (JSON.stringify(next) !== JSON.stringify(s.colorRules)) useStore.setState({ colorRules: next }); }
+let meant: { on: unknown[]; who: Map<string, Set<string>> } | null = null;
+const means = (words: string, id: string) => { const s = useStore.getState(), on = [s.contacts, s.invoices, s.appointments, s.messages, s.scoreRules]; if (!meant || meant.on.some((x, i) => x !== on[i])) meant = { on, who: new Map() }; let l = meant.who.get(words); if (!l) meant.who.set(words, (l = new Set(fitting(s, words).map((c) => c.id)))); return l.has(id); };
 /** The first rule on top that fits wins. For the row, or for one cell of it. */
 export function paintOf(c: Contact, rules: ColorRule[], field: (id: string) => ListField | undefined, cell?: string): Paint | undefined {
-  return rules.find((r) => r.on && (cell ? r.cells.includes(cell) : !r.cells.length) && r.rules.some((x) => ready(x, field(x.field))) && r.rules.every((x) => fits(c, x, field(x.field))))?.color;
+  return rules.find((r) => r.on && (cell ? r.cells.includes(cell) : !r.cells.length) && (r.words ? means(r.words, c.id) : r.rules.some((x) => ready(x, field(x.field)))) && r.rules.every((x) => fits(c, x, field(x.field))))?.color;
 }
 
 /* ── the smart lists ── */
@@ -183,6 +196,11 @@ export const useList = perVisitor(create<ListState>((set, get) => ({
   prefer: (patch) => set(patch),
   addDynamic: (id) => { if (!get().dynamic.includes(id)) { kept = null; set((s) => ({ dynamic: [...s.dynamic, id] })); } },
 })));
+/* What he set up is kept with the rest of what is his, in one line: so "take that back" brings a list back too, and the assistant and the page mean the same. */
+const LINE = 'contacts.list', pack = ({ lists, now, height, striped, first, dynamic }: ListState) => JSON.stringify({ lists, now, height, striped, first, dynamic }), FRESH = pack(useList.getState()), lineOf = (s: Store) => s.prefs.find((p) => p.id === LINE)?.value as string | undefined;
+let busy = false;
+useList.subscribe((s, was) => { if (busy) return; const v = pack(s); if (v === pack(was) || v === (lineOf(useStore.getState()) ?? FRESH)) return; busy = true; useStore.getState().setPref(LINE, v); busy = false; });
+useStore.subscribe((s, was) => { if (busy || s.prefs === was.prefs || s.visitor !== was.visitor) return; const v = lineOf(s) ?? FRESH; if (v === (lineOf(was) ?? FRESH)) return; busy = true; kept = null; const to = JSON.parse(v) as Pick<ListState, 'lists'>, { at } = useList.getState(); useList.setState({ ...to, at: to.lists.some((l) => l.id === at) ? at : 'all' }); busy = false; });
 export const lookNow = (s: ListState = useList.getState()): Look => s.now[s.at] ?? s.lists.find((l) => l.id === s.at)?.look ?? BLANK;
 /** Who stands on one list right now. */
 export const onList = (l: SmartList, s: Store = useStore.getState()): Contact[] => filtered(s.contacts, l.look.filters, listFields(s).field);

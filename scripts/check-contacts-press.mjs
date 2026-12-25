@@ -2,7 +2,7 @@
 /** check-contacts-press.mjs: the list of contacts pressed by hand (scripts/lib/page.mjs): every menu, every window, and what the store says afterwards. */
 import { end, ok } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
-const L = '@/modules/contacts/list', p = await page('/contacts', { useList: L, useGone: '@/modules/contacts/gone', useLater: '@/components/talk/later' }), S = () => p.useStore.getState(), l = () => p.useList.getState();
+const L = '@/modules/contacts/list', p = await page('/contacts', { useList: L, useLater: '@/components/talk/later' }), S = () => p.useStore.getState(), l = () => p.useList.getState();
 const clean = (what) => { const m = p.mistakes.filter((x) => !/\bRow\d* \(|<Row\d*>/.test(x)); ok(`no mistake: ${what}`, !m.length, m[0]?.slice(0, 300)); p.mistakes.length = 0; };
 /** A tick box the way a browser flips it: first the box, then the press. */
 const hear = (e, type) => p.do(() => { const x = { type, bubbles: true, cancelable: true, button: 0, timeStamp: performance.now(), preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } }; e.dispatchEvent(x); }), box = async (e) => { e.on = !e.on; await hear(e, 'click'); };

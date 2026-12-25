@@ -5,6 +5,7 @@
  *
  * Everything is made up. Nothing stands on a Friday afternoon or a Saturday.
  */
+import { withSite } from './more/field';
 import { settingsData } from './settings';
 import type {
   Account, AgentSession, Appointment, Call, Campaign, ChatAgent, Company, Contact, Conversation, DemoData, Estimate, FieldRequest, FormDef,
@@ -294,7 +295,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
     lists, forms, pages, coupons: [], giftCards: [], checkouts: [], waNotes: [], ...officeData(p, { contacts, users, products, projects }), ...settingsData(),
   };
   // orders, coupons and gift cards come last: they're made out of the customers and products that are there by then
-  return withTeams(withOrders(withWhatsApp(p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all), p.kit), p));
+  return withSite(withTeams(withOrders(withWhatsApp(p.kit ? withTalks(dress(all, p), wantsOf(p.kit)) : withTalks(all), p.kit), p)));
 }
 /** Who is on a calendar: the ones who stand on it anyway, and not somebody who did it once. The cleanings are hers, the houses are shown by three. */
 function withTeams(d: DemoData): DemoData {

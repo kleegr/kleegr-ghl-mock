@@ -9,7 +9,7 @@
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-export type ContactsView = 'contacts' | 'smart-lists' | 'companies' | 'bulk-actions' | 'tags' | 'imports' | 'restore' | 'list-settings';
+export type ContactsView = 'contacts' | 'smart-lists' | 'companies' | 'bulk-actions' | 'tags' | 'imports' | 'restore' | 'list-settings' | 'score' | 'look';
 
 interface ContactsModuleValue {
   view: ContactsView;

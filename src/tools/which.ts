@@ -38,6 +38,8 @@ export function days(w: string): { from: number; to: number; words: RegExp } | u
 const GLUE = /\b(the|a|an|my|our|his|her|their|your|me|us|of|in|on|at|from|for|with|by|to|and|or|that|which|who|whose|is|are|was|were|has|have|had|ones?|thing|things|stuff|please|just|only|also|now|still|there|here|this|these|right|over there|sitting|standing|s|it|i|we|you|he|she|they|all|every(?:thing|body|one)?|each|any(?:thing|body|one)?|somebody|both|entire|whole|bunch|lot|list|board|page|screen|column|step|stage|new|already|yet|came|come|comes|coming|got|gets?|did|does|do|goes|go|going|any more|anymore|what|whats|what's|that's|whoever|whatever|whichever|about|regarding|no matter|whole|days?|today|time|times|put|stand|stands|look|looks|say|says|called|named|made|created|i'm|i've)\b/g;
 const N1 = `(?:${N}|an?)`;
 const flat = (s: string) => s.toLowerCase().replace(/[\u2019`]/g, "'").replace(/[^\p{L}\p{N}$.,'% -]/gu, ' ').replace(/\s+/g, ' ').trim();
+/** Without commas and the like: "missed call text back" is "Missed call, text back". */
+export const bald = (s: string) => flat(s).replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 const plainRow = (t: Thing, r: Row, c: Ctx) => { const s = c.store(), p = t.who?.(r, c), k = p ? s.contacts.find((x) => x.id === p) : undefined; return ` ${flat(`${t.title(r, c)} ${t.text?.(r, c) ?? ''} ${k ? `${fullName(k)} ${k.town ?? ''} ${t.key === 'person' ? '' : `${k.source} ${k.tags.join(' ')}`}` : ''}`).replace(/[-,.]+/g, ' ').replace(/\s+/g, ' ')} `; };
 /** "closets" finds the closet, "parties" the party. */
 const stands = (text: string, word: string) => text.includes(` ${word}`) || (word.length > 3 && /s$/.test(word) && (text.includes(` ${word.slice(0, -1)}`) || (/(ie|e)s$/.test(word) && text.includes(` ${word.replace(/ies$/, 'y').replace(/es$/, '')}`))));
@@ -47,9 +49,9 @@ const SET = new RegExp(`\\b(all|every\\w*|each|both|them|those|these|ones|others
 export function several(t: Thing, words: string, c: Ctx): boolean {
   if (/;/.test(words)) return true;
   const w = flat(words); if (!w || /^(mr|mrs)\.? and (mr|mrs)\b/.test(w) || /^\D{0,5}\d{3,}$/.test(w)) return false; const l = [...t.rows(c), ...(t.more?.(c) ?? [])];
-  if (l.some((r) => flat(t.title(r, c)) === w) || (t.who && c.store().contacts.some((p) => flat(fullName(p)) === w))) return false; if (SET.test(w)) return true;
+  if (l.some((r) => bald(t.title(r, c)) === bald(w)) || (t.who && c.store().contacts.some((p) => flat(fullName(p)) === w))) return false; if (SET.test(w)) return true;
   if (t.when && days(w)) return true;
-  const bareWords = w.replace(new RegExp(t.says.source, 'gi'), ' ').replace(GLUE, ' ').trim(); if (new RegExp(`\\b${called(t, 2, c)}\\b`).test(w) && (!bareWords || bareWords !== w)) return true;
+  const bareWords = w.replace(new RegExp(t.says.source, 'gi'), ' ').replace(GLUE, ' ').trim(); const said = w.match(new RegExp(t.says.source, 'i'))?.[0] ?? ''; if ((new RegExp(`\\b${called(t, 2, c)}\\b`).test(w) || /(?:[^s]s|people)$/.test(said)) && (!bareWords || bareWords !== w)) return true;
   return !!bareWords && (t.states ?? []).some(([r]) => new RegExp(`^(?:${r.source})$`, 'i').test(bareWords));
 }
 
@@ -68,6 +70,7 @@ function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   // "Goldberger; Hillcrest; Parkway Dental"
   const parts = words.split(/\s*;\s*/).filter((x) => x.trim()); if (parts.length > 1) { const l = parts.flatMap((x) => choose(t, x, c, all).rows); return { rows: [...new Map(l.map((r) => [r.id, r])).values()], all: false }; }
   const said = flat(words).replace(/^[ ,.-]+|[ ,.-]+$/g, ''), here = all ?? t.rows(c), beside = !all && WIDE.test(said) ? (t.more?.(c) ?? []) : []; all = beside.length ? [...here, ...beside.filter((r) => !here.some((x) => x.id === r.id))] : here; const pool = all; let w = ` ${said} `;
+  const itself = [...pool, ...(t.more?.(c) ?? [])].filter((r) => bald(t.title(r, c)) === bald(said)); if (itself.length && new Set(itself.map((r) => r.id)).size === 1) return { rows: [itself[0]], all: false };      // its own name, word for word, comes before anything that could be read into it: "We come tomorrow"
   const none = () => new Problem(pool.length ? `I don't see ${words.trim() || 'that one'}. There's ${here.slice(0, 3).map((r) => t.title(r, c)).join('; ')}${here.length > 3 ? ` and ${here.length - 3} more` : ''}.` : `There are no ${t.more?.(c).length ? 'open ' : ''}${called(t, 2, c)} here${t.more?.(c).length ? ' any more' : ''}.`);
   if (!pool.length) { if (t.more?.(c).length && !beside.length) throw new None(none().say); throw none(); }
   // them, those, the same ones, it

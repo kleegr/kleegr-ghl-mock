@@ -2,6 +2,7 @@ import type { ID, Visit } from '@/types';
 import { at, dayKey, minuteOf } from '@/data/hours';
 import { inArea, live } from '@/store/fieldMath';
 import type { FieldData } from '../useField';
+import { hourAt } from '../words';
 
 export interface Filters { status: string; area: string; hidden: ID[] }
 export const laneId = (day: number, userId: ID | null) => `${dayKey(day)}|${userId ?? 'nobody'}`;
@@ -31,4 +32,6 @@ export function shutParts(d: FieldData, day: number, from: number, to: number, u
   const h = d.account.hours[new Date(day).getDay()]; if (!h || d.user(userId ?? undefined)?.daysOff?.includes(dayKey(day))) return [[from, to]];
   return ([[from, h[0]], [h[1], to]] as [number, number][]).filter(([a, b]) => b > a);
 }
-export const hourName = (m: number) => new Date(at(new Date(2026, 0, 5).getTime(), m)).toLocaleTimeString('en-US', { hour: 'numeric' });
+export const hourName = (m: number) => hourAt(at(new Date().setHours(0, 0, 0, 0), m));
+/** The thin lines between two hours, when the rows are finer than an hour. */
+export const between = (from: number, to: number, minutes: number) => (minutes >= 60 ? [] : Array.from({ length: Math.round((to - from) / minutes) }, (_, i) => from + i * minutes).filter((m) => m % 60 !== 0));

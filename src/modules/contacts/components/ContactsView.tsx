@@ -19,7 +19,11 @@ import { cx, fullName } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { useContactsModule } from '../context';
 import { mergeContacts } from '../merge';
-import { PAINT, filtered, hourOf, listFields, lookNow, paintOf, sorted, useList, wordsOf, type ListField } from '../list';
+import { PAINT, filtered, hourOf, keepSpoken, listFields, lookNow, paintOf, sorted, spokenRules, useList, wordsOf, type ListField } from '../list';
+import { AiCell, AiColumns } from '../more/Look';
+import { Points } from '../more/OnCard';
+import { twinsBy } from '../more/Twins';
+import { usePref } from '@/modules/settings/usePref';
 import { AddContactDrawer } from './AddContactDrawer';
 import { ActWindow, Many } from './Many';
 import { Colors, tint } from './Colors';
@@ -29,10 +33,11 @@ import { Tools } from './Tools';
 import { Top } from './Top';
 
 const HIGH = { Compact: 'h-[30px]', Comfortable: 'h-9', Spacious: 'h-12' } as const;
-type Open = 'fields' | 'dynamic' | 'filters' | 'colors' | 'twins' | 'add' | null;
+type Open = 'fields' | 'dynamic' | 'ai' | 'filters' | 'colors' | 'twins' | 'add' | null;
 
 export function ContactsView() {
-  const store = useStore(), { contacts } = store, s = useList(), look = lookNow(s), { field } = listFields(store), { openContact, setOrder } = useContactsModule(), go = useGo();
+  const store = useStore(), { contacts } = store, s = useList(), look = lookNow(s), { field } = listFields(store), colors = useMemo(() => [...look.colors, ...spokenRules(store)], [look.colors, store.colorRules]), // eslint-disable-line react-hooks/exhaustive-deps
+    { openContact, setOrder } = useContactsModule(), go = useGo();
   const [search, setSearch] = useState(''), [selected, setSelected] = useState<string[]>([]), [size, setSize] = useState(20), [page, setPage] = useState(1), [open, setOpen] = useState<Open>(null), [copying, setCopying] = useState(false);
   const [row, setRow] = useState<{ id: string; x: number; y: number } | null>(null), [act, setAct] = useState<{ what: 'book' | 'deal' | 'review' | 'delete'; id: string } | null>(null), box = useRef<HTMLDivElement>(null), searchBox = useRef<HTMLInputElement>(null);
   useShut(!!row, () => setRow(null));
@@ -55,7 +60,7 @@ export function ContactsView() {
   const dots = (c: Contact) => <button type="button" data-pop data-tour="contacts.rowMenu" aria-label={`More about ${fullName(c)}`} onClick={(e) => { e.stopPropagation(); const p = spot(e.currentTarget, box.current!); setRow(row?.id === c.id ? null : { id: c.id, x: Math.max(4, Math.min(p.x, p.wide - 186)), y: p.y + p.h + 150 > p.high ? Math.max(4, p.y - 148) : p.y + p.h + 2 }); }} className={cx('grid h-6 w-5 shrink-0 place-items-center rounded text-ink-gray hover:bg-surface-behind', row?.id !== c.id && '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100')}><EllipsisVertical size={15} /></button>;
   const copier = (w: string, what: string) => w && <button type="button" aria-label={`Copy ${what}`} title="Copy" onClick={(e) => { e.stopPropagation(); copyWords(w); }} className="ml-auto hidden h-[22px] w-[22px] shrink-0 place-items-center rounded border border-line bg-surface text-ink-gray hover:text-ink [@media(hover:hover)]:group-hover:grid"><Copy size={12} /></button>;
   const sortBy = (f: ListField) => { const was = look.sorts[0]; s.set({ sorts: was?.field !== f.id ? [{ field: f.id, down: f.kind === 'date' }] : was.down === (f.kind === 'date') ? [{ field: f.id, down: !was.down }] : [] }); };
-  const cell = (f: ListField, c: Contact) => (f.id === 'tags' ? <Chips tags={c.tags} />
+  const cell = (f: ListField, c: Contact) => (f.id === 'tags' ? <Chips tags={c.tags} /> : f.id === 'score' ? <Points contact={c} /> : f.id.startsWith('ai:') ? <AiCell col={store.aiColumns.find((x) => f.id.endsWith(x.id))!} id={c.id} />
     : f.id === 'phone' ? <span className="flex items-center gap-1.5"><button type="button" onClick={(e) => { e.stopPropagation(); store.openDialer(c.phone); }} aria-label={`Call ${fullName(c)}`} className="text-[#6b7280] hover:text-brand"><PhoneCall size={15} strokeWidth={1.7} /></button>{wordsOf(f, c)}{copier(c.phone, 'the phone number')}</span>
     : f.id === 'email' ? c.email && <span className="flex items-center gap-1.5"><button type="button" onClick={(e) => { e.stopPropagation(); go('/conversations', ['conversation', c.id]); }} aria-label={`Write to ${fullName(c)}`} className="shrink-0 text-[#6b7280] hover:text-brand"><Mail size={15} strokeWidth={1.7} /></button><span className="truncate">{c.email}</span>{copier(c.email, 'the email')}</span>
     : hourOf(f, c) ? <>{wordsOf(f, c)} <span className="text-xs text-ink-gray">{hourOf(f, c)}</span></> : wordsOf(f, c));
@@ -72,7 +77,7 @@ export function ContactsView() {
           {grouped(found).map(([name, l]) => (
             <section key={name} className="flex w-[280px] shrink-0 flex-col rounded-xl border border-line bg-surface-sunken">
               <h3 className="flex h-11 shrink-0 items-center gap-2 px-4 text-13 font-semibold text-ink"><span className="truncate">{name}</span><span className="ml-auto rounded-full bg-[#eaecf0] px-2 text-xs font-medium leading-5 text-ink-muted">{l.length}</span></h3>
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-3"><Few of={l}>{(c) => { const p = paintOf(c, look.colors, field); return (
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-3"><Few of={l}>{(c) => { const p = paintOf(c, colors, field); return (
                 <div key={c.id} data-id={c.id} onClick={() => openContact(c.id)} style={{ background: tint(p, look.stripe), boxShadow: p ? `inset 3px 0 0 ${PAINT[p][0]}` : undefined }} className="group cursor-pointer rounded-lg border border-line bg-surface p-3 text-13 text-ink-muted hover:border-line-strong">
                   <p className="flex items-center gap-1 text-sm font-semibold text-ink"><span className="min-w-0 flex-1 truncate">{fullName(c)}</span>{dots(c)}<input type="checkbox" className="tick" aria-label={`Choose ${fullName(c)}`} checked={selected.includes(c.id)} onClick={(e) => e.stopPropagation()} onChange={() => flip(c.id)} /></p>
                   {c.email && <p className="mt-2 flex items-center gap-2"><Mail size={14} className="shrink-0 text-ink-gray" /><span className="truncate">{c.email}</span></p>}<p className="mt-1.5 flex items-center gap-2"><PhoneCall size={14} className="shrink-0 text-ink-gray" />{phoneWords(c.phone)}</p>{c.tags.length > 0 && <Chips tags={c.tags} className="mt-2" />}
@@ -91,11 +96,11 @@ export function ContactsView() {
               <tbody key={name}>
                 {name && <tr><td colSpan={cols.length + 1} className="h-9 border-b border-line bg-[#fcfcfd] px-3 text-13 font-medium text-ink"><span className="sticky left-3">{name} <span className="ml-1 rounded-full bg-[#f2f4f7] px-2 text-xs font-normal leading-5 text-ink-gray">{l.length}</span></span></td></tr>}
                 <Few of={l} tag="tr">{(c, n) => {
-                  const on = selected.includes(c.id), p = paintOf(c, look.colors, field), back = !on ? tint(p, look.stripe) : undefined, look1 = cx(HIGH[s.height], 'truncate border-b border-r border-line px-2 last:border-r-0', on ? 'bg-[#f5f8ff]' : back ? '' : cx(s.striped && n % 2 ? 'bg-surface-sunken' : 'bg-surface', 'group-hover:bg-surface-sunken'));
+                  const on = selected.includes(c.id), p = paintOf(c, colors, field), back = !on ? tint(p, look.stripe) : undefined, look1 = cx(HIGH[s.height], 'truncate border-b border-r border-line px-2 last:border-r-0', on ? 'bg-[#f5f8ff]' : back ? '' : cx(s.striped && n % 2 ? 'bg-surface-sunken' : 'bg-surface', 'group-hover:bg-surface-sunken'));
                   return (
                     <tr key={c.id} data-id={c.id} data-tour="contacts.row" onClick={() => openContact(c.id)} className="group cursor-pointer">
                       <td style={{ background: back, boxShadow: p ? `inset 3px 0 0 ${PAINT[p][0]}` : undefined }} className={cx(look1, 'sticky left-0 z-[1] !px-2.5')}><span className="flex items-center gap-2"><input type="checkbox" className="tick" aria-label={`Choose ${fullName(c)}`} checked={on} onClick={(e) => e.stopPropagation()} onChange={() => flip(c.id)} /><Avatar quiet name={fullName(c)} size="xs" className="!h-[22px] !w-[22px] !text-[9px] !font-semibold" /><span title={fullName(c)} className="min-w-0 flex-1 truncate text-ink-strong group-hover:text-brand">{fullName(c)}</span>{dots(c)}</span></td>
-                      {cols.map((f) => { const x = paintOf(c, look.colors, field, f.id); return <td key={f.id} style={x ? { background: PAINT[x][1], boxShadow: `inset 0 0 0 1px ${PAINT[x][0]}80` } : { background: back }} className={look1}>{cell(f, c)}</td>; })}
+                      {cols.map((f) => { const x = paintOf(c, colors, field, f.id); return <td key={f.id} style={x ? { background: PAINT[x][1], boxShadow: `inset 0 0 0 1px ${PAINT[x][0]}80` } : { background: back }} className={look1}>{cell(f, c)}</td>; })}
                     </tr>);
                 }}</Few>
               </tbody>))}
@@ -115,9 +120,10 @@ export function ContactsView() {
       {who && act.what === 'book' && <BookWindow contactId={who.id} onClose={() => setAct(null)} />}
       {who && act.what === 'deal' && <DealWindow pipelineId={store.pipelines[0]?.id ?? ''} who={who.id} onClose={() => setAct(null)} onFields={() => go('/settings/fields')} />}
       {who && (act.what === 'review' || act.what === 'delete') && <ActWindow act={act.what} ids={[who.id]} onClose={() => setAct(null)} onDone={() => setAct(null)} />}
-      {(open === 'fields' || open === 'dynamic') && <Fields start={look.columns} dynamic={open === 'dynamic'} onApply={(columns) => s.set({ columns })} onClose={() => setOpen(null)} />}
+      {(open === 'fields' || open === 'dynamic') && <Fields start={look.columns} dynamic={open === 'dynamic'} onAi={() => setOpen('ai')} onApply={(columns) => s.set({ columns })} onClose={() => setOpen(null)} />}
+      {open === 'ai' && <AiColumns onClose={() => setOpen(null)} />}
       {open === 'filters' && <Filters start={look.filters} onApply={(filters) => { s.set({ filters }); setPage(1); }} onClose={() => setOpen(null)} />}
-      {open === 'colors' && <Colors list={found} columns={look.columns} start={look.colors} stripe={look.stripe} onApply={(colors, stripe) => s.set({ colors, stripe })} onClose={() => setOpen(null)} />}
+      {open === 'colors' && <Colors list={found} columns={look.columns} start={colors} stripe={look.stripe} onApply={(l, stripe) => { s.set({ colors: l.filter((r) => !r.words), stripe }); keepSpoken(l); }} onClose={() => setOpen(null)} />}
       {open === 'twins' && <Twins onClose={() => setOpen(null)} />}
       <AddContactDrawer open={open === 'add'} onClose={() => setOpen(null)} onCreated={(c) => openContact(c.id)} />
     </div>);
@@ -126,13 +132,12 @@ const hourOfHead = (f: ListField) => (['created', 'lastActivity', 'next'].includ
 
 /** "Find duplicates": by email, phone or name. Then each pair, and which one stays. */
 function Twins({ onClose }: { onClose: () => void }) {
-  const { contacts, pushToast } = useStore(), [by, setBy] = useState<'Email' | 'Phone' | 'Name'>('Phone'), [looked, setLooked] = useState(false);
-  const key = (c: Contact) => (by === 'Email' ? c.email.trim().toLowerCase() : by === 'Phone' ? c.phone.replace(/\D/g, '').slice(-10) : fullName(c).toLowerCase()), groups = looked ? [...contacts.reduce((m, c) => { const k = key(c); if (k) m.set(k, [...(m.get(k) ?? []), c]); return m; }, new Map<string, Contact[]>()).values()].filter((g) => g.length > 1) : [];
+  const { contacts, pushToast } = useStore(), [by, setBy] = usePref('contacts.twins', 'phone') as ['email' | 'phone' | 'name', (v: string) => void], [looked, setLooked] = useState(false), groups = looked ? twinsBy(contacts, by) : [], join = (g: Contact[]) => { g.slice(1).forEach((c) => mergeContacts(g[0].id, c.id)); pushToast({ title: 'Merged into one', description: 'Both numbers stay.', variant: 'success' }); };
   return (
-    <Win title="Find duplicates" line="Scans records for potential duplicates using the chosen rule" width={483} tour="contacts.duplicates" onClose={onClose} footer={looked ? <><Foot onClick={() => setLooked(false)}>Back</Foot><Foot main onClick={onClose}>Done</Foot></> : <><Foot onClick={onClose}>Cancel</Foot><Foot main tour="contacts.findDuplicates" onClick={() => setLooked(true)}>Find duplicates</Foot></>}>
-      {!looked ? <div className="pb-2"><p className="text-sm text-ink-strong">Find by</p><div role="radiogroup" className="mt-1.5 flex gap-5">{(['Email', 'Phone', 'Name'] as const).map((x) => <button key={x} type="button" role="radio" aria-checked={by === x} onClick={() => setBy(x)} className="flex h-8 items-center gap-2 text-sm text-ink-strong"><i aria-hidden className={cx('h-4 w-4 rounded-full border', by === x ? 'border-[5px] border-brand' : 'border-line-strong')} />{x}</button>)}</div></div>
-        : groups.length ? groups.map(([first, ...rest]) => <div key={first.id} className="mb-3 rounded-lg border border-line p-3 text-sm">{[first, ...rest].map((c) => <p key={c.id} className="flex justify-between gap-2 py-0.5 text-ink"><span className="truncate font-medium">{fullName(c)}</span><span className="truncate text-ink-gray">{by === 'Email' ? c.email : phoneWords(c.phone)}</span></p>)}<Button size="xs" className="mt-2" onClick={() => { rest.forEach((c) => mergeContacts(first.id, c.id)); pushToast({ title: 'Merged into one', variant: 'success' }); }}>Merge into the first</Button></div>)
-        : <p className="py-8 text-center text-sm text-ink-gray">No duplicates. Every {by.toLowerCase()} is here once.</p>}
+    <Win title="Find duplicates" line="Scans records for potential duplicates using the chosen rule" width={483} tour="contacts.duplicates" onClose={onClose} footer={looked ? <><Foot onClick={() => setLooked(false)}>Back</Foot>{groups.length > 1 && <Foot onClick={() => groups.forEach(join)}>Merge all {groups.length}</Foot>}<Foot main onClick={onClose}>Done</Foot></> : <><Foot onClick={onClose}>Cancel</Foot><Foot main tour="contacts.findDuplicates" onClick={() => setLooked(true)}>Find duplicates</Foot></>}>
+      {!looked ? <div className="pb-2"><p className="text-sm text-ink-strong">Find by</p><div role="radiogroup" className="mt-1.5 flex gap-5">{([['email', 'Email'], ['phone', 'Phone'], ['name', 'Name']] as const).map(([x, w]) => <button key={x} type="button" role="radio" aria-checked={by === x} onClick={() => setBy(x)} className="flex h-8 items-center gap-2 text-sm text-ink-strong"><i aria-hidden className={cx('h-4 w-4 rounded-full border', by === x ? 'border-[5px] border-brand' : 'border-line-strong')} />{w}</button>)}</div></div>
+        : groups.length ? groups.map(([first, ...rest]) => <div key={first.id} className="mb-3 rounded-lg border border-line p-3 text-sm">{[first, ...rest].map((c) => <p key={c.id} className="flex justify-between gap-2 py-0.5 text-ink"><span className="truncate font-medium">{fullName(c)}</span><span className="truncate text-ink-gray">{by === 'email' ? c.email : phoneWords(c.phone)}</span></p>)}<Button size="xs" className="mt-2" onClick={() => join([first, ...rest])}>Merge into the first</Button></div>)
+        : <p className="py-8 text-center text-sm text-ink-gray">No duplicates. Every {by} is here once.</p>}
     </Win>);
 }
 function Chips({ tags, className }: { tags: string[]; className?: string }) { return <span className={cx('flex gap-1 overflow-hidden', className)}>{tags.map((t) => <span key={t} className="shrink-0 rounded bg-[#f2f4f7] px-1.5 text-13 leading-[22px] text-ink-muted">{t}</span>)}</span>; }

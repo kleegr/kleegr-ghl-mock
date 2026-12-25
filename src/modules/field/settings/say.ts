@@ -1,12 +1,15 @@
 /** One setting changed by his words: "only requests, nothing booked at once", "a deposit of 50%", "call it Planned, not Not started". */
 import type { StoreState } from '@/store/useStore';
 import { num } from '@/assistant/num';
+import { readDay } from '@/assistant/time';
+import { dayKey } from '@/data/hours';
 import { Problem } from '@/assistant/types';
 import { labelsOf, rulesOf, windowWords, type FieldRules } from '@/store/fieldRules';
 import { many, span } from '../words';
 import { CUSTOMER, noteNow, OFFICE, switchNote } from './notes';
 
 type R = FieldRules;
+const say = (k: string) => new Date(`${k}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 const no = (w: string) => /\b(off|no|not|don'?t|never|stop|without|false|out|hide|none)\b/.test(w), day = 1440;
 /** "an hour and a half", "2 hours", "half an hour", "a day", "45". In minutes. */
 export function minutesSaid(w: string): number | undefined {
@@ -24,7 +27,8 @@ const RULES: Rule[] = [
   { tab: 'preferences', says: /clock|time track|timer/, make: onOff('clock'), now: (r) => (r.clock ? 'the clock starts when somebody checks in' : 'your staff starts the clock by hand') },
   { tab: 'general', says: /required|\bmust\b|checklist/, make: onOff('mustFirst'), now: (r) => (r.mustFirst ? '"Done" only works when the required items are done' : '"Done" works at any time') },
   { tab: 'general', says: /arriv|customers? (hears?|is told)|told the time/, make: (w) => { const n = minutesSaid(w); return /exact/.test(w) || no(w) ? { window: 0 } : n ? { window: Math.min(240, Math.max(15, n)) } : undefined; }, asks: 'How long is the arrival window, or the exact time?', now: (r) => (r.window ? `the customer hears an arrival window of ${span(r.window)}` : 'the customer hears the exact time') },
-  { tab: 'rules', says: /how far|ahead of time|weeks? ahead|days? ahead|months?/, make: (w) => { const n = /month/.test(w) ? (num(w) ?? 1) * 30 : Math.round((minutesSaid(w) ?? 0) / day) || num(w); return n ? { bookAhead: Math.min(90, Math.max(1, n)) } : undefined; }, asks: 'How many days ahead can they book?', now: (r) => `customers can book up to ${many(r.bookAhead, 'day')} ahead` },
+  { tab: 'rules', says: /date.?based|range.?based|\bseason\b|\b(book\w*|only|open)\b.*\b(from|between)\b.+\b(to|until|till|and)\b/, make: (w, r) => { if (/range.?based|days ahead|no dates/.test(w)) return { bookDates: undefined }; const m = w.match(/\b(?:from|between)\b (.+?) (?:to|until|till|and) (.+)$/), a = m && readDay(m[1]), b = m && readDay(m[2]); if (!a || !b) return undefined; const to = +b < +a ? new Date(new Date(b).setFullYear(b.getFullYear() + 1)) : b; return { bookDates: { from: dayKey(a), to: dayKey(to) }, bookAhead: r.bookAhead }; }, asks: 'From which day to which day?', now: (r) => (r.bookDates ? `customers can book from ${say(r.bookDates.from)} to ${say(r.bookDates.to)}, not before and not after` : `customers can book up to ${many(r.bookAhead, 'day')} ahead`) },
+  { tab: 'rules', says: /how far|ahead of time|weeks? ahead|days? ahead|months?/, make: (w) => { const n = /month/.test(w) ? (num(w) ?? 1) * 30 : Math.round((minutesSaid(w) ?? 0) / day) || num(w); return n ? { bookAhead: Math.min(90, Math.max(1, n)), bookDates: undefined } : undefined; }, asks: 'How many days ahead can they book?', now: (r) => `customers can book up to ${many(r.bookAhead, 'day')} ahead` },
   { tab: 'rules', says: /soon|notice|earliest|short term/, make: (w) => { const n = minutesSaid(w); return n === undefined ? undefined : { lead: Math.max(20, n) }; }, asks: 'How much notice do you need?', now: (r) => (r.lead <= 20 ? 'customers can book right away' : `customers can book from ${r.lead < day ? span(r.lead) : many(Math.round((r.lead / day) * 10) / 10, 'day')} ahead`) },
   { tab: 'rules', says: /slot|between (times|starts)|apart|every (half|quarter|hour|\d)|start times/, make: (w) => { const n = minutesSaid(w.replace(/every (half|quarter)/, '$1 of an')) ?? (/every hour/.test(w) ? 60 : /half/.test(w) ? 30 : undefined); return n ? { step: Math.min(240, Math.max(10, n)) } : undefined; }, asks: 'How far apart?', now: (r) => `start times are offered every ${span(r.step)}` },
   { tab: 'rules', says: /request|at once|instant|right away|look first|approve|by (itself|themselves)/, make: (w) => ({ how: /instant|at once|right away|by (itself|themselves)|no requests?|not a request/.test(w) && !/only requests?|(not|nothing|never|no one|nobody) .{0,14}(at once|instant|right away|by (itself|themselves))/.test(w) ? 'instant' : 'request' }), now: (r) => (r.how === 'instant' ? 'what a customer picks is booked at once' : 'customers send a request, and you schedule the visit') },

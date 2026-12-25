@@ -17,6 +17,7 @@ import { saveTable } from '@/utils/saveFile';
 import { useContactsModule } from '../context';
 import { IMPORT_TARGET_FIELDS, SAMPLE_IMPORT } from '../data';
 import { bringPeople } from '../excel';
+import { ImportStats, TellUs } from '../more/Importing';
 
 interface Came { id: number; source: string; what: string; count: number; at: string; ids: string[] }
 const useCame = perVisitor(create<{ list: Came[] }>(() => ({ list: [] })));
@@ -45,12 +46,14 @@ export function ImportsView() {
           <Way icon={<span className="grid h-11 w-11 place-items-center rounded-full bg-brand-soft text-brand"><FileText size={20} /></span>} name="Import records from CSV" line="Upload a CSV file, map fields, review your data, and import records."><Button onClick={start}>Start CSV import</Button></Way>
           <Way icon={<span className="grid h-11 w-11 place-items-center rounded-full bg-[#fff1ec] text-[#ff5c35]"><Users size={20} /></span>} name={<>Import from HubSpot<i className="ml-3 rounded bg-[#eff8ff] px-2 py-1 text-xs font-medium not-italic text-[#175cd3]">New</i></>} line="Connect your HubSpot account to import data, including records, custom fields, and associations."><Button disabled={linking} onClick={() => { setLinking(true); setTimeout(() => { const n = bring('HubSpot'); setLinking(false); useStore.getState().pushToast({ title: `${n} contacts came in`, variant: 'success' }); }, 1600); }}>{linking ? 'Connecting...' : 'Connect HubSpot'}</Button></Way>
         </div>
+        <TellUs onStart={start} />
         <h2 className="mt-10 border-t border-line pt-10 text-15 font-semibold text-ink">Import history</h2><p className="mb-4 mt-1.5 text-sm text-ink-gray">Track import progress, results, and errors.</p>
         <div className="rounded border border-line">
           <div className="flex gap-3 p-2"><Pick name="Source" value={f.source} options={['File', 'HubSpot']} onPick={(source) => setF({ ...f, source })} /><Pick name="Status" value={f.status} options={['Completed']} onPick={(status) => setF({ ...f, status })} /></div>
           <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm text-ink-strong"><thead><tr className="bg-surface-sunken text-left text-ink">{['Source', 'Imported by', 'Status', 'Objects', 'Records', 'Errors', 'Started (EST)', 'Completed (EST)', 'Actions'].map((h, i) => <th key={h} className="h-9 border-y border-r border-line px-3 font-semibold last:border-r-0"><span className="flex items-center justify-between">{h}{i < 8 && <ChevronsUpDown size={13} className="text-ink-gray" />}</span></th>)}</tr></thead>
             <tbody>{rows.map((c) => <tr key={c.id} className="[&>td]:h-[37px] [&>td]:border-b [&>td]:border-r [&>td]:border-line [&>td]:px-3 [&>td:last-child]:border-r-0"><td className="font-semibold text-ink">{c.source}</td><td><span className="flex items-center gap-2"><Avatar quiet name={me} size="xs" />{me}</span></td><td><span className="rounded bg-[#ecfdf3] px-1.5 py-0.5 text-[#067647]">Completed</span></td><td>{c.what}</td><td>{c.count}</td><td>0</td><td>{dayYear(c.at)}, {clock(c.at)}</td><td>{dayYear(c.at)}, {clock(c.at)}</td><td><span className="flex justify-center gap-2"><button aria-label="How it went" title={`${c.count} of ${c.count} came in`} onClick={() => s.pushToast({ title: `${c.count} of ${c.count} came in, no errors`, variant: 'success' })} className="hover:text-brand"><BarChart2 size={15} /></button><button aria-label="Who came in" title="Who came in" onClick={() => setLook(look === c.id ? null : c.id)} className="hover:text-brand"><Eye size={15} /></button></span></td></tr>)}</tbody></table></div>
           {rows.length === 0 && <p className="py-10 text-center text-sm text-ink-gray">Nothing was imported yet.</p>}
+          {look && came.some((c) => c.id === look) && <ImportStats count={came.find((c) => c.id === look)!.count} there={came.find((c) => c.id === look)!.ids.filter((id) => s.contacts.some((x) => x.id === id)).length} />}
           {look && <div className="flex flex-wrap gap-2 border-t border-line p-3">{came.find((c) => c.id === look)?.ids.map((id) => s.contacts.find((x) => x.id === id)).map((c) => c && <button key={c.id} onClick={() => { setView('contacts'); openContact(c.id); }} className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-sm text-ink hover:border-brand"><Avatar quiet name={fullName(c)} size="xs" />{fullName(c)}</button>)}</div>}
         </div>
       </div>

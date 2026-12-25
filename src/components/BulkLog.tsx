@@ -7,6 +7,7 @@ import { perVisitor } from '@/utils/perVisitor';
 import { Avatar } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { clock, dayYear } from '@/components/talk/channels';
+import { dayKey } from '@/data/hours';
 
 export type BulkArea = 'contacts' | 'opportunities';
 interface Done { id: number; area: BulkArea; label: string; what: string; count: number; at: string; by: string }
@@ -21,16 +22,16 @@ export function BulkLog({ area }: { area: BulkArea }) {
   const users = useStore((s) => s.users);
   const [what, setWhat] = useState('');
   const [by, setBy] = useState('');
-  const [open, setOpen] = useState<number | null>(null);
-  const rows = all.filter((d) => (!what || d.what === what) && (!by || d.by === by));
-  const day = (n: number) => { const d = new Date(Date.now() + n * 86_400_000); return [d.getMonth() + 1, d.getDate(), d.getFullYear()].map((x) => String(x).padStart(2, '0')).join(' / '); };
+  const [open, setOpen] = useState<number | null>(null), [state, setState] = useState(''), [from, setFrom] = useState(dayKey(Date.now() - 183 * 86_400_000)), [to, setTo] = useState(dayKey(Date.now()));
+  const rows = all.filter((d) => (!what || d.what === what) && (!by || d.by === by) && (!state || state === 'Complete') && dayKey(d.at) >= from && dayKey(d.at) <= to);
   return (
     <div className="h-full overflow-y-auto bg-surface-panel p-5">
       <h1 className="text-xl font-semibold text-ink">Bulk actions</h1>
       <p className="mt-1 text-sm text-ink-gray">Track progress and results for bulk actions.</p>
       <div className="mt-5 rounded-lg border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center gap-3 text-13 text-ink-gray"><span>Filters</span>
-          <span className="flex h-8 divide-x divide-line rounded border border-line-strong text-sm text-ink">{[-183, 1].map((n) => <span key={n} className="flex w-44 items-center gap-2 px-2.5"><Calendar size={14} className="text-ink-gray" />{day(n)}</span>)}</span>
+<span className="flex h-8 divide-x divide-line rounded border border-line-strong text-sm text-ink">{([['From date', from, setFrom], ['To date', to, setTo]] as const).map(([label, v, set]) => <span key={label} className="flex items-center gap-2 px-2.5"><Calendar size={14} className="text-ink-gray" /><input type="date" aria-label={label} value={v} onChange={(e) => set(e.target.value || v)} className="bg-transparent text-sm outline-none" /></span>)}</span>
+          <SelectField label="Status" className="w-40" value={state} options={[{ value: '', label: 'All statuses' }, ...['Complete', 'Running', 'Failed'].map((x) => ({ value: x, label: x }))]} onChange={setState} />
           <SelectField label="Action" className="w-44" value={what} options={[{ value: '', label: 'All actions' }, ...[...new Set(all.map((d) => d.what))].map((x) => ({ value: x, label: x }))]} onChange={setWhat} />
           <SelectField label="User" className="w-44" value={by} options={[{ value: '', label: 'All users' }, ...users.map((u) => ({ value: u.name, label: u.name }))]} onChange={setBy} />
         </div>

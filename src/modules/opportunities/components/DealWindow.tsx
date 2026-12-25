@@ -11,6 +11,8 @@ import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName, moneyCents } from '@/utils';
 import { factsOf, labelsOn, stepSince } from '@/store/cardRules';
+import { closeOf, closeOn } from '@/store/closes';
+import { at, dayKey } from '@/data/hours';
 import { STATUSES } from '../deals';
 import { Own } from '@/parts/Own';
 import { Label } from './Label';
@@ -30,7 +32,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
   const [f, setF] = useState(() => ({
     contactId: deal?.contactId ?? who ?? '', name: deal?.name ?? '', pipelineId: deal?.pipelineId ?? pipelineId, stageId: deal?.stageId ?? s.pipelines.find((p) => p.id === pipelineId)?.stages[0]?.id ?? '',
     status: (deal?.status ?? 'open') as Opportunity['status'], value: deal ? String(deal.monetaryValue) : '', ownerId: deal?.ownerId ?? s.users.find((u) => u.isCurrentUser)?.id ?? '', followers: deal?.followers ?? [],
-    businessName: deal?.businessName ?? '', source: deal?.source ?? '', tags: deal?.tags ?? [], more: String(deal?.customFields?.contacts ?? '').split(',').filter(Boolean),
+    businessName: deal?.businessName ?? '', source: deal?.source ?? '', tags: deal?.tags ?? [], close: deal?.status === 'open' && closeOf(deal) ? dayKey(closeOf(deal)!) : '', more: String(deal?.customFields?.contacts ?? '').split(',').filter(Boolean),
   }));
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const contact = s.contacts.find((c) => c.id === f.contactId);
@@ -45,10 +47,11 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
     if (contact && reach.email !== contact.email) s.updateContact(contact.id, { email: reach.email });
     if (contact && reach.phone !== phoneWords(contact.phone)) s.updateContact(contact.id, { phone: reach.phone });
     const rest = { name: f.name.trim(), contactId: f.contactId, monetaryValue: value, ownerId: f.ownerId, followers: f.followers, businessName: f.businessName.trim() || undefined, source: f.source.trim() || undefined, tags: f.tags };
-    if (!deal) { s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); onClose(); return; }
+    const noon = f.close ? new Date(at(+new Date(`${f.close}T12:00`), 720)).toISOString() : '';
+    if (!deal) { const o = s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); if (noon) s.updateOpportunity(o.id, { closeAt: noon }); onClose(); return; }
     // The stage decides the status by itself; a status that was picked by hand goes last.
     const stage = f.stageId !== deal.stageId, status = f.status !== deal.status;
-    s.updateOpportunity(deal.id, { ...rest, customFields: { ...deal.customFields, ...(f.more.length && { contacts: f.more.join(',') }) } });
+    s.updateOpportunity(deal.id, { ...rest, ...(f.close !== (deal.status === 'open' && closeOf(deal) ? dayKey(closeOf(deal)!) : '') ? closeOn(deal, noon) : {}), customFields: { ...deal.customFields, ...(f.more.length && { contacts: f.more.join(',') }) } });
     if (stage) s.moveOpportunity(deal.id, f.stageId);
     if (status) s.updateOpportunity(deal.id, { status: f.status });
     s.pushToast({ title: 'Opportunity updated', variant: 'success' });
@@ -99,6 +102,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
               <Box label="Stage">{pick(f.stageId, [...pipeline.stages].sort((a, b) => a.order - b.order).map((x) => [x.id, x.name]), (stageId) => set({ stageId }), 'Stage')}</Box>
               <Box label="Status">{pick(f.status, STATUSES.map((x) => [x.value, x.label]), (v) => set({ status: v as Opportunity['status'] }), 'Status')}</Box>
               {show(f.value) && <Box label="Value"><span className="relative block"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-base text-ink-gray">$</span><input inputMode="decimal" className={cx(BIG, '!pl-6')} value={f.value} onChange={(e) => set({ value: e.target.value })} placeholder="Enter value" /></span></Box>}
+              {show(f.close) && <Box label="Expected close date"><input type="date" aria-label="Expected close date" className={BIG} value={f.close} onChange={(e) => set({ close: e.target.value })} /></Box>}
               {show(f.ownerId) && <Box label="Owner">{pick(f.ownerId, s.users.map((u) => [u.id, u.name]), (ownerId) => set({ ownerId }), 'Owner', 'Unassigned')}</Box>}
               {show(f.followers.length) && <Box label="Followers">{pick('', s.users.filter((u) => !f.followers.includes(u.id)).map((u) => [u.id, u.name]), (v) => { if (v) set({ followers: [...f.followers, v] }); }, 'Followers', 'Add followers')}{chips(f.followers, nameOf, (x) => set({ followers: f.followers.filter((y) => y !== x) }))}</Box>}
               {show(f.businessName) && <Box label="Business name"><input className={BIG} value={f.businessName} onChange={(e) => set({ businessName: e.target.value })} placeholder="Enter business name" /></Box>}
