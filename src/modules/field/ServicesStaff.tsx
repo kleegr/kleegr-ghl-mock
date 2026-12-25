@@ -4,6 +4,7 @@ import type { ID, Product, ServiceArea, User } from '@/types';
 import { addDays, dayKey, startOfDay } from '@/data/hours';
 import { TOWNS } from '@/data/people';
 import { does, inArea } from '@/store/fieldMath';
+import { useCanvas } from '@/canvas/state';
 import { useTab } from '@/utils/useTab';
 import { useFocus } from '@/utils/useFocus';
 import { Button } from '@/components/ui/primitives';
@@ -60,7 +61,7 @@ function StaffForm({ user, onClose }: { user?: User; onClose: () => void }) {
 
 /* ── service areas ──────────────────────────────────── */
 function Areas() {
-  const d = useField(), [view, setView] = useState<'list' | 'map'>('list'), [open, setOpen] = useState<ServiceArea | 'new' | null>(null), [gone, setGone] = useState<ServiceArea | null>(null), outside = d.contacts.filter((c) => c.spot && !d.areas.some((a) => inArea(a, c))).length;
+  const d = useField(), [view, setView] = useState<'list' | 'map'>(() => (useCanvas.getState().kept['/field-services/services'] ? 'map' : 'list')) /* he had the circle in his hand before */, [open, setOpen] = useState<ServiceArea | 'new' | null>(null), [gone, setGone] = useState<ServiceArea | null>(null), outside = d.contacts.filter((c) => c.spot && !d.areas.some((a) => inArea(a, c))).length;
   return (
     <>
       <div className="mb-5 rounded-lg border border-line bg-surface p-4 shadow-card"><b className="block text-sm font-semibold text-ink">Outside your service areas</b><p className="mt-0.5 text-sm text-ink-gray">Inside an area, only its own staff is offered. An address outside gets a warning on the job, and you decide.</p>{outside > 0 && <p className="mt-2 flex items-center gap-2 text-sm text-warn"><Ban size={15} />{many(outside, 'customer')} {outside > 1 ? 'live' : 'lives'} outside.</p>}</div>

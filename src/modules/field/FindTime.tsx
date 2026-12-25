@@ -12,6 +12,8 @@ import { clock, first, hours, nameOf, shortDay, span } from './words';
 
 type Part = 'any' | 'morning' | 'afternoon';
 const key = (s: Slot) => `${s.userId}${s.start}`;
+/** The three that stand on top: the best one, the first one, and one with somebody else. */
+export function topTimes(slots: Slot[]): Slot[] { const day = (s: Slot) => dayKey(s.start), best = slots.find((s) => s.best), early = slots[0], more = slots.filter((s) => s !== best && s !== early).sort((a, b) => a.drive - b.drive || a.start - b.start); const l = [...new Set([best, early, more.find((s) => s.userId !== best?.userId) ?? more[0]].filter((s): s is Slot => !!s))]; const third = more.find((s) => !l.some((x) => day(x) === day(s))) ?? more.find((s) => !l.includes(s) && !l.some((x) => Math.abs(x.start - s.start) < 90 * MIN)); return l.length < 3 && third ? [...l, third] : l; }
 
 /**
  * Who does this work, goes to that town, works then and is free, with the drive from the stop before.
@@ -23,7 +25,7 @@ export function FindTime({ jobId, visit, onClose, onBooked, onPick }: { jobId: I
   const from = Number(week) ? addDays(today, Number(week) * 7) : today, services = useMemo(() => servicesOf(job), [job]);
   const slots = useMemo(() => findTimes(d, { minutes, contactId: contact?.id, serviceIds: services, from, days: 7, userIds: who === 'all' ? undefined : [who], part, except: visit?.id }), [d, minutes, contact, services, from, who, part, visit]);
   if (!job) return null;
-  const best = slots.find((s) => s.best), early = slots[0], more = slots.filter((s) => s !== best && s !== early).sort((a, b) => a.drive - b.drive || a.start - b.start), top = [...new Set([best, early, more.find((s) => s.userId !== best?.userId) ?? more[0]].filter((s): s is Slot => !!s))];
+  const best = slots.find((s) => s.best), top = topTimes(slots);
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), at = day && slots.some((s) => dayKey(s.start) === day) ? day : best ? dayKey(best.start) : '', ofDay = slots.filter((s) => dayKey(s.start) === at), times = [...new Map(ofDay.sort((a, b) => Number(!!a.best) - Number(!!b.best) || b.drive - a.drive).map((s) => [s.start, s])).values()].sort((a, b) => a.start - b.start);
   const use = (s: Slot) => {
     if (onPick) { onPick(s); onClose(); return; }

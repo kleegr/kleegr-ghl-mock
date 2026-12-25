@@ -40,7 +40,8 @@ export function WorkerPhone({ userId, day, onWorker, onVisit, at, high = 720 }: 
   );
 }
 
-function BigButton({ v }: { v: Visit }) {
+/** The worker's one big button: on my way, check in, done. */
+export function BigButton({ v }: { v: Visit }) {
   const { rules } = useField(), next = NEXT[v.status], left = v.checklist.filter((c) => c.must && !c.done), [asked, setAsked] = useState(false);
   if (!next) return null;
   const stuck = rules.mustFirst && next.to === 'completed' && left.length > 0;

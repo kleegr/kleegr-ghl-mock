@@ -1,16 +1,17 @@
 /** Field services, cut into pieces (BUILD-SYSTEM.md, "Blank start and pieces"): who goes where, the worker on the road, the bill at the end. Lane 1. */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { DndContext, pointerWithin } from '@dnd-kit/core';
-import type { Contact, ID, User, Visit } from '@/types';
+import type { ID, User } from '@/types';
 import type { Args, Kit, Piece } from '@/canvas/types';
 import { canvas } from '@/canvas/state';
 import { addDays, dayKey, MIN, minuteOf, startOfDay } from '@/data/hours';
-import { useStore } from '@/store/useStore';
 import { clash, isCrew, visitsOn } from '@/store/fieldMath';
 import { look } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
-import { Thread } from '@/components/talk/Thread';
 import { Face } from './bits';
+import { customer, END, NOBODY, open, S, SENT, Sent, str, t0, useSent, useTurn, visitOf, waits, worker, type Store } from './cut';
+import { day as dayPieces } from './piecesDay';
+import { job as jobPieces } from './piecesJob';
 import { useField, useNow } from './useField';
 import { VisitCard } from './VisitCard';
 import { VisitPanel } from './VisitPanel';
@@ -18,35 +19,6 @@ import { NextStop, WorkerPhone } from './WorkerPhone';
 import { first } from './words';
 import { Bar, Held, useMoves } from './schedule/moves';
 import { WeekBoard } from './schedule/WeekBoard';
-
-type Store = Kit['s'];
-const NOBODY = <p className="p-10 text-center text-lg text-ink-muted">Nobody goes out to customers in this business.</p>;
-const S = () => useStore.getState(), t0 = (v: Visit) => +new Date(v.start), str = (x: unknown) => String(x ?? '').trim();
-const customer = (s: Store, v?: Visit): Contact | undefined => s.contacts.find((c) => c.id === s.jobs.find((j) => j.id === v?.jobId)?.contactId);
-/** One of his people, by first name. */
-const worker = (s: Store, w: unknown): User | undefined => { const n = str(w).toLowerCase(); return n ? s.users.find((u) => isCrew(u) && (u.id === w || u.name.toLowerCase().split(' ').includes(n.split(' ')[0]))) : undefined; };
-/** It can still be pulled somewhere else, and nobody has left for it. */
-const waits = (v: Visit) => v.status === 'pending' && t0(v) > Date.now() + 10 * MIN && !v.anytime && v.userIds.length > 0;
-/** What this customer still has coming, the soonest first. */
-const open = (s: Store, id: ID) => s.visits.filter((v) => customer(s, v)?.id === id && v.userIds.length > 0 && !v.anytime && /pending|onway|checkedin/.test(v.status)).sort((x, y) => t0(x) - t0(y));
-const next = (s: Store) => s.visits.filter(waits).sort((a, b) => t0(a) - t0(b));
-/** The visit he means: of the customer or the worker he named, of the one we're talking about, else the next one that fits. */
-function visitOf(a: Args, k: Kit, fits: (v: Visit) => boolean = () => true): Visit | undefined {
-  const s = k.s, u = worker(s, a.with) ?? worker(s, a.who), w = u && worker(s, a.who) ? '' : str(a.who), c = w ? s.contacts.find((x) => x.id === w) ?? look(w, s.contacts).hit : undefined, day = a.when ? readDay(str(a.when)) : undefined;
-  const l = next(s).filter((v) => (!u || v.userIds[0] === u.id) && (!day || dayKey(v.start) === dayKey(+day))), his = c && open(s, c.id)[0];
-  const v = his ?? l.find(fits) ?? l[0] ?? next(s).find(fits) ?? next(s)[0]; const who = customer(s, v); if (who) k.person(who.id); return v;
-}
-
-/** The page below turns to the same day, so at the end his Schedule stands where he left it. */
-const useTurn = (day: number) => useEffect(() => { if (!day) return; const t = window.setTimeout(() => S().setFocus('day', dayKey(day)), 350); return () => window.clearTimeout(t); }, [day]);
-/** In his whole Kleegr at the end: the day with his people, and which day it is. Nothing else of that page is awake. */
-const SCHEDULE = '[data-tour="field.schedule"]', END: Piece['end'] = {
-  hide: `${SCHEDULE} > div:first-child > :not(span:nth-child(2)),${SCHEDULE} > div:nth-child(2) > div + div,${SCHEDULE} [data-tour="field.staffMenu"] > svg,${SCHEDULE} [data-lane] > span[title],${SCHEDULE} [data-block] svg,${SCHEDULE} [data-block] > span:nth-child(2)`,
-  look: {
-    [SCHEDULE]: 'min-height:0', [`${SCHEDULE} > div:nth-child(2) > div:first-child`]: 'max-height:none;flex:1 1 0%', '[data-tour="field.dayBoard"] [style*="width: 164px"]': 'width:122px', '[data-tour="field.staffMenu"] .text-sm': 'font-size:15px;white-space:normal;line-height:19px', '[data-tour="field.staffMenu"] .text-xs': 'font-size:14px',
-    '[data-tour="field.dayBoard"] [data-block]': 'padding:3px 7px', '[data-tour="field.dayBoard"] [data-block] > span:first-child > span': 'font-size:15px;line-height:18px;white-space:normal', '[data-tour="field.dayBoard"] .sticky > .relative > span': 'font-size:14px',
-  },
-};
 
 /* ── who's where: one day, two people, four jobs, and a finger that pulls one over ── */
 /** What's still ahead that day. */
@@ -91,18 +63,17 @@ function Day({ day, crew }: { day: number; crew: string }) {
 const STOP = {
   '[data-tour="work.onway"] > p > span': 'font-size:16px',
   '[data-stop] b': 'font-size:24px;line-height:30px', '[data-stop] button > span': 'font-size:17px;line-height:24px', '[data-tour="field.phone.next"]': 'height:58px;font-size:21px', '[data-stop] .select-none': 'height:92px;transition:height .45s ease', '[data-sent] .select-none': 'height:0',
-  '[data-text] .text-sm': 'font-size:18px;line-height:25px', '[data-text] .text-xs': 'font-size:15px', '[data-text] [data-tour="conversations.thread"]': 'padding:0;overflow:visible',
+  ...SENT,
 };
 function OnWay({ id }: { id: ID }) {
-  const d = useField(), v = d.visit(id), c = d.customer(v?.jobId), u = d.user(v?.userIds[0]), [had] = useState(() => new Set(S().messages.map((m) => m.id))), talks = useStore((s) => s.conversations), all = useStore((s) => s.messages);
+  const d = useField(), v = d.visit(id), c = d.customer(v?.jobId), u = d.user(v?.userIds[0]), text = useSent(c?.id);
   useTurn(v ? startOfDay(t0(v)) : 0);
   if (!v || !c) return NOBODY;
-  const text = [...all].reverse().find((m) => !had.has(m.id) && m.direction === 'outbound' && !m.event && !m.draft && talks.some((t) => t.id === m.conversationId && t.contactId === c.id));
   return (
     <div className="bg-surface-sunken pb-4" data-tour="work.onway">
       <p className="flex items-center gap-3 px-4 pb-3 pt-4"><Face user={u} size={40} /><b className="text-[22px] font-semibold text-ink">{first(u)}&apos;s phone</b></p>
       <div data-stop data-sent={text ? '' : undefined}><NextStop v={v} onOpen={() => void canvas.show('work.phone', { who: c.id }).catch(() => undefined)} /></div>
-      {text && <div data-text className="kl-in px-3 pt-4"><p className="pb-2 text-right text-base text-ink-muted">{c.firstName || c.lastName} gets a text</p><Thread contact={{ ...c, notes: [] }} messages={[text]} /></div>}
+      {text && <Sent c={c} text={text} />}
     </div>
   );
 }
@@ -119,10 +90,11 @@ export const pieces: Piece[] = [
     ready: dayFor, draw: (a) => <Day key={`${a.day}${a.crew}`} day={Number(a.day)} crew={str(a.crew)} />, look: DAY,
     try: 'hold a job and pull it over to the other worker', for: ['field.day', 'job.crew', 'job.move', 'job.*'], next: ['work.onway', 'work.phone', 'talk'] },
   { name: 'work.onway', shows: "the next stop on a worker's phone with one big button, On my way, and the text the customer gets", needs: { 'who?': 'the customer, or the worker' }, at: '/field-services/schedule', wide: 372, end: END,
-    ready: (a, k) => ({ visit: visitOf(a, k, (v) => !customer(k.s, v)?.dnd)?.id }), draw: (a) => <OnWay key={str(a.visit)} id={str(a.visit)} />, look: STOP, hide: '[data-stop] .select-none > div,[data-stop] svg > text,[data-text] p.my-4',
+    ready: (a, k) => ({ visit: visitOf(a, k, (v) => !customer(k.s, v)?.dnd)?.id }), draw: (a) => <OnWay key={str(a.visit)} id={str(a.visit)} />, look: STOP, hide: '[data-stop] .select-none > div,[data-stop] svg > text',
     try: 'press On my way, and the customer gets the text', for: ['job.status'], next: ['talk', 'work.phone', 'work.day'] },
   { name: 'work.phone', shows: "a worker's phone with one visit: the address, the note from the office, one big button. No prices", needs: { 'who?': 'the worker, or the customer he goes to' }, at: '/field-services/schedule', wide: 350, high: 382, end: END,
-    ready: (a, k) => { const v = visitOf(a, k, (x) => !!k.s.jobs.find((j) => j.id === x.jobId)?.notes.length); return { visit: v?.id, worker: v?.userIds[0], day: v && startOfDay(t0(v)) }; },
+    ready: (a, k) => { const v = visitOf(a, k, (x) => /door|bell|dog|\bkeys?\b|park|driveway|gate|stairs/i.test(k.s.jobs.find((j) => j.id === x.jobId)?.notes[0]?.body ?? '')); return { visit: v?.id, worker: v?.userIds[0], day: v && startOfDay(t0(v)) }; },
     draw: (a) => (a.visit ? <Pocket key={str(a.visit)} visit={str(a.visit)} worker={str(a.worker)} day={Number(a.day)} /> : NOBODY), look: PHONE, hide: '[data-tour="field.phone"] .select-none > div,[data-tour="field.phone"] svg > text,[data-part="address"] p + p,[data-part="notes"] > p,[data-part="notes"] > div > div,[data-part="notes"]:not(:has([data-note]))',
     try: 'press the big button, or push the page up: the list to tick and the clock are below', for: ['crew.phone', 'job.note'], next: ['work.onway', 'work.day', 'talk'] },
+  ...jobPieces, ...dayPieces,
 ];
