@@ -36,6 +36,8 @@ const OF: [RegExp, PartKey, ((did: string) => string)?][] = [
   [/^paper\.sign\b/, 'paid', (d) => (/\bsigned\b/i.test(d) ? 'Signed on the phone' : '')], [/^program\.connect\b/, 'business'],
 ];
 let filled: { key: PartKey; of: unknown; lines: string[] }[] = [], trade = '';
+/** Three at most: what came first says what it is ("5 people"), the last two what's new. */
+const keep = (l: string[]) => (l.length > 3 ? [l[0], ...l.slice(-2)] : l);
 export const plan = {
   /** His business stands: the five pieces come, the first one is filled. */
   begins(key: string, name: string, lines: string[]) { trade = key; filled = []; const paper = last(key)[1] === 'paper'; usePlan.setState({ on: true, ready: false, parts: ([['business', BUSINESS[key] ?? 'Your business', '/'], ['team', TEAM[key] ?? 'Your team', '/settings/staff'], ['come', `How ${COME[key] ?? 'jobs'} come in`, '/opportunities'], ['runs', 'Runs by itself', '/automations?tab=workflows'], ['paid', last(key)[0], paper ? '/documents' : '/payments?tab=invoices']] as [PartKey, string, string][]).map(([k, label, path]) => ({ key: k, label, path, state: k === 'business' ? 'done' : 'open', lines: k === 'business' ? [name, ...lines].filter(Boolean).map(cap).slice(0, 3) : [] })) }); },
@@ -47,7 +49,7 @@ export const plan = {
     const lines = (made?.length ? made.map((m) => m.say) : [x[2]?.(did) ?? '']).map((l) => cap(l.trim().replace(/\.$/, ''))).filter(Boolean).slice(0, 3); if (!lines.length) return; filled.push({ key: x[1], of, lines }); plan.fills(x[1], lines);
   },
   /** Something of it stands above. */
-  fills(key: PartKey, lines: string[]) { set(key, (p) => ({ ...p, state: 'done', lines: [...p.lines.filter((l) => !lines.includes(l)), ...lines].slice(-3) })); },
+  fills(key: PartKey, lines: string[]) { set(key, (p) => ({ ...p, state: 'done', lines: keep([...p.lines.filter((l) => !lines.includes(l)), ...lines]) })); },
   /** Taken back: it isn't there any more, so it isn't in here either. */
   back(of: unknown) { for (const x of filled.filter((y) => y.of === of)) { filled = filled.filter((y) => y !== x); const l = filled.filter((y) => y.key === x.key).flatMap((y) => y.lines); set(x.key, (p) => (p.key === 'business' ? { ...p, lines: p.lines.filter((y) => !x.lines.includes(y)) } : { ...p, lines: [...new Set(l)].slice(-3), state: l.length ? 'done' : 'open' })); } },
   /** He said his name: it stands over the door, and here. */
