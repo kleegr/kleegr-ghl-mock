@@ -182,14 +182,14 @@ function waitsFor(s: string): string {
   let t = s.replace(new RegExp(`${ASKW} ${OKW}(?: about it| for an? ok(?:ay)?| if it's (?:ok|okay|good|right))? first,? (?:and |then |before )*(?:you |we |it )?${to}`, 'g'), (_, w: string, o: string) => `${o} ${okBy(w)}`)
     .replace(new RegExp(`${ASKW} ${OKW} (?:first )?before (?:you |we )?(send|text|e-?mail|writ|answer|invit)(?:e|ing)?\\b([^,.;]*?)(?=\\s*[,.;]|\\s*$|\\s+and\\s+(?:${VERBS})\\b|\\s+if\\b)`, 'g'), (all, w: string, v: string, o: string) => (/^ (it|that|them)?$/.test(o || ' ') ? all : `${/^(writ|invit)$/.test(v) ? `${v}e` : v}${o} ${okBy(w)}`));
   const order = new RegExp(`(?:^|[\\s,])(?:${FACING})\\b`, 'i'), behind = (re: string) => { t = t.replace(new RegExp(re), (all, w: string, at: number) => (typeof at === 'number' && order.test(t.slice(0, at)) ? ` ${okBy(w)}` : all)); };
-  behind(`,?\\s*(?:but |and |then |please |always )*${ASKW} (?:it to )?${OKW}(?: it)? (?:first|before (?:it|that|you|we|the [a-z]+)\\b[^,.;]*)`);
+  behind(`,?\\s*(?:but |and |then |please |always )*${ASKW} (?:it to )?${OKW}(?: it)? (?:first\\b(?: before (?:it|that|you|we|the [a-z]+)\\b[^,.;]*)?|before (?:it|that|you|we|the [a-z]+)\\b[^,.;]*)`);
   behind(`,?\\s*(?:but |and |only )*(?:only )?(?:not )?(?:after|once|when|as soon as|before|until|if|unless) (?:the )?(I|my [a-z]+|boss|owner|[A-Z][a-z'-]+) (?:have |has |had )?${SAID}\\b${ITS}(?=\\s*(?:[,.;]|$|and\\b))`);
-  behind(`,?\\s*(?:but |and )*(I|my [a-z]+|[A-Z][a-z'-]+)(?:'d like to| want to| wants to| have to| has to| needs? to| must| should) ${LOOKS} (?:it|that|them|this)(?: first| before [^,.;]*)`);
+  behind(`,?\\s*(?:but |and )*(I|my [a-z]+|[A-Z][a-z'-]+)(?:'d like to| want to| wants to| have to| has to| needs? to| must| should) ${LOOKS} (?:it|that|them|this)(?: first(?: before [^,.;]*)?| before [^,.;]*)`);
   t = t.replace(/\bwait(?:s|ing)? for (?:an? |the )?(my|[A-Z][a-z'-]+?)(?:'s)? (?:ok|okay|yes|approval|go|go-ahead)\b/, (_, w: string) => `wait for the ok of ${w === 'my' ? 'me' : w}`);
-  behind(`,?\\s*(?:but |and |then |please )*(?:send|give|show|forward) it (?:over )?to ${OKW} (?:for (?:an? |his |her |my )?(?:quick )?(?:look|ok|okay|approval|check)|to (?:look at|check|approve|read|okay)(?: it)?)(?: first| before [^,.;]*)?`);
+  behind(`,?\\s*(?:but |and |then |please )*(?:send|give|show|forward) it (?:over )?to ${OKW} (?:for (?:an? |his |her |my )?(?:quick )?(?:look|ok|okay|approval|check)|to (?:look at|check|approve|read|okay)(?: it)?)(?: first(?: before [^,.;]*)?| before [^,.;]*)?`);
   behind(`,?\\s*(?:but |and |then |it )*(?:should |must |has to )?wait for the ok of ${OKW}`);
-  behind(`,?\\s*(?:but |and )*(?:let|have) ${OKW} ${LOOKS} (?:it|that|them|this)(?: first| before [^,.;]*)`);
-  if (!order.test(t)) t = t.replace(new RegExp(`^\\s*(?:please )?${ASKW} (?:it to )?${OKW}(?: it)?(?: first| before [^,.;]*)$`), (_, w: string) => okBy(w));
+  behind(`,?\\s*(?:but |and )*(?:let|have) ${OKW} ${LOOKS} (?:it|that|them|this)(?: first(?: before [^,.;]*)?| before [^,.;]*)`);
+  if (!order.test(t)) t = t.replace(new RegExp(`^\\s*(?:please )?${ASKW} (?:it to )?${OKW}(?: it)?(?: first(?: before [^,.;]*)?| before [^,.;]*)$`), (_, w: string) => okBy(w));
   return tidy(t);
 }
 const WAITING: Partial<Record<Deed, string>> = { invoice: 'invoice', estimate: 'estimate', paper: 'paper', review: 'question for the review', link: 'booking link' };
