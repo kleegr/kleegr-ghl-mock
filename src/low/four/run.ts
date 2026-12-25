@@ -43,6 +43,8 @@ export const big = {
   other() { click(); next(); },
   /** Everything stands again as it did before he pressed. */
   back() { const p = get().pile; if (!was || !p || get().phase !== 'done') return; click(); turn++; useStore.setState(undo(changes(was, S()), S())); was = null; solved.delete(p.key); set({ phase: 'wait', line: p.line, gone: 0 }); p.show(); },
+  /** Nobody's there any more: the first picture again, nothing of what he did can be pressed or undone. */
+  leaves() { if (get().phase === 'first') return; turn++; solved = new Set(); seen = new Set(); was = null; set({ phase: 'first', line: FIRST, pile: undefined, gone: 0, down: false }); },
   /** Another business stands there now, whoever opened it: his finger or his word. Or it's all empty again. */
   fresh() { turn++; solved = new Set(); seen = new Set(); was = null; if (S().plan === HOME_PLAN) set({ phase: 'first', line: FIRST, pile: undefined, down: false }); else next(); },
 };

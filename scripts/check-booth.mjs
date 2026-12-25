@@ -74,7 +74,7 @@ if (one === 'kept') {
 
 /* ── the tall screen at every size ── */
 if (one === 'sizes') {
-  Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 }); const { page } = await import('./lib/page.mjs'); const p = await page('/'), html = document.documentElement, px = (n) => parseFloat(html.style[`--fr-${n}`]);
+  Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 }); const { page } = await import('./lib/page.mjs'); const p = await page('/'), html = document.documentElement, px = (n) => parseFloat(html.style[`--fr-${n}`]); await p.wait(300);
   const size = async (w, h) => { Object.assign(globalThis, { innerWidth: w, innerHeight: h }); await p.do(() => dispatchEvent(new Event('resize'))); }, on = () => html.classList.contains('kl-frame');
   const whole = async (w, h, what) => {
     await size(w, h); const k = px('k'), x = px('x'), at = ['top', 'page', 'talk'].map((n) => [px(`${n}-y`), px(`${n}-h`)]), last = at[2][0] + at[2][1]; ok(`${what}: it's the tall one`, on());

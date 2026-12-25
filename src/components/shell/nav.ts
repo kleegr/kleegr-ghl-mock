@@ -250,7 +250,7 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Courses', path: '/memberships?tab=courses', icon: GraduationCap, children: [{ label: 'Course Dashboard', path: '/memberships?tab=courses&part=board' }, { label: 'Course Products', path: '/memberships?tab=courses' }, { label: 'Offers', path: '/memberships?tab=courses&part=offers' }, { label: 'Course Analytics', path: '/memberships?tab=courses&part=far' }, { label: 'Course Settings', path: '/memberships?tab=courses&part=settings' }] },
-      { label: 'Communities', path: '/memberships?tab=communities', icon: Users, children: [{ label: 'Groups', path: '/memberships?tab=communities' }] },
+      { label: 'Communities', path: '/memberships?tab=communities', icon: Users, children: [{ label: 'Groups', path: '/memberships?tab=communities' }, { label: 'Community Settings', path: '/memberships?tab=portal&part=domain' }] },
       { label: 'Events', path: '/memberships?tab=events', icon: Calendar, tag: 'New' },
       { label: 'Meeting Room', path: '/memberships?tab=room', icon: Video, children: [{ label: 'My room', path: '/memberships?tab=room' }, { label: 'Team rooms', path: '/memberships?tab=rooms' }, { label: 'Settings', path: '/memberships?tab=room-settings' }] },
       { label: 'Credentials', path: '/memberships?tab=credentials', icon: FileCheck2, children: [{ label: 'Dashboard', path: '/memberships?tab=credentials' }, { label: 'Analytics', path: '/memberships?tab=credentials&part=numbers' }, { label: 'Email Settings', path: '/memberships?tab=credentials&part=mail' }] },

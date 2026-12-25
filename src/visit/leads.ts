@@ -29,7 +29,8 @@ import { page, type Page } from './walk.pages';
 import { told, wishes, type Wish } from './wishes';
 import { team } from './walk.asks';
 import { manner } from './best';
-import { EASY, lost, plainly } from './calm';
+import { asksHow, EASY, HOW, lost, plainly } from './calm';
+import { idea } from '@/low/idea';
 import { senses, type Sensed } from './senses';
 import { whose } from './whose';
 import { leans } from './leans';
@@ -367,7 +368,7 @@ export class Leads implements Lead {
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
     const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } }
-    if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it)\b/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(); return true; }
+    if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it)\b/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
     if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }
     if (w && this.guest && !this.led && this.nowKnown(words, id)) return true;
@@ -455,9 +456,9 @@ export class Leads implements Lead {
     })();
   }
   /** "What do you mean?", "I don't understand": everything stops, the page stays, and one plain sentence says what he's looking at. Nothing changes, nothing is asked, and it goes on when he says or presses something. */
-  private plain_(what = false) {
+  private plain_(what = false, how = '') {
     const again = what || this.dull > 0 && now() - this.dullAt < 40_000 * this.pace; this.dull = again ? this.dull + 1 : 1; this.dullAt = now(); this.stops(); this.card(false); const n = this.now_, first = !walk.at.on && (n === 'want' || n === 'business'), my = this.begins(first ? n : 'his'); this.deal = this.to = null; this.held = false; this.nudged = first ? 1 : 2; this.stopped = !first; this.log('explains', nav.path());
-    if (!first) this.ask('', this.more()); void this.speak(this.dull > 2 && this.dull % 2 ? EASY : plainly(nav.path(), again || !walk.at.on), my).then(() => { if (my === this.turn) this.asked = now(); });
+    if (!first) this.ask('', this.more()); void this.speak(how || (this.dull > 2 && this.dull % 2 ? EASY : plainly(nav.path(), again || !walk.at.on)), my).then(() => { if (my === this.turn) this.asked = now(); });
   }
   private dull = 0; private dullAt = 0; private twice = false;
   private wire(): number { const p_ = nav.path(); if (this.pages_[this.pages_.length - 1] !== p_) this.pages_ = [...this.pages_.slice(-9), p_]; const my = this.begins('walk'); this.deal = null; this.to = null; this.open_ = ''; this.orders = false; walk.use({ pace: this.pace, say: (l) => this.speak(l, my), ask: (p, says) => this.ask('', p, says) }); return my; }

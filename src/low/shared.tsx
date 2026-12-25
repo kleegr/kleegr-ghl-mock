@@ -8,7 +8,7 @@
  *   page(path)       that page of his Kleegr
  *   demo()           "Schedule a demo"
  */
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Talk } from '@/assistant/talk';
 import { canvas } from '@/canvas/state';
 import { HOME_PLAN } from '@/data/business';
@@ -43,10 +43,20 @@ export function useBall(spot: { x: number; y: number; z: number } | null): void 
   }, [x, y, z, signs]);
 }
 /** What the voice does right now: 'rest', 'listening', 'thinking', 'speaking' … Undefined while it isn't there yet. */
-export function useVoice(): { state: string; heard: string; line: string } | undefined {
+export function useVoice(): { state: string; heard: string; line: string; note: string } | undefined {
   const [t, setT] = useState(talk), [, again] = useState(0);
   useEffect(() => { if (t) return; const i = setInterval(() => { const x = talk(); if (x) { clearInterval(i); setT(x); } }, 200); return () => clearInterval(i); }, [t]);
-  useEffect(() => t?.subscribe(() => again((n) => n + 1)), [t]); const v = t?.get(); return v && { state: v.state, heard: v.heard, line: v.line };
+  useEffect(() => t?.subscribe(() => again((n) => n + 1)), [t]); const v = t?.get(); return v && { state: v.state, heard: v.heard, line: v.line, note: v.note };
+}
+/**
+ * He pressed the ball: that has to be seen, big, whatever stood there before (Chaim, Dec 25, 3:33 PM: "Hello, can you hear me"). In a loud hall nobody hears her say hi. "one second." until she's
+ * there, "i'm listening." until he says something or touches something, a few seconds at most; and when she can't come, why. Never a word of what she says: no subtitles (Dec 24, 9:09 PM).
+ */
+export function useHears(v: ReturnType<typeof useVoice>): string {
+  const up = !!v && v.state !== 'rest', [on, set] = useState<'' | 'on' | 'why'>(''), was = useRef(up), came = useRef(false), note = v?.note ?? ''; if (!up) came.current = false; else if (v.state !== 'thinking') came.current = true;
+  useEffect(() => { if (was.current === up) return; was.current = up; set(up ? 'on' : note ? 'why' : ''); }, [up, note]);
+  useEffect(() => { if (!on) return; const off = () => set(''), t = setTimeout(off, on === 'why' ? 5000 : 8000), w = setTimeout(() => addEventListener('pointerdown', off, true), 400); return () => { clearTimeout(t); clearTimeout(w); removeEventListener('pointerdown', off, true); }; }, [on]);
+  return on === 'why' ? note : on && up && !v.heard ? (came.current ? 'I\u2019m listening.' : 'one second.') : '';
 }
 export const begin = () => begins(), talks = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
 export const say = (words: string) => { const t = talk(); if (t) void t.type(words); };
@@ -54,4 +64,11 @@ export const business = (key: string) => { openIndustry(key); void canvas.system
 export const useTrade = (): string | undefined => useStore((s) => (s.plan === HOME_PLAN ? undefined : s.plan.kit));
 export const page = (path: string) => void canvas.system(path);
 export const demo = () => void closing.open();
+/** His business isn't one of the sixteen: he writes what he does on a big note, and all of Kleegr is made for that. The keys come by themselves under his finger (booth/Typing.tsx). */
+export const fits = async (does: string): Promise<boolean> => { const x = does.trim(); if (!x) return false; const ok = (await order('business.fit', { does: x })).ok; if (ok) talk()?.memory.turns.push({ who: 'he', text: `${x} (written on the screen: that's his business)` }); return ok; };
+export function Note({ hint, press, done }: { hint: string; press: string; done: (words: string) => void }) {
+  const box = useRef<HTMLInputElement>(null), over = useRef(false), end = () => { if (over.current) return; over.current = true; done(box.current?.value ?? ''); };
+  useEffect(() => { box.current?.focus(); }, []);
+  return <form className="sp-note" onSubmit={(e) => { e.preventDefault(); end(); }}><input ref={box} aria-label={hint} placeholder={hint} maxLength={90} autoComplete="off" onBlur={() => setTimeout(end, 150)} /><div><button type="submit">{press}</button></div></form>;
+}
 export async function order(name: string, args: Record<string, unknown> = {}): Promise<{ ok: boolean; did: string }> { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, new AbortController().signal); return { ok: r.ok, did: r.did || r.say || '' }; }
