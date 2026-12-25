@@ -25,12 +25,12 @@ export const isOff = (l: Pick<InvoiceLineItem, 'unitPrice'>) => l.unitPrice < 0;
 
 /** Somebody takes a line off while one looks at it: it turns red, stands there for a moment, and folds away. Not while he writes on it himself. */
 function useLeaving(items: InvoiceLineItem[], id: string, on?: boolean): { l: InvoiceLineItem; goes?: boolean }[] {
-  const was = useRef({ id, items }), [gone, setGone] = useState<{ l: InvoiceLineItem; at: number }[]>([]);
+  const was = useRef({ id, items }), sign = items.map((l) => `${l.name}${l.unitPrice}`).join('|'), [gone, setGone] = useState<{ l: InvoiceLineItem; at: number }[]>([]);
   useEffect(() => {
     const old = was.current; was.current = { id, items }; if (!on || old.id !== id || items.length >= old.items.length) return;
     const left = [...items], out = old.items.flatMap((l, at) => { const i = left.findIndex((x) => x.name === l.name && x.unitPrice === l.unitPrice); if (i < 0) return [{ l, at }]; left.splice(i, 1); return []; }); if (!out.length) return;
     setGone(out); const t = setTimeout(() => setGone([]), 1900); return () => { clearTimeout(t); setGone([]); };
-  }, [items, id, on]);
+  }, [sign, id, on]); // eslint-disable-line react-hooks/exhaustive-deps
   const all: { l: InvoiceLineItem; goes?: boolean }[] = items.map((l) => ({ l })); for (const x of gone) all.splice(Math.min(x.at, all.length), 0, { l: x.l, goes: true }); return all;
 }
 function Leaves({ children }: { children: (ref: React.RefObject<HTMLTableRowElement>) => React.ReactNode }) {
@@ -41,7 +41,7 @@ function Leaves({ children }: { children: (ref: React.RefObject<HTMLTableRowElem
 /** A sum that runs to its new number when it changes in front of one. */
 function Runs({ n, on }: { n: number; on?: boolean }) {
   const [shown, set] = useState(n), from = useRef(n);
-  useEffect(() => { const a = from.current; from.current = n; if (!on || a === n) { set(n); return; } let gone = false; const t0 = performance.now() + 700, step = () => { if (gone) return; const t = Math.max(0, Math.min(1, (performance.now() - t0) / 1100)), e = 1 - (1 - t) ** 3; set(t < 1 ? Math.round(a + (n - a) * e) : n); if (t < 1) requestAnimationFrame(step); }; step(); return () => { gone = true; }; }, [n, on]);
+  useEffect(() => { const a = from.current; from.current = n; if (!on || a === n) { set(n); return; } let gone = false; const t0 = performance.now() + 1100, step = () => { if (gone) return; const t = Math.max(0, Math.min(1, (performance.now() - t0) / 1100)), e = 1 - (1 - t) ** 3; set(t < 1 ? Math.round(a + (n - a) * e) : n); if (t < 1) requestAnimationFrame(step); }; step(); return () => { gone = true; }; }, [n, on]);
   const w = dollars(shown); return /\.00$/.test(w) ? <>{w.slice(0, -3)}<span data-cents>.00</span></> : <>{w}</>;
 }
 

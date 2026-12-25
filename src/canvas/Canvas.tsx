@@ -1,7 +1,7 @@
 /** The empty middle, and the pieces that come onto it. Stands in the shell instead of the menu and the page. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Ask, FOOT, Invite, MUTE, places } from './look';
+import { Ask, FOOT, Invite, MUTE, places, PLAY } from './look';
 import { pieceAt, pieces } from './list';
 import { canvas, nav, useCanvas } from './state';
 import { Whole } from './Whole';
@@ -14,7 +14,7 @@ export const picked = { on: (_: string) => undefined as void };
 /** In his own Kleegr at the end: what he can pick stands where it always stood, right below it. */
 export function Foot() {
   const { on, mine, picks, asks } = useCanvas(); if (on || !mine || !picks.length) return null;
-  return <div className="cv-foot"><Ask line="" picks={picks} asks={asks} empty={false} go={(say) => picked.on(say)} /></div>;
+  return <div className="cv-foot"><Ask line="" picks={picks} asks={asks || PLAY} empty={false} go={(say) => picked.on(say)} /></div>;
 }
 
 export function Canvas() {
