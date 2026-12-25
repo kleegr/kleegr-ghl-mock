@@ -4,7 +4,7 @@
  * name, his steps or his services later on.
  */
 import { madeOf } from './made/now';
-import { cameBy, everyMonth, heardOf, onto } from './onto';
+import { cameBy, everyMonth, heardOf, onto, vips } from './onto';
 import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
@@ -31,8 +31,8 @@ export const wantsOf = (kit?: string) => industryOf(kit)?.kit(whenFrom(Date.now(
 
 export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoData {
   const trade = industryOf(plan.kit); if (!trade) return d;
-  if (plan.kit === 'solo-contractor') d = { ...d, users: d.users.map((u) => (u.isCurrentUser ? { ...u, field: true } : u)) }; // one man alone goes out himself, so his day stands on the schedule
-  const now = Date.now(), today = startOfDay(now), when = whenFrom(now), k = trade.kit(when), me = d.account;
+  if (plan.kit === 'solo-contractor') d = { ...d, users: d.users.map((u) => (u.isCurrentUser ? { ...u, field: true } : u)), areas: d.areas.map((a) => (a.userIds.length ? a : { ...a, userIds: d.users.filter((u) => u.isCurrentUser).map((u) => u.id) })) }; // one man alone goes out himself: his day stands on the schedule, and he drives to every town
+  const now = Date.now(), today = startOfDay(now), when = whenFrom(now), k = trade.kit(when), me = d.account; if (k.jobs) d = { ...d, products: d.products.map((p) => ((p.minutes ?? 0) > 540 ? { ...p, minutes: 480 } : p)) }; // a foundation takes days, and it starts with one whole day: longer than a day never fits anywhere
   const C = (first: string) => d.contacts[P(first)], id = (first: string) => C(first).id, whole = (first: string) => `${C(first).firstName} ${C(first).lastName}`;
   /** So many days back, at an hour people work, never in the future. */
   const back = (ago: number, seed: number) => Math.min(now - 9 * MIN, weekday(at(addDays(today, -ago), 560 + ((seed * 137) % 460))));
@@ -251,6 +251,6 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => { const ask = ASKS[plan.kit ?? '']?.[i], p = ask && d.products.find((x) => x.name === ask[0]); return { ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}), ...(p ? { title: p.name, serviceIds: [p.id], about: ask[1], from: ask[2] } : {}) }; }) : [], areas: k.jobs ? d.areas : [],
   }, d, trade, k, when, now);
   // what his own lists say stands on the customer too, and where each one heard of him (onto.ts)
-  const people = heardOf(onto(done.contacts, done.lists), trade.key, madeOf(trade.key)?.pack.kind);
+  const people = vips(heardOf(onto(done.contacts, done.lists), trade.key, madeOf(trade.key)?.pack.kind), done.invoices, trade.key);
   return { ...done, contacts: people, invoices: everyMonth(done.invoices, done.lists, d.products, now), opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
 }

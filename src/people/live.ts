@@ -16,7 +16,7 @@ import { mailOf } from '@/data/addresses';
 import { phone as toPapers, sendsPaper } from './papers';
 import { backTo } from './backs';
 import { aboutHis, onlyNumber, putWish } from './mine';
-import { ownThing } from '@/store/ai';
+import { given, ownThing } from '@/store/ai';
 import { phones } from './phones';
 import { hisAnswer } from './desk';
 import { inDesk, starts } from './texts';
@@ -133,7 +133,7 @@ function arrives(m: Message) {
   if (!crowd) { if (mine || !live.phone || live.phone.contactId === id || (!live.mine && (now - lastShown > 7000 || (phones.off && (live.small || !m.auto))))) { lastShown = now; useLive.setState((x) => ({ phone: { contactId: id, app, n: (x.phone?.n ?? 0) + 1 }, small: mine || !m.auto ? false : x.small })); } }
   const read = (mine ? 900 : 1500 + hash(m.id) * 14) * (m.channel === 'email' ? 1.5 : 1);
   s.updateMessageStatus(m.id, 'sent'); later(id, 450, () => { if (still(m)) { S().updateMessageStatus(m.id, 'delivered'); if (L().phone?.contactId === id || crowd) ping(); } }); later(id, read, () => { if (still(m) && m.channel !== 'sms') S().updateMessageStatus(m.id, 'read'); });
-  if (mine || lent.id === id) return; if (crowd) return crowdAnswers(id, m, crowd); if (m.auto && live.crowd?.ids.includes(id) && !live.crowd.taken) return;
+  if (mine || lent.id === id || given.has(id)) return; if (crowd) return crowdAnswers(id, m, crowd); if (m.auto && live.crowd?.ids.includes(id) && !live.crowd.taken) return;
   const p = personOf(c), all = talkWith(id).filter((x) => !x.event && x.channel !== 'call'), said = all.filter((x) => x.direction === 'inbound').map((x) => x.body), sinceUs = all.filter((x) => x.direction === 'outbound' && x.auto).length; if (m.auto && sinceUs > 14) return;
   if (m.auto && !/\?/.test(m.body) && /thanks for writing|hear from us/i.test(m.body) && (inDesk(id) || starts(id, said[said.length - 1] ?? ''))) return; // the AI asks him something in a second, he waits for that
   if (m.forwarded) { later(id, read + 1200, () => { if (still(m)) S().react(m.id, '👍', id); }); return; }

@@ -1,6 +1,6 @@
 import { due as sequenceDue } from './sequence';
 import { num } from '@/assistant/num';
-import { ownThing } from './ai';
+import { given, ownThing } from './ai';
 import type { Opportunity, Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
 import { clockOffset, setClock } from '@/data/clock';
 import { abouts, givenTo, isLead, noted, whoseTurn, zipOf } from './leads';
@@ -372,6 +372,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       for (const w of get().workflows) { if (/* the visitor writes himself: he gets an answer to every word (people/his.ts), only rules he made here go with it */ kind === 'message.in' && ownThing.newHis?.(x.contactId) && !isMade(w.id)) continue; if (w.status !== 'published' || (his && w.name === his) || resting(get(), w.id, atNow || Date.now())) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call')) || beenIn(w, x.contactId)) continue; start(w, x); }
     },
     heard: (contactId, m) => {
+      if (given.has(contactId)) return;
       const s = get(), waiting = s.runs.filter((r) => r.contactId === contactId && open(r));
       let forks = false; for (const r of waiting) { const w = s.workflows.find((x) => x.id === r.workflowId), fork = r.waitsForReply && goesOn(r.left); if (r.waitsForReply && forReview(r)) continue; /* it waits for his stars, not for a word */ forks ||= !!fork; if (r.waitsForReply && (!w?.stopOnReply || fork)) { patchRun(r.id, { waitsForReply: false, left: r.left.slice(1), at: Date.now(), log: [...r.log, { at: nowIso(), step: 'Answer', did: m.body.slice(0, 80) }] }); if (s.held !== r.id) go(r.id); } else if (w?.stopOnReply && (r.log.some((l) => /text|email|whatsapp|review|link/i.test(l.step)) || r.waitsForReply)) { patchRun(r.id, { log: [...r.log, { at: nowIso(), step: 'Answer', did: m.body.slice(0, 80) }] }); finish(get().runs.find((x) => x.id === r.id)!, 'Customer answered'); } }
       { const s = get(), l = s.messages.filter((x) => x.conversationId === m.conversationId && x.direction === 'outbound' && !x.event && !x.draft), q = l[l.length - 1]; if (q && (q.ref?.kind === 'crowd' || q.auto === 'Who can?') && Date.now() - +new Date(q.createdAt) < 9e5) return; if (forks) { if (m.body.includes('?')) get().agentTurn(contactId, m); return; } /* he answered what a rule asked him, and that rule knows what to do with a yes and with a no. A question back that the rule says nothing to gets its answer all the same: agentTurn only speaks when nobody did meanwhile */ } // he answers "who can come?": the office picks, no agent and no other automation jumps in
