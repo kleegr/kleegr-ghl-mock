@@ -9,7 +9,9 @@
   /* ── the line to the voice ── */
   let ev = null, n = 0, typed = '', hello = 0;
   const big = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const say = (t) => { if (ev && line.on) ev.spoken(big(t.trim()) + (/[.!?]$/.test(t.trim()) ? '' : '.')); };
+  const say = (t) => { if (ev && line.on) ev.spoken(big(t.trim()) + (/[.!?]["”]?$/.test(t.trim()) ? '' : '.')); };
+  /** Nobody hears it here, so a long answer shows its first sentence. The whole list stands on the screen. */
+  const brief = (t) => { if (t.length < 100) return t; const one = (/^[\s\S]*?[a-z)%"][.!?]+(?=\s|$)/.exec(t) || [t])[0]; return one.length > 100 && one.includes(': ') ? one.slice(0, one.indexOf(': ')) : one; };
   const plain = (t) => /^The page for his free demo/.test(t) ? 'It\'s open in the middle. Fill it in, or scan the code.'
     : /^Want to hear what your customers/.test(t) ? 'Calling works at the booth.'
     : t.replace(/It did NOT happen\. /, '').replace(/But the rest did NOT happen: /, '').replace(/^Done: /, '').replace(/Ask him to say it once more\./, 'Say it once more.');
@@ -19,7 +21,7 @@
       ev = e; line.on = true; const m = talk()?.memory; if (m && !m.does) m.does = window.kleegrStore?.getState().account.name || 'his business';
       clearTimeout(hello); hello = setTimeout(() => say(BOOTH), 120); return '';
     },
-    tell(t) { say(plain(t)); }, know() {}, hush() {}, mic() {}, level: () => 0, async close() { line.on = false; clearTimeout(hello); },
+    tell(t) { say(brief(plain(t))); }, know() {}, hush() {}, mic() {}, level: () => 0, async close() { line.on = false; clearTimeout(hello); },
     rule(t) {
       const w = /^He typed this[^"]*"([\s\S]*)"$/.exec(t), p = /^He (?:just )?pressed "([^"]+)"/.exec(t);
       if (w) { clearTimeout(hello); typed = w[1]; setTimeout(() => ev && ev.hand('t' + ++n), 40); }
