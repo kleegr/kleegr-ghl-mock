@@ -5,7 +5,7 @@ import { ArrowLeft, Copy, ExternalLink, MessageCircle, Plus, Send, ShoppingCart,
 import type { FormDef, ID, SitePage } from '@/types';
 import { useStore } from '@/store/useStore';
 import { isMade, nowIso } from '@/store/base';
-import { usePagePath } from '@/components/shell/useShell';
+import { usePagePath, useTab } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { useFocus } from '@/utils/useFocus';
 import { Button } from '@/components/ui/primitives';
@@ -32,7 +32,7 @@ import { canBuy } from '@/store/moneyDeep';
 
 const TABS = [{ id: 'websites', label: 'Websites' }, { id: 'funnels', label: 'Funnels' }, { id: 'forms', label: 'Forms' }, { id: 'surveys', label: 'Surveys' }, { id: 'quizzes', label: 'Quizzes' }, { id: 'stores', label: 'Stores' }, { id: 'blogs', label: 'Blogs' }, { id: 'webinars', label: 'Webinars' }, { id: 'analytics', label: 'Site Analytics' }, { id: 'chat-widget', label: 'Chat Widget' }, { id: 'qr-codes', label: 'QR Codes' }];
 export function Sites() {
-  const [tab, setTab_] = useState('websites'), [page, setPage] = useState<ID | null>(null), [form, setForm] = useState<ID | null>(null), setTab = (t: string) => { setTab_(t); setPage(null); setForm(null); };
+  const [tab, setTab_] = useTab(TABS, 'websites'), [page, setPage] = useState<ID | null>(null), [form, setForm] = useState<ID | null>(null), setTab = (t: string) => { setTab_(t); setPage(null); setForm(null); };
   usePagePath('Sites', TABS, tab, setTab);
   useFocus(['page', 'form'], (id, kind) => { if (kind === 'page') { setTab_('websites'); setPage(id ?? null); } else { const s = useStore.getState(); setTab_(s.surveys.some((x) => x.id === id) ? 'surveys' : s.quizzes.some((x) => x.id === id) ? 'quizzes' : 'forms'); setForm(id ?? null); } });
   if (tab === 'websites' && page) return <Editor key={page} id={page} back={() => setPage(null)} open={setPage} />;

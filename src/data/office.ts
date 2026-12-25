@@ -39,7 +39,7 @@ export interface Clip { id: ID; contactId: ID; at: string; status: 'sent' | 'cam
 export interface Listing { id: ID; place: string; /** Only when another one stands there. */ phone: string; right: boolean; what?: string }
 export interface GoogleStep { id: ID; label: string; help: string; done: boolean; text?: string }
 /** An address that leads somewhere else, and his own domains. */
-export interface Redirect { id: ID; from: string; to: string; used: number }
+export interface Redirect { id: ID; from: string; to: string; used: number; at?: string }
 export interface Domain { id: ID; name: string; for: string; ok: boolean }
 /** Given to whoever finished. */
 export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string }[] }

@@ -3,7 +3,8 @@
  * "Warranty ends", "House plan"), and Contacts can show, filter and sort by it, as in the real one. The list behind it stays one of his own objects. Nothing new is made up here.
  * And where people heard of him, the way it is in this trade: nobody walks in to a plumber.
  */
-import type { Contact, Opportunity, OwnList } from '@/types';
+import type { Contact, Invoice, Opportunity, OwnList, Product } from '@/types';
+import { DAY as ONE, HOUR, overRest } from '../hours';
 import { roll } from '../rand';
 
 type Values = Contact['customFields'];
@@ -15,7 +16,7 @@ const AS: Record<string, string> = { where: 'address', what: 'details', 'what is
 const low = (w: string) => (/^[A-Z]{2}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1)), usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
 const worth = (type: string, v: unknown): string => (v === undefined || v === '' ? '' : type === 'money' ? usd(Number(v)) : type === 'yesno' ? (v ? 'Yes' : 'No') : typeof v === 'string' && DAY.test(v) ? new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : String(v));
 
-/** Each customer with what his own lists say about him, nine things of his main list, four of the others,, his own fields first. */
+/** Each customer with what his own lists say about him, nine things of his main list, four of the others, his own fields first. */
 export function onto(contacts: Contact[], lists: OwnList[]): Contact[] {
   const add = new Map<string, Values>(), count = new Map<string, number>(), had = new Set(contacts.flatMap((c) => Object.keys(c.customFields))), taken = new Set(had);
   const mine = lists.map((l) => { const who = l.fields.find((f) => f.type === 'customer'), ids = who ? l.rows.map((r) => String(r.values[who.id] ?? '')).filter(Boolean) : []; return { l, who, each: ids.length / Math.max(1, new Set(ids).size) }; }).filter((x) => x.who && x.l.rows.length > 2 && x.each < 1.7 && !PASSING.test(x.l.one));
@@ -47,3 +48,17 @@ export function heardOf(contacts: Contact[], key: string, kind = ''): Contact[] 
   return contacts.map((c) => { const said = Object.entries(c.customFields).find(([k]) => SAID.test(k))?.[1], own = typeof said === 'string' ? (known.has(said) ? said : SOMEBODY.test(said) ? 'Referral' : '') : '', source = own || hat[n++ % hat.length]; return source === c.source ? c : { ...c, source }; });
 }
 export const cameBy = (opportunities: Opportunity[], contacts: Contact[]): Opportunity[] => { const by = new Map(contacts.map((c) => [c.id, c.source])); return opportunities.map((o) => { const s = by.get(o.contactId); return s && s !== o.source ? { ...o, source: s } : o; }); };
+
+/** Who's on a plan or has a membership pays every month, so he stands in Subscriptions, with this month's bill. One truth: ten house plans in the list are ten subscriptions. */
+export function everyMonth(invoices: Invoice[], lists: OwnList[], products: Product[], now: number): Invoice[] {
+  const has = new Set(invoices.filter((v) => v.recurring).map((v) => v.contactId)), add: Invoice[] = []; let no = Math.max(0, ...invoices.map((v) => Number(v.number.replace(/\D/g, '')) || 0));
+  for (const l of lists) {
+    if (!/\b(?:plan|membership)s?$/i.test(l.one)) continue; const f = (re: RegExp, type: string) => l.fields.find((x) => x.type === type && re.test(x.name)), who = l.fields.find((x) => x.type === 'customer'), pays = f(/month/i, 'money'), state = f(/stands|state|status/i, 'choice'), since = f(/since/i, 'date'); if (!who || !pays) continue;
+    for (const r of l.rows) {
+      const id = String(r.values[who.id] ?? ''), price = Number(r.values[pays.id]); if (!id || !price || has.has(id) || /stop|break|over|ended/i.test(String(state ? r.values[state.id] : ''))) continue; has.add(id);
+      const p = products.find((x) => x.price === price && /month|plan|membership/i.test(x.name)), from = since ? +new Date(String(r.values[since.id])) : 0, at = overRest(Math.max(now - (2 + Math.floor(roll(id + l.one) * 25)) * ONE - Math.floor(roll(id) * 5) * HOUR, from)), paid = at + (3 + roll(id + 'p') * 40) * HOUR, open = paid > now || at > now;
+      const name = invoices.find((v) => v.recurring && v.total === price)?.name ?? p?.name ?? `${l.one}, a month`, t = Math.min(at, now - HOUR); add.push({ id: `inv_m${add.length + 1}`, number: `INV-${++no}`, name, contactId: id, status: open ? 'sent' : 'paid', issuedAt: new Date(t).toISOString(), dueAt: new Date(t + 14 * ONE).toISOString(), lineItems: [{ productId: p?.id ?? '', name, qty: 1, unitPrice: price }], subtotal: price, tax: 0, total: price, sentAt: new Date(t + 3e5).toISOString(), ...(open ? {} : { paidAt: new Date(paid).toISOString(), paidBy: 'card' as const }), recurring: 'monthly' });
+    }
+  }
+  return add.length ? [...invoices, ...add].sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt)) : invoices;
+}
