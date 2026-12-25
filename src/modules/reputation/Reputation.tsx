@@ -17,7 +17,7 @@ import { QrArt } from '../office/QrArt';
 import { describe, thanks } from '../office/write';
 import { Stars } from '../sites/SiteView';
 import { ASK } from '../marketing/more/settings';
-import { Collectors, Others, ReviewAgents, ReviewSettings, SectionsWindow, useSections } from './more';
+import { Collectors, Others, ReviewAgents, ReviewSettings, SectionsWindow, useReviewLink, useSections } from './more';
 import { Under } from '../marketing/more/bits';
 import { usePref } from '@/modules/settings/usePref';
 
@@ -77,7 +77,7 @@ function Requests({ ask }: { ask: () => void }) {
 
 function Ask({ onClose }: { onClose: () => void }) {
   const contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), send = useStore((s) => s.requestReview), [by, setBy] = useState<'sms' | 'email' | 'qr'>('sms'), [who, setWho] = useState<ID[]>([]), [find, setFind] = useState(''), [ready] = usePref(`review.${by === 'email' ? 'email' : 'sms'}`, by === 'email' ? ASK.email : ASK.sms), [mine, setWords] = useState<string | null>(null), words = mine ?? ready;
-  const l = contacts.filter((c) => !c.dnd && fullName(c).toLowerCase().includes(find.toLowerCase())).slice(0, 40), link = `${account.website}/review`;
+  const l = contacts.filter((c) => !c.dnd && fullName(c).toLowerCase().includes(find.toLowerCase())).slice(0, 40), link = useReviewLink();
   const go = () => { who.forEach((id) => { const c = contacts.find((x) => x.id === id); if (c) send(id, { channel: by === 'email' ? 'email' : 'sms', words: words.replace(/\{first\}/g, c.firstName || c.lastName) }); }); say(`Asked ${who.length} customer${who.length === 1 ? '' : 's'}`); onClose(); };
   return (
     <Drawer open onClose={onClose} title="Send Review Request" tour="reputation.askWindow" foot={by === 'qr' ? <Button onClick={onClose}>Done</Button> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button data-tour="reputation.requestSubmit" disabled={!who.length || !words.trim()} onClick={go}><Send size={15} />Send{who.length > 1 ? ` to ${who.length}` : ''}</Button></>}>
@@ -202,7 +202,7 @@ function Google() {
 /** How long it waits before the answer goes out. */
 function Wait() { const [n, setN] = usePref('review.wait.n', 0), [unit, setUnit] = usePref('review.wait.unit', 'Mins'); return <Field label="Wait time before responding"><span className="flex gap-2"><input type="number" min={0} max={600} value={n} onChange={(e) => setN(Math.max(0, Number(e.target.value) || 0))} className={cx(INPUT, '!w-[200px]')} /><select aria-label="Minutes or hours" value={unit} onChange={(e) => setUnit(e.target.value)} className={cx(INPUT, '!w-[130px]')}><option>Mins</option><option>Hours</option></select></span></Field>; }
 function Settings() {
-  const ai = useStore((s) => s.reviewAi), set = useStore((s) => s.setReviewAi), flows = useStore((s) => s.workflows), account = useStore((s) => s.account), go = useGo(), rule = flows.find((w) => /review/i.test(w.name) || w.steps?.some((x) => x.kind === 'review')), link = `${account.website}/review`;
+  const ai = useStore((s) => s.reviewAi), set = useStore((s) => s.setReviewAi), flows = useStore((s) => s.workflows), account = useStore((s) => s.account), go = useGo(), rule = flows.find((w) => /review/i.test(w.name) || w.steps?.some((x) => x.kind === 'review')), link = useReviewLink();
   return <ReviewSettings link={link} ai={<>
       <Box title="Reviews AI"><div className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-3">{([['auto', 'Auto Responses', 'Automatically sends review responses', Send], ['suggest', 'Suggestive', 'Helps you articulate review responses', MessageSquare], ['off', 'Off', 'Turn off Reviews AI to stop receiving suggestions.', Pause]] as const).map(([k, t, line, I]) => <Choice key={k} on={ai.mode === k} onClick={() => set({ mode: k })} title={<span className="flex w-full items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><I size={18} /></span><span className="min-w-0 flex-1">{t}<span className="mt-0.5 block text-13 font-normal leading-[18px] text-ink-gray">{line}</span></span><span className={cx('grid h-4 w-4 shrink-0 place-items-center self-start rounded-full border', ai.mode === k ? 'border-brand' : 'border-line-strong')}>{ai.mode === k && <span className="h-2 w-2 rounded-full bg-brand" />}</span></span>} />)}</div>{ai.mode !== 'off' && <Wait />}{ai.mode === 'auto' && <label className="flex items-center justify-between gap-3 text-sm text-ink-strong">Three stars and less wait for a person<Switch label="Three stars and less wait for a person" on={ai.low} onChange={(low) => set({ low })} /></label>}<Field label="How it should answer"><textarea rows={2} value={ai.words} onChange={(e) => set({ words: e.target.value })} className={AREA} /></Field></div></Box>
       <ReviewAgents />

@@ -281,7 +281,7 @@ export const useStore = create<StoreState>((write, get, api) => {
 
   setMode: (mode) => set({ mode }),
   toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
-  setSearchOpen: (searchOpen) => set({ searchOpen }),
+  setSearchOpen: (searchOpen) => set(searchOpen ? { searchOpen, dialerOpen: false, dialerPrefill: '' } : { searchOpen }),
   openDialer: (prefill = '') => set({ dialerOpen: true, dialerPrefill: prefill }),
   closeDialer: () => set({ dialerOpen: false, dialerPrefill: '' }),
   pushToast: (t) => {
