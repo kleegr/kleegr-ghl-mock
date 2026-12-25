@@ -118,8 +118,8 @@ export function visitsWith(l: Moved[]): { id: ID; title: string; start: string; 
 /** Who has to know: the ones on those steps, and the customer. */
 export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
   if (!l.length) return []; const d = read(), s = site(String(l[0].step.Job)), out = new Map<ID, string>(), house = String(l[0].step.Job).split(',')[0];
-  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${low(String(m.step.Step))} ${/s$/.test(String(m.step.Step)) && !/^(close|take|dig|hang|put)\b/i.test(String(m.step.Step)) ? 'are' : 'is'} now ${dayWord(m.from)}. Does that work for you?`); }
-  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, one day changes: "${low(String(l[0].step.Step))}" is now ${dayWord(l[0].from)}, not ${dayWord(l[0].step.From)}. ${l.length > 1 ? 'Everything after it moves along, and e' : 'E'}verybody who works there knows.`); return [...out].map(([id, words]) => ({ id, words }));
+  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${dayWord(m.from)}. Is that good?`); }
+  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, a small change: ${low(String(l[0].step.Step))}, ${d.day(l[0].from) < 10 && d.day(l[0].from) - d.day(l[0].step.From) < 6 ? `${dayWord(l[0].from).split(',')[0]} and not ${dayWord(l[0].step.From).split(',')[0]}` : `now ${dayWord(l[0].from)}`}. Everybody knows.`); return [...out].map(([id, words]) => ({ id, words }));
 }
 export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
   const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;
