@@ -13,4 +13,6 @@ const NOT: RegExp[] = [
   /\b(loyalty points?|points? program|rewards? program)\b/i,
   /\b(counts?|goes|go|updates?|orders?|subtracts?|deducts?) (itself |itselves )?(down|up|off) (by itself|automatically|on its own)\b/i,
 ];
+/** What Kleegr counts by itself already isn't built once more: there it stands. */
+export const instead = (...words: (string | undefined)[]): string => (words.some((w) => !!w && NOT[0].test(w)) ? 'That counts by itself already, in the products. Say "how many are left", and you see it.' : TEAM);
 export const notOurs = (...words: (string | undefined)[]): boolean => words.some((w) => !!w && NOT.some((re) => re.test(w)));
