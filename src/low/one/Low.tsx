@@ -39,7 +39,7 @@ import { BUSINESS, touch } from '@/visit/touch';
 import { walk } from '@/visit/walk';
 import { usePlan } from '@/visit/walk.plan';
 import { Build } from './Build';
-import { FEATURES } from './features';
+import { FEATURES } from '../features';
 import { Pop, type Item } from './Pop';
 import { Strip } from './Strip';
 import './low.css';
