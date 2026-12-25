@@ -16,8 +16,8 @@ type Way = string | Record<string, unknown>;
 export const GROUPS: Record<string, Way> = {
   Contractor: 'construction',
   Store: { Store: 'retail', Restaurant: 'restaurant', 'Car repair': 'auto-repair', More: { 'Wig salon': 'salon-spa', 'Online store': 'e-commerce' } },
-  Office: { Insurance: 'insurance', 'Real estate': 'real-estate', Accounting: 'accounting', More: { Staffing: 'staffing', Mortgage: 'mortgage', Lawyer: 'law-firm', Medical: 'medical-dental' } },
-  More: { 'Plumbing and heating': 'home-services', Electrician: 'electricians', 'Property management': 'property-management', 'One man': 'solo-contractor' },
+  Office: { Insurance: 'insurance', 'Real estate': 'real-estate', Accounting: 'accounting', More: { Staffing: 'staffing', Mortgage: 'mortgage', Lawyer: 'law-firm', More: { Medical: 'medical-dental', Marketing: 'marketing-agency', Coach: 'coaching', Travel: 'travel-agency' } } },
+  More: { 'Plumbing and heating': 'home-services', Electrician: 'electricians', 'Property management': 'property-management', More: { 'One man': 'solo-contractor', Gym: 'gym', School: 'school', More: { 'Event hall': 'event-venue', Nonprofit: 'nonprofit' } } },
 };
 let want: Want = 'more', here: Record<string, unknown> | undefined, trade = '', demo: () => void = () => undefined;
 const wants = () => { here = undefined; canvas.ask(LINE, WANTS.map((x) => x.pick)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(BUSINESS, Object.keys(g)); };

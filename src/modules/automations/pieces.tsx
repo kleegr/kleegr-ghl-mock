@@ -3,6 +3,8 @@ import type { Args, Kit, Piece } from '@/canvas/types';
 import { ruleFor } from './cast';
 import { Did, Friday, Pause, Ready, Rules, Say, Week } from './near/More';
 import { Rule } from './near/Rule';
+import { When } from './near/When';
+import { those } from './many';
 import { usePlay } from './play';
 
 /** The one he means. Without a word it's the one that stood there last, else the one that shows it best. A new one isn't there yet: its boxes come while it's made. */
@@ -15,6 +17,9 @@ export const pieces: Piece[] = [
   { name: 'rule', shows: 'one rule that runs by itself, as three boxes: when this happens, wait so many days, send that text', needs: { 'name?': 'which rule, its name or what it\'s about: the price, a missed call, a late bill, the day before', 'who?': 'the customer it\'s shown with' },
     at: '/automations', wide: 350, ready: pick, draw: (a) => <Rule who={a.who ? String(a.who) : undefined} />, hide: '[aria-label="Put in"],[data-tour="automations.nodeDrawer"] footer button:has(+ button + button)',
     try: 'press minus or plus at the days. A second later it runs: the days go by, the text goes out, the customer answers and it stops', for: ['automation.make', 'automation.open', 'automation.step', 'automation.try', 'automation.*'], next: ['rule.sets', 'rule.list', 'talk', 'deal.board'] },
+  { name: 'rule.when', shows: 'when one automation may go out: the days, from when until when, and whether it stops when he answers', needs: { 'name?': 'which rule' }, at: '/automations', wide: 350,
+    ready: (a, k) => { const l = a.which ? those(a.which, k.s.workflows) : []; if (!l.length) pick(a, k); else usePlay.setState({ near: l[0].id }); return { ids: l.length ? l.map((w) => w.id) : [usePlay.getState().near ?? ''] }; }, draw: (a) => <When key={String(a.ids)} ids={(a.ids as string[] | undefined) ?? []} name="" />,
+    try: 'press Fri: nothing goes out on Friday any more. Minus and plus move the hours', for: ['automation.set hours', 'automation.set stop', 'automation.set again'], next: ['rule', 'rule.week', 'rule.rest'] },
   { name: 'rule.list', shows: 'four of the rules that run by themselves, each with its switch', needs: { 'name?': 'the one that should stand on top' }, at: '/automations', wide: 350, draw: (a) => { const w = String(a.which ?? a.name ?? a.rules ?? ''); return <Rules key={w} first={w || undefined} />; },
     try: 'switch one off and on again, or press one and its boxes come', for: ['automation.list', 'automation.switch', 'automation.delete', 'automation.restore', 'automation.copy', 'automation.set', 'automation.folder', 'automation.ready which'], next: ['rule', 'rule.did', 'rule.say'] },
   { name: 'rule.say', shows: 'the place where he says a sentence and the rule builds itself', at: '/automations', wide: 350, draw: () => <Say />,
