@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button, EmptyState } from '@/components/ui/primitives';
 import { resting } from '@/data/rests';
 import { usePref } from '@/modules/settings/usePref';
+import { SelectField } from '@/components/ui/SelectField';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
@@ -14,7 +15,8 @@ import { bringBack, keep, putAway, toFolder, useKept } from './kept';
 import { FlowFilter, MoveWindow } from './ListSides';
 import { flowFits, ruleOf, whole, type FlowRule } from './listRules';
 import { useListAt, type Show } from './listAt';
-import { NewWorkflow } from './NewWorkflow';
+import { NewWorkflow, fromCampaign, newEmpty } from './NewWorkflow';
+import { OldMenu, OldRow, Win, useShut } from '@/components/ui/Pop';
 import { Dots, longDate, MiniFlow, running, StatusPill } from './shared';
 import { startWeek, useWeek } from './week';
 import { WeekPanel } from './WeekPanel';
@@ -28,15 +30,17 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
   const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
   const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<'folder' | null>(null), [order, setOrder] = useState<'new' | 'name'>('new'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
   const [words, setWords] = useState(''), [page, setPage] = useState(0), [side, setSide] = useState<'filter' | 'new' | 'list' | null>(null), [rules, setRules] = useState<FlowRule[]>([]), [listId, setListId] = useState(''), [moving, setMoving] = useState<ID[] | null>(null);
-  const [making, setMaking] = useState<'new' | 'ai' | null>(null), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
+  const [making, setMaking] = useState<'new' | 'ai' | 'campaign' | null>(null), [menu, setMenu] = useState(false), [size, setSize] = useState(PAGE), own = useStore((s) => s.lists), campaigns = useStore((s) => s.campaigns), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
 
   const numbers = useMemo(() => { const m = new Map<ID, { all: number; now: number }>(); for (const r of runs) { const n = m.get(r.workflowId) ?? { all: 0, now: 0 }; n.all++; if (running(r)) n.now++; m.set(r.workflowId, n); } return m; }, [runs]);
   const review = workflows.filter((w) => w.needsReview || !w.triggers?.length || !w.steps?.length);
   const from = show === 'deleted' ? kept.gone : show === 'review' ? review : workflows;
   const list = kept.lists.find((l) => l.id === listId), asked = whole(rules).length, rulesOf = (l: { group: string; rules?: FlowRule[] }) => l.rules ?? ruleOf(l.group), turn = (id: string, l: FlowRule[]) => { setListId(id); setRules(l); setPage(0); setSel([]); };
   const fits = from.filter((w) => (show !== 'all' || !!words || asked > 0 || (kept.of[w.id] ?? '') === folder) && flowFits(w, rules) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? a.name.localeCompare(b.name) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
-  const pages = Math.max(1, Math.ceil(fits.length / PAGE)), at = Math.min(page, pages - 1), rows = fits.slice(at * PAGE, at * PAGE + PAGE), on = workflows.filter((w) => w.status === 'published').length;
+  const pages = Math.max(1, Math.ceil(fits.length / size)), at = Math.min(page, pages - 1), rows = fits.slice(at * size, at * size + size), on = workflows.filter((w) => w.status === 'published').length;
   const folders = show === 'all' && !folder && !words && !asked ? kept.folders : [];
+  const pick = (what: typeof making) => () => { setMenu(false); setMaking(what); }, fresh = (about?: string) => () => { setMenu(false); onOpen(newEmpty(about)); };
+  useShut(menu, () => setMenu(false));
   const tabs: [Show, string][] = [['all', 'All workflows'], ['review', `Needs review (${review.length})`], ['deleted', 'Deleted']];
   const drop = (w: Workflow) => putAway(w.id);
   const big = 'h-10 rounded-lg px-4 text-[15px]';
@@ -49,7 +53,11 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" className={big} onClick={() => setNaming('folder')}><FolderPlus size={16} />Create folder</Button>
             {ai && <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>}
-            <Button className={big} onClick={() => setMaking('new')} data-tour="automations.addButton"><Plus size={17} />Create workflow</Button>
+            <span className="relative" data-pop><Button className={big} onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} data-tour="automations.addButton"><Plus size={17} />Create workflow</Button>
+              {menu && <OldMenu className="right-0 top-full mt-1.5 max-h-[60vh] w-[320px] overflow-y-auto">
+                <OldRow onClick={fresh()}>Start from Scratch</OldRow>{ai && <OldRow onClick={pick('ai')}>Build Using AI</OldRow>}<OldRow onClick={pick('new')}>Select from Template</OldRow><OldRow onClick={pick('campaign')}>Import from a campaign</OldRow><OldRow onClick={fresh('Company based')}>Company based workflow</OldRow>
+                {own.map((l) => <OldRow key={l.id} onClick={fresh(`${l.many} based`)}>{l.many} based workflow</OldRow>)}
+              </OldMenu>}</span>
           </div>
         </div>
         {missing && <p role="status" className="mt-4 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm text-ink-muted">That workflow isn't there any more. These are all you have.</p>}
@@ -103,18 +111,20 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
             </tbody>
           </table>
           {!rows.length && !folders.length && <EmptyState icon={<FlowIcon />} title={workflows.length ? 'Nothing fits that' : 'No workflows yet'} body={workflows.length ? 'Other words may find it, or look at all of them.' : 'Take a ready one, or say what should happen and it gets built.'} action={workflows.length ? <Button variant="secondary" onClick={() => { setWords(''); turn('', []); setShow('all'); setFolder(''); }}>Show all</Button> : <Button onClick={() => setMaking('new')}>Create workflow</Button>} />}
-          {pages > 1 && (
+          {fits.length > 10 && (
             <div className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
               <Button variant="secondary" size="sm" disabled={!at} onClick={() => setPage(at - 1)}>Previous</Button>
               {Array.from({ length: pages }, (_, i) => <button key={i} type="button" aria-current={i === at ? 'page' : undefined} onClick={() => setPage(i)} className={cx('h-8 min-w-8 rounded px-2 text-sm', i === at ? 'border border-brand text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{i + 1}</button>)}
               <Button variant="secondary" size="sm" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>Next</Button>
+              <SelectField label="How many on a page" className="w-[104px]" value={String(size)} options={['10', '20', '50'].map((v) => ({ value: v, label: `${v} / page` }))} onChange={(v) => { setSize(Number(v)); setPage(0); }} />
             </div>
           )}
         </div>
       </div>
       {week && <div className="h-full shrink-0 border-l border-line bg-surface-sunken p-2"><WeekPanel /></div>}
 
-      {making === 'new' && <NewWorkflow onClose={() => setMaking(null)} onOpen={onOpen} onAi={() => setMaking('ai')} />}
+      {making === 'new' && <NewWorkflow onClose={() => setMaking(null)} onOpen={onOpen} />}
+      {making === 'campaign' && <Win title="Import from a campaign" line="Its words become the first step of a new workflow." width={480} onClose={() => setMaking(null)}><ul className="-mx-2">{campaigns.map((c) => <li key={c.id}><button type="button" onClick={() => { setMaking(null); onOpen(fromCampaign(c)); }} className="flex h-11 w-full items-center gap-3 rounded-md px-2 text-left text-sm text-ink hover:bg-surface-sunken"><span className="min-w-0 flex-1 truncate">{c.name}</span><span className="text-13 text-ink-gray">{c.type === 'sms' ? 'SMS' : 'Email'}</span></button></li>)}{!campaigns.length && <li className="px-2 py-6 text-center text-sm text-ink-gray">No campaigns yet</li>}</ul></Win>}
       {making === 'ai' && <BuildWithAi onClose={() => setMaking(null)} onOpen={onOpen} />}
       <Modal open={!!renaming} onClose={() => setRenaming(null)} title="Rename workflow" size="sm" footer={<><Button variant="secondary" onClick={() => setRenaming(null)}>Cancel</Button><Button disabled={!renaming?.name.trim()} onClick={() => { if (renaming) updateWorkflow(renaming.id, { name: renaming.name.trim() }); setRenaming(null); }}>Save</Button></>}>
         <label className="block text-sm font-medium text-ink">Name<input autoFocus value={renaming?.name ?? ''} onChange={(e) => setRenaming((r) => r && { ...r, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && renaming?.name.trim()) { updateWorkflow(renaming.id, { name: renaming.name.trim() }); setRenaming(null); } }} className="field mt-1.5 h-10 font-normal" /></label>

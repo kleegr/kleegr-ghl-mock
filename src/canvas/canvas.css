@@ -43,6 +43,6 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 /* nothing comes that nobody announced */
 html:is(.kl-build,.kl-his) [data-toasts],html.kl-his [data-tour="people.corner"]{display:none}
 /* nobody points at things here: the piece itself is what one looks at */
-html:is(.kl-build,.kl-his) #kl-hand{display:none!important}
+html:is(.kl-build,.kl-his):not(.kl-sys) #kl-hand{display:none!important}html.kl-sys #kl-hand .kl-finger svg{width:calc(14px + 30px*var(--fr-k));height:auto}
 /* one ground on his own pages, down to the lowest edge */
 .cv-page :is([data-tour="payments.estimateDetail"],[data-tour="payments.invoiceDetail"]),[data-his] main>div,[data-his] main :is([data-tour="payments.estimateDetail"],[data-tour="payments.invoiceDetail"],[data-paper-side]){background:#fff!important}

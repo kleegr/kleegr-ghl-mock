@@ -102,7 +102,7 @@ export function fill(f: NewField, i: number, s: S, one: string, taken: Value[] =
   if (/driver|helper|worker|crew|sub|plumber|electrician|inspector|teacher|\bwho\b|person|aide|name|by\b|rider|passenger/.test(n)) { for (let j = 0; ; j++) { const x = p(i + n.length + j).join(' '); if (!taken.includes(x) || j > 9) return x; } }
   if (/hour|time|leaves|arrives|starts|be there/.test(n)) return at(['7:00 AM', '6:30 AM', '8:15 AM', '2:00 PM']); if (/size/.test(n)) return at(SIZES.find(([w]) => w.test(one))?.[1] ?? ['Small', 'Medium', 'Large', 'Medium']); if (/color/.test(n)) return at(['White', 'Walnut', 'Navy', 'Natural oak']);
   if (/note|comment|reason|about|remark/.test(n)) return at(NOTES);
-  const made = (s.products.filter((x) => x.kind !== 'product').map((x) => x.name)); if (/what|item|material|service|work|for\b|type|kind/.test(n) && made.length) return at(made, i + 1);
+  const made = (s.products.filter((x) => x.kind !== 'product').map((x) => x.name)); if (/what|item|material|service|work|for\b|type|kind|problem|issue|wrong|fault|repair|needs/.test(n) && made.length) return at(made, i + 1);
   return n === one.toLowerCase() ? `${cap(one)} ${i + 1}` : '';      // nothing fits: better empty than something that says nothing
 }
 /** "in 5 days", "Tuesday", "Jan 14", "this month" */

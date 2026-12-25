@@ -11,13 +11,13 @@ import { pace } from '@/frame/pace';
 import { SYS } from '@/frame/parts';
 import { useStore } from '@/store/useStore';
 import { HOME_PLAN } from '@/data/business';
-import { near, useNear } from './near';
+import { near, reveal, useNear } from './near';
 import { canvas, useCanvas } from './state';
 import './near.css';
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** How many units a point of the page gets: a letter of 14 is as high as in a big headline on the wall, and can be read on a phone. */
-const MOST = 2.9, LEAST = 1.55, HOLD = 2600;
+const MOST = 2.9, LEAST = 1.55, HOLD = 2600, /** A long row: so long its beginning, then it goes along to its end, and back. */ GLIDE = 1500;
 let sheet: CSSStyleSheet | null = null;
 /** The page's own looks, once. What hangs on the html itself (where the desktop stands) doesn't reach in here, and isn't needed. */
 function looks(): CSSStyleSheet | null {
@@ -71,10 +71,12 @@ export function around(e: Element): Element {
   const main = e.closest('main'), big = (x: Element) => { const r = x.getBoundingClientRect(); return r.width >= 120 && r.height >= 26; }; let x: Element | null = e.closest(WHOLE); while (x && x !== main && !big(x)) x = x.parentElement?.closest(WHOLE) ?? null;
   if (x && x !== main) return x; x = e; while (x.parentElement && x.parentElement !== main && !big(x)) x = x.parentElement; return x;
 }
-/** Where the page has to stand so that this part fills the box: how big, and which point of it at the corner. In the page's own points. */
-export function shot(r: { left: number; top: number; width: number; height: number }, W: number, H: number): { z: number; x: number; y: number } {
-  const z = Math.max(LEAST, Math.min(MOST, (W * 0.92) / r.width, Math.max((H * 0.88) / r.height, (W * 0.5) / r.width))), w = W / z, h = H / z, tall = r.height > h * 0.92, wide = r.width > w * 0.96;
-  return { z, x: Math.max(0, Math.min(SYS.W - w, wide ? r.left - 10 : r.left + r.width / 2 - w / 2)), y: Math.max(0, Math.min(SYS.H - h, tall ? r.top - 10 : r.top + r.height / 2 - h / 2)) };
+interface Part { left: number; top: number; width: number; height: number }
+/** Where the page has to stand so that this part fills the box: how big, and which point of it at the corner. In the page's own points. Is it wider than the box (a row of a list), its beginning first, then its end; higher, then its beginning; and with a `spot` in it, that. */
+export function shot(r: Part, W: number, H: number, spot?: Part, end = false): { z: number; x: number; y: number; wide: boolean } {
+  const z = Math.max(LEAST, Math.min(MOST, (W * 0.92) / r.width, Math.max((H * 0.88) / r.height, (W * 0.5) / r.width))), w = W / z, h = H / z, tall = r.height > h * 0.92, wide = r.width > w * 0.96, mid = (at: number, long: number, room: number) => at + long / 2 - room / 2;
+  const x = !wide ? mid(r.left, r.width, w) : spot ? Math.max(r.left - 10, Math.min(r.left + r.width + 10 - w, mid(spot.left, spot.width, w))) : end ? r.left + r.width + 10 - w : r.left - 10, y = !tall ? mid(r.top, r.height, h) : spot ? Math.max(r.top - 10, Math.min(r.top + r.height + 10 - h, mid(spot.top, spot.height, h))) : r.top - 10;
+  return { z, x: Math.max(0, Math.min(SYS.W - w, x)), y: Math.max(0, Math.min(SYS.H - h, y)), wide: wide && !spot };
 }
 
 export function Near() {
@@ -83,17 +85,18 @@ export function Near() {
     if (!runs) return; const host = box.current, from = shell(); if (!host || !from || !host.attachShadow || typeof MutationObserver === 'undefined') return;
     const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' }), page = document.createElement('div'), css = looks(); if (css && 'adoptedStyleSheets' in root) root.adoptedStyleSheets = [css]; root.replaceChildren(page);
     const as = getComputedStyle(from); Object.assign(page.style, { position: 'absolute', left: '0', top: '0', width: `${SYS.W}px`, height: `${SYS.H}px`, transformOrigin: '0 0', font: as.font, color: as.color, letterSpacing: as.letterSpacing, contain: 'layout style' });
-    let last = '', first = true;
-    /** What changed by itself is close when nobody asked for something else a moment ago. A whole new page isn't a change. */
+    let last = '', first = true, n = -1, since = 0;
+    /** What changed by itself is close when nobody asked for something else a moment ago. A whole new page isn't a change. Many at once: the list they came into. */
     const saw = (l: Element[]) => {
-      const s = useNear.getState(), now = performance.now(); if (now - s.at < HOLD || (s.hand && now - s.at < 2 * HOLD)) return;
-      const e = l.map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ x, r }) => x.isConnected && r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3 && !x.closest('.kl-fly,[data-toasts]') && (x.closest('main') || x.closest('[role=dialog]'))).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)[0]?.x; if (e) near.look(e);
+      const s = useNear.getState(), now = performance.now(), busy = now - s.at < (s.hand ? 2 : 1) * HOLD; if (busy) { const at = s.hand ? null : s.e, x = at && l.filter((y) => y !== at && at.contains(y)).map((y) => ({ y, r: y.getBoundingClientRect() })).filter(({ r }) => r.width > 4 && r.height > 4).at(-1)?.y; if (at && x) near.look(at, false, '', x); return; } /* what changed on the very card it's about */
+      const fits = l.map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ x, r }) => x.isConnected && r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3 && !x.closest('.kl-fly,[data-toasts]') && (x.closest('main') || x.closest('[role=dialog]'))).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height); if (!fits.length) return;
+      const into = new Map<Element, number>(); fits.forEach(({ x }) => { const p = x.parentElement?.closest(WHOLE); if (p && p.tagName !== 'MAIN') into.set(p, (into.get(p) ?? 0) + 1); }); const [list, n] = [...into].sort((a, b) => b[1] - a[1])[0] ?? []; const e = list && n! > 2 && list.getBoundingClientRect().width < SYS.W * 0.6 ? list : fits[0].x; reveal(e); near.look(e, false, '', e === list ? null : e);
     };
     const m = new Mirror(from, page, saw);
     const go = () => {
       const s = useNear.getState(), e = s.e?.isConnected ? around(s.e) : null; if (!e) { if (s.e && !s.e.isConnected) near.look(); return; } const W = host.offsetWidth, H = host.offsetHeight; if (!W || !H) return;
-      const a = shot(e.matches('main') ? { left: SYS.menu, top: SYS.top, width: 620, height: 300 } : e.getBoundingClientRect(), W, H), t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
-      page.style.transition = first ? 'none' : `transform ${pace.ms(700)}ms cubic-bezier(.4,0,.1,1)`; page.style.transform = last = t; first = false; lens({ x: a.x, y: a.y, w: W / a.z, h: H / a.z });
+      if (s.n !== n) { n = s.n; since = performance.now(); } const ms = performance.now() - since, spot = s.spot?.isConnected && e.contains(s.spot) && s.spot !== e ? s.spot.getBoundingClientRect() : undefined, a = e.matches('main') ? { z: Math.max(LEAST, W / 700), x: SYS.menu, y: SYS.top, wide: false } : shot(e.getBoundingClientRect(), W, H, spot, ms > GLIDE && ms < 3 * GLIDE), glides = a.wide && ms > GLIDE, t = `translate(${-a.x * a.z}px,${-a.y * a.z}px) scale(${a.z})`; if (t === last) return;
+      page.style.transition = first ? 'none' : `transform ${pace.ms(glides ? 1500 : 700)}ms cubic-bezier(.4,0,.1,1)`; page.style.transform = last = t; first = false; lens({ x: a.x, y: a.y, w: W / a.z, h: H / a.z });
     };
     const un = useNear.subscribe(go), every = setInterval(go, 140); go();
     // his finger in it: the same thing on the real page
