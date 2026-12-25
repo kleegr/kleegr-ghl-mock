@@ -130,7 +130,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="relative z-20 flex h-12 shrink-0 items-center gap-3 bg-sidebar pl-3 pr-3" data-tour="topbar">
+      <header className={cx('relative z-20 flex h-12 shrink-0 items-center gap-3 bg-sidebar pr-3', tiny ? 'pl-3' : 'pl-[3px]')} data-tour="topbar">
         {tiny && (
           <button onClick={() => setMenuOver(!menuOver)} aria-label="Open navigation" data-tour="topbar.mobileNav" className={ICON}><Menu size={18} /></button>
         )}
@@ -180,7 +180,7 @@ export function TopBar() {
                 <div className="my-1 h-px bg-line" />
                 <button role="menuitem" className={row} onClick={() => { setOpen(null); navigate('/mobile-app'); }}><Smartphone size={16} className="text-ink-gray" />Download mobile apps</button>
                 <button role="menuitem" data-tour="topbar.modeToggle" className={row} onClick={() => { setMode(mode === 'demo' ? 'tutorial' : 'demo'); setOpen(null); if (mode === 'demo') navigate('/guides'); }}><CircleHelp size={16} className="text-ink-gray" />{mode === 'demo' ? 'Guided tour' : 'Leave the guided tour'}</button>
-                <button role="menuitem" data-tour="topbar.resetDemo" className={row} onClick={() => { resetDemo(); setOpen(null); navigate('/'); }}><RotateCcw size={16} className="text-ink-gray" />Start the demo over</button>
+                <button role="menuitem" data-tour="topbar.resetDemo" className={row} onClick={() => { resetDemo(); setOpen(null); navigate('/'); }}><RotateCcw size={16} className="text-ink-gray" />Start over</button>
                 <div className="my-1 h-px bg-line" />
                 <button role="menuitem" className={row} onClick={() => { resetDemo(); setOpen(null); navigate('/'); }}><LogOut size={16} className="text-ink-gray" />Sign out</button>
               </div>
