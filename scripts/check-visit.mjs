@@ -3,6 +3,13 @@
  * Plays every visit (src/visit) the way somebody does who only touches and hears nothing, on a stand-in for the canvas: every pick leads on, nobody gets stuck,
  * the free demo is always reached, and what the AI may say is short. SHOW=1 prints it.
  */
+import { spawn } from 'node:child_process';
+// Mostly waiting, so the businesses run side by side: PART=2/8 plays every eighth one, beginning with the second. Without T, K, SHOW or PART all of them, in eight parts
+if (!process.env.T && !process.env.K && !process.env.SHOW && !process.env.PART) {
+  const all = await Promise.all(Array.from({ length: 8 }, (_, i) => new Promise((done) => { const c = spawn(process.execPath, [process.argv[1]], { env: { ...process.env, PART: `${i + 1}/8` } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.on('close', () => done(t)); }))), sum = [0, 0];
+  for (const t of all) { const n = t.match(/(\d+) right, (\d+) wrong\s*$/); if (n) { sum[0] += +n[1]; sum[1] += +n[2]; } else { sum[1]++; console.log('  one part never finished'); } process.stdout.write(t.split('\n').filter((l) => /FAIL/.test(l)).map((l) => `${l}\n`).join('')); }
+  console.log(`a visit without a voice: ${sum[0]} right, ${sum[1]} wrong`); process.exit(sum[1] ? 1 : 0);
+}
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
@@ -16,6 +23,7 @@ let shown = [], asked = [];
 m.visit.tools(m.commands, 0.05);
 const came = async (n, a) => { shown.push(n); if (show) console.log(`     [${n} ${Object.values(a).filter(Boolean).join(', ')}]`); };
 m.visit.use({ show: came, whole: async (n, a) => came(n, a), ask: (l, p) => { asked = p; }, clear: () => {} });
+if (process.env.PART) { const [i, n] = process.env.PART.split('/').map(Number); Object.keys(m.TROUBLES).forEach((k, j) => { if (j % n !== i - 1) delete m.TROUBLES[k]; }); }
 if (process.env.T) for (const k of Object.keys(m.TROUBLES)) if (k !== process.env.T) delete m.TROUBLES[k];
 const FIRST = { quiet: 'I have ten like that > Take the bathroom out > My phone rings > Two or three > Free demo', pay: 'I hate it > I know him well > My phone rings > Two or three > Remind them all > Free demo', subs: 'Three, four people > Text them all > My phone rings > Two or three > Free demo', extras: '$1,850 > Tell my plumber > I did > Two or three > Free demo' };
 
@@ -25,7 +33,7 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     shown = []; if (show) console.log(`\n== ${trade}, ${x.key}`); m.openIndustry(trade);
     let at = m.visit.start(x.key, trade), demo = false; const way = []; let offers = 0; ok(`${x.key}: it starts`, at?.first && at.place === 'before', JSON.stringify(at));
     // deaf to every question: he presses the first pick each time
-    void m.visit.next(); const settle = async () => { await wait(30); for (let i = 0; i < 900 && ((m.useVisit.getState().busy && !(m.useVisit.getState().his && asked.length)) || !asked.length); i++) await wait(20); await wait(30); };
+    void m.visit.next(); const settle = async () => { await wait(30); for (let i = 0, still = 0; i < 900 && still < 75 && ((m.useVisit.getState().busy && !(m.useVisit.getState().his && asked.length)) || !asked.length); i++) { still = m.useVisit.getState().busy ? 0 : still + 1; /* nothing runs and nothing is asked: nothing comes any more */ await wait(20); } await wait(30); };
     for (let n = 0; n < 20 && !demo; n++) {
       await settle(); at = m.visit.at();
       // she offers it, and nothing comes before he said yes
