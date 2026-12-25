@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
 import { useFrame } from './parts';
 import { Place } from './Place';
+import { Away } from './Away';
 import { Still } from './Still';
 
 /** Always there: whose screen this is, the code, what he gets, and the way to sign up right here. */
@@ -37,4 +38,4 @@ function Signs() {
 /** While it plays by itself, the show's own words stand quietly at the foot (show/Show.tsx looks for data-show-line). */
 const Words = () => <Place part="talk" className="fr-words"><div data-show-line /></Place>;
 
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Signs /><Still /></> : null; }
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Signs /><Still /><Away /></> : null; }

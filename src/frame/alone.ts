@@ -7,6 +7,7 @@
  * A finger that takes over the story only ends it: what lay under it is gone by then. On the empty screen the first touch counts right away.
  */
 import { create } from 'zustand';
+import { picked } from '@/canvas/Canvas';
 import { canvas, nav, useCanvas } from '@/canvas/state';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
@@ -30,7 +31,7 @@ interface Voice { get(): { state: string; call: string; guest: string }; next():
 const voice = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klTalk?: Voice }).klTalk), talks = () => { const v = voice()?.get(); return !!v && (v.state !== 'rest' || !!v.call || !!v.guest); };
 /** The voice leads the visit (visit/leads.ts): then the empty screen is its own. */
 const lead = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klLeads?: { on: boolean; begin(): void } }).klLeads);
-let since = now(), turn = 0, swallow = false, mine = false;
+let since = now(), began = 0, turn = 0, swallow = false, mine = false;
 
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
@@ -41,12 +42,14 @@ function wipe() {
 /** Empty, and the eight seconds begin. */
 function waits() { wipe(); since = now(); swallow = false; set({ mode: 'empty', left: 0 }); }
 /** Three pieces, no word of ours (visit/index.ts). What it needs on the way is made up and stays quiet. */
-async function story() { const my = ++turn; set({ mode: 'plays' }); useLive.setState({ stage: true }); await visit.story().catch(() => undefined); if (my === turn) waits(); }
+async function story() { const my = ++turn; began = now(); set({ mode: 'plays' }); useLive.setState({ stage: true }); await visit.story().catch(() => undefined); if (my === turn) waits(); }
 
 /** His finger or a key, before anything on the page hears it. */
 function touched(e: Event) {
   if (!e.isTrusted) return; since = now(); if (e.type === 'pointerdown') swallow = false; /* the last one's click may never have come: what lay under it was gone */ const m = get().mode; if (m === 'off' || m === 'his') return;
   if (m === 'empty') { set({ mode: 'his' }); return; }
+  // the story began in this very second: he saw what he wants and pressed it, so it counts
+  const early = m === 'plays' && now() - began < 1000 && e.type === 'pointerdown' ? (e as PointerEvent) : null; if (early) setTimeout(() => { const say = document.elementsFromPoint(early.clientX, early.clientY).map((x) => x.closest('.cv-pick')).find(Boolean)?.textContent; if (say && get().mode === 'his') picked.on(say); }, 120);
   if (m === 'plays') { wipe(); if ((e.target as Element | null)?.closest?.('#kl-ai .orb')) { set({ mode: 'his', left: 0 }); return; } /* the ball itself: the story ends and she starts, in one press (CHECK 206) */ }
   set({ mode: 'his', left: 0 }); swallow = e.type === 'pointerdown'; e.preventDefault(); e.stopImmediatePropagation();
 }

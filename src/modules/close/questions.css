@@ -18,4 +18,7 @@
 .ak-end{text-align:center}.ak-end h2{padding:0}.ak-end i{display:grid;place-items:center;width:180px;height:180px;margin:20px auto 48px;border-radius:50%;background:#079455;color:#fff}.ak-end p{margin:28px 0 0;font-size:52px;line-height:62px;font-weight:500}.ak-end small{display:block;margin:20px 0 28px;font-size:38px;line-height:48px;color:#7b718f}
 .ak-keys{background:none}.ak-keys button{background:#f6f2fd;box-shadow:0 1px 2px rgb(27 18 48/.2)}.ak-keys button,.ak-keys button span{font-size:30px}:is(.ak-still,.st-still){display:grid;background:rgb(255 255 255/.97)}:is(.ak-still,.st-still) button{border:0;background:none;font:600 104px/1 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.045em;color:#1d1235}
 /* while he signs up nothing else stands in the middle */
-html.kl-frame.kl-real body{visibility:hidden}html.kl-frame.kl-real{background:#fff!important}
+html.kl-frame.kl-real body{visibility:hidden;opacity:0!important}/* a piece shows itself again inside of a hidden page, so it's made clear as well */
+/* no internet: the voice sleeps, the finger goes on */
+.st-away{background:none;pointer-events:none}.st-away p{margin:0;text-align:center;font:500 34px/44px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;color:#7b718f}html.kl-frame.kl-away #kl-ai .orb{filter:grayscale(1);opacity:.4}
+html.kl-frame.kl-real{background:#fff!important}
