@@ -68,7 +68,8 @@ export function Sidebar() {
   const folded = !his && !editing && !peek && shut;
   useEffect(() => { if (!stir) return; const own = useShell.getState().column, t = setTimeout(() => useShell.setState((x) => ({ stir: 0, column: x.column === own ? null : x.column })), FOLD + GO + SEE); return () => clearTimeout(t); }, [stir]);      // what opened since then stays open
   const lines = useStir(groups, (g) => g.id, stir, peek ? FOLD : 80), tops = useStir(pinned, (p) => p.path, stir, peek ? FOLD : 80);
-  const place = findPlace(pathname, page?.active ?? null, [...groups, settings]);
+  const place = findPlace(pathname, page?.active ?? null, [...groups, settings]), spot = place && (place.child ?? place.page ?? place.group);
+  useEffect(() => { if (spot?.path) useShell.getState().see(spot.path, spot.label); }, [spot?.path]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = () => { setColumn(null); if (narrow) setMenuOver(!menuOver); else toggleSidebar(); };
   const press = (group: NavGroup) => {
     if (group.path) go(group.path);
@@ -239,7 +240,7 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(
     groups.flatMap((g) => g.pages.filter((p) => p.children?.some(isOn)).flatMap((p) => [g.id, `${g.id}/${p.label}`]))));
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(''), [half, setHalf] = useState<'last' | 'all'>('all'), seen = useShell((s) => s.seen);
   const pins = useStore((s) => s.pins);
   const flip = (key: string) => setOpen((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
   const q = query.trim().toLowerCase();
@@ -275,16 +276,17 @@ function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
   return (
     <div role="dialog" aria-label={title} className="animate-column absolute left-full top-0 z-40 flex h-full w-[264px] flex-col border-x border-line bg-sidebar shadow-column">
       <div className="flex h-12 shrink-0 items-center justify-between pl-4 pr-3">
-        <span className="text-[15px] font-semibold text-ink">{title}</span>
+        <span className="text-[15px] font-semibold text-ink">{all ? 'Recents' : title}</span>
         <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded-md text-ink-gray hover:bg-line"><X size={16} /></button>
       </div>
-      {all && (
+      {all && <div role="tablist" className="mx-3 mb-2.5 grid shrink-0 grid-cols-2 border-b border-line text-13">{([['last', 'Recently visited'], ['all', 'All products']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={half === id} onClick={() => setHalf(id)} className={cx('-mb-px h-9 border-b-2 font-medium', half === id ? 'border-brand text-brand' : 'border-transparent text-ink-gray hover:text-ink')}>{label}</button>)}</div>}
+      {all && half === 'all' && (
         <label className="mx-3 mb-2 flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface-sunken px-2.5 text-ink-gray focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
           <Search size={15} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" />
         </label>
       )}
       <div className="no-bar min-h-0 flex-1 space-y-px overflow-y-auto px-2 pb-4">
-        {all ? found.map((g) => {
+        {all && half === 'last' ? (seen.length ? seen.map((p) => { const at = findPlace(p.path.split('?')[0], new URLSearchParams(p.path.split('?')[1] ?? '').get('tab')), I = at?.page?.icon ?? at?.group.icon ?? LayoutGrid; return <button key={p.path} onClick={() => onGo(p.path)} className={cx(ROW, 'text-[#1d2939]')}><I size={16} strokeWidth={1.6} className="shrink-0 text-ink-gray" /><span className="min-w-0 flex-1 truncate">{p.label}</span></button>; }) : <p className="px-3 pt-6 text-center text-13 text-ink-gray">The pages you open stand here.</p>) : all ? found.map((g) => {
           const GroupIcon = g.icon;
           const unfolded = open.has(g.id) || !!q;
           return (

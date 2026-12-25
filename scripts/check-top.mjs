@@ -13,6 +13,7 @@ for (const trade of ['home-services', 'mortgage', 'salon-spa']) {
   for (const k of '845') await p.press(k, d()); ok(`${trade}: the keys write`, d().querySelector('input').value === '845', d().querySelector('input').value); await p.press('Delete', d()); ok(`${trade}: one off`, d().querySelector('input').value === '84');
   await p.press('Recents', d()); ok(`${trade}: the last calls`, d().querySelectorAll('button').length > 9, w().slice(0, 200)); await p.press('Voicemail', d()); await p.press('Queue', d()); ok(`${trade}: nobody waits`, w().includes('Nobody is waiting')); await p.press('Contacts', d()); await p.type('Name or number', c.lastName); ok(`${trade}: finds the person`, w().includes(c.lastName));
   await p.press('Calling From', d()); await p.press(d().querySelector('[role="option"]')); await p.press('Keypad', d()); await p.press('Close', d()); ok(`${trade}: the phone is away`, !d());
+  await p.go('/contacts'); await p.go('/opportunities'); await p.press('All products'); const col = () => p.find('[role="dialog"][aria-label="All products"]'); ok(`${trade}: all products`, ['Recents', 'Recently visited', 'Marketing'].every((x) => p.words(col()).includes(x)), p.words(col()).slice(0, 200)); await p.press('Recently visited', col()); ok(`${trade}: the pages opened last`, /Opportunities.*Contacts/.test(p.words(col())), p.words(col()).slice(0, 200)); await p.press('Contacts', col()); ok(`${trade}: it opens`, !col());
   ok(`${trade}: no mistake`, !p.mistakes.length, p.mistakes[0]?.slice(0, 300)); p.mistakes.length = 0;
 }
 end('the top bar');
