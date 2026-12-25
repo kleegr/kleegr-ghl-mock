@@ -1,6 +1,6 @@
 /**
  * On the tall screen: a finger on any field in Kleegr, or on the line to the AI, and our keyboard comes up in the bottom part, right at his hand.
- * It covers nothing of the page. Windows' own keyboard never comes (inputmode="none" on the field while it's ours). With a mouse, or as soon as
+ * It covers nothing of the page. The machine's own keyboard (Android, Windows) never comes (inputmode="none" on the field while it's ours). With a mouse, or as soon as
  * somebody uses a real keyboard, it stays away. The sign-up page brings its own (modules/close), out of the same keys.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -22,8 +22,8 @@ const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, toAi = (e: F
 
 /** What the field said about its keys before it became ours. */
 const was = new WeakMap<Field, string | null>();
-/** Before the browser looks at the field: no keyboard of Windows for this one. */
-function mine(e: Field): void { if (!was.has(e)) was.set(e, e.getAttribute('inputmode')); e.setAttribute('inputmode', 'none'); }
+/** Before the browser looks at the field: no keyboard of the machine for this one. */
+function mine(e: Field): void { if (!was.has(e)) was.set(e, e.getAttribute('inputmode')); e.setAttribute('inputmode', 'none'); e.setAttribute('autocomplete', 'off'); /* no list of old names over the page */ }
 function back(e: Field): void { if (!was.has(e)) return; const m = was.get(e); was.delete(e); if (m === null || m === undefined) e.removeAttribute('inputmode'); else e.setAttribute('inputmode', m); }
 function open(e: Field): void { const old = get().field; if (old === e) { look(); return; } if (old) back(old); mine(e); set({ field: e, kind: kindOf(e, was.get(e) ?? ''), name: toAi(e) ? 'Write to your AI' : nameOf(e) }); look(); }
 export function shut(): void { const e = get().field; if (!e) return; back(e); set(none); }

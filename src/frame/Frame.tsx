@@ -10,6 +10,7 @@ import { Code } from './Code';
 import { useFrame } from './parts';
 import { Low } from './Low';
 import { Place } from './Place';
+import { Away } from './Away';
 import { canvas, useCanvas } from '@/canvas/state';
 import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
@@ -37,4 +38,4 @@ function Middle() {
   useEffect(() => { root.toggle('fr-empty', empty); return () => root.remove('fr-empty'); }, [empty, root]);
   return null;
 }
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Low /><Signs /><Still /></> : null; }
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Low /><Signs /><Still /><Away /></> : null; }

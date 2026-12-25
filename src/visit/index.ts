@@ -157,6 +157,8 @@ export const visit = {
   },
   /** Where a pick leads to, when it isn't simply the next one. */
   goes: (say: string) => picksOf(standing()).find((x) => x.say === say)?.goes,
+  /** Her question to what stands there, once more: the voice came later than his finger. */
+  asks() { const v = get(), p = standing(); if (v.on && !v.busy && p) void says?.('asks', { ...p, asks: asksOf(p) }, v.place); },
   /** When what stands there is through: he signed, he pressed, or it went on by itself. */
   async done(): Promise<At> { await going; return visit.at(); },
   at(): At {

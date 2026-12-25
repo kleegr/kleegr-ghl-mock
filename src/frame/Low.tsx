@@ -48,7 +48,7 @@ export function Low() {
   if (signs) return null; // the card has its own way back, and only the ball stays
 
   /** The only line that may stand here: something doesn't work, and he couldn't know it. */
-  const note = v?.away && rest ? 'No internet for a moment. Pressing still works.' : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
+  const note = v?.away ? '' /* Away.tsx says it, always at the same place */ : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
   const taps = rest || more || (at !== 'empty' && picks.length > 0) /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
   // "Free demo" is always the one at the right, however many stand beside it
   const demo = picks.some((x) => FREE.test(x));
