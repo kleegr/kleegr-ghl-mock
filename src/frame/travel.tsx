@@ -22,9 +22,9 @@ export class Travel extends Component<Props> {
   getSnapshotBeforeUpdate(was: Props): Was | null {
     if (was.at === this.props.at || !this.box.current?.animate) return null; const old = new Map(was.at.map((x) => [x.id, x.in])), moved = this.props.at.filter((x) => old.has(x.id) && old.get(x.id) !== x.in).map((x) => x.id);
     if (this.props.mine?.current) { this.props.mine.current = false; return null; } if (!moved.length) return null;
-    const counts = new Map<string, number>(); was.at.forEach((x) => counts.set(x.in, (counts.get(x.in) ?? 0) + 1)); return { cards: this.spots(this.props.card), columns: this.spots(this.props.column), counts, moved };
+    const counts = new Map<string, number>(); was.at.forEach((x) => counts.set(x.in, (counts.get(x.in) ?? 0) + 1)); try { return { cards: this.spots(this.props.card), columns: this.spots(this.props.column), counts, moved }; } catch { return null; } // a show, never a reason for the board to break
   }
-  componentDidUpdate(was: Props, _: unknown, s?: Was | null): void { if (s) { const old = new Map(was.at.map((x) => [x.id, x.in])); this.fly(s, old); } }
+  componentDidUpdate(was: Props, _: unknown, s?: Was | null): void { if (s) try { this.fly(s, new Map(was.at.map((x) => [x.id, x.in]))); } catch { this.air.current?.replaceChildren(); } }
   private fly(was: Was, old: Map<string, string>): void {
     const b = this.box.current, air = this.air.current; if (!b || !air) return; const cards = this.spots(this.props.card), columns = this.spots(this.props.column), to = new Map(this.props.at.map((x) => [x.id, x.in])), el = (id: string) => [...b.querySelectorAll<HTMLElement>(this.props.card)].find((e) => e.dataset.id === id && !e.closest('.kl-fly'));
     const go = [...was.moved].sort((x, y) => Number(was.cards.has(y)) - Number(was.cards.has(x))).slice(0, pace.most), gap = Math.min(60, 700 / go.length), pile = new Map<string, { n: number; of: number; first: number }>(); let last = 0;
