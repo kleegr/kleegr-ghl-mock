@@ -14,7 +14,7 @@ export const countOf = (x: Pick<Written, 'type' | 'text'>) => (x.type === 'pictu
 /** A long number for the books, always the same one for the same piece. */
 export const numberOf = (x: Pick<Written, 'id' | 'at'>) => { let h = 7; for (const ch of x.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `CA-${(h % 1e8).toString().padStart(8, '0')}`; };
 /** What it's about, without "a post about". */
-const aboutOf = (x: Pick<Written, 'ask' | 'text'>) => x.ask.replace(/^(an? )?(post|email|e-?mail|article|text|page|answer|picture)( that asks one question)?,? (about|for|to|on)\s+/i, '').trim() || x.text.split('\n')[0];
+export const aboutOf = (x: Pick<Written, 'ask' | 'text'>) => x.ask.replace(/^(an? )?(post|email|e-?mail|article|text|page|answer|picture)( that asks one question)?,? (about|for|to|on)\s+/i, '').trim() || x.text.split('\n')[0];
 
 /** A short article: the question on top, and an honest answer in five parts. */
 function article(s: S, about: string): string {
