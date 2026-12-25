@@ -4,7 +4,7 @@
  * pearl is open, a finger pulls the next one there; while the AI works only that one name stays. Touching Kleegr is taking over, that needs no button.
  * What the AI says stands in assistant/panel.ts, here it's only shown: the sentence, its answers and the red button on a call are the card's own.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import { create } from 'zustand';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Keyboard, Mic, PhoneOff, UserPlus } from 'lucide-react';
@@ -107,7 +107,10 @@ export function Low() {
   const asked = /\?["\u201d]?$/.test((v?.line ?? '').trim()), taps = ai && !call && !signs && !wall && asked && (state === 'listening' || state === 'hearing') ? [...(card('.did')?.querySelectorAll<HTMLButtonElement>('.trade') ?? [])].filter((b) => (b.textContent ?? '').length < 30).slice(0, 2) : [];
   const [, look] = useState(0); useEffect(() => { const d = card('.did'); if (!d) return; const o = new MutationObserver(() => look((n) => n + 1)); o.observe(d, { childList: true }); return () => o.disconnect(); }, [t]);
   const over = card('.over'), long = (n: 'pointerdown' | 'pointerleave') => () => over?.dispatchEvent(new PointerEvent(n)); useEffect(() => { useStaff.setState({ down: long('pointerdown'), up: long('pointerleave') }); }); // the logo held for three seconds: the page for our own people
-  const press = () => { if (phone) { card('.hang')?.click(); return; } if (ai) { t?.rest(); here({ mine: true }); return; } here({ mine: false, began: true, wall: false }); void t?.start(); };
+  const press = () => { if (phone) { card('.hang')?.click(); return; } if (ai && v?.loud) { t?.open(); return; } if (ai && state === 'talking') { t?.cut(); return; } if (ai) { t?.rest(); here({ mine: true }); return; } here({ mine: false, began: true, wall: false }); void t?.start(); };
+  // held down: it hears only as long as the finger is there, for a loud hall. The same as on the assistant's own card (panel.ts)
+  const held = useRef({ timer: 0, on: false }), [holds, setHolds] = useState(false), grip = () => { held.current.on = true; setHolds(true); here({ mine: false }); t?.hold(true); }, let1 = () => { clearTimeout(held.current.timer); if (!held.current.on) return; setHolds(false); t?.hold(false); setTimeout(() => { held.current.on = false; }, 60); };
+  const down = (e: Press<HTMLButtonElement>) => { clearTimeout(held.current.timer); held.current.on = false; if (phone || rest || !t) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a press made by hand */ } held.current.timer = window.setTimeout(grip, 260); };
   if (writes) return <Write t={t} done={() => setWrites(false)} />;
   return (
     <Place part="trades" className="ln-low" style={{ height: 'var(--fr-low-h)' }}>
@@ -115,7 +118,7 @@ export function Low() {
       <p className="ln-say" aria-live="polite" data-on={line.on || undefined} data-his={line.his || undefined} data-long={line.words.length > 60 || undefined}><span>{two(line.words)}</span></p>
       <div className="ln-line">
         <Voice state={signs || mine ? 'rest' : plays ? 'listening' : state} level={t ? () => t.line.level() : undefined} />
-        <button ref={pearl} type="button" className="ln-pearl" data-on={ai || undefined} data-call={phone || undefined} aria-label={phone ? 'Hang up' : ai ? 'Take over' : 'Talk'} onClick={press}>{phone ? <PhoneOff size={40} strokeWidth={1.8} /> : <Mic size={42} strokeWidth={1.6} />}</button>
+        <button ref={pearl} type="button" className="ln-pearl" data-on={ai || undefined} data-call={phone || undefined} data-holds={holds || undefined} aria-label={phone ? 'Hang up' : ai ? 'Stop' : 'Talk'} onPointerDown={down} onPointerUp={let1} onPointerCancel={let1} onClick={() => { if (!held.current.on) press(); }}>{phone ? <PhoneOff size={40} strokeWidth={1.8} /> : <Mic size={42} strokeWidth={1.6} />}</button>
         {!signs && <button type="button" className="ln-sign" data-side="left" aria-label="Type" onClick={() => setWrites(true)}><Keyboard size={42} strokeWidth={1.5} /></button>}
         <button type="button" className="ln-sign" data-side="right" data-tour="frame.sign_up" aria-label={signs ? 'Back to Kleegr' : 'Sign up'} aria-pressed={signs} onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? <ArrowLeft size={44} strokeWidth={1.5} /> : <UserPlus size={42} strokeWidth={1.5} />}</button>
       </div>
