@@ -16,12 +16,13 @@ function lights(ids: string[] = []) {
     for (const id of left) { const e = document.querySelector<HTMLElement>(`[data-shell] main [data-id="${CSS.escape(id)}"]`); if (!e || !e.offsetParent) continue; left.delete(id); if (first) { first = false; e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } e.classList.add('sy-new'); setTimeout(() => e.classList.remove('sy-new'), 2600); }
   }, 90);
 }
-const opens = (l: Line) => { built.list(false); if (l.open) { if (l.open.startsWith('/')) void canvas.system(l.open); else void canvas.show(l.open, l.args ?? {}).catch(() => undefined); } lights(l.ids); };
+const of = (l: Line) => [...(l.id_ ? [] : []), ...(l.ids ?? [])];
+const opens = (l: Line) => { built.list(false); if (l.path) { if (l.path.startsWith('/')) void canvas.system(l.path); else void canvas.show(l.path, l.args ?? {}).catch(() => undefined); } lights(of(l)); };
 
 export function BuiltLine() {
   const { lines, seen, list } = useBuilt(), now = lines[seen - 1], n = lines.length;
   // several at once come one after the other, each long enough to be read
-  useEffect(() => { if (seen >= n) return; const t = setTimeout(() => { const next = useBuilt.getState().lines[seen]; useBuilt.setState({ seen: seen + 1 }); lights(next?.ids); }, seen ? pace.ms(1150) : 80); return () => clearTimeout(t); }, [seen, n]);
+  useEffect(() => { if (seen >= n) return; const t = setTimeout(() => { const next = useBuilt.getState().lines[seen]; useBuilt.setState({ seen: seen + 1 }); lights(next && of(next)); }, seen ? pace.ms(1150) : 80); return () => clearTimeout(t); }, [seen, n]);
   if (!now) return null;
   return (
     <div className="sy-built"><button type="button" className="sy-now" onClick={() => opens(now)}><Tick key={now.id} /><span key={`w${now.id}`} role="status">{small(now.say)}</span></button>
