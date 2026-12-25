@@ -10,7 +10,7 @@ import { industryOf } from '.';
 export interface Template { key: string; short: string; sign: string; icon: string; also?: { key: string; short: string }[] }
 export const TEMPLATES: Template[] = [
   { key: 'construction', short: 'Contractors', sign: 'house', icon: 'worker', also: [{ key: 'construction', short: 'With a crew' }, { key: 'solo-contractor', short: 'One man' }] },
-  { key: 'home-services', short: 'Home services', sign: 'radiator', icon: 'flame' },
+  { key: 'home-services', short: 'Plumbing, heating', sign: 'radiator', icon: 'flame' },
   { key: 'electricians', short: 'Electricians', sign: 'bulb', icon: 'plug' },
   { key: 'staffing', short: 'Staffing', sign: 'badges', icon: 'users' },
   { key: 'property-management', short: 'Property managers', sign: 'keyrack', icon: 'key' },
