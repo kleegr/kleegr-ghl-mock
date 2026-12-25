@@ -39,6 +39,7 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
   if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
   if (/ half (of )?(the |my |them|those|it|of)/.test(w) || / half $/.test(w)) return k.shown.slice(0, Math.ceil(k.shown.length / 2));
+  const exact = w.trim().length > 3 ? k.pool.filter((x) => plain(k.name(x)) === w) : []; if (exact.length === 1) return exact; // its own name, word for word, before any rule
   // all but these
   const but = w.match(/^(.*?)[\s,]+(?:except(?: for)?|but(?: not)?|besides|other than|apart from|only not|just not) (.+)$/); if (but) { const no = new Set(some(k, but[2]).map((x) => x.id)); if (!no.size) throw new Problem(`I don't see "${but[2].trim()}" in the ${k.many}. Which one should stay out?`); return some(k, but[1].trim() || 'all').filter((x) => !no.has(x.id)); }
   if (/;/.test(w)) return uniq(w.split(';').filter((x) => x.trim()).flatMap((x) => { const l = some(k, x); if (!l.length) throw new Problem(`I don't see "${x.trim()}" in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`); return l; }));

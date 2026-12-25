@@ -1,4 +1,5 @@
 /** The inbox: the strip of ways to look at it, four tabs, and one row for each customer. */
+import { Few } from '@/utils/Few';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, Check, Clock, Download, Eye, Inbox, ListFilter, Mail, MailOpen, MessageCirclePlus, Search, Star, Trash2, TriangleAlert, User, Users, X, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact, Conversation, ID, Message } from '@/types';
@@ -130,7 +131,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
 
         <div ref={lines} className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3 xl:px-3">
           {rows.length === 0 && <p className="px-3 py-12 text-center text-sm text-ink-gray">{q ? 'Nothing with these words.' : tab === 'unread' ? 'Everything is answered.' : 'Nothing here.'}</p>}
-          {rows.map(({ talk, contact, last, fresh }) => {
+          <Few of={rows as (Row & { id?: string })[]} id={(r) => r.talk.id}>{({ talk, contact, last, fresh }) => {
             const name = fullName(contact);
             const on = talk.id === chosen, writes = !talk.group && typing[contact.id] !== undefined && talk.channel !== 'email', came = last?.direction === 'inbound' && Date.now() - +new Date(last.createdAt) < 5000;
             return (
@@ -150,7 +151,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
                 </div>
               </div>
             );
-          })}
+          }}</Few>
         </div>
       </div>
 

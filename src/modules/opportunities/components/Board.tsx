@@ -4,6 +4,7 @@
  * contact, a press on the card opens the window. What stands on it, in which
  * shape, and its colored labels are his own choice (src/store/cards.ts).
  */
+import { Few } from '@/utils/Few';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -57,7 +58,7 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
         <p className="text-xs text-ink-gray">{mine.length} <span data-word>{mine.length === 1 ? "opportunity" : "opportunities"}</span> <span data-sum className="ml-1.5 font-medium text-ink">{/\.00$/.test(sum) ? <>{sum.slice(0, -3)}<span data-cents>.00</span></> : sum}</span></p>
       </header>
       <div ref={setNodeRef} className={cx('min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg pb-2', isOver && 'bg-brand-soft ring-1 ring-inset ring-brand/40')}>
-        {mine.map((o) => <Card key={o.id} {...p} deal={o} />)}
+        <Few of={mine} n={14}>{(o) => <Card key={o.id} {...p} deal={o} />}</Few>
       </div>
     </section>
   );

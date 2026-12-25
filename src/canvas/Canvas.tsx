@@ -35,6 +35,6 @@ export function Canvas() {
       {at && one && shown.sort((a, b) => a.id - b.id).map((s) => <Win key={s.id} s={s} piece={pieces().get(s.name) ?? pieceAt(s.path ?? '/')} box={one} deep={s !== front} />)}
       {whole === 'comes' && <Whole done={(mine) => { useCanvas.setState({ mine }); canvas.off(); }} />}
       {invite && !whole && <Invite />}
-      {empty && !whole && <Ask line={asks || line /* her question to these picks: the one before doesn't fit them */} picks={picks} knows={knows} go={(say) => picked.on(say)} />}
+      {empty && !whole && <Ask line={asks || line} picks={picks} knows={knows} go={(say) => picked.on(say)} />}
     </div>);
 }

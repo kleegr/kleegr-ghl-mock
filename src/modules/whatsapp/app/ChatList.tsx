@@ -1,4 +1,5 @@
 /** The left side: search, the chips, and every chat with its last word. */
+import { Few } from '@/utils/Few';
 import { useMemo, useState } from 'react';
 import { Archive, BellOff, Bell, CheckCheck, ChevronDown, CircleDot, Heart, MessageSquarePlus, Pin, PinOff, Star, Trash2, UsersRound } from 'lucide-react';
 import type { ID } from '@/types';
@@ -65,7 +66,7 @@ export function ChatList() {
           </button>
         )}
         {q && list.length > 0 && <Part>Chats</Part>}
-        {list.map((r) => <Line key={r.c.id} r={r} usual={usual} on={open === r.c.id} me={me} calls={calls} mark={q} typing={typing[r.c.id] ?? undefined} onOpen={() => go(r.c.id)} onMenu={(e) => setMenu({ r, ...at(e) })} />)}
+        <Few of={list as (Row & { id?: string })[]} id={(r) => r.c.id}>{(r) => <Line key={r.c.id} r={r} usual={usual} on={open === r.c.id} me={me} calls={calls} mark={q} typing={typing[r.c.id] ?? undefined} onOpen={() => go(r.c.id)} onMenu={(e) => setMenu({ r, ...at(e) })} />}</Few>
         {fresh.length > 0 && <><Part>Contacts</Part>{fresh.map((c) => <button type="button" key={c.id} data-id={c.id} onClick={() => { go(useStore.getState().waChatWith(c.id)); set({ find: '', finding: false }); }} className={rowLook(false)}><Face who={c} size={52} /><span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-medium text-[#111b21]"><Words line t={fullName(c)} mark={q} /></span><span className="block truncate text-[15px] text-[#667781]">{c.phone}</span></span></button>)}</>}
         {found.length > 0 && <><Part>Messages</Part>{found.map(({ m, r }) => <button type="button" key={m.id} data-id={m.id} onClick={() => { go(r.c.id); useWa.getState().jump(m.id); }} className={rowLook(false)}><span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate text-[16px] font-medium text-[#111b21]">{r.name}</span><span className="text-[12px] text-[#667781]">{listTime(m.createdAt)}</span></span><span className="mt-0.5 line-clamp-2 text-[15px] leading-5 text-[#667781]"><Words t={around(m.body, q)} mark={q} /></span></span></button>)}</>}
         {!list.length && !fresh.length && !found.length && !(filter === 'all' && !q) && <p className="px-8 pt-16 text-center text-[15px] text-[#667781]">{q ? `Nothing with "${find.trim()}"` : filter === 'unread' ? 'You read everything' : filter === 'favorites' ? 'No favorites yet. Hold a chat to add it.' : 'Nothing here'}</p>}

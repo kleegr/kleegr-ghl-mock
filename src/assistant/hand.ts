@@ -1,3 +1,4 @@
+import { want } from '@/utils/Few';
 import type { Hand as HandApi, Target } from './types';
 import { real } from '@/frame/eyes';
 
@@ -51,7 +52,7 @@ export function find(t: Target, within: ParentNode = root()): HTMLElement | null
   }
   return best;
 }
-async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const end = performance.now() + ms; let e = find(t); while (!e && performance.now() < end) { await wait(40); e = find(t); } return e; }
+async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const end = performance.now() + ms; let e = find(t); if (!e && typeof t === 'object' && 'id' in t) want(t.id); while (!e && performance.now() < end) { await wait(40); e = find(t); } return e; }
 async function reach(t: Target): Promise<HTMLElement | null> {
   const e = await until(t); if (!e) return null; const r = real.rect(e);
   const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || r.left < v.left || r.right > v.right) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); }

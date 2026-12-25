@@ -1,4 +1,5 @@
 /** The board and the list of the new Tasks page, and the small form right in a column. */
+import { Few } from '@/utils/Few';
 import { useState, type ReactNode } from 'react';
 import { AlignLeft, CalendarDays, ChevronsUpDown, CircleCheck, GitFork, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { ID, Task } from '@/types';
@@ -23,7 +24,7 @@ export function Board({ tasks, statuses, by, open, picked, pick, add }: Common &
         <section key={x.id} data-id={`column_${x.id}`} data-drop={x.id} aria-label={x.label} className="w-[241px] shrink-0 rounded-md px-1 pb-1" style={{ background: `${x.color}${drag.over === x.id ? '55' : '30'}` }}>
           <h3 className="flex h-10 items-center gap-1.5 px-1 text-13 text-ink-muted">{x.status && by === 'state' ? <Pill s={x.status} /> : <span className="inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-bold uppercase text-white" style={{ background: x.color }}>{x.status ? <Ring s={x.status} /> : <FlagOf size={12} />}{x.label}</span>}{l.length}</h3>
           <div className="space-y-[9px]">
-            {l.map((t) => <Card key={t.id} t={t} s={statusOf(t, statuses)} open={() => open(t.id)} on={!!picked?.includes(t.id)} picking={!!picked} pick={() => pick(t.id)} done={() => { const d = statuses.find((q) => q.group === (statusOf(t, statuses).group === 'done' ? 'open' : 'done')); if (d) move(t.id, d); }} drag={drag.card(t.id)} />)}
+            <Few of={l}>{(t) => <Card key={t.id} t={t} s={statusOf(t, statuses)} open={() => open(t.id)} on={!!picked?.includes(t.id)} picking={!!picked} pick={() => pick(t.id)} done={() => { const d = statuses.find((q) => q.group === (statusOf(t, statuses).group === 'done' ? 'open' : 'done')); if (d) move(t.id, d); }} drag={drag.card(t.id)} />}</Few>
             {making === x.id && <Composer close={() => setMaking(null)} save={(v) => add({ ...v, ...(x.priority ? { priority: x.priority } : { state: x.status?.id }) })} />}
             {Add}
           </div>

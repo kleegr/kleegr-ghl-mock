@@ -55,7 +55,6 @@ export function watchStarts(s: StoreState, was: StoreState): void {
     if (x.recurring && !old?.recurring && !s.invoices.some((v) => v.id !== x.id && v.contactId === x.contactId && v.recurring && v.name?.split(',')[0] === x.name?.split(',')[0])) say('subscription', x.contactId, { ...o, only: 'new' });
     if (x.recurring && old && x.status === 'paid' && old.status !== 'paid') say('subscription', x.contactId, { ...o, only: 'paid' }); if (x.stoppedAt && !old?.stoppedAt) say('subscription', x.contactId, { ...o, only: 'ended' });
     if (x.coupon && x.coupon !== old?.coupon) say('coupon.used', x.contactId, o);
-    const back = (v?: typeof x) => (v?.payments ?? []).filter((p) => p.amount < 0).length; if (back(x) > back(old)) say('refund', x.contactId, o);
   }
   for (const { x, old } of moved(s.checkouts, was.checkouts)) if (!old) { say('cart.left', x.contactId); say('cart.added', x.contactId); }
   for (const { x, old } of moved(s.tickets, was.tickets)) if (old) { const of: [FocusKind, ID] = ['ticket', x.id]; if (x.stage !== old.stage) say('ticket.changed', x.contactId, { of, only: x.stage === 'resolved' ? 'solved' : x.stage === 'hold' ? 'waiting' : x.stage }); else if (x.priority !== old.priority) say('ticket.changed', x.contactId, { of, only: x.priority }); if (x.thread.length > old.thread.length && x.thread[x.thread.length - 1].from === 'customer') say('ticket.wrote', x.contactId, { of, vars: { said: x.thread[x.thread.length - 1].body } }); }

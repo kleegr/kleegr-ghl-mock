@@ -34,7 +34,8 @@ export const framed = () => useFrame.getState().on;
 
 /** At home, on his own phone, it isn't a booth. */
 let away = false;
-const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth * 1.3 && !away; // every upright screen: the big one, and a phone (Chaim, Dec 25: he tries it on his Android phone)
+/** Every screen shows the same clean page: the big one, a phone, and a computer, where it stands in the middle. To look at the whole of Kleegr on a wide screen (to compare, in the checks): window.kleegrWide = false before it starts. */
+const fits = () => typeof innerHeight === 'number' && !away && (innerHeight > innerWidth * 1.3 || (globalThis as { kleegrWide?: boolean }).kleegrWide !== false);
 
 export function place(): void {
   if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); h.classList.toggle('kl-his', way === 'his'); smaller(on); const long = on && way ? Math.max(0, Math.min(LONGER, (innerHeight / innerWidth) * WIDE - 1920)) : 0; BUILD[1].high = HIGH + long; END[0].high = HEAD + Math.round(long / 2); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;

@@ -1,4 +1,5 @@
 /** Calls: who called, who picked up, what was said. Every call can be played, read and called back. */
+import { Few } from '@/utils/Few';
 import { useMemo, useState } from 'react';
 import { Bot, MessageCircleMore, Phone as Handset, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, Voicemail, X } from 'lucide-react';
 import type { Call, ID } from '@/types';
@@ -38,14 +39,14 @@ export function Phone() {
         {l.length === 0 ? <EmptyState icon={<Handset size={22} />} title="No calls here" body="Calls show up the moment the phone rings." /> : (
           <table data-tour="phone.callLog" className="mt-3 w-full text-left text-sm">
             <thead className="bg-surface-sunken text-13 text-ink-gray"><tr>{['Customer', 'What it was about', 'Picked up by', 'Length', 'When', ''].map((h) => <th key={h} className={cx('px-3 py-2 font-medium', (h === 'Picked up by' || h === 'Length') && 'hidden md:table-cell')}>{h}</th>)}</tr></thead>
-            <tbody>{l.map((c) => { const p = by.get(c.contactId)!, I = ICON[c.direction]; return (
+            <tbody><Few of={l} tag="tr">{(c) => { const p = by.get(c.contactId)!, I = ICON[c.direction]; return (
               <tr key={c.id} data-id={c.id} data-tour="phone.callRow" onClick={() => setOpen(c.id)} className={cx('cursor-pointer border-b border-line hover:bg-surface-sunken', open === c.id && 'bg-brand-soft')}>
                 <td className="px-3 py-2.5"><span className="flex items-center gap-2.5"><I size={16} className={cx('shrink-0', c.direction === 'missed' ? 'text-bad' : 'text-good')} /><Avatar name={fullName(p)} size="xs" /><span className="min-w-0"><span className="block truncate font-medium text-ink">{fullName(p)}</span><span className="block text-xs text-ink-gray">{phoneWords(p.phone)}</span></span></span></td>
                 <td className="max-w-[320px] px-3 py-2.5 text-ink-muted"><span className="flex items-center gap-1.5">{c.voicemailTranscript && <Voicemail size={14} className="shrink-0 text-ink-gray" />}<span className="truncate">{c.voicemailTranscript ?? c.summary ?? (c.direction === 'missed' ? 'Nobody picked up' : '')}</span></span></td>
                 <td className="hidden px-3 py-2.5 md:table-cell"><span className={cx('flex items-center gap-1.5', c.ai ? 'text-ai' : 'text-ink-muted')}>{c.ai && <Bot size={15} />}{who(c)}</span></td>
                 <td className="hidden px-3 py-2.5 tabular-nums text-ink-muted md:table-cell">{long(c.durationSec)}</td><td className="whitespace-nowrap px-3 py-2.5 text-ink-gray" title={clockTime(c.createdAt)}>{relativeTime(c.createdAt)}</td>
                 <td className="px-3 py-2.5 text-right"><button type="button" aria-label={`Call ${fullName(p)} back`} onClick={(e) => { e.stopPropagation(); void callOut(p.id); }} className="grid h-8 w-8 place-items-center rounded-full text-ink-gray hover:bg-surface-behind hover:text-good">{c.durationSec && c.direction !== 'missed' ? <Handset size={16} /> : <Handset size={16} />}</button></td>
-              </tr>); })}</tbody>
+              </tr>); }}</Few></tbody>
           </table>
         )}
       </div>
