@@ -9,7 +9,7 @@ import { Hand } from '@/assistant/hand';
 import { Work } from '@/assistant/work';
 import type { Args, Ctx } from '@/assistant/types';
 import { canvas, nav } from '@/canvas/state';
-import { useAlone } from '@/frame/alone';
+import { Alone, useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { people } from '@/people/think';
 import { given } from '@/store/ai';
@@ -65,6 +65,8 @@ async function happens(i: number, my: number, behind = false): Promise<boolean> 
   r.words ??= h.better?.(r.out) ?? h.did; return true;
 }
 function next(ms: number) { clearTimeout(timer); if (!alive) return; timer = setTimeout(() => { if (!free() || voice() || document.hidden || performance.now() < calm) { next(1500); return; } on + 1 < hours.length ? void hour(on + 1) : void morning(); }, ms); }
+/** The page of the hour stands above, he hasn't gone to another one. */
+const there = () => { const p = nav.path().split('?')[0], own = (hours[on]?.path ?? '-').split('?')[0]; return own === '/' ? p === '/' : p.startsWith(own); };
 /** The sun goes to that hour, and it happens. */
 async function hour(i: number, ms = GLIDE): Promise<void> {
   const h = hours[i]; if (!h) return; const my = ++turn; on = i; stop.abort(); stop = new AbortController(); clearTimeout(timer); set({ to: h.at, ms, say: h.say, did: '', over: false }); const was = (ran[i]?.n ?? 0) >= h.does.length && !!ran[i]?.words;
@@ -101,11 +103,11 @@ export const day = {
   /** Another business stands above, or another visitor stands in front of it: his day begins in the morning. */
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; const first = !whose; whose = w; hours = hoursOf(); ran = []; on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false, over: false, own: !round && !first && !!S().plan.kit }); round = false; clearTimeout(timer); timer = setTimeout(() => void begins(), 350); },
   /** He signs up: the day stands still under it, and what was going on ends its sentence when he's back. */
-  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on > 0) void hour(on, 400); else if (alive && !on) next(HIS / 2); },
+  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on > 0 && get().say) void hour(on, 400); else if (alive) next(HIS / 2); },
   /** An order or a page of his own: the hour that was going on ends here, not a word more about it. */
   leaves() { if (!alive) return; turn++; stop.abort(); set({ say: '', did: '', his: true, over: false }); next(LOOKS); },
   /** His finger is in the Kleegr above: no other hour comes. What was going on may end, unless he went to another page. */
-  touches() { if (!alive || on < 0) return; calm = performance.now() + LOOKS; const was = nav.path(); set({ his: true }); setTimeout(() => { const p = nav.path().split('?')[0], own = (hours[on]?.path ?? '-').split('?')[0]; if (nav.path() !== was && !(own === '/' ? p === '/' : p.startsWith(own))) day.leaves(); }, 800); },
+  touches() { if (!alive || on < 0) return; calm = performance.now() + LOOKS; const was = nav.path(); set({ his: true }); setTimeout(() => { if (nav.path() !== was && !there()) day.leaves(); }, 800); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
   holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true, knows: true, over: false }); },
@@ -116,7 +118,10 @@ export const day = {
   at(x: string) { const t = hourIn(x); if (t !== undefined) day.drops(t); return t !== undefined; },
   /** "Show me more", "what else", or a press on the sun: the next hour. */
   more() { if (!hours.length) return; calm = 0; set({ held: false, his: true, knows: true }); void hour(on + 1 < hours.length ? Math.max(FIRST, on + 1) : 0, 1200); },
+  /** His day still goes by: whoever only looks isn't gone (frame/alone.ts). */
+  goes: () => alive && !get().over && on >= 0 && on < hours.length,
   hours: () => hours,
 };
+Alone.shows = () => day.goes();
 useAlone.subscribe((s, was) => { if (s.mode === 'empty' && was.mode !== 'empty') set({ knows: false, own: false }); });
 if (typeof window !== 'undefined') Object.assign(window, { klDay: day });

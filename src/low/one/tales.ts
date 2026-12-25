@@ -13,9 +13,9 @@ export interface Tale { /** What he's in the middle of when the customer writes.
 const CHAT = '/conversations', BILLS = '/payments?tab=invoices', PAPERS = '/documents', BOARD = '/opportunities', TASKS = '/productivity?tab=tasks', FILE = '/contacts', DAYS = '/calendars', FIELD = '/field-services/schedule', who = '{W}';
 const says = (words: string, file?: string): Order => ['message.answered', { who, words, ...(file ? { file } : {}) }];
 const bill = (what: string, amount?: string): Order => ['invoice.make', { who, what, ...(amount ? { amount } : {}), send: 'yes' }], PAID: Order[] = [['invoice.paid', { who }], ['invoice.open', { who }]];
-export const money = (what?: string, amount?: string, say = 'You\'d wait for the money.'): Bit => ({ say, did: '{w} paid {$}, on the phone.', path: BILLS, does: [...(what ? [bill(what, amount)] : []), PAID] });
+export const money = (what?: string, amount?: string, say = 'You\'re waiting for the money.'): Bit => ({ say, did: '{w} just paid {$}.', path: BILLS, does: [...(what ? [bill(what, amount)] : []), PAID] });
 /** The paper is there and they sign it. */
-const signed = (say: string, what: string, kind = 'agreement', amount?: string): Bit => ({ say, did: '{w} signed, on the phone.', path: PAPERS, does: [['paper.make', { who, what, kind, ...(amount ? { amount } : {}) }], ['paper.sign', { who, signed: 'yes' }]] });
+const signed = (say: string, what: string, kind = 'agreement', amount?: string): Bit => ({ say, did: '{w} just signed.', path: PAPERS, does: [['paper.make', { who, what, kind, ...(amount ? { amount } : {}) }], ['paper.sign', { who, signed: 'yes' }]] });
 const tells = (say: string, did: string, words: string, file?: string): Bit => ({ say, did, path: CHAT, does: [says(words, file)] });
 /** Out in the field it goes the same way for everybody: somebody has it, it's done, it's paid. */
 const DONE: Bit = { say: '{t} is done there.', did: 'The bill is out already.', path: FIELD, does: [['job.done', { who }], ['job.invoice', { who, send: 'yes' }]] };

@@ -55,7 +55,7 @@ export function Emails({ type, open, clear }: { type: 'email' | 'sms'; open?: ID
 
 /** A letter somebody else built, put in as text or as a file: the words stay, the code around them goes. */
 const letterOf = (raw: string): { subject: string; body: string } => { const title = /<title[^>]*>([^<]+)/i.exec(raw)?.[1], t = raw.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '').replace(/<(br|\/p|\/div|\/h\d|\/tr|\/li)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n').trim(), l = t.split('\n').map((x) => x.trim()), first = l.findIndex(Boolean), short = !title && first >= 0 && l[first].length < 80; return { subject: (title ?? (short ? l[first].replace(/^subject:\s*/i, '') : 'A letter')).trim(), body: (short ? l.slice(first + 1) : l).join('\n').trim() || t }; };
-const READY = ['Welcome new subscribers', 'Product launch', 'Newsletter update', 'Before a Yom Tov', 'We miss you', 'Ask for a review'];
+const READY = ['Welcome new subscribers', 'Product launch', 'Newsletter update', 'Before the holidays', 'We miss you', 'Ask for a review'];
 function NewTemplate({ way, campaigns, onClose, write }: { way: 'campaign' | 'ready' | 'import'; campaigns: Campaign[]; onClose: () => void; write: (s: Start) => void }) {
   const [raw, setRaw] = useState(''), row = 'flex w-full items-center gap-3 rounded-lg border border-line px-3.5 py-3 text-left text-sm font-medium text-ink hover:border-brand', put = (name: string, x: { subject?: string; body: string }) => { const t = { id: newId('mk'), name, ...x }; setMailKinds((l) => [t, ...l]); say('Saved as a template', name); write({ from: t }); };
   return (
