@@ -12,6 +12,7 @@ import { orderOf, type Order } from '@/tools/order';
 import { forgetThem } from '@/tools/which';
 import { Sane } from '@/store/sane';
 import { whereIs } from './where';
+import { unseen as missed } from './which';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
 export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; /** What is there now because of it, shown at the foot of his Kleegr. */ made?: Made[]; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
@@ -64,12 +65,12 @@ export class Work {
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) { this.step?.(); signs.hand = true; } const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
-    let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
+    missed.length = 0; let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
       const ctx = this.ctx(signal, step), many = c.looks ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
-      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
+      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}`; const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
       if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);

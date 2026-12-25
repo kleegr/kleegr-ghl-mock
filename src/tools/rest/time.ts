@@ -1,5 +1,5 @@
 /** When: the hours of the business, of one of his people and of one calendar; closed hours again; calendars in groups; hours somebody worked. */
-import type { Args, Command } from '@/assistant/types';
+import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { Big, cut, onDay, plainKind, rows, str, whenFor, yes } from '@/assistant/rows';
 import { which } from '@/assistant/which';
@@ -33,6 +33,8 @@ const HOURS = { 'days?': '"Sunday to Thursday", "Friday", every day if he said n
 const same = (a?: Hours, b?: Hours) => JSON.stringify(a) === JSON.stringify(b);
 
 /* ── calendars ── */
+/** A calendar, or one service that has none yet: then it gets its own, with the hours of the business. "No root canals on Thursdays" */
+const calsFor = (c: Ctx, w: string): Calendar[] => { const s = c.store(); try { return which(cals(s), w); } catch (e) { const low = w.toLowerCase().replace(/^(the|all|a|an) /, '').replace(/s$/, ''), p = low.length > 3 ? s.products.find((x) => x.name.toLowerCase().includes(low)) : undefined; if (!p) throw e; const made = s.addCalendar({ name: p.name, serviceIds: [p.id], ...(p.minutes ? { minutes: p.minutes } : {}), hours: s.account.hours }); return [c.store().calendars.find((x) => x.id === made.id) ?? made]; } };
 const cals = (s: S) => plainKind<Calendar>('calendar', 'calendars', s.calendars, (x) => x.name, { nouns: 'calendar|calendars' });
 const minutes = (w: string) => { if (/^(no|none|0)$/i.test(w)) return 0; const n = num(w) ?? (/\b(an?|one)\b/i.test(w) ? 1 : undefined); if (n === undefined) throw new Problem(`How long is "${w}"?`); return Math.round(n * (/day/i.test(w) ? 1440 : /week/i.test(w) ? 10080 : /hour|hr/i.test(w) ? 60 : 1)); };
 
@@ -56,7 +58,7 @@ export const commands: Command[] = [
   { name: 'staff.hours', does: 'when one of his people works, other than the business: "Rivky only works until two". Nobody gets booked with that person outside of it', needs: { who: 'the name', ...HOURS, 'usual?': 'yes: like the business again' }, screen: AVAIL,
     run(a, c) { const s = c.store(), u = /^(me|i|myself)$/i.test(str(a.who)) ? s.users.find((x) => x.isCurrentUser)! : person(c, str(a.who)); if (yes(a.usual)) { if (!u.hours) throw Problem.already(`${u.name} works like the business already.`); c.patch({ users: s.users.map((x) => (x.id === u.id ? { ...x, hours: undefined } : x)) }); return { did: `${u.name} works when the business is open` }; } const was = u.hours ?? s.account.hours, w = week(was, a); if (same(w.hours, was)) throw Problem.already(`${u.name} works like that already.`); c.patch({ users: s.users.map((x) => (x.id === u.id ? { ...x, hours: w.hours } : x)) }); return { did: `${u.name} works ${w.line}`, point: { id: u.id } }; } },
   { name: 'calendar.hours', does: 'when one, some or all calendars can be booked, other than the hours of the business', needs: { which: '', ...HOURS, 'usual?': 'yes: like the business again' }, screen: MANAGE,
-    run(a, c) { const l = which(cals(c.store()), a.which); if (yes(a.usual)) { l.forEach((x) => c.store().updateCalendar(x.id, { hours: undefined })); return { did: `${l.map((x) => x.name).join(', ')}: open like the business` }; } let line = ''; l.forEach((x) => { const w = week(x.hours ?? c.store().account.hours, a); line = w.line; c.store().updateCalendar(x.id, { hours: w.hours }); }); return { did: `${l.map((x) => x.name).join(', ')} can be booked ${line}`, point: { id: l[0].id } }; } },
+    run(a, c) { const l = calsFor(c, str(a.which)); if (yes(a.usual)) { l.forEach((x) => c.store().updateCalendar(x.id, { hours: undefined })); return { did: `${l.map((x) => x.name).join(', ')}: open like the business` }; } let line = ''; l.forEach((x) => { const w = week(x.hours ?? c.store().account.hours, a); line = w.line; c.store().updateCalendar(x.id, { hours: w.hours }); }); return { did: `${l.map((x) => x.name).join(', ')} can be booked ${line}`, point: { id: l[0].id } }; } },
   { name: 'calendar.limits', does: 'how a calendar fills up: time kept free after each one, how long before at the latest, the most in a day', needs: { which: '', 'between?': '"15 minutes", none', 'notice?': '"4 hours", "a day", none', 'per_day?': 'a number, none' }, screen: MANAGE,
     run(a, c) {
       const l = which(cals(c.store()), a.which), p: Partial<Calendar> = { ...(str(a.between) ? { gap: minutes(str(a.between)) || undefined } : {}), ...(str(a.notice) ? { notice: minutes(str(a.notice)) || undefined } : {}), ...(str(a.per_day) ? { most: /^(no|none|any)/i.test(str(a.per_day)) ? undefined : Math.round(num(a.per_day) ?? 0) || undefined } : {}) }; if (!Object.keys(p).length) throw new Problem('What should hold: time between two, how long before, or how many a day?');
