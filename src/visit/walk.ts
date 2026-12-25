@@ -170,7 +170,7 @@ export const walk = {
   /** He names one more while he's still speaking: it comes behind the ones he named before, and nobody asks in between. */
   adds(l: Place[]): boolean {
     if (!now.on) return false; const row = now.busy ? Math.max(1, now.row) : now.row, ahead = now.queue.slice(0, now.busy ? row - 1 : row), more = l.filter((x) => x !== now.at && !ahead.includes(x)); if (!more.length) return true;
-    now.no = now.no.filter((x) => !more.includes(x)); now.seen = now.seen.filter((x) => !more.includes(x)); now.queue = [...ahead, ...more, ...now.queue.slice(ahead.length).filter((x) => !more.includes(x))]; now.row = row + more.length; if (!now.busy) now.asks = undefined; return true;
+    now.no = now.no.filter((x) => !more.includes(x)); now.seen = now.seen.filter((x) => !more.includes(x)); now.named.push(...more); now.queue = [...ahead, ...more, ...now.queue.slice(ahead.length).filter((x) => !more.includes(x))]; now.row = row + more.length; if (!now.busy) now.asks = undefined; return true;
   },
   /** He doesn't want that: it never comes by itself. */
   not(k: Place | undefined = now.at) { if (k && !now.no.includes(k)) now.no.push(k); },
