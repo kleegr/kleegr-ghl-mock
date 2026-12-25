@@ -27,7 +27,7 @@ export const CASES: Case[] = [
       { offer: 'Want to see the rule behind it?', sight: { rule: 'Asks about a house' }, then: 'The answer, the hour kept free, and Mendel has the name.' },
     ] },
   { key: 'the-lamp', want: 'paid', pick: 'Closing hangs on a lamp', hears: 'lamp|chandelier|you promised|you said it stays|what stays|last minute before the closing|walk through|closing fell|my commission',
-    facts: 'Naftuli Einhorn buys 9 Maple Lane for $998,000, and the closing is about a week away. The dining room lamp is gone, and Naftuli says it was promised. Page 3 of the contract, signed on the phone 44 days ago, says that the lamp goes with the owner. The office\'s part at the closing is $24,950.',
+    facts: 'Naftuli Einhorn buys 9 Maple Lane for $998,000, and the closing is about a week away. The dining room lamp is gone, and Naftuli says it was promised. Page 3 of the contract, signed on the phone about six weeks ago, says that the lamp goes with the owner. The office\'s part at the closing is $24,950.',
     steps: [
       { offer: 'You get paid at the closing. Should I show you what comes before?', sight: { talk: 'Naftuli Einhorn' }, moves: [{ do: 'message.comes-in', with: { who: 'Naftuli Einhorn', words: 'The dining room lamp is gone! You said everything stays!', channel: 'whatsapp' } }, { rest: 2 }], then: 'Almost a million dollars, and now it\'s the lamp.' },
       { offer: 'Buy one, or look first? Should I open page three?', sight: { paper: 'Naftuli Einhorn', title: 'what stays', line: 'the dining room lamp' }, then: 'The lamp goes with the owner. Signed by Naftuli, on the phone.' },
@@ -35,7 +35,7 @@ export const CASES: Case[] = [
       { offer: 'Want to see what else comes before that closing?', sight: { thing: '9 Maple Lane', only: ['Our part', 'Five things', 'Before the closing'], press: [] }, then: 'Two dates are left, and one railing to fix.' },
     ] },
   { key: 'bought-with-another', want: 'paid', pick: 'They buy with somebody else', hears: 'with somebody else|another agent|other agent|not loyal|loyal|buyer agreement|showed ten houses|drive them around|work for nothing',
-    facts: 'Diane Coleman looks in New City and Pomona, up to $700,000, and saw two houses with Donna already, 3 Fairway Oval and 17 Lakeview Drive. The page that says who looks for a house for Diane, and what it costs, is on Diane\'s phone for six days. It isn\'t signed.',
+    facts: 'Diane Coleman looks in New City and Pomona, up to $700,000, and saw two houses with Donna already, 3 Fairway Oval and 17 Lakeview Drive. The page that says who looks for a house for Diane, and what it costs, is on Diane\'s phone for almost a week. It isn\'t signed.',
     steps: [
       { offer: 'Donna showed Diane two houses already. Want to see what isn\'t signed?', sight: { paper: 'Diane Coleman', title: 'we look for you' }, then: 'If Diane buys tomorrow with somebody else, Donna drove for nothing.' },
       { offer: 'Should I ask Diane, before the third house?', sight: { talk: 'Diane Coleman' }, moves: [{ do: 'message.send', with: { who: 'Diane Coleman', channel: 'sms', words: 'Hi Diane, before the next house: our page is on your phone. Can you sign it?' } }, { until: 'igned' }, { rest: 1.5 }, { show: { paper: 'Diane Coleman', title: 'we look for you' } }], then: 'Signed. Now it stands there who works for Diane.' },

@@ -14,7 +14,7 @@ export const CASES: Case[] = [
       { offer: 'Should every letter ask by itself, after three days?', sight: { rule: 'Letter to sign' }, ready: [{ do: 'automation.switch', with: { name: 'Letter to sign', on: 'no' } }], moves: [{ rest: 1 }, { do: 'automation.switch', with: { name: 'Letter to sign', on: 'yes' } }], then: 'Three days, not three weeks. Before it gets busy.' },
     ] },
   { key: 'two-years-back', want: 'more', pick: 'They didn\'t file for years', hears: 'didn\'t file|for years|two years|old returns|unfiled|back taxes|behind on|ashamed|never sent',
-    facts: 'Usher Reich didn\'t send a return for two years. The price for both is $950, and it went out two days ago. The first talk is on the calendar.',
+    facts: 'Usher Reich didn\'t send a return for two years. The price for both is $950, and it went out a day or two ago. The first talk is on the calendar.',
     steps: [
       { offer: 'They write this at night, when nobody sees it. Should Usher?', sight: { talk: 'Usher Reich' }, moves: [{ do: 'message.comes-in', with: { who: 'Usher Reich', words: 'I didn\'t send anything for two years. How bad is it?', channel: 'text' } }, { rest: 3 }], then: 'Your answer is written already. You only look, and send.' },
       { offer: 'Should Usher get a kind word and the price?', sight: { talk: 'Usher Reich' }, moves: [{ says: 'Usher Reich', words: 'That\'s all?? I didn\'t sleep for a year.' }, { do: 'message.send', with: { who: 'Usher Reich', channel: 'sms', words: 'It happens, Usher. $950 for both years, and we start with the older one.' } }, { until: 'didn\'t sleep' }], then: 'A price and no speech. That\'s how somebody becomes a client.' },

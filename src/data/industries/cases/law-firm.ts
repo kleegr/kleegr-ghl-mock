@@ -6,7 +6,7 @@ import type { Case } from './types';
 
 export const CASES: Case[] = [
   { key: 'told-me-everything', want: 'more', pick: 'Told me everything, never signed', hears: 'never signed|didn\'t sign|engagement letter|retainer|went quiet|free consult|consultation|then nothing|get more clients',
-    facts: 'Diane Coleman told the whole story in a first talk and asked for the letter, to read it with her daughter. It went out almost three weeks ago: a will, a proxy and a trust, $1,900 for everything. It isn\'t signed. Perl Jacobs has a letter for a will too, $1,200, since two days.',
+    facts: 'Diane Coleman told the whole story in a first talk and asked for the letter, to read it with the daughter. It went out almost three weeks ago: a will, a proxy and a trust, $1,900 for everything. It isn\'t signed. Perl Jacobs has a letter for a will too, $1,200, for a day or two.',
     steps: [
       { offer: 'You listened for 45 minutes. Want to see what came of it?', sight: { paper: 'Diane Coleman', title: 'estate plan', line: '$1,900' }, then: 'Your letter is out for almost three weeks. No name under it.' },
       { offer: 'Should I ask Diane if something isn\'t clear?', sight: { talk: 'Diane Coleman' }, moves: [{ says: 'Diane Coleman', words: 'My daughter read it too. Is the house in it?' }, { do: 'message.send', with: { who: 'Diane Coleman', channel: 'email', words: 'Hi Diane, any questions on the letter?' } }, { until: 'Is the house in it' }], then: 'One question, for almost three weeks. Now you know it.' },
@@ -21,14 +21,14 @@ export const CASES: Case[] = [
       { offer: 'You\'re in court and the phone rings. Should I let it?', sight: { call: 'Raizy Engel' }, moves: [{ do: 'call.comes-in', with: { who: 'Raizy Engel', why: 'My landlord wants me out. Can he do that?', answered: 'ai' } }], then: 'No advice, no promise. Only an hour with you.' },
     ] },
   { key: 'bill-not-paid', want: 'paid', pick: 'It\'s settled, my bill isn\'t', hears: 'my bill|don\'t pay|not paid|owes me|collect|after it\'s settled|chase|open bills|accounts receivable',
-    facts: 'Usher Reich had a matter about a fence. It\'s over since almost four weeks. The bill, $700, went out five weeks ago and is three weeks late. Burich Ackerman owes half of the lease, $1,100, ten days late.',
+    facts: 'Usher Reich had a matter about a fence. It\'s over since almost four weeks. The bill, $700, went out five weeks ago and is three weeks late. Burich Ackerman owes half of the lease, $1,100, over a week late.',
     steps: [
       { offer: 'The fence is over. Want to see what isn\'t?', sight: { bill: 'Usher Reich' }, then: '$700, three weeks late. And who likes to call a client for that?' },
       { offer: 'Should I ask Usher, politely?', sight: { talk: 'Usher Reich' }, moves: [{ says: 'Usher Reich', words: 'Paid. Now it\'s closed for good!' }, { do: 'invoice.remind', with: { who: 'Usher Reich', how: 'text', words: 'Hi Usher, the bill for the fence is still open:' } }, { until: 'Paid $700' }, { rest: 1.5 }, { show: { bill: 'Usher Reich' } }], then: 'The fence is closed, and so is the bill.' },
       { offer: 'Should every late bill ask by itself?', sight: { rule: 'The invoice isn\'t paid' }, ready: [{ do: 'automation.switch', with: { name: 'The invoice isn\'t paid', on: 'no' } }], moves: [{ rest: 1 }, { do: 'automation.switch', with: { name: 'The invoice isn\'t paid', on: 'yes' } }], then: 'It asks if something isn\'t clear. Nobody in your office has to.' },
     ] },
   { key: 'you-count-calls', want: 'paid', pick: 'You count phone calls?', hears: 'phone calls|count calls|hourly|by the hour|tenths|too much|fight about the bill|argue about the bill|nobody told me',
-    facts: 'Avrumy Green got a bill of $1,850 nine days ago: 4.2 hours for the contract with Parker Imports, and 1.1 hours of calls. Avrumy wants to pay $900 and says nobody told about the calls. The letter, signed on the phone 34 days ago, says: $350 an hour, counted in tenths, phone calls and letters count too.',
+    facts: 'Avrumy Green got a bill of $1,850 over a week ago: 4.2 hours for the contract with Parker Imports, and 1.1 hours of calls. Avrumy wants to pay $900 and says nobody told about the calls. The letter, signed on the phone almost five weeks ago, says: $350 an hour, counted in tenths, phone calls and letters count too.',
     steps: [
       { offer: 'Everybody has this client. Should I open the mail?', sight: { talk: 'Avrumy Green' }, moves: [{ do: 'message.comes-in', with: { who: 'Avrumy Green', words: 'Nobody told me that you count phone calls! I pay $900.', channel: 'email' } }, { rest: 2 }], then: 'Half the bill, for a contract that\'s done.' },
       { offer: 'What did Avrumy sign? Should I open it?', sight: { paper: 'Avrumy Green', title: 'contract with a supplier', line: 'Phone calls and letters count too' }, then: 'There it stands, with the name under it.' },
