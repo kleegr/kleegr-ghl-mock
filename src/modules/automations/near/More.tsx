@@ -55,7 +55,7 @@ export function Ready() {
     <div data-real data-tour="automations.nearReady" className="flex flex-col bg-surface" style={{ width: WIDE, height: whole ? 350 : undefined }}>
       <Head>Ready to use</Head>
       <ul className={cx('min-h-0 space-y-2 px-3 pb-3', whole && 'flex-1 touch-pan-y overflow-y-auto overscroll-contain')}>
-        {(whole ? all : all.slice(0, 3)).map((x) => <li key={x.id}><button type="button" data-id={x.id} onClick={() => { const w = makeStarter(x.id); if (w) openRule(w.id); }} className="flex min-h-[74px] w-full touch-manipulation items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left shadow-card active:bg-brand-soft"><KindIcon trigger={x.trigger.kind} size={40} /><span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold leading-[21px] text-ink">{x.name}</span><span className="mt-0.5 line-clamp-2 text-[14px] leading-[18px] text-ink-gray">{x.about}</span></span><Round><Plus size={22} strokeWidth={2.4} /></Round></button></li>)}
+        {(whole ? all : all.slice(0, 3)).map((x) => <li key={x.id}><button type="button" data-id={x.id} onClick={() => { const w = makeStarter(x.id); if (w) openRule(w.id); }} className="flex min-h-[74px] w-full touch-manipulation items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left shadow-card active:bg-brand-soft"><KindIcon trigger={x.trigger.kind} size={40} /><span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold leading-[21px] text-ink">{x.name}</span>{x.about.split(' ').length < 10 && <span className="mt-0.5 line-clamp-2 text-[14px] leading-[18px] text-ink-gray">{x.about}</span>}</span><Round><Plus size={22} strokeWidth={2.4} /></Round></button></li>)}
       </ul>
       {!whole && all.length > 3 && <button type="button" {...usePress(() => setWhole(true))} className="mx-auto mb-3 h-9 rounded-full border border-line-strong px-4 text-[15px] font-medium text-ink-muted">{all.length - 3} more</button>}
     </div>
@@ -104,9 +104,9 @@ export function Did({ name, who }: { name?: string; who?: string }) {
 
 /** A week goes by: one day, one thing at a time, and nothing from Friday noon until Sunday. */
 export function Week() {
-  const week = useWeek((s) => s.week), contacts = useStore((s) => s.contacts), l = week?.lines[week.lines.length - 1], n = week ? count(week) : null, start = () => void startWeek(null, 900);
+  const week = useWeek((s) => s.week), contacts = useStore((s) => s.contacts), l = week?.lines.filter((x) => !x.quick).pop(), n = week ? count(week) : null, start = () => void startWeek(null, 950, 3);
   useEffect(() => () => { if (useWeek.getState().week) endWeek(); }, []);
-  const from = week?.from ?? Date.now(), days = useMemo(() => Array.from({ length: 8 }, (_, i) => addDays(startOfDay(from), i)).filter((d) => new Date(d).getDay() !== 6), [from]), now = week ? dayKey(week.now) : dayKey(Date.now()), c = l && contacts.find((x) => x.id === l.who), over = week?.state === 'over';
+  const from = week?.from ?? Date.now(), days = useMemo(() => Array.from({ length: 8 }, (_, i) => addDays(startOfDay(from), i)).filter((d) => new Date(d).getDay() !== 6), [from]), now = week ? dayKey(week.now) : dayKey(Date.now()), c = l && contacts.find((x) => x.id === l.who), over = !!week && week.state !== 'going';
   return (
     <div data-real data-tour="automations.nearWeek" className="bg-surface px-4 pb-4 pt-3.5" style={{ width: WIDE }}>
       <h2 key={now} className="near-turn text-[25px] font-semibold leading-8 tracking-[-0.01em] text-ink">{new Date(week?.now ?? Date.now()).toLocaleDateString('en-US', { weekday: 'long' })}</h2>
