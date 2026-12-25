@@ -106,7 +106,7 @@ const CONTRACTOR: Troubles = {
         { sight: { price: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
           first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'Thank you, Diane. Back to you.', picks: [PHONE, { say: 'By itself, please', goes: 'itself' }, DEMO],
           or: ['That was dead this morning.'],
-          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { rest: 3.2 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman' } }, { until: 'Signed' }] },
+          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { rest: 3.8 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman' } }, { until: 'Signed' }] },
       ],
       end: { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
         first: 'Now I put it together. Watch Diane.', then: 'Twenty-three days quiet, and now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],

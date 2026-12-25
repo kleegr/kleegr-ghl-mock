@@ -22,5 +22,7 @@ function Pick({ say, go }: { say: string; go: (say: string) => void }) { return 
 export function Ask({ line, picks, empty, go, asks }: { line: string; picks: string[]; empty: boolean; go: (say: string) => void; /** Nobody talks: her question, small, over the picks. With the sound on it's written nowhere. */ asks?: string }) {
   return <div className={empty ? 'cv-ask cv-empty' : 'cv-ask cv-below'}>{empty ? <h1>{line}</h1> : asks ? <p>{asks}</p> : null}<div>{picks.slice(0, empty ? 4 : 3).map((p) => <Pick key={p} say={p} go={go} />)}</div></div>;
 }
+/** Big, under his own Kleegr at the end. */
+export const PLAY = 'It\u2019s all real. Play.';
 /** It's real: put a finger on it. Comes once, when the first piece rests, and goes at the first touch. */
 export function Invite() { return <div className="cv-invite" aria-live="polite"><Hand strokeWidth={2.2} /><b>It&rsquo;s real. Touch it.</b></div>; }

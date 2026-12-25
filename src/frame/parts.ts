@@ -20,7 +20,7 @@ export const LAYOUT: Piece[] = [{ part: 'top', high: 470 }, { part: 'page', high
 /** While it's built in front of him (src/canvas): a small top, the empty middle as high as it can be, and the talking. The page is the canvas then, point for point as on the glass. */
 export const BUILD: Piece[] = [{ part: 'top', high: 200 }, { part: 'page', high: 1320 }, { part: 'talk' }], LEAST_BUILD = 400;
 /** His own Kleegr, right after it was built: the same computer screen, only a small one, so that everything on it is twice as big (CHECK.md, 145). The logo, the ball and what he can pick stay where they were: below his Kleegr there's room for the picks. */
-export const HIS = { W: 600, H: 638 }, END: Piece[] = BUILD;
+export const HIS = { W: 600, H: 600 }, END: Piece[] = BUILD;
 let way: '' | 'build' | 'his' = '';
 /** The canvas is on ('build'), his Kleegr stands there ('his'), or the whole demo as always (''). canvas/state.ts says so. */
 export const build = (w: typeof way) => { way = w; place(); };

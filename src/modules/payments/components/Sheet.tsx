@@ -25,23 +25,23 @@ export const isOff = (l: Pick<InvoiceLineItem, 'unitPrice'>) => l.unitPrice < 0;
 
 /** Somebody takes a line off while one looks at it: it turns red, stands there for a moment, and folds away. Not while he writes on it himself. */
 function useLeaving(items: InvoiceLineItem[], id: string, on?: boolean): { l: InvoiceLineItem; goes?: boolean }[] {
-  const was = useRef({ id, items }), [gone, setGone] = useState<{ l: InvoiceLineItem; at: number }[]>([]);
+  const was = useRef({ id, items }), sign = items.map((l) => `${l.name}${l.unitPrice}`).join('|'), [gone, setGone] = useState<{ l: InvoiceLineItem; at: number }[]>([]);
   useEffect(() => {
     const old = was.current; was.current = { id, items }; if (!on || old.id !== id || items.length >= old.items.length) return;
     const left = [...items], out = old.items.flatMap((l, at) => { const i = left.findIndex((x) => x.name === l.name && x.unitPrice === l.unitPrice); if (i < 0) return [{ l, at }]; left.splice(i, 1); return []; }); if (!out.length) return;
     setGone(out); const t = setTimeout(() => setGone([]), 1900); return () => { clearTimeout(t); setGone([]); };
-  }, [items, id, on]);
+  }, [sign, id, on]); // eslint-disable-line react-hooks/exhaustive-deps
   const all: { l: InvoiceLineItem; goes?: boolean }[] = items.map((l) => ({ l })); for (const x of gone) all.splice(Math.min(x.at, all.length), 0, { l: x.l, goes: true }); return all;
 }
 function Leaves({ children }: { children: (ref: React.RefObject<HTMLTableRowElement>) => React.ReactNode }) {
   const ref = useRef<HTMLTableRowElement>(null);
-  useLayoutEffect(() => { const cells = [...(ref.current?.children ?? [])] as HTMLElement[], all = cells.map((c) => { const h = getComputedStyle(c); return c.animate([{ color: h.color, background: 'transparent', offset: 0 }, { color: '#b42318', background: '#fef3f2', textDecoration: 'line-through', offset: 0.16 }, { color: '#b42318', background: '#fef3f2', textDecoration: 'line-through', paddingTop: h.paddingTop, paddingBottom: h.paddingBottom, lineHeight: h.lineHeight, fontSize: h.fontSize, opacity: 1, offset: 0.62 }, { color: '#b42318', background: '#fef3f2', textDecoration: 'line-through', paddingTop: '0px', paddingBottom: '0px', lineHeight: '0px', fontSize: '0px', opacity: 0, offset: 1 }], { duration: 1880, easing: 'ease-in-out', fill: 'forwards' }); }); return () => all.forEach((a) => a.cancel()); }, []);
+  useLayoutEffect(() => { const cells = ([...(ref.current?.children ?? [])] as HTMLElement[]).filter((c) => c.animate), all = cells.map((c) => { const h = getComputedStyle(c); return c.animate([{ color: h.color, background: 'transparent', offset: 0 }, { color: '#b42318', background: '#fef3f2', textDecoration: 'line-through', offset: 0.16 }, { color: '#b42318', background: '#fef3f2', textDecoration: 'line-through', paddingTop: h.paddingTop, paddingBottom: h.paddingBottom, lineHeight: h.lineHeight, fontSize: h.fontSize, opacity: 1, offset: 0.62 }, { color: '#b42318', background: '#fef3f2', textDecoration: 'line-through', paddingTop: '0px', paddingBottom: '0px', lineHeight: '0px', fontSize: '0px', opacity: 0, offset: 1 }], { duration: 1880, easing: 'ease-in-out', fill: 'forwards' }); }); return () => all.forEach((a) => a.cancel()); }, []);
   return <>{children(ref)}</>;
 }
 /** A sum that runs to its new number when it changes in front of one. */
 function Runs({ n, on }: { n: number; on?: boolean }) {
   const [shown, set] = useState(n), from = useRef(n);
-  useEffect(() => { const a = from.current; from.current = n; if (!on || a === n) { set(n); return; } let gone = false; const t0 = performance.now() + 700, step = () => { if (gone) return; const t = Math.max(0, Math.min(1, (performance.now() - t0) / 1100)), e = 1 - (1 - t) ** 3; set(t < 1 ? Math.round(a + (n - a) * e) : n); if (t < 1) requestAnimationFrame(step); }; step(); return () => { gone = true; }; }, [n, on]);
+  useEffect(() => { const a = from.current; from.current = n; if (!on || a === n) { set(n); return; } let gone = false; const t0 = performance.now() + 1100, step = () => { if (gone) return; const t = Math.max(0, Math.min(1, (performance.now() - t0) / 1100)), e = 1 - (1 - t) ** 3; set(t < 1 ? Math.round(a + (n - a) * e) : n); if (t < 1) requestAnimationFrame(step); }; step(); return () => { gone = true; }; }, [n, on]);
   const w = dollars(shown); return /\.00$/.test(w) ? <>{w.slice(0, -3)}<span data-cents>.00</span></> : <>{w}</>;
 }
 
