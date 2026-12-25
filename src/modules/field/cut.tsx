@@ -48,6 +48,13 @@ export const listEnd = (tour: string, keep: number[], hide = ''): Piece['end'] =
   };
 };
 
+const HEADS = '[data-tour="field.weekBoard"] > div > .sticky';
+/** The board that stands up, the hours from top to bottom, in big letters. */
+export const UP = {
+  [`${HEADS} button`]: 'height:38px;font-size:17px;line-height:38px;color:#475467;text-decoration:none', [`${HEADS} > div > .flex`]: 'height:42px', [`${HEADS} > div > .flex > span`]: 'font-size:20px;line-height:42px', [`${HEADS} > .sticky`]: 'font-size:0',
+  '[data-tour="field.weekBoard"] .relative > .sticky > span': 'font-size:15px;right:5px', '[data-lane]': 'overflow:hidden', '[data-block]': 'padding:2px 8px', '[data-block] > span': 'font-size:15px;line-height:18px', '[data-block] > span:first-child > span': 'font-size:17px;line-height:19px', '[data-block] > span:nth-child(n+3)': 'display:none', '[data-block] .lucide-wrench': 'display:none', '[data-lane] > .border-line-strong': 'font-size:15px;line-height:18px;padding:3px 8px', '[data-lane] > .border-line-strong b': 'font-size:16px', '[data-lane] > .border-dashed': 'font-size:15px;line-height:18px;padding:3px 7px',
+};
+
 /* ── the text a customer gets, under what was done ── */
 /** What went out to this customer since this piece stands there. */
 export function useSent(id?: ID): Message | undefined {
