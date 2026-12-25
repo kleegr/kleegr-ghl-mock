@@ -1,6 +1,6 @@
 /** Everything with forms, surveys, quizzes, pages, the blog, QR codes, addresses, the shop and the box to write in: put in, change, copy, delete, one, some or all. */
 import { focus } from '@/assistant/hands/screen';
-import { Big, cut, onDay, own, plainKind, rows, str, yes } from '@/assistant/rows';
+import { Big, cut, onDay, plainKind, rows, str, yes } from '@/assistant/rows';
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { byDay, each, names, ruled, some, which, type Kind } from '@/assistant/which';
@@ -34,7 +34,7 @@ const called = (f: FormDef, w: string) => { const l = w.toLowerCase().replace(/^
 const pages = (s: S): Kind<SitePage> => plainKind<SitePage>('page', 'pages', s.pages, (p) => p.name, { also: (p) => `${p.slug} ${p.blocks.map((b) => b.title ?? '').join(' ')}`, came: (p) => +new Date(p.updatedAt), hint: 'Say its name.', rule: (w) => ruled<SitePage>(s.pages, w, [[/\b(not published|drafts?|not live|off)\b/, () => (p) => !p.published], [/\b(published|live|online)\b/, () => (p) => p.published], [/\bwith (a |the )?forms?\b/, () => (p) => p.blocks.some((b) => b.kind === 'form')], byDay<SitePage>((p) => p.updatedAt)], (p) => p.name, undefined, /^(web|websites?|sites?|pages?)$/) });
 const goods = (c: Ctx, w: string): Product[] => { const l = some(plainKind<Product>('product', 'products', c.store().products, (p) => p.name), w); if (!l.length) throw new Problem(`I don't see "${w}" in his products.`); return l; };
 
-export const tools: Command[] = own([
+export const tools: Command[] = [
   { name: 'form.ask', does: 'puts questions into a form, takes them out, changes them or moves them: "add a question about parking to the form"', needs: { 'which?': 'the form, none means the one on the website', do: 'add, remove, change, must (they have to answer), or move', question: 'the question, or what it\'s about; several with ; between', 'to?': 'change: the new words. move: first, last, or after which one', 'type?': 'words, yes or no, pick one, date, number, money, signature', 'options?': 'for pick one, with ; between' }, screen: '/sites?tab=forms',
     async run(a, c) {
       const f = oneForm(c, a), w = str(a.do).toLowerCase(), q = cut(a.question); if (!q.length) throw new Problem('What should it ask?'); await focus(c, 'form', f.id, { text: f.name }); let l = [...f.fields], say = '';
@@ -70,4 +70,4 @@ export const tools: Command[] = own([
       if (str(a.show)) { const l = goods(c, str(a.show)); await each(l, (p) => c.store().setShop({ hidden: s().hidden.filter((x) => x !== p.id), ...(s().show ? { show: [...new Set([...s().show!, p.id])] } : {}) })); said.push(`${names(l.map((p) => p.name))} ${l.length === 1 ? 'is' : 'are'} in the shop`); } if (str(a.hide)) { const l = goods(c, str(a.hide)); await each(l, (p) => c.store().setShop({ hidden: [...new Set([...s().hidden, p.id])] })); said.push(`${names(l.map((p) => p.name))} ${l.length === 1 ? 'isn\'t' : 'aren\'t'} in the shop any more`); } if (!said.length) throw new Problem('What should change in the shop?'); return { did: said.join(', ') }; } },
   { name: 'chatbox.set', does: 'the box to write in on the website: on or off, what it says, its color, left or right, the questions one can press', needs: { 'on?': 'yes or no', 'words?': 'what it says first', 'color?': '', 'side?': 'left or right', 'add?': 'questions one can press, with ; between', 'out?': 'a question that goes, or all' }, screen: '/sites?tab=chat-widget',
     run(a, c) { const b = c.store().chatBox, out = str(a.out).toLowerCase(), x = str(a.color) ? colorOf(str(a.color)) : undefined, p = { ...(str(a.on) ? { on: yes(a.on) } : {}), ...(str(a.words) ? { greeting: str(a.words) } : {}), ...(x ? { color: x } : {}), ...(str(a.side) ? { side: /left/i.test(str(a.side)) ? 'left' as const : 'right' as const } : {}), ...(str(a.add) || out ? { asks: [...(/^(all|every)/.test(out) ? [] : b.asks.filter((q) => !out || !q.toLowerCase().includes(out))), ...cut(a.add).map(Big)] } : {}) }; if (!Object.keys(p).length) throw new Problem('What should change on it?'); c.store().setChatBox(p); const n = c.store().chatBox; return { did: `the box to write in is ${n.on ? 'on' : 'off'}, ${n.side}, says "${n.greeting}"${n.asks.length ? `, and one can press: ${n.asks.join(', ')}` : ''}` }; } },
-]);
+];

@@ -5,7 +5,7 @@ import { Problem } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
 import type { Ad, Place, SocialPost, Timer, TriggerLink } from '@/data/office';
 import { at, dayEnd, workday } from '@/data/hours';
-import { Big, onDay, own, plainKind, rows, tiny, whenFor, yes } from '@/assistant/rows';
+import { Big, onDay, plainKind, rows, tiny, whenFor, yes } from '@/assistant/rows';
 import { amountTo, which } from '@/assistant/which';
 import { crowd } from '@/assistant/whom';
 import { useStore } from '@/store/useStore';
@@ -35,7 +35,7 @@ const send = (type: 'email' | 'sms'): Command['run'] => async (a, c) => {
   const k = s.sendCampaign(x.id); await focus(c, 'campaign', x.id, { text: x.name }); return { did: `sent to ${k} ${to === 'Everybody' ? 'customers' : /^(town|from): /i.test(to) ? `customers from ${to.slice(6)}` : /^tag: /i.test(to) ? `customers with the tag ${to.slice(5)}` : `customers, ${to.charAt(0).toLowerCase()}${to.slice(1)}`}: "${x.content.subject ?? body.slice(0, 60)}"`, point: { id: x.id } };
 };
 
-export const commands: Command[] = own([
+export const commands: Command[] = [
   { name: 'post.write', does: 'writes a post for Facebook, Instagram, Google and the rest, and plans it. Write the words yourself, two or three warm sentences', needs: { about: 'what it\'s about', 'words?': 'the post itself', 'where?': 'facebook, instagram, linkedin, google, youtube, tiktok', 'when?': 'when it goes out; "now" for right away' }, screen: '/marketing/email?tab=social',
     async run(a, c) { const s = c.store(), now = /now|right away/i.test(str(a.when)), t = now ? Date.now() : a.when ? +c.when(str(a.when), { minutes: 1 }).start : at(workday(1), 660), to = goes(str(a.where)), p = s.addTo('posts', { text: str(a.words) || told(str(a.about), s.account.phone) || post(str(a.about), 'warm', s.account, s.products), to, picture: str(a.about) || s.account.trade, status: 'planned', at: new Date(t).toISOString(), likes: 0, answers: 0 }); await focus(c, 'campaign', p.id, { id: p.id, text: 'Social Planner' }); return { did: `the post for ${at_(to)} ${now ? 'is out' : `goes out ${spoken(t)}`}: "${p.text.slice(0, 90)}"`, point: { id: p.id } }; } },
   { name: 'post.week', does: 'plans posts for the whole week, one a day, about his services', needs: { 'about?': 'what they should be about' }, screen: '/marketing/email?tab=social',
@@ -58,4 +58,4 @@ export const commands: Command[] = own([
   ...rows<TriggerLink>({ area: 'clicks', kind: (s) => plainKind('trigger link', 'trigger links', s.links, (x) => x.name, { size: (x) => x.clicks.length }), screen: '/marketing/email?tab=trigger-links', like: '"the one nobody presses"', line: (x) => `"${x.name}", pressed ${x.clicks.length} times`, put: (c, id, p) => c.store().changeIn('links', id, p), drop: (c, id) => c.store().dropFrom('links', id), set: { name: ['', (v) => ({ name: Big(v) })], to: ['where it leads', (v, _x, c) => ({ to: leadsTo(c, v) })] }, copy: (c, x, name) => c.store().addTo('links', { ...x, name: name || `${x.name} (copy)`, clicks: [] }) }),
   { name: 'timer.make', does: 'makes a clock that runs down for an offer, in the email and on the website', needs: { name: 'the offer', 'until?': 'the last day' }, screen: '/marketing/email?tab=timers', run(a, c) { const x = c.store().addTo('timers', { name: Big(str(a.name)), ends: new Date(dayEnd(+new Date(whenFor(str(a.until) || 'in 4 days')))).toISOString(), color: c.store().account.color }); return { did: `the clock for "${x.name}" runs until ${onDay(x.ends)}`, point: { id: x.id } }; } },
   ...rows<Timer>({ area: 'timer', kind: (s) => plainKind('countdown', 'countdowns', s.timers, (x) => x.name), screen: '/marketing/email?tab=timers', like: 'by its name', line: (x) => `"${x.name}", until ${onDay(x.ends)}`, put: (c, id, p) => c.store().changeIn('timers', id, p), drop: (c, id) => c.store().dropFrom('timers', id), set: { name: ['', (v) => ({ name: Big(v) })], until: ['the last day', (v, x) => ({ ends: new Date(dayEnd(+new Date(whenFor(v, +new Date(x.ends))))).toISOString() })], color: ['', (v) => ({ color: colorOf(v) ?? '#155eef' })] } }),
-]);
+];

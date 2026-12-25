@@ -1,7 +1,7 @@
 /** Everything with courses, groups, events, certificates and the portal: put in, change, copy, delete, one, some or all, and the people in them. */
 import { focus } from '@/assistant/hands/screen';
 import { num } from '@/assistant/num';
-import { Big, cut, onDay, own, plainKind, rows, str, whenFor, yes } from '@/assistant/rows';
+import { Big, cut, onDay, plainKind, rows, str, whenFor, yes } from '@/assistant/rows';
 import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { byDay, counted, each, ruled, which, type Kind } from '@/assistant/which';
@@ -19,7 +19,7 @@ const first = <T extends { id: string }>(c: Ctx, k: Kind<T>, w: unknown, fits: (
 const price = (v: string) => { const n = /free|nothing|no\b/i.test(v) ? 0 : num(v); if (n === undefined) throw new Problem('What should it cost?'); return n; };
 const usd = (n: number) => (n ? `$${n.toLocaleString('en-US')}` : 'free'), P = { one: 'person', many: 'people' };
 
-export const tools: Command[] = own([
+export const tools: Command[] = [
   ...rows<Course>({ area: 'course', kind: courses, screen: '/memberships?tab=courses', open: 'course', like: '"the drafts", "the ones nobody is in"', line: (x) => `"${x.name}", ${x.lessons.length} lessons, ${usd(x.price)}, ${x.students.length} learners, ${x.published ? 'open' : 'a draft'}`, put: (c, id, p) => c.store().changeIn('courses', id, p), drop: (c, id) => c.store().dropFrom('courses', id),
     set: { name: ['', (v) => ({ name: Big(v) })], price: ['dollars, or free', (v) => ({ price: price(v) })], open: ['yes = people can start, no = a draft', (v) => ({ published: yes(v) })], about: ['one sentence what it is', (v) => ({ about: v })] },
     copy: (c, x, name) => c.store().addTo('courses', { ...x, name: name || `${x.name} (copy)`, published: false, students: [], createdAt: nowIso(), lessons: x.lessons.map((l) => ({ ...l, id: newId('ls') })) }) }),
@@ -56,4 +56,4 @@ export const tools: Command[] = own([
   { name: 'portal.invite', does: 'gives one, some or all customers their own place to sign in: pay bills, sign papers, move an appointment, find their files', needs: { who: 'a name, several with ; between, "everybody who owes us", or all' }, screen: '/memberships?tab=portal',
     async run(a, c) { const l = whom(c, str(a.who)), had = new Set(c.store().portal.map((p) => p.contactId)); await each(l, (x) => c.store().invite(x.id)); if (l.length === 1) await focus(c, 'login', c.store().portal.find((p) => p.contactId === l[0].id)!.id, 'Client Portal'); const again = l.filter((x) => had.has(x.id)).length; return { did: l.length === 1 ? `${fullName(l[0])} ${again ? 'got the way in once more' : 'is invited and has the link'}` : `${l.length} customers have the link: ${people(l)}${again ? `. ${again} had it before` : ''}` }; } },
   { name: 'portal.close', does: 'takes the way into the portal away from customers', needs: { who: 'a name, several with ; between, or all' }, screen: '/memberships?tab=portal', async run(a, c) { const all = /^(all|every\w*)$/i.test(str(a.who)), ids = new Set(all ? c.store().portal.map((p) => p.contactId) : whom(c, str(a.who)).map((x) => x.id)), l = c.store().portal.filter((p) => ids.has(p.contactId)); if (!l.length) throw new Problem('They have no way in.'); await each(l, (p) => c.store().dropFrom('portal', p.id)); return { did: `${counted(l.length, { one: 'customer', many: 'customers' })} can't sign in any more` }; } },
-]);
+];
