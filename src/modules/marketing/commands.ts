@@ -33,7 +33,7 @@ export function group(c: Ctx, words: string): string {
 const send = (type: 'email' | 'sms'): Command['run'] => async (a, c) => {
   const s = c.store(), to = group(c, str(a.to || a.who)), n = s.audience(to).length; if (!n) throw new Problem('Nobody fits that. To everybody?', { name: type === 'email' ? 'email.many' : 'text.many', args: { ...a, to: 'everybody' } });
   const m = mail(str(a.about || a.words), s.account, s.products), body = str(a.words) || (type === 'email' ? m.body : `Hi {first}, ${str(a.about).replace(/[.]+$/, '')}. Just answer this. ${s.account.name}`), x = s.addCampaign({ type, name: str(a.about) || m.subject.replace(/\{first\},?\s*/, ''), audience: to, content: { subject: type === 'email' ? str(a.subject) || m.subject : undefined, body: /\{first\}/.test(body) ? body : `Hi {first},${type === 'email' ? '\n\n' : ' '}${body}` } });
-  const k = s.sendCampaign(x.id); await focus(c, 'campaign', x.id, { text: x.name }); return { did: `sent to ${k} ${to === 'Everybody' ? 'customers' : /^(town|from): /i.test(to) ? `customers from ${to.slice(6)}` : /^tag: /i.test(to) ? `customers with the tag ${to.slice(5)}` : `customers, ${to.charAt(0).toLowerCase()}${to.slice(1)}`}: "${x.content.subject ?? body.slice(0, 60)}"`, point: { id: x.id } };
+  const k = s.sendCampaign(x.id); await focus(c, 'campaign', x.id, { text: x.name }); const them = Number(k) === 1 ? 'customer' : 'customers'; return { did: `sent to ${k} ${to === 'Everybody' ? them : /^(town|from): /i.test(to) ? `${them} from ${to.slice(6)}` : /^tag: /i.test(to) ? `${them} with the tag ${to.slice(5)}` : `${them}, ${to.charAt(0).toLowerCase()}${to.slice(1)}`}: "${x.content.subject ?? body.slice(0, 60)}"`, point: { id: x.id } };
 };
 
 export const commands: Command[] = [

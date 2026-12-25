@@ -24,7 +24,7 @@ export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube'
 export interface PostTalk { id: ID; who: string; words: string; at: string; answer?: string; hidden?: boolean }
 export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean; /** What people wrote under it, once he answered or hid something. */ talk?: PostTalk[] }
 export interface TriggerLink { id: ID; name: string; to: string; clicks: { contactId: ID; at: string }[] }
-export interface MediaFile { id: ID; name: string; folder: string; kind: 'picture' | 'pdf' | 'sheet' | 'video'; kb: number; at: string; contactId?: ID }
+export interface MediaFile { id: ID; name: string; folder: string; kind: 'picture' | 'pdf' | 'sheet' | 'video'; kb: number; at: string; contactId?: ID; /** What it shows, when it was made in Creator Studio. */ look?: string }
 export interface Quiz { q: string; options: string[]; right: number }
 export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: { id: ID; title: string; minutes: number; text: string; quiz?: Quiz[]; homework?: string }[]; students: { contactId: ID; at: string; done: ID[] }[]; createdAt: string }
 export interface Group { id: ID; name: string; about: string; members: ID[]; posts: { id: ID; by: ID; text: string; at: string; likes: number; answers: { id: ID; by: ID; text: string; at: string }[] }[] }

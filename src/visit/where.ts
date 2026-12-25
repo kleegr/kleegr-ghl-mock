@@ -22,7 +22,7 @@ const ASK: [Asks, RegExp][] = [
   ['said', /^what (?:did|does|was) (.+?) (?:say|said|want|write|wrote|need|ask|asking)\b/i], ['said', /^(?:did|has|have) (.+?) (?:already |ever )?(?:answer\w*|writ\w+|wrote|call\w*|text\w*|respond\w*|get back|say|said)\b/i],
   ['when', /^when (?:is|are|does|do|did|will) (?:we |they |i |somebody |the guys? )?(?:(?:go(?:ing)?|com(?:e|ing)|be|get) (?:to |at )?)?(.+?)(?: (?:com\w+|scheduled|booked|set|done|ready|finished|go\w*|get\w*))?$/i], ['when', /^(?:is|are) (.+?) (?:scheduled|booked|on the calendar|coming)\b/i],
   ['who', /^who (?:has|is on|is doing|does|takes care of|goes to|is going to|is at|is with|works on|is handling)(?: the)? (.+?)(?: (?:job|now))?$/i],
-  ['done', /^(?:is|are|did|was) (.+?) (?:already |all )?(?:done|finish\w*|ready|closed|through|sign\w*|picked up)\b/i],
+  ['done', /^(?:is|are|did|was|has|have) (.+?) (?:already |all )?(?:done|finish\w*|ready|closed|through|sign\w*|picked up)\b/i],
   ['where', /^where(?:'s| is| are|'re| does| do)? (?:we )?(?:with )?(.+?)(?: (?:hold\w*|stand\w*|at|up to|now|right now|with|today|holding at|holding now|stuck))*$/i], ['where', /^(?:what'?s|what is|vos iz|vus iz)(?: (?:going on|happening|new|doing|up|the (?:status|story|situation|update|progress)))? (?:with|of|on|about|by|mit) (.+?)$/i], ['where', /^(?:the )?(?:status|update|progress|news) (?:of|on|about|for|with) (.+?)$/i], ['where', /^(?:how'?s|how is|how are|how far(?: along)? (?:is|are))(?: we with)? (.+?)(?: (?:doing|going|coming(?: along)?|holding|moving))?$/i],
   ['where', /^(?:tell me about|what do (?:you|we) (?:know|have) (?:about|on)|everything (?:about|on)|anything (?:about|on|new with)|what about|how about|open|pull up|find|look up|show me|see) (.+?)$/i],
 ];
@@ -72,6 +72,7 @@ function standsMan(u: User, asks: Asks): { path: string; line: string } {
 /** Is it a question about somebody, and who is it? Nothing: then it's something else he said. */
 export function whereIs(words: string, /** Who was it about just now: "and what does he owe?" */ last?: string): Where | undefined {
   let w = plain(words).replace(LEAD, '').trim(); if (!w || w.split(' ').length > 18) return undefined; let asks: Asks | undefined, name = '';
+  if (/^(?:who|when|where|what|is|did|does|has) /i.test(w)) w = w.replace(/ (?:today|tomorrow|tonight|now|this (?:morning|week)|next week|on (?:sun|mon|tues|wednes|thurs|fri)day)(?= (?:to|at|with|by|for|in) )/i, ''); /* "Who goes tomorrow to Klein?" */
   const t = w.match(THEY); if (t && !/^(?:he|she|they|everybody|everyone|people|customers?|i|we|you|nobody)$/i.test(t[1].trim())) { name = strip(t[1]); asks = /how much|owe|pay|paid/i.test(t[2] + t[3]) ? 'money' : /^when/i.test(t[2]) || /\bcom(?:e|ing)\b/i.test(t[3]) ? 'when' : /^who/i.test(t[2]) ? 'who' : 'where'; }
   else { w = w.replace(/,? (?:please|already|yet|now|right now|again|at all|anyway|for me|exactly|guys)$/i, ''); for (const [k, r] of ASK) { const m = w.match(r); if (m?.[1]) { asks = k; name = strip(m[1]); break; } } }
   if (!asks) { const one = strip(w); if (one.split(' ').length < 3 && one === one.replace(/[^\p{L}' -]/gu, '') && /^\p{Lu}/u.test(one) && !THING.test(one)) { const c = customer(one); if (c && [low(c.lastName), low(full(c))].includes(low(one))) return about(c, 'where', name_(one, c)); } return undefined; }
