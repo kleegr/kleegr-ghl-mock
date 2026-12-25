@@ -119,6 +119,7 @@ function collectRenderedTours(dir) {
     } else if (/\.(tsx?|jsx?)$/.test(entry)) {
       const txt = readFileSync(full, 'utf8');
       for (const m of txt.matchAll(/data-tour="([^"$]+)"/g)) found.add(m[1]);
+      for (const m of txt.matchAll(/\btour(?:="|: ')([a-z]+\.[A-Za-z.]+)["']/g)) found.add(m[1]);      // handed on to a button that puts it there
     }
   }
   return found;
