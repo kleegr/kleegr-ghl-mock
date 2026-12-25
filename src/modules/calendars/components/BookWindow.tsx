@@ -90,7 +90,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
               </div>
             </Lab>}
             {due && <p className="text-13 text-ink-gray">{payWords(calendar.pay)}: asked on the booking page only. Booked here, nothing is taken.</p>}
-            {!blocked && <Lab label="Meeting location"><input aria-label="Meeting location" className={cx(BIG, '!text-sm font-normal')} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={contact?.street ? `${contact.street}, ${contact.town}` : 'Address, phone or video'} /></Lab>}
+            {!blocked && <Lab label="Meeting location"><input aria-label="Meeting location" list="meet-places" className={cx(BIG, '!text-sm font-normal')} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={contact?.street ? `${contact.street}, ${contact.town}` : 'Address, phone or video'} /><datalist id="meet-places">{s.meetPlaces.filter((x) => x.on).map((x) => <option key={x.id} value={x.address && x.how === 'here' ? `${x.name}, ${x.address}` : x.name} />)}</datalist></Lab>}
           </div>
           {!blocked && (
             <div className="min-w-0 flex-1 space-y-6 py-4 md:overflow-y-auto md:pl-4">
