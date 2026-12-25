@@ -24,7 +24,7 @@ export function Grid({ columns, list, onOpen, onNew, wide }: { columns: Column[]
   const [now, setNow] = useState(() => Date.now());
   const [pull, setPull] = useState<{ a: Block; x: number; y: number; dx: number; dy: number; w: number } | null>(null);
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
-  useEffect(() => { const first = list.length ? Math.min(...list.map((a) => minuteOf(a.startTime))) : 480; box.current?.scrollTo({ top: Math.max(0, (hour > HOUR ? 420 : Math.min(first, Math.max(480, minuteOf(Date.now()) - 180))) * perMin - (hour > HOUR ? 10 : 24)) }); }, [hour]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const first = list.length ? Math.min(...list.map((a) => minuteOf(a.startTime))) : 480; box.current?.scrollTo({ top: Math.max(0, (hour > HOUR ? 420 : Math.min(first, Math.max(480, minuteOf(Date.now()) - 180))) * perMin - (hour > HOUR ? 10 : 24)) }); }, [hour, columns[0]?.day.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // somebody is on the phone: the hours he's offered, then the one he took
   const lit = useLit(), first = (mins.length ? here[mins.indexOf(Math.min(...mins))] : undefined) ?? list.find((a) => a.id === lit.visit)?.startTime, seen = first ? +new Date(first) : 0;
