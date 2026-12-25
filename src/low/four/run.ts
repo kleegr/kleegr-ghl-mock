@@ -14,6 +14,8 @@ import { click, ping, sound } from '@/people/sound';
 import { Alone } from '@/frame/alone';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { leans } from '@/visit/leans';
+import type { Place } from '@/visit/walk.hears';
 import { demo, page } from '../shared';
 import { pace, piles, type Line, type Pair, type Pile } from './piles';
 
@@ -22,12 +24,13 @@ interface State { phase: Phase; line: Line; pile?: Pile; /** While it works: one
 const FIRST: Line = ["a whole day's work.", 'one press.'], END: Line = ['nothing left to do.', 'go home.'];
 export const useBig = create<State>(() => ({ phase: 'first', line: FIRST, gone: 0, hit: 0, down: false }));
 const set = useBig.setState, get = useBig.getState, S = useStore.getState, rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const ABOUT: Record<string, Place> = { bills: 'bill', owe: 'owe', sick: 'sick', waiting: 'talk', stuck: 'stand', ready: 'own', quotes: 'price', prices: 'price', stars: 'stars', papers: 'paper', head: 'helper' };
 let turn = 0, solved = new Set<string>(), seen = new Set<string>(), was: ReturnType<typeof picture> | null = null;
 
 /** What the voice says too, when it's on (visit/leads.ts, SALES). Nothing otherwise. */
 const tell = (l: Line) => { try { (window as unknown as { klLeads?: { tell?: (x: string, next: null) => void } }).klLeads?.tell?.(l.join(' '), null); } catch { /* it isn't there yet */ } };
 function next() {
-  turn++; was = null; const l = piles().filter((x) => !solved.has(x.key)); let p = l.find((x) => !seen.has(x.key)); if (!p && l.length) { seen.clear(); p = l[0]; }
+  turn++; was = null; const l = leans.order(piles().filter((x) => !solved.has(x.key)), (x) => ABOUT[x.key]); /* what he opened or said himself comes first (visit/leans.ts), else the best one */ let p = l.find((x) => !seen.has(x.key)); if (!p && l.length) { seen.clear(); p = l[0]; }
   if (!p) { set({ phase: 'end', line: END, pile: undefined }); page('/'); return; }
   seen.add(p.key); set({ phase: 'wait', pile: p, line: p.line, gone: 0 }); p.show(); tell(p.line);
 }
@@ -41,6 +44,8 @@ export const big = {
   press() { const { phase } = get(); if (phase === 'works') { pace.hurry = true; return; } /* he doesn't want to wait: the rest goes at once */ click(); if (phase === 'wait') void does(); else if (phase === 'end') demo(); else next(); },
   /** Not this one: the next pile, without doing it. */
   other() { click(); next(); },
+  /** He told what bothers him, and there's a pile of just that (visit/ideas.ts): it stands there now, and his next press does it. */
+  bring(keys: string[]): boolean { if (get().phase === 'works') return false; const l = piles().filter((x) => !solved.has(x.key)), p = keys.map((k) => l.find((x) => x.key === k)).find(Boolean); if (!p) return false; turn++; was = null; seen.add(p.key); set({ phase: 'wait', pile: p, line: p.line, gone: 0, pair: null }); p.show(); tell(p.line); return true; },
   /** Everything stands again as it did before he pressed. */
   back() { const p = get().pile; if (!was || !p || get().phase !== 'done') return; click(); turn++; useStore.setState(undo(changes(was, S()), S())); was = null; solved.delete(p.key); set({ phase: 'wait', line: p.line, gone: 0 }); p.show(); },
   /** Nobody's there any more: the first picture again, nothing of what he did can be pressed or undone. */

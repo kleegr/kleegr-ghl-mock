@@ -48,7 +48,7 @@ async function lies(x: Switch, my: number) { const a = await comes(x, my); if (!
 /** The light is on, and this one is taken care of. */
 async function does(x: Switch, a: Act, my: number, quick = false): Promise<boolean> {
   there[x.key] = (there[x.key] ?? []).filter((y) => y !== a); counts(x); if (a.us) say(quote(a.us), 'us'); else if (!a.lies && a.first) say(a.first); const t0 = Date.now(), did = await plays(a.run, my); if (!did || my !== turn) return false;
-  if (a.us) await rest(1900 - (Date.now() - t0), Math.max(0, 900 - (Date.now() - t0))); if (my !== turn) return false; if (get().on[x.key]) { put((s) => ({ did: { ...s.did, [x.key]: a.tile(did) } })); if (!quick || !a.us) say(a.says(did)); } if (useAlone.getState().mode === 'his') Alone.here(); return true;
+  if (a.us) await rest(1900 - (Date.now() - t0), Math.max(0, 900 - (Date.now() - t0))); if (my !== turn) return false; if (get().on[x.key]) { put((s) => ({ did: { ...s.did, [x.key]: a.tile(did) } })); if (!quick || !a.us) say(a.says(did)); if (!quick && hears()) (window as unknown as { klLeads?: { tell?: (x: string, id: null) => void } }).klLeads?.tell?.(a.says(did), null); /* the voice is on: she says it too */ } if (useAlone.getState().mode === 'his') Alone.here(); return true;
 }
 /** He flipped it on: whatever lies there is done now. Nothing there: something comes, and it's done. */
 async function flips(x: Switch, my: number) {
@@ -93,6 +93,8 @@ export const board = {
   turns() { if (twice('turns')) return; his_ = performance.now(); goes = undefined; put((s) => ({ side: s.side ? 0 : 1, line: '', by: '' })); poke(); },
   /** Everything dark, for somebody new or another business. */
   dark(line = '') { stops(); times = {}; forget(); forgets(); put({ ...EMPTY, line }); },
+  /** He told what bothers him, and here's a switch for that (visit/ideas.ts): the first of these that's there and still off goes on. */
+  takes(l: string[]): boolean { const mine = all(), x = l.map((k) => mine.find((y) => y.key === k)).find((y) => y && !get().on[y.key]); if (!x) return false; const side = boards()[0].includes(x) ? 0 : 1; if (side !== get().side) put({ side }); board.press(x); return true; },
   /** By voice: "switch on the bills". The name of the one it flipped, or nothing. */
   say(words: string): string { const w = words.toLowerCase(), mine = all(), hit = mine.map((x) => ({ x, n: `${x.name} ${x.also ?? ''}`.toLowerCase().split(/[^a-z]+/).filter((y) => y.length > 3 && !/^(answer|send|give|with|back|missing|tell|them|where)$/.test(y) && w.includes(y.replace(/s$/, ''))).length })).sort((a, b) => b.n - a.n)[0]; if (!hit?.n) { if (!/\b(all|every\w*|both)\b/.test(w)) return ''; board.all(!/\boff\b|\bstop\b/.test(w)); return 'all of them'; } const no = /\boff\b|\bstop\b/.test(w); if (!!get().on[hit.x.key] === !no) return hit.x.name; const side = boards()[0].includes(hit.x) ? 0 : 1; if (side !== get().side) put({ side }); board.press(hit.x); return hit.x.name; },
 };

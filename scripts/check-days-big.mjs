@@ -27,7 +27,7 @@ let box, root; const bring = async (name, args = {}) => {
 };
 const words = () => p.words(box), press = async (w) => { const l = box.querySelectorAll('button'), name = (e) => e.getAttribute('aria-label') ?? p.words(e), e = typeof w === 'string' ? (/^[a-z]+\.[\w.]+$/i.test(w) ? box.querySelectorAll(`[data-tour="${w}"]`).at(-1) : l.find((b) => name(b).includes(w))) : w; if (!e) throw new Error(`"${w}" isn't there: ${words()}`); if (e.disabled || 'disabled' in e.attrs) throw new Error(`"${w}" can't be pressed: ${words()}`); await p.press(e); await p.wait(w === 'calendars.payDeposit' ? 760 : 15); };
 globalThis.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });      // no running numbers here
-const BAD = /undefined|NaN|\[object|Invalid Date|\$0(?![\d.])|\.00\b|\bSat\b|Saturday|\b[Dd]emo\b|[Ss]ample\b(?!s)|[Nn]othing here|!/, look = (t, name, w = words()) => { if (show) console.log(`${t} · ${name}: ${w}`); ok(`${t}, ${name}`, w.length > 20 && !BAD.test(w), w); return w; };
+const BAD = /undefined|\bNaN\b|\[object|Invalid Date|\$0(?![\d.])|\.00\b|\bSat\b|Saturday|\b[Dd]emo\b|[Ss]ample\b(?!s)|[Nn]othing here|!/, look = (t, name, w = words()) => { if (show) console.log(`${t} · ${name}: ${w}`); ok(`${t}, ${name}`, w.length > 20 && !BAD.test(w), w); return w; };
 const rest = (iso) => { const d = new Date(iso), g = d.getDay(); return g === 6 || (g === 5 && d.getHours() * 60 + d.getMinutes() >= 780); }, texts = () => S().messages.filter((m) => m.direction === 'outbound' && !m.event).length;
 
 const trades = p.INDUSTRIES.filter((x) => !process.env.ONLY || x.key === process.env.ONLY);

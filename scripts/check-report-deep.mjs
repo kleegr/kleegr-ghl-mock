@@ -4,7 +4,7 @@ import { load, ok, end } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
 const only = process.argv[2]?.split(','), { INDUSTRIES, planOf } = await load(`export { INDUSTRIES, planOf } from './src/data/industries/index.ts';`);
 const p = await page('/reporting', { 'pieces as big': '@/modules/reporting/more.pieces', renderToStaticMarkup: 'react-dom/server' }), S = p.useStore.getState; let trade = '';
-const BAD = /undefined|NaN|\[object|Invalid Date|Saturday|\bSat,/, pref = (k) => S().prefs.find((x) => x.id === k)?.value, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const BAD = /undefined|\bNaN\b|\[object|Invalid Date|Saturday|\bSat,/, pref = (k) => S().prefs.find((x) => x.id === k)?.value, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 async function say(cmd, args, right = () => true, want = true) { let r; try { r = await p.run(cmd, args); } catch (e) { r = { ok: false, say: `BROKE ${e.stack}` }; } let good = false; try { good = r.ok === want && (!want || !!right(r)); } catch (e) { r.say = `${r.say ?? ''} ${e.message}`; } ok(`${trade}: ${cmd} ${JSON.stringify(args)}`, good && !BAD.test(`${r.did ?? ''}${r.say ?? ''}`), r.did || r.say || 'nothing said'); if (process.env.SHOW) console.log(`${r.ok ? '' : '✗ '}${cmd} ${JSON.stringify(args)}\n     ${r.did || r.say}`); }
 for (const t of only ?? ['construction', 'retail', 'medical-dental']) {
   trade = t; await p.do(() => S().fitBusiness(planOf(INDUSTRIES.find((x) => x.key === t)), { anew: true })); await p.go('/'); await p.go('/reporting?tab=calls');

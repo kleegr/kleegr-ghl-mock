@@ -148,6 +148,33 @@ const ORDERS = {
     [[["schedule.view", {"when": "today", "drives": "yes", "map": "yes"}]], 'Feldman\'s school at eleven thirty, is that far from Raizy?', [], () => true],
     [[["agent.set", {"words": "If somebody writes in Yiddish, answer in Yiddish", "which": "chats"}]], 'if somebody writes in Yiddish answer him in Yiddish', ['chatAgents', 'voiceAgents', 'agents', 'phoneRules', 'boundaries'], () => true, /Yiddish and Hebrew it can't do/],
   ],
+  // "tonight at eight" is the evening, a table is free when another one is taken, a family has a last name, three things and their prices in one sentence
+  restaurant: [
+    [[["calendar.book", {"who": "Mr. Feldman", "when": "tonight at 8", "what": "a table for six"}]], 'Feldman wants a table for six tonight at eight', [A, M, V, C, T, D], (h) => h.newAppts().length === 1 && h.hour(h.newAppts()[0]) === 20 && h.newAppts()[0].title === 'Table for six'],
+    [[["calendar.book", {"who": "Katz", "when": "tomorrow night at 7:30"}]], 'and Katz tomorrow night at seven thirty', [A, M, V, C, T, D], (h) => h.hour(h.newAppts()[0]) === 19 && h.day(h.newAppts()[0]) === 'Thu'],
+    [[["calendar.move", {"who": "Katz", "when": "Sunday evening at 8"}]], 'he called, make it Sunday evening at eight', [A, M, V, C, T, D], (h) => { const a = h.now.appointments.at(-1), k = h.appt('Katz'); return !!a && h.day(k) === 'Sun' && h.hour(k) === 20; }],
+    [[["record.make", {"what": "product", "name": "Soup of the day", "amount": "9"}]], 'put a soup of the day on the menu, nine dollars', [P], (h) => h.product('Soup of the day').price === 9],
+    [[["task.repeat", {"which": "Order fish", "often": "every Monday"}]], 'remind me every Monday to order fish', [T], (h) => { const t = h.now.tasks.find((x) => x.title === 'Order fish'); return t?.repeats === 'weekly' && new Date(t.dueDate).getDay() === 1; }],
+    [[["message.send", {"who": "Klein", "words": "Hi {first}, your table is ready", "how": "whatsapp"}]], 'whatsapp Klein that his table is ready', [M, V, C], (h) => h.sent().length === 1 && h.sent()[0].channel === 'whatsapp' && !/[{}]/.test(h.sent()[0].body)],
+    [[["calendar.book", {"who": "Stern", "when": "Friday night at 7"}]], 'Stern wants Friday night at seven', [], () => false, /Friday is only until one/],
+  ],
+  'auto-repair': [
+    [[["invoice.make", {"who": "Weiss", "what": "four tires at $140 and an oil change"}]], 'a bill for Weiss, four tires at a hundred forty and an oil change', [I], (h) => { const l = h.newBills()[0]?.lineItems ?? []; return l.length === 2 && l[0].qty === 4 && l[0].unitPrice === 140 && /oil change/i.test(l[1].name) && l[1].unitPrice > 0; }],
+    [[["invoice.make", {"who": "Klein", "what": "brake pads and two hours of work"}]], 'and one for Klein, brake pads and two hours of work', [], () => false, /How much are brake pads/],
+    [[["invoice.make", {"who": "Klein", "lines": "brake pads 180, 2 hours of work 95"}]], 'the pads are one eighty, an hour is ninety five', [I], (h) => h.newBills()[0]?.total >= 370 && h.newBills()[0]?.lineItems.length === 2],
+    [[["record.show", {"what": "invoices", "which": "not paid, oldest first"}]], 'who didn\'t pay me, the oldest on top', [], () => true],
+    [[["record.change", {"what": "customers", "who": "my best customers", "field": "tag", "to": "vip"}]], 'put vip on my best customers', [C], (h) => h.now.contacts.filter((c) => c.tags.includes('vip')).length >= 5],
+    [[["job.add", {"who": "Weiss", "what": "oil change", "when": "Sunday at 9"}]], 'Weiss comes in Sunday at nine for an oil change', [A, M, V, T, D, C], (h) => h.hour(h.newAppts()[0]) === 9 && h.day(h.newAppts()[0]) === 'Sun' && /oil change/i.test(h.newAppts()[0].title), /is taken/],
+    [[["deal.move", {"which": "Klein", "step": "Waiting for the insurance"}]], 'Klein waits for the insurance', [D, 'pipelines', M, V, T], (h) => h.step('Klein') === 'Waiting for the insurance' && h.now.pipelines[0].stages.at(-1).name !== 'Waiting for the insurance'],
+  ],
+  'travel-agency': [
+    [[["deal.add", {"who": "the Rubin family", "what": "Israel for Pesach, 7 people", "amount": "14000"}]], 'the Rubin family wants Israel for Pesach, seven people, fourteen thousand', [D, C, T, M, V, 'companies'], (h) => /^Rubin family, Israel/.test(h.deal('Rubin').name ?? '') && h.deal('Rubin').monetaryValue === 14000],
+    [[["message.send", {"who": "the Rubins", "words": "Hi {first}, please send me the passports"}]], 'write them they should send the passports', [M, V, C], (h) => h.sent().length === 1 && /^Hi Rubin family, please/.test(h.sent()[0].body)],
+    [[["estimate.make", {"who": "Rubin family", "what": "7 tickets, 1850 each"}]], 'seven tickets, eighteen fifty each', ['estimates', C], (h) => h.now.estimates.some((e) => e.total === 12950 && e.lineItems[0].qty === 7)],
+    [[["contact.add", {"name": "Mr. and Mrs. Adler"}], ["message.send", {"who": "Adler", "words": "Hi {first}, the tickets are here"}]], 'new ones, Mr. and Mrs. Adler, tell them the tickets are here', [C, M, V], (h) => /^Hi Mr\. and Mrs\. Adler,/.test(h.sent()[0]?.body ?? '')],
+    [[["text.many", {"to": "everybody who comes on Sunday", "words": "Hi {first}, please bring the passports"}]], 'text everybody who comes on Sunday to bring the passports', [M, V, 'campaigns'], (h) => h.sent().length > 0 && h.sent().length < 12],
+    [[["record.make", {"what": "task", "name": "Check the passports", "for": "Rubin family", "when": "Monday"}]], 'I have to check their passports on Monday', [T], (h) => h.now.tasks.filter((x) => /passports/i.test(x.title)).length >= 1 && h.now.tasks.length === h.was.tasks.length + 1],
+  ],
 };
 
 const m = await app({ small: '@/utils/perVisitor' }, { all: true }), S = () => m.useStore.getState(), wait = (t) => new Promise((r) => setTimeout(r, t));
