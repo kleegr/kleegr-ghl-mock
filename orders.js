@@ -50,7 +50,7 @@
     [35, 'Close all the tickets', ['ticket.close', 'ticket.move'], 'all', { step: 'Closed' }, (a, b) => every(a.tickets.filter((t) => !/closed|solved|done/i.test(t.stage)), (t) => /closed|solved|done/i.test(b.tickets.find((x) => x.id === t.id)?.stage || ''))],
     [36, 'All my prices five percent up', ['price.change'], 'all', { price: '+5%', what: 'all', amount: '+5%' }, (a, b) => every(a.products.filter((p) => p.price), (p) => b.products.find((x) => x.id === p.id)?.price > p.price)],
     [37, 'Call it Chaim Roofing', ['business.name', 'business.look', 'business.fit'], '', { name: 'Chaim Roofing', does: 'construction' }, (a, b) => +/Chaim Roofing/.test(JSON.stringify(b.business || b.company || b.profile || b.settings || '') + document.body.innerText)],
-    [38, 'Answer all the reviews', ['review.answer'], 'all', {}, (a, b) => every(b.reviews, (x) => x.answer || x.reply || x.response)],
+    [38, 'Answer all the reviews', ['review.answer'], 'all', {}, (a, b) => every(b.reviews, (x) => x.replied || x.replyText)],
     [39, 'A new step, Waiting for the permit, after Estimate is out (does he see it?)', ['board.step'], '', { do: 'add', step: 'Waiting for the permit', after: 'Estimate is out' }, () => +/waiting for the permit/i.test([...document.querySelectorAll('.cv-win')].map((e) => e.innerText).join(' '))],
   ];
   const back = async (first, args, check) => { const a = S(); await go(first, args); const m = S(); await go('take.back', {}); return check(a, m, S()); };
@@ -61,7 +61,7 @@
     [42, 'Two changes, then "take the last two back"', async () => { const a = S(); await go('deal.change', { who: 'Coleman', amount: '40000' }); await go('invoice.change', { who: 'Hirsch', off: '10%' }); await go('take.back', { steps: '2' }); const b = S(), v = (s) => s.opportunities.find((x) => /Coleman/.test(x.name))?.monetaryValue + s.invoices.reduce((n, i) => n + i.total, 0); return +(Math.abs(v(a) - v(b)) < 1); }],
   ];
   w.ORDERS = Object.fromEntries(L.map((o) => [o[0], o[5]]));      // the checks alone: (before, after) => how much of it happened
-  const fresh = async () => { S().resetDemo?.(); klTalk.be('home-services'); await nap(150); klTalk.be('construction'); await nap(250); w.klCanvas?.clear?.(); };
+  const fresh = async () => { S().resetDemo?.(); klTalk.be('home-services'); await nap(150); klTalk.be('construction'); await nap(250); w.klCanvas?.clear?.(); klStore.setState({ reviews: S().reviews.map((r, i) => (i < 3 ? { ...r, replied: false, replyText: undefined } : r)) }); };
   w.orders = async (only) => {
     w.klLeads?.end?.(); w.kleegrAlone?.end?.(); w.RES = []; w.ORD = 'runs';
     for (const o of [...L, ...more]) {
