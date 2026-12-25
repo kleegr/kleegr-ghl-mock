@@ -62,7 +62,11 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
   };
   const take = async (d: { id: string; label: string }) => { await Ear.set({ ...(Ear.mic ?? { wake: false }), id: d.id, label: d.label, hand: isHand(d.label), voice: undefined }); setUsing(Ear.using?.label ?? d.label); Ear.close(); void listen(); };
   const play = async () => { setSound(null); setPlays('plays'); try { await chime(); setPlays('asks'); } catch { setPlays(''); setSound({ good: false, say: 'This browser can\'t play a sound. Is a loudspeaker picked in Windows? Press the loudspeaker at the bottom right.' }); } };
-  const start = async () => { const full = goFull(); home(); setBooth(true); await full; Ear.off(); into(); };
+  const start = async () => {
+    // opened by the file on the show computer: this window closes, and the file opens the real full screen, without anything of the browser. A window that can't close goes on right here
+    if (new URLSearchParams(location.search).has('screen')) { setBooth(true); Ear.off(); window.close(); await new Promise((r) => setTimeout(r, 1200)); }
+    const full = goFull(); home(); setBooth(true); await full; Ear.off(); into();
+  };
 
   const all = [touch, sound, mic, line && netSays(line), pic, keptSays(kept), thisBrowser(), may], left = all.filter((x) => !x?.good).length;
   if (touching) return <Touch over={(r) => { setTouch(r); setTouching(false); }} />;

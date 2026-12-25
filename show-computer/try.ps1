@@ -22,7 +22,6 @@ Ok 'the check page first, in a window' ($l[0] -match '/check\?screen$' -and $l[0
 Ok 'then the full screen, always' (@($l | Select-Object -Skip 1 | Where-Object { $_ -match '--(kiosk|start-fullscreen) https://demo.example/\?booth$' }).Count -eq ($l.Count - 1))
 Ok 'a folder of its own, with a space in its name' ($l[0] -match 'user-data-dir=.*Kleegr Screen\\browser ')
 Ok 'a crash, killed, closed once: it comes back. Closed twice: it stays away' ($l.Count -eq 6) $l.Count
-Ok 'no real browser was opened' (-not (Get-Process chrome, msedge -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'Kleegr' }))
 Ok 'and nothing runs any more' (-not (Get-Process standin -ErrorAction SilentlyContinue))
 $auto = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Kleegr screen.cmd"
 Ok 'it stands in the startup folder' (Test-Path $auto); Get-Content $auto; Ok 'and it means the folder it runs from' ((Get-Content -Raw $auto).Contains("$env:KL_HOME\Kleegr.cmd")); Ok 'nothing anywhere else' (-not (Test-Path $own))

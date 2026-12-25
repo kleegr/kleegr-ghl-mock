@@ -2,6 +2,8 @@
 html.kl-booth{touch-action:pan-x pan-y;overscroll-behavior:none}
 html.kl-booth body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.kl-booth body :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text}
+/* no arrow on the glass. Only our own window behind the logo and the check page have one */
+html.kl-booth:not(.kl-check),html.kl-booth:not(.kl-check) *{cursor:none!important}html.kl-booth .bo-door,html.kl-booth .bo-door *{cursor:default!important}
 html.kl-booth [data-part=top] img{touch-action:none;-webkit-user-drag:none}
 
 /* what he writes, above the keys */

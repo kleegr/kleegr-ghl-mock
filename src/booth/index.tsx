@@ -17,6 +17,8 @@ const into = () => { check = false; ears.forEach((f) => f()); };
 
 export function Door({ children }: { children: ReactNode }) { const at = useSyncExternalStore(hear, () => check, () => check); return at ? <Check home={home} into={into} /> : <>{children}</>; }
 export const Booth = () => <><Typing /><WayOut /></>;
-export function boot(): void { lock(); keepFiles(); }
+/** Opened by the file on the show computer (show-computer/Kleegr.cmd): it's the screen at the show, whatever was pressed before. The address is clean again right away. */
+export function byFile(at: Pick<Location, 'search' | 'pathname' | 'hash'> = location): boolean { if (!new URLSearchParams(at.search).has('booth')) return false; setBooth(true); history.replaceState(null, '', at.pathname + at.hash); return true; }
+export function boot(): void { if (!import.meta.env.VITE_PAGE) byFile(); lock(); keepFiles(); }
 // The page build is the one we look at and try: kleegrBooth(true) makes it the screen at the show, kleegrStart = '/check' opens the page for the morning.
-if (import.meta.env.VITE_PAGE && typeof window !== 'undefined') Object.assign(window, { kleegrBooth: setBooth, kleegrDoor: useBooth, kleegrLock: { lock, badKey } });
+if (import.meta.env.VITE_PAGE && typeof window !== 'undefined') Object.assign(window, { kleegrBooth: setBooth, kleegrDoor: useBooth, kleegrLock: { lock, badKey, byFile } });
