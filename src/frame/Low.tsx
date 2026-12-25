@@ -1,0 +1,64 @@
+/**
+ * The bottom, right at his hand: only the ball. It shows that she listens or talks, it's the one button, and what she says is never written
+ * (his words, Dec 24, 9:09 PM: no subtitles). Empty, it stands big in the middle; the first piece comes, and it goes down and gets small.
+ * At its right three quiet dots: sign up, type, one step back, once more, start over. Above it at most two answers, when she asks something.
+ */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Ellipsis, Eye, Keyboard, PenLine, RotateCcw, Undo2, X, type LucideIcon } from 'lucide-react';
+import type { Talk } from '@/assistant/talk';
+import { Hand } from '@/assistant/hand';
+import { answers } from '@/assistant/quick';
+import { bothers } from '@/assistant/ready';
+import { startOver } from '@/assistant/sure';
+import { closing } from '@/modules/close';
+import { useStore } from '@/store/useStore';
+import { picked } from '@/canvas/Canvas';
+import { Pick } from '@/canvas/look';
+import { canvas, grown, useCanvas } from '@/canvas/state';
+import { Alone } from './alone';
+import { useFrame } from './parts';
+import { Place } from './Place';
+import { showAgain, stepBack, useSteps, watchSteps } from './steps';
+import { useFresh } from './steady';
+
+const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
+function useTalk(): Talk | undefined {
+  const [t, setT] = useState(talk), [, again] = useState(0);
+  useEffect(() => { if (t) return; const i = setInterval(() => { const x = talk(); if (x) { clearInterval(i); setT(x); } }, 200); return () => clearInterval(i); }, [t]);
+  useEffect(() => t?.subscribe(() => again((n) => n + 1)), [t]); return t;
+}
+const Soft = ({ x, go, name }: { x: string; go: () => void; name?: string }) => <button type="button" data-tour={name} onClick={go} className="fr-soft fr-in">{x}</button>;
+const Quiet = ({ Icon, x, go, name }: { Icon: LucideIcon; x: string; go: () => void; name?: string }) => <button type="button" data-tour={name} onClick={go} className="fr-act fr-in"><i><Icon size={34} strokeWidth={1.7} /></i>{x}</button>;
+/** What he can press: answers that just came can't be pressed for half a second. */
+function Row({ is, children }: { is: string; children: ReactNode }) { const fresh = useFresh(is); return <div className="fr-row" data-fresh={fresh || undefined}>{children}</div>; }
+
+const FREE = /^free demo$/i;
+export function Low() {
+  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), picks = useCanvas((s) => s.picks), asks = useCanvas((s) => s.asks), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
+  const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';
+  useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
+  useEffect(() => { setMore(false); }, [visitor, at]); useEffect(() => { if (!rest) useCanvas.setState({ knows: true }); }, [rest]);
+  // as on a computer: the menu with its words
+  useEffect(() => { const menu = () => { if (useStore.getState().sidebarCollapsed) useStore.setState({ sidebarCollapsed: false }); }; menu(); return useStore.subscribe(menu); }, []);
+  useEffect(() => { if (!there || touched) return; const f = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.('[data-shell]')) canvas.finger('whole', ''); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, [there, touched]);
+  const lit = !signs && !rest && there; useEffect(() => { root.toggle('fr-lit', lit); return () => root.remove('fr-lit'); }, [lit, root]); useEffect(() => { root.toggle('fr-signs', signs); if (signs) Hand.rest(); /* no ring of the AI's stays over the form */ return () => root.remove('fr-signs'); }, [signs, root]);
+  useEffect(() => { root.toggle('fr-more', more); return () => root.remove('fr-more'); }, [more, root]);
+  if (signs) return null; // the card has its own way back, and only the ball stays
+
+  /** The only line that may stand here: something doesn't work, and he couldn't know it. */
+  const note = v?.away ? '' /* Away.tsx says it, always at the same place */ : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
+  const taps = rest || more || (at !== 'empty' && picks.length > 0) /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
+  // "Free demo" is always the one at the right, however many stand beside it
+  const demo = picks.some((x) => FREE.test(x));
+  const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
+  return (
+    <Place part="talk" className="fr-low">
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(56, Math.round(2080 / asks.length)) }}>{asks}</p>}
+      {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
+      {there && !full && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
+      {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note}</p> : null}
+      {more && <div className="fr-acts"><Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { Alone.next(); }))} /></div>}
+      <button type="button" data-tour="frame.more" aria-label="More to press" aria-expanded={more} onClick={() => setMore(!more)} className="fr-dots">{more ? <X size={34} strokeWidth={1.7} /> : <Ellipsis size={36} strokeWidth={2} />}</button>
+    </Place>);
+}

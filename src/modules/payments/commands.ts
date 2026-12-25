@@ -9,6 +9,7 @@ import { weekday } from '@/data/hours';
 import { cartSum, checkoutWords, couponState, giftLeft, giftState, offWords, orderFrom, ordersOf, thingsIn, usesOf } from '@/store/commerce';
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
 import { thingsOf } from './components/OrdersPage';
+import { linkOf } from './lib/links';
 import { STARTS } from './lib/papers';
 import { offOf } from './lib/paper';
 import { day, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
@@ -178,6 +179,15 @@ export const commands: Command[] = [
       if (!p || yes(a.new)) { if (price === undefined) throw new Problem(yes(a.new) ? `What does ${str(a.what)} cost?` : `${str(a.what)} isn't on the price list. What does it cost?`); return show(s.addProduct({ name: Up(str(a.name) || str(a.what)), price, minutes: minutes ?? 60 }).id); }
       if (fit.length > 1 && p.name.toLowerCase() !== w) throw new Problem(`Which one: ${fit.slice(0, 4).map((x) => x.name).join(', ')}?`); if (price === undefined && !a.name && !minutes) throw new Problem(`${p.name} is ${dollars(p.price)}. What should it be?`);
       s.updateProduct(p.id, { ...(price !== undefined ? { price } : {}), ...(a.name ? { name: Up(str(a.name)) } : {}), ...(minutes ? { minutes } : {}), updatedAt: new Date().toISOString() }); return show(p.id);
+    } },
+
+  { name: 'link.make', does: 'a link where anybody can pay for one thing from the price list. With a name it goes out to that customer', needs: { what: 'which service or product', 'price?': 'when it isn\'t on the list yet', 'who?': 'who gets the link, a name', 'how?': 'text, email or whatsapp' }, screen: '/payments',
+    async run(a, c) {
+      const s = c.store(), w = str(a.what).toLowerCase(), price = num(a.price), to = a.who ? c.find(str(a.who)) : undefined; if (!w) throw new Problem('A link for what?'); if (to) mayGet(c, to.id);
+      const hit = s.products.find((x) => x.name.toLowerCase() === w) ?? s.products.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())); if (!hit && price === undefined) throw new Problem(`${str(a.what)} isn't on the price list. What does it cost?`); if (hit && !hit.price && !price) throw new Problem(`${hit.name} has no price yet. What does it cost?`);
+      const id = hit?.id ?? s.addProduct({ name: Up(str(a.what)), price: price!, minutes: 60 }).id; s.updateProduct(id, { link: true, ...(price !== undefined && price !== hit?.price ? { price, updatedAt: new Date().toISOString() } : {}) }); const p = c.store().products.find((x) => x.id === id)!, link = linkOf(s.account, p);
+      if (to) s.write(to.id, `Hi ${to.firstName || to.lastName}, here's the link for ${p.name}, ${dollars(p.price)}. You can pay right there: ${link}`, { channel: by(a.how), ref: { kind: 'product', id } });
+      await c.go('/payments?tab=links'); return { did: `the link for ${p.name}, ${dollars(p.price)}, is there: ${link}${to ? `. It went to ${fullName(to)}` : ''}`, point: at(id) };
     } },
 
   { name: 'order.list', does: 'shows the orders from the store and the payment links, or the carts people left behind before they paid', needs: { 'who?': 'only this customer', 'left?': 'yes, for the carts that were left behind', 'open?': 'yes, only what still has to go out or isn\'t paid' }, screen: '/payments', looks: true,

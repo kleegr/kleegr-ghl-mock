@@ -15,4 +15,6 @@ for (const [t, back] of [['construction', /forgot/], ['property-management', /^Y
   a.openIndustry(t); const w = a.ruleFor(), c = a.somebody(w), n = S().messages.length; a.usePlay.setState({ near: w.id }); await a.playThrough(w.id, c.id, { pace: 20 });
   const r = S().runs.find((x) => x.id === a.usePlay.getState().trial?.runId), l = S().messages.slice(n).filter((m) => m.direction === 'inbound').pop(); ok(`${t}: ${c.firstName} answers and it stops`, r?.ended === 'Customer answered' && back.test(l?.body ?? ''), `${r?.ended} | ${l?.body}`); a.endTrial(); ok(`${t}: today again`, !S().clock);
 }
+/** Two stars are shown with somebody who gave two stars, not with a happy one. */
+a.openIndustry('construction'); { const w = { id: 'x', name: 'x', status: 'draft', steps: [], triggers: [{ id: 't', kind: 'review.received', label: 'A review with 2 stars comes in', only: '2' }] }, c = a.somebody(w), v = S().reviews.find((x) => x.contactId === c.id); ok('two stars: somebody who wasn\'t happy', !!v && v.rating < 4, `${c.firstName} ${v?.rating}`); }
 end('the rules, big');

@@ -42,17 +42,17 @@ function inside(e: Element, page: DOMRect): Element {
   return e;
 }
 
-/** `deep`: how many lie in front of it. `low`: tells where the front piece ends, for what stands below it. */
-export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box: Box; deep: number; low: (y: number) => void }) {
+/** `deep`: another one lies in front of it, it goes in a moment. */
+export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box; deep: boolean }) {
   const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), [opened, setOpened] = useState(false), first = useRef(box), size = first.current;
-  const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, (wide * size.h) / size.w))) : undefined);
-  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep, low }); at.current = { box, s, piece, deep, low };
+  const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
+  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece }); at.current = { box, s, piece };
   const shut = !!piece.opens && !opened && !!piece.hide;
   const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : typeof piece.opens === 'string' ? piece.opens : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
 
   useLayoutEffect(() => {
-    if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0;
-    const put = (c: Shot) => { now.current = c; w.style.width = `${c.w}px`; w.style.height = `${c.h}px`; w.style.translate = `${c.x}px ${c.y}px`; page.style.transform = `scale(${c.z}) translate(${-c.px}px,${-c.py}px)`; };
+    if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0, stood: { box: Box; lit: Element | null } | undefined;
+    const put = (c: Shot) => { now.current = c; w.style.width = `${c.w}px`; w.style.height = `${c.h}px`; w.style.translate = `${c.x}px ${c.y}px`; page.style.transform = `scale(${c.z}) translate(${-c.px}px,${-c.py}px)`; const v = w.parentElement; if (v && at.current.s.where === 'big') for (const [n, x] of [['x', c.x], ['y', c.y], ['w', c.w], ['h', c.h]] as const) v.style.setProperty(`--cv-${n}`, `${x}px`); /* the edges behind it and the invitation go along */ };
     const go = (to: Shot, ms: number) => { const me = ++run.current, from = now.current!, t0 = performance.now(); goal.current = to; page.classList.add('cv-all'); const step = () => { if (gone || me !== run.current) return; const t = Math.min(1, (performance.now() - t0) / ms); put(between(from, to, EASE(t))); if (t < 1) requestAnimationFrame(step); else { rest(); } }; step(); };
     const rest = () => { page.classList.toggle('cv-all', lit === page); canvas.here(at.current.s.id); };
     const look = () => {
@@ -62,8 +62,7 @@ export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box
       if (part && shows(part)) { tries = 0; if (part !== lit) { lit?.removeAttribute('data-lit'); lit = part; if (part !== page) part.setAttribute('data-lit', ''); } else if (part !== page && !part.hasAttribute('data-lit')) part.setAttribute('data-lit', ''); if (part !== page && !over) reveal(part, page); }
       let { left, top, right, bottom } = lit === page || over ? real.rect(lit!) : sees(lit!, page); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
       const room = lit === page || over ? 0 : ROOM, T = { x: (left - whole.left) / k - room, y: (top - whole.top) / k - room, w: (right - left) / k + 2 * room, h: (bottom - top) / k + 2 * room };
-      const back = at.current.deep > 0; if (back && p.head && !over) { const h = page.querySelector(p.head); if (h && shows(h)) { const y = (real.rect(h).top - whole.top) / k - 10; if (y > T.y) { T.h -= y - T.y; T.y = y; } } }
-      const z = back ? Math.min(b.w / T.w, MOST) : Math.min(b.w / T.w, b.h / T.h, MOST), high = back ? Math.min(T.h * z, b.h) : T.h * z, to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: b.y, w: T.w * z, h: high, px: T.x, py: T.y, z }; if (!back) at.current.low(b.y + high);
+      const z = Math.min(b.w / T.w, b.h / T.h, MOST), high = T.h * z, mid = b.y + (b.h - high) / 2, same = !!stood && stood.box.y === b.y && stood.box.h === b.h && stood.lit === lit; /* it grew or shrank under his finger: its head stays where it is */ const to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: same && Math.abs(high - goal.current!.h) < 400 ? Math.max(b.y, Math.min(goal.current!.y, b.y + b.h - high)) : mid, w: T.w * z, h: high, px: T.x, py: T.y, z }; stood = { box: b, lit };
       if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const a = w.animate([{ opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)' }); setTimeout(() => { if (!gone) canvas.here(me.id); }, 640); void a.finished.catch(() => undefined); return; }
       const d = far(goal.current!, to); if (d > 1.5) go(to, d > 60 ? 760 : 260); else if (!me.there && run.current && now.current === goal.current) canvas.here(me.id);
     };
@@ -73,10 +72,10 @@ export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box
   // a new part of the same page that happens to stand in the very same place rests at once
   useEffect(() => { if (s.there) return; const t = setTimeout(() => { if (now.current && now.current === goal.current) canvas.here(s.id); }, 900); return () => clearTimeout(t); }, [s]);
   const touch = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80); canvas.finger(s.name, what); };
-  // lying behind: a touch brings it to the front. Still shut: the first touch opens it
-  const holds = deep > 0 || shut, take = (e: React.SyntheticEvent) => { if (!holds) return; e.preventDefault(); e.stopPropagation(); if (e.type !== 'click') return; if (deep > 0) void canvas.focus(s.id); else setOpened(true); };
+  // still shut: the first touch opens it
+  const holds = deep || shut, take = (e: React.SyntheticEvent) => { if (!holds) return; e.preventDefault(); e.stopPropagation(); if (e.type !== 'click') return; if (!deep) setOpened(true); };
   return (
-    <section ref={win} className="cv-win" data-piece={s.name} data-deep={deep} data-still={(s.there && !!piece.part) || undefined} onPointerDownCapture={(e) => { touch(e); if (holds) e.stopPropagation(); }} onMouseDownCapture={(e) => { if (holds) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (holds) e.stopPropagation(); }} onClickCapture={take} style={{ zIndex: 10 - deep }}>
+    <section ref={win} className="cv-win" data-piece={s.name} data-still={(s.there && !!piece.part) || undefined} onPointerDownCapture={(e) => { touch(e); if (holds) e.stopPropagation(); }} onMouseDownCapture={(e) => { if (holds) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (holds) e.stopPropagation(); }} onClickCapture={take} style={{ zIndex: deep ? 4 : 5 }}>
       {rules && <style>{rules}</style>}
       <div ref={setPage} className="cv-page" data-cut={s.id} style={{ width: wide, height: high, ['--vh' as string]: `${(high ?? 700) / 100}px` }}>
         <Home.Provider value={page}>{page && <Safe name={`piece ${s.name}`} at={s.path} small>{piece.draw ? piece.draw(s.args, kit()) : <Routes location={s.path ?? '/'}>{PAGES}</Routes>}</Safe>}</Home.Provider>

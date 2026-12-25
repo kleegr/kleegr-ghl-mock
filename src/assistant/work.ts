@@ -2,7 +2,7 @@ import { changes, picture, undo } from './back';
 import { Hand } from './hand';
 import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
-import { Problem, type Args, type Command, type Ctx, type Host } from './types';
+import { Problem, type Args, type Command, type Ctx, type Host, type Target } from './types';
 import { mailOf } from '@/data/addresses';
 import { Sane } from '@/store/sane';
 
@@ -21,7 +21,7 @@ export function named(args: Args, needs: Record<string, string> = {}): Args {
   return out;
 }
 export class Work {
-  busy = false; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
+  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
   async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
@@ -56,14 +56,14 @@ export class Work {
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
-    this.busy = true; const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
+    this.busy = true; if (!c.looks) this.step?.(); const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
     let ended: (() => void) | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
       ended = await this.host.before?.(name, args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = await c.run(args, this.ctx(signal, step)); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone()) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
-      this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
+      if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
@@ -75,6 +75,8 @@ export class Work {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
     this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back: ${l.did}`, say: '', looks: false };
   }
-  forget() { this.past = []; }
+  /** Goes there once more and circles it. Nothing is done twice, nobody gets the same text again. */
+  async again(): Promise<boolean> { const l = this.last; if (!l || this.busy) return false; await this.open(l.path); return l.point ? Hand.ring(l.point) : true; }
+  forget() { this.past = []; this.last = undefined; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
 }

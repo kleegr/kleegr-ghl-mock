@@ -8,7 +8,7 @@
  */
 import { create } from 'zustand';
 import { picked } from '@/canvas/Canvas';
-import { canvas, nav, useCanvas } from '@/canvas/state';
+import { canvas, goQuiet, useCanvas } from '@/canvas/state';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
 import { useCall } from '@/people/call';
@@ -36,7 +36,7 @@ let since = now(), began = 0, turn = 0, swallow = false, mine = false;
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); nav.go('/'); }); canvas.on();
+  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.on();
   const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */
@@ -60,6 +60,7 @@ let stop: (() => void) | null = null;
 export const Alone = {
   /** From now on this screen looks after itself. */
   begin() {
+    if (stop && get().mode !== 'off') return; // it does already: whoever is there keeps what he has
     if (!stop && typeof window !== 'undefined') {
       const first = ['pointerdown', 'keydown', 'wheel'], rests = ['pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']; first.forEach((n) => addEventListener(n, touched, { capture: true, passive: false })); rests.forEach((n) => addEventListener(n, after, { capture: true, passive: false })); const t = setInterval(tick, 500);
       stop = () => { clearInterval(t); first.forEach((n) => removeEventListener(n, touched, true)); rests.forEach((n) => removeEventListener(n, after, true)); stop = null; };
@@ -71,7 +72,7 @@ export const Alone = {
   /** Somebody else made it fresh (the voice, or the small arrow on top): then it's empty here too. */
   fresh() { if (get().mode !== 'off' && !mine) waits(); },
   /** Nothing built, nothing typed: nothing to ask before it starts over. */
-  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useVisit.getState().on && !useFrame.getState().signs,
+  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs,
   end() { stop?.(); turn++; set({ mode: 'off' }); },
 };
 function tick() {

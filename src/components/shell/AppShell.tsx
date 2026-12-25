@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { HomeBar, HomeFoot } from '@/modules/mine/Mine';
@@ -14,9 +15,9 @@ import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
 import { AfterBar } from '@/modules/whatsapp/app/after';
 import { Safe } from '@/utils/Safe';
-import { Canvas, Foot } from '@/canvas/Canvas';
-import { Quiet } from '@/canvas/Whole';
-import { useCanvas } from '@/canvas/state';
+import { Canvas } from '@/canvas/Canvas';
+import { Quiet, useOwnPage } from '@/canvas/Whole';
+import { hisOwn, useCanvas } from '@/canvas/state';
 import { Show } from '@/show/player';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
@@ -31,9 +32,9 @@ export function AppShell() {
   const setColumn = useShell((s) => s.setColumn);
   const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny);
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
-  const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas((s) => !!s.mine);
   const { pathname } = useLocation();
   const changing = useShell((s) => s.changing);
+  const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.
@@ -45,32 +46,31 @@ export function AppShell() {
     watch.observe(el);
     tell();
     return () => watch.disconnect();
-  }, [setWidth, his]);
+  }, [setWidth, !!his]);
   useEffect(() => setColumn(null), [pathname, setColumn]);
 
   // the show of whole pages rests while it's built in front of him, and in his own Kleegr after it
-  const rests = canvas || his; useEffect(() => { Show.allow(!rests); }, [rests]);
+  const rests = useCanvas((s) => s.on || !!s.mine); useEffect(() => { Show.allow(!rests); }, [rests]);
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
-    {his && <Safe small name="picks"><Foot /></Safe>}
-    <div ref={frame} data-shell data-his={his || undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu"><Sidebar /></Safe>}
+    <div ref={frame} data-shell data-his={his ? true : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+      {!full && <Safe name="menu">{his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
-        {!full && !own && <Safe name="top bar"><TopBar /></Safe>}
+        {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <Safe small name="after a voice note"><AfterBar /></Safe>
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
-          {!waits && <Outlet />}
+          {!waits && (ownPage ?? <Outlet />)}
         </main>
         <HomeFoot />
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
       <Safe small name="parts"><PartsLayer /></Safe>
-      <Safe small name="windows"><Toaster /></Safe>
+      {/* in what is built in front of him nothing comes that nobody announced */!canvas && !his && <Safe small name="windows"><Toaster /></Safe>}
       <Safe small name="tour"><TutorialOverlay /></Safe>
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>

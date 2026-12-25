@@ -239,7 +239,8 @@ export const guestSays = (words: string) => { const id = L().mine; return id ? w
 /** Told the moment a customer has written, whoever made him do it: the AI beside the page, the view of an automation. */
 export function onAnswer(f: (x: { contactId: ID; name: string; words: string; channel: Channel; visitor: boolean }) => void): () => void { listeners.add(f); return () => { listeners.delete(f); }; }
 const listeners = new Set<Parameters<typeof onAnswer>[0]>(), told = new Set<ID>();
-const tellAll = (m: Message) => { if (!listeners.size || told.has(m.id)) return; told.add(m.id); const id = S().conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (c) listeners.forEach((f) => f({ contactId: c.id, name: `${c.firstName} ${c.lastName}`.trim(), words: m.body, channel: m.channel, visitor: L().mine === c.id })); };
+/* nobody listened yet when it came: then it isn't an answer to what's asked later */
+const tellAll = (m: Message) => { if (told.has(m.id)) return; told.add(m.id); if (!listeners.size) return; const id = S().conversations.find((c) => c.id === m.conversationId)?.contactId, c = id ? contact(id) : undefined; if (c) listeners.forEach((f) => f({ contactId: c.id, name: `${c.firstName} ${c.lastName}`.trim(), words: m.body, channel: m.channel, visitor: L().mine === c.id })); };
 
 // ── it runs by itself ─────────────────────────────────────────────────────
 let running: (() => void) | null = null;

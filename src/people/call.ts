@@ -66,7 +66,8 @@ async function theirs(id: string, words: string): Promise<{ text: string; bye: b
   return { text, bye: !!a.bye, time: a.time, about };
 }
 /** Short written words sound wrong on the phone. */
-const spokenWell = (t: string) => { const x = t.replace(/\bthats\b/g, 'that\'s').replace(/\bim\b/g, 'I\'m').replace(/^3$/, 'Three.').replace(/\bi\b/g, 'I'); return x[0].toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '.'); };
+/** Typed short, said whole: "need boiler tune-up, when can you do it" is "I need a boiler tune-up. When can you do it?" */
+const spokenWell = (t: string) => { const x = t.replace(/^need (.+?), when can you do it$/i, (_, y: string) => `I need ${/^(an?|the|my|our|some|two|three|\d)\b|(s|ing|work|service)$/i.test(y) ? y : `${/^[aeiou]/i.test(y) ? 'an' : 'a'} ${y}`}. When can you do it?`).replace(/\bthats\b/g, 'that\'s').replace(/\bim\b/g, 'I\'m').replace(/^3$/, 'Three.').replace(/\bi\b/g, 'I'); return x[0].toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '.'); };
 const HELLO: Record<string, string> = { warm: 'Hello! Hi, how are you?', short: 'Hi, how are you?', careful: 'Hello? Hi, who\'s this?', busy: 'Hi! How are you? I have one minute.', formal: 'Hello, how are you?' };
 
 /** Who picks up, for the real voice: five lines, not more. */
@@ -113,6 +114,11 @@ export async function talk(words: string) {
 const oneOf = (x: string) => (/(ing|s|work|service|care|help)$/i.test(x) ? x : `${/^[aeiou]/i.test(x) ? 'an' : 'a'} ${x}`);
 /** A day he could ask for that wasn't offered: Sunday first. Never a day we're closed. */
 const otherDay = (two: number[]): string | undefined => { const now_ = new Date(), out = new Set([now_.getDay(), (now_.getDay() + 1) % 7, ...two.map((x) => new Date(x).getDay())]), i = [0, 1, 2, 3, 4].find((d) => !out.has(d) && S().account.hours[d]); return i === undefined ? undefined : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'][i]; };
+/** He picked up himself, and she said already what she needs: an hour, or a question back. */
+const wished = (c: LiveCall, p: Contact): string[] | undefined => {
+  const said = c.lines.filter((l) => l.who === 'caller').pop()?.text ?? '', s = S(); if (said.split(' ').length < 4 || !/\b(need|want|when|asking|like|broke|working|leak|help|week)\b/i.test(said)) return undefined; const free = s.freeTimes(s.calendars[0]?.id, 2).map(spoken);
+  return [...(free.length > 1 && !withUs(p.tags) ? [`Sure, ${p.firstName}. I have ${either(free)}. Which is better?`] : []), 'Of course. When is good for you?', 'Let me look, and I text you in a minute.'];
+};
 /** Three things he could say now. */
 export function sayable(): string[] {
   const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now || (c.by !== 'you' && !c.guest)) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
@@ -124,7 +130,7 @@ export function sayable(): string[] {
     const fits = two.length ? [`${up(spoken(two[0]))} is good.`, ...(two[1] ? [`${up(spoken(two[1]))} is better.`] : []), asked(/^can you come \w+day\?/i) || !otherDay(two) || (c.desk && deskNow().topics[c.desk.topic ?? -1]?.today) ? (two[1] ? 'Neither one. What else do you have?' : 'I can\'t then. What else do you have?') : `Can you come ${otherDay(two)}?`] : /anything else\?$/i.test(last) ? ['No, thank you.', ...more] : [/your name\?$/i.test(last) ? 'David Roth.' : hisAnswer(c.contactId, last), ...(asked(/how much|cost/i) && !asked(/under ten/i) ? ['Come on. Under ten thousand?'] : []), ...more];
     return [...new Set(fits.filter((x): x is string => !!x && !mine.includes(x)))].slice(0, 3);
   }
-  const l = c.way === 'out' ? hellos(p, c.about) : []; if (n === 0) return l.length ? l.map((x) => x.whole) : [`Hi ${p.firstName}, what can we do for you?`, 'Hi! One second, I\'m looking at your name here. Tell me.', 'Hi, thanks for calling. How can I help?'];
+  const l = c.way === 'out' ? hellos(p, c.about) : []; if (n === 0) return l.length ? l.map((x) => x.whole) : wished(c, p) ?? [`Hi ${p.firstName}, what can we do for you?`, 'Hi! One second, I\'m looking at your name here. Tell me.', 'Hi, thanks for calling. How can I help?'];
   // after that: what fits to what he just said, then the next thing on the list, then goodbye
   const said = c.lines[c.lines.length - 1]?.text ?? '', ours = withUs(p.tags), out: string[] = [], add = (x?: string) => { if (x && !out.includes(x) && !saidBy('us').includes(x)) out.push(x); };
   if (/\?/.test(said)) { const r = ours ? undefined : s.tryAgent(s.voiceAgents[0]?.id ?? '', said, c.lines.slice(0, -1).map((x) => x.text), c.contactId); add(r && !r.gap && !r.hand ? r.text : undefined); add('Let me look at that, and I text you in a minute.'); }

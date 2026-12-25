@@ -6,7 +6,7 @@ import {
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { LAUNCHPAD, findPlace, type NavGroup, type NavPage } from './nav';
-import { useCanvas } from '@/canvas/state';
+import { hisOwn, useCanvas } from '@/canvas/state';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
 import { EditMenu } from './EditMenu';
@@ -62,7 +62,7 @@ export function Sidebar() {
   const { name } = useAccount();
   const { groups, settings, pinned, all } = useMenu();
   const [editing, setEditing] = useState(false);
-  const go = useGo(), allOfIt = useStore((x) => x.menuWhole), built = useCanvas((x) => !!x.mine), his = built && !allOfIt;
+  const go = useGo(), his = useCanvas((x) => !!hisOwn(x));
 
   const shut = narrow ? !menuOver : collapsed, peek = stir > 0 && shut && !editing;      // comes out by itself while the assistant changes it
   const folded = !his && !editing && !peek && shut;

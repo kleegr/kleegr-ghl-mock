@@ -53,7 +53,7 @@ function setClock(words: string, before = 0) {
   rest(); useLive.setState({ hush: true }); S().moveClock(t); rest(); setTimeout(() => useLive.setState({ hush: false }), 1200); // what thirty others would get on the way isn't this story
 }
 /** The businesses on top, wherever they stand. */
-const tradeButton = (key: string) => document.querySelector<HTMLElement>(`[data-trade="${key}"],#kl-row button[data-key="${key}"]`);
+const tradeButton = (key: string) => [...document.querySelectorAll<HTMLElement>(`[data-trade="${key}"],#kl-row button[data-key="${key}"]`)].find((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }) ?? null;
 async function wake(my: number) { for (const b of document.querySelectorAll<HTMLElement>('[data-trade],#kl-row button[data-key]')) { if (my !== turn) return; b.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.09)', filter: 'brightness(1.9)' }, { transform: 'none', filter: 'none' }], { duration: 620, easing: 'ease-out' }); if (!(await rest(190, my))) return; } }
 
 async function beat(b: Beat, my: number, t0: number): Promise<void> {
@@ -79,7 +79,7 @@ function sceneAt(n: number): [Scene | undefined, number] { for (let i = 0; i < 2
 async function run(my: number): Promise<void> {
   while (my === turn) {
     const [x, now] = sceneAt(at); if (!x) return; at = now + 1;
-    beatAt = performance.now(); people.pace = 0.6; people.ready = true; const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
+    beatAt = performance.now(); people.pace = 0.6; people.ready = true; dispatchEvent(new CustomEvent('kl-bring', { detail: x.trade })); if (document.querySelector('.fr-names')) await rest(900, my); const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
     const page = x.page ?? '/'; atOnce(() => {
       clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
       set({ title: x.title, scene: x.name, line: '' }); nav.go(page);
@@ -125,10 +125,10 @@ export const Show = {
 
 /** His finger or a key. The first one in the show only ends it, unless it's on something that stands around the pages: a trade, the sign up, the AI. That opens with the same press. On "Still there?" his own page lies there, so what he presses counts. */
 function touched(e: Event) {
-  if (!e.isTrusted) return; touchedAt = performance.now(); if (e.type === 'pointerdown') owed = false; const { mode, card } = get(); const t = e.target instanceof Element ? e.target : null, ai = t?.closest('#kl-ai,#kl-tab,#kl-team'); if (mode === 'off') { if (card && !ai) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+  if (!e.isTrusted) return; touchedAt = performance.now(); if (e.type === 'pointerdown') owed = false; const { mode, card } = get(); const t = e.target instanceof Element ? e.target : null, ai = t?.closest('#kl-ai,#kl-tab,#kl-team'); if (mode === 'plays' && t?.closest('.fr-names')) return; /* the names glide with his finger; the one he presses ends it (frame/Names.tsx) */ if (mode === 'off') { if (card && !ai) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
   if (ai) { const field = t?.closest<HTMLElement>('input,textarea'); void Show.stop(undefined, field ? () => { if (field.isConnected) field.focus(); } : undefined); return; }
   if (mode === 'asks' && e.type === 'pointerdown' && !onQuestion(e as PointerEvent)) { void Show.stop(); return; }
-  const around = mode === 'plays' && e.type === 'pointerdown' ? t?.closest<HTMLElement>('.fr-top button,.ca-top button,#kl-row button:not([data-key])') : null; if (around) { swallow = performance.now(); owed = true; void Show.stop(undefined, () => { if (around.isConnected) around.click(); }); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const around = mode === 'plays' && e.type === 'pointerdown' ? t?.closest<HTMLElement>('.fr-top button,.ca-top button,.fr-dots,.fr-main,#kl-row button:not([data-key])') : null; if (around) { swallow = performance.now(); owed = true; void Show.stop(undefined, () => { if (around.isConnected) around.click(); }); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.type === 'pointerdown' || e.type === 'keydown') { swallow = performance.now(); owed = e.type === 'pointerdown'; const b = t?.closest<HTMLElement>('[data-trade],#kl-row button[data-key]'); void Show.stop(mode === 'plays' ? b?.dataset.trade ?? b?.dataset.key : undefined); } e.preventDefault(); e.stopImmediatePropagation();
 }
 /** Right on the question itself: that only says he's there, whatever lies under it. */

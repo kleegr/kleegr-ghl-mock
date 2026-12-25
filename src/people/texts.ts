@@ -8,7 +8,9 @@ import { ownThing } from '@/store/ai';
 import { withUs } from '@/data/answers';
 import { deskNow, fresh, moveCard, nobody, turn, type Notes } from './desk';
 
-const talks = new Map<ID, Notes>();
+const kept = new Map<ID, Notes>(); let of = '';
+/** The next visitor's Malky Stern isn't the last one's. */
+const talks = { get now() { const s = useStore.getState(), k = `${s.demoRevision} ${s.plan.kit}`; if (k !== of) { of = k; kept.clear(); } return kept; }, get: (id: ID) => talks.now.get(id), has: (id: ID) => talks.now.has(id), set: (id: ID, n: Notes) => talks.now.set(id, n) };
 /** The AI asked him something, and he answers that. */
 export const inDesk = (id: ID): boolean => { const n = talks.get(id); return !!n && !n.answered && n.turns > 0; };
 /** What's said on the phone, as one writes it. */
@@ -20,9 +22,9 @@ const fresher = (id: ID) => { const s = useStore.getState(), c = s.contacts.find
 /** This will be a talk with the AI: he's new, and it knows what to ask him. */
 export const starts = (id: ID, words: string): boolean => { const c = useStore.getState().contacts.find((x) => x.id === id); return !!c && !withUs(c.tags) && !talks.has(id) && (nobody(id) || fresher(id)) && deskNow().topics.some((t) => t.re.test(words)); };
 ownThing.starts = starts;
-ownThing.desk = (id, words, before, greeted) => {
+ownThing.desk = (id, words, before, greeted, any) => {
   const c = useStore.getState().contacts.find((x) => x.id === id); if (!c || withUs(c.tags)) return undefined; let n = talks.get(id); if (n?.answered) return undefined;
-  if (!n) { if (!starts(id, words)) return undefined; n = fresh(); talks.set(id, n); }
+  if (!n) { if (!starts(id, words) && !(any && deskNow().topics.some((t) => t.re.test(words)))) return undefined; n = fresh(); talks.set(id, n); }
   const first = n.turns === 0, r = turn(id, n, words, before), said = written(r.line); if (!said) return undefined; const line = first && /^(today|tomorrow|\w+day) at \d/i.test(said) ? `Sure, gladly. ${said}` : first && !greeted && /^(what|which|when|how|by when|since when)\b[^.!?]*\?$/i.test(said) ? `We can help with that. ${said}` : said; if (r.at) moveCard(n, r.at);
   return { text: first && !greeted && c.firstName && !/^(new|you|caller)\b/i.test(c.firstName) && !/911/.test(line) ? `Hi ${c.firstName}! ${line}` : line, ...(r.at ? { at: r.at, title: n.title } : {}) };
 };

@@ -8,7 +8,7 @@ import { waits } from '@/parts/uses';
 import { hiddenFor } from '@/store/settings';
 import { hisWords, type MadePart, type PartChange } from '@/store/parts';
 import type { OwnList } from '@/types';
-import { useCanvas } from '@/canvas/state';
+import { hisOwn, useCanvas } from '@/canvas/state';
 import { NAV, SETTINGS_NAV, findPlace, pageOf, visibleGroups, visiblePages, type NavGroup, type NavPage } from './nav';
 
 export function useAccount(): { name: string; short: string } {
@@ -57,7 +57,7 @@ export function menuOf(parts: PartChange[], lists: OwnList[], made: MadePart[], 
 
 const NONE = { in: [], out: [] };
 export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: NavPage[]; all: NavGroup[]; name: (page: NavPage) => string; word: (usual: string) => string } {
-  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole), mine = useCanvas((s) => s.mine), comes = useCanvas((s) => s.whole === 'comes'), own = useHis();
+  const parts = useStore((s) => s.parts), lists = useStore((s) => s.lists), made = useStore((s) => s.made), pins = useStore((s) => s.pins), closed = useStore((s) => hiddenFor(s).join('|')), whole = useStore((s) => s.menuWhole), mine = useCanvas(hisOwn), comes = useCanvas((s) => s.whole === 'comes'), own = useHis();
   return useMemo(() => {
     lists.forEach((l) => tellPart({ id: `menu.crm//lists/${l.id}`, name: l.many, kind: 'list', where: 'in the menu, under CRM' }));
     const shut = closed ? closed.split('|') : [], m = menuOf(parts, lists, made, pins, shut, whole), rest = menuOf(parts, lists, made, pins, shut, true).groups, all = rest.flatMap((g) => g.pages);
@@ -69,7 +69,7 @@ export function useMenu(): { groups: NavGroup[]; settings: NavGroup; pinned: Nav
 
 /** He opens a page that waited under All products, or the assistant does: from then on it stands in his menu. */
 export function useComesIn(pathname: string, tab: string | null) {
-  const mine = useCanvas((s) => s.mine), on = useCanvas((s) => s.on), here = pathname.replace(/\/$/, '') || '/';
+  const mine = useCanvas(hisOwn), on = useCanvas((s) => s.on), here = pathname.replace(/\/$/, '') || '/';
   useEffect(() => { if (mine && !on && !mine.includes(here) && findPlace(pathname, tab)) useCanvas.setState({ mine: [...mine, here] }); }, [mine, on, here]); // eslint-disable-line react-hooks/exhaustive-deps
   // he took it out before, and now he opens it: it's his again
   useEffect(() => { if (!mine || on) return; const h = homeOf(tab ? `${pathname}?tab=${tab}` : pathname); if (useHis.getState().out.includes(h)) comesIn(h); }, [here, tab]); // eslint-disable-line react-hooks/exhaustive-deps

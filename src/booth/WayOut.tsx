@@ -1,4 +1,5 @@
 /** The little window for our own people: the Kleegr logo on top, held for five seconds. A visitor never sees it. */
+import { Alone, useAlone } from '@/frame/alone';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Talk } from '@/assistant/talk';
@@ -9,7 +10,7 @@ import { setBooth, useBooth } from './flag';
 
 const shut = () => useBooth.setState({ door: false });
 /** Everything fresh, and it plays by itself again. */
-export function startOver(): void { shut(); const t = (window as unknown as { klTalk?: Talk }).klTalk; if (t) t.next(); else useStore.getState().resetDemo(); Show.begin(); }
+export function startOver(): void { shut(); if (useAlone.getState().mode !== 'off') { Alone.next(); return; } const t = (window as unknown as { klTalk?: Talk }).klTalk; if (t) t.next(); else useStore.getState().resetDemo(); Show.begin(); }
 
 export function WayOut() {
   const open = useBooth((s) => s.door); useEffect(() => { if (!open) return; const t = setTimeout(shut, 20_000); return () => clearTimeout(t); }, [open]);

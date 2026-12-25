@@ -83,13 +83,13 @@ export function Asks() {
   const n = view === 'asks' && !done(v.step) ? l.filter((a) => answer(a, v, day)).length / l.length : 0;
   return (
     <>
-      <Place part="asks" className="ak" style={{ top: 280, height: 1300 }}>
+      <Place part="asks" className="ak" style={{ top: 330, height: 1330 }}>
         <div data-tour="close.page" className="ak-stack" data-heads={heads.length}>
           {heads.map((a, i) => <button key={a} type="button" className="ak-head" data-private data-i={heads.length - i} onClick={() => back(a)}>{a === 'workers' && /\d/.test(v.workers) ? `${v.workers} people` : answer(a, v, day)}</button>)}
           <section key={key} data-tour="close.card" className="ak-card" data-view={key}>{n > 0 && <span className="ak-far"><u style={{ width: `${Math.round(n * 100)}%` }} /></span>}{!done(v.step) && <button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={48} strokeWidth={1.8} /></button>}{body}</section>
         </div>
       </Place>
-      {field && <Place part="asks" className="ak-keys" style={{ top: 1015, height: 420 }}><div style={{ zoom: field === 'phone' ? 1.32 : 1.23 }}><Keys kind={field} value={v[field]} now={() => useClose.getState()[field]} onChange={(x) => write(field, x)} /></div></Place>}
+      {field && <Place part="asks" className="ak-keys" style={{ top: 1065, height: 420 }}><div style={{ zoom: field === 'phone' ? 1.32 : 1.23 }}><Keys kind={field} value={v[field]} now={() => useClose.getState()[field]} onChange={(x) => write(field, x)} /></div></Place>}
       {idle > ASKED && !done(v.step) && useAlone.getState().mode === 'off' && <Place part="asks" className="ak-still" style={{ top: 0, height: '100%' }}><button type="button" onClick={() => put({})}>Still there?</button></Place>}
     </>);
 }

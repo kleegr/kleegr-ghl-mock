@@ -1,39 +1,45 @@
 /* The empty middle and what stands on it. The tall lanes own this file (and look.tsx); .cv-win and .cv-page keep their positions, Win.tsx moves them. */
-html.kl-build.kl-build body{background:#fff}
-html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:600px;height:600px}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
-.cv{position:absolute;inset:0;overflow:clip;background:#fff;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
-.cv *{box-sizing:border-box}
-.cv-win{position:absolute;left:0;top:var(--cv-down,0px);transition:top var(--cv-slow,.56s) cubic-bezier(.2,.8,.25,1);overflow:clip;border-radius:26px;background:rgb(var(--surface,255 255 255));box-shadow:0 1px 2px rgb(16 24 40/.06),0 18px 50px -12px rgb(60 30 120/.22);transform-origin:50% 50%;opacity:0}
-.cv-page{position:absolute;left:0;top:0;transform-origin:0 0;container-type:inline-size;overflow:clip;background:rgb(var(--surface,255 255 255));visibility:hidden}
+html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:var(--fr-his-w,540px);height:var(--fr-his-h,466px);border-radius:12px;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 30px 54px -36px rgb(44 22 86/.3)}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
+.cv{position:absolute;inset:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d1233;-webkit-user-select:none;user-select:none;transition:opacity .4s ease}
+.cv[data-whole]{opacity:0;pointer-events:none}.cv *{box-sizing:border-box}.cv button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cv-win{position:absolute;left:0;top:0;z-index:4;overflow:clip;border-radius:28px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 44px 80px -54px rgb(44 22 86/.4);transform-origin:50% 50%;opacity:0}
+.cv-page{position:absolute;left:0;top:0;transform-origin:0 0;container-type:inline-size;overflow:clip;background:#fff;visibility:hidden}
 .cv-page.cv-all,.cv-page [data-lit],.cv-page [role=dialog],.cv-page .animate-pop{visibility:visible}
 /* no bars in a piece: a finger pushes the list itself */
 .cv-page *{scrollbar-width:none}.cv-page *::-webkit-scrollbar{display:none}
-/* the top: the logo at the left, the code small at the right, nothing else */
-html.kl-his #kl-row{display:none!important}
-html:is(.kl-build,.kl-his) .fr-top{padding:0 44px}html:is(.kl-build,.kl-his) .fr-say>*:not(img){display:none}html:is(.kl-build,.kl-his) .fr-say img{height:66px;margin:0}html:is(.kl-build,.kl-his) .fr-code span{display:none}html:is(.kl-build,.kl-his) .fr-code svg{width:128px!important;height:128px!important;margin:0}
-/* the bottom: only the ball. What she says and what he says is written nowhere */
-html:is(.kl-build,.kl-his).kl-below.kl-frame #kl-ai{background:#fff;display:block}html:is(.kl-build,.kl-his) #kl-ai .say,html:is(.kl-build,.kl-his) #kl-ai .did,html:is(.kl-build,.kl-his) #kl-ai .low{display:none!important}html:is(.kl-build,.kl-his).kl-frame.kl-below #kl-ai .orb{position:absolute;left:50%;top:8px;margin:0 0 0 -150px;width:300px;height:300px}
-.cv-ask div{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
-.cv-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:64px;text-align:center;animation:cv-in .5s ease-out}
-.cv-empty h1{margin:0;font-size:78px;line-height:88px;font-weight:680;letter-spacing:-.03em;text-wrap:balance;max-width:900px}
-.cv-empty div{flex-direction:column;gap:24px;width:720px}
-.cv-ask p{margin:0 0 20px;text-align:center;font-size:42px;line-height:50px;font-weight:600;letter-spacing:-.01em;color:#121214}
-.cv-pick{min-height:96px;padding:0 44px;border:0;border-radius:999px;background:#f1eafe;color:#3b1a86;font:640 36px/44px Inter,"Segoe UI",system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.cv-pick:active{background:#e2d3fd}.cv-below{position:absolute;left:24px;right:24px;bottom:22px;animation:cv-in .4s ease-out}.cv-below .cv-pick{padding:0 34px;font-size:32px}
-.cv-invite{position:absolute;left:0;right:0;top:calc(var(--cv-down,0px) + var(--cv-low,600px) + 56px);height:100px;display:flex;align-items:center;justify-content:center;gap:26px;color:#1b1230;font-size:76px;line-height:88px;letter-spacing:-.02em;pointer-events:none;animation:cv-in .5s ease-out}
-.cv-invite svg{width:84px;height:84px;animation:cv-tap 1.6s ease-in-out infinite}.cv-invite b{font-weight:700}
-@keyframes cv-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes cv-tap{0%,100%{transform:none}45%{transform:translateY(-14px) rotate(-6deg)}60%{transform:translateY(2px) scale(.94)}}
-/* his whole Kleegr: lies on the ground like the pieces before */
-html.kl-frame.kl-his [data-shell]{height:600px}html.kl-his.kl-his.kl-his :is(body,#root){background:#fff}
-.cv-foot{position:absolute;left:0;bottom:0;z-index:30;width:1080px;height:240px;transform:scale(calc(1/var(--fr-z,1)));transform-origin:0 100%}html:not(.kl-frame) .cv-foot{left:50%;margin-left:-540px;transform:none}
-.cv-foot .cv-ask p{font-size:62px;line-height:70px;font-weight:700;letter-spacing:-.02em;margin-bottom:24px;color:#1b1230}
-html.kl-his [data-shell]{border-radius:14px;box-shadow:0 0 0 1px rgb(16 24 40/.07),0 18px 50px -12px rgb(60 30 120/.22)}
-/* and only what he asked for is awake: his words in the menu, the name of the page, the AI, the phone, himself */
-[data-his] :is([data-tour="topbar.search"],[data-tour="nav.collapseToggle"],[data-tour="topbar.guides"],[data-tour="topbar.notifications"],[aria-label="What's new"],[aria-label="Edit the menu"],[data-pinned-head],[data-pinned-line],[data-tour="sidebar.nav"] nav svg.fill-current){display:none}
-[data-his] [data-tour="sidebar.nav"] nav button{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px;font-size:15px;line-height:19px;gap:9px}[data-his] [data-tour="sidebar.nav"] nav button .truncate,[data-his] [data-tour="topbar.accountSwitcher"] .truncate{white-space:normal;overflow:visible}
+
+/* one job alone: what's around the card is the card itself. A touch opens it by one line */
+.cv-card{padding:4px 8px 6px}.cv-card [data-tour="opportunities.card"]{border:0;box-shadow:none;background:none}.cv-card [data-tour="opportunities.card"] button{font-size:17px;font-weight:600}.cv-card dl{padding-bottom:4px;padding-top:10px}.cv-card dd{font-size:17px;line-height:24px;color:#1d1233}
+.cv-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.32,.72,.16,1)}.cv-more p{min-height:0;margin:0 8px;overflow:hidden;font-size:14px;line-height:22px;color:#6a5f80}.cv-card[data-open] .cv-more{grid-template-rows:1fr}.cv-card[data-open] .cv-more p{padding:10px 0 6px;border-top:1px solid rgb(44 22 86/.1)}
+/* two steps side by side. His job is lit, so one finds it before it walks */
+.cv-two [data-tour="opportunities.board"]{height:auto;gap:12px;padding:12px;overflow:visible}.cv-two [data-tour="opportunities.stageColumn"]{flex:1;width:0}.cv-two [data-tour="opportunities.stageColumn"]>div{overflow:visible;min-height:0;flex:none}
+.cv-two header{height:auto;margin-bottom:10px;border:0;box-shadow:none;padding:2px 4px}.cv-two [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.12);box-shadow:none;transition:background .6s ease 1.4s}.cv-two [data-tour="opportunities.labels"]{display:none}.cv-two dl{padding-top:4px;padding-bottom:6px}.cv-two dd{font-size:14px;color:#6a5f80}
+[data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-foot],input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:10px;padding:0 10px}
+[data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:18px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:17px 0 15px;margin-bottom:12px}[data-shell] .cv-two div:has(>[data-name]){height:auto}[data-shell] .cv-two [data-name]{font-size:18px;line-height:24px;letter-spacing:-.02em;white-space:normal;overflow:visible}[data-shell] .cv-two dd{font-size:18px;line-height:26px}
+.cv-own{min-height:100%;background:#fff;padding:18px 0}.cv-own:has(.cv-two){padding-top:22px}.cv-line{animation:cv-up .5s cubic-bezier(.2,.7,.2,1) both}
+
+/* the paper: only what he signs, and a big place for his finger */
+.cv-paper [data-paper-head]{display:none}.cv-paper h2{font-size:21px;line-height:27px}.cv-paper [data-paper-body]{margin-top:10px}.cv-paper [data-paper-body] [data-money]{margin-top:0!important}.cv-paper [data-paper-body]+div{margin-top:14px}
+/* the first card, alone: it can be read from three steps away */
+.cv-card{padding:10px 10px 12px}.cv-card [data-tour="opportunities.card"] button{font-size:20px!important}.cv-card dd{font-size:21px!important;line-height:28px!important}.cv-card [data-tour="opportunities.labels"]>*{font-size:16px;line-height:24px}.cv-more p{font-size:17px!important;line-height:25px!important}
+
+/* the empty screen. The ball stands above the line (frame.css) */
+.cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:610px}
+.cv-ask p{position:absolute;top:576px;margin:0;font-size:36px;line-height:46px;font-weight:500;letter-spacing:-.015em;color:#8a7fa3;animation:cv-in 1s .5s ease both}
+.cv-ask h1{margin:100px 0 56px;font-size:88px;line-height:100px;font-weight:600;letter-spacing:-.042em;animation:cv-in .8s ease both}
+.cv-pick{height:118px;padding:0 42px;border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 24px 50px -34px rgb(44 22 86/.4);font:500 36px/46px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;color:#3b2270;white-space:nowrap;animation:cv-up .7s cubic-bezier(.2,.7,.2,1) both}.cv-pick:active{background:#f3eefe}.cv-pick.cv-free{background:#6d28d9;color:#fff;box-shadow:none}
+.cv-ask[data-n="4"]{gap:20px}.cv-ask .cv-pick{height:112px;padding:0 60px;font-size:42px;line-height:50px}
+
+/* the older pieces: only their upper edge, behind the one in front */
+.cv-edge{position:absolute;left:calc(var(--cv-x) + var(--cv-w)*.0175*var(--back));top:calc(var(--cv-y) - 88px*var(--back));width:calc(var(--cv-w)*(1 - .035*var(--back)));height:200px;display:flex;align-items:flex-start;gap:20px;padding:24px 36px;border:0;border-radius:26px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 30px 60px -50px rgb(44 22 86/.4);color:#4b3a6e;font:500 34px/44px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.015em;text-align:left;animation:cv-edge .8s cubic-bezier(.32,.72,.16,1) both}
+.cv-edge svg{flex:none;width:38px;height:38px;margin-top:3px;color:#8a7fa3}
+/* the invitation, big, and a soft ring on the piece where a finger goes */
+.cv-invite{position:absolute;left:0;right:0;top:calc(var(--cv-y) + var(--cv-h) + 62px);margin:0;text-align:center;white-space:nowrap;font-size:128px;line-height:140px;font-weight:600;letter-spacing:-.045em;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
+.cv-ring{position:absolute;z-index:6;left:calc(var(--cv-x) + var(--cv-w)*.8);top:calc(var(--cv-y) + var(--cv-h)*.5);width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;background:rgb(124 58 237/.12);animation:cv-ring 2s ease-in-out infinite}.cv-ring::after{content:'';position:absolute;inset:36px;border-radius:50%;background:rgb(124 58 237/.4)}
+@keyframes cv-in{from{opacity:0}}@keyframes cv-up{from{opacity:0;transform:translateY(14px)}}@keyframes cv-edge{from{transform:translateY(88px)}}@keyframes cv-ring{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.1);opacity:1}}
 /* nothing comes that nobody announced */
 html:is(.kl-build,.kl-his) [data-toasts],html.kl-his [data-tour="people.corner"]{display:none}
 /* nobody points at things here: the piece itself is what one looks at */
 html:is(.kl-build,.kl-his) #kl-hand{display:none!important}
-[data-his] [data-tour="topbar.mobileNav"]{display:none}
+/* one ground on his own pages, down to the lowest edge */
+.cv-page :is([data-tour="payments.estimateDetail"],[data-tour="payments.invoiceDetail"]),[data-his] main>div,[data-his] main :is([data-tour="payments.estimateDetail"],[data-tour="payments.invoiceDetail"],[data-paper-side]){background:#fff!important}

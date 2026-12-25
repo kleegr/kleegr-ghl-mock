@@ -21,15 +21,15 @@ const today = (iso: string) => new Date(iso).toDateString() === new Date().toDat
 const plain = (t: string) => t.replace(/,? ?\(?\b(INV|EST|REC|DOC)-\d+\)?/g, '').replace(/(\$[\d,]+)\.00\b/g, '$1').trim();
 
 /** What was said in here, the way it should be seen: today's, and nothing twice. */
-function useTalk(contact: Contact, wa: boolean, voice: boolean): Message[] {
+function useTalk(contact: Contact, wa: boolean, voice: boolean, /** He waits for an answer: then what he wrote stands there, also from yesterday. */ waits = false): Message[] {
   const talks = useStore((s) => s.conversations), all = useStore((s) => s.messages), came = useRef(new Date(Date.now() - 2500).toISOString()).current;
   return useMemo(() => {
     const ids = new Set(talks.filter((c) => c.contactId === contact.id).map((c) => c.id)), l = all.filter((m) => ids.has(m.conversationId) && !m.draft && m.channel !== 'email' && m.channel !== 'call').sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
     const near = (a: Message, b: Message) => Math.abs(+new Date(a.createdAt) - +new Date(b.createdAt)) < 4000;
     // an hour that's booked: the text says it. Something paid or signed: the line says it, and the thank-you that goes out by itself isn't a second new thing
     const l2 = l.filter((m) => (m.event ? m.event !== 'appointment' && m.event !== 'deal' : !(m.auto && l.some((x) => (x.event === 'invoice' || x.event === 'estimate' || x.event === 'document') && near(x, m)))));
-    const now = l2.filter((m) => today(m.createdAt)), words = l2.filter((m) => !m.event && (wa ? m.channel === 'whatsapp' : true)), note = voice ? words.filter((m) => m.voice && m.direction === 'inbound').pop() : undefined; if (note) return l2.filter((m) => m === note || m.createdAt > came); return now.length ? now : wa ? words.slice(-3) : [];
-  }, [talks, all, contact.id, wa, voice, came]);
+    const now = l2.filter((m) => today(m.createdAt)), words = l2.filter((m) => !m.event && (wa ? m.channel === 'whatsapp' : true)), note = voice ? words.filter((m) => m.voice && m.direction === 'inbound').pop() : undefined; if (note) return l2.filter((m) => m === note || m.createdAt > came); return now.some((m) => !m.event) ? now : wa ? words.slice(-3) : waits ? [...words.filter((m) => m.direction === 'inbound').slice(-1), ...now] : now;
+  }, [talks, all, contact.id, wa, voice, waits, came]);
 }
 /** Things that come in the same second come one after the other. */
 function useOneByOne(l: Message[], gap = 1100): { seen: Message[]; fresh: (id: ID) => boolean } {
@@ -57,13 +57,13 @@ export function BigVoice({ words, seconds, big, done }: { words: string; seconds
 
 function Bubble({ m, contact, all, come, wa }: { m: Message; contact: Contact; all: Message[]; come: boolean; wa: boolean }) {
   const react = useStore((s) => s.react), me = useStore((s) => s.users.find((u) => u.isCurrentUser)?.id ?? 'u_me'), ours = m.direction === 'outbound', quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined, status = useStore((s) => (m.status_ ? s.statuses.find((x) => x.id === m.status_) : undefined));
-  const love = usePress(() => react(m.id, '❤️', me)), put = usePress(() => { if (m.paper && m.paper.done !== 'in') takePaper(m.id); });
+  const mine = wa && !ours && !m.voice /* that one has a play button */, love = usePress(() => react(m.id, '❤️', me)), put = usePress(() => { if (m.paper && m.paper.done !== 'in') takePaper(m.id); });
   if (m.event) return <div className={cx('mx-auto flex w-fit max-w-full items-center gap-2.5 rounded-2xl bg-good-soft px-4 py-2.5 text-[21px] font-semibold leading-7 text-good', come && 'big-come')}>{m.event === 'invoice' || m.event === 'document' || m.event === 'estimate' ? <Check size={26} strokeWidth={2.8} className="shrink-0" /> : <CalendarDays size={23} className="shrink-0" />}<span className="min-w-0">{plain(m.body)}</span></div>;
   const body = plain(m.body), size = body.length > 120 ? 'text-[17px] leading-6' : 'text-[20px] leading-[27px]', heart = m.reactions?.[0]?.emoji;
   return (
     <div className={cx('flex flex-col', ours ? 'items-end' : 'items-start', come && 'big-come', heart && 'pb-3')}>
       {m.auto && ours && <span className="mb-1 flex items-center gap-1.5 text-[15px] font-medium leading-5 text-ai"><Sparkles size={17} />by itself</span>}
-      <div {...(wa && !ours ? love : {})} role={wa && !ours ? 'button' : undefined} aria-label={wa && !ours ? 'Give it a heart' : undefined} className={cx('relative max-w-[88%] rounded-2xl px-4 py-2.5 text-ink', size, ours ? cx('rounded-tr-none', wa ? 'bg-[#dcf5e3]' : 'bg-[#eaeffc]') : 'rounded-tl-none bg-surface-behind')}>
+      <div {...(mine ? love : {})} role={mine ? 'button' : undefined} aria-label={mine ? 'Give it a heart' : undefined} className={cx('relative max-w-[88%] rounded-2xl px-4 py-2.5 text-ink', size, ours ? cx('rounded-tr-none', wa ? 'bg-[#dcf5e3]' : 'bg-[#eaeffc]') : 'rounded-tl-none bg-surface-behind')}>
         {m.from && !ours && <span className="block text-[15px] font-semibold leading-5 text-[#0e7090]">{m.from}</span>}
         {(quoted || status) && <span className="mb-1.5 block truncate rounded-lg border-l-4 border-[#1faf55] bg-white/70 px-2.5 py-1 text-[15px] leading-5 text-ink-muted">{status ? status.words : quoted!.body || 'Voice note'}</span>}
         {m.voice ? <span className="block w-[270px]"><BigVoice words={body} seconds={m.voice} /></span> : <span className="whitespace-pre-wrap break-words">{body}</span>}
@@ -74,8 +74,8 @@ function Bubble({ m, contact, all, come, wa }: { m: Message; contact: Contact; a
     </div>);
 }
 
-export function BigTalk({ contact, wa = false, calls = false, voice = false, words }: { /** Only the voice note he sent, and what comes after it. */ voice?: boolean; contact: Contact; /** The talk on WhatsApp. */ wa?: boolean; /** A call nobody picked up belongs to it. */ calls?: boolean; /** Stands in the box, ready to go: he presses Send, or the AI sends the same. */ words?: string }) {
-  const l = useTalk(contact, wa, voice), { seen, fresh } = useOneByOne(l), typing = useLive((s) => s.typing[contact.id] !== undefined), does = useLive((s) => s.sheet[contact.id]), mine = useLive((s) => s.mine === contact.id), box = useRef<HTMLDivElement>(null), [t, setT] = useState(''), first = contact.firstName || contact.lastName;
+export function BigTalk({ contact, wa = false, calls = false, voice = false, waits = false, words }: { waits?: boolean; /** Only the voice note he sent, and what comes after it. */ voice?: boolean; contact: Contact; /** The talk on WhatsApp. */ wa?: boolean; /** A call nobody picked up belongs to it. */ calls?: boolean; /** Stands in the box, ready to go: he presses Send, or the AI sends the same. */ words?: string }) {
+  const l = useTalk(contact, wa, voice, waits), { seen, fresh } = useOneByOne(l), typing = useLive((s) => s.typing[contact.id] !== undefined), does = useLive((s) => s.sheet[contact.id]), mine = useLive((s) => s.mine === contact.id), box = useRef<HTMLDivElement>(null), [t, setT] = useState(''), first = contact.firstName || contact.lastName;
   const all = useStore((s) => s.messages), write = useStore((s) => s.write), last = [...seen].reverse().find((m) => m.direction === 'outbound' && !m.event), ready = words && !l.some((m) => m.direction === 'outbound' && m.body.trim() === words.trim()) ? words.trim() : '', whole = seen.length === l.length;
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [seen.length, typing, does?.step, ready]);
   const send = (w: string) => { if (!w.trim()) return; setT(''); if (mine) void writes(contact.id, w.trim(), { at_once: true, channel: wa ? 'whatsapp' : 'sms' }); else write(contact.id, w.trim(), { channel: wa ? 'whatsapp' : 'sms' }); };

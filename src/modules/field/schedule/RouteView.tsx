@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Home as HomeIcon, Lock, LockOpen, Truck } from 'lucide-react';
-import type { ID } from '@/types';
+import type { ID, User } from '@/types';
 import { dayKey } from '@/data/hours';
 import { TOWNS } from '@/data/people';
 import { dayRoute, miles, type Plan } from '@/store/fieldMath';
@@ -8,10 +8,20 @@ import { Button, EmptyState } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { box, Field, Tick } from '../bits';
 import { FieldMap } from '../map/FieldMap';
-import { act, useField } from '../useField';
+import { act, useField, type FieldData } from '../useField';
 import { address, between, clock, first, hours, many, nameOf, span } from '../words';
 
 const nearTown = (s?: { x: number; y: number }) => (s ? [...TOWNS].sort((a, b) => Math.hypot(a[2] - s.x, a[3] - s.y) - Math.hypot(b[2] - s.x, b[3] - s.y))[0][0] : 'Not set');
+
+type Route = ReturnType<typeof dayRoute>;
+/** The day as it stands, or as it would stand with this plan: only when that's less on the road. */
+export function planned(d: FieldData, u: User, day: number, route: Route, plan: Plan | null) {
+  const better = !!plan && plan.moves.length > 0 && plan.after.drive < plan.before.drive, moved = new Map(plan?.moves.map((m) => [m.visitId, m])), next = better ? dayRoute({ ...d, visits: d.visits.map((v) => { const m = moved.get(v.id); return m ? { ...v, start: new Date(m.start).toISOString(), end: new Date(m.end).toISOString() } : v; }) }, u, day) : route;
+  return { better, moved, next, texts: better ? next.stops.filter((s) => moved.has(s.visit.id) && s.contact && !s.contact.dnd) : [], spots: (l: Route['stops']) => [u.home, ...l.map((s) => s.contact?.spot), u.home].filter((s): s is { x: number; y: number } => !!s) };
+}
+type Sums = Plan['before'];
+/** On the road, miles and home by: as it is, or what was before struck out with the new one beside it. */
+export const Gain = ({ was, now }: { was: Sums; now?: Sums }) => <div className="grid grid-cols-3 gap-3" data-gain>{([['On the road', span(was.drive), now && span(now.drive)], ['Miles', miles(was.km), now && miles(now.km)], ['Home by', clock(was.home), now && clock(now.home)]] as const).map(([l, a, b]) => <div key={l}><span className="block text-xs text-ink-gray">{l}</span>{b === undefined ? <b className="block text-lg font-semibold text-ink">{a}</b> : <><s className="mr-1.5 text-13 text-ink-subtle">{a}</s><b className="block text-lg font-semibold text-good">{b}</b></>}</div>)}</div>;
 
 /** One worker, one day: the same visits in the order with the shortest drive. Nothing changes before Apply. */
 export function RouteView({ userId, day, ready, onBack, onChange }: { userId: ID; day: number; /** opened with a plan already (asked for out loud) */ ready?: boolean; onBack: (words?: string) => void; onChange: (userId: ID, day: number) => void }) {
@@ -20,9 +30,7 @@ export function RouteView({ userId, day, ready, onBack, onChange }: { userId: ID
   const key = `${u?.id}${dayKey(day)}`, [was, setWas] = useState(key); useEffect(() => { if (was !== key) { setWas(key); setFree(ready ? may : []); setPlan(ready && u ? act().planRoute(u.id, day, may) ?? null : null); setAsks(false); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!u || !route) return <EmptyState title="Nobody stands on the field schedule yet" action={<Button onClick={() => onBack()}>Back</Button>} />;
 
-  const run = (l: ID[]) => { setFree(l); setAsks(false); setPlan(act().planRoute(u.id, day, l) ?? null); }, better = !!plan && plan.moves.length > 0 && plan.after.drive < plan.before.drive;
-  const moved = new Map(plan?.moves.map((m) => [m.visitId, m])), next = better ? dayRoute({ ...d, visits: d.visits.map((v) => { const m = moved.get(v.id); return m ? { ...v, start: new Date(m.start).toISOString(), end: new Date(m.end).toISOString() } : v; }) }, u, day) : route;
-  const texts = better ? next.stops.filter((s) => moved.has(s.visit.id) && s.contact && !s.contact.dnd) : [], spots = (l: typeof route.stops) => [u.home, ...l.map((s) => s.contact?.spot), u.home].filter((s): s is { x: number; y: number } => !!s);
+  const run = (l: ID[]) => { setFree(l); setAsks(false); setPlan(act().planRoute(u.id, day, l) ?? null); }, { better, moved, next, texts, spots } = planned(d, u, day, route, plan);
   const apply = () => { act().applyRoute(plan!, { tell }); onBack(`${first(u)}'s new route is in: ${span(plan!.before.drive - plan!.after.drive)} less on the road.${tell && texts.length ? ` ${many(texts.length, 'customer')} got a text.` : ''}`); };
   const lock = (id: ID) => { setPlan(null); setFree((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); };
 
@@ -40,7 +48,7 @@ export function RouteView({ userId, day, ready, onBack, onChange }: { userId: ID
       <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
         <div className="flex max-h-[56%] min-h-0 flex-col border-b border-line xl:max-h-none xl:w-[440px] xl:shrink-0 xl:border-b-0 xl:border-r">
           {plan ? <div className="shrink-0 border-b border-line bg-[#f5f8ff] px-4 py-3" data-tour="field.route.result">
-            {better ? <><div className="grid grid-cols-3 gap-3">{([['On the road', span(plan.before.drive), span(plan.after.drive)], ['Miles', miles(plan.before.km), miles(plan.after.km)], ['Home by', clock(plan.before.home), clock(plan.after.home)]] as const).map(([l, a, b]) => <div key={l}><span className="block text-xs text-ink-gray">{l}</span><s className="mr-1.5 text-13 text-ink-subtle">{a}</s><b className="block text-lg font-semibold text-good">{b}</b></div>)}</div>{texts.length > 0 && <Tick className="mt-2" on={tell} onChange={setTell} tour="field.route.tell">Text the {texts.length === 1 ? 'customer' : `${texts.length} customers`} whose time changes</Tick>}</>
+            {better ? <><Gain was={plan.before} now={plan.after} />{texts.length > 0 && <Tick className="mt-2" on={tell} onChange={setTell} tour="field.route.tell">Text the {texts.length === 1 ? 'customer' : `${texts.length} customers`} whose time changes</Tick>}</>
               : <p className="text-sm text-ink">{plan.review.length === free.length && free.length > 0 ? "These visits don't fit into the day any other way." : 'This is the shortest way already.'}</p>}
           </div> : asks ? <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line bg-warn-soft px-4 py-3 text-sm text-warn"><span className="flex-1">All visits are locked, so nothing can move.</span><Button size="sm" data-tour="field.route.unlock" onClick={() => run(may)}>Unlock all and optimize</Button></div> : null}
           <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2.5 text-13 text-ink-gray"><span><b className="mr-2 text-sm font-semibold text-ink">Visit schedule</b>{route.stops.length} scheduled ({route.stops.length - free.length} locked)</span>{may.length > 0 && <button type="button" className="font-medium text-brand-link hover:underline" onClick={() => { setPlan(null); setFree(free.length ? [] : may); }}>{free.length ? 'Lock all' : 'Unlock all'}</button>}</div>
