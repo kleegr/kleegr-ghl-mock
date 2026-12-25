@@ -17,6 +17,7 @@ export interface Hour {
   /** It belongs to the one customer: whoever jumps to a later hour finds it done. */ part?: boolean;
   /** The talk on WhatsApp: what they wrote, and the words of the answer that show it understands. */ talk?: { asks: string; smart: string };
   /** What has to stand right before its orders, without a word: a paper that came is not missing any more. */ before?: () => void;
+  /** On the customer's page: which part of it stands open beside the talk. */ beside?: () => string | undefined;
   /** Once more to the same hour: nothing happens twice, one only sees it again. */ again?: Order;
 }
 
@@ -44,6 +45,8 @@ function here(who: string, paper: RegExp): void {
   const s = S(), c = s.contacts.find((x) => name(x) === who)?.id; if (!c) return; const is = (l: (typeof s.lists)[number], v: Record<string, unknown>) => l.fields.some((f) => f.type === 'customer' && v[f.id] === c) && l.fields.some((f) => f.type === 'text' && paper.test(String(v[f.id])));
   useStore.setState({ lists: s.lists.map((l) => { const at = l.fields.find((f) => f.type === 'choice' && f.options?.includes('OK') && f.options.includes('Missing')); return at && l.rows.some((r) => is(l, r.values)) ? { ...l, rows: l.rows.map((r) => (is(l, r.values) ? { ...r, values: { ...r.values, [at.id]: 'OK' } } : r)) } : l; }) }); for (const t of S().tasks) if (t.contactId === c && t.status === 'open' && paper.test(t.title) && !/pay stub/i.test(t.title)) S().updateTask(t.id, { status: 'completed' });
 }
+/** Their page has room for one part beside the talk. Nothing stands on the board for them: then it's the bill, the paper or the hour, never an empty one. */
+function beside(who: string): string | undefined { const s = S(), c = s.contacts.find((x) => name(x) === who)?.id, has = (l: { contactId?: string }[]) => l.some((x) => x.contactId === c); if (!c || has(s.opportunities) || s.lists.some((l) => l.rows.some((r) => Object.values(r.values).includes(c)))) return undefined; return has(s.invoices) ? 'Payments' : has(s.papers) ? 'Documents' : has(s.appointments) ? 'Appointments' : has(s.tasks) ? 'Tasks' : undefined; }
 /** The one customer, from the first word to the last. */
 function story(kit: string): { who: string; hours: Hour[] } {
   const x = exampleOf(kit), t = TALES[kit] ?? ANY, who = x?.who ?? calm(''), w = first(who), steps = x?.steps ?? [], i = steps.findIndex((s) => s.run[0] === 'message.talk'), next = steps.slice(i + 1).find((s) => s.run[1].who === who || s.run[1].about === who), by = (n: string) => steps.find((s) => s.run[0] === n);
@@ -70,6 +73,6 @@ export function hoursOf(kit = String(S().plan.kit ?? '')): Hour[] {
   const key = kit || 'home-services', { who, hours } = story(key), late = calm(who), field = outside();
   return [
     { at: at(7), say: 'Good morning.', did: field ? 'Everyone\'s day is set.' : 'You see where everything stands.', path: field ? FIELD : '/opportunities', does: [field ? ['field.day', { when: 'today' }] : ['board.open', { which: S().pipelines[0].name }]] }, ...hours,
-    { at: at(18, 30), say: 'You\'re home. Supper.', did: `All about ${first(who)}, on one page.`, path: '/contacts', does: [['contact.open', { who }]], again: ['contact.open', { who }] },
+    { at: at(18, 30), say: 'You\'re home. Supper.', did: `All about ${first(who)}, on one page.`, path: '/contacts', does: [['contact.open', { who }]], beside: () => beside(who), again: ['contact.open', { who }] },
     { at: at(23, 10), say: 'You sleep. The phone rings.', did: 'Kleegr answered. You read every word.', path: '/ai/voice', does: [['phone.answer', { who: late, words: 'Hi, can I get an appointment for tomorrow?' }]], better: (did) => (/booked/i.test(did[0] ?? '') ? `Kleegr answered. ${first(late)} has a time.` : undefined) }];
 }

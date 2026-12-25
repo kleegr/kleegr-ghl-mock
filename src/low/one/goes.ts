@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import type { Talk } from '@/assistant/talk';
+import { Hand } from '@/assistant/hand';
 import { Work } from '@/assistant/work';
 import type { Args, Ctx } from '@/assistant/types';
 import { canvas, nav } from '@/canvas/state';
@@ -44,6 +45,8 @@ async function run(l: Order | Order[], signal: AbortSignal, behind: boolean): Pr
   for (let i = 0; !talk() && i < 100; i++) await sleep(200); const w = behind ? quiet() : talk()?.work; if (!w || signal.aborted) return undefined;
   for (const [name, args] of (typeof l[0] === 'string' ? [l] : l) as Order[]) { const r = await w.run(name, args, signal); if (r.ok) return r.did; if (signal.aborted) return undefined; } return '';
 }
+/** The light goes to the answer, not to whatever else has the customer's name. */
+const looks = ([, a]: Order, my: number) => { for (const ms of [180, 900]) setTimeout(() => { if (my === turn) void Hand.ring({ text: String(a.lines).slice(0, 60) }); }, ms); };
 /** Everything that order writes stands in the talk already. */
 const stands = (c: string | undefined, [, a]: Order) => { const s = S(), v = new Set(s.conversations.filter((x) => x.contactId === c).map((x) => x.id)); return String(a.lines).split('|').every((l) => { const w = l.replace(/^\s*>?\s*/, '').trim(); return s.messages.some((m) => v.has(m.conversationId) && m.body === w && Date.now() - +new Date(m.createdAt) < 6e6); }); };
 /** One hour's orders, from where it stopped. Whatever began is counted: nothing happens twice. */
@@ -56,7 +59,7 @@ async function happens(i: number, my: number, behind = false): Promise<boolean> 
       const n = r.n++; if (h.talk && !behind && n) { set({ say: h.talk.asks, did: '' }); await sleep(n === 1 ? READ : READ + 300); if (my !== turn) { r.n = n; return false; } }
       if (h.talk && !behind && n === 1) void sleep(350).then(() => { if (my === turn) set({ say: 'Kleegr answers, the way you would:', did: h.talk!.smart }); });
       const d = await run(h.does[n], stop.signal, behind); if (d !== undefined) r.out[n] = d; if (my !== turn) return false; if (d === undefined) { r.n = n; return false; } if (h.talk && !behind && !n) set({ say: h.talk.asks });
-      if (h.talk && !behind && n === 1) set({ say: 'Kleegr answers, the way you would:', did: h.talk.smart });
+      if (h.talk && !behind && n === 1) set({ say: 'Kleegr answers, the way you would:', did: h.talk.smart }); if (h.talk && !behind && n) looks(h.does[1] as Order, my);
     }
   } finally { if (holds) { clearInterval(holds); setTimeout(() => given.delete(c!), 500); } }
   r.words ??= h.better?.(r.out) ?? h.did; return true;
@@ -68,7 +71,8 @@ async function hour(i: number, ms = GLIDE): Promise<void> {
   const missing = hours.map((x, k) => k).filter((k) => k < i && hours[k].part && (ran[k]?.n ?? 0) < hours[k].does.length);
   if (missing.length) { const p = people.pace; people.pace = 0; try { for (const k of missing) { await happens(k, my, true); if (my !== turn) return; } } finally { people.pace = p; } set({ say: h.say }); }
   await Promise.all([sleep(Math.min(ms, 1500)), canvas.system(h.path).catch(() => false)]); if (my !== turn) return; await sleep(500); if (my !== turn) return;
-  if (was) { if (h.again) await run(h.again, stop.signal, false); if (my !== turn) return; } else { if (!(await happens(i, my)) && my !== turn) return; if (h.talk) await sleep(900); if (my !== turn) return; }
+  if (was) { if (h.again) await run(h.again, stop.signal, false); if (my !== turn) return; if (h.talk) looks(h.does[1] as Order, my); } else { if (!(await happens(i, my)) && my !== turn) return; if (h.talk) await sleep(900); if (my !== turn) return; }
+  const part = h.beside?.(); if (part) document.querySelector<HTMLElement>(`[data-shell] button[aria-label="${part}"][aria-pressed="false"]`)?.click();
   const words = ran[i]?.words ?? h.did; set(h.talk ? { say: 'Kleegr answers, the way you would:', did: h.talk.smart } : { say: h.say, did: words }); if (voice()) leads()?.tell(`${h.say} ${h.talk ? `${h.talk.asks}. Kleegr answered: ${h.talk.smart}` : words}`, null);
   next(get().his ? HIS : REST);
 }
@@ -79,7 +83,7 @@ async function begins(): Promise<void> {
 }
 /** The night is over. His Dashboard with all of it in, and one line on how he gets it; on the empty screen somebody else's day begins. */
 async function morning(): Promise<void> {
-  const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return; if (!free() || voice()) { next(1500); return; }
+  const my = ++turn; set({ to: TO + 90, ms: 1500, say: '', did: '' }); await sleep(1500); if (my !== turn) return;
   on = 0; set({ to: FROM - 60, ms: 0 }); await sleep(60); if (my !== turn) return; set({ to: hours[0].at, ms: 1600, say: 'This can be your day.', did: 'Our team sets it up for you.', over: true }); await canvas.system('/').catch(() => false); if (my !== turn) return;
   clearTimeout(timer); const goes = () => { if (my !== turn || !alive) return; if (useAlone.getState().mode !== 'empty') return; if (!free() || voice()) { timer = setTimeout(goes, 1500); return; } const k = String(S().plan.kit ?? ''); round = true; day.trade(ROUND[(ROUND.indexOf(k) + 1) % ROUND.length]); }; timer = setTimeout(goes, 6500);
 }
