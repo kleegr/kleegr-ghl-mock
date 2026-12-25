@@ -1,8 +1,7 @@
-/** More pieces out of messages and calls: a call nobody picked up, the voicemail, a WhatsApp Status, who waits for an answer, eight asked at once. */
+/** More pieces out of messages and calls: a call nobody picked up, the voicemail, who waits for an answer, eight asked at once. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Eye, Mail, MessageCircle, MessageCircleMore, Phone as Handset, Users, Voicemail } from 'lucide-react';
-import type { Contact, ID, WaStatus } from '@/types';
-import { STATUS_COLORS } from '@/store/phone';
+import { Check, Mail, MessageCircle, MessageCircleMore, Phone as Handset, Users, Voicemail } from 'lucide-react';
+import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { useFresh, usePress } from '@/frame/steady';
 import { cx, noName } from '@/utils';
@@ -52,18 +51,6 @@ export function BigVoicemail({ who }: { who?: ID }) {
     </section>);
 }
 
-/** A WhatsApp Status: he posts it, and one sees them look. */
-export function BigStatus({ words: w, which }: { words?: string; which?: string }) {
-  const l = useStore((s) => s.statuses), contacts = useStore((s) => s.contacts), [mine, setMine] = useState<ID>(), out = l.filter((s) => !s.draft && +new Date(s.at) <= Date.now()).sort((a, b) => +new Date(b.at) - +new Date(a.at));
-  const s: WaStatus | undefined = l.find((x) => x.id === mine) ?? (w ? out.find((x) => x.words === w) : which ? out.find((x) => x.words.toLowerCase().includes(which.toLowerCase())) : undefined) ?? (w ? undefined : out[0]), text = s?.words ?? w ?? '', answer = s?.replies[s.replies.length - 1], from = contacts.find((c) => c.id === answer?.contactId);
-  return (
-    <section data-tour="whatsapp.status" aria-label="WhatsApp Status" className="flex w-full flex-col bg-surface p-3 text-ink" style={{ height: HIGH }}>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[20px] px-7 text-center text-white" style={{ background: s?.photo ? `center/cover url("${s.photo}")` : s?.color ?? STATUS_COLORS[l.length % 8] }}><span className="absolute inset-x-3 top-3 h-1.5 overflow-hidden rounded-full bg-white/35"><span className={cx('block h-full rounded-full bg-white', s ? 'w-full' : 'w-0')} /></span><p className={cx('font-semibold', text.length > 90 ? 'text-[23px] leading-8' : 'text-[29px] leading-[38px]')}>{text}</p></div>
-      <div className="flex h-[96px] shrink-0 items-end pt-3">{s
-        ? <div className="flex w-full items-center gap-3 px-2 pb-2"><span className="flex shrink-0 items-center gap-2.5 text-[34px] font-semibold tabular-nums leading-10"><Eye size={34} className="text-[#16a34a]" />{s.viewers.length}</span>{answer && from ? <span key={answer.at + answer.contactId} className="big-come min-w-0 flex-1 rounded-2xl rounded-bl-none bg-surface-behind px-3.5 py-2"><b className="block truncate text-[15px] font-semibold leading-5 text-[#0e7090]">{nameOf(from)}</b><span className="line-clamp-2 text-[17px] leading-[22px]">{answer.words}</span></span> : <span className="text-[19px] text-ink-muted">looked at it</span>}</div>
-        : <Press className="mb-2 !bg-[#16a34a]" go={() => setMine(S().addStatus({ words: text }).id)}><MessageCircle size={25} />Post it</Press>}</div>
-    </section>);
-}
 
 const SIGN = { email: Mail, whatsapp: MessageCircle } as Record<string, React.ElementType>;
 /** Who waits for an answer: four, the ones that count. A press opens the talk. */
