@@ -1,7 +1,9 @@
 /** Which cards he means, and to which step: the same words for every tool of the board (src/assistant/which.ts). */
 import { rule as plain, type About } from '@/assistant/rules';
 import { some, type Kind } from '@/assistant/which';
-import { Problem } from '@/assistant/types';
+import { Problem, type Ctx } from '@/assistant/types';
+import { thing } from '@/tools/things';
+import { choose } from '@/tools/which';
 import type { Opportunity, Pipeline, Stage } from '@/types';
 import type { StoreState } from '@/store/useStore';
 import { hisWords } from '@/store/parts';
@@ -72,4 +74,6 @@ export function kind(s: S): Kind<Opportunity> {
   };
 }
 /** For a piece of the empty canvas: the ones he said, or none. It never complains, the tool itself does. */
-export const meant = (s: S, said: unknown): Opportunity[] => { try { return some(kind(s), String(said ?? '')); } catch { return []; } };
+export const meant = (s: S, said: unknown): Opportunity[] => { try { const l = some(kind(s), String(said ?? '')); return l.length ? l : else_(s, said); } catch { return []; } };
+/** Words the board doesn't know itself: "without a worker", "the last three that came in". The ones every tool understands (tools/which.ts). */
+export const else_ = (s: S, said: unknown): Opportunity[] => { const w = String(said ?? '').trim(); return w ? (choose(thing('card')!, w, { store: () => s } as Ctx).rows as Opportunity[]) : []; };

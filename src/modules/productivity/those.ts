@@ -10,7 +10,7 @@ type S = StoreState;
 export function kind(s: S, done = false): Kind<Task> {
   const open = s.tasks.filter((t) => t.status === 'open'), about = (t: Task) => { const c = s.contacts.find((x) => x.id === t.contactId), p = s.projects.find((x) => x.id === t.projectId); return `${c ? fullName(c) : ''} ${p?.name ?? ''} ${t.description ?? ''}`; };
   return {
-    one: 'task', many: 'tasks', pool: [...open, ...s.tasks.filter((t) => t.status !== 'open')], shown: done ? s.tasks : open, name: (t) => t.title, also: about, me: open.filter((t) => t.assigneeId === s.users.find((u) => u.isCurrentUser)?.id), came: (t) => +new Date(t.createdAt ?? t.dueDate), hint: 'Say its words, whose it is, or "late".',
+    one: 'task', many: 'tasks', nouns: 'to dos|to do|to-dos|to-do|todos|todo', pool: [...open, ...s.tasks.filter((t) => t.status !== 'open')], shown: done ? s.tasks : open, name: (t) => t.title, also: about, me: open.filter((t) => t.assigneeId === s.users.find((u) => u.isCurrentUser)?.id), came: (t) => +new Date(t.createdAt ?? t.dueDate), hint: 'Say its words, whose it is, or "late".',
     rule: (w) => {
       if (w.length > 5 && !/^(on |due |for |next )*\w*(day|tomorrow)$/.test(w) && s.tasks.some((t) => t.title.toLowerCase().includes(w.replace(/^the /, '')))) return undefined; const pri = (p: Task['priority'][]) => (t: Task) => p.includes(t.priority);
       return ruled<Task>(s.tasks, w, [

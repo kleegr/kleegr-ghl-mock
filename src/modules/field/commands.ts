@@ -1,3 +1,4 @@
+import { meant } from '@/assistant/one';
 import type { Contact, ID, Job, User, Visit, VisitStatus } from '@/types';
 import { addDays, at, dayKey, MIN, startOfDay, workday } from '@/data/hours';
 import { busyOn, clash, closed, coverFor, dayRoute, does, drive, findTimes, inArea, isCrew, jobMinutes, jobStatus, jobTotal, live, miles, money, over, rulesOf, servicesOf, visitsOn } from '@/store/fieldMath';
@@ -41,11 +42,13 @@ const dayOf = (c: Ctx, words: unknown, or = workday(0, Date.now(), c.store().acc
 const jobsOf = (c: Ctx, p: Contact) => c.store().jobs.filter((j) => j.contactId === p.id && !j.cancelled).sort((a, b) => +D(b.createdAt) - +D(a.createdAt));
 /** The job he means: by its number, by what it is, or the one that waits for this step. */
 function job(c: Ctx, a: Args, want: (j: Job) => boolean = () => true): Job {
+  const it = meant(c.store().jobs); if (it) return it;
   const s = c.store(), w = str(a.which || a.job || a.what).toLowerCase(), n = `${w} ${str(a.who)}`.match(/\d{2,6}/)?.[0]; if (n) { const j = s.jobs.find((x) => Number(x.number.replace(/\D/g, '')) === Number(n)); if (j) return j; }
   const p = c.find(str(a.who)), l = jobsOf(c, p); if (!l.length) throw new Problem(`${fullName(p)} has no job yet. What has to be done?`); return (w && l.find((j) => j.title.toLowerCase().includes(w))) || l.find(want) || l[0];
 }
 /** The visit he means: the one that's going on, today's, or the next one. */
 function visit(c: Ctx, a: Args, open = true): Visit {
+  const it = meant(c.store().visits); if (it) return it;
   const s = c.store(), u = a.with ? staff(c, a.with) : undefined, isStaff = !look(str(a.who), s.contacts).sure && staff(c, a.who), who = isStaff || (!a.who && u) || undefined, p = who ? undefined : c.find(str(a.who)), today = dayKey(Date.now());
   const all = s.visits.filter((v) => live(v) && (p ? customer(c, v)?.id === p.id : who ? v.userIds.includes(who.id) : true) && (!open || !over(v))), day = a.day ? dayKey(dayOf(c, a.day)) : '', l = day ? all.filter((v) => dayKey(v.start) === day) : all;
   const score = (v: Visit) => (v.status === 'checkedin' || v.status === 'onway' ? 0 : dayKey(v.start) === today ? 1 : +D(v.start) > Date.now() ? 2 : 3), one = [...l].sort((x, y) => score(x) - score(y) || (score(x) === 3 ? +D(y.start) - +D(x.start) : +D(x.start) - +D(y.start)))[0];

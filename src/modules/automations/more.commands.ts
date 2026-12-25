@@ -7,6 +7,8 @@ import { ANY_HOUR, hoursLine } from './hours';
 import { how } from './builder/RunsTabs';
 import { nextOnes } from './cast';
 import { bringBack, keep, keptOf, putAway, toFolder } from './kept';
+import { thing } from '@/tools/things';
+import { choose, None } from '@/tools/which';
 import { those } from './many';
 import { usePlay } from './play';
 import { already, makeStarter, starters, type Starter } from './starters';
@@ -22,6 +24,7 @@ export async function eachOf<T>(l: T[], c: Ctx, f: (x: T) => void, gap = 170) { 
 /** The ones he means, or a sentence that says what there is. */
 export function ask(c: Ctx, words: unknown, l: Workflow[] = c.store().workflows): Workflow[] {
   const f = those(words, l); if (f.length) return f; if (!l.length) throw new Problem("There's no rule yet. What should happen by itself?");
+  if (str(words)) try { choose(thing('rule')!, str(words), c); } catch (e) { if (e instanceof None) throw e; }
   throw new Problem(str(words) ? `There's no rule like "${str(words)}". There's ${l.slice(0, 4).map((w) => w.name).join(', ')}. Which one?` : `Which one? There's ${l.slice(0, 4).map((w) => w.name).join(', ')}.`);
 }
 const list = async (c: Ctx, at: Partial<{ show: 'all' | 'review' | 'deleted'; folder: string }> = {}) => { useListAt.setState({ show: 'all', folder: '', ...at }); if (!useCanvas.getState().on) { usePlay.setState({ open: null }); await c.go('/automations'); } };

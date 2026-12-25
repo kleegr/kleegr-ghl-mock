@@ -1,4 +1,5 @@
 /** What the AI can do with the calendars themselves: make one, say what kind it is, ask for a deposit, fill a class. Booking, moving and cancelling stand in assistant/hands/office.ts. */
+import { meant } from '@/assistant/one';
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
@@ -23,6 +24,7 @@ const needs = (...k: string[]) => Object.fromEntries(k.map((x) => [`${x}?`, SAYS
 
 /** The calendar he means. None named: the only one of that kind, or the newest he made. */
 function which(c: Ctx, words: unknown, kind?: CalendarKind): Calendar {
+  const it = meant(c.store().calendars); if (it) return it;
   const l = c.store().calendars.filter((x) => !kind || kindOf(x) === kind), w = str(words).toLowerCase().replace(/^(the|my|our) /, '').replace(/ calendar$/, ''), flat = (x: string) => x.toLowerCase().replace(/s\b/g, '');
   const hit = w ? l.find((x) => x.name.toLowerCase() === w) ?? l.find((x) => flat(x.name).includes(flat(w)) || flat(w).includes(flat(x.name))) ?? l.find((x) => flat(w).split(/\W+/).some((y) => y.length > 3 && flat(x.name).split(/\W+/).includes(y))) : [...l].reverse().find((x) => x.id.includes('_new_')) ?? l[0];
   if (hit) return hit; if (kind === 'class') throw new Problem(l.length ? `There's no class called ${str(words)}. There's ${and(l.map((x) => x.name))}.` : 'There\'s no class yet. Should I make one?', l.length ? undefined : { name: 'calendar.add', args: { name: str(words) || 'Class', kind: 'class' } });

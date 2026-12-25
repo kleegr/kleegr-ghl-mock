@@ -11,12 +11,14 @@ import { FIRST, statusAt } from '@/store/cards';
 import type { Opportunity, Pipeline, Stage } from '@/types';
 import { fullName } from '@/utils';
 import { fieldMeant, sortMeant } from './hear';
-import { boardNamed, boardOf, called, here, kind, stepNamed, stepsOf, target } from './those';
+import { boardNamed, boardOf, called, else_, here, kind, stepNamed, stepsOf, target } from './those';
+import { thing } from '@/tools/things';
+import { None, remember } from '@/tools/which';
 
 const str = (v: unknown) => String(v ?? '').trim(), Big = (w: string) => w.charAt(0).toUpperCase() + w.slice(1), wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const cut = (v: unknown) => str(v).split(/\s*;\s*/).filter(Boolean);
 /** Which ones: `which` is the word for it, `who` came before it. */
-const those = (c: Ctx, a: Args) => which(kind(c.store()), a.which ?? a.who ?? a.deal);
+const those = (c: Ctx, a: Args) => { const w = a.which ?? a.who ?? a.deal; let l: Opportunity[]; try { l = which(kind(c.store()), w); } catch (e) { if (!/^I don't see|^There are no/.test((e as Problem).say ?? '')) throw e; let more: Opportunity[]; try { more = else_(c.store(), w); } catch (x) { throw x instanceof None ? x : e; } if (!more.length) throw e; l = more; } remember(thing('card')!, l); return l; };
 const words = (c: Ctx) => ({ one: called(c.store(), 1), many: called(c.store(), 2) });
 const n = (c: Ctx, k: number) => counted(k, words(c)), sum = (l: Opportunity[]) => l.reduce((x, o) => x + o.monetaryValue, 0);
 const now = (c: Ctx, id: string) => c.store().opportunities.find((x) => x.id === id)!;
