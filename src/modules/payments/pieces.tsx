@@ -4,23 +4,24 @@ import { OnePaper } from '@/canvas/draw';
 import { Theirs } from './components/CustomerPhone';
 import { ALL } from './components/InvoicesPage';
 import { keep } from './lib/useKept';
-import { isOpen } from './lib/words';
+import { isLate, isOpen } from './lib/words';
 
 const of = <T extends { contactId: string }>(l: T[], a: Args, k: Kit, good: (x: T) => boolean): T | undefined => { const c = k.person(a.who), w = String(a.what ?? '').toLowerCase(), mine = l.filter((x) => x.contactId === c.id), said = w ? mine.find((x) => `${(x as { title?: string }).title ?? ''} ${(x as { name?: string }).name ?? ''}`.toLowerCase().includes(w)) : undefined; return said ?? mine.find(good) ?? mine[0] ?? (a.who ? undefined : l.find(good) ?? l[0]); };
 const BILL = '[data-tour="payments.invoiceDetail"]', LIST = '[data-tour="payments.invoiceList"]', LINE = '[data-tour="payments.invoiceRow"]';
 /** One bill: what it's for, how much, how long. */
-const BARE = `${BILL} [data-record-top] > button,${BILL} [data-record-top] > span:not(:last-of-type),${BILL} [data-record-top] > div,${BILL} [data-paper-side],${BILL} [data-facts] > *:not(:first-child),${BILL} [data-facts] > * > div:first-child,${BILL} [data-facts] [data-tour="payments.due"] ~ *,[data-cents]`;
+const BARE = `${BILL} [data-record-top] > button,${BILL} [data-record-top] > span:not(:last-of-type),${BILL} [data-record-top] > div,${BILL} [data-paper-side],${BILL} [data-facts] > *:not(:first-child),${BILL} [data-facts] > * > div:first-child,${BILL} [data-facts] [data-tour="payments.due"] ~ :not([data-paid]),[data-cents]`;
 /** Who owes, one under the other: the name, the dollars, how it stands. */
 const ROWS = `${LIST} > :not(:has(table)),${LIST} thead,${LINE} td:last-child,${LINE} td:first-child > span > :first-child,[data-cents]`;
 const gone = <p className="p-10 text-center text-base text-ink-muted">Nothing to sign or pay right now.</p>;
 export const pieces: Piece[] = [
   { name: 'invoice.card', shows: 'one open bill: what for, how much, how long it is open', needs: { 'who?': 'the customer' }, at: (a, k) => `/payments?open=${of(k.s.invoices, a, k, (x) => x.status !== 'paid' && x.status !== 'draft')?.id ?? ''}`, part: BILL, wide: 390,
-    hide: BARE, look: { [BILL]: 'min-height:0', '[data-facts]': 'margin:0' }, try: 'press the bill, it stands there whole', opens: true, for: ['invoice.open'], next: ['talk', 'invoice.pay', 'invoice.owing'] },
-  { name: 'invoice.owing', shows: 'everybody who owes, one under the other, the oldest on top', needs: { 'most?': 'how many lines, 5 when nothing is said' }, at: '/payments?tab=invoices', part: `${LIST} table`, wide: 430,
+    hide: BARE, look: { [BILL]: 'min-height:0', '[data-facts]': 'margin:0', '[data-paid]': 'font-size:26px;line-height:34px;font-weight:650;color:rgb(var(--good))' }, try: 'press the bill, it stands there whole', opens: true, for: ['invoice.open'], next: ['talk', 'invoice.pay', 'invoice.owing'] },
+  { name: 'invoice.owing', shows: 'everybody who is late, one under the other, the oldest on top; who just paid lies there green', needs: { 'most?': 'how many lines, 5 when nothing is said' }, at: '/payments?tab=invoices', part: `${LIST} table`, wide: 430,
     // these ones, and they stay in their line when they're paid: one sees it turn green
-    ready: (a, k) => { const ids = Array.isArray(a.bills) ? a.bills as string[] : k.s.invoices.filter(isOpen).sort((x, y) => +new Date(x.dueAt) - +new Date(y.dueAt)).slice(0, Number(a.most) || 5).map((v) => v.id); keep('invoices', { ...ALL, only: ids, sort: { key: 'issued', down: false } }); return { bills: ids }; },
+    ready: (a, k) => { const n = Number(a.most) || 5, by = (l: typeof k.s.invoices) => l.sort((x, y) => +new Date(x.dueAt) - +new Date(y.dueAt)), open = by(k.s.invoices.filter(isOpen)), late = open.filter(isLate), just = k.s.invoices.filter((v) => v.status === 'paid' && Date.now() - +new Date(v.paidAt ?? 0) < 30 * 60e3).sort((x, y) => +new Date(x.paidAt!) - +new Date(y.paidAt!)).slice(-2);
+      const ids = Array.isArray(a.bills) ? a.bills as string[] : [...just, ...(late.length ? late : open)].slice(0, n).map((v) => v.id); keep('invoices', { ...ALL, only: ids, sort: { key: 'issued', down: false } }); return { bills: ids }; },
     hide: (a) => `${ROWS},${LINE}:nth-child(n+${(Number(a.most) || 5) + 1})`, look: { [`${LIST} table`]: 'min-width:0', [`${LINE} td:first-child > span > .min-w-0`]: 'display:flex;flex-direction:column-reverse', [`${LINE} [data-who]`]: 'font-size:15px;line-height:21px;color:rgb(var(--ink));font-weight:500', [`${LINE} td:first-child button`]: 'font-size:13px;color:rgb(var(--ink-gray));font-weight:400' },
-    end: { hide: '[data-tour="payments.tabs"],[data-tour="payments.summary"]' },
+    end: { hide: '[data-tour="payments.tabs"],[data-tour="payments.summary"] > :is([data-id=draft],[data-id=due])' },
     try: 'press one, his bill opens', for: ['invoice.owing', 'invoice.remind', 'invoice.paid', 'invoice.*'], next: ['talk', 'invoice.card'] },
   { name: 'paper.sign', shows: 'the paper the customer signs with the finger, or a signed one', needs: { 'who?': 'the customer', 'what?': 'a word of its title: that one, signed or not' }, at: '/documents', wide: 384,
     draw: (a, k) => { const p = of(k.s.papers, a, k, (x) => x.status === 'waiting'); return p ? <OnePaper key={p.id} id={p.id} /> : gone; },

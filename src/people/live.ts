@@ -143,14 +143,16 @@ function arrives(m: Message) {
   const told_ = answersWith.get(id); answersWith.delete(id);
   const told2 = told_ ?? (inDesk(id) ? hisAnswer(id, m.body) : undefined), a: Answer = told2 ? { words: told2, about: 'answers what was asked' } : answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) { if (m.channel === 'whatsapp') later(id, read + 1100, () => { if (still(m)) S().react(m.id, /thank|mazel|wonderful|love/i.test(m.body) ? '❤️' : '👍', id); }); return; }
   const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = told2 ? Promise.resolve(told2) : better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
-  const says = () => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); if (/^sends the new/.test(a.about)) sendsPaper(id, m.channel, 2600); } }); }); };
+  const says = (then?: () => void) => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); if (then) later(id, 350, then); if (/^sends the new/.test(a.about)) sendsPaper(id, m.channel, 2600); } }); }); };
   if (a.deed && a.deed.do !== 'confirm') {
     const d = a.deed; later(id, start, () => { if (!still(m)) return; L().setSheet(id, { kind: d.do, id: d.id, step: 0 }); });
     later(id, start + 1500, () => { if (!still(m)) return; const pick = hash(id) % 3; L().setSheet(id, { kind: d.do, id: d.id, step: 1, pick }); });
+    // he writes it and pays in the same breath: one reads his words, then the money is there
+    if (d.do === 'pay') { let did = false; const pays = () => { if (did || !still(m)) return; did = true; act(id, d); L().setSheet(id, { kind: d.do, id: d.id, step: 2 }); later(id, 1400, () => L().setSheet(id)); }; later(id, start + 1700, () => says(pays)); later(id, start + 6500, pays); return; }
     later(id, start + 2300, () => { if (!still(m)) return; act(id, d, { pick: hash(id) % 3 }); L().setSheet(id, { kind: d.do, id: d.id, step: 2, pick: hash(id) % 3 }); });
     later(id, start + 3700, () => { L().setSheet(id); says(); });
     if (d.do === 'yes') { const since = Date.now(); later(id, start + 8600, () => signsNext(id, since)); }
-  } else later(id, start, says);
+  } else later(id, start, () => says());
 }
 /** He said yes to the price, and a rule sent him the letter or the agreement in that second: he signs that too, unless somebody wrote him since. */
 function signsNext(id: ID, since: number) {
