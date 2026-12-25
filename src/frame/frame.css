@@ -61,3 +61,5 @@ html.kl-frame .kl-says{padding:24px 48px;background:none;border:0}html.kl-frame 
 [data-fresh]>button{pointer-events:none;opacity:.45}
 /* behind the three dots: then nothing else stands at the foot */
 html.fr-more :is(.cv-invite,.cv-ring){visibility:hidden}
+/* the keys are up: the ball is gone, so nothing points at it */
+html:has(.fr-keys) .cv-tap{display:none}
