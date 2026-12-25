@@ -76,7 +76,7 @@ export class Talk {
   view: View = { state: 'rest', heard: '', line: '', doing: '', ears: false, note: '', hand: false, paused: false, loud: false, call: '', guest: '', away: false, got: '' };
   memory: Memory = blank(); work: Work; line: Line; private turns: Turn[] = []; private host: Host; private o: Options; private all: Command[]; private lists = new Map<string, string>();
   /** The hands for the brain, without those of another trade: a shorter list is a faster answer. */
-  private get list(): string { const v = nowView(), led = this.lead?.on ? this.lead : null, k = `${v || '-'}${led ? ' led' : ''}`, all = led ? this.all.filter((c) => c.name !== 'canvas.ask') : this.all; if (!this.lists.has(k)) this.lists.set(k, [MANY, listing(all.filter((c) => !OWN[c.name.split('.')[0]])), led?.pieces() ?? '', listing(this.all.filter((c) => OWN[c.name.split('.')[0]] === v))].filter(Boolean).join('\n')); return this.lists.get(k)!; }
+  private get list(): string { const v = nowView(), led = this.lead?.on ? this.lead : null, k = `${v || '-'}${led ? ' led' : ''}`, all = led ? this.all.filter((c) => c.name !== 'canvas.ask') : this.all; if (!this.lists.has(k)) this.lists.set(k, [MANY, led?.pieces() ?? '', listing(this.all.filter((c) => OWN[c.name.split('.')[0]] === v)), listing(all.filter((c) => !OWN[c.name.split('.')[0]]))].filter(Boolean).join('\n')); return this.lists.get(k)!; }
 
   /** Who leads this visit, if anybody does. */ lead: Lead | null = null; private get led() { return !!this.lead?.on; }
   /** Is something being done or thought about that he asked for? */ get thinks() { return this.turns.some((x) => !x.over); }

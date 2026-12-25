@@ -302,6 +302,8 @@ export interface Appointment {
   left?: number;
   /** The customer picked it himself on the booking page. */
   online?: boolean;
+  /** The rooms and the equipment it has. */
+  roomIds?: ID[];
   /** A closed hour, not a customer. */
   blocked?: boolean;
   createdAt?: string;
