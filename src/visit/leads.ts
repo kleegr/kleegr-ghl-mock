@@ -125,7 +125,7 @@ export class Leads implements Lead {
   private times = new Map<Piece, number>(); private voiced = false;
 
   /** A customer calls, and the office's own AI picks up. She never calls anybody herself: he is the customer, or he listens. */
-  private async phone() { const my = this.begins('phone'); this.when = ''; this.ask('', [DEMO]); if (!(await this.say('phone.lead', my))) return; await this.pause(350); this.ask('', ['Call', 'Let me listen', DEMO]); await this.say('phone.ask', my); if (my === this.turn) this.asked = now(); }
+  private async phone() { const my = this.begins('phone'); this.when = ''; this.ask('', []); if (!(await this.say('phone.lead', my))) return; await this.pause(350); if (my !== this.turn) return; this.ask('', ['Call', 'Let me listen', DEMO]); await this.say('phone.ask', my); if (my === this.turn) this.asked = now(); }
   private async ring(listens: boolean) {
     const my = this.begins('call'); this.ask('', []); if (listens) { if (!(await this.say('phone.listen', my))) return; this.now_ = 'story'; this.after(await visit.to('phone')); return; }
     const r = await this.talk.work.run('call.comes-in', { answered: 'himself', why: '' }, new AbortController().signal); this.log('does', r.did || r.say); if (!r.ok && my === this.turn) { this.now_ = 'story'; await visit.rang(); }
