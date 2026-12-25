@@ -34,8 +34,8 @@ const HOME: Partial<Record<FocusKind, string>> = {
 
 const words = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
 
-export function Thread({ contact, messages, newFrom, find, typing, does }: {
-  contact: Contact; messages: Message[];
+export function Thread({ contact, messages, newFrom, find, typing, does, notes = true }: {
+  contact: Contact; messages: Message[]; /** The team's own notes stand between the messages. */ notes?: boolean;
   /** The first message that wasn't read yet: a blue line stands above it. */
   newFrom?: ID; find?: string; typing?: boolean; /** He has what we sent him open: he pays, signs, picks an hour. */ does?: Sheet;
 }) {
@@ -43,8 +43,8 @@ export function Thread({ contact, messages, newFrom, find, typing, does }: {
   const q = find?.trim().toLowerCase();
   const items = useMemo<Item[]>(() => [
     ...messages.map((m): Item => ({ id: m.id, at: m.createdAt, kind: 'message', m })),
-    ...(contact.notes ?? []).map((n): Item => ({ id: n.id, at: n.at, kind: 'note', n })),
-  ].filter((i) => !q || (i.kind === 'message' ? i.m.body : i.n.body).toLowerCase().includes(q)).sort((a, b) => +new Date(a.at) - +new Date(b.at)), [messages, contact.notes, q]);
+    ...(notes ? contact.notes ?? [] : []).map((n): Item => ({ id: n.id, at: n.at, kind: 'note', n })),
+  ].filter((i) => !q || (i.kind === 'message' ? i.m.body : i.n.body).toLowerCase().includes(q)).sort((a, b) => +new Date(a.at) - +new Date(b.at)), [messages, contact.notes, notes, q]);
 
   // Always at the newest line, also when the box below grows.
   useEffect(() => { const el = box.current; if (el) el.scrollTop = el.scrollHeight; }, [contact.id, items.length, typing, does]);

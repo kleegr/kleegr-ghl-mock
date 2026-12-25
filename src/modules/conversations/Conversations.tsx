@@ -14,7 +14,11 @@ import { TalkPane } from '@/components/talk/TalkPane';
 import { useFocus } from '@/utils/useFocus';
 import { cx } from '@/utils';
 import { ConversationList, useRows, type Tab } from './ConversationList';
-import { NewMessage } from './NewMessage';
+import { InboxFilter } from './InboxFilter';
+import { ImportTalks, NewMessage } from './NewMessage';
+import { TeamChat } from './TeamChat';
+import { Ways } from './Ways';
+import { inLook, lookNow, setLook } from './more/inbox';
 import { usePref } from '@/modules/settings/usePref';
 
 export function Conversations() {
@@ -24,7 +28,7 @@ export function Conversations() {
   const [first] = usePref('inbox.tab', 'all'), [tab, setTab] = useState<Tab>(first as Tab);
   const [chosen, setChosen] = useState<ID | null>(null);
   const [small, setSmall] = useState<'list' | 'talk'>('list');
-  const [writing, setWriting] = useState(false);
+  const [win, setWin] = useState<'new' | 'import' | 'filter' | { view?: ID } | null>(null), [find, setFind] = useState<string | null>(null), [team, setTeam] = useState<ID | null>(null), look = useStore(lookNow), view = (id?: string) => setWin({ view: id });
   const [params, setParams] = useSearchParams();
   const wanted = params.get('panel');
   // Something stands beside the page (a call): the talk keeps its room, the customer's side comes with a press.
@@ -40,13 +44,15 @@ export function Conversations() {
     const s = useStore.getState();
     const found = kind === 'conversation' ? (s.conversations.find((c) => c.id === id) ?? s.conversations.find((c) => c.contactId === id))?.id
       : s.messages.find((m) => (kind === 'message' ? m.id : m.callId) === id)?.conversationId;
-    if (found) { setTab('all'); setChosen(found); setSmall('talk'); }
+    if (found) { const s2 = useStore.getState(), r = rows.find((x) => x.talk.id === found); if (!r || !inLook(r, lookNow(s2), s2)) setLook('team'); setTab('all'); setChosen(found); setSmall('talk'); }
   });
 
   return (
     <div data-tour="conversations.page" className="h-full bg-surface">
       <div data-tour="conversations.inbox" className="flex h-full min-h-0">
-        <Safe small name="inbox list"><ConversationList rows={rows} chosen={row?.talk.id ?? null} onChoose={choose} onNew={() => setWriting(true)} tab={tab} onTab={setTab} className={cx('md:flex md:w-auto', small === 'list' ? 'flex w-full' : 'hidden')} /></Safe>
+        <Ways onNew={() => setWin('new')} onImport={() => setWin('import')} onView={view} find={find} onFind={setFind} />
+        {look === 'chat' ? <Safe small name="team chat"><TeamChat open={team} onOpen={setTeam} onNew={() => setWin('new')} onView={view} className="flex" /></Safe> : <>
+        <Safe small name="inbox list"><ConversationList rows={rows} chosen={row?.talk.id ?? null} onChoose={choose} onNew={() => setWin('new')} onFilter={() => setWin('filter')} onView={view} find={find} onFind={setFind} tab={tab} onTab={setTab} className={cx('md:flex md:w-auto', small === 'list' ? 'flex w-full' : 'hidden')} /></Safe>
         <div className={cx('min-w-0 flex-1 md:my-2 md:block md:overflow-hidden md:rounded-r-lg md:border md:border-line', small === 'talk' ? 'block' : 'hidden')}>
           {row
             ? <Safe small name="talk" at={row.contact.id}><TalkPane contact={row.contact} onBack={tiny && small === 'talk' ? () => setSmall('list') : undefined} onDeleted={() => { setChosen(null); setSmall('list'); }} /></Safe>
@@ -57,9 +63,9 @@ export function Conversations() {
             {panel && <div className="my-2 ml-2 w-[232px] overflow-hidden rounded-lg border border-line xl:w-[300px]"><Safe small name="contact panel" at={`${row.contact.id} ${panel}`}><RailPanel contact={row.contact} active={panel} onClose={() => setPanel(null)} /></Safe></div>}
             <ContactRail withContact active={panel} onPick={setPanel} />
           </div>
-        )}
+        )}</>}
       </div>
-      {writing && <NewMessage onClose={() => setWriting(false)} onSent={(id) => { setWriting(false); choose(id); }} />}
+      {win === 'new' ? <NewMessage onClose={() => setWin(null)} onOpen={(id) => { setWin(null); setLook('team'); setTab('all'); choose(id); }} onTeam={(id) => { setWin(null); setTeam(id); }} /> : win === 'import' ? <ImportTalks onClose={() => setWin(null)} /> : win === 'filter' ? <InboxFilter onClose={() => setWin(null)} /> : win ? <InboxFilter key={win.view ?? ''} view={win.view ?? ''} onClose={() => setWin(null)} /> : null}
     </div>
   );
 }
