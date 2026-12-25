@@ -4,7 +4,7 @@ import {
   Activity, AudioLines, BarChart3, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, AreaChart, CircleDashed, Clock,
   Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, WalletCards, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
   Hammer, HeartPulse, Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
-  Newspaper, Package, Palette, PanelsTopLeft, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
+  Newspaper, Package, Palette, PanelsTopLeft, PenLine, Phone, Plug, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, SlidersHorizontal, Sparkles, Star, Store, Target, Ticket, Timer,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
 } from 'lucide-react';
@@ -53,6 +53,7 @@ export const NAV: NavGroup[] = [
       { label: 'AI Studio', path: '/ai-studio', icon: PanelsTopLeft, tour: 'nav.aiStudio' },
       { label: 'Voice AI', path: '/ai/voice', icon: AudioLines },
       { label: 'Conversation AI', path: '/ai/conversation', icon: MessageCircle, tour: 'nav.aiAgents' },
+      { label: 'Content AI', path: '/ai/content', icon: PenLine },
       { label: 'Agent Logs', path: '/ai/logs', icon: ScrollText },
       { label: 'Agent Health', path: '/ai/health', icon: HeartPulse },
       { label: 'Knowledge Base', path: '/ai/knowledge', icon: BookOpen },

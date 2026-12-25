@@ -35,6 +35,7 @@ import { Knowledge } from '@/modules/ai/Knowledge';
 import { AgentHealth } from '@/modules/ai/AgentHealth';
 import { AgentLogs } from '@/modules/ai/AgentLogs';
 import { AIUsage } from '@/modules/ai/AIUsage';
+import { Content } from '@/modules/ai/more/Content';
 import { UrlRedirects } from '@/modules/urls/UrlRedirects';
 import { Launchpad } from '@/modules/launchpad/Launchpad';
 import { Memberships } from '@/modules/memberships/Memberships';
@@ -100,6 +101,7 @@ export const PAGES = (
 <Route path="/ai/conversation/:agentId" element={<ConversationAI />} />
 <Route path="/ai/logs" element={<AgentLogs />} />
 <Route path="/ai/health" element={<AgentHealth />} />
+<Route path="/ai/content" element={<Content />} />
 <Route path="/ai/usage" element={<AIUsage />} />
 <Route path="/ai/knowledge" element={<Knowledge />} />
 <Route path="/ai-studio" element={<AIStudio />} />

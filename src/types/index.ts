@@ -574,8 +574,9 @@ export interface Call {
   /** Who picked up: a person or an AI agent. */
   answeredBy?: ID;
   ai?: boolean;
-  /** Every word, in order. */
-  lines?: { who: 'caller' | 'us'; text: string }[];
+  /** Every word, in order. `en`: the same in English, when they spoke another language. */
+  lines?: { who: 'caller' | 'us'; text: string; en?: string }[];
+  /** Another language than English. */ lang?: string;
   summary?: string;
   /** What it did: booked, took a message, sent a text. */
   did?: string[];
@@ -821,14 +822,22 @@ export interface ChatAgent {
   talk: { who: 'you' | 'ai'; text: string; picks?: string[] }[];
   /** Him as the customer, trying it out. */
   tries?: { at: string; who: 'you' | 'ai'; text: string; gap?: ID; note?: string }[];
+  /** The order it goes in, step by step. None: as it comes. */ flow?: FlowStep[];
+  /** What it says when somebody asks for what it may never do, by the rule. None: it finds the words. */ instead?: Record<string, string>;
   updatedAt: string;
 }
+/** One step of a chat: it asks something, says something, or offers two free times. */
+export interface FlowStep { id: ID; kind: 'ask' | 'say' | 'offer'; words: string }
 export interface VoiceAgent {
   id: ID; name: string; voice: string; greeting: string; job: string; rules: string[]; published: boolean;
   /** Only when nobody picks up, or always. */
   answers: 'backup' | 'always'; hours?: Hours; kb?: ID; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
   /** What it was told, and what it made of it. */
   talk?: ChatAgent['talk'];
+  instead?: ChatAgent['instead'];
+  /** Speaks these too, as soon as the caller does. English always. */ langs?: string[];
+  /** Hangs up on recordings, sellers and silence. Left out: yes. */ noSpam?: boolean;
+  /** What happens when the call is over. Left out: the usual. */ after?: { note?: boolean; task?: boolean; fields?: boolean; tell?: boolean };
 }
 export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' | 'text' | 'table'; /** Which knowledge base. None = the first one. */ base?: ID }
 /** One of several knowledge bases. No name = the business's own. links = the pages it read; none = all that are published. */

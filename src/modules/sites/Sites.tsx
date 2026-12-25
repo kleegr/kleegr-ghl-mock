@@ -16,6 +16,7 @@ import { usePhonesOff } from '@/people/phones';
 import { AREA, Box, copy, day, dayTime, Drawer, Field, Find, Head, INPUT, Number as Stat, onColor, Page, Pill, say, Switch, Table, usd } from '../office/kit';
 import { QrArt } from '../office/QrArt';
 import { post } from '../office/write';
+import { byAI } from '../ai/more/pen';
 import { Events } from '../memberships/Events';
 import { pageFrom } from './builder';
 import { Editor } from './Editor';
@@ -54,7 +55,7 @@ export function traffic(pages: SitePage[], forms: FormDef[]) {
 
 function Websites({ open }: { open: (id: ID) => void }) {
   const l = useStore((s) => s.pages), account = useStore((s) => s.account), products = useStore((s) => s.products), forms = useStore((s) => s.forms), { addPage, removePage, changePage } = useStore.getState(), go = useGo(), folders = useFolders('pages', 'websites'), [find, setFind] = useState(''), [ask, setAsk] = useState<string | null>(null);
-  const build = () => { const x = pageFrom(ask ?? '', account, products, forms), p = addPage(x); changePage(p.id, { published: true }); setAsk(null); open(p.id); say(`"${x.name}" is built`, `${x.blocks.length} parts, press on any of them to change it.`); };
+  const build = () => { byAI(`A page about ${ask}`); const x = pageFrom(ask ?? '', account, products, forms), p = addPage(x); changePage(p.id, { published: true }); setAsk(null); open(p.id); say(`"${x.name}" is built`, `${x.blocks.length} parts, press on any of them to change it.`); };
   const idea = `A page for ${products[1]?.name.toLowerCase() ?? 'our work'} with reviews and a form, in dark green`;
   return (
     <div><Head title="Websites" sub="Build websites to showcase your products and build a trusted brand."><Button variant="secondary" data-tour="sites.ai" className="!text-[#5925dc]" onClick={() => setAsk('')}><Sparkles size={15} />Build with AI</Button><Button data-tour="sites.newSite" onClick={() => { const p = addPage({ name: 'New page', blocks: pageFrom('', account, products, forms).blocks }); open(p.id); }}><Plus size={16} />New website</Button></Head>
