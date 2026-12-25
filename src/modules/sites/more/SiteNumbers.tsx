@@ -5,7 +5,7 @@ import { roll } from '@/data/rand';
 import { cx } from '@/utils';
 import { Box, day, Head, INPUT, Number as Stat, usd } from '../../office/kit';
 import { Bars } from '../../marketing/more/bits';
-import { traffic } from '../Sites';
+import { traffic } from '../traffic';
 
 const WAYS = ['Google search', 'Typed in the address', 'Facebook and Instagram', 'WhatsApp', 'An email from us', 'An ad'], SHARE = [0.34, 0.24, 0.16, 0.12, 0.08, 0.06], LANDS = ['New York', 'New Jersey', 'Connecticut', 'Pennsylvania', 'Outside the US'], LAND = [0.62, 0.21, 0.06, 0.05, 0.06], ON = ['Phone', 'Computer', 'Tablet'], DEV = [0.68, 0.27, 0.05];
 const split = (n: number, shares: number[], key: string) => { let left = n; return shares.map((s, i) => { const v = i === shares.length - 1 ? left : Math.min(left, Math.round(n * s * (0.85 + roll(`${key}${i}`) * 0.3))); left -= v; return v; }); };

@@ -15,7 +15,7 @@ import { linkOf } from './lib/links';
 import { more } from './more.commands';
 import { STARTS } from './lib/papers';
 import { offOf } from './lib/paper';
-import { day, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
+import { day, daysTo, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
 import { colorOf } from '@/modules/sites/builder';
 
 /* Money by talking: the same store actions as the buttons, so chats, automations and notifications follow by themselves. */
@@ -24,7 +24,8 @@ const yes = (v: unknown) => /^(y|true|sure|ok)/i.test(str(v));
 const dollars = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const Up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cents = (n: number) => Math.round(n * 100) / 100;
-const age = (v: Invoice) => Math.max(0, Math.round((Date.now() - +new Date(v.issuedAt)) / 864e5));
+/** How many days it's late, counted as the page counts it: from the day it had to be paid. Not due yet: 0. */
+const age = (v: Invoice) => (isLate(v) ? Math.max(0, -daysTo(v.dueAt)) : 0);
 const person = (c: Ctx, id: string) => c.store().contacts.find((x) => x.id === id);
 const named = (c: Ctx, id: string) => { const p = person(c, id); return p ? fullName(p) : 'no customer'; };
 const at = (id: string): Target => ({ id });
@@ -122,7 +123,11 @@ export const commands: Command[] = [
       return { did: `reminder to ${out.length}: ${out.join(', ')}`, point: first.some((v) => v.id === l[0].id) ? at(l[0].id) : 'payments.invoiceList' };
     } },
   { name: 'invoice.owing', does: 'shows who owes money, how much and how long', needs: { 'days?': 'only later than so many days', 'without?': 'whom to leave out' }, screen: '/payments', looks: true,
-    async run(a, c) { const min = num(a.days) || 0, not = a.without ? c.find(str(a.without)).id : '', l = c.store().invoices.filter((v) => isOpen(v) && v.contactId !== not && age(v) >= min).sort((x, y) => +new Date(x.issuedAt) - +new Date(y.issuedAt)); await focus(c, 'invoice', 'owing', 'payments.invoiceList'); return { did: l.length ? `${l.length} owe together ${dollars(cents(l.reduce((t, v) => t + dueOf(v), 0)))}: ${l.slice(0, 6).map((v) => `${named(c, v.contactId)} ${dollars(dueOf(v))}, ${age(v)} days`).join('; ')}` : 'nobody owes', point: 'payments.summary' }; } },
+    async run(a, c) {
+      const min = num(a.days) || 0, not = a.without ? c.find(str(a.without)).id : '', l = c.store().invoices.filter((v) => isOpen(v) && v.contactId !== not && age(v) >= min).sort((x, y) => +new Date(x.dueAt) - +new Date(y.dueAt)), late = l.filter(isLate), due = l.filter((v) => !isLate(v)), all = (x: Invoice[]) => dollars(cents(x.reduce((t, v) => t + dueOf(v), 0))); await focus(c, 'invoice', 'owing', 'payments.invoiceList');
+      // the same two sums that stand on top of the page: overdue, and due later
+      return { did: [late.length ? `${late.length} overdue, ${all(late)}: ${late.slice(0, 6).map((v) => `${named(c, v.contactId)} ${dollars(dueOf(v))}, ${age(v)} day${age(v) === 1 ? '' : 's'} late`).join('; ')}` : l.length ? 'nobody is late' : 'nobody owes', due.length ? `${due.length} more due later, ${all(due)}` : ''].filter(Boolean).join('. '), point: 'payments.summary' };
+    } },
   { name: 'invoice.open', does: 'opens an invoice, an estimate or a paper, or shows what the customer sees of it', needs: { who: 'name', 'what?': 'invoice, estimate or paper', 'which?': 'its number or words out of it', 'phone?': 'yes, to see it as the customer does' }, screen: '/payments', looks: true,
     async run(a, c) {
       const w = str(a.what).toLowerCase(), q = { who: a.who, which: a.which }, kind = /estim|quote|offer/.test(w) ? 'estimate' : /paper|contract|agree|docu|sign/.test(w) ? 'document' : 'invoice', id = kind === 'estimate' ? theirOffer(c, q).id : kind === 'document' ? theirPaper(c, q).id : (() => { try { return theirs(c, q); } catch { return theirs(c, q, false); } })().id;

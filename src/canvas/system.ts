@@ -1,7 +1,7 @@
 /**
  * The real Kleegr is what stands on the glass, from the first second on: its own menu, its own top bar, its own pages, lying wide as on a desktop, on every size of glass
  * (Chaim, Dec 25: "I want to see the regular clear dashboard and not different layouts", "it's always visible for me. It shouldn't be hidden"). It opens on the
- * Dashboard. To show something the AI goes to its page (Over.tsx), and the close-up under it shows that part big (near.ts, Near.tsx). Nothing ever lies over it.
+ * Dashboard. To show something the AI goes to its page (Over.tsx), and the close-up under it shows that part big (near.ts, Mirror.tsx). Nothing ever lies over it.
  */
 import { useStore } from '@/store/useStore';
 import { shows } from '@/frame/glass';

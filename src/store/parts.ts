@@ -150,7 +150,7 @@ export const shapeOf = (l: Partial<Look>): Shape => ({ names: l.names, out: l.me
 /** What this business brings along: the ready trade's shape, and over it what the plan itself says. Null: the same as before, so what he put back stays back. */
 export const shapeNow = (plan: { kit?: string; parts?: Shape; trade?: string; staff?: { field?: boolean }[] }, was: { kit?: string; parts?: Shape }, anew: boolean, trade: (key: string) => Partial<Look> | undefined): Shape | null => {
   if (!anew && plan.kit === was.kit && plan.parts === was.parts) return null;
-  const kit = plan.kit ? trade(plan.kit) : undefined, a = shapeOf(kit || {}), b = plan.parts ?? {}; if (REAL) return { board: !!plan.kit, names: { ...a.names, ...b.names }, make: b.make };
+  const kit = plan.kit ? trade(plan.kit) : undefined, a = shapeOf(kit || {}), b = plan.parts ?? {}; if (REAL) return { names: { ...a.names, ...b.names }, make: b.make?.filter((m) => m.place !== 'dashboard' && m.place !== 'menu') };      // "All pipelines" on the first page, as in Kleegr, and no card or line of a trade
   return { board: !!plan.kit, uses: b.uses ?? kit?.uses ?? USUAL(plan), names: { ...a.names, ...b.names }, out: [...(a.out ?? []), ...(b.out ?? [])], pin: b.pin ?? a.pin, make: b.make };
 };
 
