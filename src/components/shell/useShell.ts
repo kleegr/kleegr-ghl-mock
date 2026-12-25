@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { useStore } from '@/store/useStore';
 import { Home, OPEN } from '@/canvas/home';
@@ -91,9 +91,9 @@ export function usePagePath(title: string, tabs: PathTab[] = [], active: string 
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => () => setPage(null), [setPage]);
 
-  const [params] = useSearchParams();
+  const [params] = useSearchParams(), { key: visit } = useLocation(); // the same address pressed once more leads there too
   const wanted = params.get('tab');
   useEffect(() => {
     if (wanted && tabs.some((t) => t.id === wanted && !t.disabled)) latest.current(wanted);
-  }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [wanted, visit]); // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -16,7 +16,7 @@ import './two.css';
 const SIGN: Record<Sign, LucideIcon> = { phone: PhoneMissed, chat: MessageCircle, bill: Receipt, money: CircleDollarSign, van: Truck, bell: Bell, star: Star, price: Tag, paper: FileText, steps: Waypoints, calendar: CalendarCheck, task: ListChecks, box: Package, spark: Sparkles };
 /** Where things stand, from the top of the space, in units: 1080 are the whole width, on the big screen 40 are an inch, on a phone a finger wants 130. */
 function where(H: number, last: number, phone: boolean) {
-  const g = phone ? { line: 250, tile: 440, ways: 142, demo: 138, gap: 28, top: 30, ball: 0.98 } : { line: 108, tile: 234, ways: 88, demo: 74, gap: 24, top: 24, ball: 0.62 }, free = Math.max(0, last - g.top - g.line - 2 * g.tile - g.gap - g.ways - g.demo), f = Math.min(phone ? 70 : 40, free / 3), tiles = g.top + g.line + f, ways = tiles + 2 * g.tile + g.gap + f;
+  const g = phone ? { line: 250, tile: 440, ways: 142, demo: 138, gap: 28, top: 30, ball: 0.98 } : { line: 112, tile: 228, ways: 88, demo: 74, gap: 24, top: 24, ball: 0.62 }, free = Math.max(0, last - g.top - g.line - 2 * g.tile - g.gap - g.ways - g.demo), f = Math.min(phone ? 70 : 40, free / 3), tiles = g.top + g.line + f, ways = tiles + 2 * g.tile + g.gap + f;
   return { ...g, way: g.ways, tiles, y: tiles + g.tile + g.gap / 2, ways, foot: ways + g.ways + f, H };
 }
 export function Low() {
