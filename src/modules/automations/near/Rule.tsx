@@ -58,8 +58,8 @@ export function Rule({ who }: { who?: string }) {
   if (w && (open || (side && !('on' in side)))) return <div role="group" aria-label="One box" className="near-panel" style={{ width: WIDE, height: 349 }}>{
     open?.step ? <StepPanel workflow={w} step={open.step} first={false} last={false} deeds={deeds} onClose={() => setSide(null)} />
       : open?.trigger ? <TriggerPanel workflow={w} trigger={open.trigger} onClose={() => setSide(null)} onOther={() => setSide({ start: true })} />
-        : side && 'add' in side ? <PickStep onPick={(k) => { const x = useStore.getState().addStep(w.id, newStep(k), side.add); setSide({ on: x.id }); }} onClose={() => setSide(null)} />
-          : <PickTrigger onPick={(k) => { const t = w.triggers?.[0]; useStore.getState().updateWorkflow(w.id, { triggers: [{ id: t?.id ?? `trg_${Date.now()}`, kind: k, label: '', ...(k === 'appointment.before' ? { minutes: 1440 } : k === 'deal.still' ? { minutes: 10080 } : k === 'list.date' ? { minutes: 43200 } : {}) }] }); setSide(null); }} onClose={() => setSide(null)} />}</div>;
+        : side && 'add' in side ? <PickStep onPick={(k, fill) => { const x = useStore.getState().addStep(w.id, newStep(k, fill), side.add); setSide({ on: x.id }); }} onClose={() => setSide(null)} />
+          : <PickTrigger onPick={(k, only) => { const t = w.triggers?.[0]; useStore.getState().updateWorkflow(w.id, { triggers: [{ id: t?.id ?? `trg_${Date.now()}`, kind: k, label: '', ...(only ? { only } : {}), ...(k === 'clock' ? { minutes: 540 } : {}), ...(k === 'appointment.before' ? { minutes: 1440 } : k === 'deal.still' ? { minutes: 10080 } : k === 'list.date' ? { minutes: 43200 } : {}) }] }); setSide(null); }} onClose={() => setSide(null)} />}</div>;
 
   if (all && w) return <All w={w} parts={parts} onOpen={(id) => setSide({ on: id })} onAdd={(add) => setSide({ add })} onClose={() => setAll(false)} />;
   const draft = !!w && w.status !== 'published' && !building && !trial && !!w.steps?.length, few = parts.slice(from, from + 3), more = parts.length - 3, calls = few.find((p) => minutesOf(p) !== undefined)?.id;

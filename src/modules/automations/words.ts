@@ -1,6 +1,8 @@
 /** Saying in words what an automation does: for the screens and for the talking assistant alike. */
 import { allSteps, spell, STEP_LABEL, stepLine, TRIGGERS } from '@/data/rules';
+import { moreLine, moreStep } from '@/data/moreSteps';
 import { testLabel } from '@/data/spoken';
+import { startLine } from '@/data/starts';
 import type { DemoData, ID, Run, Step, Trigger, Workflow } from '@/types';
 import { TALKS } from './kinds';
 
@@ -13,7 +15,7 @@ export const PILLS: [key: string, label: string][] = [
 const HEARD: [string, string][] = [['said', 'What he wrote'], ['stars', 'How many stars'], ['review', 'What he wrote'], ['sum', 'Amount']];
 
 /** "Hi {first}" as somebody reads it who never saw a bracket: "Hi [first name]". Only for looking at, not for changing. */
-export const plain = (s: string) => s.replace(/\{(\w+)\}/g, (all, k: string) => { const p = [...PILLS, ...HEARD].find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : all; });
+export const plain = (s: string) => s.replace(/\{(\w+)\}/g, (all, k: string) => { const p = [...PILLS, ...HEARD].find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : `[${k}]`; });
 
 export const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -59,7 +61,8 @@ function bare(t: Trigger): string {
     case 'list.date': return `${late || '30 days'} before a date in ${t.only ? `"${t.only}"` : 'a list'}`;
     case 'birthday': return t.minutes ? `${late} before a customer's birthday` : "It's a customer's birthday";
     case 'ticket.created': return 'A new ticket is opened';
-    default: return 'A new customer is added';
+    case 'contact.created': return 'A new customer is added';
+    default: return startLine(t);
   }
 }
 
@@ -78,7 +81,7 @@ export function boxWords(step: Step, s: People): { title: string; line: string }
   if (step.kind === 'if') return { title: step.label, line: 'Two ways to go on' };
   if (step.kind === 'stop') return { title: 'Stop here', line: 'Nothing more goes out' };
   if (step.kind === 'list') return { title: step.list ? `Update ${step.list}` : STEP_LABEL.list, line: step.list ? stepLine(step).replace(`${step.list}: `, '') : 'Choose a list' };
-  const who = person(s, step.userId), text = step.text || USUAL[step.kind] || '';
+  const who = person(s, step.userId), text = step.text || USUAL[step.kind] || ''; if (moreStep(step.kind)) return { title: who ? `${STEP_LABEL[step.kind]}: ${who.split(' ')[0]}` : STEP_LABEL[step.kind], line: moreLine(step) };
   if (step.kind === 'invoice' && step.what) return { title: STEP_LABEL.invoice, line: `${shareLine(step.what)}. ${text}` };
   if (step.kind === 'appointment') return { title: STEP_LABEL.appointment, line: text || 'The first free time on the calendar' };
   if (step.kind === 'assign') return { title: STEP_LABEL.assign, line: who ?? (text || 'Nobody yet') };
@@ -95,7 +98,7 @@ export const linesOf = (w: Workflow, s: People): string[] => (w.steps ?? []).map
 /** "When somebody calls and nobody picks up: send a text "Sorry ...", wait for an answer, up to 1 hour, ..." */
 export function inWords(w: Workflow, s: People): string {
   const when = (w.triggers ?? []).map((t) => small(t.label).replace(/^when(ever)? /i, '')).join(', or '), steps = (w.steps ?? []).map((x) => stepWords(x, s));
-  return `${!when ? 'nothing starts it yet' : /^(\d|after|before|the \w+ before|an? \w+ before)/i.test(when) ? when : `when ${when}`}: ${steps.length ? steps.join(', then ') : 'nothing happens yet'}`;
+  return `${!when ? 'nothing starts it yet' : /^(\d|after|before|every |on the first|the \w+ before|an? \w+ before)/i.test(when) ? when : `when ${when}`}: ${steps.length ? steps.join(', then ') : 'nothing happens yet'}`;
 }
 /** What came out at one line of a run. Old runs only say "Done": then it's the words of that step, as this customer got them. */
 export function outcome(w: Workflow, r: Run, i: number, wordsFor: (contactId: ID, words: string, workflowId?: ID) => string): string {
