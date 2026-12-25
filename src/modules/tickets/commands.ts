@@ -1,4 +1,5 @@
 /** What the AI can do with tickets. */
+import { meant } from '@/assistant/one';
 import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
@@ -11,6 +12,7 @@ import { no, statusOf, toStatus, useDesk } from '../newdesk/look';
 const str = (v: unknown) => String(v ?? '').trim();
 const who = (c: Ctx, t: Ticket) => { const p = c.store().contacts.find((x) => x.id === t.contactId); return p ? fullName(p).trim() : 'the team'; };
 function ticket(c: Ctx, words: string): Ticket {
+  const it = meant(c.store().tickets); if (it) return it;
   const l = c.store().tickets, w = words.toLowerCase(), no = w.match(/\d{3,}/)?.[0], open = l.filter((t) => !['resolved', 'archived'].includes(t.stage));
   const hit = (no && l.find((t) => t.number.endsWith(no))) || open.find((t) => w && t.title.toLowerCase().includes(w)) || [...open, ...l].find((t) => who(c, t).toLowerCase().split(' ').some((x) => x.length > 2 && w.includes(x))) || l.find((t) => w.split(/\s+/).filter((x) => x.length > 4).some((x) => t.title.toLowerCase().includes(x)));
   if (!hit) throw new Problem(`I don't see a ticket for "${words}". Should I open one?`, { name: 'ticket.add', args: { about: words } }); return hit;

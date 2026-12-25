@@ -1,3 +1,5 @@
+import { meant } from '../one';
+import { stepMeant } from '@/tools/step';
 import { useCanvas } from '@/canvas/state';
 import { excel } from '@/modules/contacts/excel';
 import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
@@ -23,16 +25,17 @@ const label1 = (p?: Contact) => (!p ? '' : /\b(bakery|store|shop|school|warehous
 const talkOf = (c: Ctx, p: Contact) => c.store().conversations.filter((x) => x.contactId === p.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
 const visits = (c: Ctx, p: Contact) => c.store().appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && +new Date(a.endTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
 function visit(c: Ctx, a: Args): [Contact, Appointment] {
+  const it = meant(c.store().appointments); if (it) return [c.store().contacts.find((x) => x.id === it.contactId)!, it];
   const p = c.find(str(a.who)), l = visits(c, p); if (!l.length) throw new Problem(`${fullName(p)} isn't on the calendar.`); if (l.length === 1) return [p, l[0]];
   const w = str(a.which || a.what).toLowerCase(), one = w && l.find((x) => `${x.title} ${at(x.startTime)}`.toLowerCase().includes(w)); return [p, one || l[0]];
 }
 const board = (c: Ctx, name?: unknown) => { const s = c.store(), w = str(name).toLowerCase(); return (w && s.pipelines.find((x) => x.name.toLowerCase().includes(w))) || s.pipelines[0]; };
-function stage(stages: Stage[], words: string): Stage {
-  const w = words.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').trim(), same = stages.find((x) => x.name.toLowerCase() === w) || stages.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())); if (same) return same;
-  const has = w.split(/\s+/).filter((x) => x.length > 3), near = stages.map((x) => ({ x, n: has.filter((h) => x.name.toLowerCase().includes(h.slice(0, 5))).length })).sort((a, b) => b.n - a.n)[0]; if (near?.n) return near.x;
+function stage(stages: Stage[], words: string, from?: string): Stage {
+  const x = stepMeant(stages, words, from); if (x) return x;
   throw new Problem(`There's no step called ${words}. There's ${stages.slice(0, 5).map((x) => x.name).join(', ')}.`);
 }
 function deal(c: Ctx, a: Args): Opportunity {
+  const it = meant(c.store().opportunities); if (it) return it;
   const s = c.store(), w = str(a.who || a.deal || a.which), low = w.toLowerCase(), open = s.opportunities.filter((o) => o.status === 'open' || a.any); const byName = open.filter((o) => o.name.toLowerCase().includes(low) && low); if (byName.length === 1) return byName[0];
   const p = c.find(w), mine = open.filter((o) => o.contactId === p.id); if (!mine.length) throw new Problem(`${fullName(p)} has no open deal. Should I start one?`, { name: 'deal.add', args: { who: fullName(p) } }); return mine.sort((x, y) => +new Date(y.updatedAt) - +new Date(x.updatedAt))[0];
 }
@@ -132,7 +135,7 @@ export const commands: Command[] = [
   { name: 'deal.add', does: 'a new deal, job or order on the board', needs: { who: 'name', 'what?': 'his words', 'amount?': '', 'step?': '' }, screen: '/opportunities',
     async run(a, c) { const p = c.make(str(a.who)), b = board(c, a.board), st = a.step ? stage(b.stages, str(a.step)) : b.stages[0], o = c.store().addOpportunity({ name: `${label1(p)}, ${str(a.what) || 'new'}`, contactId: p.id, pipelineId: b.id, stageId: st.id, monetaryValue: amount(a.amount) || 0, source: p.source }); await c.hand.ring({ id: o.id }); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
   { name: 'deal.move', does: 'moves a deal to another step', needs: { who: 'name', step: 'a step that stands on the board' }, screen: '/opportunities',
-    async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to)); await c.hand.drag({ id: o.id }, { text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
+    async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to), o.stageId); if (st.id !== o.stageId) await c.hand.drag({ id: o.id }, { id: st.id, text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
   { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
     run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
   { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
@@ -145,9 +148,9 @@ export const commands: Command[] = [
       const t: Task = c.store().addTask({ title: str(a.what), dueDate: d.toISOString(), assigneeId: u?.id, contactId: p?.id }); return { did: `to do for ${u?.name || 'you'}: ${t.title}, ${at(t.dueDate)}`, point: { text: t.title } };
     } },
   { name: 'task.change', does: 'changes a to do: its words, the day, or who does it', needs: { what: 'its words now', 'words?': 'new words', 'when?': 'new day', 'who?': 'who does it now' }, screen: '/productivity',
-    run(a, c) { const w = str(a.what).toLowerCase(), t = c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); const u = a.who ? worker(c, str(a.who)) : undefined; c.store().updateTask(t.id, { ...(a.words ? { title: str(a.words) } : {}), ...(a.when ? { dueDate: soft(c, str(a.when)).toISOString() } : {}), ...(u ? { assigneeId: u.id } : {}) }); const n = c.store().tasks.find((x) => x.id === t.id)!, who = c.store().users.find((x) => x.id === n.assigneeId); return { did: `to do for ${who?.name || 'you'}: ${n.title}, ${at(n.dueDate)}`, point: { text: n.title } }; } },
+    run(a, c) { const w = str(a.what).toLowerCase(), t = meant(c.store().tasks) ?? c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); const u = a.who ? worker(c, str(a.who)) : undefined; c.store().updateTask(t.id, { ...(a.words ? { title: str(a.words) } : {}), ...(a.when ? { dueDate: soft(c, str(a.when)).toISOString() } : {}), ...(u ? { assigneeId: u.id } : {}) }); const n = c.store().tasks.find((x) => x.id === t.id)!, who = c.store().users.find((x) => x.id === n.assigneeId); return { did: `to do for ${who?.name || 'you'}: ${n.title}, ${at(n.dueDate)}`, point: { text: n.title } }; } },
   { name: 'task.done', does: 'a to do is done', needs: { what: 'its words' }, screen: '/productivity',
-    run(a, c) { const w = str(a.what).toLowerCase(), t = c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); c.store().toggleTask(t.id); return { did: `done: ${t.title}` }; } },
+    run(a, c) { const w = str(a.what).toLowerCase(), t = meant(c.store().tasks) ?? c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); if (t.status === 'open') c.store().toggleTask(t.id); return { did: `done: ${t.title}` }; } },
 
   // ── sums: the store counts, never the AI ───────────────
   { name: 'numbers.count', does: 'counts and adds up. Say a number only after this. of: deals, invoices, customers, appointments, messages', needs: { of: '', 'status?': 'open, won, lost, paid, unpaid', 'step?': 'a step of the board', 'who?': 'a customer', 'without?': 'a customer to leave out', 'days?': 'the last so many days', 'share?': 'a part: third, half, 20%', 'by?': 'source, person or step: who has the most' }, looks: true,

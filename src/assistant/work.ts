@@ -4,6 +4,7 @@ import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host } from './types';
 import { mailOf } from '@/data/addresses';
+import { about, each, meantBy } from '@/tools/many';
 import { Sane } from '@/store/sane';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
@@ -52,17 +53,20 @@ export class Work {
   private line: Promise<unknown> = Promise.resolve();
   /** One after the other, also when he cuts in while one is still at it. */
   run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> { const r = this.line.then(() => (still() ? this.one(name, args, signal) : { ok: false, name: 'dropped', did: '', say: '', looks: false })); this.line = r.catch(() => undefined); return r; }
+  /** His last order didn't work: then "take that back" doesn't mean the one before it, he's asked first. */ private missed = false;
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
-    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
+    const bad = (say: string, yes?: Result['yes'], looks = false): Result => { if (!looks) this.missed = true; return { ok: false, name, did: '', say, yes, looks }; }; if (name === 'take.back') { const l = this.past[this.past.length - 1]; if (this.missed && l && !given.sure) { this.missed = false; return { ok: false, name, did: '', say: `That one didn't happen, so nothing has to go back. Before that: ${l.did}. Should I take that back?`, yes: { name, args: { sure: 'yes' } }, looks: true }; } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
     let ended: (() => void) | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
-      ended = await this.host.before?.(name, args); if (step.stop) throw new Stopped();
+      const ctx = this.ctx(signal, step), many = c.looks ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
+      ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
-      const d = await c.run(args, this.ctx(signal, step)); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
+      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone()) { this.past.push({ name, did: d.did, list, path }); if (this.past.length > 20) this.past.shift(); }
+      if (!c.looks) { this.missed = false; if (!many) about(c, args, d); }
       this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks };
     } catch (e) {
@@ -75,6 +79,6 @@ export class Work {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
     this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back: ${l.did}`, say: '', looks: false };
   }
-  forget() { this.past = []; }
+  forget() { this.past = []; this.missed = false; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
 }
