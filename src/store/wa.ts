@@ -3,7 +3,7 @@
  * The talks themselves are the ones of the inbox: a word written here stands in Conversations too, and the
  * other way round.
  */
-import type { Conversation, ID, Message, WaNote } from '@/types';
+import type { Channel, Conversation, ID, Message, WaNote } from '@/types';
 import { newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface WaSlice {
@@ -12,7 +12,7 @@ export interface WaSlice {
   /** Somebody of a group writes. */
   waHear: (conversationId: ID, from: string, words: string, o?: { replyTo?: ID; voice?: number }) => Message | undefined;
   /** The chat with this customer, opened new when there is none. */
-  waChatWith: (contactId: ID) => ID;
+  waChatWith: (contactId: ID, /** Nothing said = WhatsApp. */ channel?: Channel) => ID;
   waGroup: (name: string, members: string[]) => ID;
   /** The same face twice takes it off again. */
   react: (messageId: ID, emoji: string, by?: string) => void;
@@ -38,11 +38,11 @@ export const waSlice = (set: Set, get: Get): WaSlice => {
   };
   const me = () => get().users.find((u) => u.isCurrentUser)?.id;
   const change = (id: ID, f: (m: Message) => Partial<Message>) => set((s) => ({ messages: s.messages.map((m) => (m.id === id ? { ...m, ...f(m) } : m)) }));
-  const open = (c: Pick<Conversation, 'contactId' | 'group'>): ID => { const id = newId('conv'); set((s) => ({ conversations: [{ id, channel: 'whatsapp', unread: false, lastMessageAt: nowIso(), assignedTo: me(), messageIds: [], ...c }, ...s.conversations] })); return id; };
+  const open = (c: Pick<Conversation, 'contactId' | 'group'> & { channel?: Channel }): ID => { const id = newId('conv'); set((s) => ({ conversations: [{ id, channel: 'whatsapp', unread: false, lastMessageAt: nowIso(), assignedTo: me(), messageIds: [], ...c }, ...s.conversations] })); return id; };
   return {
     waSay: (id, words, o = {}) => (words.trim() || o.files?.length ? post(id, { direction: 'outbound', body: words.trim(), status: 'delivered', by: me(), voice: o.voice, replyTo: o.replyTo, attachments: o.files?.length ? o.files : undefined, forwarded: o.forwarded || undefined, ref: o.ref }) : undefined),
     waHear: (id, from, words, o = {}) => post(id, { direction: 'inbound', body: words, from, replyTo: o.replyTo, voice: o.voice }),
-    waChatWith: (contactId) => { const l = get().conversations.filter((c) => c.contactId === contactId && !c.group), wa = (c: Conversation) => (c.channel === 'whatsapp' ? 1 : 0); return l.sort((a, b) => wa(b) - wa(a) || +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.id ?? open({ contactId }); },
+    waChatWith: (contactId, channel) => { const l = get().conversations.filter((c) => c.contactId === contactId && !c.group), wa = (c: Conversation) => (c.channel === 'whatsapp' ? 1 : 0); return l.sort((a, b) => wa(b) - wa(a) || +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.id ?? open({ contactId, ...(channel ? { channel } : {}) }); },
     waGroup: (name, members) => open({ contactId: newId('group'), group: { name: name.trim() || 'New group', members } }),
     react: (id, emoji, by = 'me') => change(id, (m) => { const l = m.reactions ?? [], was = l.find((r) => r.by === by), rest = l.filter((r) => r.by !== by); return { reactions: was?.emoji === emoji ? rest : [...rest, { emoji, by }] }; }),
     markMessage: (id, patch) => change(id, () => patch),

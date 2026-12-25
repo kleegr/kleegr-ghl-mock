@@ -1,7 +1,7 @@
 /** One appointment, from the right, 500 wide: everything about it, and a strip of signs for the contact. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { out } from '@/canvas/home';
-import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, Pencil, PhoneCall, Plus, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
+import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, DoorOpen, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, Pencil, PhoneCall, Plus, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
 import type { Appointment, ID } from '@/types';
 import { and, inClass, isThere, kindOf, seatsOf } from '@/store/calendars';
 import { cameIn } from '@/store/money';
@@ -13,6 +13,7 @@ import { TalkPane } from '@/components/talk/TalkPane';
 import { phoneWords } from '@/components/talk/channels';
 import { Own } from '@/parts/Own';
 import { cx, fullName } from '@/utils';
+import { roomsOf } from '../rooms';
 import { STATUS, rangeWords, titled } from '../time';
 import { StatusPick } from './BookWindow';
 
@@ -57,7 +58,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
                   {contact && line(PhoneCall, 'Phone', <button onClick={() => s.openDialer(contact.phone)} className="hover:text-brand">{phoneWords(contact.phone)}</button>)}
                   {contact && line(Mail, 'Email', contact.email)}
                   {line(CircleUserRound, 'Appointment owner', a.withIds?.length ? and(s.users.filter((u) => isThere(a, u.id)).map((u) => u.name)) : owner?.name)}
-                  {!a.blocked && line(MapPin, 'Location', a.location)}
+                  {!a.blocked && line(MapPin, 'Location', a.location)}{!!a.roomIds?.length && line(DoorOpen, 'Room', roomsOf(a).map((r) => r.name).join(', '))}
                   {!a.blocked && line(CalendarCheck2, 'Calendar', calendar?.name)}
                   {!a.blocked && !group.length && line(Users, 'Attendees', person)}
                   {group.length > 0 && line(Users, `Attendees, ${group.length} of ${seats}`, <div data-tour="calendars.class" className="mt-1 divide-y divide-line rounded-lg border border-line">{group.map((x) => <button key={x.id} data-id={x.id} aria-pressed={x.id === a.id} onClick={() => onOpen(x.id)} className={cx('flex h-9 w-full items-center gap-2 px-3 text-left', x.id === a.id ? 'bg-[#eff4ff] text-brand-link' : 'hover:bg-surface-sunken')}><span className="min-w-0 flex-1 truncate">{nameOf(x.contactId)}</span><span className="text-13 font-normal text-ink-gray">{STATUS.find((k) => k.value === x.status)?.label}</span></button>)}{group.length < seats && +new Date(a.startTime) > Date.now() ? <button data-tour="calendars.class.add" onClick={() => onAdd(a)} className="flex h-9 w-full items-center gap-1.5 px-3 text-left text-brand-link hover:bg-surface-sunken"><Plus size={15} />Add somebody</button> : group.length >= seats && <p className="px-3 py-2 text-13 font-normal text-ink-gray">Full. Nobody can book it any more.</p>}</div>)}

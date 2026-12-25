@@ -13,11 +13,11 @@ const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.
 globalThis.kleegrPeople.start(); globalThis.kleegrPeople.people.pace = 0.02; m.follow(); m.visit.tools(m.commands, 0.05);
 const real = m.canvas.show; let came = [];
 /** The piece as the canvas would take it: it's there, it has what it needs, and nothing in it breaks. */
-m.canvas.show = async (name, args = {}) => { came.push(name); if (show) console.log(`      [${name} ${JSON.stringify(args)}]`); m.useCanvas.setState((s) => ({ picks: [], stands: [...s.stands.map((x) => ({ ...x, where: 'behind' })), { id: came.length, turn: came.length, name, args, where: 'big', there: true }] })); return { ok: true }; }; m.canvas.whole = async () => {}; void real;
+m.canvas.show = async (name, args = {}) => { came.push(name); if (show) console.log(`      [${name} ${JSON.stringify(args)}]`); m.useCanvas.setState((s) => ({ picks: [], stands: [...s.stands.map((x) => ({ ...x, where: 'behind' })), { id: came.length, turn: came.length, name, args, where: 'big', there: true }] })); return { ok: true }; }; m.canvas.whole = async () => {}; m.canvas.system = async () => true; void real;
 const takes = (name, args) => { const p = m.pieces().get(name); if (!p) return `there's no piece called ${name}`; const miss = Object.keys(p.needs ?? {}).filter((k) => !k.endsWith('?') && !(k in args)); if (miss.length) return `${name} needs ${miss.join(', ')}`; try { const k = m.kit(); const more = p.ready?.(args, k) ?? {}; m.told(p.at, { ...args, ...more }, k); m.told(p.part, { ...args, ...more }, k); } catch (e) { return `${name}: ${e.message}`; } return ''; };
 const picks = () => m.useCanvas.getState().picks, line = () => m.useCanvas.getState().asks || m.useCanvas.getState().line;
 
-const keys = m.INDUSTRIES.map((x) => x.key).filter((k) => !process.env.TRADE || k === process.env.TRADE); ok('every business has its page', !keys.filter((k) => !m.SELL[k]).length, keys.filter((k) => !m.SELL[k])); { const l = Object.keys(m.SELL).filter((k) => k !== 'any' && !m.INDUSTRIES.some((x) => x.key === k)); if (l.length) console.log('  a page and no business yet:', l.join(', ')); }
+const keys = m.INDUSTRIES.map((x) => x.key).filter((k, i) => (!process.env.TRADE || k === process.env.TRADE) && (!process.env.PART || i % +process.env.PART.split('/')[1] === +process.env.PART.split('/')[0])); ok('every business has its page', !keys.filter((k) => !m.SELL[k]).length, keys.filter((k) => !m.SELL[k])); { const l = Object.keys(m.SELL).filter((k) => k !== 'any' && !m.INDUSTRIES.some((x) => x.key === k)); if (l.length) console.log('  a page and no business yet:', l.join(', ')); }
 for (const t of keys.filter((k) => m.SELL[k])) {
   const s = m.SELL[t]; m.openIndustry(t); const of = (k) => s.offers.find((o) => o.key === k);
   for (const [k, a] of Object.entries(s.asks)) { ok(`${t}, "${a.says}": every answer leads somewhere`, Object.values(a.picks).every((x) => (x[0] === '?' ? s.asks[x.slice(1)] : of(x))), JSON.stringify(a.picks)); ok(`${t}, ${k}: short, and two or three answers`, words(a.says) <= 14 && Object.keys(a.picks).length >= 2 && Object.keys(a.picks).length <= 3 && Object.keys(a.picks).every((x) => words(x) <= 5), a.says); }
@@ -33,7 +33,7 @@ for (const t of keys.filter((k) => m.SELL[k])) {
   // by finger alone: always yes, until the free demo
   for (const [who, how] of [['says yes to everything', (l) => l[0]], ['says no twice', (l, n) => (n < 2 && l.includes('Not now') ? 'Not now' : l[0])], ['always wants more', (l) => (l.includes('Show me more') ? 'Show me more' : l[0])]]) {
     let demo = false, no = 0; came = []; S().resetDemo(); m.touch.on(() => { demo = true; }); if (show) console.log(`\n== ${t}, one who ${who}`); await m.touch.press('More customers'); const ways = m.useCanvas.getState(); void ways;
-    void m.touch.begin(t); let last = ''; const offered = [];
+    void m.touch.offers(t); let last = ''; const offered = [];
     for (let i = 0; i < 40 && !demo; i++) {
       for (let w = 0; w < 1800 && (!picks().length || m.useVisit.getState().busy && !m.useVisit.getState().his); w++) await wait(10); await wait(15); const l = picks(), q = line(); if (!l.length) { ok(`${t}, one who ${who}: he never stands there with nothing`, false, `${last} · ${came.at(-1)}`); break; }
       if (l.includes('Not now')) { ok(`${t}, one who ${who}: never the same offer twice`, !offered.includes(q), q); offered.push(q); }

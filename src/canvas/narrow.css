@@ -22,3 +22,4 @@ html.kl-sys{--sy-p:calc(var(--sy-w) - 168px)}html.kl-phone.kl-sys{--sy-p:var(--s
 /* pages with their parts as tabs: the name stands on top already */
 .kl-sys main .min-h-\[56px\]:has(>h1+.overflow-x-auto){min-height:46px;padding:0 8px}.kl-sys main .min-h-\[56px\]>h1:has(+.overflow-x-auto){display:none}
 .kl-sys main .sm\:p-5{padding:12px}
+.kl-sys main [data-tour="special"]>.space-y-5{padding:12px}
