@@ -9,7 +9,7 @@ import { fullName } from '@/utils';
 
 const whose = (s: StoreState, f: MediaFile) => { const c = s.contacts.find((x) => x.id === f.contactId); return c ? fullName(c).trim() : ''; };
 const files = (s: StoreState): Kind<MediaFile> => plainKind<MediaFile>('file', 'files', s.files, (f) => f.name, { also: (f) => `${whose(s, f)} ${f.folder}`, came: (f) => +new Date(f.at), size: (f) => f.kb, hint: 'Say its name, a folder, or a customer.', rule: (w) => ruled<MediaFile>(s.files, w, [
-  ...[...new Set(s.files.map((f) => f.folder))].map((x): [RegExp, () => (f: MediaFile) => boolean] => [new RegExp(`\\b(in |from )?(the )?(folder )?${x.toLowerCase().replace(/[^a-z0-9 ]/g, '.')}( folder)?\\b`), () => (f) => f.folder === x]),
+  ...[...new Set(s.files.map((f) => f.folder))].map((x): [RegExp, () => (f: MediaFile) => boolean] => [new RegExp(`\\b(in |from |folder )${/^(pictures?|videos?)$/i.test(x) ? '' : '?'}(the )?(folder )?${x.toLowerCase().replace(/[^a-z0-9 ]/g, '.')}( folder)?\\b`), () => (f) => f.folder === x]),
   [/\b(pictures?|photos?|images?)\b/, () => (f) => f.kind === 'picture'], [/\bpdfs?\b/, () => (f) => f.kind === 'pdf'], [/\bvideos?\b/, () => (f) => f.kind === 'video'], [/\b(sheets?|excel|spreadsheets?)\b/, () => (f) => f.kind === 'sheet'], [/\bbefore pictures?\b/, () => (f) => /before/i.test(f.name)], byDay<MediaFile>((f) => f.at, '(?:from |since )?'),
 ], (f) => `${f.name} ${whose(s, f)}`, undefined, /^(files?|folder)$/) });
 const folder = (c: Ctx, w: string) => c.store().files.find((f) => f.folder.toLowerCase() === w.toLowerCase())?.folder ?? Big(w.replace(/^(the |a |new )*(folder )?/i, '').replace(/ folder$/i, ''));

@@ -28,7 +28,7 @@ function people(c: Ctx, w: string): Contact[] {
   return whom(c, w);
 }
 
-area<Review>('review', { kind: (s) => kind(s), alone: true, not: /^ask$/, screen: '/reputation?tab=reviews', done: (x) => x.replied, fact: (x) => `${x.rating} star${x.rating === 1 ? '' : 's'}, ${x.replied ? `"${x.replyText ?? 'Thank you!'}"` : 'no answer yet'}` });
+area<Review>('review', { kind: (s, all) => kind(s, !all), keep: true, alone: true, not: /^ask$/, screen: '/reputation?tab=reviews', done: (x) => x.replied, fact: (x) => `${x.rating} star${x.rating === 1 ? '' : 's'}, ${x.replied ? `"${x.replyText ?? 'Thank you!'}"` : 'no answer yet'}` });
 export const commands: Command[] = [
   { name: 'review.answer', does: 'puts an answer under one, some or all reviews. For one: write it yourself, short, warm and calm. For many: leave the words out and each gets its own', needs: { 'which?': 'who wrote it, "the bad ones", "five stars", "all" = everyone without an answer. None means the worst one without an answer', 'words?': 'the answer' }, screen: '/reputation?tab=reviews',
     async run(a, c) { const hit = those(c, a), free = hit.filter((r) => !r.replied), l = free.length ? free : hit; if (!l.length) throw new Problem('Every review has an answer.'); await each(l, (r, i) => c.store().answerReview(r.id, str(a.words) || r.suggested || thanks(r, c.store().account, i % 3))); const r = c.store().reviews.find((x) => x.id === l[0].id)!; return { did: l.length === 1 ? `answer to ${stars(r)}: "${r.replyText}"` : `${counted(l.length, R)} answered: ${names(l.map(stars))}. ${c.store().reviews.filter((x) => !x.replied).length || 'None'} without an answer`, point: { id: l[0].id, text: l[0].author } }; } },
