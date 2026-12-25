@@ -1,5 +1,6 @@
 /** One, some or all: "the three late ones", "everybody from Monsey", "all but Weiss", "the ones over ten thousand", "the last two", "them". */
 import { bare, fullName, look } from '@/assistant/people';
+import { at, places } from './nth';
 import { forgetThem as forgetTheirs, justNow, remember as told, some, unseen } from '@/assistant/which';
 import { of as theirs } from '@/assistant/kinds';
 import { num } from '@/assistant/num';
@@ -53,9 +54,12 @@ const stands = (text: string, word: string) => text.includes(` ${word}`) || (wor
 
 /** Does he mean more than one plain name? "all", "the late ones", "Coleman and Katz", "the biggest one", "them". */
 const SET = new RegExp(`\\b(all|every\\w*|each|both|them|those|these|ones|others?|rest|anybody|anyone|but|except|besides|first|last|top|newest|oldest|latest|biggest|largest|smallest|cheapest|highest|lowest|most|same|mine|${N.slice(1, -1).replace('\\d{1,3}|', '')}|\\d{1,2})\\b|^(?:from|in|with|without|over|under|above|below|between|older|tagged|on|who|whoever|whatever|whose|which|where|that|no)\\b|;|,|\\s(?:and|&|or|plus)\\s`, 'i');
+/** What they're called, for "the third bill". */
+export const nouns = (t: Thing, c: Ctx): string[] => { const l = [called(t, 1, c), called(t, 2, c), typeof t.one === 'string' ? t.one : '', typeof t.many === 'string' ? t.many : '', t.key]; return [...new Set([...l, ...l.map((x) => `${x}s`)].map((x) => x.toLowerCase()))].filter((x) => x && x !== 's'); };
 export function several(t: Thing, words: string, c: Ctx): boolean {
   if (/;/.test(words)) return true;
   const w = flat(words); if (!w || /^(mr|mrs)\.? and (mr|mrs)\b/.test(w) || /^\D{0,5}\d{3,}$/.test(w)) return false; const l = [...t.rows(c), ...(t.more?.(c) ?? [])];
+  if (!l.some((r) => bald(t.title(r, c)) === bald(w)) && places(words, nouns(t, c), !!t.when)) return true;
   if (l.some((r) => bald(t.title(r, c)) === bald(w)) || (t.who && c.store().contacts.some((p) => flat(fullName(p)) === w))) return false; if (SET.test(w)) return true; if (t.worker && /^[\p{L} -]+'s$/u.test(w) && c.store().users.some((u) => [u.name.toLowerCase(), u.name.split(' ')[0].toLowerCase()].includes(w.slice(0, -2)))) return true; /* "Shaya's": all he has */
   if (t.when && days(w)) return true;
   const bareWords = w.replace(new RegExp(t.says.source, 'gi'), ' ').replace(GLUE, ' ').trim(); const said = w.match(new RegExp(t.says.source, 'i'))?.[0] ?? ''; if ((new RegExp(`\\b${called(t, 2, c)}\\b`).test(w) || /(?:[^s]s|people)$/.test(said)) && (!bareWords || bareWords !== w)) return true;
@@ -78,6 +82,7 @@ function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   const parts = words.split(/\s*;\s*/).filter((x) => x.trim()); if (parts.length > 1) { const bad: [string, Problem][] = [], l = parts.flatMap((x) => { try { return choose(t, x, c, all).rows; } catch (e) { if (!(e instanceof Problem) || /Which one/.test(e.say)) throw e; bad.push([x, e]); return []; } }); if (!l.length) throw bad[0][1]; bad.forEach(([x]) => { if (!unseen.includes(x)) unseen.push(x); }); return { rows: [...new Map(l.map((r) => [r.id, r])).values()], all: false }; }
   const said = flat(words).replace(/^[ ,.-]+|[ ,.-]+$/g, ''), here = all ?? t.rows(c), beside = !all && WIDE.test(said) ? (t.more?.(c) ?? []) : []; all = beside.length ? [...here, ...beside.filter((r) => !here.some((x) => x.id === r.id))] : here; const pool = all; let w = ` ${said} `;
   const itself = [...pool, ...(t.more?.(c) ?? [])].filter((r) => bald(t.title(r, c)) === bald(said)); if (itself.length && new Set(itself.map((r) => r.id)).size === 1) return { rows: [itself[0]], all: false };      // its own name, word for word, comes before anything that could be read into it: "We come tomorrow"
+  const nth = places(words, nouns(t, c), !!t.when); if (nth) { const l = at(here, nth, justNow()); if (l.length < nth.length && here.length) throw new None(`There are only ${here.length} ${called(t, here.length, c)} here.`); if (l.length) return { rows: [...new Set(l)], all: false }; }
   const none = () => new Problem(pool.length ? `I don't see ${words.trim() || 'that one'}. There's ${here.slice(0, 3).map((r) => t.title(r, c)).join('; ')}${here.length > 3 ? ` and ${here.length - 3} more` : ''}.` : `There are no ${t.more?.(c).length ? 'open ' : ''}${called(t, 2, c)} here${t.more?.(c).length ? ' any more' : ''}.`);
   if (!pool.length) { if (t.more?.(c).length && !beside.length) throw new None(none().say); throw none(); }
   // them, those, the same ones, it
