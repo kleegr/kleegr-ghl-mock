@@ -33,8 +33,8 @@ async function does(x: Switch, more = 2): Promise<boolean> {
   if (my !== turn) return false; if (!did || !a) { set({ busy: '', ...(more > 1 ? { line: 'nobody’s waiting there. all done.' } : {}) }); return false; }
   set((s) => ({ busy: '', line: a.says(did), did: { ...s.did, [x.key]: a.tile(did) } })); const at = bare(nav.path());
   if (get().alone) return true; if (useAlone.getState().mode === 'his') Alone.here(); // it just did something for him: he's looking, not gone
-  // it's on, so it goes on: only while its page stands there, and not for ever
-  again = setTimeout(() => { if (my !== turn || !get().on[x.key]) return; if (more > 0 && bare(nav.path()) === at) void does(x, more - 1); else if (four().every((y) => get().on[y.key])) set({ line: ALLON }); }, 6500); return true;
+  // it's on, so it goes on: only while its page stands there, not for ever, and never while he's talking to her
+  again = setTimeout(() => { if (my !== turn || !get().on[x.key] || (talk()?.get().state ?? 'rest') !== 'rest') return; if (more > 0 && bare(nav.path()) === at) void does(x, more - 1); else if (four().every((y) => get().on[y.key])) set({ line: ALLON }); }, 6500); return true;
 }
 export const ALLON = 'all on. go home early.';
 const rule = (x: Switch, on: boolean) => { if (!x.rule) return; for (const w of S().workflows.filter((y) => x.rule!.test(y.name))) if ((w.status === 'published') !== on) S().switchWorkflow(w.id, on); };
