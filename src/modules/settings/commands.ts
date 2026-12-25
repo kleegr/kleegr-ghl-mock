@@ -5,9 +5,8 @@ import { AREAS, rightsOf, type Area } from '@/store/settings';
 import type { User } from '@/types';
 import { colorOf } from '@/modules/sites/builder';
 import { readDay } from '@/assistant/time';
-import { weekday } from '@/data/hours';
 import { and } from '@/store/calendars';
-import { clashes, couldTake, leaves } from './gone';
+import { clashes, couldTake, leaves, say } from './gone';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const ME = /^(me|mine|myself|my own|the owner|back|i)$/i;
@@ -49,14 +48,14 @@ export const commands: Command[] = [
       const like = does ? s.users.find((u) => !u.isCurrentUser && alike(does, u.title ?? '') > 0.6) : undefined, field = like ? !!like.field : /driver|worker|tech|crew|helper|carpenter|plumb|electric|paint|install|mechanic|clean|labor|handy|roof|floor/i.test(does) && s.users.some((u) => u.field);
       const u = s.addStaff({ name, title: does ? does.charAt(0).toUpperCase() + does.slice(1) : 'New on the team', status: 'invited', sees: 'no-money', ...(field ? { field: true } : {}), ...(str(a.phone) ? { phone: str(a.phone) } : {}) }), day = str(a.starts) ? readDay(str(a.starts)) : undefined;
       if (day) s.addTask({ title: `First day: ${name}`, dueDate: new Date(new Date(day).setHours(9, 0, 0, 0)).toISOString() }); await c.go(`/settings/staff/${u.id}?tab=rights`);
-      return { did: `${name} is in${does ? `, ${does.toLowerCase()}` : ''}${day ? `, and the first day, ${weekday(+day)}, stands with your tasks` : ''}. No money and no settings from the start, he can switch it on`, point: { id: u.id } };
+      return { did: `${name} is in${does ? `, ${does.toLowerCase()}` : ''}${day ? `, and the first day, ${day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, stands with your tasks` : ''}. No money and no settings from the start, he can switch it on`, point: { id: u.id } };
     } },
   { name: 'staff.leaves', does: 'one of his people isn\'t with him any more ("Luis isn\'t with us any more"): all the customers, open jobs, days and tasks of that one go to another in one go, and nobody is forgotten', needs: { who: 'who goes', 'to?': 'who takes it over. Leave it out when he didn\'t say, then he presses it' },
     async run(a, c) {
       const u = person(c, str(a.who)), s = c.store(), them = couldTake(s, u); if (!them.length) throw new Problem(`There's nobody else on the team to take it.`);
       const said = str(a.to), to = said ? (ME.test(said) ? s.users.find((x) => x.isCurrentUser)! : person(c, said)) : undefined; if (!to || to.id === u.id) throw new Problem(`Who takes over from ${u.name.split(' ')[0]}, ${them.slice(0, 2).map((x) => x.name.split(' ')[0]).join(' or ')}?`);
       const g = leaves(u, to), n = clashes(c.store(), to.id); await c.go('/settings/staff');
-      return { did: `${u.name} is out, and ${to.isCurrentUser ? 'he himself' : to.name} has everything: ${and(g.had.map((h) => `${h.n} ${h.label.toLowerCase()}`)) || 'there was nothing open'}${n ? `. ${n} of the days lie at the same hour now` : ''}`, point: { id: to.id } };
+      return { did: `${u.name} is out, and ${to.isCurrentUser ? 'he himself' : to.name} has everything: ${and(g.had.map(say)) || 'there was nothing open'}${n ? `. ${n} of the days lie at the same hour now` : ''}`, point: { id: to.id } };
     } },
   { name: 'staff.see', does: 'shows him the system the way one of his people sees it, with the short menu. who = me brings his own view back', needs: { who: 'the name, or what the person does. "me" = back to his own' },
     async run(a, c) { const s = c.store(); if (ME.test(str(a.who))) { s.setViewAs(''); return { did: 'back to his own view, everything is there again' }; } const u = person(c, str(a.who)); s.setViewAs(u.id); await c.go('/'); return { did: `this is what ${u.name} sees when signed in` }; } },

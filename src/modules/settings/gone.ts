@@ -1,21 +1,22 @@
 /** Somebody isn't with him any more: what that one had goes to another in one go, and nobody's customer is forgotten. */
 import { create } from 'zustand';
 import { useStore, type StoreState } from '@/store/useStore';
-import { hisWords } from '@/store/parts';
 import type { ID, User } from '@/types';
 
 export interface Has { id: string; label: string; n: number }
 /** Customers, open jobs, what's ahead in the calendar, tasks, tickets. */
 export function has(s: StoreState, id: ID): Has[] {
-  const now = Date.now(), word = hisWords(s).Opportunities ?? 'Opportunities';
+  const now = Date.now();
   return [
     { id: 'customers', label: 'Customers', n: s.contacts.filter((c) => c.ownerId === id).length },
-    { id: 'jobs', label: `Open ${word.toLowerCase()}`, n: s.opportunities.filter((o) => o.ownerId === id && o.status === 'open').length },
+    { id: 'jobs', label: 'On the board', n: s.opportunities.filter((o) => o.ownerId === id && o.status === 'open').length },
     { id: 'ahead', label: 'In the calendar', n: s.appointments.filter((a) => a.userId === id && !a.blocked && a.status !== 'cancelled' && +new Date(a.endTime) > now).length + s.visits.filter((v) => v.userIds.includes(id) && v.status !== 'cancelled' && v.status !== 'invalid' && +new Date(v.end) > now).length },
     { id: 'tasks', label: 'Tasks', n: s.tasks.filter((t) => t.assigneeId === id && t.status === 'open').length },
     { id: 'tickets', label: 'Tickets', n: s.tickets.filter((t) => t.assigneeId === id && t.stage !== 'resolved' && t.stage !== 'archived').length },
   ].filter((x) => x.n);
 }
+/** "12 customers", "1 ticket", "5 in the calendar" */
+export const say = (h: Has) => `${h.n} ${h.n === 1 && /s$/.test(h.label) ? h.label.toLowerCase().slice(0, -1) : h.label.toLowerCase()}`;
 export interface Gone { user: User; to: User; had: Has[] }
 export const useGone = create<{ last?: Gone }>()(() => ({}));
 /** Who could take it: the ones who do the same kind of work first, and whoever has the least of it. */

@@ -28,7 +28,7 @@ export const commands: Command[] = [
   { name: 'books.on', does: 'his accountant\'s program ("does it go to my accountant?", "I have QuickBooks"): every bill he sends and every payment goes over by itself', needs: { 'to?': 'QuickBooks, Xero or Wave', 'off?': 'yes, to stop it' }, screen: '/payments?tab=books',
     run(a, c) {
       const s = c.store(), now = s.account.billing?.books, said = BOOKS.find((b) => str(a.to).toLowerCase().replace(/\s/g, '').includes(b.toLowerCase())); if (/^(y|true|off|stop)/i.test(str(a.off))) { if (!now) return { did: 'nothing goes over, it wasn\'t on' }; s.setAccount({ billing: { ...s.account.billing, books: undefined } }); return { did: `nothing goes to ${now.to} any more. What's there stays there` }; }
-      if (str(a.to) && !said && !/account|book/i.test(str(a.to))) throw new Problem(`${str(a.to)} isn't one of the three it goes to by itself: ${and(BOOKS)}. His accountant can get a file from here instead.`);
+      if (str(a.to) && !said && !/account|book/i.test(str(a.to))) throw new Problem(`${str(a.to)} isn't one of the three it goes to by itself: ${and(BOOKS)}. The team here can say what works with another one.`);
       const to = said ?? now?.to ?? BOOKS[0], l = s.invoices.filter((v) => v.status !== 'draft'); s.setAccount({ billing: { ...s.account.billing, books: { to, since: now?.to === to ? now.since : new Date().toISOString() } } });
       return { did: `every bill and every payment goes to ${to} by itself, ${l.length} bills are there now${l.filter((v) => !dueOf(v)).length ? `, ${l.filter((v) => !dueOf(v)).length} of them paid` : ''}` };
     } },
