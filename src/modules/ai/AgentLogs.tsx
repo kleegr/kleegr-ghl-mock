@@ -56,7 +56,7 @@ export function AgentLogs() {
   return (
     <div data-tour="logs.page" className="px-6 pb-10 pt-6">
       <Head title="Agent Logs" line="View and manage agent activity logs." />
-      <Tabs tabs={TABS} active={tab} onChange={(t) => { setTab(t); setPage(1); }} className="mt-4" />
+      <Tabs tabs={TABS} active={tab} onChange={(t) => { setTab(t); setPage(1); }} className="mt-[18px] !gap-5 [&>button]:!font-medium" />
       <div className="my-3.5 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setDown(!down)} title={down ? 'Newest first' : 'Oldest first'} className={cx(chip, 'border-transparent bg-surface-behind')}>{down ? <ArrowDown size={14} /> : <ArrowUp size={14} />}Timestamp</button><span aria-hidden className="h-4 w-px bg-line" />
         <Pick label="How far back" value={days} options={SPANS} onPick={(v) => reset(() => setDays(v))()} sign={<>Timestamp <b className="font-medium text-ink">{SPANS.find((x) => x.value === days)?.label}</b></>} />

@@ -10,7 +10,7 @@ import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { phoneWords } from '@/components/talk/channels';
 import { couldTake, leaves } from './gone';
-import { BOX, Choose, Find, Grid, Head, Line, Sheet, Sieve, Sign } from './ui';
+import { BOX, Choose, CopyIt, Find, Grid, Head, Line, Sheet, Sieve, Sign } from './ui';
 
 export const typeOf = (u: User) => `Account - ${u.role}`;
 export function Users() {
@@ -28,8 +28,8 @@ export function Users() {
         </div>
         <Grid tour="settings.configSection" rows={rows} empty="Nobody with that name." onOpen={(u) => go(`/settings/staff/${u.id}`)} cols={[{ name: 'Name', width: '28%' }, { name: 'Email', width: '28%' }, { name: 'Phone number' }, { name: 'User type' }, { name: 'Actions', right: true, width: '150px' }]} draw={(u) => [
           <span key="n" className="flex items-center gap-2.5 font-medium text-ink"><Avatar name={u.name} size="sm" /><span className="min-w-0"><span className="block truncate">{u.name}{u.isCurrentUser && <span className="ml-2 text-13 font-normal text-ink-gray">you</span>}</span>{u.title && <span className="block truncate text-xs font-normal text-ink-gray">{u.title}</span>}</span></span>,
-          <span key="e" className="block truncate">{u.email}</span>, phoneWords(u.phone ?? ''), <span key="t" className="rounded bg-surface-behind px-2 py-1 text-13 font-medium">{typeOf(u)}</span>,
-          <span key="a" className="inline-flex"><Sign label={`Edit ${u.name}`} onPress={() => go(`/settings/staff/${u.id}`)}><SquarePen size={16} /></Sign><Sign label={`Send ${u.name} the invitation again`} disabled={!!u.isCurrentUser} onPress={() => { updateStaff(u.id, { status: 'invited' }); pushToast({ title: `${u.name} gets the invitation again`, variant: 'success' }); }}><Mail size={16} /></Sign><Sign bad label={`Delete ${u.name}`} disabled={!!u.isCurrentUser} onPress={() => setOut(u)}><Trash2 size={16} /></Sign></span>,
+          <span key="e" className="block min-w-0"><span className="block truncate font-medium text-ink">{u.email}</span><span className="flex items-center gap-1 text-xs text-ink-gray"><span className="truncate">id: {u.id}</span><CopyIt text={u.id} label={`Copy the id of ${u.name}`} /></span></span>, phoneWords(u.phone ?? ''), <span key="t" className="rounded bg-surface-behind px-2 py-1 text-13 font-medium">{typeOf(u)}</span>,
+          <span key="a" className="inline-flex"><Sign label={`Edit ${u.name}`} onPress={() => go(`/settings/staff/${u.id}`)}><SquarePen size={16} /></Sign><Sign bad label={`Delete ${u.name}`} disabled={!!u.isCurrentUser} onPress={() => setOut(u)}><Trash2 size={16} /></Sign><Sign label={`Send ${u.name} the invitation again`} disabled={!!u.isCurrentUser} onPress={() => { updateStaff(u.id, { status: 'invited' }); pushToast({ title: `${u.name} gets the invitation again`, variant: 'success' }); }}><Mail size={16} /></Sign></span>,
         ]} />
       </div>
       {adding && <Add onClose={() => setAdding(false)} onDone={(x) => { const u = addStaff({ ...x, status: 'invited' }); pushToast({ title: `${u.name} is in`, description: 'Now pick what this person may see.', variant: 'success' }); go(`/settings/staff/${u.id}?tab=rights`); }} />}

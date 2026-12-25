@@ -79,7 +79,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
       </>}
     >
       {sum && line && <p className="mx-4 mt-3 rounded-lg border border-ai-line bg-ai-soft/60 p-3 text-sm text-ink">{line}</p>}
-      <div className="flex min-h-0 flex-1 flex-col px-4 sm:h-[626px] sm:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col px-4 sm:flex-[0_1_626px] sm:flex-row">
         <nav aria-label="Parts of this opportunity" className="no-bar flex shrink-0 gap-1 overflow-x-auto py-3 sm:w-[212px] sm:flex-col sm:gap-0 sm:border-r sm:border-line sm:pr-5">
           {(deal ? PARTS : PARTS.slice(0, 1)).map(([k, label]) => <button key={k} onClick={() => setPart(k)} aria-current={part === k} className={cx('h-8 shrink-0 truncate rounded px-2 text-left text-xs', part === k ? 'bg-[#eff6ff] font-bold text-[#1e40af]' : 'text-ink-gray hover:bg-surface-sunken')}>{label}</button>)}
           <button onClick={onFields} className="mt-auto hidden items-center gap-2 px-1 text-13 font-medium text-brand-link sm:flex"><Settings size={15} />Manage fields</button>
