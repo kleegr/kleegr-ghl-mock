@@ -29,7 +29,7 @@ let way: '' | 'build' | 'his' = '';
  * desktop, not vertical. It has to be horizontal, like a regular website screen. We have to utilize all the other real estate for other stuff").
  *   top     the logo, "win big" and the code. Nothing else
  *   page    the real Kleegr as on a desktop, DESK.W x DESK.H, lying wide, whole. It stands there from the first second to the last and nothing ever covers it
- *   below   (--fr-below-y, --fr-below-h) all the rest: a close-up of the part that's changing right now (canvas/Near.tsx), and the talk: the ball, the question, the answers
+ *   below   (--fr-below-y, --fr-below-h) all the rest: a close-up of the part that's changing right now (canvas/Mirror.tsx), and the talk: the ball, the question, the answers
  * A phone held up has the same three. A glass that's wider than high (a computer, a phone held sideways) is filled by the desktop, the talk is a slim strip under it.
  */
 export const DESK = { W: 1440, H: 900 }, /** What the slim strip needs, in units. */ STRIP = 150;
