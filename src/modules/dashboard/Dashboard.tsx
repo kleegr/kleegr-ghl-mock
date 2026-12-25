@@ -2,9 +2,9 @@
  * The first page. On top: which dashboard, a new one, and at the right the
  * choice of days, the summary in words and "Edit dashboard". Under it the cards.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Check, LayoutDashboard, Plus, RefreshCw, Send, SquarePen, StickyNote, X,
+  LayoutDashboard, Plus, RefreshCw, Send, SquarePen, StickyNote,
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
@@ -15,11 +15,12 @@ import { usePagePath } from '@/components/shell/useShell';
 import { cx } from '@/utils';
 import { arrange } from '@/parts/use';
 import { partById, partId, tellPart } from '@/parts/registry';
-import { WIDGET_META, emptyDashboard, initialDashboards, makeWidget, placeOfDashboard, type DashWidget, type DashboardConfig, type Days, type WidgetKind } from './dashboardData';
-import { computeMetrics, useDashboardData } from './metrics';
+import { QUICK, WIDGET_META, emptyDashboard, initialDashboards, makeWidget, placeOfDashboard, type DashWidget, type DashboardConfig, type Days, type QuickId, type WidgetKind } from './dashboardData';
+import { computeMetrics, useDashboardData, type DashboardData } from './metrics';
 import { WidgetGrid } from './WidgetGrid';
-import { AddWidgetModal } from './AddWidgetModal';
-import { Popover } from './Popover';
+import { EditBoard } from './EditBoard';
+import { titleOf } from './custom';
+import { themeStyle } from './themes';
 import { Summary } from './Summary';
 import { More, Switcher } from './Boards';
 import { DaysPick, comparedWith, type Compare } from './DaysPick';
@@ -29,34 +30,27 @@ const BTN = `${BASE} px-3.5`;
 const SQUARE = `${BASE} w-9`;
 const ROW = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
 
-const nameOf = (w: DashWidget) => w.name ?? WIDGET_META[w.kind].title;
-const tell = (d: DashboardConfig, w: DashWidget) => tellPart({ id: partId(placeOfDashboard(d), w.id), name: nameOf(w), kind: 'card', where: d.id === 'dash_default' ? 'on the dashboard' : `on the dashboard "${d.name}"`, screen: '/' });
+const tell = (d: DashboardConfig, w: DashWidget) => tellPart({ id: partId(placeOfDashboard(d), w.id), name: titleOf(w), kind: 'card', where: d.id === 'dash_default' ? 'on the dashboard' : `on the dashboard "${d.name}"`, screen: '/' });
 initialDashboards().forEach((d) => d.widgets.forEach((w) => tell(d, w)));
 
-type Window = 'summary' | 'note' | 'send' | 'add' | null;
+type Window = 'summary' | 'note' | 'send' | null;
 
 export function Dashboard() {
   const everything = useDashboardData();
   const pushToast = useStore((s) => s.pushToast);
   const { dashboards, dashboardOn: activeId, openDashboard: setActiveId, changeDashboard, addDashboard: put, removeDashboard, parts, made, takeOut, putBack, orderParts, changeMade } = useStore();
   const [days, setDays] = useState<Days>({ id: 'last30' }), [compare, setCompare] = useState<Compare>('no');
-  const [owner, setOwner] = useState('');
+  const [chosen, setChosen] = useState<Partial<Record<QuickId, string>>>({});
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false), [down, setDown] = useState(false);
   const [open, setOpen] = useState<Window>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const before = useRef<Pick<ReturnType<typeof useStore.getState>, 'dashboards' | 'parts' | 'made'> | null>(null);
 
   const active = dashboards.find((d) => d.id === activeId) ?? dashboards[0];
   usePagePath('Dashboard');
 
-  // "Quick filters": one person's deals, contacts and tasks.
-  const data = useMemo(() => (owner ? {
-    ...everything,
-    opportunities: everything.opportunities.filter((o) => o.ownerId === owner),
-    contacts: everything.contacts,
-    tasks: everything.tasks.filter((t) => t.assigneeId === owner),
-  } : everything), [everything, owner]);
+  // the quick filters that stand on this dashboard: they count for every card on it
+  const data = useMemo(() => quick(everything, Object.fromEntries((active.filters ?? []).map((k) => [k, chosen[k]]))), [everything, active.filters, chosen]);
   const ctx = useMemo(() => { const w = comparedWith(days, compare); return { ...computeMetrics(data, days), ...(w ? { was: computeMetrics(data, w) } : {}) }; }, [data, days, compare]);
 
   // His own cards stand first: that's where he looks. After that everything goes by his order.
@@ -64,24 +58,17 @@ export function Dashboard() {
   const all = useMemo<DashWidget[]>(() => [...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place]);
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
-  const keep = () => { const { dashboards: d, parts: p, made: m } = useStore.getState(); before.current = { dashboards: d, parts: p, made: m }; };
-  const edit = () => { keep(); setEditing(true); };
-  const endEdit = (save: boolean) => {
-    if (!save && before.current) useStore.setState(before.current);
-    if (!save && !before.current?.dashboards.some((d) => d.id === activeId)) setActiveId('dash_default');
-    before.current = null;
-    setEditing(false);
-    if (save) pushToast({ title: 'Dashboard saved', variant: 'success' });
-  };
-  const add = (kind: WidgetKind) => {
-    const gone = all.find((w) => w.kind === kind && !widgets.some((x) => x.id === w.id));      // one that was taken off comes back as it was
+  const edit = () => setEditing(true);
+  const add = (w: { kind: WidgetKind } & Partial<DashWidget>) => {
+    const meta = WIDGET_META[w.kind], gone = w.kind === 'metric' || meta.category === undefined ? undefined : all.find((x) => x.kind === w.kind && !widgets.some((y) => y.id === x.id));      // one that was taken off comes back as it was
     if (gone) putBack(partId(place, gone.id));
-    else changeDashboard(active.id, { widgets: [...active.widgets, makeWidget(kind, undefined, WIDGET_META[kind].scoped ? { pipelineId: WIDGET_META[kind].allowAllPipelines ? 'all' : ctx.primaryPipelineId } : {})] });
-    pushToast({ title: `${WIDGET_META[kind].title} added`, variant: 'success' });
+    else changeDashboard(active.id, { widgets: [...active.widgets, makeWidget(w.kind, w.span, { ...w, ...(meta.scoped ? { pipelineId: meta.allowAllPipelines ? 'all' : ctx.primaryPipelineId } : {}) })] });
   };
+  const copy = (w: DashWidget) => { if (w.kind === 'made') return; const at = active.widgets.findIndex((x) => x.id === w.id), one = makeWidget(w.kind, w.span, { ...w, id: undefined }); changeDashboard(active.id, { widgets: [...active.widgets.slice(0, at + 1), { ...one, id: `${one.id}_${Date.now().toString(36)}` }, ...active.widgets.slice(at + 1)] }); };
   const patch = (id: string, p: Partial<DashWidget>) => (made.some((m) => m.id === id) ? changeMade(id, { span: p.span }) : changeDashboard(active.id, { widgets: active.widgets.map((w) => (w.id === id ? { ...w, ...p } : w)) }));
   const remove = (id: string) => { const info = partById(partId(place, id)); if (info) takeOut(info); };
   const addDashboard = (d: DashboardConfig) => { put(d); setActiveId(d.id); };
+  const touched = widgets.length !== active.widgets.length || widgets.some((w, i) => w.id !== active.widgets[i].id);
   const refresh = () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 700); };
 
   return (
@@ -93,19 +80,11 @@ export function Dashboard() {
             <span className="w-px bg-line-strong" />
             <button
               disabled={editing} className="flex items-center gap-1.5 rounded-r-lg px-3.5 text-sm font-semibold text-brand-link hover:bg-surface-sunken disabled:opacity-50"
-              onClick={() => { keep(); addDashboard(emptyDashboard(`New dashboard ${dashboards.length - 2}`)); setEditing(true); setOpen('add'); }}
+              onClick={() => { addDashboard(emptyDashboard(`New dashboard ${dashboards.length - 2}`)); setEditing(true); }}
             ><Plus size={18} />New</button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {editing ? (
-              <>
-                <button className={BTN} onClick={() => setOpen('add')}><Plus size={16} />Add widget</button>
-                <button className={BTN} onClick={() => endEdit(false)}>Cancel</button>
-                <Button onClick={() => endEdit(true)} className="rounded-lg">Save</Button>
-              </>
-            ) : (
-              <>
                 <button className={SQUARE} onClick={refresh} aria-label="Refresh" title="Refresh"><RefreshCw size={17} className={cx(refreshing && 'animate-spin')} /></button>
                 <button className={SQUARE} onClick={() => setOpen('note')} aria-label="Note" title="Note"><StickyNote size={17} />{notes[active.id] && <span className="sr-only">has a note</span>}</button>
                 <DaysPick value={days} compare={compare} onChange={(d, c) => { setDays(d); setCompare(c); }} className={BTN} />
@@ -119,41 +98,28 @@ export function Dashboard() {
                   onDefault={() => { dashboards.forEach((d) => { if (!!d.isDefault !== (d.id === active.id)) changeDashboard(d.id, { isDefault: d.id === active.id }); }); pushToast({ title: `${active.name} opens first from now on`, variant: 'success' }); }}
                   onDelete={() => { removeDashboard(active.id); setActiveId(dashboards.find((d) => d.isDefault)?.id ?? dashboards[0].id); pushToast({ title: `${active.name} deleted`, variant: 'success' }); }}
                 />
-              </>
-            )}
           </div>
         </div>
 
         <div className="mb-3 flex h-7 items-center gap-3">
-          <QuickFilters owner={owner} onOwner={setOwner} users={everything.users} />
-          {editing && (
-            <label className="flex items-center gap-2 text-sm text-ink-gray">Name
-              <input value={active.name} onChange={(e) => changeDashboard(active.id, { name: e.target.value })} className="field h-8 w-56" />
-            </label>
-          )}
+          <QuickBar filters={active.filters ?? []} chosen={chosen} data={everything} onPick={(k, v) => setChosen({ ...chosen, [k]: v || undefined })} />
         </div>
 
-        {widgets.length === 0 ? (
+        {editing ? null : widgets.length === 0 ? (
           <div className="grid min-h-[360px] place-items-center rounded-lg border border-dashed border-line-strong text-center">
             <div>
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><LayoutDashboard size={22} /></span>
               <p className="mt-3 text-base font-semibold text-ink">Nothing on this dashboard yet</p>
               <p className="mt-1 text-sm text-ink-gray">Pick the numbers you want to see here.</p>
-              <Button className="mt-4" onClick={() => { if (!editing) edit(); setOpen('add'); }}><Plus size={16} />Add widget</Button>
+              <Button className="mt-4" onClick={edit}><Plus size={16} />Add widget</Button>
             </div>
           </div>
         ) : (
-          <WidgetGrid
-            widgets={widgets} ctx={ctx} pipelines={everything.pipelines} editing={editing} touched={widgets.length !== active.widgets.length || widgets.some((w, i) => w.id !== active.widgets[i].id)}
-            onReorder={(next) => orderParts(place, next.map((w) => w.id))}
-            onChange={patch}
-            onRemove={remove}
-            onAdd={() => setOpen('add')}
-          />
+          <div style={themeStyle(active.theme)}><WidgetGrid widgets={widgets} ctx={ctx} pipelines={everything.pipelines} editing={false} touched={touched} onReorder={() => undefined} onChange={patch} onRemove={remove} /></div>
         )}
       </div>
 
-      <AddWidgetModal open={open === 'add'} onClose={() => setOpen(null)} present={widgets.map((w) => w.kind)} onAdd={add} />
+      {editing && <EditBoard board={active} widgets={widgets} ctx={ctx} pipelines={everything.pipelines} touched={touched} days={days} compare={compare} onDays={(d, c) => { setDays(d); setCompare(c); }} onBoard={(x) => changeDashboard(active.id, x)} onAdd={add} onCopy={copy} onReorder={(next) => orderParts(place, next.map((w) => w.id))} onChange={patch} onRemove={remove} onNote={() => setOpen('note')} onSummary={() => setOpen('summary')} onClose={() => setEditing(false)} />}
       {open === 'summary' && <Summary ctx={ctx} onClose={() => setOpen(null)} />}
       {open === 'note' && <Note value={notes[active.id] ?? ''} onClose={() => setOpen(null)} onSave={(text) => { setNotes((n) => ({ ...n, [active.id]: text })); setOpen(null); pushToast({ title: 'Note saved', variant: 'success' }); }} />}
       {open === 'send' && <SendWindow name={active.name} onClose={() => setOpen(null)} />}
@@ -161,21 +127,20 @@ export function Dashboard() {
   );
 }
 
-function QuickFilters({ owner, onOwner, users }: { owner: string; onOwner: (id: string) => void; users: { id: string; name: string }[] }) {
-  const [open, setOpen] = useState(false);
-  const person = users.find((u) => u.id === owner);
+/** What a quick filter leaves of the records. */
+function quick(d: DashboardData, f: Partial<Record<QuickId, string>>): DashboardData {
+  if (!Object.values(f).some(Boolean)) return d;
+  const who = new Set(d.contacts.filter((c) => (!f.tag || c.tags.includes(f.tag)) && (!f.source || c.source === f.source)).map((c) => c.id)), his = (id?: string) => (!f.tag && !f.source) || (!!id && who.has(id));
+  return { ...d, contacts: d.contacts.filter((c) => who.has(c.id) && (!f.owner || c.ownerId === f.owner)), opportunities: d.opportunities.filter((o) => his(o.contactId) && (!f.owner || o.ownerId === f.owner) && (!f.pipeline || o.pipelineId === f.pipeline)), tasks: d.tasks.filter((t) => (!f.owner || t.assigneeId === f.owner) && his(t.contactId)), appointments: d.appointments.filter((a) => (!f.owner || a.userId === f.owner) && (!f.calendar || a.calendarId === f.calendar) && his(a.contactId)), conversations: d.conversations.filter((c) => (!f.owner || c.assignedTo === f.owner) && his(c.contactId)), invoices: d.invoices.filter((v) => his(v.contactId)), calls: d.calls.filter((c) => his(c.contactId)) };
+}
+/** "Quick filters" on top of the cards. Which ones stand there is said in "Edit dashboard". */
+function QuickBar({ filters, chosen, data, onPick }: { filters: QuickId[]; chosen: Partial<Record<QuickId, string>>; data: DashboardData; onPick: (k: QuickId, v: string) => void }) {
+  const [hint, setHint] = useState(false), names = (l: string[]) => [...new Set(l)].filter(Boolean).sort().slice(0, 40).map((v) => ({ value: v, label: v })), of: Record<QuickId, { value: string; label: string }[]> = { owner: data.users.map((u) => ({ value: u.id, label: u.name })), pipeline: data.pipelines.map((p) => ({ value: p.id, label: p.name })), calendar: data.calendars.map((c) => ({ value: c.id, label: c.name })), tag: names(data.contacts.flatMap((c) => c.tags)), source: names(data.contacts.map((c) => c.source)) };
+  useEffect(() => { if (!hint) return; const t = setTimeout(() => setHint(false), 3500); return () => clearTimeout(t); }, [hint]);
   return (
     <>
-      <Popover
-        open={open} setOpen={setOpen} align="left" width="w-60"
-        trigger={<button onClick={() => setOpen(!open)} aria-expanded={open} className="border-r border-line pr-3 text-sm font-semibold text-[#84adff] hover:text-brand">Quick filters</button>}
-      >
-        <div className="py-1">
-          <p className="px-3 pb-1 pt-1.5 text-xs font-medium text-ink-gray">Owner</p>
-          {[{ id: '', name: 'Everyone' }, ...users].map((u) => <button key={u.id} onClick={() => { onOwner(u.id); setOpen(false); }} className={ROW}><Check size={16} className={cx('shrink-0', u.id === owner ? 'text-brand' : 'text-transparent')} />{u.name}</button>)}
-        </div>
-      </Popover>
-      {person && <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-brand-soft pl-3 pr-1.5 text-13 font-medium text-brand-link">Owner: {person.name}<button onClick={() => onOwner('')} aria-label="Take the filter off" className="grid h-5 w-5 place-items-center rounded-full hover:bg-brand/10"><X size={13} /></button></span>}
+      <span className="group relative border-r border-line pr-3"><button type="button" onClick={() => setHint(true)} className={cx('text-sm font-semibold', filters.length ? 'text-ink-muted' : 'text-[#84adff]')}>Quick filters</button><span role="tooltip" className={cx('pointer-events-none absolute bottom-full left-0 z-30 mb-1.5 whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white', hint ? 'block' : 'hidden group-hover:block')}>To edit quick filters, use edit mode of the dashboard</span></span>
+      {filters.map((k) => <SelectField key={k} label={QUICK[k]} className="w-[180px]" value={chosen[k] ?? ''} options={[{ value: '', label: `${QUICK[k]}: all` }, ...of[k]]} onChange={(v) => onPick(k, v)} />)}
     </>
   );
 }

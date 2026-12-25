@@ -25,7 +25,7 @@
 html.kl-asks :is(.cv-ask h1,.cv-tap,.cv-invite,.cv-ring){visibility:hidden}
 /* his Kleegr stays in sight while he signs up (Chaim: "always visible for me. It shouldn't be hidden"): that stands under the desktop, down to the ball. On a glass wider than high it lies over it, and the desktop is only faint. How much room there is: frame/parts.ts, how big the card can be: Asks.tsx */
 html.kl-frame.kl-real:not(.kl-sys) body{visibility:hidden;opacity:0!important}html.kl-real.kl-sys body{pointer-events:none}html.kl-real.kl-wide body{opacity:.16!important}
-html.kl-real :is(.fr-near,.sy-foot,.nr-lens){display:none}
+html.kl-real :is(.sy-foot,.sy-light){display:none}
 html.kl-sys .ak{top:var(--fr-ask-y)!important;height:var(--fr-ask-h)!important}html.kl-sys .ak-keys{top:calc(var(--fr-ask-y) + var(--fr-ask-h) - var(--fr-ask-keys))!important;height:var(--fr-ask-keys)!important}
 html.kl-sys .ak-keys [data-tour]{height:calc(var(--fr-ask-keys)/1.32)}html.kl-sys .ak-keys :is(button,span.h-14){height:calc((var(--fr-ask-keys)/1.32 - 32px)/5)}
 /* no internet: the voice sleeps, the finger goes on */
