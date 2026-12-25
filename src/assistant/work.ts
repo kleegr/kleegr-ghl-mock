@@ -6,6 +6,7 @@ import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host, type Target } from './types';
 import { mailOf } from '@/data/addresses';
+import { realPath } from '@/data/real';
 import { about, each, meantBy } from '@/tools/many';
 import { orderOf, type Order } from '@/tools/order';
 import { forgetThem } from '@/tools/which';
@@ -29,7 +30,7 @@ export class Work {
   busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
-  async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
+  async open(path: string) { path = realPath(path); if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
 
   private now: Step | null = null;
   /** His finger is on the system: nothing moves any more. true = the step that ran stands there, false = it didn't happen. */

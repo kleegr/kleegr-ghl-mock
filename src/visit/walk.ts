@@ -43,7 +43,7 @@ const board = () => S().pipelines[0], cards = (stage: string) => S().opportuniti
 /** One place after the other. Everything that moves is a real order, on the real page. */
 const STOPS: Record<Place, Stop> = {
   own: {      // the page only his trade has, and what it finds there by itself
-    has: () => !!nowIndustry()?.special.view || !!OWN[kit()], at: () => '/special', line: () => OWN[kit()]?.here ?? 'And this page only your business has.', moves: () => run(OWN[kit()] ? 'special.check' : 'special.open', {}),
+    has: () => !!nowIndustry()?.special.view || !!OWN[kit()], at: () => '/special', line: () => OWN[kit()]?.here ?? 'And your own list, with your own fields.', moves: () => run(OWN[kit()] ? 'special.check' : 'special.open', {}),
     asks: () => { const o = OWN[kit()]; return o ? { says: o.finds, picks: o.picks, self: true, does: /\b(fix|solve|ask|tell|send|move|set|call|do it|take care|help)\b/i, takes: async () => ((await run(...o.ends)).ok ? o.then : undefined) } : { says: 'What do you still write on paper?', picks: ['Who has what', 'Special requests', 'Phone numbers'], takes: async (x) => { const n = cap(x.replace(/^(?:um+|uh+|well|mostly|the|my|our|all the|everything about)\b[ ,]*/gi, '').replace(/[.!?]+$/, '').trim()); if (!n || n.split(' ').length > 6 || /\b(?:wife|husband|nobody|nothing|no|yes|me|everything|don'?t|not)\b/i.test(n)) return undefined; return (await run('part.make', { name: n, kind: 'list' })).ok ? 'Not anymore. It has its own page now.' : undefined; } }; },
   },
   paper: {
