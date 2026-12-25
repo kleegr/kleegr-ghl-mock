@@ -16,6 +16,8 @@ import { kindOf, whatOf, type Things, type What } from './kinds';
 import { cash as whole, day, EVERY } from './lib/words';
 import { after } from './after.commands';
 import { shelf } from './shelf.commands';
+import { LANDS, stateBy } from './components/settings/lands';
+import { newId, nowIso } from '@/store/base';
 
 /** For the ear: $595, not $595.00. */
 const cash = (n: number) => whole(n).replace(/\.00$/, ''), names = (l: string[], n = 3) => (l.length > n + 1 ? `${l.slice(0, n).join('; ')}; and ${l.length - n} more` : l.join('; '));
@@ -160,7 +162,7 @@ export const more: Command[] = [
     } },
   { name: 'checkout.finish', does: 'somebody who left the cart comes back and pays', needs: { 'who?': 'name', 'coupon?': 'a code' }, screen: '/payments?tab=abandoned', all: true,
     async run(a, c) { const l = mine(c, 'cart', a), made: string[] = []; await each(l, (x) => { const v = c.store().finishCheckout(x.id, { code: str(a.coupon) || undefined }); if (v) made.push(`${who(c, v.contactId)}, ${thingsIn(x.items)}, ${cash(c.store().invoices.find((y) => y.id === v.id)!.total)}`); }); if (!useCanvas.getState().on) await c.go(PAGE.order); return { did: `paid: ${names(made)}. It's an order now` }; } },
-  { name: 'money.rules', does: 'what holds for all bills: tax, days to pay, late fee, tips, a line at the foot, receipts, shipping and pickup', needs: { 'tax?': '"8.375%", or no', 'days?': 'days to pay', 'late?': '"5% after 7 days", or no', 'tips?': 'yes or no', 'note?': 'the line at the foot', 'receipts?': 'yes or no', 'shipping?': '"12", or no', 'free?': 'shipping free from this sum', 'pickup?': 'yes or no' }, screen: '/payments?tab=settings',
+  { name: 'money.rules', does: 'what holds for all bills: tax, days to pay, late fee, tips, a line at the foot, receipts, shipping and pickup', needs: { 'tax?': '"8.375%", or no', 'days?': 'days to pay', 'late?': '"5% after 7 days", or no', 'tips?': 'yes or no', 'note?': 'the line at the foot', 'receipts?': 'yes or no', 'shipping?': '"12", or no', 'free?': 'shipping free from this sum', 'pickup?': 'yes or no', 'prices?': 'what customers see: with tax, or without' }, screen: '/payments?tab=settings',
     async run(a, c) {
       const s = c.store(), g = s.commerce, did: string[] = [], bill = { ...s.account.billing };
       if (a.tax !== undefined && str(a.tax)) { const n = Number(str(a.tax).match(/\d+(\.\d+)?/)?.[0] ?? num(str(a.tax).replace(/%|percent/gi, '')) ?? NaN) || undefined; if (no(a.tax) && !n) { s.setCommerce('taxes', g.taxes.map((t) => ({ ...t, auto: false }))); did.push('no tax on new bills'); } else { const rate = n ?? g.taxes[0]?.rate ?? 8.375; s.setCommerce('taxes', [{ ...(g.taxes[0] ?? { id: 'tax_1', name: 'Sales tax' }), rate, auto: true }, ...g.taxes.slice(1).map((t) => ({ ...t, auto: false }))]); did.push(`${rate}% ${(g.taxes[0]?.name ?? 'Sales tax').toLowerCase()} on every new bill`); } }
@@ -169,8 +171,15 @@ export const more: Command[] = [
       if (a.tips) { bill.tips = yes(a.tips) || undefined; did.push(yes(a.tips) ? 'customers can add a tip' : 'no tips'); } if (a.note) { bill.note = no(a.note) ? undefined : Up(str(a.note)); did.push(bill.note ? `at the foot: "${bill.note}"` : 'nothing at the foot'); }
       if (a.receipts) { s.setCommerce('receipts', { on: yes(a.receipts) }); did.push(yes(a.receipts) ? 'a receipt goes out for every payment' : 'no receipts'); }
       if (a.shipping || a.free) { const n = num(a.shipping), free = num(a.free), off = !!a.shipping && no(a.shipping) && n === undefined; c.store().setCommerce('shipping', { on: !off, rates: off ? g.shipping.rates : g.shipping.rates.map((r, i) => (i ? r : { ...r, ...(n !== undefined ? { price: n } : {}), ...(free !== undefined ? { freeFrom: free } : {}) })) }); did.push(off ? 'no shipping' : `shipping ${cash(n ?? g.shipping.rates[0]?.price ?? 0)}${free ?? g.shipping.rates[0]?.freeFrom ? `, free from ${cash(free ?? g.shipping.rates[0]!.freeFrom!)}` : ''}`); }
-      if (a.pickup) { c.store().setCommerce('pickup', { on: yes(a.pickup) }); did.push(yes(a.pickup) ? 'customers can pick it up' : 'no pickup'); } if (!did.length) throw new Problem('What should hold for all bills: a tax, days to pay, a late fee, tips, or shipping?');
+      if (a.pickup) { c.store().setCommerce('pickup', { on: yes(a.pickup) }); did.push(yes(a.pickup) ? 'customers can pick it up' : 'no pickup'); } if (a.prices) { const taxed = !no(a.prices); c.store().setCommerce('prices', { taxed }); did.push(taxed ? 'customers see every price with the tax in it' : 'the tax comes on top of the price'); } if (!did.length) throw new Problem('What should hold for all bills: a tax, days to pay, a late fee, tips, or shipping?');
       c.store().setAccount({ billing: bill }); return { did: `from now on: ${did.join(', ')}` };
+    } },
+  { name: 'tax.zone', does: 'another tax for customers in one state or country, or none there', needs: { where: 'a state or a country: "New Jersey"', 'tax?': '"6.625%", or no' }, screen: '/payments?tab=settings&part=tax-zones',
+    async run(a, c) {
+      const s = c.store(), g = s.commerce, w = str(a.where).split(/,| and /).map((x) => x.trim()).filter(Boolean), states = w.flatMap((x) => { const k = stateBy(x), land = LANDS.find((y) => y.name.toLowerCase() === x.toLowerCase() || y.code.toLowerCase() === x.toLowerCase()); return k ? [k] : land ? land.states?.map(([y]) => y) ?? [land.name] : []; });
+      if (!states.length) throw new Problem('For which state is it?'); const none = no(a.tax), n = none ? 0 : Number(str(a.tax).match(/\d+(\.\d+)?/)?.[0] ?? num(str(a.tax).replace(/%|percent/gi, '')) ?? NaN); if (Number.isNaN(n) || n >= 100) throw new Problem(`How much is the tax in ${w.map(Up).join(' and ')}?`);
+      const name = w.map((x) => (x.length === 2 ? x.toUpperCase() : Up(x))).join(' and '), had = g.taxes.find((t) => t.rate === n), t = had ?? { id: newId('tax'), name: none ? 'No tax' : `${name} tax`, rate: n, auto: false, at: nowIso() }; if (!had) s.setCommerce('taxes', [...g.taxes, t]);
+      const l = (g.taxZones ?? []).map((z) => ({ ...z, states: z.states.filter((x) => !states.includes(x)) })).filter((z) => z.states.length); s.setCommerce('taxZones', [...l, { id: newId('tzone'), name, states, tax: t.id }]); return { did: none ? `no tax for customers in ${name}` : `customers in ${name} pay ${n}% tax, everybody else as before` };
     } },
   ...shelf, ...after,
 ];

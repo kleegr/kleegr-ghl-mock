@@ -755,7 +755,11 @@ export interface Checkout { id: ID; contactId: ID; items: InvoiceLineItem[]; fro
 export interface CommerceSettings {
   receipts: { on: boolean; title: string; prefix: string; start: number; fromName: string; fromEmail: string; subject: string; words: string };
   /** `auto`: it goes on every new invoice and estimate. */
-  taxes: { id: ID; name: string; rate: number; auto: boolean }[];
+  taxes: { id: ID; name: string; rate: number; auto: boolean; /** As on the real page: what it is for, its number, who it goes to, since when it's there. */ about?: string; number?: string; agency?: string; at?: string }[];
+  /** Tax display settings: the price a customer sees has the tax in it already. */
+  prices?: { taxed: boolean };
+  /** Tax zones: whoever lives in one of these pays this rate in place of the usual one. `states`: "NJ", or a country's name. */
+  taxZones?: { id: ID; name: string; states: string[]; tax?: ID }[];
   /** The first four ring the bell in the office, the last two write the customer. */
   notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean; /** To the customer: the order is in; the cart waits. */ thanks: boolean; cart: boolean };
   /** What the customer gets, message by message. Empty words = the usual ones. */
