@@ -125,8 +125,7 @@ export const commands: Command[] = [
     run(a, c) { const [p, v] = visit(c, a); c.store().updateAppointment(v.id, { status: 'cancelled' }); return { did: `${fullName(p)}, ${spoken(new Date(v.startTime))}, is cancelled` }; } },
   { name: 'calendar.show', does: 'reads what stands on a day', needs: { 'when?': 'a day, today when he said none' }, screen: '/calendars', looks: true,
     async run(a, c) { const d = day(c, str(a.when) || 'today'), l = on(c, d); await focus(c, 'day', key(d), { text: String(d.getDate()) }); return { did: `${dayName(d)}: ${l.length ? l.map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${clock(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ') : 'nothing'}` }; } },
-  { name: 'calendar.free', does: 'finds the next free hour', needs: { 'when?': 'around when', 'minutes?': '' }, screen: '/calendars', looks: true,
-    run(a, c) { const w = c.when(str(a.when), { minutes: amount(a.minutes) }); return { did: `free: ${spoken(w.start)}` }; } },
+  // free hours, a whole day that moves: src/modules/calendars/commands.ts
 
   // deals and the board: src/modules/opportunities/more.commands.ts
 

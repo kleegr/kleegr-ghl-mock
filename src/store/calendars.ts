@@ -4,7 +4,7 @@
  * window in the calendar, the assistant and the AI all ask here.
  */
 import type { Appointment, Calendar, CalendarKind, CalendarPay, DemoData, ID, User } from '@/types';
-import { addDays, at, dayKey, MIN, minuteOf, overRest, startOfDay } from '@/data/hours';
+import { addDays, at, dayKey, MIN, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
 import { cardsOn } from '@/modules/payments/lib/billing';
 import { taxNow, type CommerceSlice } from './commerce';
 import { does, isCrew } from './fieldMath';
@@ -122,6 +122,22 @@ export interface CalendarSlice {
   removeCalendar: (id: ID) => void;
   /** Books an hour that's open, the way the calendar's kind works, and takes what's due now. Nothing when it isn't open any more. */
   bookOn: (x: NewBooking) => Appointment | undefined;
+  /** What was booked in the days before now: it stands there, and nobody gets a text about it. */
+  bookedBefore: (l: Pick<NewBooking, 'calendarId' | 'contactId' | 'start' | 'title' | 'minutes'>[]) => void;
+  /** These go to another day, each to its own hour when that's free there, else the nearest one. Everybody gets a text. Whoever has no room there stays where he is. */
+  moveDay: (ids: ID[], day: number) => MovedDay;
+}
+export interface MovedDay { moved: { id: ID; from: string; to: string }[]; stay: ID[]; /** How many texts really went out. */ texts: number }
+const dayAt = (t: number | string) => `${new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} at ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+/** How these stand on the calendar when they were booked in the days before now. */
+export const asBooked = (s: D, l: Pick<NewBooking, 'calendarId' | 'contactId' | 'start' | 'title' | 'minutes'>[]): Appointment[] => {
+  const now = Date.now(); return l.flatMap((x, i): Appointment[] => { const c = s.calendars.find((y) => y.id === x.calendarId); if (!c) return []; const end = x.start + (x.minutes ?? minutesOf(c)) * MIN; return [{ id: newId('appt'), calendarId: c.id, contactId: x.contactId, title: x.title ?? c.name, startTime: new Date(x.start).toISOString(), endTime: new Date(end).toISOString(), status: 'confirmed', ...whoTakes(s, c, x.start, end), online: kindOf(c) === 'class' || undefined, location: kindOf(c) === 'class' ? `${s.account.street}, ${s.account.town}` : undefined, createdAt: new Date(weekday(now - (l.length - i) * 19 * 60 * MIN)).toISOString() }]; });
+};
+/** Where that one can stand on the other day: with the same person, at its own hour, else the nearest. */
+export function roomOn(d: D, a: Appointment, day: number): Opening | undefined {
+  const c = d.calendars.find((x) => x.id === a.calendarId), from = startOfDay(day), want = at(from, minuteOf(+new Date(a.startTime))); if (!c || kindOf(c) === 'class') return undefined;
+  const ask = (userId?: ID) => openings(d, c, { minutes: Math.max(5, Math.round((+new Date(a.endTime) - +new Date(a.startTime)) / MIN)), serviceId: a.serviceId, userId, from, days: 0, step: 15, except: a.id }), l = ask(a.userId), all = l.length ? l : ask();
+  return all.sort((x, y) => Math.abs(x.start - want) - Math.abs(y.start - want) || x.start - y.start)[0];
 }
 export const CALENDAR_COLORS = ['#039be5', '#7b61ff', '#0e9384', '#c4320a', '#fb8c00', '#d53f8c', '#33691e', '#616161'];
 
@@ -143,6 +159,16 @@ export const calendarSlice = (set: Put, get: Get): CalendarSlice => ({
     const v = get().addInvoice({ contactId: x.contactId, name, items: [{ name, unitPrice: due.part === 'deposit' ? due.now : due.price, ...(due.part === 'full' && x.serviceId ? { productId: x.serviceId } : {}) }], status: 'sent', dueInDays: 0, note: `Paid while booking, for ${when}.${due.left ? ` ${usd(due.left)} is left to pay then.` : ''}`, ...(due.part === 'deposit' ? { tax: null } : {}) });
     set((s) => ({ appointments: s.appointments.map((y) => (y.id === a.id ? { ...y, invoiceId: v.id, ...(due.left ? { left: due.left } : {}) } : y)) }));
     get().payInvoice(v.id, 'card'); return get().appointments.find((y) => y.id === a.id);
+  },
+  bookedBefore: (l) => set((s) => { const more = asBooked(s, l); return more.length ? { appointments: [...s.appointments, ...more].sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)) } : {}; }),
+  moveDay: (ids, day) => {
+    const out: MovedDay = { moved: [], stay: [], texts: 0 };
+    for (const a of get().appointments.filter((x) => ids.includes(x.id) && x.status !== 'cancelled' && !x.blocked)) {
+      if (dayKey(a.startTime) === dayKey(day)) continue; const to = roomOn(get(), a, day), p = get().contacts.find((c) => c.id === a.contactId); if (!to) { out.stay.push(a.id); continue; }
+      const start = new Date(to.start).toISOString(); get().updateAppointment(a.id, { startTime: start, endTime: new Date(to.end).toISOString(), ...(to.userId ? { userId: to.userId } : {}) }); out.moved.push({ id: a.id, from: a.startTime, to: start });
+      if (p && !p.dnd && get().write(p.id, `Hi ${p.firstName || p.lastName}, we have to move your time on ${dayAt(a.startTime)}. Your new time is ${dayAt(start)}. If that doesn't work for you, just write back.`, { channel: 'sms', auto: 'Day moved' })) out.texts += 1;
+    }
+    return out;
   },
 });
 /** "Tuesday at 11:00 AM, 4 of 12 places left" */

@@ -59,13 +59,15 @@ function world() {
   return box;
 }
 
-export async function page(start) {
+/** `more`: { name: '@/file' }, things a check wants out of the same bundle, like in lib/app.mjs. */
+export async function page(start, more = {}) {
   const root = resolve(import.meta.dirname, '../..'), out = join(mkdtempSync(join(tmpdir(), 'kleegr-')), 'page.cjs'), box = world();
   const mods = readdirSync(join(root, 'src/modules')).filter((m) => existsSync(join(root, 'src/modules', m, 'commands.ts')));
   await build({
     stdin: { contents: `import React from 'react'; import { createRoot } from 'react-dom/client'; import { act } from 'react-dom/test-utils'; import App from '@/App'; import { useStore } from '@/store/useStore'; import { openIndustry } from '@/store/industry'; import { useShell } from '@/components/shell/useShell'; import { collect } from '@/assistant/commands'; import { Work } from '@/assistant/work';
 ${mods.map((m, i) => `import * as m${i} from '@/modules/${m}/commands';`).join('\n')}
-module.exports = { openIndustry, React, createRoot, act, App, useStore, useShell, Work, commands: collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }) };`, resolveDir: root, loader: 'tsx' },
+${Object.entries(more).map(([name, file]) => `import { ${name.split(' as ')[0]} as x_${name.split(' as ').pop()} } from '${file}';`).join('\n')}
+module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}: x_${k.split(' as ').pop()}, `).join('')}openIndustry, React, createRoot, act, App, useStore, useShell, Work, commands: collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }) };`, resolveDir: root, loader: 'tsx' },
     bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.css': 'empty' },
     plugins: [{ name: 'as-vite', setup(b) {
       b.onLoad({ filter: /src[\\/]App\.tsx$/ }, async (a) => ({ contents: `${(await readFile(a.path, 'utf8')).replace(/import \{ Assistant \}[^\n]*/, "import { useLocation as Loc, useNavigate as Nav } from 'react-router-dom'; const Assistant = () => { const l = Loc(); (window as any).at = l.pathname + l.search; (window as any).go = Nav(); return null; };")}`.replace(/import\.meta\.env\.VITE_PAGE/g, 'true'), loader: 'tsx' }));

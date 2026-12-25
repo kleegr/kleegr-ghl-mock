@@ -9,7 +9,7 @@ import { useGo } from './useGo';
 
 export function HisMenu() {
   const { name } = useAccount(), { lines } = useHisMenu(), go = useGo(), { pathname } = useLocation(), here = bare(pathname);
-  const rows = lines.map((p) => ({ path: p.path, label: p.label.split(' & ')[0], Icon: p.icon ?? LayoutGrid }));
+  const rows = lines.map((p) => ({ path: p.path, label: p.label === 'Workflows' ? 'Automations' : p.label.split(' & ')[0], Icon: p.icon ?? LayoutGrid }));
   const row = 'cv-line flex h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-[16px] tracking-[-.02em] text-ink-strong';
   return (
     <aside aria-label="Sidebar" data-tour="sidebar.nav" className="flex h-full w-[172px] shrink-0 flex-col bg-sidebar px-2 pb-3">

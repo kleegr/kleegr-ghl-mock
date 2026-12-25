@@ -2,7 +2,7 @@
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
-import { worker } from '@/assistant/hands/office';
+import { day, sameDay as onIt, worker } from '@/assistant/hands/office';
 import { num } from '@/assistant/num';
 import { readDay, readTime } from '@/assistant/time';
 import type { Calendar, CalendarKind, CalendarPay, ID } from '@/types';
@@ -11,6 +11,7 @@ import { KINDS, and, classDays, classStart, inClass, kindName, kindOf, minutesOf
 import { cardsOn } from '@/modules/payments/lib/billing';
 import { fullName } from '@/utils';
 import { at, clockWords, midnight, sameDay } from './time';
+import { forCustomers, onDay, threeFree } from './hours';
 import { Big, plainKind, rows, yes } from '@/assistant/rows';
 import { byUser, ruled } from '@/assistant/which';
 import { colorOf } from '@/modules/sites/builder';
@@ -74,6 +75,17 @@ export const commands: Command[] = [
     } },
   { name: 'calendar.places', does: 'says who is in a class and how many places are left', needs: { 'which?': 'the class' }, screen: '/calendars', looks: true,
     run(a, c) { const x = which(c, a.which, 'class'), s = c.store(), l = openings(s, x, { days: 28, full: true }).slice(0, 4); return { did: `"${x.name}": ${l.map((o) => { const who = inClass(s, x, o.start).map((v) => s.contacts.find((p) => p.id === v.contactId)).filter((p) => !!p).map((p) => fullName(p!).trim()); return `${openWords(o)}${who.length ? ` (${who.slice(0, 6).join(', ')}${who.length > 6 ? ' and more' : ''})` : ''}`; }).join('; ') || 'nothing in the next weeks'}` }; } },
+  { name: 'calendar.free', does: 'when is there time: three hours that are really free, this week or on the day he says. "When are you free?"', needs: { 'when?': 'a day', 'minutes?': 'how long', 'which?': 'the calendar' }, screen: '/calendars', looks: true,
+    run(a, c) { const s = c.store(), x = forCustomers(s, a.which), d = str(a.when) ? readDay(str(a.when)) : undefined, long = a.minutes ? num(a.minutes) : undefined, l = threeFree(s, x, d && +d, long); if (d && d.getDay() === 6) throw new Problem('Saturday is closed. Another day?'); if (!l.length) { const other = threeFree(s, x, undefined, long); throw new Problem(d ? `Nothing is free ${spoken(+at(d, 720)).replace(/ at .*/, '')}.${other[0] ? ` The next one is ${spoken(other[0].start)}.` : ''}` : 'Nothing is free this week.'); } return { did: `free: ${and(l.map((o) => spoken(o.start)))}. One press books it` }; } },
+  { name: 'calendar.move-day', does: 'moves everybody from one day to another, each customer gets a text, or cancels a whole day. First without sure', needs: { from: 'the day', 'to?': 'the other day, none means cancel', 'sure?': 'yes, only after he heard the number and said yes' }, screen: '/calendars',
+    run(a, c) {
+      const s = c.store(), from = day(c, str(a.from)), to = str(a.to) ? readDay(str(a.to)) : undefined, l = str(a.to) ? onDay(s, +from) : onIt(c, from).filter((v) => +new Date(v.endTime) > Date.now()), who = (id: ID) => { const p = s.contacts.find((x) => x.id === id); return p ? p.lastName || p.firstName : ''; }, dayOf = (d: Date) => spoken(+at(d, 720)).replace(/ at .*/, ''), all = and(l.slice(0, 6).map((v) => who(v.contactId)).concat(l.length > 6 ? [`${l.length - 6} more`] : []));
+      if (!l.length) throw new Problem(`Nothing that can be moved stands on ${dayOf(from)}.`); if (str(a.to) && !to) throw new Problem('To which day?'); if (to?.getDay() === 6) throw new Problem('Saturday is closed. Which other day?'); if (to && sameDay(to, from)) throw new Problem('That\'s the same day. To which one?');
+      if (l.length > 1 && !/^(yes|true|1|sure)/i.test(str(a.sure))) throw new Problem(`That's ${l.length} people: ${all}. ${to ? `Move them all to ${dayOf(to)}?` : 'Cancel them all?'}`, { name: 'calendar.move-day', args: { ...a, sure: 'yes' } });
+      if (!to) { l.forEach((v) => c.store().updateAppointment(v.id, { status: 'cancelled' })); return { did: `${dayOf(from)} is empty, ${l.length} cancelled: ${all}` }; }
+      const r = c.store().moveDay(l.map((v) => v.id), +to), now = c.store().appointments; if (!r.moved.length) throw new Problem(`There's no room on ${dayOf(to)}. Another day?`);
+      return { did: `${r.moved.length} moved from ${dayOf(from)} to ${dayOf(to)}: ${r.moved.map((m) => `${who(now.find((v) => v.id === m.id)!.contactId)} ${clockWords(m.to)}`).join(', ')}. ${r.texts === 1 ? 'One text' : `${r.texts} texts`} went out${r.stay.length ? `. No room for ${and(r.stay.map((id) => who(now.find((v) => v.id === id)!.contactId)))}, still on ${dayOf(from)}` : ''}`, point: { id: r.moved[0].id } };
+    } },
   { name: 'calendar.page', does: 'opens the booking page of one calendar, so that the visitor books it himself, a class or a time with a deposit', needs: { 'which?': 'the calendar' }, looks: true,
     async run(a, c) { const x = which(c, a.which); if (x.off) throw new Problem(`"${x.name}" is switched off, nobody can book it.`); await c.go(pageOf(x)); return { did: `the booking page of "${x.name}" is open: pick a time, type a first name${x.pay ? ', and pay with the card that stands there' : ''}`, point: 'book.page' }; } },
   ...rows<Calendar>({ area: 'calendar', alone: true, kind: (s) => plainKind<Calendar>('calendar', 'calendars', s.calendars, (x) => x.name, { came: (x) => (x.updatedAt ? +new Date(x.updatedAt) : 0), rule: (w) => ruled<Calendar>(s.calendars, w, [[/\b(switched off|off|closed)\b/, () => (x) => !!x.off], [/\bclass(es)?\b/, () => (x) => kindOf(x) === 'class'], ...byUser<Calendar>(s.users, (x) => (x.userIds?.length === 1 ? x.userIds[0] : undefined))], (x) => x.name) }), screen: '/calendars?tab=settings', like: '"the classes", "the ones that are off"', gone: 'with the appointments on it', line: (x, s) => `"${x.name}", ${minutesOf(x)} minutes${x.off ? ', switched off' : ''}, ${s.appointments.filter((v) => v.calendarId === x.id && +new Date(v.startTime) > Date.now() && v.status === 'confirmed').length} coming`, put: (c, id, p) => c.store().updateCalendar(id, p), drop: (c, id) => c.store().removeCalendar(id),
