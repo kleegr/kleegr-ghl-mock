@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
+import { shut } from '@/booth/Typing';
 import { realNow } from '@/data/clock';
 import { HOME_PLAN } from '@/data/business';
 import { Alone, useAlone } from '@/frame/alone';
@@ -13,7 +14,7 @@ import { useFrame } from '@/frame/parts';
 import { Place } from '@/frame/Place';
 import { useIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
-import { answer, dayOf, hourOf, missing, open, order, TITLE, typedAs, type Ask } from './asks';
+import { answer, dayOf, hourOf, missing, open, order, TITLE, typedAs, type Ask } from './questions';
 import { OWN, sorted, wordFor } from './choices';
 import { told } from './index';
 import { Keys } from './Keys';
@@ -21,7 +22,7 @@ import { callMe } from './later';
 import { BIG, CREDIT, LINK, SMALL, valid } from './offer';
 import { real, type Choices } from './real';
 import { away, digits, done, isMail, phoneLook, useClose } from './state';
-import './asks.css';
+import './questions.css';
 
 /** Nobody touches it: he's asked once, and then it's all gone. */
 const ASKED = 30, GONE = 40, AFTER = 20;
@@ -29,20 +30,20 @@ const himself = (e: { nativeEvent: Event }) => e.nativeEvent.isTrusted, FIELDS: 
 type View = 'offer' | 'scan' | 'asks';
 
 /** The answers to press. Outside of the page below: made inside, it would be a new list with every tick of the clock, and the button under his finger would be gone before he lets go. */
-const Many = ({ words, pick, cols, on: picked }: { words: { say: string; is: string }[]; pick: (x: string) => void; cols: number; on?: string }) => <div className="ak-many" style={{ gridTemplateColumns: `repeat(${cols},1fr)` }}>{words.map((w) => <button key={w.is} type="button" aria-pressed={picked === w.is} onClick={() => pick(w.is)}>{w.say}</button>)}</div>;
+const Many = ({ words, pick, cols, on: picked }: { words: { say: string; is: string }[]; pick: (x: string) => void; cols: number; on?: string }) => <div data-tour="close.answers" className="ak-many" style={{ gridTemplateColumns: `repeat(${cols},1fr)` }}>{words.map((w) => <button key={w.is} type="button" aria-pressed={picked === w.is} onClick={() => pick(w.is)}>{w.say}</button>)}</div>;
 
 export function Asks() {
   const v = useClose(), { put, clear } = v, trade = useIndustry()?.label, built = useStore((s) => (s.plan === HOME_PLAN ? undefined : s.account.trade)), [view, setView] = useState<View>(v.step === 'ways' ? 'offer' : 'asks'), [times, setTimes] = useState<string[] | null>(null), [day, setDay] = useState(''), [at, setAt] = useState<Ask | 'check' | null>(null), [bad, setBad] = useState(''), [busy, setBusy] = useState(false), [lost, setLost] = useState(false), [others, setOthers] = useState(false), [list, setList] = useState<Choices>(OWN), [idle, setIdle] = useState(0), types = useRef(false), was = useRef('');
-  const calls = !!times && !times.length, mine = useMemo(() => wordFor(trade ?? built, list.trades), [trade, built, list.trades]), knows = !!mine && (!v.trade || v.trade === mine), l = useMemo(() => order(calls, knows), [calls, knows]);
+  const calls = !!times && !times.length, mine = useMemo(() => wordFor(trade ?? built, list.trades), [trade, built, list.trades]), knows = !!mine && (!v.trade || v.trade === mine || v.trade === v.auto), l = useMemo(() => order(calls, knows), [calls, knows]);
   const now: Ask | 'check' = at ?? open(l, v, day) ?? 'check';
   const leave = useCallback(() => { clear(); useFrame.setState({ signs: false }); }, [clear]);
 
-  useEffect(() => { document.documentElement.classList.add('kl-real'); return () => { document.documentElement.classList.remove('kl-real'); away(); }; }, []);
+  useEffect(() => { (document.activeElement as HTMLElement | null)?.blur?.(); shut(); /* only its own keys */ document.documentElement.classList.add('kl-real'); return () => { document.documentElement.classList.remove('kl-real'); away(); }; }, []);
   useEffect(() => { put({}); const on = (e: Event) => { if (e.isTrusted) put({}); }; addEventListener('pointerdown', on, true); addEventListener('keydown', on, true); return () => { removeEventListener('pointerdown', on, true); removeEventListener('keydown', on, true); }; }, [put]);
   useEffect(() => { const t = setInterval(() => { const s = useClose.getState(), n = (realNow() - s.touched) / 1000; setIdle(n); const alone = useAlone.getState().mode !== 'off'; if (!busy && n > (done(s.step) ? AFTER : GONE)) { if (alone && !done(s.step)) return; /* the screen itself asks and empties */ leave(); if (alone) Alone.next(); } }, 500); return () => clearInterval(t); }, [busy, leave]);
   useEffect(() => { void real.look().then((r) => { if (r.ok && r.workers?.length && r.trades?.length && r.systems?.length) setList({ workers: r.workers, trades: r.trades, systems: r.systems }); }); }, []);
   useEffect(() => { let on = true; const none = () => { if (on) setTimes([]); }; if (navigator.onLine === false) none(); else void real.times().then((r) => { if (on) setTimes(r.ok ? (r.times ?? []).filter((x) => +new Date(x) > realNow()) : []); }, none); return () => { on = false; }; }, []);
-  useEffect(() => { if (mine && !v.trade) put({ trade: mine, auto: mine }); }, [mine, v.trade, put]);
+  useEffect(() => { if (mine && v.trade !== mine && (!v.trade || v.trade === v.auto)) put({ trade: mine, auto: mine }); }, [mine, v.trade, v.auto, put]);
   // he said it, he didn't type it: then it goes on by itself, a moment after it stands there
   const said = `${v.name}|${v.phone}|${v.email}|${v.workers}|${v.system}|${v.at}`;
   useEffect(() => { if (was.current && was.current !== said && !types.current && at && at !== 'check' && answer(at, v, day)) { const t = setTimeout(() => setAt(null), 900); was.current = said; return () => clearTimeout(t); } was.current = said; return undefined; }, [said]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,7 +72,7 @@ export function Asks() {
     body = <><h2>{TITLE[now]}</h2>
       {now === 'day' && (times ? <Many cols={2} words={days.map((d) => ({ say: d.replace(/^(\w+), /, '$1, '), is: d }))} pick={(d) => { setBad(''); setDay(d); next(); }} /> : <p className="ak-wait"><Loader2 size={64} className="animate-spin" /></p>)}
       {now === 'hour' && <Many cols={3} words={(times ?? []).filter((t) => dayOf(t) === day).slice(0, 15).map((t) => ({ say: hourOf(t), is: t }))} pick={(t) => choose({ at: t })} />}
-      {field && <><p className="ak-field" data-tour={`close.${field}`} data-private data-long={val.length > 22 || undefined}>{val}<b /></p><p role="status" className="ak-bad">{bad}</p><button type="button" data-tour="close.next" className="ak-main" onClick={() => on(field)}>Next</button></>}
+      {field && <><p className="ak-field" data-tour={`close.${field}`} data-private data-long={val.length > 22 || undefined}>{val}<b /></p><p role="status" data-tour="close.bad" className="ak-bad">{bad}</p><button type="button" data-tour="close.next" className="ak-main" onClick={() => on(field)}>Next</button></>}
       {now === 'trade' && <Many cols={2} words={others ? same(kinds.rest) : [...kinds.first.slice(0, 7).map((x) => ({ say: x.label, is: x.word })), { say: 'Something else', is: '+' }]} pick={(x) => (x === '+' ? setOthers(true) : choose({ trade: x }))} />}
       {now === 'workers' && <Many cols={2} words={same(list.workers)} pick={(x) => choose({ workers: x })} on={v.workers} />}
       {now === 'system' && <Many cols={1} words={same(list.systems)} pick={(x) => choose({ system: x })} on={v.system} />}
@@ -83,7 +84,7 @@ export function Asks() {
       <Place part="asks" className="ak" style={{ top: 280, height: 1300 }}>
         <div data-tour="close.page" className="ak-stack" data-heads={heads.length}>
           {heads.map((a, i) => <button key={a} type="button" className="ak-head" data-private data-i={heads.length - i} onClick={() => back(a)}>{a === 'workers' && /\d/.test(v.workers) ? `${v.workers} people` : answer(a, v, day)}</button>)}
-          <section key={key} className="ak-card" data-view={key}>{n > 0 && <span className="ak-far"><u style={{ width: `${Math.round(n * 100)}%` }} /></span>}{!done(v.step) && <button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={48} strokeWidth={1.8} /></button>}{body}</section>
+          <section key={key} data-tour="close.card" className="ak-card" data-view={key}>{n > 0 && <span className="ak-far"><u style={{ width: `${Math.round(n * 100)}%` }} /></span>}{!done(v.step) && <button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={48} strokeWidth={1.8} /></button>}{body}</section>
         </div>
       </Place>
       {field && <Place part="asks" className="ak-keys" style={{ top: 1015, height: 420 }}><div style={{ zoom: field === 'phone' ? 1.32 : 1.23 }}><Keys kind={field} value={v[field]} now={() => useClose.getState()[field]} onChange={(x) => write(field, x)} /></div></Place>}
