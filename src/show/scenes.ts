@@ -53,8 +53,8 @@ export const SCENES: Scene[] = [
     { at: 7, line: 'He has an answer already.' },
     { at: 12, go: '/special', line: 'One thing is yours: the price.' }, { press: 'Weiss, kitchen', hold: 0.6 },
     { press: 'special.price' }, { fill: '1,850', into: 'Price', hold: 0.6 }, { press: 'Send to sign', hold: 0.8 }, { top: true },
-    { until: '$1,850 in signed changes', most: 10, line: 'Signed. $39,850.', hold: 2 },
-    { at: 26, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.', hold: 2 },
+    { until: '$1,850 in signed changes', most: 10, line: 'Signed. $39,850.' },
+    { at: 26, do: 'house.move', with: { job: 'Weiss', step: 'sink', days: '1' }, line: 'The plumber needs one more day.' },
     { at: 31, talk: 'Shmuel Weiss', line: 'Everybody knows. Nobody called.' },
   ] },
   { name: 'staffing, one can\'t come', trade: 'staffing', title: 'Staffing', when: 'Monday 6:10 AM', page: '/watch', beats: [
@@ -66,10 +66,10 @@ export const SCENES: Scene[] = [
   ] },
   { name: 'contractors, paid and built', trade: 'construction', title: 'Contractors', when: 'Monday 4:00 PM', page: '/special', star: 'Shmuel Weiss', beats: [
     { line: 'Monday, 4 PM. The cabinets are in.' },
-    { at: 1.5, press: 'Weiss, kitchen' }, { at: 4.5, press: 'Mark Cabinets as done', hold: 0.8 }, { top: true },
+    { at: 1, press: 'Weiss, kitchen' }, { at: 3, press: 'Mark Cabinets as done', hold: 0.8 }, { top: true },
     { at: 9, until: '$25,', most: 5, line: 'Paid. Before the truck was gone.' },
     { at: 14, line: 'What do you still write on paper?', hold: 1.6 },
-    { at: 17.5, line: '\u201cMy dumpsters. Which house, what size.\u201d', hold: 1.4 },
+    { at: 17.5, line: '\u201cMy dumpsters. Which house, what size.\u201d', hold: 0.6 },
     { do: 'part.make', with: { name: 'Dumpsters', fields: 'House; Customer: customer; Size: 10 yard, 20 yard, 30 yard; Comes: date; Picked up: yes/no', rows: 'Weiss, kitchen | Shmuel Weiss | 20 yard | Wednesday | no ; Moskowitz, basement | Chany Moskowitz | 30 yard | 4 days ago | no ; Green, bathroom | Avrumy Green | 10 yard | 5 days ago | no ; Goldberger, extension | Leah Goldberger | 30 yard | 7 days ago | no ; Hirsch, deck | Sarah Hirsch | 20 yard | 13 days ago | yes', where: 'menu' } },
     { at: 23, line: "That wasn't there a minute ago." },
     { at: 27, do: 'part.make', with: { name: 'Dumpsters out now', kind: 'counter', from: 'Dumpsters', only: 'Picked up: no; Comes: before tomorrow', where: 'dashboard' }, hold: 3 },
