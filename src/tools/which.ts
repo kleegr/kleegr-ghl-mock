@@ -121,7 +121,8 @@ function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   const tidy = (x: string) => x.replace(GLUE, ' ').replace(/'s\b/g, '').replace(/[.,'-]/g, ' ').replace(/\s+/g, ' ').trim(), left = tidy(w);
   if (left) {
     const find = (x: string): Row[] => {
-      const names = x.split(/\s+/), full = rows.filter((r) => plainRow(t, r, c).includes(` ${x} `) || flat(t.title(r, c)) === said); if (full.length) return full; const every = rows.filter((r) => { const p = plainRow(t, r, c); return names.every((n) => stands(p, n)); }); if (every.length) return every;
+      const names = x.split(/\s+/); if (t.key === 'person') { const own = rows.filter((r) => { const p = ` ${flat(t.title(r, c))} `; return names.every((n) => stands(p, n)); }); if (own.length) return own; }      // a name is the person's own first, not one written on somebody else's card
+      const full = rows.filter((r) => plainRow(t, r, c).includes(` ${x} `) || flat(t.title(r, c)) === said); if (full.length) return full; const every = rows.filter((r) => { const p = plainRow(t, r, c); return names.every((n) => stands(p, n)); }); if (every.length) return every;
       const p = look(bare(x), s.contacts); return p.hit ? rows.filter((r) => t.who?.(r, c) === p.hit!.id) : [];      // Cline is Klein
     };
     let l = find(left); if (!l.length) { const segs = w.split(/\s*(?:,|&|\+|\band\b|\bor\b|\bplus\b|\balso\b|\bas well as\b)\s*/).map(tidy).filter(Boolean), each = segs.length > 1 ? segs.map(find) : left.split(' ').map((n) => rows.filter((r) => stands(plainRow(t, r, c), n))); if (each.length > 1 && each.every((x) => x.length)) l = rows.filter((r) => each.some((x) => x.includes(r))); }      // "Weiss and Klein"
