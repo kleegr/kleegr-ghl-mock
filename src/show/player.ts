@@ -9,6 +9,8 @@ import { people } from '@/people/think';
 import { nowIndustry, openIndustry, readyIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { pickBusiness } from '@/templates/Row';
+import { Alone, useAlone } from '@/frame/alone';
+import { framed } from '@/frame/parts';
 import { lookAtScreen, quiet, stirs } from './still';
 import { atOnce } from '@/utils/atOnce';
 import { SCENES, type Beat, type Scene } from './scenes';
@@ -95,6 +97,7 @@ export const Show = {
   scenes: SCENES,
   /** Plays, from a clean start. */
   begin(scenes?: Scene[]) {
+    if (framed() && !scenes) { if (get().mode !== 'off') set({ mode: 'off', left: 0 }); Alone.begin(); return; } // the tall screen starts empty and looks after itself (frame/alone.ts)
     if (!allowed || talking() || get().mode === 'plays') return; if (scenes) { cast = scenes; at = 0; } if (!cast.length) return;
     work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
     voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); useLive.setState({ stage: true }); void run(turn);
@@ -138,7 +141,7 @@ function rest1(e: Event) { if (e.isTrusted && (owed || performance.now() - swall
 export function watchTheRoom(): () => void {
   const first = ['pointerdown', 'keydown', 'wheel'], after = ['pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']; first.forEach((n) => addEventListener(n, touched, { capture: true, passive: false })); after.forEach((n) => addEventListener(n, rest1, { capture: true, passive: false }));
   const t = setInterval(() => {
-    guard(); const m = get().mode; if (talking() || nav.path() === '/free-demo') { touchedAt = performance.now(); return; }
+    guard(); if (useAlone.getState().mode !== 'off') return; const m = get().mode; if (talking() || nav.path() === '/free-demo') { touchedAt = performance.now(); return; }
     if (m === 'off' && booth && allowed && performance.now() - touchedAt > IDLE * 1000) { set({ mode: 'asks', left: ASK }); return; }
     if (m === 'asks') { const left = get().left - 1; if (left > 0) set({ left }); else { set({ mode: 'off', left: 0 }); Show.begin(); } }
   }, 1000);
