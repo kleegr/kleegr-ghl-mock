@@ -65,7 +65,7 @@ async function turnTo(c: Ctx, to: Date) {
 
 export const commands: Command[] = [
   // these two are done by the talk itself
-  { name: 'take.back', does: 'takes the last thing back that you changed, or the last few', needs: { 'steps?': 'how many of the things you did, 1 when he means the last one' }, run: () => ({ did: '' }) },
+  { name: 'take.back', does: 'takes the last thing back that you changed, or the last few', needs: { 'steps?': 'how many of the things you did, 1 when he means the last one, all = everything' }, run: () => ({ did: '' }) },
   { name: 'start.again', does: 'everything as in the beginning, for a new person or when he wants to start over', run: () => ({ did: '' }) },
   { name: 'screen.open', does: 'opens a place: ' + PLACES.map((x) => x[1]).join(', '), needs: { where: 'its name' }, looks: true,
     async run(a, c) { const w = String(a.where || '').trim(); if (/^\/[\w/-]+/.test(w)) { await c.go(w); return { did: `${w.split('/').pop()!.replace(/[?].*/, '').replace(/-/g, ' ')} is open` }; } const p = place(w); if (!p) throw new Problem(`I don't have a page called ${String(a.where || 'that')}.`); await c.go(p[0]); return { did: `${p[1]} is open` }; } },

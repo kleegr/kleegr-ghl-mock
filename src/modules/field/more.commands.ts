@@ -7,7 +7,7 @@ import { Problem, type Command, type Ctx } from '@/assistant/types';
 import { amountTo, counted, each, names, ruled, which, type Kind } from '@/assistant/which';
 import { addDays, dayKey, startOfDay, workday } from '@/data/hours';
 import { MOST_PHOTOS } from '@/data/more/field';
-import { TOWNS } from '@/data/people';
+import { AROUND, TOWNS } from '@/data/people';
 import { taxNow } from '@/store/commerce';
 import { breakdown, inArea, isCrew, isJob, load, money, townsOf, visitsOn, zipAreaOf } from '@/store/fieldMath';
 import { newId } from '@/store/base';
@@ -38,7 +38,7 @@ const monthOf = (w: string) => { const l = w.toLowerCase(), now = new Date(), i 
 export const crewKind = (s: S): Kind<User> => ({ ...plainKind('worker', 'workers', s.users.filter(isCrew), (u) => u.name), also: (u) => u.title ?? '', nouns: 'staff|people|crew|team|guys|technicians?|drivers?', hint: `There's ${list(s.users.filter(isCrew).map(first))}.` });
 const picks = (c: Ctx, w: unknown) => { const k = crewKind(c.store()); if (!k.pool.length) throw new Problem('Nobody stands on the field schedule yet. Who goes out to the customers?'); return which(k, said(w) ? w : 'all'); };
 /** "10952 and Suffern" */
-export const zipsFrom = (w: string) => [...new Set([...(w.match(/\b\d{5}\b/g) ?? []), ...TOWNS.filter((t) => w.toLowerCase().includes(t[0].toLowerCase())).map((t) => t[1])])];
+export const zipsFrom = (w: string) => [...new Set([...(w.match(/\b\d{5}\b/g) ?? []), ...[...TOWNS, ...AROUND].filter((t) => new RegExp(`(?<![a-z])${t[0]}(?![a-z])`, 'i').test(w)).map((t) => t[1])])];
 const limitLine = (s: S, u: User) => { const l = u.limit, z = zipAreaOf(s, u.id), t = load(s, u, Date.now()); return `${first(u)}: ${l ? `at most ${many(l.n, 'visit')} a ${l.per}${t ? `, ${t.has} ${l.per === 'day' ? 'today' : `this ${l.per}`}` : ''}` : 'no limit'}${z ? `, only ${list(z.zips!)}` : ''}`; };
 /** The next days on which somebody has all he gets. */
 export const fullDays = (s: S, u: User) => (u.limit?.per === 'day' ? Array.from({ length: 10 }, (_, i) => addDays(startOfDay(Date.now()), i)).filter((t) => s.account.hours[new Date(t).getDay()] && load(s, u, t)?.full) : []);
@@ -119,7 +119,7 @@ export const deeper: Command[] = [
   // ── where they go ──
   { name: 'area.make', does: 'makes one more service area: a circle around a town, or a list of ZIP codes', needs: { 'name?': '', 'around?': 'the town in the middle', 'miles?': '', 'zips?': 'ZIP codes or towns instead of a circle', 'who?': 'who goes there', 'fee?': 'travel fee', 'before?': 'extra minutes before a visit' }, screen: AREAS,
     async run(a, c) {
-      const zips = zipsFrom(str(a.zips)), t = said(a.around) ? spotAt(str(a.around)) : undefined, s = c.store(); if (!zips.length && !t && !said(a.miles)) throw new Problem('Around which town, or which ZIP codes?'); const base: Omit<ServiceArea, 'towns' | 'id'> = { name: Big(str(a.name)) || (t ? t[0] : zips.length ? `ZIP ${zips.slice(0, 2).join(', ')}` : s.account.town), radius: said(a.miles) ? mileage(str(a.miles)) : 5, spot: t ? { x: t[2], y: t[3] } : { x: 50, y: 50 }, userIds: said(a.who) ? crewFor(c, str(a.who)) : s.users.filter(isCrew).map((u) => u.id), fee: num(a.fee) || undefined, before: said(a.before) ? minutesSaid(str(a.before)) || undefined : undefined, ...(zips.length ? { zips } : {}) };
+      const far = said(a.around) && !TOWNS.some((x) => str(a.around).toLowerCase().includes(x[0].toLowerCase())) ? zipsFrom(str(a.around)) : [], zips = [...new Set([...zipsFrom(str(a.zips)), ...far])], t = said(a.around) && !far.length ? spotAt(str(a.around)) : undefined, s = c.store(); if (!zips.length && !t) zips.push(...zipsFrom(str(a.name))); if (!zips.length && !t && !said(a.miles)) throw new Problem('Around which town, or which ZIP codes?'); const base: Omit<ServiceArea, 'towns' | 'id'> = { name: Big(str(a.name)) || (t ? t[0] : zips.length ? `ZIP ${zips.slice(0, 2).join(', ')}` : s.account.town), radius: said(a.miles) ? mileage(str(a.miles)) : 5, spot: t ? { x: t[2], y: t[3] } : { x: 50, y: 50 }, userIds: said(a.who) ? crewFor(c, str(a.who)) : s.users.filter(isCrew).map((u) => u.id), fee: num(a.fee) || undefined, before: said(a.before) ? minutesSaid(str(a.before)) || undefined : undefined, ...(zips.length ? { zips } : {}) };
       const x = s.addArea({ ...base, ...whole({ ...base, id: '' }) }); return { did: areaLine(x, c.store()), point: { id: x.id, text: x.name } };
     } },
   ...rows<ServiceArea>({ area: 'area', kind: areaKind, screen: AREAS, like: 'by its name', alone: true, line: areaLine, put: (c, id, p) => { const s = c.store(), x = s.areas.find((y) => y.id === id)!; s.updateArea(id, { ...p, ...(p.radius || p.spot || 'zips' in p ? whole({ ...x, ...p }) : {}) }); }, drop: (c, id) => c.store().removeArea(id), gone: 'the customers there stay',

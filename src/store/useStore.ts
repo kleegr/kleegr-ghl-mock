@@ -1,3 +1,4 @@
+import { givenTo } from './leads';
 import { contactsMoved, dealMoved } from './owners';
 import { keepFirst, untouched } from './first';
 import { create } from 'zustand';
@@ -650,6 +651,7 @@ export const useStore = create<StoreState>((write, get, api) => {
     const company = contact?.companyId ? state.companies.find((co) => co.id === contact.companyId) : undefined;
     const ownerId =
       input.ownerId ??
+      givenTo(state, input.contactId) ?? // somebody new who was given out: his card stands with the same one
       state.users.find((u) => u.isCurrentUser)?.id ??
       state.users[0]?.id ??
       'u_me';

@@ -49,7 +49,7 @@ const SET = new RegExp(`\\b(all|every\\w*|each|both|them|those|these|ones|others
 export function several(t: Thing, words: string, c: Ctx): boolean {
   if (/;/.test(words)) return true;
   const w = flat(words); if (!w || /^(mr|mrs)\.? and (mr|mrs)\b/.test(w) || /^\D{0,5}\d{3,}$/.test(w)) return false; const l = [...t.rows(c), ...(t.more?.(c) ?? [])];
-  if (l.some((r) => bald(t.title(r, c)) === bald(w)) || (t.who && c.store().contacts.some((p) => flat(fullName(p)) === w))) return false; if (SET.test(w)) return true;
+  if (l.some((r) => bald(t.title(r, c)) === bald(w)) || (t.who && c.store().contacts.some((p) => flat(fullName(p)) === w))) return false; if (SET.test(w)) return true; if (t.worker && /^[\p{L} -]+'s$/u.test(w) && c.store().users.some((u) => [u.name.toLowerCase(), u.name.split(' ')[0].toLowerCase()].includes(w.slice(0, -2)))) return true; /* "Shaya's": all he has */
   if (t.when && days(w)) return true;
   const bareWords = w.replace(new RegExp(t.says.source, 'gi'), ' ').replace(GLUE, ' ').trim(); const said = w.match(new RegExp(t.says.source, 'i'))?.[0] ?? ''; if ((new RegExp(`\\b${called(t, 2, c)}\\b`).test(w) || /(?:[^s]s|people)$/.test(said)) && (!bareWords || bareWords !== w)) return true;
   return !!bareWords && (t.states ?? []).some(([r]) => new RegExp(`^(?:${r.source})$`, 'i').test(bareWords));

@@ -15,7 +15,7 @@ import type {
   LeadSourceDatum, Opportunity, Pipeline, Review, Task, User,
 } from '@/types';
 import { fullName, money } from '@/utils';
-import { rangeSince, type DateRangeId, type DealBasis, DATE_RANGES } from './dashboardData';
+import { daysLabel, rangeOf, type DateRangeId, type Days, type DealBasis } from './dashboardData';
 
 export interface DashboardData {
   contacts: Contact[];
@@ -78,11 +78,14 @@ export interface PipelineMetric {
 
 export interface SourceRow {
   source: string; total: number; value: number; open: number; won: number; lost: number; abandoned: number; win: number;
+  sums: { open: number; won: number; lost: number; abandoned: number };
 }
 
 export interface MetricsCtx {
   data: DashboardData;
-  range: { id: DateRangeId; label: string; since: number | null };
+  range: { id: DateRangeId; label: string; since: number | null; until: number | null };
+  /** The same numbers for the days they're compared with. */
+  was?: MetricsCtx;
   primaryPipelineId: string;
   kpis: {
     pipelineValue: number;
@@ -106,22 +109,23 @@ export interface MetricsCtx {
   /** `basis` says which date puts a deal into the chosen days. */
   pipelineMetric: (pipelineId: string, basis?: DealBasis) => PipelineMetric;
   sourceReport: (pipelineId: string, basis?: DealBasis) => SourceRow[];
+  efficiency: (pipelineId: string, basis?: DealBasis, who?: string) => { days: number; value: number; perMonth: number };
   manual: { calls: Call[]; messages: Conversation[] };
   spark: (base: number, variance: number, points?: number) => { i: number; v: number }[];
 }
 
 const DAY = 86_400_000;
-const within = (iso: string, since: number | null) =>
-  since == null ? true : new Date(iso).getTime() >= since;
+const between = (iso: string, since: number | null, until: number | null) => { const t = new Date(iso).getTime(); return (since === null || t >= since) && (until === null || t < until); };
 
-export function computeMetrics(data: DashboardData, rangeId: DateRangeId): MetricsCtx {
+export function computeMetrics(data: DashboardData, days: DateRangeId | Days): MetricsCtx {
   const {
     contacts, conversations, opportunities, appointments, tasks, reviews,
     invoices, calls, pipelines, calendars, users,
   } = data;
 
-  const since = rangeSince(rangeId);
-  const rangeLabel = DATE_RANGES.find((r) => r.id === rangeId)?.label ?? 'All time';
+  const { since, until } = rangeOf(days), rangeId = typeof days === 'string' ? days : days.id;
+  const rangeLabel = daysLabel(typeof days === 'string' ? { id: days } : days);
+  const within = (iso: string, from: number | null) => between(iso, from, until);
   const now = Date.now();
   const primaryPipelineId = pipelines.find((p) => p.id === 'pipe_sales')?.id ?? pipelines[0]?.id ?? '';
 
@@ -260,11 +264,17 @@ export function computeMetrics(data: DashboardData, rangeId: DateRangeId): Metri
     const rows = new Map<string, SourceRow>();
     dealsOf(pipelineId, basis).forEach((o) => {
       const source = o.source || contacts.find((c) => c.id === o.contactId)?.source || 'No source';
-      const row = rows.get(source) ?? { source, total: 0, value: 0, open: 0, won: 0, lost: 0, abandoned: 0, win: 0 };
-      row.total += 1; row.value += o.monetaryValue; row[o.status] += 1; row.win = row.won / row.total;
+      const row = rows.get(source) ?? { source, total: 0, value: 0, open: 0, won: 0, lost: 0, abandoned: 0, win: 0, sums: { open: 0, won: 0, lost: 0, abandoned: 0 } };
+      row.total += 1; row.value += o.monetaryValue; row[o.status] += 1; row.sums[o.status] += o.monetaryValue; row.win = row.won / row.total;
       rows.set(source, row);
     });
     return [...rows.values()].sort((a, b) => b.total - a.total);
+  };
+  /** How long a won deal took, what they brought, and at this speed how much comes in by month. */
+  const efficiency = (pipelineId: string, basis: DealBasis = 'status', who?: string) => {
+    const all = dealsOf(pipelineId, basis).filter((o) => !who || o.ownerId === who), won = all.filter((o) => o.status === 'won'), value = won.reduce((s, o) => s + o.monetaryValue, 0);
+    const long = won.reduce((s, o) => s + Math.max(1, (+new Date(o.updatedAt) - +new Date(o.createdAt)) / DAY), 0) / (won.length || 1);
+    return { days: won.length ? long : 0, value, perMonth: won.length ? (value / long) * 30 : 0 };
   };
   const manual = {
     calls: calls.filter((c) => c.direction === 'missed'),
@@ -279,7 +289,7 @@ export function computeMetrics(data: DashboardData, rangeId: DateRangeId): Metri
 
   return {
     data,
-    range: { id: rangeId, label: rangeLabel, since },
+    range: { id: rangeId, label: rangeLabel, since, until },
     primaryPipelineId,
     kpis: {
       pipelineValue,
@@ -302,6 +312,7 @@ export function computeMetrics(data: DashboardData, rangeId: DateRangeId): Metri
     revenueByMonth,
     pipelineMetric,
     sourceReport,
+    efficiency,
     manual,
     spark,
   } satisfies MetricsCtx;
