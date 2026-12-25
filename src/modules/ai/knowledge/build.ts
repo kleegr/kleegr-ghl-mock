@@ -3,12 +3,16 @@ import type { Knowledge, SitePage } from '@/types';
 import { useStore, type StoreState } from '@/store/useStore';
 
 const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w), clock = (m: number) => new Date(2026, 0, 5, 0, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
+/** "a kitchen", "an estimate", "boiler cleaning", "plans for the town": the way one says it in the middle of a sentence. */
+export const one = (name: string) => { const n = low(name); return /^(a|an|the|\d)\b/i.test(n) || /(ing|work|help|care|repair|s)$/i.test(n) || / (for|of|in|with|per) |,/.test(n) ? n : `${/^[aeio]/i.test(n) ? 'an' : 'a'} ${n}`; };
+/** What a customer asks about a service: "What comes with a kitchen?", "What is "Come and look"?" */
+export const asksOf = (name: string) => (/^(come|pick|first|free|call|send|bring|we)\b/i.test(name) ? `What is "${name}"?` : `What comes with ${one(name)}?`);
 type Pair = { q: string; a: string; from: Knowledge['from'] };
 /** What stands on these pages: the services with what's said about them, and his own texts. */
 export function readPages(s: StoreState, pages: SitePage[]): Pair[] {
   const out: Pair[] = [];
   for (const p of pages) for (const b of p.blocks) {
-    if (b.kind === 'services') for (const x of s.products.filter((y) => y.kind === 'service' && y.about && (!b.serviceIds?.length || b.serviceIds.includes(y.id)))) out.push({ q: `What is ${low(x.name)}?`, a: x.about!, from: 'website' });
+    if (b.kind === 'services') for (const x of s.products.filter((y) => y.kind === 'service' && y.about && (!b.serviceIds?.length || b.serviceIds.includes(y.id)))) out.push({ q: asksOf(x.name), a: x.about!, from: 'website' });
     if (b.kind === 'text' && b.title && b.text) out.push({ q: b.title, a: b.text, from: 'website' });
     if (b.kind === 'hours') out.push({ q: 'When are you open?', a: hours(s), from: 'website' });
   }
@@ -33,7 +37,7 @@ export function buildBase(words: string, take: Take, name = ''): { id: string; p
   for (const line of words.split(/\n+/).map((x) => x.trim()).filter(Boolean)) { const m = line.match(/^([^?]{6,}\?)\s*(.{2,})$/); if (m) pairs.push({ q: m[1], a: m[2], from: 'faq' }); else text.push(line); }
   const facts = text.filter((x) => x.split(' ').length > 5 || text.length > 1), a = s.account, base = s.addBase(name.trim() || nameFrom(text[0] ?? pairs[0]?.q ?? '') || 'New knowledge base');
   if (take.business) pairs.push({ q: 'Where are you?', a: `${a.street}, ${a.town}, ${a.state} ${a.zip}.`, from: 'faq' }, { q: 'When are you open?', a: hours(s), from: 'faq' }, { q: 'How can I reach you?', a: `Call ${a.phone} or write to ${a.email}.`, from: 'faq' });
-  if (take.services) for (const x of s.products.filter((p) => p.kind === 'service')) { const long = x.minutes ? `It takes about ${x.minutes >= 60 ? ((h) => `${h} ${h === 1 ? 'hour' : 'hours'}`)(Math.round(x.minutes / 30) / 2) : `${x.minutes} minutes`}.` : ''; pairs.push({ q: `What is ${low(x.name)}?`, a: [x.about && `${x.about.replace(/[.]$/, '')}.`, long, x.price ? `It's $${x.price.toLocaleString('en-US')}.` : ''].filter(Boolean).join(' ') || `${x.name} is one of our services.`, from: 'faq' }); }
+  if (take.services) for (const x of s.products.filter((p) => p.kind === 'service')) { const long = x.minutes ? `It takes about ${x.minutes >= 60 ? ((h) => `${h} ${h === 1 ? 'hour' : 'hours'}`)(Math.round(x.minutes / 30) / 2) : `${x.minutes} minutes`}.` : ''; pairs.push({ q: asksOf(x.name), a: [x.about && `${x.about.replace(/[.]$/, '')}.`, long, x.price ? `It's $${x.price.toLocaleString('en-US')}.` : ''].filter(Boolean).join(' ') || `${x.name} is one of our services.`, from: 'faq' }); }
   const pages = s.pages.filter((p) => p.published); if (take.website) { pairs.push(...readPages(s, pages)); s.updateBase(base.id, { links: pages.map((p) => p.id) }); }
   if (facts.length) useStore.getState().addDoc({ base: base.id, kind: 'text', title: useStore.getState().bases.find((b) => b.id === base.id)!.name, text: facts.join('\n\n') });
   return { id: base.id, pairs: putPairs(base.id, pairs.filter((x, i) => pairs.findIndex((y) => y.q.toLowerCase() === x.q.toLowerCase()) === i)), text: facts.length > 0 };
