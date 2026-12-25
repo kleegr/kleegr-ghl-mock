@@ -4,10 +4,14 @@ import { alike, sameWords } from '@/parts/near';
 import { AREAS, rightsOf, type Area } from '@/store/settings';
 import type { User } from '@/types';
 import { colorOf } from '@/modules/sites/builder';
+import { readDay } from '@/assistant/time';
+import { weekday } from '@/data/hours';
+import { and } from '@/store/calendars';
+import { clashes, couldTake, leaves } from './gone';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const ME = /^(me|mine|myself|my own|the owner|back|i)$/i;
-function person(c: Ctx, words: string): User {
+export function person(c: Ctx, words: string): User {
   const all = c.store().users.filter((u) => !u.isCurrentUser), w = words.replace(/^(my|the|our)\s+/i, ''), hit = sameWords(all, w, (u) => u.name, 0.6) ?? all.find((u) => u.name.toLowerCase().split(' ').includes(w.toLowerCase())) ?? all.find((u) => alike(w, u.title ?? '') > 0.5) ?? (/driver|worker|technician|crew|guys?|team|people|helper/i.test(w) ? all.find((u) => u.field && u.role !== 'admin') : /secretary|office|girl|desk/i.test(w) ? all.find((u) => !u.field && u.role !== 'admin') : undefined);
   if (!hit) throw new Problem(`There's nobody called ${words}. On the team: ${all.map((u) => u.name.split(' ')[0]).join(', ')}.`); return hit;
 }
@@ -37,6 +41,22 @@ export const commands: Command[] = [
       if (!hide && !show && own === undefined) throw new Problem(`What shouldn't ${u.name.split(' ')[0]} see?`); if (u.role === 'admin' && hide) s.updateStaff(u.id, { role: 'user' });
       s.setRights(u.id, { off: [...new Set([...r.off.filter((x) => !show?.ids.some((i) => x === i || x.startsWith(`${i}.`))), ...(hide?.ids ?? [])])], ...(own !== undefined ? { only: own } : {}) }); await c.go(`/settings/staff/${u.id}?tab=rights`);
       return { did: [hide && `${u.name} doesn't see ${hide.names.join(', ')} any more`, show && `${u.name} sees ${show.names.join(', ')} again`, own !== undefined && (own ? `${u.name} sees only what's given to that person` : `${u.name} sees everybody's customers again`)].filter(Boolean).join('. '), point: { id: u.id } };
+    } },
+  { name: 'staff.new', does: 'somebody new starts with him ("somebody new starts on Sunday"): that person is in, with what a new one may open from the start: no money and no settings, until he switches it on', needs: { name: 'the name', 'does?': 'what the person does: driver, secretary, carpenter', 'starts?': 'the first day', 'phone?': '' },
+    async run(a, c) {
+      const s = c.store(), name = str(a.name).replace(/(^|\s)\p{L}/gu, (x) => x.toUpperCase()).slice(0, 40), does = str(a.does); if (!name || /^(some(body|one)|a? ?new|him|her|guy|girl)/i.test(name)) throw new Problem('What\'s the name?');
+      const was = s.users.find((u) => u.name.toLowerCase() === name.toLowerCase()); if (was) throw new Problem(`${was.name} is on the team already, ${(was.title ?? 'with you').toLowerCase()}. Is it another one?`);
+      const like = does ? s.users.find((u) => !u.isCurrentUser && alike(does, u.title ?? '') > 0.6) : undefined, field = like ? !!like.field : /driver|worker|tech|crew|helper|carpenter|plumb|electric|paint|install|mechanic|clean|labor|handy|roof|floor/i.test(does) && s.users.some((u) => u.field);
+      const u = s.addStaff({ name, title: does ? does.charAt(0).toUpperCase() + does.slice(1) : 'New on the team', status: 'invited', sees: 'no-money', ...(field ? { field: true } : {}), ...(str(a.phone) ? { phone: str(a.phone) } : {}) }), day = str(a.starts) ? readDay(str(a.starts)) : undefined;
+      if (day) s.addTask({ title: `First day: ${name}`, dueDate: new Date(new Date(day).setHours(9, 0, 0, 0)).toISOString() }); await c.go(`/settings/staff/${u.id}?tab=rights`);
+      return { did: `${name} is in${does ? `, ${does.toLowerCase()}` : ''}${day ? `, and the first day, ${weekday(+day)}, stands with your tasks` : ''}. No money and no settings from the start, he can switch it on`, point: { id: u.id } };
+    } },
+  { name: 'staff.leaves', does: 'one of his people isn\'t with him any more ("Luis isn\'t with us any more"): all the customers, open jobs, days and tasks of that one go to another in one go, and nobody is forgotten', needs: { who: 'who goes', 'to?': 'who takes it over. Leave it out when he didn\'t say, then he presses it' },
+    async run(a, c) {
+      const u = person(c, str(a.who)), s = c.store(), them = couldTake(s, u); if (!them.length) throw new Problem(`There's nobody else on the team to take it.`);
+      const said = str(a.to), to = said ? (ME.test(said) ? s.users.find((x) => x.isCurrentUser)! : person(c, said)) : undefined; if (!to || to.id === u.id) throw new Problem(`Who takes over from ${u.name.split(' ')[0]}, ${them.slice(0, 2).map((x) => x.name.split(' ')[0]).join(' or ')}?`);
+      const g = leaves(u, to), n = clashes(c.store(), to.id); await c.go('/settings/staff');
+      return { did: `${u.name} is out, and ${to.isCurrentUser ? 'he himself' : to.name} has everything: ${and(g.had.map((h) => `${h.n} ${h.label.toLowerCase()}`)) || 'there was nothing open'}${n ? `. ${n} of the days lie at the same hour now` : ''}`, point: { id: to.id } };
     } },
   { name: 'staff.see', does: 'shows him the system the way one of his people sees it, with the short menu. who = me brings his own view back', needs: { who: 'the name, or what the person does. "me" = back to his own' },
     async run(a, c) { const s = c.store(); if (ME.test(str(a.who))) { s.setViewAs(''); return { did: 'back to his own view, everything is there again' }; } const u = person(c, str(a.who)); s.setViewAs(u.id); await c.go('/'); return { did: `this is what ${u.name} sees when signed in` }; } },

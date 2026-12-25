@@ -40,6 +40,8 @@ export interface AccountSlice {
   addStaff: (input: Partial<User> & { name: string }) => User;
   updateStaff: (id: ID, patch: Partial<User>) => void;
   removeStaff: (id: ID) => void;
+  /** Everything that's with one of them goes to another: customers, talks, open jobs, what's ahead in the calendar, tasks, tickets. */
+  handOver: (from: ID, to: ID) => void;
 
   addPipeline: (name: string, steps: string[]) => Pipeline;
   updatePipeline: (id: ID, patch: Partial<Pipeline>) => void;
@@ -117,6 +119,17 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
       set((x) => ({ users: [...x.users, user], areas: user.field ? x.areas.map((a) => ({ ...a, userIds: [...a.userIds, user.id] })) : x.areas })); return user;
     },
     updateStaff: (id, patch) => set((s) => ({ users: replace(s.users, id, patch) })),
+    handOver: (from, to) => set((s) => {
+      const now = Date.now(), one = (id?: ID) => (id === from ? to : id), l = (ids?: ID[]) => ids && [...new Set(ids.map((x) => (x === from ? to : x)))];
+      return {
+        contacts: s.contacts.map((c) => (c.ownerId === from ? { ...c, ownerId: to } : c)), conversations: s.conversations.map((c) => (c.assignedTo === from ? { ...c, assignedTo: to } : c)),
+        opportunities: s.opportunities.map((o) => (o.ownerId === from || o.followers.includes(from) ? { ...o, ownerId: one(o.ownerId)!, followers: l(o.followers)! } : o)),
+        appointments: s.appointments.map((a) => (+new Date(a.endTime) > now && (a.userId === from || a.withIds?.includes(from)) ? { ...a, userId: one(a.userId), ...(a.withIds ? { withIds: l(a.withIds) } : {}) } : a)),
+        visits: s.visits.map((v) => (v.userIds.includes(from) && +new Date(v.end) > now ? { ...v, userIds: l(v.userIds)! } : v)),
+        tasks: s.tasks.map((t) => (t.assigneeId === from ? { ...t, assigneeId: to } : t)), tickets: s.tickets.map((t) => (t.assigneeId === from ? { ...t, assigneeId: to } : t)), projects: s.projects.map((p) => (p.ownerId === from ? { ...p, ownerId: to } : p)),
+        calendars: s.calendars.map((c) => (c.userIds?.includes(from) ? { ...c, userIds: l(c.userIds) } : c)), areas: s.areas.map((a) => (a.userIds.includes(from) ? { ...a, userIds: l(a.userIds)! } : a)),
+      };
+    }),
     removeStaff: (id) => set((s) => (s.users.find((u) => u.id === id)?.isCurrentUser ? {} : { users: s.users.filter((u) => u.id !== id), visits: s.visits.map((v) => (v.status === 'pending' ? { ...v, userIds: v.userIds.filter((u) => u !== id) } : v)), appointments: s.appointments.map((a) => (a.userId === id ? { ...a, userId: undefined } : a)), tasks: s.tasks.map((t) => (t.assigneeId === id ? { ...t, assigneeId: 'u_me' } : t)) })),
 
     addPipeline: (name, steps) => { const p: Pipeline = { id: newId('pipe'), name, stages: steps.map((x, order) => ({ id: newId('st'), name: x, order })) }; set((s) => ({ pipelines: [...s.pipelines, p] })); return p; },

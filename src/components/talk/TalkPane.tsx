@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { ClockDots, SumUp, Talks } from '@/components/shell/icons';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
+import { mailClosed } from '@/store/settings';
 import { cx, fullName, money } from '@/utils';
 import { CHANNEL, clock, dayYear } from './channels';
 import { MessageBox } from './MessageBox';
@@ -31,11 +32,11 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
 }) {
   const name = fullName(contact);
   const talks = useStore((s) => s.conversations);
-  const all = useStore((s) => s.messages);
+  const all = useStore((s) => s.messages), closed = useStore(mailClosed);
   const mine = useMemo(() => talks.filter((c) => c.contactId === contact.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt)), [talks, contact.id]);
   const talk = mine[0];
   const ids = useMemo(() => new Set(mine.map((c) => c.id)), [mine]);
-  const messages = useMemo(() => all.filter((m) => ids.has(m.conversationId)), [all, ids]);
+  const messages = useMemo(() => all.filter((m) => ids.has(m.conversationId) && !(closed && m.channel === 'email')), [all, ids, closed]);
   const { toggleConversationStar, setConversationUnread, markConversationRead, removeConversation, addContactNote, openDialer, pushToast } = useStore.getState();
 
   const [part, setPart] = useState<'talk' | 'activity'>('talk');

@@ -17,6 +17,7 @@ import { Payments } from '@/modules/payments/Payments';
 import { Phone } from '@/modules/phone/Phone';
 import { Statuses } from '@/modules/whatsapp/Statuses';
 import { WhatsApp } from '@/modules/whatsapp/app/WhatsApp';
+import { KleegrMail } from '@/modules/linked/Mail';
 import { Media } from '@/modules/media/Media';
 import { Settings } from '@/modules/settings/Settings';
 import { Guides } from '@/modules/guides/Guides';
@@ -72,6 +73,7 @@ export const PAGES = (
 <Route path="/reporting" element={<Reporting />} />
 <Route path="/payments" element={<Payments />} />
 <Route path="/phone" element={<Phone />} />
+<Route path="/mail" element={<KleegrMail />} />
 <Route path="/whatsapp" element={<WhatsApp />} />
 <Route path="/whatsapp-status" element={<Statuses />} />
 {/* Tasks & Projects consolidated into Productivity. /tasks is kept as a

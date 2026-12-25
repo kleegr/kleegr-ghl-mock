@@ -1,6 +1,6 @@
 /** The part of the store that belongs to Settings. What it holds and what it starts with: src/data/settings.ts. */
 import type { ID } from '@/types';
-import { plainSettings, rightsOf, type CustomValue, type OwnSettings, type PrefValue, type Rights, type Subscription } from '@/data/settings';
+import { plainSettings, rightsOf, type CustomValue, type Mailbox, type OwnSettings, type PrefValue, type Rights, type Subscription } from '@/data/settings';
 import { newId, replace, type Get, type Set } from './base';
 
 export * from '@/data/settings';
@@ -16,6 +16,9 @@ export interface SettingsSlice extends OwnSettings {
   updateSubscription: (id: ID, patch: Partial<Subscription>) => void;
   removeSubscription: (id: ID) => void;
   setConnection: (id: string, on: boolean) => void;
+  addMailbox: (x: Pick<Mailbox, 'kind' | 'address'> & { who?: Mailbox['who'] }) => Mailbox;
+  updateMailbox: (id: ID, patch: Partial<Mailbox>) => void;
+  removeMailbox: (id: ID) => void;
 }
 
 export const settingsSlice = (set: Set, _get?: Get): SettingsSlice => ({
@@ -30,4 +33,7 @@ export const settingsSlice = (set: Set, _get?: Get): SettingsSlice => ({
   updateSubscription: (id, patch) => set((s) => ({ subscriptions: replace(s.subscriptions, id, patch) })),
   removeSubscription: (id) => set((s) => ({ subscriptions: s.subscriptions.filter((x) => x.id !== id) })),
   setConnection: (id, on) => set((s) => ({ connections: s.connections.some((l) => l.id === id) ? replace(s.connections, id, { on }) : [...s.connections, { id, on }] })),
+  addMailbox: (x) => { const m: Mailbox = { who: 'all', ...x, id: newId('mb'), since: new Date().toISOString() }; set((s) => ({ mailboxes: [m, ...s.mailboxes] })); return m; },
+  updateMailbox: (id, patch) => set((s) => ({ mailboxes: replace(s.mailboxes, id, patch) })),
+  removeMailbox: (id) => set((s) => ({ mailboxes: s.mailboxes.filter((m) => m.id !== id) })),
 });
