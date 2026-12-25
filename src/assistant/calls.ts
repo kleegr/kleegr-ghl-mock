@@ -2,9 +2,11 @@ import { callVoice, people, useCall, useLive } from '@/people';
 import { comeBack, wroteBack } from '@/people/came';
 import { asCall, useHis } from '@/people/his';
 import { inTurn } from '@/people/inturn';
+import { nextOf, otherwise, type Next, type Order } from '@/people/next';
 import { useStore } from '@/store/useStore';
 import { fullName } from './people';
 import { ask } from './brain';
+import { Hands } from './ask/head';
 import { clean } from './mind';
 import { LiveLine, type Line } from './line';
 import { ruleBrain } from '@/modules/automations/brain';
@@ -55,14 +57,31 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   talk.before = (name) => { const l = useLive.getState(); if (l.crowd && /^(phone|customer|worker|watch|calendar|screen\.open|invoice|start)/.test(name)) useLive.setState({ crowd: null }); };
   /** He hears it as soon as nobody is in the middle of something. */
   const firstYes = new WeakSet<string[]>(), tell = (words: string, aloud: boolean, tries = 0) => { if (talk.work.busy && tries < 12) { setTimeout(() => tell(words, aloud, tries + 1), 700); return; } talk.news(words, aloud); };
+  /**
+   * He asked somebody something and the answer is here, or a customer wants something: the next thing happens (people/next.ts). A yes to
+   * an hour stands in the calendar, what the customer wants himself is asked about first, and his yes does it. When his own AI in the
+   * chat answers, that's what she tells.
+   */
+  const orders = async (l: Order[]) => { const did: string[] = []; for (const x of l) { const r = await talk.work.run(x.name, x.args, new AbortController().signal); if (!r.ok) return { ok: false, did: did.join('. '), say: r.say, yes: r.yes }; did.push(r.did); } return { ok: true, did: did.join('. '), say: '', yes: undefined }; };
+  const follows = async (who: string, id: string, words: string, aloud: boolean, tries = 0): Promise<void> => {
+    if (talk.view.state === 'rest') { talk.news(words, false); return; } if (talk.work.busy && tries < 14) { setTimeout(() => void follows(who, id, words, aloud, tries + 1), 700); return; }
+    const s = store(), p = s.contacts.find((x) => x.id === who), m = s.messages.find((x) => x.id === id), led = talk.lead?.on ? talk.lead : null, his = !!p && talk.memory.turns.slice(-10).some((x) => x.who === 'he' && [p.firstName, p.lastName].some((n) => n.length > 2 && x.text.toLowerCase().includes(n.toLowerCase()))); if (!p || !m) return; if (led && !his) { talk.news(words, false); return; }
+    let n: Next | undefined = nextOf(p, m, s), taken = ''; const robot = () => store().messages.find((x) => x.conversationId === m.conversationId && x.direction === 'outbound' && !!x.auto && !x.event && !x.draft && +new Date(x.createdAt) >= +new Date(m.createdAt));
+    if (!n?.now && !n?.did && (robot() || (tries < 8 && m.channel !== 'whatsapp' && s.chatAgents.some((x) => x.mode === 'auto' && x.channels.includes(m.channel))))) { const x = robot(); if (!x) { setTimeout(() => void follows(who, id, words, aloud, Math.max(tries, 0) + 1), 700); return; } talk.news(`${words}. His own AI in the chat answered by itself: "${x.body.slice(0, 160)}"`, aloud); return; }
+    if (n?.now) { const r = await orders(n.now); if (r.ok) { if (led) led.did(`${words}. ${r.did}`, null); else talk.news(`${words}. And it's done already, by itself: ${r.did}. Say both in ONE short sentence, the way one says "Klein is good with Thursday at 10, he's in your calendar." No question.`, true); return; }
+      const o = otherwise(p, r.say); if (o) { n = o; taken = r.say; }
+      else { if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), yes: async () => { const z = await orders([y]); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; } if (led) led.did(`${words}. ${r.say}`, null); else talk.news(`${words}. But it couldn't be put in by itself: ${r.say}. Say that in one short sentence, and ask what stands there as a question.`, true); return; } }
+    if (n?.ask && n.yes) { const l = n.yes, yes = async () => { const z = await orders(l); return z.ok ? z.did : `It did NOT happen. ${z.say}`; }, what = `${words}${n.did ? `. ${n.did}` : ''}`, knows = talk.memory.turns.slice(-5).some((x) => x.who === 'screen' && x.text.includes(m.body.slice(0, 50))) && !n.did; if (led) { led.offer(knows ? n.ask : `${m.body.length < 60 ? what.replace(/ (answered|wrote): /, ': ') : `${fullName(p)} wrote back${n.did ? `. ${n.did}` : ''}.`} ${n.ask}`, 'Yes', async () => { const did = await yes(); led.did(did, null); }); return; } if (aloud || taken) Hands.offer = { at: Date.now() + 4000, yes }; talk.news(`${what}. ${knows ? 'He knows what came, so ask only this, and wait:' : 'Say in ONE short sentence what came, then ask exactly this, and wait:'} "${n.ask}" His yes does it by itself.`, aloud || !!taken); return; }
+    talk.news(n?.did ? `${words}. ${n.did}` : words, aloud);
+  };
   // What customers write by themselves, so the voice never talks past it.
   useStore.subscribe((s, was) => {
     if (s.messages === was.messages || s.demoRevision !== was.demoRevision || s.plan !== was.plan) return; const old = new Set(was.messages.map((m) => m.id)), l = useLive.getState();
     for (const m of s.messages) {
       if (old.has(m.id) || m.direction !== 'inbound' || m.event || Date.now() - +new Date(m.createdAt) > 20_000) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue;
-      const rule = s.crowds.find((x) => Date.now() - +new Date(x.at) < 90_000), ids = l.crowd?.ids ?? rule?.asked ?? [], q = ids.includes(p.id), can = /\b(yes|yep|sure|gladly|i can)\b/i.test(m.body), words = `${fullName(p)} answered: "${m.body.slice(0, 160)}"`;
+      const rule = s.crowds.find((x) => Date.now() - +new Date(x.at) < 90_000), ids = l.crowd?.ids ?? rule?.asked ?? [], q = ids.includes(p.id), can = /\b(yes|yep|sure|gladly|i can)\b/i.test(m.body), since = s.messages.some((x) => x.conversationId === m.conversationId && x.direction === 'outbound' && !x.event && !x.auto && +new Date(m.createdAt) - +new Date(x.createdAt) < 36e5), words = `${fullName(p)} ${since ? 'answered' : 'wrote'}: "${m.body.slice(0, 160)}"`;
       if (q) { if (!(l.crowd?.taken || rule?.taken) && can) { tell(words, !firstYes.has(ids)); firstYes.add(ids); } continue; }      // eight answer at once: only the first yes is worth a word
-      if (!ids.length || !rule) tell(words, talk.with(fullName(p)) && !(hung.id === p.id && Date.now() - hung.at < 30_000));
+      if (!ids.length || !rule) { const id = m.id, loud = talk.with(fullName(p)) && !(hung.id === p.id && Date.now() - hung.at < 30_000); setTimeout(() => void follows(p.id, id, words, loud), 900); }
     }
   });
   ruleBrain.use(async (prompt) => (await ask(prompt, { kind: 'office', first: 5500, all: 6400 })).text);

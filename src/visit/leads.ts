@@ -9,9 +9,9 @@ import type { Args } from '@/assistant/types';
 import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import { spoken } from '@/assistant/time';
-import { early, front, goesOn as rest_, hangs, others } from './early';
+import { early, employs, front, goesOn as rest_, hangs, others } from './early';
 import type { Lead, Talk } from '@/assistant/talk';
-import { canvas, LINE, useCanvas } from '@/canvas/state';
+import { canvas, LINE, useCanvas, nav } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
 import { troubleFor, troublesOf, WANTS, type Piece, type Want } from '@/data/industries/troubles';
 import { useFrame } from '@/frame/parts';
@@ -28,7 +28,8 @@ import { stand, walk } from './walk';
 import { page, type Page } from './walk.pages';
 import { told, wishes, type Wish } from './wishes';
 import { team } from './walk.asks';
-import { usePlan } from './walk.plan';
+import { manner } from './best';
+import { lost, plainly } from './calm';
 import { connects, places, type Place } from './walk.hears';
 import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
@@ -38,12 +39,13 @@ const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', 
 const NOT = /^(?:(?:no|nope|nah|please|ok(?:ay)?|wait|hold on)[,.! ]+)*(?:(?:i )?(?:don'?t|do not) (?:want|need|like|care|show|do|send|text|call|touch)\b|not (?:that|this|now|interested|for me|what i)\b|(?:skip|forget|leave|stop|drop|enough|never ?mind|something else)\b)|\b(?:i )?(?:don'?t|do not) (?:want|need|like|care about) (?:this|that|it|these|those|any of|to see)\b|\bnot interested\b|\bthat'?s not (?:it|what)\b/i;
 /** An order, not a wish: "get me one of my customers and write him a price". */
 const ORDER = /^(?:(?:please|can you|could you|now|okay|and|just)[ ,]+)*(?:get me|show|give|write|send|make|move|add|put|text|call|book|delete|create|open|find|turn|close|cancel|take)\b/i;
+/** Under the end. */ const MORE = 'Show me more';
 /** He has no time: no question first, the best one at once. */
 const HURRY = /\b(quick(ly)?|hurry|one minute|a minute|a second|no time|the best( thing)?|have to run)\b/i;
 /** Her question offers something: then a bare "no" means no to it. */
 const OFFERS = /^(?:should|shall|want|do you want|would you|can i|may i|go ahead)\b/i;
 /** When the private words don't have one for it yet. */
-const SAYS: Record<string, string[]> = { sys: ['This is Kleegr. What\'s your business? I\'ll make it yours.'], guest: ['What\'s your business? I\'ll make it yours.', 'And what do you do?'], 'walk.demo': ['That\'s your Kleegr. Want it with your own customers?'], 'walk.ready': ['Your Kleegr is ready. Want it with your own customers?'], 'walk.over': ['That was the tour. Touch anything, or ask me for more.'], 'no.ok': ['Okay. What do you want to see?', 'Sure. What then?', 'Okay, not that. What would help you?'], 'no.two': [WRONG, 'Okay. I\'m here. Just say it.'], 'no.one': ['Okay. What do you want to see?', 'Sure. What would help you?'], bye: ['No problem. The code\'s up there when you want it.'], leave: ['Before you go: book your free demo today, and get a two hundred fifty dollar Kleegr credit.'], thanks: ['My pleasure. The code\'s up there, it\'s yours.'], looks: ['Sure. The screen\'s yours, touch what you want.'], 'looks.empty': ['Sure. Touch one, or just tell me.'], polite: ['Be honest. Which one is really your problem?'], warm: ['Want to see that with your own customers? That\'s the free demo.'], 'what.is': ['It runs your business: customers, calls, jobs, money. What do you do?'], best: ['Sure. What\'s your business?'], okay: ['Okay.', 'Sure.', 'No problem.'], 'its.back': ['Everything\'s back where it was.'], 'phone.offer': ['Want to see what happens when your phone rings?'], 'his.else': ['What else?', 'What do you want to see now?'], 'steer.slower': ['Okay. One at a time.'], 'steer.empty': ['All gone. What do you want to see?'], 'steer.other': ["Sure. What's that business?"], 'steer.again': ['From the beginning. What do you want?'], 'steer.back': ['Okay, back.'], 'demo.more': ['Sure. What else do you want to see?'] };
+const SAYS: Record<string, string[]> = { sys: ['Hi! What\'s your business?'], guest: ['Tell me your business, and I show you yours.', 'What do you do?'], 'walk.demo': ['Book a free demo, and we build yours.'], 'walk.over': ['Touch anything you like, or ask me to show you.'], 'no.ok': ['Okay. What do you want to see?', 'Sure. What then?', 'Okay, not that. What would help you?'], 'no.two': [WRONG, 'Okay. I\'m here. Just say it.'], 'no.one': ['Okay. What do you want to see?', 'Sure. What would help you?'], bye: ['No problem. The code\'s up there when you want it.'], leave: ['Before you go: book your free demo today, and get a two hundred fifty dollar Kleegr credit.'], thanks: ['My pleasure. The code\'s up there, it\'s yours.'], looks: ['Sure. The screen\'s yours, touch what you want.'], 'looks.empty': ['Sure. Touch one, or just tell me.'], polite: ['Be honest. Which one is really your problem?'], warm: ['Book a free demo, and we build yours.'], 'what.is': ['It runs your business: customers, calls, jobs, money. What do you do?'], best: ['Sure. What\'s your business?'], okay: ['Okay.', 'Sure.', 'No problem.'], 'its.back': ['Everything\'s back where it was.'], 'phone.offer': ['Want to see what happens when your phone rings?'], 'his.else': ['Just say what you want to see next.', 'Touch anything you like.'], 'steer.slower': ['Okay. One at a time.'], 'steer.empty': ['All gone. What do you want to see?'], 'steer.other': ["Sure. What's that business?"], 'steer.again': ['From the beginning. What do you want?'], 'steer.back': ['Okay, back.'], 'demo.more': ['Sure. What else do you want to see?'] };
 /** One line for each way he steers, or none: it happens in the same second, he sees it. */
 const WAYS: Record<string, string> = { slower: 'steer.slower', empty: 'steer.empty', other: 'steer.other', again: 'steer.again' };
 const YES = /^(ok(ay)?|yes|yeah|yep|yup|yah?|avad(e|a)|shoin|gut|zicher|sure|alright|go( ahead| on| for it)?|please|show me|let'?s (see|go)|do (it|that)|why not|mhm|uh huh|wow|nice|cool|ha+)\b/i, NO = /^(no|nope|nah|not (really|now|yet))\b/i;
@@ -69,6 +71,8 @@ early.hears.push((w) => walk.at.on && team(w));
 /** want, business: the empty screen asks · story: the pieces · phone: he may call himself · close · form: he signs up · his: he said what he wants, and that's what counts · free: nobody leads */
 type Now = 'off' | /** His Kleegr stands there, and it's shown to him, place by place (walk.ts). */ 'walk' | 'want' | 'business' | 'story' | 'phone' | 'call' | 'close' | 'form' | 'his' | 'free';
 
+/** What an idea under the desktop gives her when it leads itself (follows). */
+export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?" */ more?: () => void; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean }
 export class Leads implements Lead {
   now_: Now = 'off'; log: (what: string, data?: unknown) => void = () => undefined; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** The link by text is switched on in the real Kleegr. */ sends = false;
   private talk: Talk; private picks: string[] = []; private want: Want | '' = ''; private his = ''; private trade = ''; private here: Record<string, unknown> | undefined; private kept = ''; private no = 0; private first = true; private get ways() { return this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]; } /** words that were handed over already, and words that were no answer */ private over = ''; private heardIt = ''; /** since when the voice may talk by itself, because he asked something */ private own = 0; private takenAt = -1e9; private hi = ''; private saying = false; private hushed = false; private calm = 0; private when = ''; private later = '';
@@ -98,10 +102,10 @@ export class Leads implements Lead {
   /** The empty screen, for whoever comes next. */
   begin() { walk.end(); this.hands(); this.reset(); this.now_ = 'want'; touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.asksFirst(); picked.on = (say) => this.press(say); visit.voice(this.says, true); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
   end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); useCanvas.setState({ voice: false }); }
-  private reset() { this.turn++; this.moves_(); clearTimeout(this.hush); mind.clear(); Object.assign(this, { no_: [], said_no: false, deal: null, to: null, open_: '', line_: Promise.resolve(), picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', over: '', heardIt: '', breath: '', front_: '', since: null, own: 0, saying: false, id: null, nudged: 0, asked: 0, stir: now(), began: 0, voiced: false, warm: 0, demos: 0, guest: false, round: 0, stopped: false, hasty: false, orders: false, alone: 0, said_: {} }); }
+  private reset() { this.turn++; this.moves_(); clearTimeout(this.hush); mind.clear(); Object.assign(this, { no_: [], said_no: false, deal: null, to: null, open_: '', line_: Promise.resolve(), picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', over: '', heardIt: '', breath: '', front_: '', since: null, own: 0, saying: false, id: null, nudged: 0, asked: 0, stir: now(), began: 0, voiced: false, warm: 0, demos: 0, twice: false, dull: 0, guest: false, round: 0, stopped: false, hasty: false, orders: false, alone: 0, said_: {} }); }
   /** Nothing stands there: then her question is what's written big, never the first line of an empty screen (CHECK 365). */
   private big(q: string) { return useCanvas.getState().stands.length ? '' : q; }
-  private ask(line: string, picks: string[], /** Her question, written over the answers: in a loud hall he reads it. */ says = '') { this.picks = picks; canvas.ask(line, picks, picks.length ? says : ''); }
+  private ask(line: string, picks: string[], /** Her question, written over the answers: in a loud hall he reads it. */ says = '') { if (this.led && this.now_ !== 'close' && this.now_ !== 'form') { line = says = ''; picks = []; } this.picks = picks; canvas.ask(line, picks, picks.length ? says : ''); }
   /** The first question, with the four kinds of business he can press. */
   private asksFirst() { this.here = GROUPS; this.ask(LINE, Object.keys(GROUPS), LINE); }
   /** What can be picked right now. */
@@ -110,13 +114,34 @@ export class Leads implements Lead {
   // ── what he does ──
   /** One of the big words under his finger. It counts at once, always. The first one opens the line too, and the voice joins where he is by then; no voice comes, then it simply goes on by finger. */
   press(say: string) {
+    if (this.led && this.now_ !== 'close' && this.now_ !== 'form') { this.stir = now(); if (say === DEMO) void this.close(); return; }
     this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', say); if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen.`); this.go(say); return; }
     this.line_opens(() => this.joins(say)); void touch.press(say);
   }
   /** The very first press opens the line too. `then`: the voice is there. */
   private line_opens(then: () => void) { if (!this.first || this.now_ !== 'want') return; this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) then(); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); }
+  // ── what stands under the desktop leads, and not she (src/low, demo-system/FOUR.md) ──
+  /** The idea that stands there and leads. */ private led: Follow | null = null; private calls_ = false; private readonly fingers = () => { this.stir = now(); };
+  /** The quiet brain, the same for every idea: she never asks, shows nothing by herself and has no answers to press. He says his business: only `business`. "More", "next": `more`. His own words
+   * go to `hears` first (true: the idea did it). Everything else is an order or a page, and it happens. "I don't understand": one plain sentence, nothing changes. null: she leads again. */
+  follows(f: Follow | null) { this.led = f; manner.set({ goes: !f, speaks: f ? 'answers' : 'all' }); removeEventListener('pointerdown', this.fingers, true); if (!f) return; addEventListener('pointerdown', this.fingers, true); if (!this.voice()) { walk.end(); this.ask('', []); } }
+  /** His business, for the idea that leads. */
+  private hands_(key: string) {
+    visit.end(); walk.end(); this.his = ''; this.guest = false; this.begins('his'); this.deal = this.to = null; this.nudged = 1;
+    if (!this.calls_) { this.calls_ = true; try { this.led!.business(key, this.word); } finally { this.calls_ = false; } } if (nowIndustry()?.key !== key || tradeOf(this.talk.memory.does)?.key !== key) { if (nowIndustry()?.key !== key) this.talk.be(key); else { this.talk.memory.does = nowIndustry()?.label ?? key; this.talk.memory.turns.push({ who: 'screen', text: `done: the whole system is his business now: ${this.talk.memory.does}` }); } } this.asked = now();
+  }
+  /** He says something: what she was still saying ends. */ private stop_() { if (this.now_ === 'walk' && walk.at.busy) walk.halt(); }
+  /** What he says while an idea leads. undefined: like always. */
+  private follow(w: string, words: string, id: string | null): boolean | undefined {
+    const f = this.led!, way = pace.hears(w)?.split(' ')[0]; this.stop_(); if (this.trade !== (nowIndustry()?.key ?? '')) { this.trade = nowIndustry()?.key ?? ''; walk.end(); } if (this.trade && this.now_ !== 'his' && this.now_ !== 'walk' && this.now_ !== 'close') { this.begins('his'); this.nudged = 1; }
+    if (f.hears?.(w)) { this.log('the idea has it', w); this.took(words, id); return true; }
+    if (way && ['more', 'on', 'faster'].includes(way) && f.more && !pace.left(w)) { this.log('more', w); this.took(words, id); f.more(); return true; }
+    if (/^(?:no+|nope|nah|not that|okay?|nice|wow|cool|thanks?(?: you)?)[.! ]*$/i.test(w) || (way === 'no' && !wishes(w) && !pace.left(w))) { this.took(words, id); return true; }
+    if (this.trade && !walk.at.on) walk.begins({}); return undefined;
+  }
   /** One of the businesses under the desktop (src/low): his whole Kleegr is that one at once, and it's shown to him. */
   business(key: string, name: string) {
+    if (this.led) { this.stir = now(); this.trade = key; this.word = name; this.hands_(key); return; }
     this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (!this.voice()) { this.line_opens(() => this.joins(name)); void touch.begin(key); return; }
     this.talk.line.know(`He pressed "${name}" on the screen: that's his business now.`); this.stops(); walk.end(); this.card(false); this.his = this.word = ''; this.deal = this.to = null; mind.clear(); this.trade = key; this.into();
   }
@@ -131,11 +156,11 @@ export class Leads implements Lead {
   /** How he calls himself: "Plumber". */
   get calls(): string { return this.word; }
   /** Her question that stands open now, for the big letters under the desktop. Never anything else she says (his word: no subtitles). */
-  get question(): string { return this.now_ === 'walk' ? walk.at.asks?.says ?? '' : this.now_ === 'his' ? this.deal?.q ?? '' : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'business' ? which(this.here ?? GROUPS) : ''; }
+  get question(): string { return this.now_ === 'walk' ? '' : this.now_ === 'his' ? this.deal?.q ?? '' : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'business' ? which(this.here ?? GROUPS) : ''; }
   private opens: Promise<void> | null = null;
   /** The voice is there. His finger was faster: it goes on where he stands now. */
   private joins(say: string) {
-    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; /* what he pressed is what she begins with, never the place after it: "New leads" stays New leads, and his first question is still asked */ const stands = walk.at.at; touch.joined(); if (stands && !walk.at.told.includes(stands)) walk.wants([stands]); this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
+    const f = touch.at(), v = visit.at(); this.want = f.want; if (walk.at.on) { this.trade = nowIndustry()?.key ?? 'any'; /* what he pressed is what she begins with, never the place after it: "New leads" stays New leads, and his first question is still asked */ const stands = walk.at.at; touch.joined(); if (stands && walk.at.busy) walk.wants([stands]); this.walks(); return; } if (v.trouble) { this.trade = v.trade; this.now_ = 'story'; this.stir = now(); if (!visit.busy) visit.asks(); return; }
     if (f.here && f.here !== GROUPS) { this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = f.here; this.picks = Object.keys(f.here); this.asked = now(); return; } this.go(say);
   }
   heard(all: string, anew = false) {
@@ -145,20 +170,21 @@ export class Leads implements Lead {
     if (anew || !all.startsWith(this.all) || now() - this.wordsAt > 2500 * this.pace) this.breath = ''; else if (this.breath && !all.startsWith(this.breath)) this.breath = '';
     this.alone = 0; this.moves_(); this.stir = now(); this.all = all; this.words = this.fresher(all); this.wordsAt = now(); clearTimeout(this.hush); if (this.now_ === 'form' || !this.words) return; this.held = true;
     if (this.own || (this.words !== this.taken && asksIt(this.words))) this.mine();
+    if (this.now_ === 'walk' && walk.at.busy && !this.breath && this.words.split(/\s+/).length > 1 && (ORDER.test(this.words) || asksIt(this.words))) walk.halt();      // he orders something or asks: what came by itself stops in the middle, or it mixes in
     this.while_(all); this.hush = setTimeout(() => { if (this.words && this.words !== this.taken && this.words !== this.heardIt) this.take(this.words, null); }, (hangs(this.words) ? 1700 : 480) * this.pace);
   }
   spoken(t: string) { this.got += t; this.saidAt = now(); }
   /** His business out of the last words, and whether the rest of the sentence made it another one. */ private since: { at: number; all: string; words: string; key: string } | null = null;
   /** "I'm a plumbing", and his Kleegr came. "Supply store": it's put right at once, and nobody says a word about it. */
   private puts(words: string, id: string | null): boolean {
-    const s = this.since; if (!s || this.trade !== s.key || walk.at.asks || now() - s.at > 5000 * this.pace || !this.all.startsWith(s.all) || !['walk', 'business', 'his'].includes(this.now_)) return false; const on = rest_(words); if (!on || ORDER.test(on) || NOT.test(on)) return false;
+    const s = this.since; if (!s || this.trade !== s.key || now() - s.at > 5000 * this.pace || !this.all.startsWith(s.all) || !['walk', 'business', 'his'].includes(this.now_)) return false; const on = rest_(words); if (!on || ORDER.test(on) || NOT.test(on)) return false;
     const w = `${s.words} ${on}`, t = tradeOf(w)?.key ?? (saysBusiness(w) ? tradeFrom(w).key : ''); if (!t || t === s.key) return false; this.log('puts it right', `${w} = ${t}`); this.took(words, id); this.trade = t; this.word = cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? ''); this.taken = w; this.his = ''; this.into(); return true;
   }
   /** What of this sentence is done already, while he's still at it, and which places of it. */ private breath = ''; private front_ = ''; private named: Place[] = []; private sofar = '';
   /** He's still speaking, and a part of it stands: that happens now, the rest of the sentence comes on top of it (early.ts). Nobody talks over him: her words wait until he's quiet. */
   private while_(all: string) {
     const n = this.now_, f = front(this.words); if (!f || f === this.front_ || !['want', 'business', 'walk', 'his'].includes(n) || this.deal) return; this.front_ = f; if (NOT.test(f) || NO.test(f) || asksIt(f) || others(f)) return;
-    const x = this.trade ? wishes(f) : undefined, own = early.hears.some((h) => h(f)), it = !this.trade || this.guest ? !!tradeOf(f) && !ORDER.test(f) : own || (x?.kind === 'places' && !(x as { no?: Place[] }).no?.length) || (n === 'walk' && (!!walk.at.asks?.fits?.(f) || told(f).length > 0)); if (!it) return;
+    const x = this.trade ? wishes(f) : undefined, own = early.hears.some((h) => h(f)), it = !this.trade || this.guest ? !!tradeOf(f) && !ORDER.test(f) : own || (x?.kind === 'places' && !(x as { no?: Place[] }).no?.length) || (n === 'walk' && told(f).length > 0); if (!it) return;
     const at = all.toLowerCase().replace(/[’`]/g, "'").lastIndexOf(f.toLowerCase()), part = at < 0 ? '' : all.slice(0, at + f.length); if (!part) return;
     this.all = part; this.log('while he speaks', f); const did = this.take(f, null); this.all = all; if (did) { if (!this.breath) { this.named = []; this.sofar = ''; } this.breath = part; this.sofar += ` ${f}`; this.named.push(...places(f)); this.words = this.fresher(all); this.taken = ''; this.held = true; this.wordsAt = now(); } else this.heardIt = '';
   }
@@ -174,12 +200,13 @@ export class Leads implements Lead {
     this.over = w; if (this.now_ === 'call') { line.quiet(id); return true; } if (HOME.test(w) && this.now_ !== 'form') { line.quiet(id); this.used = this.all; this.taken = w; void this.close(); return true; }
     // the rest of the answer he just gave: "Nobody. Nobody knows my number."
     if (!WISH.test(w) && !asksIt(w) && !NOT.test(w) && !NO.test(w) && !TROUBLE.test(w) && w.split(/\s+/).length < 5 && (visit.busy || now() - this.takenAt < 5000 * this.pace)) { this.log('the rest of it', w); this.used = this.all; line.quiet(id); return true; }
-    this.held = false; this.passed = id; this.used = this.all; this.log('his', w); if (WISH.test(w) || NOT.test(w) || (this.now_ === 'walk' && asksIt(w)) || this.now_ === 'his') { this.turn++; this.saying = false; this.stir = now(); if (this.now_ !== 'his') this.yields(); } return false;
-  } private passed = '';
+    this.held = false; this.passed = id; this.used = this.all; this.handed = now(); this.log('his', w); if (WISH.test(w) || NOT.test(w) || (this.now_ === 'walk' && asksIt(w)) || this.now_ === 'his') { this.turn++; this.saying = false; this.stir = now(); if (this.now_ !== 'his') this.yields(); } return false;
+  } private passed = ''; /** When the thinking part got something of his: what he wanted has its time, and nothing comes by itself into it. */ private handed = -1e9;
   get last() { return this.over || this.words; }
   /** What the thinking part has to know besides the talk. */
   about(): string {
-    const q = this.now_ === 'walk' ? walk.at.asks?.says ?? '' : this.now_ === 'his' ? this.deal?.q ?? this.open_ : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'want' ? LINE : this.now_ === 'business' ? which(this.here ?? GROUPS) : this.now_ === 'phone' ? 'Want to call your own office, or listen in?' : this.now_ === 'close' ? 'The free demo: right here on the screen, or with your phone?' : '', p = this.open, l = this.trade ? left(this.trade) : [];
+    const q = this.now_ === 'walk' ? '' : this.now_ === 'his' ? this.deal?.q ?? this.open_ : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'want' ? LINE : this.now_ === 'business' ? which(this.here ?? GROUPS) : this.now_ === 'phone' ? 'Want to call your own office, or listen in?' : this.now_ === 'close' ? 'The free demo: right here on the screen, or with your phone?' : '', p = this.open, l = this.trade ? left(this.trade) : [];
+    if (this.led) return [`KLEEGR STANDS ON THE GLASS${this.trade ? `, filled for his business (${this.trade})` : ', nobody knows his business yet'}. What stands under it shows him things by itself, and he presses there. You ask nothing, offer nothing and begin nothing by yourself. Do what he says, and say what happened in ONE whole sentence of at most ten everyday words. Never a question. If you don't know what he means, change nothing and do nothing.`, `OPEN NOW: ${plainly(nav.path())}`].join('\n');
     return [walk.at.on ? `HIS KLEEGR STANDS ON THE GLASS, filled for his trade, and it is being shown to him place by place. He saw: ${walk.at.seen.join(', ') || 'nothing yet'}. Open now: ${walk.at.at ?? 'nothing'}. When he says nothing, the next place comes by itself: ${walk.at.queue.filter((x) => !walk.at.seen.includes(x))[0] ?? 'none left'}.` : '', q || p.length ? `SHE ASKED: "${q || 'nothing'}"${p.length ? `, and the buttons are: ${p.join(' · ')}` : ''}` : 'SHE ASKED: nothing, he may say whatever he wants', this.no_.length ? `HE DOESN'T WANT: ${this.no_.slice(-8).join(' · ')}` : '', this.want ? `HE SAID HE WANTS: ${WANTS.find((x) => x.key === this.want)?.pick}` : '', visit.at().trouble && this.now_ === 'story' ? `A SMALL STORY IS ON, about: ${visit.at().trouble}. It goes on only when he wants it to.` : '', l.length ? `READY TO OFFER:\n${l.map((o) => `${o.key}: ${o.offer}`).join('\n')}` : ''].filter(Boolean).join('\n');
   }
   /** He wants something: the story is over, nothing more comes by itself, and it never pushes itself in again. */
@@ -189,15 +216,15 @@ export class Leads implements Lead {
   private lines(f: (my: number) => Promise<unknown>) { const my = this.turn; this.line_ = this.line_.then(() => (my === this.turn ? f(my) : undefined)).catch(() => undefined); }
   tell(t: string, id: string | null) { this.lines((my) => { this.id = id ?? this.id; return this.speak(t, my); }); }
   did(t: string, id: string | null) { if (/^taken back\b/i.test(t)) { this.tell(SAYS['its.back'][0], id); return; } /* the report of it is long and easy to say wrong: he sees it */ this.lines((my) => { this.id = id ?? this.id; return this.speak(t, my, `This just happened on the screen, and he sees it. Say it in one short sentence, the way a person does, at most fourteen words. Every number, name and day exactly as it stands here, nothing added: "${t}"`); }); }
-  offer(q: string, yes: string, run: () => Promise<unknown>, key?: string) { this.lines(async (my) => { if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; } this.to = null; this.deal = { q, yes: yes || 'Yes, show me', run, key }; this.ask(this.big(q), [this.deal.yes, NOTNOW], q); await this.speak(q, my); if (my === this.turn) this.asked = now(); }); }
+  offer(q: string, yes: string, run: () => Promise<unknown>, key?: string) { if (this.led) return; this.lines(async (my) => { if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; } this.to = null; this.deal = { q, yes: yes || 'Yes, show me', run, key }; this.ask(this.big(q), [this.deal.yes, NOTNOW], q); await this.speak(q, my); if (my === this.turn) this.asked = now(); }); }
   pieces() { return `PIECES, canvas.show {"piece":"..."} brings one:\n${canvas.list().map((p) => `${p.name}: ${p.shows.slice(0, 48)}`).join('\n')}`; }
   before(name: string, args: Record<string, unknown>) { const t = before(name, args as Args); this.line_ = this.line_.then(() => this.speak(t, this.turn)).then(() => undefined).catch(() => undefined); }
-  ready(key: string): boolean { const o = left(this.trade).find((x) => x.key === key) ?? asked(this.trade, key); if (!o) return false; if (walk.at.on) this.lines(async () => { await this.gives(o, true); }); else this.sells(o); return true; }
+  ready(key: string): boolean { if (this.led) return false; const o = left(this.trade).find((x) => x.key === key) ?? asked(this.trade, key); if (!o) return false; if (walk.at.on) this.lines(async () => { await this.gives(o, true); }); else this.sells(o); return true; }
   pick(say: string) { const l = this.open, x = l.find((y) => y.toLowerCase() === say.toLowerCase()) ?? l.find((y) => y.toLowerCase().includes(say.toLowerCase()) || say.toLowerCase().includes(y.toLowerCase())); this.taken = this.words; this.takenAt = now(); this.used = this.all; if (x) { this.log('answers', `${this.words} = ${x}`); this.go(x); } }
   /** The thinking part is through. It found out what he does? Then he isn't asked that any more. */
   settled(open: boolean, said = true) { this.lines(async () => { const no = this.said_no; this.said_no = false; if (no && !open && !said && !this.deal && this.now_ === 'his') { this.turns_(); return; }
     // he told what goes wrong by him, and the thinking part had nothing to say to it: what answers it stands ready
-    if (!open && !said && !this.deal && this.now_ === 'his' && this.trade && this.last.split(/\s+/).length > 3 && !asksIt(this.last)) { const l = walk.at.on ? told(this.last) : []; if (l.length) { walk.wants(l.slice(0, 1)); this.walks(); return; } const o = means(this.trade, this.last, mind.known()); if (o) { if (walk.at.on) void this.gives(o, true); else this.sells(o); return; } } const k = this.talk.memory.does ? nowIndustry()?.key ?? 'any' : ''; if (k && k !== this.trade && this.now_ !== 'story' && this.now_ !== 'form' && this.now_ !== 'close') { this.trade = k; this.word = ''; mind.clear(); if (!open && !this.deal) { this.into(); return; } } if (this.now_ !== 'his') return; this.open_ = open && !this.deal ? 'what she just asked, see the talk' : ''; if (!this.deal) this.ask('', this.more()); this.asked = now(); this.nudged = open ? 1 : 0; }); }
+    if (!open && !said && !this.deal && this.now_ === 'his' && this.trade && this.last.split(/\s+/).length > 3 && !asksIt(this.last)) { const l = walk.at.on ? told(this.last) : []; if (l.length) { walk.first(l.slice(0, 1)); this.walks(); return; } /* what nobody understood changes nothing (Chaim, Dec 25, 3:33 PM) */ const o = walk.at.on || this.led ? undefined : means(this.trade, this.last, mind.known()); if (o) { this.sells(o); return; } } const k = this.talk.memory.does ? nowIndustry()?.key ?? 'any' : ''; if (k && k !== this.trade && this.now_ !== 'story' && this.now_ !== 'form' && this.now_ !== 'close') { this.trade = k; this.word = ''; mind.clear(); if (!open && !this.deal) { this.into(); return; } } if (this.now_ !== 'his') return; this.open_ = open && !this.deal ? 'what she just asked, see the talk' : ''; if (!this.deal) this.ask('', this.more()); this.asked = now(); this.nudged = open ? 1 : 0; }); }
   /** What he can press when nothing stands open: the next two that fit him, and the free demo. Never what he said no to. */
   private more(): string[] { if (walk.at.on && this.trade) { const l = walk.names(2); if (l.length) return [...l, DEMO]; } return [...(this.trade ? pace.stand(2) : WANTS.map((x) => x.pick).slice(0, 2)), DEMO]; }
 
@@ -217,6 +244,7 @@ export class Leads implements Lead {
   private asksHim(q: Question, lead = '') { mind.asked(q.key); const my = this.begins('his'); this.deal = null; this.to = q; this.open_ = q.says; this.nudged = 1; this.ask(this.big(q.says), q.picks, q.says); void this.speak(`${lead} ${q.says}`.trim(), my).then(() => { if (my === this.turn) this.asked = now(); }); }
   /** Nothing stands open: one question about him, or one thing to offer. Two noes in a row, or he saw it all: then he says what he wants. */
   private whatElse(lead = '',  x = this.trade ? mind.now(this.trade, this.want || undefined, true) : undefined) {
+    if (this.led) { this.asked = now(); return; }
     if (walk.at.on && this.trade) { this.walks(); return; } if (x && 'says' in x) { const q = x, k = mind.known(), to = q.picks.map((p) => answer(this.trade, q.key, p, k)).filter(Boolean); /* one of the two leads to what he turned down: then not that question */ if (to.length > 1) { this.asksHim(q, lead); return; } mind.asked(q.key); this.whatElse(lead, to[0] ?? this.best()); return; } if (x) { this.sells(x, lead); return; }
     this.ask('', this.more()); this.nudged = 1; const my = this.begins('his'); void this.say(lead ? (mind.noes > 1 ? 'no.two' : 'no.one') : 'his.else', my).then(() => { if (my === this.turn) this.asked = now(); });
   }
@@ -234,7 +262,7 @@ export class Leads implements Lead {
     if (id) this.talk.line.quiet(id); this.taken = w; this.takenAt = now(); this.used = this.all; this.turns_(); return true;
   }
   /** He said no, and more behind it, and the thinking part had nothing to say to that. */ private said_no = false;
-  private turns_() { if (walk.at.on && this.trade) { if (mind.noes > 1) this.chooses(); else void this.say('okay', this.turn).then((ok) => { if (ok) this.walks(); }); return; } const o = SAYS.okay; this.whatElse(o[this.no_.length % o.length]); }
+  private turns_() { if (this.led) return; if (walk.at.on && this.trade) { if (mind.noes > 1) this.chooses(); else void this.say('okay', this.turn).then((ok) => { if (ok) this.walks(); }); return; } const o = SAYS.okay; this.whatElse(o[this.no_.length % o.length]); }
   /** Faster, slower, more, back, stop, all of it off, only the calendar, another business (visit/pace.ts, lane 12). It happens in the same second, without the thinking part. */
   private steers(way: string, w: string, id: string | null): boolean {
     this.log('steers', way); const k = way.split(' ')[0], rest = pace.left(w); if (rest && this.trade && HOME.test(rest) && !NOT.test(rest)) { this.took(this.words || w, id); void this.close(); return true; } if (k === 'no') { const x = this.refuses(w, id); return x ?? false; } this.taken = w; this.takenAt = now(); this.used = this.all; this.turn++; this.saying = false; this.asked = 0; this.stir = now(); this.held = false; const my = this.turn, story = this.now_ === 'story';
@@ -243,7 +271,7 @@ export class Leads implements Lead {
       const more = rest ? wishes(rest) : undefined; if (more && this.sees(rest!, id, more)) return true; const l = k === 'only' ? wishes(way.slice(5)) : undefined; if (l && this.sees(way.slice(5), id, l)) return true;
       if (k !== 'only') {
         this.alone = 0; mind.hears(); if (story) visit.end(); if (id && !rest) this.talk.line.quiet(id); this.talk.memory.turns.push({ who: 'screen', text: `done: he said ${k}` });
-        if (k === 'faster') walk.quick(true); if (k === 'slower') walk.quick(false); if (k === 'more' || k === 'on' || k === 'faster') { if (walk.at.over) walk.again(); this.walks(); } else { walk.halt(); this.stopped = k === 'stop'; if (this.stopped) this.rests ??= everybodyStops(); const b = this.begins('his'); this.nudged = 1; this.deal = null; this.to = null; this.ask('', ['Go on', ELSE, DEMO]); if (k === 'back') void walk.back().then(() => { if (b === this.turn) { this.ask('', ['Go on', ELSE, DEMO]); this.asked = now(); } }); else if (k === 'slower') void this.say('steer.slower', b).then((ok) => { if (ok) this.walks(); }); else this.asked = now(); }
+        if (k === 'faster') walk.quick(true); if (k === 'slower') walk.quick(false); if (k === 'more' || k === 'on' || k === 'faster') { if (walk.at.over || !walk.at.queue.length) walk.again(); this.walks(); } else { walk.halt(); this.stopped = k === 'stop'; if (this.stopped) this.rests ??= everybodyStops(); const b = this.begins('his'); this.nudged = 1; this.deal = null; this.to = null; this.ask('', ['Go on', ELSE, DEMO]); if (k === 'back') void walk.back().then(() => { if (b === this.turn) { this.ask('', ['Go on', ELSE, DEMO]); this.asked = now(); } }); else if (k === 'slower') void this.say('steer.slower', b).then((ok) => { if (ok) this.walks(); }); else this.asked = now(); }
         if (rest) { this.words = rest; this.log('and', rest); if (id) return false; this.talk.think(); } return true;
       }
     } if (k === 'empty' || k === 'other' || k === 'again') walk.end(); else walk.halt();
@@ -283,20 +311,20 @@ export class Leads implements Lead {
   /** What he said since his last answer. */
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
-    const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && walks && walk.at.asks?.picks.some((p) => p.toLowerCase() === w.toLowerCase().replace(/[.!?]+$/, ''))) { this.took(words, id); this.answers(w); return true; }
+    const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
+    if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; const his = !ORDER.test(w) && !asksIt(w) && this.nowKnown(words, id); if (his) return true; }
     if (w && this.guest && this.nowKnown(words, id)) return true;
     if (w && this.since && this.puts(words, id)) return true;
     if (w && !this.trade && this.finds(words, id)) return true;      // his business, somewhere in what he said
-    if (w && this.trade && walk.tells(w)) { this.log('tells how many they are', w); this.took(words, id); return true; }
-    { const c = walk.at.on && this.trade && (walks || this.now_ === 'his') ? connects(w) : undefined; if (c && (walk.at.at !== 'program' || !walk.fits(w))) { this.log('asks if it connects', c); this.took(words, id); if (walk.connects(c.name)) this.walks(); else this.opens_({ path: '/settings/integrations', line: 'Sure. Our team sets that up with you.' }); return true; } }
-    if (w && walks && walk.does(w)) { this.took(words, id); this.answers(w); return true; }      // "text them all", and the ones who owe stand there
-    const y = wishes(w), order = ORDER.test(w) || asksIt(w) || !!this.talk.work.order(w); if (y && (!walks || y.kind !== 'places' || y.places.length > 1 || order || !walk.fits(w)) && this.sees(words.trim().slice(-400), id, wishes(words.trim().slice(-400)) ?? y)) return true;
-    const m = this.now_ === 'form' || this.now_ === 'call' || !w ? undefined : meets(w); if (m && this.meets(m, w, id)) return true; if (walks && (sure(w) || /^(?:(?:ok(?:ay)?|yes|yeah|so|and|please)[,. ]+)*(?:go on|continue|keep going|go ahead)[.! ]*$/i.test(w))) { this.took(words, id); this.alone = 0; this.walks(); return true; } const way = this.now_ === 'form' || this.now_ === 'close' || (this.now_ === 'call' && !/stop|back|enough/i.test(w)) || (!w) ? undefined : pace.hears(w); if (way && !(['want', 'business'].includes(this.now_) && !/^(everything|only|again|other|empty|slower)/.test(way))) return this.steers(way, w, id); if (walks && /^(?:(?:no+|nope|nah)[,. ]*)+$/i.test(w)) { this.took(words, id); this.walks(); return true; } /* no answer to that one: the next place */ if (walks && !order && !NOT.test(w) && walk.fits(w)) { this.took(words, id); this.answers(w); return true; }
+    { const y = wishes(w); if (w && this.trade && !(y?.kind === 'places' && y.places.length && !team(w)) && walk.tells(w)) { this.log('tells about himself', w); this.took(words, id); this.walks(); return true; } }
+    { const c = walk.at.on && this.trade && (walks || this.now_ === 'his') ? connects(w) : undefined; if (c) { this.log('asks if it connects', c); this.took(words, id); if (walk.connects(c.name)) this.walks(); else this.opens_({ path: '/settings/integrations', line: 'Sure. Our team sets that up with you.' }); return true; } }
+    const y = wishes(w), order = ORDER.test(w) || asksIt(w) || !!this.talk.work.order(w); if (y && this.sees(words.trim().slice(-400), id, wishes(words.trim().slice(-400)) ?? y)) return true;
+    const m = this.now_ === 'form' || this.now_ === 'call' || !w ? undefined : meets(w); if (m && this.meets(m, w, id)) return true; if (walks && ((sure(w) && !/^(?:ask|text|call|write|send)\b/i.test(w)) || /^(?:(?:ok(?:ay)?|yes|yeah|so|and|please)[,. ]+)*(?:go on|continue|keep going|go ahead)[.! ]*$/i.test(w))) { this.took(words, id); this.alone = 0; this.walks(); return true; } const way = this.now_ === 'form' || this.now_ === 'close' || (this.now_ === 'call' && !/stop|back|enough/i.test(w)) || (!w) ? undefined : pace.hears(w); if (way && !(['want', 'business'].includes(this.now_) && !/^(everything|only|again|other|empty|slower)/.test(way))) return this.steers(way, w, id); if (walks && /^(?:(?:no+|nope|nah)[,. ]*)+$/i.test(w)) { this.took(words, id); this.walks(); return true; } /* no answer to that one: the next place */
     // any other page of his Kleegr, by its name
     if (!y && (walks || this.now_ === 'his') && walk.at.on && this.trade && !this.deal) { const g = page(w); if (g) { this.log('wants the page', g); this.took(words, id); this.opens_(g); return true; } }
     // he tells what goes wrong by him: the place that ends it stands there
-    if ((walks || (this.now_ === 'his' && walk.at.on)) && !order) { const l = told(w); if (l.length) { this.log('tells', l); this.took(words, id); walk.wants(l.slice(0, 1)); this.walks(); return true; } }
+    if ((walks || (this.now_ === 'his' && walk.at.on)) && !order) { const l = told(w); if (l.length) { this.log('tells', l); this.took(words, id); walk.first(l.slice(0, 1)); this.walks(); return true; } }
     const no = this.refuses(w, id); if (no !== undefined) return no; const c = this.match(w); if (!c) { this.log(id ? 'free' : 'not sure', w); this.heardIt = words; return false; }
     this.taken = words; this.takenAt = now(); this.used = this.all; this.id = id; this.held = false; this.own = 0; this.log('answers', `${w} = ${c}`);
     this.go(c); return true;
@@ -332,7 +360,7 @@ export class Leads implements Lead {
     const to = this.now_ === 'business' || this.now_ === 'want' ? this.here?.[say] : undefined; if (to === TYPE) { const my = this.turn; this.ask(WRITE, []); writes(); void this.speak('What do you do?', my).then(() => { if (my === this.turn) this.asked = now(); }); return; } if (typeof to === 'string') { this.trade = to; this.into(); return; } if (to) { this.here = to as Record<string, unknown>; const q = which(to), my = this.now_ === 'want' ? this.begins('business') : this.turn; this.ask(q, Object.keys(this.here), q); if (say !== 'More') void this.speak(q, my).then(() => { if (my === this.turn) this.asked = now(); }); return; }
     if (say === ELSE) { this.other(this.now_ === 'close'); return; }
     if (this.now_ === 'close') { void this.form(say === 'Scan' ? 'code' : say === 'Text me' ? 'link' : 'type'); return; } if (this.now_ === 'phone' && say === '@end') { this.begins('story'); void visit.to('end').then((r) => this.after(r)); return; } if (this.now_ === 'phone') { if (say === DEMO) void this.close(); else void this.ring(say !== 'Call'); return; }
-    if (this.now_ === 'walk') { if (say === DEMO) void this.close(); else if (walk.at.asks?.picks.includes(say)) this.answers(say); else if (!this.sees(say, null)) { const y = pace.hears(say); if (y) this.steers(y, say, null); } return; }
+    if (this.now_ === 'walk') { if (say === DEMO) void this.close(); else if (!this.sees(say, null)) { const y = pace.hears(say); if (y) this.steers(y, say, null); } return; }
     if (this.now_ === 'his') {
       const d = this.deal, q = this.to, way = d && say === d.yes ? undefined : pace.hears(say);
       if (d && say === d.yes) { this.deal = null; mind.hears(); const my = this.begins('his'); this.ask('', []); void (async () => { await this.pause(150); if (my === this.turn) await d.run(); })(); return; }
@@ -348,31 +376,35 @@ export class Leads implements Lead {
 
   /** He said what he wants, and what he does. Nothing comes by itself: she offers the one thing that answers it, and waits for his yes. */
   private into(said = this.words) {
-    if (this.trade !== 'any') this.guest = false; const w = WANTS.find((x) => x.key === this.want); if (!w && !this.trade) { void this.wants('open.hi'); return; }
+    if (this.led) { if (this.trade && this.trade !== 'any') this.hands_(this.trade); return; } if (this.trade !== 'any') this.guest = false; const w = WANTS.find((x) => x.key === this.want); if (!w && !this.trade) { void this.wants('open.hi'); return; }
     if (!this.trade) { const my = this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = GROUPS; this.ask(BUSINESS, Object.keys(GROUPS), BUSINESS); void (async () => { if (!(await this.say(TROUBLE.test(this.his) ? 'biz.trouble' : `want.${w!.key}`, my))) return; await this.say('biz.ask', my); if (my === this.turn) this.asked = now(); })(); return; }
     if (this.trade !== 'any' && !this.since) this.since = { at: now(), all: this.used, words: this.taken, key: this.trade }; else this.since = null;
     // his business is known: his whole Kleegr stands there, and it's shown (Chaim after his first talk, Dec 25). What he named or what goes wrong by him comes first
-    if (this.trade !== 'any' && tradeOf(this.talk.memory.does)?.key !== this.trade) this.talk.be(this.trade); const words = this.his, x = wishes(words), l = [...new Set([...(x && 'places' in x ? x.places : []), ...told(words)])]; this.his = ''; visit.end(); if (this.want) this.seen.add(this.want); pace.knows({ want: this.want }); this.began++;
-    walk.begins({ wants: this.want || undefined, places: l, no: x && 'no' in x ? x.no : [], said: `${said} ${words}` }); if (this.hasty || HURRY.test(words)) walk.row(3); this.hasty = false; this.walks();
+    if (this.trade !== 'any' && tradeOf(this.talk.memory.does)?.key !== this.trade) this.talk.be(this.trade); const words = this.his, x = wishes(words), l = x && 'places' in x ? x.places : []; this.his = ''; visit.end(); if (this.want) this.seen.add(this.want); pace.knows({ want: this.want }); this.began++;
+    walk.begins({ wants: this.want || undefined, places: l, hurts: told(words), no: x && 'no' in x ? x.no : [], said: `${said} ${words}` }); if (this.hasty || HURRY.test(words)) walk.row(3); this.hasty = false; this.walks();
   }
   // ── his Kleegr stands there, and it's shown (walk.ts) ──
   /** Nobody said a word to so many places in a row. */ private alone = 0; /** He said stop: it rests until he says something, his customers too. */ private stopped = false; private rests: (() => void) | undefined; private moves_() { this.stopped = false; this.rests?.(); this.rests = undefined; }
-  /** He said something and nobody has it yet: nothing new comes before that. */ private get open_words() { return !!this.words && this.heardIt === this.words && this.over !== this.words && this.taken !== this.words; }
+  /** He said something and nobody has it yet: nothing new comes before that. */ private get open_words() { return !!this.words && this.over !== this.words && this.taken !== this.words && (this.heardIt === this.words || now() - this.wordsAt < 3000 * this.pace); }
   /** The next place: something moves, one short line, one question about his day. `silent`: it just comes. */
   private walks(silent = false): void {
-    if (this.guest && this.round >= 2 && !walk.at.row && !walk.at.named.length) { this.round = 0; const my = this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = GROUPS; this.nudged = 0; this.ask('', Object.keys(GROUPS), BUSINESS); void this.say('guest', my).then(() => { if (my === this.turn) this.asked = now(); }); return; } this.round++;
-    if ((walk.built || walk.at.seen.length > 7) && !this.guest && !this.demos && !this.no && !mind.noes && !silent && !walk.at.row && !walk.at.named.length) { this.demos++; this.offer(usePlan.getState().ready ? SAYS['walk.ready'][0] : Lines.take('walk.demo') || SAYS['walk.demo'][0], DEMO, () => this.close(), 'demo'); return; }
-    const my = this.wire(); this.nudged = 0;
+    if (this.guest && this.round >= 3 && !walk.at.row && !walk.at.named.length && manner.goes) { this.round = 0; const my = this.begins('business'); this.stood = nowIndustry()?.key ?? ''; this.here = GROUPS; this.nudged = 0; this.ask('', Object.keys(GROUPS), BUSINESS); void this.say('guest', my).then(() => { if (my === this.turn) this.asked = now(); }); return; } this.round++;
+    if (walk.built && !walk.at.queue.length && !this.guest && !this.demos && !this.no && !mind.noes && !silent && manner.goes && !walk.at.row && !walk.at.named.length) { this.demos++; const my = this.begins('his'), q = Lines.take('walk.demo') || SAYS['walk.demo'][0]; this.to = null; this.nudged = 0; this.deal = { q, yes: DEMO, run: () => this.close(), key: 'demo' }; this.ask('', [DEMO, MORE]); void this.speak(q, my).then(() => { if (my === this.turn) this.asked = now(); }); return; }
+    if (this.demos && !walk.at.queue.length && !walk.at.over && !this.twice) { this.twice = true; walk.again(); }      // he saw his six and says nothing: there's more, and the screen goes on moving, without her voice as long as nobody speaks
+    const my = this.wire(), quiet = silent || manner.speaks === 'never' || (manner.speaks === 'answers' && !walk.at.named.length && now() - this.wordsAt > 9000 * this.pace) || (this.twice && this.alone > 0 && !walk.at.named.length); this.nudged = 0;
     void (async () => {
-      const on = await walk.next(silent); if (my !== this.turn) return; if (!on) { this.now_ = 'his'; this.ask('', this.more()); this.nudged = 1; if (!walk.at.over) { walk.at.over = true; await this.say('walk.over', my); } if (my === this.turn) this.asked = now(); return; }
-      if (!walk.at.asks) { await this.pause(walk.at.row || walk.at.quick ? 500 : walk.at.his ? 3200 : 1100); if ((await this.free(my)) && !this.open_words) this.walks(); else if (my === this.turn) this.asked = now(); return; } this.asked = now();
+      const on = await walk.next(quiet); if (my !== this.turn) return; if (!on) { this.now_ = 'his'; this.ask('', this.more()); this.nudged = 1; if (!walk.at.over) { walk.at.over = true; if (manner.speaks === 'all') await this.say('walk.over', my); } if (my === this.turn) this.asked = now(); return; }
+      if (!manner.goes && !walk.at.row && !walk.at.named.length) { this.now_ = 'his'; this.nudged = 1; this.asked = now(); return; }      // one at a time: the next comes when he presses or says something
+      await this.pause(walk.at.row || walk.at.quick ? 600 : walk.at.his || now() - this.wordsAt < 8000 * this.pace ? 4200 : 1900); if ((await this.free(my)) && !this.open_words) this.walks(); else if (my === this.turn) this.asked = now();
     })();
   }
-  /** He looks and says nothing: what was asked happens in front of him, by itself, and then the next place. */
-  private goesBy() { if (this.now_ !== 'walk' || !walk.at.asks) { this.walks(); return; } const my = this.wire(); void (async () => { const did = await walk.itself(); if (my !== this.turn) return; if (did) { await this.pause(1500); if (!(await this.free(my)) || this.open_words) { if (my === this.turn) this.asked = now(); return; } } this.walks(); })(); }
+  /** "What do you mean?", "I don't understand": everything stops, the page stays, and one plain sentence says what he's looking at. Nothing changes, nothing is asked, and it goes on when he says or presses something. */
+  private plain_() {
+    const again = this.dull > 0 && now() - this.dullAt < 40_000 * this.pace; this.dull = again ? this.dull + 1 : 1; this.dullAt = now(); this.stops(); this.card(false); const n = this.now_, first = !walk.at.on && (n === 'want' || n === 'business'), my = this.begins(first ? n : 'his'); this.deal = this.to = null; this.held = false; this.nudged = first ? 1 : 2; this.stopped = !first; this.log('explains', nav.path());
+    if (!first) this.ask('', this.more()); void this.speak(plainly(nav.path(), again || !walk.at.on), my).then(() => { if (my === this.turn) this.asked = now(); });
+  }
+  private dull = 0; private dullAt = 0; private twice = false;
   private wire(): number { const my = this.begins('walk'); this.deal = null; this.to = null; this.open_ = ''; this.orders = false; walk.use({ pace: this.pace, say: (l) => this.speak(l, my), ask: (p, says) => this.ask('', p, says) }); return my; }
-  /** What he said to her question goes into the system, and then the next place comes. */
-  private answers(w: string) { const my = this.wire(); this.alone = 0; mind.hears(); void (async () => { const ok = await walk.answers(w); if (my !== this.turn) return; if (!ok) { this.asked = now(); return; } await this.pause(600); if ((await this.free(my)) && !this.open_words) this.walks(); else if (my === this.turn) this.asked = now(); })(); }
   /** "I want to see the system", "scheduling, invoicing, billing", "not a call", "you're not showing me anything": it stands there at once, without the thinking part. */
   private sees(w: string, id: string | null, x: Wish | undefined = wishes(w)): boolean {
     const n = this.now_; if (!x || n === 'form' || n === 'call' || n === 'off' || n === 'free' || (!this.trade && (tradeOf(w) || WANTS.some((y) => w.toLowerCase().replace(/[^a-z ]/g, '').endsWith(y.pick.toLowerCase()))))) return false;
@@ -395,10 +427,10 @@ export class Leads implements Lead {
   /** Now he says it, in the middle of it. */
   private nowKnown(words: string, id: string | null): boolean {
     const w = words.trim(), own = this.now_ === 'business' || w.split(/\s+/).length < 5; const l = [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)];
-    for (const c of l) { if (!c.trim() || asksIt(c) || (ORDER.test(c) && !WORK.test(c)) || NOT.test(c)) continue; const t = tradeOf(c)?.key ?? ((own && c === w) || (/^(?:i|we|it'?s|my)\b/i.test(c) && WORK.test(c)) ? (saysBusiness(c) && !TROUBLE.test(c) && !sure(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : '') : ''); if (!t) continue; this.log('now he says his business', c); this.took(words, id); this.guest = false; this.trade = t; this.word = cap(c.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? ''); this.his = w; this.into(); return true; } return false;
+    for (const c of l) { if (!c.trim() || employs(c) || asksIt(c) || (ORDER.test(c) && !WORK.test(c)) || NOT.test(c)) continue; const t = tradeOf(c)?.key ?? ((own && c === w) || (/^(?:i|we|it'?s|my)\b/i.test(c) && WORK.test(c)) ? (saysBusiness(c) && !TROUBLE.test(c) && !sure(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : '') : ''); if (!t) continue; this.log('now he says his business', c); this.took(words, id); this.guest = false; this.trade = t; this.word = cap(c.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? ''); this.his = w; this.into(); return true; } return false;
   }
   /** He turned two things down, or he wants something else: he says what, and the names of what he didn't see stand there. */
-  private chooses(line = 'no.one') { const my = this.begins('his'); this.deal = null; this.to = null; this.nudged = 1; this.ask('', [...walk.names(2), DEMO]); void this.say(line, my).then(() => { if (my === this.turn) this.asked = now(); }); }
+  private chooses(line = 'no.one') { if (this.led) { this.begins('his'); this.nudged = 1; this.asked = now(); return; } const my = this.begins('his'); this.deal = null; this.to = null; this.nudged = 1; this.ask('', [...walk.names(2), DEMO]); void this.say(line, my).then(() => { if (my === this.turn) this.asked = now(); }); }
   private async wants(line: string) { const my = this.begins('want'); canvas.clear(); this.asksFirst(); await this.say(line, my); if (my === this.turn) this.asked = now(); }
   /** Something else than what stands there. `demo`: he doesn't want to sign up now. */
   private other(demo = false) { if (walk.at.on && this.trade) { this.card(false); if (demo && ++this.no > 1) { const my = this.begins('his'); this.nudged = 1; this.ask('', [...walk.names(2), DEMO]); void this.say('close.bye', my).then(() => { if (my === this.turn) this.asked = now(); }); } else if (demo) this.walks(); else this.chooses(); return; } this.card(false); this.stops(); if (demo) this.no++; if (!useCanvas.getState().mine) canvas.on(); /* all of his Kleegr stands there: it stays */ this.begins('his'); this.deal = null; this.to = null; if (demo && this.no > 1) { this.ask('', this.more()); void this.say('close.bye', this.turn); return; } if (!demo && !useCanvas.getState().mine) canvas.clear(); if (!this.trade) { void this.wants('else.ask'); return; } if (!demo) { this.whatElse(); return; } this.ask('', this.more()); this.nudged = 1; const my = this.turn; void this.say('demo.more', my).then(() => { if (my === this.turn) this.asked = now(); }); }
@@ -478,18 +510,20 @@ export class Leads implements Lead {
     // he said something, and the voice didn't hand it over: then the page does it itself
     if (this.heardIt && this.words && this.heardIt === this.words && this.over !== this.words && !this.talk.thinks && !this.own && this.now_ !== 'form' && this.now_ !== 'call' && t - this.wordsAt > 2400 * k && (this.saidAt < this.wordsAt || (this.now_ === 'walk' && !this.saying))) { const w = this.words; this.heardIt = ''; this.log('nobody handed it over', w); if (!this.hand('', this.all)) this.talk.think(); }
     if (this.held && quiet > 1300 * k && line.level() < 0.04 && !this.talk.thinks) { this.held = false; this.stir = t; }
-    if (this.finger || this.now_ === 'form' || this.now_ === 'free' || this.now_ === 'call' || this.talk.thinks || visit.busy || !this.asked) { this.stir = t; return; } if (this.saidAt > this.stir) this.stir = this.saidAt; const still = t - Math.max(this.stir, this.asked);
+    if (this.finger || this.now_ === 'form' || this.now_ === 'free' || this.now_ === 'call' || this.talk.thinks || visit.busy || (!this.asked && !this.led)) { this.stir = t; return; } if (this.saidAt > this.stir) this.stir = this.saidAt; const still = t - Math.max(this.stir, this.asked);
+    // an idea leads: she says nothing by herself. Nobody spoke and nobody touched the glass for a long while: he's gone
+    if (this.led) { if (t - Math.max(this.stir, this.wordsAt, this.saidAt) > 45_000 * k) { this.log('left'); this.talk.next(); } return; }
     // the brain understood what he does, and opened it
     const k0 = this.now_ === 'business' ? nowIndustry()?.key ?? '' : ''; if (k0 && k0 !== this.stood && !this.held && !this.talk.thinks) { this.trade = k0; this.into(); return; }
     // nothing stands open any more, and he looks: once, after a while, she asks what else
-    if (walk.at.on && this.trade && this.alone < 5 && !this.open_words && ((this.now_ === 'walk' && !!walk.at.asks && still > 7500 * k) || (this.now_ === 'his' && !this.nudged && still > (this.deal ? 11_000 : 6000) * k))) { this.alone++; this.stir = t; this.goesBy(); return; }
-    if (this.now_ === 'his' && !this.deal && !this.nudged && still > 9000 * k) { this.nudged = 1; this.stir = t; if (this.orders) { const my = this.turn; this.ask('', this.more()); void this.say('his.else', my).then(() => { if (my === this.turn) this.asked = now(); }); } else this.whatElse(); return; }
+    if (walk.at.on && this.trade && this.alone < 5 && !this.open_words && manner.goes && !this.stopped && ((this.now_ === 'walk' && !walk.at.busy && still > 5000 * k) || (this.now_ === 'his' && !this.nudged && still > (this.orders || t - this.handed < 30_000 * k ? 16_000 : this.deal ? 11_000 : 6000) * k))) { this.alone++; this.stir = t; this.walks(); return; }
+    if (this.now_ === 'his' && !this.deal && !this.nudged && still > 9000 * k && !(walk.at.on && this.trade && manner.goes && this.alone < 5)) { this.nudged = 1; this.stir = t; if (this.orders) { const my = this.turn; this.ask('', this.more()); void this.say('his.else', my).then(() => { if (my === this.turn) this.asked = now(); }); } else this.whatElse(); return; }
     if ((this.now_ === 'want' || this.now_ === 'business') && (!this.trade || this.guest) && this.alone < 3 && this.nudged >= (this.guest ? 0 : 1) && still > 6000 * k) { this.alone++; this.stir = t; this.tours(); return; }
     if ((this.now_ === 'want' || this.now_ === 'business') && !this.guest && this.nudged < (this.now_ === 'want' ? 2 : 1) && still > 6000 * k) { this.nudged++; this.stir = t; void this.say(this.now_ === 'want' ? `open.wait${this.nudged}` : 'biz.wait', this.turn); return; }
     if (still > 30_000 * k && this.nudged < 9) { this.nudged = 9; this.left = t; void this.say('still', this.turn); } else if (this.nudged === 9 && t - this.left > 11_000 * k && still > 9000 * k) { this.log('left'); this.talk.next(); }
   }
   // ── what the talk asks ──
-  hello(): string { this.hi = this.now_ === 'want' && !this.want && this.first ? Lines.take('open.hi') : ''; return this.hi ? `The line is open and he stands in front of you. Your first words, right now, word for word: "${this.hi}" Then be quiet and wait for him.` : ''; }
+  hello(): string { this.hi = this.led ? !this.first ? '' : (nowIndustry() ? 'Hi! Just tell me what you want to see.' : 'Hi! Just tell me what business you have.') : this.now_ === 'want' && !this.want && this.first ? Lines.take('open.hi') : ''; return this.hi ? `The line is open and he stands in front of you. Your first words, right now, word for word: "${this.hi}" Then be quiet and wait for him.` : ''; }
   opened(): string { this.stir = now(); this.hushed = false; this.saying = false; if (this.hi) { this.first = false; void this.greets(this.hi, this.turn); this.hi = ''; } return Lines.take('form.lead'); }
   /** It has its first words already, when it knows that the page leads. Does nothing come in three seconds, then it's told. */
   private async greets(t: string, my: number) {

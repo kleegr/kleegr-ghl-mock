@@ -35,7 +35,7 @@ export function writeNew(kind: WrittenFor, about: string, words?: string): Writt
 export function draw(about: string, kind: WrittenFor = 'post'): Written { const s = useStore.getState(); s.spendAi('Writing', 0.06); return s.addTo('written', { type: 'picture', for: kind, ask: `A picture for ${about}`, text: about, at: nowIso(), ways: 1 }); }
 /** Puts it where it belongs: a draft post, a draft email, an article, a page, a ready answer. Gives back the page it stands on now. */
 export function takeOver(id: ID): { path: string; did: string } | undefined {
-  const s = useStore.getState(), x = s.written.find((y) => y.id === id); if (!x) return; const [subject, ...rest] = x.text.split('\n\n'), body = rest.join('\n\n'), kind = x.type === 'picture' ? 'post' : x.for; let ref: ID | undefined, path = '/conversations?tab=snippets', did = 'It stands with your ready answers now';
+  const s = useStore.getState(), x = s.written.find((y) => y.id === id); if (!x) return; const [subject, ...rest] = x.text.split('\n\n'), body = rest.join('\n\n'), kind = x.type === 'picture' ? 'post' : x.for; let ref: ID | undefined, path = '/marketing/email?tab=snippets', did = 'It stands with your ready answers now';
   pen.still = true;
   try {
     if (kind === 'post') { ref = s.addTo('posts', { text: x.type === 'picture' ? '' : x.text, picture: x.type === 'picture' ? x.text : undefined, to: ['facebook', 'instagram'], status: 'draft', at: nowIso(), likes: 0, answers: 0 }).id; path = '/marketing/email?tab=social'; did = 'It stands with your posts now, as a draft'; }

@@ -2,10 +2,10 @@ import { trade } from '@/data/industries/fits';
 import { REAL } from '@/data/real';
 import { isFresh } from '@/data/which';
 import {
-  Activity, BarChart3, Bell, BriefcaseBusiness, FileClock, MessageSquareText, MessagesSquare, Mic, Puzzle, RadioTower, Upload, Wand2, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, CircleDashed, Clock,
-  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, WalletCards, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
-  Hammer, Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
-  Newspaper, Package, Palette, PanelsTopLeft, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
+  Activity, AppWindow, BarChart3, CircleDollarSign, ClipboardList, FileBarChart, GitBranch, MessageSquare, Monitor, PieChart, ReceiptText, Bell, BriefcaseBusiness, FileClock, MessageSquareText, MessagesSquare, Mic, Puzzle, RadioTower, Upload, Wand2, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, CircleDashed, Clock,
+  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
+  Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
+  Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
 } from 'lucide-react';
@@ -73,8 +73,8 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Requests', path: '/field-services/requests', icon: Inbox },
-      { label: 'Estimates', path: '/field-services/estimates', icon: FileCheck2 },
-      { label: 'Jobs', path: '/field-services/jobs', icon: Hammer },
+      { label: 'Estimates', path: '/field-services/estimates', icon: FileText },
+      { label: 'Jobs', path: '/field-services/jobs', icon: ClipboardList },
       { label: 'Invoices', path: '/field-services/invoices', icon: Receipt },
       { label: 'Timesheets', path: '/field-services/timesheets', icon: Clock },
       { label: 'Services & staff', path: '/field-services/services', icon: Users },
@@ -135,8 +135,8 @@ export const NAV: NavGroup[] = [
   {
     id: 'automations', label: 'Automations', icon: Workflow, tour: 'nav.automations',
     pages: [
-      { label: 'Workflows', path: '/automations?tab=workflows', icon: Workflow },
-      { label: 'Overview', path: '/automations?tab=overview', icon: Activity },
+      { label: 'Workflows', path: '/automations?tab=workflows', icon: GitBranch },
+      { label: 'Overview', path: '/automations?tab=overview', icon: LineChart },
       { label: 'Global Workflow Settings', path: '/automations?tab=global', icon: Settings },
     ],
   },
@@ -158,7 +158,7 @@ export const NAV: NavGroup[] = [
           { label: 'Reputation Settings', path: '/reputation?tab=settings' },
         ],
       },
-      { label: 'Ad Manager', path: '/marketing/email?tab=ads', icon: Megaphone },
+      { label: 'Ad Manager', path: '/marketing/email?tab=ads', icon: CircleDollarSign },
       { label: 'Brand Boards', path: '/marketing/email?tab=brands', icon: Palette },
       { label: 'Snippets', path: '/marketing/email?tab=snippets', icon: FileText },
       { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', icon: Link2 },
@@ -168,11 +168,11 @@ export const NAV: NavGroup[] = [
   {
     id: 'sites', label: 'Sites', icon: LayoutPanelTop, tour: 'nav.sites',
     pages: [
-      { label: 'AI Studio', path: '/ai-studio', icon: Sparkles, alias: true },
-      { label: 'Funnels', path: '/sites?tab=funnels', icon: PanelsTopLeft },
-      { label: 'Websites', path: '/sites?tab=websites', icon: Globe },
+      { label: 'AI Studio', path: '/ai-studio', icon: Wand2, alias: true },
+      { label: 'Funnels', path: '/sites?tab=funnels', icon: AppWindow },
+      { label: 'Websites', path: '/sites?tab=websites', icon: Monitor },
       {
-        label: 'Forms', path: '/sites?tab=forms', icon: FormInput,
+        label: 'Forms', path: '/sites?tab=forms', icon: ClipboardList,
         children: [
           { label: 'Forms', path: '/sites?tab=forms' },
           { label: 'Surveys', path: '/sites?tab=surveys' },
@@ -183,7 +183,7 @@ export const NAV: NavGroup[] = [
       { label: 'Blogs', path: '/sites?tab=blogs', icon: Newspaper },
       { label: 'Webinars', path: '/sites?tab=webinars', icon: Presentation },
       { label: 'Site Analytics', path: '/sites?tab=analytics', icon: BarChart3 },
-      { label: 'Chat Widget', path: '/sites?tab=chat-widget', icon: MessageCircle },
+      { label: 'Chat Widget', path: '/sites?tab=chat-widget', icon: MessageSquare },
       { label: 'QR Codes', path: '/sites?tab=qr-codes', icon: QrCode },
       { label: 'Media Storage', path: '/media', icon: FolderOpen, tour: 'nav.media' },
       {
@@ -198,9 +198,9 @@ export const NAV: NavGroup[] = [
   {
     id: 'reporting', label: 'Reporting', icon: LineChart, tour: 'nav.reporting',
     pages: [
-      { label: 'Custom reports', path: '/reporting?tab=custom', icon: FileText },
+      { label: 'Custom reports', path: '/reporting?tab=custom', icon: PieChart },
       {
-        label: 'Reports', path: '/reporting?tab=google', icon: BarChart3,
+        label: 'Reports', path: '/reporting?tab=google', icon: FileBarChart,
         children: [
           { label: 'Google Ads', path: '/reporting?tab=google' },
           { label: 'Meta Ads', path: '/reporting?tab=meta' },
@@ -230,11 +230,11 @@ export const NAV: NavGroup[] = [
       { label: 'Coupons', path: '/payments?tab=coupons', icon: TicketPercent },
       { label: 'Subscriptions', path: '/payments?tab=subscriptions', icon: Repeat },
       { label: 'Payment Links', path: '/payments?tab=links', icon: Link2 },
-      { label: 'Transactions', path: '/payments?tab=transactions', icon: CreditCard },
+      { label: 'Transactions', path: '/payments?tab=transactions', icon: ReceiptText },
       { label: 'Products', path: '/payments?tab=products', icon: Package },
       { label: 'Gift Cards', path: '/payments?tab=gift-cards', icon: Gift },
       { label: 'Commerce Settings', path: '/payments?tab=settings', icon: Settings },
-      { label: 'Payment Integrations', path: '/payments?tab=integrations', icon: WalletCards },
+      { label: 'Payment Integrations', path: '/payments?tab=integrations', icon: CreditCard },
     ],
   },
   {
@@ -272,7 +272,7 @@ export const SETTINGS_NAV: NavGroup = {
       label: 'Communications', path: '/settings/phones', icon: RadioTower,
       children: [
         { label: 'Phone System', path: '/settings/phones' },
-        { label: 'Calls', path: '/phone' },
+        { label: 'Calls', path: '/phone', soon: true },
         { label: 'Email', path: '/settings/email' },
         { label: 'WhatsApp', path: '/settings/whatsapp' },
       ],
@@ -288,7 +288,7 @@ export const SETTINGS_NAV: NavGroup = {
 export const LAUNCHPAD: NavPage = { label: 'Launchpad', path: '/launchpad', icon: Rocket, tour: 'nav.launchpad' };
 
 /** What the menu shows: without pages that aren't built, and without a group that has none. */
-export const visiblePages = (group: NavGroup): NavPage[] => group.pages.filter((page) => !page.soon || (page.path === '/special' && !REAL && !!trade.open?.()));
+export const visiblePages = (group: NavGroup): NavPage[] => group.pages.filter((page) => !page.soon || (page.path === '/special' && !REAL && !!trade.open?.())).map((page) => (page.children?.some((c) => c.soon) ? { ...page, children: page.children.filter((c) => !c.soon) } : page));
 export const visibleGroups = (): NavGroup[] => NAV.filter((group) => group.path || visiblePages(group).length > 0);
 
 export const splitPath = (path: string): { base: string; tab: string | null } => {

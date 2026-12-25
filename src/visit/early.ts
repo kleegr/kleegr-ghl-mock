@@ -21,7 +21,9 @@ export function goesOn(rest: string): string {
   return !one || one.split(/\s+/).length > 6 || /^(?:and|but|so|because|i|i'm|i've|we|we're|my|our|you|it|it's|that|this|show|can|could|what|how|who|why|where|when|yes|yeah|no|nope|nah|not|nobody|ok|okay|sure|please|hello|hi|just|only|me|wait|stop)\b/i.test(one) ? '' : one;
 }
 /** It's about somebody else, or about what was: that opens nothing. */
-export const others = (w: string): boolean => /\b(?:brother|father|son|daughter|wife|husband|friend|cousin|uncle|partner|neighbou?r|he|she)(?:'s|s)?\b.{0,16}\b(?:is|has|does|was|owns|runs)\b|\b(?:used to|was an? |were |ex-|former|looking for an?|need an?|know an?|not an? |isn't|ain't|if i)\b/i.test(w);
+/** Somebody works for him: "I have one bookkeeper" makes nobody an accountant (his third try, Dec 25, 3:33 PM). A bookkeeping office is one. */
+export const employs = (w: string): boolean => /\b(?:have|has|got|hired|use|pay|with)\s+(?:just |only )?(?:a|an|one|two|three|my|\d+)\s+(?:\w+\s+)?(?:book ?keepers?|secretar(?:y|ies)|accountants?|receptionists?|office managers?|managers?|cleaning (?:lady|ladies)|lawyers?|drivers?|web ?site|partners?)\b(?!\s+(?:office|business|firm|company|practice|shop|store))/i.test(w);
+export const others = (w: string): boolean => employs(w) || /\b(?:brother|father|son|daughter|wife|husband|friend|cousin|uncle|partner|neighbou?r|he|she)(?:'s|s)?\b.{0,16}\b(?:is|has|does|was|owns|runs)\b|\b(?:used to|was an? |were |ex-|former|looking for an?|need an?|know an?|not an? |isn't|ain't|if i)\b/i.test(w);
 /** What else may happen before he's done, by whoever hears it without thinking (team of so many, where his leads come from): add your own `hears` here. It has to be something that can be taken back. */
 export const early: { hears: ((words: string) => boolean)[] } = { hears: [] };
 
