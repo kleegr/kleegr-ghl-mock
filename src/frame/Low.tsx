@@ -3,7 +3,7 @@
  * (his words, Dec 24, 9:09 PM: no subtitles). Empty, it stands big in the middle; the first piece comes, and it goes down and gets small.
  * At its right three quiet dots: sign up, type, one step back, once more, start over. Above it at most two answers, when she asks something.
  */
-import { Pen } from './pen';
+import { Pen, small } from './pen';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, Eye, FastForward, Keyboard, Pause, PenLine, Plus, RotateCcw, Undo2, X, type LucideIcon } from 'lucide-react';
@@ -16,7 +16,8 @@ import { closing } from '@/modules/close';
 import { useStore } from '@/store/useStore';
 import { picked } from '@/canvas/Canvas';
 import { Pick } from '@/canvas/look';
-import { canvas, grown, useCanvas, waits } from '@/canvas/state';
+import { canvas, grown, LINE, useCanvas, waits } from '@/canvas/state';
+import { useSystem } from '@/canvas/system';
 import { Alone } from './alone';
 import { useFrame } from './parts';
 import { Place } from './Place';
@@ -38,7 +39,7 @@ function Row({ is, n, demo, children }: { is: string; n: number; demo?: boolean;
 
 const FREE = /^free demo$/i, NONE: string[] = [];
 export function Low() {
-  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), all = useCanvas((s) => s.picks), held = useCanvas(waits), picks = held ? NONE : all, asks = useCanvas((s) => s.asks), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
+  const t = useTalk(), v = t?.get(), sys = useSystem(), stands = useCanvas((s) => s.stands.length > 0) || sys, there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), all = useCanvas((s) => s.picks), held = useCanvas((s) => waits(s) || (sys && s.invite)), picks = held ? NONE : all, asks = useCanvas((s) => s.asks || (sys && !s.voice && !s.stands.length && s.line !== LINE ? s.line : '')), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
   // he steers, by finger as by voice: the one before, the next one, faster. Back stands there all the time, as soon as there is something to go back to
   const story = useVisit((s) => s.on && !s.alone), quick = useVisit((s) => s.quick > 0), pieces = useCanvas((s) => s.stands.length), steers = story && at !== 'empty', goesBack = at === 'builds' && (story ? pieces > 1 : steps.back), back = () => { if (story) void visit.back(); else stepBack(); };
   const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';
@@ -60,7 +61,7 @@ export function Low() {
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
-      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" key={asks} style={{ fontSize: askSize(asks) }}><span>{asks}</span></p>}
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" key={asks} style={{ fontSize: sys ? Math.min(50, Math.max(38, Math.round(1900 / asks.length))) : askSize(asks) }}><span>{small(asks)}</span></p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play"><b>it&rsquo;s all real.</b> <Pen x="play." at={0.5} /></p>}
       {taps.length > 0 && !held ? <Row is={taps.join('|')} n={taps.length}>{taps.map((x) => <Pick key={x} say={x} go={(say) => void t?.type(say)} />)}</Row> : note && !held && !(picks.length && !more) /* never over his answers */ ? <p className="fr-note fr-in">{note === 'Just listen' ? <Pen x="just listen" /> : note}</p> : null}

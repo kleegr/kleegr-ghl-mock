@@ -30,6 +30,8 @@ export interface User {
   photo?: string;
   /** Off that day: "2026-12-31". */
   daysOff?: string[];
+  /** When this one works. None = like the business. */
+  hours?: Hours;
   /** What this person may open. None = everything. */
   sees?: 'all' | 'own' | 'no-money';
 }
@@ -273,6 +275,11 @@ export interface Calendar {
   off?: boolean;
   group?: string;
   about?: string;
+  /** When it can be booked: its own hours (none = the ones of the business), minutes kept free after each one, how many minutes before at the latest, the most in a day. */
+  hours?: Hours;
+  gap?: number;
+  notice?: number;
+  most?: number;
   updatedAt?: string;
 }
 export interface Appointment {
@@ -680,6 +687,8 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
+  /** It doesn't count any more (void). Its number stays. */
+  voidAt?: string;
   /** A repeating one that doesn't go on. */
   stoppedAt?: string;
   reminders?: string[];
@@ -895,7 +904,7 @@ export interface Gap { id: ID; q: string; at: string; from: string; agentId?: ID
 export interface AgentSession { id: ID; agentId: ID; contactId: ID; channel: Channel; at: string; minutes: number; messages: number; did: string[]; callId?: ID; conversationId?: ID; /** The words, when they stand nowhere else. */ lines?: { who: 'caller' | 'us'; text: string }[] }
 /** One time an office agent worked. text = what it wrote. deed = what waits for a yes. */
 export interface OfficeRun { id?: ID; at: string; did: string; text?: string; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go }
-export interface OfficeAgent { id: ID; name: string; about: string; starts: string; on: boolean; runs: OfficeRun[]; /** Shows it first and waits for a yes. Left out: yes, it asks. */ asks?: boolean }
+export interface OfficeAgent { id: ID; name: string; about: string; starts: string; on: boolean; runs: OfficeRun[]; /** Shows it first and waits for a yes. Left out: yes, it asks. */ asks?: boolean; updatedAt?: string }
 export interface AiUsage { limit: number; used: { name: string; amount: number }[] }
 
 /** Where something opens: the page, and the record on it. */

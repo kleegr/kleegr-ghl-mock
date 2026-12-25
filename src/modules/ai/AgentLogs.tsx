@@ -11,12 +11,13 @@ import type { AgentSession, ID } from '@/types';
 import { cx } from '@/utils';
 import { nameOf } from './askRead';
 import { ThumbList } from './more/AskMore';
+import { convId, longId, tokensOf, useWords } from './more/Logs';
 import { atHour, booked, channelName, DayChart, handed, Head, inDays, onDate, SearchBox, TD, TH, useOpen } from './parts';
 import { TalkDrawer } from './TalkDrawer';
 
 const TABS = [{ id: 'sessions', label: 'Sessions' }, { id: 'contacts', label: 'Contacts' }, { id: 'metrics', label: 'Metrics' }, { id: 'monitor', label: 'Monitor' }];
 const SPANS = [{ value: '7', label: '1 week' }, { value: '30', label: '1 month' }, { value: '90', label: '3 months' }];
-const COLS = ['Agent name', 'Contact name', 'AI Product', 'Channel', 'Timestamp', 'Duration', 'Messages', 'What it did', 'Action'] as const;
+const COLS = ['Agent name', 'Contact name', 'AI Product', 'Channel', 'Timestamp', 'Duration', 'Messages', 'What it did', 'Agent ID', 'Conversation ID', 'Tokens', 'Action'] as const;
 type Col = (typeof COLS)[number];
 const product = (x: AgentSession) => (x.channel === 'call' ? 'Voice AI' : 'Conversation AI');
 const chip = 'inline-flex h-7 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-13 text-ink-strong hover:bg-surface-sunken';
@@ -28,15 +29,15 @@ function Pick({ sign, value, options, onPick, label }: { sign: ReactNode; value:
 }
 
 export function AgentLogs() {
-  const s = useStore(), [params] = useSearchParams(), go = useOpen(), [tab, setTab] = useTab('Agent Logs', TABS), [q, setQ] = useState(''), [days, setDays] = useState('30'), [down, setDown] = useState(true), [agent, setAgent] = useState(''), [kind, setKind] = useState(''), [channel, setChannel] = useState('');
-  const [open, setOpen] = useState<ID | null>(params.get('open')), [adding, setAdding] = useState(false), [cols, setCols] = useState<Col[]>([...COLS]), [picking, setPicking] = useState(false), [page, setPage] = useState(1), [size, setSize] = useState(10), [turn, setTurn] = useState(0);
+  const s = useStore(), [params] = useSearchParams(), go = useOpen(), [tab, setTab] = useTab('Agent Logs', TABS), [q, setQ] = useState(''), [days, setDays] = useState('30'), [down, setDown] = useState(true), [agent, setAgent] = useState(''), [kind, setKind] = useState(''), [channel, setChannel] = useState(''), [who, setWho] = useState('');
+  const [open, setOpen] = useState<ID | null>(params.get('open')), [adding, setAdding] = useState(false), [cols, setCols] = useState<Col[]>(COLS.filter((c) => !/ID|Tokens/.test(c))), [picking, setPicking] = useState(false), [page, setPage] = useState(1), [size, setSize] = useState(10), [turn, setTurn] = useState(0);
   const all = [...s.chatAgents, ...s.voiceAgents], agentName = (x: AgentSession) => all.find((a) => a.id === x.agentId)?.name ?? 'Removed agent', last = s.sessions.find((x) => x.id === open);
-  const l = inDays(s.sessions, Number(days)).filter((x) => (!agent || x.agentId === agent) && (!kind || product(x) === kind) && (!channel || x.channel === channel) && `${nameOf(s, x.contactId)} ${agentName(x)} ${x.did.join(' ')} ${channelName(x.channel)}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (+new Date(b.at) - +new Date(a.at)) * (down ? 1 : -1));
+  const more2 = useWords(inDays(s.sessions, Number(days)).filter((x) => (!who || x.contactId === who) && (!agent || x.agentId === agent) && (!kind || product(x) === kind) && (!channel || x.channel === channel) && `${nameOf(s, x.contactId)} ${agentName(x)} ${x.did.join(' ')} ${channelName(x.channel)} ${longId(x.agentId)} ${convId(x)}`.toLowerCase().includes(q.toLowerCase()))), l = more2.l.sort((a, b) => (+new Date(b.at) - +new Date(a.at)) * (down ? 1 : -1));
   const people = Array.from(new Set(l.map((x) => x.contactId))).map((id) => ({ id, mine: l.filter((x) => x.contactId === id) }));
   const many = tab === 'contacts' ? people.length : l.length, pages = Math.max(1, Math.ceil(many / size)), at = Math.min(page, pages), from = (at - 1) * size, has = (c: Col) => cols.includes(c), step = 'h-8 rounded border border-line px-2.5 text-13 font-medium text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle disabled:hover:bg-transparent';
   const reset = (f: () => void) => () => { f(); setPage(1); };
   /** What can be added, and what each one offers. */
-  const more = [{ id: 'Agent name', now: agent, set: setAgent, of: all.map((a) => ({ value: a.id, label: a.name })) }, { id: 'AI Product', now: kind, set: setKind, of: ['Voice AI', 'Conversation AI'].map((v) => ({ value: v, label: v })) }, { id: 'Channel', now: channel, set: setChannel, of: Array.from(new Set(s.sessions.map((x) => x.channel))).map((v) => ({ value: v, label: channelName(v) })) }];
+  const more = [{ id: 'Agent name', now: agent, set: setAgent, of: all.map((a) => ({ value: a.id, label: a.name })) }, { id: 'AI Product', now: kind, set: setKind, of: ['Voice AI', 'Conversation AI'].map((v) => ({ value: v, label: v })) }, { id: 'Channel', now: channel, set: setChannel, of: Array.from(new Set(s.sessions.map((x) => x.channel))).map((v) => ({ value: v, label: channelName(v) })) }, { id: 'Agent ID', now: agent && '', set: setAgent, of: all.map((a) => ({ value: a.id, label: longId(a.id) })) }, { id: 'Contact name', now: who, set: setWho, of: Array.from(new Set(s.sessions.map((x) => x.contactId))).map((v) => ({ value: v, label: nameOf(s, v) })).sort((a, b) => a.label.localeCompare(b.label)) }];
   const monitor = [{ name: 'Answered by itself', n: l.filter((x) => !handed(x)).length }, { name: 'Handed to a person', n: l.filter((x) => handed(x)).length }, { name: 'Booked an appointment', n: l.filter((x) => booked(x)).length }];
   const cell: Record<Col, (x: AgentSession) => ReactNode> = {
     'Agent name': (x) => <td className={TD}><span title={agentName(x)} className="block max-w-[150px] truncate lg:max-w-[230px]">{agentName(x)}</span></td>,
@@ -47,6 +48,9 @@ export function AgentLogs() {
     Duration: (x) => <td className={cx(TD, 'hidden whitespace-nowrap lg:table-cell')}>{x.minutes} min</td>,
     Messages: (x) => <td className={TD}>{x.messages}</td>,
     'What it did': (x) => <td className={TD}><span title={x.did.join(', ') || 'Answered'} className="block max-w-[180px] truncate lg:max-w-[260px] 2xl:max-w-[420px]">{x.did.join(', ') || 'Answered'}</span></td>,
+    'Agent ID': (x) => <td className={cx(TD, 'whitespace-nowrap text-13 text-ink-gray')}>{longId(x.agentId)}</td>,
+    'Conversation ID': (x) => <td className={cx(TD, 'whitespace-nowrap text-13 text-ink-gray')}>{convId(x)}</td>,
+    Tokens: (x) => <td className={cx(TD, 'tabular-nums')}>{tokensOf(x).toLocaleString('en-US')}</td>,
     Action: (x) => <td className={TD}><button type="button" aria-label={`Read the talk with ${nameOf(s, x.contactId)}`} title="Read it" className="grid h-8 w-8 place-items-center rounded text-ink-muted hover:bg-line"><Eye size={16} /></button></td>,
   };
   return (
@@ -56,8 +60,8 @@ export function AgentLogs() {
       <div className="my-3.5 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setDown(!down)} title={down ? 'Newest first' : 'Oldest first'} className={cx(chip, 'border-transparent bg-surface-behind')}>{down ? <ArrowDown size={14} /> : <ArrowUp size={14} />}Timestamp</button><span aria-hidden className="h-4 w-px bg-line" />
         <Pick label="How far back" value={days} options={SPANS} onPick={(v) => reset(() => setDays(v))()} sign={<>Timestamp <b className="font-medium text-ink">{SPANS.find((x) => x.value === days)?.label}</b></>} />
-        {more.filter((f) => f.now).map((f) => <span key={f.id} className={chip}>{f.id} <b className="font-medium text-ink">{f.of.find((o) => o.value === f.now)?.label}</b><button type="button" aria-label={`Take out the filter ${f.id}`} onClick={reset(() => f.set(''))} className="-mr-1 grid h-5 w-5 place-items-center rounded-full text-ink-gray hover:bg-line"><X size={12} /></button></span>)}
-        <Popover open={adding} setOpen={setAdding} align="left" width="w-60" trigger={<button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={chip}><Plus size={14} />Add Filter</button>}><div className="max-h-80 overflow-y-auto py-1.5">{more.map((f) => <div key={f.id}><p className="px-3 pb-1 pt-2 text-xs font-medium text-ink-gray">{f.id}</p>{f.of.map((o) => <button key={o.value} type="button" onClick={() => { f.set(o.value); setAdding(false); setPage(1); }} className="flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken"><span className="truncate">{o.label}</span>{f.now === o.value && <Check size={15} className="text-brand" />}</button>)}</div>)}</div></Popover>
+        {more.filter((f) => f.now).map((f) => <span key={f.id} className={chip}>{f.id} <b className="font-medium text-ink">{f.of.find((o) => o.value === f.now)?.label}</b><button type="button" aria-label={`Take out the filter ${f.id}`} onClick={reset(() => f.set(''))} className="-mr-1 grid h-5 w-5 place-items-center rounded-full text-ink-gray hover:bg-line"><X size={12} /></button></span>)}{more2.chips}
+        <Popover open={adding} setOpen={setAdding} align="left" width="w-60" trigger={<button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={chip}><Plus size={14} />Add Filter</button>}><div className="max-h-80 overflow-y-auto py-1.5">{more2.inputs}{more.map((f) => <div key={f.id}><p className="px-3 pb-1 pt-2 text-xs font-medium text-ink-gray">{f.id}</p>{f.of.map((o) => <button key={o.value} type="button" onClick={() => { f.set(o.value); setAdding(false); setPage(1); }} className="flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken"><span className="truncate">{o.label}</span>{f.now === o.value && <Check size={15} className="text-brand" />}</button>)}</div>)}</div></Popover>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button type="button" aria-label="Load again" title="Load again" onClick={() => setTurn(turn + 1)} className="grid h-9 w-9 place-items-center rounded border border-line-strong text-ink-muted hover:bg-surface-sunken"><RefreshCw key={turn} size={16} className={turn ? 'animate-[spin_.6s_linear_1]' : undefined} /></button>
           {tab === 'sessions' && <Popover open={picking} setOpen={setPicking} width="w-56" trigger={<button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className="flex h-9 items-center gap-2 rounded border border-line-strong px-3 text-sm font-medium text-ink-strong hover:bg-surface-sunken"><Columns3 size={16} />{cols.length}/{COLS.length} Columns</button>}><div className="py-1.5">{COLS.map((c) => <label key={c} className="flex h-9 cursor-pointer items-center gap-2.5 px-3 text-sm text-ink-strong hover:bg-surface-sunken"><input type="checkbox" className="tick" checked={has(c)} disabled={has(c) && cols.length === 1} onChange={() => setCols(COLS.filter((x) => (x === c ? !has(c) : has(x))))} />{c}</label>)}</div></Popover>}

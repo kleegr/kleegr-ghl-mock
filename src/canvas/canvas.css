@@ -23,7 +23,7 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 /* the first card, alone: it can be read from three steps away */
 .cv-card{padding:20px 12px 24px}.cv-card [data-tour="opportunities.card"] button{font-size:20px!important}.cv-card dd{font-size:21px!important;line-height:28px!important}.cv-card [data-tour="opportunities.labels"]>*{font-size:16px;line-height:24px}.cv-more p{font-size:17px!important;line-height:25px!important}
 /* what it is about, for whoever hears nothing */
-.cv-card[data-why] [data-label="label_long"]{display:none}.cv-why{margin:6px 8px 0;font-size:17px;line-height:23px;font-weight:600;color:#c4320a}
+.cv-card [data-name]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.2}.cv-card[data-why] [data-label="label_long"]{display:none}.cv-why{margin:6px 8px 0;font-size:17px;line-height:23px;font-weight:600;color:#c4320a}
 
 /* the empty screen: the first page of his website. The ball stands above the words (frame.css) */
 .cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:28px;padding-top:calc(560px + var(--fr-long,0px)*.36)}

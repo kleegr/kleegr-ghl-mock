@@ -7,6 +7,7 @@ import type { Args } from '@/canvas/types';
 import { canvas } from '@/canvas/state';
 import { SELL, type Kind, type Offer, type Sell, type What } from '@/data/sell';
 import { casesOf } from '@/data/industries/cases/story';
+import { door } from '@/data/industries/made/link';
 import { madeOf } from '@/data/industries/made/now';
 import { troublesOf, type Move, type Want } from '@/data/industries/troubles';
 import { useStore } from '@/store/useStore';
@@ -88,7 +89,7 @@ export const keyOf = (trade: string, story: string, n?: number) => { const l = s
 /** What she keeps in her head about the one who stands there now. The next visitor starts from nothing. */
 const head = { asked: new Set<string>(), seen: new Set<string>(), no: new Set<string>(), row: 0 };
 export const mind = {
-  /** Somebody else stands there. Another business isn't somebody else. */ clear() { head.asked.clear(); head.seen.clear(); head.no.clear(); head.row = 0; },
+  /** Somebody else stands there. Another business isn't somebody else. */ clear() { door.clear(); head.asked.clear(); head.seen.clear(); head.no.clear(); head.row = 0; },
   asked(key: string) { head.asked.add(key); }, saw(key: string) { head.seen.add(key); head.row = 0; }, /** He said something himself, whatever it was: two noes before that don't count any more. */ hears() { head.row = 0; },
   /** He said no to it. Without a key: to what was offered in the visit (visit.pick gave `no`). */
   no(trade: string, key?: string) { const x = visit.noes().at(-1), k = key ?? (x && (keyOf(trade, x.story, x.n) ?? x.story)); if (k) head.no.add(k); head.row++; },

@@ -13,7 +13,7 @@ import { Ask } from './Ask';
 import { buildBase, type Take } from './build';
 import { inBase, named, openGaps, QUOTA, stamp } from './look';
 
-const SORT = [['updated', 'Last updated'], ['created', 'Created at'], ['name', 'Name'], ['gaps', 'KB gaps']] as const;
+const SORT = [['name', 'A to Z'], ['updated', 'Last updated'], ['created', 'Created date'], ['gaps', 'KB gaps']] as const;
 
 export function Bases({ onOpen }: { onOpen: (id: ID, entry?: ID) => void }) {
   const s = useStore(), [q, setQ] = useState(''), [sort, setSort] = useState<(typeof SORT)[number][0]>('updated'), [make, setMake] = useState<'plain' | 'ai' | null>(null), [name, setName] = useState<KnowledgeBase | null>(null), [gone, setGone] = useState<KnowledgeBase | null>(null), [asked, setAsked] = useState(''), [ask, setAsk] = useState(false), full = s.bases.length >= QUOTA;
