@@ -14,7 +14,7 @@ import { wishes } from './wishes';
 import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from './offers';
 
 /** "What's your business?", by finger: never more than four at a time (PITCH.md, 1). A name leads to the business, or to the next four. */
-export const BUSINESS = 'What\'s your business?';
+export const BUSINESS = LINE;
 type Way = string | Record<string, unknown>;
 /** Not in the list: he writes it, or says it, and it's made for him (CHECK 351). */
 export const TYPE = '@type', OTHER = 'Another one', WRITE = 'What do you do? Type it.';
@@ -28,8 +28,8 @@ export const GROUPS: Record<string, Way> = {
 /** What she asks over the next four: never the same question twice (C6). Deeper down it stays the one that led there. */
 const WHICH: Record<string, string> = { Contractor: 'What kind of contractor?', Store: 'What kind of store?', Office: 'What kind of office?', More: 'Which one is yours?' };
 export const which = (g: unknown): string => { const has = (x: unknown): boolean => x === g || (!!x && typeof x === 'object' && Object.values(x as object).some(has)), k = g === GROUPS ? undefined : Object.keys(GROUPS).find((n) => has(GROUPS[n])); return k ? WHICH[k] : BUSINESS; };
-let want: Want = 'more', here: Record<string, unknown> | undefined, trade = '', demo: () => void = () => undefined;
-const wants = () => { here = undefined; canvas.ask(LINE, WANTS.map((x) => x.pick)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(which(g), Object.keys(g)); };
+let want: Want = 'more', chose = false, here: Record<string, unknown> | undefined, trade = '', demo: () => void = () => undefined;
+const wants = () => { here = GROUPS; canvas.ask(LINE, Object.keys(GROUPS)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(which(g), Object.keys(g)); };
 /** Whose visit he sees while she talks, as long as nobody wrote one for his own business (CHECK 205). By finger he sees his own: one offer after the other. */
 export const ON = 'construction';
 let turn = 0;
@@ -42,7 +42,7 @@ async function strolls(silent = false): Promise<void> {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 async function begin(t: string) { here = undefined; trade = t; turn++; canvas.ask('', []); if (nowIndustry()?.key !== t) openIndustry(t); visit.end(); walk.begins({ wants: want }); await strolls(); }
 /** One thing after the other, when the walk is through. */
-async function goesOn(t: string) { turn++; canvas.ask('', []); if (!visit.has(t)) { if (nowIndustry()?.key !== t) openIndustry(t); goes(); return; } if (visit.start(want, trade)) { const at = await visit.next(); if (at.place === 'before' && !at.offer && !visit.busy) goes(); /* he said no to that one before */ } }
+async function goesOn(t: string) { trade = t; turn++; canvas.ask('', []); if (!visit.has(t)) { if (nowIndustry()?.key !== t) openIndustry(t); goes(); return; } if (visit.start(want, trade)) { const at = await visit.next(); if (at.place === 'before' && !at.offer && !visit.busy) goes(); /* he said no to that one before */ } }
 /** What she offered or asked, and it waits for him. */
 let waits: Next | Question | undefined; const MORE = 'Show me more', wantsNow = () => { waits = undefined; canvas.ask(WRONG, WANTS.map((x) => x.pick), WRONG); mind.hears(); };
 /** Nothing stands open: one question about him, or one thing to offer. Two noes in a row, or he saw it all: then he says what he wants. */
@@ -58,7 +58,7 @@ export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
   on(signUp: () => void) { demo = signUp; mind.clear(); waits = undefined; canvas.on(); visit.use({ ...canvas, talks: () => useCanvas.getState().voice, ask: (line, picks) => { waits = undefined; if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks, picks.length && !useCanvas.getState().voice && !visit.at().his ? visit.at().asks ?? '' : ''); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
   /** How far his finger got: the voice joins there. */
-  at: () => ({ want, here }),
+  at: () => ({ want: chose ? want : '' as const, here }),
   /** His business, when it's known already. */
   begin, /** One offer after the other, when he saw the walk (check-sell.mjs). */ offers: goesOn,
   off() { picked.on = () => undefined; walk.end(); visit.end(); },
@@ -71,7 +71,7 @@ export const touch = {
     if (trade || !(own || tradeOf(words) || /\b(i|we|my|our|i'?m)\b/i.test(words)) || WANTS.some((x) => x.pick.toLowerCase() === words.trim().toLowerCase())) return false; trade = key(); if (nowIndustry()?.key !== trade) openIndustry(trade); wants(); return true;
   },
   /** Nothing of the last one stands there any more. */
-  empty() { fresh(); trade = ''; mind.clear(); waits = undefined; },
+  empty() { fresh(); trade = ''; chose = false; mind.clear(); waits = undefined; },
   async press(say: string): Promise<void> {
     if (walk.at.on && say !== 'Free demo') {
       if (walk.at.asks?.picks.includes(say)) { const my = ++turn; await walk.answers(say); await sleep(900); if (my === turn) void strolls(); return; }
@@ -83,7 +83,7 @@ export const touch = {
     const deeper = here?.[say]; if (deeper === TYPE) { canvas.ask(WRITE, []); writes(); return; } if (typeof deeper === 'string') return begin(deeper); if (deeper) return ask(deeper as Record<string, unknown>);
     const his = pace.hears(say); if (his && his !== 'no') { if (walk.at.on && trade && /^(more|on|faster)$/.test(his)) return strolls(); if (walk.at.on && his === 'stop') { turn++; walk.halt(); canvas.ask('', ['Go on', 'Something else', 'Free demo']); return; } const r = await pace.do(his); if (r.begins) { if (r.begins === 'business') ask(GROUPS); else wants(); } return; }      // go on, stop, or one of the offers that stand there
     const w = WANTS.find((x) => x.pick === say);
-    if (w) { want = w.key; if (trade) return begin(trade); return ask(GROUPS); }
+    if (w) { want = w.key; chose = true; if (trade) return begin(trade); return ask(GROUPS); }
     if (visit.at().trouble) { const r = await visit.pick(say); if (r.demo) demo(); else if (r.else) fresh(); else if (r.no) { mind.no(trade); goes(); } return; }
     if (say === 'Free demo') demo(); else fresh();
   },
