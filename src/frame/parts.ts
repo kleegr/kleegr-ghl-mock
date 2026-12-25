@@ -22,7 +22,7 @@ export const BUILD: Piece[] = [{ part: 'top', high: 230 }, { part: 'page', high:
 /** His own Kleegr, right after it was built: at the same place and as big, only its menu is his. */
 export const HIS = SCREEN, END: Piece[] = [{ part: 'top', high: STANDS }, { part: 'page', high: TALL }, { part: 'talk' }];
 /** A phone is longer than the big screen: the free middle grows, and the ball goes down to the thumb with it. Up to so much, in units of 1080. */
-const LONGER = 480, HIGH = BUILD[1].high!;
+const LONGER = 850, HIGH = BUILD[1].high!;
 let way: '' | 'build' | 'his' = '', stands = false;
 /** His Kleegr as it stands in the middle from the moment one knows his business (canvas/system.ts): how big it thinks it is (W x H), how much bigger it is drawn (z), and where, in points of the canvas. On the big screen with his menu at the left; on a phone the page alone, as wide as a phone, his pages as tabs under it. */
 export interface Sys { phone: boolean; W: number; H: number; z: number; x: number; y: number; /** The menu at the left, or the tabs below, in its own points. */ menu: number; tabs: number; top: number }
