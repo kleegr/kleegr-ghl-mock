@@ -9,6 +9,7 @@ import { people } from '@/people/think';
 import { nowIndustry, openIndustry, readyIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { pickBusiness } from '@/templates/Row';
+import { lookAtScreen, quiet, stirs } from './still';
 import { atOnce } from '@/utils/atOnce';
 import { SCENES, type Beat, type Scene } from './scenes';
 
@@ -21,6 +22,7 @@ interface ShowState { mode: 'off' | 'plays' | 'asks'; /** For a moment when some
 export const useShow = create<ShowState>(() => ({ mode: 'off', card: '', title: '', line: '', scene: '', played: 0, left: 0 }));
 const set = (p: Partial<ShowState>) => useShow.setState(p), get = useShow.getState, S = useStore.getState;
 export const IDLE = 60, ASK = 20;
+useShow.subscribe((s, was) => { if ((s.mode === 'plays') !== (was.mode === 'plays')) lookAtScreen(s.mode === 'plays'); });
 const PACE = people.pace;
 
 let turn = 0, ctl = new AbortController(), nav: { go: (p: string) => void; path: () => string } = { go: () => undefined, path: () => '/' }, work: Work | null = null, doing: Promise<unknown> = Promise.resolve(), beatAt = 0, touchedAt = performance.now(), at = 0;
@@ -34,6 +36,9 @@ let booth = false, allowed = true, cast: Scene[] = SCENES;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Waits, and hears at once when somebody takes over. */
 async function rest(ms: number, my: number): Promise<boolean> { const end = performance.now() + ms; while (my === turn) { const left = end - performance.now(); if (left <= 0) return true; await sleep(Math.min(100, left)); } return false; }
+/** Goes on as soon as nothing new has come for so many seconds, at the latest at that time. */
+async function calm(seconds: number, my: number, latest: number): Promise<boolean> { while (my === turn) { if (performance.now() >= latest || quiet(seconds)) return true; await sleep(80); } return false; }
+const END = 3;
 const most = <T,>(p: Promise<T>, ms: number) => Promise.race([p.catch(() => undefined), sleep(ms)]);
 const talking = () => !!voice && (voice.get().state !== 'rest' || !!voice.get().call);
 const clean = (trade?: string) => { useLive.getState().hide(); if (trade) openIndustry(trade); else S().resetDemo(); useStore.setState({ toasts: [] }); work?.forget(); };
@@ -50,7 +55,7 @@ const tradeButton = (key: string) => document.querySelector<HTMLElement>(`[data-
 async function wake(my: number) { for (const b of document.querySelectorAll<HTMLElement>('[data-trade],#kl-row button[data-key]')) { if (my !== turn) return; b.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.09)', filter: 'brightness(1.9)' }, { transform: 'none', filter: 'none' }], { duration: 620, easing: 'ease-out' }); if (!(await rest(190, my))) return; } }
 
 async function beat(b: Beat, my: number, t0: number): Promise<void> {
-  if (b.at && !(await rest(t0 + b.at * 1000 - performance.now(), my))) return; beatAt = performance.now(); if (b.line !== undefined && !('until' in b)) set({ line: b.line });
+  if (b.at && !(await calm(2.2, my, t0 + b.at * 1000))) return; beatAt = performance.now(); if (b.line !== undefined || 'row' in b) stirs(); if (b.line !== undefined && !('until' in b)) set({ line: b.line });
   const pressing = async (t: Target) => { for (let i = 0; i < 25 && my === turn && !find(t); i++) await sleep(100); if (my !== turn) return; doing = Hand.click(t).then((ok) => { if (!ok && my === turn) note(`nothing to press: ${JSON.stringify(b)}`); }); await most(doing, 5000); };
   if ('go' in b) { if (nav.path() !== b.go) nav.go(b.go); await rest(300, my); }
   else if ('talk' in b) { const c = person(b.talk); const v = c && S().conversations.find((x) => x.contactId === c.id); if (v) { S().setFocus('conversation', v.id); nav.go('/conversations'); await rest(500, my); } else note(`no talk with ${b.talk}`); }
@@ -61,7 +66,7 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   else if ('clock' in b) setClock(b.clock, 3000);
   else if ('row' in b) void wake(my);
   else if ('top' in b) document.querySelectorAll('#root *').forEach((e) => { if (e.scrollTop > 0 && e.clientHeight > 300 && !e.closest('[data-tour^="people"]')) e.scrollTo({ top: 0, behavior: 'smooth' }); });
-  else if ('until' in b) { const end = performance.now() + (b.most ?? 15) * 1000; while (my === turn && performance.now() < end && !onScreen(b.until)) await sleep(150); if (my !== turn) return; if (!onScreen(b.until)) note(`never came: ${b.until}`); else if (b.line !== undefined) set({ line: b.line }); }
+  else if ('until' in b) { let left = (b.most ?? 15) * 1000, t = performance.now(); while (my === turn && left > 0 && !onScreen(b.until)) { await sleep(150); const n = performance.now(); left -= Math.min(400, n - t); t = n; } /* a computer that stood still for ten seconds didn't give the others ten seconds to answer */ if (my !== turn) return; if (!onScreen(b.until)) note(`never came: ${b.until}`); else if (b.line !== undefined) { set({ line: b.line }); stirs(); } }
   if (my === turn && b.hold) await rest(b.hold * 1000, my);
 }
 /** What didn't work, for us: window.kleegrShowNotes, the last fifty. */
@@ -78,8 +83,8 @@ async function run(my: number): Promise<void> {
       set({ title: x.title, scene: x.name, line: '' }); nav.go(page);
     }); const t0 = performance.now(); if (!(await rest(350, my))) return; Hand.rest(); if (nav.path() !== page) nav.go(page); // the page of something that's gone now sent us home
     for (const y of x.beats) { await beat(y, my, t0); if (my !== turn) return; }
-    const next = sceneAt(at)[0]; if (next && next.trade !== x.trade) { await rest(250, my); if (my !== turn) return; readyIndustry(next.trade); } // the picture stands still for a moment anyway: the next business gets ready behind it
-    if (!(await rest(t0 + x.long * 1000 - performance.now(), my))) return; Hand.rest(); set({ played: get().played + 1 });
+    const over = performance.now(), next = sceneAt(at)[0]; if (next && next.trade !== x.trade) { if (!(await calm(1, my, over + 6000))) return; readyIndustry(next.trade); } // the picture stands still for a moment anyway: the next business gets ready behind it
+    if (!(await calm(END, my, over + 15_000))) return; Hand.rest(); set({ played: get().played + 1 }); // three seconds after the last thing happened, however long the story was
   }
 }
 /** A scene that hangs, whatever the reason, gives way to the next one. Counted in the guard's own seconds: a page nobody can see stands still, and that isn't hanging. */
