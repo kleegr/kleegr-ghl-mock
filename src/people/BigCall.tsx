@@ -25,7 +25,7 @@ export function Press({ go, red, green, plain, className, children, label }: { g
 }
 /** What stands on a button: without the hello, and never more than two lines. What he says is the whole of it. */
 export function brief(o: string): string {
-  const l = o.replace(/^(One more thing|Hi [^,.]{2,20}),? ?:? ?/, (m, a: string) => (/^One/.test(a) || /, \w+ from |, you|, the |, did|, is |, do /.test(o.slice(0, 60)) ? '' : m)).replace(/^\w+ from [^.?!]+\. /, '').replace(/(\d):00 (AM|PM)/g, '$1 $2').split(/(?<=[.!?]) +/); while (l.length > 2 && l.join(' ').length > 72) l.splice(1, 1); while (l.length > 1 && l.join(' ').length > 72) l.shift(); const t = l.join(' '); return t[0].toUpperCase() + t.slice(1);
+  const l = o.replace(/^(One more thing|Hi [^,.]{2,20}),? ?:? ?/, (m, a: string) => (/^One/.test(a) || /, \w+ from |, you|, the |, did|, is |, do /.test(o.slice(0, 60)) ? '' : m)).replace(/^\w+ from [^.?!]+\. /, '').replace(/(\d)(?::00)? (AM|PM)/g, '$1\u00a0$2').split(/(?<=[.!?]) +/); while (l.length > 2 && l.join(' ').length > 72) l.splice(1, 1); while (l.length > 1 && l.join(' ').length > 72) l.shift(); const t = l.join(' '); return t[0].toUpperCase() + t.slice(1);
 }
 const Say = ({ o }: { o: string }) => <button type="button" className="big-say min-h-[52px] w-full rounded-xl border-[1.5px] border-brand-line bg-surface px-4 py-2 text-left text-[18px] font-medium leading-6 text-brand-link active:bg-brand-soft" {...usePress(() => void talk(o))}>{brief(o)}</button>;
 const HangUp = () => <button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button>;

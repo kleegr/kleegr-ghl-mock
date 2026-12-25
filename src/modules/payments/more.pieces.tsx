@@ -1,0 +1,40 @@
+/** The rest of the money, cut into pieces: each one is a single thing with one press that changes it (BUILD-SYSTEM.md, "Blank start and pieces"). What the customer signs and pays stands in pieces.tsx. */
+import type { Args, Kit, Piece } from '@/canvas/types';
+import { giftState, giftLeft } from '@/store/commerce';
+import { useStore } from '@/store/useStore';
+import { More, Monthly, Regulars, Thirds } from './near/Bills';
+import { forCart, forLink, forMonth, forMore, forParts, forPrices, splitOf, toPack, twoThings, whom } from './near/cast';
+import { Cart, Gift, Off, Order, PayLink, Prices } from './near/Shop';
+
+const id = (a: Args) => String(a.id ?? '');
+/** His card with something on it, else a new one: sold, paid, with its code. */
+const gift = (a: Args, k: Kit) => { if (a.amount && !a.code && !a.which) return { id: '' }; /* the assistant sells one this moment */ const l = k.s.giftCards.filter((g) => giftState(g) === 'active' && giftLeft(g) >= 60), who = a.who ? k.person(a.who).id : '', g = l.find((x) => x.contactId === who) ?? (who ? undefined : l.find((x) => x.amount === 100)) ?? k.s.sellGift({ contactId: k.person(a.who).id, amount: 100 }); k.person(g.contactId); return { id: g.id }; };
+const order = (a: Args, k: Kit) => { const l = toPack(k.s), who = whom(a, k), v = l.find((x) => x.contactId === who) ?? l[0] ?? k.s.placeOrder({ contactId: k.person(a.who).id, items: twoThings(k.s), from: 'shop', way: 'pickup' }); k.person(v.contactId); return { id: v.id }; };
+/** Nobody left one: then somebody did, three hours ago. */
+const cart = (a: Args, k: Kit) => { const x = forCart(a, k); if (x) return { id: x.id }; const made = { id: `cart_${Date.now()}`, contactId: k.person(a.who).id, items: twoThings(k.s), from: 'shop' as const, at: new Date(Date.now() - 3 * 36e5).toISOString(), reminders: [] }; useStore.setState((s) => ({ checkouts: [made, ...s.checkouts] })); return { id: made.id }; };
+const WHO = { 'who?': 'the customer' }, WHAT = { 'what?': 'which one on his price list' };
+
+export const pieces: Piece[] = [
+  { name: 'invoice.more', shows: 'one bill with the sum big on top, a tick at everything that is on it, and one or two things that could go on it', needs: WHO, at: '/payments?tab=invoices', wide: 350,
+    ready: (a, k) => ({ id: forMore(a, k)?.v.id }), draw: (a) => <More key={id(a)} id={id(a)} />, try: 'tick one more thing, the sum counts up. Take a tick away, it counts down', next: ['invoice.pay', 'invoice.thirds', 'invoice.owing'] },
+  { name: 'invoice.thirds', shows: 'one price as a tall bar that breaks in three: to start, half way, when it is done, each with its sum and its day', needs: WHO, at: '/payments?tab=invoices', wide: 350,
+    ready: (a, k) => { if (a.parts || a.amount) return { id: '' }; /* the assistant makes them this moment */ const who = whom(a, k); if (splitOf(k.s, who).length > 1) return { id: '', who }; const p = forParts(a, k); return { id: p?.v.id }; }, draw: (a) => <Thirds key={`${id(a)}${String(a.who ?? '')}`} id={id(a)} who={String(a.who ?? '')} />,
+    try: 'pull the line between two parts up or down, the sums follow. Then press "Send the first"', for: ['invoice.parts'], next: ['invoice.monthly', 'invoice.owing', 'deal.board'] },
+  { name: 'invoice.monthly', shows: 'one bill that goes out by itself every month, the day big, and the next three months as three calendar pages', needs: WHO, at: '/payments?tab=recurring', wide: 350,
+    ready: (a, k) => ({ id: a.every ? '' : forMonth(a, k)?.id }), draw: (a) => <Monthly key={id(a)} id={id(a)} />, try: 'press minus or plus to move the day, then "Let 3 months go by"', for: ['invoice.make every'], next: ['pay.monthly', 'own.books', 'rule.friday'] },
+  { name: 'pay.monthly', shows: 'everything that comes in by itself every month: the sum big, and who pays it, each with a switch and the next day', needs: WHO, at: '/payments?tab=subscriptions', wide: 350,
+    draw: (a) => <Regulars first={a.who ? String(a.who) : undefined} />, try: 'switch one off, the sum goes down. On again, and it goes up', next: ['invoice.monthly', 'invoice.owing', 'own.books'] },
+  { name: 'price.list', shows: 'four of his prices, one of them big, and how it stands on the next bill', needs: WHAT, at: '/payments?tab=products', wide: 350,
+    ready: (a, k) => ({ ids: forPrices(a, k).map((p) => p.id) }), draw: (a) => <Prices ids={(a.ids as string[] | undefined) ?? []} />, try: 'press plus or minus at a price: the next bill has the new one. Press another one to change that', for: ['price.change'], next: ['pay.link', 'invoice.more', 'coupon'] },
+  { name: 'pay.link', shows: 'a link where anybody can pay for one thing, with its price', needs: WHAT, at: '/payments?tab=links', wide: 350,
+    ready: (a, k) => { const p = forLink(a, k); if (p && p.link !== true) k.s.updateProduct(p.id, { link: true }); return { id: p?.id }; }, draw: (a) => <PayLink key={id(a)} id={id(a)} />,
+    hide: '[data-tour="payments.nearLink"] :is(.h-28,input[inputmode="tel"],label:has(input[inputmode="tel"]),[data-tour="payments.phoneCode"],[data-tour="payments.phoneBack"])', look: { '[data-tour="payments.nearLink"] .text-xs': 'font-size:13px;line-height:17px' }, try: 'press "Open it like a customer", then pay: the office has it at once', for: ['link.make'], next: ['pay.monthly', 'order.out', 'coupon'] },
+  { name: 'gift.card', shows: 'a gift card with what is still on it', needs: WHO, at: '/payments?tab=gift-cards', wide: 350,
+    ready: gift, draw: (a) => <Gift key={id(a)} id={id(a)} />, try: 'pay something with it: the sum on the card goes down, the rest stays on it', for: ['giftcard.sell', 'giftcard.use'], next: ['coupon', 'cart.left'] },
+  { name: 'coupon', shows: 'one coupon: how much is off, until when, and what a price comes to with it', needs: WHAT, at: '/payments?tab=coupons', wide: 350,
+    ready: (a, k) => ({ id: forLink(a, k)?.id }), draw: (a) => <Off key={id(a)} id={id(a)} />, try: 'press plus or minus, the price follows. Then press "Make it"', for: ['coupon.make', 'coupon.switch'], next: ['text.many', 'gift.card'] },
+  { name: 'cart.left', shows: 'a cart somebody filled and left before paying', needs: WHO, at: '/payments?tab=abandoned', wide: 350,
+    ready: cart, draw: (a) => <Cart key={id(a)} id={id(a)} />, try: 'press "Send a reminder": one text goes out, and three seconds later it is paid', for: ['checkout.remind', 'order.list left'], next: ['order.out', 'coupon'] },
+  { name: 'order.out', shows: 'one order that is paid and waits to be packed', needs: WHO, at: '/payments?tab=orders', wide: 350,
+    ready: (a, k) => order(a, k), draw: (a) => <Order key={id(a)} id={id(a)} />, try: 'press "Packed": the customer gets a text, and the next order comes', for: ['order.list'], next: ['cart.left', 'gift.card'] },
+];

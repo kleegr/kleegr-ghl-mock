@@ -19,13 +19,14 @@ export function nextOnes(w: Workflow, s = S(), inTime = false): { ids: ID[]; day
 
 /** `rather`: the one it was about last. When it could happen to him it's him, else the one it fits best. */
 export function somebody(w: Workflow, rather?: ID): Contact {
-  const s = S(), t = w.triggers?.[0], kind = t?.kind ?? '', now = Date.now(), ok = (id?: ID) => s.contacts.some((c) => c.id === id && !c.dnd), best = (l: ID[]) => (rather && l.includes(rather) ? rather : l.find(ok));
+  const s = S(), t = w.triggers?.[0], kind = t?.kind ?? '', low = Number(`${t?.only ?? ''} ${t?.label ?? ''}`.match(/\b[1-4]\b/)?.[0] ?? 0), now = Date.now(), ok = (id?: ID) => s.contacts.some((c) => c.id === id && !c.dnd), best = (l: ID[]) => (rather && l.includes(rather) ? rather : l.find(ok));
   const stage = kind === 'deal.stage' ? s.pipelines.flatMap((p) => p.stages).find((x) => x.name.toLowerCase() === (t?.only ?? '').toLowerCase())?.id : undefined, deals = s.opportunities.filter((o) => o.status === 'open' && ok(o.contactId));
   const id = stage ? best(deals.filter((o) => o.stageId === stage).sort((a, b) => +new Date(a.updatedAt ?? a.createdAt) - +new Date(b.updatedAt ?? b.createdAt)).map((o) => o.contactId))
     : kind.startsWith('estimate') ? best(s.estimates.filter((e) => e.status === 'sent').map((e) => e.contactId))
       : kind.startsWith('invoice') ? best(s.invoices.filter((v) => v.status === 'overdue' || v.status === 'sent').sort((a, b) => Number(b.status === 'overdue') - Number(a.status === 'overdue')).map((v) => v.contactId))
         : kind.startsWith('appointment') ? best(s.appointments.filter((x) => x.status === 'confirmed' && !x.blocked && +new Date(x.startTime) > now + (t?.minutes ?? 0) * 6e4 && !s.appointments.some((y) => y.contactId === x.contactId && y.status === 'confirmed' && +new Date(y.startTime) > now && +new Date(y.startTime) < +new Date(x.startTime))).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)).map((x) => x.contactId))
-          : best((nextOnes(w, s, true) ?? nextOnes(w))?.ids ?? []);
+          : /^review/.test(kind) && low ? best(s.reviews.filter((x) => x.contactId && x.rating <= Math.max(3, low)).sort((x, y) => Math.abs(x.rating - low) - Math.abs(y.rating - low)).map((x) => x.contactId!))
+            : best((nextOnes(w, s, true) ?? nextOnes(w))?.ids ?? []);
   return s.contacts.find((c) => c.id === (id ?? (ok(rather) ? rather : undefined))) ?? s.contacts.find((c) => !c.dnd) ?? s.contacts[0];
 }
 

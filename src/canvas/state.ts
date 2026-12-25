@@ -86,7 +86,7 @@ export const canvas = {
   finger(piece: string, what: string) { set({ touch: { piece, what, at: Date.now() }, invite: false, finger: true }); addEventListener('pointerup', () => set({ finger: false }), { once: true }); },
   /** Before a command does its work: its piece comes first. Then `done`. */
   async before(command: string, args: Args): Promise<() => void> {
-    const p = get().on && !get().whole ? pieceFor(command) : undefined; if (!p) return () => undefined; quiet++; const over = () => { setTimeout(() => quiet--, 300); };
+    const p = get().on && !get().whole ? pieceFor(command, args) : undefined; if (!p) return () => undefined; quiet++; const over = () => { setTimeout(() => quiet--, 300); };
     try { await bring(p, args); } catch (e) { over(); throw e; } return over;
   },
   /** The page's address changed: he pressed something that leads there, or a command went there that has no piece of its own. */

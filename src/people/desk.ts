@@ -9,7 +9,7 @@ import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
 import { baseFor, baseOf } from '@/store/ai';
-import { PERSON, ROBOT, declines, wantsPerson, withUs } from '@/data/answers';
+import { PERSON, ROBOT, declines, wantsCall, wantsPerson, withUs } from '@/data/answers';
 import { helloIn, isOurs } from '@/data/hello';
 import { asClock, either, timesIn } from './times';
 import { low } from './who';
@@ -258,6 +258,12 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   // "Is Sunday good?" he answers with a yes, or with another day
   if (n.instead) { n.instead = false; const other = saidDay(w), yes = /^(yes|yeah|yep|sure|ok|okay|fine|good|perfect|great|alright|sunday)\b/.test(t); if (other !== undefined || yes) { n.got.need = `${n.got.need ?? ''} on ${other !== undefined ? DAY_NAMES.map(cap)[(new Date().getDay() + other) % 7] : 'Sunday'}`.trim(); if (/\d.*(to|till|until|-)\s*\d/.test(t)) { n.want = undefined; n.got.when = w; } return out(next()); } }
   // he wants a person: no talking him out of it. The truth when he asks for that too, then who calls him, and it stands on that list this minute
+  // "call me when you can": it stands on somebody's list, with his name, and he hears who and when
+  if (wantsCall(w) && !wantsPerson(t) && !n.back) {
+    const at = backAt(), known = n.topic !== undefined || !!n.title; if (n.person) return out(`${n.person} has it, and calls you. Anything I should add?`);
+    n.person = office(); n.title ||= 'Wants a call back'; s.addTask({ title: `Call ${noName(c) ? c.phone : `${c.firstName} ${c.lastName}`.trim()} back at ${at}`, contactId: id, dueDate: new Date().toISOString() } as Parameters<typeof s.addTask>[0]); did.push(`On ${n.person}'s list: call back at ${at}`); if (known) n.answered = true;
+    return out(`Of course. ${n.person} calls you at ${at}. ${known ? 'Anything else?' : 'What should I say it\'s about?'}`);
+  }
   if (wantsPerson(t)) {
     const truth = ROBOT.test(t.replace(PERSON, '')) || /robot|bot\b|machine|computer/.test(t) ? 'Yes, I\'m the office\'s AI. ' : ''; if (n.person) return out(`${truth}${n.person} knows already, the phone rings in a few minutes. Anything I should add?`);
     n.person = office(); n.title ||= 'Wants to talk to a person'; s.addTask({ title: `Call back now: ${noName(c) ? '' : `${`${c.firstName} ${c.lastName}`.trim()}, `}${c.phone}`, contactId: id, dueDate: new Date().toISOString() } as Parameters<typeof s.addTask>[0]); did.push(`On ${n.person}'s list: call back now`);
