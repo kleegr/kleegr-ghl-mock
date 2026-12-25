@@ -1,4 +1,5 @@
 /** Small things the deeper pages of marketing, sites and courses share: a second row of parts, a line of a setting, folders over a list, what falls into which days. */
+import { startOfDay } from '@/data/hours';
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Folder as FolderIcon, FolderPlus, Plus } from 'lucide-react';
 import type { ID } from '@/types';
@@ -51,7 +52,7 @@ export function useFolders(of: FolderOf, many: string) {
   const create = <Button variant="secondary" data-tour={`folders.${of}`} onClick={() => setName({ name: '' })}><FolderPlus size={15} />Create folder</Button>;
   const top: Folder[] = here ? [] : l.map((f) => ({ id: f.id, name: f.name, open: () => setAt(f.id), menu: [{ label: 'Rename', run: () => setName({ id: f.id, name: f.name }) }, { label: 'Delete', bad: true, run: () => { dropFrom('folders', f.id); say('The folder is gone', `The ${many} in it stay.`); } }] }));
   const crumb = here && <p className="mb-3 flex items-center gap-1.5 text-sm text-ink-gray"><button type="button" onClick={() => setAt('')} className="font-medium text-brand-link">Home</button><ChevronRight size={14} /><span className="font-medium text-ink">{here.name}</span></p>;
-  return { bar, layer, create, top, crumb, /** Not in a folder yet, or in the one that's open. */ here: (id: ID) => (here ? here.ids.includes(id) : !l.some((f) => f.ids.includes(id))), open: here, has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
+  return { bar, layer, create, top, crumb, /** Not in a folder yet, or in the one that's open. */ here: (id: ID) => (here ? here.ids.includes(id) : !l.some((f) => f.ids.includes(id))), open: here, /** The folder it stands in. */ of: (id: ID) => l.find((f) => f.ids.includes(id))?.name ?? '', has: (id: ID) => !here || here.ids.includes(id), menu: (id: ID): MenuItem[] => [{ label: 'Move to folder', run: () => setMove(id) }] };
 }
 
 /** "Last 7 days" and so on, for every page that counts. */
@@ -60,3 +61,5 @@ export function Since({ value, set, label = 'How far back' }: { value: string; s
 export const within = (iso: string, days: string) => Date.now() - +new Date(iso) < Number(days) * 864e5;
 /** Bars, the biggest on top. */
 export function Bars({ rows, of }: { rows: [string, number][]; of?: (n: number) => string }) { const top = Math.max(1, ...rows.map((r) => r[1])); return <div className="space-y-2.5 p-4">{rows.map(([k, n]) => <p key={k} className="flex items-center gap-3 text-13"><span className="w-32 truncate text-ink-muted" title={k}>{k}</span><span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${(n / top) * 100}%` }} /></span><b className="min-w-8 text-right font-semibold text-ink">{of ? of(n) : n.toLocaleString('en-US')}</b></p>)}{!rows.length && <p className="py-6 text-center text-sm text-ink-gray">Nothing in these days.</p>}</div>; }
+/** When something that keeps no date was last changed: made just now has it in its id, the rest gets a fixed day of the last three months. */
+export const madeOn = (id: ID) => { const t = /(\d{13})/.exec(id); if (t) return new Date(+t[1]).toISOString(); let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return new Date(startOfDay(Date.now()) - (3 + (h % 80)) * 864e5 + (9 + (h % 8)) * 36e5 + (h % 60) * 6e4).toISOString(); };
