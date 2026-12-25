@@ -51,6 +51,8 @@ const named = (full: string) => S().contacts.find((c) => `${c.firstName} ${c.las
 const picksOf = (p?: Piece): Pick[] => (p?.picks ?? [{ say: 'Next' }]).filter((x) => !(x.goes === 'phone' && get().rang)).concat(p && get().rang && p.picks?.[0]?.goes === 'phone' ? [{ say: 'Put it together', goes: 'end' as const }] : []).sort((a, b) => Number(b.goes === 'end' && get().rang) - Number(a.goes === 'end' && get().rang)).slice(0, 3);
 const signedBy = (id: string | undefined, seen: Set<string>) => S().papers.some((p) => p.contactId === id && p.status === 'completed' && !seen.has(p.id));
 /** So long since his finger was on it. */
+/** Nobody's window comes up by itself while a visit stands there: what he should see is the piece (CHECK.md, 170). */
+useLive.subscribe((s) => { if (get().on && s.phone && !s.mine) s.hide(); });
 const quietFor = () => { const at = stage?.touched?.()?.at; return at ? Date.now() - at : Infinity; };
 
 /** Everything that happens in a piece. Whoever stands there signs and presses with his own finger; he doesn't, then it happens by itself after a while. */
@@ -63,7 +65,7 @@ async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
     if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
     else if ('rest' in x) await sleep(x.rest * 1000 * pace);
-    else if ('show' in x) await stage?.show(...pieceOf(x.show));
+    else if ('show' in x) await bring('show', ...pieceOf(x.show));
     else if ('do' in x) await work!.run(x.do, withHis(x.with), ctl.signal, live);
     else if (signs && x.until === 'Signed') {
       set({ his: true }); void says?.('turn', p, get().place);      // nobody signs for him while his finger is still at it
@@ -77,14 +79,17 @@ const withHis = (a: Record<string, unknown> = {}): Args => Object.fromEntries(Ob
 /** The button on the piece itself does the same as ours. */
 async function pressed(p: Piece, my: number): Promise<boolean> { const n = S().messages.length; for (let t = 0; my === turn && !go; t += 150) { if (S().messages.slice(n).some((m) => m.direction === 'outbound')) return false; if (get().alone && t > 2500) return true; await sleep(150); } go = false; return my === turn; } let go = false;
 
+/** A piece that isn't there never stops the visit: the story goes on without it. */
+async function bring(how: 'show' | 'whole', name: string, args: Args) { try { await stage?.[how](name, args); } catch (e) { console.warn(`visit: ${name} didn't come`, e); } }
 let going: Promise<unknown> = Promise.resolve();
 /** The piece comes, and what belongs to it happens. Comes back when all of it is done, or when it's his turn. */
 async function come(place: Place, n: number): Promise<At> {
   const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before'; set({ place, n, busy: true, his: false, ...(place === 'phone' ? { rang: true } : {}) });
   const seen = old(), over = (async () => {
+    if (place !== 'phone' && useCall.getState().call?.state === 'over') useCall.setState({ call: null });
     await says?.('first', p, place); if (my !== turn) return;      // said first, then it comes
     if (p.ready) { stage?.ask('', []); await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return; }
-    if (!('call' in p.sight)) { if (place === 'end') await stage?.whole(name, args); else await stage?.show(name, args); } if (my !== turn) return;
+    if (!('call' in p.sight)) { await bring(place === 'end' ? 'whole' : 'show', name, args); } if (my !== turn) return;
     let moves = true; if (p.press) { go = false; if (!get().alone) { stage?.ask('', [p.press, 'Free demo']); set({ his: true }); void says?.('turn', p, place); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
     await happens(moves ? p : { ...p, moves: p.moves?.filter((x) => 'until' in x) }, my, seen); if (my !== turn) return;
     await says?.('then', p, place); if (my !== turn) return;
@@ -138,7 +143,7 @@ export const visit = {
   async done(): Promise<At> { await going; return visit.at(); },
   at(): At {
     const v = get(), t = now(), p = standing(), x = after();
-    return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], turn: p?.turn, then: p?.then, asks: p?.asks, picks: !p ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
+    return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], turn: p?.turn, then: p?.then, asks: p?.asks, picks: !p || (v.busy && !v.his) ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
   },
   end() { turn++; ctl.abort(); const s = useLive.getState(); if (get().on && s.mine) s.hide(); useVisit.setState(EMPTY); },
   /**
