@@ -2,9 +2,9 @@
 .l2-in{position:absolute;inset:0}.l2-in>*{position:absolute;left:0;right:0}
 .l2-in::before{content:'';position:absolute;left:-200px;right:-200px;top:calc(var(--l2-tiles) + var(--l2-tile) - 520px);height:1080px;background:radial-gradient(closest-side,rgb(140 38 242/.13),rgb(98 172 218/.07) 52%,transparent);pointer-events:none}
 /* the sentence on top */
-.l2-line{top:var(--l2-top);height:var(--l2-line);margin:0;padding:0 52px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:750;font-size:54px;line-height:1.06;letter-spacing:-.034em;text-wrap:balance;color:var(--k-ink);animation:l2-in .4s var(--k-land) both}
+.l2-line{top:var(--l2-top);height:var(--l2-line);margin:0;padding:0 52px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:750;font-size:50px;line-height:1.04;letter-spacing:-.034em;text-wrap:balance;color:var(--k-ink);animation:l2-in .4s var(--k-land) both}
 .l2-line[data-start]{display:block;font-weight:800;font-size:94px;line-height:var(--l2-line);letter-spacing:-.04em;white-space:nowrap}.l2-line b{font-weight:inherit;color:var(--k-pen)}
-html.kl-phone .l2-line{font-size:84px}html.kl-phone .l2-line[data-start]{font-size:136px;line-height:.92;white-space:normal;padding:0}html:not(.kl-phone) .l2-line br{display:none}
+html.kl-phone .l2-line{font-size:84px}html.kl-phone .l2-line[data-start]{font-size:136px;line-height:.92;white-space:normal;padding:0}html.kl-phone .l2-line[data-hears]{line-height:var(--l2-line)}html:not(.kl-phone) .l2-line br{display:none}
 @keyframes l2-in{from{opacity:0;transform:translateY(16px)}}
 /* the four */
 .l2-in>.l2-board{top:var(--l2-tiles);left:52px;right:52px;height:calc(2*var(--l2-tile) + var(--l2-gap));display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:var(--l2-tile);gap:var(--l2-gap)}

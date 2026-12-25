@@ -16,17 +16,18 @@ import './two.css';
 const SIGN: Record<Sign, LucideIcon> = { phone: PhoneMissed, chat: MessageCircle, bill: Receipt, money: CircleDollarSign, van: Truck, bell: Bell, star: Star, price: Tag, paper: FileText, steps: Waypoints, calendar: CalendarCheck, task: ListChecks, box: Package, spark: Sparkles };
 /** Where things stand, from the top of the space, in units: 1080 are the whole width, on the big screen 40 are an inch, on a phone a finger wants 130. */
 function where(H: number, last: number, phone: boolean) {
-  const g = phone ? { line: 250, tile: 440, ways: 142, demo: 138, gap: 28, top: 30, ball: 0.98 } : { line: 108, tile: 234, ways: 88, demo: 74, gap: 24, top: 24, ball: 0.62 }, free = Math.max(0, last - g.top - g.line - 2 * g.tile - g.gap - g.ways - g.demo), f = Math.min(phone ? 70 : 40, free / 3), tiles = g.top + g.line + f, ways = tiles + 2 * g.tile + g.gap + f;
+  const g = phone ? { line: 250, tile: 440, ways: 142, demo: 138, gap: 28, top: 30, ball: 0.98 } : { line: 112, tile: 228, ways: 88, demo: 74, gap: 24, top: 24, ball: 0.62 }, free = Math.max(0, last - g.top - g.line - 2 * g.tile - g.gap - g.ways - g.demo), f = Math.min(phone ? 70 : 40, free / 3), tiles = g.top + g.line + f, ways = tiles + 2 * g.tile + g.gap + f;
   return { ...g, way: g.ways, tiles, y: tiles + g.tile + g.gap / 2, ways, foot: ways + g.ways + f, H };
 }
 export function Low() {
   const { H, last, phone, wide } = useSpace(), at = where(H, last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, line, busy } = useBoard(), [pop, setPop] = useState(false), set = boards(kit)[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
   useBall(wide || pop ? null : { x: 540, y: at.y, z: at.ball }); useEffect(wakes, []); useEffect(() => { const l = document.documentElement.classList; l.add('l2-on'); return () => l.remove('l2-on'); }, []); useEffect(() => { setPop(false); }, [visitor]);
-  const hears = !!v && v.state !== 'rest' && !busy && !line, px = (n: number) => `${Math.round(n)}px`;
+  const up = !!v && v.state !== 'rest'; useEffect(() => { if (up && !useBoard.getState().busy) useBoard.setState({ line: '' }); }, [up]); // he pressed the ball: the last sentence goes, "i'm listening" stands there
+  const hears = up && !busy && !line, px = (n: number) => `${Math.round(n)}px`;
   return (
     <Space className="l2">
       <div className="l2-in" data-wide={wide || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-tiles': px(at.tiles), '--l2-tile': px(at.tile), '--l2-gap': px(at.gap), '--l2-hub': px(at.ball * 266 + (phone ? 84 : 54)), '--l2-ways': px(at.ways), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
-        <p className="l2-line" key={line || (hears ? 'hears' : 'start')} data-start={!line || undefined}>{line ? small(line) : hears ? <>i&rsquo;m listening.</> : <>switch it on. <br /><b>sit back.</b></>}</p>
+        <p className="l2-line" key={line || (hears ? 'hears' : 'start')} data-start={!line || undefined} data-hears={hears || undefined}>{line ? small(line) : hears ? <>i&rsquo;m listening.</> : <>switch it on. <br /><b>sit back.</b></>}</p>
         <div className="l2-board" key={`${kit ?? ''} ${side}`}>
           <i className="l2-hub" data-lit={Object.keys(on).length > 0 || undefined} />
           {set.map((x, i) => <Tile key={x.key} x={x} i={i} on={!!on[x.key]} busy={busy === x.key} did={did[x.key]} />)}
