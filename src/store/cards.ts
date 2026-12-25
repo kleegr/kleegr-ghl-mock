@@ -18,9 +18,9 @@ export interface CardLook { id: 'card'; fields: string[]; shape: CardShape; sign
 export interface Filters { status: Opportunity['status'][]; conds: Cond[]; any?: boolean }
 export const NONE: Filters = { status: [], conds: [] };
 export const RUNNING: Filters = { status: ['open', 'won'], conds: [] };
-export type SortBy = 'urgent' | 'value' | 'days' | 'created' | 'updated' | 'name';
+export type SortBy = 'urgent' | 'value' | 'days' | 'close' | 'created' | 'updated' | 'name';
 export interface Sort { by: SortBy; up: boolean }
-export interface DealList { id: ID; name: string; filters: Filters; sort: Sort }
+export interface DealList { id: ID; name: string; filters: Filters; sort: Sort; /** Who sees it besides him: everybody, or these. None = only he. */ who?: 'all' | ID[] }
 export const FIRST = 'list_open';
 /** What the page shows now. There's one of it. */
 export interface BoardView { id: 'now'; pipeline: ID; list: ID; words: string; table: boolean }

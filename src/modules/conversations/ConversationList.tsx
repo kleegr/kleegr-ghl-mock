@@ -12,11 +12,14 @@ import { useLive } from '@/people/live';
 import { Dots } from '@/people/Corner';
 import { mailClosed } from '@/store/settings';
 import { cx, fullName } from '@/utils';
+import { usePref } from '@/modules/settings/usePref';
+import { inOrder, ORDERS, type Order } from './more/answer';
+import { LeftPill } from './more/LeftPill';
 
 export type Tab = 'unread' | 'all' | 'recent' | 'starred';
 type Look = 'team' | 'mine' | 'waiting';
-type Sort = 'new' | 'old' | 'waits';
-const SORT: Record<Sort, string> = { new: 'Newest message first', old: 'Oldest message first', waits: 'Waiting longest first' };
+type Sort = Order;
+const SORT = ORDERS;
 const TITLE: Record<Look, string> = { team: 'Team inbox', mine: 'My inbox', waiting: 'Waiting for an answer' };
 
 export interface Row { talk: Conversation; contact: Contact; last?: Message; fresh: number }
@@ -51,12 +54,12 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
   const { toggleConversationStar, setConversationUnread, removeConversation, pushToast } = useStore.getState();
   const [look, setLook] = useState<Look>('team');
   const [find, setFind] = useState<string | null>(null);
-  const [sort, setSort] = useState<Sort>('new');
+  const [sort, setSort] = usePref('inbox.sort', 'new') as [Sort, (v: Sort) => void];
   const [channel, setChannel] = useState<Channel | 'any'>('any');
   const [who, setWho] = useState('any');
   const [menu, setMenu] = useState<'filter' | 'sort' | null>(null);
   const [ticked, setTicked] = useState<ID[]>([]);
-  const [tidy, setTidy] = useState(false);
+  const [tidy, setTidy] = usePref('inbox.tidy', false);
   const [asking, setAsking] = useState(false);
   const users = useStore((s) => s.users);
   // What was unread a moment ago stays in "Unread" while it's open, so the row doesn't jump away under the finger.
@@ -66,12 +69,12 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
 
   const unread = all.filter((r) => r.talk.unread).length;
   const q = find?.trim().toLowerCase();
-  const rows = all.filter(({ talk, contact, last }) =>
+  const rows = inOrder(all.filter(({ talk, contact, last }) =>
     (tab !== 'unread' || talk.unread || talk.id === chosen) && (tab !== 'starred' || talk.starred) && (tab !== 'recent' || Date.now() - +new Date(talk.lastMessageAt) < 3 * 86_400_000)
     && (look !== 'mine' || talk.assignedTo === me) && (look !== 'waiting' || last?.direction === 'inbound')
     && (channel === 'any' || talk.channel === channel) && (who === 'any' || talk.assignedTo === who)
     && (!q || `${fullName(contact)} ${contact.email} ${contact.phone} ${last?.body ?? ''}`.toLowerCase().includes(q)),
-  ).sort((a, b) => { const n = +new Date(b.talk.lastMessageAt) - +new Date(a.talk.lastMessageAt); if (sort === 'old') return -n; if (sort === 'waits') return Number(b.last?.direction === 'inbound') - Number(a.last?.direction === 'inbound') || -n; return n; });
+  ), sort, useStore.getState());
   // whoever writes jumps to the top: his line slides there, and lights up once
   const typing = useLive((s) => s.typing), lines = useRef<HTMLDivElement>(null), was = useRef(new Map<ID, number>()), order = rows.map((r) => r.talk.id).join();
   useLayoutEffect(() => { const now = new Map<ID, number>(); lines.current?.querySelectorAll<HTMLElement>('[data-tour="conversations.threadItem"]').forEach((e) => { const id = e.getAttribute('data-id') ?? '', y = e.offsetTop ?? 0, before = was.current.get(id); now.set(id, y); if (before !== undefined && before !== y && Math.abs(before - y) < 1500) e.animate?.([{ transform: `translateY(${before - y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' }); }); was.current = now; }, [order]);
@@ -147,6 +150,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTa
                 <div className="pointer-events-none relative mt-1.5 flex items-center gap-2 pl-[26px]">
                   <span data-said className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{writes ? <span className="inline-flex items-center gap-2 font-medium text-brand-link"><Dots />writing</span> : <>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</>}</span>
                   <span className="hidden shrink-0 text-xs text-ink-muted md:inline xl:hidden">{day(talk.lastMessageAt)}</span>
+                  <LeftPill id={talk.id} />
                   <button onClick={() => toggleConversationStar(talk.id)} aria-label={talk.starred ? `Take the star off ${name}` : `Star ${name}`} aria-pressed={!!talk.starred} className="pointer-events-auto grid h-6 w-6 shrink-0 place-items-center text-ink-gray"><Star size={14} className={cx(talk.starred && 'fill-[#fdb022] text-[#fdb022]')} /></button>
                 </div>
               </div>

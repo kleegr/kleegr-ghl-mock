@@ -7,11 +7,12 @@ import { SelectField } from '@/components/ui/SelectField';
 import { cx, moneyCents } from '@/utils';
 import { NONE, type Filters } from '@/store/cards';
 import { factsOf } from '@/store/cardRules';
+import { closeOf, slippedBy } from '@/store/closes';
+import { usePref } from '@/modules/settings/usePref';
 import { countOf, pick } from '../deals';
 import { Pick } from './Window';
 import { FilterSide } from './FilterSide';
 
-const DAY = 86_400_000;
 const sum = (l: readonly Opportunity[]) => l.reduce((n, o) => n + o.monetaryValue, 0);
 const CARD = 'rounded-lg border border-line bg-surface shadow-[0_1px_3px_rgba(16,24,40,0.12)]';
 
@@ -21,7 +22,8 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
   const [tab, setTab] = useState<'summary' | 'time'>('summary');
   const [filters, setFilters] = useState<Filters>(NONE);
   const [side, setSide] = useState(false);
-  const [days, setDays] = useState({ high: 14, medium: 7, low: 1 });
+  const [high, setHigh] = usePref('risk.days.high', 14), [medium, setMedium] = usePref('risk.days.medium', 7), [low, setLow] = usePref('risk.days.low', 1), [pushHigh, setPushHigh] = usePref('risk.push.high', 3), [pushMedium, setPushMedium] = usePref('risk.push.medium', 2), [pushLow, setPushLow] = usePref('risk.push.low', 1), [join, setJoin] = usePref('risk.join', 'or');
+  const levels = { high: [high, setHigh, pushHigh, setPushHigh], medium: [medium, setMedium, pushMedium, setPushMedium], low: [low, setLow, pushLow, setPushLow] } as const;
   const [adjust, setAdjust] = useState(false);
   const [group, setGroup] = useState('status');
   const [list, setList] = useState<string | null>(null);
@@ -31,23 +33,23 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
   // The further along a stage stands, the likelier a yes.
   const chance = (o: Opportunity) => { if (o.status === 'won') return 1; const l = [...(pipelines.find((p) => p.id === o.pipelineId)?.stages ?? [])].sort((a, b) => a.order - b.order); return o.status === 'open' ? (l.findIndex((x) => x.id === o.stageId) + 1) / (l.length + 1) : 0; };
   const expected = (l: readonly Opportunity[]) => l.reduce((n, o) => n + o.monetaryValue * chance(o), 0);
-  const late = (o: Opportunity) => (o.nextFollowUpAt ? (Date.now() - +new Date(o.nextFollowUpAt)) / DAY : 0);
+  const late = slippedBy, at = (o: Opportunity, k: keyof typeof levels) => { const d = late(o) >= levels[k][0], p = (o.pushed ?? 0) >= levels[k][2]; return join === 'and' ? d && p : d || p; }, risky = (o: Opportunity) => (at(o, 'high') ? 'high' : at(o, 'medium') ? 'medium' : at(o, 'low') ? 'low' : '');
   const risk: [string, string, string, Opportunity[]][] = [
-    ['High risk', `Slipped ${days.high}+ days`, '#d92d20', open.filter((o) => late(o) >= days.high)],
-    ['Medium risk', `Slipped ${days.medium}+ days (excluding high)`, '#dc6803', open.filter((o) => late(o) >= days.medium && late(o) < days.high)],
-    ['Low risk', `Slipped ${days.low}+ days (excluding high/medium)`, '#099250', open.filter((o) => late(o) >= days.low && late(o) < days.medium)],
+    ['High risk', `${high}+ days past the date, ${join} pushed ${pushHigh}+ times`, '#d92d20', open.filter((o) => risky(o) === 'high')],
+    ['Medium risk', `${medium}+ days past the date, ${join} pushed ${pushMedium}+ times`, '#dc6803', open.filter((o) => risky(o) === 'medium')],
+    ['Low risk', `${low}+ days past the date, ${join} pushed ${pushLow}+ times`, '#099250', open.filter((o) => risky(o) === 'low')],
   ];
   const slipped = risk.flatMap((r) => r[3]);
   const fix: [string, string, LucideIcon, string, Opportunity[]][] = [
-    ['Missing close date', 'Not included in forecast calculations.', CalendarDays, 'bg-[#d1e0ff] text-[#155eef]', open.filter((o) => !o.nextFollowUpAt)],
+    ['Missing close date', 'Not included in forecast calculations.', CalendarDays, 'bg-[#d1e0ff] text-[#155eef]', open.filter((o) => !closeOf(o))],
     ['Missing opportunity value', 'These opportunities contribute $0 to totals.', CircleDollarSign, 'bg-[#d3f8df] text-[#087443]', open.filter((o) => !o.monetaryValue)],
     ['Overdue opportunities', 'May inflate forecast totals.', Clock, 'bg-[#fee4e2] text-[#d92d20]', open.filter((o) => late(o) > 0)],
   ];
   const keyOf = (o: Opportunity) => group === 'status' ? o.status[0].toUpperCase() + o.status.slice(1) : group === 'owner' ? users.find((u) => u.id === o.ownerId)?.name ?? 'Unassigned' : group === 'stage' ? pipelines.flatMap((p) => p.stages).find((x) => x.id === o.stageId)?.name ?? '' : o.source ?? 'No source';
   const names = tab === 'summary' ? [...new Set(mine.map(keyOf))] : [];
   const month = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const months = [...new Set([...won.map((o) => o.updatedAt), ...open.map((o) => o.nextFollowUpAt ?? new Date().toISOString())].sort().map(month))];
-  const bars = tab === 'summary' ? names.map((n) => [n, mine.filter((o) => keyOf(o) === n)] as const) : months.map((n) => [n, [...won.filter((o) => month(o.updatedAt) === n), ...open.filter((o) => month(o.nextFollowUpAt ?? new Date().toISOString()) === n)]] as const);
+  const months = [...new Set([...won.map((o) => o.updatedAt), ...open.flatMap((o) => closeOf(o) ?? [])].sort().map(month))];
+  const bars = tab === 'summary' ? names.map((n) => [n, mine.filter((o) => keyOf(o) === n)] as const) : months.map((n) => [n, [...won.filter((o) => month(o.updatedAt) === n), ...open.filter((o) => closeOf(o) && month(closeOf(o)!) === n)]] as const);
   const most = Math.max(1, ...bars.map(([, l]) => sum(l)));
   const shown = list && ([...risk.map((r) => [r[0], r[3]] as const), ...fix.map((x) => [x[0], x[4]] as const)].find(([n]) => n === list)?.[1] ?? []);
   const lines = (n: string) => list === n && shown && shown.length > 0 && <span className="block space-y-1 border-t border-line px-4 py-3">{shown.map((o) => <button key={o.id} data-id={o.id} onClick={() => onOpen(o.id)} className="flex w-full justify-between gap-3 text-left text-sm text-ink hover:text-brand"><span className="truncate">{o.name}</span>{moneyCents(o.monetaryValue)}</button>)}</span>;
@@ -69,8 +71,8 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <section className={cx(CARD, 'p-4')}>
               <div className="flex flex-wrap items-center gap-2"><h2 className="text-15 font-semibold text-ink">At-risk opportunities</h2><button onClick={() => setAdjust(!adjust)} className="flex items-center gap-1 text-sm font-medium text-brand-link"><Settings size={14} />Adjust risk settings</button><span className="ml-auto flex items-center gap-6 rounded bg-[#eff4ff] py-1 pl-2 pr-1.5 text-13 font-medium text-brand-link">{slipped.length} Opportunities<b className="rounded bg-[#d1e0ff] px-1.5 font-semibold">{moneyCents(sum(slipped))}</b></span></div>
-              <p className="mt-1 text-sm text-ink-gray">Opportunities whose next step was due and didn't happen.</p>
-              {adjust && <div className="mt-3 flex flex-wrap gap-4 rounded border border-line bg-surface-panel p-3 text-13 text-ink-strong">{(['high', 'medium', 'low'] as const).map((k) => <label key={k} className="flex items-center gap-2 capitalize">{k}, days<input type="number" min={1} value={days[k]} onChange={(e) => setDays({ ...days, [k]: Math.max(1, Number(e.target.value)) })} className="field !w-16" /></label>)}</div>}
+              <p className="mt-1 text-sm text-ink-gray">Opportunities that are open past their expected close date, or whose date was moved again and again.</p>
+              {adjust && <div className="mt-3 flex flex-wrap gap-4 rounded border border-line bg-surface-panel p-3 text-13 text-ink-strong">{(['high', 'medium', 'low'] as const).map((k) => { const [d, setD, p, setP] = levels[k]; return <span key={k} className="flex w-full flex-wrap items-center gap-2"><b className="w-16 font-medium capitalize">{k}</b><label className="flex items-center gap-2">Days past close date<input type="number" min={1} aria-label={`${k}, days past close date`} value={d} onChange={(e) => setD(Math.max(1, Number(e.target.value)))} className="field !w-16" /></label>{join}<label className="flex items-center gap-2">Times pushed<input type="number" min={1} aria-label={`${k}, times pushed`} value={p} onChange={(e) => setP(Math.max(1, Number(e.target.value)))} className="field !w-16" /></label></span>; })}<span className="flex gap-1">{(['or', 'and'] as const).map((w) => <button key={w} type="button" aria-pressed={join === w} onClick={() => setJoin(w)} className={cx('h-8 rounded border px-3 capitalize', join === w ? 'border-brand bg-brand-soft text-brand-link' : 'border-line-strong bg-surface')}>{w}</button>)}</span></div>}
               {risk.map(([n, line, color, l]) => <div key={n} className={cx(CARD, 'mt-2.5 overflow-hidden border-l-[3px]')} style={{ borderLeftColor: color }}><button onClick={() => setList(list === n ? null : n)} className="flex w-full items-start justify-between px-4 py-4 text-left"><span><span className="block text-15 font-medium text-ink">{n}</span><span className="mt-1 block text-sm text-ink-gray">{line}</span></span><span className="text-sm text-ink"><b className="font-semibold">{l.length}</b> ({moneyCents(sum(l))})</span></button>{lines(n)}</div>)}
             </section>
             <section className={cx(CARD, 'p-4')}>
