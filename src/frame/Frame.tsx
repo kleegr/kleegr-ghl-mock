@@ -12,6 +12,7 @@ import { Low } from './Low';
 import { Place } from './Place';
 import { Away } from './Away';
 import { canvas, useCanvas } from '@/canvas/state';
+import { useSystem } from '@/canvas/system';
 import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
 import { Still } from './Still';
@@ -32,7 +33,7 @@ const Words = () => <Place part="talk" className="fr-words"><div data-show-line 
 
 /** The empty middle. The screen looks after itself (alone.ts): empty, a small story, his, and empty again. When his pieces have grown together, his Kleegr comes in their place, with only them in it. */
 function Middle() {
-  const { on, stands, whole, mine } = useCanvas(), empty = on && !stands.length && !whole, off = useAlone((s) => s.mode === 'off'), root = document.documentElement.classList;
+  const { on, stands, whole, mine } = useCanvas(), sys = useSystem(), empty = on && !stands.length && !whole && !sys, off = useAlone((s) => s.mode === 'off'), root = document.documentElement.classList;
   useEffect(() => () => { Alone.end(); touch.off(); canvas.off(); }, []);
   useEffect(() => { if (!off || on || mine) return; const t = setTimeout(() => Alone.begin(), 0); return () => clearTimeout(t); }, [off, on, mine]);
   useEffect(() => { root.toggle('fr-empty', empty); return () => root.remove('fr-empty'); }, [empty, root]);

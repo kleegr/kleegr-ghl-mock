@@ -120,6 +120,8 @@ export class Leads implements Lead {
     // The voice hands the same words over again and again, as long as nothing new was said. Once is enough.
     if (!w || w === this.taken || w === this.over) { this.log('once more', w); line.quiet(id); return true; }
     this.all = all; this.words = w; if (this.take(w, id)) return true;
+    // "Okay." after he stopped it, and nobody asked him anything: it goes on
+    if (walk.at.on && this.trade && this.now_ === 'his' && !this.deal && !this.open_ && /^(ok(ay)?|yes|yeah|yep|sure|good|fine|al+ ?right|nice|cool|go ahead|continue)[ .,!]*$/i.test(w)) { line.quiet(id); this.log('goes on', w); this.used = this.all; this.taken = w; this.walks(); return true; }
     this.over = w; if (this.now_ === 'call') { line.quiet(id); return true; } if (HOME.test(w) && this.now_ !== 'form') { line.quiet(id); this.used = this.all; this.taken = w; void this.close(); return true; }
     // the rest of the answer he just gave: "Nobody. Nobody knows my number."
     if (!WISH.test(w) && !asksIt(w) && !NOT.test(w) && !NO.test(w) && !TROUBLE.test(w) && w.split(/\s+/).length < 5 && (visit.busy || now() - this.takenAt < 5000 * this.pace)) { this.log('the rest of it', w); this.used = this.all; line.quiet(id); return true; }
@@ -140,7 +142,7 @@ export class Leads implements Lead {
   did(t: string, id: string | null) { if (/^taken back\b/i.test(t)) { this.tell(SAYS['its.back'][0], id); return; } /* the report of it is long and easy to say wrong: he sees it */ this.lines((my) => { this.id = id ?? this.id; return this.speak(t, my, `This just happened on the screen, and he sees it. Say it in one short sentence, the way a person does, at most fourteen words. Every number, name and day exactly as it stands here, nothing added: "${t}"`); }); }
   offer(q: string, yes: string, run: () => Promise<unknown>, key?: string) { this.lines(async (my) => { if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; } this.to = null; this.deal = { q, yes: yes || 'Yes, show me', run, key }; this.ask(this.big(q), [this.deal.yes, NOTNOW]); await this.speak(q, my); if (my === this.turn) this.asked = now(); }); }
   pieces() { return `PIECES, canvas.show {"piece":"..."} brings one:\n${canvas.list().map((p) => `${p.name}: ${p.shows.slice(0, 60)}`).join('\n')}`; }
-  before(name: string, args: Record<string, unknown>) { this.tell(before(name, args as Args), null); }
+  before(name: string, args: Record<string, unknown>) { const t = before(name, args as Args); this.line_ = this.line_.then(() => this.speak(t, this.turn)).then(() => undefined).catch(() => undefined); }
   ready(key: string): boolean { const o = left(this.trade).find((x) => x.key === key) ?? asked(this.trade, key); if (!o) return false; if (walk.at.on) this.lines(async () => { await this.gives(o, true); }); else this.sells(o); return true; }
   pick(say: string) { const l = this.open, x = l.find((y) => y.toLowerCase() === say.toLowerCase()) ?? l.find((y) => y.toLowerCase().includes(say.toLowerCase()) || say.toLowerCase().includes(y.toLowerCase())); this.taken = this.words; this.takenAt = now(); this.used = this.all; if (x) { this.log('answers', `${this.words} = ${x}`); this.go(x); } }
   /** The thinking part is through. It found out what he does? Then he isn't asked that any more. */

@@ -5,6 +5,7 @@ import { addDays, dayKey, startOfDay } from '@/data/hours';
 import { useStore } from '@/store/useStore';
 import type { AgentSession } from '@/types';
 import { cx } from '@/utils';
+import { brief, Charges, hoursOf, niceStep } from './more/Logs';
 
 const COLORS = ['#2970ff', '#7a5af8', '#06aed4', '#f79009', '#12b76a'];
 const RANGE = [{ id: '7', label: '7d' }, { id: '30', label: '30d' }, { id: '90', label: '90d' }, { id: 'month', label: 'Month' }];
@@ -22,7 +23,7 @@ function Switches({ label, options, value, onPick }: { label: string; options: {
   );
 }
 
-type Count = 'cost' | 'events';
+type Count = 'cost' | 'tokens' | 'events';
 interface Day { t: number; of: Record<string, Record<Count, number>> }
 interface Group { t: number; label: string; of: Record<string, number> }
 
@@ -43,7 +44,7 @@ function daysOf(sessions: AgentSession[], used: { name: string; amount: number }
       return day === 6 ? 0 : day === 5 ? 1 : 2 + ((new Date(d.t).getDate() * 7 + u.name.length) % 4);
     });
     const all = counts.reduce((s, n, i) => s + (days[i].t >= month ? n : 0), 0);
-    days.forEach((d, i) => { d.of[u.name] = { events: counts[i], cost: all ? (u.amount / all) * counts[i] : d.t === today ? u.amount : 0 }; });
+    days.forEach((d, i) => { const cost = all ? (u.amount / all) * counts[i] : d.t === today ? u.amount : 0; d.of[u.name] = { events: counts[i], cost, tokens: Math.round(cost * (u.name === 'Phone' ? 64_000 : 118_000)) }; });
   }
   return days;
 }
@@ -54,7 +55,7 @@ export function OverTime() {
   const names = useMemo(() => [...used].sort((a, b) => b.amount - a.amount).map((x) => x.name), [used]);
   const days = useMemo(() => daysOf(sessions, used), [sessions, used]);
   const groups = useMemo(() => {
-    const today = startOfDay(Date.now()), from = span === 'month' ? monthStart(today) : addDays(today, 1 - Number(span)), out: Group[] = [];
+    const today = startOfDay(Date.now()), from = span === 'month' ? monthStart(today) : addDays(today, 1 - Number(span)), out: Group[] = []; if (by === 'hour') return hoursOf(sessions, names, (k) => days.filter((x) => x.t >= from).reduce((n, x) => n + (x.of[k]?.[what] ?? 0), 0), from);
     for (let t = from; t <= today; t = addDays(t, 1)) {
       const key = by === 'day' ? t : by === 'week' ? addDays(t, -new Date(t).getDay()) : monthStart(t);
       let g = out.find((x) => x.t === key);
@@ -63,14 +64,14 @@ export function OverTime() {
       for (const k of names) g.of[k] = (g.of[k] ?? 0) + (mine?.of[k]?.[what] ?? 0);
     }
     return out;
-  }, [days, names, span, by, what]);
+  }, [days, names, span, by, what, sessions]);
 
   const sum = (g: Group) => names.reduce((s, k) => s + (g.of[k] ?? 0), 0);
   const lines = split === 'product' ? names : ['All'], pick = (g: Group, k: string) => (k === 'All' ? sum(g) : g.of[k] ?? 0);
   const most = form === 'bar' ? Math.max(...groups.map(sum)) : Math.max(...groups.flatMap((g) => lines.map((k) => pick(g, k))));
   const top = Math.max(most, what === 'cost' ? 0.2 : 4);
-  const step = [0.05, 0.1, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 250, 500].find((x) => x * 4 >= top && (what === 'cost' || (x >= 1 && x !== 2.5))) ?? Math.ceil(top / 4);
-  const end = step * 4, show = (n: number) => (what === 'cost' ? two(n) : `${Math.round(n)}`), now = at === null ? null : groups[at];
+  const step = what === 'tokens' ? niceStep(top) : [0.05, 0.1, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 250, 500].find((x) => x * 4 >= top && (what === 'cost' || (x >= 1 && x !== 2.5))) ?? Math.ceil(top / 4);
+  const end = step * 4, show = (n: number) => (what === 'cost' ? two(n) : what === 'tokens' ? brief(n) : `${Math.round(n)}`), now = at === null ? null : groups[at];
   const x = (i: number) => ((i + 0.5) / groups.length) * 100, every = Math.max(1, Math.ceil(groups.length / 8));
   const parts = now ? names.filter((k) => (now.of[k] ?? 0) > 0).map((k) => `${k} ${show(now.of[k])}`).join(', ') : '';
 
@@ -80,16 +81,16 @@ export function OverTime() {
       <section data-tour="usage.overTime" className="mt-4 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="mr-auto text-15 font-semibold text-ink">Usage over time</h2>
-          <Switches label="What to count" options={[{ id: 'cost', label: 'Cost' }, { id: 'events', label: 'Events' }]} value={what} onPick={(v) => setWhat(v as Count)} />
+          <Switches label="What to count" options={[{ id: 'cost', label: 'Cost' }, { id: 'tokens', label: 'Tokens' }, { id: 'events', label: 'Events' }]} value={what} onPick={(v) => setWhat(v as Count)} />
           <Switches label="How to draw it" options={[{ id: 'bar', label: 'Bar', sign: <BarChart2 size={14} /> }, { id: 'line', label: 'Line', sign: <LineChart size={14} /> }]} value={form} onPick={setForm} />
-          <Switches label="Split" options={[{ id: 'none', label: 'None' }, { id: 'product', label: 'Product' }]} value={split} onPick={setSplit} />
-          <Switches label="One bar is" options={[{ id: 'day', label: 'Daily' }, { id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }]} value={by} onPick={(v) => { setBy(v); setAt(null); }} />
+          <Switches label="Split" options={[{ id: 'none', label: 'None' }, { id: 'product', label: 'Product' }, { id: 'model', label: 'Model' }]} value={split} onPick={setSplit} />
+          <Switches label="One bar is" options={[{ id: 'hour', label: 'Hourly' }, { id: 'day', label: 'Daily' }, { id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }]} value={by} onPick={(v) => { setBy(v); setAt(null); }} />
         </div>
         <p aria-live="polite" className="mt-4 min-h-5 text-13 text-ink-muted">
-          {now ? `${now.label}: ${show(sum(now))}${split === 'product' && parts ? ` (${parts})` : ''}` : `${show(groups.reduce((s, g) => s + sum(g), 0))}${what === 'cost' ? '' : ' events'} in all`}
+          {now ? `${now.label}: ${show(sum(now))}${split === 'product' && parts ? ` (${parts})` : ''}` : `${show(groups.reduce((s, g) => s + sum(g), 0))}${what === 'cost' ? '' : ` ${what}`} in all${split === 'model' ? ', all of it Kleegr AI' : ''}`}
         </p>
         <div className="mt-3 flex h-72">
-          <div className="flex w-14 shrink-0 flex-col justify-between pb-7 text-xs text-ink-gray">{[4, 3, 2, 1, 0].map((k) => <span key={k} className="-mt-2 leading-4">{what === 'cost' ? `$${step < 1 ? (step * k).toFixed(2) : step * k}` : step * k}</span>)}</div>
+          <div className="flex w-14 shrink-0 flex-col justify-between pb-7 text-xs text-ink-gray">{[4, 3, 2, 1, 0].map((k) => <span key={k} className="-mt-2 leading-4">{what === 'cost' ? `$${step < 1 ? (step * k).toFixed(2) : step * k}` : brief(step * k)}</span>)}</div>
           <div className="relative min-w-0 flex-1">
             {[0, 1, 2, 3, 4].map((k) => <span key={k} aria-hidden className="absolute inset-x-0 border-t border-dashed border-line" style={{ bottom: `calc(28px + ${k * 25}% - ${k * 7}px)` }} />)}
             {form === 'line' && (
@@ -109,6 +110,7 @@ export function OverTime() {
         </div>
         {split === 'product' && <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-13 text-ink-muted">{names.map((k, i) => <span key={k} className="inline-flex items-center gap-2"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />{k}</span>)}</div>}
       </section>
+      <Charges days={days.filter((x) => x.t >= (span === 'month' ? monthStart(startOfDay(Date.now())) : addDays(startOfDay(Date.now()), 1 - Number(span))))} />
     </>
   );
 }

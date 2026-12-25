@@ -6,6 +6,7 @@
  * The voice (leads.ts) says the words, by finger it goes the same way without them (touch.ts). What one sees of it is the canvas.
  */
 import { canvas } from '@/canvas/state';
+import { system } from '@/canvas/system';
 import type { Args } from '@/assistant/types';
 import { handsOff } from '@/store/ai';
 import { nowIndustry } from '@/store/industry';
@@ -103,14 +104,14 @@ const rule = (l?: RegExp[]) => { for (const r of l ?? []) { const w = S().workfl
 function asked(words: string) { const l = S().knowledge, bag = (t: string) => new Set(t.toLowerCase().match(/[a-z]{3,}/g) ?? []), w = bag(words), k = /much|price|cost|money/i.test(words) ? /much|price|cost|\$/i : /open|hours|friday|sunday|late/i.test(words) ? /open|hours|friday|sunday|night|come/i : /when|long|ready|coming|time/i.test(words) ? /when|how long|how fast|ready|day/i : undefined; return l.map((x) => ({ x, n: [...bag(x.q)].filter((y) => w.has(y)).length + (k?.test(x.q) ? 3 : 0) + (x.a.length < 110 ? 0.5 : 0) })).sort((a, b) => b.n - a.n).find((y) => y.n >= 1)?.x; }
 /** A job that's done: the bill goes out the same moment. Without people who drive out: a new one goes out. */
 async function bills() {
-  if (field()) { const priced = (x: { jobId: string }) => S().jobs.find((j) => j.id === x.jobId)?.lines.some((l) => l.rate > 0), v = S().visits.find((x) => today(x.start) && x.status === 'checkedin' && priced(x)) ?? S().visits.find((x) => today(x.start) && x.status === 'pending' && priced(x)), c = who(S().jobs.find((j) => j.id === v?.jobId)?.contactId); if (c && (await run('job.done', { who: name(c) })).ok) { billed = c.id; await run('job.invoice', { who: name(c), send: 'yes' }); return; } }
+  if (field()) { const priced = (x: { jobId: string }) => S().jobs.find((j) => j.id === x.jobId)?.lines.some((l) => l.rate > 0), v = S().visits.find((x) => today(x.start) && x.status === 'checkedin' && priced(x)) ?? S().visits.find((x) => today(x.start) && x.status === 'pending' && priced(x)), c = who(S().jobs.find((j) => j.id === v?.jobId)?.contactId); if (c && (await run('job.done', { who: name(c) })).ok) { billed = c.id; await run('job.invoice', { who: name(c), which: S().jobs.find((j) => j.id === v?.jobId)?.number ?? '', send: 'yes' }); return; } }
   const c = calm(6); billed = c.id; const p = S().products?.find((x) => x.price > 0); if ((await run('invoice.make', { who: name(c), ...(p ? { what: p.name, amount: p.price } : { amount: 350 }) })).ok) await run('invoice.send', { who: name(c) });
 }
 
 interface Now { on: boolean; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; asks?: Asks; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other, before he's asked again: he named them. */ row: number }
 const none = (): Now => ({ on: false, queue: [], seen: [], no: [], busy: false, rests: false, quick: false, row: 0 }); let now: Now = none();
 /** His Kleegr stands there, at that page. It never goes away for the next one. */
-export const stand = (path: string): Promise<boolean> => canvas.system(path);
+export const stand = (path: string): Promise<boolean> => system.stands(path);
 /** What comes when nobody says what. */
 const next = (): Place | undefined => { while (now.queue.length) { const p = now.queue.shift()!; if (!now.no.includes(p) && !now.seen.includes(p)) return p; } return undefined; };
 /** What he wants most comes first (troubles.ts, WANTS). */

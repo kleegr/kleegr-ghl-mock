@@ -1,0 +1,40 @@
+/* His Kleegr is the picture (system.ts): it stands in the middle from the moment one knows his business. Sizes: SYS in frame/parts.ts. Everything in here is in the system's own points, except what lies on top of it (.sy-veil, .sy-x), which stands on the canvas. */
+html.kl-sys.kl-build [data-shell]{visibility:visible;width:var(--sy-w);height:var(--sy-h);transform-origin:0 0;transform:translate(var(--sy-x),var(--sy-y)) scale(var(--sy-z));border-radius:16px;container-type:inline-size;--vh:calc(var(--sy-h)/100);background:#fff;box-shadow:0 0 0 1px var(--k-line),0 10px 34px rgb(15 23 43/.09)}
+html.kl-phone.kl-sys.kl-build [data-shell]{border-radius:18px 18px 0 0;box-shadow:0 -1px 0 0 var(--k-line),0 1px 0 0 var(--k-line)}
+html.kl-sys .cv{z-index:6;pointer-events:none}html.kl-sys .cv>*{pointer-events:auto}html.kl-sys .cv>.cv-ask{pointer-events:none}
+html.kl-sys [data-shell] main{border:0;border-radius:0;background:#fff;scrollbar-width:none}html.kl-sys [data-shell] *{scrollbar-width:none}
+.sy-layer{position:absolute;inset:0;z-index:40;pointer-events:none}.sy-layer>*{pointer-events:auto}.sy-layer:empty{display:none}
+
+/* his menu */
+.sy-menu{display:flex;flex-direction:column;flex:none;height:100%;padding:0 8px 10px;background:#f7f8fb;border-right:1px solid var(--k-line)}
+.sy-his{display:flex;align-items:center;gap:8px;min-height:62px;margin:0;padding:0 6px}.sy-his i,.sy-top i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--k-ink);color:#fff;font:700 12px/1 var(--k-big);font-style:normal;letter-spacing:.01em}.sy-his b{min-width:0;font:700 14.5px/17px var(--k-big);letter-spacing:-.02em;color:var(--k-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sy-menu nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.sy-menu nav button{display:flex;align-items:center;gap:9px;flex:0 1 44px;min-height:38px;padding:0 9px;border:0;border-radius:10px;background:none;color:var(--k-text);font:600 14.5px/18px var(--k-big);letter-spacing:-.015em;text-align:left;animation:sy-line .45s var(--k-land) both}.sy-menu nav svg{flex:none;width:19px;height:19px;color:var(--k-soft)}.sy-menu nav span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sy-menu nav button[data-on]{background:#fff;color:var(--k-ink);font-weight:700;box-shadow:0 0 0 1px var(--k-line),0 1px 3px rgb(15 23 43/.07)}.sy-menu nav button[data-on] svg{color:var(--k-pen)}.sy-menu nav button:active{background:#eceff5}
+@keyframes sy-line{from{opacity:0;transform:translateX(-14px)}}
+/* the line on top */
+.sy-top{display:flex;align-items:center;gap:10px;flex:none;padding:0 14px;background:#fff;border-bottom:1px solid #eef1f6}.sy-top b{min-width:0;flex:1 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 20px/26px var(--k-big);letter-spacing:-.03em;color:var(--k-ink)}.sy-top small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12.5px/16px var(--k-big);color:var(--k-soft)}
+.sy-kids{display:flex;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0;height:34px;padding:1px;gap:4px;overflow:hidden}.sy-kids button{height:32px;padding:0 10px;border:0;border-radius:999px;background:none;font:600 13px/16px var(--k-big);color:var(--k-soft)}.sy-kids button[data-on]{background:var(--k-ground2);color:var(--k-ink);box-shadow:0 0 0 1px var(--k-line)}
+/* his pages at the thumb */
+.sy-tabs{display:flex;flex:none;height:60px;background:#fff;border-top:1px solid var(--k-line)}.sy-tabs nav{display:flex;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden}.sy-tabs button{display:flex;flex:0 0 78px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 2px;border:0;background:none;color:var(--k-soft);font:600 11.5px/14px var(--k-big);letter-spacing:-.01em}.sy-tabs>button{flex-basis:66px;border-left:1px solid var(--k-line)}.sy-tabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sy-tabs svg{width:23px;height:23px}.sy-tabs button[data-on]{color:var(--k-pen)}.sy-tabs button:active{background:var(--k-ground2)}
+/* everything there is */
+.sy-all{position:absolute;inset:0;z-index:30;overflow-y:auto;padding:14px 14px 30px;background:#fff;animation:cv-in .25s ease both}.sy-all section{margin:0 0 16px}.sy-all p{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 15px/20px var(--k-big);letter-spacing:-.02em;color:var(--k-ink)}.sy-all p svg{width:18px;height:18px;color:var(--k-pen)}.sy-all section>div{display:flex;flex-wrap:wrap;gap:8px}.sy-all section button{min-height:42px;padding:0 14px;border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--k-line),0 1px 2px rgb(0 0 0/.05);font:600 14px/18px var(--k-big);letter-spacing:-.01em;color:var(--k-ink)}.sy-all section button:active{background:var(--k-ground2)}
+.sy-shut{position:sticky;float:right;top:0;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--k-soft);box-shadow:0 0 0 1px var(--k-line)}.sy-shut svg{width:20px;height:20px}
+[data-shell] main:has(>.sy-all){position:relative;overflow:hidden!important}
+
+/* a card on top of the page */
+.cv>.sy-veil{position:absolute;z-index:3;border:0;padding:0;background:rgb(241 244 249/.82);animation:cv-in .3s ease both}
+html.kl-sys .cv-win{border-radius:30px;box-shadow:0 0 0 1.5px var(--k-line),0 26px 70px -12px rgb(15 23 43/.32)}.kl-calm.kl-sys .cv-win{box-shadow:0 0 0 2px rgb(15 23 43/.14)}
+.cv>.sy-x{position:absolute;z-index:8;left:calc(var(--cv-x) + var(--cv-w) - 60px);top:calc(var(--cv-y) - 62px);display:grid;place-items:center;width:92px;height:92px;border:0;border-radius:50%;background:var(--k-ink);color:#fff;box-shadow:0 6px 18px rgb(15 23 43/.25);opacity:0;transition:opacity .25s,left var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1),top var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1)}.cv>.sy-x[data-there]{opacity:1}.cv>.sy-x svg{width:42px;height:42px}
+/* what he asked for comes into sight and is lit for a moment */
+.sy-lit{animation:sy-lit 2.4s ease both;border-radius:12px}@keyframes sy-lit{0%{box-shadow:0 0 0 0 rgb(140 38 242/0)}18%,62%{box-shadow:0 0 0 3px rgb(140 38 242/.75)}to{box-shadow:0 0 0 3px rgb(140 38 242/0)}}
+/* his board, as high as the page */
+.sy-own{height:100%;background:#fff}.sy-own>*{height:100%}
+.sy-own .cv-all-steps [data-tour="opportunities.board"]{height:100%;min-height:0;padding:12px 10px 10px}.sy-own .cv-all-steps [data-tour="opportunities.stageColumn"]{display:flex;flex-direction:column;height:100%;flex-basis:132px;width:132px}.sy-own .cv-all-steps [data-tour="opportunities.stageColumn"]>div{flex:1;min-height:0;overflow-y:auto}.sy-own .cv-all-steps [data-tour="opportunities.card"]:nth-child(n+16){display:none}
+
+/* around it: the ball small, the answers right under his Kleegr, the question above them on one line */
+html.kl-frame.kl-sys{--fr-ball-z:.34}
+html.kl-sys .fr-picks{top:calc(var(--fr-mid) - 216px);gap:24px}html.kl-sys .fr-picks .cv-pick{height:108px;min-width:220px;font-size:40px;line-height:42px}html.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick{font-size:36px;line-height:38px}
+html.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 230px);line-height:1.1;letter-spacing:-.02em}
+html.kl-sys .cv-invite{--f:88px;left:0;width:1080px;top:calc(var(--sy-y) + var(--sy-h)*var(--sy-z) + 34px);justify-content:center;flex-wrap:nowrap}html.kl-sys .cv-ring{display:none}
+html.kl-sys .fr-note{top:calc(var(--fr-mid) - 180px);font-size:42px}

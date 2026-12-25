@@ -39,7 +39,7 @@ export function Whole({ done }: { done: (mine: string[]) => void }) {
       if (part && win) { shell.style.transformOrigin = '0 0'; shell.style.transform = at(0, 0, 1); part.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const a = real.rect(shell), p = real.rect(part), w = real.rect(win), c = real.rect(cv), z = Math.min(2.6, w.width / Math.max(60, p.width)); from = { x: (w.left + w.width / 2 - c.left) / k - ((p.left + p.width / 2 - a.left) / k) * z, y: (w.top + w.height / 2 - c.top) / k - ((p.top + p.height / 2 - a.top) / k) * z, z }; }
       Object.assign(shell.style, { transformOrigin: '0 0', transform: at(from.x, from.y, from.z), visibility: 'visible', opacity: '0' });
       cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); await shell.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: 'forwards' }).finished.catch(() => undefined); if (gone) return;
-      await shell.animate([{ transform: at(from.x, from.y, from.z) }, { transform: at(to.x, to.y, to.z) }], { duration: big ? 1500 : 420, easing: EASE, fill: 'forwards' }).finished.catch(() => undefined); if (gone) return;
+      await shell.animate([{ transform: at(from.x, from.y, from.z) }, { transform: at(to.x, to.y, to.z) }], { duration: 1500, easing: EASE, fill: 'forwards' }).finished.catch(() => undefined); if (gone) return;
       for (const path of all) { if (gone) return; useCanvas.setState((s) => ({ mine: [...(s.mine ?? []), path] })); await wait(420); }
       shell.getAnimations().forEach((a) => a.cancel()); shell.removeAttribute('style'); if (!gone) done(all);
     })();
