@@ -22,16 +22,14 @@ export function SettingsTab({ workflow: w }: { workflow: Workflow }) {
           {!any && (
             <div className="space-y-1 px-5 pb-5">
               {DAYS.map((name, i) => {
-                const h = hours[i], sat = i === 6;
+                const h = hours[i]; if (i === 6) return null; // nobody can switch that day on, so it isn't there
                 return (
                   <div key={name} className="flex min-h-10 items-center gap-3">
                     <span className={cx('w-24 text-sm', h ? 'text-ink' : 'text-ink-gray')}>{name}</span>
-                    {sat ? <span className="text-sm text-ink-gray">Closed, nothing goes out</span> : (
-                      <>
+                    <>
                         <Switch on={!!h} onChange={(v) => day(i, v ? OPEN[i] : null)} label={`Send on ${name}`} />
                         {h ? <span className="flex items-center gap-2"><SelectField label={`${name} from`} value={String(h[0])} options={steps(360, i === 5 ? 720 : 1200).filter((o) => Number(o.value) < h[1])} onChange={(v) => day(i, [Number(v), h[1]])} className="w-28" /><span className="text-sm text-ink-gray">to</span><SelectField label={`${name} until`} value={String(h[1])} options={steps(480, i === 5 ? 780 : 1320).filter((o) => Number(o.value) > h[0])} onChange={(v) => day(i, [h[0], Number(v)])} className="w-28" /></span> : <span className="text-sm text-ink-gray">Closed</span>}
-                      </>
-                    )}
+                    </>
                   </div>
                 );
               })}

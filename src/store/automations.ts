@@ -1,5 +1,5 @@
 import { num } from '@/assistant/num';
-import type { Contact, FocusKind, Hours, ID, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
+import type { Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
 import { resting } from '@/data/rests';
 import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remindAt } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
@@ -172,6 +172,16 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const who = l.fields.find((f) => f.type === 'customer'), [name, value] = rest.split(/\s*=\s*/), f = l.fields.find((x) => same(x.name, name)); if (value === undefined) { const id = lineOf(l, c, r)?.values[(f ?? who)?.id ?? '']; return s.contacts.filter((x) => x.id === id); }
     const yes = (v: unknown) => (typeof v === 'boolean' ? v === /^(yes|true)$/i.test(value) : same(String(v ?? ''), value)), ids = l.rows.filter((x) => f && who && yes(x.values[f.id])).map((x) => x.values[who!.id]); return ids.map((id) => s.contacts.find((x) => x.id === id)).filter((x): x is Contact => !!x && x.id !== c.id);
   }
+  /** The job's own invoice, else what he has open, else a new one for what he had done. */
+  function billOf(r: Run, c: Contact): Invoice | undefined {
+    const s = get(), job = r.ref?.kind === 'job' ? s.jobs.find((x) => x.id === r.ref!.id) : undefined, his = job && s.invoices.find((x) => x.jobId === job.id && x.status !== 'paid'); if (his) return his; const made = job?.lines.some((l) => l.rate > 0) && s.invoiceJob(job.id); if (made) return made;
+    const open = s.invoices.find((x) => x.contactId === c.id && x.status !== 'paid'); if (open) return open; const what = forWhat(r, c); return what && s.addInvoice({ contactId: c.id, ...what });
+  }
+  /** What it's about when there's no invoice and no estimate yet: this job, his deal, or what he asked for. */
+  function forWhat(r: Run, c: Contact): { name: string; items: { productId?: ID; name: string; qty?: number; unitPrice: number }[] } | undefined {
+    const s = get(), said = (r.vars?.said ?? '').toLowerCase(), deal = (r.ref?.kind === 'opportunity' ? s.opportunities.find((x) => x.id === r.ref!.id) : undefined) ?? s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost' && x.monetaryValue > 0), asked = s.products.find((p) => p.price > 0 && said.includes(p.name.toLowerCase())), p = asked ?? (deal?.monetaryValue ? undefined : s.products.find((x) => x.price > 0));
+    if (p) return { name: p.name, items: [{ productId: p.id, name: p.name, unitPrice: p.price }] }; const name = deal && (deal.name.split(', ').slice(1).join(', ') || deal.name); return deal && name ? { name, items: [{ name, unitPrice: deal.monetaryValue }] } : undefined;
+  }
   function act(step: Step, r: Run, w: Workflow, c: Contact): string {
     const s = get(), text = fill(step.text ?? '', r, c), person = s.users.find((u) => step.userId === u.id) ?? s.users.find((u) => u.name.toLowerCase().split(' ').some((n) => n.length > 2 && `${step.label} ${text}`.toLowerCase().includes(n))), auto = w.name;
     switch (step.kind) {
@@ -180,9 +190,9 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return text || 'Sent the booking link';
       case 'invoice': {
         const part = step.what?.match(/^(.*?)[,:]?\s*(\d+)\s*%/), from = !part ? undefined : ((r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost')?.monetaryValue) || num(r.vars?.amount)) || undefined;
-        const fee = Number(step.what?.match(/\$\s?([\d,.]*\d)/)?.[1].replace(/,/g, '')) || undefined, v = fee ? s.addInvoice({ contactId: c.id, name: step.what!.split(',')[0] || 'Fee', items: [{ name: step.what!.split(',')[0] || 'Fee', unitPrice: fee }], dueInDays: 3 }) : from ? s.addInvoice({ contactId: c.id, name: part![1] || 'Deposit', items: [{ name: part![1] || 'Deposit', unitPrice: (from * Number(part![2])) / 100 }], dueInDays: 3 }) : s.invoices.find((x) => x.contactId === c.id && x.status !== 'paid'); if (!v) return 'No open invoice'; s.sendInvoice(v.id, text ? { words: text.replace(/\{sum\}/g, usd(v.total)) } : undefined); on('invoice', v); return `Sent ${v.number}, ${usd(v.total)}`;
+        const fee = Number(step.what?.match(/\$\s?([\d,.]*\d)/)?.[1].replace(/,/g, '')) || undefined, v = fee ? s.addInvoice({ contactId: c.id, name: step.what!.split(',')[0] || 'Fee', items: [{ name: step.what!.split(',')[0] || 'Fee', unitPrice: fee }], dueInDays: 3 }) : from ? s.addInvoice({ contactId: c.id, name: part![1] || 'Deposit', items: [{ name: part![1] || 'Deposit', unitPrice: (from * Number(part![2])) / 100 }], dueInDays: 3 }) : billOf(r, c); if (!v) return 'No open invoice'; s.sendInvoice(v.id, text ? { words: text.replace(/\{sum\}/g, usd(v.total)) } : undefined); on('invoice', v); return `Sent ${v.number}, ${usd(v.total)}`;
       }
-      case 'estimate': { const e = s.estimates.find((x) => x.contactId === c.id && (x.status === 'draft' || x.status === 'sent')); if (!e) return 'No open estimate'; s.sendEstimate(e.id, text ? { words: text } : undefined); on('estimate', e); return `Sent ${e.number}`; }
+      case 'estimate': { const e = s.estimates.find((x) => x.contactId === c.id && (x.status === 'draft' || x.status === 'sent')) ?? (() => { const what = forWhat(r, c); return what && s.addEstimate({ contactId: c.id, ...what }); })(); if (!e) return 'No open estimate'; s.sendEstimate(e.id, text ? { words: text } : undefined); on('estimate', e); return `Sent ${e.number}`; }
       case 'document': { const name = step.what && fill(step.what, r, c), d = s.papers.find((x) => x.contactId === c.id && x.status !== 'completed' && (!name || same(x.title, name))) ?? (name ? s.addPaper({ contactId: c.id, title: name, body: fill(step.body ?? '', r, c), value: r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : undefined }) : undefined); if (!d) return 'No paper to sign'; s.sendPaper(d.id, text ? { words: text } : undefined); on('document', d); return `Sent "${d.title}"`; }
       case 'notify': s.tell({ type: 'task', title: w.name, body: text.includes(`${c.firstName} ${c.lastName}`.trim()) ? text : `${c.firstName} ${c.lastName}: ${text}`, link: '/conversations' }); on('notification', get().notifications[0]); return person ? `${person.name.split(' ')[0]} hears: ${text}` : text;
       case 'task': { const t = s.addTask({ title: text || `Call ${c.firstName} ${c.lastName}`, dueDate: new Date(dueFrom(text) ?? nextOpen(Date.now() + 60 * MIN, OPEN)).toISOString(), contactId: c.id, assigneeId: person?.id ?? c.ownerId }); on('task', t); return t.title; }
@@ -270,6 +280,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     if (kind.startsWith('appointment') || kind.startsWith('visit')) { const l = mine(s.appointments), a = l.find((x) => +new Date(x.startTime) > Date.now() && x.status === 'confirmed') ?? l[0]; return a ? { ref: { kind: 'appointment', id: a.id }, vars: { when: spoken(a.startTime), service: a.title } } : { vars: { when: spoken(nextOpen(Date.now() + DAY, OPEN)), service: s.calendars[0]?.name ?? '' } }; }
     if (kind === 'review.received') { const t = w.triggers![0], fits = (x: { rating: number }) => !t.only || String(x.rating) === t.only, v = s.reviews.find((x) => x.contactId === contactId && fits(x)) ?? s.reviews.find(fits) ?? s.reviews[0]; return { ref: v && { kind: 'review', id: v.id } }; }
     if (kind === 'message.in') return { vars: { said: sample(w) } };
+    if (kind === 'job.status') { const l = mine(s.jobs), j = l.find((x) => x.lines.some((y) => y.rate > 0)) ?? l[0]; if (j) return { ref: { kind: 'job', id: j.id }, vars: { service: j.title } }; }
     if (kind.startsWith('deal')) { const o = mine(s.opportunities)[0]; return { ref: o && { kind: 'opportunity', id: o.id } }; }
     return {};
   }

@@ -230,4 +230,8 @@ export const MORE = [
   ["If nobody signs up in two weeks, tell me", "none", "tell Mendy"],
   ["When the customer asks for a discount, tell him we look at it and ask me what to say", "message.in", "text · tell Mendy"],
   ["When an estimate is signed, take the first half, and the second half when the job is done", "estimate.accepted", "bill First half, 50%"],
+  ["When a job is done, send him a picture of the work and the invoice, but ask me first before the invoice goes out, and if he is quiet for a week, give him to Yossi", "job.status", "task · task Mendy · answer 7d · if not answered (give Yossi)"],
+  ["When a job is done, write the invoice, but show Rivky first, and if he doesn't pay in ten days remind him", "job.status", "task Rivky · wait 10d · if not paid (text)"],
+  ["When a customer asks for a price, send him an estimate, but let me check it first before it goes out", "message.in", "task Mendy"],
+  ["When a customer asks for a price, send him an estimate once I approved it, then text him that it's there", "message.in", "task Mendy · text"],
 ];
