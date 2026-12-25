@@ -19,9 +19,8 @@ import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, nav, useCanvas } from '@/canvas/state';
 import { Home, OPEN } from '@/canvas/home';
-import { BuiltLine } from '@/canvas/Foot';
 import { useSystem } from '@/canvas/system';
-import { SysPage, pressed } from '@/canvas/SysShell';
+import { pressed } from '@/canvas/Over';
 import { Show } from '@/show/player';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
@@ -58,7 +57,7 @@ export function AppShell() {
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
-    <Home.Provider value={sys ? layer : null}><div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+    <Home.Provider value={sys ? layer : null}><div data-stage>{/* the glass it stands on: canvas/camera.ts brings a part of it closer */}<div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
       {!full && <Safe name="menu">{his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
@@ -68,9 +67,8 @@ export function AppShell() {
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
-          {!waits && (sys ? layer && <SysPage><Outlet /></SysPage> : ownPage ?? <Outlet />)}
+          {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet />)}
         </main>
-        {sys && !full && <Safe small name="what was built"><BuiltLine /></Safe>}
         <HomeFoot />
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
@@ -80,6 +78,6 @@ export function AppShell() {
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
-    </div></Home.Provider>
+    </div></div></Home.Provider>
   </>);
 }

@@ -29,7 +29,7 @@ export function Dots({ items, label, className, up }: { items: MenuItem[]; label
     <span ref={ref} className={cx('relative inline-block', className)} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-[#f2f4f7] hover:text-ink"><MoreVertical size={16} /></button>
       {open && (
-        <span role="menu" className={cx('animate-in absolute right-0 z-30 block w-44 rounded-lg border border-line bg-surface p-1 shadow-pop', up ? 'bottom-full mb-1' : 'top-full mt-1')}>
+        <span role="menu" className={cx('animate-in absolute right-0 z-30 block w-[200px] rounded-lg border border-line bg-surface p-1 shadow-pop', up ? 'bottom-full mb-1' : 'top-full mt-1')}>
           {items.map((i) => (
             <button key={i.label} type="button" role="menuitem" disabled={i.off} onClick={() => { setOpen(false); i.run(); }} className={cx('flex h-[34px] w-full items-center gap-2 rounded-md px-2.5 text-left text-sm hover:bg-surface-sunken disabled:pointer-events-none disabled:text-ink-subtle', i.bad ? 'text-bad' : 'text-ink-strong')}>
               {i.icon && <i.icon size={15} strokeWidth={1.8} />}{i.label}

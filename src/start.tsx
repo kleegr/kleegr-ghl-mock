@@ -19,10 +19,10 @@ function first(): void {
   const swap = (say: string | null) => {
     mark('there');
     if (say !== null) Alone.here(); f.gone(); setTimeout(() => html.classList.remove('kl-came'), 1500);
-    if (say) [...document.querySelectorAll<HTMLElement>('.cv-ask .cv-pick')].find((b) => b.textContent === say)?.click(); else if (say === '') document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
+    if (say !== null) document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
   };
   const see = () => {
-    const there = !!document.querySelector('.cv-ask h1') && useAlone.getState().mode === 'empty', ball = !!document.querySelector('#kl-ai .orb canvas'), ms = performance.now() - from;
+    const there = !!document.querySelector('.fr-first') && (document.querySelector('[data-shell] main')?.textContent ?? '').length > 40 && useAlone.getState().mode === 'empty', ball = !!document.querySelector('#kl-ai .orb canvas'), ms = performance.now() - from;
     if (there && f.say) swap(f.say); // a want doesn't wait for the ball
     else if (there && ball) setTimeout(() => swap(f.say), 90); // one more picture, so the ball has its light
     else if (ms > (there ? 2500 : 6000)) swap(null); // no voice on this device: then without the ball

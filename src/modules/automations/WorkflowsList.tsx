@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
-import { CalendarRange, ChevronDown, ChevronRight, Clock, Copy, ExternalLink, Filter, Folder, FolderPlus, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, Trash2, Workflow as FlowIcon } from 'lucide-react';
+import { CalendarRange, ChevronDown, ChevronRight, Clock, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
 import { Button, EmptyState } from '@/components/ui/primitives';
-import { TRIGGERS } from '@/data/rules';
 import { resting } from '@/data/rests';
 import { usePref } from '@/modules/settings/usePref';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
 import { BuildWithAi } from './BuildWithAi';
-import { bringBack, keep, putAway, useKept } from './kept';
+import { bringBack, keep, putAway, toFolder, useKept } from './kept';
+import { FlowFilter, MoveWindow } from './ListSides';
+import { flowFits, ruleOf, whole, type FlowRule } from './listRules';
 import { useListAt, type Show } from './listAt';
 import { NewWorkflow } from './NewWorkflow';
 import { Dots, longDate, MiniFlow, running, StatusPill } from './shared';
@@ -20,26 +21,23 @@ import { WeekPanel } from './WeekPanel';
 import { upper } from './words';
 
 const PAGE = 10;
-const NAMES: Record<string, string> = { published: 'Published', draft: 'Draft' };
-const groupsOf = (w: Workflow) => (w.triggers ?? []).map((t) => TRIGGERS.find((x) => x.kind === t.kind)?.group ?? '');
 
 export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: string) => void; missing: boolean }) {
   const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
   const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
-  const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<'folder' | 'list' | null>(null), [order, setOrder] = useState<'new' | 'name'>('new'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
-  const [words, setWords] = useState(''), [group, setGroup] = useState(''), [page, setPage] = useState(0), [filter, setFilter] = useState(false);
+  const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<'folder' | null>(null), [order, setOrder] = useState<'new' | 'name'>('new'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
+  const [words, setWords] = useState(''), [page, setPage] = useState(0), [side, setSide] = useState<'filter' | 'new' | 'list' | null>(null), [rules, setRules] = useState<FlowRule[]>([]), [listId, setListId] = useState(''), [moving, setMoving] = useState<ID[] | null>(null);
   const [making, setMaking] = useState<'new' | 'ai' | null>(null), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
 
-  const groups = useMemo(() => [...new Set(workflows.flatMap(groupsOf))].filter(Boolean), [workflows]);
   const numbers = useMemo(() => { const m = new Map<ID, { all: number; now: number }>(); for (const r of runs) { const n = m.get(r.workflowId) ?? { all: 0, now: 0 }; n.all++; if (running(r)) n.now++; m.set(r.workflowId, n); } return m; }, [runs]);
   const review = workflows.filter((w) => w.needsReview || !w.triggers?.length || !w.steps?.length);
   const from = show === 'deleted' ? kept.gone : show === 'review' ? review : workflows;
-  const fits = from.filter((w) => (show !== 'all' || !!words || !!group || (kept.of[w.id] ?? '') === folder) && (!group || groupsOf(w).includes(group) || w.status === group) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? a.name.localeCompare(b.name) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
+  const list = kept.lists.find((l) => l.id === listId), asked = whole(rules).length, rulesOf = (l: { group: string; rules?: FlowRule[] }) => l.rules ?? ruleOf(l.group), turn = (id: string, l: FlowRule[]) => { setListId(id); setRules(l); setPage(0); setSel([]); };
+  const fits = from.filter((w) => (show !== 'all' || !!words || asked > 0 || (kept.of[w.id] ?? '') === folder) && flowFits(w, rules) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? a.name.localeCompare(b.name) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
   const pages = Math.max(1, Math.ceil(fits.length / PAGE)), at = Math.min(page, pages - 1), rows = fits.slice(at * PAGE, at * PAGE + PAGE), on = workflows.filter((w) => w.status === 'published').length;
-  const folders = show === 'all' && !folder && !words && !group ? kept.folders : [];
+  const folders = show === 'all' && !folder && !words && !asked ? kept.folders : [];
   const tabs: [Show, string][] = [['all', 'All workflows'], ['review', `Needs review (${review.length})`], ['deleted', 'Deleted']];
-  const list = kept.lists.find((l) => l.group === group);
   const drop = (w: Workflow) => putAway(w.id);
   const big = 'h-10 rounded-lg px-4 text-[15px]';
 
@@ -57,24 +55,18 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
         {missing && <p role="status" className="mt-4 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm text-ink-muted">That workflow isn't there any more. These are all you have.</p>}
 
         <div role="tablist" aria-label="Which workflows" className="mt-4 flex gap-3 overflow-x-auto overflow-y-hidden border-b border-line sm:overflow-visible">
-          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={show === id && !list} onClick={() => { setShow(id); setGroup(''); setPage(0); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', show === id && !list ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{label}</button>)}
-          {kept.lists.map((l) => <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id} onClick={() => { setShow('all'); setGroup(l.group); setPage(0); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', list?.id === l.id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{l.name}</button>)}
-          <button type="button" onClick={() => setNaming('list')} className="mb-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-line pl-4 text-sm text-ink-muted hover:text-ink"><Plus size={15} />New smart list</button>
+          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={show === id && !list} onClick={() => { setShow(id); turn('', []); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', show === id && !list ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{label}</button>)}
+          {kept.lists.map((l) => <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id} onClick={() => { setShow('all'); turn(l.id, rulesOf(l)); }} className={cx('-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-1 text-sm', list?.id === l.id ? 'border-brand font-medium text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{l.name}</button>)}
+          <button type="button" onClick={() => setSide('new')} className="mb-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l border-line pl-4 text-sm text-ink-muted hover:text-ink"><Plus size={15} />New smart list</button>
+          <button type="button" disabled={!list} onClick={() => setSide('list')} className="mb-2 ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-ink-strong hover:text-ink disabled:text-ink-subtle"><SlidersHorizontal size={14} />Customize list</button>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <button type="button" onClick={() => setFilter(!filter)} aria-expanded={filter} aria-haspopup="menu" className={cx('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium', group ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong text-ink-strong hover:bg-surface-sunken')}><Filter size={14} />{group ? `Advanced filters: ${NAMES[group] ?? group}` : 'Advanced filters'}</button>
-            {filter && (
-              <>
-                <button type="button" tabIndex={-1} aria-label="Close" className="fixed inset-0 z-20 cursor-default" onClick={() => setFilter(false)} />
-                <div role="menu" className="animate-in absolute left-0 top-full z-30 mt-1 w-52 rounded-lg border border-line bg-surface p-1 shadow-pop">
-                  {['', 'published', 'draft', ...groups].map((g) => <button key={g || 'all'} type="button" role="menuitem" onClick={() => { setGroup(g); setFilter(false); setPage(0); }} className={cx('flex h-[34px] w-full items-center rounded-md px-2.5 text-left text-sm text-ink-strong hover:bg-surface-sunken', g === group && 'bg-brand-soft')}>{g ? NAMES[g] ?? `Starts with: ${g}` : 'All'}</button>)}
-                </div>
-              </>
-            )}
-          </div>
-          {sel.length > 0 && show !== 'deleted' && <span className="flex items-center gap-3 text-sm text-ink-strong">{sel.length} selected{([['Publish', () => workflows.filter((w) => sel.includes(w.id) && w.triggers?.length && w.steps?.length).forEach((w) => switchWorkflow(w.id, true))], ['Switch off', () => sel.forEach((id) => switchWorkflow(id, false))], ['Delete', () => workflows.filter((w) => sel.includes(w.id)).forEach(drop)]] as const).map(([label, run]) => <button key={label} type="button" onClick={() => { run(); setSel([]); }} className={cx('font-medium hover:underline', label === 'Delete' ? 'text-bad' : 'text-brand-link')}>{label}</button>)}</span>}
+          <button type="button" onClick={() => setSide('filter')} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium', asked ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong text-ink-strong hover:bg-surface-sunken')}><Filter size={14} />Advanced filters{asked > 0 && ` ( ${asked} )`}</button>
+          {sel.length > 0 && show !== 'deleted' && <span role="toolbar" aria-label="With the chosen ones" className="flex h-9 max-w-full items-center overflow-x-auto rounded-lg border border-line-strong text-13 font-medium text-ink-strong [&>*:last-child]:border-r-0 [&>*]:flex [&>*]:h-full [&>*]:shrink-0 [&>*]:items-center [&>*]:gap-1.5 [&>*]:whitespace-nowrap [&>*]:border-r [&>*]:border-line [&>*]:px-3 [&>button:hover]:bg-surface-sunken">
+            <span>{sel.length} selected</span><button type="button" onClick={() => setSel(fits.map((w) => w.id))}>Select all</button><button type="button" aria-label="None of them" onClick={() => setSel([])}><X size={15} /></button><button type="button" onClick={() => setMoving(sel)}><FolderInput size={15} />Move</button>
+            <button type="button" onClick={() => { workflows.filter((w) => sel.includes(w.id) && w.triggers?.length && w.steps?.length).forEach((w) => switchWorkflow(w.id, true)); setSel([]); }}><Power size={15} />Publish</button><button type="button" onClick={() => { sel.forEach((id) => switchWorkflow(id, false)); setSel([]); }}>Switch off</button><button type="button" className="!text-[#b42318]" onClick={() => { workflows.filter((w) => sel.includes(w.id)).forEach(drop); setSel([]); }}><Trash2 size={15} />Delete</button>
+          </span>}
           <button type="button" onClick={() => void startWeek(null)} disabled={!on || !!week} data-tour="automations.week" aria-label="See a week go by" title="See a week go by" className="ml-auto grid h-9 w-10 place-items-center rounded-lg border border-line-strong text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle"><CalendarRange size={16} /></button>
           <span className="flex overflow-hidden rounded-lg border border-line-strong">{([['new', Clock, 'Last changed first'], ['name', List, 'By name']] as const).map(([k, I, label]) => <button key={k} type="button" aria-label={label} title={label} aria-pressed={order === k} onClick={() => setOrder(k)} className={cx('grid h-[34px] w-10 place-items-center text-ink-strong', order === k && 'bg-surface-behind')}><I size={16} /></button>)}</span>
           <label className="relative w-full max-w-[260px]">
@@ -83,8 +75,8 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
           </label>
         </div>
 
-        {show === 'all' && !group && <p className="mb-1.5 mt-5 flex items-center gap-1.5 px-4 text-sm text-ink">{folder ? <><button type="button" onClick={() => setFolder('')} className="text-ink-gray hover:text-ink">Home</button><ChevronRight size={14} className="text-ink-subtle" />{folder}</> : 'Home'}</p>}
-        <div className={cx('rounded-lg border border-line max-[760px]:overflow-x-auto', (show !== 'all' || group) && 'mt-4')} data-tour="automations.list">
+        {show === 'all' && !asked && <p className="mb-1.5 mt-5 flex items-center gap-1.5 px-4 text-sm text-ink">{folder ? <><button type="button" onClick={() => setFolder('')} className="text-ink-gray hover:text-ink">Home</button><ChevronRight size={14} className="text-ink-subtle" />{folder}</> : 'Home'}</p>}
+        <div className={cx('rounded-lg border border-line max-[760px]:overflow-x-auto', (show !== 'all' || asked > 0) && 'mt-4')} data-tour="automations.list">
           <table className="w-full table-fixed border-collapse text-sm max-[760px]:min-w-[720px]">
             <colgroup><col className="w-[62px]" /><col /><col className="w-[108px]" /><col className="w-[96px] xl:w-[110px]" /><col className="w-[92px] xl:w-[110px]" /><col className={cx('hidden w-[120px] xl:w-[142px]', !week && 'md:table-column')} /><col className={cx('hidden w-[142px]', !week && 'lg:table-column')} /><col className="w-[72px]" /><col className="w-[52px]" /></colgroup>
             <thead><tr className="border-b border-line text-left text-[13px] text-ink-muted [&>th]:bg-surface-sunken [&>th]:font-medium">
@@ -103,14 +95,14 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
                     <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'md:table-cell')}>{longDate(w.lastUpdatedAt)}</td>
                     <td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'lg:table-cell')}>{longDate(w.createdAt ?? w.lastUpdatedAt)}</td>
                     <td className="px-3"><button type="button" aria-label={`Numbers of ${w.name}`} aria-expanded={stats === w.id} onClick={(e) => { e.stopPropagation(); setStats(stats === w.id ? null : w.id); }} className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-behind"><ChevronRight size={16} className={cx('transition-transform', stats === w.id && 'rotate-90')} /></button></td>
-                    <td className="pr-2 text-right">{gone ? <Dots label={`More for ${w.name}`} items={[{ label: 'Restore', icon: RotateCcw, run: () => { bringBack(w.id); } }]} /> : <Dots up={i > 2 && i >= rows.length - 2} label={`More for ${w.name}`} items={[{ label: live ? 'Switch off' : 'Publish', icon: Power, off: !live && empty, run: () => switchWorkflow(w.id, !live) }, { label: 'Rename', icon: Pencil, run: () => setRenaming({ id: w.id, name: w.name }) }, { label: 'Watch it run', icon: MonitorPlay, off: !!week, run: () => navigate(`/watch?run=${w.id}`) }, { label: 'Copy', icon: Copy, run: () => { copyWorkflow(w.id); } }, ...(folder ? [{ label: 'Take out of the folder', icon: Folder, run: () => keep({ of: { ...kept.of, [w.id]: '' } }) }] : kept.folders.slice(0, 4).map((f) => ({ label: `Move to ${f}`, icon: Folder, run: () => keep({ of: { ...kept.of, [w.id]: f } }) }))), { label: 'See a week go by', icon: CalendarRange, off: !!week, run: () => void startWeek(w.id) }, { label: 'Delete', icon: Trash2, bad: true, run: () => setDeleting(w) }]} />}</td>
+                    <td className="pr-2 text-right">{gone ? <Dots label={`More for ${w.name}`} items={[{ label: 'Restore', icon: RotateCcw, run: () => { bringBack(w.id); } }]} /> : <Dots up={i > 4 && i >= rows.length - 5} label={`More for ${w.name}`} items={[{ label: 'Edit workflow', icon: Pencil, run: () => onOpen(w.id) }, { label: 'Rename workflow', icon: TextCursorInput, run: () => setRenaming({ id: w.id, name: w.name }) }, { label: live ? 'Switch off' : 'Publish workflow', icon: Power, off: !live && empty, run: () => switchWorkflow(w.id, !live) }, { label: 'Move to folder', icon: FolderInput, run: () => setMoving([w.id]) }, { label: 'Duplicate workflow', icon: Copy, run: () => { copyWorkflow(w.id); } }, { label: 'Watch it run', icon: MonitorPlay, off: !!week, run: () => navigate(`/watch?run=${w.id}`) }, { label: 'See a week go by', icon: CalendarRange, off: !!week, run: () => void startWeek(w.id) }, { label: 'Delete workflow', icon: Trash2, bad: true, run: () => setDeleting(w) }]} />}</td>
                   </tr>,
                   stats === w.id && <tr key={`${w.id}_n`} className="border-b border-line bg-surface-sunken last:border-0"><td /><td colSpan={8} className="px-3 py-4"><span className="flex flex-wrap items-center gap-x-10 gap-y-3 text-13 text-ink-gray"><MiniFlow workflow={w} most={6} />{([['Enrolled', Math.max(w.enrolled, n.all)], ['In it now', n.now], ['Finished', Math.max(w.enrolled, n.all) - n.now], ['Steps', w.steps?.length ?? 0]] as const).map(([k, v]) => <span key={k}><b className="block text-base font-semibold text-ink">{v}</b>{k}</span>)}<span className="text-ink-strong">{upper((w.triggers ?? []).map((x) => x.label).join(', or ')) || 'Nothing starts it yet'}</span></span></td></tr>,
                 ];
               })}
             </tbody>
           </table>
-          {!rows.length && !folders.length && <EmptyState icon={<FlowIcon />} title={workflows.length ? 'Nothing fits that' : 'No workflows yet'} body={workflows.length ? 'Other words may find it, or look at all of them.' : 'Take a ready one, or say what should happen and it gets built.'} action={workflows.length ? <Button variant="secondary" onClick={() => { setWords(''); setGroup(''); setShow('all'); setFolder(''); }}>Show all</Button> : <Button onClick={() => setMaking('new')}>Create workflow</Button>} />}
+          {!rows.length && !folders.length && <EmptyState icon={<FlowIcon />} title={workflows.length ? 'Nothing fits that' : 'No workflows yet'} body={workflows.length ? 'Other words may find it, or look at all of them.' : 'Take a ready one, or say what should happen and it gets built.'} action={workflows.length ? <Button variant="secondary" onClick={() => { setWords(''); turn('', []); setShow('all'); setFolder(''); }}>Show all</Button> : <Button onClick={() => setMaking('new')}>Create workflow</Button>} />}
           {pages > 1 && (
             <div className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
               <Button variant="secondary" size="sm" disabled={!at} onClick={() => setPage(at - 1)}>Previous</Button>
@@ -127,9 +119,13 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
       <Modal open={!!renaming} onClose={() => setRenaming(null)} title="Rename workflow" size="sm" footer={<><Button variant="secondary" onClick={() => setRenaming(null)}>Cancel</Button><Button disabled={!renaming?.name.trim()} onClick={() => { if (renaming) updateWorkflow(renaming.id, { name: renaming.name.trim() }); setRenaming(null); }}>Save</Button></>}>
         <label className="block text-sm font-medium text-ink">Name<input autoFocus value={renaming?.name ?? ''} onChange={(e) => setRenaming((r) => r && { ...r, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && renaming?.name.trim()) { updateWorkflow(renaming.id, { name: renaming.name.trim() }); setRenaming(null); } }} className="field mt-1.5 h-10 font-normal" /></label>
       </Modal>
-      <Modal open={!!naming} onClose={() => setNaming(null)} title={naming === 'folder' ? 'Create folder' : 'New smart list'} size="sm" footer={<><Button variant="secondary" onClick={() => setNaming(null)}>Cancel</Button><Button type="submit" form="wf-name">Create</Button></>}>
-        <form id="wf-name" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget), name = String(f.get('name')).trim(); if (!name) return; if (naming === 'folder') keep({ folders: [...kept.folders.filter((x) => x !== name), name] }); else { const g = String(f.get('group')); keep({ lists: [...kept.lists, { id: `l${Date.now()}`, name, group: g }] }); setShow('all'); setGroup(g); } setNaming(null); }} className="space-y-4 text-sm font-medium text-ink"><label className="block">Name<input name="name" autoFocus placeholder={naming === 'folder' ? 'New customers' : 'Everything about calls'} className="field mt-1.5 h-10 font-normal" /></label>{naming === 'list' && <label className="block">What stands in it<select name="group" className="field mt-1.5 h-10 font-normal">{['published', 'draft', ...groups].map((g) => <option key={g} value={g}>{NAMES[g] ?? `Starts with: ${g}`}</option>)}</select></label>}</form>
+      <Modal open={!!naming} onClose={() => setNaming(null)} title="Create folder" size="sm" footer={<><Button variant="secondary" onClick={() => setNaming(null)}>Cancel</Button><Button type="submit" form="wf-name">Create</Button></>}>
+        <form id="wf-name" onSubmit={(e) => { e.preventDefault(); const name = String(new FormData(e.currentTarget).get('name')).trim(); if (!name) return; keep({ folders: [...kept.folders.filter((x) => x !== name), name] }); setNaming(null); }} className="text-sm font-medium text-ink"><label className="block">Name<input name="name" autoFocus placeholder="New customers" className="field mt-1.5 h-10 font-normal" /></label></form>
       </Modal>
+      {side && <FlowFilter key={side} title={side === 'filter' ? 'Advanced filters' : side === 'new' ? 'New smart list' : 'Customize list'} rules={rules} name={side === 'filter' ? undefined : side === 'new' ? '' : list?.name} onClose={() => setSide(null)}
+        onApply={(l, name) => { if (side === 'filter') turn(listId, l); else { const id = side === 'new' ? `l${Date.now()}` : listId; keep({ lists: side === 'new' ? [...kept.lists, { id, name, group: '', rules: l }] : kept.lists.map((x) => (x.id === id ? { ...x, name, group: '', rules: l } : x)) }); setShow('all'); turn(id, l); } setSide(null); }}
+        onDrop={side === 'list' ? () => { keep({ lists: kept.lists.filter((x) => x.id !== listId) }); turn('', []); setSide(null); } : undefined} />}
+      {moving && <MoveWindow many={moving.length} folders={kept.folders} now={moving.length === 1 ? kept.of[moving[0]] ?? '' : folder} onClose={() => setMoving(null)} onMove={(to) => { toFolder(moving, to); setSel([]); setMoving(null); }} />}
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete this workflow?" size="sm" footer={<><Button variant="secondary" onClick={() => setDeleting(null)}>Keep it</Button><Button variant="danger" onClick={() => { if (deleting) drop(deleting); setDeleting(null); }}>Delete</Button></>}>
         <p className="text-sm text-ink-muted">"{deleting?.name}" goes to Deleted, you can bring it back from there. {deleting && (numbers.get(deleting.id)?.now ?? 0) > 0 ? `${numbers.get(deleting.id)!.now} customers are in it now, nothing more goes out to them.` : 'Nobody is in it right now.'}</p>
       </Modal>

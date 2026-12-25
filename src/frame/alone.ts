@@ -1,7 +1,7 @@
 /**
  * Who stands in front of the tall screen, from the first touch to the next one. (Chaim, Dec 24, 9:07 PM: "It should be a blank screen."; NEW-START.md)
- *   empty   nobody there: only "Tell me what you want." and three wants, eight seconds
- *   plays   then one small story builds itself out of three pieces, about 25 seconds, and it's empty again. Every second time the other one
+ *   empty   nobody there: the real Kleegr on its Dashboard, and "Talk to me" (his word, Dec 25, 1:42 PM). It waits
+ *   plays   a small story by itself: only when somebody asks for it (kleegrAlone), not by itself any more
  *   his     the first touch or the first word ends it at once, and the screen is his
  *   asks    thirty seconds nothing: "Still there?", ten more, and it's empty for the next one: nothing the last one did, said or typed is left.
  *           The thirty begin when what comes by itself is through, not at his last press. "Still there?" catches nothing: his press means yes, and does what he pressed
@@ -15,6 +15,7 @@ import { closing } from '@/modules/close';
 import { useCall } from '@/people/call';
 import { answersWith, useLive } from '@/people/live';
 import { people } from '@/people/think';
+import { HOME_PLAN } from '@/data/business';
 import { useStore } from '@/store/useStore';
 import { atOnce } from '@/utils/atOnce';
 import { useVisit, visit } from '@/visit';
@@ -40,7 +41,7 @@ const born = S(), asBorn = () => { const s = S(); return !s.visitor && (Object.k
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); system.goes(); canvas.clear(); canvas.on();
+  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.clear(); canvas.on();
   const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */
@@ -78,7 +79,7 @@ export const Alone = {
   /** He pressed on the first screen before the page was there (src/start.tsx). */
   here() { since = finger = now(); if (get().mode === 'empty') set({ mode: 'his', left: 0 }); },
   /** Nothing built, nothing typed: nothing to ask before it starts over. */
-  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs && asBorn(),
+  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs && S().plan === HOME_PLAN /* his own business stands there already */,
   end() { stop?.(); turn++; set({ mode: 'off' }); },
 };
 function tick() {
@@ -86,7 +87,6 @@ function tick() {
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over')) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
   if (m === 'his' && useVisit.getState().busy && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
-  // nothing plays by itself any more: the real Dashboard stands there and waits (Chaim, Dec 25, 1:42 PM)
   if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
   else if (m === 'his' && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
   else if (m === 'his' && idle > ASK) { since = now(); set({ mode: 'asks', left: GONE }); }
