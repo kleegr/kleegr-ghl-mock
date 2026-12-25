@@ -40,7 +40,7 @@ export function takeOver(id: ID): { path: string; did: string } | undefined {
   try {
     if (kind === 'post') { ref = s.addTo('posts', { text: x.type === 'picture' ? '' : x.text, picture: x.type === 'picture' ? x.text : undefined, to: ['facebook', 'instagram'], status: 'draft', at: nowIso(), likes: 0, answers: 0 }).id; path = '/marketing/email?tab=social'; did = 'It stands with your posts now, as a draft'; }
     else if (kind === 'email') { ref = s.addCampaign({ name: x.ask, type: 'email', content: { subject, body: body || subject } }).id; path = '/marketing/email?tab=emails'; did = 'It stands with your emails now, as a draft'; }
-    else if (kind === 'blog') { ref = s.addTo('blog', { title: subject, body, published: false, at: nowIso() }).id; path = '/sites?tab=blogs'; did = 'It stands with your articles now, not online yet'; }
+    else if (kind === 'blog') { ref = s.addTo('blog', { title: subject, body, published: false, at: nowIso() }).id; path = '/sites?tab=blogs&part=articles'; did = 'It stands with your articles now, not online yet'; }
     else if (kind === 'talk') ref = s.addSnippet(x.ask, x.text).id;
     else { const r = makePage(`A page about ${aboutOf(x)}`); if (!r.id) return; ref = r.id; path = '/ai-studio'; did = 'There\'s a page out of it now, not published yet'; }
   } finally { pen.still = false; }
