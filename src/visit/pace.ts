@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import type { Talk } from '@/assistant/talk';
 import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { industryOf } from '@/data/industries';
+import { door } from '@/data/industries/made/link';
 import { madeOf } from '@/data/industries/made/now';
 import { WANTS } from '@/data/industries/troubles';
 import { everybodyStops } from '@/people/live';
@@ -91,7 +92,7 @@ export const pace = {
       case 'only': {
         const t = thing(what, lists()); if (!t) return { ok: false, did: `There's no ${what} by itself.` }; halt(); goOn = undefined; if (v.on) visit.end(); canvas.clear(); canvas.on(); canvas.ask('', []); await canvas.show(t.piece, t.args); ask(); return { ok: true, did: `only ${what} stands there` };
       }
-      case 'again': { halt(); goOn = undefined; const k = S().plan.kit; visit.end(); if (k && industryOf(k)) openIndustry(k); set({ ...NONE, visitor: who() }); speed = 1; visit.speed('normal'); empty(); return { ok: true, did: 'everything is fresh, the empty screen', begins: 'want' }; }
+      case 'again': { halt(); goOn = undefined; const k = S().plan.kit; visit.end(); door.clear(); /* whoever comes now has no name yet */ if (k && industryOf(k)) openIndustry(k); set({ ...NONE, visitor: who() }); speed = 1; visit.speed('normal'); empty(); return { ok: true, did: 'everything is fresh, the empty screen', begins: 'want' }; }
       case 'other': halt(); goOn = undefined; visit.end(); set({ ...NONE, visitor: who() }); speed = 1; visit.speed('normal'); empty(); return { ok: true, did: 'the empty screen, he says his other business', begins: 'business', ...(what ? { what } : {}) };
     }
   },
