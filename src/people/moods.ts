@@ -44,11 +44,11 @@ const CHEAP: Record<string, string> = {
   staffing: 'Hi, I need two people in my warehouse. How much do you take an hour?', 'property-management': 'Hi, I\'m looking for a two bedroom apartment. How much is it a month?', insurance: 'Hi, my car insurance went up again. How much is it with you?',
   'medical-dental': 'Hi, we\'re new here. How much is a cleaning?', restaurant: 'Hi, we\'re making a party for forty people. How much is it?', 'e-commerce': 'Hi, I need sixty boxes with our name on them. How much is it?', mortgage: 'Hi, my rate is over seven. What does it cost to change it?',
 };
-const PLAIN: [string, string] = ['This is the third time I\'m calling, and nobody called me back!', 'I\'m waiting since Monday for an answer.'];
+const PLAIN: [string, string] = ['This is the third time I\'m calling, and nobody called me back!', 'My order from last week. I still don\'t know what\'s going on.'];
 const angry = (kit?: string) => ANGRY[kit ?? ''] ?? PLAIN;
 
 /** "Hi, my kitchen drain is clogged again. Can somebody come today?" -> "my kitchen drain is clogged again. Can somebody come today?" */
-const bare = (asks: string) => asks.replace(/^(hi|hello|hey)[,!. ]+/i, '');
+const bare = (asks: string) => asks.replace(/^((hi|hello|hey|good (day|morning|afternoon|evening))[,!. ]+)+/i, '');
 const cap = (x: string) => (x ? x[0].toUpperCase() + x.slice(1) : x);
 const first = (asks: string) => bare(asks).split(/(?<=[.!?])\s+/)[0];
 

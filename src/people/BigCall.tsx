@@ -88,7 +88,7 @@ export function BigCall({ who, soon, go }: { who?: string; /** A call is on its 
   // it's over: what came of it stands there, one line each, and a finger opens it
   if (over) { const how = howOf(call), words = last?.id === call.id ? last.summary : ''; return (
     <section data-tour="phone.call" aria-label="Call" className={box} style={{ height: HIGH }}>{head}
-      <b data-tour="phone.about" className="mt-2.5 block truncate text-[32px] font-semibold leading-[42px]">{title || 'Call ended'}</b>
+      <b data-tour="phone.about" className={cx('mt-2.5 block truncate font-semibold leading-[42px]', (title ?? '').length > 26 ? 'text-[22px]' : (title ?? '').length > 18 ? 'text-[26px]' : 'text-[32px]')}>{title || 'Call ended'}</b>
       <CameList call={call} callId={last?.id === call.id ? last.callId : undefined} go={go} words={how === 'nothing' ? '' : words} />
       {how === 'nothing' && call.way === 'in' && call.guest ? <Press green go={() => void callIn(call.contactId, { guest: true, answered: 'ai' })}><RotateCcw size={24} />Call again</Press> : call.lines.length > 1 && <button type="button" className={cx(line, 'mt-2 shrink-0 border-t border-line !rounded-none !px-1 text-[19px] font-medium text-ink-strong')} onClick={() => setRead(true)}><FileText size={24} className="shrink-0 text-ink-gray" /><span className="flex-1">Read every word</span><ChevronRight size={24} className="shrink-0 text-ink-gray" /></button>}
     </section>); }

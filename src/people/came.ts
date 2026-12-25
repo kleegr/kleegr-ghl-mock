@@ -45,7 +45,7 @@ export function cameOf(c: LiveCall & { callId?: ID }, s: Store): Came[] {
   const his = text ? l.slice(l.indexOf(text) + 1).find((m) => m.direction === 'inbound') : undefined;
   const at = (ch: string) => (ch === 'whatsapp' ? 'whatsapp' : ch === 'email' ? 'email' : 'talk');
   if (paper?.paper) add({ key: 'paper', kind: 'paper', words: `The new ${paper.paper.thing.toLowerCase()} came`, piece: 'talk', args: { who: id } });
-  if (his) add({ key: 'text', kind: 'text', words: `"${his.body}"`, piece: at(his.channel), args: { who: id } });
+  if (his) add({ key: 'text', kind: 'text', words: his.body.length < 23 ? `"${his.body}"` : `${who && !noName(who) ? who.firstName : 'The customer'} answered`, piece: at(his.channel), args: { who: id } });
   else if (text) add({ key: 'text', kind: 'text', words: 'The text is out', piece: at(text.channel), args: { who: id } });
 
   const t = s.tasks.find((x) => x.contactId === id && x.status === 'open' && since(x.createdAt));
