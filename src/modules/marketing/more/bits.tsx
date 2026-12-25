@@ -14,6 +14,12 @@ import { Dots, Drawer, Field, INPUT, say, Switch, type Folder, type MenuItem } f
 export function Parts<T extends string>({ list, at, set, side, label }: { list: readonly (readonly [T, string])[]; at: T; set: (v: T) => void; side?: boolean; label: string }) {
   return <div role="group" aria-label={label} className={side ? 'w-[210px] shrink-0 space-y-0.5 max-[900px]:flex max-[900px]:w-full max-[900px]:flex-wrap max-[900px]:gap-1 max-[900px]:space-y-0' : 'mb-4 flex flex-wrap gap-1'}>{list.map(([k, v]) => <button key={k} type="button" aria-pressed={at === k} onClick={() => set(k)} className={cx('h-9 rounded-md px-3 text-left text-sm font-medium', side && 'w-full max-[900px]:w-auto', at === k ? 'bg-brand-soft text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{v}</button>)}</div>;
 }
+/** The same as words with a blue line under the one that's open, the way the real lists have it. */
+export function Under<T extends string>({ list, at, set, label }: { list: readonly (readonly [T, string])[]; at: T; set: (v: T) => void; label: string }) {
+  return <div role="group" aria-label={label} className="mb-4 flex flex-wrap gap-5 border-b border-line">{list.map(([k, v]) => <button key={k} type="button" aria-pressed={at === k} onClick={() => set(k)} className={cx('-mb-px h-9 border-b-2 text-sm font-medium', at === k ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{v}</button>)}</div>;
+}
+/** The white strip over a list, the search at its right. */
+export function Strip({ children, left }: { children: ReactNode; left?: ReactNode }) { return <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-2">{left}<span className="flex-1" />{children}</div>; }
 /** One setting: what it is, a small line, and the thing to press at the right. */
 export function Line({ title, line, children }: { title: string; line?: ReactNode; children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5"><span className="min-w-[200px] flex-1"><b className="block text-sm font-medium text-ink">{title}</b>{line && <span className="mt-0.5 block text-13 text-ink-gray">{line}</span>}</span>{children}</div>;

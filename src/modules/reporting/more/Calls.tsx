@@ -1,21 +1,21 @@
 /** Reporting > Call: every call with its kind, where it came from and what came of it. */
-import { useMemo, useState } from 'react';
-import { BarChart3, Filter, Play, RefreshCw } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Download, Filter, PanelsTopLeft, Play, RefreshCw } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { usePref } from '@/modules/settings/usePref';
 import { cx } from '@/utils';
 import { outcomes, touch } from '../../ai/more/callNotes';
-import { Bars, Lines } from '../../office/Charts';
-import { Box, dayTime, Find, INPUT, Number as Stat, Pill, say, Table } from '../../office/kit';
-import { Parts } from '../../marketing/more/bits';
+import { Lines, Ring } from '../../office/Charts';
+import { Box, dayTime, Find, INPUT, Pill, say, Table } from '../../office/kit';
+import { Under } from '../../marketing/more/bits';
 import type { numbers } from '../numbers';
-import { Chips, useColumns, type Column } from './bits';
+import { Chips, ICON, useColumns, type Column } from './bits';
 import { callRows, callsFor, mmss, type CallRow } from './facts';
 
 type N = ReturnType<typeof numbers>;
-const WAY = [['', 'All calls'], ['in', 'Incoming'], ['out', 'Outgoing']] as const, no = <span className="text-ink-subtle">-</span>, wrap = (w: string) => (w ? <span className="whitespace-nowrap">{w}</span> : no);
+const no = <span className="text-ink-subtle">-</span>, wrap = (w: string) => (w ? <span className="whitespace-nowrap">{w}</span> : no);
 const tone = (w: string) => (/book|answered$|moved/i.test(w) ? 'green' : /not happy|nobody|not interested|wrong/i.test(w) ? 'red' : /price|back|open|message/i.test(w) ? 'orange' : 'gray') as 'green' | 'red' | 'orange' | 'gray';
 /** How it ended, and a press sets it right. */
 function Came({ x }: { x: CallRow }) {
@@ -32,19 +32,25 @@ export const CALL_COLS: Column<CallRow>[] = [
   { id: 'good', head: 'Qualified lead', cell: (x) => (x.good ? <Pill tone="green">Yes</Pill> : no), text: (x) => (x.good ? 'yes' : '') }];
 export const CALL_USUAL = ['when', 'who', 'number', 'source', 'kind', 'came', 'long', 'record', 'first'];
 
-export function Calls({ n }: { n: N }) {
-  const go = useGo(), s = n.s, [way, setWay] = useState<'' | 'in' | 'out'>(''), [only, setOnly] = usePref('reports.calls.only', ''), [show, setShow] = usePref('reports.calls.charts', true), [open, setOpen] = useState(false), [line, setLine] = useState(''), c = useColumns('calls', CALL_COLS, CALL_USUAL);
+/** What became of the call itself: picked up, missed, a message, nobody there. */
+const ended = (x: CallRow) => (x.kind === 'Missed' ? (x.call.voicemailTranscript ? 'Voicemail' : 'Missed') : x.kind === 'Out' && !x.long ? 'No answer' : x.call.ai ? 'Answered by the AI' : 'Answered');
+const STATUS: [string, string][] = [['Answered', '#17b26a'], ['Answered by the AI', '#7a5af8'], ['Voicemail', '#fdb022'], ['Missed', '#f97066'], ['No answer', '#98a2b3']], hms = (n: number) => (n >= 3600 ? `${Math.floor(n / 3600)}h ${Math.floor((n % 3600) / 60)}m` : n >= 60 ? `${Math.floor(n / 60)}m ${n % 60}s` : `${n}s`);
+function Status({ title, l }: { title: string; l: CallRow[] }) {
+  const took = l.filter((x) => x.long > 0), sum = took.reduce((a, x) => a + x.long, 0);
+  return <Box title={title}><Ring data={STATUS.map(([label, color]) => ({ label, color, n: l.filter((x) => ended(x) === label).length }))} /><p className="mx-auto mb-6 flex w-fit flex-wrap justify-center gap-x-4 rounded-md bg-surface-sunken px-4 py-3 text-sm text-ink-muted"><span>Avg. call duration: <b className="font-semibold text-ink">{hms(took.length ? Math.round(sum / took.length) : 0)}</b></span><span className="text-line-strong">|</span><span>Total call duration: <b className="font-semibold text-ink">{hms(sum)}</b></span></p></Box>;
+}
+export function Calls({ n, range, down }: { n: N; range: ReactNode; down: () => void }) {
+  const go = useGo(), s = n.s, [only, setOnly] = usePref('reports.calls.only', ''), [side, setSide] = usePref('reports.calls.way', 'in'), way = side === 'out' ? 'out' : 'in', [show, setShow] = usePref('reports.calls.charts', true), [open, setOpen] = useState(false), [line, setLine] = useState(''), c = useColumns('calls', CALL_COLS, CALL_USUAL);
   const all = useMemo(() => callRows(s, n.calls), [s.callNotes, s.calls, s.contacts, n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = callsFor(all, only).filter((x) => (!way || (way === 'out') === (x.kind === 'Out')) && (!line || x.number === line)), took = rows.filter((x) => x.kind !== 'Missed'), miss = rows.length - took.length, avg = took.length ? Math.round(took.reduce((a, x) => a + x.long, 0) / took.length) : 0, won = s.opportunities.filter((o) => o.status === 'won' && rows.some((x) => x.call.contactId === o.contactId)).length;
-  const sum = (f: (x: CallRow) => string) => [...rows.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map<string, number>())].filter(([k]) => k).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => ({ key: k, label: k, n: v }));
-  const hours = Array.from({ length: 10 }, (_, i) => ({ label: new Date(2026, 0, 4, 9 + i).toLocaleTimeString('en-US', { hour: 'numeric' }).replace(' ', '').toLowerCase(), n: rows.filter((x) => new Date(x.call.createdAt).getHours() === 9 + i).length })), k = (w: string) => callsFor(all, w).length;
+  const rows = callsFor(all, only).filter((x) => (way === 'out') === (x.kind === 'Out') && (!line || x.number === line)), k = (w: string) => callsFor(all, w).length;
+  const sum = (f: (x: CallRow) => string) => [...rows.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map<string, number>())].filter(([q]) => q).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([q, v]) => ({ key: q, label: q, n: v }));
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2"><Parts label="Which way" list={WAY} at={way} set={setWay} /><span className="flex-1" /><select aria-label="Select phone number" value={line} onChange={(e) => setLine(e.target.value)} className={cx(INPUT, 'mb-4 !w-auto')}><option value="">All numbers</option>{[...new Set(s.phoneNumbers.map((x) => x.label))].map((x) => <option key={x}>{x}</option>)}</select><span className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" aria-pressed={open || !!only} onClick={() => setOpen(!open)}><Filter size={15} />Filters{only ? ' (1)' : ''}</Button><Button variant="secondary" onClick={() => say('Everything counted again', `${n.calls.length} calls, just now.`)}><RefreshCw size={15} />Refresh data</Button><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}><BarChart3 size={15} />Dashboard insights</Button>{c.button}</span></div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">{range}<span className="flex-1" /><select aria-label="Select phone number" value={line} onChange={(e) => setLine(e.target.value)} className={cx(INPUT, '!w-[184px]')}><option value="">All numbers</option>{[...new Set(s.phoneNumbers.map((x) => x.label))].map((x) => <option key={x}>{x}</option>)}</select><Button variant="secondary" aria-pressed={open || !!only} onClick={() => setOpen(!open)}><Filter size={15} />Filters{only ? ' (1)' : ''}</Button><button type="button" aria-label="Refresh data" title="Refresh data" className={ICON} onClick={() => say('Everything counted again', `${n.calls.length} calls, just now.`)}><RefreshCw size={16} /></button><button type="button" aria-label="Dashboard insights" title="Dashboard insights" aria-pressed={show} className={ICON} onClick={() => setShow(!show)}><PanelsTopLeft size={17} /></button></div>
+      <Under label="Which way" list={[['in', 'Incoming'], ['out', 'Outgoing']]} at={way} set={setSide} />
       {(open || only) && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3"><Find value={only} onChange={setOnly} label="Missed, first time, from Google, a name..." /><Chips label="Filters" on={only} set={setOnly} list={[['missed', 'Missed', k('missed')], ['first time', 'First time', k('first time')], ['qualified', 'Qualified lead', k('qualified')], ['wants a price', 'Wants a price', k('wants a price')], ['booked', 'Booked', k('booked')], ['by the AI', 'By the AI', k('by the AI')]]} /></div>}
-      <div data-tour="reporting.kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Total calls" value={rows.length} small={`${rows.filter((x) => x.first).length} for the first time`} /><Stat label="Picked up" value={rows.length ? `${Math.round((took.length / rows.length) * 100)}%` : '0%'} small={miss ? `${miss} missed, ${took.filter((x) => x.call.ai).length} by the AI` : `${took.filter((x) => x.call.ai).length} by the AI`} /><Stat label="Won deals" value={won} small="from people who called" /><Stat label="Avg duration" value={mmss(avg)} small="minutes" /></div>
-      {show && <div className="grid gap-5 lg:grid-cols-2"><Box title="What came of it"><Lines color="#079455" data={sum((x) => x.came)} /></Box><Box title="Source"><Lines color="#6938ef" data={sum((x) => x.source)} /></Box><Box title="By day"><Bars data={n.callLine} /></Box><Box title="By hour"><Bars data={hours} color="#e04f16" /></Box></div>}
-      <div data-tour="reporting.calls"><Table rows={rows} step={12} onRow={(x) => go('/phone', ['call', x.id])} cols={c.cols} empty="No call like that in this time." /></div>{c.layer}
+      {show && <div data-tour="reporting.kpis" className="grid gap-5 lg:grid-cols-2"><Status title="Call by status" l={rows} /><Status title="First-time calls by status" l={rows.filter((x) => x.first)} /><Box title="Top call sources"><Lines data={sum((x) => x.source)} /></Box><Box title="Call disposition"><Lines color="#17b26a" data={sum((x) => x.came)} /></Box></div>}
+      <Box data-tour="reporting.calls" title={`List of calls (${rows.length})`} right={<span className="flex gap-2">{c.icon}<button type="button" aria-label="Download list of calls" title="Download list of calls" data-tour="reporting.export" onClick={down} className={ICON}><Download size={16} /></button></span>}><div className="p-4"><Table rows={rows} step={10} onRow={(x) => go('/phone', ['call', x.id])} cols={c.cols} empty="No call like that in this time." /></div></Box>{c.layer}
     </div>
   );
 }
