@@ -15,7 +15,7 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 .cv-two [data-tour="opportunities.board"]{height:auto;gap:12px;padding:12px;overflow:visible}.cv-two [data-tour="opportunities.stageColumn"]{flex:1;width:0}.cv-two [data-tour="opportunities.stageColumn"]>div{overflow:visible;min-height:0;flex:none}
 .cv-two header{height:auto;margin-bottom:10px;border:0;box-shadow:none;padding:2px 4px}.cv-two [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.12);box-shadow:none;transition:background .6s ease 1.4s}.cv-two [data-tour="opportunities.labels"]{display:none}.cv-two dl{padding-top:4px;padding-bottom:6px}.cv-two dd{font-size:14px;color:#6a5f80}
 [data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-foot],input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:10px;padding:0 10px}
-[data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:18px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:17px 0 15px;margin-bottom:12px}[data-shell] .cv-two [data-name]{font-size:18px;line-height:24px;letter-spacing:-.02em;white-space:normal;overflow:visible}[data-shell] .cv-two dd{font-size:18px;line-height:26px}
+[data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:18px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:17px 0 15px;margin-bottom:12px}[data-shell] .cv-two div:has(>[data-name]){height:auto}[data-shell] .cv-two [data-name]{font-size:18px;line-height:24px;letter-spacing:-.02em;white-space:normal;overflow:visible}[data-shell] .cv-two dd{font-size:18px;line-height:26px}
 .cv-own{min-height:100%;background:#fff;padding:18px 0}.cv-own:has(.cv-two){padding-top:22px}.cv-line{animation:cv-up .5s cubic-bezier(.2,.7,.2,1) both}
 
 /* the empty screen. The ball stands above the line (frame.css) */
@@ -36,3 +36,5 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 html:is(.kl-build,.kl-his) [data-toasts],html.kl-his [data-tour="people.corner"]{display:none}
 /* nobody points at things here: the piece itself is what one looks at */
 html:is(.kl-build,.kl-his) #kl-hand{display:none!important}
+/* one ground on his own pages, down to the lowest edge */
+[data-his] main>div,[data-his] main :is([data-tour="payments.estimateDetail"],[data-tour="payments.invoiceDetail"],[data-paper-side]){background:#fff!important}
