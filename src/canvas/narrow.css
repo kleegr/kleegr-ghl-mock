@@ -28,3 +28,6 @@ html.kl-sys{--sy-p:calc(var(--sy-w) - 168px)}html.kl-phone.kl-sys{--sy-p:var(--s
 /* asking the AI: only the talk, the list comes with the sign at its left */
 .kl-sys main [data-tour="askAi.page"]>nav,.kl-sys main [data-tour="ask.list"]{display:none}
 .kl-sys main .overflow-y-auto.px-6.pb-10.pt-6>div:first-child>div{flex-wrap:nowrap;gap:8px}.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6>div:first-child>div>button:first-child{gap:0;padding:0 11px;font-size:0}.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6 button[aria-haspopup="menu"].rounded-full{gap:0;padding:0 9px;font-size:0}.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6>div:has(>label){flex-wrap:nowrap}.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6>div>label{flex:1;max-width:none;min-width:0}
+.kl-sys main [data-tour="dashboard.onboardingChecklist"]{margin-bottom:12px}.kl-phone.kl-sys main [data-tour="dashboard.summary"]+button{display:none}
+.kl-phone.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6>div:first-child>div>button{padding:0 11px;font-size:14px}.kl-phone.kl-sys main .overflow-y-auto.px-6.pb-10.pt-6>div:first-child>div>button:first-child{font-size:0}
+.kl-phone.kl-sys main [data-tour="calendars.page"]>div>.flex-wrap:first-child>button+span{font-size:12.5px;letter-spacing:-.02em}
