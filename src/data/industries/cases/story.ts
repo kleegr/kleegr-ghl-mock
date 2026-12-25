@@ -29,24 +29,24 @@ import { CASES as travelAgency } from './travel-agency';
 interface Row { cases: Case[]; lead: [string, string, string]; call: [who: string, says: string, first: string] }
 const ROWS: Record<string, Row> = {
   accounting: { cases: accounting, lead: ['letter-not-signed', 'refund-came', 'missing-paper'], call: ['Sarah Hirsch', 'I got a letter from the IRS. I owe $1,900!', 'It\'s tax season, and the phone rings.'] },
-  'auto-repair': { cases: autoRepair, lead: ['the-loaner', 'car-left', 'key-at-night'], call: ['Chany Moskowitz', 'Hi, it\'s Chany. When is my car ready?', 'You\'re under a car, and the phone rings.'] },
-  coaching: { cases: coaching, lead: ['offer-out', 'forty-minutes', 'three-in-a-row'], call: ['Sarah Hirsch', 'Hi, how much is it, and when can I start?', 'You\'re in the middle of a session. The phone rings.'] },
+  'auto-repair': { cases: autoRepair, lead: ['the-loaner', 'car-left', 'key-at-night'], call: ['Chany Moskowitz', 'Hi, my brakes make a noise. Can I bring it in tomorrow?', 'You\'re under a car, and the phone rings.'] },
+  coaching: { cases: coaching, lead: ['offer-out', 'forty-minutes', 'three-in-a-row'], call: ['Sarah Hirsch', 'My store is busy, and nothing stays in the bank. Can we talk?', 'You\'re in the middle of a session. The phone rings.'] },
   'e-commerce': { cases: eCommerce, lead: ['left-in-the-cart', 'shop-owes', 'where-is-it'], call: ['Sarah Hirsch', 'Hi, where is my order?', 'You\'re packing, and the phone rings.'] },
   'event-venue': { cases: eventVenue, lead: ['held-date', 'other-half', 'last-number'], call: ['Sarah Hirsch', 'Hi, is the hall free on a Sunday in March?', 'You\'re setting up, and the phone rings.'] },
-  gym: { cases: gym, lead: ['came-once', 'month-not-paid', 'full-class'], call: ['Sarah Hirsch', 'Hi, how much is a month, and can I try it first?', 'You\'re on the floor with a class. The phone rings.'] },
+  gym: { cases: gym, lead: ['came-once', 'month-not-paid', 'full-class'], call: ['Sarah Hirsch', 'Hi, can I come once and try it?', 'You\'re on the floor with a class. The phone rings.'] },
   insurance: { cases: insurance, lead: ['quiet-price', 'late-month', 'certificate'], call: ['Sarah Hirsch', 'There\'s water all over my basement!', 'It\'s late in the evening, and the phone rings.'] },
-  'law-firm': { cases: lawFirm, lead: ['told-me-everything', 'bill-not-paid', 'whats-with-my-case'], call: ['Raizy Engel', 'My landlord wants me out. Can he do that?', 'You\'re in court, and the phone rings.'] },
+  'law-firm': { cases: lawFirm, lead: ['told-me-everything', 'bill-not-paid', 'whats-with-my-case'], call: ['Raizy Engel', 'I got a paper from the court. The date is next week.', 'You\'re in court, and the phone rings.'] },
   'marketing-agency': { cases: marketingAgency, lead: ['nice-talk-then-nothing', 'one-small-change', 'no-yes'], call: ['Benzion Tauber', 'Hi, I lease cars. What does a month with you cost?', 'You\'re in a meeting, and the phone rings.'] },
   'medical-dental': { cases: medicalDental, lead: ['plan-waits', 'the-small-part', 'empty-chair'], call: ['Isaac Blum', 'Hi, I broke a tooth. Can somebody see me today?', 'The front desk is busy, and the phone rings.'] },
-  mortgage: { cases: mortgage, lead: ['old-letter', 'appraisal-not-paid', 'closing-moved'], call: ['Yitzy Friedman', 'What\'s the rate today?', 'You\'re at a closing, and the phone rings.'] },
+  mortgage: { cases: mortgage, lead: ['old-letter', 'appraisal-not-paid', 'closing-moved'], call: ['Yitzy Friedman', 'Hi, I found a house. How much can I borrow?', 'You\'re at a closing, and the phone rings.'] },
   nonprofit: { cases: nonprofit, lead: ['gave-last-year', 'late-pledges', 'no-driver'], call: ['Sarah Hirsch', 'Hi, how can I help out this week?', 'You\'re loading the van, and the phone rings.'] },
   'real-estate': { cases: realEstate, lead: ['quiet-buyer', 'bought-with-another', 'owner-calls'], call: ['Bracha Seidel', 'How much is the house on Willow Lane? Can I see it?', 'You\'re showing a house, and the phone rings.'] },
   restaurant: { cases: restaurant, lead: ['asks-for-a-room', 'office-lunch', 'new-number'], call: ['Sarah Hirsch', 'Hi, do you have a table for eight tonight?', 'The place is full, and the phone rings.'] },
   retail: { cases: retail, lead: ['came-in-not-told', 'house-account', 'late-supplier'], call: ['Sarah Hirsch', 'Hi, do you have brown boots in a size 29?', 'The store is full, and the phone rings.'] },
-  'salon-spa': { cases: salonSpa, lead: ['tried-one-on', 'deposit-open', 'ready-not-told'], call: ['Perl Jacobs', 'Hi, it\'s Perl. Is mine ready?', 'You\'re in the middle of a cut. The phone rings.'] },
+  'salon-spa': { cases: salonSpa, lead: ['tried-one-on', 'deposit-open', 'ready-not-told'], call: ['Perl Jacobs', 'Hi, how much is a wash and set?', 'You\'re in the middle of a cut. The phone rings.'] },
   school: { cases: school, lead: ['loved-it', 'tuition-late', 'bus-late'], call: ['Sarah Hirsch', 'Hi, is there still a place in kindergarten?', 'The bell just rang, and so does the phone.'] },
   staffing: { cases: staffing, lead: ['big-order-quiet', 'paid-my-people', 'no-show'], call: ['Eli Mandel', 'I\'m sick, I can\'t come Tuesday', 'It\'s five in the morning, and the phone rings.'] },
-  'travel-agency': { cases: travelAgency, lead: ['price-is-out-and-quiet', 'the-rest-is-late', 'the-airline-moved-it'], call: ['Sarah Hirsch', 'Hi, what time is our flight again?', 'You\'re on the other line, and the phone rings.'] },
+  'travel-agency': { cases: travelAgency, lead: ['price-is-out-and-quiet', 'the-rest-is-late', 'the-airline-moved-it'], call: ['Sarah Hirsch', 'Hi, we want to go to Florida in January. Can we talk?', 'You\'re on the other line, and the phone rings.'] },
 };
 
 /** The word on the button, out of her question: "Should I remind Rachel, nicely?" gets "Yes, remind Rachel". */

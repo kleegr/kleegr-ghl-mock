@@ -49,12 +49,12 @@ function Excel() {
   return (
     <Sheet><div className="h-[300px]">
       <p className="mb-1 flex items-baseline justify-between"><b className="text-xl font-semibold text-ink">{hisWords({ parts }).Contacts ?? 'Customers'}</b><Count to={all.length} from={all.length - came.length} /></p>
-      {came.map((c, i) => <button key={c.id} type="button" data-id={c.id} onClick={() => to('contact.card', { who: c.id })} className="flex h-[52px] w-full items-center gap-3 border-b border-line text-left last:border-0" style={{ animation: `fade-in .35s ${0.12 + i * 0.16}s both` }}><Avatar name={fullName(c)} /><span className="min-w-0 flex-1 truncate text-lg font-medium text-ink">{fullName(c)}</span><span className="text-base text-ink-muted">{phoneWords(c.phone)}</span></button>)}
+      {came.slice(0, 5).map((c, i) => <button key={c.id} type="button" data-id={c.id} onClick={() => to('contact.card', { who: c.id })} className="flex h-[52px] w-full items-center gap-3 border-b border-line text-left last:border-0" style={{ animation: `fade-in .35s ${0.12 + i * 0.16}s both` }}><Avatar name={fullName(c)} /><span className="min-w-0 flex-1 truncate text-lg font-medium text-ink">{fullName(c)}</span><span className="text-base text-ink-muted">{phoneWords(c.phone)}</span></button>)}
     </div></Sheet>);
 }
 /** The number of all his customers counts up as they come. */
 function Count({ from, to: end }: { from: number; to: number }) {
-  const [n, setN] = useState(from); useEffect(() => { if (n >= end) return; const t = setTimeout(() => setN(n + 1), 170); return () => clearTimeout(t); }, [n, end]);
+  const [n, setN] = useState(from); useEffect(() => { if (n >= end) return; /* fifty count up as fast as five */ const t = setTimeout(() => setN(Math.min(end, n + Math.max(1, Math.round((end - from) / 12)))), 170); return () => clearTimeout(t); }, [n, end, from]);
   return <b className="text-xl font-semibold tabular-nums text-good">{n}</b>;
 }
 

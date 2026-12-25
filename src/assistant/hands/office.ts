@@ -70,7 +70,7 @@ export const commands: Command[] = [
     } },
   { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list. Also "make me fifty customers", "add ten customers": so many made-up ones really come', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
     async run(a, c) {
-      const said = (n: number) => { const many = amount(a.how_many); return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many && many > n ? `, all of his ${many.toLocaleString('en-US')} go the same way` : ''}` }; };
+      const said = (n: number) => { const many = amount(a.how_many); if (many && many <= n) return { did: `${n} customers came in, every column found its field, and they stand in the list now` }; return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many && many > n ? `, all of his ${many.toLocaleString('en-US')} go the same way` : ''}` }; };
       if (useCanvas.getState().on) return said(await excel.run(amount(a.how_many)));      // on the empty canvas the piece does it, step by step
       const press = async (text: string, wait = 350) => { if (!(await c.hand.click({ text }))) throw new Problem(`I don't see "${text}" here.`); await new Promise((r) => setTimeout(r, wait)); }, was = c.store().contacts.length;
       c.store().setFocus('contact', 'list'); await new Promise((r) => setTimeout(r, 250));      // a customer who stands open lies over the list

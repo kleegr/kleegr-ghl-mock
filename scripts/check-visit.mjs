@@ -25,9 +25,10 @@ const came = async (n, a) => { shown.push(n); if (show) console.log(`     [${n} 
 m.visit.use({ show: came, whole: async (n, a) => came(n, a), ask: (l, p) => { asked = p; }, clear: () => {} });
 if (process.env.PART) { const [i, n] = process.env.PART.split('/').map(Number); Object.keys(m.TROUBLES).forEach((k, j) => { if (j % n !== i - 1) delete m.TROUBLES[k]; }); }
 if (process.env.T) for (const k of Object.keys(m.TROUBLES)) if (k !== process.env.T) delete m.TROUBLES[k];
-const FIRST = { quiet: 'I have ten like that > Take the bathroom out > My phone rings > Two or three > Free demo', pay: 'I hate it > I know him well > My phone rings > Two or three > Remind them all > Free demo', subs: 'Three, four people > Text them all > My phone rings > Two or three > Free demo', extras: '$1,850 > Tell my plumber > I did > Two or three > Free demo' };
+const FIRST = { quiet: 'I have ten like that > Take the bathroom out > Sign it for me > My phone rings > Two or three > Free demo', pay: 'I hate it > I know him well > My phone rings > Two or three > Remind them all > Free demo', subs: 'Three, four people > Text them all > My phone rings > Two or three > Free demo', extras: '$1,850 > Sign it for me > Tell my plumber > I did > Two or three > Free demo' };
 
 for (const [trade, t] of Object.entries(m.TROUBLES)) {
+  const most = ['construction', 'home-services', 'electricians', 'property-management'].includes(trade) ? 12 : 14;      // the ready cases, check-cases.mjs
   for (const x of [...t.three, ...(t.more ?? [])]) {
     if (process.env.K && x.key !== process.env.K) continue;
     shown = []; if (show) console.log(`\n== ${trade}, ${x.key}`); m.openIndustry(trade);
@@ -37,14 +38,14 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     for (let n = 0; n < 20 && !demo; n++) {
       await settle(); at = m.visit.at();
       // she offers it, and nothing comes before he said yes
-      if (at.offer) { const had = shown.length, l = [...asked]; if (show) console.log(`   SHE OFFERS "${at.offer}" [${l.join(' · ')}]`); ok(`${x.key}: "${at.offer}" waits for his yes`, l.length === 2 && l[1] === 'Not now' && words(at.offer) <= 12 && words(l[0]) <= 5 && /\?$/.test(at.offer), l.join()); await wait(60); ok(`${x.key}: nothing came before the yes`, shown.length === had, shown.at(-1)); asked = []; offers++; void m.visit.pick(l[0]); continue; }
+      if (at.offer) { const had = shown.length, l = [...asked]; if (show) console.log(`   SHE OFFERS "${at.offer}" [${l.join(' · ')}]`); ok(`${x.key}: "${at.offer}" waits for his yes`, l.length === 2 && l[1] === 'Not now' && words(at.offer) <= most && words(l[0]) <= 5 && /\?$/.test(at.offer), l.join()); await wait(60); ok(`${x.key}: nothing came before the yes`, shown.length === had, shown.at(-1)); asked = []; offers++; void m.visit.pick(l[0]); continue; }
       const picks = [...asked]; if (show) console.log(`   ${at.turn ? `(${at.turn}) ` : ''}"${at.then}" "${at.asks ?? ''}" [${picks.join(' · ')}]`);
       ok(`${x.key}, ${at.place} ${at.n + 1}: something to touch`, picks.length > 0 && picks.length <= 3, picks.join()); if (!picks.length) break;
       asked = []; way.push(picks[0]); const r = await Promise.race([m.visit.pick(picks[0]), wait(80)]); demo = !!r?.demo; if (demo) break;
     }
-    ok(`${x.key}: the first pick each time leads to the free demo`, demo && way.join(' > ') === (FIRST[x.key] ?? way.join(' > ')), way.join(' > ')); ok(`${x.key}: every piece came`, shown.length >= x.pieces.length + 1 && at.place === 'end', shown.join(' > '));
-    const lines = [...x.pieces, x.end, t.phone].flatMap((p) => [p.first, p.turn, p.then, p.asks, ...(p.or ?? [])]).filter(Boolean), long = lines.filter((l) => l.split(/(?<=[.?!])\s+/).some((s) => words(s) > 12));
-    ok(`${x.key}: twelve words at most in a sentence`, !long.length, long.join(' | ')); ok(`${x.key}: picks are short`, [...x.pieces, x.end].every((p) => (p.picks ?? []).every((q) => words(q.say) <= 5)));
+    ok(`${x.key}: the first pick each time leads to the free demo`, demo && way.join(' > ') === (FIRST[x.key] ?? way.join(' > ')), way.join(' > ')); ok(`${x.key}: every piece came`, shown.length >= x.pieces.filter((p) => !('call' in p.sight)).length + 1 && at.place === 'end', shown.join(' > '));
+    const lines = [...x.pieces, x.end, t.phone].flatMap((p) => [p.first, p.turn, p.then, p.asks, ...(p.or ?? [])]).filter(Boolean), long = lines.filter((l) => l.split(/(?<=[.?!])\s+/).some((s) => words(s) > most));
+    ok(`${x.key}: twelve words at most in a sentence, fourteen in a ready case`, !long.length, long.join(' | ')); ok(`${x.key}: picks are short`, [...x.pieces, x.end].every((p) => (p.picks ?? []).every((q) => words(q.say) <= 5)));
     for (const p of [...x.pieces, t.phone, x.end]) if (p.asks) ok(`${x.key}: every pick answers "${p.asks}"`, !(p.picks ?? []).some((q) => q.goes === 'demo' || q.goes === 'else' || (q.goes === 'phone' && !/calls?\b/.test(p.asks)) || /^put it/i.test(q.say)), (p.picks ?? []).map((q) => q.say).join(' | '));
     ok(`${x.key}: she offered at least twice`, offers >= 2, offers);
     // no: it doesn't come, not now and not later. Something of his own is neither yes nor no
