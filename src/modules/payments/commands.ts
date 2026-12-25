@@ -1,3 +1,4 @@
+import { newAmount } from '@/tools/amount';
 import { meant } from '@/assistant/one';
 import type { Checkout, Contact, Coupon, Estimate, GiftCard, Invoice, Paper, Payment } from '@/types';
 import { ask } from '@/assistant/hands/more';
@@ -175,7 +176,7 @@ export const commands: Command[] = [
 
   { name: 'price.change', does: 'changes a price or a name on the list of services and products, or puts a new one on it', needs: { what: 'which service or product', 'price?': 'new price', 'name?': 'new name', 'minutes?': 'how long it takes', 'new?': 'yes, when it isn\'t on the list yet' }, screen: '/payments',
     async run(a, c) {
-      const s = c.store(), w = str(a.what).toLowerCase(), price = num(a.price), minutes = num(a.minutes), deal = payerOf(s, w); if (deal && !s.products.some((x) => x.name.toLowerCase() === w)) { if (price === undefined) throw new Problem(`${deal.name}: ${deal.now}. What should it be?`); await c.go(`/lists/${deal.list}`); s.updateRow(deal.list, deal.row, { [deal.field]: price }); return { did: `${deal.name} pays $${price} now, it was $${deal.now}`, point: { id: deal.row } }; }
+      const s = c.store(), w = str(a.what).toLowerCase(), was = (meant(s.products) ?? s.products.find((x) => x.name.toLowerCase() === w) ?? s.products.find((x) => w && x.name.toLowerCase().includes(w)))?.price, price = was === undefined ? num(a.price) : newAmount(a.price, was), minutes = num(a.minutes), deal = payerOf(s, w); if (deal && !s.products.some((x) => x.name.toLowerCase() === w)) { if (price === undefined) throw new Problem(`${deal.name}: ${deal.now}. What should it be?`); await c.go(`/lists/${deal.list}`); s.updateRow(deal.list, deal.row, { [deal.field]: price }); return { did: `${deal.name} pays $${price} now, it was $${deal.now}`, point: { id: deal.row } }; }
       const it = meant(s.products), fit = it ? [it] : s.products.filter((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())), p = it ?? s.products.find((x) => x.name.toLowerCase() === w) ?? fit[0]; if (!w) throw new Problem('Which one on the price list?');
       const show = async (id: string) => { await focus(c, 'product', `list:${id}`, at(id)); const x = c.store().products.find((y) => y.id === id)!; return { did: `${x.name} is ${dollars(x.price)}${x.minutes ? `, ${x.minutes} minutes` : ''}`, point: at(id) }; };
       if (!p || yes(a.new)) { if (price === undefined) throw new Problem(yes(a.new) ? `What does ${str(a.what)} cost?` : `${str(a.what)} isn't on the price list. What does it cost?`); return show(s.addProduct({ name: Up(str(a.name) || str(a.what)), price, minutes: minutes ?? 60 }).id); }

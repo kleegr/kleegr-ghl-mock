@@ -30,7 +30,7 @@ export const OF: Record<string, Of> = {
   'task.change': ['task', 'what', (a, c, rows) => { const s = c.store(), t = rows.map((r) => s.tasks.find((x) => x.id === r.id)!).filter(Boolean); return a.who ? `with ${s.users.find((u) => u.id === t[0]?.assigneeId)?.name ?? str(a.who)} now` : a.when ? `on ${one(t.map((x) => new Date(x.dueDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))) || 'their new days'} now` : 'changed'; }],
   'ticket.move': ['ticket', 'which', (a) => `in "${str(a.to)}" now`], 'ticket.give': ['ticket', 'which', to('given to')], 'ticket.answer': ['ticket', 'which', 'answered'],
   'automation.switch': ['rule', 'name', (a) => (no(a.on) ? 'off' : 'on')], 'office.switch': ['office', 'which', (a) => (no(a.on) ? 'off' : 'on')], 'coupon.switch': ['coupon', 'which', (a) => (no(a.on) ? 'off' : 'on')], 'calendar.deposit': ['calendar', 'which', 'changed'], 'calendar.kind': ['calendar', 'which', 'changed'],
-  'price.change': ['price', 'what', 'changed'], 'review.answer': ['review', 'who', 'answered'], 'list.put': ['line', 'which', 'changed'], 'list.take': ['line', 'which', 'gone'],
+  'price.change': ['price', 'what', (a) => (a.price ? (/%|percent|more|less|off|double|half|up|down/i.test(str(a.price)) ? `${str(a.price)} now` : `$${str(a.price).replace(/^\$/, '')} now`) : 'changed')], 'review.answer': ['review', 'who', 'answered'], 'list.put': ['line', 'which', 'changed'], 'list.take': ['line', 'which', 'gone'],
 };
 /** What a command works on: out of the command itself, else out of the list above. */
 export function ofWhat(c: Command, a: Args): { thing: string; by: string; now: Now } | undefined {

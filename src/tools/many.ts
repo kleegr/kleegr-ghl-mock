@@ -32,16 +32,16 @@ export async function each(cmd: Command, m: Many, a: Args, c: Ctx, over: () => b
   const { t, by, rows } = m, n = rows.length, did: Row[] = [], same: Row[] = [], not: [Row, string][] = [], quiet: Ctx = { ...c, hand: { ...c.hand, ...still } }; let only: Done | undefined;
   try {
     for (const [i, r] of rows.entries()) {
-      if (c.signal.aborted && i) break; const was = picture(c.store()), who = t.who?.(r, c); Meant.ids = who && who !== r.id ? [r.id, who] : [r.id]; const x = { ...a, [by]: nameFor(t, r, c) };
+      if (c.signal.aborted && i) break; const was = picture(c.store()), who = t.who?.(r, c); Meant.ids = who && who !== r.id ? [r.id, who] : [r.id]; Meant.quick = n > 1; const x = { ...a, [by]: nameFor(t, r, c) };
       try { if (n === 1) only = await cmd.run(x, c); else await travel(r.id, () => cmd.run(x, quiet), i, n, () => !over()); } catch (e) { if (!(e instanceof Problem)) throw e; if (n === 1) throw e; not.push([r, e.say]); continue; }
       (changes(was, c.store()).length ? did : same).push(r);
     }
-  } finally { Meant.ids = []; }
-  remember(t, rows); if (only) return only;
+  } finally { Meant.ids = []; Meant.quick = false; }
+  remember(t, rows); if (only) return m.chosen.asked ? { ...only, did: `${only.did}. There's only that one` } : only;
   if (!did.length && !same.length) throw new Problem(not.length === 1 || new Set(not.map((x) => x[1])).size === 1 ? not[0][1] : `None of the ${n}: ${not.slice(0, 2).map((x) => x[1]).join(' ')}`);
-  const done = [...did, ...same], says = typeof m.now === 'function' ? m.now(a, c, done) : m.now, verb = (k: number) => (/^(stands?|got|have|has|moved)\b/.test(says) ? '' : k === 1 ? 'is ' : 'are '), k = done.length, all = m.chosen.all && !not.length && done.length === n;
+  const done = [...did, ...same], says = typeof m.now === 'function' ? m.now(a, c, done) : m.now, verb = (k: number) => (/^(stands?|got|have|has|moved)\b|^:/.test(says) ? '' : k === 1 ? 'is ' : 'are '), k = done.length, all = m.chosen.all && !not.length && done.length === n;
   const line = did.length ? `${all && k > 1 ? `all ${k}` : k} ${called(t, k, c)} ${verb(k)}${says}${same.length ? `, ${same.length} of them ${same.length === 1 ? 'was' : 'were'} already` : ''}` : `nothing had to change: ${all ? `all ${k}` : k} ${called(t, k, c)} ${verb(k)}${says} already`;
-  return { did: `${line}${n - done.length - not.length ? `. Stopped there, ${n - done.length - not.length} are left as they were` : ''}${not.length ? `. ${not.length} not: ${[...new Set(not.map((x) => x[1]))].slice(0, 2).join(' ')}` : ''}${m.chosen.asked ? `. There ${n === 1 ? 'is' : 'are'} only ${n}` : ''}`, point: undefined };
+  return { did: `${line.replace(/ :/g, ':')}${n - done.length - not.length ? `. Stopped there, ${n - done.length - not.length} are left as they were` : ''}${not.length ? `. ${not.length} not: ${[...new Set(not.map((x) => x[1]))].slice(0, 2).join(' ')}` : ''}${m.chosen.asked ? `. There ${n === 1 ? 'is' : 'are'} only ${n}` : ''}`, point: undefined };
 }
 /** One alone was worked on: "him", "that one", "it" means it from now on. */
 export function about(cmd: Command, a: Args, d: Done) { const o = ofWhat(cmd, a), t = o && thing(o.thing), id = d.point && typeof d.point === 'object' && 'id' in d.point ? d.point.id : ''; if (t && id) remember(t, [{ id }]); }

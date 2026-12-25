@@ -1,5 +1,6 @@
 import { meant } from '../one';
 import { stepMeant } from '@/tools/step';
+import { newAmount } from '@/tools/amount';
 import { useCanvas } from '@/canvas/state';
 import { excel } from '@/modules/contacts/excel';
 import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
@@ -137,7 +138,7 @@ export const commands: Command[] = [
   { name: 'deal.move', does: 'moves a deal to another step', needs: { who: 'name', step: 'a step that stands on the board' }, screen: '/opportunities',
     async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to), o.stageId); if (st.id !== o.stageId) await c.hand.drag({ id: o.id }, { id: st.id, text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
   { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
-    run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
+    run(a, c) { const o = deal(c, a), n = newAmount(a.amount, o.monetaryValue), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
   { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
   { name: 'deal.lost', does: 'the deal is lost, and why', needs: { who: 'name', 'why?': 'too expensive, somebody was faster, went quiet, or his words' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
 

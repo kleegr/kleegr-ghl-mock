@@ -21,7 +21,7 @@ export function days(w: string): { from: number; to: number; words: RegExp } | u
   const i = WEEK.findIndex((x) => new RegExp(`\\b${x}s?\\b`).test(w)); if (i >= 0) { const back = new RegExp(`\\blast ${WEEK[i]}`).test(w), n = back ? -(((d - i + 6) % 7) + 1) : (i - d + 7) % 7 || (/next/.test(w) ? 7 : 0); return r(new RegExp(`(on |for |from |of )?(this |next |last )?${WEEK[i]}('?s)?`), n, n + 1); }
   return undefined;
 }
-const GLUE = /\b(the|a|an|my|our|his|her|their|your|me|us|of|in|on|at|from|for|with|by|to|and|or|that|which|who|whose|is|are|was|were|has|have|had|ones?|thing|things|stuff|please|just|only|also|now|still|there|here|this|these|right|over there|sitting|standing|s|it|i|we|you|he|she|they|all|every|each|any|both|entire|whole|bunch|lot|list|board|page|screen|column|step|stage|new)\b/g;
+const GLUE = /\b(the|a|an|my|our|his|her|their|your|me|us|of|in|on|at|from|for|with|by|to|and|or|that|which|who|whose|is|are|was|were|has|have|had|ones?|thing|things|stuff|please|just|only|also|now|still|there|here|this|these|right|over there|sitting|standing|s|it|i|we|you|he|she|they|all|every(?:thing|body|one)?|each|any(?:thing|body|one)?|somebody|both|entire|whole|bunch|lot|list|board|page|screen|column|step|stage|new)\b/g;
 const flat = (s: string) => s.toLowerCase().replace(/[\u2019`]/g, "'").replace(/[^\p{L}\p{N}$.,'% -]/gu, ' ').replace(/\s+/g, ' ').trim();
 const plainRow = (t: Thing, r: Row, c: Ctx) => { const s = c.store(), p = t.who?.(r, c), k = p ? s.contacts.find((x) => x.id === p) : undefined; return ` ${flat(`${t.title(r, c)} ${t.text?.(r, c) ?? ''} ${k ? `${fullName(k)} ${k.town ?? ''}` : ''}`)} `; };
 
@@ -34,10 +34,12 @@ export function several(t: Thing, words: string, c: Ctx): boolean {
   return !!bareWords && (t.states ?? []).some(([r]) => new RegExp(`^(?:${r.source})$`, 'i').test(bareWords));
 }
 
+/** Understood, but there's none like that right now. */
+export class None extends Problem {}
 export interface Chosen { rows: Row[]; /** He said all of them. */ all: boolean; /** He named how many, and there are more or fewer. */ asked?: number }
 export function choose(t: Thing, words: string, c: Ctx, all: Row[] = t.rows(c)): Chosen {
   const said = flat(words); let w = ` ${said} `;
-  const none = () => new Problem(all.length ? `I don't see ${words.trim() || 'that one'}. There's ${all.slice(0, 3).map((r) => t.title(r, c)).join('; ')}${all.length > 3 ? ` and ${all.length - 3} more` : ''}.` : `There are no ${called(t, 2, c)} here.`);
+  const none = () => new Problem(all.length ? `I don't see ${words.trim() || 'that one'}. There's ${all.slice(0, 3).map((r) => t.title(r, c)).join('; ')}${all.length > 3 ? ` and ${all.length - 3} more` : ''}.` : `There are no ${t.more?.(c).length ? 'open ' : ''}${called(t, 2, c)} here${t.more?.(c).length ? ' any more' : ''}.`);
   if (!all.length) throw none();
   // them, those, the same ones, it
   if (/^(them|those|these|it|that|this|that one|this one|the same( ones?)?|those ones|these ones|all of (them|those|these)|them all|all of it|him|her)$/.test(said) || (/^(both|the rest)$/.test(said) && last.ids[t.key])) {
@@ -59,7 +61,7 @@ export function choose(t: Thing, words: string, c: Ctx, all: Row[] = t.rows(c)):
   }
   for (const [r, is] of t.states ?? []) { const no = new RegExp(`\\b(?:not|aren'?t|isn'?t|never|didn'?t get|without)\\s+(?:yet |been |an? )?(?:${r.source})`, 'i'), yes = new RegExp(`\\b(?:${r.source})\\b`, 'i'); if (no.test(w)) { rows = rows.filter((x) => !is(x, c)); eat(no); } else if (yes.test(w)) { rows = rows.filter((x) => is(x, c)); eat(yes); } }
   const older = t.when && w.match(new RegExp(`\\b(?:older than|more than|over|not moved in|before the last)\\s+${N}\\s+(day|week|month|year)s?(?: old| ago)?\\b`)); if (older) { const n = count(older[1]) * ({ day: 1, week: 7, month: 30, year: 365 } as Record<string, number>)[older[2]] * DAY; rows = rows.filter((r) => Date.now() - +new Date(t.when!(r, c) ?? 0) > n); eat(new RegExp(older[0])); }
-  const span = t.when && days(w); if (span) { rows = rows.filter((r) => { const x = +new Date(t.when!(r, c) ?? 0); return x >= span.from && x < span.to; }); eat(span.words); }
+  const span = t.when && days(w); if (span) { const m = w.match(span.words)?.[0].replace(/^(for|from|of|on) /, '').trim() ?? 'then'; rows = rows.filter((r) => { const x = +new Date(t.when!(r, c) ?? 0); return x >= span.from && x < span.to; }); eat(span.words); if (!rows.length) throw new None(`There's nothing there ${/day$/.test(m) ? `on ${m[0].toUpperCase()}${m.slice(1)}` : m}. ${all.length} ${called(t, all.length, c)} stand on other days.`); }
   if (t.amount) { const D = '(?:over|above|more than|bigger than|at least)', U = '(?:under|below|less than|smaller than|up to|cheaper than)', AM = '(\\$?\\s?[\\d,.]+\\s?(?:k|thousand|hundred|grand|million)?|(?:(?:a|half|and|' + WORDS + '|forty|fifty|sixty|hundred|thousand|grand)\\s*)+)'; for (const [r, up] of [[D, true], [U, false]] as const) { const m = w.match(new RegExp(`\\b${r}\\s+${AM}(?:\\s*(?:dollars|bucks))?`)), n = m && num(m[1]); if (m && n) { rows = rows.filter((x) => (up ? t.amount!(x, c) > n : t.amount!(x, c) < n)); eat(new RegExp(m[0].replace(/[$.]/g, '\\$&'))); } } }
   // one of his people, a town, a tag
   for (const u of t.worker ? s.users : []) { const f = u.name.split(' ')[0].toLowerCase(), r = new RegExp(`\\b(?:${u.name.toLowerCase()}|${f})(?:'?s)?\\b`); if (r.test(w) && !s.contacts.some((k) => k.firstName.toLowerCase() === f && !new RegExp(`\\b${f}'?s\\b`).test(w))) { const l = rows.filter((x) => t.worker!(x, c) === u.id); if (l.length) { rows = l; eat(r); } } }
@@ -67,6 +69,7 @@ export function choose(t: Thing, words: string, c: Ctx, all: Row[] = t.rows(c)):
   for (const f of t.fields ?? []) for (const o of (f.kind === 'pick' || f.kind === 'tags') && f.picks ? [...f.picks(c)].sort((a, b) => b.name.length - a.name.length) : []) { const n = flat(o.name); if (n.length < 3) continue; const r = new RegExp(`(?<![\\w])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?(?![\\w])`); if (!r.test(w)) continue; const is = (x: Row) => { const v = f.get(x, c); return Array.isArray(v) ? v.includes(o.id) : v === o.id; }; const l = rows.filter(is); if (l.length || f.kind === 'pick') { rows = l; eat(r); break; } }
   // a number that says how many: "two of them"
   if (!take) { const m = w.match(new RegExp(`\\b${N}\\b(?! ?(?:dollars|percent|%|days?|weeks?|months?|o'?clock|am|pm))`)); if (m && !/\d{3,}/.test(m[1])) { const n = count(m[1]); if (n > 0 && !(m[1] === 'one' && !/\bone of\b/.test(w))) { take = n; from ??= 'first'; eat(new RegExp(`\\b${m[1]}\\b`)); } } }
+  if (!rows.length && used) throw new None(`There are none like that. ${all.length} ${called(t, all.length, c)} stand here.`);
   // names and words that stand on it
   const left = w.replace(GLUE, ' ').replace(/'s\b/g, '').replace(/[.,'-]/g, ' ').replace(/\s+/g, ' ').trim();
   if (left) {
@@ -76,7 +79,7 @@ export function choose(t: Thing, words: string, c: Ctx, all: Row[] = t.rows(c)):
     if (!l.length) throw none(); rows = l; used = true;
   }
   if (by) rows = [...rows].sort((a, b) => by!(a) - by!(b)); const asked = take && rows.length < take ? take : undefined; if (take) rows = from === 'last' ? rows.slice(-take) : rows.slice(0, take);
-  if (!rows.length) throw new Problem(used ? `There are none like that. ${all.length} ${called(t, all.length, c)} stand here.` : `There are no ${called(t, 2, c)} here.`);
+  if (!rows.length) throw new None(used ? `There are none like that. ${all.length} ${called(t, all.length, c)} stand here.` : `There are no ${called(t, 2, c)} here.`);
   // one name and several of them: he said one, so the one that moved last; "all of Weiss's" takes them all
   return { rows, all: whole && !used, asked };
 }

@@ -4,7 +4,7 @@ import type { Opportunity } from '@/types';
 import { single } from '@/parts/words';
 import { hisWords } from '@/store/parts';
 import { passes } from '@/store/cards';
-import { factsOf } from '@/store/cardRules';
+import { daysHere, factsOf } from '@/store/cardRules';
 import { hear } from '@/modules/opportunities/hear';
 import { pick } from '@/modules/opportunities/deals';
 import type { Thing } from '../types';
@@ -22,6 +22,7 @@ const card: Thing = {
   rows: shown, more: (c) => { const b = boardNow(c), l = c.store().opportunities; return [...l.filter((o) => o.pipelineId === b?.id), ...l.filter((o) => o.pipelineId !== b?.id)]; },
   title: (o: Opportunity) => o.name, text: (o: Opportunity, c) => `${o.businessName ?? ''} ${o.source ?? ''} ${o.tags.join(' ')} ${facts(c).stage(o.stageId)?.stage.name ?? ''}`,
   who: (o) => o.contactId, worker: (o) => o.ownerId, when: (o) => o.createdAt, amount: (o) => o.monetaryValue,
+  states: [[/late|overdue|behind|old|stuck|forgotten/, (o: Opportunity, c) => o.status === 'open' && (!!facts(c).field('late')?.get(o) || daysHere(o) >= 7)], [/new/, (o: Opportunity) => Date.now() - +new Date(o.createdAt) < 7 * 864e5], [/done/, (o: Opportunity) => o.status === 'won']],
   hears(words, c) {
     const x = facts(c), h = hear(words, x); if (!h.conds.length && !h.status) return undefined; const b = h.pipeline ?? boardNow(c)?.id, status = h.status ?? (h.conds.some((k) => k.field === 'stage') ? [] : ['open' as const]);
     return { rows: c.store().opportunities.filter((o) => o.pipelineId === b && passes({ status, conds: h.conds, ...(h.any ? { any: true } : {}) }, o, x)), left: h.left };

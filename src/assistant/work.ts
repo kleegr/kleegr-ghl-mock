@@ -5,6 +5,7 @@ import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host } from './types';
 import { mailOf } from '@/data/addresses';
 import { about, each, meantBy } from '@/tools/many';
+import { orderOf, type Order } from '@/tools/order';
 import { Sane } from '@/store/sane';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
@@ -80,5 +81,7 @@ export class Work {
     this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back: ${l.did}`, say: '', looks: false };
   }
   forget() { this.past = []; this.missed = false; }
+  /** What he ordered, when it's plain enough to be done at once, without the brain (tools/order.ts). */
+  order(words: string): Order[] | undefined { const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
 }

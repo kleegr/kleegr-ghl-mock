@@ -7,7 +7,7 @@ import { fullName } from '@/utils';
 import type { Thing } from '../types';
 import { out, put } from './put';
 
-const DAY = 864e5, his = (c: Ctx) => (hisWords(c.store()).Contacts ?? 'customers').toLowerCase().replace(/^contacts$/, 'customers'), nameOf = (c: Ctx, id?: string) => { const p = c.store().contacts.find((x) => x.id === id); return p ? fullName(p) : ''; };
+const DAY = 864e5, his = (c: Ctx) => (hisWords(c.store()).Contacts ?? 'customers').toLowerCase().replace(/^contacts$|.* and .*/, 'customers'), nameOf = (c: Ctx, id?: string) => { const p = c.store().contacts.find((x) => x.id === id); return p ? fullName(p) : ''; };
 const person: Thing = {
   key: 'person', says: /\b(customers?|contacts?|clients?|people|persons?|every(?:body|one)|names?|families|family|patients?|tenants?|guests?|members?|students?|workers?|leads?)\b/, one: (c) => single(his(c)), many: his, page: '/contacts',
   rows: (c) => c.store().contacts, title: (p: Contact) => fullName(p), who: (p) => p.id, worker: (p) => p.ownerId, when: (p) => p.createdAt,
