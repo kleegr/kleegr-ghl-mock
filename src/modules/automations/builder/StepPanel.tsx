@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, BookOpen, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { moreStep, realName, type MoreStep } from '@/data/moreSteps';
@@ -11,7 +11,7 @@ import { cx, fullName } from '@/utils';
 import { last as about } from '@/canvas/list';
 import { somebody as fits } from '../cast';
 import { KindIcon, STEP_LOOK, TALKS } from '../kinds';
-import { LABEL, Panel } from '../shared';
+import { Halves, LABEL, Panel, WIDE } from '../shared';
 import { HEAD, MessageField, StepStats, StepTest } from './StepParts';
 import { shareLine, testLine, USUAL } from '../words';
 import { LineField, PersonField, TimeField, WordsField } from './fields';
@@ -40,11 +40,11 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
   const move = 'grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong', tab = (on: boolean) => cx('-mb-px h-11 border-b-2 px-1 text-sm font-medium', on ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink');
 
   return (
-    <Panel width="w-[484px]" title={step.name || usual} line={SAYS[kind] ?? `${STEP_LOOK[kind].about}`} icon={<KindIcon step={kind} size={36} />} onClose={onClose} tour="automations.nodeDrawer"
-      tools={<span className="flex items-center"><button type="button" aria-label="Move up" title="Move up" disabled={first} onClick={() => deeds.move(step.id, -1)} className={move}><ArrowUp size={16} /></button><button type="button" aria-label="Move down" title="Move down" disabled={last} onClick={() => deeds.move(step.id, 1)} className={move}><ArrowDown size={16} /></button><button type="button" aria-label="Learn more" title={`${usual}: ${STEP_LOOK[kind].about}`} onClick={() => s.pushToast({ title: usual, description: `${SAYS[kind] ?? STEP_LOOK[kind].about}. ${STEP_LABEL[kind]}.`, variant: 'default' })} className={move}><BookOpen size={16} /></button></span>}
+    <Panel width={WIDE} title={step.name || usual} line={SAYS[kind] ?? `${STEP_LOOK[kind].about}`} icon={<KindIcon step={kind} size={45} />} onClose={onClose} tour="automations.nodeDrawer" learn={`${SAYS[kind] ?? STEP_LOOK[kind].about}. ${STEP_LABEL[kind]}.`}
+      lead={<><button type="button" aria-label="Move up" title="Move up" disabled={first} onClick={() => deeds.move(step.id, -1)} className={cx(move, '-ml-2')}><ChevronUp size={18} /></button><button type="button" aria-label="Move down" title="Move down" disabled={last} onClick={() => deeds.move(step.id, 1)} className={move}><ChevronDown size={18} /></button></>}
       foot={<div className="flex items-center gap-2"><Button variant="secondary" className="mr-auto border-[#fda29b] text-[#b42318]" onClick={() => deeds.remove(step.id)}><Trash2 size={15} />Delete</Button><Button variant="secondary" onClick={cancel}>Cancel</Button><Button onClick={onClose}>Save action</Button></div>}>
-      <div role="tablist" aria-label="Setup or test" className="flex gap-5 border-b border-line px-4">{([['setup', 'Setup'], ['test', 'Test']] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={part === id} onClick={() => setPart(id)} className={tab(part === id)}>{l}</button>)}</div>
-      {part === 'setup' && <div role="tablist" aria-label="Edit or numbers" className="mx-4 mt-4 flex w-fit overflow-hidden rounded-lg border border-line-strong">{([['edit', 'Edit action'], ['stats', 'Statistics']] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={look === id} onClick={() => setLook(id)} className={cx('h-8 px-3.5 text-13 font-semibold', id === 'stats' && 'border-l border-line-strong', look === id ? 'bg-brand-soft text-brand-link' : 'text-ink-muted hover:bg-surface-sunken')}>{l}</button>)}</div>}
+      <div role="tablist" aria-label="Setup or test" className="flex gap-5 border-b border-line px-4">{([['setup', 'Setup'], ['test', 'Test']] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={part === id} onClick={() => setPart(id)} className={tab(part === id)}>{l}{id === 'test' && <TriangleAlert size={14} strokeWidth={1.8} aria-label="Not tested yet" className="ml-1.5 inline-block align-[-2px] text-[#f79009]" />}</button>)}</div>
+      {part === 'setup' && <Halves label="Edit or numbers" className="mx-4 mt-4" list={[['edit', 'Edit action'], ['stats', 'Statistics']]} at={look} set={setLook} />}
       {part === 'test' ? <StepTest workflow={workflow} step={step} who={who ?? somebody?.id} onWho={setWho} /> : look === 'stats' ? <StepStats workflow={workflow} step={step} /> : <div className="space-y-5 p-4">
         <div><label className={HEAD} htmlFor={`name-${step.id}`}>Action name</label><input id={`name-${step.id}`} aria-label="Action name" value={step.name ?? usual} onChange={(e) => change({ name: e.target.value === usual ? undefined : e.target.value })} className="field h-10" /></div>
         {kind === 'invoice' && <div><span className={LABEL}>How much</span><SelectField label="How much" tall value={step.what ?? ''} options={[...new Set(['', 'First half, 50%', 'Deposit, 30%', 'Deposit, 20%', step.what ?? ''])].map((value) => ({ value, label: shareLine(value) }))} onChange={(v) => change({ what: v || undefined })} className="w-full" /></div>}

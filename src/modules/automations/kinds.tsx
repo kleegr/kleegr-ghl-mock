@@ -7,10 +7,10 @@ import type { StepKind, TriggerKind } from '@/types';
 import { cx } from '@/utils';
 import { MORE_LOOK, startIcon } from './moreLook';
 
-const BLUE = ['#eff4ff', '#155eef'], GREEN = ['#ebfbf1', '#067647'], LILAC = ['#f5f2ff', '#5925dc'], AMBER = ['#fffaeb', '#b54708'], GRAY = ['#f2f4f7', '#475467'];
+const BLUE = ['#eff4ff', '#155eef'], GREEN = ['#ecfdf3', '#067647'], LILAC = ['#f5f2ff', '#5925dc'], AMBER = ['#fffaeb', '#b54708'], GRAY = ['#f2f4f7', '#475467'];
 
 export const STEP_LOOK: Record<StepKind, { icon: LucideIcon; color: string[]; about: string }> = {
-  sms: { icon: MessageSquareText, color: BLUE, about: 'To the customer\'s phone' },
+  sms: { icon: MessageSquareText, color: GREEN, about: 'To the customer\'s phone' },
   email: { icon: Mail, color: GREEN, about: 'With your own words' },
   whatsapp: { icon: MessageCircle, color: GREEN, about: 'In the chat they already have' },
   book: { icon: CalendarPlus, color: BLUE, about: 'They pick a free time themselves' },

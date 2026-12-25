@@ -12,7 +12,7 @@ import { longDate, running } from '../shared';
 import { boxWords, plain, USUAL } from '../words';
 import { WordsField } from './fields';
 
-export const HEAD = 'mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-gray';
+export const HEAD = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-strong';
 
 /** "Write with AI": a few words are enough, or what stands there in another way. */
 function written(kind: Step['kind'], about: string, was: string, again: number): string {
@@ -31,8 +31,8 @@ export function MessageField({ step, onChange }: { step: Step; onChange: (text: 
     <>
       {fits.length > 0 && ['sms', 'email', 'whatsapp'].includes(kind) && <div><span className={HEAD}>Templates</span><SelectField label="Templates" tall value={fits.find((x) => x.body === text)?.id ?? ''} options={[{ value: '', label: 'Select template' }, ...fits.map((x) => ({ value: x.id, label: x.name }))]} onChange={(id) => { const x = fits.find((y) => y.id === id); if (x) onChange(x.body); }} className="w-full" /></div>}
       <div className="relative">
-        <button type="button" aria-expanded={ask !== null} onClick={() => setAsk(ask === null ? '' : null)} className="absolute -top-1.5 right-0 z-[1] flex h-7 items-center gap-1.5 rounded-md px-2 text-13 font-semibold text-ai hover:bg-[#f4ebff]"><Stars size={15} />Write with AI</button>
-        <WordsField label="Message" value={text} placeholder={USUAL[kind]} onChange={onChange} rows={kind === 'email' ? 9 : 5} foot={kind === 'email' ? undefined : `${text.length} characters | ${words} words | ${Math.max(text ? 1 : 0, Math.ceil(text.length / 153))} segs`}
+        <button type="button" aria-expanded={ask !== null} onClick={() => setAsk(ask === null ? '' : null)} className="absolute -top-2.5 right-0 z-[1] flex h-7 items-center gap-1.5 rounded-md border border-[#d6bbfb] bg-surface px-2.5 text-13 font-semibold text-ai hover:bg-[#f4ebff]"><Stars size={15} />Write with AI</button>
+        <WordsField tools label="Message" value={text} placeholder={USUAL[kind]} onChange={onChange} rows={kind === 'email' ? 9 : 5} foot={kind === 'email' ? undefined : `${text.length} characters | ${words} words | ${Math.max(text ? 1 : 0, Math.ceil(text.length / 153))} segs`}
           over={ask !== null && <div className="mb-2 rounded-lg border border-[#d6bbfb] bg-[#faf5ff] p-2.5"><div className="flex gap-2"><input autoFocus value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ask.trim()) write(); }} aria-label="What should it say?" placeholder="What should it say?" className="field h-9 min-w-0 flex-1" /><Button size="sm" className="h-9" disabled={!ask.trim()} onClick={write}>{n ? 'Once more' : 'Write'}</Button></div>{text && <div className="mt-2 flex gap-1.5">{([['Shorter', shorter], ['Warmer', warmer]] as const).map(([l, f]) => <button key={l} type="button" onClick={() => onChange(f(text))} className="h-7 rounded-full border border-[#d6bbfb] bg-surface px-3 text-xs font-medium text-ai hover:bg-[#f4ebff]">{l}</button>)}</div>}</div>} />
       </div>
     </>);
