@@ -1,6 +1,6 @@
 import { Meant, meant } from '../one';
 import { thing } from '@/tools/things';
-import { choose } from '@/tools/which';
+import { choose, None } from '@/tools/which';
 import { useStore } from '@/store/useStore';
 import { stepMeant } from '@/tools/step';
 import { newAmount } from '@/tools/amount';
@@ -47,14 +47,14 @@ const dealLine = (c: Ctx, id: string) => { const s = c.store(), o = s.opportunit
 const person = (c: Ctx, name: string) => c.store().users.find((u) => u.name.toLowerCase().split(' ').some((x) => x === bare(name).toLowerCase().split(' ')[0])) || (/^(me|myself|i|mine)$/i.test(name) ? c.store().users.find((u) => u.isCurrentUser) : undefined);
 /** "Give it to Shloimy": then Shloimy works here now. */
 export function worker(c: Ctx, name: string) {
-  const u = person(c, name); if (u) return u; const n = bare(name).replace(/\b\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
+  const u = person(c, name); if (u) return u; if (!bare(name) || /^(every\w*|all|any\w*|some\w*|no ?one|nobody|the (team|office|others?)|them|they|both|us)\b/i.test(name.trim())) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const n = bare(name).replace(/\b\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
   c.patch({ users: [...s.users, { id, name: n, email: workMailOf(n, s.account.name), avatarColor: '#7c3aed', role: 'user', status: 'active' }] }); return c.store().users.find((x) => x.id === id)!;
 }
 
 /** People that fit his words: "from Monsey", "who came from Google", "no answer since summer". */
 export function filter(all: Contact[], a: Args): Contact[] {
   const w = str(a.words || a.from || a.tag || a.which).toLowerCase(); if (!w) return all;
-  try { const l = choose(thing('person')!, w, { store: useStore.getState } as Ctx).rows as Contact[], ids = new Set(l.map((x) => x.id)), hit = all.filter((x) => ids.has(x.id)); if (l.length) return hit; } catch { /* the plain way below */ }
+  try { const l = choose(thing('person')!, w, { store: useStore.getState } as Ctx).rows as Contact[], ids = new Set(l.map((x) => x.id)), hit = all.filter((x) => ids.has(x.id)); if (l.length) return hit; } catch (e) { if (e instanceof None) throw e; /* else the plain way below */ }
   const days = w.match(/(\d+)\s*(day|week|month)/), quiet = /quiet|no answer|didn'?t|haven'?t|not (bought|been)|since/.test(w) && days ? Number(days[1]) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[days[2]] : 0; if (quiet) return all.filter((c) => Date.now() - +new Date(c.lastActivityAt) > quiet * 864e5);
   const k = w.replace(/\b(everybody|everyone|all|the|from|who|came|customers?|people|in|with|tag(ged)?|over|through)\b/g, ' ').split(/\s+/).filter((x) => x.length > 2);
   return all.filter((c) => { const t = `${fullName(c)} ${c.town ?? ''} ${c.tags.join(' ')} ${c.source} ${Object.values(c.customFields).join(' ')}`.toLowerCase(); return k.every((x) => t.includes(x)); });

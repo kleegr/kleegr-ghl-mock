@@ -1,6 +1,7 @@
 /** What goes on with the real Kleegr on the glass (system.ts): the AI goes to a page the way a person does, and the light (Light.tsx) goes to the part it means. Draws nothing. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { real } from '@/frame/eyes';
+import { pace } from '@/frame/pace';
 import { near, reveal } from './near';
 import { kit, told } from './list';
 import { Hand } from '@/assistant/hand';
@@ -41,5 +42,6 @@ stay.walks = async (path) => {
   const s = shell(); if (!s || typeof s.animate !== 'function') return; const at = findPlace(bare(path), new URLSearchParams(path.split('?')[1]).get('tab')), rows = [...s.querySelectorAll<HTMLElement>('aside button')].filter(big);
   const row = [at?.page?.label, at?.group.label].flatMap((l) => (l ? rows.find((b) => (b.innerText ?? '').trim().split('\n')[0] === l) ?? [] : []))[0]; if (row) await Promise.race([Hand.tap(row), new Promise((r) => setTimeout(r, 900))]);
 };
+stay.turns = () => { const m = shell()?.querySelector<HTMLElement>('main'); if (!m || typeof m.animate !== 'function' || !document.documentElement.classList.contains('kl-sys')) return; m.animate([{ opacity: 0.1, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: pace.ms(420), easing: 'cubic-bezier(.2,.7,.2,1)' }); };
 /** His finger is on it. */
 export const pressed = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), at = useCanvas.getState().stands.find((x) => x.where === 'big')?.name ?? 'whole'; canvas.finger(at, what); near.look(e.target as Element, true); };

@@ -22,7 +22,8 @@ const smart = () => plainKind<SmartList>('list of customers', 'lists of customer
 const mates = (c: Ctx, w: unknown) => { const s = c.store(), t = str(w); if (/^(me|myself|i)$/i.test(t)) return s.users.filter((u) => u.isCurrentUser); return which(people(s), t.replace(/\band\b/g, ';')); };
 /** "half an hour later", "one day earlier", "20 minutes": in minutes, with its sign. */
 const shift = (w: string): number | undefined => { const m = w.toLowerCase().match(/(half an?|an?|\d+(?:\.\d+)?|[a-z]+)\s*(?:more )?(and a half )?(minute|min|hour|hr|day|week)s?/); if (!m) return undefined; const n = /half/.test(m[1]) ? 0.5 : /^an?$/.test(m[1]) ? 1 : num(m[1]); if (n === undefined) return undefined; return Math.round((n + (m[2] ? 0.5 : 0)) * ({ minute: 1, min: 1, hour: 60, hr: 60, day: 1440, week: 10080 } as Record<string, number>)[m[3]]) * (/earl|before|back|forward|sooner|up\b/.test(w) ? -1 : 1); };
-const range = (c: Ctx, from: unknown, to: unknown): string[] => { const a = startOfDay(+c.when(`${str(from)} at noon`, { minutes: 1 }).start), b = str(to) ? startOfDay(+(readDay(str(to)) ?? new Date(whenFor(str(to), a)))) : a, out: string[] = []; for (let d = a, i = 0; d <= Math.max(a, b) && i < 60; d = addDays(d, 1), i++) out.push(dayKey(d)); return out; };
+const dayOf = (w: string, from = Date.now()): number => (/^(today|now|right now|from now( on)?|this morning)$/i.test(w) ? Date.now() : +(readDay(w, new Date(from)) ?? (() => { throw new Problem(`Which day is ${w}?`); })()));
+const range = (_c: Ctx, from: unknown, to: unknown): string[] => { const a = startOfDay(dayOf(str(from))), b = str(to) ? startOfDay(+(readDay(str(to)) ?? new Date(whenFor(str(to), a)))) : a, out: string[] = []; for (let d = a, i = 0; d <= Math.max(a, b) && i < 60; d = addDays(d, 1), i++) out.push(dayKey(d)); return out; };
 const meetings = (c: Ctx, w: string) => choose(thing('meeting')!, w || 'all', c).rows as unknown as Appointment[];
 
 /* ── a word everywhere ── */
