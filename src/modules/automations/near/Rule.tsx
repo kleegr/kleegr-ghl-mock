@@ -19,7 +19,7 @@ import { somebody } from '../cast';
 import { KindIcon, TALKS } from '../kinds';
 import { endTrial, playThrough, usePlay } from '../play';
 import { plain, USUAL } from '../words';
-import { Big, brief, GROUND, long, minutesOf, other, partsOf, partWords, Round, setTime, sign, startWords, WIDE, type Part } from './bits';
+import { Big, brief, GROUND, long, minutesOf, other, partsOf, partWords, Round, setTime, sign, startWords, useBehind, WIDE, type Part } from './bits';
 import './near.css';
 
 /** What came out so far. It stays to be looked at when the try is over and the clock is back. */
@@ -40,6 +40,7 @@ export function Rule({ who }: { who?: string }) {
   }, [key, w?.id, building, side, all]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSide(null); setAll(false); setFrom(0); }, [w?.id]);
   useEffect(() => () => { const p = usePlay.getState(); if (p.trial && p.trial.workflowId === p.near) endTrial(); }, []);
+  useBehind('rule', () => { was.current.fresh = false; const p = usePlay.getState(); if (p.trial && p.trial.workflowId === p.near) endTrial(); });
   // what stands there to be seen, also when the try is closed
   useEffect(() => {
     if (!trial) return; const talks = new Set(useStore.getState().conversations.filter((c) => c.contactId === trial.contactId).map((c) => c.id)), said = messages.filter((m) => talks.has(m.conversationId) && m.direction === 'inbound' && !m.event && !trial.had.has(m.id)).pop()?.body;

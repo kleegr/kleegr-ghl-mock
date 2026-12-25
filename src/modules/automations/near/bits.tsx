@@ -1,6 +1,7 @@
 /** What the big pieces of an automation have in common. Everything is made for 350 points: on the tall screen that's nearly three times as big (canvas/Win.tsx). */
 import { Minus, Plus } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useCanvas } from '@/canvas/state';
 import type { Step, Trigger, Workflow } from '@/types';
 import { allSteps, spell } from '@/data/rules';
 import { useStore } from '@/store/useStore';
@@ -40,6 +41,8 @@ export const sign = (w?: Workflow) => (w ? JSON.stringify([(w.triggers ?? []).ma
 export function Round({ less, on, off, label, calls }: { less?: boolean; on: () => void; off?: boolean; label: string; calls?: boolean }) {
   const I = less ? Minus : Plus; return <button type="button" aria-label={label} disabled={off} {...usePress(() => { if (!off) on(); })} className={cx('grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand text-white disabled:bg-brand-off', calls && 'near-calls')}><I size={24} strokeWidth={2.6} /></button>;
 }
+/** Another piece lies in front now: whatever ran in this one is over, and it's today again before that one begins. */
+export function useBehind(name: string, over: () => void) { const front = useCanvas((s) => !s.on || !s.stands.some((x) => x.name === name) || s.stands.some((x) => x.name === name && x.where === 'big')); useEffect(() => { if (!front) over(); }, [front]); } // eslint-disable-line react-hooks/exhaustive-deps
 /** The one big button of a piece. */
 export function Big({ children, on, soft }: { children: ReactNode; on: () => void; soft?: boolean }) { return <button type="button" {...usePress(on)} className={cx('flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl px-4 text-[17px] font-semibold', soft ? 'bg-brand-soft text-brand-link' : 'bg-brand text-white')}>{children}</button>; }
 export const Head = ({ children }: { children: ReactNode }) => <h2 className="px-4 pb-2 pt-3.5 text-[19px] font-semibold leading-6 tracking-[-0.01em] text-ink">{children}</h2>;
