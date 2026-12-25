@@ -55,7 +55,7 @@ const tradeButton = (key: string) => document.querySelector<HTMLElement>(`[data-
 async function wake(my: number) { for (const b of document.querySelectorAll<HTMLElement>('[data-trade],#kl-row button[data-key]')) { if (my !== turn) return; b.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.09)', filter: 'brightness(1.9)' }, { transform: 'none', filter: 'none' }], { duration: 620, easing: 'ease-out' }); if (!(await rest(190, my))) return; } }
 
 async function beat(b: Beat, my: number, t0: number): Promise<void> {
-  if (b.at && !(await calm(2.4, my, t0 + b.at * 1000))) return; beatAt = performance.now(); if (b.line !== undefined || 'row' in b) stirs(); if (b.line !== undefined && !('until' in b)) set({ line: b.line });
+  if (b.at && !(await calm(2.2, my, t0 + b.at * 1000))) return; beatAt = performance.now(); if (b.line !== undefined || 'row' in b) stirs(); if (b.line !== undefined && !('until' in b)) set({ line: b.line });
   const pressing = async (t: Target) => { for (let i = 0; i < 25 && my === turn && !find(t); i++) await sleep(100); if (my !== turn) return; doing = Hand.click(t).then((ok) => { if (!ok && my === turn) note(`nothing to press: ${JSON.stringify(b)}`); }); await most(doing, 5000); };
   if ('go' in b) { if (nav.path() !== b.go) nav.go(b.go); await rest(300, my); }
   else if ('talk' in b) { const c = person(b.talk); const v = c && S().conversations.find((x) => x.contactId === c.id); if (v) { S().setFocus('conversation', v.id); nav.go('/conversations'); await rest(500, my); } else note(`no talk with ${b.talk}`); }
@@ -66,7 +66,7 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
   else if ('clock' in b) setClock(b.clock, 3000);
   else if ('row' in b) void wake(my);
   else if ('top' in b) document.querySelectorAll('#root *').forEach((e) => { if (e.scrollTop > 0 && e.clientHeight > 300 && !e.closest('[data-tour^="people"]')) e.scrollTo({ top: 0, behavior: 'smooth' }); });
-  else if ('until' in b) { const end = performance.now() + (b.most ?? 15) * 1000; while (my === turn && performance.now() < end && !onScreen(b.until)) await sleep(150); if (my !== turn) return; if (!onScreen(b.until)) note(`never came: ${b.until}`); else if (b.line !== undefined) { set({ line: b.line }); stirs(); } }
+  else if ('until' in b) { let left = (b.most ?? 15) * 1000, t = performance.now(); while (my === turn && left > 0 && !onScreen(b.until)) { await sleep(150); const n = performance.now(); left -= Math.min(400, n - t); t = n; } /* a computer that stood still for ten seconds didn't give the others ten seconds to answer */ if (my !== turn) return; if (!onScreen(b.until)) note(`never came: ${b.until}`); else if (b.line !== undefined) { set({ line: b.line }); stirs(); } }
   if (my === turn && b.hold) await rest(b.hold * 1000, my);
 }
 /** What didn't work, for us: window.kleegrShowNotes, the last fifty. */

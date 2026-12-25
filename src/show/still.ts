@@ -15,4 +15,4 @@ export function lookAtScreen(on: boolean): void {
 }
 export const stillFor = () => (performance.now() - last) / 1000;
 /** Quiet for so many seconds, and nobody is just about to write or sign. Somebody who takes his time holds it up for a moment, not for long. */
-export const quiet = (seconds: number) => { const n = stillFor(); return n >= seconds + 1.5 || (n >= seconds && !peopleBusy() && !Object.keys(useLive.getState().typing).length); };
+export const quiet = (seconds: number) => { const n = stillFor(); return n >= seconds + 1 || (n >= seconds && !peopleBusy() && !Object.keys(useLive.getState().typing).length); };
