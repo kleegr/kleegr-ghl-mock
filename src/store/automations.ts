@@ -1,3 +1,4 @@
+import { due as sequenceDue } from './sequence';
 import { num } from '@/assistant/num';
 import { ownThing } from './ai';
 import type { Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
@@ -306,6 +307,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       if (t.kind === 'chat.waits') for (const v of s.conversations) { const l = s.messages.filter((m) => m.conversationId === v.id && !m.event && !m.draft), z = l[l.length - 1], at = z ? +new Date(z.createdAt) + (t.minutes ?? 60) * MIN : 0; if (z?.direction === 'inbound' && z.channel !== 'call' && inside(at)) yield { at, run: () => { const n = get().messages.filter((m) => m.conversationId === v.id && !m.event && !m.draft); if (n[n.length - 1]?.id === z.id) begin(w, { contactId: v.contactId, ref: { kind: 'conversation', id: v.id }, vars: { said: z.body } }); } }; }
     }
     for (const l of s.lists) if (l.tell) for (const r of l.rows) { const at = +new Date(String(r.values[l.tell.fieldId])) - l.tell.days * DAY, tell = l.tell, id = whose(s, l, r); if (at && inside(at)) yield { at, run: () => { const c = get().contacts.find((x) => x.id === id), words = tellWords(get(), l, r); if (!words) return; if (tell.to === 'customer' && c) { /* the way he writes himself, not the way the last bill went out */ const v = new Set(get().conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), his = get().messages.filter((m) => v.has(m.conversationId) && m.direction === 'inbound' && m.channel !== 'call' && !m.event).pop()?.channel; get().write(c.id, words, { auto: l.many, channel: his ?? 'sms' }); } else get().tell({ type: 'task', title: l.many, body: words, link: `/lists/${l.id}` }); } }; }
+    yield* sequenceDue(s, from, to);
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 
