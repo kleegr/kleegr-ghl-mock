@@ -1,9 +1,10 @@
 /** Reputation: the stars, asking for a review, answering, showing them on the website, and being right everywhere on the internet. */
 import { useMemo, useState } from 'react';
-import { Check, Copy, Mail, MessageSquare, Pause, Play, QrCode as Qr, RefreshCw, Search, Send, Sparkles, Star, Wand2 } from 'lucide-react';
+import { Check, Copy, Mail, MessageSquare, Pause, Play, Plus, QrCode as Qr, RefreshCw, Search, Send, Sparkles, Star, Wand2 } from 'lucide-react';
 import type { ID, Review } from '@/types';
 import { useStore } from '@/store/useStore';
 import { nowIso } from '@/store/base';
+import { dayKey } from '@/data/hours';
 import { usePagePath, useTab } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { useFocus } from '@/utils/useFocus';
@@ -14,7 +15,7 @@ import { QrArt } from '../office/QrArt';
 import { describe, thanks } from '../office/write';
 import { Stars } from '../sites/SiteView';
 import { ASK } from '../marketing/more/settings';
-import { Collectors, Others, ReviewSettings, SectionsWindow, useSections } from './more';
+import { Collectors, Others, ReviewAgents, ReviewSettings, SectionsWindow, useSections } from './more';
 import { Parts } from '../marketing/more/bits';
 import { usePref } from '@/modules/settings/usePref';
 
@@ -34,16 +35,16 @@ export function Reputation() {
 }
 
 function Videos() {
-  const [part, setPart] = useState<'came' | 'pages'>('came'); return <><Parts label="Video testimonials" list={[['pages', 'Video Collectors'], ['came', 'Responses']]} at={part} set={setPart} />{part === 'came' ? <Clips /> : <Collectors />}</>;
+  const [part, setPart] = useState<'came' | 'pages' | 'answers'>('came'); return <><Parts label="Video testimonials" list={[['came', 'Overview'], ['pages', 'Video Collectors'], ['answers', 'Responses']]} at={part} set={setPart} />{part === 'pages' ? <Collectors /> : <Clips over={part === 'came'} />}</>;
 }
 function Overview({ go }: { go: (t: string) => void }) {
   const boxes = useSections(), [order, setOrder] = useState(false), put = (k: string) => ({ order: boxes.at(k), display: boxes.has(k) ? undefined : 'none' });
-  const reviews = useStore((s) => s.reviews), asked = useStore((s) => s.reviewRequests), n = reviews.length, mean = n ? reviews.reduce((a, r) => a + r.rating, 0) / n : 0, done = reviews.filter((r) => r.replied).length;
+  const all = useStore((s) => s.reviews), [src, setSrc] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState(''), reviews = useMemo(() => all.filter((r) => (!src || r.source === src) && (!from || dayKey(r.createdAt) >= from) && (!to || dayKey(r.createdAt) <= to)), [all, src, from, to]), asked = useStore((s) => s.reviewRequests), n = reviews.length, mean = n ? reviews.reduce((a, r) => a + r.rating, 0) / n : 0, done = reviews.filter((r) => r.replied).length;
   const months = useMemo(() => Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const l = reviews.filter((r) => { const x = new Date(r.createdAt); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }); return { name: d.toLocaleDateString('en-US', { month: 'short' }), n: l.length, mean: l.length ? l.reduce((a, r) => a + r.rating, 0) / l.length : 0 }; }), [reviews]), top = Math.max(1, ...months.map((m) => m.n));
   const card = 'rounded-lg border border-line bg-surface p-4 text-left shadow-card';
   return (
     <div className="flex flex-col gap-5" data-tour="reputation.summary">
-      <p className="-mb-2 flex justify-end" style={{ order: -1 }}><button type="button" onClick={() => setOrder(true)} className="text-13 font-semibold text-brand-link">Sections</button></p>{order && <SectionsWindow onClose={() => setOrder(false)} />}
+      <div className="flex flex-wrap items-center justify-end gap-2" style={{ order: -1 }}><select aria-label="Sources" value={src} onChange={(e) => setSrc(e.target.value)} className={cx(INPUT, '!w-auto')}><option value="">All sources</option><option value="google">Google</option><option value="facebook">Facebook</option></select><input type="date" aria-label="From" title="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={cx(INPUT, '!w-auto')} /><input type="date" aria-label="To" title="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={cx(INPUT, '!w-auto')} /><Button variant="secondary" onClick={() => setOrder(true)}>Sections</Button></div>{order && <SectionsWindow onClose={() => setOrder(false)} />}
       <div style={put('stars')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <button type="button" onClick={() => go('reviews')} className={card}><p className="text-13 font-medium text-ink-gray">Average rating</p><p className="mt-1 flex items-center gap-2.5 text-[30px] font-semibold leading-10 text-ink">{mean.toFixed(1)}<Stars n={Math.round(mean)} size={18} /></p><p className="text-xs text-ink-gray">out of {n} reviews</p></button>
         <button type="button" onClick={() => go('requests')} className={card}><p className="text-13 font-medium text-ink-gray">Requests sent</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{asked.length}</p><p className="text-xs text-ink-gray">{asked.filter((r) => r.status === 'reviewed').length} wrote one</p></button>
@@ -107,14 +108,18 @@ export function One({ r, on }: { r: Review; on: boolean }) {
 }
 
 /** No faces: a dark tile with the sound, and the words run along. */
-function Clips() {
-  const l = useStore((s) => s.clips), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), { addTo, changeIn, dropFrom, write } = useStore.getState(), [play, setPlay] = useState<ID | null>(null), [who, setWho] = useState('');
+/** `over`: the first page, with the numbers and who to ask. Without it only what came in. */
+function Clips({ over }: { over?: boolean }) {
+  const l = useStore((s) => s.clips), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), { addTo, changeIn, dropFrom, write } = useStore.getState(), [play, setPlay] = useState<ID | null>(null), [who, setWho] = useState(''), [make, setMake] = useState(false), came = l.filter((c) => c.status === 'came'), code = `<script src="${account.website}/videos.js"></script>`;
   const name = (id: ID) => { const c = contacts.find((x) => x.id === id); return c ? fullName(c) : 'A customer'; };
   const ask = () => { const c = contacts.find((x) => x.id === who); if (!c) return; addTo('clips', { contactId: who, at: nowIso(), status: 'sent' }); write(who, `Hi ${c.firstName}, would you say two sentences about us? Press here and talk, that's all: ${account.website}/say`, { channel: 'sms' }); setWho(''); say(`${c.firstName} got the link`); };
   return (
     <div className="space-y-5">
-      <Box><div className="flex flex-wrap items-end gap-3 p-4"><div className="min-w-[240px] flex-1"><p className="text-[15px] font-semibold text-ink">Ask a customer to say it himself</p><p className="mb-3 mt-0.5 text-13 text-ink-gray">He gets a link, talks for half a minute into his phone, with the picture or only the voice. You decide what goes on the website.</p><select aria-label="Which customer" value={who} onChange={(e) => setWho(e.target.value)} className={cx(INPUT, 'max-w-[320px]')}><option value="">Pick a customer</option>{contacts.map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></div><Button disabled={!who} onClick={ask}><Send size={15} />Send the link</Button></div></Box>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map((c) => { const on = play === c.id, words = c.words?.split(' ') ?? []; return (
+      {over && <div className="flex justify-end"><Button variant="secondary" onClick={() => setMake(true)}><Plus size={15} />Create a Video Widget</Button></div>}
+      {over && <div className="grid gap-4 sm:grid-cols-3">{([['Asked', l.length], ['Came in', came.length], ['On the website', came.filter((c) => c.onSite).length]] as const).map(([k, v]) => <div key={k} className="rounded-lg border border-line bg-surface p-4 shadow-card"><p className="text-13 font-medium text-ink-gray">{k}</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{v}</p></div>)}</div>}
+      {make && <Drawer open width={480} onClose={() => setMake(false)} title="Create a Video Widget" foot={<><Button variant="secondary" onClick={() => copy(code, 'Code copied')}><Copy size={14} />Copy the code</Button><Button onClick={() => { setMake(false); say('The widget stands on the website', `${came.filter((c) => c.onSite).length} videos in it`); }}>Save</Button></>}><p className="mb-3 text-sm text-ink-muted">Which ones should play in it?</p><div className="divide-y divide-line rounded-lg border border-line">{came.map((c) => <label key={c.id} className="flex items-center gap-3 px-3 py-2.5 text-sm text-ink"><span className="min-w-0 flex-1"><b className="block font-semibold">{name(c.contactId)}</b><span className="line-clamp-1 text-13 text-ink-gray">{c.words}</span></span><Switch label={`${name(c.contactId)} in the widget`} on={!!c.onSite} onChange={(onSite) => changeIn('clips', c.id, { onSite })} /></label>)}{!came.length && <p className="px-3 py-6 text-center text-sm text-ink-gray">Nobody sent one yet.</p>}</div></Drawer>}
+      {over && <Box><div className="flex flex-wrap items-end gap-3 p-4"><div className="min-w-[240px] flex-1"><p className="text-[15px] font-semibold text-ink">Ask a customer to say it on video</p><p className="mb-3 mt-0.5 text-13 text-ink-gray">They get a link and talk for half a minute into their phone, with the picture or only the voice. You decide what goes on the website.</p><select aria-label="Which customer" value={who} onChange={(e) => setWho(e.target.value)} className={cx(INPUT, 'max-w-[320px]')}><option value="">Pick a customer</option>{contacts.map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></div><Button disabled={!who} onClick={ask}><Send size={15} />Send the link</Button></div></Box>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(over ? l.slice(0, 3) : came).map((c) => { const on = play === c.id, words = c.words?.split(' ') ?? []; return (
         <div key={c.id} data-id={c.id} className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           <button type="button" disabled={c.status === 'sent'} aria-label={on ? 'Stop' : 'Play'} onClick={() => setPlay(on ? null : c.id)} className="relative flex h-[180px] w-full flex-col items-center justify-center overflow-hidden px-5 text-white" style={{ background: `linear-gradient(140deg, #101828, ${account.color})` }}>
             {c.status === 'sent' ? <span className="text-sm text-white/80">Waiting for {name(c.contactId).split(' ')[0]}</span> : on ? <><span key={c.id} className="text-center text-[15px] font-medium leading-6">{words.map((w, i) => <span key={i} className="animate-in opacity-0" style={{ animation: `fadeIn .3s ${i * 0.32}s forwards` }}>{w} </span>)}</span><style>{'@keyframes fadeIn{to{opacity:1}}'}</style><Pause size={18} className="absolute bottom-3 right-3" /></> : <><span className="grid h-14 w-14 place-items-center rounded-full bg-white/20"><Play size={26} className="ml-1 fill-white" /></span><span className="mt-6 flex h-8 items-center gap-[3px]">{Array.from({ length: 36 }, (_, i) => <span key={i} className="w-[3px] rounded-full bg-white/60" style={{ height: 6 + Math.abs(Math.sin(i * 1.7) * 22) }} />)}</span></>}
@@ -170,6 +175,7 @@ function Settings() {
   const ai = useStore((s) => s.reviewAi), set = useStore((s) => s.setReviewAi), flows = useStore((s) => s.workflows), account = useStore((s) => s.account), go = useGo(), rule = flows.find((w) => /review/i.test(w.name) || w.steps?.some((x) => x.kind === 'review')), link = `${account.website}/review`;
   return <ReviewSettings link={link} ai={<>
       <Box title="Reviews AI"><div className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-3"><Choice on={ai.mode === 'off'} onClick={() => set({ mode: 'off' })} title="Off" text="You answer by hand." /><Choice on={ai.mode === 'suggest'} onClick={() => set({ mode: 'suggest' })} title="Suggestive" text="The answer is written, you read it and press Post." /><Choice on={ai.mode === 'auto'} onClick={() => set({ mode: 'auto' })} title="Auto Responses" text="It answers the moment a review comes in." /></div>{ai.mode === 'auto' && <label className="flex items-center justify-between gap-3 text-sm text-ink-strong">Three stars and less wait for a person<Switch label="Three stars and less wait for a person" on={ai.low} onChange={(low) => set({ low })} /></label>}<Field label="How it should answer"><textarea rows={2} value={ai.words} onChange={(e) => set({ words: e.target.value })} className={AREA} /></Field></div></Box>
+      <ReviewAgents />
       <Box title="Asking by itself"><div className="flex flex-wrap items-center gap-3 p-4"><p className="min-w-0 flex-1 text-sm text-ink-muted">{rule ? <>The automation <b className="text-ink">{rule.name}</b> asks every customer after the work, happy or not.</> : 'There is no automation yet that asks after the work.'}</p><Button variant="secondary" onClick={() => (rule ? go('/automations', ['workflow', rule.id]) : go('/automations'))}>{rule ? 'Open it' : 'To the automations'}</Button></div></Box>
 </>} />;
 }
