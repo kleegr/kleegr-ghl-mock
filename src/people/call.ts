@@ -26,8 +26,8 @@ export interface Line { who: 'caller' | 'us'; text: string }
 export interface LiveCall {
   id: string; contactId: ID; way: 'out' | 'in'; by: By; state: 'rings' | 'talks' | 'over'; lines: Line[];
   /** Being said right now. */ now?: { who: Line['who']; text: string }; /** performance.now() when somebody picked up. */ since?: number; seconds?: number;
-  voice: boolean; muted: boolean; held: boolean; /** The visitor is the one who calls in or gets called. */ guest: boolean;
-  did: string[]; about: string; why?: string; /** The visitor hears "press 1 for..." and has to press. */ menu?: boolean; booked?: number; /** What came of it: "sends the new card". */ got?: string; ended?: string; /** What the phone AI knows by now, and what it's about in three words. */ desk?: Notes; title?: string; /** The text went out while they talked. */ texted?: boolean; /** It goes through WhatsApp. */ wa?: boolean; /** What he promised on the phone: yes to the price, or to pay the bill. He does it when he has hung up. */ will?: { do: 'yes' | 'pay'; id: ID };
+  voice: boolean; /** Somebody reads the lines aloud. */ aloud?: boolean; muted: boolean; held: boolean; /** The visitor is the one who calls in or gets called. */ guest: boolean;
+  did: string[]; about: string; why?: string; /** The visitor hears "press 1 for..." and has to press. */ menu?: boolean; booked?: number; /** What came of it: "sends the new card". */ got?: string; ended?: string; /** What the phone AI knows by now, and what it's about in three words. */ desk?: Notes; title?: string; /** The text went out while they talked. */ texted?: boolean; /** It goes through WhatsApp. */ wa?: boolean; /** Nobody picked up: a message is being left. */ mail?: boolean; /** What he promised on the phone: yes to the price, or to pay the bill. He does it when he has hung up. */ will?: { do: 'yes' | 'pay'; id: ID };
 }
 interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
 export const useCall = create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) }));
@@ -48,7 +48,7 @@ const on = (id: string) => { const c = now(); return !!c && c.id === id && c.sta
 async function say(id: string, who: Line['who'], text: string, aloud = true): Promise<boolean> {
   if (!on(id)) return false; const c = now()!, p = contact(c.contactId), v = callVoice.now, words = text.split(' ');
   while (now()?.held && on(id)) await wait(200);
-  const loud = aloud && v?.say ? v.say(text, who === 'us' ? 'office' : p ? personOf(p).voice : 'man').catch(() => false) : Promise.resolve(false), t0 = performance.now(); let out = false; void loud.then(() => { out = true; });
+  const loud = aloud && v?.say ? v.say(text, who === 'us' ? 'office' : p ? personOf(p).voice : 'man').catch(() => false) : Promise.resolve(false), t0 = performance.now(); let out = false; if (aloud && v?.say) { if (c.aloud === undefined) patch({ aloud: true }); void loud.then((ok) => { if (!ok && now()?.id === id) patch({ aloud: false }); }); } void loud.then(() => { out = true; });
   const each = v?.say && aloud ? 330 : 135; for (let i = 1; i <= words.length; i++) { if (!on(id)) return false; patch({ now: { who, text: words.slice(0, i).join(' ') } }); if (people.pace) await wait(each); }
   if (await Promise.race([loud, wait(out ? 0 : v?.say ? 9000 : 0).then(() => false)])) await wait(Math.max(0, 250 - (performance.now() - t0) * 0));
   if (!on(id)) return false; useCall.setState((s) => (s.call?.id === id ? { call: { ...s.call, lines: [...s.call.lines, { who, text }], now: undefined } } : {})); await wait(380); return on(id);
@@ -175,7 +175,7 @@ async function act(id: string, said: string): Promise<string> {
   if (n.ask) return `It's written down: ${n.ask.words}. The office says yes today.`; return c.did.length ? `It's written down: ${c.did[c.did.length - 1]}.` : 'It\'s written down, and the office answers today.';
 }
 async function nobody(id: string, why?: string) {
-  const c = now(); if (!c || !on(id)) return; quiet(); const p = personOf(contact(c.contactId)!), msg = why ?? p.asks, s = S(); if (s.phoneRules?.voicemail !== false && c.guest === false) { patch({ state: 'talks', since: performance.now() }); if (!(await say(id, 'us', s.phoneRules?.voicemailWords ?? `This is ${s.account.name}. Please leave a message.`))) return; if (!(await say(id, 'caller', `${spokenWell(msg)}${/call me/i.test(msg) ? ' Thank you.' : ' Call me back, please.'}`))) return; did('Left a message'); }
+  const c = now(); if (!c || !on(id)) return; quiet(); const p = personOf(contact(c.contactId)!), msg = why ?? p.asks, s = S(); if (s.phoneRules?.voicemail !== false && c.guest === false) { patch({ state: 'talks', since: performance.now(), mail: true }); if (!(await say(id, 'us', s.phoneRules?.voicemailWords ?? `This is ${s.account.name}. Please leave a message.`))) return; if (!(await say(id, 'caller', `${spokenWell(msg)}${/call me/i.test(msg) ? ' Thank you.' : ' Call me back, please.'}`))) return; did('Left a message'); }
   finish('nobody');
 }
 const note = (about: string) => { if (about && now()) patch({ about: now()!.about ? now()!.about : about }); };
