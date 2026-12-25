@@ -1,6 +1,6 @@
 /** Every kind of record there is: the ones everybody has, and his own. */
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BookUser, Building2, EllipsisVertical, Plus, Target, Ticket, Trash2, type LucideIcon } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { usePagePath } from '@/components/shell/useShell';
@@ -11,6 +11,7 @@ import { build, Unclear } from '@/parts/make';
 import { icon } from '@/parts/icons';
 import { TYPE_NAMES } from '@/parts/OwnList';
 import type { FieldType } from '@/types';
+import { CompanyObject } from './CompanyObject';
 import { BOX, Choose, Head, Line, Sheet, Sign } from './ui';
 
 const OURS: [string, string, LucideIcon, string, (s: ReturnType<typeof useStore.getState>) => number][] = [
@@ -23,7 +24,7 @@ type Row = { name: string; type: FieldType; options: string };
 const TYPES: FieldType[] = ['text', 'choice', 'date', 'money', 'number', 'yesno', 'customer', 'picture', 'signature'];
 
 export function Objects() {
-  usePagePath('Object Settings'); const s = useStore(), go = useNavigate(), [open, setOpen] = useState(''), [adding, setAdding] = useState(false), [out, setOut] = useState('');
+  usePagePath('Object Settings'); const s = useStore(), go = useNavigate(), [q] = useSearchParams(), [open, setOpen] = useState(''), [adding, setAdding] = useState(false), [out, setOut] = useState('');
   const card = (id: string, name: string, line: string, I: LucideIcon, path: string, more: [string, () => void][]) => (
     <article key={id} data-id={id} className="flex h-[97px] overflow-hidden rounded-lg border border-line shadow-xs hover:border-brand-line">
       <span className="grid w-[58px] shrink-0 place-items-center border-r border-line"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#d1e0ff] text-brand ring-4 ring-[#eff4ff]"><I size={16} strokeWidth={1.9} /></span></span>
@@ -32,10 +33,11 @@ export function Objects() {
     </article>
   );
   const gone = s.lists.find((l) => l.id === out);
+  if (q.get('part') === 'company') return <Sheet><CompanyObject onBack={() => go('/settings/objects')} /></Sheet>;
   return (
     <Sheet>
       <Head title="Objects" line="Manage and access all standard and custom objects. Create, edit, and update your objects easily"><Button size="lg" data-tour="settings.addConfig" onClick={() => setAdding(true)}><Plus size={16} />Add custom object</Button></Head>
-      <section data-tour="settings.configSection" aria-label="Standard objects" className="mt-6"><h2 className="mb-3 text-base font-semibold text-ink">Standard objects</h2><div className="grid gap-4 lg:grid-cols-2">{OURS.map(([name, line, I, path, n]) => card(name, name, `${line} · ${n(s)}`, I, path, [['Open', () => go(path)], ['See its fields', () => go('/settings/fields')]]))}</div></section>
+      <section data-tour="settings.configSection" aria-label="Standard objects" className="mt-6"><h2 className="mb-3 text-base font-semibold text-ink">Standard objects</h2><div className="grid gap-4 lg:grid-cols-2">{OURS.map(([name, line, I, path, n]) => card(name, name, `${line} · ${n(s)}`, I, path, [['Open', () => go(path)], ['See its fields', () => go('/settings/fields')], ...(name === 'Companies' ? [['Settings', () => go('/settings/objects?part=company')] as [string, () => void]] : [])]))}</div></section>
       <section aria-label="Custom objects" className="mt-8"><h2 className="mb-3 text-base font-semibold text-ink">Custom objects</h2>
         {s.lists.length ? <div className="grid gap-4 lg:grid-cols-2">{s.lists.map((l) => card(l.id, l.many, `${l.fields.map((f) => f.name).join(', ')} · ${l.rows.length}`, icon(l.icon), `/lists/${l.id}`, [['Open', () => go(`/lists/${l.id}`)], ['See its fields', () => go('/settings/fields')], ['Delete', () => setOut(l.id)]]))}</div>
           : <p className="rounded-lg border border-dashed border-line-strong px-4 py-10 text-center text-sm text-ink-gray">Something you keep track of that isn't here yet, like permits, keys or vans? Add it as an object of your own.</p>}
