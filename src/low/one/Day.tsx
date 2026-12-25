@@ -1,6 +1,6 @@
 /**
- * Direction A, "your day": the space under the desktop is one wide sky, and the ball is its sun. Big the time, over it two short lines of his own day ("you're on a job. Sam writes." /
- * "Don't press the breaker again."), and exactly that happens in the Kleegr above, all day long to the same customer. He pushes the sun to any hour, or presses anywhere in the sky, or only stands there and watches the day go by.
+ * Direction A, "your day": the space under the desktop is one wide sky, and the ball is its sun. Big the time, over it two short lines of his own day ("you're on a ladder. the phone rings." /
+ * "Only the kitchen, or the whole house?"), and exactly that happens in the Kleegr above: every hour somebody else wants him, another way, and everybody gets an answer. He pushes the sun to any hour, or presses anywhere in the sky, or only stands there and watches the day go by.
  * Nothing asks him anything, nothing counts, nothing is unfinished. What moves is moved straight on its own element, never through the page's names: on a slow Android every frame counts.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
