@@ -10,6 +10,7 @@ import type { BusinessPlan } from '../business';
 import { addDays, at, awake, beforeRest, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
+import { ASKS } from './asks';
 import { industryOf } from './index';
 import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
 import { siteOf } from '../addresses';
@@ -160,6 +161,28 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
         const c = known.shift()!, j = add(p.name.split(',')[0], c, weekday(now - DAY - (turn % 3) * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }]); jobOf.set(j.id, c); turn++; left--; m += len + 45;
       }
     });
+    // The days before today were full too, so the hours of a week look like a week.
+    if (short.length) for (let b = 1, full = 0; full < 7 && b < 12; b++) {
+      const t = addDays(today, -b), wd = new Date(t).getDay(); if (wd === 6) continue; full++; const slots = wd === 5 ? [540, 660] : [495, 615, 780, 900];
+      [...goesOut].forEach((who, w) => slots.forEach((m, i) => {
+        const p = short[(b * 5 + w * 3 + i) % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(t, m + w * 15); if ((b + w + i) % 6 === 0 || !free(who, start - 10 * MIN, start + (len + 10) * MIN)) return;
+        const c = payers[(b * 11 + w * 7 + i * 3) % payers.length].id, j = add(p.name.split(',')[0], c, weekday(start - 2 * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }], { closed: true }, 'completed'); jobOf.set(j.id, c);
+      }));
+    }
+    // The next whole working day one of them drives all over the place, the way a day looks when jobs go in as the phone rings: for that day the shortest way is worth something.
+    const small = services.filter((x) => x.price <= 900 && (x.minutes ?? 60) <= 90 && (x.minutes ?? 60) >= 30 && !/plan|month|year|deposit|plus|\bfee\b|application/i.test(x.name)), ahead = [1, 2, 3, 4, 5, 6].map((n) => addDays(today, n)).filter((t) => new Date(t).getDay() < 5).slice(0, 3);
+    const spot = (c?: string) => contacts.find((x) => x.id === c)?.spot, of = (who: string, t: number) => visits.filter((v) => v.userIds.includes(who) && startOfDay(+new Date(v.start)) === t), crossing = ahead.flatMap((next, k) => [...goesOut].map((who, i) => ({ who, next, n: of(who, next).length, i: k * 1.2 + ((i + 1) % goesOut.size) / 10 }))).sort((a, b) => a.n + a.i - b.n - b.i)[0];
+    if (small.length && crossing && crossing.n < 4) {
+      const { who, next } = crossing, home = d.users.find((u) => u.id === who)?.home, busy = new Set(visits.filter((v) => +new Date(v.start) > now - DAY).map((v) => jobOf.get(v.jobId) ?? jobs.find((j) => j.id === v.jobId)?.contactId)), can = [...known, ...payers.map((c) => c.id)].filter((c, i, l) => !busy.has(c) && l.indexOf(c) === i && !contacts.find((x) => x.id === c)?.dnd); let n = crossing.n, was = home; const round: { x: number; y: number }[] = home ? [home] : [];
+      for (const m of [540, 675, 810, 945]) {
+        const mine = of(who, next).find((v) => +new Date(v.end) > at(next, m - 30) && +new Date(v.start) < at(next, m + 120)); if (mine) { was = spot(jobs.find((j) => j.id === mine.jobId)?.contactId) ?? was; continue; } if (n > 3) break;
+        const p = small[turn % small.length], far = (x: string) => { const p = spot(x)!, d = Math.hypot(p.x - was!.x, p.y - was!.y); return d - (round.some((r) => Math.hypot(p.x - r.x, p.y - r.y) < 15) ? 40 : 0); }, c = can.filter((x) => spot(x) && was && Math.hypot(spot(x)!.x - was.x, spot(x)!.y - was.y) < 62).sort((a, b) => far(b) - far(a))[0]; if (!c) break; round.push(spot(c)!);
+        const len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(next, m), j = add(p.name.split(',')[0], c, weekday(now - DAY - (turn % 3) * DAY), start, start + len * MIN, who, [{ name: p.name, qty: 1, rate: p.price, productId: p.id }]); jobOf.set(j.id, c); can.splice(can.indexOf(c), 1); was = spot(c); turn++; n++;
+      }
+    }
+    // What a worker has to know before he rings: every second house that's still to come has it on it.
+    const KNOW = ['Side door. Beware of the dog.', 'Third floor, the bell at the side.', 'Park on the street, the driveway is new.', 'Go in through the back, the front door sticks.', 'Call when you leave, somebody has to open.'];
+    jobs.filter((j) => !j.notes.length && visits.some((v) => v.jobId === j.id && v.status === 'pending')).forEach((j, i) => { if (i % 2 === 0) j.notes = [{ id: `jn_${j.id}`, body: KNOW[(i / 2) % KNOW.length], at: j.createdAt, by: j.createdBy ?? user(1) }]; });
   }
 
   // ── calls ──────────────────────────────────────────────────────────────
@@ -222,6 +245,6 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
 
   return {
     ...d, companies, contacts, conversations, messages, lists, pipelines, opportunities, appointments, invoices, estimates, papers, calls, projects, tasks, tickets, forms, pages, campaigns, workflows, runs, chatAgents, voiceAgents, sessions, gaps, officeAgents, reviews, reviewRequests, notifications, statuses, snippets, phoneRules: { ...d.phoneRules, voicemailWords: k.voicemail },
-    jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => ({ ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}) })) : [], areas: k.jobs ? d.areas : [],
+    jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => { const ask = ASKS[plan.kit ?? '']?.[i], p = ask && d.products.find((x) => x.name === ask[0]); return { ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}), ...(p ? { title: p.name, serviceIds: [p.id], about: ask[1], from: ask[2] } : {}) }; }) : [], areas: k.jobs ? d.areas : [],
   };
 }

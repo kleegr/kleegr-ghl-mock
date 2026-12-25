@@ -30,7 +30,7 @@ const middle = (l: number[]) => (Math.min(...l) + Math.max(...l)) / 2, wide = (l
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
 /** Pins, ways and circles on our own map. It fits itself to what stands on it; a finger moves it. */
-export function FieldMap({ pins = [], ways = [], homes = [], rings = [], onPin, className, tour }: { pins?: Pin[]; ways?: Way[]; homes?: Home[]; rings?: Ring[]; onPin?: (id: ID) => void; className?: string; tour?: string }) {
+export function FieldMap({ pins = [], ways = [], homes = [], rings = [], onPin, onRing, air = 110, className, tour }: { pins?: Pin[]; ways?: Way[]; homes?: Home[]; rings?: Ring[]; onPin?: (id: ID) => void; /** a finger can pull the circle: so many miles now */ onRing?: (id: ID, miles: number) => void; /** what stays free around it */ air?: number; className?: string; tour?: string }) {
   const frame = useRef<HTMLDivElement>(null), [size, setSize] = useState({ w: 560, h: 700 }), [moved, setMoved] = useState<View | null>(null);
   useLayoutEffect(() => {
     const el = frame.current; if (!el) return; const look = () => { if (el.offsetWidth && el.offsetHeight) setSize({ w: el.offsetWidth, h: el.offsetHeight }); };
@@ -42,14 +42,16 @@ export function FieldMap({ pins = [], ways = [], homes = [], rings = [], onPin, 
     const xs = [...pins, ...homes].map((p) => p.spot.x * 10), ys = [...pins, ...homes].map((p) => p.spot.y * 10);
     rings.forEach((r) => { const m = r.miles * UNITS_PER_MILE * 10; xs.push(r.spot.x * 10 - m, r.spot.x * 10 + m); ys.push(r.spot.y * 10 - m, r.spot.y * 10 + m); });
     if (!xs.length) { xs.push(150, 750); ys.push(200, 740); }
-    return { x: middle(xs), y: middle(ys), u: clamp(Math.max(wide(xs) / Math.max(60, size.w - 110), wide(ys) / Math.max(60, size.h - 130)), 0.45, 3) };
+    return { x: middle(xs), y: middle(ys) - (air < 110 && pins.length && !rings.length ? 14 * Math.max(wide(xs) / Math.max(60, size.w - air), wide(ys) / Math.max(60, size.h - air - 20)) : 0), u: clamp(Math.max(wide(xs) / Math.max(60, size.w - air), wide(ys) / Math.max(60, size.h - air - 20)), 0.45, air < 110 ? 6 : 3) };
   }, [key, size]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => setMoved(null), [key]);
-  const v = moved ?? fit, u = v.u, left = v.x - (size.w * u) / 2, top = v.y - (size.h * u) / 2;
+  const pull = useRef<{ id: ID; k: number; view: View } | null>(null); /* while he pulls the circle the map stands still */ useEffect(() => { if (!pull.current) setMoved(null); }, [key]);
+  const v = pull.current?.view ?? moved ?? fit, u = v.u, left = v.x - (size.w * u) / 2, top = v.y - (size.h * u) / 2;
   const go = (n: View) => setMoved({ u: clamp(n.u, 0.25, 3), x: clamp(n.x, -400, 1500), y: clamp(n.y, -500, 1700) });
 
   const hold = useRef<{ x: number; y: number; from: View; far: boolean } | null>(null);
   const zoom = (by: number) => go({ ...v, u: u * by });
+  /** How far from the middle of the circle his finger is, in miles. */
+  const reach = (e: React.PointerEvent, r: Ring) => { const b = frame.current!.getBoundingClientRect(), k = scale(); return Math.hypot(left + ((e.clientX - b.left) / k) * u - r.spot.x * 10, top + ((e.clientY - b.top) / k) * u - r.spot.y * 10) / (UNITS_PER_MILE * 10); };
 
   return (
     <div ref={frame} className={cx('relative min-h-0 min-w-0 select-none overflow-hidden bg-[#f3f5f7]', className)} data-tour={tour}>
@@ -70,6 +72,13 @@ export function FieldMap({ pins = [], ways = [], homes = [], rings = [], onPin, 
             {p.label ? <text y={-19.500} textAnchor="middle" fontSize={13} fontWeight={600} fill="#fff">{p.label}</text> : <circle cy={-24} r={5} fill="#fff" />}
           </g>
         ))}
+        {onRing && rings.map((r) => (
+          <g key={r.id} data-tour="field.map.pull" transform={`translate(${r.spot.x * 10 + r.miles * UNITS_PER_MILE * 10} ${r.spot.y * 10}) scale(${u})`} className="cursor-ew-resize" role="slider" aria-label={`Radius of ${r.name}`} aria-valuenow={r.miles}
+            onPointerDown={(e) => { e.stopPropagation(); pull.current = { id: r.id, k: r.miles - reach(e, r), view: v }; setMoved(v); e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerMove={(e) => { const h = pull.current; if (h?.id === r.id) onRing(r.id, reach(e, r) + h.k); }}
+            onPointerUp={(e) => { const h = pull.current; if (h?.id === r.id) onRing(r.id, reach(e, r) + h.k); pull.current = null; setMoved(null); }} onPointerCancel={() => { pull.current = null; setMoved(null); }}>
+            <circle r={30} fill="transparent" /><circle r={15} fill="#155eef" stroke="#fff" strokeWidth={3} /><path d="M-3.500-4-7.500 0l4 4M3.500-4l4 4-4 4" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          </g>))}
       </svg>
       <div className="absolute bottom-3 right-3 flex flex-col overflow-hidden rounded-md border border-line-strong bg-surface shadow-xs">
         {([['Closer', Plus, () => zoom(0.7)], ['Further', Minus, () => zoom(1.4)], ['Show all', Scan, () => setMoved(null)]] as const).map(([label, Icon, on]) => <button key={label} type="button" aria-label={label} title={label} disabled={label === 'Show all' && !moved} onClick={on} className="grid h-9 w-9 place-items-center border-t border-line text-ink-muted first:border-t-0 hover:bg-surface-sunken disabled:text-ink-subtle disabled:hover:bg-transparent"><Icon size={16} /></button>)}
