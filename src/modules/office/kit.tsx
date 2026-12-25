@@ -1,6 +1,6 @@
 /** The small pieces the office pages share: head, table, pill, drawer, menu of three dots. Sizes and colors as in today's Kleegr. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { MoreVertical, Search, X } from 'lucide-react';
 import { cx } from '@/utils';
 import { useStore } from '@/store/useStore';
@@ -101,12 +101,12 @@ export function Dots({ items, label = 'More', children }: { items: MenuItem[]; l
   return (
     <>
       <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={children ? undefined : 'inline-grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-ink'}>{children ?? <MoreVertical size={16} />}</button>
-      {open && createPortal(
+      {open && out(
         <div ref={layer} className="fixed left-0 top-0 z-[55] h-full w-full" onClick={() => setOpen(false)}>
           <div role="menu" style={{ left: at.x, top: at.y }} className="animate-pop absolute w-[200px] rounded-lg border border-line bg-surface p-1.5 shadow-pop">
             {items.map((i) => <button key={i.label} role="menuitem" type="button" onClick={i.run} className={cx('flex h-9 w-full items-center rounded-md px-2.5 text-left text-sm font-medium hover:bg-surface-sunken', i.bad ? 'text-bad' : 'text-ink-strong')}>{i.label}</button>)}
           </div>
-        </div>, document.body)}
+        </div>)}
     </>
   );
 }
@@ -114,7 +114,7 @@ export function Dots({ items, label = 'More', children }: { items: MenuItem[]; l
 export function Drawer({ open, onClose, title, children, foot, width = 500, tour }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; foot?: ReactNode; width?: number; tour?: string }) {
   useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [open, onClose]);
   if (!open) return null;
-  return createPortal(
+  return out(
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" data-tour={tour}>
       <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
       <div style={{ width }} className="animate-side relative flex h-full max-w-[96%] flex-col bg-surface shadow-pop">
@@ -122,7 +122,7 @@ export function Drawer({ open, onClose, title, children, foot, width = 500, tour
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {foot && <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-5 py-3">{foot}</div>}
       </div>
-    </div>, document.body);
+    </div>);
 }
 
 export function Field({ label, children, hint, must }: { label: string; children: ReactNode; hint?: string; must?: boolean }) {

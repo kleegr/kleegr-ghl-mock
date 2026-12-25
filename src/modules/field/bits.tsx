@@ -1,6 +1,7 @@
 /** Small pieces that all field pages share: pills, menus, the drawer from the right, fields. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
+import { pageSize } from '@/frame/eyes';
 import { Check, ChevronDown, MoreVertical, X, type LucideIcon } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import { Avatar, Button } from '@/components/ui/primitives';
@@ -39,7 +40,7 @@ export function Pop({ button, children, width = 232, align = 'left', label }: { 
   const [open, setOpen] = useState(false), at = useRef<HTMLSpanElement>(null), [pos, setPos] = useState<CSSProperties>({ visibility: 'hidden' });
   useLayoutEffect(() => {
     if (!open || !at.current) return;
-    const k = scale(), r = at.current.getBoundingClientRect(), W = document.body.offsetWidth, H = document.body.offsetHeight, below = H - r.bottom / k - 12, above = r.top / k - 12;
+    const k = scale(), r = at.current.getBoundingClientRect(), { W, H } = pageSize(), below = H - r.bottom / k - 12, above = r.top / k - 12;
     const left = Math.max(8, Math.min(W - width - 8, align === 'right' ? r.right / k - width : r.left / k));
     setPos(below >= 280 || below >= above ? { left, top: r.bottom / k + 4, maxHeight: below } : { left, bottom: H - r.top / k + 4, maxHeight: above });
   }, [open, width, align]);
@@ -51,11 +52,11 @@ export function Pop({ button, children, width = 232, align = 'left', label }: { 
   return (
     <span ref={at} className="inline-flex min-w-0" onClick={hush}>
       {button(() => setOpen((o) => !o), open)}
-      {open && createPortal(
+      {open && out(
         <div onClick={hush} onMouseDown={hush} onTouchStart={hush} onPointerDown={hush}>
           <div className="fixed inset-0 z-[54]" onClick={() => setOpen(false)} />
           <div role="menu" aria-label={label} className="animate-in fixed z-[55] overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop" style={{ width, ...pos }}>{children(() => setOpen(false))}</div>
-        </div>, document.body)}
+        </div>)}
     </span>
   );
 }
@@ -97,7 +98,7 @@ export function Drawer({ title, sub, onClose, actions, side, foot, children, tou
     const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const all = document.querySelectorAll('[role=dialog]'); if (all[all.length - 1] === box.current) close.current(); };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
   }, []);
-  return createPortal(
+  return out(
     <div ref={box} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'} data-tour={tour} data-id={id} className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-ink/70" onClick={onClose} />
       <div className="animate-side relative flex h-full w-[500px] max-w-full flex-col bg-surface shadow-pop">
@@ -108,7 +109,7 @@ export function Drawer({ title, sub, onClose, actions, side, foot, children, tou
         <div className="flex min-h-0 flex-1"><div className="min-w-0 flex-1 overflow-y-auto p-5">{children}</div>{side}</div>
         {foot && <footer className="flex shrink-0 items-center gap-3 border-t border-line px-5 py-3">{foot}</footer>}
       </div>
-    </div>, document.body);
+    </div>);
 }
 
 export function Confirm({ title, children, yes, danger, onYes, onClose }: { title: string; children: ReactNode; yes: string; danger?: boolean; onYes: () => void; onClose: () => void }) {

@@ -5,6 +5,7 @@
 import type { ID, Message, Opportunity, OwnList, Stage, Pipeline, Task } from '@/types';
 import { startOfDay } from '@/data/hours';
 import { valueOf } from '@/data/sums';
+import { noCents } from '@/utils';
 import type { StoreState } from './useStore';
 
 type Must = 'opportunities' | 'contacts' | 'users' | 'tasks' | 'appointments' | 'jobs' | 'visits' | 'conversations' | 'messages' | 'calls' | 'pipelines' | 'lists';
@@ -41,7 +42,7 @@ export interface CardField {
 }
 
 const DAY = 864e5, OPEN = (o: Opportunity) => o.status === 'open';
-export const cash = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export const cash = (n: number) => noCents(n.toLocaleString('en-US', { style: 'currency', currency: 'USD' }));
 export const round = (n: number) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 /** When it came to the step it stands at now. */
 export const stepSince = (o: Opportunity) => o.stepAt ?? o.updatedAt;

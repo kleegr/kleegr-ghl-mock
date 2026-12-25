@@ -6,7 +6,7 @@
  *   <CustomerPhone kind="invoice" id={invoice.id} onClose={() => setPhone(null)} />
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cameIn, dueOf } from '@/store/money';
@@ -48,7 +48,7 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
 
   const thing = useStore((s) => (at.kind === 'link' ? s.products.find((x) => x.id === at.id)?.name : undefined));
   const who = record ? nameOf(contacts, record.contactId) : '';
-  return createPortal(
+  return out(
     <aside role="dialog" aria-label="What the customer sees" data-tour="payments.phone" className="animate-side fixed inset-2 z-40 flex flex-col sm:inset-auto sm:bottom-3 sm:right-3 sm:h-[min(800px,calc(100%-84px))] sm:w-[372px]">
       <div className={cx('flex items-center justify-between gap-2 self-stretch border border-line bg-surface py-1 pl-4 pr-1', plain ? 'rounded-t-xl' : 'mb-2 rounded-full shadow-pop')}>
         <p className="min-w-0 truncate text-sm font-medium text-ink-strong">{who ? `What ${who} sees` : 'What the customer sees'}</p>
@@ -65,9 +65,13 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
           {at.kind === 'cart' && <CartPage key={at.id} id={at.id} />}
         </div>
       </div>
-    </aside>,
-    document.body,
-  );
+    </aside>);
+}
+
+/** The same page alone, without a phone around it: he is the customer, and it's under his own finger. */
+export function Theirs({ kind, id }: { kind: 'invoice' | 'estimate' | 'paper'; id: ID }) {
+  const [at, setAt] = useState({ kind, id }); useEffect(() => setAt({ kind, id }), [kind, id]); const to = (v: ID) => setAt({ kind: 'invoice', id: v });
+  return <div className="flex h-full flex-col bg-surface pt-4" data-tour="payments.phone">{at.kind === 'invoice' ? <PayPage key={at.id} id={at.id} /> : at.kind === 'estimate' ? <AnswerPage key={at.id} id={at.id} toInvoice={to} /> : <SignPage key={at.id} id={at.id} toInvoice={to} />}</div>;
 }
 
 /* ── the pieces of a page on the phone ── */

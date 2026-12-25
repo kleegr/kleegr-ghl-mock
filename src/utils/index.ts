@@ -7,8 +7,12 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 export const money = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
 
-export const moneyCents = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+/** On the tall screen nobody reads ".00". */
+const plain = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('kl-frame');
+/** For words that end in cents: without them when they're none and it's the tall screen. */
+export const noCents = (x: string) => (plain() ? x.replace(/\.00$/, '') : x);
+export const moneyCents = (n: number) => noCents(
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n));
 
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
 

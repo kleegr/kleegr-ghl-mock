@@ -17,6 +17,13 @@ import { smaller } from './eyes';
 export interface Piece { part: string; high?: number }
 export const WIDE = 1080, LEAST = 760, SCREEN = { W: 1536, H: 864 }, /** The screen floats: so much is free at its left and right. */ FREE = 32;
 export const LAYOUT: Piece[] = [{ part: 'top', high: 470 }, { part: 'page', high: Math.round(((WIDE - 2 * FREE) * SCREEN.H) / SCREEN.W) }, { part: 'talk' }];
+/** While it's built in front of him (src/canvas): a small top, the empty middle as high as it can be, and the ball. The page is the canvas then, point for point as on the glass. */
+export const BUILD: Piece[] = [{ part: 'top', high: 230 }, { part: 'page', high: 1270 }, { part: 'talk' }], LEAST_BUILD = 300;
+/** At the end only his own pieces stand in it: the computer is a smaller one then, so everything on it is twice as big. */
+export const HIS = { W: 672, H: 378 };
+let building = false, his = false;
+/** The canvas is on, or off (canvas/state.ts). `own`: off, and in Kleegr only what he asked for. */
+export const build = (on: boolean, own = false) => { building = on; his = own; place(); };
 /** What belongs to the bottom part, together: the keyboard comes up over it. */
 export const LOW = ['talk'];
 
@@ -29,8 +36,9 @@ const fits = () => typeof innerHeight === 'number' && innerHeight > innerWidth *
 
 export function place(): void {
   if (typeof document === 'undefined' || typeof innerHeight !== 'number') return; const h = document.documentElement, on = fits(); h.classList.toggle('kl-frame', on); smaller(on); if (on !== framed()) useFrame.setState({ on, ...(on ? {} : { signs: false }) }); if (!on) return;
-  const l = LAYOUT, fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), k = Math.min(innerWidth / WIDE, innerHeight / (fixed + LEAST)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
-  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-z', String((WIDE - 2 * FREE) / SCREEN.W)); h.style.setProperty('--fr-free', `${FREE}px`); h.style.setProperty('--fr-w', `${SCREEN.W}px`); h.style.setProperty('--fr-wh', `${SCREEN.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } set('low', from, H - from); set('stage', 250, 1230);
+  const l = building ? BUILD : LAYOUT, free = building ? 0 : FREE, screen = building ? { W: WIDE, H: BUILD[1].high! } : his ? HIS : SCREEN, least = building ? LEAST_BUILD : LEAST, fixed = l.reduce((n, p) => n + (p.high ?? 0), 0), k = Math.min(innerWidth / WIDE, innerHeight / (fixed + least)), H = innerHeight / k, rest = H - fixed, set = (name: string, y: number, high: number) => { h.style.setProperty(`--fr-${name}-y`, `${y}px`); h.style.setProperty(`--fr-${name}-h`, `${high}px`); };
+  h.style.setProperty('--fr-k', String(k)); h.style.setProperty('--fr-z', String((WIDE - 2 * free) / screen.W)); h.style.setProperty('--fr-free', `${free}px`); h.style.setProperty('--fr-w', `${screen.W}px`); h.style.setProperty('--fr-wh', `${screen.H}px`); h.style.setProperty('--fr-x', `${Math.max(0, innerWidth / k - WIDE) / 2}px`); let y = 0, from = H; for (const p of l) { const high = p.high ?? rest; set(p.part, y, high); if (LOW.includes(p.part)) from = Math.min(from, y); y += high; } set('low', from, H - from);
+  h.style.setProperty('--fr-mid', `${1598 - from}px`); // the ball stays where it is, whatever stands above it
 }
 /** Not a booth (his own version at home). */
 export const noFrame = (x: boolean) => { away = x; place(); };

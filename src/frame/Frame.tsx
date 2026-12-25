@@ -7,10 +7,10 @@ import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
 import { Code } from './Code';
-import { useFrame } from './parts';
+import { build, useFrame } from './parts';
 import { Low } from './Low';
 import { Place } from './Place';
-import { Stage } from './Stage';
+import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { Show } from '@/show/player';
 
 /** Always there, without a word: whose screen this is at the left, the code small at the right. */
@@ -27,6 +27,18 @@ function Signs() {
 /** The show's own strip isn't needed here (show/Show.tsx looks for data-show-line): Low says its words at the foot. */
 const Words = () => <Place part="talk" className="fr-words"><div data-show-line /></Place>;
 
-/** Nobody there: the screen is empty and waits. So no show plays here. */
-function Quiet() { useEffect(() => { Show.allow(false); }, []); return null; }
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Quiet /><Top /><Words /><Stage /><Low /><Signs /></> : null; }
+/** What somebody wants, whatever his business is. The first one is the next step for whoever only touches. */
+export const WANTS = ['Stop losing customers', 'Get paid', 'Answer my calls'], FREE = 'Free demo';
+/** Nobody there: the screen is empty and waits, no show plays. When his pieces have grown together, the whole Kleegr comes in their place, with only them in it. */
+function Middle() {
+  const { on, stands, picks, whole, mine } = useCanvas(), empty = on && !stands.length && !whole, root = document.documentElement.classList;
+  useEffect(() => { Show.allow(false); canvas.on(); return () => canvas.off(); }, []);
+  useEffect(() => { if (empty && !picks.length) canvas.ask(LINE, WANTS); }, [empty, picks.length]);
+  useEffect(() => { root.toggle('fr-empty', empty); return () => root.remove('fr-empty'); }, [empty, root]);
+  useEffect(() => {
+    if (!on) return; if (!whole) { root.remove('fr-end'); root.add('kl-build'); build(true); return; } if (whole === 'comes') { root.add('fr-end'); const t = setTimeout(() => { root.remove('kl-build'); build(false, true); useCanvas.setState({ whole: 'there' }); }, 480); return () => clearTimeout(t); }
+    build(false, !!mine); const t = setTimeout(() => root.remove('fr-end'), 60); return () => clearTimeout(t);
+  }, [on, whole, mine, root]);
+  return null;
+}
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Low /><Signs /></> : null; }

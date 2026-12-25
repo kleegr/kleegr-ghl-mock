@@ -55,7 +55,7 @@ const FORM = '/free-demo';
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 interface Job { text: string; name: string; key: string; state: 'waits' | 'runs' | 'over'; dropped: boolean }
-interface Turn { id: string; ctl: AbortController; begun: boolean; over: boolean; jobs: Job[]; /** lines that wait for their turn */ queue: Row[]; /** he said no to something in it */ cut: boolean; /** the question that's being looked up */ asks?: string; /** his finger stopped it */ taken?: boolean }
+interface Turn { id: string; ctl: AbortController; born: number; begun: boolean; over: boolean; jobs: Job[]; /** lines that wait for their turn */ queue: Row[]; /** he said no to something in it */ cut: boolean; /** the question that's being looked up */ asks?: string; /** his finger stopped it */ taken?: boolean }
 /** His turn on the screen, from the first touch until his finger rests. */
 interface His { at: number; last: number; before: ReturnType<typeof picture>; path: string; left: string[]; pressed: string[]; broke: boolean }
 
@@ -170,7 +170,7 @@ export class Talk {
 
   /** Something has to be done or known. The answer comes in lines, each one happens the moment it's there, and he can go on talking meanwhile. */
   private async hand(id: string, why = '', quiet = false, claim = false): Promise<void> {
-    if (this.his) this.handBack(!!id); this.stopTimer('plan', 'claim', 'alone'); this.lastAsk = performance.now(); const me: Turn = { id, ctl: new AbortController(), begun: false, over: false, jobs: [], queue: [], cut: false }, my = this.run;
+    if (this.his) this.handBack(!!id); this.stopTimer('plan', 'claim', 'alone'); this.lastAsk = performance.now(); const me: Turn = { id, ctl: new AbortController(), born: performance.now(), begun: false, over: false, jobs: [], queue: [], cut: false }, my = this.run;
     if (this.wavers()) for (const y of this.turns) if (!y.over) { y.cut = true; for (const j of y.jobs) if (j.state === 'waits' && !j.dropped) { j.dropped = true; this.undone(j.text); } for (const x of y.queue.splice(0)) if (x.kind === 'DO') this.undone(x.text); }      // "no, not Moishy": the text with Moishy's name never goes out
     const live = () => my === this.run && !me.ctl.signal.aborted; const since = performance.now(); this.turns = [...this.turns.filter((x) => !x.over), me]; if (!quiet) this.alive();
     if (this.view.state !== 'talking') this.set({ state: 'thinking' }); const did: string[] = [], bad: string[] = [], shown: string[] = []; let spoke = false;
@@ -261,7 +261,7 @@ export class Talk {
   open() { Ear.force(false); this.set({ loud: false }); this.stopTimer('mic'); this.line.mic(true); }
 
   /** Noise from the hall keeps nobody's talk open for long: its own words, work, or a finger do. */
-  private alive(least = QUIET) { if (!this.line.on) return; const to = performance.now() + least; if (to < this.until) return; this.until = to; this.after('quiet', least, () => { if (this.turns.some((x) => !x.over)) { this.until = 0; this.alive(); return; } this.rest(); }); } private until = 0;
+  private alive(least = QUIET) { if (!this.line.on) return; const to = performance.now() + least; if (to < this.until) return; this.until = to; this.after('quiet', least, () => { if (this.turns.some((x) => !x.over && performance.now() - x.born < 60_000 /* one that never ended doesn't keep the line open, or the show would never come back */)) { this.until = 0; this.alive(); return; } this.rest(); }); } private until = 0;
   /** Somebody else is on the phone with him: our line closes for that long, after its last word. */
   async away(who: string, listens = false, guest = ''): Promise<void> {
     if (this.view.call) return this.going; this.set({ call: who, guest, note: listens ? 'Just listen' : '' }); if (this.view.state === 'rest') return; this.going = (async () => { for (let i = 0, calm = 0; i < (guest ? 40 : 15) && calm < (guest ? 5 : 1); i++) { calm = this.line.level() > 0.04 ? 0 : calm + 1; await pause(80); } this.run++; this.halt(); await this.line.close(); this.set({ state: 'rest', ears: false, hand: false, loud: false, line: '', heard: '' }); })(); return this.going;

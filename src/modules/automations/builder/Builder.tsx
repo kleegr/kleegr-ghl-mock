@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileClock, PanelLeft, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useShell } from '@/components/shell/useShell';
@@ -73,7 +73,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
             : side?.kind === 'add-trigger' ? <PickTrigger onPick={(k) => addTrigger(k, side.instead)} onClose={() => setSide(null)} /> : null;
 
   // The builder takes the whole page, without the menu. The assistant's card stands outside of it.
-  return createPortal(
+  return out(
     <div data-real data-tour="automations.builder" data-workflow={w.id} className="fixed inset-0 z-[42] flex flex-col bg-[#eff1f5] text-ink">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <button type="button" onClick={onBack} data-tour="automations.back" className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium text-ink hover:bg-surface-sunken"><ArrowLeft size={17} />Workflows list</button>
@@ -114,9 +114,7 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">{tab === 'settings' ? <SettingsTab workflow={w} /> : tab === 'history' ? <HistoryTab key={first ?? ''} workflow={w} only={first === 'active' ? 'active' : undefined} /> : <LogsTab workflow={w} />}</div>
       )}
-    </div>,
-    document.body,
-  );
+    </div>);
 }
 /** After the last step, or first when there's none. */
 const endOf = (w: Workflow): Where => { const l = w.steps ?? []; return l.length ? { after: l[l.length - 1].id } : { first: true }; };

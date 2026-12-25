@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { HomeBar, HomeFoot } from '@/modules/mine/Mine';
@@ -14,6 +15,8 @@ import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
 import { AfterBar } from '@/modules/whatsapp/app/after';
 import { Safe } from '@/utils/Safe';
+import { Canvas } from '@/canvas/Canvas';
+import { useCanvas } from '@/canvas/state';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
 function SeenAs() {
@@ -28,6 +31,8 @@ export function AppShell() {
   const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny);
   const { pathname } = useLocation();
   const changing = useShell((s) => s.changing);
+  // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
+  const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas((s) => (s.whole && s.mine ? s.mine : null));
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.
@@ -41,17 +46,18 @@ export function AppShell() {
   }, [setWidth]);
   useEffect(() => setColumn(null), [pathname, setColumn]);
 
-  return (
-    <div ref={frame} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu"><Sidebar /></Safe>}
+  return (<>
+    {canvas && <Safe name="canvas"><Canvas /></Safe>}
+    <div ref={frame} data-shell className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+      {!full && <Safe name="menu">{his ? <HisMenu paths={his} /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
-        {!full && !own && <Safe name="top bar"><TopBar /></Safe>}
+        {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <Safe small name="after a voice note"><AfterBar /></Safe>
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
-          <Outlet />
+          {!waits && <Outlet />}
         </main>
         <HomeFoot />
       </div>
@@ -62,5 +68,5 @@ export function AppShell() {
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
     </div>
-  );
+  </>);
 }

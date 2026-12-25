@@ -76,4 +76,6 @@ export interface Host {
   path: () => string;
   /** The part of the page the system lives in. */
   root: () => HTMLElement;
+  /** On the empty canvas: the command's own piece comes before it does its work. What comes back is called when it's done. */
+  before?: (command: string, args: Args) => Promise<() => void>;
 }

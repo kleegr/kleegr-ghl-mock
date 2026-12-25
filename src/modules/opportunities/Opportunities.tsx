@@ -13,6 +13,9 @@ import { BulkLog, logBulk } from '@/components/BulkLog';
 import { ContactSheet } from '@/components/contact/ContactSheet';
 import { useGo } from '@/components/shell/useGo';
 import { dayYear } from '@/components/talk/channels';
+import { TwoSteps } from '@/canvas/draw';
+import { kit } from '@/canvas/list';
+import { useCanvas } from '@/canvas/state';
 import { useFocus } from '@/utils/useFocus';
 import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
@@ -32,7 +35,11 @@ import { DealSettings } from './components/SmartTags';
 const PARTS = [{ id: 'opportunities', label: 'Opportunity List' }, { id: 'forecast', label: 'Forecast' }, { id: 'pipelines', label: 'Pipeline' }, { id: 'bulk', label: 'Bulk Actions' }, { id: 'settings', label: 'Opportunity Settings' }];
 type Menu = 'pipeline' | 'sort' | 'more' | 'stage' | 'owner' | 'status' | null;
 
-export function Opportunities() {
+/** At the end of a visit on the empty canvas: his job on its two steps, and nothing else, until he asks for more. */
+function HisJob() { const id = kit().deal().id; return <div className="h-full bg-surface pt-5"><TwoSteps id={id} /></div>; }
+export function Opportunities() { const his = useCanvas((s) => !!s.whole && !!s.mine); return his ? <HisJob /> : <AllJobs />; }
+
+function AllJobs() {
   const s = useStore();
   const go = useGo();
   const [part, setPart] = useTab('Opportunities', PARTS);

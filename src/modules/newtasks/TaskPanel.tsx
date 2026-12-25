@@ -1,6 +1,6 @@
 /** One task, opened at the right: what it is on the one side, what the team writes on the other. The same panel makes a new one. */
 import { useRef, useState, type ElementType, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { ArrowRightToLine, Bold, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, FileText, Italic, List, ListOrdered, Maximize2, MessageSquareText, Minimize2, Plus, Redo2, Search, SendHorizontal, Strikethrough, Trash2, Undo2, User, X } from 'lucide-react';
 import type { ID, Task } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -30,7 +30,7 @@ export function TaskPanel({ id, start, spaces, order, onOpen, onClose }: { id?: 
     onClose();
   };
   const row = (I: ElementType, label: string, children: ReactNode) => <div className="flex min-h-[35px] items-center rounded px-1.5 hover:bg-surface-sunken"><span className="flex w-[117px] shrink-0 items-center gap-3 text-[15px] text-ink-muted"><I size={16} strokeWidth={1.8} className="text-ink-strong" />{label}</span><span className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-ink">{children}</span></div>;
-  return createPortal(
+  return out(
     <aside role="dialog" aria-label={id ? v.title : 'New task'} data-tour="tasks.window" data-id={id} className="animate-side fixed inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-line bg-surface shadow-pop" style={{ width: big ? '86%' : 528 }}>
       <header className="flex h-[45px] shrink-0 items-center gap-1 border-b border-line px-3 text-[15px] text-ink-muted">
         {id && <><button type="button" aria-label="The one before" disabled={at < 1} onClick={() => onOpen(order[at - 1])} className={TOP}><ChevronUp size={17} /></button><button type="button" aria-label="The next one" disabled={at < 0 || at >= order.length - 1} onClick={() => onOpen(order[at + 1])} className={TOP}><ChevronDown size={17} /></button></>}
@@ -59,7 +59,7 @@ export function TaskPanel({ id, start, spaces, order, onOpen, onClose }: { id?: 
         {t && <nav aria-label="Parts of the task" className="flex w-[42px] shrink-0 flex-col items-center gap-1 border-l border-line pt-2.5">{([['details', FileText, 'Details'], ['comments', MessageSquareText, 'Comments']] as const).map(([x, I, w]) => <button key={x} type="button" aria-label={w} title={w} aria-pressed={side === x} onClick={() => setSide(x)} className={cx('grid h-7 w-7 place-items-center rounded', side === x ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-sunken')}><I size={16} /></button>)}</nav>}
       </div>
       <footer className="flex h-[60px] shrink-0 items-center justify-end gap-2.5 border-t border-line px-4"><button type="button" onClick={onClose} className="h-[31px] rounded border border-line-strong px-3 text-sm font-medium text-ink-strong hover:bg-surface-sunken">Cancel</button><button type="button" data-tour="productivity.create-task-submit" disabled={!v.title?.trim() || !dirty} onClick={save} className="h-[31px] rounded bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-40">Save</button></footer>
-    </aside>, document.body);
+    </aside>);
 }
 const Count = ({ n }: { n: number }) => <span className="rounded-full bg-surface-behind px-1.5 text-13 font-normal leading-5 text-ink-muted">{n}</span>;
 const Thing = ({ kind, name, open, out }: { kind: string; name: string; open: () => void; out: () => void }) => <p className="mt-2.5 text-sm text-ink-muted">{kind}<span className="mt-1 flex w-fit items-center gap-2 rounded border border-line px-2 py-1 text-ink"><button type="button" onClick={open} className="font-medium text-brand-link">{name}</button><button type="button" aria-label={`Take off ${name}`} onClick={out} className="text-ink-gray"><X size={13} /></button></span></p>;
