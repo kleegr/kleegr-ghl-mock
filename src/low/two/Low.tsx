@@ -18,7 +18,7 @@ const SIGN: Record<Sign, LucideIcon> = { phone: PhoneMissed, chat: MessageCircle
 const tap = (go: () => void) => ({ onPointerDown: (e: PointerEvent) => { if (!e.isTrusted || e.button) return; let did = false; const now = () => { if (did) return; did = true; go(); }; requestAnimationFrame(() => setTimeout(now)); setTimeout(now, 90); }, onClick: (e: MouseEvent) => { if (!e.isTrusted || !e.detail) go(); } });
 /** Where things stand, from the top of the space, in units: 1080 are the whole width, on the big screen 40 are an inch, on a phone a finger wants 130. The switches take what's left over: on his phone's page (345 x 718) that's less. */
 function where(last: number, phone: boolean) {
-  const low = phone && last < 1540, g = phone ? { top: low ? 20 : 34, line: low ? 205 : 250, text: low ? 168 : 184, ways: low ? 190 : 220, way: low ? 128 : 142, demo: low ? 108 : 138, gap: low ? 20 : 34, most: 720, ball: low ? 0.68 : 0.78 } : { top: 26, line: 112, text: 136, ways: 156, way: 92, demo: 72, gap: 18, most: 330, ball: 0.56 };
+  const low = phone && last < 1540, g = phone ? { top: low ? 20 : 34, line: low ? 205 : 250, text: low ? 168 : 184, ways: low ? 190 : 220, way: low ? 128 : 142, demo: low ? 108 : 138, gap: low ? 30 : 40, most: low ? 480 : 540, ball: low ? 0.68 : 0.78 } : { top: 26, line: 112, text: 136, ways: 156, way: 92, demo: 72, gap: 24, most: 330, ball: 0.56 };
   const free = last - g.top - g.line - g.text - g.ways - g.demo, cap = Math.max(150, Math.min(g.most, free - 4 * g.gap)), gap = Math.min(g.gap * 2, Math.max(0, (free - cap) / 4)), caps = g.top + g.line + gap, ways = caps + cap + gap + g.text + gap;
   return { ...g, caps, cap, words: caps + cap + gap, waysAt: ways, y: ways + g.ways / 2, foot: ways + g.ways + gap };
 }

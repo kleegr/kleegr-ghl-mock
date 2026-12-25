@@ -5,7 +5,7 @@
  */
 import { Hand } from '@/assistant/hand';
 import { calm, field, full, money, now, S, take, trade, used, who } from './one';
-import { book, closing, extra, follow, hands, happy, holds, jobs, orders, paid, papers, rent, whatsapp } from './story';
+import { book, closing, extra, follow, hands, happy, holds, jobs, orders, paid, papers, remind, rent, whatsapp } from './story';
 
 export type Run = [order: string, args: Record<string, string>];
 export interface Act { /** While it's on its way, when that takes a while. */ first?: string; /** Whose talk is going on: the big line says what is written, as it's written. */ talk?: string; run: (Run | number | /** Something of its own, or the order it comes to by then. */ (() => Run | void | /** It isn't true for this one: somebody else. */ false))[]; /** What happened, one sentence. `did`: what each order said. */ says: (did: string[]) => string; /** The same in two or three words, under the light. */ tile: (did: string[]) => string }
@@ -26,7 +26,7 @@ const callback: Switch = { key: 'callback', name: 'Remind me to call back', sign
 const leads: Switch = { key: 'leads', name: 'Answer new leads', sign: 'spark', rule: /website/i, act: (n) => { const from = ['Google', 'your website', 'Facebook'][n % 3]; return { run: [['lead.from', { source: from.replace('your', 'my') }]], says: () => `somebody new from ${from}. answered already.`, tile: () => 'answered' }; } };
 
 type Four = [Switch, Switch, Switch, Switch];
-const FIRST: Record<string, Four> = { mortgage: [whatsapp, papers, holds, closing], 'real-estate': [whatsapp, book, follow, holds], construction: [whatsapp, extra, holds, paid], 'property-management': [whatsapp, jobs, holds, rent], retail: [whatsapp, orders, holds, happy], 'e-commerce': [whatsapp, hands, holds, happy], 'medical-dental': [whatsapp, book, holds, paid], 'auto-repair': [whatsapp, book, holds, paid], 'salon-spa': [whatsapp, book, holds, paid] };
+const FIRST: Record<string, Four> = { mortgage: [whatsapp, papers, holds, closing], 'real-estate': [whatsapp, book, follow, holds], construction: [whatsapp, extra, holds, paid], 'property-management': [whatsapp, jobs, holds, rent], retail: [whatsapp, orders, holds, happy], 'e-commerce': [whatsapp, hands, holds, happy], 'medical-dental': [whatsapp, book, remind, paid], 'auto-repair': [whatsapp, book, holds, paid], 'salon-spa': [whatsapp, book, holds, paid] };
 const MORE: Record<string, Four> = { mortgage: [missed, callback, leads, reviews], 'real-estate': [missed, callback, leads, reviews], retail: [missed, leads, chase, callback], 'e-commerce': [missed, leads, chase, callback], 'property-management': [missed, callback, chase, leads], construction: [missed, leads, chase, reviews] };
 /** The first four and the other four for whoever's Kleegr stands above. */
 export const boards = (): [Four, Four] => { const t = trade(), out = field() && t !== 'construction'; return [FIRST[t] ?? (out ? [whatsapp, jobs, holds, paid] : [whatsapp, hands, holds, paid]), MORE[t] ?? (field() ? [missed, prices, chase, reviews] : [missed, leads, chase, reviews])]; };
