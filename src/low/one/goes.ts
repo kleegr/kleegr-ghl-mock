@@ -50,12 +50,13 @@ const stands = (c: string | undefined, [, a]: Order) => { const s = S(), v = new
 async function happens(i: number, my: number, behind = false): Promise<boolean> {
   const h = hours[i], r = (ran[i] ??= { n: 0, out: [] }), id = h.talk && String((h.does[0] as Order)[1].who), c = id ? S().contacts.find((x) => `${x.firstName} ${x.lastName}`.trim() === id)?.id : undefined, holds = c ? setInterval(() => given.add(c), 100) : undefined; // the talk is ours word for word: nobody else answers in between
   if (h.talk) { for (let k = 0; !behind && talk()?.work.busy && k < 24; k++) await sleep(50); if (my !== turn) return false; const n = h.does.findIndex((o) => !stands(c, o as Order)); r.n = n < 0 ? h.does.length : n; } // a word that was cut off counts only when it stands there
+  if (!r.n) h.before?.();
   try {
     while (r.n < h.does.length) {
       const n = r.n++; if (h.talk && !behind && n) { set({ say: h.talk.asks, did: '' }); await sleep(n === 1 ? READ : READ + 300); if (my !== turn) { r.n = n; return false; } }
       if (h.talk && !behind && n === 1) void sleep(350).then(() => { if (my === turn) set({ say: 'Kleegr answers, the way you would:', did: h.talk!.smart }); });
       const d = await run(h.does[n], stop.signal, behind); if (d !== undefined) r.out[n] = d; if (my !== turn) return false; if (d === undefined) { r.n = n; return false; } if (h.talk && !behind && !n) set({ say: h.talk.asks });
-      if (h.talk && n === 1) set({ say: 'Kleegr answers, the way you would:', did: h.talk.smart });
+      if (h.talk && !behind && n === 1) set({ say: 'Kleegr answers, the way you would:', did: h.talk.smart });
     }
   } finally { if (holds) { clearInterval(holds); setTimeout(() => given.delete(c!), 500); } }
   r.words ??= h.better?.(r.out) ?? h.did; return true;
