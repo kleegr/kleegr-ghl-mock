@@ -1,4 +1,5 @@
 import type { Call, Campaign, Channel, Contact, FocusKind, FormDef, ID, Message, Review } from '@/types';
+import { unnamed } from '@/utils';
 import { knownAs, newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface TalkSlice {
@@ -53,7 +54,7 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
   };
   const me = () => get().users.find((u) => u.isCurrentUser)?.id;
   return {
-    write: (contactId, body, o = {}) => { const words = body.trim(); if (!words || !get().contacts.some((c) => c.id === contactId)) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded }); },
+    write: (contactId, body, o = {}) => { const to = get().contacts.find((c) => c.id === contactId), words = to ? unnamed(body.trim(), to) : ''; if (!words) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded }); },
     hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status, attachments: o.attachments, paper: o.paper }); if (o.status) set((s) => ({ statuses: s.statuses.map((x) => (x.id === o.status ? { ...x, replies: [...x.replies, { contactId, at: m.createdAt, words: m.body }] } : x)) })); get().heard(contactId, m); get().ticketHears(contactId, m); return m; },
     happened: (contactId, event, body, ref) => { if (get().contacts.some((c) => c.id === contactId)) post(contactId, { direction: 'outbound', event, body, ref }); },
     sendDraft: (id, words) => { const m = get().messages.find((x) => x.id === id); if (!m?.draft) return; const who = get().conversations.find((c) => c.id === m.conversationId)?.contactId, cal = get().calendars[0];

@@ -204,7 +204,7 @@ export function takeOne(id: ID, yes?: string, others?: string) {
 export function be(id: ID, app?: App) { drop(id); useLive.setState((s) => ({ mine: id, small: false, phone: { contactId: id, app: app ?? lastApp(id), n: (s.phone?.n ?? 0) + 1 } })); }
 /** His first name makes him a customer, with a number that belongs to nobody. We never ask for his real one. */
 export function guest(first: string): Contact {
-  const name = first.trim().replace(/[^\p{L}' -]/gu, '').slice(0, 24) || 'You', known = S().contacts.find((c) => isMade(c.id) && !c.lastName && c.firstName.toLowerCase() === name.toLowerCase());
+  const said = first.trim().replace(/[^\p{L}' -]/gu, '').slice(0, 24), name = /^you$|^$/i.test(said) ? 'New number' : said, known = S().contacts.find((c) => isMade(c.id) && !c.lastName && c.firstName.toLowerCase() === name.toLowerCase());
   const c = known ?? S().addContact({ firstName: name[0].toUpperCase() + name.slice(1), lastName: '', email: mailOf(name), phone: '(845) 555-0199', source: 'Walk-in', tags: ['new'] }); be(c.id, 'texts'); return c;
 }
 /** Three things he could answer, to tap instead of typing. */
