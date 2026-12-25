@@ -16,4 +16,4 @@ function look(): void {
 }
 /** Once, from booth/index.tsx. */
 export function watchPace(): void { if (typeof window === 'undefined' || !window.setInterval) return; try { judge(Number(localStorage.getItem(KEY))); } catch { /* it looks for itself */ } setTimeout(look, 5000); setInterval(look, 45_000); }
-if (typeof window !== 'undefined') Object.assign(window, { klPace: { pace, judge } });
+if (typeof window !== 'undefined') Object.assign(window, { klScreen: { pace, judge } });
