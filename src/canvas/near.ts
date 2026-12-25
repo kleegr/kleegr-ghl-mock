@@ -15,5 +15,7 @@ export const near = {
   /** The light goes there. Nothing = it goes out: the whole page is what he should see. */
   look(e?: Element, hand = false) { useNear.setState((s) => ({ e: e ?? null, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
   rest() { useNear.setState({ e: null, hand: false }); },
+  /** Everything on the page becomes another (a business of his own): that's no change to point at, for so long. */
+  hold(ms: number) { useNear.setState({ e: null, hand: false, at: performance.now() + ms }); },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klNear: near });
