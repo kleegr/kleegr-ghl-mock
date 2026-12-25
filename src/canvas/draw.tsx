@@ -45,14 +45,15 @@ export function TwoSteps({ id, step }: { id: ID; step?: string }) {
   if (!o || !p) return null; const stages = twoSteps(o, p, [step, s.plan.board.yes]), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
   return <div className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed${moved ? ';background:#f6f1ff' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
-/** The whole board at once, every step a narrow column with its number on top: for "all of them", "everything in New call", "clean up my board". Up to nine jobs a step can be read, the number counts them all. */
+/** The whole board at once, every step a narrow column with its number on top: for "all of them", "everything in New call", "clean up my board". First names, up to nine a step; the number counts them all. */
 export function AllSteps({ id }: { id?: ID }) {
-  const s = useStore(), p = s.pipelines.find((x) => x.id === id) ?? s.pipelines[0]; if (!p) return null; const all = s.opportunities.filter((o) => o.pipelineId === p.id && o.status === 'open');
+  const s = useStore(), p = s.pipelines.find((x) => x.id === id) ?? s.pipelines[0]; if (!p) return null; const all = s.opportunities.filter((o) => o.pipelineId === p.id);
   return <Whole p={p} all={all} />;
 }
 function Whole({ p, all }: { p: Pipeline; all: Opportunity[] }) {
-  const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: short(x.name) })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className="cv-all-steps" style={{ ['--n' as string]: p.stages.length }}><Board pipeline={p} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: x.name.split(/[ ,]/)[0] })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stages = p.stages.filter((x) => !/lost/i.test(x.name) || all.some((o) => o.stageId === x.id)); // an empty "Lost" only takes room
+  return <div className="cv-all-steps"><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }
