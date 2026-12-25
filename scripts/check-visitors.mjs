@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 const R = Date, off = +new R(2026, 11, 30, 10, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.getComputedStyle ??= () => ({});
-const NAMES = ['first', 'plumber', 'alone', 'six', 'violins', 'cut'];
+const NAMES = ['first', 'plumber', 'alone', 'six', 'violins', 'cut', 'pressed', 'pressedLate', 'turns'];
 if (!process.env.WHO) {      // three at a time
   let right = 0, wrong = 0; const l = [...NAMES], one = (k) => new Promise((done) => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, WHO: k } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', () => { const n = t.match(/visitor: (\d+) right, (\d+) wrong/); if (n) { right += +n[1]; wrong += +n[2]; } else wrong++; process.stdout.write(n ? t.replace(/visitor: .*\n/, '') : `${k}: ${t.slice(-500)}\n`); done(); }); });
   await Promise.all([0, 1, 2].map(async () => { while (l.length) await one(l.shift()); })); console.log(`the visitors: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
@@ -37,7 +37,7 @@ async function he(words, { brain, is, what, hand = true, still = false, ms = 350
 const page = (r) => ({ pages }) => pages.some((p) => r.test(p)) || r.test(path), money = /payments|invoice/, day = /calendar|schedule/;
 const steps = () => { const b = S().pipelines[0], open = S().opportunities.filter((o) => o.pipelineId === b.id && o.status !== 'lost'); return new Set(open.map((o) => o.stageId)).size; };
 setInterval(() => { if (v.nudged) { v.nudged = 0; v.stir = performance.now(); } }, 100).unref?.();      // nobody walks away here, however fast it runs
-await t.start(); await until(() => l.said.length > 0, 3000);
+if (!/^pressed/.test(who)) { await t.start(); await until(() => l.said.length > 0, 3000); }
 const TALKS = {
   first: async () => {
     await he('I want to see the system', { brain: 'TELL: Your whole system. Here it is.\nDO: canvas.whole {}' });
@@ -90,6 +90,26 @@ const TALKS = {
   cut: async () => {
     await he('I do', { hand: false, still: true }); await wait(400); await he('software', { brain: 'DO: business.fit {"does":"software"}', is: () => !/^do$/i.test(S().plan.trade ?? '') && !S().opportunities.some((o) => /\bdo\b,/.test(o.name)) && (S().plan.trade || S().plan.kit), what: 'software, and never a trade called "do"' });
     await he("I'm a", { hand: false, still: true }); await wait(300); await he('caterer, not software, catering', { brain: 'DO: business.fit {"does":"catering"}', is: () => /cater|restaurant|event/.test(S().plan.kit ?? '') || /cater/i.test(S().plan.trade ?? ''), what: 'put right to catering' });
+  },
+  // he talks over it, says stop and an order in one breath, and turns out to have another business
+  turns: async () => {
+    await he("I'm a plumber", { is: () => /home-services|solo/.test(S().plan.kit ?? ''), what: 'it is a plumber\'s now' }); await wait(900);
+    await he('Stop, show me the invoices', { brain: 'DO: screen.open {"where":"invoices"}', is: page(money), what: 'the invoices stand there' });
+    await he('Wait, go back to my calendar', { brain: 'DO: screen.open {"where":"calendar"}', is: page(/calendar/), what: 'his calendar' });
+    await he('Who is late with paying?', { brain: 'TELL: Three are late.\nDO: screen.open {"where":"invoices"}', is: page(money), what: 'the bills, not a story' }); ok('and nobody says that something goes out', !l.said.slice(-3).some((x) => /it goes out/i.test(x)), l.said.slice(-3).join(' / '));
+    await he("Actually I'm a mortgage broker", { brain: 'DO: business.fit {"does":"mortgages"}', is: () => S().plan.kit === 'mortgage', what: 'it is a mortgage broker\'s now' }); await wait(900);
+    await he('No, I have a bakery', { brain: 'DO: business.fit {"does":"bakery"}', is: () => S().plan.kit !== 'mortgage', what: 'and a bakery after that' });
+  },
+  // his finger is first, on one of the two buttons under the desktop, and the voice only comes then: at once, or when his page already stands there
+  pressed: async (late = 0) => {
+    const opens = l.open; l.open = async (...x) => { await wait(late); return opens(...x); };
+    v.feature('from', 'New leads'); ok('"New leads" pressed first: it stands there', await until(() => /opportunities/.test(path), 2500), path); await wait(late + 300); ok('and it stays there when the voice comes, with its own question', await until(() => picks().length > 1, 5000) && /opportunities/.test(path) && m.walk.at.at === 'from', `${path} ${m.walk.at.at} ${picks().join()}`);
+    const n = S().opportunities.length + S().contacts.length; v.press(picks()[1] ?? 'Google'); ok('one of the answers to it brings one in', await until(() => S().opportunities.length + S().contacts.length > n, 3000), picks().join());
+  },
+  pressedLate: async () => {
+    const opens = l.open; l.open = async (...x) => { await wait(500); return opens(...x); };
+    v.business('mortgage', 'Mortgage'); ok('"Mortgage" pressed first: it is his', await until(() => S().plan.kit === 'mortgage', 2500), S().plan.kit); await wait(1500); ok('and he is asked how many they are', m.walk.at.at === 'home' && picks().some((x) => /officer/i.test(x)), `${m.walk.at.at} ${picks().join()}`);
+    const six = picks().find((x) => /^6/.test(x)); v.press(six ?? '6 officers'); ok('six stand there', await until(() => S().users.length === 7 || S().users.length === 6, 3000), S().users.length); ok('and it goes on from there', await until(() => m.walk.at.at !== 'home', 4000), m.walk.at.at);
   },
 };
 await TALKS[who](); console.log(`visitor: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

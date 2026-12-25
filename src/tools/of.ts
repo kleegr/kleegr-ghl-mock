@@ -21,6 +21,7 @@ export const KINDS: [RegExp, string][] = [[/gift/, 'gift'], [/ready answer|snipp
 export const kindOf = (w: unknown) => KINDS.find(([r]) => r.test(str(w).toLowerCase()))?.[1];
 
 export const OF: Record<string, Of> = {
+  'contact.open': ['person', 'who', 'open'], 'invoice.open': ['bill', 'who', 'open'], 'ticket.open': ['ticket', 'which', 'open'], 'whatsapp.open': ['person', 'who', 'open'], 'job.open': ['job', 'who', 'open'],
   'deal.urgent': ['card', 'who', (a) => (a.off && !no(a.off) ? 'not urgent any more' : 'marked urgent, in red')],
   'contact.change': ['person', 'who', 'changed'], 'contact.note': ['person', 'who', 'with that note on them now'], 'contact.tag': ['person', 'who', (a) => (a.off && !no(a.off) ? `without the tag "${str(a.tag)}" now` : `with the tag "${str(a.tag)}" now`)], 'message.send': ['person', 'who', 'got it'], 'message.give': ['talk', 'who', to('given to')],
   'portal.invite': ['person', 'who', 'got their way in'], 'course.let_in': ['person', 'who', 'let into the course'], 'event.sign_up': ['person', 'who', 'on the list'], 'invoice.make': ['person', 'who', 'got a new invoice'], 'estimate.make': ['person', 'who', 'have a new estimate'], 'paper.make': ['person', 'who', 'have a paper to sign'], 'giftcard.sell': ['person', 'who', 'got a gift card'],

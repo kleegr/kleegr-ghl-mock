@@ -11,6 +11,7 @@
  * and in both, always at the same place, "schedule a demo". What she says is never written (Dec 24, 9:09 PM: no subtitles), only a question that waits for him.
  * A glass wider than high (a computer) has only a slim strip: Strip.tsx.
  */
+import { begins } from '@/frame/begin';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronUp, Ellipsis, Undo2, X } from 'lucide-react';
@@ -50,7 +51,7 @@ function useTalk(): Talk | undefined {
   useEffect(() => t?.subscribe(() => again((n) => n + 1)), [t]); return t;
 }
 const useWide = () => { const [w, set] = useState(() => SYS.wide); useEffect(() => { const f = () => set(SYS.wide); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return w; };
-const FREE = /^free demo$/i, start = () => document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
+const FREE = /^free demo$/i, start = () => begins();
 /** Every business there is, and every feature: what a press on it does. The voice opens with it, whichever it is (visit/leads.ts). */
 function items(what: 'industry' | 'feature', kit: string | undefined, t: Talk | undefined): Item[] {
   if (what === 'feature') return FEATURES.flatMap(({ name, place, or }) => { const p = walk.can(place) ? place : or; return p ? [{ key: place, name, go: () => { const l = leads(); if (l) l.feature(p, name); else touch.feature(p); } }] : []; });
@@ -71,9 +72,9 @@ export function Low() {
   if (signs) return null; // the form has its own way back, and only the ball stays
 
   /** The only other line that may stand here: something doesn't work, and he couldn't know it. Without internet Away.tsx says it. */
-  const note = v?.away ? '' : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : ''), picks = first ? [] : all.filter((x) => wide || !FREE.test(x)) /* that one stands there all the time */, taps = first || rest || picks.length || !v ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), can = picks.length ? picks : taps;
-  const line = useCanvas.getState().line, asks = first ? '' : written || (picks.length ? leads()?.question || (rest && !shown && line !== LINE ? line : '') : ''), type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus(), pick = (x: string) => { if (!picks.length) void t?.type(x); else if (FREE.test(x)) void closing.open(); else picked.on(x); }, does = (f: () => void) => () => { setMore(false); f(); };
-  const acts: [string, () => void][] = [...(story ? [['more', () => void visit.more()], quick ? ['slower', () => void visit.speed('normal')] : ['faster', () => void visit.speed('faster')]] as [string, () => void][] : steps.again && !first ? [['show again', showAgain]] as [string, () => void][] : []), ['type', type], ['start over', () => startOver(() => { Alone.next(); })]];
+  const note = v?.away ? '' : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : ''), line = useCanvas.getState().line, q = first ? '' : written || leads()?.question || (rest && !shown && line !== LINE ? line : ''), picks = first || (rest && !q) /* she's resting: answers to nothing help nobody */ ? [] : all.filter((x) => wide || !FREE.test(x)) /* that one stands there all the time */, taps = first || rest || picks.length || !v ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), can = picks.length ? picks : taps;
+  const asks = written && !first ? written : picks.length ? q : '', type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus(), pick = (x: string) => { if (!picks.length) void t?.type(x); else if (FREE.test(x)) void closing.open(); else picked.on(x); }, does = (f: () => void) => () => { setMore(false); f(); };
+  const acts: [string, () => void][] = [...(can.length && !first ? [['by industry', () => setPop('industry')], ['by feature', () => setPop('feature')]] as [string, () => void][] : []), ...(story ? [['more', () => void visit.more()], quick ? ['slower', () => void visit.speed('normal')] : ['faster', () => void visit.speed('faster')]] as [string, () => void][] : steps.again && !first && !can.length ? [['show again', showAgain]] as [string, () => void][] : []), ['type', type], ['start over', () => startOver(() => { Alone.next(); })]];
   if (wide) return <Strip {...{ first, asks, picks: can, note, more, setMore, acts, goesBack, back, start, pick }} />;
 
   const looks = (name: string, at: string) => { const l = leads(); if (!name) { setPop('industry'); return; } if (l) l.looksAt(name, at); else void canvas.system(at); };
@@ -89,11 +90,11 @@ export function Low() {
         <div className="lo-words">{asks ? <p key={asks} className="lo-says" data-long={asks.length > 44 || undefined}>{small(asks)}</p> : note ? <p key={note} className="lo-says">{note === 'Just listen' ? <Pen x="just listen" /> : small(note)}</p> : ready ? <p key="all" className="lo-says"><Mark x="your Kleegr" at={0.4} /> is ready.</p> : fresh ? <button type="button" key={fresh.id} data-tour="frame.new" className="lo-says lo-new" onClick={() => opens(fresh)}><Tick /><span>{small(fresh.say)}</span></button> : rest ? <button type="button" data-tour="frame.talk" className="lo-says" onClick={start}>talk to me.</button> : <p className="lo-says">{walk.at.busy ? 'watch this.' : 'what else?'}</p>}</div>
         <div className="lo-body">
           {can.length ? <Row is={can.join('|')} wide={can.join('').length + 4 * can.length > 44} n={can.length}>{can.map((x) => <button key={x} type="button" className="cv-pick lo-btn" {...byPress(() => pick(x))}>{x}</button>)}</Row> : <Row is="ways">{ways}</Row>}
-          <Build go={looks} />
+          <Build go={looks} calls={leads()?.calls} />
         </div>
       </>}
       <div className="lo-foot">
-        {more ? <div className="lo-acts">{acts.map(([x, f]) => <button key={x} type="button" className="lo-btn" onClick={does(f)}>{x}</button>)}</div> : <button type="button" data-tour="frame.demo" className="lo-btn lo-demo" {...byPress(() => void closing.open())}>Schedule a demo</button>}
+        {more ? <div className="lo-acts" data-n={acts.length}>{acts.map(([x, f]) => <button key={x} type="button" className="lo-btn" onClick={does(f)}>{x}</button>)}</div> : <button type="button" data-tour="frame.demo" data-wanted={(!first && (ready || all.some((x) => FREE.test(x)))) || undefined} className="lo-btn lo-demo" {...byPress(() => void closing.open())}>Schedule a demo</button>}
         {!more && goesBack && <button type="button" data-tour="frame.back" aria-label="Back" className="lo-dot" {...byPress(back)}><Undo2 /></button>}
         {!first && <button type="button" data-tour="frame.more" aria-label="More to press" aria-expanded={more} className="lo-dot" onClick={() => setMore(!more)}>{more ? <X /> : <Ellipsis />}</button>}
       </div>

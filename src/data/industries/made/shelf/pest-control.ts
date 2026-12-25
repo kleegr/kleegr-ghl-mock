@@ -108,5 +108,5 @@ FIRM: Apartment building | All kitchens, four times a year
 NEWS: Before the cold | Hi {first}, when it gets cold they move in. We go around your house and close the holes before that, $185.
 NEWS: Ants, first warm week | Hi {first}, the first warm week, and they're on the counter. Do you want us to treat outside before that? $160.
 CAREFUL: Kleegr doesn't see what lives in the wall, and the AI never says what's safe for whom, that's for the exterminator. It keeps who is ready, who was treated and when the second visit is.
-HEARS: pest control, exterminator, exterminators, exterminating, pests, bed bugs, termites, get rid of mice | mice, roaches, rodents, ants, bugs, wasps
+HEARS: pest control, exterminator, exterminators, exterminating, extermination, pests, bed bugs, termites, get rid of mice | mice, roaches, rodents, ants, bugs, wasps
 `;
