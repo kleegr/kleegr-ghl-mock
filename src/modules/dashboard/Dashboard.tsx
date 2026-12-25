@@ -87,7 +87,7 @@ export function Dashboard() {
   return (
     <div data-tour="dashboard.page" className="font-page h-full overflow-y-auto bg-surface" onScroll={(e) => setDown(e.currentTarget.scrollTop > 4)}>
       <div className="pb-6 pl-5 pr-4">
-        <div data-tour="dashboard.onboardingChecklist" className={cx('sticky top-0 z-20 -ml-5 -mr-4 flex flex-wrap items-center justify-between gap-2.5 border-b bg-surface py-3 pl-5 pr-4', down ? 'border-line' : 'border-transparent')}>
+        <div data-tour="dashboard.onboardingChecklist" className={cx('sticky top-0 z-10 -ml-5 -mr-4 flex flex-wrap items-center justify-between gap-2.5 border-b bg-surface py-3 pl-5 pr-4', down ? 'border-line' : 'border-transparent')}>
           <div className="flex h-9 items-stretch rounded-lg border border-line-strong bg-surface">
             <Switcher dashboards={dashboards} activeId={active.id} disabled={editing} onSelect={setActiveId} />
             <span className="w-px bg-line-strong" />

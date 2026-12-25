@@ -102,7 +102,7 @@ function FunnelBody({ ctx, pid, basis }: DealProps) {
   const shape = { clipPath: 'polygon(0 0, 50% 6px, 100% 0, 100% calc(100% - 6px), 50% 100%, 0 calc(100% - 6px))' };
   const grid = 'grid grid-cols-[minmax(0,1fr)_68px_68px] gap-x-6';
   return (
-    <div className="px-6 pb-6 pt-5">
+    <div className="px-6 pb-6 pt-5 font-sans">
       <div className={cx(grid, 'mb-1 items-end text-center text-xs font-medium leading-3 text-ink')}>
         <span className="flex justify-between font-normal text-ink-gray"><span>0</span><span>{all}</span></span><span>Cumulative</span><span>Next step conversion</span>
       </div>
