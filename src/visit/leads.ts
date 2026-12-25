@@ -76,7 +76,7 @@ const CLAIMS = /^(?:(?:i|we)(?:'m| am|'re| are) (?:an? |in (?:the )?|plumbers|el
 /** So he makes something, or it's a place: then a business nobody prepared may come out of it. "I have an idea" makes none. */
 const MAKES = /^(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import) (?!it\b|that\b|this\b|not\b|everything\b|nothing\b|all\b|too\b|so\b|my\b|myself\b|me\b|mistakes?\b|money\b|sense\b|sure\b|calls\b)|\b(?:store|shop|business|company|factory|office|practice|warehouse|agency|school|farm|studio|bakery|clinic|salon|service|firm|wholesale)\b/i;
 /** What an idea under the desktop gives her when it leads itself (follows). */
-export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?" */ more?: () => void; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean }
+export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?" */ more?: () => void; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean; /** An order or a page that isn't the idea's: what the idea was in the middle of ends. */ other?: () => void }
 export class Leads implements Lead {
   now_: Now = 'off'; log: (what: string, data?: unknown) => void = () => undefined; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** The link by text is switched on in the real Kleegr. */ sends = false;
   private talk: Talk; private picks: string[] = []; private want: Want | '' = ''; private his = ''; private trade = ''; private here: Record<string, unknown> | undefined; private kept = ''; private no = 0; private first = true; private get ways() { return this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]; } /** words that were handed over already, and words that were no answer */ private over = ''; private heardIt = ''; /** since when the voice may talk by itself, because he asked something */ private own = 0; private takenAt = -1e9; private hi = ''; private saying = false; private hushed = false; private calm = 0; private when = ''; private later = '';
@@ -152,7 +152,7 @@ export class Leads implements Lead {
     if (way && ['more', 'on', 'faster'].includes(way) && !pace.left(w)) { this.log('more', w); this.took(words, id); f.more?.(); return true; }
     { const m = wishes(w) || ORDER.test(w) ? undefined : meets(w); if (m && !['goes', 'thanks', 'looks', 'what'].includes(m)) { this.log('leaves it', m); this.took(words, id); if (m === 'best') f.more?.(); return true; } }
     if (/^(?:no+|nope|nah|not that|okay?|nice|wow|cool|thanks?(?: you)?)[.! ]*$/i.test(w) || (way === 'no' && !wishes(w) && !pace.left(w))) { this.took(words, id); return true; }
-    if (this.trade && !walk.at.on) walk.begins({}); return undefined;
+    if (wishes(w) || ORDER.test(w)) f.other?.(); if (this.trade && !walk.at.on) walk.begins({}); return undefined;
   }
   /** One of the businesses under the desktop (src/low): his whole Kleegr is that one at once, and it's shown to him. */
   business(key: string, name: string) {

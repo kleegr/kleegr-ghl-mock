@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import type { Talk } from '@/assistant/talk';
-import { canvas } from '@/canvas/state';
+import { canvas, nav } from '@/canvas/state';
 import { useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { openIndustry } from '@/store/industry';
@@ -20,7 +20,7 @@ const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, leads = () =
 /** The trades that go by on the empty screen, the ones that come most to the show first. */
 const ROUND = ['electricians', 'mortgage', 'home-services', 'insurance', 'retail', 'construction', 'real-estate', 'property-management', 'accounting', 'restaurant'];
 /** How long an hour stands there, once it has happened: long enough to read it and look up. */
-const REST = 4600, HIS = 12000, GLIDE = 2200;
+const REST = 4600, HIS = 12000, GLIDE = 2200, /** He does something himself in the Kleegr above: so long the day stands still after his last press. */ LOOKS = 25000;
 
 let hours: Hour[] = [], /** The ones he saw already: once more means somebody else. */ seen = new Set<number>(), on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '';
 const free = () => !get().held && !useFrame.getState().signs && !document.querySelector('.lo-pop'), voice = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
@@ -54,6 +54,10 @@ export const day = {
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; whose = w; hours = hoursOf(); seen.clear(); on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false }); clearTimeout(timer); timer = setTimeout(() => void hour(0, 1600), 350); },
   /** He signs up: the day stands still under it, and goes on when he's back. */
   waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) next(HIS / 2); },
+  /** An order or a page of his own: the hour that was going on ends here, not a word more about it. */
+  leaves() { if (!alive) return; turn++; stop.abort(); set({ say: '', did: '', his: true }); next(LOOKS); },
+  /** His finger is in the Kleegr above: the day waits. What it says stays, as long as that page stands there. */
+  touches() { if (!alive || on < 0) return; const done = !!get().did, was = nav.path(), my = ++turn; stop.abort(); set({ his: true, ...(done ? {} : { say: '' }) }); next(LOOKS); setTimeout(() => { if (my === turn && nav.path() !== was) set({ say: '', did: '' }); }, 800); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
   holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true, knows: true }); },
