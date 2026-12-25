@@ -15,6 +15,7 @@ import { useSeconds, Waves } from './Phone';
 import { nameOf } from './Corner';
 import { Place } from '@/frame/Place';
 import { useFrame } from '@/frame/parts';
+import { useFresh, usePress } from '@/frame/steady';
 
 /** Somebody else on the screen has a place for the cards, below where the hand is: then they don't stand in the call window too. */
 export const usePlaces = create<{ n: number }>(() => ({ n: 0 }));
@@ -32,16 +33,20 @@ export function Sayable({ inside, big, row }: { inside?: boolean; big?: boolean;
   );
 }
 
+const Line = ({ o }: { o: string }) => <button type="button" className={cx('say', o.length > 46 && 'small')} {...usePress(() => void talk(o))}>{o}</button>;
 /** The tall screen has its control at the bottom, right at his hand: while he's on the phone the cards stand there, big, and the page above stays free. */
 export function SayPlace() {
   const on = useFrame((s) => s.on), call = useCall((s) => s.call), account = useStore((s) => s.account.name), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), talks = on && document.documentElement.classList.contains('kl-on'), here = talks && !!call && !!contact && call.state !== 'over' && !call.voice && !call.wa && (call.by === 'you' || call.guest) && !(call.way === 'in' && !call.guest && call.state === 'rings');
   useEffect(() => { if (!here) return; usePlaces.setState((s) => ({ n: s.n + 1 })); return () => usePlaces.setState((s) => ({ n: s.n - 1 })); }, [here]);
-  if (!here) return null; const offer = sayable();
+  const [t, setT] = useState(''), offer = here ? sayable() : [], fresh = useFresh(offer.join('|')); useEffect(() => { setT(''); }, [call?.id]);
+  if (!here) return null;
   return (
     <Place part="talk" className="kl-says">
       <p>{call.guest ? <>You're the customer. <b>You're calling {account}</b></> : <>You're calling <b>{nameOf(contact)}</b></>}</p>
-      <div>{call.state === 'rings' ? <span>It rings...</span> : offer.length ? offer.map((o) => <button type="button" key={o} className="say" onClick={() => void talk(o)}>{o}</button>) : <span>{call.lines.length || call.now ? (call.guest ? `${account} is talking` : `${contact.firstName || nameOf(contact)} is talking`) : 'Somebody picks up'}</span>}</div>
+      {/* three places that never move, and one below for his own words: without the voice he can say whatever he wants, too */}
+      <div data-fresh={fresh || undefined}>{call.state === 'rings' ? <span>It rings...</span> : offer.length ? offer.slice(0, 3).map((o, i) => <Line key={`${i}${o}`} o={o} />) : <span>{call.lines.length || call.now ? (call.guest ? `${account} is talking` : `${contact.firstName || nameOf(contact)} is talking`) : 'Somebody picks up'}</span>}</div>
       <button type="button" className="hang" onClick={hangUp}><PhoneOff size={30} />Hang up</button>
+      {call.state === 'talks' && <form onSubmit={(e) => { e.preventDefault(); if (t.trim()) void talk(t.trim()); setT(''); }}><input aria-label="Say it in your own words" placeholder="Or write what you say" autoComplete="off" spellCheck={false} value={t} onChange={(e) => setT(e.target.value)} /><button type="submit" aria-label="Say it"><Send size={26} /></button></form>}
     </Place>
   );
 }
