@@ -57,6 +57,8 @@ export const canvas = {
   off() { if (!get().on) return; document.documentElement.classList.remove('kl-build'); { const { mine, kept } = get(); set({ on: false, ...EMPTY, mine, kept }); build(mine ? 'his' : ''); } },
   /** The piece comes, big, alone. Comes back when it rests. */
   show: (name: string, args: Args = {}) => bring(named(name), args),
+  /** The same: every piece lies on the ones before. */
+  add: (name: string, args: Args = {}) => bring(named(name), args),
   /** One that lies behind, or was there before, comes to the front again. */
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },

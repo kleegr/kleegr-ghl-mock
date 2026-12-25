@@ -10,7 +10,7 @@ import type { Clash } from '@/data/industries';
 import { rowsOf, type Part, type Row } from '@/data/industries/kit';
 import { useStore } from '@/store/useStore';
 import { cx, money as currency } from '@/utils';
-import { dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
+import { daySaid, dayWord, moveStep, newChange, passed, priceIt, stepDone, whoHasToKnow, wouldMove } from './acts';
 import { press, pressMain, useSay } from './bits';
 import { Columns } from './Columns';
 import { keepOpen, keptOpen } from './kept';
@@ -65,7 +65,7 @@ const left = (x: Row, a: number, b: number) => b - a < wide(x) && b + wide(x) > 
 function lanesOf(l: Row[], d: D) { const end: number[] = [], of = new Map<string, number>(); for (const x of l) { const a = Math.max(FROM, d.day(x.From)), b = Math.min(FROM + DAYS, d.day(x.To) + 1); let i = end.findIndex((e) => e <= (left(x, a, b) ? a - wide(x) : a)); if (i < 0) i = end.push(0) - 1; end[i] = b - a >= wide(x) ? b + 0.4 : b + wide(x); of.set(x.id, i); } return { of, count: end.length }; }
 
 function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: Record<string, string>; steps: Row[]; pays: Row[]; bad: (id: string) => boolean; close: () => void }) {
-  const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState<string>(), [moving, setMoving] = useState<string>(), [pricing, setPricing] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
+  const go = useGo(), toast = useSay(), job = String(s.Job), [change, setChange] = useState<string>(), [pricing, setPricing] = useState<string>(), changes = d.rows(uses.changes).filter((c) => c.Job === job), permits = d.rows(uses.permits).filter((p) => p.Job === job && p['Stands at'] !== 'Passed'), coming = d.rows(uses.deliveries).filter((c) => c.Job === job && c['Stands at'] !== 'Here');
   const Head = ({ children }: { children: string }) => <h4 className="px-4 pb-1 pt-3 text-13 font-semibold text-ink-gray">{children}</h4>;
   return (
     <aside data-tour="special.beside" data-talk={s.id} className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
@@ -75,15 +75,7 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
       <div className="md:grid md:grid-cols-2 md:gap-x-4 xl:block"><div>
       <Head>Steps</Head>
       <ul className="px-2">
-        {steps.map((x) => { const st = String(x['Stands at']), wrong = bad(x.id); return (
-          <li key={x.id} className={cx('rounded-lg px-2 py-1.5', wrong && 'bg-bad-soft')}>
-            <div className="flex items-center gap-2.5">
-              <button type="button" aria-label={st === 'Done' ? `${x.Step} is done` : `Mark ${x.Step} as done`} disabled={st === 'Done'} onClick={() => { const r = stepDone(job, String(x.Step)); toast([`${x.Step}: done`, r.bill && `bill ${r.bill} went out`, r.next && `${r.next} knows`].filter(Boolean).join(', ')); }} className={cx('flex h-6 w-6 shrink-0 items-center justify-center rounded-full border', st === 'Done' ? 'border-good bg-good text-white' : 'border-line-strong text-transparent hover:border-good hover:text-good')}><Check className="h-3.5 w-3.5" /></button>
-              <span className="min-w-0 flex-1"><span className={cx('block truncate text-sm', st === 'Done' ? 'text-ink-gray' : 'font-medium text-ink')}>{String(x.Step)}</span><span className={cx('block truncate text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{[x.Who && x.Who !== s.Customer ? d.name(x.Who) : '', st === 'Done' ? '' : dayWord(x.From), x['Waits for'] ? `waits for ${low(x['Waits for'])}` : ''].filter(Boolean).join(', ')}</span></span>
-              {st !== 'Done' && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-ink-gray hover:bg-surface-sunken hover:text-ink" onClick={() => setMoving(moving === x.id ? undefined : x.id)}>Move</button>}
-            </div>
-            {moving === x.id && <Move job={job} step={String(x.Step)} done={(w) => { setMoving(undefined); if (w) toast(w); }} />}
-          </li>); })}
+        {steps.map((x) => <StepLine key={x.id} x={x} s={s} d={d} wrong={bad(x.id)} />)}
       </ul>
       </div><div>
       {(permits.length > 0 || coming.length > 0) && <><Head>In the way</Head><ul className="px-4 text-sm">{permits.map((p) => <li key={p.id} data-id={p.id} className="flex items-center gap-2.5 py-1.5"><Stamp className={cx('h-4 w-4 shrink-0', bad(p.id) ? 'text-bad' : 'text-warn')} /><span className="min-w-0 flex-1"><span className="block truncate text-ink">{String(p.What)}</span><span className="block truncate text-xs text-ink-gray">{p['They come'] ? `They come ${dayWord(p['They come'])}` : 'Asked for, no day yet'}, before {low(p['Has to be there before'])}</span></span><button type="button" className={cx(press, 'h-8 px-2.5 text-xs')} onClick={() => { passed(job, String(p.What)); toast('Passed'); }}>Passed</button></li>)}{coming.map((c) => <li key={c.id} className="flex items-center gap-2.5 py-1.5"><Truck className="h-4 w-4 shrink-0 text-ink-gray" /><span className="min-w-0 flex-1 truncate text-ink">{String(c.What)}</span><span className="text-xs text-ink-gray">{dayWord(c.Comes)}</span></li>)}</ul></>}
@@ -94,6 +86,29 @@ function Beside({ s, d, uses, steps, pays, bad, close }: { s: Row; d: D; uses: R
       </div></div>
     </aside>
   );
+}
+/** One step of a house: done or not, who, which day, and to another day. `big`: alone on the empty screen (pieces.tsx), then the day is what one reads. */
+function StepLine({ x, s, d, wrong, big }: { x: Row; s: Row; d: D; wrong?: boolean; big?: boolean }) {
+  const toast = useSay(), job = String(s.Job), st = String(x['Stands at']), done = st === 'Done', [moving, setMoving] = useState(false), from = String(x.From), [was, setWas] = useState(from), moved = big && was !== from;
+  useEffect(() => { if (!big || was === from) return; const t = setTimeout(() => setWas(from), 2600); return () => clearTimeout(t); }, [big, was, from]);
+  return (
+    <li data-id={x.id} className={cx('rounded-lg px-2 transition-colors duration-500', big ? 'py-3' : 'py-1.5', wrong && 'bg-bad-soft', moved && 'bg-brand-soft')}>
+      <div className={cx('flex items-center', big ? 'gap-3' : 'gap-2.5')}>
+        <button type="button" aria-label={done ? `${x.Step} is done` : `Mark ${x.Step} as done`} disabled={done} onClick={() => { const r = stepDone(job, String(x.Step)); toast([`${x.Step}: done`, r.bill && `bill ${r.bill} went out`, r.next && `${r.next} knows`].filter(Boolean).join(', ')); }} className={cx('flex shrink-0 items-center justify-center rounded-full border', big ? 'h-7 w-7' : 'h-6 w-6', done ? 'border-good bg-good text-white' : 'border-line-strong text-transparent hover:border-good hover:text-good')}><Check className="h-3.5 w-3.5" /></button>
+        <span className="min-w-0 flex-1"><span className={cx('block truncate', big ? 'text-lg' : 'text-sm', done ? 'text-ink-gray' : 'font-medium text-ink')}>{big ? short1(x.Step) : String(x.Step)}</span><span className={cx('block truncate', big ? 'text-base' : 'text-xs', wrong ? 'text-bad' : 'text-ink-gray')}>{big ? (x.Who && x.Who !== s.Customer ? d.first(x.Who) : '') : [x.Who && x.Who !== s.Customer ? d.name(x.Who) : '', done ? '' : dayWord(x.From), x['Waits for'] ? `waits for ${low(x['Waits for'])}` : ''].filter(Boolean).join(', ')}</span></span>
+        {big ? !done && <button type="button" aria-label={`Move ${x.Step}`} onClick={() => setMoving(!moving)} className="flex shrink-0 flex-col items-end rounded-lg border border-line-strong bg-surface px-3 py-1.5">{moved && <s className="animate-pop text-13 text-ink-gray">{upper(daySaid(was))}</s>}<b key={from} className={cx('text-lg font-semibold', moved ? 'animate-pop text-brand-link' : 'text-ink')}>{upper(daySaid(from))}</b></button>
+          : !done && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-ink-gray hover:bg-surface-sunken hover:text-ink" onClick={() => setMoving(!moving)}>Move</button>}
+      </div>
+      {moving && <Move job={job} step={String(x.Step)} done={(w) => { setMoving(false); if (w) toast(w); }} />}
+    </li>
+  );
+}
+const short1 = (x: unknown) => String(x).split(' and ')[0], upper = (t: string) => t[0].toUpperCase() + t.slice(1);
+/** One house alone: what it is, and the steps that are still to come. */
+export function NextSteps({ job, most = 3, uses }: { job: string; most?: number; uses: Record<string, string> }) {
+  const lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), d = useMemo(() => rowsOf(useStore.getState()), [lists, contacts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const s = d.rows(uses.sites).find((x) => String(x.Job) === job) ?? d.rows(uses.sites)[0]; if (!s) return null; const all = d.rows(uses.steps).filter((x) => x.Job === s.Job), l = all.filter((x) => x['Stands at'] !== 'Done' && d.day(x.From) > 0).slice(0, most);
+  return <article data-id={s.id} className="bg-surface px-3 pb-3 pt-4"><h3 className="px-2 pb-2 text-xl font-semibold text-ink">{String(s.Job)}</h3><ul className="divide-y divide-line">{(l.length ? l : all.slice(-most)).map((x) => <StepLine key={x.id} x={x} s={s} d={d} big />)}</ul></article>;
 }
 function Change({ job, row, is = '', done }: { job: string; /** It stands on the list already. */ row?: string; is?: string; done: (words?: string) => void }) {
   const [what, setWhat] = useState(is), [price, setPrice] = useState(''), box = 'h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none';

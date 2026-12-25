@@ -124,8 +124,11 @@ export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
   if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, ${/^(close|take|dig|hang|put)\b/i.test(String(l[0].step.Step)) ? `"${low(String(l[0].step.Step))}"` : `the ${low(String(l[0].step.Step)).split(' and ')[0]}`} ${/s$/.test(String(l[0].step.Step).split(' and ')[0]) ? 'move' : 'moves'} to ${daySaid(l[0].from)}. Everybody knows.`); return [...out].map(([id, words]) => ({ id, words }));
 }
 export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
-  const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;
+  const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); untold.set(job, who); if (tell) tellMoved(job); return l;
 }
+/** Moved, and nobody heard it yet: he says when the texts go out. */
+const untold = new Map<string, { id: ID; words: string }[]>();
+export function tellMoved(job: string): ID[] { const l = untold.get(job) ?? []; untold.delete(job); l.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l.map((w) => w.id); }
 /** A step is done: the bill that hangs on it goes out, and the next one hears that he can come. */
 export function stepDone(job: string, step: string): { bill?: string; next?: string } {
   const l = stepsOf(job), x = l.find((s) => String(s.Step).toLowerCase() === step.toLowerCase()) ?? l.find((s) => String(s.Step).toLowerCase().includes(step.toLowerCase())); if (!x || x['Stands at'] === 'Done') return {}; const d = read(), out: { bill?: string; next?: string } = {};

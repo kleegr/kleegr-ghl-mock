@@ -18,6 +18,6 @@ export const pieces: Piece[] = [
     try: 'touch the card, it opens and more of the job stands there', for: ['deal.add', 'deal.change', 'deal.urgent', 'deal.label', 'card.*'], next: ['talk', 'paper.sign', 'deal.board'] },
   { name: 'deal.board', shows: 'the board, two steps of it side by side, each job a card', needs: { 'who?': 'the customer whose card should be seen', 'step?': 'where it goes next' },
     at: '/opportunities', part: '[data-tour="opportunities.board"]', ready: (a, k) => { k.s.revealDeal(k.deal(a.who).id); return a.from ? undefined : steps(a, k); }, look: TWO, hide: (a) => `${REST},${COLUMN} header button,${two(a)}`,
-    end: { hide: '[data-tour="opportunities.page"] > div:has(+ div)', look: { [COLUMN]: 'width:290px' } },
+    end: { hide: '[data-tour="opportunities.page"] > div:has(+ div)', look: { [COLUMN]: 'width:214px', [`${CARD} [data-name]`]: 'font-size:15px' } },
     try: 'pull a card over to the next step', for: ['deal.move', 'deal.won', 'deal.lost', 'deal.*', 'board.*'], next: ['invoice.pay', 'day', 'talk'] },
 ];

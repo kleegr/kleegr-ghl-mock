@@ -1,5 +1,6 @@
 /* The empty middle and what stands on it. The tall lanes own this file (and look.tsx); .cv-win and .cv-page keep their positions, Win.tsx moves them. */
-html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:780px;height:585px}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
+html.kl-build.kl-build body{background:#fff}
+html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:600px;height:540px}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
 .cv{position:absolute;inset:0;overflow:clip;background:#fff;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
 .cv *{box-sizing:border-box}
 .cv-win{position:absolute;left:0;top:0;overflow:clip;border-radius:26px;background:rgb(var(--surface,255 255 255));box-shadow:0 1px 2px rgb(16 24 40/.06),0 18px 50px -12px rgb(60 30 120/.22);transform-origin:50% 50%;opacity:0}
@@ -26,6 +27,9 @@ html:is(.kl-build,.kl-his).kl-below.kl-frame #kl-ai{background:#fff;display:bloc
 html.kl-his [data-shell]{border-radius:14px;box-shadow:0 0 0 1px rgb(16 24 40/.07),0 18px 50px -12px rgb(60 30 120/.22)}
 /* and only what he asked for is awake: his words in the menu, the name of the page, the AI, the phone, himself */
 [data-his] :is([data-tour="topbar.search"],[data-tour="nav.collapseToggle"],[data-tour="topbar.guides"],[data-tour="topbar.notifications"],[aria-label="What's new"],[aria-label="Edit the menu"],[data-pinned-head],[data-pinned-line],[data-tour="sidebar.nav"] nav svg.fill-current){display:none}
-[data-his] [data-tour="sidebar.nav"] nav button{height:44px;font-size:15px;gap:10px}
+[data-his] [data-tour="sidebar.nav"] nav button{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px;font-size:15px;line-height:19px;gap:9px}[data-his] [data-tour="sidebar.nav"] nav button .truncate,[data-his] [data-tour="topbar.accountSwitcher"] .truncate{white-space:normal;overflow:visible}
+/* nothing comes that nobody announced */
+html:is(.kl-build,.kl-his) [data-toasts]{display:none}
 /* nobody points at things here: the piece itself is what one looks at */
 html.kl-build #kl-hand{display:none!important}
+[data-his] [data-tour="topbar.mobileNav"]{display:none}

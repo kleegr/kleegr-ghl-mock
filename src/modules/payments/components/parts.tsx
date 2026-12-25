@@ -7,6 +7,8 @@ import { cx } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { fieldDay, type State, type Tone } from '../lib/words';
 
+/** "$7,850.00": the cents can stay away where only the number counts (a piece on the canvas hides them). */
+export const Cents = ({ words }: { words: string }) => (/\.00$/.test(words) ? <>{words.slice(0, -3)}<span data-cents>.00</span></> : <>{words}</>);
 export function PageTop({ title, more, line, children }: { title: string; more?: string; line: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-4" data-tour="payments.tabs">
