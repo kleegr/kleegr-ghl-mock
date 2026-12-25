@@ -11,3 +11,10 @@ html:is(.kl-build,.kl-his) :is(.cv-pick,.cv-edge,.fr-soft,.fr-act,.fr-dots,.ak b
 .kl-calm .cv-win,.kl-calm .cv-edge,.kl-calm .cv-pick:not(.cv-free){box-shadow:0 0 0 1.5px rgb(44 22 86/.12)}
 .kl-calm .kl-fly>*{box-shadow:0 0 0 1px rgb(44 22 86/.2)!important}
 .kl-calm .cv-ring{animation:none}
+/* the whole board at once: every step a narrow column, its number big on top */
+.cv-all-steps [data-tour="opportunities.board"]{height:auto;min-height:430px;gap:5px;padding:12px 8px 14px;overflow:visible}.cv-all-steps [data-tour="opportunities.stageColumn"]{flex:1 1 0;width:0}
+.cv-all-steps header{height:auto;margin-bottom:8px;padding:0 3px;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column-reverse;justify-content:flex-end}.cv-all-steps header p{display:block;font-size:13.5px;line-height:16px;font-weight:600;min-height:32px}.cv-all-steps header p .truncate{white-space:normal;overflow:visible;display:block}
+.cv-all-steps header p+p{font-size:24px;line-height:28px;min-height:0;font-weight:700;color:#6d28d9}.cv-all-steps :is([data-word],[data-sum],[data-tour="opportunities.labels"],dl){display:none}
+.cv-all-steps [data-tour="opportunities.stageColumn"]>div{overflow:visible;min-height:380px;padding:4px;border-radius:12px;background:#f7f4fd}.cv-all-steps [data-tour="opportunities.stageColumn"]>div>*+*{margin-top:4px}
+.cv-all-steps [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.1);border-radius:8px;box-shadow:none}.cv-all-steps [data-tour="opportunities.card"]>div{padding:5px 6px}.cv-all-steps [data-tour="opportunities.card"] div:has(>[data-name]){height:auto}.cv-all-steps [data-name]{font-size:14px;line-height:16px;white-space:normal;overflow:hidden;letter-spacing:-.02em}
+.cv-all-steps [data-tour="opportunities.stageColumn"] [data-tour="opportunities.card"]:nth-child(n+10){display:none}
