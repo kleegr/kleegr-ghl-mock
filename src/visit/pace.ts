@@ -54,7 +54,7 @@ export const pace = {
   /** Does he steer, or did he pick one of the offers that stand there? Then what comes back goes to `do`. */
   hears(said: string): string | undefined {
     const w = said.trim().toLowerCase().replace(/[.!?]+$/, ''), o = get().offers.find((x) => x.pick.toLowerCase().replace(/[.!?]+$/, '') === w); if (o) return `offer ${o.piece}`;
-    const h = hears(said); if (!h || (h.way === 'on' && !pace.rests())) return undefined; if (h.way === 'only' && !thing(h.what ?? '', lists())) return undefined; return h.what ? `${h.way} ${h.what}` : h.way;
+    const h = hears(said); /* "next", and nothing rests: he wants the next one, and that's never a no (CHECK 361) */ if (h?.way === 'on' && !pace.rests() && /^\W*(?:(?:ok(?:ay)?|yes|yeah|please|and)\W+)*next\b/i.test(said)) return 'more'; if (!h || (h.way === 'on' && !pace.rests())) return undefined; if (h.way === 'only' && !thing(h.what ?? '', lists())) return undefined; return h.what ? `${h.way} ${h.what}` : h.way;
   },
   /** What he said behind it: "Stop. Show me my calendar." */
   left: (said: string): string | undefined => hears(said)?.rest,

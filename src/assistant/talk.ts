@@ -124,7 +124,8 @@ export class Talk {
     if (this.line.on) this.line.rule(`He just pressed "${trade}" on the screen: forget the business before, the whole system turned into this one in front of him this second. Half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.${offersNow() ? `\n${offersNow()}` : ''}`);
   }
   /** He typed it instead of saying it. */
-  async type(t: string) { const s = clean(t, 700); if (!s) return; this.later = null; if (!this.line.on) { if (this.view.away) this.set({ got: '' }); await this.start(); if (!this.line.on) { if (await this.plainly(s)) return; if (this.view.away) await this.alone(s); return; } } this.alive(); this.say2('he', s); this.set({ heard: s }); this.line.rule(`He typed this to you, answer it as if he had said it: "${s}"`); this.peek(s); }
+  /** What he writes while nobody talks, for whoever leads by finger. true = it's taken care of. */ typed?: (words: string) => boolean;
+  async type(t: string) { const s = clean(t, 700); if (!s) return; this.later = null; if (!this.line.on && this.typed?.(s)) return; if (!this.line.on) { if (this.view.away) this.set({ got: '' }); await this.start(); if (!this.line.on) { if (await this.plainly(s)) return; if (this.view.away) await this.alone(s); return; } } this.alive(); this.say2('he', s); this.set({ heard: s }); this.line.rule(`He typed this to you, answer it as if he had said it: "${s}"`); this.peek(s); }
 
   /** Written while the internet is away: a question about his business is counted here on the screen. Everything else waits for it, and is asked by itself when it's back. */
   /** No voice there, or no internet: what he writes still gets done, when it's a plain order. */

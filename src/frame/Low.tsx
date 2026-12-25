@@ -42,7 +42,7 @@ export function Low() {
   const story = useVisit((s) => s.on && !s.alone), quick = useVisit((s) => s.quick > 0), pieces = useCanvas((s) => s.stands.length), steers = story && at !== 'empty', goesBack = at === 'builds' && (story ? pieces > 1 : steps.back), back = () => { if (story) void visit.back(); else stepBack(); };
   const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';
   useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
-  useEffect(() => { setMore(false); }, [visitor, at]); useEffect(() => { if (!rest) useCanvas.setState({ knows: true }); }, [rest]);
+  const open = picks.join('|'); useEffect(() => { setMore(false); }, [visitor, at, open]); /* she asks: the answers go before the three dots (CHECK 322) */ useEffect(() => { if (!rest) useCanvas.setState({ knows: true }); }, [rest]);
   // as on a computer: the menu with its words
   useEffect(() => { const menu = () => { if (useStore.getState().sidebarCollapsed) useStore.setState({ sidebarCollapsed: false }); }; menu(); return useStore.subscribe(menu); }, []);
   useEffect(() => { if (!there || touched) return; const f = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.('[data-shell]')) canvas.finger('whole', ''); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, [there, touched]);
@@ -52,7 +52,7 @@ export function Low() {
 
   /** The only line that may stand here: something doesn't work, and he couldn't know it. */
   const note = v?.away ? '' /* Away.tsx says it, always at the same place */ : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
-  const taps = rest || more || (at !== 'empty' && picks.length > 0) /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
+  const taps = rest || more || picks.length > 0 /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
   // "Free demo" is always the one at the right, however many stand beside it
   const demo = picks.some((x) => FREE.test(x));
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };

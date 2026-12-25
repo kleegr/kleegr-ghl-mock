@@ -84,6 +84,8 @@ const quietFor = () => { const at = stage?.touched?.()?.at; return at ? Date.now
 /** Everything that happens in a piece. Whoever stands there signs and presses with his own finger; he doesn't, then it happens by itself after a while. */
 /** What stood there when the story began, and what was waited for already, with the words: a text that was faster than the piece it belongs to counts, and nobody waits for it in vain. */
 let before = new Set<string>(); const used = new Set<string>();
+/** The way past his own signature, a few seconds after nobody signed. `forMe`: he pressed it. */
+const SIGN = 'Sign it for me'; let forMe = false, asked = false; const drew = () => typeof document !== 'undefined' && !!document.querySelector('[data-piece^="paper"] [data-tour="payments.phoneSign"]:not([disabled])');
 const old = () => new Set([...S().messages.map((m) => m.id), ...S().papers.filter((x) => x.status === 'completed').map((x) => x.id)]);
 async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
   const as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone && !get().quick, live = () => my === turn;
@@ -98,7 +100,7 @@ async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
     else if ('do' in x) await work!.run(x.do, x.with ?? {}, ctl.signal, live);
     else if (signs && x.until === 'Signed') {
       set({ his: true }); void says?.('turn', p, get().place);      // nobody signs for him while his finger is still at it
-      for (let t = 0; live() && !done(x); t += 120) { if (t > 12000 * beat() && quietFor() > 5000 * beat()) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); const own = typeof document !== 'undefined' && document.querySelector<HTMLButtonElement>('[data-piece^="paper"] [data-tour="payments.phoneSign"]:not([disabled])'); if (own) own.click(); /* he drew and forgot the button: it stays his own signature */ else if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * beat()); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
+      asked = false; for (let t = 0; live() && !done(x); t += 120) { if (!asked && t > 5000 * beat() && quietFor() > 3000 * beat()) { asked = true; stage?.ask('', [SIGN]); } /* never by itself: he signs, or he presses that he wants it signed (CHECK 303) */ if ((forMe && live()) || (asked && t > 12000 * beat() && quietFor() > 5000 * beat() && drew())) { forMe = false; const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); const own = typeof document !== 'undefined' && document.querySelector<HTMLButtonElement>('[data-piece^="paper"] [data-tour="payments.phoneSign"]:not([disabled])'); if (own) own.click(); /* he drew and forgot the button: it stays his own signature */ else if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * beat()); if (!done(x)) break; } await sleep(120); } forMe = asked = false; if (live()) { set({ his: false }); stage?.ask('', []); }
     } else for (let t = 0; live() && !done(x) && t < (x.most ?? 14) * 1000; t += 120) await sleep(120);
   }
   for (const x of l) if ('until' in x) found(x).forEach((m) => used.add(`${x.until} ${m.id}`));
@@ -211,7 +213,7 @@ export const visit = {
    * and it's never offered again. `own`: neither yes nor no, he said something of his own, and the offer still waits.
    */
   async pick(words: string): Promise<At & { demo?: boolean; else?: boolean; no?: boolean; own?: boolean }> {
-    if (/^stop$/i.test(words.trim())) return visit.stop(); const o = get().offered, q = o && pieceAt(o.place, o.n);
+    if (/^stop$/i.test(words.trim())) return visit.stop(); if (get().his && asked && /^(?:(?:please|ok(?:ay)?|yes)[,. ]+)*(?:(?:you )?sign(?: (?:it|that|this))?(?: for me)?|you do it)[.!]?$/i.test(words.trim())) { forMe = true; asked = false; stage?.ask('', []); await going; return visit.at(); } const o = get().offered, q = o && pieceAt(o.place, o.n);
     if (o && q) {
       const x = words.trim(), low = x.toLowerCase(), its = !!q.yes && low.includes(q.yes.toLowerCase()); if (/free demo|sign (me )?up/.test(low)) return { ...visit.at(), demo: true };
       if (!its && NO.test(x)) { refused.add(nameOf(o.place, o.n)); set({ offered: null, said: [...get().said, words] }); return { ...visit.at(), no: true }; } if (!its && !SURE.test(x)) return { ...visit.at(), own: true };
@@ -234,7 +236,7 @@ export const visit = {
   at(): At {
     const v = get(), t = now(), p = standing(), x = after(), o = v.offered && pieceAt(v.offered.place, v.offered.n);
     if (o) return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], offer: o.offer, asks: o.offer, picks: [o.yes ?? YES, NOT], also: [], first: o.first, his: false, over: false };
-    return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], rests: v.rests, turn: p?.turn, then: p?.then, asks: asksOf(p), also: !p || v.busy || v.settled ? [] : (p.also ?? []).map((y) => y.say), picks: v.rests ? RESTS.map((y) => y.say) : v.busy && v.quick ? ['Stop'] : !p || (v.busy && !v.his) ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
+    return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], rests: v.rests, turn: p?.turn, then: p?.then, asks: asksOf(p), also: !p || v.busy || v.settled ? [] : (p.also ?? []).map((y) => y.say), picks: v.rests ? RESTS.map((y) => y.say) : v.busy && v.quick ? ['Stop'] : !p || (v.busy && !v.his) ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : asked ? [SIGN] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
   },
   end() { turn++; ctl.abort(); handsOff.clear(); eager = false; drive(1); was.clear(); trail.length = 0; const s = useLive.getState(); if (get().on && s.mine) s.hide(); useVisit.setState(EMPTY); },
   /**

@@ -6,6 +6,7 @@ import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
 import { WANTS, type Want } from '@/data/industries/troubles';
 import { nowIndustry, openIndustry } from '@/store/industry';
+import { saysBusiness, tradeFrom, tradeOf } from '@/assistant/ready';
 import { visit } from './index';
 import { pace } from './pace';
 import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from './offers';
@@ -13,11 +14,14 @@ import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from '.
 /** "What's your business?", by finger: never more than four at a time (PITCH.md, 1). A name leads to the business, or to the next four. */
 export const BUSINESS = 'What\'s your business?';
 type Way = string | Record<string, unknown>;
+/** Not in the list: he writes it, or says it, and it's made for him (CHECK 351). */
+export const TYPE = '@type', OTHER = 'Another one', WRITE = 'What do you do? Type it.';
+export const writes = () => { if (typeof document !== 'undefined') document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus(); };
 export const GROUPS: Record<string, Way> = {
-  Contractor: { Builder: 'construction', 'Plumbing and heating': 'home-services', Electrician: 'electricians', More: { Roofing: 'own-roofing', Painting: 'own-painting', Flooring: 'own-flooring', 'I work alone': 'solo-contractor' } },
-  Store: { Clothing: 'retail', Grocery: 'own-grocery', Restaurant: 'restaurant', More: { Furniture: 'own-furniture', Jewelry: 'own-jewelry', 'Online store': 'e-commerce', More: { 'Wig salon': 'salon-spa', Bakery: 'own-bakery', Hardware: 'own-hardware-store' } } },
-  Office: { Insurance: 'insurance', 'Real estate': 'real-estate', Accounting: 'accounting', More: { Staffing: 'staffing', Mortgage: 'mortgage', Lawyer: 'law-firm', More: { Medical: 'medical-dental', Marketing: 'marketing-agency', Coach: 'coaching', Travel: 'travel-agency' } } },
-  More: { 'Property management': 'property-management', 'Car repair': 'auto-repair', School: 'school', More: { Gym: 'gym', 'Event hall': 'event-venue', Trucking: 'own-trucking', Nonprofit: 'nonprofit' } },
+  Contractor: { Builder: 'construction', 'Plumbing and heating': 'home-services', Electrician: 'electricians', More: { Roofing: 'own-roofing', Painting: 'own-painting', Flooring: 'own-flooring', More: { 'I work alone': 'solo-contractor', [OTHER]: TYPE } } },
+  Store: { Clothing: 'retail', Grocery: 'own-grocery', Restaurant: 'restaurant', More: { Furniture: 'own-furniture', Jewelry: 'own-jewelry', 'Online store': 'e-commerce', More: { 'Wig salon': 'salon-spa', Bakery: 'own-bakery', Hardware: 'own-hardware-store', [OTHER]: TYPE } } },
+  Office: { Insurance: 'insurance', 'Real estate': 'real-estate', Accounting: 'accounting', More: { Staffing: 'staffing', Mortgage: 'mortgage', Lawyer: 'law-firm', More: { Medical: 'medical-dental', Marketing: 'marketing-agency', Coach: 'coaching', More: { Travel: 'travel-agency', [OTHER]: TYPE } } } },
+  More: { 'Property management': 'property-management', 'Car repair': 'auto-repair', School: 'school', More: { Gym: 'gym', 'Event hall': 'event-venue', Trucking: 'own-trucking', More: { Nonprofit: 'nonprofit', [OTHER]: TYPE } } },
 };
 /** What she asks over the next four: never the same question twice (C6). Deeper down it stays the one that led there. */
 const WHICH: Record<string, string> = { Contractor: 'What kind of contractor?', Store: 'What kind of store?', Office: 'What kind of office?', More: 'Which one is yours?' };
@@ -47,13 +51,20 @@ export const touch = {
   /** His business, when it's known already. */
   begin,
   off() { picked.on = () => undefined; visit.end(); },
+  /** He wrote what he does, without a voice: a business nobody prepared stands there at once, out of his own words (CHECK 351). */
+  business(words: string): boolean {
+    if (visit.at().trouble || useCanvas.getState().stands.length || !saysBusiness(words)) return false; if (here) { void begin(tradeFrom(words).key); return true; }
+    // on the very first screen only what is plainly a business. Then it's his already, and the question stays
+    if (trade || !(tradeOf(words) || /\b(i|we|my|our|i'?m)\b/i.test(words)) || WANTS.some((x) => x.pick.toLowerCase() === words.trim().toLowerCase())) return false; trade = tradeFrom(words).key; if (nowIndustry()?.key !== trade) openIndustry(trade); wants(); return true;
+  },
   /** Nothing of the last one stands there any more. */
   empty() { fresh(); trade = ''; mind.clear(); waits = undefined; },
   async press(say: string): Promise<void> {
     if (waits && say !== 'Free demo') return takes(say, waits); if (say === MORE && trade) { const x = mind.now(trade, want); if (x) return goes(x); }
+    // a word that stands there as an answer goes first: "More" under "What's your business?" is the next four, not an order (CHECK 350)
+    const deeper = here?.[say]; if (deeper === TYPE) { canvas.ask(WRITE, []); writes(); return; } if (typeof deeper === 'string') return begin(deeper); if (deeper) return ask(deeper as Record<string, unknown>);
     const his = pace.hears(say); if (his && his !== 'no') { const r = await pace.do(his); if (r.begins) { if (r.begins === 'business') ask(GROUPS); else wants(); } return; }      // go on, stop, or one of the offers that stand there
-    const w = WANTS.find((x) => x.pick === say), next = here?.[say];
-    if (typeof next === 'string') return begin(next); if (next) return ask(next as Record<string, unknown>);
+    const w = WANTS.find((x) => x.pick === say);
     if (w) { want = w.key; if (trade) return begin(trade); return ask(GROUPS); }
     if (visit.at().trouble) { const r = await visit.pick(say); if (r.demo) demo(); else if (r.else) fresh(); else if (r.no) { mind.no(trade); goes(); } return; }
     if (say === 'Free demo') demo(); else fresh();

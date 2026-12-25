@@ -68,10 +68,10 @@ export const commands: Command[] = [
       const p = c.make(said, true); if (a.phone || a.from || a.note) c.store().updateContact(p.id, { ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.from ? { source: str(a.from) } : {}), ...(a.note ? { customFields: { ...p.customFields, Note: str(a.note) } } : {}) });
       return { did: `${fullName(p)} is in${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + a.note : ''}`, point: { text: fullName(p) } };
     } },
-  { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
+  { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list. Also "make me fifty customers", "add ten customers": so many made-up ones really come', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
     async run(a, c) {
-      const said = (n: number) => { const many = amount(a.how_many); return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many ? `, his ${many.toLocaleString('en-US')} go the same way` : ''}` }; };
-      if (useCanvas.getState().on) return said(await excel.run());      // on the empty canvas the piece does it, step by step
+      const said = (n: number) => { const many = amount(a.how_many); return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many && many > n ? `, all of his ${many.toLocaleString('en-US')} go the same way` : ''}` }; };
+      if (useCanvas.getState().on) return said(await excel.run(amount(a.how_many)));      // on the empty canvas the piece does it, step by step
       const press = async (text: string, wait = 350) => { if (!(await c.hand.click({ text }))) throw new Problem(`I don't see "${text}" here.`); await new Promise((r) => setTimeout(r, wait)); }, was = c.store().contacts.length;
       c.store().setFocus('contact', 'list'); await new Promise((r) => setTimeout(r, 250));      // a customer who stands open lies over the list
       for (const [t, w] of [['Import', 500], ['Start CSV import', 600], ['Next', 500], ['Click to upload', 900], ['Next', 2200], ['Next', 900], ['Start import', 500]] as [string, number][]) await press(t, w);

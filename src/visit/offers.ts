@@ -44,7 +44,7 @@ export function answer(trade: string, key: string, words: string, k: Known = {})
 }
 /** Whatever he says at any time: is it one of his troubles? Then that's the thing to offer. The most words of it win. */
 export function means(trade: string, words: string, k: Known = {}): Next | undefined {
-  const hit = open(trade, k).filter((o) => fits(o, words)).map((o) => ({ o, n: (words.match(new RegExp(`\\b(?:${o.hears})`, 'gi')) ?? []).join('').length })).sort((a, b) => b.n - a.n)[0]; return hit && next_(hit.o);
+  const l = open(trade, k).filter((o) => fits(o, words)), hit = (l.length ? l : open(trade, { seen: k.seen }).filter((o) => !k.no?.includes(o.key) && fits(o, words))) /* a no to one thing isn't a no to what he now asks for himself (CHECK 362) */.map((o) => ({ o, n: (words.match(new RegExp(`\\b(?:${o.hears})`, 'gi')) ?? []).join('').length })).sort((a, b) => b.n - a.n)[0]; return hit && next_(hit.o);
 }
 /** One thing, the best that's left. `want`: what he picked on the empty screen. Nothing = everything was offered: his turn. */
 export function next(trade: string, seen: string[] = [], no: string[] = [], want?: Want): Next | undefined {
@@ -53,6 +53,9 @@ export function next(trade: string, seen: string[] = [], no: string[] = [], want
 
 /** All that's left to offer him, for the thinking part. */
 export const left = (trade: string): Next[] => open(trade, mind.known()).map(next_);
+
+/** He asks for it himself: then it's allowed again, whatever he said no to before (CHECK 362). */
+export const asked = (trade: string, key: string): Next | undefined => { const o = by(trade, key); return o && !mind.known().seen!.includes(key) ? next_(o) : undefined; };
 
 /** Which offer a ready story is, so that a no in there counts here too. */
 export const keyOf = (trade: string, story: string, n?: number) => { const l = sell(trade).offers.filter((o) => 'story' in o.what && o.what.story === story); return (l.find((o) => 'story' in o.what && o.what.n === n) ?? l[0])?.key; };
@@ -85,6 +88,8 @@ export async function comes(trade: string, n: Next): Promise<void> {
     const id = n.kind === 'bill' ? owes?.contactId : price?.contactId ?? s.opportunities.find((o) => o.status === 'open')?.contactId, c = s.contacts.find((x) => x.id === id);
     if (c) { const who = args.who = `${c.firstName} ${c.lastName}`.trim(); l.push(n.kind === 'bill' ? { do: 'invoice.remind', with: { who, how: 'text' } } : { do: 'message.send', with: { who, words: `Hi ${c.firstName}, any questions on the ${(price?.name ?? 'price').toLowerCase()}?` } }); }
   }
+  // "Yes, ask": the last one who paid really gets asked, and the stars come back (CHECK 341)
+  if (d.piece === 'review.ask' && !d.does && !args.who) { const s = S(), was = new Set(s.reviewRequests.map((r) => r.contactId)), paid = [...s.invoices].filter((v) => v.status === 'paid' && !was.has(v.contactId) && !s.contacts.find((x) => x.id === v.contactId)?.dnd).sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt))[0], c = s.contacts.find((x) => x.id === paid?.contactId); if (c) { args.who = `${c.firstName} ${c.lastName}`.trim(); l.push({ rest: 0.8 }, { do: 'review.ask', with: { who: args.who } }); } }
   await canvas.show(d.piece, args); if (l.length) await visit.moves(l);
 }
 

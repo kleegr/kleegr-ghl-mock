@@ -76,7 +76,7 @@ export const canvas = {
   /** The same: every piece lies on the ones before. */
   add: (name: string, args: Args = {}) => bring(named(name), args),
   /** One that lies behind, or was there before, comes to the front again. */
-  async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
+  async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); const { picks, asks, line } = get(), r = await bring(pieceOf(s), s.args); if (picks.length && !get().picks.length) set({ picks, asks, line }); /* what stands open stays open, whichever card he looks at (CHECK 315) */ return r; },
   /** "More": all of Kleegr, as it is on his computer. */
   more() { set({ full: true }); if (!get().on) build(''); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },

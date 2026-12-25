@@ -19,14 +19,14 @@ import { useClose } from '@/modules/close/state';
 import { useCall } from '@/people/call';
 import { useStore } from '@/store/useStore';
 import { Lines } from './lines';
-import { answer, before, comes, keyOf, left, means, mind, next, NOT_NOW as NOTNOW, WRONG, type Next, type Question } from './offers';
+import { answer, asked, before, comes, keyOf, left, means, mind, next, NOT_NOW as NOTNOW, WRONG, type Next, type Question } from './offers';
 import { pace } from './pace';
-import { BUSINESS, GROUPS, touch, which } from './touch';
+import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
 
 const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', ELSE = 'Something else';
 /** No, and it isn't an answer to a question: he doesn't want this. */
-const NOT = /^(?:(?:no|nope|nah|please|ok(?:ay)?|wait|hold on)[,.! ]+)*(?:(?:i )?(?:don'?t|do not) (?:want|need|like|care|show|do|send|text|call|touch)\b|not (?:that|this|now|interested|for me|what i)\b|(?:skip|forget|leave|stop|drop|enough|never ?mind|something else|next)\b)|\b(?:i )?(?:don'?t|do not) (?:want|need|like|care about) (?:this|that|it|these|those|any of|to see)\b|\bnot interested\b|\bthat'?s not (?:it|what)\b/i;
+const NOT = /^(?:(?:no|nope|nah|please|ok(?:ay)?|wait|hold on)[,.! ]+)*(?:(?:i )?(?:don'?t|do not) (?:want|need|like|care|show|do|send|text|call|touch)\b|not (?:that|this|now|interested|for me|what i)\b|(?:skip|forget|leave|stop|drop|enough|never ?mind|something else)\b)|\b(?:i )?(?:don'?t|do not) (?:want|need|like|care about) (?:this|that|it|these|those|any of|to see)\b|\bnot interested\b|\bthat'?s not (?:it|what)\b/i;
 /** An order, not a wish: "get me one of my customers and write him a price". */
 const ORDER = /^(?:(?:please|can you|could you|now|okay|and|just)[ ,]+)*(?:get me|show|give|write|send|make|move|add|put|text|call|book|delete|create|open|find|turn|close|cancel|take)\b/i;
 /** He has no time: no question first, the best one at once. */
@@ -79,9 +79,11 @@ export class Leads implements Lead {
   get begun() { return !this.first || this.now_ !== 'want' || visit.at().trouble !== ''; }
   private voice() { return this.talk.line.on; }
   /** The empty screen, for whoever comes next. */
-  begin() { this.reset(); this.now_ = 'want'; touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says, true); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
+  begin() { this.reset(); this.now_ = 'want'; this.talk.typed = (w) => touch.business(w); touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says, true); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
   end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); useCanvas.setState({ voice: false }); }
   private reset() { this.turn++; clearTimeout(this.hush); mind.clear(); Object.assign(this, { no_: [], said_no: false, deal: null, to: null, open_: '', line_: Promise.resolve(), picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', over: '', heardIt: '', own: 0, saying: false, id: null, nudged: 0, asked: 0, stir: now(), began: 0, voiced: false }); }
+  /** Nothing stands there: then her question is what's written big, never the first line of an empty screen (CHECK 365). */
+  private big(q: string) { return useCanvas.getState().stands.length ? '' : q; }
   private ask(line: string, picks: string[]) { this.picks = picks; canvas.ask(line, picks); }
   /** What can be picked right now. */
   private get open(): string[] { return this.now_ === 'story' ? visit.at().picks : this.now_ === 'his' ? useCanvas.getState().picks : this.picks; }
@@ -124,16 +126,16 @@ export class Leads implements Lead {
     return [q || p.length ? `SHE ASKED: "${q || 'nothing'}"${p.length ? `, and the buttons are: ${p.join(' · ')}` : ''}` : 'SHE ASKED: nothing, he may say whatever he wants', this.no_.length ? `HE DOESN'T WANT: ${this.no_.slice(-8).join(' · ')}` : '', this.want ? `HE SAID HE WANTS: ${WANTS.find((x) => x.key === this.want)?.pick}` : '', visit.at().trouble && this.now_ === 'story' ? `A SMALL STORY IS ON, about: ${visit.at().trouble}. It goes on only when he wants it to.` : '', l.length ? `READY TO OFFER:\n${l.map((o) => `${o.key}: ${o.offer}`).join('\n')}` : ''].filter(Boolean).join('\n');
   }
   /** He wants something: the story is over, nothing more comes by itself, and it never pushes itself in again. */
-  yields() { if (this.now_ === 'form' || this.now_ === 'off' || this.now_ === 'free') return; if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; this.asked = 0; this.stir = now(); } this.deal = null; this.to = null; this.said_no = false; mind.hears(); this.ask('', []); }
+  yields(no = false) { if (this.now_ === 'form' || this.now_ === 'off' || this.now_ === 'free') return; if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; this.asked = 0; this.stir = now(); } this.deal = null; this.to = null; this.said_no = false; if (!no) mind.hears(); /* a no is no change of heart: after the second one she asks what he wants (CHECK 360) */ this.ask('', []); }
   private stops() { if (visit.at().trouble) { this.was = visit.at().trouble; visit.stop(); visit.end(); } } /** The last story he saw something of. */ private was = '';
   /** One after the other, never over him, and gone as soon as he wants something else. */
   private lines(f: (my: number) => Promise<unknown>) { const my = this.turn; this.line_ = this.line_.then(() => (my === this.turn ? f(my) : undefined)).catch(() => undefined); }
   tell(t: string, id: string | null) { this.lines((my) => { this.id = id ?? this.id; return this.speak(t, my); }); }
   did(t: string, id: string | null) { this.lines((my) => { this.id = id ?? this.id; return this.speak(t, my, `This just happened on the screen, and he sees it. Say it in one short sentence, the way a person does, at most fourteen words. Every number, name and day exactly as it stands here, nothing added: "${t}"`); }); }
-  offer(q: string, yes: string, run: () => Promise<unknown>, key?: string) { this.lines(async (my) => { if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; } this.to = null; this.deal = { q, yes: yes || 'Yes, show me', run, key }; this.ask('', [this.deal.yes, NOTNOW]); await this.speak(q, my); if (my === this.turn) this.asked = now(); }); }
+  offer(q: string, yes: string, run: () => Promise<unknown>, key?: string) { this.lines(async (my) => { if (this.now_ !== 'his') { this.stops(); this.card(false); this.now_ = 'his'; } this.to = null; this.deal = { q, yes: yes || 'Yes, show me', run, key }; this.ask(this.big(q), [this.deal.yes, NOTNOW]); await this.speak(q, my); if (my === this.turn) this.asked = now(); }); }
   pieces() { return `PIECES, canvas.show {"piece":"..."} brings one:\n${canvas.list().map((p) => `${p.name}: ${p.shows.slice(0, 60)}`).join('\n')}`; }
   before(name: string, args: Record<string, unknown>) { this.tell(before(name, args as Args), null); }
-  ready(key: string): boolean { const o = left(this.trade).find((x) => x.key === key); if (!o) return false; this.sells(o); return true; }
+  ready(key: string): boolean { const o = left(this.trade).find((x) => x.key === key) ?? asked(this.trade, key); if (!o) return false; this.sells(o); return true; }
   pick(say: string) { const l = this.open, x = l.find((y) => y.toLowerCase() === say.toLowerCase()) ?? l.find((y) => y.toLowerCase().includes(say.toLowerCase()) || say.toLowerCase().includes(y.toLowerCase())); this.taken = this.words; this.takenAt = now(); this.used = this.all; if (x) { this.log('answers', `${this.words} = ${x}`); this.go(x); } }
   /** The thinking part is through. It found out what he does? Then he isn't asked that any more. */
   settled(open: boolean, said = true) { this.lines(async () => { const no = this.said_no; this.said_no = false; if (no && !open && !said && !this.deal && this.now_ === 'his') { this.turns_(); return; } const k = this.talk.memory.does ? nowIndustry()?.key ?? 'any' : ''; if (k && k !== this.trade && this.now_ !== 'story' && this.now_ !== 'form' && this.now_ !== 'close') { this.trade = k; this.word = ''; mind.clear(); if (!open && !this.deal) { this.into(); return; } } if (this.now_ !== 'his') return; this.open_ = open && !this.deal ? 'what she just asked, see the talk' : ''; if (!this.deal) this.ask('', this.more()); this.asked = now(); this.nudged = open ? 1 : 0; }); }
@@ -153,7 +155,7 @@ export class Leads implements Lead {
   /** The one that answers what he picked: its own story first, and for money the one that asks for it. */
   private best(): Next | undefined { const l = left(this.trade), t = this.want && troubleFor(this.want, this.trade)?.key, k = mind.known(); return l.find((o) => 'story' in o.does && o.does.story === t) ?? (this.want === 'paid' ? l.find((o) => /money|\bowe|\brent\b|your bill|his part|balance|tuition/i.test(o.offer)) : undefined) ?? next(this.trade, k.seen, k.no, this.want || undefined); }
   /** One question about him, either this or that. */
-  private asksHim(q: Question, lead = '') { mind.asked(q.key); const my = this.begins('his'); this.deal = null; this.to = q; this.open_ = q.says; this.nudged = 1; this.ask('', q.picks); void this.speak(`${lead} ${q.says}`.trim(), my).then(() => { if (my === this.turn) this.asked = now(); }); }
+  private asksHim(q: Question, lead = '') { mind.asked(q.key); const my = this.begins('his'); this.deal = null; this.to = q; this.open_ = q.says; this.nudged = 1; this.ask(this.big(q.says), q.picks); void this.speak(`${lead} ${q.says}`.trim(), my).then(() => { if (my === this.turn) this.asked = now(); }); }
   /** Nothing stands open: one question about him, or one thing to offer. Two noes in a row, or he saw it all: then he says what he wants. */
   private whatElse(lead = '', x = this.trade ? mind.now(this.trade, this.want || undefined) : undefined) {
     if (x && 'says' in x) { const q = x, k = mind.known(), to = q.picks.map((p) => answer(this.trade, q.key, p, k)).filter(Boolean); /* one of the two leads to what he turned down: then not that question */ if (to.length > 1) { this.asksHim(q, lead); return; } mind.asked(q.key); this.whatElse(lead, to[0] ?? this.best()); return; } if (x) { this.sells(x, lead); return; }
@@ -166,7 +168,7 @@ export class Leads implements Lead {
     const n = this.now_, q = n === 'his' ? this.deal?.q ?? '' : n === 'phone' ? 'want to call' : n === 'story' ? visit.at().asks ?? '' : '', bare = NO.test(w) && (!!this.deal || (n === 'story' && !!visit.at().offer) || (w.split(/\s+/).length < 5 && OFFERS.test(q))); if (!['story', 'phone', 'his'].includes(n) || !(NOT.test(w) || bare)) return undefined;
     this.log('refuses', w); if (this.deal) this.no_.push(this.deal.q); else if (n === 'phone') this.no_.push('calling his own office'); else if (n === 'story') this.no_.push(visit.at().asks || `the story about ${visit.at().trouble}`);
     const at = visit.at(), k_ = this.deal?.key ?? (n === 'phone' ? left(this.trade).find((o) => o.kind === 'phone')?.key : n === 'story' ? keyOf(this.trade, at.trouble) : undefined); const big = useCanvas.getState().stands.find((x) => x.where === 'big')?.name; if (big && n !== 'his') pace.turns(big);
-    this.turn++; this.saying = false; this.yields(); if (k_ || this.trade) mind.no(this.trade, k_ ?? 'that'); const rest = w.replace(/^(?:(?:no|nope|nah|stop|okay?|wait|please|not (?:that|this|now)|i don'?t (?:want|need) (?:that|this|it)|something else|enough|forget it|never ?mind)[,.!? ]*)+/i, '').trim(), k = rest.split(/\s+/).length; if (k > 2 && (WISH.test(rest) || asksIt(rest) || WORK.test(rest) || k > 4)) { this.said_no = true; return false; }      // he says right away what he wants instead
+    this.turn++; this.saying = false; this.yields(true); if (k_ || this.trade) mind.no(this.trade, k_ ?? 'that'); const rest = w.replace(/^(?:(?:no|nope|nah|stop|okay?|wait|please|not (?:that|this|now)|i don'?t (?:want|need) (?:that|this|it)|something else|enough|forget it|never ?mind)[,.!? ]*)+/i, '').trim(), k = rest.split(/\s+/).length; if (k > 2 && (WISH.test(rest) || asksIt(rest) || WORK.test(rest) || k > 4)) { this.said_no = true; return false; }      // he says right away what he wants instead
     if (id) this.talk.line.quiet(id); this.taken = w; this.takenAt = now(); this.used = this.all; this.turns_(); return true;
   }
   /** He said no, and more behind it, and the thinking part had nothing to say to that. */ private said_no = false;
@@ -215,7 +217,7 @@ export class Leads implements Lead {
   // ── the way ──
   private go(say: string) {
     this.nudged = 0; const w = WANTS.find((x) => x.pick === say); if (w && this.now_ !== 'close') { this.want = w.key; this.into(); return; } if (say === '@business') { this.into(); return; } if (say === '@which') { void this.speak(tradeAsk(this.words)?.question ?? '', this.turn); return; }
-    const to = this.now_ === 'business' ? this.here?.[say] : undefined; if (typeof to === 'string') { this.trade = to; this.into(); return; } if (to) { this.here = to as Record<string, unknown>; const q = which(to), my = this.turn; this.ask(q, Object.keys(this.here)); if (say !== 'More') void this.speak(q, my).then(() => { if (my === this.turn) this.asked = now(); }); return; }
+    const to = this.now_ === 'business' ? this.here?.[say] : undefined; if (to === TYPE) { const my = this.turn; this.ask(WRITE, []); writes(); void this.speak('What do you do?', my).then(() => { if (my === this.turn) this.asked = now(); }); return; } if (typeof to === 'string') { this.trade = to; this.into(); return; } if (to) { this.here = to as Record<string, unknown>; const q = which(to), my = this.turn; this.ask(q, Object.keys(this.here)); if (say !== 'More') void this.speak(q, my).then(() => { if (my === this.turn) this.asked = now(); }); return; }
     if (say === ELSE) { this.other(this.now_ === 'close'); return; }
     if (this.now_ === 'close') { void this.form(say === 'Scan' ? 'code' : say === 'Text me' ? 'link' : 'type'); return; } if (this.now_ === 'phone' && say === '@end') { this.begins('story'); void visit.to('end').then((r) => this.after(r)); return; } if (this.now_ === 'phone') { if (say === DEMO) void this.close(); else void this.ring(say !== 'Call'); return; }
     if (this.now_ === 'his') {
