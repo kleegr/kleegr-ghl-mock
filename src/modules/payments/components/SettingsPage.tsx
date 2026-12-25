@@ -16,7 +16,7 @@ interface Entry { id: string; label: string; under?: { id: string; label: string
 const LIST: Entry[] = [
   { id: 'receipts', label: 'Receipts' },
   { id: 'taxes', label: 'Taxes', under: [{ id: 'rates', label: 'Tax rates' }, { id: 'auto-tax', label: 'Automatic taxes' }] },
-  { id: 'notifications', label: 'Notifications', under: [{ id: 'team', label: 'Team' }, { id: 'customers', label: 'Customers' }] },
+  { id: 'notifications', label: 'Notifications', under: [{ id: 'customers', label: 'Customer Notifications' }, { id: 'team', label: 'Team Notifications' }] },
   { id: 'delivery', label: 'Shipping & delivery', under: [{ id: 'shipping', label: 'Shipping' }, { id: 'pickup', label: 'Pickup in store' }, { id: 'origin', label: 'Shipping origin' }] },
   { id: 'subscriptions', label: 'Subscriptions' }, { id: 'charges', label: 'Miscellaneous Charges' }, { id: 'link', label: 'Payment Link Customization' }, 
   { id: 'bills', label: 'Invoice Settings', under: [{ id: 'look', label: 'Business Information' }, { id: 'says', label: 'Communications' }, { id: 'goods', label: 'Product Settings' }, { id: 'remind', label: 'Reminder Settings' }, { id: 'fields', label: 'Billing Custom Fields' }] },

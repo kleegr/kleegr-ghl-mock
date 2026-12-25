@@ -22,10 +22,10 @@ const ROUND = ['electricians', 'mortgage', 'home-services', 'insurance', 'retail
 /** How long an hour stands there, once it has happened: long enough to read it and look up. */
 const REST = 4600, HIS = 12000, GLIDE = 2200, /** He does something himself in the Kleegr above: so long the day stands still after his last press. */ LOOKS = 25000;
 
-let hours: Hour[] = [], /** The ones he saw already: once more means somebody else. */ seen = new Set<number>(), on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '';
+let /** Until then he's busy in the Kleegr above. */ calm = 0, hours: Hour[] = [], /** The ones he saw already: once more means somebody else. */ seen = new Set<number>(), on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '';
 const free = () => !get().held && !useFrame.getState().signs && !document.querySelector('.lo-pop'), voice = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
 const does = (signal: AbortSignal) => async (order: string, args: Record<string, unknown>) => { for (let i = 0; !talk() && i < 100; i++) await sleep(200); const t = talk(); if (!t || signal.aborted) return { ok: false, did: '' }; const r = await t.work.run(order, args, signal); return { ok: r.ok, did: r.did }; };
-function next(ms: number) { clearTimeout(timer); if (!alive) return; timer = setTimeout(() => { if (!free() || voice() || document.hidden) { next(1500); return; } on + 1 < hours.length ? void hour(on + 1) : void midnight(); }, ms); }
+function next(ms: number) { clearTimeout(timer); if (!alive) return; timer = setTimeout(() => { if (!free() || voice() || document.hidden || performance.now() < calm) { next(1500); return; } on + 1 < hours.length ? void hour(on + 1) : void midnight(); }, ms); }
 /** The sun goes to that hour, and it happens. */
 async function hour(i: number, ms = GLIDE): Promise<void> {
   if (seen.has(i)) { hours = hoursOf(); seen.clear(); } const h = hours[i]; if (!h) return; seen.add(i); const my = ++turn; on = i; stop.abort(); stop = new AbortController(); clearTimeout(timer); set({ to: h.at, ms, say: h.say, did: '' });
@@ -56,14 +56,14 @@ export const day = {
   waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on >= 0) next(HIS / 2); },
   /** An order or a page of his own: the hour that was going on ends here, not a word more about it. */
   leaves() { if (!alive) return; turn++; stop.abort(); set({ say: '', did: '', his: true }); next(LOOKS); },
-  /** His finger is in the Kleegr above: the day waits. What it says stays, as long as that page stands there. */
-  touches() { if (!alive || on < 0) return; const done = !!get().did, was = nav.path(), my = ++turn; stop.abort(); set({ his: true, ...(done ? {} : { say: '' }) }); next(LOOKS); setTimeout(() => { if (my === turn && nav.path() !== was) set({ say: '', did: '' }); }, 800); },
+  /** His finger is in the Kleegr above: no other hour comes. What was going on may end, unless he went to another page. */
+  touches() { if (!alive || on < 0) return; calm = performance.now() + LOOKS; const was = nav.path(); set({ his: true }); setTimeout(() => { const p = nav.path().split('?')[0], own = (hours[on]?.path ?? '-').split('?')[0]; if (nav.path() !== was && !(own === '/' ? p === '/' : p.startsWith(own))) day.leaves(); }, 800); },
   trade(key: string) { openIndustry(key); day.fits(); },
   /** His finger has it. Which hour is under it says what's there. */
   holds() { turn++; stop.abort(); clearTimeout(timer); set({ held: true, his: true, knows: true }); },
   over(t: number) { const h = day.near(t); if (h && (h.say || h.did) !== get().say) set({ say: h.say || h.did, did: '' }); },
   near: (t: number): Hour | undefined => hours.reduce<Hour | undefined>((a, h) => (!a || Math.abs(h.at - t) < Math.abs(a.at - t) ? h : a), undefined),
-  drops(t: number) { set({ held: false, his: true, knows: true }); const h = day.near(t); if (h) void hour(hours.indexOf(h), 420); },
+  drops(t: number) { calm = 0; set({ held: false, his: true, knows: true }); const h = day.near(t); if (h) void hour(hours.indexOf(h), 420); },
   /** "What happens at night?" */
   at(x: string) { const t = hourIn(x); if (t !== undefined) day.drops(t); return t !== undefined; },
   /** "Show me more", "what else": the next hour. */
