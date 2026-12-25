@@ -242,6 +242,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   /** "Wrote" can be narrowed: to words that stand in it, and to somebody new. */
   function fits(t: Trigger, x: Happening): boolean {
     const s = get(); if (t.closed && isOpen(Date.now(), s.account.hours ?? OPEN)) return false; if (t.kind === 'ticket.created' && /after a visit/i.test(t.only ?? '')) return wasThere(x.contactId); if (t.fresh) { const his = new Set(s.conversations.filter((v) => v.contactId === x.contactId).map((v) => v.id)); if (s.opportunities.some((o) => o.contactId === x.contactId && o.status === 'open') || spoke(s.messages.filter((m) => his.has(m.conversationId) && m.channel !== 'call'))) return false; } if (!t.says) return true;
+    // "A customer asks for a change" isn't the plumber who writes that he can move the sink
+    if (t.kind === 'message.in' && /^an? (customer|client|tenant|buyer)\b/i.test(t.label) && /^(sub|supplier|worker|maker|parts store|partner)$/i.test(String(s.contacts.find((c) => c.id === x.contactId)?.customFields.type ?? ''))) return false;
     const flat = (v: string) => v.toLowerCase().replace(/[\u2018\u2019]/g, "'"), said = flat(`${x.vars?.said ?? ''} ${x.vars?.service ?? ''}`); return t.says.split(/,\s*/).some((k) => k && said.includes(flat(k)));
   }
   /** Things that fall due by the clock alone, between two moments. */
