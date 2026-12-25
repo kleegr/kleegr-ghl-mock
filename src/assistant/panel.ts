@@ -80,7 +80,7 @@ export class Panel {
   }
   private line(x: string) { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; }
   show(open: boolean) { this.open = open; this.size(); this.o.onOpen?.(open); }
-  size() { const tall = innerHeight > innerWidth * 1.3, c = document.documentElement.classList; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); place(); this.orb.size(); }
+  size() { const c = document.documentElement.classList, tall = c.contains('kl-frame') || innerHeight > innerWidth * 1.3; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); place(); this.orb.size(); }
   private draw() {
     const v = this.t.get(), l = this.last, rest = v.state === 'rest', me = v.guest ? v.line || 'It\'s ringing...' : v.call ? (v.note ? `${v.call} is on the phone` : `On the phone with ${v.call}`) : rest ? (v.away ? v.got || AWAY : v.paused && this.t.memory.turns.length > 1 ? 'Press to go on.' : REST) : v.line, $ = (s: string) => this.el.querySelector<HTMLElement>(s)!; if (rest && !v.paused) { this.did = []; this.used.clear(); }
     const firm = useStore.getState().account.name; if (firm !== this.firm) { this.firm = firm; this.did = []; this.used.clear(); } // what was done belongs to the business that's open
