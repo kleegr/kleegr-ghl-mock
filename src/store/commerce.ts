@@ -24,7 +24,7 @@ export interface CommerceSlice extends DeepSlice {
   dropCoupon: (invoiceId: ID) => void;
 
   /** Sells one: a paid bill, the card with its code, and the customer gets it. */
-  sellGift: (x: { contactId: ID; amount: number; how?: Exclude<Payment['how'], 'gift'>; words?: string; until?: string; by?: SendBy }) => GiftCard;
+  sellGift: (x: { contactId: ID; amount: number; how?: Exclude<Payment['how'], 'gift'>; words?: string; until?: string; by?: SendBy; /** Nobody pays for it: a credit, a present. */ present?: boolean }) => GiftCard;
   updateGift: (id: ID, patch: Partial<GiftCard>) => void;
   sendGift: (id: ID, by?: SendBy) => void;
   removeGift: (id: ID) => void;
@@ -147,7 +147,7 @@ export const commerceSlice = (set: Set, get: Get): CommerceSlice => {
     dropCoupon: (invoiceId) => { const v = bill(invoiceId); if (v?.coupon && v.status !== 'paid') get().updateInvoice(invoiceId, { items: withoutCoupon(v), coupon: undefined }); },
 
     sellGift: (x) => {
-      const v = get().addInvoice({ contactId: x.contactId, name: `Gift card, ${usd(x.amount)}`, items: [{ name: 'Gift card', unitPrice: x.amount }], status: 'sent', dueInDays: 0, tax: null, order: { from: 'gift', done: nowIso() } });
+      const v = get().addInvoice({ contactId: x.contactId, name: `Gift card, ${usd(x.amount)}`, items: x.present ? [{ name: 'Gift card, a present', unitPrice: 0 }] : [{ name: 'Gift card', unitPrice: x.amount }], status: 'sent', dueInDays: 0, tax: null, order: { from: 'gift', done: nowIso() } });
       const g: GiftCard = { id: newId('gift'), code: giftCode(Date.now() + ++made * 7919), contactId: x.contactId, amount: cents(x.amount), soldAt: nowIso(), until: x.until, invoiceId: v.id, words: x.words?.trim() || undefined, uses: [] }; set((s) => ({ giftCards: [g, ...s.giftCards] }));
       get().payInvoice(v.id, x.how ?? 'card'); if (get().commerce.notify.gift) get().sendGift(g.id, x.by); return g;
     },

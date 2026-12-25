@@ -68,6 +68,7 @@ export interface Contact {
   source: string;
   ownerId: ID;
   dnd: boolean;
+  /** How he wants to be reached: "only by phone". */ reach?: string;
   createdAt: string;
   lastActivityAt: string;
   customFields: Record<string, string | number | boolean>;
