@@ -12,24 +12,29 @@ import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { cx, fullName } from '@/utils';
 import { nameOf, numbers, partsOf } from './numbers';
+import { asRows, useTime } from './more/bits';
+import { Best, BEST_COLS } from './more/Best';
+import { CALL_COLS, Calls } from './more/Calls';
+import { best, callRows, callsFor, visitRows } from './more/facts';
+import { isState, VISIT_COLS, Visits } from './more/Visits';
 import { Bars, Curve, Lines } from '../office/Charts';
 import { Box, day, dayTime, Head, INPUT, Number as Stat, Page, Pill, say, Table, usd } from '../office/kit';
 
 const TABS = [{ id: 'custom', label: 'Custom reports' }, { id: 'google', label: 'Google Ads' }, { id: 'meta', label: 'Meta Ads' }, { id: 'attribution', label: 'Attribution' }, { id: 'calls', label: 'Call' }, { id: 'agents', label: 'Agent' }, { id: 'appointments', label: 'Appointment' }, { id: 'local', label: 'Local Marketing Audit' }];
 type Row = Record<string, string | number>;
-function useNumbers(days: number) { const s = useStore(); return useMemo(() => numbers(s, days), [s, days]); }
+function useNumbers(days: number, until?: number) { const s = useStore(); return useMemo(() => numbers(s, days, until), [s, days, until]); }
 type N = ReturnType<typeof numbers>;
 const out = (name: string, rows: Row[]) => { if (!rows.length) return say('Nothing to download'); const k = Object.keys(rows[0]), csv = [k, ...rows.map((r) => k.map((x) => r[x]))].map((l) => l.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${name}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); say(`Saved as ${name}.csv`); };
 
 export function Reporting() {
-  const [tab, setTab] = useState('custom'), [days, setDays] = useState(30), [open, setOpen] = useState<ID | null>(null), n = useNumbers(days);
+  const [tab, setTab] = useState('custom'), time = useTime(), [open, setOpen] = useState<ID | null>(null), n = useNumbers(time.n, time.until), pref = (id: string) => String(n.s.prefs.find((p) => p.id === id)?.value ?? '');
   useFocus('report', (id) => { setTab('custom'); setOpen(id ?? null); });
   usePagePath('Reporting', TABS, tab, (t) => { setTab(t); setOpen(null); });
-  const rows = (): Row[] => (tab === 'attribution' ? n.sources.map((x) => ({ Source: x.id, Customers: x.people, Deals: x.deals, Won: x.won, Money: x.money })) : tab === 'calls' ? n.calls.map((c) => { const p = n.s.contacts.find((y) => y.id === c.contactId); return { When: dayTime(c.createdAt), Who: p ? fullName(p) : '', Direction: c.direction, Seconds: c.durationSec }; }) : tab === 'agents' ? n.team.map((t) => ({ Name: t.u.name, Messages: t.messages, Calls: t.calls, Appointments: t.apps, 'Tasks done': t.tasks, 'Won deals': t.won })) : tab === 'appointments' ? n.apps.map((a) => ({ When: dayTime(a.startTime), What: a.title, Status: a.status })) : n.s.ads.map((a) => ({ Ad: a.name, Place: a.place, Spent: a.spent, Clicks: a.clicks, Leads: a.leads })));
+  const rows = (): Row[] => (tab === 'attribution' ? n.sources.map((x) => ({ Source: x.id, Customers: x.people, Deals: x.deals, Won: x.won, Money: x.money })) : tab === 'calls' ? asRows(callsFor(callRows(n.s, n.calls), pref('reports.calls.only')), CALL_COLS) : tab === 'agents' ? asRows(best(n.s, time.n, pref('reports.best.pipeline'), time.until), BEST_COLS) : tab === 'appointments' ? asRows(visitRows(n.s, n.apps).filter((x) => isState(x, pref('reports.visits.only'))), VISIT_COLS) : n.s.ads.map((a) => ({ Ad: a.name, Place: a.place, Spent: a.spent, Clicks: a.clicks, Leads: a.leads })));
   return (
-    <Page tour="reporting.page" title={TABS.find((t) => t.id === tab)?.label ?? 'Reports'} right={tab !== 'local' && <><select data-tour="reporting.dateRange" aria-label="How far back" value={days} onChange={(e) => setDays(Number(e.target.value))} className={cx(INPUT, '!w-auto')}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select><Button data-tour="reporting.export" variant="secondary" onClick={() => out(tab, rows())}><Download size={15} />Download</Button></>}>
+    <Page tour="reporting.page" title={TABS.find((t) => t.id === tab)?.label ?? 'Reports'} right={tab !== 'local' && <>{time.bar}<Button data-tour="reporting.export" variant="secondary" onClick={() => out(tab, rows())}><Download size={15} />Download</Button></>}>
       <div data-tour="reporting.tabs">
-        {tab === 'custom' && <Custom n={n} open={open} setOpen={setOpen} />}{(tab === 'google' || tab === 'meta') && <AdsReport place={tab === 'google' ? 'google' : 'facebook'} />}{tab === 'attribution' && <Attribution n={n} />}{tab === 'calls' && <Calls n={n} />}{tab === 'agents' && <Agents n={n} />}{tab === 'appointments' && <Appointments n={n} />}{tab === 'local' && <Audit />}
+        {tab === 'custom' && <Custom n={n} open={open} setOpen={setOpen} />}{(tab === 'google' || tab === 'meta') && <AdsReport place={tab === 'google' ? 'google' : 'facebook'} days={time.n} />}{tab === 'attribution' && <Attribution n={n} />}{tab === 'calls' && <Calls n={n} />}{tab === 'agents' && <Best days={time.n} until={time.until} />}{tab === 'appointments' && <Visits n={n} />}{tab === 'local' && <Audit />}
       </div>
     </Page>
   );
@@ -65,13 +70,14 @@ function Custom({ n, open, setOpen }: { n: N; open: ID | null; setOpen: (id: ID 
   );
 }
 
-function AdsReport({ place }: { place: 'google' | 'facebook' }) {
-  const l = useStore((s) => s.ads).filter((a) => a.place === place), go = useGo(), t = (k: 'spent' | 'seen' | 'clicks' | 'leads') => l.reduce((a, x) => a + x[k], 0), line = (k: string, sum: number) => { const w = Array.from({ length: 12 }, (_, i) => 0.6 + roll(`${place}${k}${i}`) * 0.8), all = w.reduce((a, b) => a + b, 0); let past = 0, put = 0; /* few of them: whole ones, spread over the days, and together exactly the sum above */ return w.map((x, i) => { past += (x / all) * sum; const n = Math.round(past) - put; put += n; return { label: day(Date.now() - (11 - i) * 2.5 * DAY), n }; }); };
+/** The ads run for a month; of a shorter time it's as much as falls into it. */
+function AdsReport({ place, days }: { place: 'google' | 'facebook'; days: number }) {
+  const part = Math.min(1, days / 30), bit = (n: number) => Math.round(n * part), l = useStore((s) => s.ads).filter((a) => a.place === place).map((a) => (part < 1 ? { ...a, spent: bit(a.spent), seen: bit(a.seen), clicks: bit(a.clicks), leads: bit(a.leads) } : a)), go = useGo(), t = (k: 'spent' | 'seen' | 'clicks' | 'leads') => l.reduce((a, x) => a + x[k], 0), line = (k: string, sum: number) => { const w = Array.from({ length: 12 }, (_, i) => 0.6 + roll(`${place}${k}${i}`) * 0.8), all = w.reduce((a, b) => a + b, 0); let past = 0, put = 0; /* few of them: whole ones, spread over the days, and together exactly the sum above */ return w.map((x, i) => { past += (x / all) * sum; const n = Math.round(past) - put; put += n; return { label: day(Date.now() - (11 - i) * (Math.min(30, days) / 12) * DAY), n }; }); };
   return (
     <div className="space-y-5">
       <div data-tour="reporting.charts" className="grid gap-4 md:grid-cols-3">{([['Impressions', t('seen'), '#6938ef'], ['Clicks', t('clicks'), '#06aed4'], ['Conversions', t('leads'), '#66c61c']] as const).map(([k, v, c]) => <Box key={k}><div className="p-4"><p className="text-sm font-medium text-ink-gray">{k}</p><p className="mb-2 mt-1 text-[28px] font-semibold leading-9 text-ink">{v.toLocaleString('en-US')}</p><Curve data={line(k, v)} color={c} /></div></Box>)}</div>
-      <div data-tour="reporting.kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Spent" value={usd(t('spent'))} /><Stat label="Average CPC" value={t('clicks') ? usd(Math.round((t('spent') / t('clicks')) * 100) / 100) : '$0'} /><Stat label="Cost per conversion" value={t('leads') ? usd(Math.round(t('spent') / t('leads'))) : '$0'} /><Stat label="Conversion rate" value={`${t('clicks') ? ((t('leads') / t('clicks')) * 100).toFixed(1) : 0}%`} /></div>
-      <div data-tour="reporting.table"><Table rows={l} onRow={() => go('/marketing/email?tab=ads')} cols={[{ head: 'Ad', wide: true, cell: (x) => <b className="font-semibold">{x.name}</b> }, { head: 'Clicks', right: true, cell: (x) => x.clicks.toLocaleString('en-US') }, { head: 'Cost', right: true, cell: (x) => usd(x.spent) }, { head: 'CPC', right: true, cell: (x) => (x.clicks ? usd(Math.round((x.spent / x.clicks) * 100) / 100) : ''), hide: 'sm' }, { head: 'CTR', right: true, cell: (x) => (x.seen ? `${((x.clicks / x.seen) * 100).toFixed(1)}%` : ''), hide: 'sm' }, { head: 'Leads', right: true, cell: (x) => x.leads }, { head: 'Status', cell: (x) => <Pill tone={x.on ? 'green' : 'gray'}>{x.on ? 'Runs' : 'Stopped'}</Pill> }]} /></div>
+      <div data-tour="reporting.kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Client spends" value={usd(t('spent'))} small="what the ads cost" /><Stat label="Average CPC" value={t('clicks') ? usd(Math.round((t('spent') / t('clicks')) * 100) / 100) : '$0'} /><Stat label="Cost per conversion" value={t('leads') ? usd(Math.round(t('spent') / t('leads'))) : '$0'} /><Stat label="Conversion rate" value={`${t('clicks') ? ((t('leads') / t('clicks')) * 100).toFixed(1) : 0}%`} /></div>
+      <div data-tour="reporting.table"><Table rows={l} onRow={() => go('/marketing/email?tab=ads')} cols={[{ head: 'Ad', wide: true, cell: (x) => <b className="font-semibold">{x.name}</b> }, { head: 'Clicks', right: true, cell: (x) => x.clicks.toLocaleString('en-US') }, { head: 'Cost', right: true, cell: (x) => usd(x.spent) }, { head: 'CPC', right: true, cell: (x) => (x.clicks ? usd(Math.round((x.spent / x.clicks) * 100) / 100) : ''), hide: 'sm' }, { head: 'CTR', right: true, cell: (x) => (x.seen ? `${((x.clicks / x.seen) * 100).toFixed(1)}%` : ''), hide: 'sm' }, { head: 'Leads', right: true, cell: (x) => x.leads }, { head: 'Spend per conversion', right: true, cell: (x) => (x.leads ? usd(Math.round(x.spent / x.leads)) : ''), hide: 'sm' }, { head: 'Status', cell: (x) => <Pill tone={x.on ? 'green' : 'gray'}>{x.on ? 'Runs' : 'Stopped'}</Pill> }]} /></div>
     </div>
   );
 }
@@ -82,33 +88,6 @@ function Attribution({ n }: { n: N }) {
     <div className="space-y-5" data-tour="reporting.attribution">{best && <Say>Most money came through <b>{best.id}</b>: {usd(best.money)} from {best.people} customers.{most.id !== best.id && <> Most people come through <b>{most.id}</b>, {most.people}.</>}</Say>}
       <div className="grid gap-5 lg:grid-cols-2"><Box title="Customers by source"><Lines data={[...n.sources].sort((a, b) => b.people - a.people).map((x) => ({ key: x.id, label: x.id, n: x.people }))} /></Box><Box title="Money by source"><Lines color="#079455" show={(x) => usd(Math.round(x))} data={n.sources.map((x) => ({ key: x.id, label: x.id, n: x.money }))} /></Box></div>
       <Table rows={n.sources} cols={[{ head: 'Source', wide: true, cell: (x) => <b className="font-semibold">{x.id}</b> }, { head: 'Customers', right: true, cell: (x) => x.people }, { head: 'New in this time', right: true, cell: (x) => x.fresh, hide: 'sm' }, { head: 'Deals', right: true, cell: (x) => x.deals, hide: 'sm' }, { head: 'Won', right: true, cell: (x) => x.won }, { head: 'Paid', right: true, cell: (x) => usd(Math.round(x.money)) }]} /></div>
-  );
-}
-
-function Calls({ n }: { n: N }) {
-  const go = useGo(), miss = n.calls.filter((c) => c.direction === 'missed'), ok = n.calls.filter((c) => c.direction !== 'missed'), avg = ok.length ? Math.round(ok.reduce((a, c) => a + c.durationSec, 0) / ok.length) : 0, back = miss.filter((c) => n.s.messages.some((m) => m.direction === 'outbound' && +new Date(m.createdAt) >= +new Date(c.createdAt) && n.s.conversations.find((k) => k.id === m.conversationId)?.contactId === c.contactId)).length, hours = Array.from({ length: 10 }, (_, i) => ({ label: new Date(2026, 0, 4, 9 + i).toLocaleTimeString('en-US', { hour: 'numeric' }).replace(' ', '').toLowerCase(), n: n.calls.filter((c) => new Date(c.createdAt).getHours() === 9 + i).length }));
-  return (
-    <div className="space-y-5"><div data-tour="reporting.kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Calls" value={n.calls.length} /><Stat label="Picked up" value={n.calls.length ? `${Math.round((ok.length / n.calls.length) * 100)}%` : '0%'} small={`${ok.filter((c) => c.ai).length} by the AI`} /><Stat label="Missed" value={miss.length} tone={miss.length ? 'red' : undefined} small={miss.length ? `${back} got a text back` : undefined} /><Stat label="How long" value={`${Math.floor(avg / 60)}:${String(avg % 60).padStart(2, '0')}`} small="minutes, on average" /></div>
-      <div className="grid gap-5 lg:grid-cols-2"><Box title="By day"><Bars data={n.callLine} /></Box><Box title="By hour"><Bars data={hours} color="#e04f16" /></Box></div>
-      <Table rows={[...n.calls].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))} onRow={(c) => go('/phone', ['call', c.id])} cols={[{ head: 'Customer', wide: true, cell: (c) => { const p = n.s.contacts.find((x) => x.id === c.contactId); return <b className="font-semibold">{p ? fullName(p) : 'Unknown'}</b>; } }, { head: 'When', cell: (c) => <span className="text-ink-muted">{dayTime(c.createdAt)}</span> }, { head: 'Kind', cell: (c) => <Pill tone={c.direction === 'missed' ? 'red' : c.direction === 'inbound' ? 'green' : 'blue'}>{c.direction === 'missed' ? 'Missed' : c.direction === 'inbound' ? 'Came in' : 'Went out'}</Pill> }, { head: 'Who picked up', cell: (c) => (c.ai ? 'The phone AI' : n.s.users.find((u) => u.id === c.answeredBy)?.name ?? ''), hide: 'sm' }, { head: 'Long', right: true, cell: (c) => `${Math.floor(c.durationSec / 60)}:${String(c.durationSec % 60).padStart(2, '0')}`, hide: 'sm' }]} /></div>
-  );
-}
-
-function Agents({ n }: { n: N }) {
-  const top = [...n.team].sort((a, b) => b.won - a.won)[0];
-  return (
-    <div className="space-y-5">{top?.won ? <Say><b>{top.u.name}</b> closed the most: {usd(top.won)}. {n.team.filter((t) => t.open > 5).map((t) => t.u.name.split(' ')[0]).join(' and ') || 'Nobody'} {n.team.filter((t) => t.open > 5).length > 1 ? 'have' : 'has'} more than five open tasks.</Say> : null}
-      <Table rows={n.team} cols={[{ head: 'Name', wide: true, cell: (t) => <span className="flex items-center gap-2.5 font-semibold"><span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: t.u.avatarColor }}>{t.u.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>{t.u.name}</span> }, { head: 'Messages', right: true, cell: (t) => t.messages }, { head: 'Chats', right: true, cell: (t) => t.chats, hide: 'md' }, { head: 'Calls', right: true, cell: (t) => t.calls, hide: 'sm' }, { head: 'Appointments', right: true, cell: (t) => t.apps, hide: 'sm' }, { head: 'Tasks done', right: true, cell: (t) => t.tasks }, { head: 'Open', right: true, cell: (t) => t.open, hide: 'md' }, { head: 'Won deals', right: true, cell: (t) => usd(t.won) }]} />
-      <div className="grid gap-5 lg:grid-cols-2"><Box title="Won deals"><Lines color="#079455" show={(x) => usd(x)} data={n.team.filter((t) => t.won).map((t) => ({ key: t.id, label: t.u.name, n: t.won }))} /></Box><Box title="Messages written"><Lines data={n.team.filter((t) => t.messages).map((t) => ({ key: t.id, label: t.u.name, n: t.messages }))} /></Box></div></div>
-  );
-}
-
-function Appointments({ n }: { n: N }) {
-  const go = useGo(), was = n.apps.filter((a) => a.status !== 'cancelled'), came = n.apps.filter((a) => a.status === 'showed').length, not = n.apps.filter((a) => a.status === 'no_show').length, next = n.s.appointments.filter((a) => !a.blocked && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), week = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((label, i) => ({ label, n: was.filter((a) => new Date(a.startTime).getDay() === i).length }));
-  return (
-    <div className="space-y-5"><div data-tour="reporting.kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Appointments" value={was.length} /><Stat label="Came" value={came + not ? `${Math.round((came / (came + not)) * 100)}%` : '0%'} small={`${not} didn't`} /><Stat label="Cancelled" value={n.apps.length - was.length} /><Stat label="Still to come" value={next.length} small={next[0] ? `next ${dayTime(next[0].startTime)}` : undefined} /></div>
-      <div className="grid gap-5 lg:grid-cols-2"><Box title="Which day"><Bars data={week} /></Box><Box title="By calendar"><Lines data={n.s.calendars.map((c) => ({ key: c.id, label: c.name, n: was.filter((a) => a.calendarId === c.id).length }))} /></Box></div>
-      <Table rows={[...n.apps].reverse()} onRow={(a) => go('/calendars', ['appointment', a.id])} cols={[{ head: 'Customer', wide: true, cell: (a) => { const c = n.s.contacts.find((x) => x.id === a.contactId); return <b className="font-semibold">{c ? fullName(c) : ''}</b>; } }, { head: 'What', cell: (a) => a.title }, { head: 'When', cell: (a) => <span className="text-ink-muted">{dayTime(a.startTime)}</span> }, { head: 'Status', cell: (a) => <Pill tone={a.status === 'showed' ? 'green' : a.status === 'no_show' ? 'red' : a.status === 'cancelled' ? 'gray' : 'blue'}>{{ showed: 'Came', no_show: 'Didn\'t come', cancelled: 'Cancelled', confirmed: 'Confirmed', unconfirmed: 'Unconfirmed' }[a.status]}</Pill> }]} /></div>
   );
 }
 
