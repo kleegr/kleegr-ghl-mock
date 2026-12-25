@@ -15,7 +15,7 @@ import { closing } from '@/modules/close';
 import { useStore } from '@/store/useStore';
 import { picked } from '@/canvas/Canvas';
 import { Pick } from '@/canvas/look';
-import { canvas, useCanvas } from '@/canvas/state';
+import { canvas, grown, useCanvas } from '@/canvas/state';
 import { useFrame } from './parts';
 import { Place } from './Place';
 import { showAgain, stepBack, useSteps, watchSteps } from './steps';
@@ -33,24 +33,28 @@ const Quiet = ({ Icon, x, go, name }: { Icon: LucideIcon; x: string; go: () => v
 function Row({ is, children }: { is: string; children: ReactNode }) { const fresh = useFresh(is); return <div className="fr-row" data-fresh={fresh || undefined}>{children}</div>; }
 
 export function Low() {
-  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), whole = useCanvas((s) => s.whole), picks = useCanvas((s) => s.picks), touched = useCanvas((s) => s.touch), at = whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
+  const t = useTalk(), v = t?.get(), stands = useCanvas((s) => s.stands.length > 0), there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), asked = useCanvas((s) => s.picks), paper = useCanvas((s) => s.stands.some((x) => x.where === 'big' && x.name === 'paper.sign')), open = useStore((s) => s.papers.some((x) => x.status === 'waiting')), unsigned = paper && open, [slow, setSlow] = useState(false), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
   const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';
   useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
   useEffect(() => { setMore(false); }, [visitor, at]); useEffect(() => { if (!rest) useCanvas.setState({ knows: true }); }, [rest]);
+  useEffect(() => { setSlow(false); if (!unsigned) return; const w = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(w); }, [unsigned]);
   // as on a computer: the menu with its words
   useEffect(() => { const menu = () => { if (useStore.getState().sidebarCollapsed) useStore.setState({ sidebarCollapsed: false }); }; menu(); return useStore.subscribe(menu); }, []);
-  const lit = !signs && !rest && whole === 'there'; useEffect(() => { root.toggle('fr-lit', lit); return () => root.remove('fr-lit'); }, [lit, root]); useEffect(() => { root.toggle('fr-signs', signs); if (signs) Hand.rest(); /* no ring of the AI's stays over the form */ return () => root.remove('fr-signs'); }, [signs, root]);
+  useEffect(() => { if (!there || touched) return; const f = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.('[data-shell]')) canvas.finger('whole', ''); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, [there, touched]);
+  const lit = !signs && !rest && there; useEffect(() => { root.toggle('fr-lit', lit); return () => root.remove('fr-lit'); }, [lit, root]); useEffect(() => { root.toggle('fr-signs', signs); if (signs) Hand.rest(); /* no ring of the AI's stays over the form */ return () => root.remove('fr-signs'); }, [signs, root]);
   useEffect(() => { root.toggle('fr-more', more); return () => root.remove('fr-more'); }, [more, root]);
   if (signs) return <Place part="talk" className="fr-low"><div className="fr-row"><Soft name="frame.back" x="Back" go={() => closing.close()} /></div></Place>;
 
   /** The only line that may stand here: something doesn't work, and he couldn't know it. */
   const note = v?.away && rest ? 'No internet for a moment. Pressing still works.' : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
   const taps = rest || more ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
+  // the paper waits for his name: nothing else to press, until eight seconds went by
+  const picks = unsigned ? (slow ? ['Skip'] : []) : asked;
   const pick = (x: string) => { if (/^free demo$/i.test(x)) closing.open({ way: 'type' }); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
       {at !== 'empty' && picks.length > 0 && !more && !taps.length && <div className="fr-picks" data-n={picks.length}>{picks.map((x) => <Pick key={x} say={x} go={pick} free={/^free demo$/i.test(x)} />)}</div>}
-      {whole === 'there' && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
+      {there && !full && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
       {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note}</p> : null}
       {more && <div className="fr-acts"><Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { if (t) t.next(); else useStore.getState().resetDemo(); canvas.clear(); }))} /></div>}
       <button type="button" data-tour="frame.more" aria-label="More to press" aria-expanded={more} onClick={() => setMore(!more)} className="fr-dots">{more ? <X size={34} strokeWidth={1.7} /> : <Ellipsis size={36} strokeWidth={2} />}</button>

@@ -7,8 +7,8 @@ globalThis.CSS ??= { escape: (x) => String(x) };
 // everything that measures or waits gets the fast time
 performance.now = () => t0 + (real() - t0) * FAST; globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(d0 + (real() - t0) * FAST); } static now() { return d0 + (real() - t0) * FAST; } };
 globalThis.setTimeout = (f, ms = 0, ...a) => slow(f, ms / FAST, ...a); globalThis.setInterval = (f, ms = 0, ...a) => slowly(f, Math.max(4, ms / FAST), ...a);
-// the booth's screen stands upright; WIDE=1 plays it on a computer's
-const upright = () => process.env.WIDE || Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 }); upright();
+// on the tall screen no show plays since Dec 24 (it starts empty): this is the show on a computer's screen. TALL=1 tries the upright one
+if (!process.env.TALL) process.env.WIDE = '1'; const upright = () => process.env.WIDE || Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 }); upright();
 const p = await page('/'), w = globalThis, wait = (ms) => new Promise((r) => slow(r, ms)); p.quiet(); console.error = () => {};
 for (let i = 0; i < 200 && !w.kleegrPlay; i++) await wait(20); upright(); globalThis.dispatchEvent?.(new Event('resize'));
 // a press by the hand: what a browser would do with it

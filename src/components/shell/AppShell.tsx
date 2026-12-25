@@ -16,7 +16,8 @@ import { OwnTop } from '@/parts/Own';
 import { AfterBar } from '@/modules/whatsapp/app/after';
 import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
-import { useCanvas } from '@/canvas/state';
+import { Quiet, useOwnPage } from '@/canvas/Whole';
+import { hisOwn, useCanvas } from '@/canvas/state';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
 function SeenAs() {
@@ -32,7 +33,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const changing = useShell((s) => s.changing);
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
-  const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas((s) => (s.whole && s.mine ? s.mine : null));
+  const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.
@@ -48,7 +49,7 @@ export function AppShell() {
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
-    <div ref={frame} data-shell className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+    <div ref={frame} data-shell data-his={his ? true : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
       {!full && <Safe name="menu">{his ? <HisMenu paths={his} /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
@@ -57,13 +58,14 @@ export function AppShell() {
         <Safe small name="after a voice note"><AfterBar /></Safe>
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
-          {!waits && <Outlet />}
+          <Quiet path={pathname} />
+          {!waits && (ownPage ?? <Outlet />)}
         </main>
         <HomeFoot />
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
       <Safe small name="parts"><PartsLayer /></Safe>
-      <Safe small name="windows"><Toaster /></Safe>
+      {/* in what is built in front of him nothing comes that nobody announced */!canvas && !his && <Safe small name="windows"><Toaster /></Safe>}
       <Safe small name="tour"><TutorialOverlay /></Safe>
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>

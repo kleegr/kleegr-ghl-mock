@@ -30,9 +30,9 @@ html.kl-frame:has(.fr-keys) #kl-ai,html.kl-frame:has(.kl-says) #kl-ai{opacity:0!
 html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
 /* while it's built the page is the empty middle itself: no ground, no shadow. At the end the whole Kleegr comes in its place */
 html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
-html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.fr-end:not(.kl-build) body{opacity:0}
-.fr-picks{position:absolute;left:60px;right:60px;top:calc(var(--fr-mid) - 202px);display:flex;justify-content:center}.fr-picks[data-n="3"]{justify-content:space-between}
-.fr-play{position:absolute;left:0;right:0;top:108px;margin:0;text-align:center;font-size:96px;line-height:108px;font-weight:600;letter-spacing:-.045em;color:#1d1233;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
+html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
+.fr-picks{position:absolute;left:60px;right:60px;top:calc(var(--fr-mid) - 202px);display:flex;justify-content:center;gap:16px}.fr-picks[data-n="3"]{display:grid;grid-template-columns:repeat(3,1fr)}.fr-picks[data-n="3"] .cv-pick{padding:0 12px}
+.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 380px);margin:0;text-align:center;font-size:96px;line-height:108px;font-weight:600;letter-spacing:-.045em;color:#1d1233;pointer-events:none;animation:cv-up .8s cubic-bezier(.2,.7,.2,1) both}
 
 .fr-low{pointer-events:none}.fr-low button{pointer-events:auto}
 .fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 44px);display:grid;place-items:center;width:88px;height:88px;border:0;background:none;color:#b4abc6}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:30px;line-height:40px;font-weight:500;color:#6a5f80}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}

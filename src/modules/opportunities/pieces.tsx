@@ -7,6 +7,6 @@ export const pieces: Piece[] = [
     at: '/opportunities', wide: 320, draw: (a, k) => <OneCard key={k.deal(a.who).id} id={k.deal(a.who).id} />, hide: '[data-tour="opportunities.cardMenu"],[data-tour="opportunities.card"] .border-t,input',
     try: 'touch the card, it opens by one line', for: ['deal.add', 'deal.change', 'deal.urgent', 'deal.label', 'card.*'], next: ['talk', 'deal.board', 'paper.sign'] },
   { name: 'deal.board', shows: 'the board with all jobs, two steps of it side by side, each job a card', needs: { 'who?': 'the customer whose card should be seen' },
-    at: '/opportunities', wide: 400, draw: (a, k) => <TwoSteps key={k.deal(a.who).id} id={k.deal(a.who).id} />, hide: '[data-tour="opportunities.cardMenu"],[data-tour="opportunities.card"] .border-t,input,header button,header p+p',
+    at: '/opportunities', part: '.cv-two', wide: 400, draw: (a, k) => <TwoSteps key={k.deal(a.who).id} id={k.deal(a.who).id} />, hide: '[data-tour="opportunities.cardMenu"],[data-tour="opportunities.card"] .border-t,input,header button,header p+p',
     try: 'pull a card over to the next step', for: ['deal.move', 'deal.won', 'deal.lost', 'deal.*', 'board.*'], next: ['invoice.pay', 'day', 'talk'] },
 ];

@@ -8,6 +8,7 @@ import { useForget } from './draw';
 import { Ask, BEHIND, Edges, Invite, places } from './look';
 import { pieceAt, pieces } from './list';
 import { canvas, nav, useCanvas } from './state';
+import { Whole } from './Whole';
 import { Win } from './Win';
 import type { Stands } from './types';
 import './canvas.css';
@@ -30,7 +31,8 @@ export function Canvas() {
   return (
     <div ref={box} className="cv" data-whole={whole || undefined}>
       {!whole && <Edges list={edges} go={(id) => void canvas.focus(id)} />}
-      {at && one && whole !== 'there' && shown.sort((a, b) => a.id - b.id).map((s) => <Win key={s.id} s={s} piece={pieces().get(s.name) ?? pieceAt(s.path ?? '/')} box={one} W={at.W} H={at.H} />)}
+      {at && one && shown.sort((a, b) => a.id - b.id).map((s) => <Win key={s.id} s={s} piece={pieces().get(s.name) ?? pieceAt(s.path ?? '/')} box={one} deep={s !== front} />)}
+      {whole === 'comes' && <Whole done={(mine) => { useCanvas.setState({ mine }); canvas.off(); }} />}
       {invite && !whole && <Invite />}
       {empty && !whole && <Ask line={line} picks={picks} knows={knows} go={(say) => picked.on(say)} />}
     </div>);

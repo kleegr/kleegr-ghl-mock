@@ -9,7 +9,8 @@ import { PaperSheet } from '@/modules/payments/components/PaperSheet';
 import { SignPad } from '@/modules/payments/components/SignPad';
 import { useLive } from '@/people/live';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
-import { cx, fullName } from '@/utils';
+import { fullName } from '@/utils';
+import { real } from '@/frame/eyes';
 
 const none = () => undefined;
 /** The two steps that matter for a job: where it stood when it came here, and where it goes. */
@@ -37,15 +38,21 @@ export function OnePaper({ id }: { id: ID }) {
   const paper = useStore((s) => s.papers.find((x) => x.id === id)), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === paper?.contactId)), [path, setPath] = useState(''); if (!paper || !contact) return null; const name = fullName(contact);
   return <div className="px-4 pb-4 pt-4"><PaperSheet small account={account} paper={paper} customer={name} sign={<><SignPad onChange={setPath} /><button type="button" data-tour="payments.phoneSign" disabled={!path} onClick={() => useStore.getState().signPaper(paper.id, { signature: path, name })} className="mt-2.5 h-11 w-full rounded-xl bg-brand text-base font-semibold text-white disabled:opacity-35">Sign</button></>} /></div>;
 }
-/** Two steps side by side from the start. When the job moves, its card walks over, slowly, and everything else stands still. */
+/** A long name stops at its comma, never in the middle of a word. */
+const short = (name: string) => (name.length > 20 ? name.split(',')[0] : name);
+/** Two steps side by side from the start, his job the last one in its step. It walks straight over, slowly, and everything else stands still; then the next job takes the free place. */
 export function TwoSteps({ id }: { id: ID }) {
-  const s = useStore(), box = useRef<HTMLDivElement>(null), was = useRef<DOMRect | null>(null), o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId), at = o?.stageId;
+  const s = useStore(), box = useRef<HTMLDivElement>(null), was = useRef<{ x: number; y: number } | null>(null), o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId), at = o?.stageId;
   useLayoutEffect(() => {
-    const e = box.current?.querySelector<HTMLElement>(`[data-tour="opportunities.card"][data-id="${id}"]`); if (!e) return; const now = e.getBoundingClientRect(), old = was.current; was.current = now;
-    if (old && (Math.abs(old.x - now.x) > 4 || Math.abs(old.y - now.y) > 4)) { e.style.zIndex = '5'; const a = e.animate([{ transform: `translate(${old.x - now.x}px,${old.y - now.y}px)` }, { transform: `translate(${(old.x - now.x) * 0.5}px,${(old.y - now.y) * 0.5 - 14}px) rotate(2deg)`, offset: 0.5 }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.5,.05,.2,1)' }); void a.finished.then(() => { e.style.zIndex = ''; }).catch(() => undefined); }
+    const cards = [...(box.current?.querySelectorAll<HTMLElement>('[data-tour="opportunities.card"]') ?? [])], e = cards.find((c) => c.dataset.id === id); if (!e) return;
+    // where it lies in its own box, whatever the camera does with it meanwhile
+    const b = real.rect(box.current!), k = b.width / box.current!.offsetWidth || 1, place = (c: HTMLElement) => { const r = real.rect(c); return { x: (r.x - b.x) / k, y: (r.y - b.y) / k }; }, now = place(e), old = was.current; was.current = now;
+    if (!old || (Math.abs(old.x - now.x) < 4 && Math.abs(old.y - now.y) < 4)) return; const x = old.x - now.x, y = old.y - now.y; e.style.zIndex = '5'; e.style.position = 'relative';
+    void e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x * 0.5}px,${y * 0.5 - 14}px) rotate(2deg)`, offset: 0.5 }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.5,.05,.2,1)' }).finished.then(() => { e.style.zIndex = ''; }).catch(() => undefined);
+    cards.filter((c) => { const at = place(c); return c !== e && Math.abs(at.x - old.x) < 4 && Math.abs(at.y - old.y) < 4; }).forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'backwards' }));
   }, [at, id]);
-  if (!o || !p) return null; const stages = twoSteps(o, p), deals = stages.flatMap((st) => s.opportunities.filter((x) => x.stageId === st.id).sort((a, b) => +(b.id === o.id) - +(a.id === o.id)).slice(0, 2));
-  return <div ref={box} className={cx('cv-two', at !== began.get(o.id) && 'moved')} data-his={o.id}><style>{`.cv-two.moved [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  if (!o || !p) return null; const stages = twoSteps(o, p), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 1 : 2), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
+  return <div ref={box} className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed${moved ? ';background:#f6f1ff' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }

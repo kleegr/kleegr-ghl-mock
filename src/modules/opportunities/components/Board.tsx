@@ -92,13 +92,13 @@ function Body({ deal: o, look, facts, chosen, onOpen, onContact, onChoose }: Boa
     tasks: ['Tasks', facts.tasks(o).length, () => onOpen(o.id, 'tasks')], appointments: ['Appointments', facts.meets(o), () => onOpen(o.id, 'appointments')],
   };
   const lines = look.fields.map((id) => facts.field(id)).filter((f): f is NonNullable<typeof f> => !!f && !f.hidden).map((f) => ({ f, words: say(f, o), late: !!f.late?.(o) })), shown = look.shape === 'default' ? lines : lines.filter((l) => l.words);
-  const what = (l: (typeof lines)[number]) => l.f.kind === 'tags' && l.words ? <span className="flex flex-wrap gap-1">{tags.map((t) => <span key={t} className="max-w-full truncate rounded-full bg-[#f2f4f7] px-2 text-xs leading-[18px] text-ink-muted">{t}</span>)}</span> : <span className={cx('block truncate', l.late && 'font-medium text-bad')} title={l.words}>{l.words || '-'}</span>;
+  const what = (l: (typeof lines)[number]) => l.f.kind === 'tags' && l.words ? <span className="flex flex-wrap gap-1">{tags.map((t) => <span key={t} className="max-w-full truncate rounded-full bg-[#f2f4f7] px-2 text-xs leading-[18px] text-ink-muted">{t}</span>)}</span> : <span className={cx('block truncate', l.late && 'font-medium text-bad')} title={l.words}>{l.f.kind === 'money' && /\.\d\d$/.test(l.words) ? <>{l.words.slice(0, -3)}<span data-cents>{l.words.slice(-3)}</span></> : l.words || '-'}</span>;
   const urgent = !!o.urgent && o.status === 'open', late = !!facts.field('late')?.get(o);
   return (
     <div className="px-2 pb-1.5 pt-2">
       <div className="flex h-7 items-center gap-2">
-        <button onClick={stop(() => onContact(o.contactId))} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink hover:underline">{o.name}</button>
-        {look.face && owner && <Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" />}
+        <button data-name onClick={stop(() => onContact(o.contactId))} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink hover:underline">{o.name}</button>
+        {look.face && owner && <span data-face className="flex"><Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" /></span>}
       </div>
       {labels.length > 0 && <div data-tour="opportunities.labels" className="mt-1.5 flex flex-wrap gap-1">{labels.map((t) => <Label key={t.id} tag={t} deal={o} />)}</div>}
       <dl className={cx('pb-2 text-xs text-ink-muted', look.shape === 'default' ? 'space-y-1.5' : 'space-y-1', labels.length ? 'pt-2' : 'pt-3', look.shape === 'default' && !labels.length && 'min-h-[50px]')}>
@@ -106,7 +106,7 @@ function Body({ deal: o, look, facts, chosen, onOpen, onContact, onChoose }: Boa
         {shown.map((l) => look.shape === 'plain' ? <div key={l.f.id}><dt className="sr-only">{l.f.name}</dt><dd className="min-w-0">{what(l)}</dd></div>
           : <div key={l.f.id} className="flex"><dt className={cx('shrink-0 truncate font-medium', look.shape === 'compact' ? 'mr-1.5 max-w-[115px]' : 'w-[115px] pr-2')} title={l.f.name}>{l.f.name}:</dt><dd className="min-w-0 flex-1">{what(l)}</dd></div>)}
       </dl>
-      <div className="flex items-center gap-2.5 border-t border-line pt-1.5 text-ink-muted">
+      <div data-foot className="flex items-center gap-2.5 border-t border-line pt-1.5 text-ink-muted">
         {look.signs.map((k) => { const [label, n, press] = signs[k], [Icon] = SIGN[k]; return <button key={k} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={stop(press)} className="relative grid h-7 w-4 place-items-center before:absolute before:-inset-x-[5px] before:inset-y-0 hover:text-brand"><Icon size={16} strokeWidth={1.7} />{n > 0 && <span className="absolute -right-2 top-0 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-brand px-0.5 text-[9px] font-semibold leading-none text-white">{n}</span>}</button>; })}
         <span data-tour="opportunities.cardMenu" className="-mr-1 ml-auto" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
           <Dots label={`More for ${o.name}`} items={[...(late ? [{ label: 'See the overdue task', run: () => onOpen(o.id, 'tasks') }] : []), ...(o.status === 'open' && (urgent || !late) ? [{ label: urgent ? 'Not urgent any more' : 'Mark as urgent', run: () => s.markUrgent([o.id], !urgent) }] : []), { label: 'Edit', run: () => onOpen(o.id) }, { label: 'Open the contact', run: () => onContact(o.contactId) }, { label: chosen.includes(o.id) ? 'Unselect' : 'Select', run: () => onChoose(o.id) }]} />

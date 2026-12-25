@@ -1,5 +1,5 @@
 /* The empty middle and what stands on it. The tall lanes own this file (and look.tsx); .cv-win and .cv-page keep their positions, Win.tsx moves them. */
-html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:1536px;height:864px}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
+html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:var(--fr-his-w,600px);height:var(--fr-his-h,400px);border-radius:12px;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 30px 54px -36px rgb(44 22 86/.3)}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
 .cv{position:absolute;inset:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d1233;-webkit-user-select:none;user-select:none;transition:opacity .4s ease}
 .cv[data-whole]{opacity:0;pointer-events:none}.cv *{box-sizing:border-box}.cv button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cv-win{position:absolute;left:0;top:0;z-index:4;overflow:clip;border-radius:28px;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.09),0 44px 80px -54px rgb(44 22 86/.4);transform-origin:50% 50%;opacity:0}
@@ -11,10 +11,12 @@ html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;widt
 /* one job alone: what's around the card is the card itself. A touch opens it by one line */
 .cv-card{padding:4px 8px 6px}.cv-card [data-tour="opportunities.card"]{border:0;box-shadow:none;background:none}.cv-card [data-tour="opportunities.card"] button{font-size:17px;font-weight:600}.cv-card dl{padding-bottom:4px;padding-top:10px}.cv-card dd{font-size:17px;line-height:24px;color:#1d1233}
 .cv-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.32,.72,.16,1)}.cv-more p{min-height:0;margin:0 8px;overflow:hidden;font-size:14px;line-height:22px;color:#6a5f80}.cv-card[data-open] .cv-more{grid-template-rows:1fr}.cv-card[data-open] .cv-more p{padding:10px 0 6px;border-top:1px solid rgb(44 22 86/.1)}
-/* two steps side by side */
+/* two steps side by side. His job is lit, so one finds it before it walks */
 .cv-two [data-tour="opportunities.board"]{height:auto;gap:12px;padding:12px;overflow:visible}.cv-two [data-tour="opportunities.stageColumn"]{flex:1;width:0}.cv-two [data-tour="opportunities.stageColumn"]>div{overflow:visible;min-height:0;flex:none}
-.cv-two header{height:auto;margin-bottom:10px;border:0;box-shadow:none;padding:2px 4px}.cv-two [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.12);box-shadow:none;transition:border-color .5s ease 1.4s,box-shadow .5s ease 1.4s}.cv-two [data-tour="opportunities.labels"]{display:none}.cv-two dl{padding-top:4px;padding-bottom:6px}.cv-two dd{font-size:14px;color:#6a5f80}
-[data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-tour="opportunities.card"] .border-t,input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:12px;padding:0 16px}
+.cv-two header{height:auto;margin-bottom:10px;border:0;box-shadow:none;padding:2px 4px}.cv-two [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.12);box-shadow:none;transition:background .6s ease 1.4s}.cv-two [data-tour="opportunities.labels"]{display:none}.cv-two dl{padding-top:4px;padding-bottom:6px}.cv-two dd{font-size:14px;color:#6a5f80}
+[data-shell] .cv-two :is([data-tour="opportunities.cardMenu"],[data-foot],input,header button,header p+p){display:none}[data-shell] .cv-two [data-tour="opportunities.board"]{gap:12px;padding:0 14px}
+[data-shell] .cv-two header{margin-bottom:12px}[data-shell] .cv-two header p{font-size:17px}[data-shell] .cv-two [data-tour="opportunities.card"]{padding:12px 6px 10px}[data-shell] .cv-two [data-name]{font-size:17px}[data-shell] .cv-two dd{font-size:16px;line-height:24px}
+.cv-line{animation:cv-up .5s cubic-bezier(.2,.7,.2,1) both}
 
 /* the empty screen. The ball stands above the line (frame.css) */
 .cv-ask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:490px}

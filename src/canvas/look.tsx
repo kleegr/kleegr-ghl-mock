@@ -10,7 +10,7 @@ import type { Box } from './types';
 export const EDGE = 40, STRIP = 92, BEHIND = 2;
 /** Where the piece in front stands, in the canvas of W x H. Below it the invitation (only for the first one), then the picks: nothing ever moves for them. */
 export function places(W: number, H: number, _n: number, edges: number, first = false): Box[] {
-  const top = 20 + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (first ? 300 : 130) }];
+  const top = 20 + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (first ? 300 : 160) }];
 }
 /** The biggest a piece gets: a small card doesn't fill the whole wall. */
 export const MOST = 3.1;

@@ -6,6 +6,7 @@ import {
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { LAUNCHPAD, findPlace, type NavGroup, type NavPage } from './nav';
+import { hisOwn, useCanvas } from '@/canvas/state';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
 import { EditMenu } from './EditMenu';
@@ -61,10 +62,10 @@ export function Sidebar() {
   const { name } = useAccount();
   const { groups, settings, pinned, all } = useMenu();
   const [editing, setEditing] = useState(false);
-  const go = useGo();
+  const go = useGo(), his = useCanvas((x) => !!hisOwn(x));
 
   const shut = narrow ? !menuOver : collapsed, peek = stir > 0 && shut && !editing;      // comes out by itself while the assistant changes it
-  const folded = !editing && !peek && shut;
+  const folded = !his && !editing && !peek && shut;
   useEffect(() => { if (!stir) return; const own = useShell.getState().column, t = setTimeout(() => useShell.setState((x) => ({ stir: 0, column: x.column === own ? null : x.column })), FOLD + GO + SEE); return () => clearTimeout(t); }, [stir]);      // what opened since then stays open
   const lines = useStir(groups, (g) => g.id, stir, peek ? FOLD : 80), tops = useStir(pinned, (p) => p.path, stir, peek ? FOLD : 80);
   const place = findPlace(pathname, page?.active ?? null, [...groups, settings]);
@@ -94,7 +95,7 @@ export function Sidebar() {
 
   const top = (
     <>
-      <div className="mb-1 flex h-6 items-center justify-between px-2">
+      <div data-pinned-head className="mb-1 flex h-6 items-center justify-between px-2">
         <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-gray">Pinned</span>
         <button onClick={() => (editing ? useShell.setState({ column: column === 'add' ? null : 'add' }) : setColumn(column === 'all' ? null : 'all'))} className="flex items-center gap-0.5 text-[11px] font-medium text-ink-gray hover:text-ink">All products<ChevronRight size={12} /></button>
       </div>
@@ -124,14 +125,14 @@ export function Sidebar() {
         />
       )}
 
-      {!folded && !tiny && (narrow || peek) && <span aria-hidden className="w-16 shrink-0" />}
+      {!folded && !his && !tiny && (narrow || peek) && <span aria-hidden className="w-16 shrink-0" />}
       <aside
         aria-label="Sidebar"
         data-tour="sidebar.nav"
         className={cx(
           'z-40 flex h-full shrink-0 flex-col bg-sidebar',
-          folded ? 'relative w-16 items-center' : 'w-[264px]',
-          !folded && (narrow || peek ? 'absolute left-0 top-0 shadow-pop' : 'relative'),
+          folded ? 'relative w-16 items-center' : his ? 'w-[176px]' : 'w-[264px]',
+          !folded && ((narrow || peek) && !his ? 'absolute left-0 top-0 shadow-pop' : 'relative'),
           peek && 'animate-column',
         )}
       >
@@ -165,19 +166,19 @@ export function Sidebar() {
               <button onClick={() => setSearchOpen(true)} data-tour="topbar.search" className="flex h-8 w-full items-center gap-2 rounded-lg border border-line bg-surface-sunken px-2.5 text-[13px] font-semibold text-ink-gray hover:bg-surface">
                 <Search size={16} strokeWidth={1.6} /><span className="flex-1 text-left">Search</span><kbd className="font-sans text-xs font-normal text-ink-muted">Ctrl K</kbd>
               </button>
-              <button
+              {!his && <button
                 onClick={() => go(LAUNCHPAD.path)}
                 data-tour={LAUNCHPAD.tour}
                 className={cx('mt-1.5 block h-[50px] w-full rounded-lg border border-line px-2.5 pt-[3px] text-left hover:bg-surface', pathname === LAUNCHPAD.path && !column && 'bg-surface')}
               >
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-ink-strong"><Rocket size={16} strokeWidth={1.6} className="text-brand" />Launchpad</span>
                 <span className="mt-[9px] block h-0.5 overflow-hidden rounded-full bg-line"><span className="block h-full w-[56%] rounded-full bg-brand" /></span>
-              </button>
+              </button>}
             </div>
             {editing ? <EditMenu onClose={() => setEditing(false)} pinned={top} /> : <>
             <nav aria-label="Main navigation" className="no-bar min-h-0 flex-1 overflow-y-auto px-2.5 pb-3 pt-3.5">
               {top}
-              <div className="mx-0 my-1.5 h-px bg-line" />
+              <div data-pinned-line className="mx-0 my-1.5 h-px bg-line" />
               <div className="space-y-px">
                 {lines.filter(([g]) => !g.own).map(([g, way]) => <Stirs key={g.id} way={way}>{row(g)}</Stirs>)}
               </div>

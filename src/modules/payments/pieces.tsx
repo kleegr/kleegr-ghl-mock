@@ -9,10 +9,10 @@ export const pieces: Piece[] = [
   { name: 'paper.sign', shows: 'the paper the customer signs with the finger', needs: { 'who?': 'the customer' }, at: '/documents', wide: 384,
     draw: (a, k) => { const p = of(k.s.papers, a, k, (x) => x.status === 'waiting'); return p ? <OnePaper key={p.id} id={p.id} /> : gone; },
     try: 'be the customer: sign with your finger and press Sign', for: ['paper.sign', 'paper.make', 'paper.look'], next: ['deal.board', 'invoice.pay'] },
-  { name: 'estimate.yes', shows: 'the price as the customer gets it, with one button to say yes', needs: { 'who?': 'the customer' }, at: '/payments?tab=estimates', wide: 400, high: 470,
+  { name: 'estimate.yes', shows: 'the price as the customer gets it, with one button to say yes', needs: { 'who?': 'the customer' }, at: '/payments?tab=estimates', wide: 400,
     draw: (a, k) => { const e = of(k.s.estimates, a, k, (x) => x.status === 'sent'); return e ? <Theirs kind="estimate" id={e.id} /> : gone; },
     try: 'be the customer: press Accept', for: ['estimate.make', 'estimate.send', 'estimate.yes'], next: ['deal.board', 'invoice.pay'] },
-  { name: 'invoice.pay', shows: 'the bill as the customer gets it, with one button to pay', needs: { 'who?': 'the customer' }, at: '/payments?tab=invoices', wide: 400, high: 470,
+  { name: 'invoice.pay', shows: 'the bill as the customer gets it, with one button to pay', needs: { 'who?': 'the customer' }, at: '/payments?tab=invoices', wide: 400,
     draw: (a, k) => { const v = of(k.s.invoices, a, k, (x) => ['sent', 'overdue', 'viewed', 'partial'].includes(x.status)); return v ? <Theirs kind="invoice" id={v.id} /> : gone; },
     try: 'be the customer: press Pay', for: ['invoice.make', 'invoice.send', 'invoice.change', 'invoice.extras', 'estimate.invoice'], next: ['talk', 'deal.board'] },
 ];
