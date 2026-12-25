@@ -57,9 +57,9 @@ async function happens(i: number, my: number, behind = false): Promise<boolean> 
   try {
     while (r.n < h.does.length) {
       const n = r.n++; if (h.talk && !behind && n) { set({ say: h.talk.asks, did: '' }); await sleep(n === 1 ? READ : READ + 300); if (my !== turn) { r.n = n; return false; } }
-      if (h.talk && !behind && n === 1) void sleep(350).then(() => { if (my === turn) set({ say: 'Kleegr answers, the way you would:', did: h.talk!.smart }); });
+      if (h.talk && !behind && n === 1) void sleep(350).then(() => { if (my === turn) set({ say: 'Kleegr answers for you:', did: h.talk!.smart }); });
       const d = await run(h.does[n], stop.signal, behind); if (d !== undefined) r.out[n] = d; if (my !== turn) return false; if (d === undefined) { r.n = n; return false; } if (h.talk && !behind && !n) set({ say: h.talk.asks });
-      if (h.talk && !behind && n === 1) set({ say: 'Kleegr answers, the way you would:', did: h.talk.smart }); if (h.talk && !behind && n) looks(h.does[1] as Order, my);
+      if (h.talk && !behind && n === 1) set({ say: 'Kleegr answers for you:', did: h.talk.smart }); if (h.talk && !behind && n) looks(h.does[1] as Order, my);
     }
   } finally { if (holds) { clearInterval(holds); setTimeout(() => given.delete(c!), 500); } }
   r.words ??= h.better?.(r.out) ?? h.did; return true;
@@ -73,13 +73,13 @@ async function hour(i: number, ms = GLIDE): Promise<void> {
   await Promise.all([sleep(Math.min(ms, 1500)), canvas.system(h.path).catch(() => false)]); if (my !== turn) return; await sleep(500); if (my !== turn) return;
   if (was) { if (h.again) await run(h.again, stop.signal, false); if (my !== turn) return; if (h.talk) looks(h.does[1] as Order, my); } else { if (!(await happens(i, my)) && my !== turn) return; if (h.talk) await sleep(900); if (my !== turn) return; }
   const part = h.beside?.(); if (part) document.querySelector<HTMLElement>(`[data-shell] button[aria-label="${part}"][aria-pressed="false"]`)?.click();
-  const words = ran[i]?.words ?? h.did; set(h.talk ? { say: 'Kleegr answers, the way you would:', did: h.talk.smart } : { say: h.say, did: words }); if (voice()) leads()?.tell(`${h.say} ${h.talk ? `${h.talk.asks}. Kleegr answered: ${h.talk.smart}` : words}`, null);
+  const words = ran[i]?.words ?? h.did; set(h.talk ? { say: 'Kleegr answers for you:', did: h.talk.smart } : { say: h.say, did: words }); if (voice()) leads()?.tell(`${h.say} ${h.talk ? `${h.talk.asks}. Kleegr answered: ${h.talk.smart}` : words}`, null);
   next(get().his ? HIS : REST);
 }
 /** The sun comes up over his own Dashboard (Chaim, Dec 25, 1:42 PM: "I want to see the regular clear dashboard"), and a moment later the first one writes. */
 async function begins(): Promise<void> {
   const my = ++turn; on = 0; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false, over: false }); await sleep(60); if (my !== turn) return;
-  set({ to: hours[0].at, ms: 1600, say: hours[0].say, did: get().own ? 'This is your day.' : WHOSE[String(S().plan.kit ?? '') || 'home-services'] ?? 'This is your day.' }); await Promise.all([sleep(3600), canvas.system('/').catch(() => false)]); if (my === turn) next(0);
+  set({ to: hours[0].at, ms: 1600, say: hours[0].say, did: get().own ? 'This is your day.' : WHOSE[String(S().plan.kit ?? '') || 'home-services'] ?? 'This is your day.' }); await Promise.all([sleep(3000), canvas.system('/').catch(() => false)]); if (my === turn) next(0);
 }
 /** The night is over. His Dashboard with all of it in, and one line on how he gets it; on the empty screen somebody else's day begins. */
 async function morning(): Promise<void> {
