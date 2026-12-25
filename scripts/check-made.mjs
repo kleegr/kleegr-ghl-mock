@@ -6,8 +6,8 @@
  */
 import { execFile } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { SAID } from './lib/made.mjs';
-const names = readdirSync(new URL('../src/data/industries/made/shelf', import.meta.url)).map((f) => `own-${f.replace('.ts', '')}`), every = [...SAID, ...names];
+import { ODD, SAID } from './lib/made.mjs';
+const names = readdirSync(new URL('../src/data/industries/made/shelf', import.meta.url)).map((f) => `own-${f.replace('.ts', '')}`), every = process.env.ODD ? ODD : [...SAID, ...names];
 const list = process.env.SAID ? [process.env.SAID] : process.env.TO ? every.slice(Number(process.env.FROM ?? 0), Number(process.env.TO)) : every.filter((_, i) => i % 7 === new Date().getDate() % 7);
 if (!process.env.PART && !process.env.SAID) {
   const N = Math.min(14, list.length), outs = await Promise.all([...Array(N).keys()].map((i) => new Promise((done) => execFile(process.execPath, [process.argv[1]], { env: { ...process.env, PART: `${i}/${N}` }, maxBuffer: 1 << 26 }, (e, o) => done(o))))); let r = 0, w = 0;
