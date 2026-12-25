@@ -23,7 +23,12 @@ export function Wave({ on, n = 21, className }: { on: boolean; n?: number; class
 export function Press({ go, red, green, plain, className, children, label }: { go: () => void; red?: boolean; green?: boolean; plain?: boolean; className?: string; children: React.ReactNode; label?: string }) {
   return <button type="button" aria-label={label} className={cx('flex h-[60px] w-full items-center justify-center gap-3 rounded-2xl text-[21px] font-semibold active:scale-[.98]', red ? 'bg-bad text-white' : green ? 'bg-[#17a34a] text-white' : plain ? 'bg-surface-behind text-ink' : 'bg-brand text-white', className)} {...usePress(go)}>{children}</button>;
 }
-const Say = ({ o }: { o: string }) => <button type="button" className="big-say min-h-[52px] w-full rounded-xl border-[1.5px] border-brand-line bg-surface px-4 py-2 text-left text-[18px] font-medium leading-6 text-brand-link active:bg-brand-soft" {...usePress(() => void talk(o))}>{o}</button>;
+/** What stands on a button: without the hello, and never more than two lines. What he says is the whole of it. */
+export function brief(o: string): string {
+  const l = o.replace(/^(One more thing|Hi [^,.]{2,20}),? ?:? ?/, (m, a: string) => (/^One/.test(a) || /, \w+ from |, you|, the |, did|, is |, do /.test(o.slice(0, 60)) ? '' : m)).replace(/^\w+ from [^.?!]+\. /, '').replace(/(\d):00 (AM|PM)/g, '$1 $2').split(/(?<=[.!?]) +/); while (l.length > 2 && l.join(' ').length > 72) l.splice(1, 1); while (l.length > 1 && l.join(' ').length > 72) l.shift(); const t = l.join(' '); return t[0].toUpperCase() + t.slice(1);
+}
+const Say = ({ o }: { o: string }) => <button type="button" className="big-say min-h-[52px] w-full rounded-xl border-[1.5px] border-brand-line bg-surface px-4 py-2 text-left text-[18px] font-medium leading-6 text-brand-link active:bg-brand-soft" {...usePress(() => void talk(o))}>{brief(o)}</button>;
+const HangUp = () => <button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button>;
 /** The last sentence or two: what she said just before nobody has to read any more. */
 const tail = (t: string) => { const l = t.split(/(?<=[.!?])\s+/); let out = l.pop() ?? ''; while (l.length && (out.length + l[l.length - 1].length < 74 || out.length < 24)) out = `${l.pop()} ${out}`; return out; };
 /** "Address: 42 Elm Street" -> "42 Elm Street" */
@@ -79,7 +84,7 @@ export function BigCall({ who, soon }: { who?: string; /** A call is on its way:
   // he only listens, and there's no voice: the two last ones, as they talk
   if (written && call.way === 'in' && !call.guest && ai) { const l = [...call.lines, ...(call.now ? [call.now] : [])].slice(-2); return (
     <section data-tour="phone.call" aria-label="Call" className={box} style={{ height: HIGH }}>
-      <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{head}</div><button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button></div>
+      <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{head}</div><HangUp /></div>
       <div data-tour="phone.lines" className="mt-3 flex min-h-0 flex-1 flex-col justify-end gap-2.5 overflow-hidden pb-4">{l.map((x) => <p key={`${call.lines.indexOf(x as never)}${x.who}`} className={cx('w-fit max-w-[90%] rounded-2xl px-4 py-2.5 text-[20px] leading-[27px]', x.who === 'us' ? 'ml-auto rounded-tr-none bg-[#eaeffc]' : 'rounded-tl-none bg-surface-behind')}>{tail(x.text)}</p>)}</div>
       {call.title ? <div className="shrink-0 space-y-2 border-t border-line pt-3"><b data-tour="phone.about" className="big-come block truncate text-[24px] font-semibold leading-8">{call.title}</b>{call.did.length > 0 && dids(1)}</div> : null}
     </section>); }
@@ -87,7 +92,7 @@ export function BigCall({ who, soon }: { who?: string; /** A call is on its way:
   // he reads it: her sentence, and what he could say
   if (written) { const line = call.now ?? call.lines[call.lines.length - 1], her = line && (call.guest ? line.who === 'us' : line.who === 'caller'), done = call.did[call.did.length - 1]; return (
     <section data-tour="phone.call" aria-label="Call" className={box} style={{ height: HIGH }}>
-      <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{head}</div><button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button></div>
+      <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{head}</div><HangUp /></div>
       <p key={line?.who} data-tour="phone.lines" className={cx('mt-3 min-h-0 flex-1 overflow-hidden text-[23px] font-medium leading-[30px]', !her && 'text-ink-muted')}>{line ? tail(line.text) : ''}</p>
       {offer.length > 0 && done && <div className="mb-2.5">{dids(1)}</div>}
       {offer.length > 0 ? <div className="space-y-2.5" data-tour="phone.say" data-fresh={fresh || undefined}>{offer.slice(0, 3).map((o, i) => <Say key={`${i}${o}`} o={o} />)}</div> : done ? <div>{dids(2)}</div> : null}

@@ -25,7 +25,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
       const why = await line.open([], { heard: (x) => { still(); says.he(x); later(); }, spoken: (x) => { still(); says.it(x); later(); }, hand: (id) => { if (!c.act) { line.know('Nobody is behind you. Say it yourself, or say you have to look.', id); return; } const said = says.open(); void c.act(last(said)).catch(() => '').then((did) => line.tell(did || 'It didn\'t go in. Ask him once more what he needs or which time.', id)); }, gone: end }, { role: c.role, voice: VOICES[c.kind === 'office' ? 'office' : c.voice], kind: c.kind });
       if (why) return false; line.rule(`The phone rang and you pick up right now. Say${c.kind === 'office' ? ' exactly this' : ''}: "${c.first}" Then wait for him.`); still(); return true;
     },
-    mic: (on) => line.mic(on),
+    mic: (on) => line.mic(on), know: (x) => line.know(x), tell: (x) => line.tell(x),
     close: () => { clearTimeout(t); void line.close(); },
     async say(text, voice) {
       try {

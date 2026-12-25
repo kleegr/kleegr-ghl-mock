@@ -25,7 +25,9 @@ const WOMEN = new Set('malky angela chany esty leah linda gitty faigy maria sara
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) % 100; };
 export const low = (s: string) => (/^([A-Z][a-z]|A )/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const MANNERS: Manner[] = ['warm', 'short', 'careful', 'warm', 'busy', 'short', 'formal', 'careful'];
-const a = (s: string) => (/^(a|an|the|my|our|two|three|some|\d)\b/i.test(s) || /(s|ing|work|service|cleaning)$/i.test(s.split(/[,(]/)[0].trim()) ? s : `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`);
+/** "wants to sell", "half the house is dark": what somebody said, not the name of a thing. "You asked about a wants to sell" never comes out of it. */
+export const isSaid = (s: string) => /^(a |an )?(wants?|buys?|sells?|needs?|to|has|half|something|somebody|no|(two|three|four|five|six|seven|eight|nine|ten) people)\b|\b(is|are|doesn't|don't|won't|hurts?|burst|came|broke|leaks|stopped|went)\b/i.test(s.trim());
+const a = (s: string) => (isSaid(s) || /^(a|an|the|my|our|two|three|some|\d)\b/i.test(s) || /(s|ing|work|service|cleaning)$/i.test(s.split(/[,(]/)[0].trim()) ? s : `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`);
 
 /** `people` in a plan: lane 7 can say for a trade who these people are. The first one goes to the first contact, and so on. */
 export interface PlanPerson { wants?: string; asks?: string; manner?: Manner; knows?: { about: string; says: string }[] }

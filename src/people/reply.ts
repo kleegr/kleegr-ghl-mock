@@ -4,6 +4,7 @@
  * something with it: pays, signs, picks a time, leaves a review.
  */
 import type { Channel, FocusKind, ID, Message } from '@/types';
+import { restIn } from './rest';
 import { low, type Person } from './who';
 import { DAY, timesIn } from './times';
 import { mailOf } from '@/data/addresses';
@@ -26,6 +27,11 @@ export function answer(p: Person, h: Heard): Answer {
   const w = h.words.trim(), t = w.toLowerCase(), said = h.said, last = said[said.length - 1] ?? '', times = timesIn(w), l = sentences(w), q = question(l), ask = q?.text ?? '', asks = !!q, offer = offered(l, q), open = h.open ?? [], find = (k: FocusKind) => (h.ref?.kind === k ? h.ref.id : open.find((x) => x.kind === k)?.id);
   const say = (l: Parameters<typeof pick>[2], about: string, more: Partial<Answer> = {}): Answer => ({ words: pick(p, said, l), about, ...more }), quiet = (about = ''): Answer => ({ about });
   const met = (re: RegExp) => said.some((x) => re.test(x));
+
+  // nobody here takes an hour on Shabbos, whoever asks
+  const rest = has(t, /closed|review/) ? undefined : restIn(w);
+  if (rest?.how === 'ask' && !rest.other.length) { const day = rest.night ? 'Saturday night' : /afternoon/.test(rest.name) ? 'Friday that late' : rest.name === 'the weekend' ? 'Shabbos' : rest.name, on = rest.night || /that late/.test(day) ? day : `on ${day}`, then = rest.week ? 'Sunday' : 'The week after'; return say({ warm: [`Not ${on}, please! ${then} is perfect.`], short: [`not ${on}. ${then.toLowerCase()}?`], careful: [`Not ${on}, please. Could it be ${then.replace(/^The/, 'the')}?`], busy: [`Not ${on}. ${then} works.`], formal: [`Not ${on}, please. ${then} would suit me.`] }, `not ${on}`); }
+  if (rest?.how === 'good') return say({ warm: ['Thank you, you too!'], short: ['u too'], careful: ['Thank you, the same to you.'], busy: ['You too.'], formal: ['Thank you, and to you as well.'] }, 'said thanks');
 
   if (/^voice note$/i.test(w)) return say({ warm: ['Just heard it, thank you!'], short: ['heard it, ok'], careful: ['I listened to it. That\'s clear now.'], busy: ['Can you write it? I can\'t listen now.'], formal: ['Thank you, I listened to your message.'] }, 'heard the voice note');
   // what stands behind a link comes first: he does it

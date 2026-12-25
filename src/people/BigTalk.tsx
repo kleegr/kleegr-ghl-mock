@@ -57,19 +57,20 @@ export function BigVoice({ words, seconds, big, done }: { words: string; seconds
 
 function Bubble({ m, contact, all, come, wa }: { m: Message; contact: Contact; all: Message[]; come: boolean; wa: boolean }) {
   const react = useStore((s) => s.react), me = useStore((s) => s.users.find((u) => u.isCurrentUser)?.id ?? 'u_me'), ours = m.direction === 'outbound', quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined, status = useStore((s) => (m.status_ ? s.statuses.find((x) => x.id === m.status_) : undefined));
+  const love = usePress(() => react(m.id, '❤️', me)), put = usePress(() => { if (m.paper && m.paper.done !== 'in') takePaper(m.id); });
   if (m.event) return <div className={cx('mx-auto flex w-fit max-w-full items-center gap-2.5 rounded-2xl bg-good-soft px-4 py-2.5 text-[21px] font-semibold leading-7 text-good', come && 'big-come')}>{m.event === 'invoice' || m.event === 'document' || m.event === 'estimate' ? <Check size={26} strokeWidth={2.8} className="shrink-0" /> : <CalendarDays size={23} className="shrink-0" />}<span className="min-w-0">{plain(m.body)}</span></div>;
   const body = plain(m.body), size = body.length > 120 ? 'text-[17px] leading-6' : 'text-[20px] leading-[27px]', heart = m.reactions?.[0]?.emoji;
   return (
     <div className={cx('flex flex-col', ours ? 'items-end' : 'items-start', come && 'big-come', heart && 'pb-3')}>
       {m.auto && ours && <span className="mb-1 flex items-center gap-1.5 text-[15px] font-medium leading-5 text-ai"><Sparkles size={17} />by itself</span>}
-      <div {...(wa && !ours ? usePress(() => react(m.id, '❤️', me)) : {})} role={wa && !ours ? 'button' : undefined} aria-label={wa && !ours ? 'Give it a heart' : undefined} className={cx('relative max-w-[88%] rounded-2xl px-4 py-2.5 text-ink', size, ours ? cx('rounded-tr-none', wa ? 'bg-[#dcf5e3]' : 'bg-[#eaeffc]') : 'rounded-tl-none bg-surface-behind')}>
+      <div {...(wa && !ours ? love : {})} role={wa && !ours ? 'button' : undefined} aria-label={wa && !ours ? 'Give it a heart' : undefined} className={cx('relative max-w-[88%] rounded-2xl px-4 py-2.5 text-ink', size, ours ? cx('rounded-tr-none', wa ? 'bg-[#dcf5e3]' : 'bg-[#eaeffc]') : 'rounded-tl-none bg-surface-behind')}>
         {m.from && !ours && <span className="block text-[15px] font-semibold leading-5 text-[#0e7090]">{m.from}</span>}
         {(quoted || status) && <span className="mb-1.5 block truncate rounded-lg border-l-4 border-[#1faf55] bg-white/70 px-2.5 py-1 text-[15px] leading-5 text-ink-muted">{status ? status.words : quoted!.body || 'Voice note'}</span>}
         {m.voice ? <span className="block w-[270px]"><BigVoice words={body} seconds={m.voice} /></span> : <span className="whitespace-pre-wrap break-words">{body}</span>}
         {m.paper && <span className="mt-2 block"><PaperPicture p={m.paper} width={250} /></span>}
         {heart && <span className="big-come absolute -bottom-4 right-3 rounded-full border border-line bg-surface px-1.5 py-0.5 text-[19px] leading-6">{heart}</span>}
       </div>
-      {m.paper && !ours && <button type="button" className={cx('mt-2.5 flex h-[52px] items-center gap-2 rounded-2xl px-5 text-[18px] font-semibold', m.paper.done === 'in' ? 'bg-good-soft text-good' : 'bg-brand text-white')} {...usePress(() => { if (m.paper?.done !== 'in') takePaper(m.id); })}>{m.paper.done === 'in' ? <><Check size={23} />Good until {long(m.paper.until)}</> : 'Put the new date in'}</button>}
+      {m.paper && !ours && <button type="button" className={cx('mt-2.5 flex h-[52px] items-center gap-2 rounded-2xl px-5 text-[18px] font-semibold', m.paper.done === 'in' ? 'bg-good-soft text-good' : 'bg-brand text-white')} {...put}>{m.paper.done === 'in' ? <><Check size={23} />Good until {long(m.paper.until)}</> : 'Put the new date in'}</button>}
     </div>);
 }
 
