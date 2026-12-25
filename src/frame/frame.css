@@ -15,7 +15,7 @@ html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 2px rgb(124 58 237/.3),0 50p
 html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:calc((1080px - 2*var(--fr-free))*var(--fr-k));height:calc(var(--fr-page-h)*var(--fr-k));border-radius:calc(15px*var(--fr-k));overflow:hidden}
 
 /* on top: the logo and the code, under each other, equally wide. Not a word */
-.fr-top{display:flex;flex-direction:column;align-items:center;gap:52px;padding-top:98px}.fr-top img{display:block;width:236px;height:auto}.fr-top svg{display:block}
+.fr-top{display:flex;flex-direction:column;align-items:center;gap:66px;padding-top:112px}.fr-top img{display:block;width:236px;height:auto}.fr-top svg{display:block}
 
 /* at the bottom the line that breathes. The ball is the assistant's own, of its card only that is left; the line he types in is there for the keys, nobody sees it */
 html.kl-frame{--fr-mid:205px;--fr-soft:.6s cubic-bezier(.32,.72,.16,1)}

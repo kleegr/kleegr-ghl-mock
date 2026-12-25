@@ -16,7 +16,7 @@ import { smaller } from './eyes';
 
 export interface Piece { part: string; high?: number }
 export const WIDE = 1080, LEAST = 650, SCREEN = { W: 1536, H: 864 }, /** The screen floats: so much is free at its left and right. */ FREE = 32;
-export const LAYOUT: Piece[] = [{ part: 'top', high: 545 }, { part: 'page', high: Math.round(((WIDE - 2 * FREE) * SCREEN.H) / SCREEN.W) }, { part: 'talk' }];
+export const LAYOUT: Piece[] = [{ part: 'top', high: 590 }, { part: 'page', high: Math.round(((WIDE - 2 * FREE) * SCREEN.H) / SCREEN.W) }, { part: 'talk' }];
 /** What belongs to the bottom part, together: the keyboard comes up over it. */
 export const LOW = ['talk'];
 
