@@ -1,92 +1,141 @@
 /**
- * Lane 7. Plays a visit on the empty screen: the want, then one piece after the other (src/data/industries/troubles.ts), and always knows where he is.
- * The same player for three: whoever only touches and hears nothing, the small story while nobody stands there, and the AI that talks. It has no voice,
- * it only gives the words. What one sees of it is the canvas (src/canvas).
+ * Lane 7. Plays a visit on the empty screen: the want, three pieces, the phone, and it comes together (src/data/industries/troubles.ts, PITCH.md).
+ * It always knows where he is. The same player for three: whoever only touches and hears nothing, the small story while nobody stands there, and the
+ * AI that talks. It has no voice, it only gives the words. What one sees of it is the canvas (src/canvas).
  */
 import { create } from 'zustand';
 import { collect } from '@/assistant/commands';
-import type { Args, Command } from '@/assistant/types';
+import type { Args, Command, Ctx } from '@/assistant/types';
 import { Work } from '@/assistant/work';
-import { troubleFor, troubleIn, troublesOf, WANTS, type Pick, type Piece, type Sight, type Trouble, type Want } from '@/data/industries/troubles';
+import { troubleFor, troubleIn, troublesOf, WANTS, type Move, type Pick, type Piece, type Sight, type Trouble, type Want } from '@/data/industries/troubles';
+import { useCall } from '@/people/call';
 import { act, answersWith, be, useLive } from '@/people/live';
 import { people } from '@/people/think';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
-/** What the canvas has to be able to do. Lane 2's `canvas` fits as it is. */
-export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[]) => unknown; clear: () => unknown; whole: () => unknown }
-/** Where he is. `first` belongs to the piece that comes next, everything else to the one that stands there. */
-export interface At { trade: string; trouble: string; n: number; of: number; standing?: string; then?: string; asks?: string; picks: string[]; finger?: Piece['touch']; as?: string; first?: string; over: boolean }
-interface VisitState { on: boolean; /** Plays by itself, nobody is there. */ alone: boolean; busy: boolean; trade: string; key: string; n: number; extra?: 'itself' | 'phone'; /** What he said or touched, in order. */ said: string[] }
-const EMPTY: VisitState = { on: false, alone: false, busy: false, trade: '', key: '', n: -1, extra: undefined, said: [] };
+/** What the canvas has to be able to do (src/canvas/state.ts). */
+export interface Stage { show: (piece: string, args: Args) => unknown; add: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[]) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null }
+/** Where he is. `first` belongs to what comes next, everything else to the piece that stands there. */
+export interface At { trade: string; trouble: string; place: Place; n: number; standing?: string; turn?: string; then?: string; asks?: string; picks: string[]; or?: string[]; finger?: Piece['touch']; as?: string; first?: string; /** It's his turn: he signs, or presses. `then` counts only after that, visit.done() says when. */ his: boolean; over: boolean }
+/** before = nothing stands there yet · story = one of the three · itself = the rule · phone · end = it came together */
+export type Place = 'before' | 'story' | 'itself' | 'phone' | 'end';
+interface VisitState { on: boolean; /** Plays by itself, nobody is there. */ alone: boolean; busy: boolean; his: boolean; trade: string; key: string; place: Place; n: number; /** The phone rang already. */ rang: boolean; /** What he said or touched, in order. */ said: string[]; /** A sum he named. */ price: number }
+const EMPTY: VisitState = { on: false, alone: false, busy: false, his: false, trade: '', key: '', place: 'before', n: -1, rang: false, said: [], price: 0 };
 export const useVisit = create<VisitState>(() => EMPTY);
 
 const S = useStore.getState, get = useVisit.getState, set = (p: Partial<VisitState>) => useVisit.setState(p), sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-let stage: Stage | undefined, way: { go: (p: string) => void; path: () => string } = { go: () => undefined, path: () => '/' }, commands: Command[] | undefined, work: Work | undefined, turn = 0, ctl = new AbortController();
+let stage: Stage | undefined, commands: Command[] | undefined, work: Work | undefined, turn = 0, ctl = new AbortController(), pace = 1;
+/** Which stories stood here already for this visitor: a second time it starts with fresh data. */
+const played = { visitor: undefined as unknown, keys: new Set<string>() };
 
 /** Every kind of piece by the name the canvas has for it. */
 export function pieceOf(x: Sight): [string, Args] {
   if ('board' in x) return ['deal.board', { which: x.board, who: x.card }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
-  if ('bill' in x) return ['invoice.one', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, what: x.title ?? '' }];
-  if ('own' in x) return ['special.steps', { what: x.own, most: x.most ?? 4 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['calendar.day', { when: x.day, who: x.who ?? '' }];
+  if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}) }];
+  if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: x.day, ...(x.who ? { who: x.who } : {}) }];
 }
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
 const now = (): Trouble | undefined => all().find((x) => x.key === get().key);
 /** The rule that does it from now on, as a piece of its own. */
-const RULE = (name: string): Piece => ({ sight: { rule: name }, touch: 'switch', first: 'Then let\'s make it happen by itself.', then: 'They answer, it stops.', picks: [{ say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }] });
-const standing = (): Piece | undefined => { const v = get(), t = now(); return v.extra === 'phone' ? troublesOf(v.trade)?.phone : v.extra === 'itself' && t?.itself ? RULE(t.itself) : t?.pieces[v.n]; };
+const RULE = (name: string): Piece => ({ sight: { rule: name }, touch: 'switch', first: 'Then let\'s make it happen by itself.', then: 'They answer, it stops.', asks: 'After how many days, three or four?', picks: [{ say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }] });
+const pieceAt = (place: Place, n: number): Piece | undefined => { const v = get(), t = now(); return place === 'phone' ? troublesOf(v.trade)?.phone : place === 'itself' ? (t?.itself ? RULE(t.itself) : undefined) : place === 'end' ? t?.end : place === 'story' ? t?.pieces[n] : undefined; };
+const standing = () => { const v = get(); return pieceAt(v.place, v.n); };
+/** What comes when he just goes on. */
+function after(): [Place, number] | undefined { const v = get(), t = now(); if (!t || v.place === 'end') return undefined; if (v.place === 'before' || (v.place === 'story' && v.n + 1 < t.pieces.length)) return ['story', v.n + 1]; return v.place === 'phone' || v.rang ? ['end', 0] : ['phone', 0]; }
 const named = (full: string) => S().contacts.find((c) => `${c.firstName} ${c.lastName}`.trim() === full);
-/** What he can touch now. After the last piece he's never left without a way on. */
-const picksOf = (p?: Piece): Pick[] => p?.picks ?? [{ say: 'Next' }];
+/** What he can touch now. He's never left without a way on. */
+const picksOf = (p?: Piece): Pick[] => (p?.picks ?? [{ say: 'Next' }]).filter((x) => !(x.goes === 'phone' && get().rang)).concat(p && get().rang && p.picks?.[0]?.goes === 'phone' ? [{ say: 'Put it together', goes: 'end' as const }] : []).sort((a, b) => Number(b.goes === 'end' && get().rang) - Number(a.goes === 'end' && get().rang)).slice(0, 3);
+const signedBy = (id: string | undefined, seen: Set<string>) => S().papers.some((p) => p.contactId === id && p.status === 'completed' && !seen.has(p.id));
+/** So long since his finger was on it. */
+const quietFor = () => { const at = stage?.touched?.()?.at; return at ? Date.now() - at : Infinity; };
 
-async function until(words: string, most: number, seen: Set<string>, who: string | undefined, my: number): Promise<boolean> {
-  for (let left = most * 1000; left > 0 && my === turn; left -= 120) { if (S().messages.some((m) => !seen.has(m.id) && m.body?.includes(words)) || (words === 'Signed' && S().papers.some((p) => p.contactId === who && p.status === 'completed' && !seen.has(p.id)))) return true; await sleep(120); }
-  return false;
-}
-/** Everything that happens in a piece. Whoever stands there signs with his own finger; he doesn't, then the customer does it after a while. */
-async function happens(p: Piece, my: number): Promise<void> {
-  const seen = new Set([...S().messages.map((m) => m.id), ...S().papers.filter((x) => x.status === 'completed').map((x) => x.id)]), as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone;
+/** Everything that happens in a piece. Whoever stands there signs and presses with his own finger; he doesn't, then it happens by itself after a while. */
+const old = () => new Set([...S().messages.map((m) => m.id), ...S().papers.filter((x) => x.status === 'completed').map((x) => x.id)]);
+async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
+  const as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone, live = () => my === turn;
   if (signs && as) be(as.id);
+  const done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !seen.has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
   for (const x of p.moves ?? []) {
-    if (my !== turn) return;
+    if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
-    else if ('do' in x) await work!.run(x.do, x.with ?? {}, ctl.signal, () => my === turn);
-    else if (signs && as && x.until === 'Signed') { if (!(await until(x.until, 14, seen, as.id, my)) && my === turn) { const d = S().papers.find((y) => y.contactId === as.id && y.status === 'waiting'); if (d) act(as.id, { do: 'sign', id: d.id }); } }
-    else await until(x.until, x.most ?? 14, seen, p.sight && 'paper' in p.sight ? named(p.sight.paper)?.id : undefined, my);
+    else if ('rest' in x) await sleep(x.rest * 1000 * pace);
+    else if ('beside' in x) await stage?.add(...pieceOf(x.beside));
+    else if ('do' in x) await work!.run(x.do, withHis(x.with), ctl.signal, live);
+    else if (signs && x.until === 'Signed') {
+      set({ his: true });      // nobody signs for him while his finger is still at it
+      for (let t = 0; live() && !done(x); t += 120) { if (t > 9000 * pace && quietFor() > 5000 * pace) { const d = S().papers.find((y) => y.contactId === as?.id && y.status === 'waiting'); if (d) act(as!.id, { do: 'sign', id: d.id }); await sleep(400 * pace); if (!done(x)) break; } await sleep(120); } if (live()) set({ his: false });
+    } else for (let t = 0; live() && !done(x) && t < (x.most ?? 14) * 1000; t += 120) await sleep(120);
   }
+  if ('call' in p.sight) for (let t = 0; live() && t < 90_000 && (t < 1500 || (useCall.getState().call && useCall.getState().call!.state !== 'over')); t += 200) await sleep(200);
   if (signs && as && useLive.getState().mine === as.id) useLive.getState().hide();
 }
-async function come(p: Piece, my: number): Promise<void> { const [name, args] = pieceOf(p.sight); stage?.ask('', []); await stage?.show(name, args); if (my !== turn) return; await happens(p, my); if (my === turn && !get().alone) stage?.ask('', picksOf(p).map((x) => x.say)); }
+const withHis = (a: Record<string, unknown> = {}): Args => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v === '{his price}' ? get().price || 1850 : v]));
+/** The button on the piece itself does the same as ours. */
+async function pressed(p: Piece, my: number): Promise<boolean> { const n = S().messages.length; for (let t = 0; my === turn && !go; t += 150) { if (S().messages.slice(n).some((m) => m.direction === 'outbound')) return false; if (get().alone && t > 2500) return true; await sleep(150); } go = false; return my === turn; } let go = false;
+
+let going: Promise<unknown> = Promise.resolve();
+/** The piece comes, and what belongs to it happens. Comes back when all of it is done, or when it's his turn. */
+async function come(place: Place, n: number): Promise<At> {
+  const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before'; set({ place, n, busy: true, his: false, ...(place === 'phone' ? { rang: true } : {}) });
+  const seen = old(), over = (async () => {
+    if (p.ready) { stage?.ask('', []); await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return; }
+    if (!('call' in p.sight)) { if (place === 'end') await stage?.whole(name, args); else await stage?.show(name, args); } if (my !== turn) return;
+    let moves = true; if (p.press) { go = false; if (!get().alone) { stage?.ask('', [p.press, 'Free demo']); set({ his: true }); } moves = await pressed(p, my); if (my !== turn) return; set({ his: false }); stage?.ask('', []); }
+    await happens(moves ? p : { ...p, moves: p.moves?.filter((x) => 'until' in x) }, my, seen); if (my !== turn) return;
+    // the invitation stands there alone: he touches it and looks, or it goes by itself after four seconds. Only then something to pick
+    if (firstOne && !get().alone) for (let t = 0; my === turn && t < 4000 * pace && !(quietFor() < 60_000 && quietFor() > 1200); t += 100) await sleep(100);
+    if (my !== turn) return; set({ busy: false, his: false }); if (!get().alone) stage?.ask('', picksOf(p).map((x) => x.say));
+  })();
+  going = over; if (p.turn && !get().alone) await Promise.race([over, (async () => { while (my === turn && get().busy && !get().his) await sleep(50); })()]); else await over; return visit.at();
+}
+const none = Object.fromEntries((['point', 'click', 'fill', 'drag', 'ring'] as const).map((k) => [k, async () => true]));
+function tools(): Work {
+  if (work) return work; let at = '/';      // nobody goes anywhere: the piece stands there, and the command only does its work
+  const l = commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true }));
+  return (work = new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => { at = p; }, path: () => at, root: () => document.getElementById('root') || document.body }, l.map((c) => ({ ...c, run: (a: Args, x: Ctx) => c.run(a, { ...x, hand: { ...x.hand, ...none } as Ctx['hand'] }) }))));
+}
 
 export const visit = {
   wants: WANTS,
-  /** Called once by the page: the canvas, and how to go somewhere. */
-  use(s: Stage, w: typeof way) { stage = s; way = w; },
-  /** For tests without a browser: the commands, already collected. */
-  tools(c: Command[]) { commands = c; },
+  /** Called once by the page: the canvas. */
+  use(s: Stage) { stage = s; },
+  /** For tests without a browser: the commands, already collected, and how fast it goes. */
+  tools(c: Command[], fast = 1) { commands = c; work = undefined; pace = fast; },
   /** Is there a visit for this business? Until then the AI builds the pieces freely. */
   has: (trade?: string) => !!troublesOf(trade),
   /** The want or the trouble in his own words, and his business. Nothing comes yet: at().first is what to say before the first piece. */
   start(want: Want | string, trade: string, alone = false): At | undefined {
-    const t = WANTS.some((x) => x.key === want) ? troubleFor(want as Want, trade) : (all(trade).find((x) => x.key === want) ?? troubleIn(want, trade)); if (!t) return undefined;
-    work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => way.go(p), path: () => way.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
-    turn++; ctl.abort(); ctl = new AbortController(); if (nowIndustry()?.key !== trade) openIndustry(trade); people.ready = true; useVisit.setState({ ...EMPTY, on: true, alone, trade, key: t.key }); return visit.at();
+    const t = WANTS.some((x) => x.key === want) ? troubleFor(want as Want, trade) : (all(trade).find((x) => x.key === want) ?? troubleIn(want, trade)); if (!t) return undefined; tools();
+    turn++; ctl.abort(); ctl = new AbortController(); const same = played.visitor === S().visitor; if (!same) played.keys.clear(); const rang = same && get().rang;
+    if (nowIndustry()?.key !== trade || played.keys.has(t.key)) { openIndustry(trade); played.keys.clear(); } played.visitor = S().visitor; played.keys.add(t.key); people.ready = true; useVisit.setState({ ...EMPTY, on: true, alone, trade, key: t.key, rang: rang && played.keys.size > 1 }); return visit.at();
   },
-  /** The next piece comes, and what belongs to it happens. The answer comes when it rests. */
-  async next(): Promise<At> {
-    const t = now(), v = get(); if (!v.on || !t || v.busy) return visit.at(); const my = turn; if (v.extra || v.n + 1 >= t.pieces.length) return visit.at();
-    set({ n: v.n + 1, busy: true }); await come(t.pieces[v.n + 1], my); if (my === turn) set({ busy: false }); return visit.at();
+  /** What comes next comes, and what belongs to it happens. The answer comes when it rests: then `then` is true. */
+  async next(): Promise<At> { const v = get(), x = after(); return !v.on || v.busy || !x ? visit.at() : come(...x); },
+  /** Straight to one of them: the rule, the phone, or it comes together. */
+  async to(place: 'itself' | 'phone' | 'end'): Promise<At> { const v = get(); return !v.on || v.busy || !pieceAt(place, 0) ? visit.at() : come(place, 0); },
+  /** He touched one of the picks, or said it. `demo`: he wants to sign up. `else`: he wants something else, the screen can be empty again. */
+  async pick(words: string): Promise<At & { demo?: boolean; else?: boolean }> {
+    const w = words.trim().toLowerCase(), p = standing(), l = picksOf(p), hit = l.find((x) => x.say.toLowerCase() === w) ?? l.find((x) => w.includes(x.say.toLowerCase())), sum = Number((w.match(/\$?\s?(\d[\d,]{2,})/)?.[1] ?? '').replace(/,/g, '')); set({ said: [...get().said, words], ...(sum ? { price: sum } : {}) });
+    if (hit?.goes === 'demo' || (!hit && /free demo|sign (me )?up/.test(w))) return { ...visit.at(), demo: true }; if (hit?.goes === 'else') return { ...visit.at(), else: true };
+    if (p?.press && get().his && w.includes(p.press.toLowerCase())) { go = true; await going; return visit.at(); } if (p?.press && get().his && /free demo/.test(w)) return { ...visit.at(), demo: true };
+    const goes = hit?.goes ?? (/by itself|automatic/.test(w) ? 'itself' : /put it together|show me all of it/.test(w) ? 'end' : undefined); return goes === 'itself' || goes === 'phone' || goes === 'end' ? visit.to(goes) : visit.next();
   },
-  /** The rule, or the phone: they fit after every story. */
-  async more(which: 'itself' | 'phone'): Promise<At> { const my = turn; if (!get().on || get().busy) return visit.at(); set({ extra: which, busy: true }); const p = standing(); if (p) await come(p, my); if (my === turn) set({ busy: false }); return visit.at(); },
-  /** He touched one of the picks, or said it. Gives back what it leads to. "demo" is for whoever has the sign-up. */
-  async pick(words: string): Promise<At & { demo?: boolean }> {
-    const w = words.trim().toLowerCase(), hit = picksOf(standing()).find((x) => x.say.toLowerCase() === w) ?? picksOf(standing()).find((x) => w.includes(x.say.toLowerCase())); set({ said: [...get().said, words] });
-    if (hit?.goes === 'demo' || (!hit && /free demo|sign (me )?up/.test(w))) return { ...visit.at(), demo: true }; if (hit?.goes === 'itself' || hit?.goes === 'phone') return visit.more(hit.goes); return visit.next();
-  },
+  /** When what stands there is through: he signed, he pressed, or it went on by itself. */
+  async done(): Promise<At> { await going; return visit.at(); },
   at(): At {
-    const v = get(), t = now(), p = standing(), last = !!t && (!!v.extra || v.n + 1 >= t.pieces.length);
-    return { trade: v.trade, trouble: v.key, n: v.n, of: t?.pieces.length ?? 0, standing: p && pieceOf(p.sight)[0], then: p?.then, asks: p?.asks, picks: p ? picksOf(p).map((x) => x.say) : [], finger: p?.touch, as: p?.as, first: last ? undefined : t?.pieces[v.n + 1]?.first, over: last };
+    const v = get(), t = now(), p = standing(), x = after();
+    return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], turn: p?.turn, then: p?.then, asks: p?.asks, picks: !p ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
   },
   end() { turn++; ctl.abort(); const s = useLive.getState(); if (get().on && s.mine) s.hide(); useVisit.setState(EMPTY); },
-};
+  /**
+   * The small story while nobody stands there, about 25 seconds: three pieces, no word of ours, then it's empty again. Every second time the other one.
+   * Comes back when it's over or when somebody ends it.
+   */
+  async story(trade = 'construction'): Promise<void> {
+    told = !told; const at = visit.start(told ? 'more' : 'paid', trade, true); if (!at) return; const my = turn, rest = (s: number) => sleep(s * 1000 * pace);
+    for (let i = 0; i < (told ? 3 : 2) && my === turn; i++) { await visit.next(); if (my !== turn) return; await rest(i ? 4 : 3); }
+    if (my !== turn) return; stage?.clear(); visit.end(); openIndustry(trade);
+  },
+}; let told = false;
+if (typeof window !== 'undefined') Object.assign(window, { klVisit: visit });

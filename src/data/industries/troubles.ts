@@ -34,37 +34,57 @@ export type Move =
   /** What this person answers to the next message, so that it's the same every time. */
   | { says: string; words: string }
   /** Goes on when these words stand in this person's talk, on the bill or on the paper. */
-  | { until: string; most?: number };
-/** What's said with it: lane 4's words (PITCH.md), for the AI and for whoever only touches. Nothing of `first`, `then` and `asks` is written on the screen, only the picks. */
+  | { until: string; most?: number }
+  /** Quiet for so many seconds: he has to be able to read it. */
+  | { rest: number }
+  /** A second piece comes beside it. */
+  | { beside: Sight };
+/** What's said with it: lane 4's words (PITCH.md), for the AI and for whoever only touches. Nothing of it is written on the screen, only the picks. */
 export interface Lines {
   /** Before it comes: what's coming. */
   first: string;
-  /** When it rests: what that does for him. */
+  /** When it rests and his finger is what counts: "Now you're Diane. Sign." */
+  turn?: string;
+  /** When it's done: what that does for him. */
   then?: string;
   /** The question that leads on. */
   asks?: string;
-  /** The answers to touch. They make sense for somebody who didn't hear the question. */
+  /** The answers to touch. The first one is always the next step, as something to do: whoever is deaf to the question presses that one. */
   picks?: Pick[];
-  /** Other words for the second time: [first, then]. */
+  /** Other words for the second time, instead of `then`. */
   or?: string[];
 }
-/** Where a pick leads. Nothing = to the next piece. */
-export interface Pick { say: string; goes?: 'next' | 'itself' | 'phone' | 'demo' }
-export interface Piece extends Lines { sight: Sight; moves?: Move[]; /** What a finger can do here. It does the same as the moves, and comes only once. */ touch?: 'open' | 'send' | 'sign' | 'pay' | 'drag' | 'answer' | 'remind' | 'speak' | 'switch' | 'done'; /** Whose finger that is: he's this customer for a moment. */ as?: string }
+/** Where a pick leads. Nothing = to what comes next. `end` = it comes together, `else` = the empty screen again. */
+export interface Pick { say: string; goes?: 'itself' | 'phone' | 'end' | 'demo' | 'else' }
+export interface Piece extends Lines {
+  sight: Sight;
+  /** Done before it comes, so that it stands there finished: the paper is written. */
+  ready?: Move[];
+  moves?: Move[];
+  /** Nothing happens before he presses this one, here or on the piece itself. */
+  press?: string;
+  /** What a finger can do here. It does the same as the moves, and comes only once. */
+  touch?: 'open' | 'send' | 'sign' | 'pay' | 'drag' | 'answer' | 'remind' | 'speak' | 'switch' | 'done';
+  /** Whose finger that is: he's this customer for a moment. */
+  as?: string;
+}
 export interface Trouble {
   key: string; want: Want;
   /** On a button, when he's asked what bothers him: five words at most, and one understands it without having heard the question. */
   pick: string;
   /** How he says it himself. */
   hears: RegExp;
-  /** Three or four, one after the other. */
+  /** Three, one after the other. Then comes the phone, and then it comes together. */
   pieces: Piece[];
+  /** It comes together: one picture, big, with the one move of his story. */
+  end: Piece;
   /** "By itself, please": the rule that does it from now on. */
   itself?: string;
 }
 /** For one business: one trouble for each want, what only comes when he says it, and somebody who calls while he's on a ladder. */
 export interface Troubles { three: [Trouble, Trouble, Trouble]; more?: Trouble[]; phone: Piece }
 
+const DEMO: Pick = { say: 'Free demo', goes: 'demo' }, PHONE: Pick = { say: 'My phone rings', goes: 'phone' }, ELSE: Pick = { say: 'Something else', goes: 'else' };
 const CONTRACTOR: Troubles = {
   three: [
     // Diane, the attic: they don't disappear, they have one small question
@@ -72,66 +92,82 @@ const CONTRACTOR: Troubles = {
       hears: /disappear|ghost|never (call|hear)|don'?t (hear|answer|call back|get back)|no answer|take my (price|quote)|send (a )?(price|quote|estimate)s?|went with|other guy|losing (customers|jobs|work)|more (customers|jobs|work)/i,
       pieces: [
         { sight: { card: 'Coleman, attic' }, touch: 'open',
-          first: 'Say this is Diane. She wants an attic.', then: 'Your price went out twenty-three days ago. And then? Nothing.', asks: 'You have some like that?', picks: [{ say: 'Too many' }, { say: 'A few' }, { say: 'Text her' }], or: ['Three weeks. Did anybody call her? No.'] },
+          first: 'Say this is Diane. She wants her attic done.', then: 'Your price went out twenty-three days ago. And then? Nothing.', asks: 'You have some like that?', picks: [{ say: 'Text her' }, { say: 'I have ten like that' }],
+          or: ['Three weeks. Did anybody call her? No.'] },
         { sight: { talk: 'Diane Coleman' }, touch: 'send',
-          first: 'Watch, I\'m texting her for you.', then: 'She didn\'t disappear. It was the bathroom.', asks: 'Should I take the bathroom out?', picks: [{ say: 'Take it out' }], or: ['She was waiting for you to ask.'],
+          first: 'Watch, I\'m texting her for you.', then: 'She didn\'t disappear. It was the bathroom.', asks: 'Should I take the bathroom out?', picks: [{ say: 'Take the bathroom out' }, { say: 'She\'s just cheap' }],
+          or: ['One question. Three weeks.', 'She was waiting for you to ask.'],
           moves: [{ says: 'Diane Coleman', words: 'Can we do it without the bathroom for now?' }, { do: 'message.send', with: { who: 'Diane Coleman', channel: 'sms', words: 'Hi Diane, it\'s Mendy. Any questions on the attic?' } }, { until: 'without the bathroom' }] },
         { sight: { paper: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
-          first: 'Okay. Here\'s the paper, without the bathroom. Now you\'re Diane. Sign it.', then: 'Thank you, Diane. Twenty-four eight, signed.', picks: [{ say: 'Next' }],
-          moves: [{ do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { until: 'Signed' }] },
-        { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
-          first: 'Now watch where Diane goes.', then: 'Every price you sent, on one board. The quiet ones too.', asks: 'What do you make on one attic?', picks: [{ say: 'By itself, please', goes: 'itself' }, { say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }], or: ['You see who\'s quiet, before the other guy calls her.'],
-          moves: [{ do: 'estimate.yes', with: { who: 'Diane Coleman' } }] },
-      ] },
+          first: 'Okay. Here\'s the paper, without the bathroom.', turn: 'Now you\'re Diane. Sign.', then: 'Thank you, Diane. Twenty-four eight, signed. Back to you.', picks: [PHONE, { say: 'By itself, please', goes: 'itself' }, DEMO],
+          or: ['That was dead this morning.'],
+          ready: [{ do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }],
+          moves: [{ until: 'Signed' }] },
+      ],
+      end: { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
+        first: 'Now I put it together. Watch Diane.', then: 'Twenty-three days quiet, and now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
+        moves: [{ rest: 1 }, { do: 'estimate.yes', with: { who: 'Diane Coleman' } }] } },
     // Sarah's deck, then Avrumy, who never agreed to the heated floor. He signed
     { key: 'pay', want: 'paid', pick: 'They don\'t pay me', itself: 'Invoice isn\'t paid',
       hears: /pay|paid|owe|money|bill|invoice|collect|chas|check'?s? in the mail/i,
       pieces: [
         { sight: { bill: 'Sarah Hirsch' }, touch: 'open',
-          first: 'Say this is Hirsch. You built her a deck.', then: 'The deck is finished. The money isn\'t here.', asks: 'Do you like calling people for money?', picks: [{ say: 'I hate it' }, { say: 'Text her' }], or: ['Thirty-three days. She\'s nice, so you don\'t say anything.'] },
+          first: 'Say this is Sarah. You built her deck.', then: 'The deck is finished. The money isn\'t here.', asks: 'Do you like calling people for money?', picks: [{ say: 'Text her' }, { say: 'I hate it' }],
+          or: ['Thirty-three days. She\'s nice, so you don\'t say anything.'] },
         { sight: { talk: 'Sarah Hirsch' }, touch: 'send',
-          first: 'Then I ask her. Nicely. Here\'s the text.', then: 'Paid. And you\'re still friends.', asks: 'And who else owes you?', picks: [{ say: 'Show me all' }], or: ['You didn\'t ask. I did.'],
+          first: 'Then I ask her. Nicely. Here\'s the text.', then: 'Paid. And you\'re still friends.', asks: 'You know the one who says: I never agreed to that?', picks: [{ say: 'Show me that one' }, { say: 'Who else owes me?', goes: 'end' }],
+          or: ['You didn\'t ask. I did.'],
           moves: [{ do: 'invoice.remind', with: { who: 'Sarah Hirsch', how: 'text', words: 'Hi Sarah, the deck is still open:' } }, { until: 'Paid $7,850' }] },
-        { sight: { owing: true, most: 5 }, touch: 'remind',
-          first: 'Now here\'s everybody who owes you. Remind them all, one press.', then: 'Uh-oh. You know this one?', picks: [{ say: 'Did he sign?' }], or: ['That\'s all yours. It just isn\'t here yet.'],
-          moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'heated floor!' }] },
-        { sight: { paper: 'Avrumy Green', title: 'heat under the floor' },
-          first: 'Wait. Let me look for his paper.', then: 'No fight. He signed, he pays.', asks: 'Your extras: on paper, or in your head?', picks: [{ say: 'On paper' }, { say: 'In my head' }, { say: 'Free demo', goes: 'demo' }], or: ['He forgot. The paper didn\'t.'],
-          moves: [{ says: 'Avrumy Green', words: 'Oh. You\'re right, I signed that.' }, { do: 'message.send', with: { who: 'Avrumy Green', words: 'Hi Avrumy, here\'s your paper: heat under the floor, $1,150, signed.' } }, { until: 'I signed that' }, { do: 'invoice.paid', with: { who: 'Avrumy Green', how: 'card' } }] },
-      ] },
+        { sight: { talk: 'Avrumy Green' },
+          first: 'Next one. Avrumy, and he\'s not happy.', then: 'No fight. He signed, he pays.', asks: 'Your extras: on paper, or in your head?', picks: [PHONE, { say: 'In my head' }, DEMO],
+          or: ['He forgot. The paper didn\'t.'],
+          moves: [{ do: 'message.comes-in', with: { who: 'Avrumy Green', words: 'I never said yes to a heated floor!' } }, { rest: 2 }, { beside: { paper: 'Avrumy Green', title: 'heat under the floor' } }, { says: 'Avrumy Green', words: 'Oh. You\'re right, I signed that.' }, { do: 'message.send', with: { who: 'Avrumy Green', words: 'Hi Avrumy, here\'s your paper: heat under the floor, $1,150, signed.' } }, { until: 'I signed that' }, { do: 'invoice.paid', with: { who: 'Avrumy Green', how: 'card' } }] },
+      ],
+      end: { sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all',
+        first: 'Now everybody who owes you, on one page.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
+        moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] } },
     // Steven's truck: the headache is everybody one has to call after it
     { key: 'subs', want: 'less', pick: 'My guys don\'t show up', itself: 'We come tomorrow',
       hears: /\bsubs?\b|show up|no.?show|plumber|electrician|tile (guy|man)|\bcrew\b|my (guys|men|workers)|\blate\b|schedule|waiting (for|on)|who'?s where|delay|headache|nobody tells/i,
       pieces: [
         { sight: { talk: 'Steven Walsh' }, touch: 'answer',
-          first: 'Say this is your tile man. He writes you.', then: 'There\'s always a truck.', asks: 'How many people do you call now?', picks: [{ say: 'Three' }, { say: 'Ten' }, { say: 'Too many' }], or: ['It\'s always the tile man.'],
-          moves: [{ do: 'house.off', with: { who: 'Steven', job: 'Weiss' } }, { until: 'truck broke down' }] },
-        { sight: { own: 'Weiss, kitchen', most: 4 }, touch: 'drag',
-          first: 'Now watch the days. This is his job, a kitchen.', then: 'He moves, everybody after him moves.', asks: 'Should they all get a text?', picks: [{ say: 'Text them all' }], or: ['One truck, three phone calls. Not today.'] },
+          first: 'You know this text.', then: 'There\'s always a truck.', asks: 'How many people do you call now?', picks: [{ say: 'Move the days' }, { say: 'Three, four people' }],
+          or: ['This one everybody has on his phone.'],
+          moves: [{ do: 'message.comes-in', with: { who: 'Steven Walsh', words: 'Can\'t come next Wednesday, my truck broke down. The day after?', channel: 'whatsapp' } }] },
+        { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'drag',
+          first: 'Now watch the days.', then: 'He moves, everybody after him moves.', asks: 'Should they all get a text?', picks: [{ say: 'Text them all' }, { say: 'Wait' }],
+          or: ['One truck, and your whole week walks.'],
+          moves: [{ rest: 1.4 }, { do: 'house.move', with: { job: 'Weiss', step: 'tile', days: 1, tell: 'later' } }, { rest: 0.8 }] },
         { sight: { talk: 'Shmuel Weiss' }, touch: 'answer', as: 'Shmuel Weiss',
-          first: 'And now the customer. Weiss.', then: 'He knew it before he could call you.', asks: 'Who didn\'t show up by you this week?', picks: [{ say: 'My phone rings', goes: 'phone' }, { say: 'By itself, please', goes: 'itself' }, { say: 'Free demo', goes: 'demo' }], or: ['Three texts went out. You wrote none.'],
-          moves: [{ until: 'Good to know' }] },
-      ] },
+          first: 'And now the customer. Weiss.', then: 'He knew it before he could call you.', asks: 'And when he calls you anyway?', picks: [PHONE, DEMO],
+          or: ['Now he calls you to say thank you.'],
+          moves: [{ says: 'Shmuel Weiss', words: 'Good to know, thank you.' }, { do: 'house.tell', with: { job: 'Weiss' } }, { until: 'Good to know' }] },
+      ],
+      end: { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'open',
+        first: 'Now all your jobs, on one page.', then: 'One truck. Three texts went out. You wrote none.', picks: [DEMO, ELSE] } },
   ],
   more: [
     // the sink that moves for the third time
     { key: 'extras', want: 'paid', pick: 'Extras nobody pays for',
-      hears: /extras?\b|chang(e|es|ed) (his|her|their|my)? ?mind|change orders?|in the middle|one more thing|never (signed|agreed)/i,
+      hears: /extras?\b|chang(e|es|ed) (his|her|their|my)? ?mind|change orders?|in the middle|one more thing|never (signed|agreed)|in my head/i,
       pieces: [
         { sight: { talk: 'Shmuel Weiss' },
           first: 'Here comes Weiss. Middle of the kitchen.', then: 'Third time this sink moved.', asks: 'What do you take for that?', picks: [{ say: '$1,850' }, { say: '$1,200' }, { say: '$2,500' }],
           moves: [{ do: 'message.comes-in', with: { who: 'Shmuel Weiss', words: 'Can the sink go into the island?', channel: 'whatsapp' } }] },
         { sight: { paper: 'Shmuel Weiss' }, touch: 'sign', as: 'Shmuel Weiss',
-          first: 'Then he gets it on paper. Now you\'re Weiss. Sign.', then: 'Signed. Before anybody picked up a wrench.', picks: [{ say: 'Next' }],
-          moves: [{ do: 'house.change', with: { job: 'Weiss', what: 'sink into the island', price: 1850 } }, { until: 'Signed' }] },
+          first: 'Then he gets it on paper. Now.', turn: 'Now you\'re Weiss. Sign.', then: 'Signed. Before anybody picked up a wrench. Back to you.', picks: [{ say: 'Tell my plumber' }],
+          ready: [{ do: 'house.change', with: { job: 'Weiss', what: 'sink into the island', price: '{his price}' } }],
+          moves: [{ until: 'Signed' }] },
         { sight: { talk: 'Frank Castello' },
-          first: 'And only now your plumber hears it.', then: 'No signature, and the sink stays where it is.', asks: 'The last extra, who paid it? He or you?', picks: [{ say: 'He did' }, { say: 'I did' }, { say: 'Free demo', goes: 'demo' }],
+          first: 'And only now your plumber hears it.', then: 'No signature, and the sink stays where it is.', asks: 'The last extra, who paid it? He or you?', picks: [PHONE, { say: 'I did' }, DEMO],
           moves: [{ until: 'Signed. What day' }] },
-      ] },
+      ],
+      end: { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'open',
+        first: 'Now I put it together.', then: 'Every extra on paper, before anybody picks up a tool.', picks: [DEMO, ELSE] } },
   ],
   // she has the price in writing, wants to know it again, and nobody has to come down from the ladder
   phone: { sight: { call: 'Rachel Neuman' }, touch: 'speak', as: 'Rachel Neuman',
-    first: 'You\'re on a ladder, and the phone rings. Watch who picks up.', then: 'She\'s in for tomorrow at ten. And nobody got up.', asks: 'How many called you since you walked in here?', picks: [{ say: 'Too many' }, { say: 'None' }, { say: 'Free demo', goes: 'demo' }],
+    first: 'One more. You\'re on a ladder, and the phone rings.', then: 'She\'s in for tomorrow at ten. And nobody got up.', asks: 'How many called you since you walked in here?', picks: [{ say: 'Put it together', goes: 'end' }, { say: 'Too many' }, DEMO],
     moves: [{ do: 'call.comes-in', with: { who: 'Rachel Neuman', why: 'Hi, it\'s Rachel. How much was the kitchen again?', answered: 'ai' } }] },
 };
 /** By the business's key in INDUSTRIES. Contractors first, the others come after Chaim has seen the first visit. */

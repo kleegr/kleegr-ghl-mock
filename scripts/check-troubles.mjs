@@ -38,19 +38,20 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
   for (const x of [...t.three, ...(t.more ?? [])]) {
     m.openIndustry(trade); m.follow(); await wait(60);
     if (show) console.log(`\n== ${trade}, ${x.key}: "${x.pick}"`);
-    ok(`${x.key}: three or four pieces`, x.pieces.length === 3 || x.pieces.length === 4);
+    ok(`${x.key}: three pieces and the end`, x.pieces.length === 3 && !!x.end);
     ok(`${x.key}: the words on the button find it`, m.troubleIn(x.pick, trade)?.key === x.key, m.troubleIn(x.pick, trade)?.key);
-    const all = x === t.three[0] ? [...x.pieces, t.phone] : x.pieces; if (x.itself) ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
+    const all = [...x.pieces, ...(x === t.three[0] ? [t.phone] : []), x.end]; if (x.itself) ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
     for (const [i, p] of all.entries()) {
       const at = `${trade}, ${x.key}, ${i + 1}`, old = new Set(S().messages.map((y) => y.id));
       const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.bill ?? '')?.id;
       ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
-      for (const y of p.moves ?? []) {
-        if ('do' in y) { const r = await m.run(y.do, y.with ?? {}); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
+      for (const y of [...(p.ready ?? []), ...(p.moves ?? [])]) {
+        if ('rest' in y) continue; if ('beside' in y) { ok(`${at}: beside it`, there(y.beside), JSON.stringify(y.beside)); continue; }
+        if ('do' in y) { const r = await m.run(y.do, Object.fromEntries(Object.entries(y.with ?? {}).map(([k, v]) => [k, v === '{his price}' ? 1850 : v]))); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
         else if ('says' in y) m.answersWith.set(who(y.says).id, y.words);
         else {
           let is = false;
-          for (let n = 0; n < 60 && !is; n++) { await wait(50); is = S().messages.some((z) => z.body?.includes(y.until) && (!old.has(z.id) || !p.moves.some((q) => 'do' in q))) || (y.until === 'Signed' && S().papers.some((z) => z.status === 'completed' && z.contactId === id)); }
+          for (let n = 0; n < 60 && !is; n++) { await wait(50); is = S().messages.some((z) => z.body?.includes(y.until) && (!old.has(z.id) || ![...(p.ready ?? []), ...p.moves].some((q) => 'do' in q))) || (y.until === 'Signed' && S().papers.some((z) => z.status === 'completed' && z.contactId === id)); }
           ok(`${at}: "${y.until}" comes`, is, talk(id ?? '').slice(-4).map((z) => z.body).join(' | '));
         }
       }
