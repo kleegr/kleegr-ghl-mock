@@ -4,7 +4,7 @@
  * contact, a press on the card opens the window. What stands on it, in which
  * shape, and its colored labels are his own choice (src/store/cards.ts).
  */
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
@@ -12,6 +12,7 @@ import { useStore } from '@/store/useStore';
 import type { CardLook, Sign } from '@/store/cards';
 import { labelsOn, say, type Facts } from '@/store/cardRules';
 import { useLit } from '@/people/lit';
+import { Travel } from '@/frame/travel';
 import { Avatar } from '@/components/ui/primitives';
 import { Dots } from '@/modules/office/kit';
 import { spoken } from '@/store/base';
@@ -33,12 +34,12 @@ export function Board(p: BoardProps) {
   const [his, setHis] = useState<Record<ID, boolean>>({}), shutNow = (id: ID) => his[id] ?? (!!p.narrow && !held && !p.deals.some((o) => o.stageId === id));
   useEffect(() => setHis({}), [p.narrow, p.pipeline.id]);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }));
-  const moving = p.deals.find((o) => o.id === held);
+  const moving = p.deals.find((o) => o.id === held), mine = useRef(false), at = useMemo(() => p.deals.map((o) => ({ id: o.id, in: o.stageId })), [p.deals]);
   return (
-    <DndContext sensors={sensors} onDragStart={({ active }) => setHeld(String(active.id))} onDragCancel={() => setHeld(null)} onDragEnd={({ active, over }) => { setHeld(null); if (over && p.deals.find((o) => o.id === active.id)?.stageId !== over.id) p.onMove(String(active.id), String(over.id)); }}>
-      <div data-tour="opportunities.board" className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2">
+    <DndContext sensors={sensors} onDragStart={({ active }) => setHeld(String(active.id))} onDragCancel={() => setHeld(null)} onDragEnd={({ active, over }) => { setHeld(null); if (over && p.deals.find((o) => o.id === active.id)?.stageId !== over.id) { mine.current = true; p.onMove(String(active.id), String(over.id)); } }}>
+      <Travel tour="opportunities.board" className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2" at={at} card='[data-tour="opportunities.card"]' column='[data-tour="opportunities.stageColumn"]' mine={mine}>
         {[...p.pipeline.stages].sort((a, b) => a.order - b.order).map((stage) => <Column key={stage.id} {...p} stage={stage} shut={shutNow(stage.id)} onShut={() => setHis({ ...his, [stage.id]: !shutNow(stage.id) })} />)}
-      </div>
+      </Travel>
       <DragOverlay dropAnimation={null}>{moving && <div className="w-[305px] rotate-1 rounded-lg border border-brand bg-surface shadow-pop"><Body {...p} deal={moving} /></div>}</DragOverlay>
     </DndContext>
   );

@@ -1,0 +1,13 @@
+/* How the pieces move (tall 2). The look is canvas.css. Whatever moves while one looks is only shifted, never painted anew: Win.tsx does it. */
+.cv-win{contain:layout paint;will-change:auto}
+.cv-edge,.cv-invite,.cv-ring{transition:left var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1),top var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1),width var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1)}
+.cv-ghost{pointer-events:none;z-index:7}
+/* many cards at once: they fly in a layer of their own, over the columns */
+.kl-fly{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:visible}.kl-fly>*{position:absolute!important;margin:0!important;box-shadow:0 10px 22px -10px rgb(44 22 86/.45)!important}
+/* a finger is answered in the same moment, on everything one can press here */
+html:is(.kl-build,.kl-his) :is(.cv-pick,.cv-edge,.fr-soft,.fr-act,.fr-dots,.ak button){transition:transform .16s cubic-bezier(.3,.7,.3,1.3)}
+html:is(.kl-build,.kl-his) :is(.cv-pick,.cv-edge,.fr-soft,.fr-act,.fr-dots,.ak button):active{transform:scale(.96);transition-duration:.04s}
+/* a weak screen: flat edges in place of soft shadows, nothing breathes in the background */
+.kl-calm .cv-win,.kl-calm .cv-edge,.kl-calm .cv-pick:not(.cv-free){box-shadow:0 0 0 1.5px rgb(44 22 86/.12)}
+.kl-calm .kl-fly>*{box-shadow:0 0 0 1px rgb(44 22 86/.2)!important}
+.kl-calm .cv-ring{animation:none}

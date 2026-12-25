@@ -7,6 +7,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Routes } from 'react-router-dom';
 import { PAGES } from '@/pages';
 import { real } from '@/frame/eyes';
+import { pace } from '@/frame/pace';
+import { comes, leaves } from './moves';
 import { Safe } from '@/utils/Safe';
 import { css } from './css';
 import { Home } from './home';
@@ -21,6 +23,7 @@ const EASE = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 const between = (a: Shot, b: Shot, t: number): Shot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t), px: mix(a.px, b.px, t), py: mix(a.py, b.py, t), z: a.z * (b.z / a.z) ** t });
 const far = (a: Shot, b: Shot) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h), Math.abs(a.px - b.px) * b.z, Math.abs(a.py - b.py) * b.z, Math.abs(a.z - b.z) * 200);
 export const ROOM = 6;
+const shift = (c: Shot) => `scale(${c.z}) translate(${-c.px}px,${-c.py}px)`;
 
 const shows = (e: Element) => { const r = real.rect(e); return r.width > 8 && r.height > 8; };
 /** The part can lie outside of what its own list shows: that list goes there, and only that. */
@@ -46,14 +49,23 @@ function inside(e: Element, page: DOMRect): Element {
 export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box; deep: boolean }) {
   const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), [opened, setOpened] = useState(false), first = useRef(box), size = first.current;
   const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
-  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece }); at.current = { box, s, piece };
+  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep }); at.current = { box, s, piece, deep };
+  const stir = useRef<() => void>(() => undefined);
   const shut = !!piece.opens && !opened && !!piece.hide;
   const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : typeof piece.opens === 'string' ? piece.opens : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
 
   useLayoutEffect(() => {
-    if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0, stood: { box: Box; lit: Element | null } | undefined;
-    const put = (c: Shot) => { now.current = c; w.style.width = `${c.w}px`; w.style.height = `${c.h}px`; w.style.translate = `${c.x}px ${c.y}px`; page.style.transform = `scale(${c.z}) translate(${-c.px}px,${-c.py}px)`; const v = w.parentElement; if (v && at.current.s.where === 'big') for (const [n, x] of [['x', c.x], ['y', c.y], ['w', c.w], ['h', c.h]] as const) v.style.setProperty(`--cv-${n}`, `${x}px`); /* the edges behind it and the invitation go along */ };
-    const go = (to: Shot, ms: number) => { const me = ++run.current, from = now.current!, t0 = performance.now(); goal.current = to; page.classList.add('cv-all'); const step = () => { if (gone || me !== run.current) return; const t = Math.min(1, (performance.now() - t0) / ms); put(between(from, to, EASE(t))); if (t < 1) requestAnimationFrame(step); else { rest(); } }; step(); };
+    if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0, moves: { from: Shot; to: Shot; t0: number; ms: number; stop: () => void } | null = null, stood: { box: Box; lit: Element | null } | undefined;
+    const put = (c: Shot) => { now.current = c; w.parentElement?.style.setProperty('--cv-ms', `${moves?.ms ?? 0}ms`); w.style.width = `${c.w}px`; w.style.height = `${c.h}px`; w.style.translate = `${c.x}px ${c.y}px`; page.style.transform = shift(c); const v = w.parentElement; if (v && at.current.s.where === 'big') for (const [n, x] of [['x', c.x], ['y', c.y], ['w', c.w], ['h', c.h]] as const) v.style.setProperty(`--cv-${n}`, `${x}px`); /* the edges behind it and the invitation go along */ };
+    // it stands at its new place at once, and the way there is only shown: the browser shifts what's painted already, also while the next page is being built
+    const go = (to: Shot, long: number) => {
+      const me = ++run.current, from = where(), ms = pace.ms(long), all = Array.from({ length: 13 }, (_, i) => between(from, to, EASE(i / 12))), same = Math.abs(from.w - to.w) < 1 && Math.abs(from.h - to.h) < 1;
+      moves?.stop(); goal.current = to; page.classList.add('cv-all'); moves = { from, to, t0: performance.now(), ms, stop: () => undefined }; put(to); if (!w.animate) { moves = null; rest(); return; } now.current = from;
+      const l = [w.animate(all.map((c) => ({ translate: `${c.x}px ${c.y}px`, ...(same ? {} : { width: `${c.w}px`, height: `${c.h}px` }) })), ms), page.animate(all.map((c) => ({ transform: shift(c) })), ms)]; moves.stop = () => l.forEach((a) => a.cancel());
+      setTimeout(() => { if (gone || me !== run.current) return; moves = null; now.current = to; rest(); }, ms);
+    };
+    /** Where one sees it right now, in the middle of a way too. */
+    const where = () => (moves ? between(moves.from, moves.to, EASE(Math.min(1, (performance.now() - moves.t0) / moves.ms))) : goal.current!);
     const rest = () => { page.classList.toggle('cv-all', lit === page); canvas.here(at.current.s.id); };
     const look = () => {
       if (gone) return; const { box: b, s: me, piece: p } = at.current, whole = real.rect(page), k = whole.width / page.offsetWidth; if (!k) return;
@@ -63,12 +75,15 @@ export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box
       let { left, top, right, bottom } = lit === page || over ? real.rect(lit!) : sees(lit!, page); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
       const room = lit === page || over ? 0 : ROOM, T = { x: (left - whole.left) / k - room, y: (top - whole.top) / k - room, w: (right - left) / k + 2 * room, h: (bottom - top) / k + 2 * room };
       const z = Math.min(b.w / T.w, b.h / T.h, MOST), high = T.h * z, mid = b.y + (b.h - high) / 2, same = !!stood && stood.box.y === b.y && stood.box.h === b.h && stood.lit === lit; /* it grew or shrank under his finger: its head stays where it is */ const to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: same && Math.abs(high - goal.current!.h) < 400 ? Math.max(b.y, Math.min(goal.current!.y, b.y + b.h - high)) : mid, w: T.w * z, h: high, px: T.x, py: T.y, z }; stood = { box: b, lit };
-      if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const a = w.animate([{ opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)' }); setTimeout(() => { if (!gone) canvas.here(me.id); }, 640); void a.finished.catch(() => undefined); return; }
+      if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const ms = pace.ms(620); comes(w, to, ms); setTimeout(() => { if (!gone) canvas.here(me.id); }, ms + 60); return; }
       const d = far(goal.current!, to); if (d > 1.5) go(to, d > 60 ? 760 : 260); else if (!me.there && run.current && now.current === goal.current) canvas.here(me.id);
     };
-    look(); const timer = setInterval(look, 80); return () => { gone = true; clearInterval(timer); };
+    // it looks closely while something happens in there, and only now and then while it stands still
+    let busy = performance.now() + 2500, looked = 0; const wake = () => { busy = performance.now() + 1200; }, eye = typeof MutationObserver === 'undefined' ? null : new MutationObserver(wake); eye?.observe(page, { subtree: true, childList: true, characterData: true, attributes: true }); for (const n of ['pointerdown', 'pointerup', 'scroll']) w.addEventListener(n, wake, { capture: true, passive: true }); stir.current = wake;
+    look(); const timer = setInterval(() => { const t = performance.now(); if (t > busy && t - looked < 480) return; looked = t; look(); }, 80); return () => { gone = true; eye?.disconnect(); clearInterval(timer); moves?.stop(); leaves(w, at.current.deep); };
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { stir.current(); }, [s, box, piece, deep]);
   // a new part of the same page that happens to stand in the very same place rests at once
   useEffect(() => { if (s.there) return; const t = setTimeout(() => { if (now.current && now.current === goal.current) canvas.here(s.id); }, 900); return () => clearTimeout(t); }, [s]);
   const touch = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80); canvas.finger(s.name, what); };
