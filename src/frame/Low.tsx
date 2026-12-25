@@ -1,25 +1,25 @@
 /**
- * The bottom part of the tall screen in design C, "one light". Nobody there: "What do you do?" and the 16 as a wheel of words. Somebody there: one big sentence,
- * one thing to press, and everything else behind three dots. The AI is the light that comes up from below; while it works a light stands around Kleegr too (html.ca-lit).
- * What the AI says stands in assistant/panel.ts, here it's only shown: the sentence, the red button on a call and "Start over" are the card's own.
+ * The bottom part of the tall screen, "one line". The AI is one fine line with a pearl in its middle (Voice.tsx), and the pearl is the only button:
+ * talk, stop, hang up. Above it one sentence that comes and goes. Below it the 16 businesses like the scale of an old radio: what stands under the
+ * pearl is open, a finger pulls the next one there; while the AI works only that one name stays. Touching Kleegr is taking over, that needs no button.
+ * What the AI says stands in assistant/panel.ts, here it's only shown: the sentence, its answers and the red button on a call are the card's own.
  */
 import { useEffect, useRef, useState } from 'react';
-import { useFresh } from './steady';
 import { create } from 'zustand';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Ellipsis, Hand as Finger, PhoneOff } from 'lucide-react';
-import { Orb } from '@/assistant/orb';
-import type { Talk } from '@/assistant/talk';
+import { ArrowLeft, Keyboard, Mic, PhoneOff, UserPlus } from 'lucide-react';
+import type { State, Talk } from '@/assistant/talk';
 import { turn } from '@/assistant/turn';
 import { Pad } from '@/booth/Keys';
 import { templates } from '@/data/industries/templates';
 import { Show, useShow } from '@/show/player';
 import { useStore } from '@/store/useStore';
 import { pickBusiness } from '@/templates/Row';
-import { cx } from '@/utils';
+import { closing } from '@/modules/close';
 import { useFrame } from './parts';
 import { Place } from './Place';
-import { showAgain, stepBack, useSteps, watchSteps } from './steps';
+import { watchSteps } from './steps';
+import { Voice } from './Voice';
 
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
 /** The talk as it stands now. Without the voice it's quiet, and everything goes by hand. */
@@ -34,10 +34,10 @@ const card = (s: string) => document.querySelector<HTMLElement>(`#kl-ai ${s}`);
 /** mine: his finger was on Kleegr last, not the AI. wall: he wants to see the businesses again. began: somebody picked or talked, so the wheel makes room. */
 const useHere = create<{ mine: boolean; wall: boolean; began: boolean }>(() => ({ mine: false, wall: false, began: false })), here = useHere.setState;
 
-const ROW = 78;
-/** Like the hours on a phone's alarm: it stands on the business that Kleegr shows right now, once in a while it turns all the way round, a finger turns it, a tap picks. Moved by hand and not by the browser, so it's smooth without a good graphics card too. */
-function Wheel() {
-  const list = templates(), N = list.length, kit = useStore((s) => s.plan.kit), now = Math.max(0, list.findIndex((t) => t.key === kit || t.also?.some((b) => b.key === kit))), [at, setAt] = useState(now), w = useRef({ at: now, goal: now, round: false, calm: performance.now(), hold: null as null | { y: number; at: number }, far: false });
+const COL = 330;
+/** The scale: it stands on the business that Kleegr shows right now, once in a while it runs all the way through, a finger pulls it, a tap picks. Moved by hand and not by the browser, so it's smooth without a good graphics card too. */
+function Scale({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  const list = templates(), N = list.length, kit = useStore((s) => s.plan.kit), now = Math.max(0, list.findIndex((t) => t.key === kit || t.also?.some((b) => b.key === kit))), [at, setAt] = useState(now), w = useRef({ at: now, goal: now, round: false, calm: performance.now(), hold: null as null | { x: number; at: number }, far: false });
   const toward = (i: number, from = Math.round(w.current.at)) => { let g = from; while ((((g - i) % N) + N) % N) g++; return g; };
   useEffect(() => { const c = w.current; c.round = false; c.goal = toward(now); c.calm = performance.now(); }, [now, N]); // eslint-disable-line react-hooks/exhaustive-deps
   // the show picks the next one: it turns there before the hand presses it
@@ -54,20 +54,11 @@ function Wheel() {
   }, [now, N]); // eslint-disable-line react-hooks/exhaustive-deps
   const end = () => { const c = w.current; if (!c.hold) return; c.hold = null; if (c.far) c.goal = Math.round(c.at); c.calm = performance.now(); };
   return (
-    <div role="group" aria-label="Pick a business" data-tour="templates" className="ca-wheel" onPointerDown={(e) => { const c = w.current; c.round = false; c.goal = Math.round(c.at); c.far = false; c.hold = { y: e.clientY, at: c.at }; }} onPointerUp={end} onPointerLeave={end} onPointerCancel={end}
-      onPointerMove={(e) => { const c = w.current; if (!c.hold) return; const dy = (e.clientY - c.hold.y) / ((e.currentTarget.getBoundingClientRect().width || 1080) / 1080); if (Math.abs(dy) > 14) c.far = true; if (c.far) { c.at = c.hold.at - dy / ROW; setAt(c.at); } }}>
+    <div role="group" aria-label="Pick a business" data-tour="templates" className="ln-scale" data-open={open || undefined} onPointerDown={(e) => { const c = w.current; c.round = false; c.goal = Math.round(c.at); c.far = false; c.hold = { x: e.clientX, at: c.at }; }} onPointerUp={end} onPointerLeave={end} onPointerCancel={end}
+      onPointerMove={(e) => { const c = w.current; if (!c.hold) return; const dx = (e.clientX - c.hold.x) / ((e.currentTarget.getBoundingClientRect().width || 1080) / 1080); if (Math.abs(dx) > 14) { c.far = true; if (!open) onOpen(); } if (c.far) { c.at = c.hold.at - dx / COL; setAt(c.at); } }}>
       {list.map((t, i) => { const o = ((((i - at) % N) + N + N / 2) % N) - N / 2, f = Math.abs(o); return (
-        <button key={t.key} type="button" data-key={t.key} data-trade={t.key} aria-pressed={i === now} tabIndex={f > 2.5 ? -1 : 0} onClick={() => { if (w.current.far) return; if (i === now && useHere.getState().began) here({ wall: false, began: true }); else pickBusiness(t.key); }} style={{ transform: `translate(-50%, ${o * ROW}px) scale(${Math.max(0.5, 1 - f * 0.2)})`, opacity: Math.max(0.08, 1 - f * 0.42), visibility: f > 2.7 ? 'hidden' : undefined, color: i === now ? 'rgb(var(--v))' : '#101828' }}>{t.short}</button>); })}
+        <button key={t.key} type="button" data-key={t.key} data-trade={t.key} aria-pressed={i === now} tabIndex={f > 2.5 ? -1 : 0} onClick={() => { if (w.current.far) return; if (!open) { onOpen(); return; } if (i === now && useHere.getState().began) here({ wall: false }); else pickBusiness(t.key); }} style={{ transform: `translate(calc(-50% + ${o * COL}px), 0) scale(${open ? 1 : 0.84})`, opacity: f < 0.5 ? 1 : open ? Math.max(0, 0.62 - (f - 0.5) * 0.3) : 0, visibility: f > (open ? 2 : 0.5) ? 'hidden' : undefined, color: f < 0.5 && open ? '#1d1235' : undefined }}>{t.short}</button>); })}
     </div>);
-}
-
-/** The light. It moves with the voice, and the color that runs over the page when the business changes comes from here. */
-function Sun({ t }: { t?: Talk }) {
-  const box = useRef<HTMLDivElement>(null), orb = useRef<Orb>();
-  useEffect(() => { const c = box.current?.querySelector('canvas'); if (!c?.getContext?.('2d')) return; orb.current = new Orb(c); orb.current.size(); }, []);
-  useEffect(() => { if (t) turn.from = () => box.current?.getBoundingClientRect() ?? new DOMRect(innerWidth / 2, innerHeight, 0, 0); }, [t]);
-  if (orb.current && t) { orb.current.state = t.get().state; orb.current.level = () => t.line.level(); }
-  return <div ref={box} className="ca-sun" aria-hidden><span style={{ display: 'block', width: 280, height: 280 }}><canvas /></span></div>;
 }
 
 /** Only for one who doesn't like to talk: a line to the AI, on the same keys as everywhere. */
@@ -80,33 +71,61 @@ function Write({ t, done }: { t?: Talk; done: () => void }) {
     </Place>);
 }
 
+/** Two lines at most: what it said last, whole sentences as long as they fit. */
+export function short(words: string, most = 92): string { const l = words.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]*["\u201d]?\s*/g) ?? []; let out = ''; for (let i = l.length - 1; i >= 0; i--) { if (out && (l[i] + out).trim().length > most) break; out = l[i] + out; } return out.trim(); }
+
+/** Two short sentences stand under each other, each on its own line. */
+const two = (w: string) => { const m = w.match(/^([^.!?]{3,34}[.!?]) ([^.!?]{3,34}[.!?])$/); return m ? <>{m[1]}<br />{m[2]}</> : w; };
+
+/** What stands above the line now. A question stays until he answers, everything else goes again after a while. */
+function useLine(words: string, his: boolean, stays: boolean) {
+  const [gone, setGone] = useState(false);
+  useEffect(() => { setGone(false); if (stays || !words) return; const x = setTimeout(() => setGone(true), 5200); return () => clearTimeout(x); }, [words, stays]);
+  const [seen, setSeen] = useState({ words, his }), on = !!words && !gone, same = seen.words === words && seen.his === his;
+  // the old one goes before the new one comes; the same sentence growing stays where it is
+  useEffect(() => { if (same || !words) return; const grows = seen.his === his && !!seen.words && words.startsWith(seen.words.slice(0, 12)), x = setTimeout(() => setSeen({ words, his }), grows ? 0 : 220); return () => clearTimeout(x); }, [words, his, same, seen]);
+  return { ...seen, on: on && (same || words.startsWith(seen.words.slice(0, 12))) };
+}
+
 export function Low() {
-  const t = useTalk(), v = t?.get(), rest = !v || v.state === 'rest', { mine, wall, began } = useHere(), signs = useFrame((s) => s.signs), plays = useShow((s) => s.mode === 'plays'), visitor = useStore((s) => s.visitor), steps = useSteps(), go = useNavigate(), at = useLocation(), path = useRef(at.pathname), [more, setMore] = useState(false), [writes, setWrites] = useState(false);
+  const t = useTalk(), v = t?.get(), rest = !v || v.state === 'rest', { mine, wall, began } = useHere(), signs = useFrame((s) => s.signs), plays = useShow((s) => s.mode === 'plays'), visitor = useStore((s) => s.visitor), go = useNavigate(), at = useLocation(), path = useRef(at.pathname), pearl = useRef<HTMLButtonElement>(null), [writes, setWrites] = useState(false);
   path.current = at.pathname; useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
-  useEffect(() => { here({ mine: false, wall: false, began: false }); setMore(false); setWrites(false); }, [visitor, plays]);
+  useEffect(() => { if (t) turn.from = () => pearl.current?.getBoundingClientRect() ?? new DOMRect(innerWidth / 2, innerHeight * 0.7, 0, 0); }, [t]);
+  useEffect(() => { here({ mine: false, wall: false, began: false }); setWrites(false); }, [visitor, plays]);
   useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<{ key?: string }>).detail?.key !== undefined) setTimeout(() => here({ wall: false, began: true, mine: false }), 0); }; addEventListener('kl-template', f); return () => removeEventListener('kl-template', f); }, []);
   useEffect(() => { const f = (e: Event) => { if (e.isTrusted && useShow.getState().mode === 'off' && e.target instanceof Element && e.target.closest('#root')) here({ mine: true }); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, []);
-  const doing = v?.doing ?? '', said = v?.heard ?? '', busy = v?.state === 'thinking' || v?.state === 'talking'; // it hears him or does something: it has the control again
+  const doing = v?.doing ?? '', said = v?.heard ?? '', state: State = v?.state ?? 'rest', busy = state === 'thinking' || state === 'talking'; // it hears him or does something: it has the control again
   useEffect(() => { if (!rest && (doing || said)) here({ mine: false, began: true }); }, [doing, said, rest]); useEffect(() => { if (busy) here({ mine: false }); }, [busy]);
-  useEffect(() => { if (!more) return; const x = setTimeout(() => setMore(false), 9000); return () => clearTimeout(x); }, [more]);
-  const ai = !plays && !rest && !mine, lit = (plays || ai) && !signs, phone = !!v?.guest, open = !phone && !v?.call && (plays || wall || !began), say = (t && card('.me')?.textContent) || 'So, what do you do?';
-  useEffect(() => { const c = document.documentElement.classList; c.toggle('ca-lit', lit); return () => c.remove('ca-lit'); }, [lit]);
-  const quiet = (f: () => void) => () => { setMore(false); f(); }, over = card('.over'), long = (n: 'pointerdown' | 'pointerleave') => () => over?.dispatchEvent(new PointerEvent(n)); // held for three seconds: the page for our own people
-  const fresh = useFresh(phone ? 'call' : more ? 'more' : 'one'); // what just came can't be pressed by a second tap on what stood there before
+  useEffect(() => { if (!wall) return; const x = setTimeout(() => here({ wall: false }), 12_000); return () => clearTimeout(x); }, [wall]);
+  const ai = !plays && !rest && !mine, lit = (plays || ai) && !signs, phone = !!v?.guest, call = phone || !!v?.call, idle = !call && !signs && (plays || (rest && !began)), open = !call && (idle || wall);
+  useEffect(() => { const c = document.documentElement.classList; c.toggle('ln-lit', lit); return () => c.remove('ln-lit'); }, [lit]);
+  // nobody there: the question comes and goes by itself
+  const [asks, setAsks] = useState(true); useEffect(() => { if (!idle) { setAsks(true); return; } const x = setTimeout(() => setAsks((y) => !y), asks ? 9000 : 5000); return () => clearTimeout(x); }, [idle, asks]);
+  const his = ai && !call && !!said && (state === 'hearing' || state === 'thinking'), words = signs ? '' : idle ? (asks ? 'What do you do?' : '') : call ? (v?.note && !phone ? `${v.call} is on the phone` : phone ? short(v?.line || '') : `On the phone with ${v?.call}`) : his ? short(said) : ai && v?.line ? short(card('.me')?.textContent || v.line) : v?.away ? short(card('.me')?.textContent ?? '') : '';
+  const line = useLine(words, his, idle || call || his || state === 'talking' || (state === 'listening' && /\?["\u201d]?$/.test(words)));
+  // at most two answers to tap, and only while it asks
+  const asked = /\?["\u201d]?$/.test((v?.line ?? '').trim()), taps = ai && !call && !wall && asked && (state === 'listening' || state === 'hearing') ? [...(card('.did')?.querySelectorAll<HTMLButtonElement>('.trade') ?? [])].filter((b) => (b.textContent ?? '').length < 30).slice(0, 2) : [];
+  const [, look] = useState(0); useEffect(() => { const d = card('.did'); if (!d) return; const o = new MutationObserver(() => look((n) => n + 1)); o.observe(d, { childList: true }); return () => o.disconnect(); }, [t]);
+  const over = card('.over'), long = (n: 'pointerdown' | 'pointerleave') => () => over?.dispatchEvent(new PointerEvent(n)); useEffect(() => { useStaff.setState({ down: long('pointerdown'), up: long('pointerleave') }); }); // the logo held for three seconds: the page for our own people
+  const press = () => { if (phone) { card('.hang')?.click(); return; } if (ai) { t?.rest(); here({ mine: true }); return; } here({ mine: false, began: true, wall: false }); void t?.start(); };
   if (writes) return <Write t={t} done={() => setWrites(false)} />;
   return (
-    <Place part="trades" className="ca ca-low" style={{ height: 'var(--fr-low-h)' }}>
-      <Sun t={t} /><div data-show-line hidden />
-      {signs ? null : open ? <div className="ca-pick"><h2>What do you do?</h2><Wheel /></div>
-        : <div className="ca-say">
-          <div aria-live="polite"><p key={say.length < 48 ? 1 : 0} style={say.length < 48 ? { fontSize: 76, lineHeight: '84px' } : say.length < 100 ? { fontSize: 54, lineHeight: '65px' } : { fontSize: 42, lineHeight: '52px' }}>{say}</p></div>
-          <div className="ca-do" data-fresh={fresh || undefined}>
-            {phone ? <button type="button" className="end" onClick={() => card('.hang')?.click()}><PhoneOff size={34} />Hang up</button>
-              : more ? <><button type="button" className="small" onClick={quiet(() => here({ wall: true }))}>Other business</button><button type="button" className="small" disabled={!steps.again} onClick={quiet(showAgain)}>Show again</button>{steps.back && <button type="button" className="small" onClick={quiet(stepBack)}>Step back</button>}<button type="button" className="small" onClick={quiet(() => setWrites(true))}>Type</button><button type="button" className="small" onPointerDown={long('pointerdown')} onPointerLeave={long('pointerleave')} onClick={quiet(() => over?.click())}>Start over</button></>
-                : <><button type="button" className="main" onClick={ai ? () => { t?.rest(); here({ mine: true }); } : () => { here({ mine: false }); void t?.start(); }}>{ai ? <><Finger size={36} />Take over</> : <><Bot size={38} />AI, go on</>}</button><button type="button" className={cx('dots')} aria-label="More" onClick={() => setMore(true)}><Ellipsis size={38} /></button></>}
-          </div>
-        </div>}
+    <Place part="trades" className="ln-low" style={{ height: 'var(--fr-low-h)' }}>
+      <div data-show-line hidden />
+      <p className="ln-say" aria-live="polite" data-on={line.on || undefined} data-his={line.his || undefined} data-long={line.words.length > 60 || undefined}><span>{two(line.words)}</span></p>
+      <div className="ln-line">
+        <Voice state={signs || mine ? 'rest' : plays ? 'listening' : state} level={t ? () => t.line.level() : undefined} />
+        <button ref={pearl} type="button" className="ln-pearl" data-on={ai || undefined} data-call={phone || undefined} aria-label={phone ? 'Hang up' : ai ? 'Take over' : 'Talk'} onClick={press}>{phone ? <PhoneOff size={40} strokeWidth={1.8} /> : <Mic size={42} strokeWidth={1.6} />}</button>
+        {!signs && <button type="button" className="ln-sign" data-side="left" aria-label="Type" onClick={() => setWrites(true)}><Keyboard size={42} strokeWidth={1.5} /></button>}
+        <button type="button" className="ln-sign" data-side="right" data-tour="frame.sign_up" aria-label={signs ? 'Back to Kleegr' : 'Sign up'} aria-pressed={signs} onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? <ArrowLeft size={44} strokeWidth={1.5} /> : <UserPlus size={42} strokeWidth={1.5} />}</button>
+      </div>
+      <div className="ln-under">
+        <div className="ln-taps" data-on={taps.length > 0 || undefined}>{taps.map((b) => <button key={b.textContent} type="button" onClick={() => b.click()}>{b.textContent}</button>)}</div>
+        <div className="ln-names" data-on={(!call && !signs && !taps.length) || undefined}><Scale open={open} onOpen={() => here({ wall: true })} /></div>
+      </div>
     </Place>);
 }
-/** For looking at it: the wheel comes back. */
+/** The way to the page for our own people stands behind the logo. */
+export const useStaff = create<{ down: () => void; up: () => void }>(() => ({ down: () => undefined, up: () => undefined }));
+/** For looking at it: the names come back. */
 if (import.meta.env.VITE_PAGE && typeof window !== 'undefined') Object.assign(window, { kleegrWall: () => here({ wall: true }), kleegrShowEnd: () => void Show.stop() });

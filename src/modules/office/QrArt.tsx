@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 const EXP: number[] = [], LOG: number[] = []; { let x = 1; for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 285; } for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; }
 const mul = (a: number, b: number) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
-function rest(data: number[], n: number): number[] { let g = [1]; for (let i = 0; i < n; i++) { const h = [...g, 0]; g.forEach((v, k) => { h[k + 1] ^= mul(v, EXP[i]); }); g = h; } const r = [...data, ...Array(n).fill(0)]; for (let i = 0; i < data.length; i++) { const c = r[i]; if (c) g.forEach((v, k) => { r[i + k] ^= mul(v, c); }); } return r.slice(data.length); }
+export function rest(data: number[], n: number): number[] { let g = [1]; for (let i = 0; i < n; i++) { const h = [...g, 0]; g.forEach((v, k) => { h[k + 1] ^= mul(v, EXP[i]); }); g = h; } const r = [...data, ...Array(n).fill(0)]; for (let i = 0; i < data.length; i++) { const c = r[i]; if (c) g.forEach((v, k) => { r[i + k] ^= mul(v, c); }); } return r.slice(data.length); }
 
 /** 33 x 33. 62 letters fit; longer ones are cut. */
 export function qr(words: string): boolean[][] {

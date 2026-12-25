@@ -15,7 +15,7 @@ const v = () => window.kleegrClose.state();
 const open = () => p.press(one('[data-tour="frame.sign_up"]'));
 const write = (x) => p.do(() => v().put(x));
 // the wheel rests while the form stands there: first back, then "Other business"
-const trade = async (key) => { if (one('[data-tour="close.page"]')) await open(); if (!one(`[data-key="${key}"]`)) await p.do(() => window.kleegrWall?.()); await p.wait(30); await p.press(one(`[data-key="${key}"]`)); };
+const trade = async (key) => { if (one('[data-tour="close.page"]')) await open(); await p.do(() => window.kleegrWall?.()); await p.wait(30); await p.press(one(`[data-key="${key}"]`)); };
 const him = { name: 'Joel Klein', phone: '8455550107', email: 'joel@tappanmail.com' };
 const stands = (what) => ok(what, v().name === him.name && v().phone === him.phone && v().email === him.email, JSON.stringify(v()));
 

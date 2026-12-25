@@ -4,28 +4,26 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import logo from '@/assets/kleegr-logo.svg';
 import { Close } from '@/modules/close/Close';
-import { closing } from '@/modules/close';
-import { CREDIT, LINK, SMALL, valid } from '@/modules/close/offer';
-import { QrArt } from '@/modules/office/QrArt';
+import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
 import { useFrame } from './parts';
-import { Low } from './Low';
+import { Code } from './Code';
+import { Low, useStaff } from './Low';
 import { Place } from './Place';
-import './calm.css';
+import './line.css';
 
-/** Always there, on one line down the middle: whose screen this is, the code between its two ways, what he gets. The raffle stands in the sign-up. */
+/** The head: whose screen this is, and the code. No words (Chaim, Dec 24, 8:31 PM: "just the logo and the QR code"). Both stand on the edges of Kleegr below. */
 function Top() {
-  const signs = useFrame((s) => s.signs);
+  const { down, up } = useStaff();
   return (
-    <Place part="top" className="ca ca-top">
-      <img src={logo} alt="Kleegr" />
-      <div className="way"><p>Scan the<br />QR code</p><QrArt words={LINK} size={400} /><button type="button" data-tour="frame.sign_up" aria-pressed={signs} onClick={() => (signs ? closing.close() : closing.open({ way: 'type' }))}>{signs ? <>Back to<br />Kleegr</> : <>or sign up<br />here</>}</button></div>
-      <h1>Book your free demo today to receive a <em>{CREDIT} Kleegr credit.</em></h1><small>{SMALL}</small><small>{valid()}</small>
+    <Place part="top" className="ln-top">
+      <img src={logo} alt="Kleegr" draggable={false} onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} />
+      <Code words={LINK} size={208} color="#2a1052" />
     </Place>);
 }
 
-/** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
+/** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it (the sign at the right end of the line brings him back). */
 function Signs() {
   const signs = useFrame((s) => s.signs), { pathname } = useLocation(), who = useStore((s) => s.visitor);
   // he, or the AI, went on in Kleegr: then that's what he wants to see
@@ -33,7 +31,7 @@ function Signs() {
   return signs ? <div className="fixed inset-0 z-[70] bg-surface"><Safe name="free demo"><Close over /></Safe></div> : null;
 }
 
-/** Behind everything: the light from below. */
-const Air = () => createPortal(<div className="ca-air" aria-hidden />, document.documentElement);
+/** Behind everything: one quiet ground. */
+const Air = () => createPortal(<div className="ln-air" aria-hidden />, document.documentElement);
 
 export function Frame() { const on = useFrame((s) => s.on); return on ? <><Air /><Top /><Low /><Signs /></> : null; }
