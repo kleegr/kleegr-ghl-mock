@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import logo from '@/assets/kleegr-logo.svg';
-import { Close } from '@/modules/close/Close';
+import { Asks } from '@/modules/close/Asks';
 import { closing } from '@/modules/close';
 import { CREDIT, LINK, RAFFLE, SMALL, valid } from '@/modules/close/offer';
 import { QrArt } from '@/modules/office/QrArt';
@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
 import { useFrame } from './parts';
 import { Place } from './Place';
+import { Still } from './Still';
 
 /** Always there: whose screen this is, the code, what he gets, and the way to sign up right here. */
 function Top() {
@@ -30,10 +31,10 @@ function Signs() {
   const signs = useFrame((s) => s.signs), { pathname } = useLocation(), who = useStore((s) => s.visitor);
   // he, or the AI, went on in Kleegr: then that's what he wants to see
   useEffect(() => () => { useFrame.setState({ signs: false }); }, [pathname, who]);
-  return signs ? <div className="fixed inset-0 z-[70] bg-surface"><Safe name="free demo"><Close over /></Safe></div> : null;
+  return signs ? <Safe name="free demo"><Asks /></Safe> : null;
 }
 
 /** While it plays by itself, the show's own words stand quietly at the foot (show/Show.tsx looks for data-show-line). */
 const Words = () => <Place part="talk" className="fr-words"><div data-show-line /></Place>;
 
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Signs /></> : null; }
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Signs /><Still /></> : null; }
