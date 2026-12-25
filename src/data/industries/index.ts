@@ -22,16 +22,19 @@ import { soloContractor } from './solo-contractor';
 import { wigSalon } from './salon-spa';
 import { staffing } from './staffing';
 
+import { hears } from './hears';
+
 export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, electricians, soloContractor, propertyManagement, insurance, accounting, medicalDental, realEstate, retail, wigSalon, autoRepair, lawFirm, mortgage, restaurant, onlineStore];
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 export const industryOf = (key?: string): Industry | undefined => (key ? byKey.get(key) : undefined);
 
-/** "I have a place that sends out workers": the trade whose words he used, the longest one first. */
+const labelOf = (key: string) => byKey.get(key)?.label ?? key;
+/** "I have a place that sends out workers": the one he is, for sure (hears.ts). Garage doors are no car shop: then nothing comes back. */
 export function findIndustry(said: string): Industry | undefined {
-  const s = ` ${said.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `; let best: Industry | undefined, score = 0;
-  for (const x of INDUSTRIES) for (const w of [x.key.replace(/-/g, ' '), x.label.toLowerCase(), ...x.words]) if (s.includes(` ${w.toLowerCase()} `) || (w.length > 4 && s.includes(` ${w.toLowerCase()}s `))) if (w.length > score) { best = x; score = w.length; }
-  return best;
+  const t = said.trim().toLowerCase(), x = INDUSTRIES.find((y) => y.key === t || y.label.toLowerCase() === t); return x ?? industryOf(hears(said, labelOf).key);
 }
+/** It isn't sure what he is: the one it could be, and the question that settles it. */
+export const askIndustry = (said: string) => (findIndustry(said) ? undefined : hears(said, labelOf).ask);
 /** The plan that makes the whole account. `kit` tells seed.ts whose own things go over it. */
 export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => { const t = whenFrom(now), plan = x.plan(t), office = OFFICE_WORDS[x.key]; return { ...plan, products: [...plan.products, ...(office?.shop.add ?? []).map(([name, price]) => ({ name, price }))], office, kit: x.key, people: everybody(x.kit(t)) }; };
 export const lookOf = (x: Industry) => ({ names: { ...x.names, 'Your business': x.special.name }, uses: x.uses, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top.map((p) => (p === 'special' ? '/special' : p)) });

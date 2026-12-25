@@ -178,7 +178,6 @@ const below = (d: Rows): Part[] => {
 
 export const retail: Industry = {
   key: 'retail', label: 'Store', group: 'Stores', site: 'retail',
-  words: ['store', 'clothing store', 'clothes', 'children\'s store', 'kids store', 'shoe store', 'shoes', 'retail', 'shop', 'boutique', 'dress store', 'gift store', 'judaica', 'furniture store', 'housewares', 'hat store', 'suit store'],
   plan, kit, names: { Opportunities: 'Orders', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Orders on the board', 'Won revenue': 'Picked up' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/contacts', '/conversations', 'whatsapp', '/payments?tab=products', '/marketing/email?tab=emails', '/reputation'],

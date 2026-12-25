@@ -184,7 +184,6 @@ const below = (d: Rows): Part[] => {
 
 export const onlineStore: Industry = {
   key: 'e-commerce', label: 'Online store', group: 'Stores and food', site: 'e-commerce',
-  words: ['online store', 'e-commerce', 'ecommerce', 'web shop', 'webshop', 'online shop', 'shopify', 'i sell online', 'sells online', 'amazon seller', 'online business'],
   plan, kit, names: { Opportunities: 'Big orders', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Big orders on the board', 'Won revenue': 'Sent and paid' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/conversations', 'tickets', '/contacts', '/sites?tab=stores', '/marketing/email?tab=emails', '/marketing/email?tab=social'],

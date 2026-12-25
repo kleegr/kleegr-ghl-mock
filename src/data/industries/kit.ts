@@ -129,7 +129,6 @@ export interface Industry {
   /** On the button he can press. */
   label: string;
   group: string;
-  words: string[];
   /** On our website it's called like this. */
   site?: string;
   plan: (t: When) => KitPlan;
