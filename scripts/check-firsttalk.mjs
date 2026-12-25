@@ -6,7 +6,7 @@
  */
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.getComputedStyle ??= () => ({});
 const { app } = await import('./lib/app.mjs');
-const m = await app({ Talk: '@/assistant/talk', canvas: '@/canvas/state', useCanvas: '@/canvas/state', nav: '@/canvas/state', HOME_PLAN: '@/data/business' }, { all: true });
+const m = await app({ Talk: '@/assistant/talk', canvas: '@/canvas/state', useCanvas: '@/canvas/state', nav: '@/canvas/state', useSystem: '@/canvas/system', HOME_PLAN: '@/data/business' }, { all: true });
 const S = () => m.useStore.getState(), C = () => m.useCanvas.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let right = 0, wrong = 0, path = '/', glass = '';
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 400)); } };
 for (const c of m.commands) if (!c.bare) { const r = c.run; c.bare = true; c.run = (a, x) => r(a, { ...x, hand: { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} } }); }
@@ -15,8 +15,8 @@ Object.assign(m.nav ?? {}, { go, path: () => path }); S().resetDemo();
 const t = new m.Talk({ store: m.useStore.getState, patch: (p) => m.useStore.setState(p), go, path: () => path, root: () => document.body, shown: async () => glass }, m.commands, line, { fresh: () => S().resetDemo(), log() {} });
 const order = (name, args) => t.work.run(name, args, new AbortController().signal);
 m.canvas.on();
-const at0 = C().on && !C().stands.length ; ok('at first the real Kleegr, and nothing shown yet', at0);
-const all = () => (C().on || !!C().mine);      // his Kleegr stands there (src/canvas/system.ts useSystem), no empty screen in its place
+const all = () => C().on && !C().whole;      // the real Kleegr stands there: the whole glass is his, and nothing lies on it (src/canvas/system.ts, useSystem)
+ok('from the first second the real Kleegr stands there, on its Dashboard', all() && path === '/' && !C().stands.length, `${path} ${JSON.stringify(C().stands)}`);
 let r = await order('canvas.whole', {}); ok('"I want to see the system", before he said anything about himself', r.ok && all(), JSON.stringify([r, C()]));
 r = await order('business.fit', { does: 'plumber' }); await wait(300); ok('"I\'m a plumber": his own comes up and it still stands there', r.ok && S().visitor && all(), JSON.stringify([r, C().whole, C().stands]));
 for (const [he, where, page] of [['scheduling', { where: 'calendar' }, /calendar/], ['invoicing', { where: 'invoices' }, /payments|invoice/], ['the same in another word', { what: 'invoices' }, /payments|invoice/], ['the board', { where: 'pipeline' }, /opportunit/]]) { r = await order('screen.open', where); await wait(60); ok(`${he}: the page is there, inside of all of it`, r.ok && page.test(path) && all(), JSON.stringify([r, path, C()])); }
