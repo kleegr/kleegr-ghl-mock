@@ -1,6 +1,7 @@
 /** The deeper parts of Reputation: how one is asked, how the AI answers by the stars, what's hidden, where reviews come from, the others in town, and the pages where customers talk into their phone. */
 import { useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Copy, EyeOff, Plus, Star } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import type { ID, Review } from '@/types';
 import { useStore } from '@/store/useStore';
 import { newId, nowIso } from '@/store/base';
@@ -10,7 +11,7 @@ import { cx } from '@/utils';
 import { usePref } from '@/modules/settings/usePref';
 import { AREA, Box, copy, day, Drawer, Field, INPUT, Pill, say, Switch, Table } from '../office/kit';
 import { QrArt } from '../office/QrArt';
-import { Bars, Flip, Line, Parts, Pick, Word } from '../marketing/more/bits';
+import { Bars, Flip, Line, Pick, Word } from '../marketing/more/bits';
 import { ASK } from '../marketing/more/settings';
 import { Stars } from '../sites/SiteView';
 
@@ -18,9 +19,9 @@ type Part = 'ai' | 'link' | 'sms' | 'email' | 'whatsapp' | 'qr' | 'spam' | 'talk
 const PARTS: [Part, string][] = [['ai', 'Reviews AI'], ['link', 'Review Link'], ['sms', 'SMS Requests'], ['email', 'Email Requests'], ['whatsapp', 'WhatsApp Requests'], ['qr', 'Reviews QR'], ['spam', 'Spam Reviews'], ['talks', 'Reviews in Conversations'], ['from', 'Integrations']];
 
 export function ReviewSettings({ ai, link }: { ai: ReactNode; link: string }) {
-  const [part, setPart] = useState<Part>('ai'), a = useStore((s) => s.account), by = part === 'sms' || part === 'email' || part === 'whatsapp' ? part : null;
+  const [q] = useSearchParams(), asked = q.get('part') as Part | null, [part, setPart] = useState<Part>(asked && PARTS.some((x) => x[0] === asked) ? asked : 'ai'), a = useStore((s) => s.account), by = part === 'sms' || part === 'email' || part === 'whatsapp' ? part : null;
   return (
-    <div className="flex flex-wrap items-start gap-6" data-tour="reputation.settings"><Parts side label="Review settings" list={PARTS} at={part} set={setPart} />
+    <div className="flex flex-wrap items-start gap-6" data-tour="reputation.settings"><div role="group" aria-label="Review settings" className="w-[172px] shrink-0 border-r border-line max-[900px]:flex max-[900px]:w-full max-[900px]:flex-wrap max-[900px]:border-0">{PARTS.map(([k, v]) => <button key={k} type="button" aria-pressed={part === k} onClick={() => setPart(k)} className={cx('-mr-px block min-h-[44px] w-full border-r-2 px-4 py-2 text-left text-sm font-medium max-[900px]:w-auto', part === k ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink')}>{v}</button>)}</div>
       <div className="min-w-[320px] max-w-[820px] flex-1 space-y-5">
         {part === 'ai' && <>{ai}<Tones /></>}
         {by && <Box title={PARTS.find((p) => p[0] === by)![1]}><div className="divide-y divide-line"><Flip id={`review.${by}.on`} usual={by !== 'whatsapp'} title="Ask this way" /><div className="grid gap-5 p-4 md:grid-cols-[1fr_260px]"><div className="space-y-4">{by === 'email' && <Word id="review.email.subject" usual="{first}, how did we do?" title="Subject" />}<Word wide id={`review.${by}`} usual={ASK[by]} title="The words" hint="{first} is the first name, {link} the page where one writes it." /></div><Sample by={by} name={a.name} link={link} /></div><Pick id={`review.${by}.after`} usual="2 hours" title="How long after the work" of={['Right away', '1 hour', '2 hours', 'The next morning', '3 days']} /><Pick id={`review.${by}.again`} usual="Once, after 3 days" title="If nothing comes, ask again" of={['Never', 'Once, after 3 days', 'Twice, every 4 days', 'Until an answer comes, 3 times at most']} /><Pick id={`review.${by}.stop`} usual="Not more than once in 6 months" title="The same customer" of={['Every time', 'Not more than once in 30 days', 'Not more than once in 6 months', 'Only once ever']} /></div></Box>}
@@ -68,16 +69,16 @@ export function Others() {
 }
 /** Pages where customers say it themselves, each with its own questions. */
 export function Collectors() {
-  const l = useStore((s) => s.collectors), clips = useStore((s) => s.clips), a = useStore((s) => s.account), { addTo, changeIn, dropFrom } = useStore.getState(), [at, setAt] = useState<ID | null>(null), x = l.find((q) => q.id === at), url = (id: ID) => `${a.website}/say/${id.replace(/\W/g, '').slice(-4)}`;
+  const l = useStore((s) => s.collectors), clips = useStore((s) => s.clips), a = useStore((s) => s.account), { changeIn, dropFrom } = useStore.getState(), [at, setAt] = useState<ID | null>(null), x = l.find((q) => q.id === at), url = (id: ID) => `${a.website}/say/${id.replace(/\W/g, '').slice(-4)}`;
   return (
-    <div><div className="mb-3 flex justify-end"><Button onClick={() => setAt(addTo('collectors', { name: 'New page', asks: ['How was it?'], on: true, seen: 0, at: nowIso() }).id)}><Plus size={16} />Create Collector</Button></div>
+    <div>
       <Table rows={l} onRow={(q) => setAt(q.id)} empty="No page yet." cols={[{ head: 'Name', wide: true, cell: (q) => <span><b className="block font-semibold">{q.name}</b><span className="text-13 text-ink-gray">{url(q.id)}</span></span> }, { head: 'Questions', right: true, cell: (q) => q.asks.length }, { head: 'Opened', right: true, cell: (q) => q.seen }, { head: 'Came in', right: true, cell: (q) => (q.id === l[l.length - 1]?.id ? clips.filter((c) => c.status === 'came').length : 0) }, { head: 'On', cell: (q) => <Switch label={`${q.name} on`} on={q.on} onChange={(on) => changeIn('collectors', q.id, { on })} /> }]} menu={(q) => [{ label: 'Copy the link', run: () => copy(url(q.id), 'Link copied') }, { label: 'Delete', bad: true, run: () => dropFrom('collectors', q.id) }]} />
       {x && <Drawer open onClose={() => setAt(null)} title="Page where customers talk" foot={<Button onClick={() => { setAt(null); say('Saved', day(x.at)); }}>Done</Button>}><div className="space-y-4"><Field label="Name"><input autoFocus className={INPUT} value={x.name} onChange={(e) => changeIn('collectors', x.id, { name: e.target.value })} /></Field><Field label="What we ask, one on a line"><textarea rows={5} className={AREA} value={x.asks.join('\n')} onChange={(e) => changeIn('collectors', x.id, { asks: e.target.value.split('\n') })} /></Field><p className="flex items-center gap-2 rounded-lg bg-surface-sunken px-3 py-2.5 text-sm text-ink">{url(x.id)}<button type="button" aria-label="Copy" onClick={() => copy(url(x.id), 'Link copied')} className="ml-auto text-ink-gray"><Copy size={15} /></button></p></div></Drawer>}
     </div>
   );
 }
 /** Which boxes stand on the overview, and in what order. */
-export const SECTIONS = [['stars', 'The four numbers'], ['trend', 'Trend and stars'], ['new', 'Newest reviews']] as const;
+export const SECTIONS = [['stars', 'The four numbers'], ['trend', 'Reviews and ratings trend'], ['asks', 'Review requests'], ['videos', 'Video testimonials'], ['qr', 'QR code and Listing Management'], ['new', 'Newest reviews']] as const;
 export function useSections() {
   const [w, set] = usePref('review.boxes', SECTIONS.map((x) => x[0]).join(' ')), l = w.split(' ').filter(Boolean); return { l, set: (x: string[]) => set(x.join(' ')), has: (k: string) => l.includes(k), at: (k: string) => l.indexOf(k) };
 }
