@@ -4,7 +4,7 @@ import { Check, Copy, Mail, MessageSquare, Pause, Play, QrCode as Qr, RefreshCw,
 import type { ID, Review } from '@/types';
 import { useStore } from '@/store/useStore';
 import { nowIso } from '@/store/base';
-import { usePagePath } from '@/components/shell/useShell';
+import { usePagePath, useTab } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { useFocus } from '@/utils/useFocus';
 import { Avatar, Button } from '@/components/ui/primitives';
@@ -20,7 +20,7 @@ import { usePref } from '@/modules/settings/usePref';
 
 const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'requests', label: 'Requests' }, { id: 'reviews', label: 'Reviews' }, { id: 'testimonials', label: 'Video Testimonials' }, { id: 'widgets', label: 'Widgets' }, { id: 'listings', label: 'Listings' }, { id: 'gbp', label: 'GBP Optimization' }, { id: 'settings', label: 'Settings' }];
 export function Reputation() {
-  const [tab, setTab] = useState('overview'), [ask, setAsk] = useState(false), [open, setOpen] = useState<ID | null>(null), waiting = useStore((s) => s.reviews.filter((r) => !r.replied).length);
+  const [tab, setTab] = useTab(TABS, 'overview'), [ask, setAsk] = useState(false), [open, setOpen] = useState<ID | null>(null), waiting = useStore((s) => s.reviews.filter((r) => !r.replied).length);
   usePagePath('Reputation', TABS, tab, setTab);
   useFocus('review', (id) => { setTab('reviews'); setOpen(id ?? null); });
   return (

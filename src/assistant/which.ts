@@ -38,7 +38,7 @@ const near = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length 
 export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] {
   const known = meantAll(k.pool); if (known) return known;      // found already, at the one place all tools go through (tools/many.ts)
   got = false; const l = some(k, String(said ?? '')); if (l.length) { remember(k.many, l.map((x) => x.id)); return l; } const w = String(said ?? '').trim();
-  throw new Problem(!w ? `Which ${k.one}?` : got && k.pool.length ? `Right now there's no ${k.one} like that, all ${k.pool.length} ${k.many} looked at.` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
+  throw new Problem(!w ? `Which ${k.one}?` : got && k.pool.length ? `Right now there's no ${k.one} like that, all ${k.pool.length} ${k.many} looked at.` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : k.size && k.pool.length && /\b(over|under|above|below|more than|less than|at least)\b[ $]*[\d,.]+/i.test(w) ? `None of the ${k.pool.length} ${k.many} is ${w.match(/\b(over|under|above|below|more than|less than|at least)\b[ $]*[\d,.]+ ?k?/i)![0].trim()}.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
 }
 /** The same, but nothing is a good answer too. */
 export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
