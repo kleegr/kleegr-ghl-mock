@@ -33,7 +33,7 @@ const FIRST = 1;
 
 /** What of an hour has happened already: so many of its orders, what they answered, and the words that stand there since. */
 interface Ran { n: number; out: string[]; words?: string }
-let /** Until then he's busy in the Kleegr above. */ calm = 0, hours: Hour[] = [], ran: Ran[] = [], on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '', /** The next trade of the empty screen, not one he picked. */ round = false;
+let /** Since when this hour goes on. */ since = 0, /** Until then he's busy in the Kleegr above. */ calm = 0, hours: Hour[] = [], ran: Ran[] = [], on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '', /** The next trade of the empty screen, not one he picked. */ round = false;
 const free = () => !get().held && !useFrame.getState().signs && !document.querySelector('.lo-pop'), voice = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
 /** Behind the page: the same orders, but no hand moves and no page opens. For what has to be true before the hour he jumped to. */
 let still: Work | undefined;
@@ -69,7 +69,7 @@ function next(ms: number) { clearTimeout(timer); if (!alive) return; timer = set
 const there = () => { const p = nav.path().split('?')[0], own = (hours[on]?.path ?? '-').split('?')[0]; return own === '/' ? p === '/' : p.startsWith(own); };
 /** The sun goes to that hour, and it happens. */
 async function hour(i: number, ms = GLIDE): Promise<void> {
-  const h = hours[i]; if (!h) return; const my = ++turn; on = i; stop.abort(); stop = new AbortController(); clearTimeout(timer); set({ to: h.at, ms, say: h.say, did: '', over: false }); const was = (ran[i]?.n ?? 0) >= h.does.length && !!ran[i]?.words;
+  const h = hours[i]; if (!h) return; const my = ++turn; on = i; since = performance.now(); stop.abort(); stop = new AbortController(); clearTimeout(timer); set({ to: h.at, ms, say: h.say, did: '', over: false }); const was = (ran[i]?.n ?? 0) >= h.does.length && !!ran[i]?.words;
   const missing = hours.map((x, k) => k).filter((k) => k < i && hours[k].part && (ran[k]?.n ?? 0) < hours[k].does.length);
   if (missing.length) { const p = people.pace; people.pace = 0; try { for (const k of missing) { await happens(k, my, true); if (my !== turn) return; } } finally { people.pace = p; } set({ say: h.say }); }
   await Promise.all([sleep(Math.min(ms, 1500)), canvas.system(h.path).catch(() => false)]); if (my !== turn) return; await sleep(500); if (my !== turn) return;
@@ -114,10 +114,14 @@ export const day = {
   over(t: number) { const h = day.near(t); if (h && h.say !== get().say) set({ say: h.say, did: '' }); },
   near: (t: number): Hour | undefined => hours.reduce<Hour | undefined>((a, h) => (!a || Math.abs(h.at - t) < Math.abs(a.at - t) ? h : a), undefined),
   drops(t: number) { calm = 0; set({ held: false, his: true, knows: true }); const h = day.near(t); if (h) void hour(hours.indexOf(h), 420); },
+  /** He touched the sky beside the sun. Somebody who hasn't pushed it yet only wants it to begin: it doesn't jump into the middle of the day (EASY: "Yossi is done there." Who? Where?). */
+  sky(t: number) { if (get().knows) day.drops(t); else day.more(); },
   /** "What happens at night?" */
   at(x: string) { const t = hourIn(x); if (t !== undefined) day.drops(t); return t !== undefined; },
   /** "Show me more", "what else", or a press on the sun: the next hour. */
-  more() { if (!hours.length) return; calm = 0; set({ held: false, his: true, knows: true }); void hour(on + 1 < hours.length ? Math.max(FIRST, on + 1) : 0, 1200); },
+  more() {
+    if (!hours.length) return; const his = get().his; calm = 0; set({ held: false, his: true, knows: true }); if (!his && on >= FIRST && performance.now() - since < 3000) return; // it began by itself as he pressed: that's the one he asked for, and nothing is skipped (EASY)
+    void hour(on + 1 < hours.length ? Math.max(FIRST, on + 1) : 0, 1200); },
   /** His day still goes by: whoever only looks isn't gone (frame/alone.ts). */
   goes: () => alive && !get().over && on >= 0 && on < hours.length,
   hours: () => hours,
