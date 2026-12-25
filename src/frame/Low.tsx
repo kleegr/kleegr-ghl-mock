@@ -18,6 +18,7 @@ import { asksNext } from './next';
 import { useFrame } from './parts';
 import { Place } from './Place';
 import { showAgain, stepBack, useSteps, watchSteps } from './steps';
+import { useFresh } from './steady';
 
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
 function useTalk(): Talk | undefined {
@@ -47,11 +48,12 @@ export function Low() {
   const sentence = phone || (more ? 'What would you like?' : names ? 'What do you do?' : mine ? 'It\'s yours.' : rest ? (v?.paused ? 'Press to go on.' : 'What do you need?') : v.line || v.heard || 'I\'m listening.');
   const low = v?.guest ? `You're the customer now. You're calling ${v.guest}` : v?.call ? v.note || 'Talk, I\'m quiet until you hang up' : away ? 'The internet is away for a moment. Everything here still works, just press.' : more ? '' : plays && story ? story : v?.note || (names ? 'Press it, or just say it.' : v?.loud && v.state === 'listening' ? 'Hold the light while you talk.' : mine ? 'Press anything on the screen.' : 'Touch the screen any time. It\'s yours.');
   const busy = v?.state === 'thinking' || v?.state === 'hearing' || !!v?.hand, his = (t?.memory.turns ?? []).filter((y) => y.who === 'he').map((y) => y.text), quick = rest ? [] : answers(v.line, bothers()), taps = (quick.length ? quick : busy ? [] : asksNext(kit, his)).filter((x) => x.length < 40).slice(0, 2).filter((x, i, l) => !i || (l[0].length + x.length) * 13.9 < 775); // two only when both stand there whole, with air at the edges
+  const fresh = useFresh(more ? 'more' : names ? 'names' : mine ? 'mine' : taps.join('|')); // answers that just came can't be pressed for half a second
   return (
     <Place part="talk" className="fr-low">
-      <h2 key={sentence} className={cx('fr-in', names && !more ? 'fr-big' : sentence.length > 64 && 'fr-long')} aria-live="polite">{sentence}</h2>
+      <div className={names && !more ? undefined : 'fr-line'}><h2 key={sentence} className={cx('fr-in', names && !more ? 'fr-big' : sentence.length > 64 && 'fr-long')} aria-live="polite">{sentence}</h2></div>
       {phone ? null : names && !more ? <Names />
-        : <div className={cx('fr-row', more && 'fr-more')}>{more
+        : <div className={cx('fr-row', more && 'fr-more')} data-fresh={fresh || undefined}>{more
           ? <>{steps.back && <Soft x="One step back" go={close(stepBack)} />}{steps.again && <Soft x="Show again" go={close(showAgain)} />}<Soft x="Type" go={close(type)} /><Soft x="Another business" go={close(() => setPicked(false))} /><Soft x="Start over" go={close(() => startOver(() => { if (t) t.next(); else useStore.getState().resetDemo(); setPicked(false); }))} /></>
           : mine ? <Soft main x="AI, go on" go={() => { setMine(false); if (rest) void t?.start(); }} /> : taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}
           <button type="button" aria-label="More to press" aria-expanded={more} onClick={() => setMore(!more)} className="fr-dots"><Ellipsis size={34} /></button></div>}

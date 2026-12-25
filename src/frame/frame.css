@@ -33,7 +33,9 @@ html.kl-frame:has(.fr-keys) #kl-ai,html.kl-frame:has(.kl-says) #kl-ai{opacity:0!
 /* under it one big sentence and two soft things to press; nothing to press below 1700 */
 .fr-low{pointer-events:none;display:flex;flex-direction:column;align-items:center;padding-top:309px}.fr-low :is(button,.fr-names){pointer-events:auto}
 .fr-low h2{margin:0 56px;text-align:center;font-size:62px;line-height:70px;font-weight:600;letter-spacing:-.03em;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.fr-low h2.fr-big{display:block;font-size:84px;line-height:92px}.fr-low h2.fr-long{font-size:46px;line-height:54px;-webkit-line-clamp:3}
-.fr-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:32px}.fr-row.fr-more{flex-wrap:wrap;max-width:980px}
+/* the longest sentence fits in here, so what he presses below it never moves */
+.fr-line{display:grid;align-content:center;height:164px}
+.fr-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px}.fr-row.fr-more{flex-wrap:wrap;max-width:980px}
 .fr-dots{display:grid;place-items:center;width:72px;height:72px;padding:0;border:0;border-radius:50%;background:none;color:#7a6a9c}
 .fr-foot{position:absolute;left:40px;right:40px;bottom:calc((var(--fr-talk-h) - 620px)*.4);margin:0;text-align:center;font-size:27px;line-height:36px;font-weight:500;color:#667085}
 .fr-in{animation:fr-in .4s cubic-bezier(.2,.8,.3,1) both}@keyframes fr-in{from{opacity:0;transform:translateY(8px)}}
@@ -53,3 +55,5 @@ html.kl-frame .kl-says{padding:44px 48px;background:none;border:0}html.kl-frame 
 /* the show's own strip: its words stand at the foot (Low.tsx) */
 .fr-words{display:none}
 @media (prefers-reduced-motion:reduce){.fr-in{animation:none}}
+/* answers that just came: nobody presses what jumped under his finger (steady.ts) */
+[data-fresh]>button{pointer-events:none;opacity:.45}
