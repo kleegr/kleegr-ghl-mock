@@ -1,6 +1,6 @@
 /** What all pages of Commerce are made of, in the sizes of the real one. */
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, ChevronRight, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, Check, ChevronDown, ChevronRight, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -58,7 +58,7 @@ export function Th({ children, by, sort, onSort, className }: { children?: React
 
 /** Without a sign of its own it's a bill, torn off at the foot. */
 export const RoundIcon = ({ icon: Icon }: { icon?: ComponentType<{ size?: number; strokeWidth?: number }> }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-ink-muted">{Icon ? <Icon size={18} strokeWidth={1.7} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3h7.6A2.2 2.2 0 0 1 16 5.2V17l-2-1.4L12 17l-2-1.4L8 17l-2-1.4L4 17Z" /></svg>}</span>;
-export const Person = ({ name }: { name: string }) => <span className="flex min-w-0 items-center gap-2.5"><Avatar name={name} size="sm" /><span className="truncate text-ink-muted">{name}</span></span>;
+export const Person = ({ name }: { name: string }) => <span className="flex min-w-0 items-center gap-2.5"><Avatar name={name} size="sm" className="!h-[34px] !w-[34px]" /><span className="truncate text-ink-muted">{name}</span></span>;
 
 export interface MenuItem { label: string; icon?: LucideIcon; onPress: () => void; bad?: boolean; off?: boolean }
 /** The three dots of a row. `up` for the last rows, so nothing falls off the page. */
@@ -94,7 +94,7 @@ export interface Span { from: string; to: string }
 export const inside = (iso: string, s: Span) => { const k = fieldDay(iso); return (!s.from || k >= s.from) && (!s.to || k <= s.to); };
 export function Dates({ value, onChange }: { value: Span; onChange: (v: Span) => void }) {
   return (
-    <div className="flex h-10 w-full items-center rounded-lg border border-line-strong bg-surface pr-3 focus-within:border-brand sm:w-[340px]" data-tour="payments.dates">
+    <div className="flex h-10 w-full items-center rounded-lg border border-line-strong bg-surface pr-3 focus-within:border-brand sm:w-[340px] xl:w-[408px]" data-tour="payments.dates">
       <Day label="Start Date" value={value.from} max={value.to} onChange={(from) => onChange({ ...value, from })} />
       <ArrowRight size={16} className="shrink-0 text-ink-subtle" />
       <Day label="End Date" value={value.to} min={value.from} onChange={(to) => onChange({ ...value, to })} />
@@ -115,7 +115,7 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
   useEffect(() => { if (!open) return; const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener('mousedown', away); return () => document.removeEventListener('mousedown', away); }, [open]);
   return (
     <div ref={box} className="relative" data-tour="payments.filters">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cx('inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold shadow-xs', count ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><ListFilter size={17} />Filters{count > 0 && ` (${count})`}</button>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cx('inline-flex h-11 items-center gap-2 rounded-lg border px-[15px] text-sm font-semibold shadow-xs', count ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><ListFilter size={17} />Filters{count > 0 && ` (${count})`}</button>
       {open && (
         <div role="dialog" aria-label="Filters" className="animate-in absolute right-0 top-full z-30 mt-1.5 w-[270px] rounded-lg border border-line bg-surface shadow-pop">
           <div className="flex h-12 items-center gap-4 border-b border-line px-4 text-sm font-semibold"><span className="flex-1 text-base text-ink">Filters</span><button type="button" onClick={onClear} className="text-ink-muted hover:text-ink">Clear</button><button type="button" onClick={() => setOpen(false)} className="text-brand-link hover:text-brand">Apply</button></div>
@@ -126,14 +126,17 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
   );
 }
 /** The list as a table file, behind the Filters. */
-export const SaveList = ({ name, rows }: { name: string; rows: () => string[][] }) => <button type="button" aria-label={`Download the ${name}`} title="Download as CSV" onClick={() => saveTable(name.replace(/ /g, '-'), rows())} className="grid h-10 w-12 shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><ArrowDownToLine size={17} /></button>;
-/** One line of the Filters, "> Status (All)": it folds open to its boxes. */
+export const SaveList = ({ name, rows }: { name: string; rows: () => string[][] }) => <button type="button" aria-label={`Download the ${name}`} title="Download as CSV" onClick={() => saveTable(name.replace(/ /g, '-'), rows())} className="grid h-10 w-[52px] shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><ArrowDownToLine size={17} /></button>;
+/** One group of the Filters: it folds open to one field, "All", and that one to its list. */
 export function Ticks<T extends string>({ title, options, value, onChange }: { title: string; options: { id: T; label: string }[]; value: T[]; onChange: (v: T[]) => void }) {
-  const [open, setOpen] = useState(value.length > 0), said = value.length ? options.filter((o) => value.includes(o.id)).map((o) => o.label).join(', ') : 'All';
+  const [open, setOpen] = useState(value.length > 0), [list, setList] = useState(false), said = value.length ? options.filter((o) => value.includes(o.id)).map((o) => o.label).join(', ') : 'All';
   return (
     <fieldset>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 w-full items-center gap-2 px-4 text-left text-sm font-medium text-ink-strong hover:bg-surface-sunken"><ChevronRight size={15} className={cx('shrink-0 text-ink-gray transition-transform', open && 'rotate-90')} /><span className="min-w-0 truncate">{title} <span className="font-normal text-ink-gray">({said})</span></span></button>
-      {open && <div className="space-y-2.5 pb-3 pl-[39px] pr-4 pt-1">{options.map((o) => <label key={o.id} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" checked={value.includes(o.id)} onChange={() => onChange(value.includes(o.id) ? value.filter((x) => x !== o.id) : [...value, o.id])} />{o.label}</label>)}</div>}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 w-full items-center gap-2 px-4 text-left text-sm font-medium text-ink-strong hover:bg-surface-sunken"><ChevronRight size={15} className={cx('shrink-0 text-ink-gray transition-transform', open && 'rotate-90')} /><span className="min-w-0 truncate">{title}{value.length > 0 && <span className="font-normal text-ink-gray"> ({value.length})</span>}</span></button>
+      {open && <div className="px-4 pb-3 pt-1">
+        <button type="button" aria-label={title} aria-haspopup="listbox" aria-expanded={list} onClick={() => setList(!list)} className={cx('flex h-9 w-full items-center gap-2 rounded border bg-surface px-3 text-left text-sm', list ? 'border-brand' : 'border-line-strong', value.length ? 'text-ink' : 'text-ink-gray')}><span className="min-w-0 flex-1 truncate">{said}</span><ChevronDown size={15} className="shrink-0 text-ink-gray" /></button>
+        {list && <div role="listbox" aria-label={title} className="mt-1 max-h-[220px] overflow-y-auto rounded border border-line bg-surface py-1 shadow-xs">{options.map((o) => { const on = value.includes(o.id); return <button key={o.id} type="button" role="option" aria-selected={on} onClick={() => onChange(on ? value.filter((x) => x !== o.id) : [...value, o.id])} className={cx('flex h-9 w-full items-center gap-2 px-3 text-left text-sm hover:bg-surface-sunken', on ? 'font-medium text-brand-link' : 'text-ink-strong')}><span className="min-w-0 flex-1 truncate">{o.label}</span>{on && <Check size={15} className="shrink-0" />}</button>; })}</div>}
+      </div>}
     </fieldset>);
 }
 
