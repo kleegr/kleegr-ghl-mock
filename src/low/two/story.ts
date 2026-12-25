@@ -27,7 +27,7 @@ export const whatsapp: Switch = { key: 'whatsapp', name: 'Answer WhatsApp', sign
 
 /** 2. Somebody has the work. A van: whoever is free. An office: a task with a name on it. Where people come in: a time. A shop: the order. */
 const plan = (o: One): Run => {
-  const s = S(), rents = trade() === 'property-management', l = s.products.filter((p) => p.kind === 'service' && p.price > 50 && p.price < 2500 && p.name.length < 30), x = o.n ? undefined : stepOf('job.plan'), w = x?.what && (rents || l.some((p) => p.name === x.what)) ? x.what : rents ? ['Dripping faucet', 'Light in the hall'][o.n % 2] : l[o.n % Math.max(1, l.length)]?.name ?? 'Small repair', p = s.products.find((y) => y.name === w);
+  const s = S(), rents = trade() === 'property-management', l = s.products.filter((p) => p.kind === 'service' && p.price > 50 && p.price < 2500 && p.name.length < 30), x = o.n ? undefined : stepOf('job.plan'), like = x && l.find((p) => x.what.toLowerCase().split(/\W+/).some((y) => y.length > 4 && p.name.toLowerCase().includes(y)))?.name, w = x?.what && (rents || l.some((p) => p.name === x.what)) ? x.what : like ? like : rents ? ['Dripping faucet', 'Light in the hall'][o.n % 2] : l[o.n % Math.max(1, l.length)]?.name ?? 'Small repair', p = s.products.find((y) => y.name === w);
   const now = findTimes(s, { minutes: p?.minutes ?? 60, contactId: o.c.id, serviceIds: p ? [p.id] : [], from: Date.now(), days: 1 }).length > 0; return ['job.plan', { who: full(o.c), what: w, ...(now ? { when: 'today' } : {}) }];
 };
 /** Has he nothing coming, it's planned now: today when somebody still has an hour, else the first day anybody has. */

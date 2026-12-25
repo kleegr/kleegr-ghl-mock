@@ -20,8 +20,10 @@ const say = (line: string, by: Board['by'] = '') => put({ line, by }), hears = (
 let turn = 0, ctl = new AbortController(), times: Record<string, number> = {}, soon: ReturnType<typeof setTimeout> | undefined, last = { key: '', at: 0 }, /** What's going on right now, and whether the customer has an answer already. */ doing: { x: Switch; a: Act; wrote: boolean } | undefined;
 /** Switches that are on and wait for the one that's at it: he pressed them one after the other, so that's how they come. Nobody waits for a whole talk: once the customer has an answer it's the next one's turn. */
 let owed: Switch[] = [];
+/** The next customer runs through without a finger (goesOn). */
+let alone = 0;
 /** Whatever runs, it stops, and nothing comes behind it. */
-const stops = () => { turn++; ctl.abort(); ctl = new AbortController(); clearTimeout(soon); doing = undefined; };
+const stops = () => { turn++; alone = 0; ctl.abort(); ctl = new AbortController(); clearTimeout(soon); doing = undefined; };
 export const four = (): Switch[] => boards()[get().side];
 /** The orders come with the voice, and that one is a second behind the page. */
 async function work(my: number) { for (let i = 0; i < 60 && my === turn; i++) { const w = talk()?.work; if (w) return w; await sleep(100); } return undefined; }
@@ -55,7 +57,7 @@ function owes(ms: number): boolean { owed = owed.filter((x) => get().on[x.key]);
 async function file(my: number): Promise<boolean> { const o = now(), w = o && o.did.length > 2 ? await work(my) : undefined; if (!o || !w || my !== turn) return false; const r = await w.run('contact.open', { who: full(o.c) }, ctl.signal, () => my === turn); if (my !== turn || !r.ok) return false; const s = S(), side = s.opportunities.some((x) => x.contactId === o.c.id && x.status === 'open') ? '' : s.invoices.some((x) => x.contactId === o.c.id) ? 'Payments' : 'Appointments'; if (side) { await sleep(120); document.querySelector<HTMLElement>(`nav[aria-label="About this contact"] button[aria-label="${side}"][aria-pressed=false]`)?.click(); } say(`everything about ${o.c.firstName}, in one place.`); return true; }
 /** All four are on. His page, and then somebody new writes, and nobody presses anything: it runs. Once, then it's quiet. */
 async function goesOn() {
-  const my = turn, still = () => my === turn && !hears() && useAlone.getState().mode === 'his'; if (get().side === 0) { if (await file(my)) await sleep(5200); if (!still()) return;
+  const my = (alone = turn), still = () => my === turn && !hears() && useAlone.getState().mode === 'his'; if (get().side === 0) { if (await file(my)) await sleep(5200); if (!still()) return;
     for (const x of four()) { if (!still()) return; begins(); const a = x.act(times[x.key] = (times[x.key] ?? 0) + 1); if (!a) continue; put({ busy: x.key }); doing = { x, a, wrote: false }; if (a.first) say(a.first); const did = await plays(a, my); if (my !== turn) return; doing = undefined; if (!did) { put({ busy: '' }); continue; } counts(); put((s) => ({ busy: '', line: a.says(did), by: '', did: { ...s.did, [x.key]: a.tile(did) } })); Alone.here(); if (owes(900)) return; await sleep(2600); } }
   if (still()) say(ALLON);
 }
@@ -79,7 +81,7 @@ export const board = {
   /** By voice, "all of them": the four that stand there, one after the other, or everything off. */
   all(on: boolean) { his(); if (!on) { const l = Object.keys(get().on); stops(); owed = []; for (const x of all()) if (l.includes(x.key)) rule(x, false); put({ on: {}, did: {}, busy: '' }); off('all off. it\u2019s yours again.'); return; } const l = four().filter((x) => !get().on[x.key]); l.forEach(lit); owed.push(...l); if (!owes(100) && !l.length) say(ALLON); },
   /** The other four. What's on stays on. */
-  turns() { if (!twice('turns')) put((s) => ({ side: s.side ? 0 : 1, line: '', by: '' })); },
+  turns() { if (twice('turns')) return; if (alone || !doing) { stops(); put({ busy: '' }); } put((s) => ({ side: s.side ? 0 : 1, line: '', by: '' })); },
   /** Everything dark, for somebody new or another business. */
   dark(line = '') { stops(); owed = []; times = {}; forget(); forgets(); put({ ...EMPTY, line }); },
   /** By voice: "switch on the bills". The name of the one it flipped, or nothing. */
