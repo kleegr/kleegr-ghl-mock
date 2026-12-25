@@ -61,12 +61,12 @@ export class Work {
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) { this.step?.(); signs.hand = true; } const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
-    let ended: (() => void) | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
+    let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
       const ctx = this.ctx(signal, step), many = c.looks ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
-      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
+      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
@@ -77,7 +77,7 @@ export class Work {
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay
       if (!c.looks) this.missed = true;
       return no.length ? bad(no[0].say) : e instanceof Problem ? bad(e.say, e.yes, !!c.looks) : bad("That one didn't work.");
-    } finally { ended?.(); this.busy = signs.hand = false; if (Sane.into === no) Sane.into = null; if (this.now === step) this.now = null; }
+    } finally { ended?.(point); this.busy = signs.hand = false; if (Sane.into === no) Sane.into = null; if (this.now === step) this.now = null; }
   }
   private keep(x: { name: string; did: string; list: ReturnType<typeof changes>; path: string }) { this.missed = false; this.past.push(x); if (this.past.length > 20) this.past.shift(); }
   /** What he did with his own finger can be taken back like an order: from the moment it goes down until the page has done it. What came in meanwhile by itself (somebody wrote) isn't his. */

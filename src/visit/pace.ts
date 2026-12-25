@@ -18,6 +18,7 @@ import { useStore } from '@/store/useStore';
 import { hears, type Way } from '@/modules/steps/hears';
 import { fitting, OFFERS, thing, type Area, type Offer } from '@/modules/steps/offers';
 import { useVisit, visit } from './index';
+import { walk } from './walk';
 
 const S = useStore.getState, DEMO = 'Free demo', sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 interface State { /** The pieces he saw, in their order. */ shown: string[]; /** The ones he turned down, and their corners. */ no: string[]; noArea: Area[]; /** What stands there as buttons now. */ offers: Offer[]; /** It goes on by itself: one after the other until he says stop. */ runs: boolean; /** What he said he wants, and what kind of business it is when it isn't a ready trade. */ want: string; kinds: string; visitor: unknown }
@@ -60,7 +61,7 @@ export const pace = {
   /** What he said behind it: "Stop. Show me my calendar." */
   left: (said: string): string | undefined => hears(said)?.rest,
   /** He said stop, and nothing goes on. */
-  rests: () => useVisit.getState().rests || !!goOn,
+  rests: () => useVisit.getState().rests || !!goOn || walk.at.rests,
   offers, /** The next ones for him as buttons, without a word: a press or his words bring them (`hears`). */ stand(n = 2): string[] { const l = offers(n); set({ offers: l }); return l.map((o) => o.pick); }, /** He turned that down: nothing of that corner comes by itself again. */ turns(piece: string) { const o = OFFERS.find((x) => x.piece === piece); him(); set({ no: [...new Set([...get().no, piece])], noArea: o ? [...new Set([...get().noArea, o.area])] : get().noArea }); },
   get picks() { return get().offers.map((o) => o.pick); },
   /** What he said he wants (more, paid, less), and what kind of business it is. */
