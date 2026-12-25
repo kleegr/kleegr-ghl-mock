@@ -9,6 +9,7 @@ import { SelectField } from '@/components/ui/SelectField';
 import { CHANNEL, Face, day } from '@/components/talk/channels';
 import { useLive } from '@/people/live';
 import { Dots } from '@/people/Corner';
+import { mailClosed } from '@/store/settings';
 import { cx, fullName } from '@/utils';
 
 export type Tab = 'unread' | 'all' | 'recent' | 'starred';
@@ -25,20 +26,21 @@ const groupAs = (t: Conversation): Contact => ({ id: t.contactId, firstName: t.g
 export function useRows(): Row[] {
   const talks = useStore((s) => s.conversations);
   const contacts = useStore((s) => s.contacts);
-  const messages = useStore((s) => s.messages);
+  const messages = useStore((s) => s.messages), closed = useStore(mailClosed);      // looked at as somebody who may not see his mail
   return useMemo(() => {
     const by = new Map<ID, Message[]>();
-    messages.forEach((m) => { const l = by.get(m.conversationId); if (l) l.push(m); else by.set(m.conversationId, [m]); });
+    messages.forEach((m) => { if (closed && m.channel === 'email') return; const l = by.get(m.conversationId); if (l) l.push(m); else by.set(m.conversationId, [m]); });
     const people = new Map(contacts.map((c) => [c.id, c]));
     return talks.flatMap((talk) => {
       const contact = people.get(talk.contactId) ?? (talk.group ? groupAs(talk) : undefined);
       if (!contact) return [];
       const l = (by.get(talk.id) ?? []).filter((m) => !m.draft).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
+      if (closed && !l.length) return [];
       let fresh = 0;
       while (fresh < l.length && l[l.length - 1 - fresh].direction === 'inbound') fresh += 1;
       return [{ talk, contact, last: l[l.length - 1], fresh: talk.unread ? Math.max(1, fresh) : 0 }];
     });
-  }, [talks, contacts, messages]);
+  }, [talks, contacts, messages, closed]);
 }
 
 export function ConversationList({ rows: all, chosen, onChoose, onNew, tab, onTab, className }: {

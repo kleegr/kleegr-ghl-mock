@@ -9,6 +9,7 @@ import { useIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { useCall } from './call';
 import { light, useLit } from './lit';
+import { useCanvas } from '@/canvas/state';
 
 export function Follow() {
   const go = useNavigate(), { pathname } = useLocation(), call = useCall((s) => s.call), special = !!useIndustry()?.special, put = useRef(''), left = useRef(''), t = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -18,7 +19,7 @@ export function Follow() {
   useEffect(() => { if (id && put.current && pathname !== put.current) left.current = id; }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { put.current = ''; return () => { t.current.forEach(clearTimeout); t.current = []; }; }, [id]);
   useEffect(() => {
-    if (!at || !n || left.current === id) return; const show = (path: string) => { put.current = path; go(path); }, later = (ms: number, f: () => void) => { t.current.push(setTimeout(() => { if (left.current !== id) f(); }, ms)); }, card = n.card;
+    if (!at || !n || left.current === id) return; const show = (path: string) => { const c = useCanvas.getState(); if (c.on && !c.whole) return; /* on the empty middle the call stays alone, what came of it is the next piece */ put.current = path; go(path); }, later = (ms: number, f: () => void) => { t.current.push(setTimeout(() => { if (left.current !== id) f(); }, ms)); }, card = n.card;
     if (at === 'card') { light({ card }); show('/opportunities'); }
     else if (at.startsWith('hours')) { light({ hours: [...n.offers] }); show('/calendars'); }
     else if (at.startsWith('in')) { const v = useStore.getState().appointments.find((a) => a.contactId === call!.contactId && +new Date(a.startTime) === call!.booked); light({ visit: v?.id }); show('/calendars'); if (card) later(5200, () => { light({ card }); show('/opportunities'); }); }

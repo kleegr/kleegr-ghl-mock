@@ -234,6 +234,8 @@ function backToToday() {
   next.messages = next.messages?.filter((x) => talks.has(x.conversationId!)); next.conversations = next.conversations?.map((x) => (x.messageIds?.some((id) => !said.has(id)) ? { ...x, messageIds: x.messageIds.filter((id) => said.has(id)) } : x));
   S().setPace({ ms: 0, who: undefined }); useStore.setState({ ...(next as unknown as Partial<StoreState>), plan: { ...S().plan } }); S().moveClock(); k.then = picture(S()); set({ since: get().since ? get().since - by : 0, next: undefined, shown: 0 });
 }
+/** One piece alone on the empty canvas: there it stops after the first burst, no days go by unasked. */
+const built = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('kl-build');
 export const watch = {
   /** Puts it on the stage without starting it. */
   pick(workflowId?: ID) { closeBook(); lists(); useLive.setState({ crowd: null, star: undefined }); turn++; onward = null; S().setPace({ ms: 0, who: undefined, stop: false }); const w = S().workflows.find((x) => x.id === workflowId) ?? watchable(S())[0], cast = castFor(w); set({ workflowId: w?.id, contactId: byName(cast.who)?.id, fresh: false, phase: 'ready', scene: startOf(w)?.scene ?? 'messages', ...cast, typed: '', since: 0, took: 0, burst: 0, stopped: false, shown: 0, others: 0, next: undefined, refId: undefined, paidId: undefined, pressed: false }); return w; },
@@ -242,7 +244,7 @@ export const watch = {
     const s = S(), w = s.workflows.find((x) => x.id === play.workflowId) ?? (play.kind ? watchable(s).find((x) => x.triggers?.[0]?.kind === play.kind) : undefined) ?? s.workflows.find((x) => x.id === get().workflowId) ?? watchable(s)[0]; if (!w) return [];
     const there = kept.get(w.id); if (there && w.show && (!play.who || play.who === there.play.who)) { turn++; back(there); } // his one Monday: it starts again from where it stood
     watch.pick(w.id); const id = turn, cast = castFor(w), p: Play = { ...play, workflowId: w.id, who: play.who?.trim() || cast.who, words: play.words ?? cast.words }; last = { was: picture(S()), play: { ...p, hands: false } }; kept.set(w.id, last);
-    set({ who: p.who!, words: p.words!, alone: play.alone ?? true, contactId: byName(p.who!)?.id }); const at = momentOf(w.show?.at); if (at) { await passTime(at, id); if (id !== turn) return []; if (last) { last.there = picture(S()); last.from = Date.now(); last.ahead = clockOffset(); } } if (!(await act(w, p, id))) return []; void follow(w, id); while (id === turn && !get().took) await sleep(80); return things(S(), get());
+    set({ who: p.who!, words: p.words!, alone: play.alone ?? !built(), contactId: byName(p.who!)?.id }); const at = momentOf(w.show?.at); if (at) { await passTime(at, id); if (id !== turn) return []; if (last) { last.there = picture(S()); last.from = Date.now(); last.ahead = clockOffset(); } } if (!(await act(w, p, id))) return []; void follow(w, id); while (id === turn && !get().took) await sleep(80); return things(S(), get());
   },
   /** The same once more, from the same moment: what it made goes away first. */
   again() { const k = kept.get(get().workflowId ?? ''); if (!k) return watch.start(); turn++; back(k); kept.delete(get().workflowId!); last = undefined; return watch.start(k.play); },

@@ -249,6 +249,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   // Kleegr's own, below a line of their own, as in Kleegr's account.
+  { id: 'mail', label: 'Kleegr Mail', icon: Mail, tour: 'nav.mail', path: '/mail', pages: [], own: true },
   ...(isFresh() ? [] : [{ id: 'tasks', label: 'Tasks / Projects', icon: ListChecks, tour: 'productivity.nav', path: '/productivity', pages: [], own: true }, { id: 'tickets', label: 'Tickets', icon: Ticket, tour: 'nav.tickets', path: '/tickets', pages: [], own: true }]),
   { id: 'whatsapp-app', label: 'WhatsApp', icon: MessageCircle, tour: 'nav.whatsapp', path: '/whatsapp', pages: [], own: true },
   { id: 'whatsapp', label: 'WhatsApp Status', icon: CircleDashed, tour: 'nav.whatsappStatus', path: '/whatsapp-status', pages: [], own: true },

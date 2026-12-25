@@ -8,9 +8,11 @@ import { newId } from '@/store/base';
 import { fullName } from '@/utils';
 import { readDay, readTime } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
+import { useCanvas } from '@/canvas/state';
 import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
-import { answer, buildSlowly, endTrial, hears, jump, lookAt, seeAll, startTrial, usePlay } from './play';
+import { nextOnes, somebody } from './cast';
+import { buildSlowly, endTrial, lookAt, playThrough, seeAll, usePlay } from './play';
 import { changeByWords, findPlace, findStep, hearParts, hearSteps, type Remark } from './understand';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords } from './words';
@@ -22,24 +24,18 @@ const said = (l: Remark[]) => (l.length ? `. ${l.map((r) => r.text).join(' ')}` 
 
 /** The automation he means: by name, by what it's about, or the one that's open. */
 function which(c: Ctx, name: unknown, rather: (w: Workflow) => boolean = () => false): Workflow {
-  const l = c.store().workflows, q = str(name).toLowerCase().replace(/^(the|that|this|my)\s+/, '').replace(/\s*(rule|workflow|automation)s?$/, ''), open = l.find((w) => w.id === usePlay.getState().open) ?? l.find((w) => c.store().focus?.kind === 'workflow' && w.id === c.store().focus!.id);
+  const l = c.store().workflows, q = str(name).toLowerCase().replace(/^(the|that|this|my)\s+/, '').replace(/\s*(rule|workflow|automation)s?$/, ''), open = (useCanvas.getState().on ? l.find((w) => w.id === usePlay.getState().near) : undefined) ?? l.find((w) => w.id === usePlay.getState().open) ?? l.find((w) => c.store().focus?.kind === 'workflow' && w.id === c.store().focus!.id);
   if (!q || /^(it|this|that|one)$/.test(q)) { if (open) return open; if (l.length === 1) return l[0]; throw new Problem(`Which one? There's ${l.slice(0, 4).map((w) => w.name).join(', ')}.`); }
   const words = q.split(/\W+/).filter((x) => x.length > 2), score = (w: Workflow) => { const n = `${w.name} ${w.trigger}`.toLowerCase(); return (w.name.toLowerCase() === q ? 100 : 0) + (w.name.toLowerCase().includes(q) ? 50 : 0) + words.filter((x) => n.includes(x.replace(/s$/, ''))).length * 10 + (w === open ? 2 : 0) + (rather(w) ? 3 : 0); };
   const best = [...l].sort((a, b) => score(b) - score(a))[0]; if (!best || score(best) < 10) throw new Problem(`There's no rule called ${str(name)}. Should I make one?`); return best;
 }
-async function show(c: Ctx, id: string) { await c.go(`/automations/workflow/${id}`); c.store().setFocus('workflow', id); }
+async function show(c: Ctx, id: string) { usePlay.setState({ near: id }); await c.go(`/automations/workflow/${id}`); c.store().setFocus('workflow', id); }
 /** "The night before a shift": his trade counts from its own list, and one of its rules knows which date that is. */
 function nightBefore(c: Ctx, when: string, t: Trigger | undefined, rest = ''): Trigger | undefined {
   if (!/\b(night|evening|day|hours?)\b.*\bbefore\b|\bbefore (they|he|she|every|each|a|the) (work|shift|order|start|come)/i.test(when) || /appointment|visit|interview|booking/i.test(when) ) return t; const work = /\b(shifts?|works?|working|workers?|orders?|starts?|they|crew|people)\b/i.test(`${when} ${rest}`), send = c.store().contacts.some((x) => x.customFields?.type === 'Worker'); if (!work && !send) return t; // "the night before" alone: what the text says tells whose night it is, and who sends people out means theirs
   const his = c.store().workflows.flatMap((w) => w.triggers ?? []).find((x) => x.kind === 'list.date' && x.only && (x.minutes ?? 0) <= 2880); return his ? { ...his, id: `trg_${Date.now()}`, label: when, minutes: 1440 } : t;
 }
 const firstOnes = (n: { ids: string[]; day: string } | undefined) => (n?.ids.length ? `. ${many(n.ids.length, 'worker gets', 'workers get')} it the evening before ${n.day}` : '');
-/** Who stands on the next day of that list: the ones who get it first. */
-function nextOnes(c: Ctx, w: Workflow): { ids: string[]; day: string } | undefined {
-  const t = w.triggers?.find((x) => x.kind === 'list.date' && x.only); if (!t) return undefined;
-  for (const l of c.store().lists) { const f = l.fields.find((x) => x.type === 'date' && x.name === t.only), who = l.fields.find((x) => x.type === 'customer'); if (!f || !who) continue; const said = l.fields.find((x) => x.name === 'Said'), ahead = l.rows.filter((r) => +new Date(String(r.values[f.id])) > Date.now() && (!said || r.values[said.id] === 'Yes')).sort((a, b) => +new Date(String(a.values[f.id])) - +new Date(String(b.values[f.id]))); if (!ahead.length) continue; const day = String(ahead[0].values[f.id]).slice(0, 10); return { ids: [...new Set(ahead.filter((r) => String(r.values[f.id]).slice(0, 10) === day).map((r) => String(r.values[who.id])))], day: new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' }) }; }
-  return undefined;
-}
 const lines = (v: unknown): string[] | string => { const s = str(v); return /[;\n]/.test(s) ? s.split(/\s*[;\n]\s*/).filter(Boolean) : s; };
 
 export const commands: Command[] = [
@@ -52,7 +48,7 @@ export const commands: Command[] = [
       return { did: `rule ${read(c, id)}${said(remarks)}`, point: { id } };
     } },
   { name: 'automation.switch', does: 'switches a rule on or off', needs: { 'name?': 'none means the one that\'s open', on: 'yes or no' }, screen: '/automations',
-    run(a, c) { const on = yes(a.on), w = which(c, a.name, (x) => (x.status === 'published') !== on); if (on && !w.triggers?.length) throw new Problem(`"${w.name}" doesn't know yet when it starts. When should it?`); if (on && !w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`); const going = c.store().runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; c.store().switchWorkflow(w.id, on); const now = again(c, w.id); return { did: `"${now.name}" is ${now.status === 'published' ? 'on' : 'off'}${!on && going ? `, and it stopped for ${many(going, 'customer', 'customers')} who ${going === 1 ? 'was' : 'were'} in it` : ''}${on ? firstOnes(nextOnes(c, now)) : ''}`, point: { id: w.id } }; } },
+    run(a, c) { const on = yes(a.on), w = which(c, a.name, (x) => (x.status === 'published') !== on); if (on && !w.triggers?.length) throw new Problem(`"${w.name}" doesn't know yet when it starts. When should it?`); if (on && !w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`); const going = c.store().runs.filter((r) => r.workflowId === w.id && !r.endedAt).length; c.store().switchWorkflow(w.id, on); const now = again(c, w.id); return { did: `"${now.name}" is ${now.status === 'published' ? 'on' : 'off'}${!on && going ? `, and it stopped for ${many(going, 'customer', 'customers')} who ${going === 1 ? 'was' : 'were'} in it` : ''}${on ? firstOnes(nextOnes(now, c.store())) : ''}`, point: { id: w.id } }; } },
   { name: 'automation.open', does: 'opens a rule and reads out what it does', needs: { 'name?': '' }, looks: true, async run(a, c) { const w = which(c, a.name); await show(c, w.id); return { did: `${read(c, w.id)}. ${w.stopOnReply ? 'It stops when the customer answers. ' : ''}It goes out ${hoursLine(w.hours)}` }; } },
   { name: 'automation.list', does: 'shows the rules there are, which are on and how many customers went through', needs: { 'which?': 'on, off, or a word that stands in it' }, screen: '/automations', looks: true,
     run(a, c) { const s = c.store(), q = str(a.which).toLowerCase(), l = s.workflows.filter((w) => !q || (/^(on|published)$/.test(q) ? w.status === 'published' : /^(off|drafts?)$/.test(q) ? w.status === 'draft' : `${w.name} ${inWords(w, s)}`.toLowerCase().includes(q))); if (!l.length) throw new Problem(`There's none${q ? ` with "${q}"` : ''} yet. Should I make one?`); return { did: `${many(l.length, 'rule', 'rules')}: ${l.slice(0, 8).map((w) => `${w.name}, ${w.status === 'published' ? 'on' : 'off'}, ${s.runs.filter((r) => r.workflowId === w.id).length} went through`).join('; ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}` }; } },
@@ -74,11 +70,9 @@ export const commands: Command[] = [
     } },
   { name: 'automation.try', does: 'runs a rule once with one customer, box by box, with the messages on a phone. The waits are jumped', needs: { 'name?': 'none means the one that\'s open', 'who?': 'a customer', 'answers?': 'what the customer answers, when he wants to see that' },
     async run(a, c) {
-      const w = which(c, a.name), s = c.store(), kind = w.triggers?.[0]?.kind ?? ''; if (!w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`);
-      const bill = kind.startsWith('invoice') ? s.invoices.find((v) => v.status === 'overdue' || v.status === 'sent')?.contactId : kind.startsWith('appointment') ? s.appointments.find((x) => x.status === 'confirmed' && !x.blocked && +new Date(x.startTime) > Date.now())?.contactId : undefined, next = nextOnes(c, w)?.ids, p = a.who ? c.find(str(a.who)) : s.contacts.find((x) => (next ? next.includes(x.id) : x.id === bill) && !x.dnd) ?? s.contacts.find((x) => !x.dnd)!;
-      let told = str(a.answers); const was = useLive.getState().mine; if (told) useLive.setState({ mine: p.id }); /* he says what the customer answers, so the customer doesn't answer by himself too */
-      try { await show(c, w.id); await startTrial(w.id, p.id, 520);
-      for (let i = 0; i < 8 && usePlay.getState().trial?.state === 'waits' && !c.signal.aborted; i++) { const quiet = c.store().runs.find((r) => r.id === usePlay.getState().trial!.runId)?.log.slice(-1)[0]?.step === 'Quiet time'; if (told && !quiet) { await answer(told, 520); told = ''; } else if (quiet || !(await hears(520))) await jump(520); } } finally { if (useLive.getState().mine === p.id) useLive.setState({ mine: was }); }
+      const w = which(c, a.name); if (!w.steps?.length) throw new Problem(`"${w.name}" has no step in it yet. What should happen?`);
+      const p = a.who ? c.find(str(a.who)) : somebody(w), told = str(a.answers), was = useLive.getState().mine; if (told) useLive.setState({ mine: p.id }); /* he says what the customer answers, so the customer doesn't answer by himself too */
+      try { await show(c, w.id); await playThrough(w.id, p.id, { says: told, signal: c.signal }); } finally { if (useLive.getState().mine === p.id) useLive.setState({ mine: was }); }
       const t = usePlay.getState().trial, r = t && c.store().runs.find((x) => x.id === t.runId); if (!r) throw new Problem('The test was closed before it was through.');
       return { did: `tried "${w.name}" with ${fullName(p)}: ${r.log.map((l) => `${l.step}: ${l.did}`).join('; ').replace(/\.$/, '')}${r.ended === 'Customer answered' ? '. The customer answered, so it stopped' : '. That was all of it'}` };
     } },
@@ -95,7 +89,7 @@ export const commands: Command[] = [
     async run(a, c) {
       if (yes(a.back)) { const was = !!c.store().clock; endTrial(); endWeek(); c.store().backToNow(); return { did: was ? "it's today again, and nothing of that week has happened" : "it's today" }; }
       const w = a.name ? which(c, a.name) : undefined; if (!w && !c.store().workflows.some((x) => x.status === 'published')) throw new Problem('No rule is on. Which one should I switch on?'); if (w) await show(c, w.id); else await c.go('/automations');
-      c.signal.addEventListener('abort', stopWeek, { once: true }); await startWeek(w?.id ?? null); c.signal.removeEventListener('abort', stopWeek); const week = useWeek.getState().week; if (!week) throw new Problem('The week was closed before it was over.'); const n = count(week), from = c.store().contacts, line = week.lines.filter((l) => l.kind === 'came' && l.text.startsWith('Answered'))[0], p = from.find((x) => x.id === line?.who);
+      c.signal.addEventListener('abort', stopWeek, { once: true }); await (useCanvas.getState().on ? startWeek(w?.id ?? null, 950, 3) : startWeek(w?.id ?? null)); c.signal.removeEventListener('abort', stopWeek); const week = useWeek.getState().week; if (!week) throw new Problem('The week was closed before it was over.'); const n = count(week), from = c.store().contacts, line = week.lines.filter((l) => l.kind === 'came' && l.text.startsWith('Answered'))[0], p = from.find((x) => x.id === line?.who);
       return { did: `${week.state === 'over' ? 'a week went by' : 'stopped in the middle of the week'}: ${many(n.out, 'message', 'messages')} went out by ${n.out === 1 ? 'itself' : 'themselves'}, ${many(n.answered, 'customer', 'customers')} answered and there it stopped${p ? ` (${fullName(p)}: ${line.text.replace(/^Answered: | So it stopped\.$/g, '')})` : ''}, ${many(n.team, 'thing', 'things')} went to his people, ${many(n.waited + week.held, 'message', 'messages')} waited until it was open again. Nothing on Friday afternoon and Saturday. Say back when he wants today again` };
     } },
 ];

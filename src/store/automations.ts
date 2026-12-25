@@ -8,7 +8,7 @@ import { trade } from '@/data/industries/fits';
 import { newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
 import { lateAt, repeatsDue } from './money';
 import type { StoreState } from './useStore';
-import { whose } from './whose';
+import { whose, tellWords } from './whose';
 
 const ASK = 'Hi {first}, a place just opened up. Can you? Answer yes or no.';
 export interface Happening { contactId: ID; only?: string; ref?: { kind: FocusKind; id: ID }; vars?: Record<string, string> }
@@ -272,7 +272,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       if (t.kind === 'deal.still') for (const o of s.opportunities) { if (t.only && !s.pipelines.some((p) => p.stages.some((x) => x.id === o.stageId && same(x.name, t.only!)))) continue; const at = +new Date(o.updatedAt) + (t.minutes ?? 10080) * MIN; if (o.status === 'open' && inside(at)) yield { at, run: () => { begin(w, { contactId: o.contactId, ref: { kind: 'opportunity', id: o.id } }); } }; }
       if (t.kind === 'list.date') for (const l of s.lists) for (const f of l.fields.filter((x) => x.type === 'date' && (!t.only || same(x.name, t.only)))) for (const r of l.rows) { const at = +new Date(String(r.values[f.id])) - (t.minutes ?? 30 * 1440) * MIN, who = l.fields.find((x) => x.type === 'customer'); if (at && inside(at) && who && r.values[who.id]) yield { at, run: () => { begin(w, { contactId: String(r.values[who.id]), ref: { kind: 'row', id: r.id }, vars: { when: new Date(String(r.values[f.id])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) } }); } }; }
     }
-    for (const l of s.lists) if (l.tell) for (const r of l.rows) { const at = +new Date(String(r.values[l.tell.fieldId])) - l.tell.days * DAY, tell = l.tell, id = whose(s, l, r); if (at && inside(at)) yield { at, run: () => { const c = get().contacts.find((x) => x.id === id), words = tell.text.replace(/\{first\}/g, c?.firstName ?? '').replace(/\{when\}/g, new Date(String(r.values[tell.fieldId])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })); if (tell.to === 'customer' && c) { /* the way he writes himself, not the way the last bill went out */ const v = new Set(get().conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), his = get().messages.filter((m) => v.has(m.conversationId) && m.direction === 'inbound' && m.channel !== 'call' && !m.event).pop()?.channel; get().write(c.id, words, { auto: l.many, channel: his ?? 'sms' }); } else get().tell({ type: 'task', title: l.many, body: words, link: `/lists/${l.id}` }); } }; }
+    for (const l of s.lists) if (l.tell) for (const r of l.rows) { const at = +new Date(String(r.values[l.tell.fieldId])) - l.tell.days * DAY, tell = l.tell, id = whose(s, l, r); if (at && inside(at)) yield { at, run: () => { const c = get().contacts.find((x) => x.id === id), words = tellWords(get(), l, r); if (!words) return; if (tell.to === 'customer' && c) { /* the way he writes himself, not the way the last bill went out */ const v = new Set(get().conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), his = get().messages.filter((m) => v.has(m.conversationId) && m.direction === 'inbound' && m.channel !== 'call' && !m.event).pop()?.channel; get().write(c.id, words, { auto: l.many, channel: his ?? 'sms' }); } else get().tell({ type: 'task', title: l.many, body: words, link: `/lists/${l.id}` }); } }; }
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 
@@ -287,6 +287,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     if (kind === 'review.received') { const t = w.triggers![0], fits = (x: { rating: number }) => !t.only || String(x.rating) === t.only, v = s.reviews.find((x) => x.contactId === contactId && fits(x)) ?? s.reviews.find(fits) ?? s.reviews[0]; return { ref: v && { kind: 'review', id: v.id } }; }
     if (kind === 'message.in') return { vars: { said: sample(w) } };
     if (kind === 'job.status') { const l = mine(s.jobs), j = l.find((x) => x.lines.some((y) => y.rate > 0)) ?? l[0]; if (j) return { ref: { kind: 'job', id: j.id }, vars: { service: j.title } }; }
+    if (kind === 'list.date') { const only = w.triggers![0].only; for (const l of s.lists) { const f = l.fields.find((x) => x.type === 'date' && (!only || same(x.name, only))), who = l.fields.find((x) => x.type === 'customer'), at = (r: { values: Record<string, unknown> }) => +new Date(String(r.values[f!.id])); if (!f || !who) continue; const own = l.rows.filter((r) => r.values[who.id] === contactId && at(r)).sort((a, b) => at(a) - at(b)), r = own.find((x) => at(x) > Date.now()) ?? own[0]; if (r) return { ref: { kind: 'row', id: r.id }, vars: { when: new Date(at(r)).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) } }; } return {}; }
     if (kind.startsWith('deal')) { const o = mine(s.opportunities)[0]; return { ref: o && { kind: 'opportunity', id: o.id } }; }
     return {};
   }

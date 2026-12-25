@@ -9,12 +9,13 @@ import { useFocus } from '@/utils/useFocus';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { phoneWords } from '@/components/talk/channels';
+import { couldTake, leaves } from './gone';
 import { BOX, Choose, Find, Grid, Head, Line, Sheet, Sieve, Sign } from './ui';
 
 export const typeOf = (u: User) => `Account - ${u.role}`;
 export function Users() {
   usePagePath('Users');
-  const go = useNavigate(), { users, addStaff, removeStaff, updateStaff, pushToast } = useStore(), [role, setRole] = useState(''), [q, setQ] = useState(''), [adding, setAdding] = useState(false), [out, setOut] = useState<User | null>(null);
+  const go = useNavigate(), { users, addStaff, removeStaff, updateStaff, pushToast } = useStore(), [role, setRole] = useState(''), [q, setQ] = useState(''), [adding, setAdding] = useState(false), [out, setOut] = useState<User | null>(null), [heir, setHeir] = useState('');
   useFocus('staff', (id) => { if (id) go(`/settings/staff/${id}`); });
   const w = q.trim().toLowerCase(), rows = users.filter((u) => (!role || u.role === role) && (!w || `${u.name} ${u.email} ${u.phone ?? ''} ${u.id}`.toLowerCase().includes(w)));
   return (
@@ -32,7 +33,7 @@ export function Users() {
         ]} />
       </div>
       {adding && <Add onClose={() => setAdding(false)} onDone={(x) => { const u = addStaff({ ...x, status: 'invited' }); pushToast({ title: `${u.name} is in`, description: 'Now pick what this person may see.', variant: 'success' }); go(`/settings/staff/${u.id}?tab=rights`); }} />}
-      <Modal open={!!out} onClose={() => setOut(null)} size="sm" title={`Delete ${out?.name}?`} footer={<><Button variant="secondary" onClick={() => setOut(null)}>Cancel</Button><Button variant="danger" onClick={() => { removeStaff(out!.id); pushToast({ title: `${out!.name} is out`, variant: 'success' }); setOut(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">Open appointments and tasks stay, and wait for somebody to take them.</p></Modal>
+      <Modal open={!!out} onClose={() => setOut(null)} size="sm" title={`Delete ${out?.name}?`} footer={<><Button variant="secondary" onClick={() => setOut(null)}>Cancel</Button><Button variant="danger" onClick={() => { const to = users.find((u) => u.id === (heir || couldTake(useStore.getState(), out!)[0]?.id)); if (to) leaves(out!, to); else removeStaff(out!.id); pushToast({ title: `${out!.name} is out`, description: to && `${to.name} has everything now`, variant: 'success' }); setOut(null); setHeir(''); }}>Delete</Button></>}>{out && <><p className="mb-4 text-sm text-ink-muted">Customers, open jobs, appointments and tasks go to somebody else in one go.</p><Line label="Who takes over"><Choose label="Who takes over" value={heir || (couldTake(useStore.getState(), out)[0]?.id ?? '')} onChange={setHeir} options={couldTake(useStore.getState(), out).map((u): [string, string] => [u.id, u.name])} /></Line></>}</Modal>
     </Sheet>
   );
 }

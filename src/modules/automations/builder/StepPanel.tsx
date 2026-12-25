@@ -7,6 +7,8 @@ import { starsLine } from '@/data/spoken';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, Workflow } from '@/types';
 import { cx, fullName } from '@/utils';
+import { last as about } from '@/canvas/list';
+import { somebody as fits } from '../cast';
 import { KindIcon, STEP_LOOK, TALKS } from '../kinds';
 import { LABEL, Panel } from '../shared';
 import { shareLine, testLine, USUAL } from '../words';
@@ -22,7 +24,7 @@ const STARS = ['<2', '<3', '<4', '<5', '=5', '>=4', '>=3'], FIRST: Partial<Recor
 export function StepPanel({ workflow, step, first, last, deeds, onClose }: { workflow: Workflow; step: Step; first: boolean; last: boolean; deeds: Omit<BoxDeeds, 'pick'>; onClose: () => void }) {
   const s = useStore(), contacts = s.contacts, change = (patch: Partial<Step>) => s.updateStep(workflow.id, step.id, patch);
   const tags = useMemo(() => [...new Set(contacts.flatMap((c) => c.tags))].slice(0, 10), [contacts]), sources = useMemo(() => [...new Set(contacts.map((c) => c.source))].slice(0, 8), [contacts]);
-  const somebody = contacts.find((c) => !c.dnd && s.invoices.some((v) => v.contactId === c.id && (v.status === 'sent' || v.status === 'overdue'))) ?? contacts[0], stages = s.pipelines.flatMap((p) => p.stages.map((x) => ({ value: x.name, label: s.pipelines.length > 1 ? `${p.name}: ${x.name}` : x.name })));
+  const somebody = useMemo(() => fits(workflow, about.who), [workflow.id, contacts.length]) /* eslint-disable-line react-hooks/exhaustive-deps */, stages = s.pipelines.flatMap((p) => p.stages.map((x) => ({ value: x.name, label: s.pipelines.length > 1 ? `${p.name}: ${x.name}` : x.name })));
   const { kind } = step, text = step.text ?? '', test: Test = step.test ?? { of: 'answered' };
   const retest = (patch: Partial<Test>) => { const t = { ...test, ...patch }; change({ test: t, label: testLine(t) }); };
 

@@ -9,7 +9,7 @@ import { withUs } from '@/data/answers';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
 import { talkWith } from './live';
-import { personOf } from './who';
+import { isSaid, personOf } from './who';
 
 export interface Reason { /** "the forklift card" */ about: string; /** What our side says, without the hello. */ say: string }
 const S = () => useStore.getState(), low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s), up = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -36,7 +36,7 @@ function outOfLists(id: ID, tags: string[]): (Reason & { n: number })[] {
           out.push(/yes/i.test(v('Said')) ? { n: 5 + n, about: `the shift ${day}`, say: `you're on ${day}${from ? ` at ${from}` : ''}${at ? `, at ${at}` : ''}. Still coming?` } : { n: 4 + n, about: `the shift ${day}`, say: `there's a place ${day}${from ? ` at ${from}` : ''}${at ? `, at ${at}` : ''}. Can you?` });
         } else if (/^(from|day|comes)$/i.test(f.name) && n >= 0 && n < 12 && !/done|passed|paid|here|cancel/i.test(stands)) {
           const what = v('Step') || v('What') || v('Part'), job = v('Job') || v('Apartment'); if (!what) continue; const tenant = /tenant|customer|^for$/i.test(mine.name);
-          out.push(l.one === 'Repair' ? { n: 6 + n, about: low(what), say: tenant ? `somebody comes ${day} for this: ${low(what)}. Is somebody home?` : `you go to ${job} ${day}: ${low(what)}. Does that still hold?` } : tenant ? { n: 9 + n, about: low(what), say: `the ${low(what)} for you comes ${day}. Is somebody there?` } : { n: 6 + n, about: `${low(what)}${job ? `, ${job}` : ''}`, say: `${low(what)}${job ? ` at ${job.split(',')[0]}` : ''} is set for ${day}. Does that still hold?` });
+          out.push(l.one === 'Repair' ? { n: 6 + n, about: low(what), say: tenant ? `somebody comes ${day} for this: ${low(what)}. Is somebody home?` : `you go to ${job} ${day}: ${low(what)}. Does that still hold?` } : tenant ? { n: 9 + n, about: low(what), say: `the ${low(what)} for you comes ${day}. Is somebody there?` } : { n: 6 + n, about: `${low(what)}${job ? `, ${job}` : ''}`, say: isSaid(what) ? `we're set for ${day}. Does that still hold?` : `${low(what)}${job ? ` at ${job.split(',')[0]}` : ''} is set for ${day}. Does that still hold?` });
         }
       }
       if (/^month$/i.test(l.one) && !/paid/i.test(stands) && Number(v('Amount')) > Number(v('Came in') || 0) && away(v('Month')) <= 0) out.push({ n: 3, about: 'the rent', say: `the rent for ${new Date(v('Month').slice(0, 10) + 'T12:00').toLocaleDateString('en-US', { month: 'long' })} is still open, $${(Number(v('Amount')) - Number(v('Came in') || 0)).toLocaleString('en-US')}. Can you send it this week?` });
@@ -61,8 +61,8 @@ export function reasonsFor(c: Contact, about = ''): Reason[] {
 export function hellos(c: Contact, about = ''): (Reason & { whole: string })[] {
   const s = S(), first = c.firstName || c.lastName, l = reasonsFor(c, about), ours = withUs(c.tags), me = s.account.owner.split(' ')[0];
   const open = c.tags.some((t) => /^new|ask|think|look|price|estimate|lead|quote/i.test(t)) && !c.tags.some((t) => /done|signed|moved|regular|asked last/i.test(t));
-  if (l.length < 3 && (ours || open)) l.push(ours ? { about: 'more work', say: `do you have a free day ${new Date(Date.now()).getDay() >= 3 ? 'next' : 'this'} week?` } : { about: personOf(c).wants, say: `you asked about ${low(personOf(c).wants).replace(/^a question about /, '')}. ${/construct|heating|plumb|clean|floor|roof|paint|electric|landscap|repair|install|build|garage|glass|pest|moving|pool|fence/i.test(s.account.trade ?? '') ? 'When can we come and look?' : 'When is a good time to go over it?'}` });
+  if (l.length < 3 && (ours || open)) l.push(ours ? { about: 'more work', say: `do you have a free day ${new Date(Date.now()).getDay() >= 3 ? 'next' : 'this'} week?` } : { about: personOf(c).wants, say: `${isSaid(personOf(c).wants) ? '' : `you asked about ${low(personOf(c).wants).replace(/^(a question|news) about /, '')}. `}${/construct|heating|plumb|clean|floor|roof|paint|electric|landscap|repair|install|build|garage|glass|pest|moving|pool|fence/i.test(s.account.trade ?? '') ? (isSaid(personOf(c).wants) ? 'when' : 'When') + ' can we come and look?' : (isSaid(personOf(c).wants) ? 'when' : 'When') + ' is a good time to go over it?'}` });
   if (l.length < 3) l.push({ about: 'how it is going', say: ours ? 'I just wanted to hear how it\'s going.' : 'is everything good so far?' });
   if (l.length < 2 && !ours) l.push({ about: 'whether we can do something', say: 'can we do something for you?' });
-  return l.slice(0, 3).map((x, i) => ({ ...x, whole: `Hi ${first}, ${i ? '' : `${me} from ${s.account.name}. `}${i ? x.say : up(x.say)}` }));
+  return l.slice(0, 3).map((x, i) => ({ ...x, whole: `Hi ${first}, ${i ? '' : `${me} from ${s.account.name.replace(/\.$/, '')}. `}${i ? x.say : up(x.say)}` }));
 }

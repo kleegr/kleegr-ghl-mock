@@ -17,3 +17,9 @@ export function whose(s: S, l: OwnList, r: Row, deep = 0): ID | undefined {
 }
 /** Is there anybody to write to? */
 export const hasSomebody = (s: S, l: OwnList) => l.fields.some((f) => f.type === 'customer') || l.rows.some((r) => whose(s, l, r));
+/** What a reminder really says for this line: {first} is the customer, {when} the date, any other word in braces that field of the line. When that field is empty there's nothing to remind of. */
+export function tellWords(s: S, l: OwnList, r: Row): string | undefined {
+  if (!l.tell) return undefined; const c = s.contacts.find((x) => x.id === whose(s, l, r)); let none = false;
+  const words = l.tell.text.replace(/\{([\w' ]+)\}/g, (_, w: string) => { if (w === 'first') return c?.firstName ?? ''; if (w === 'when') return new Date(String(r.values[l.tell!.fieldId])).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); const f = l.fields.find((x) => x.name.toLowerCase().includes(w.toLowerCase())), v = f ? String(r.values[f.id] ?? '').trim() : ''; if (!v) none = true; return v; });
+  return none ? undefined : words;
+}

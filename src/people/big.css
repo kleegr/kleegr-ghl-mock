@@ -1,0 +1,10 @@
+/* The pieces for messages and calls (Big*.tsx), cut to 400 wide: on the tall screen they stand two and a half times as big. */
+.big-wave{display:flex;align-items:center;justify-content:center;gap:5px;height:64px}
+.big-wave i{width:6px;height:6px;border-radius:9px;background:currentColor;transition:height .25s ease-out}
+.big-wave[data-on] i{animation:big-wave 1s ease-in-out infinite alternate}
+@keyframes big-wave{from{height:14%}to{height:calc(var(--h,1)*100%)}}
+.big-come{animation:big-come .42s cubic-bezier(.2,.8,.25,1) both}
+@keyframes big-come{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+[data-fresh] .big-say{pointer-events:none}
+/* on the empty middle nothing jumps in at the corner: what happened stands in the piece */
+html.kl-build [data-toasts]{display:none}

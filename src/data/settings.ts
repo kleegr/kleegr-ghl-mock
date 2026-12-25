@@ -14,16 +14,19 @@ export interface Rights { id: ID; only: boolean; off: string[] }
 export interface CustomValue { id: ID; name: string; folder: string; value: string; of?: 'name' | 'owner' | 'phone' | 'email' | 'website' | 'address' | 'hours' }
 export interface Subscription { id: ID; name: string; about: string; on: boolean }
 export interface Connection { id: string; on: boolean }
+/** A Gmail or Outlook of his that's connected: what customers write there stands on the customer here too. `address` '' = the office's own. `who` may see it: everybody in the office, or only these (he himself always). */
+export interface Mailbox { id: ID; kind: 'gmail' | 'outlook'; address: string; who: 'all' | ID[]; since: string }
 
 /** Made new with the business (seed.ts). */
 export interface SettingsData { customValues: CustomValue[]; subscriptions: Subscription[] }
 /** His own, gone with the next visitor. */
-export interface OwnSettings { prefs: Pref[]; rights: Rights[]; connections: Connection[]; /** Whose eyes the system is looked at with. '' = his own. */ viewAs: ID | '' }
+export interface OwnSettings { prefs: Pref[]; rights: Rights[]; connections: Connection[]; mailboxes: Mailbox[]; /** Whose eyes the system is looked at with. '' = his own. */ viewAs: ID | '' }
 
 export const LINKED = ['calendar', 'payments', 'whatsapp', 'forms'];
-export const plainSettings = (): OwnSettings => ({ prefs: [], rights: [], connections: LINKED.map((id) => ({ id, on: true })), viewAs: '' });
+export const plainMail = (): Mailbox[] => [{ id: 'mb_1', kind: 'gmail', address: '', who: 'all', since: '' }];
+export const plainSettings = (): OwnSettings => ({ prefs: [], rights: [], connections: LINKED.map((id) => ({ id, on: true })), mailboxes: plainMail(), viewAs: '' });
 /** The next person starts clean; the same one keeps his switches, but people of another trade are other people. */
-export const settingsFor = (was: OwnSettings, anew: boolean, otherTrade: boolean): Partial<OwnSettings> => (anew ? plainSettings() : otherTrade ? { rights: [], viewAs: '', prefs: was.prefs.filter((p) => !/^u_/.test(p.id)) } : {});
+export const settingsFor = (was: OwnSettings, anew: boolean, otherTrade: boolean): Partial<OwnSettings> => (anew ? plainSettings() : otherTrade ? { rights: [], viewAs: '', mailboxes: plainMail(), prefs: was.prefs.filter((p) => !/^u_/.test(p.id)) } : {});
 
 export const settingsData = (): SettingsData => ({
   customValues: ([['Business name', 'Business', 'name'], ['Phone', 'Business', 'phone'], ['Email', 'Business', 'email'], ['Address', 'Business', 'address'], ['Hours', 'Business', 'hours'], ['Website', 'Business', 'website'], ["Owner's name", 'Business', 'owner']] as const).map(([name, folder, of], i): CustomValue => ({ id: `cv_${i + 1}`, name, folder, value: '', of })).concat([
@@ -79,4 +82,9 @@ export function hiddenFor(s: { viewAs: ID | ''; rights: Rights[]; users: User[] 
 /** Somebody who may not see what things cost: the amounts are covered on every page. */
 export function moneyCovered(s: { viewAs: ID | ''; rights: Rights[]; users: User[] }): boolean {
   const u = s.viewAs && s.users.find((x) => x.id === s.viewAs); if (!u || u.role === 'admin') return false; const off = rightsOf(s, u).off; return off.includes('invoices') && ['opportunities.4', 'dashboard.3'].some((x) => off.includes(x));
+}
+export const maySee = (m: Mailbox, u: Pick<User, 'id' | 'isCurrentUser'>) => m.who === 'all' || !!u.isCurrentUser || m.who.includes(u.id);
+/** The one it's looked at as sees none of the connected mail: emails are closed on every page. */
+export function mailClosed(s: { viewAs: ID | ''; mailboxes: Mailbox[]; users: User[] }): boolean {
+  const u = s.viewAs && s.users.find((x) => x.id === s.viewAs); return !!u && s.mailboxes.length > 0 && !s.mailboxes.some((m) => maySee(m, u));
 }
