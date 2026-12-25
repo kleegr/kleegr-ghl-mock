@@ -10,7 +10,7 @@ import { out } from '@/canvas/home';
 import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cameIn, dueOf } from '@/store/money';
-import { quote, ratesTo, shipBase, taxNow, taxWords, waysTo, type Way } from '@/store/commerce';
+import { priceSeen, quote, ratesTo, shipBase, stateIn, taxNow, taxWords, waysTo, type Way } from '@/store/commerce';
 import { canBuy, fieldsOn, lacks } from '@/store/moneyDeep';
 import { knownAs, usd } from '@/store/base';
 import type { ID, InvoiceLineItem } from '@/types';
@@ -173,15 +173,15 @@ function SignPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) {
 
 /** What a purchase comes to, with shipping, a code and a gift card. */
 function useQuote(items: InvoiceLineItem[], contactId: ID | undefined) {
-  const s = useStore(), goods = goodsOf(s.products, s.plan.kit ?? s.plan.trade).some((p) => items.some((l) => l.productId === p.id)), c = s.commerce, [to, setTo] = useState(s.account.state), zones = goods && c.shipping.on && c.shipping.zones.length > 0, ways = goods ? waysTo(c, zones ? to : undefined) : [], short = lacks(s.products, items);
-  const [way, setWay] = useState<Way>(), [code, setCode] = useState<string>(), [gift, setGift] = useState<string>(), picked = way && ways.includes(way) ? way : ways[0], o = { code, gift, way: picked }, q = quote(s, items, { ...o, contactId });
+  const s = useStore(), goods = goodsOf(s.products, s.plan.kit ?? s.plan.trade).some((p) => items.some((l) => l.productId === p.id)), c = s.commerce, [to, setTo] = useState(s.account.state), ships = goods && c.shipping.on && c.shipping.zones.length > 0, zones = ships || (goods && !!c.taxZones?.length), ways = goods ? waysTo(c, ships ? to : undefined) : [], short = lacks(s.products, items);
+  const [way, setWay] = useState<Way>(), [code, setCode] = useState<string>(), [gift, setGift] = useState<string>(), picked = way && ways.includes(way) ? way : ways[0], state = zones ? to : stateIn(s.contacts.find((x) => x.id === contactId)?.town), o = { code, gift, way: picked, state }, q = quote(s, items, { ...o, contactId });
   const bits = <>
-    {zones && <StateField value={to} onChange={(x) => { setTo(x); setWay(undefined); }} none={!ratesTo(c, to).length} />}
+    {zones && <StateField value={to} onChange={(x) => { setTo(x); setWay(undefined); }} none={ships && !ratesTo(c, to).length} />}
     {ways.length > 0 && <WayField ways={ways} value={picked} sum={shipBase(c, q.sum)} onChange={setWay} />}
     {c.link.code && <CodeField items={items} contactId={contactId} coupon={!code} onCoupon={(x) => { setCode(x.code); return undefined; }} onGift={(g) => { setGift(g.code); return undefined; }} />}
-    {(q.ship > 0 || q.off > 0 || q.tax > 0 || q.gift > 0) && <div className="mt-5 space-y-2 border-t border-line pt-4" data-tour="payments.phoneSums"><Row a="Subtotal" b={cash(q.sum)} />{q.ship > 0 && <Row a="Shipping" b={cash(q.ship)} />}{q.off > 0 && <Row a={`Coupon ${code}`} b={`-${cash(q.off)}`} />}{q.tax > 0 && <Row a={taxWords(taxNow(c))} b={cash(q.tax)} />}<Row a="Total" b={cash(q.total)} strong />{q.gift > 0 && <Row a={`Gift card ${gift}`} b={`-${cash(q.gift)}`} />}{q.gift > 0 && <Row a="To pay" b={cash(q.due)} />}</div>}
+    {(q.ship > 0 || q.off > 0 || q.tax > 0 || q.gift > 0) && <div className="mt-5 space-y-2 border-t border-line pt-4" data-tour="payments.phoneSums"><Row a="Subtotal" b={cash(q.sum)} />{q.ship > 0 && <Row a="Shipping" b={cash(q.ship)} />}{q.off > 0 && <Row a={`Coupon ${code}`} b={`-${cash(q.off)}`} />}{q.tax > 0 && <Row a={taxWords(taxNow(c, state))} b={cash(q.tax)} />}<Row a="Total" b={cash(q.total)} strong />{q.gift > 0 && <Row a={`Gift card ${gift}`} b={`-${cash(q.gift)}`} />}{q.gift > 0 && <Row a="To pay" b={cash(q.due)} />}</div>}
   </>;
-  return { q, o, bits, short, nowhere: zones && !ways.length };
+  return { q, o, bits, short, nowhere: ships && !ways.length };
 }
 
 const Gone = ({ what, left }: { what: string; left: number }) => <p data-tour="payments.phoneSoldOut" className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-sm font-semibold text-ink">{left ? `Only ${left} of ${what} left` : `${what} is sold out`}</p>;
@@ -205,7 +205,7 @@ function CartPage({ id }: { id: ID }) {
 
 function BuyPage({ id }: { id: ID }) {
   const p = useStore((s) => s.products.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), first = contacts[12] ?? contacts[0], [name, setName] = useState(first ? `${first.firstName} ${first.lastName}` : ''), [phone, setPhone] = useState(first?.phone ?? ''), [qty, setQty] = useState(1), [card, setCard] = useState(false), [bill, setBill] = useState<ID>();
-  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast), words = useStore((s) => s.commerce.link), can = useStore((s) => cardsOn(s.account)), who = knownAs(contacts, name, phone)?.id, most = Math.min(99, canBuy(p)), { q, o, bits, short, nowhere } = useQuote(p ? [{ productId: p.id, name: p.name, qty, unitPrice: p.price }] : [], who);
+  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast), words = useStore((s) => s.commerce.link), money = useStore((s) => s.commerce), can = useStore((s) => cardsOn(s.account)), who = knownAs(contacts, name, phone)?.id, most = Math.min(99, canBuy(p)), { q, o, bits, short, nowhere } = useQuote(p ? [{ productId: p.id, name: p.name, qty, unitPrice: p.price }] : [], who);
   if (!p) return <Page><Result good={false} title="This page isn't there any more" line="Ask the office." /></Page>;
   const sum = q.due;
   const paid = () => {
@@ -220,7 +220,7 @@ function BuyPage({ id }: { id: ID }) {
       <Top />
       <div className="mt-5 grid h-28 place-items-center rounded-xl text-4xl font-semibold" style={{ background: `${p.color ?? '#155eef'}1a`, color: p.color ?? '#155eef' }}>{p.name[0]}</div>
       <p className="mt-4 text-lg font-semibold text-ink">{p.name}</p>{p.about && <p className="mt-0.5 text-sm text-ink-muted">{p.about}</p>}<Beside id={p.id} className="mt-1" />
-      <div className="mt-3 flex items-center justify-between"><p className="text-2xl font-semibold text-ink">{cash(p.price)}{p.type === 'recurring' && <span className="text-sm font-normal text-ink-gray"> a month</span>}</p>{words.qty && <div className="flex items-center rounded-lg border border-line-strong"><button type="button" aria-label="One less" disabled={qty < 2} onClick={() => setQty(qty - 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label="How many">{qty}</span><button type="button" aria-label="One more" disabled={qty >= most} onClick={() => setQty(qty + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Plus size={16} /></button></div>}</div>
+      <div className="mt-3 flex items-center justify-between"><p className="text-2xl font-semibold text-ink">{cash(priceSeen(money, p.price, o.state))}{p.type === 'recurring' && <span className="text-sm font-normal text-ink-gray"> a month</span>}{money.prices?.taxed && q.tax > 0 && <span className="block text-13 font-normal text-ink-gray">with the tax in it</span>}</p>{words.qty && <div className="flex items-center rounded-lg border border-line-strong"><button type="button" aria-label="One less" disabled={qty < 2} onClick={() => setQty(qty - 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label="How many">{qty}</span><button type="button" aria-label="One more" disabled={qty >= most} onClick={() => setQty(qty + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Plus size={16} /></button></div>}</div>
       <label className="mt-5 block text-sm font-medium text-ink">Your name<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
       <label className="mt-3 block text-sm font-medium text-ink">Your phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
       {bits}

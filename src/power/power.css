@@ -1,7 +1,9 @@
 /* The words of a customer on their way (Words.tsx). They lie in the light's own layer over the desktop, are only shifted and scaled, and nothing of them stays. */
 .pw-air{position:absolute;inset:0;z-index:42;pointer-events:none;overflow:hidden;overflow:clip}
 .pw-w{position:absolute;left:0;top:0;white-space:nowrap;border-radius:999px;padding:.34em .74em .38em;background:#fff;color:#7a1fe0;font-size:var(--pw-size,30px);font-weight:700;line-height:1.1;letter-spacing:-.02em;box-shadow:0 .5em 1.3em -.45em rgb(76 29 149/.55),0 0 0 .07em rgb(140 38 242/.28);will-change:transform,opacity;transform-origin:50% 50%}
+.pw-old{color:#7a4a00;box-shadow:0 .5em 1.3em -.45em rgb(146 84 0/.5),0 0 0 .07em rgb(234 170 40/.55)}
 .pw-w i{display:inline-block;width:.62em;height:.62em;margin-right:.42em;border-radius:99px;background:linear-gradient(135deg,#a78bfa,#7c3aed 60%,#4f7bf7)}
+.pw-old i{background:linear-gradient(135deg,#fde68a,#f59e0b 60%,#ea8a0a)}
 html.kl-calm .pw-w{box-shadow:0 0 0 .07em rgb(140 38 242/.4)}
 /* still on its way: the field waits for it */
 .pw-waits{visibility:hidden!important}

@@ -3,11 +3,11 @@ import { REAL } from '@/data/real';
 import { isFresh } from '@/data/which';
 import {
   Activity, AppWindow, BarChart3, CircleDollarSign, ClipboardList, FileBarChart, GitBranch, MessageSquare, Monitor, PieChart, ReceiptText, Bell, BriefcaseBusiness, FileClock, MessageSquareText, MessagesSquare, Mic, Puzzle, RadioTower, Upload, Wand2, BookOpen, Bot, Boxes, Braces, Briefcase, Building2, Calendar, CircleDashed, Clock,
-  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
+  Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap, Handshake,
   Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
-  Users, Workflow, Wrench, LineChart, type LucideIcon,
+  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, type LucideIcon,
 } from 'lucide-react';
 import { IdCard } from './icons';
 
@@ -159,6 +159,17 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Ad Manager', path: '/marketing/email?tab=ads', icon: CircleDollarSign },
+      {
+        label: 'Affiliate Manager', path: '/marketing/affiliates', icon: Handshake,
+        children: [
+          { label: 'Affiliate Dashboard', path: '/marketing/affiliates?tab=dashboard' },
+          { label: 'Campaign', path: '/marketing/affiliates?tab=campaigns' },
+          { label: 'Affiliate', path: '/marketing/affiliates?tab=affiliates' },
+          { label: 'Payout', path: '/marketing/affiliates?tab=payouts' },
+          { label: 'Media', path: '/marketing/affiliates?tab=media' },
+          { label: 'Affiliate Settings', path: '/marketing/affiliates?tab=settings' },
+        ],
+      },
       { label: 'Brand Boards', path: '/marketing/email?tab=brands', icon: Palette },
       { label: 'Snippets', path: '/marketing/email?tab=snippets', icon: FileText },
       { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', icon: Link2 },
@@ -267,6 +278,7 @@ export const SETTINGS_NAV: NavGroup = {
   id: 'settings', label: 'Settings', icon: Settings, tour: 'nav.settings',
   pages: [
     { label: 'Business Profile', path: '/settings/business', icon: BriefcaseBusiness },
+    { label: 'Billing', path: '/settings/billing', icon: CreditCard },
     { label: 'Users', path: '/settings/staff', icon: Users },
     {
       label: 'Communications', path: '/settings/phones', icon: RadioTower,
@@ -278,8 +290,12 @@ export const SETTINGS_NAV: NavGroup = {
       ],
     },
     { label: 'Integrations', path: '/settings/integrations', icon: Puzzle, tour: 'nav.integrations' },
+    { label: 'Private Integrations', path: '/settings/private', icon: KeyRound },
+    { label: 'Marketplace Apps', path: '/settings/apps', icon: LayoutGrid },
+    { label: 'Conversation Providers', path: '/settings/providers', icon: MessagesSquare },
     { label: 'Preference Management Hub', path: '/settings/preferences', icon: Bell },
     { label: 'Import', path: '/contacts?tab=imports', icon: Upload },
+    { label: 'Labs', path: '/settings/labs', icon: FlaskConical },
     { label: 'Audit Logs', path: '/settings/log', icon: FileClock },
     { label: 'Guides', path: '/guides', icon: BookOpen, tour: 'nav.guides', soon: true },
   ],

@@ -25,7 +25,7 @@ for (const key of list) {
     for (const v of [s.say ?? '', ...Object.values(s.run[1])]) ok(`${key}: no hole in the words`, v && !/undefined|NaN|\[object|\bnull\b|  |^ | $|,\s*,/.test(v) || (v === '' && !s.say), v);
   }
   const talk = x.steps.filter((s) => s.run[0] === 'message.talk').flatMap((s) => s.run[1].lines.split(' | ').map((l) => l.replace(/^> /, '').replace(/ \[[^\]]+\]$/, ''))), conv = S().conversations.filter((v) => v.contactId === c?.id).map((v) => v.id), there = S().messages.filter((y) => conv.includes(y.conversationId));
-  if (talk.length) { const from = there.findIndex((y) => y.body === talk[0]), next = there.slice(from, from + talk.length).map((y) => y.body); ok(`${key}: the whole talk stands there, and nobody else wrote in between`, from >= 0 && next.join('|') === talk.join('|'), next.join(' | ')); ok(`${key}: the AI wrote it, not he`, there.slice(from, from + talk.length).every((y) => y.direction === 'inbound' || y.auto)); }
+  if (talk.length) { const from = there.findIndex((y) => y.body === talk[0] || (y.direction === 'outbound' && y.body.startsWith(`${talk[0]} `))), next = there.slice(from, from + talk.length).map((y) => y.body); ok(`${key}: the whole talk stands there, and nobody else wrote in between`, from >= 0 && next.length === talk.length && next.every((l, i) => l === talk[i] || l.startsWith(`${talk[i]} `)) /* the answer may know something from weeks ago (src/power/remember.ts) */, next.join(' | ')); ok(`${key}: the AI wrote it, not he`, there.slice(from, from + talk.length).every((y) => y.direction === 'inbound' || y.auto)); }
   if (x.steps.some((s) => s.run[0] === 'task.add')) ok(`${key}: the task is there`, S().tasks.length > before.t);
 }
 end('the example of the day');

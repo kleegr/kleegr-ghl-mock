@@ -12,6 +12,8 @@
 .dy-foot{position:absolute;left:36px;right:36px;display:flex;align-items:stretch;justify-content:space-between;gap:20px}
 .dy .dy-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:100%;padding:0 .95em;border-radius:999px;background:#fff;box-shadow:0 0 0 2.5px #e3d6fa,0 4px 0 #e3d6fa,0 18px 34px -16px rgb(88 48 200/.36);font-size:1em;font-weight:700;letter-spacing:-.03em;white-space:nowrap;color:var(--k-ink)}.dy .dy-btn:active{transform:translateY(4px);box-shadow:0 0 0 2.5px #c9b0f6;background:var(--k-mark)}html.kl-phone .dy-foot{left:24px;right:24px;gap:14px}html.kl-phone .dy .dy-btn{padding:0 .72em}html.kl-phone .dy .dy-ask{padding:0}.dy-btn[aria-expanded]{min-width:0}.dy-btn:not([aria-expanded]){flex:none}.dy-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.dy-btn svg{flex:none;width:.9em;height:.9em;stroke-width:2.7;color:var(--k-pen)}
 .dy .dy-ask{aspect-ratio:1;padding:0;flex:none}.dy-ask svg{width:1.25em;height:1.25em;stroke-width:2.3}.dy .dy-ask[aria-pressed=true]{background:var(--k-pen)}.dy-ask[aria-pressed=true] svg{color:#fff}
+/* his day is over: this is how he gets it */
+.dy .dy-demo{transition:background .5s,color .5s}.dy .dy-demo[data-now]{background:var(--k-pen);color:#fff;box-shadow:0 0 0 2.5px var(--k-pen),0 4px 0 rgb(76 29 149/.5),0 22px 44px -14px rgb(88 48 200/.6)}
 .dy-over{position:absolute;left:0;top:0;width:1080px;height:100%;z-index:5}.dy-over .lo-pop{top:18px}
 html.kl-frame:has(.dy-over) #kl-ai{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.dy *{animation:none!important}}

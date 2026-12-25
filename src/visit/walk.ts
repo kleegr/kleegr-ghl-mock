@@ -20,6 +20,8 @@ import { hurts, stepsIn, todayIn } from './walk.hard';
 import { notes } from './walk.helper';
 import { OWN } from './walk.own';
 import { theirs } from './walk.words';
+import { SEES, whose } from './whose';
+import type { Found } from './finds';
 
 export type { Place };
 /** A page, and what happens on it. `does` gives back the one sentence about it, true and whole, or nothing when it couldn't be done. */
@@ -80,7 +82,7 @@ const STOPS: Record<Place, Stop> = {
   },
   talk: {
     at: () => '/conversations', does: async ({ run, good }) => {
-      const x = theirs(kit()).ask[0], q = asked(x), c = calm(1); handsOff.add(c.id); if (!(await good('message.comes-in', { who: name(c), words: q?.q ?? x, channel: 'whatsapp' }))) return; await sleep(1100 * pace);
+      const w = given('talk') ?? '', l = theirs(kit()).ask, x = l.find((y) => (/\b(?:much|price|cost)\b/i.test(w) && /much|cost|price/i.test(y)) || (/\b(?:when|ready|long)\b/i.test(w) && /when|long|ready|fast|time/i.test(y)) || (/\b(?:open|night|friday|sunday)\b/i.test(w) && /open|night|hours/i.test(y))) ?? l[0], q = asked(x), c = calm(1); handsOff.add(c.id); if (!(await good('message.comes-in', { who: name(c), words: q?.q ?? x, channel: 'whatsapp' }))) return; await sleep(1100 * pace);
       return (await good('message.send', { who: name(c), words: q?.a ?? 'Good question. I\'m asking the office, you hear from us in a few minutes.' })) ? `${first(c)} wrote on WhatsApp, and Kleegr answered right away.` : `${first(c)} just wrote you on WhatsApp.`;
     },
   },
@@ -89,7 +91,7 @@ const STOPS: Record<Place, Stop> = {
   },
   day: {
     at: () => (field() ? '/field-services/schedule' : '/calendars'), does: async ({ run, good }) => {
-      if (!field()) { const c = calm(2); return (await still(() => good('calendar.book', { who: name(c) }))) ? `${first(c)} picked a time, and it's on your calendar.` : undefined; }
+      const w = given('day') ?? ''; if (field() && /\b(?:where|who(?:'s)? (?:goes|going|is free)|know|see)\b/i.test(w) && (await good('field.day', { when: /tomorrow/i.test(w) ? 'tomorrow' : 'today' }))) return `Here you see who goes where ${/tomorrow/i.test(w) ? 'tomorrow' : 'today'}, hour by hour.`; if (!field()) { const c = calm(2); return (await still(() => good('calendar.book', { who: name(c) }))) ? `${first(c)} picked a time, and it's on your calendar.` : undefined; }
       // a visit goes from one to the other, in front of him, and the customer hears it
       for (const v of S().visits.filter((x) => today(x.start) && x.status === 'pending' && !moved.has(x.id)).slice(0, 3)) {
         const man = S().users.find((u) => u.field && !v.userIds.includes(u.id)), c = who(S().jobs.find((j) => j.id === v.jobId)?.contactId); if (!c || !man) break; moved.add(v.id); if (await good('job.move', { who: name(c), with: man.name })) return `${man.name.split(' ')[0]} got this job, and the customer knows it already.`;
@@ -108,7 +110,7 @@ const STOPS: Record<Place, Stop> = {
     at: () => '/opportunities', does: async ({ run, good }) => { const b = board(), i = b.stages.findIndex((x) => cards(x.id).length), o = cards(b.stages[i]?.id)[0]; if (o && b.stages[i + 1]) await run('deal.move', { which: o.name, step: b.stages[i + 1].name }); const c = who(o?.contactId); return c ? `${first(c)} just moved one step further on your board.` : undefined; },
   },
   bill: {
-    page: () => '/payments?tab=invoices', at: () => (field() ? '/field-services/schedule' : '/payments?tab=invoices'), does: async ({ run, good }) => { await bills(named, { run, good }); if (!billed) return; const c = who(billed), p = S().invoices.find((i) => i.contactId === billed && (i.status === 'sent' || i.status === 'overdue')); if (p) await run('invoice.paid', { who: name(c) }); return field() && !named ? `The job is done, and ${first(c)} already paid the bill.` : `${first(c)} got the bill and paid it by phone.`; },
+    page: () => '/payments?tab=invoices', at: () => (field() ? '/field-services/schedule' : '/payments?tab=invoices'), does: async ({ run, good }) => { if (named) return paid_({ run, good }); /* he asked for his bills: the list stays, and one of it is paid */ await bills(false, { run, good }); if (!billed) return; const c = who(billed), p = S().invoices.find((i) => i.contactId === billed && (i.status === 'sent' || i.status === 'overdue')); if (p) await run('invoice.paid', { who: name(c) }); return field() && !named ? `The job is done, and ${first(c)} already paid the bill.` : `${first(c)} got the bill and paid it by phone.`; },
   },
   owe: {
     at: () => '/payments?tab=invoices', does: async ({ run, good }) => { await run('invoice.owing', {}); const r = await run('invoice.remind', { sure: 'yes' }), n = Number(r.did.match(/\bto (\d+)/)?.[1] ?? 0); return !r.ok ? 'These are the bills that nobody paid you yet.' : n > 1 ? kit() === 'nonprofit' ? `${num(n)} donors didn't give yet, and Kleegr just reminded them.` : `${num(n)} ${people_()} owe you money, and Kleegr just reminded them.` : 'Somebody owes you money, and Kleegr just sent a reminder.'; },
@@ -147,6 +149,16 @@ const STOPS: Record<Place, Stop> = {
   program: {
     has: () => knows('program.connect'), at: () => '/settings/integrations', does: async ({ run, good }) => { const n = given('program') ?? uses(kit())[0], r = await run('program.connect', { name: n }); return !r.ok ? undefined : /\bour team\b/i.test(r.did) ? `Sure, our team connects ${n} for you.` : `Sure, ${n} works together with Kleegr.`; },
   },
+  person: {      // "my wife does the bills": she's in, and sees only that
+    has: () => !!now.given.person, at: () => '/settings/staff', does: async ({ run, good }) => { const w = whose(given('person') ?? ''); if (!w) return; const s = SEES[w.part]; if (!S().users.some((u) => u.name === w.name) && !(await good('staff.new', { name: w.name, does: w.title }))) return; return (await run('staff.may', { who: w.name, show: s.show, ...(s.hide ? { hide: s.hide } : {}) })).ok ? `${w.your} is in now, and ${s.says}.` : `${w.your} is in now, with a login of their own.`; },
+  },
+  found: {      // a word out of his own day, and it stands in there already (finds.ts)
+    has: () => !!now.found, at: () => now.found?.path ?? '/', does: async ({ run, good }) => {
+      const f = now.found; if (!f) return; if (f.opens) await run(...f.opens); if (f.first) { await say(f.first); await sleep(300 * pace); } const a = f.does?.asks; if (f.ring) void import('@/assistant/hand').then(({ Hand }) => Hand.ring(f.ring!)).catch(() => undefined);
+      if (a) { const c = calm(4); handsOff.add(c.id); if (!(await good('message.comes-in', { who: name(c), words: a.q, channel: 'whatsapp' }))) return; await sleep(1100 * pace); return (await good('message.send', { who: name(c), words: a.a })) ? `${first(c)} ${f.line}` : `${first(c)} just wrote you on WhatsApp.`; }
+      if (f.does?.rule) { await run('automation.open', { name: f.does.rule }); await run('automation.try', { name: f.does.rule }); } return f.line;
+    },
+  },
   // names that aren't used here any more, or not yet
   first: { has: () => false, at: () => '' }, more: { has: () => false, at: () => '/' }, hard: { has: () => false, at: () => '' }, time: { has: () => false, at: () => '' }, solve: { has: () => false, at: () => '' },
 };
@@ -157,13 +169,15 @@ const kit = () => nowIndustry()?.key ?? S().plan.kit ?? '';
 const rule = (l?: RegExp[]) => { for (const r of l ?? []) { const w = S().workflows.find((x) => r.test(x.name)); if (w) return w.name; } return ''; };
 /** Something a customer asks, and what the AI of this office knows about it. */
 function asked(words: string) { const l = S().knowledge, bag = (t: string) => new Set(t.toLowerCase().match(/[a-z]{3,}/g) ?? []), w = bag(words), k = /much|price|cost|money/i.test(words) ? /much|price|cost|\$/i : /open|hours|friday|sunday|late/i.test(words) ? /open|hours|friday|sunday|night|come/i : /when|long|ready|coming|time/i.test(words) ? /when|how long|how fast|ready|day/i : undefined; return l.map((x) => ({ x, n: [...bag(x.q)].filter((y) => w.has(y)).length + (k?.test(x.q) ? 3 : 0) + (x.a.length < 110 ? 0.5 : 0) })).sort((a, b) => b.n - a.n).find((y) => y.n >= 1)?.x; }
+/** One bill of the list that stands there is paid in this second, and nothing opens over it. */
+async function paid_({ run }: Hands): Promise<string | undefined> { void run; const p = S().invoices.filter((i) => i.status === 'sent' || i.status === 'overdue').sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt)).find((i) => !used.has(i.contactId) && who(i.contactId)?.firstName), c = who(p?.contactId); if (!p || !c) return undefined; used.add(c.id); S().payInvoice(p.id, 'card'); void import('@/assistant/hand').then(({ Hand }) => Hand.ring({ id: p.id, text: p.number })).catch(() => undefined); return `${first(c)} just paid this one, right on the phone.`; }
 /** A job that's done: the bill goes out the same moment. Without people who drive out: a new one goes out. */
 async function bills(here: boolean, { run, good }: Hands) {
   if (field() && !here) { const priced = (x: { jobId: string }) => S().jobs.find((j) => j.id === x.jobId)?.lines.some((l) => l.rate > 0), v = S().visits.find((x) => today(x.start) && x.status === 'checkedin' && priced(x)) ?? S().visits.find((x) => today(x.start) && x.status === 'pending' && priced(x)), c = who(S().jobs.find((j) => j.id === v?.jobId)?.contactId); if (c && (await run('job.done', { who: name(c) })).ok) { billed = c.id; await run('job.invoice', { who: name(c), which: S().jobs.find((j) => j.id === v?.jobId)?.number ?? '', send: 'yes' }); return; } }
   const c = calm(6); billed = c.id; const p = S().products?.find((x) => x.price > 0); if ((await run('invoice.make', { who: name(c), ...(p ? { what: p.name, amount: p.price } : { amount: 350 }) })).ok) await run('invoice.send', { who: name(c) });
 }
 
-interface Now { on: boolean; /** Nobody knows his business yet. */ guest?: boolean; /** He asked for what stands there now: it gets its time. */ his?: boolean; /** His list came over already. */ brought?: boolean; /** The ones he asked for himself. */ named: Place[]; /** The end was said. */ over: boolean; /** What he told by himself, and the place it's for. */ given: Partial<Record<Place, string>>; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other: he named them. */ row: number; /** Nothing is asked any more. For whoever still looks. */ asks?: { picks: string[]; says: string } }
+interface Now { on: boolean; /** Nobody knows his business yet. */ guest?: boolean; /** He asked for what stands there now: it gets its time. */ his?: boolean; /** His list came over already. */ brought?: boolean; /** The ones he asked for himself. */ named: Place[]; /** The end was said. */ over: boolean; /** His own word, and where it stands in his Kleegr. */ found?: Found; /** What he told by himself, and the place it's for. */ given: Partial<Record<Place, string>>; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other: he named them. */ row: number; /** Nothing is asked any more. For whoever still looks. */ asks?: { picks: string[]; says: string } }
 const none = (): Now => ({ on: false, given: {}, named: [], over: false, queue: [], seen: [], no: [], busy: false, rests: false, quick: false, row: 0 }); let now: Now = none(); /** He asked for this one himself. */ let named = false;
 /** His Kleegr stands there, at that page. It never goes away for the next one. */
 export const stand = (path: string): Promise<boolean> => canvas.system(path);
@@ -194,10 +208,16 @@ export const walk = {
   /** Any other page of his Kleegr, by its address: it stands there, and one sentence says what it is. */
   async page(path: string, line: string): Promise<boolean> { const my = ++turn; Object.assign(now, { on: true, busy: true, rests: false }); const ok = await stand(path); if (my !== turn) return true; now.busy = false; useBest.setState({ key: undefined, line, busy: false }); if (ok) await say(line); return ok; },
   /** He tells something about himself: how many they are, what he works with today, the steps he goes, what hurts him. It happens in front of him. false = nothing of that. */
-  tells(words: string): boolean {
+  tells(words: string, /** Only what he is and has, and not what bothers him: that's understood somewhere else (senses.ts). */ plain = false, /** And there it means something already. */ has = false): boolean {
     if (!now.on || now.guest) return false; const g = (k: Place) => { now.given[k] = words; return walk.first([k]); };
-    if (knows('team.set') && team(words) && !OFFICE.test(words) && !now.given.team) return g('team'); if (stepsIn(words).length > 1 && knows('board.step')) return g('steps'); if (todayIn(words)) return g('today'); const h = hurts(words); return !!h && walk.first([h]);
+    if (knows('team.set') && team(words) && !OFFICE.test(words) && !now.given.team) return g('team'); if (!(plain && has) && stepsIn(words).length > 1 && knows('board.step')) return g('steps'); const t = todayIn(words); if (t && !(plain && !t.sheets && !t.few && !t.whatsapp)) return g('today'); if (plain) return false; const h = hurts(words); return !!h && walk.first([h]);
   },
+  /** His own word stands in there: that comes now. */
+  finds(f: Found) { now.found = f; walk.first([f.does?.place ?? 'found']); },
+  /** It's on, whoever began it. */
+  begins_() { if (!now.on) walk.begins({}); },
+  /** What he said about it, for the place that comes: "they ask me how much" is a customer who asks how much. */
+  about(k: Place, words: string) { now.given[k] = words; },
   /** "Can I connect my system?": what he has now, and whether it works with it. false = nobody here knows that yet. */
   connects(name?: string): boolean { if (!now.on || !knows('program.connect')) return false; if (name) now.given.program = name; else return false; return walk.first(['program']); },
   /** These come now, without the page's own sentence before it. */

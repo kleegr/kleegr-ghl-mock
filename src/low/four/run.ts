@@ -15,10 +15,10 @@ import { Alone } from '@/frame/alone';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { demo, page } from '../shared';
-import { piles, type Line, type Pile } from './piles';
+import { pace, piles, type Line, type Pair, type Pile } from './piles';
 
 export type Phase = 'first' | 'wait' | 'works' | 'done' | 'end';
-interface State { phase: Phase; line: Line; pile?: Pile; /** How many of the pile are gone. */ gone: number; /** Counts the presses that did something: the rings around the button begin anew. */ hit: number; /** The button goes down by itself. */ down: boolean }
+interface State { phase: Phase; line: Line; pile?: Pile; /** While it works: one of them, what he wants and what he gets. */ pair?: Pair | null; /** How many of the pile are gone. */ gone: number; /** Counts the presses that did something: the rings around the button begin anew. */ hit: number; /** The button goes down by itself. */ down: boolean }
 const FIRST: Line = ["a whole day's work.", 'one press.'], END: Line = ['nothing left to do.', 'go home.'];
 export const useBig = create<State>(() => ({ phase: 'first', line: FIRST, gone: 0, hit: 0, down: false }));
 const set = useBig.setState, get = useBig.getState, S = useStore.getState, rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -32,21 +32,21 @@ function next() {
   seen.add(p.key); set({ phase: 'wait', pile: p, line: p.line, gone: 0 }); p.show(); tell(p.line);
 }
 async function does() {
-  const p = get().pile; if (!p) return; const my = ++turn; was = picture(S()); set((s) => ({ phase: 'works', gone: 0, hit: s.hit + 1 })); const [r] = await Promise.all([p.go((gone) => { if (my === turn) set({ gone }); }).catch(() => undefined), rest(900)]); if (my !== turn) return;
+  const p = get().pile; if (!p) return; const my = ++turn; was = picture(S()); pace.hurry = false; set((s) => ({ phase: 'works', gone: 0, pair: null, hit: s.hit + 1 })); const [r] = await Promise.all([p.go((gone) => { if (my === turn) set({ gone }); }, (pair) => { if (my === turn) set({ pair }); }).catch(() => undefined), rest(900)]); if (my !== turn) return; set({ pair: null });
   if (!r) { solved.add(p.key); next(); return; } // it didn't work: nothing is said that isn't true, the next one stands there
   solved.add(p.key); set({ phase: 'done', line: r }); ping(); tell(r); if (!p.then) return;
   await rest(2600); if (my !== turn) return; const t = await p.then().catch(() => undefined); if (my !== turn || !t) return; set({ line: t }); ping(); tell(t);
 }
 export const big = {
-  press() { const { phase } = get(); if (phase === 'works') return; click(); if (phase === 'wait') void does(); else if (phase === 'end') demo(); else next(); },
+  press() { const { phase } = get(); if (phase === 'works') { pace.hurry = true; return; } /* he doesn't want to wait: the rest goes at once */ click(); if (phase === 'wait') void does(); else if (phase === 'end') demo(); else next(); },
   /** Not this one: the next pile, without doing it. */
   other() { click(); next(); },
   /** Everything stands again as it did before he pressed. */
   back() { const p = get().pile; if (!was || !p || get().phase !== 'done') return; click(); turn++; useStore.setState(undo(changes(was, S()), S())); was = null; solved.delete(p.key); set({ phase: 'wait', line: p.line, gone: 0 }); p.show(); },
   /** Nobody's there any more: the first picture again, nothing of what he did can be pressed or undone. */
-  leaves() { if (get().phase === 'first') return; turn++; solved = new Set(); seen = new Set(); was = null; set({ phase: 'first', line: FIRST, pile: undefined, gone: 0, down: false }); },
+  leaves() { if (get().phase === 'first') return; turn++; pace.hurry = true; solved = new Set(); seen = new Set(); was = null; set({ phase: 'first', line: FIRST, pile: undefined, pair: null, gone: 0, down: false }); },
   /** Another business stands there now, whoever opened it: his finger or his word. Or it's all empty again. */
-  fresh() { turn++; solved = new Set(); seen = new Set(); was = null; if (S().plan === HOME_PLAN) set({ phase: 'first', line: FIRST, pile: undefined, down: false }); else next(); },
+  fresh() { turn++; pace.hurry = true; /* what still runs for the business before ends now */ set({ pair: null }); solved = new Set(); seen = new Set(); was = null; if (S().plan === HOME_PLAN) set({ phase: 'first', line: FIRST, pile: undefined, pair: null, down: false }); else next(); },
 };
 
 /** Nobody is there: the button presses itself. The two strongest piles of one business, then of another one, and the first picture again. */
@@ -57,7 +57,7 @@ export function alone(): () => void {
     for (;;) {
       if (at % 2 === 0) { if (at) Alone.next(); if (!(await goes(6500))) return; } sound.on = false; // after two businesses the first picture stands there again: "press me"
       openIndustry(SHOWS[at++ % SHOWS.length]); if (!(await goes(3600))) return;
-      for (let i = 0; i < 2; i++) { if (get().phase !== 'wait') break; set({ down: true }); await rest(170); set({ down: false }); if (!on) return; void does(); if (!(await goes(get().pile?.then ? 9000 : 6200))) return; if (i === 0) { next(); if (!(await goes(3400))) return; } }
+      for (let i = 0; i < 2; i++) { if (get().phase !== 'wait') break; set({ down: true }); await rest(170); set({ down: false }); if (!on) return; void does(); if (!(await goes(get().pile?.key === 'waiting' ? 15500 : get().pile?.key === 'stuck' ? 14500 : get().pile?.then ? 9000 : 6200))) return; if (i === 0) { next(); if (!(await goes(3400))) return; } }
     }
   })();
   return () => { on = false; sound.on = loud; set({ down: false }); };
