@@ -6,7 +6,7 @@
  */
 import { num } from '@/assistant/num';
 import type { Args } from '@/assistant/types';
-import { saysBusiness, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
+import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import { spoken } from '@/assistant/time';
 import type { Lead, Talk } from '@/assistant/talk';
@@ -230,11 +230,11 @@ export class Leads implements Lead {
     // "the second one", "number three", "the last": he reads them off the screen
     const nth = n < 6 && l.length > 1 ? w.toLowerCase().match(/^(?:(?:ok(?:ay)?|um+|yeah|yes|that'?s|probably|maybe|i think|definitely)[, ]+)*(?:the |number )?(first|one|second|two|third|three|last|middle|top|bottom)(?: one)?(?: (?:please|for sure|definitely|sounds like me|is me|i think))?[.! ]*$/)?.[1] : undefined; if (nth && !(nth === 'one' || nth === 'two' || nth === 'three') || (nth && /number/i.test(w))) return l[{ first: 0, one: 0, top: 0, second: 1, two: 1, middle: 1, third: 2, three: 2, last: l.length - 1, bottom: l.length - 1 }[nth!] ?? 0];
     if (this.now_ === 'want' || this.now_ === 'business' || ((this.now_ === 'free' || (this.now_ === 'his' && !this.deal)) && !this.trade)) {
-      const t = tradeOf(w)?.key ?? '', x = ORDER.test(w) && !/\b(more|new) (customers|clients|work|jobs|business)\b|get(ting)? paid/i.test(w) ? undefined : WANTS.find((y) => WANT[y.key].test(w)); if (asks && !x) return undefined; const kind = this.here && Object.keys(this.here).find((k) => k !== 'More' && bag(k).some((y) => bag(w).includes(y)) && typeof this.here![k] !== 'string');
+      const own = signs(w, this.trade), t = tradeOf(w)?.key ?? '', x = ORDER.test(w) && !/\b(more|new) (customers|clients|work|jobs|business)\b|get(ting)? paid/i.test(w) ? undefined : WANTS.find((y) => WANT[y.key].test(w)); if (asks && !x) return undefined; const kind = this.here && Object.keys(this.here).find((k) => k !== 'More' && bag(k).some((y) => bag(w).includes(y)) && typeof this.here![k] !== 'string');
       if (t) this.word = cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? '');
       if (x) { this.his = w; if (t) this.trade = t; return x.pick; } if (t) { this.trade = t; if (!this.want && (n > 4 || HURRY.test(w))) this.his = w; return '@business'; } if (kind) return kind; if (this.now_ !== 'want' && tradeAsk(w)) return '@which';
       // nobody prepared it: it stands there at once all the same, out of his own words (lane 12)
-      if (!ORDER.test(w) && !NOT.test(w) && !TROUBLE.test(w) && saysBusiness(w) && (this.now_ === 'business' || /^(i|we|i'?m|my|it'?s)\b/i.test(w))) { this.trade = tradeFrom(w).key; return '@business'; } return undefined;
+      if (!ORDER.test(w) && !NOT.test(w) && !TROUBLE.test(w) && saysBusiness(w) && (own || this.now_ === 'business' || /^(i|we|i'?m|my|it'?s)\b/i.test(w))) { this.trade = tradeFrom(w).key; return '@business'; } return undefined;
     }
     if (this.now_ === 'his' && this.to && !WISH.test(w) && !asks && n < 9) { const mine = bag(w), hit = l.map((p) => ({ p, n: bag(p).filter((x) => mine.includes(x)).length })).sort((a, b) => b.n - a.n)[0]; if (hit?.n && !l.some((x) => x !== hit.p && bag(x).filter((y) => mine.includes(y)).length === hit.n)) return hit.p; }
     if (this.now_ === 'his') { const d = this.deal, hit = l.find((x) => w.toLowerCase().replace(/[^a-z ]/g, '').trim() === x.toLowerCase().replace(/[^a-z ]/g, '')); return HOME.test(w) ? DEMO : hit ?? (d && sure(w) ? d.yes : undefined); }
