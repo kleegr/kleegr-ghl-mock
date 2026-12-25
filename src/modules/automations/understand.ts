@@ -24,13 +24,18 @@ const stageOf = (name: string, l: Pipeline[]) => { const q = name.toLowerCase(),
 const strange = (words: string) => stepFromWords(words).kind === 'sms' && !/\b(text|sms|say|write|answer|ask|tell|send|remind|message|thank|let (him|her|them))\b/i.test(words);
 /** "Friday", "at night", "in office hours": when it may go out. */
 export function hoursFrom(words: string): Hours | undefined {
-  const w = words.toLowerCase();
-  if (/\b(any hour|day and night|at night too|also at night|24|any time)\b/.test(w)) return ANY_HOUR;
-  if (/\b(not|never|nothing)\b.*\bfriday/.test(w)) return OPEN.map((h, i) => (i === 5 ? null : h));
-  if (/\b(office|working|business|opening) hours\b|only (when we're open|in the day|during the day)|not at night/.test(w)) return OPEN;
-  const m = w.match(/only (?:from )?(\d{1,2})(?::(\d\d))?\s*(am|pm)?\s*(?:to|until|till|-)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?/); if (!m) return undefined;
-  const from = (Number(m[1]) % 12 + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2] ?? 0), to = (Number(m[4]) % 12 + (m[6] === 'am' ? 0 : 12)) * 60 + Number(m[5] ?? 0);
-  return OPEN.map((h) => (!h || (h[1] < 1080 && from >= h[1]) ? null : [from, Math.min(to, h[1] < 1080 ? h[1] : to)]));
+  const w = ` ${words.toLowerCase().replace(/[.,;!]+/g, ' ').replace(/\s+/g, ' ').trim()} `, DAY = '(?:sundays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|weekdays?|(?:the )?weekends?)', LIST = `${DAY}(?:(?: and| or| nor|,)? (?:on )?${DAY})*`, no = (x: string) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'].findIndex((d) => x.startsWith(d));
+  const inList = (x: string) => (x.match(new RegExp(DAY, 'g')) ?? []).flatMap((d) => (d.startsWith('weekday') ? [0, 1, 2, 3, 4] : /weekend/.test(d) ? [] : [no(d)]));
+  // the days: which stay out, which are the only ones
+  const out = w.match(new RegExp(`\\b(?:not|never|nothing|except|but not|no|closed)\\b(?: \\w+){0,3}? (${LIST})`)), span = w.match(new RegExp(`(?:only |just |from )?(?:on )?(${DAY}) (?:to|through|till|until|-) (${DAY})`)), only = !out && !span && w.match(new RegExp(`\\b(?:only|just)\\b(?: \\w+){0,3}? (${LIST})`));
+  let days: number[] | undefined; if (span && no(span[1]) >= 0 && no(span[2]) >= no(span[1])) days = [0, 1, 2, 3, 4, 5].filter((d) => d >= no(span[1]) && d <= no(span[2])); else if (only) days = inList(only[1]); if (out) { const l = inList(out[1]); days = (days ?? [0, 1, 2, 3, 4, 5]).filter((d) => !l.includes(d)); }
+  // the hours: from, until, or both. "10 to 5" is in the day, "8 to 9" too
+  const at = (h: string, m?: string, half?: string, late?: boolean) => { const n = Number(h) % 12, pm = half ? half === 'pm' : late ? n < 12 : n < 7; return (n + (pm ? 12 : 0)) * 60 + Number(m ?? 0); }, T = '(\\d{1,2})(?::(\\d\\d))? ?(am|pm)?';
+  const both = w.match(new RegExp(`(?:\\b(?:only|just|from|between|hours|goes out)\\b |^ )(?:from |between )?${T} ?(?:to|until|till|and|-) ?${T}(?! ?(?:min|hour|day|week|month|times|stars|percent|%))`)), after = !both && w.match(new RegExp(`\\b(?:only after|not before|never before|from) ${T}(?! ?(?:min|hour|day|week|month|to |-|\\d))`)), before = !both && w.match(new RegExp(`\\b(?:only before|only until|not after|never after|not later than) ${T}(?! ?(?:min|hour|day|week|month))`));
+  let from: number | undefined, to: number | undefined; if (both) { from = at(both[1], both[2], both[3]); to = at(both[4], both[5], both[6], true); if (to <= from) to += 720; } if (after) from = at(after[1], after[2], after[3]); if (before) to = at(before[1], before[2], before[3], true);
+  if (!both && !after && !before) { const part = w.match(/\bonly (?:in |during )?(?:the )?(mornings?|afternoons?|evenings?)\b/)?.[1]; if (part) [from, to] = /^m/.test(part) ? [540, 720] : /^a/.test(part) ? [720, 1080] : [1020, 1260]; }
+  const any = /\b(any hour|day and night|at night too|also at night|24 ?\/? ?7|24 hours|any time|always)\b/.test(w), open = /\b(office|working|business|opening) hours\b|only (when we're open|in the day|during the day)|not at night/.test(w); if (!days && from === undefined && to === undefined) return any ? ANY_HOUR : open ? OPEN : undefined;
+  const base: Hours = any ? ANY_HOUR : OPEN, l = base.map((h, d) => { if (!h && d !== 5) return null; if (d > 5 || (days && !days.includes(d))) return null; const end = d === 5 ? 780 : 1440, a = from ?? h?.[0] ?? 540, b = Math.min(to ?? h?.[1] ?? 780, end); return b > a ? [a, b] : null; }) as Hours; return l.some(Boolean) ? l : undefined;
 }
 
 /** Puts his words and the account together: names that are on the team, steps that are on the board, and a sentence instead of "tell Rivky". */

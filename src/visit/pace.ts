@@ -42,7 +42,9 @@ async function run() {
   if (get().runs) return; set({ runs: true }); for (let i = 0; i < 8 && get().runs; i++) { const [o] = offers(1); if (!o) break; await bring(o); const my = turn; canvas.ask('', ['Stop']); await sleep(2600 * speed); if (my !== turn) return; }
   if (get().runs) { set({ runs: false }); ask(); }
 }
-const halt = () => { turn++; set({ runs: false }); talk()?.work.halt(); const f = everybodyStops(), was = goOn; goOn = () => { was?.(); f(); }; };
+/** A story keeps its own customers: visit.stop() lets them go on again where they were, so they aren't stopped here before it. */
+const quiet = () => { turn++; set({ runs: false }); talk()?.work.halt(); };
+const halt = () => { quiet(); const f = everybodyStops(), was = goOn; goOn = () => { was?.(); f(); }; };
 const empty = (line = LINE, picks = WANTS.map((x) => x.pick)) => { visit.end(); canvas.clear(); canvas.on(); set({ offers: [] }); canvas.ask(line, picks); };
 /** Which of the big words lead where the empty screen begins (touch.ts, leads.ts). `business`: he's asked what he does. */
 export interface Steered { ok: boolean; did: string; /** The empty screen begins again: "want" or "business". */ begins?: 'want' | 'business'; what?: string }
@@ -58,7 +60,8 @@ export const pace = {
   left: (said: string): string | undefined => hears(said)?.rest,
   /** He said stop, and nothing goes on. */
   rests: () => useVisit.getState().rests || !!goOn,
-  offers, get picks() { return get().offers.map((o) => o.pick); },
+  offers, /** The next ones for him as buttons, without a word: a press or his words bring them (`hears`). */ stand(n = 2): string[] { const l = offers(n); set({ offers: l }); return l.map((o) => o.pick); }, /** He turned that down: nothing of that corner comes by itself again. */ turns(piece: string) { const o = OFFERS.find((x) => x.piece === piece); him(); set({ no: [...new Set([...get().no, piece])], noArea: o ? [...new Set([...get().noArea, o.area])] : get().noArea }); },
+  get picks() { return get().offers.map((o) => o.pick); },
   /** What he said he wants (more, paid, less), and what kind of business it is. */
   knows(x: { want?: string; kinds?: string }) { him(); set(x); },
   /** `say`: says a line out loud and comes back when it's said. Without it nobody says anything. */
@@ -66,7 +69,7 @@ export const pace = {
     const [w, ...more] = asked.split(' '), way = w as Way | 'offer', what = more.join(' '); if (say) says = say; him(); if (way === 'offer') { const o = get().offers.find((x) => x.piece === what) ?? OFFERS.find((x) => x.piece === what); if (!o) return { ok: false, did: '' }; goOn = undefined; if (useVisit.getState().on) visit.end(); await bring(o); return { ok: true, did: `it stands there: ${o.pick}` }; }
     const v = useVisit.getState(), c = useCanvas.getState(), story = v.on && v.place !== 'end', stands = c.stands.length > 0;
     switch (way) {
-      case 'stop': { const stories = v.on; halt(); if (stories && story) { goOn = undefined; visit.stop(); return { ok: true, did: 'everything stands still, nothing goes out' }; } const call = useCall.getState().call; if (call && call.state !== 'over') dropCall(); if (stands) canvas.ask('', ['Go on', 'Something else', DEMO]); return { ok: true, did: 'everything stands still, nothing goes out' }; }
+      case 'stop': { if (story) { quiet(); goOn = undefined; visit.stop(); return { ok: true, did: 'everything stands still, nothing goes out' }; } halt(); const call = useCall.getState().call; if (call && call.state !== 'over') dropCall(); if (stands) canvas.ask('', ['Go on', 'Something else', DEMO]); return { ok: true, did: 'everything stands still, nothing goes out' }; }
       case 'on': { if (v.on && v.rests) { goOn = undefined; void visit.next(); return { ok: true, did: 'it goes on where it stood' }; } if (goOn) { const f = goOn; goOn = undefined; f(); ask(); return { ok: true, did: 'it goes on where it stood' }; } return pace.do('more', say); }
       case 'more': {
         if (story) { void visit.more(); return { ok: true, did: 'the next one comes' }; } goOn = undefined; const [o] = offers(1); if (!o) return { ok: false, did: 'he saw everything that fits him, now all of Kleegr' }; if (v.on) visit.end(); await bring(o); return { ok: true, did: `it stands there: ${o.pick}`, what: o.say };
@@ -74,7 +77,7 @@ export const pace = {
       case 'faster': { goOn = undefined; speed = speed < 1 ? 0.3 : 0.6; if (story) { visit.speed('faster'); return { ok: true, did: 'faster: one after the other, few words' }; } if (v.on) visit.end(); visit.speed('faster'); void run(); return { ok: true, did: 'faster: one after the other, few words' }; }
       case 'slower': { speed = 1.5; const ran = get().runs; set({ runs: false }); visit.speed('slower'); if (ran && !v.on) ask(); return { ok: true, did: 'slower: one thing at a time, and it waits for him' }; }
       case 'back': {
-        halt(); goOn = undefined; if (v.on) { const r = await visit.back(); if (!r.else) return { ok: true, did: 'the one before stands there again' }; empty(); return { ok: true, did: 'the empty screen', begins: 'want' }; }
+        if (v.on) quiet(); else halt(); goOn = undefined; if (v.on) { const r = await visit.back(); if (!r.else) return { ok: true, did: 'the one before stands there again' }; empty(); return { ok: true, did: 'the empty screen', begins: 'want' }; }
         const l = [...c.stands].sort((a, b) => b.turn - a.turn), to = l[1]; if (!to) { empty(); return { ok: true, did: 'the empty screen', begins: 'want' }; } canvas.away(l[0].name); await canvas.focus(to.id); ask(); return { ok: true, did: 'the one before stands there again' };
       }
       case 'no': {

@@ -27,7 +27,7 @@ export interface TalkSlice {
   suggestReview: (id: ID, words: string) => void;
   requestReview: (contactId: ID, o?: { words?: string; channel?: 'sms' | 'email'; auto?: string }) => void;
 
-  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content'> & { audience?: string; sendAt?: string }) => Campaign;
+  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content' | 'from' | 'batch'> & { audience?: string; sendAt?: string }) => Campaign;
   updateCampaign: (id: ID, patch: Partial<Campaign>) => void;
   /** To everybody it's for. The numbers grow afterwards. */
   sendCampaign: (id: ID) => number;
@@ -83,7 +83,7 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
     sendCampaign: (id) => {
       const c = get().campaigns.find((x) => x.id === id); if (!c) return 0; const to = get().audience(c.audience ?? 'Everybody'); if (!to.length) return 0;
       set((s) => ({ campaigns: replace(s.campaigns, id, { status: 'sent', sentAt: nowIso(), audienceSize: to.length, metrics: { delivered: to.length, openRate: 0, clickRate: 0, replyRate: 0, bounceRate: 0, optOutRate: 0 } }) }));
-      to.forEach((p) => get().write(p.id, c.content.body.replace(/\{\{?\s*(first_name|first|contact\.first_name)\s*\}?\}/g, p.firstName), { channel: c.type === 'email' ? 'email' : 'sms', subject: c.content.subject, auto: c.name })); return to.length;
+      to.forEach((p, i) => get().write(p.id, c.content.body.replace(/\{\{?\s*(first_name|first|contact\.first_name)\s*\}?\}/g, p.firstName), { channel: c.type === 'email' ? 'email' : 'sms', subject: (c.content.other && i % 2 ? c.content.other : c.content.subject)?.replace(/\{first\}/g, p.firstName || p.lastName), auto: c.name })); return to.length;
     },
     removeCampaign: (id) => set((s) => ({ campaigns: s.campaigns.filter((c) => c.id !== id) })),
     audience: (words) => { const w = words.trim().toLowerCase(), v = w.split(':').slice(1).join(':').trim(), l = get().contacts.filter((c) => !c.dnd); if (w.startsWith('tag:')) return l.filter((c) => c.tags.some((t) => t.toLowerCase() === v)); if (w.startsWith('from:')) return l.filter((c) => c.source.toLowerCase() === v); if (w.startsWith('town:')) return l.filter((c) => c.town?.toLowerCase() === v); return l; },

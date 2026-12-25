@@ -20,6 +20,7 @@ import { KindIcon, TALKS } from '../kinds';
 import { endTrial, playThrough, usePlay } from '../play';
 import { plain, USUAL } from '../words';
 import { Big, brief, GROUND, long, minutesOf, other, partsOf, partWords, Round, setTime, sign, startWords, useBehind, WIDE, type Part } from './bits';
+import { Days } from './When';
 import './near.css';
 
 /** What came out so far. It stays to be looked at when the try is over and the clock is back. */
@@ -36,7 +37,7 @@ export function Rule({ who }: { who?: string }) {
   const was = useRef({ id: '', key: '', fresh: false });
   useEffect(() => {
     const k = was.current; if (k.id !== w?.id || building) { was.current = { id: w?.id ?? '', key, fresh: false }; setSeen(null); return; }
-    if (k.key !== key) { k.key = key; k.fresh = true; setSeen(null); if (usePlay.getState().trial) endTrial(); } if (!k.fresh || side || all) return; const t = setTimeout(() => { k.fresh = false; play(); }, 1150); return () => clearTimeout(t);
+    if (k.key !== key) { k.key = key; k.fresh = true; setSeen(null); if (usePlay.getState().trial) endTrial(); } if (!k.fresh || side || all) return; const t = setTimeout(() => { k.fresh = false; if (!usePlay.getState().trial) play(); /* she tries it with somebody already */ }, 1150); return () => clearTimeout(t);
   }, [key, w?.id, building, side, all]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSide(null); setAll(false); setFrom(0); }, [w?.id]);
   useEffect(() => () => { const p = usePlay.getState(); if (p.trial && p.trial.workflowId === p.near) endTrial(); }, []);
@@ -72,6 +73,7 @@ export function Rule({ who }: { who?: string }) {
           <Box p={p} w={w!} who={person?.id} calls={!touched && p.id === calls && !trial && !building} here={show?.now === p.id && !!trial} did={show?.done[p.id]} done={!!show && (p.trigger ? true : p.id in show.done)} days={days?.box === p.id ? days : null}
             onOpen={() => { endTrial(); setSide({ on: p.id }); }} onTime={(m) => { setTouched(true); setTime(w!, p, m); }} answer={show?.stopped && last3(show, parts) === p.id ? show.answer : undefined} name={person?.firstName || person?.lastName} />
         </div>))}
+      {w && !building && <div className="pt-3 empty:hidden"><Days w={w} /></div>}
       {draft ? <div className="pt-3"><Big on={() => { useStore.getState().switchWorkflow(w!.id, true); play(); }}><Zap size={20} />Switch it on</Big></div>
         : more > 0 && !trial && !building && !show && <button type="button" {...byPress(() => setAll(true))} className="mx-auto mt-2 flex h-9 touch-manipulation items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-muted">{more} more<ChevronDown size={17} /></button>}
     </div></div>
@@ -98,7 +100,7 @@ function Box({ p, w, who, calls, here, done, did, days, answer, name, onOpen, on
             {days ? <div className="min-w-0 flex-1" role="status"><p key={days.n} className="near-turn text-[25px] font-semibold leading-8 text-ink" style={{ ['--from' as string]: '9px' }}>{days.one} {days.n}</p><span className="mt-1 flex gap-1">{Array.from({ length: Math.min(12, days.of) }, (_, i) => <i key={i} className={cx('h-1.5 flex-1 rounded-full transition-colors duration-200', (i + 1) / Math.min(12, days.of) <= days.n / days.of + 1e-6 ? 'bg-brand' : 'bg-line-strong')} />)}</span></div>
               : <><Round less label={`Less than ${t.n} ${t.unit}`} off={other(m!, -1) === m} on={() => onTime(other(m!, -1))} calls={calls} /><p className="text-center text-ink" aria-live="polite"><b key={t.n} className="near-turn text-[30px] font-semibold leading-9 tabular-nums" style={{ ['--from' as string]: up ? '14px' : '-14px' }}>{t.n}</b><span className="ml-1.5 text-[19px] font-medium">{t.unit}</span></p><Round label={`More than ${t.n} ${t.unit}`} off={other(m!, 1) === m} on={() => onTime(other(m!, 1))} /></>}
           </div>
-            : words ? <p className={cx('text-ink', talks ? cx('mt-1 w-fit max-w-full rounded-xl rounded-bl-sm px-2.5 py-1.5 text-[16px] leading-[21px] transition-colors duration-500', sent ? 'bg-brand text-white' : 'bg-[#f2f4f7]') : 'text-[16px] leading-[21px]')}><span className="line-clamp-3">{brief(sent && did && !/^(Waits|Stopped|Here|He heard|Doesn)/.test(did) ? did : words)}</span></p>
+            : words ? <p className={cx('text-ink', talks ? cx('mt-1 w-fit max-w-full rounded-xl rounded-bl-sm px-2.5 py-1.5 text-[16px] leading-[21px] transition-colors duration-500', sent ? 'bg-brand text-white' : 'bg-[#f2f4f7]') : 'text-[18px] font-semibold leading-6')}><span className="line-clamp-3">{brief(sent && did && !/^(Waits|Stopped|Here|He heard|Doesn)/.test(did) ? did : words)}</span></p>
               : <p className="text-[18px] font-semibold leading-6 text-ink">{p.trigger ? startWords(p.trigger) : title}</p>}
         </div>
         {done && !t && <span className="near-ok absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-[#12b76a] text-white"><Check size={18} strokeWidth={3} /></span>}

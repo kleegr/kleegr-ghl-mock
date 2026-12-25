@@ -10,7 +10,7 @@ const talk = (id) => { const v = S().conversations.filter((c) => c.contactId ===
 start(); { // a missed call
   const c = S().addContact({ firstName: 'Rivka', lastName: 'Adler', email: '', phone: '(845) 555-0999', source: 'Phone' }); S().missCall(c.id, 'I need it back before Sunday'); const l = talk(c.id), text = l.find((x) => x.auto);
   ok('missed call: a text goes out by itself', text?.body.includes(S().account.name), JSON.stringify(text)); ok('missed call: it stands in the calls', S().calls[0].direction === 'missed'); const run = S().runs.find((r) => r.contactId === c.id); ok('missed call: waits for an answer', run?.waitsForReply);
-  const tasks = S().tasks.length; S().moveClock(Date.now() + 2 * H); ok('nobody answered: a task to call back', S().tasks.length > tasks && /Rivka/.test(S().tasks[0].title), S().tasks[0].title);
+  const tasks = S().tasks.length; S().moveClock(Date.now() + 2 * H); ok('nobody answered: a task to call back', S().tasks.length > tasks && S().tasks.slice(0, S().tasks.length - tasks).some((t) => /Rivka/.test(t.title)), S().tasks.slice(0, S().tasks.length - tasks).map((t) => t.title).join(' | '));
   S().missCall(c.id); S().hear(c.id, 'Hi! Is it ready?'); ok('she answered: it stops', S().runs.filter((r) => r.contactId === c.id).every((r) => r.endedAt)); }
 start(); { // off means off
   const w = S().workflows.find((x) => x.triggers[0].kind === 'call.missed'); S().switchWorkflow(w.id, false); const c = S().contacts[3], n = talk(c.id).filter((x) => x.auto).length; S().missCall(c.id); ok('switched off: no text', talk(c.id).filter((x) => x.auto).length === n); }

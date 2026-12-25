@@ -89,9 +89,9 @@ async function goOn(mine: number, pace: number) {
   }
 }
 /** `byHand`: he pressed it himself, so he also answers for the customer. When the voice tries one, the customer answers by himself. */
-export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string, byHand?: boolean) {
-  endTrial(); if (byHand) lent.id = contactId; const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return;
-  set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); await goOn(mine, pace);
+export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string, byHand?: boolean): Promise<ID | undefined> {
+  endTrial(); if (byHand) lent.id = contactId; const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return undefined;
+  set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); if (mine === turn) await goOn(mine, pace); return run.id;
 }
 /** He was asked something and somebody lives in his phone: a few seconds for him, before the hours jump. True when he answered. */
 export async function hears(pace = 700, most = 9000): Promise<boolean> {
@@ -118,8 +118,9 @@ export const wants = (text = '') => /\?|\b(still|send (us|me)|reply|write|pay|ch
 const backTo = (kind: string, text = '') => (!wants(text) ? 'Thank you!' : /yes or no|do you (still )?want|write yes/i.test(text) ? 'Yes, please.' : /\b(send (us|me)|bring)\b/i.test(text) ? 'Okay, you get it today.' : BACK.find(([re]) => re.test(kind))?.[1] ?? 'Thank you!');
 /** All of it with one customer, from the first box to the last: the waits go by, and he answers by himself, or with these words. */
 export async function playThrough(workflowId: ID, contactId: ID, o: { pace?: number; says?: string; signal?: AbortSignal } = {}): Promise<void> {
-  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (near ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; await startTrial(workflowId, contactId, pace, undefined, near);
-  for (let i = 0; i < 9 && usePlay.getState().trial?.state === 'waits' && usePlay.getState().trial?.workflowId === workflowId && !o.signal?.aborted; i++) {
+  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (near ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; const own = await startTrial(workflowId, contactId, pace, undefined, near);
+  // only its own run: somebody else may have started the next one with another customer meanwhile
+  for (let i = 0; i < 9 && own && usePlay.getState().trial?.runId === own && usePlay.getState().trial?.state === 'waits' && !o.signal?.aborted; i++) {
     const mine = turn, r = runOf(usePlay.getState().trial), quiet = r?.log[r.log.length - 1]?.step === 'Quiet time', out = !!r?.log.some((l) => wentOut(l.step));
     if (says && out && waited && !quiet) { if (near) await rest(1500); if (mine !== turn) return; await answer(says, pace); says = ''; }
     else if (near && says && out && !quiet && (r?.waitsForReply || flow?.stopOnReply)) { await goBy(mine, true); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
