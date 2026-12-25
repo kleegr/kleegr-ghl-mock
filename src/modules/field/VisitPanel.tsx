@@ -13,6 +13,8 @@ import { TimeForm } from './TimeForm';
 import { act, useField, useNow } from './useField';
 import { areaName, leaves, over, windowOf } from './visit';
 import { VisitForm } from './VisitForm';
+import { homeOf } from './ways';
+import { Photos } from './Photos';
 import { address, between, cash, clock, gmt, hours, longDay, many, nameOf, shortDay, span } from './words';
 
 type Part = 'details' | 'notes' | 'checklist' | 'form' | 'time';
@@ -25,13 +27,13 @@ export function VisitPanel({ id, edit, part: first = 'details', onClose }: { id:
   const next = NEXT[v.status], asked = d.requests.find((r) => r.id === job?.requestId), parts = PARTS.filter(([p]) => p !== 'form' || asked), done = v.checklist.filter((c) => c.done).length;
   return (
     <Drawer id={v.id} tour="field.visitPanel" title={`${v.title}, ${nameOf(d.customer(v.jobId))}`} onClose={onClose}
-      sub={job && <button type="button" onClick={() => go('/field-services/jobs', ['job', job.id])} className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"><Wrench size={12} />{job.number}</button>}
+      sub={job && <button type="button" onClick={() => go(...homeOf(job))} className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"><Wrench size={12} />{job.number}</button>}
       actions={<><button type="button" aria-label="Change" title="Change" data-tour="field.visitPanel.edit" onClick={() => { setPart('details'); setEditing((e) => !e); }} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><Pencil size={16} /></button><button type="button" aria-label="Delete visit" title="Delete visit" data-tour="field.visitPanel.delete" onClick={() => setGone(true)} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><Trash2 size={16} /></button></>}
       side={<nav className="flex w-[50px] shrink-0 flex-col items-center gap-2 border-l border-line pt-3" aria-label="Parts of the visit">{parts.map(([p, label, Icon]) => <button key={p} type="button" aria-label={label} title={label} aria-pressed={p === part} data-tour={`field.visitPanel.${p}`} onClick={() => { setPart(p); setEditing(false); }} className={cx('relative grid h-10 w-full place-items-center border-l-2', p === part ? 'border-brand text-brand' : 'border-transparent text-ink-gray hover:text-ink')}><Icon size={18} />{p === 'checklist' && v.checklist.length > 0 && <span className="absolute right-1 top-0.5 text-10 font-semibold">{done}/{v.checklist.length}</span>}</button>)}</nav>}
       foot={<><span className="text-sm text-ink-muted">Status</span><span className="min-w-0 flex-1"><Status visit={v} /></span>{next && v.userIds.length > 0 && <Button data-tour="field.visitPanel.next" onClick={() => act().setVisitStatus(v.id, next.to)}>{next.say}</Button>}</>}>
       {editing ? <VisitForm key={v.id} jobId={v.jobId} visit={v} onDone={() => setEditing(false)} onClose={() => setEditing(false)} />
         : part === 'details' ? <Details v={v} /> : part === 'notes' ? <Notes v={v} /> : part === 'checklist' ? <Checklist v={v} /> : part === 'form' && asked ? (
-          <div><When v={v} /><h3 className="mb-3 mt-5 text-sm font-semibold text-ink">What the customer asked for</h3><dl className="space-y-3 text-sm">{[['Request', asked.title], ['In their words', asked.about || 'Nothing written'], ['Came from', asked.from ?? 'By hand'], ['On', longDay(asked.createdAt)]].map(([k, x]) => <div key={k}><dt className="text-xs text-ink-gray">{k}</dt><dd className="text-ink">{x}</dd></div>)}</dl></div>
+          <div><When v={v} /><h3 className="mb-3 mt-5 text-sm font-semibold text-ink">What the customer asked for</h3><dl className="space-y-3 text-sm">{[['Request', asked.title], ['In their words', asked.about || 'Nothing written'], ['Came from', asked.from ?? 'By hand'], ['On', longDay(asked.createdAt)]].map(([k, x]) => <div key={k}><dt className="text-xs text-ink-gray">{k}</dt><dd className="text-ink">{x}</dd></div>)}</dl>{!!asked.photos?.length && <div className="mt-4"><Photos tour="field.visitPanel.photos" list={asked.photos} about={asked.title} /></div>}</div>
         ) : <Times v={v} />}
       {gone && <DropVisit v={v} onClose={() => setGone(false)} onDone={onClose} />}
     </Drawer>

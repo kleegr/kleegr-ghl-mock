@@ -5,7 +5,7 @@ import type { Contact, FieldRequest, ID, Job, Visit } from '@/types';
 import type { Args, Kit, Piece } from '@/canvas/types';
 import { canvas } from '@/canvas/state';
 import { startOfDay } from '@/data/hours';
-import { findTimes, jobMinutes, jobStatus, jobTotal, servicesOf, type Slot } from '@/store/fieldMath';
+import { findTimes, isJob, jobMinutes, jobStatus, jobTotal, servicesOf, type Slot } from '@/store/fieldMath';
 import { look } from '@/assistant/people';
 import { Avatar } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -73,9 +73,9 @@ function Free({ job: j0, visit: v0, who, name, service }: { job?: ID; visit?: ID
 const reads = (s: Store, id?: ID) => !s.contacts.find((c) => c.id === id)?.dnd && [...s.conversations].filter((c) => c.contactId === id && !c.group).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.channel !== 'email';
 /** The job without a day he means, a visit of his that can move, or somebody who waits for one. */
 function freeFor(a: Args, k: Kit): Args {
-  const s = k.s, n = named(a, k), w = str(a.what).toLowerCase(), off = (j: Job) => /unscheduled|action/.test(jobStatus(s, j)), fits = (j: Job) => jobMinutes(s, j) <= 360, said = s.jobs.find((j) => j.id === a.job), p = w ? s.products.find((x) => x.kind === 'service' && (x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase().split(',')[0]))) : undefined;
+  const s = k.s, n = named(a, k), w = str(a.what).toLowerCase(), off = (j: Job) => isJob(j) && /unscheduled|action/.test(jobStatus(s, j)), fits = (j: Job) => jobMinutes(s, j) <= 360, said = s.jobs.find((j) => j.id === a.job), p = w ? s.products.find((x) => x.kind === 'service' && (x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase().split(',')[0]))) : undefined;
   if (n.name) return { name: n.name, service: p?.id };
-  const mine = n.who ? s.jobs.filter((j) => j.contactId === n.who && !j.closed) : [], job = said ?? (w ? mine.find((j) => off(j) && j.title.toLowerCase().includes(w)) : mine.find(off)) ?? (n.who ? undefined : s.jobs.filter((j) => off(j) && fits(j)).find((j) => reads(s, j.contactId))), who = job?.contactId ?? n.who;
+  const mine = n.who ? s.jobs.filter((j) => isJob(j) && j.contactId === n.who && !j.closed) : [], job = said ?? (w ? mine.find((j) => off(j) && j.title.toLowerCase().includes(w)) : mine.find(off)) ?? (n.who ? undefined : s.jobs.filter((j) => off(j) && fits(j)).find((j) => reads(s, j.contactId))), who = job?.contactId ?? n.who;
   if (who) { k.person(who); const v = job || w ? undefined : open(s, who)[0]; return { he: who, job: job?.id, visit: v?.id, service: p?.id ?? (job || v ? undefined : short(s)?.id) }; }
   const c = k.person(); return { he: c.id, service: short(s)?.id };
 }

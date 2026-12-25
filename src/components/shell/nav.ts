@@ -88,14 +88,17 @@ export const NAV: NavGroup[] = [
           { label: 'Smart Lists', path: '/contacts?tab=contacts' },
           { label: 'Bulk Actions', path: '/contacts?tab=bulk-actions' },
           { label: 'Tags', path: '/contacts?tab=tags' },
+          { label: 'Engagement Score', path: '/contacts?tab=score' },
         ],
       },
       {
         label: 'Conversations', path: '/conversations', icon: MessageCircle, tour: 'nav.conversations',
         children: [
           { label: 'Inbox', path: '/conversations' },
+          { label: 'Manual Actions', path: '/conversations?tab=manual' },
           { label: 'Snippets', path: '/marketing/email?tab=snippets', alias: true },
           { label: 'Trigger Links', path: '/marketing/email?tab=trigger-links', alias: true },
+          { label: 'Conversation Settings', path: '/conversations?tab=settings' },
         ],
       },
       {

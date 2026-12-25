@@ -4,7 +4,7 @@ import type { Store } from './types';
 /* "No, take that back": only what the last command changed, record by record. What a person did with a finger in between stays. */
 type Rec = { id: string };
 /** Not lists, but his too: the name on top, the look, the shape of the business. */
-const ONE = ['account', 'look', 'plan', 'aiUsage', 'parts', 'reviewAi', 'shop', 'chatBox', 'commerce'];
+const ONE = ['account', 'look', 'plan', 'aiUsage', 'parts', 'reviewAi', 'shop', 'chatBox', 'commerce', 'fieldRules'];
 type Whole = { key: string; whole: unknown; to: unknown };
 type Change = { key: string; added: string[]; was: Rec[]; gone: { rec: Rec; at: number }[]; now: Record<string, Rec> };
 const lists = (s: Store) => Object.entries(s).filter(([, v]) => Array.isArray(v) && (!v.length || (typeof v[0] === 'object' && v[0] && 'id' in v[0]))) as [string, Rec[]][];

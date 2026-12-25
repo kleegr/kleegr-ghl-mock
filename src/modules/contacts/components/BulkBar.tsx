@@ -3,6 +3,7 @@ import { Tag, TagsIcon, UserCheck, Trash2, Download, X, Check } from 'lucide-rea
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { logBulk } from '@/components/BulkLog';
+import { MoreForThem } from '../more/MoreForThem';
 
 /**
  * Bulk-action toolbar shown above the contacts table when one or more rows are
@@ -10,7 +11,7 @@ import { logBulk } from '@/components/BulkLog';
  * owner, delete) and is recorded as a job on the Bulk Actions tab so the demo
  * tells a coherent story. "Export" is a demo-safe no-op that still logs a job.
  */
-export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onClear: () => void }) {
+export function BulkBar({ selectedIds, onClear, all = 0, onAll }: { selectedIds: string[]; onClear: () => void; /** How many the list has, and all of them ticked. */ all?: number; onAll?: () => void }) {
   const contacts = useStore((s) => s.contacts);
   const users = useStore((s) => s.users);
   const addTagToContacts = useStore((s) => s.addTagToContacts);
@@ -68,6 +69,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
       data-tour="contacts.bulkBar"
     >
       <span className="text-13 font-semibold text-brand">{count} selected</span>
+      {onAll && all > count && <button onClick={onAll} className="text-13 font-medium text-brand-link hover:underline">Select all: {all}</button>}
       <span className="mx-1 h-4 w-px bg-brand/20" aria-hidden="true" />
 
       <Popover
@@ -117,6 +119,7 @@ export function BulkBar({ selectedIds, onClear }: { selectedIds: string[]; onCle
         </div>
       </Popover>
 
+      <MoreForThem ids={selectedIds} />
       <button onClick={applyExport} className="flex items-center gap-1.5 rounded border border-line-strong bg-surface px-2.5 py-1 text-13 font-semibold text-ink hover:bg-surface-sunken">
         <Download size={14} /> Export
       </button>

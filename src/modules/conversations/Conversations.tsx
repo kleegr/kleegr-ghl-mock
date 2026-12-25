@@ -8,20 +8,20 @@ import { useSearchParams } from 'react-router-dom';
 import { MessagesSquare } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
-import { usePagePath, useShell } from '@/components/shell/useShell';
+import { useShell } from '@/components/shell/useShell';
 import { ContactRail, RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { TalkPane } from '@/components/talk/TalkPane';
 import { useFocus } from '@/utils/useFocus';
 import { cx } from '@/utils';
 import { ConversationList, useRows, type Tab } from './ConversationList';
 import { NewMessage } from './NewMessage';
+import { usePref } from '@/modules/settings/usePref';
 
 export function Conversations() {
-  usePagePath('Conversations');
   const rows = useRows();
   const tiny = useShell((s) => s.tiny), narrow = useShell((s) => s.narrow);
   const markRead = useStore((s) => s.markConversationRead);
-  const [tab, setTab] = useState<Tab>('all');
+  const [first] = usePref('inbox.tab', 'all'), [tab, setTab] = useState<Tab>(first as Tab);
   const [chosen, setChosen] = useState<ID | null>(null);
   const [small, setSmall] = useState<'list' | 'talk'>('list');
   const [writing, setWriting] = useState(false);

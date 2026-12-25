@@ -23,6 +23,9 @@ const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event:
 type Kind = keyof typeof KINDS;
 const kindOf = (m: Message): Kind => (m.event ? 'event' : m.callId ? 'call' : m.channel === 'email' ? 'email' : 'words');
 
+/** Opening a talk reads it, unless he switched that off (Conversation settings). */
+const readsIt = () => useStore.getState().prefs.find((p) => p.id === 'inbox.read')?.value !== false;
+
 export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
   contact: Contact; onBack?: () => void; onDeleted?: () => void;
   /** On a contact's own page there's no star or bin. */
@@ -59,12 +62,12 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
     let at = inOrder.length;
     while (at > 0 && inOrder[at - 1].direction === 'inbound') at -= 1;
     setNewFrom(inOrder[at]?.id);
-    markConversationRead(talk.id);
+    if (readsIt()) markConversationRead(talk.id);
   }, [contact.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
 
   // A talk that's open gets read a moment after something new came in.
-  useEffect(() => { if (!talk?.unread || part !== 'talk') return; const t = window.setTimeout(() => markConversationRead(talk.id), 2500); return () => window.clearTimeout(t); }, [talk?.id, talk?.unread, talk?.lastMessageAt, part]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!talk?.unread || part !== 'talk' || !readsIt()) return; const t = window.setTimeout(() => markConversationRead(talk.id), 2500); return () => window.clearTimeout(t); }, [talk?.id, talk?.unread, talk?.lastMessageAt, part]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const used = [...new Set(messages.map((m) => m.channel))];
   const tool = 'grid h-8 w-8 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-behind';

@@ -13,6 +13,7 @@ import { Status } from './Status';
 import { act, useField } from './useField';
 import { over } from './visit';
 import { DropVisit, VisitPanel } from './VisitPanel';
+import { homeOf } from './ways';
 import { Columns, Filters, howMany, ListName, NewVisit, passes } from './VisitTools';
 import { address, between, clock, date, many, span, zone } from './words';
 
@@ -34,7 +35,7 @@ export function Visits() {
     { id: 'status', head: 'Status', className: 'w-[180px]', cell: (v) => <Status visit={v} tour="field.visits.status" /> },
     { id: 'time', head: 'Visit time', className: 'whitespace-nowrap', cell: (v) => <Two a={date(v.start)} b={v.anytime ? 'Any time' : clock(v.start)} /> },
     { id: 'staff', head: 'Staff', cell: (v) => (v.userIds.length ? v.userIds.map((u) => d.user(u)?.name).filter(Boolean).join(', ') : <span className="text-warn">Nobody yet</span>) },
-    { id: 'job', head: 'Linked to', cell: (v) => <button type="button" className="text-left hover:underline" onClick={(e) => { e.stopPropagation(); go('/field-services/jobs', ['job', v.jobId]); }}><Two a={<b className="font-semibold">Job</b>} b={d.job(v.jobId)?.number} /></button> },
+    { id: 'job', head: 'Linked to', cell: (v) => <button type="button" className="text-left hover:underline" onClick={(e) => { e.stopPropagation(); const j = d.job(v.jobId); if (j) go(...homeOf(j)); }}><Two a={<b className="font-semibold">{d.job(v.jobId)?.siteOf ? 'Request' : 'Job'}</b>} b={d.job(v.jobId)?.number} /></button> },
     { id: 'address', head: 'Service address', cell: (v) => <span className="block max-w-[220px] truncate">{address(d.customer(v.jobId)) || 'No address yet'}</span> },
     { id: 'phone', head: 'Phone', className: 'whitespace-nowrap', cell: (v) => d.customer(v.jobId)?.phone ?? '' },
     { id: 'long', head: 'Duration', cell: (v) => span(between(v.start, v.end)) },
