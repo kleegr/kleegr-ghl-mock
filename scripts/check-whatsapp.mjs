@@ -6,7 +6,7 @@ const S = () => m.useStore.getState(), say = (...x) => process.env.SAY && consol
 for (const key of ['', ...m.INDUSTRIES.map((x) => x.key)]) {
   if (key) m.openIndustry(key); const name = key || 'home', rows = m.rowsOf(S()); say(`\n===== ${name}: ${rows.length} chats`);
   ok(`${name}: enough chats`, rows.length >= 10, rows.length); ok(`${name}: groups in it, not only on top`, (rows.some((r) => r.c.group) || S().users.length < 3) && rows.slice(0, 6).some((r) => !r.c.group));
-  const words = JSON.stringify([S().waNotes, S().messages.filter((x) => x.conversationId.startsWith('conv_w'))]); ok(`${name}: nothing broken in the words`, !/undefined|NaN|\[object|\{first\}/.test(words), words.match(/.{40}(undefined|NaN|\[object|\{first\}).{20}/)?.[0]); ok(`${name}: no long dashes`, !/[\u2013\u2014]/.test(words));
+  const words = JSON.stringify([S().waNotes, S().messages.filter((x) => x.conversationId.startsWith('conv_w'))]); ok(`${name}: nothing broken in the words`, !/undefined|\bNaN\b|\[object|\{first\}/.test(words), words.match(/.{40}(undefined|NaN|\[object|\{first\}).{20}/)?.[0]); ok(`${name}: no long dashes`, !/[\u2013\u2014]/.test(words));
   ok(`${name}: the extra chats wait for nobody`, ![...m.waiting(S()), ...m.silent(S())].some((x) => x.talk.id.startsWith('conv_w')), [...m.waiting(S()), ...m.silent(S())].filter((x) => x.talk.id.startsWith('conv_w')).map((x) => x.last.body).join(' | '));
   say(S().waNotes.map((n) => `${n.me ? 'HE' : 'AI'}: ${n.body}`).join('\n'));
   // every voice note that lies ready works, one after the other

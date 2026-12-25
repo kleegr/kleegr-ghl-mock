@@ -2,7 +2,7 @@
 import { app } from './lib/app.mjs';
 const a = await app({ MORE: '@/data/moreSteps', ACTIONS: '@/data/moreSteps', STARTS: '@/data/starts', isMore: '@/data/starts', newStep: '@/modules/automations/builder/Builder', boxWords: '@/modules/automations/words', triggerLine: '@/modules/automations/words', hearRule: '@/modules/automations/understand', inWords: '@/modules/automations/words' }), S = a.useStore.getState;
 globalThis.location ??= { pathname: '/watch', hash: '', search: '' };
-let good = 0, bad = 0; const ok = (what, yes, more = '') => { if (yes) good++; else { bad++; console.log(`  FAIL  ${what}  ${String(more).slice(0, 300)}`); } }, ODD = /undefined|NaN|\[object|\{\w+\}|\$0(?!\.\d*[1-9])\b/;
+let good = 0, bad = 0; const ok = (what, yes, more = '') => { if (yes) good++; else { bad++; console.log(`  FAIL  ${what}  ${String(more).slice(0, 300)}`); } }, ODD = /undefined|\bNaN\b|\[object|\{\w+\}|\$0(?!\.\d*[1-9])\b/;
 const trades = process.argv[2] ? process.argv[2].split(',') : ['construction', 'retail', 'medical-dental'];
 
 for (const trade of trades) {
