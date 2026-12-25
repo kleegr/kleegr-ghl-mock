@@ -93,7 +93,7 @@ export const pieces: Piece[] = [
     try: 'pick who gets it, then press Send', for: ['email.many'], next: ['text.many'] },
   { name: 'ad', label: 'Ads', shows: 'one ad on Google or Facebook, what a day costs and how many asked', at: '/marketing/email?tab=ads', wide: 375, draw: () => <Ad />,
     try: 'press plus, the ad gets five dollars more a day', for: ['ad.*'], next: ['report', 'post'] },
-  { name: 'colors', label: 'His colors', shows: 'his logo and color, the way customers see them', at: '/marketing/email?tab=brands', wide: 370, draw: () => <Colors />, try: 'press a color, everything wears it', next: ['page', 'book'] },
+  { name: 'colors', label: 'His colors', shows: 'his logo and color, the way customers see them', at: '/marketing/email?tab=brands&part=design', wide: 370, draw: () => <Colors />, try: 'press a color, everything wears it', next: ['page', 'book'] },
   { name: 'link', label: 'Trigger Links', shows: 'a link in a text, and who pressed it', needs: { 'who?': 'the customer' }, at: '/marketing/email?tab=trigger-links', wide: 380, draw: (a, k) => <Link who={k.person(a.who).id} />, try: 'be the customer and press the link', next: ['book', 'text.many'] },
   { name: 'offer.clock', label: 'Countdown', shows: 'an offer with a clock that runs down', at: '/marketing/email?tab=timers', wide: 380, draw: () => <Offer />, try: 'press One day longer', next: ['text.many'] },
   { name: 'ready.words', label: 'Snippets', shows: 'words he writes again and again, one press sends them', needs: { 'who?': 'the customer' }, at: '/marketing/email?tab=snippets', wide: 380, draw: (a, k) => <Ready who={k.person(a.who).id} />, try: 'press one, the customer has it', next: ['talk'] },

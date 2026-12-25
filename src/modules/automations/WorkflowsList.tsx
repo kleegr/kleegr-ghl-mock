@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarRange, ChevronDown, ChevronRight, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
+import { CalendarRange, Map as MapIcon, ChevronDown, ChevronRight, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
@@ -24,7 +24,7 @@ import { upper } from './words';
 
 const PAGE = 10;
 
-export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: string) => void; missing: boolean }) {
+export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, part?: string) => void; onMaps: () => void; missing: boolean }) {
   const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
   const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
@@ -49,7 +49,8 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
     <div className="flex h-full min-h-0">
       <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-[31px]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h1 className="mr-auto text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
+          <h1 className="text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
+          <button type="button" onClick={onMaps} data-tour="automations.mapsButton" className="mr-auto flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong px-3 text-13 font-medium text-ink-strong hover:bg-surface-sunken"><MapIcon size={15} />Workflow Maps<span className="rounded-full bg-[#eff4ff] px-1.5 text-[11px] leading-[18px] text-brand-link">Beta</span></button>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" className={big} onClick={() => setNaming('folder')}><FolderPlus size={16} />Create folder</Button>
             {ai && <button type="button" onClick={() => setMaking('ai')} data-tour="automations.buildWithAi" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6bbfb] bg-[#f4ebff] px-4 text-[15px] font-semibold text-ai hover:bg-[#ede0ff]"><Stars size={18} />Build using AI</button>}
