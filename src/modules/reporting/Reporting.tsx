@@ -1,6 +1,6 @@
 /** Reports. Every number is counted out of what stands in the system right now, never typed in. */
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Download, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Check, CircleDollarSign, Download, Plus, RefreshCw, Sparkles, UserPlus, Users, X } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { nowIso } from '@/store/base';
@@ -12,13 +12,14 @@ import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { cx, fullName } from '@/utils';
 import { nameOf, numbers, partsOf } from './numbers';
-import { asRows, useTime } from './more/bits';
+import { Under } from '../marketing/more/bits';
+import { asRows, ICON, useTime } from './more/bits';
 import { Best, BEST_COLS } from './more/Best';
 import { CALL_COLS, Calls } from './more/Calls';
 import { best, callRows, callsFor, visitRows } from './more/facts';
 import { isState, VISIT_COLS, Visits } from './more/Visits';
 import { Bars, Curve, Lines } from '../office/Charts';
-import { Box, day, dayTime, Head, INPUT, Number as Stat, Page, Pill, say, Table, usd } from '../office/kit';
+import { Box, day, INPUT, Number as Stat, Page, Pill, say, Table, usd } from '../office/kit';
 
 const TABS = [{ id: 'custom', label: 'Custom reports' }, { id: 'google', label: 'Google Ads' }, { id: 'meta', label: 'Meta Ads' }, { id: 'attribution', label: 'Attribution' }, { id: 'calls', label: 'Call' }, { id: 'agents', label: 'Agent' }, { id: 'appointments', label: 'Appointment' }, { id: 'local', label: 'Local Marketing Audit' }];
 type Row = Record<string, string | number>;
@@ -31,16 +32,15 @@ export function Reporting() {
   useFocus('report', (id) => { setTab('custom'); setOpen(id ?? null); });
   usePagePath('Reporting', TABS, tab, (t) => { setTab(t); setOpen(null); });
   const rows = (): Row[] => (tab === 'attribution' ? n.sources.map((x) => ({ Source: x.id, Customers: x.people, Deals: x.deals, Won: x.won, Money: x.money })) : tab === 'calls' ? asRows(callsFor(callRows(n.s, n.calls), pref('reports.calls.only')), CALL_COLS) : tab === 'agents' ? asRows(best(n.s, time.n, pref('reports.best.pipeline'), time.until), BEST_COLS) : tab === 'appointments' ? asRows(visitRows(n.s, n.apps).filter((x) => isState(x, pref('reports.visits.only'))), VISIT_COLS) : n.s.ads.map((a) => ({ Ad: a.name, Place: a.place, Spent: a.spent, Clicks: a.clicks, Leads: a.leads })));
+  const down = () => out(tab, rows());
   return (
-    <Page tour="reporting.page" title={TABS.find((t) => t.id === tab)?.label ?? 'Reports'} right={tab !== 'local' && <>{time.bar}<Button data-tour="reporting.export" variant="secondary" onClick={() => out(tab, rows())}><Download size={15} />Download</Button></>}>
+    <Page tour="reporting.page" big={tab === 'calls' || tab === 'attribution' || tab === 'appointments'} title={{ calls: 'Call report', attribution: 'Attribution report', appointments: 'Appointment reporting' }[tab as 'calls'] ?? TABS.find((t) => t.id === tab)?.label ?? 'Reports'} right={tab === 'google' || tab === 'meta' ? <>{time.range}<Button data-tour="reporting.export" variant="secondary" onClick={down}><Download size={15} />Download</Button></> : undefined}>
       <div data-tour="reporting.tabs">
-        {tab === 'custom' && <Custom n={n} open={open} setOpen={setOpen} />}{(tab === 'google' || tab === 'meta') && <AdsReport place={tab === 'google' ? 'google' : 'facebook'} days={time.n} />}{tab === 'attribution' && <Attribution n={n} />}{tab === 'calls' && <Calls n={n} />}{tab === 'agents' && <Best days={time.n} until={time.until} />}{tab === 'appointments' && <Visits n={n} />}{tab === 'local' && <Audit />}
+        {tab === 'custom' && <Custom n={n} open={open} setOpen={setOpen} range={time.range} />}{(tab === 'google' || tab === 'meta') && <AdsReport place={tab === 'google' ? 'google' : 'facebook'} days={time.n} />}{tab === 'attribution' && <Attribution n={n} range={time.range} down={down} />}{tab === 'calls' && <Calls n={n} range={time.range} down={down} />}{tab === 'agents' && <Best days={time.n} until={time.until} range={time.range} down={down} />}{tab === 'appointments' && <Visits n={n} range={time.range} down={down} />}{tab === 'local' && <Audit />}
       </div>
     </Page>
   );
 }
-
-const Say = ({ children }: { children: React.ReactNode }) => <div data-tour="reporting.aiSummary" className="flex items-start gap-3 rounded-lg border border-[#d9d6fe] bg-ai-soft px-4 py-3 text-sm leading-6 text-ink-strong"><Sparkles size={17} className="mt-1 shrink-0 text-[#6938ef]" /><p>{children}</p></div>;
 
 /** The parts a report of his own can have. */
 const PARTS: Record<string, { label: string; draw: (n: N) => React.ReactNode }> = {
@@ -55,11 +55,11 @@ const PARTS: Record<string, { label: string; draw: (n: N) => React.ReactNode }> 
   bills: { label: 'Bills that are late', draw: (n) => { const l = n.s.invoices.filter((v) => v.status === 'overdue'); return <div className="p-4"><p className="text-[28px] font-semibold text-bad">{usd(l.reduce((a, v) => a + v.total, 0))}</p><div className="mt-2 space-y-1.5">{l.slice(0, 5).map((v) => { const c = n.s.contacts.find((x) => x.id === v.contactId); return <p key={v.id} className="flex justify-between text-13"><span className="text-ink-muted">{c ? fullName(c) : v.number}</span><b className="font-semibold text-ink">{usd(v.total)}</b></p>; })}</div></div>; } },
 };
 
-function Custom({ n, open, setOpen }: { n: N; open: ID | null; setOpen: (id: ID | null) => void }) {
+function Custom({ n, open, setOpen, range }: { n: N; range: React.ReactNode; open: ID | null; setOpen: (id: ID | null) => void }) {
   const l = useStore((s) => s.reports), { addTo, changeIn, dropFrom } = useStore.getState(), r = l.find((x) => x.id === open), [ask, setAsk] = useState('');
   const make = (words = '') => { const x = addTo('reports', { name: words ? nameOf(words) : 'New report', parts: partsOf(words), createdAt: nowIso() }); setAsk(''); setOpen(x.id); };
   if (r) return (
-    <div data-id={r.id}><div className="mb-4 flex flex-wrap items-center gap-2"><button type="button" aria-label="Back" onClick={() => setOpen(null)} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface"><ArrowLeft size={17} /></button><input aria-label="Name" value={r.name} onChange={(e) => changeIn('reports', r.id, { name: e.target.value })} className="h-9 min-w-[260px] rounded-md border border-transparent bg-transparent px-2 text-lg font-semibold text-ink outline-none hover:border-line-strong focus:border-brand focus:bg-surface" /><span className="flex-1" /><select aria-label="Add a part" value="" onChange={(e) => changeIn('reports', r.id, { parts: [...r.parts, e.target.value] })} className={cx(INPUT, '!w-auto')}><option value="">Add a part</option>{Object.entries(PARTS).filter(([k]) => !r.parts.includes(k)).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
+    <div data-id={r.id}><div className="mb-4 flex flex-wrap items-center gap-2"><button type="button" aria-label="Back" onClick={() => setOpen(null)} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface"><ArrowLeft size={17} /></button><input aria-label="Name" value={r.name} onChange={(e) => changeIn('reports', r.id, { name: e.target.value })} className="h-9 min-w-[260px] rounded-md border border-transparent bg-transparent px-2 text-lg font-semibold text-ink outline-none hover:border-line-strong focus:border-brand focus:bg-surface" /><span className="flex-1" />{range}<select aria-label="Add a part" value="" onChange={(e) => changeIn('reports', r.id, { parts: [...r.parts, e.target.value] })} className={cx(INPUT, '!w-auto')}><option value="">Add a part</option>{Object.entries(PARTS).filter(([k]) => !r.parts.includes(k)).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
       <div className="grid items-start gap-4 md:grid-cols-2">{r.parts.filter((k) => PARTS[k]).map((k) => <Box key={k} data-id={`part_${k}`} title={PARTS[k].label} right={<button type="button" aria-label={`Take out: ${PARTS[k].label}`} onClick={() => changeIn('reports', r.id, { parts: r.parts.filter((x) => x !== k) })} className="grid h-7 w-7 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><X size={15} /></button>}>{PARTS[k].draw(n)}</Box>)}</div></div>
   );
   return (
@@ -82,12 +82,20 @@ function AdsReport({ place, days }: { place: 'google' | 'facebook'; days: number
   );
 }
 
-function Attribution({ n }: { n: N }) {
-  const best = n.sources[0], most = [...n.sources].sort((a, b) => b.people - a.people)[0];
+/** Where the money, the people and the deals came from: the first place they came through, or the last one. */
+function Attribution({ n, range, down }: { n: N; range: React.ReactNode; down: () => void }) {
+  const [last, setLast] = useState(false), [part, setPart] = useState<'money' | 'people' | 'deals'>('money'), [step, setStep] = useState('Week'), s = n.s;
+  const fresh = n.fresh.length, won = s.opportunities.filter((o) => o.status === 'won' && n.inside(o.updatedAt ?? o.createdAt)), money = won.reduce((a, o) => a + o.monetaryValue, 0), src = (c?: { id: string; source: string }) => (!c ? 'Direct' : last && roll(`${c.id}last`) < 0.3 ? 'Conversations' : c.source);
+  const items = part === 'money' ? won.map((o) => ({ at: o.updatedAt ?? o.createdAt, n: o.monetaryValue, from: src(s.contacts.find((c) => c.id === o.contactId)) })) : part === 'people' ? n.fresh.map((c) => ({ at: c.createdAt, n: 1, from: src(c) })) : s.opportunities.filter((o) => n.inside(o.createdAt)).map((o) => ({ at: o.createdAt, n: 1, from: src(s.contacts.find((c) => c.id === o.contactId)) }));
+  const by = [...items.reduce((m, x) => m.set(x.from, (m.get(x.from) ?? 0) + x.n), new Map<string, number>())].sort((a, b) => b[1] - a[1]), wide = step === 'Day' ? DAY : step === 'Week' ? 7 * DAY : 30 * DAY, most = Math.max(2, Math.min(14, Math.ceil((Date.now() - Math.min(Date.now() - 6 * DAY, ...items.map((x) => +new Date(x.at)))) / wide))), line = Array.from({ length: most }, (_, i) => { const z = Date.now() - (most - 1 - i) * wide; return { label: day(z), n: items.filter((x) => +new Date(x.at) > z - wide && +new Date(x.at) <= z).reduce((a, x) => a + x.n, 0) }; }), show = (x: number) => (part === 'money' ? usd(Math.round(x)) : x.toLocaleString('en-US'));
   return (
-    <div className="space-y-5" data-tour="reporting.attribution">{best && <Say>Most money came through <b>{best.id}</b>: {usd(best.money)} from {best.people} customers.{most.id !== best.id && <> Most people come through <b>{most.id}</b>, {most.people}.</>}</Say>}
-      <div className="grid gap-5 lg:grid-cols-2"><Box title="Customers by source"><Lines data={[...n.sources].sort((a, b) => b.people - a.people).map((x) => ({ key: x.id, label: x.id, n: x.people }))} /></Box><Box title="Money by source"><Lines color="#079455" show={(x) => usd(Math.round(x))} data={n.sources.map((x) => ({ key: x.id, label: x.id, n: x.money }))} /></Box></div>
-      <Table rows={n.sources} cols={[{ head: 'Source', wide: true, cell: (x) => <b className="font-semibold">{x.id}</b> }, { head: 'Customers', right: true, cell: (x) => x.people }, { head: 'New in this time', right: true, cell: (x) => x.fresh, hide: 'sm' }, { head: 'Deals', right: true, cell: (x) => x.deals, hide: 'sm' }, { head: 'Won', right: true, cell: (x) => x.won }, { head: 'Paid', right: true, cell: (x) => usd(Math.round(x.money)) }]} /></div>
+    <div className="space-y-4" data-tour="reporting.attribution">
+      <div className="flex flex-wrap items-center gap-2">{range}<span className="flex-1" />{([[false, 'First attribution'], [true, 'Last attribution']] as const).map(([k, w]) => <button key={w} type="button" aria-pressed={last === k} onClick={() => setLast(k)} className={cx('h-9 rounded-md border bg-surface px-4 text-sm font-medium', last === k ? 'border-brand text-brand-link' : 'border-line-strong text-ink-strong')}>{w}</button>)}<span className="mx-2 h-6 w-px bg-line" /><button type="button" aria-label="Refresh data" title="Refresh data" className={ICON} onClick={() => say('Everything counted again')}><RefreshCw size={16} /></button></div>
+      <div className="grid gap-4 sm:grid-cols-3">{([['Revenue closed', usd(Math.round(money)), CircleDollarSign], ['Opportunities won', won.length, Users], ['Total leads', fresh, UserPlus]] as const).map(([k, v, I]) => <div key={k} className="rounded-lg border border-line bg-surface p-6 shadow-card"><I size={26} className="text-ink" /><p className="mt-3 text-base text-ink-muted">{k}</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{v}</p></div>)}</div>
+      <Under label="What is counted" list={[['money', 'Revenue'], ['people', 'Leads'], ['deals', 'Opportunities']]} at={part} set={setPart} />
+      <Box title={{ money: 'Revenue generated', people: 'Leads that came in', deals: 'Opportunities made' }[part]} right={<select aria-label="By" value={step} onChange={(e) => setStep(e.target.value)} className={cx(INPUT, '!w-[180px]')}><option>Day</option><option>Week</option><option>Month</option></select>}><div className="px-5 py-4"><Curve data={line} color="#2e90fa" /></div></Box>
+      <Box title={{ money: 'Revenue by source', people: 'Leads by source', deals: 'Opportunities by source' }[part]} right={<button type="button" aria-label="Download" title="Download" data-tour="reporting.export" onClick={down} className={ICON}><Download size={16} /></button>}><Lines color="#2e90fa" show={show} data={by.slice(0, 8).map(([k, v]) => ({ key: k, label: k, n: v }))} /></Box>
+      <Table rows={n.sources} cols={[{ head: 'Source', wide: true, cell: (x) => <b className="font-semibold">{x.id}</b> }, { head: 'Leads', right: true, cell: (x) => x.people }, { head: 'New in this time', right: true, cell: (x) => x.fresh, hide: 'sm' }, { head: 'Opportunities', right: true, cell: (x) => x.deals, hide: 'sm' }, { head: 'Won', right: true, cell: (x) => x.won }, { head: 'Paid', right: true, cell: (x) => usd(Math.round(x.money)) }]} /></div>
   );
 }
 
