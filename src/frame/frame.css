@@ -29,6 +29,8 @@ html.kl-frame.kl-below #kl-ai{display:block;top:var(--fr-talk-y);bottom:auto;lef
 html.kl-frame.kl-below #kl-ai .orb{position:static;width:360px;height:360px;margin:0}
 html.kl-frame #kl-ai :is(.head,.say,.code,.foot,.wave,.hang){display:none!important}html.kl-frame.kl-below #kl-ai .low{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;margin:0;opacity:0;overflow:hidden;pointer-events:none}
 html.kl-frame:has(.fr-keys) #kl-ai,html.kl-frame:has(.kl-says) #kl-ai{opacity:0!important;pointer-events:none}html.kl-frame:has(.fr-keys) .fr-low,html.kl-frame:has(.kl-says) .fr-low{display:none}
+/* the keys have no ground of their own: what stands below them goes, but keeps the finger's place (hidden for real, the line he writes in would lose it) */
+html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
 
 /* under it one big sentence and two soft things to press; nothing to press below 1700 */
 .fr-low{pointer-events:none;display:flex;flex-direction:column;align-items:center;padding-top:309px}.fr-low :is(button,.fr-names){pointer-events:auto}
