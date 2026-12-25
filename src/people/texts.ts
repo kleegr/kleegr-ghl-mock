@@ -23,6 +23,6 @@ ownThing.starts = starts;
 ownThing.desk = (id, words, before, greeted) => {
   const c = useStore.getState().contacts.find((x) => x.id === id); if (!c || withUs(c.tags)) return undefined; let n = talks.get(id); if (n?.answered) return undefined;
   if (!n) { if (!starts(id, words)) return undefined; n = fresh(); talks.set(id, n); }
-  const first = n.turns === 0, r = turn(id, n, words, before), said = written(r.line); if (!said) return undefined; const line = first && /^(today|tomorrow|\w+day) at \d/i.test(said) ? `Sure, gladly. ${said}` : said; if (r.at) moveCard(n, r.at);
+  const first = n.turns === 0, r = turn(id, n, words, before), said = written(r.line); if (!said) return undefined; const line = first && /^(today|tomorrow|\w+day) at \d/i.test(said) ? `Sure, gladly. ${said}` : first && !greeted && /^(what|which|when|how|by when|since when)\b[^.!?]*\?$/i.test(said) ? `We can help with that. ${said}` : said; if (r.at) moveCard(n, r.at);
   return { text: first && !greeted && c.firstName && !/^(new|you|caller)\b/i.test(c.firstName) && !/911/.test(line) ? `Hi ${c.firstName}! ${line}` : line, ...(r.at ? { at: r.at, title: n.title } : {}) };
 };

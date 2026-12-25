@@ -7,6 +7,7 @@ import { be, guest, guestSays, talkWith, useLive, writes, type App } from './liv
 import { callIn, callOut, hangUp, pickUp, talk, useCall, type Line } from './call';
 import { long, takePaper, waiting } from './papers';
 import { personOf } from './who';
+import { newName } from './desk';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|true|sure|ok|1)/i.test(str(v));
 const CH: [RegExp, Channel, App][] = [[/whats/i, 'whatsapp', 'whatsapp'], [/mail/i, 'email', 'mail'], [/chat|site/i, 'webchat', 'chat'], [/text|sms/i, 'sms', 'texts']];
@@ -18,6 +19,8 @@ const open = async (c: Ctx, p: Contact) => { const v = chat(c, p.id); if (v) awa
 /** Somebody new has no talk yet: the moment there is one (his call wrote it), it stands open beside the call. */
 const openLater = (c: Ctx, p: Contact) => { if (chat(c, p.id)) return; let n = 0; const t = setInterval(() => { const mine = useCall.getState().call?.contactId === p.id; if (chat(c, p.id) && mine) { clearInterval(t); void open(c, p); } else if (!mine || ++n > 200) clearInterval(t); }, 500); };
 /** Somebody nobody knows yet: he says his name along the way. */
+/** Somebody new writes: he has a name, that stands on top of what he sends. */
+const newWriter = (c: Ctx): Contact => { const [firstName, ...rest] = newName().split(' '); return c.store().addContact({ firstName, lastName: rest.join(' '), email: '', phone: `(845) 555-01${String(10 + (c.store().contacts.length % 89)).padStart(2, '0')}`, source: 'Text', tags: ['new'] }); };
 const newCaller = (c: Ctx): Contact => c.store().addContact({ firstName: 'New caller', lastName: '', email: '', phone: `(845) 555-01${String(10 + (c.store().contacts.length % 89)).padStart(2, '0')}`, source: 'Phone call', tags: ['new'] });
 
 export const commands: Command[] = [
@@ -33,8 +36,8 @@ export const commands: Command[] = [
     async run(a, c) { const n = bare(str(a.name)).split(' ')[0], x = channel(a.channel), w = str(a.words); if (!n) throw new Problem('What\'s your first name?'); const p = guest(n); if (x) be(p.id, x[2]); if (w) c.store().write(p.id, w, { channel: x?.[1] ?? 'sms' }); await open(c, p); return { did: `${p.firstName} is a customer now, with a made-up number${w ? `. It went to him: "${w}"` : ''}` }; } },
   { name: 'customer.says', does: 'he\'s the customer now (customer.be, customer.me) and says out loud what he\'d write: sends his words as that customer', needs: { words: 'exactly his words' }, screen: '/conversations',
     async run(a, c) { const id = live().mine, w = str(a.words); if (!id) throw new Problem('He isn\'t a customer yet. Who does he want to be?'); if (!w) throw new Problem('What do you want to write?'); const p = c.store().contacts.find((x) => x.id === id)!; await guestSays(w); await open(c, p); return { did: `${fullName(p)} wrote: "${w}"`, point: { text: w.slice(0, 60) } }; } },
-  { name: 'message.comes-in', does: 'a customer writes: one sees that he\'s writing, it lands in the inbox, and whatever is set for it starts by itself', needs: { who: 'name', words: 'what the customer writes, short, in the customer\'s own way', 'channel?': 'text, whatsapp, email, website chat' }, screen: '/conversations',
-    async run(a, c) { const p = c.make(str(a.who)), w = str(a.words) || personOf(p).asks, x = channel(a.channel); live().show(p.id, x?.[2]); await writes(p.id, w, { channel: x?.[1] }); await open(c, p); return { did: `${fullName(p)} wrote${x ? ` by ${x[1] === 'sms' ? 'text' : x[1]}` : ''}: "${w}"`, point: { text: w.slice(0, 60) } }; } },
+  { name: 'message.comes-in', does: 'a customer writes: one sees that he\'s writing, it lands in the inbox, and whatever is set for it starts by itself', needs: { 'who?': 'name, nothing = somebody new', 'words?': 'what the customer writes, short, in the customer\'s own way', 'channel?': 'text, whatsapp, email, website chat' }, screen: '/conversations',
+    async run(a, c) { const p = str(a.who) ? c.make(str(a.who)) : newWriter(c), w = str(a.words) || personOf(p).asks, x = channel(a.channel); live().show(p.id, x?.[2]); await writes(p.id, w, { channel: x?.[1] }); await open(c, p); return { did: `${fullName(p)} wrote${x ? ` by ${x[1] === 'sms' ? 'text' : x[1]}` : ''}: "${w}"`, point: { text: w.slice(0, 60) } }; } },
   { name: 'customer.phone', does: 'shows the talk with a customer in the corner, whatever page is open, or puts it away', needs: { 'who?': 'name', 'away?': 'yes puts it away' }, looks: true,
     run(a, c) { if (yes(a.away) || !str(a.who)) { live().hide(); return { did: 'the talk is away' }; } const p = c.find(str(a.who)), l = talkWith(p.id).filter((m) => m.channel !== 'call').slice(-1)[0]; live().show(p.id); return { did: `the talk with ${fullName(p)} is on the screen${l ? `, the last thing in it: "${l.body.slice(0, 90)}"` : ''}` }; } },
 
