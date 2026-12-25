@@ -1,3 +1,5 @@
+import { useCanvas } from '@/canvas/state';
+import { excel } from '@/modules/contacts/excel';
 import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
 import { clock, dayName, findTime, readTime, spoken } from '../time';
 import { bare, fullName, look } from '../people';
@@ -60,11 +62,12 @@ export const commands: Command[] = [
     } },
   { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
     async run(a, c) {
+      const said = (n: number) => { const many = amount(a.how_many); return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many ? `, his ${many.toLocaleString('en-US')} go the same way` : ''}` }; };
+      if (useCanvas.getState().on) return said(await excel.run());      // on the empty canvas the piece does it, step by step
       const press = async (text: string, wait = 350) => { if (!(await c.hand.click({ text }))) throw new Problem(`I don't see "${text}" here.`); await new Promise((r) => setTimeout(r, wait)); }, was = c.store().contacts.length;
       c.store().setFocus('contact', 'list'); await new Promise((r) => setTimeout(r, 250));      // a customer who stands open lies over the list
       for (const [t, w] of [['Import', 500], ['Start CSV import', 600], ['Next', 500], ['Click to upload', 900], ['Next', 2200], ['Next', 900], ['Start import', 500]] as [string, number][]) await press(t, w);
-      await press('Close').catch(() => {}); const n = c.store().contacts.length - was, many = amount(a.how_many);
-      return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many ? `, his ${many.toLocaleString('en-US')} go the same way` : ''}` };
+      await press('Close').catch(() => {}); return said(c.store().contacts.length - was);
     } },
   { name: 'contact.open', does: 'opens one customer with everything about him', needs: { who: 'name' }, screen: '/contacts', looks: true,
     async run(a, c) { const p = c.find(str(a.who)); await focus(c, 'contact', p.id, { text: fullName(p) }); const v = visits(c, p)[0], o = c.store().opportunities.find((x) => x.contactId === p.id && x.status === 'open'); return { did: `${fullName(p)} is open. Came from ${p.source}. ${v ? `Next: ${v.title}, ${at(v.startTime)}. ` : 'Nothing on the calendar. '}${o ? `Deal: ${dealLine(c, o.id)}` : 'No open deal'}` }; } },

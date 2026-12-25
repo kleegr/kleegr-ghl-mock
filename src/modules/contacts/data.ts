@@ -223,9 +223,9 @@ export const SAMPLE_IMPORT = {
   fileName: 'customers.csv',
   rowCount: 5,
   columns: [
-    { csvHeader: 'First Name', suggested: 'firstName', sample: 'Jordan' },
-    { csvHeader: 'Last Name', suggested: 'lastName', sample: 'Avery' },
-    { csvHeader: 'Email Address', suggested: 'email', sample: 'jordan.avery@ramapopost.com' },
+    { csvHeader: 'First Name', suggested: 'firstName', sample: 'Mendy' },
+    { csvHeader: 'Last Name', suggested: 'lastName', sample: 'Strauss' },
+    { csvHeader: 'Email Address', suggested: 'email', sample: 'mendy.strauss@ramapopost.com' },
     { csvHeader: 'Mobile', suggested: 'phone', sample: '(845) 555-0141' },
     { csvHeader: 'Lead Source', suggested: 'source', sample: 'Website Form' },
     { csvHeader: 'Labels', suggested: 'tags', sample: 'lead; newsletter' },
@@ -233,10 +233,10 @@ export const SAMPLE_IMPORT = {
     { csvHeader: 'Internal Note', suggested: '__skip', sample: 'imported batch 7' },
   ] as ImportColumn[],
   preview: [
-    { firstName: 'Jordan', lastName: 'Avery', email: 'jordan.avery@ramapopost.com', phone: '(845) 555-0141', source: 'Website Form' },
-    { firstName: 'Sasha', lastName: 'Lindgren', email: 'sasha.lindgren@hillsidemail.net', phone: '(845) 555-0163', source: 'Referral' },
-    { firstName: 'Mateo', lastName: 'Cordova', email: 'mateo.cordova@tappanmail.com', phone: '(718) 555-0117', source: 'Google Ads' },
-    { firstName: 'Priya', lastName: 'Nandakumar', email: 'priya.n@valleyinbox.net', phone: '(347) 555-0129', source: 'Walk-in' },
-    { firstName: 'Devon', lastName: 'Mwangi', email: 'devon.mwangi@ramapopost.com', phone: '(845) 555-0188', source: 'Instagram' },
+    { firstName: 'Mendy', lastName: 'Strauss', email: 'mendy.strauss@ramapopost.com', phone: '(845) 555-0141', source: 'Website Form' },
+    { firstName: 'Karen', lastName: 'Burke', email: 'karen.burke@hillsidemail.net', phone: '(845) 555-0163', source: 'Referral' },
+    { firstName: 'Ahron', lastName: 'Fried', email: 'ahron.fried@tappanmail.com', phone: '(718) 555-0117', source: 'Google Ads' },
+    { firstName: 'Suri', lastName: 'Klar', email: 'suri.klar@valleyinbox.net', phone: '(347) 555-0129', source: 'Walk-in' },
+    { firstName: 'Luz', lastName: 'Ortega', email: 'luz.ortega@ramapopost.com', phone: '(845) 555-0188', source: 'Instagram' },
   ],
 };
