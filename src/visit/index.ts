@@ -37,7 +37,7 @@ export function pieceOf(x: Sight): [string, Args] {
   if ('board' in x) return ['deal.board', { which: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
   if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}), ...(x.line ? { line: x.line } : {}) }];
   if ('price' in x) return ['estimate.card', { who: x.price }]; if ('thing' in x) return ['thing', { what: x.thing, ...(x.only ? { only: x.only } : {}), ...(x.press ? { press: x.press } : {}) }];
-  if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: dayOf(x.day), ...(x.who ? { who: x.who } : {}) }];
+  if ('lines' in x) return ['thing.lines', { what: x.lines }]; if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: dayOf(x.day), ...(x.who ? { who: x.who } : {}) }];
 }
 /** {price}, {$price} and {day} are what he said, or what stands in the story until he says it. */
 const is = (k: string) => { const v = get().vars, d = now()?.his ?? {}; return k === 'month' ? new Date().toLocaleDateString('en-US', { month: 'long' }) : k === '$price' ? '$' + Number(v.price ?? d.price ?? 0).toLocaleString('en-US') : v[k] ?? d[k]; };
@@ -46,9 +46,9 @@ const fill = <T,>(x: T): T => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? is
 const dayOf = (w: string) => { const d = new Date(), t = w.toLowerCase(), i = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex((x) => t.includes(x)); if (/^\d{4}-/.test(w)) return w; if (t.includes('tomorrow')) d.setDate(d.getDate() + 1); else if (i >= 0) d.setDate(d.getDate() + (((i - d.getDay() + 6) % 7) + 1)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
 const now = (): Trouble | undefined => all().find((x) => x.key === get().key);
-/** The rule that does it from now on, as a piece of its own. */
-const RULE = (name: string): Piece => ({ sight: { rule: name }, touch: 'switch', first: 'Then let\'s make it happen by itself.', then: 'They answer, it stops.', asks: 'After how many days, three or four?', picks: [{ say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }] });
-const pieceAt = (place: Place, n: number): Piece | undefined => { const v = get(), t = now(); return fill(place === 'phone' ? troublesOf(v.trade)?.phone : place === 'itself' ? (typeof t?.itself === 'string' ? RULE(t.itself) : t?.itself) : place === 'end' ? t?.end : place === 'story' ? t?.pieces[n] : undefined); };
+/** The rule that does it from now on, as a piece of its own. Only one that waits for an answer is asked how many days. */
+const RULE = (name: string, want?: Want): Piece => ({ sight: { rule: name }, touch: 'switch', first: 'Then let\'s make it happen by itself.', ...(want === 'less' ? { then: 'You switch it on once. It does it every time.' } : { then: 'They answer, it stops.', asks: 'After how many days, three or four?' }), picks: [{ say: 'My phone rings', goes: 'phone' }, { say: 'Free demo', goes: 'demo' }] });
+const pieceAt = (place: Place, n: number): Piece | undefined => { const v = get(), t = now(); return fill(place === 'phone' ? troublesOf(v.trade)?.phone : place === 'itself' ? (typeof t?.itself === 'string' ? RULE(t.itself, t.want) : t?.itself) : place === 'end' ? t?.end : place === 'story' ? t?.pieces[n] : undefined); };
 const standing = () => { const v = get(); return pieceAt(v.place, v.n); };
 /** What comes when he just goes on. */
 function after(): [Place, number] | undefined { const v = get(), t = now(); if (!t || v.place === 'end') return undefined; if (v.place === 'before' || (v.place === 'story' && v.n + 1 < t.pieces.length)) return ['story', v.n + 1]; return v.place === 'phone' || v.rang ? ['end', 0] : ['phone', 0]; }
@@ -143,7 +143,7 @@ export const visit = {
     const w = words.trim().toLowerCase(), p = standing(), l = picksOf(p), hit = l.find((x) => x.say.toLowerCase() === w) ?? l.find((x) => w.includes(x.say.toLowerCase())), sum = Number((w.match(/\$?\s?(\d[\d,]{2,})/)?.[1] ?? '').replace(/,/g, '')); set({ said: [...get().said, words], vars: { ...get().vars, ...(sum ? { price: sum } : {}), ...hit?.sets } });
     if (hit?.goes === 'demo' || (!hit && /free demo|sign (me )?up/.test(w))) return { ...visit.at(), demo: true }; if (hit?.goes === 'else') return { ...visit.at(), else: true };
     if (p?.press && get().his && w.includes(p.press.toLowerCase())) { go = true; await going; return visit.at(); } if (p?.press && get().his && /free demo/.test(w)) return { ...visit.at(), demo: true };
-    const goes = hit?.goes ?? (/by itself|automatic/.test(w) ? 'itself' : /put it together|show me all of it/.test(w) ? 'end' : undefined); return goes === 'itself' || goes === 'phone' || goes === 'end' ? visit.to(goes) : visit.next();
+    const goes = hit ? hit.goes : (/by itself|automatic/.test(w) ? 'itself' : /put it together|show me all of it/.test(w) ? 'end' : undefined); return goes === 'itself' || goes === 'phone' || goes === 'end' ? visit.to(goes) : visit.next();
   },
   /** When what stands there is through: he signed, he pressed, or it went on by itself. */
   async done(): Promise<At> { await going; return visit.at(); },

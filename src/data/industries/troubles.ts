@@ -1,4 +1,5 @@
 import { electricians } from './visits/electricians';
+import { PROPERTY } from './visits/property-management';
 import { homeServices } from './visits/home-services';
 import { DEMO, ELSE, PHONE } from './visits/words';
 
@@ -33,6 +34,8 @@ export type Sight =
   | { price: string }
   /** One thing of the page only his trade has: a job, an apartment, a car. `only`: which lines of it, `press`: which buttons. */
   | { thing: string; only?: string[]; press?: string[] }
+  /** What stands in one line on that page: his buildings. How each box begins. */
+  | { lines: string[] }
   /** The next stop on a worker's phone, with one big button: this customer gets the text. */
   | { onway: string }
   | { call: string }
@@ -117,7 +120,7 @@ const CONTRACTOR: Troubles = {
         { sight: { price: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
           first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'Thank you, Diane. Back to you.', picks: [PHONE, { say: 'By itself, please', goes: 'itself' }, DEMO],
           or: ['That was dead this morning.'],
-          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { rest: 3.8 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman' } }, { until: 'Signed' }] },
+          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'bathroom' } }, { rest: 3.8 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The attic', words: 'The attic, two bedrooms. $24,800.', amount: 24800 } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman', title: 'agreement' } }, { until: 'Signed' }] },
       ],
       end: { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
         first: 'Now I put it together. Watch the attic.', then: 'Twenty-three days quiet. Now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
@@ -192,7 +195,7 @@ const CONTRACTOR: Troubles = {
     moves: [{ do: 'call.comes-in', with: { who: 'Rachel Neuman', why: 'Hi, it\'s Rachel. How much was the kitchen again?', answered: 'ai' } }] },
 };
 /** By the business's key in INDUSTRIES. Contractors first, the others come after Chaim has seen the first visit. */
-export const TROUBLES: Record<string, Troubles> = { construction: CONTRACTOR, 'home-services': homeServices, electricians };
+export const TROUBLES: Record<string, Troubles> = { construction: CONTRACTOR, 'home-services': homeServices, electricians, 'property-management': PROPERTY };
 export const troublesOf = (trade?: string): Troubles | undefined => (trade ? TROUBLES[trade] : undefined);
 /** Which one he means when he says it his own way. */
 export const troubleIn = (words: string, trade = 'construction'): Trouble | undefined => { const t = TROUBLES[trade]; return t && [...(t.more ?? []), ...t.three].find((x) => x.hears.test(words)); };

@@ -13,7 +13,7 @@ export const electricians: Troubles = {
           moves: [{ says: 'Diane Coleman', words: 'Can I do the panel now, and the charger in the spring?' }, { do: 'message.send', with: { who: 'Diane Coleman', channel: 'sms', words: 'Hi Diane, it\'s Mendy. Any questions on the panel?' } }, { until: 'in the spring' }] },
         { sight: { price: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
           first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'Half now, the other half in spring. Back to you.', picks: [PHONE, BY_ITSELF, DEMO], or: ['That was dead this morning.'],
-          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'charger', amount: '{price}' } }, { rest: 3.2 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The new panel', words: 'A new panel, 200 amps, with the permit. {$price}.', amount: '{price}' } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman' } }, { until: 'Signed' }] },
+          moves: [{ rest: 1.6 }, { do: 'estimate.change', with: { who: 'Diane Coleman', without: 'charger', amount: '{price}' } }, { rest: 3.2 }, { do: 'paper.make', with: { who: 'Diane Coleman', kind: 'agreement', what: 'The new panel', words: 'A new panel, 200 amps, with the permit. {$price}.', amount: '{price}' } }, { do: 'paper.sign', with: { who: 'Diane Coleman' } }, { show: { paper: 'Diane Coleman', title: 'agreement' } }, { until: 'Signed' }] },
       ],
       end: { sight: { board: 'Jobs', card: 'Coleman, charger and panel' }, touch: 'drag',
         first: 'Now I put it together. Watch the panel.', then: 'Seventeen days quiet. Now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
@@ -29,7 +29,7 @@ export const electricians: Troubles = {
           moves: [{ press: 'It passed', on: 'Goldberger, kitchen' }, { rest: 1.2 }, { show: { talk: 'Leah Goldberger' } }, { until: 'Paid $1,600' }, { rest: 1.6 }, { show: { bill: 'Leah Goldberger' } }] },
         { sight: { talk: 'Kevin Howard' },
           first: 'This one wants four hundred dollars. For his meat.', then: 'He read it, and he signed it.', asks: 'Do all of yours sign that?', picks: [PHONE, { say: 'I wish' }, DEMO], or: ['He forgot. The paper didn\'t.'],
-          moves: [{ do: 'message.comes-in', with: { who: 'Kevin Howard', words: 'Nobody told me the power goes off. Who pays for the meat?', channel: 'text' } }, { rest: 2 }, { show: { paper: 'Kevin Howard', title: 'freezer', line: 'power is off' } }, { rest: 3.4 }, { show: { talk: 'Kevin Howard' } }, { says: 'Kevin Howard', words: 'You\'re right. I should have kept it closed.' }, { do: 'message.send', with: { who: 'Kevin Howard', channel: 'sms', words: 'Hi Kevin, it\'s in your paper: the power is off from 8 to 2.' } }, { until: 'kept it closed' }] },
+          moves: [{ rest: 2.4 }, { show: { paper: 'Kevin Howard', title: 'freezer', line: 'power is off' } }, { rest: 3.4 }, { show: { talk: 'Kevin Howard' } }, { says: 'Kevin Howard', words: 'You\'re right. I should have kept it closed.' }, { do: 'message.send', with: { who: 'Kevin Howard', channel: 'sms', words: 'Hi Kevin, it\'s in your paper: the power is off from 8 to 2.' } }, { until: 'kept it closed' }] },
       ],
       end: LATE },
     // first she's safe, then she knows the price, then his man comes. Never a hand on the panel
