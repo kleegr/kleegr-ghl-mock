@@ -14,6 +14,7 @@ import { ASKS } from './asks';
 import { industryOf } from './index';
 import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
 import { siteOf } from '../addresses';
+import { fill } from './fill';
 import { helloIn } from '../hello';
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -37,8 +38,8 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   /** The hour a trade asks for, or the nearest one that works: nobody at two places, nothing on Friday after one, nothing on Saturday. */
   const busy: Record<string, [number, number][]> = {}, place = (who: number, on: number, minute: number, len: number): number => {
     for (let n = 0; n < 8; n++) {
-      const day = addDays(today, on + n), wd = new Date(day).getDay(), close = wd === 5 ? 780 : 1260; if (wd === 6) continue;
-      const free = (m: number) => m + len <= close && !(busy[who] ??= []).some(([a, b]) => at(day, m) < b && at(day, m + len) > a), m = free(minute) ? minute : [540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870, 900, 930, 960, 990, 1020].find(free);
+      const day = addDays(today, on + n), wd = new Date(day).getDay(), close = wd === 5 ? 780 : minute >= 1020 ? 1410 : 1260; if (wd === 6) continue;
+      const free = (m: number) => m + len <= close && !(busy[who] ??= []).some(([a, b]) => at(day, m) < b && at(day, m + len) > a), m = free(minute) ? minute : [540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870, 900, 930, 960, 990, 1020, ...(minute >= 1020 ? [1080, 1140, 1200] : [])].sort((a, b) => Math.abs(a - minute) - Math.abs(b - minute)).find((x) => free(x) && (minute < 1020 || wd === 5 || x > 900));
       if (m !== undefined) { busy[who].push([at(day, m), at(day, m + len)]); return at(day, m); }
     }
     return at(addDays(today, on), minute);
@@ -215,7 +216,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   });
 
   // ── what runs by itself ────────────────────────────────────────────────
-  const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w): typeof w => ({ ...w, status: w.id.startsWith('wf_own_') && rules[Number(w.id.slice(7)) - 1]?.on === false ? 'draft' : 'published' })).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
+  const rules = plan.rules as KitRule[], workflows = d.workflows.filter((w) => !k.without?.includes(w.name)).map((w): typeof w => ({ ...w, status: w.status === 'draft' || (w.id.startsWith('wf_own_') && rules[Number(w.id.slice(7)) - 1]?.on === false) ? 'draft' : 'published' })).map((w) => { const r = w.id.startsWith('wf_own_') ? rules[Number(w.id.slice(7)) - 1] : undefined; return r?.minutes !== undefined ? { ...w, triggers: w.triggers?.map((t) => ({ ...t, minutes: r.minutes })) } : w; }), kept = new Set(workflows.map((w) => w.id));
   /** Who an automation is about: the workers when it talks of them, otherwise the ones who pay. */
   const about = (text: string) => k.roles.slice(1).find((r) => new RegExp(`\\b${r}`, 'i').test(text));
   const runs = d.runs.filter((r) => kept.has(r.workflowId)).map((r, i) => { const w = workflows.find((x) => x.id === r.workflowId)!, role = about(`${w.name} ${w.trigger}`), pool = role ? contacts.filter((c) => kind.get(c.id) === role) : payers; return { ...r, contactId: pool[(i * 3) % pool.length].id, log: r.log.map((l) => { const s = w.steps?.find((x) => STEP_LABEL[x.kind] === l.step && x.text); return l.did === 'Done' && s?.text ? { ...l, did: bare(s.text, pool[(i * 3) % pool.length].firstName) } : l; }) }; });
@@ -231,7 +232,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   const officeAgents = d.officeAgents.map((o) => (o.id === 'oa_2' ? { ...o, runs: o.runs.map((r, i) => ({ ...r, did: `Wrote you about ${opportunities[i * 3 + 1]?.name ?? 'a new one'}` })) } : o));
 
   // ── reviews and what's new ─────────────────────────────────────────────
-  const reviews = d.reviews.map((r, i) => { const who = r.contactId ? toPayer(r.contactId, i * 2 + 1) : payer(i), c = contacts.find((x) => x.id === who)!; return { ...r, contactId: who, author: `${c.firstName} ${c.lastName}` }; });
+  const reviews = d.reviews.map((r, i) => { const who = r.contactId ? toPayer(r.contactId, i * 2 + 1) : payer(i), c = contacts.find((x) => x.id === who)!; const was = r.author.split(' ')[0]; return { ...r, contactId: who, author: `${c.firstName} ${c.lastName}`, ...(r.replyText ? { replyText: r.replyText.replace(new RegExp(`\\b${was}\\b`, 'g'), c.firstName) } : {}) }; });
   const reviewRequests = d.reviewRequests.map((r, i) => ({ ...r, contactId: toPayer(r.contactId, i * 2 + 1) }));
   const say = (contactId?: string) => { const c = contacts.find((x) => x.id === contactId); return c ? `${c.firstName} ${c.lastName}` : 'Somebody'; }, miss = calls.find((c) => c.direction === 'missed'), got = invoices.find((v) => v.status === 'paid'), late = invoices.find((v) => v.status === 'overdue'), wrote = conversations.find((c) => c.unread), next = appointments.find((a) => +new Date(a.startTime) > now), row = forms[0]?.rows[0];
   const notifications = [
@@ -243,8 +244,8 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     next && { type: 'appointment' as const, title: 'Coming up', body: `${next.title}, ${say(next.contactId)}.`, createdAt: iso(back(1, 8)), read: true, link: '/calendars' },
   ].flatMap((x, i) => (x ? [{ ...x, id: `n_${i + 1}` }] : [])).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
-  return {
+  return fill({
     ...d, companies, contacts, conversations, messages, lists, pipelines, opportunities, appointments, invoices, estimates, papers, calls, projects, tasks, tickets, forms, pages, campaigns, workflows, runs, chatAgents, voiceAgents, sessions, gaps, officeAgents, reviews, reviewRequests, notifications, statuses, snippets, phoneRules: { ...d.phoneRules, voicemailWords: k.voicemail },
     jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => { const ask = ASKS[plan.kit ?? '']?.[i], p = ask && d.products.find((x) => x.name === ask[0]); return { ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}), ...(p ? { title: p.name, serviceIds: [p.id], about: ask[1], from: ask[2] } : {}) }; }) : [], areas: k.jobs ? d.areas : [],
-  };
+  }, d, trade, k, when, now);
 }

@@ -1,12 +1,15 @@
 /** The shorter pages of Commerce Settings: who hears what, repeating bills, extra charges, payment links. */
 import { useState } from 'react';
-import { Plus, Smartphone, Trash2 } from 'lucide-react';
+import { CreditCard, Plus, Smartphone, Trash2 } from 'lucide-react';
+import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { newId } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { CommerceSettings, ID } from '@/types';
 import { hasLink } from '../../lib/links';
-import { cash } from '../../lib/words';
+import { DAY, weekday } from '@/data/hours';
+import { plainName, repeating } from '@/store/money';
+import { cash, day, nameOf } from '../../lib/words';
 import { Choice, FIELD, Toggle } from '../parts';
 import { Card, Long } from './Receipts';
 import { CUT, Percent } from './Taxes';
@@ -29,7 +32,23 @@ export function Repeats() {
       <div><p className="mb-1.5 text-sm font-medium text-ink">Each new bill goes out by</p><Choice label="Each new bill goes out by" options={[{ id: 'chat', label: 'Where you write each other' }, { id: 'sms', label: 'Text' }, { id: 'email', label: 'Email' }, { id: 'whatsapp', label: 'WhatsApp' }]} value={r.by} onChange={(by) => set('repeats', { by })} /></div>
       <Long text="It has to be paid"><select value={r.dueDays ?? ''} onChange={(e) => set('repeats', { dueDays: e.target.value === '' ? undefined : Number(e.target.value) })} data-tour="payments.repeatDue" className={FIELD}><option value="">Like every other invoice</option><option value={0}>The same day</option>{[3, 7, 14, 30].map((n) => <option key={n} value={n}>In {n} days</option>)}</select></Long>
       <Toggle label="Customers can cancel it themselves" on={r.stop} onChange={(stop) => set('repeats', { stop })} tour="payments.repeatStop">There's a line for it under the bill on their phone.</Toggle>
+      <Failed />
     </Card>
+  );
+}
+
+/** The card didn't go through: tried again after so many days, then cancelled or left open. */
+function Failed() {
+  const r = useStore((s) => s.commerce.repeats), set = useStore((s) => s.setCommerce), go = useGo(), one = useStore((s) => repeating(s.invoices).filter((v) => !v.stoppedAt && v.status !== 'draft').sort((a, b) => b.total - a.total)[0]?.id), v = useStore((s) => s.invoices.find((x) => x.id === one)), who = useStore((s) => nameOf(s.contacts, v?.contactId ?? '')), put = (p: Partial<typeof r>) => set('repeats', p);
+  let t = Date.now(); const days = r.tries.map((x) => (t = weekday(t + Math.max(1, x.days) * DAY)));
+  return (
+    <div className="space-y-5 border-t border-line pt-6" data-tour="payments.tries"><div><h3 className="text-base font-semibold text-ink">When a card doesn't go through</h3><p className="mt-1 text-sm text-ink-muted">It's tried again by itself.</p></div>
+      <div className="max-w-[565px] space-y-3">{r.tries.map((x, i) => <div key={x.id} data-id={x.id} className="flex items-center gap-3 text-sm text-ink"><span className="w-16 font-medium">Retry {i + 1}</span><input aria-label={`Days before retry ${i + 1}`} type="number" min="1" max="60" value={x.days} onChange={(e) => put({ tries: r.tries.map((y) => (y.id === x.id ? { ...y, days: Math.max(1, Math.min(60, Math.round(Number(e.target.value) || 1))) } : y)) })} className={`${FIELD} !w-20`} /><span className="flex-1 text-ink-muted">day{x.days === 1 ? '' : 's'} later<span className="hidden text-ink-gray sm:inline">, today that is {day(days[i])}</span></span><button type="button" aria-label={`Delete retry ${i + 1}`} onClick={() => put({ tries: r.tries.filter((y) => y.id !== x.id) })} className={CUT}><Trash2 size={16} /></button></div>)}
+        {!r.tries.length && <p className="text-sm text-ink-muted">It isn't tried again.</p>}<Button variant="secondary" size="lg" disabled={r.tries.length > 5} data-tour="payments.addTry" onClick={() => put({ tries: [...r.tries, { id: newId('try'), days: (r.tries[r.tries.length - 1]?.days ?? 1) + 2 }] })}><Plus size={16} />Add retry</Button></div>
+      <Toggle label="If all retries fail, cancel the subscription" on={r.giveUp} onChange={(giveUp) => put({ giveUp })} tour="payments.giveUp">{r.giveUp ? 'The customer hears it, and you too.' : 'It stays open, and you decide.'}</Toggle>
+      <Toggle label="Automatically create invoices for failed subscriptions" on={r.bill} onChange={(bill) => put({ bill })} tour="payments.failedBill">The customer gets a bill for it right away and can pay with another card.</Toggle>
+      {v && <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5"><Button variant="secondary" size="lg" data-tour="payments.showFail" onClick={() => { const n = useStore.getState().cardFails(v.id); if (n) go('/payments?tab=subscriptions', ['invoice', n.id]); }}><CreditCard size={16} />See it happen</Button><span className="text-sm text-ink-muted">{who}, {plainName(v)}, {cash(v.total)}</span></div>}
+    </div>
   );
 }
 
