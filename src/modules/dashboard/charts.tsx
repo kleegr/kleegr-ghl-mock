@@ -28,7 +28,7 @@ export function Ring({ parts, size = 150, width = 13, middle, label }: { parts: 
   let from = 0;
   const now = shown.find((p) => p.key === at);
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${shown.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
+    <div className="relative shrink-0 font-sans" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${shown.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         {shown.map((p) => {
           const len = Math.max(least, (p.value / total) * round);
@@ -55,7 +55,7 @@ export function Ring({ parts, size = 150, width = 13, middle, label }: { parts: 
 
 export function Legend({ parts, show = (p) => p.value.toLocaleString('en-US') }: { parts: Part[]; show?: (part: Part) => string }) {
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-2.5 font-sans">
       {parts.map((p) => (
         <li key={p.key} className="flex items-center gap-2 text-13 text-ink-strong">
           <span className="h-3 w-6 shrink-0 rounded-[3px]" style={{ background: p.color }} />
@@ -72,7 +72,7 @@ export function ShareRing({ share, size = 210 }: { share: number; size?: number 
   const r = (size - width) / 2;
   const round = 2 * Math.PI * r;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${(share * 100).toFixed(2)} percent`}>
+    <div className="relative shrink-0 font-sans" style={{ width: size, height: size }} role="img" aria-label={`${(share * 100).toFixed(2)} percent`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e4eaf7" strokeWidth={width} />
         {share > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#53b1fd" strokeWidth={width} strokeLinecap="round" strokeDasharray={`${share * round} ${round}`} className="transition-[stroke-dasharray] duration-500" />}
@@ -96,7 +96,7 @@ export function LyingBars({ rows, className }: { rows: { label: string; value: n
   const marks = scale(Math.max(...rows.map((r) => r.value)));
   const end = marks[marks.length - 1];
   return (
-    <div className={cx('w-full pl-14 pr-6', className)}>
+    <div className={cx('w-full pl-14 pr-6 font-sans', className)}>
       <div className="relative">
         {marks.map((m) => <span key={m} aria-hidden className="absolute bottom-0 top-0 w-px bg-line" style={{ left: `${(m / end) * 100}%` }} />)}
         {rows.map((r) => (
