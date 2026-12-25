@@ -9,6 +9,8 @@ import { pace } from './pace';
 
 interface Spot { x: number; y: number; w: number; h: number }
 interface Was { cards: Map<string, Spot>; columns: Map<string, Spot>; counts: Map<string, number>; moved: string[] }
+/** What comes together at one place: so many landed, so many come, so many stood there, so many of them fly. */
+interface Pile { n: number; of: number; first: number; fly: number }
 interface Props { className?: string; tour?: string; /** card and the column it stands in */ at: { id: string; in: string }[]; card: string; column: string; mine?: MutableRefObject<boolean>; children: ReactNode }
 
 const EASE = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -27,8 +29,8 @@ export class Travel extends Component<Props> {
   componentDidUpdate(was: Props, _: unknown, s?: Was | null): void { if (s) try { this.fly(s, new Map(was.at.map((x) => [x.id, x.in]))); } catch { this.air.current?.replaceChildren(); } }
   private fly(was: Was, old: Map<string, string>): void {
     const b = this.box.current, air = this.air.current; if (!b || !air) return; const cards = this.spots(this.props.card), columns = this.spots(this.props.column), to = new Map(this.props.at.map((x) => [x.id, x.in])), el = (id: string) => [...b.querySelectorAll<HTMLElement>(this.props.card)].find((e) => e.dataset.id === id && !e.closest('.kl-fly'));
-    const go = [...was.moved].sort((x, y) => Number(was.cards.has(y)) - Number(was.cards.has(x))).slice(0, pace.most), gap = Math.min(60, 700 / go.length), pile = new Map<string, { n: number; of: number; first: number }>(); let last = 0;
-    was.moved.forEach((id) => { const c = to.get(id)!, p = pile.get(c) ?? { n: 0, of: 0, first: was.counts.get(c) ?? 0 }; p.of++; pile.set(c, p); });
+    const go = [...was.moved].sort((x, y) => Number(was.cards.has(y)) - Number(was.cards.has(x))).slice(0, pace.most), gap = Math.min(60, 700 / go.length), pile = new Map<string, Pile>(); let last = 0;
+    was.moved.forEach((id) => { const c = to.get(id)!, p = pile.get(c) ?? { n: 0, of: 0, first: was.counts.get(c) ?? 0, fly: 0 }; p.of++; pile.set(c, p); });
     go.forEach((id, i) => {
       if (air.childElementCount >= pace.most) return; // enough in the air already: this one is simply there
       const e = el(id); if (!e) return; const c = columns.get(to.get(id)!), from0 = was.columns.get(old.get(id)!), card = cards.get(id), size = card ?? was.cards.get(id); if (!c || !size) return;
@@ -36,8 +38,8 @@ export class Travel extends Component<Props> {
       const end: Spot = card && card.y < b.scrollTop + b.clientHeight - 20 ? card : { ...size, x: c.x + (c.w - size.w) / 2, y: Math.min(c.y + c.h, b.scrollTop + b.clientHeight) - size.h * 0.7 }, gone = end !== card;
       const start = was.cards.get(id) ?? (from0 ? { ...size, x: from0.x + (from0.w - size.w) / 2, y: from0.y + 30 } : end), dx = start.x - end.x, dy = start.y - end.y, far = Math.hypot(dx, dy); if (far < 3) return;
       const f = e.cloneNode(true) as HTMLElement; f.removeAttribute('data-id'); f.setAttribute('aria-hidden', 'true'); f.className = `${e.className} bg-surface`; Object.assign(f.style, { left: `${end.x}px`, top: `${end.y}px`, width: `${end.w}px`, height: `${end.h}px`, display: 'block', overflow: 'hidden' }); air.append(f);
-      const ms = pace.ms(was.moved.length === 1 && !air.childElementCount ? 1100 /* one alone: slowly, so one can go along */ : Math.min(900, 480 + far * 0.45)), wait = i * gap, up = Math.min(70, far * 0.16) * (dx === 0 ? 0 : 1), frames = Array.from({ length: 13 }, (_, n) => { const t = n / 12, p = 1 - EASE(t), h = Math.sin(Math.PI * t); return { transform: `translate(${dx * p}px,${dy * p - up * h}px) rotate(${(dx > 0 ? -1.6 : 1.6) * h}deg) scale(${1 + 0.05 * h})`, opacity: gone && t > 0.85 ? 0 : 1 }; });
-      if (card) e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait + ms }); const a = f.animate(frames, { duration: ms, delay: wait, fill: 'both' }), land = () => { f.remove(); this.count(to.get(id)!, pile, go.length === was.moved.length ? 1 : was.moved.length / go.length); }; a.finished.then(land, land); last = Math.max(last, wait + ms);
+      pile.get(to.get(id)!)!.fly++; const ms = pace.ms(was.moved.length === 1 && !air.childElementCount ? 1100 /* one alone: slowly, so one can go along */ : Math.min(900, 480 + far * 0.45)), wait = i * gap, up = Math.min(70, far * 0.16) * (dx === 0 ? 0 : 1), frames = Array.from({ length: 13 }, (_, n) => { const t = n / 12, p = 1 - EASE(t), h = Math.sin(Math.PI * t); return { transform: `translate(${dx * p}px,${dy * p - up * h}px) rotate(${(dx > 0 ? -1.6 : 1.6) * h}deg) scale(${1 + 0.05 * h})`, opacity: gone && t > 0.85 ? 0 : 1 }; });
+      if (card) e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait + ms }); const a = f.animate(frames, { duration: ms, delay: wait, fill: 'both' }), land = () => { f.remove(); this.count(to.get(id)!, pile); }; a.finished.then(land, land); last = Math.max(last, wait + ms);
     });
     // the ones that don't fly are there with the last one
     was.moved.filter((id) => !go.includes(id) && cards.has(id)).forEach((id) => el(id)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: last }));
@@ -47,6 +49,7 @@ export class Travel extends Component<Props> {
   }
   /** The number over a column: the first thing written in its second line. */
   private number(c: string): ChildNode | null { const h = [...(this.box.current?.querySelectorAll<HTMLElement>(this.props.column) ?? [])].find((e) => e.dataset.id === c)?.querySelector('header p + p, header b')?.firstChild; return h && h.nodeType === 3 && /^\d+$/.test(h.nodeValue ?? '') ? h : null; }
-  private count(c: string, pile: Map<string, { n: number; of: number; first: number }>, by: number): void { const p = pile.get(c), t = this.number(c); if (!p || !t || p.of < 2) return; p.n = Math.min(p.of, p.n + by); t.nodeValue = String(Math.round(p.first + p.n)); }
+  /** Some of them don't fly, so every one that lands counts for its share, and the last one brings what really stands there: she says that number too. */
+  private count(c: string, pile: Map<string, Pile>): void { const p = pile.get(c), t = this.number(c); if (!p || !t || p.of < 2) return; p.n++; t.nodeValue = String(p.n >= p.fly ? this.props.at.filter((x) => x.in === c).length : Math.round(p.first + (p.of * p.n) / p.fly)); }
   render(): ReactNode { return <div ref={this.box} data-tour={this.props.tour} className={`relative ${this.props.className ?? ''}`}>{this.props.children}<div ref={this.air} className="kl-fly" aria-hidden /></div>; }
 }

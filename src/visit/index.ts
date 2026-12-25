@@ -133,7 +133,7 @@ async function come(place: Place, n: number): Promise<At> {
     if (firstOne && !get().alone && !get().quick) for (let t = 0; my === turn && !eager && !get().quick && t < 4000 * beat() && !(quietFor() < 60_000 && quietFor() > 1200); t += 100) await sleep(100);
     if (firstOne && !get().alone && says) { stage?.invite?.(false); if (quietFor() < 60_000) await say('good', p, place); }
     if (my !== turn) return; if (goesOn()) { if (eager) { eager = false; drive(mood.speed); } set({ busy: false, his: false }); void visit.next(); return; }
-    if (get().quick) { mood = { quick: 0, speed: 1 }; set({ quick: 0 }); drive(1); } set({ busy: false, his: false }); if (!get().alone) { stage?.ask('', picksOf(p).map((x) => x.say), asksOf(p)); void say('asks', { ...p, asks: asksOf(p) }, place); }
+    if (get().quick) { mood = { quick: 0, speed: 1 }; set({ quick: 0 }); drive(1); } set({ busy: false, his: false }); const to = p.on && !get().alone ? after() : undefined; if (to && !refused.has(nameOf(...to))) { await sleep(700 * beat()); if (my === turn && !get().busy) void visit.next(); return; } if (!get().alone) { stage?.ask('', picksOf(p).map((x) => x.say), asksOf(p)); void say('asks', { ...p, asks: asksOf(p) }, place); }
   })();
   going = over; if (p.turn && !get().alone) await Promise.race([over, (async () => { while (my === turn && get().busy && !get().his) await sleep(50); })()]); else await over; return visit.at();
 }

@@ -5,7 +5,8 @@
  */
 import type { Args } from '@/canvas/types';
 import { canvas } from '@/canvas/state';
-import { SELL, type Kind, type Offer, type What } from '@/data/sell';
+import { SELL, type Kind, type Offer, type Sell, type What } from '@/data/sell';
+import { casesOf } from '@/data/industries/cases/story';
 import { madeOf } from '@/data/industries/made/now';
 import type { Move, Want } from '@/data/industries/troubles';
 import { useStore } from '@/store/useStore';
@@ -19,7 +20,10 @@ export interface Known { asked?: string[]; seen?: string[]; no?: string[] }
 export const NOT_NOW = 'Not now', WRONG = 'Then I had it wrong. What would you want to see?';
 
 /** A business nobody prepared brings its own (data/industries/made). */
-const sell = (trade: string) => SELL[trade] ?? madeOf(trade)?.sell() ?? SELL.any, S = useStore.getState;
+const KINDS: Record<Want, Kind> = { more: 'text', paid: 'bill', less: 'team' }, kept = new Map<string, Sell>();
+/** His real cases first, then the single things. */
+const withCases = (trade: string, x: Sell): Sell => { const was = kept.get(trade); if (was) return was; const l = casesOf(trade); if (!l.length) return x; const y: Sell = { asks: x.asks, offers: [...l.map((c): Offer => ({ key: c.key, hears: c.hears, says: c.offer, yes: c.yes, word: 'Watch.', what: { story: c.key, n: 0 }, kind: KINDS[c.want] })), ...x.offers] }; kept.set(trade, y); return y; };
+const sell = (trade: string): Sell => (SELL[trade] ? withCases(trade, SELL[trade]) : madeOf(trade)?.sell() ?? SELL.any), S = useStore.getState;
 const next_ = (o: Offer): Next => ({ key: o.key, offer: o.says, yes: o.yes, word: o.word, kind: o.kind, does: o.what });
 const question = (trade: string, key: string): Question | undefined => { const a = sell(trade).asks[key]; return a && { key, says: a.says, picks: Object.keys(a.picks) }; };
 const by = (trade: string, key: string) => sell(trade).offers.find((o) => o.key === key);
@@ -62,10 +66,10 @@ export const mind = {
   no(trade: string, key?: string) { const x = visit.noes().at(-1), k = key ?? (x && (keyOf(trade, x.story, x.n) ?? x.story)); if (k) head.no.add(k); head.row++; },
   known: (): Known => ({ asked: [...head.asked], seen: [...head.seen], no: [...head.no] }),
   /**
-   * Nothing stands open: what does she say now? A question about him, or one thing to offer. After a no she asks before she offers again. Nothing = two noes in a row, or he saw it
+   * Nothing stands open: what does she say now? A question about him, or one thing to offer. After a no she asks before she offers again, and only a question whose every answer leads to something he hasn't seen (CHECK 345); "Show me more" shows more. Nothing = two noes in a row, or he saw it
    * all: then it's his turn (`WRONG`), and she offers no more until he says something.
    */
-  now(trade: string, want?: Want): Question | Next | undefined { const k = mind.known(); if (head.row > 1) return undefined; const q = ask(trade, k), n = next(trade, k.seen, k.no, want); return q && n && (head.row || k.seen?.length) ? q : n; },
+  now(trade: string, want?: Want): Question | Next | undefined { const k = mind.known(); if (head.row > 1) return undefined; const q = ask(trade, k), n = next(trade, k.seen, k.no, want), l = open(trade, k), leads = (key: string, deep = 0): boolean => { const a = sell(trade).asks[key]; return !!a && deep < 4 && Object.values(a.picks).every((x) => (x[0] === '?' ? leads(x.slice(1), deep + 1) : l.some((o) => o.key === x))); }; return q && n && head.row && leads(q.key) ? q : n; },
 };
 /** A story that came is a thing he saw. */
 useVisit.subscribe((v, was) => { if (v.on && !v.alone && v.place === 'story' && (was.place !== 'story' || was.key !== v.key)) { const k = keyOf(v.trade, v.key, v.n); if (k) mind.saw(k); } });

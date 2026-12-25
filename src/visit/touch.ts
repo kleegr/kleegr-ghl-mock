@@ -14,13 +14,16 @@ import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from '.
 export const BUSINESS = 'What\'s your business?';
 type Way = string | Record<string, unknown>;
 export const GROUPS: Record<string, Way> = {
-  Contractor: 'construction',
-  Store: { Store: 'retail', Restaurant: 'restaurant', 'Car repair': 'auto-repair', More: { 'Wig salon': 'salon-spa', 'Online store': 'e-commerce' } },
+  Contractor: { Builder: 'construction', 'Plumbing and heating': 'home-services', Electrician: 'electricians', More: { Roofing: 'own-roofing', Painting: 'own-painting', Flooring: 'own-flooring', 'I work alone': 'solo-contractor' } },
+  Store: { Clothing: 'retail', Grocery: 'own-grocery', Restaurant: 'restaurant', More: { Furniture: 'own-furniture', Jewelry: 'own-jewelry', 'Online store': 'e-commerce', More: { 'Wig salon': 'salon-spa', Bakery: 'own-bakery', Hardware: 'own-hardware-store' } } },
   Office: { Insurance: 'insurance', 'Real estate': 'real-estate', Accounting: 'accounting', More: { Staffing: 'staffing', Mortgage: 'mortgage', Lawyer: 'law-firm', More: { Medical: 'medical-dental', Marketing: 'marketing-agency', Coach: 'coaching', Travel: 'travel-agency' } } },
-  More: { 'Plumbing and heating': 'home-services', Electrician: 'electricians', 'Property management': 'property-management', More: { 'One man': 'solo-contractor', Gym: 'gym', School: 'school', More: { 'Event hall': 'event-venue', Nonprofit: 'nonprofit' } } },
+  More: { 'Property management': 'property-management', 'Car repair': 'auto-repair', School: 'school', More: { Gym: 'gym', 'Event hall': 'event-venue', Trucking: 'own-trucking', Nonprofit: 'nonprofit' } },
 };
+/** What she asks over the next four: never the same question twice (C6). Deeper down it stays the one that led there. */
+const WHICH: Record<string, string> = { Contractor: 'What kind of contractor?', Store: 'What kind of store?', Office: 'What kind of office?', More: 'Which one is yours?' };
+export const which = (g: unknown): string => { const has = (x: unknown): boolean => x === g || (!!x && typeof x === 'object' && Object.values(x as object).some(has)), k = g === GROUPS ? undefined : Object.keys(GROUPS).find((n) => has(GROUPS[n])); return k ? WHICH[k] : BUSINESS; };
 let want: Want = 'more', here: Record<string, unknown> | undefined, trade = '', demo: () => void = () => undefined;
-const wants = () => { here = undefined; canvas.ask(LINE, WANTS.map((x) => x.pick)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(BUSINESS, Object.keys(g)); };
+const wants = () => { here = undefined; canvas.ask(LINE, WANTS.map((x) => x.pick)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(which(g), Object.keys(g)); };
 /** Whose visit he sees while she talks, as long as nobody wrote one for his own business (CHECK 205). By finger he sees his own: one offer after the other. */
 export const ON = 'construction';
 let turn = 0;
@@ -31,7 +34,7 @@ let waits: Next | Question | undefined; const MORE = 'Show me more', wantsNow = 
 function goes(x: Next | Question | undefined = mind.now(trade, want)) { waits = x; if (!x) return wantsNow(); if ('says' in x) mind.asked(x.key); const line = 'says' in x ? x.says : x.offer; canvas.ask(line, 'says' in x ? x.picks : [x.yes, NOT_NOW], line); }
 async function takes(say: string, x: Next | Question): Promise<void> {
   if ('says' in x) return goes(answer(trade, x.key, say, mind.known()) ?? mind.now(trade, want)); if (say === NOT_NOW) { mind.no(trade, x.key); return goes(); }
-  waits = undefined; const my = ++turn; canvas.ask(x.word, []); await comes(trade, x); if (my === turn && !waits && !('story' in x.does && visit.has(trade))) canvas.ask('', [MORE, 'Something else', 'Free demo']);
+  waits = undefined; const my = ++turn; canvas.ask(x.word, []); await comes(trade, x); if (my === turn && !waits && !('story' in x.does && visit.has(trade))) canvas.ask('', mind.known().seen!.length > 1 ? [MORE, 'Something else', 'Free demo'] : [MORE, 'Something else']); /* the free demo comes after the second thing, never right behind the first (C7) */
 }
 
 /** The empty screen again. After the end the canvas was gone, so it comes back. */

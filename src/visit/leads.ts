@@ -21,7 +21,7 @@ import { useStore } from '@/store/useStore';
 import { Lines } from './lines';
 import { answer, before, comes, keyOf, left, means, mind, next, NOT_NOW as NOTNOW, WRONG, type Next, type Question } from './offers';
 import { pace } from './pace';
-import { BUSINESS, GROUPS, touch } from './touch';
+import { BUSINESS, GROUPS, touch, which } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
 
 const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', ELSE = 'Something else';
@@ -120,7 +120,7 @@ export class Leads implements Lead {
   get last() { return this.over || this.words; }
   /** What the thinking part has to know besides the talk. */
   about(): string {
-    const q = this.now_ === 'his' ? this.deal?.q ?? this.open_ : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'want' ? LINE : this.now_ === 'business' ? BUSINESS : this.now_ === 'phone' ? 'Want to call your own office, or listen in?' : this.now_ === 'close' ? 'The free demo: right here on the screen, or with your phone?' : '', p = this.open, l = this.trade ? left(this.trade) : [];
+    const q = this.now_ === 'his' ? this.deal?.q ?? this.open_ : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'want' ? LINE : this.now_ === 'business' ? which(this.here ?? GROUPS) : this.now_ === 'phone' ? 'Want to call your own office, or listen in?' : this.now_ === 'close' ? 'The free demo: right here on the screen, or with your phone?' : '', p = this.open, l = this.trade ? left(this.trade) : [];
     return [q || p.length ? `SHE ASKED: "${q || 'nothing'}"${p.length ? `, and the buttons are: ${p.join(' · ')}` : ''}` : 'SHE ASKED: nothing, he may say whatever he wants', this.no_.length ? `HE DOESN'T WANT: ${this.no_.slice(-8).join(' · ')}` : '', this.want ? `HE SAID HE WANTS: ${WANTS.find((x) => x.key === this.want)?.pick}` : '', visit.at().trouble && this.now_ === 'story' ? `A SMALL STORY IS ON, about: ${visit.at().trouble}. It goes on only when he wants it to.` : '', l.length ? `READY TO OFFER:\n${l.map((o) => `${o.key}: ${o.offer}`).join('\n')}` : ''].filter(Boolean).join('\n');
   }
   /** He wants something: the story is over, nothing more comes by itself, and it never pushes itself in again. */
@@ -215,7 +215,7 @@ export class Leads implements Lead {
   // ── the way ──
   private go(say: string) {
     this.nudged = 0; const w = WANTS.find((x) => x.pick === say); if (w && this.now_ !== 'close') { this.want = w.key; this.into(); return; } if (say === '@business') { this.into(); return; } if (say === '@which') { void this.speak(tradeAsk(this.words)?.question ?? '', this.turn); return; }
-    const to = this.now_ === 'business' ? this.here?.[say] : undefined; if (typeof to === 'string') { this.trade = to; this.into(); return; } if (to) { this.here = to as Record<string, unknown>; this.ask(BUSINESS, Object.keys(this.here)); return; }
+    const to = this.now_ === 'business' ? this.here?.[say] : undefined; if (typeof to === 'string') { this.trade = to; this.into(); return; } if (to) { this.here = to as Record<string, unknown>; const q = which(to), my = this.turn; this.ask(q, Object.keys(this.here)); if (say !== 'More') void this.speak(q, my).then(() => { if (my === this.turn) this.asked = now(); }); return; }
     if (say === ELSE) { this.other(this.now_ === 'close'); return; }
     if (this.now_ === 'close') { void this.form(say === 'Scan' ? 'code' : say === 'Text me' ? 'link' : 'type'); return; } if (this.now_ === 'phone' && say === '@end') { this.begins('story'); void visit.to('end').then((r) => this.after(r)); return; } if (this.now_ === 'phone') { if (say === DEMO) void this.close(); else void this.ring(say !== 'Call'); return; }
     if (this.now_ === 'his') {

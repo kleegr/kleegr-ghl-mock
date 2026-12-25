@@ -5,6 +5,7 @@ import { amountTo, counted, each, names, which } from '@/assistant/which';
 import { label1, worker } from '@/assistant/hands/office';
 import { focus } from '@/assistant/hands/screen';
 import { num } from '@/assistant/num';
+import { slide } from '@/canvas/slide';
 import { canvas, useCanvas } from '@/canvas/state';
 import { factsOf, round, stepSince } from '@/store/cardRules';
 import { FIRST, statusAt } from '@/store/cards';
@@ -39,8 +40,15 @@ async function moveAll(c: Ctx, l: Opportunity[], said: string, board: string) {
   if (walk.length === 1) { const o = walk[0], st = to.get(o.id)!; s.revealDeal(o.id); if (t.board.id === o.pipelineId) { await wait(60); await c.hand.drag({ id: o.id }, { text: st.name }); } go(c, o, t.board, st, true); c.store().revealDeal(o.id); return { l: walk, t, stay }; }
   if (walk[0].pipelineId === boardOf(s).id) { const v = s.dealLists.find((x) => x.id === s.boardView[0].list); if (!v || v.filters.conds.length) s.showAllDeals(); } else s.showAllDeals(walk[0].pipelineId);
   const from = [...new Set(walk.map((o) => o.stageId))], order = c.store().pipelines.flatMap((p) => stepsOf(p).map((x) => x.id)); from.sort((a, b) => order.indexOf(a) - order.indexOf(b)); if (t.name === 'the next step') from.reverse();
-  // out of several steps on the empty canvas: the whole board stands there, and they all fly at once (frame/travel.tsx)
-  if (from.length > 1 && built() && walk.every((o) => o.pipelineId === t.board.id)) { await canvas.show('deal.board', { from: from[0], to: to.get(walk[0].id)!.id, many: true, all: t.board.id }); await wait(250); walk.forEach((o) => go(c, o, t.board, to.get(o.id)!, false)); await wait(1500); return { l: walk, t, stay }; }
+  // out of several steps on the empty canvas: the whole board. The step they go to stays in sight, and two of the others at a time pass by it and empty themselves (canvas/draw.tsx, frame/travel.tsx)
+  if (from.length > 1 && built() && walk.every((o) => o.pipelineId === t.board.id)) {
+    const goals = new Set(walk.map((o) => to.get(o.id)!.id)), goal = goals.size === 1 ? [...goals][0] : undefined, steps = stepsOf(t.board).map((x) => x.id).filter((x) => x !== goal), stops: string[][] = [];
+    for (let i = 0; i < steps.length; i += 2) { const two = steps.slice(i, i + 2); if (two.some((x) => from.includes(x))) stops.push(two); } if (t.name === 'the next step') stops.reverse();
+    await canvas.show('deal.board', { from: from[0], ...(goal ? { to: goal } : {}), many: true, all: t.board.id }); await wait(500);
+    // nobody watches eight steps: three stops, and with the last one everything that's left goes
+    for (const [i, two] of stops.slice(0, 3).entries()) { await slide(two); const last = i === Math.min(2, stops.length - 1), part = walk.filter((o) => now(c, o.id).stageId === o.stageId && (last || two.includes(o.stageId))); part.forEach((o) => go(c, o, t.board, to.get(o.id)!, false)); await wait(last ? 1300 : 1050); }
+    return { l: walk, t, stay };
+  }
   // two steps in front of his eyes, the rest of them together: nobody watches eight
   const eyes = from.length > 3 ? from.slice(0, 2) : from, other = walk.filter((o) => !eyes.includes(o.stageId)), step = (o: Opportunity) => go(c, o, t.board, to.get(o.id)!, false);
   for (const f of eyes) { const part = walk.filter((o) => o.stageId === f), goal = to.get(part[0].id)!; if (t.board.id === part[0].pipelineId) await look(f, goal.id, part[0].id); await each(part, step, Math.max(300, (2400 * part.length) / walk.length)); if (from.length > 1) await wait(80); }

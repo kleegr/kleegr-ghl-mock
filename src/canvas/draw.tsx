@@ -1,7 +1,7 @@
 /** Kleegr's own parts, alone: a card, a talk, a paper, two steps of the board. The same components as on their pages, with only what one has to see. */
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/store/useStore';
-import { factsOf } from '@/store/cardRules';
+import { daysHere, factsOf } from '@/store/cardRules';
 import { Avatar } from '@/components/ui/primitives';
 import { Thread } from '@/components/talk/Thread';
 import { Board, DealCard } from '@/modules/opportunities/components/Board';
@@ -10,6 +10,7 @@ import { SignPad } from '@/modules/payments/components/SignPad';
 import { useLive } from '@/people/live';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
 import { fullName } from '@/utils';
+import { STEP } from './slide';
 
 const none = () => undefined;
 /** The two steps that matter for a job: where it stood when it came here, and where it goes. */
@@ -23,8 +24,10 @@ const plain = { shape: 'plain' as const, fields: ['value'], signs: [], face: fal
 /** One job: who, how much, how long it waits. A touch opens it by one line: what was written down about it last. */
 export function OneCard({ id }: { id: ID }) {
   const s = useStore(), [open, setOpen] = useState(false), o = s.opportunities.find((x) => x.id === id), pipeline = s.pipelines.find((p) => p.id === o?.pipelineId); if (!o || !pipeline) return null; twoSteps(o, pipeline);
-  const c = s.contacts.find((x) => x.id === o.contactId), note = c?.notes?.[c.notes.length - 1]?.body;
-  return <div className="cv-card" data-open={open || undefined}><DealCard pipeline={pipeline} deals={[o]} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={() => setOpen(!open)} onContact={() => setOpen(!open)} onMove={none} deal={o} /><div className="cv-more"><p>{note || c?.phone}</p></div></div>;
+  const c = s.contacts.find((x) => x.id === o.contactId), note = c?.notes?.[c.notes.length - 1]?.body, waits = daysHere(o), price = s.estimates.some((e) => e.contactId === o.contactId && e.status === 'sent'), step = pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '';
+  // whoever hears nothing has to understand it too: a price went out, and nobody answered
+  const why = o.status !== 'open' || waits < 3 ? '' : price ? `You sent the price. No answer for ${waits} days.` : `${step}, for ${waits} days already.`;
+  return <div className="cv-card" data-open={open || undefined} data-why={why ? '' : undefined}><DealCard pipeline={pipeline} deals={[o]} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={() => setOpen(!open)} onContact={() => setOpen(!open)} onMove={none} deal={o} />{why && <p className="cv-why">{why}</p>}<div className="cv-more"><p>{note || c?.phone}</p></div></div>;
 }
 /** Today's words with one customer. */
 export function OneTalk({ id }: { id: ID }) {
@@ -45,15 +48,18 @@ export function TwoSteps({ id, step }: { id: ID; step?: string }) {
   if (!o || !p) return null; const stages = twoSteps(o, p, [step, s.plan.board.yes]), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
   return <div className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#8c26f2;box-shadow:0 0 0 1px #8c26f2${moved ? ';background:#f8f1fe' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
-/** The whole board at once, every step a narrow column with its number on top: for "all of them", "everything in New call", "clean up my board". First names, up to nine a step; the number counts them all. */
-export function AllSteps({ id }: { id?: ID }) {
+/**
+ * The whole board, for "all of them", "everything in New call", "clean up my board": three steps in sight, wide enough to read every word, and the rest comes with his finger, sideways
+ * as on the real one. `to`: the step they all go to stays in sight, lit, at the edge it's nearest to, and the others pass by it (`slide`). Up to nine cards a step; the number counts them all.
+ */
+export function AllSteps({ id, to }: { id?: ID; to?: ID }) {
   const s = useStore(), p = s.pipelines.find((x) => x.id === id) ?? s.pipelines[0]; if (!p) return null; const all = s.opportunities.filter((o) => o.pipelineId === p.id);
-  return <Whole p={p} all={all} />;
+  return <Whole p={p} all={all} to={to} />;
 }
-function Whole({ p, all }: { p: Pipeline; all: Opportunity[] }) {
-  const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: x.name.split(/[ ,]/)[0] })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+function Whole({ p, all, to }: { p: Pipeline; all: Opportunity[]; to?: ID }) {
+  const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}${o.monetaryValue}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: x.name.split(',')[0] })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const stages = p.stages.filter((x) => !/lost/i.test(x.name) || all.some((o) => o.stageId === x.id)); // an empty "Lost" only takes room
-  return <div className="cv-all-steps" data-many={stages.length > 6 || undefined}><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  return <div className="cv-all-steps">{to && <style>{`.cv-all-steps ${STEP}[data-id="${to}"]{position:sticky;left:10px;right:10px;z-index:3;background:#fff;box-shadow:0 0 0 8px #fff}.cv-all-steps ${STEP}[data-id="${to}"]>div{background:#f1e7fd;box-shadow:0 0 0 2px #8c26f2}`}</style>}<Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }
