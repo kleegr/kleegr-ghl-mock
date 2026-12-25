@@ -30,9 +30,13 @@ export function todayIn(words: string): Today | undefined {
   return Object.values(t).some(Boolean) ? t : undefined;
 }
 
-/** "We take a deposit and then we order the parts": the steps he goes, each one as the name of a column. Only when he really tells how it goes. */
+/** Something that already was ("we ate and then he told me"), said to somebody beside him: no work goes that way. */
+const TOLD = /\b(?:was|were|told|said|did(?:n'?t)?|went|came|ate|had|saw|met|thought|drove|parked|forgot|looked|walked|talked|spoke|heard|knew)\b/i;
+/** And at least one of them is work. */
+const WORK = /\b(?:deposit|order|estimate|quote|price|proposal|contract|sign|permits?|inspect\w*|install|build|design|measure|deliver\w*|pick ?up|schedule|appointments?|book|invoice|bill|pay|paid|charge|collect|appl(?:y|ication)|papers?|paperwork|documents?|files?|review|approv\w+|underwrit\w+|clos(?:e|ing)|submit|hire|interview|onboard|train|clean|paint|fix|repair|check|look at|come (?:out|down|over)|go (?:out|there|down|see)|visit|call|cut|print|pack|ship|finish|start|frame|pour|wash|fit|serve|sell|materials?|parts?|jobs?|rough ?in|walk ?through|treatment|exam|consult\w*|follow ?up|try)\b/i;
+/** "We take a deposit and then we order the parts": the steps he goes, each one as the name of a column. Only when he really tells how it goes: in a loud hall it hears other people talk (EASY, Dec 25: "and then he told me" stood on the board). */
 export function stepsIn(words: string): string[] {
-  const w = words.replace(/[’`]/g, '\''); if (!/\b(?:and then|then|after that|first)\b/i.test(w) || !/\b(?:we|i|they|he)\b/i.test(w) || /\?|\b(?:show|open|can you|move|send|text)\b/i.test(w)) return [];
+  const w = words.replace(/[’`]/g, '\''); if (TOLD.test(w) || !WORK.test(w) || !/\b(?:and then|then|after that|first)\b/i.test(w) || !/\b(?:we|i|they|he)\b/i.test(w) || /\?|\b(?:show|open|can you|move|send|text)\b/i.test(w)) return [];
   const l = w.replace(/["“”.!?]+/g, ' , ').split(/\s*(?:,|;|\band then\b|\bthen\b|\bafter that\b|\bafterwards?\b)\s*/i).map((x) => x.replace(/^(?:(?:so|well|um+|uh+|ok(?:ay)?|first(?: of all)?|next|now|usually|and|also)\s+)+/i, '').replace(/^(?:we|i|they|he|she|you|my \w+|somebody|the (?:guys?|men|office|crew|customer|client))\s+(?:(?:have|has|need|needs|got|go|goes)\s+(?:to\s+)?)?(?:just |usually |always |also |gotta )?/i, '').trim())
     .filter((x) => x.length > 2 && x.split(/\s+/).length < 7 && !/^(?:yes|no|yeah|nothing|that'?s it|done|what)$/i.test(x)).map((x) => x[0].toUpperCase() + x.slice(1)); return l.length > 1 ? l.slice(0, 4) : [];
 }

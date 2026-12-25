@@ -29,11 +29,12 @@ export function Low() {
   const { H, phone, wide, last } = useRoom(), { phase, line, pile, pair, gone, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false), [writes, setWrites] = useState(false), hears = useHears(useVoice());
   const at = useRef(plan); useEffect(() => { if (at.current === plan && phase !== 'first') return; if (at.current === plan) return; at.current = plan; const t = setTimeout(big.fresh, 60); return () => clearTimeout(t); }, [plan, phase]);
   const empty = mode === 'empty'; useEffect(() => { if (empty && !open) return alone(); }, [empty, open]); useEffect(() => { if (!empty) return; setOpen(false); setWrites(false); big.leaves(); /* whoever was there pressed something and went away: his "undo" isn't for the next one */ }, [empty]);
+  const [shown, setShown] = useState<unknown>(plan); useEffect(() => { if (empty) setShown(plan); }, [empty, plan]);
   // where everything stands: the line on top, the button in the middle of what's left, the light ones at the bottom
   // On his phone's page the glass is shorter than the phone (345 x 718): the line gets smaller first, and the ball stands at the left, with the light button at the right, so the big one stays big.
   const row = phone ? 150 : 112, foot = (phone ? Math.min(last, H - 60) : last) - row, s = phone ? Math.min(1, H / 1650) : 1, top = phone ? 640 * s : 212, d = wide ? 0 : phone ? Math.min(700, H * 0.38, (foot - 170 - top) / 1.05) : 416, mid = wide ? 0 : phone ? Math.min(top + d * 0.6, foot - 150 - d * 0.525) : (top + foot - 26) / 2, side = phone ? foot - 200 : mid - 56, ball = phone ? 135 : 540;
   useBall(wide || open || writes ? null : { x: ball, y: phone ? side + 75 : foot + row / 2, z: phone ? 0.56 : 0.46 });
-  const words = phase === 'first' ? 'press me' : phase === 'done' ? 'what else?' : phase === 'end' ? 'I want this' : pile?.press ?? '', { lines, size } = fits(words, d || 300), fresh = useFresh(`${phase}${words}`), all = templates(), mine = all.find((x) => x.key === trade || x.also?.some((a) => a.key === trade));
+  const words = phase === 'first' ? 'press me' : phase === 'done' ? 'what else?' : phase === 'end' ? 'I want this' : pile?.press ?? '', { lines, size } = fits(words, d || 300), fresh = useFresh(`${phase}${words}`), all = templates(), mine = plan === shown ? undefined /* what played by itself isn't his: "Electricians" tells a mortgage man that it isn't for him */ : all.find((x) => x.key === trade || x.also?.some((a) => a.key === trade));
   return (
     <Space className="l4" style={{ '--d': `${d}px`, '--row': `${row}px` } as CSSProperties}>
       {!open && <>
@@ -52,7 +53,7 @@ export function Low() {
       </>}
       {open && <div className="l4-pop" role="dialog" aria-label="my business" style={{ height: phone ? H - 60 : last }}>
         <h2>my business</h2><button type="button" aria-label="close" className="l4-shut" {...byPress(() => setOpen(false))}><X /></button>
-        <div style={{ gridTemplateColumns: `repeat(${phone ? 2 : 3},minmax(0,1fr))` }}>{all.map((x) => <button key={x.key} type="button" className="l4-btn" data-long={x.short.length > 15 || undefined} aria-pressed={x === mine} {...byPress(() => { setOpen(false); if (x.key === trade) big.fresh(); else business(x.key); })}>{x.short}</button>)}<button type="button" className="l4-btn" {...byPress(() => { setOpen(false); setWrites(true); })}>Something else</button></div>
+        <div style={{ gridTemplateColumns: `repeat(${phone ? 2 : 3},minmax(0,1fr))` }}>{all.map((x) => <button key={x.key} type="button" className="l4-btn" data-long={x.short.length > 15 || undefined} aria-pressed={x === mine} {...byPress(() => { setOpen(false); setShown(undefined); if (x.key === trade) big.fresh(); else business(x.key); })}>{x.short}</button>)}<button type="button" className="l4-btn" {...byPress(() => { setOpen(false); setWrites(true); })}>Something else</button></div>
       </div>}
       {writes && <Note hint="what do you do?" press="Show me" done={(x) => { setWrites(false); void fitsHim(x); }} />}
     </Space>);
