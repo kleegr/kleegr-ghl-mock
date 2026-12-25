@@ -73,6 +73,7 @@ export class Leads implements Lead {
   now_: Now = 'off'; log: (what: string, data?: unknown) => void = () => undefined; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** The link by text is switched on in the real Kleegr. */ sends = false;
   private talk: Talk; private picks: string[] = []; private want: Want | '' = ''; private his = ''; private trade = ''; private here: Record<string, unknown> | undefined; private kept = ''; private no = 0; private first = true; private get ways() { return this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]; } /** words that were handed over already, and words that were no answer */ private over = ''; private heardIt = ''; /** since when the voice may talk by itself, because he asked something */ private own = 0; private takenAt = -1e9; private hi = ''; private saying = false; private hushed = false; private calm = 0; private when = ''; private later = '';
   private turn = 0; private held = false; private stir = 0; private asked = 0; private nudged = 0; private left = 0; private clock: ReturnType<typeof setInterval> | undefined; private hush: ReturnType<typeof setTimeout> | undefined;
+  /** The form came up in the middle of the walk. */ private mid = false;
   private got = ''; private saidAt = 0; private all = ''; private used = ''; private words = ''; private wordsAt = -1e9; private taken = ''; private id: string | null = null; private finger = false; private began = 0;
 
   constructor(talk: Talk) {
@@ -80,7 +81,8 @@ export class Leads implements Lead {
     useCall.subscribe((s, was) => { if (this.now_ === 'call' && was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) void this.hungUp(); });
     // his own finger on the offer: he fills it in now, so she's quiet. And when he closes it again, the three ways stand there as before
     useClose.subscribe((s, was) => { if (this.now_ === 'close' && s.step !== was.step && (s.step === 'who' || s.step === 'about' || s.step === 'when')) { this.begins('form'); this.offered = true; } });
-    useFrame.subscribe((s, was) => { if (was.signs && !s.signs && this.now_ === 'form') { this.begins('close'); this.ask('', this.ways); } });
+    // he opened it himself in the middle of the walk (the three dots): the walk waits, or its next page would close it on him. Closed again, it's where it was
+    useFrame.subscribe((s, was) => { if (!was.signs && s.signs && (this.now_ === 'walk' || this.now_ === 'his')) { this.stops(); this.begins('form'); this.mid = true; return; } if (was.signs && !s.signs && this.now_ === 'form') { if (this.mid) { this.mid = false; this.begins('his'); this.nudged = 1; this.ask('', this.more()); return; } this.begins('close'); this.ask('', this.ways); } });
     // the picks as they stand, whoever put them there
     useVisit.subscribe((v, was) => { if (this.on && was.busy && !v.busy && this.later) { const l = this.later; this.later = ''; setTimeout(() => this.go(l), 60); } });
   }
@@ -109,8 +111,25 @@ export class Leads implements Lead {
   /** One of the big words under his finger. It counts at once, always. The first one opens the line too, and the voice joins where he is by then; no voice comes, then it simply goes on by finger. */
   press(say: string) {
     this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', say); if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen.`); this.go(say); return; }
-    if (this.first && this.now_ === 'want') { this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) this.joins(say); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); } void touch.press(say);
+    this.line_opens(() => this.joins(say)); void touch.press(say);
   }
+  /** The very first press opens the line too. `then`: the voice is there. */
+  private line_opens(then: () => void) { if (!this.first || this.now_ !== 'want') return; this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) then(); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); }
+  /** One of the businesses under the desktop (src/low): his whole Kleegr is that one at once, and it's shown to him. */
+  business(key: string, name: string) {
+    this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (!this.voice()) { this.line_opens(() => this.joins(name)); void touch.begin(key); return; }
+    this.talk.line.know(`He pressed "${name}" on the screen: that's his business now.`); this.stops(); walk.end(); this.card(false); this.his = this.word = ''; this.deal = this.to = null; mind.clear(); this.trade = key; this.into();
+  }
+  /** One of the features under the desktop (src/low): its page comes right away, and it's shown to him there. Nobody's business yet: then on the Kleegr that stands there. */
+  feature(place: Place, name: string) {
+    this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (!this.voice()) { this.line_opens(() => this.joins(name)); touch.feature(place); return; }
+    this.talk.line.know(`He pressed "${name}" on the screen: he wants to see that now.`); this.stops(); this.card(false); this.deal = this.to = null; visit.end(); if (!this.trade) this.trade = nowIndustry()?.key ?? 'any'; if (!walk.at.on) walk.begins({ wants: this.want || undefined }); walk.wants([place]); this.walks();
+  }
+  /** A piece of what was built for him, under the desktop: that page stands there now, and nothing goes on by itself. */
+  looksAt(name: string, path: string) { this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('looks at', name); if (this.voice()) { this.talk.line.know(`He pressed "${name}" on the screen and looks at that page now.`); this.yields(true); this.settled(false); } else if (walk.at.on || visit.at().trouble) void touch.press('Stop'); void canvas.system(path); }
+  /** How he calls himself: "Plumber". */
+  /** Her question that stands open now, for the big letters under the desktop. Never anything else she says (his word: no subtitles). */
+  get question(): string { return this.now_ === 'walk' ? walk.at.asks?.says ?? '' : this.now_ === 'his' ? this.deal?.q ?? '' : this.now_ === 'story' ? visit.at().asks ?? '' : this.now_ === 'business' ? which(this.here ?? GROUPS) : ''; }
   private opens: Promise<void> | null = null;
   /** The voice is there. His finger was faster: it goes on where he stands now. */
   private joins(say: string) {

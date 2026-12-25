@@ -28,7 +28,7 @@ export function TalkSettings() {
         <Line title="Order of the talks" line="Manual messages are the ones a person wrote, not an automation."><select aria-label="Order of the talks" value={order} onChange={(e) => setOrder(e.target.value)} className={pick}>{Object.entries(ORDERS).map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></Line>
         <Flip id="inbox.read" title="Opening a talk marks it as read" line="Off: it stays unread until somebody answers." />
         <Flip id="inbox.tidy" usual={false} title="Hide the last words in the list" line="When somebody can look over your shoulder." />
-        <Flip id="sla.row" title="Show the time that's left on every talk" line="From the rule how fast to answer." />
+        <Flip id="sla.row" usual={false} title="Show the time that's left on every talk" line="From the rule how fast to answer." />
       </Box> : <div className="max-w-[760px] space-y-4">
         <Box title="How fast an answer goes out" right={free.length > 0 && <Button size="sm" onClick={() => { addTo('answerRules', { channel: free[0], minutes: 15, open: true, on: true }); say('One more rule'); }}><Plus size={15} />Add rule</Button>}>
           <div className="divide-y divide-line">{s.answerRules.map((r) => <div key={r.id} data-id={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5"><Switch label={`${wayWord(r.channel)}, on or off`} on={r.on} onChange={(on) => changeIn('answerRules', r.id, { on })} />
