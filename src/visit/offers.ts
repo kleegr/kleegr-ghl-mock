@@ -1,0 +1,100 @@
+/**
+ * The salesman's head (lane 4, SELL.md): one question about him, what his answer means, and then ONE thing to offer. No voice and no screen in it, so it's tried in
+ * writing: `node scripts/check-sell.mjs`. Who calls it: leads.ts for the one who talks, touch.ts for the one who only presses.
+ * The rule for all of it: she can always say "because you said ...". What he said no to doesn't come back, and nothing like it either.
+ */
+import type { Args } from '@/canvas/types';
+import { canvas } from '@/canvas/state';
+import { SELL, type Kind, type Offer, type What } from '@/data/sell';
+import type { Move, Want } from '@/data/industries/troubles';
+import { useStore } from '@/store/useStore';
+import { useVisit, visit } from './index';
+
+/** `offer`: she says it and waits. `yes`: on the button, beside "Not now". `word`: the short word before it comes. */
+export interface Next { key: string; offer: string; yes: string; word: string; kind: Kind; does: What }
+export interface Question { key: string; says: string; picks: string[] }
+/** What's known about this visitor. Keys of questions and of offers, whoever calls keeps them. */
+export interface Known { asked?: string[]; seen?: string[]; no?: string[] }
+export const NOT_NOW = 'Not now', WRONG = 'Then I had it wrong. What would you want to see?';
+
+const sell = (trade: string) => SELL[trade] ?? SELL.any, S = useStore.getState;
+const next_ = (o: Offer): Next => ({ key: o.key, offer: o.says, yes: o.yes, word: o.word, kind: o.kind, does: o.what });
+const question = (trade: string, key: string): Question | undefined => { const a = sell(trade).asks[key]; return a && { key, says: a.says, picks: Object.keys(a.picks) }; };
+const by = (trade: string, key: string) => sell(trade).offers.find((o) => o.key === key);
+/** A no counts for the thing and for everything of its kind. Two of one kind he didn't refuse are fine. */
+const open = (trade: string, k: Known) => { const kinds = new Set((k.no ?? []).map((x) => by(trade, x)?.kind)); return sell(trade).offers.filter((o) => !k.no?.includes(o.key) && !k.seen?.includes(o.key) && !kinds.has(o.kind)); };
+const WANTED: Record<Want, Kind[]> = { more: ['text', 'phone', 'reviews', 'site', 'calendar'], paid: ['bill', 'paper'], less: ['team', 'rule', 'phone', 'list', 'calendar', 'board'] };
+const fits = (o: Offer, words: string) => new RegExp(`\\b(?:${o.hears})`, 'i').test(words);
+/** What he said without the small words, to find it in a pick. */
+const bag = (t: string) => t.toLowerCase().replace(/[^a-z0-9$ ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|you|they|for|are|that|with|when|what)$/.test(w));
+
+/** The one question that matters now: about him, first `open`, and after the first thing he saw `more`. Nothing = offer something. */
+export function ask(trade: string, k: Known = {}): Question | undefined { return !k.asked?.includes('open') ? question(trade, 'open') : k.seen?.length && !k.asked.includes('more') ? question(trade, 'more') : undefined; }
+/** What his answer to her question means: the next question, or the thing to offer. `more` = there's more to ask. */
+export function answer(trade: string, key: string, words: string, k: Known = {}): Next | Question | undefined {
+  const a = sell(trade).asks[key], said = means(trade, words, k); if (!a) return said; const w = words.trim().toLowerCase(), mine = bag(w);
+  const to = Object.entries(a.picks).map(([say, x]) => ({ x, n: say.toLowerCase() === w ? 99 : bag(say).filter((y) => mine.includes(y)).length })).sort((p, q) => q.n - p.n)[0];
+  if (!to?.n) return said; if (to.x[0] === '?') return said && to.n < 99 ? said : question(trade, to.x.slice(1)); const o = open(trade, k).find((y) => y.key === to.x); return o ? next_(o) : said;
+}
+/** Whatever he says at any time: is it one of his troubles? Then that's the thing to offer. The most words of it win. */
+export function means(trade: string, words: string, k: Known = {}): Next | undefined {
+  const hit = open(trade, k).filter((o) => fits(o, words)).map((o) => ({ o, n: (words.match(new RegExp(`\\b(?:${o.hears})`, 'gi')) ?? []).join('').length })).sort((a, b) => b.n - a.n)[0]; return hit && next_(hit.o);
+}
+/** One thing, the best that's left. `want`: what he picked on the empty screen. Nothing = everything was offered: his turn. */
+export function next(trade: string, seen: string[] = [], no: string[] = [], want?: Want): Next | undefined {
+  const l = open(trade, { seen, no }), o = (want && l.find((x) => WANTED[want].includes(x.kind))) || l[0]; return o && next_(o);
+}
+
+/** Which offer a ready story is, so that a no in there counts here too. */
+export const keyOf = (trade: string, story: string, n?: number) => { const l = sell(trade).offers.filter((o) => 'story' in o.what && o.what.story === story); return (l.find((o) => 'story' in o.what && o.what.n === n) ?? l[0])?.key; };
+
+/** What she keeps in her head about the one who stands there now. The next visitor starts from nothing. */
+const head = { asked: new Set<string>(), seen: new Set<string>(), no: new Set<string>(), row: 0 };
+export const mind = {
+  /** Somebody else stands there. Another business isn't somebody else. */ clear() { head.asked.clear(); head.seen.clear(); head.no.clear(); head.row = 0; },
+  asked(key: string) { head.asked.add(key); }, saw(key: string) { head.seen.add(key); head.row = 0; }, /** He said something himself, whatever it was: two noes before that don't count any more. */ hears() { head.row = 0; },
+  /** He said no to it. Without a key: to what was offered in the visit (visit.pick gave `no`). */
+  no(trade: string, key?: string) { const x = visit.noes().at(-1), k = key ?? (x && (keyOf(trade, x.story, x.n) ?? x.story)); if (k) head.no.add(k); head.row++; },
+  known: (): Known => ({ asked: [...head.asked], seen: [...head.seen], no: [...head.no] }),
+  /**
+   * Nothing stands open: what does she say now? A question about him, or one thing to offer. After a no she asks before she offers again. Nothing = two noes in a row, or he saw it
+   * all: then it's his turn (`WRONG`), and she offers no more until he says something.
+   */
+  now(trade: string, want?: Want): Question | Next | undefined { const k = mind.known(); if (head.row > 1) return undefined; const q = ask(trade, k), n = next(trade, k.seen, k.no, want); return q && n && (head.row || k.seen?.length) ? q : n; },
+};
+/** A story that came is a thing he saw. */
+useVisit.subscribe((v, was) => { if (v.on && !v.alone && v.place === 'story' && (was.place !== 'story' || was.key !== v.key)) { const k = keyOf(v.trade, v.key, v.n); if (k) mind.saw(k); } });
+
+/** He said yes: it comes, and it really happens. */
+export async function comes(trade: string, n: Next): Promise<void> {
+  const d = n.does; if ('story' in d && visit.has(trade)) { await visit.one(d.story, trade, d.n); return; }
+  mind.saw(n.key); if (useVisit.getState().on) visit.end(); /* it leads no more, this one does */ if ('story' in d) { await canvas.show('talk', {}); return; }
+  if (d.before) await visit.moves(d.before);
+  // nobody wrote down who: somebody who owes, or somebody who never answered. She really asks, and an answer comes
+  const l: Move[] = [...(d.does ?? [])], args = { ...d.args }; if (d.piece === 'talk' && !d.does && !args.who) {
+    const s = S(), owes = [...s.invoices].filter((v) => v.status === 'overdue').sort((a, b) => +new Date(a.dueAt ?? a.issuedAt) - +new Date(b.dueAt ?? b.issuedAt))[0], price = s.estimates.find((e) => e.status === 'sent');
+    const id = n.kind === 'bill' ? owes?.contactId : price?.contactId ?? s.opportunities.find((o) => o.status === 'open')?.contactId, c = s.contacts.find((x) => x.id === id);
+    if (c) { const who = args.who = `${c.firstName} ${c.lastName}`.trim(); l.push(n.kind === 'bill' ? { do: 'invoice.remind', with: { who, how: 'text' } } : { do: 'message.send', with: { who, words: `Hi ${c.firstName}, any questions on the ${(price?.name ?? 'price').toLowerCase()}?` } }); }
+  }
+  await canvas.show(d.piece, args); if (l.length) await visit.moves(l);
+}
+
+// ── the short word before what he ordered himself (HIS-LIST 21): so that he knows what comes ──
+const NAMES: Record<string, [string, string]> = { contact: ['customer', 'customers'], company: ['company', 'companies'], message: ['text', 'texts'], text: ['text', 'texts'], email: ['email', 'emails'], calendar: ['calendar', 'calendars'], deal: ['card', 'cards'], board: ['board', 'boards'], invoice: ['bill', 'bills'], estimate: ['price', 'prices'], price: ['price', 'prices'], paper: ['paper', 'papers'], task: ['to do', 'to dos'], project: ['project', 'projects'], ticket: ['ticket', 'tickets'], job: ['job', 'jobs'], house: ['job', 'jobs'], request: ['request', 'requests'], field: ['day', 'days'], crew: ['worker', 'workers'], route: ['route', 'routes'], shift: ['shift', 'shifts'], review: ['review', 'reviews'], reviews: ['review', 'reviews'], automation: ['rule', 'rules'], agent: ['AI', 'AI'], knowledge: ['AI', 'AI'], office: ['AI', 'AI'], phone: ['phone', 'calls'], call: ['call', 'calls'], page: ['page', 'pages'], form: ['form', 'forms'], booking: ['booking page', 'booking pages'], post: ['post', 'posts'], status: ['Status', 'Statuses'], ad: ['ad', 'ads'], coupon: ['coupon', 'coupons'], giftcard: ['gift card', 'gift cards'], link: ['link', 'links'], order: ['order', 'orders'], checkout: ['cart', 'carts'], list: ['list', 'lists'], report: ['number', 'numbers'], numbers: ['number', 'numbers'], staff: ['worker', 'people'], part: ['part', 'parts'], menu: ['menu', 'menus'], view: ['screen', 'screens'], course: ['course', 'courses'], group: ['group', 'groups'], event: ['event', 'events'], portal: ['customer page', 'customer pages'], whatsapp: ['WhatsApp', 'WhatsApps'], mail: ['email', 'emails'], books: ['bills', 'bills'], snippet: ['ready text', 'ready texts'], special: ['page', 'page'], business: ['business', 'business'], record: ['', ''], crowd: ['text', 'texts'] };
+const OWN: Record<string, string | ((a: Args) => string)> = {
+  'take.back': 'Back it goes.', 'start.again': 'From the beginning.', 'business.fit': 'Now it\'s your business.', 'business.look': (a) => (a.name ? 'Your name on it.' : 'Your color.'), 'invoice.remind': (a) => (all(a) || !a.who ? 'I\'m asking them all.' : `I'm asking ${first(a.who)}.`), 'invoice.owing': 'Who still owes you.', 'message.waiting': 'Who\'s waiting for you.', 'message.read': (a) => `What ${first(a.who) || 'they'} wrote.`, 'message.many': 'One text to all.', 'text.many': 'One text to all.', 'email.many': 'One email to all.', 'message.comes-in': 'A text comes in.', 'call.comes-in': 'Your phone rings.', 'phone.call': (a) => `Calling ${first(a.who) || 'now'}.`, 'phone.calls': 'Your calls.', 'phone.hang-up': 'Hanging up.', 'phone.pick-up': 'Picking up.',
+  'deal.won': 'That one\'s yours.', 'deal.lost': 'That one\'s gone.', 'deal.urgent': 'That one first.', 'ask.numbers': 'Let me look.', 'numbers.count': 'I\'m counting.', 'contact.bring': 'Your old list comes in.', 'contact.merge': 'Two become one.', 'calendar.free': 'Your free hours.', 'calendar.move-day': 'The whole day moves.', 'crowd.ask': 'I\'m asking them all.', 'shift.ask': 'I\'m asking them all.', 'crowd.pick': (a) => `${first(a.who) || 'That one'} gets it.`, 'paper.sign': 'Here\'s where one signs.', 'estimate.yes': 'One button: yes.', 'invoice.paid': 'Paid.', 'invoice.parts': 'In parts.', 'review.ask': 'I\'m asking for a review.', 'reviews.answer_all': 'All of them get answers.', 'automation.week': 'A week goes by.', 'automation.try': 'Let\'s try it.', 'automation.pause': 'Everything rests.', 'agent.try': 'Let\'s try it.', 'job.crew': 'Who goes where.', 'field.day': 'Your day out there.', 'field.area': 'How far you go.', 'route.best': 'The shortest way.', 'crew.sick': 'Somebody\'s sick. Watch.', 'crew.phone': 'A worker\'s phone.', 'job.done': 'That one\'s done.', 'house.passed': 'It passed.', 'house.tell': 'They all get a text.', 'task.done': (a) => (all(a) ? 'All done.' : 'Done.'), 'mail.connect': 'Your email comes in.', 'mail.who': 'Who may see it.', 'staff.may': 'Who may see what.', 'staff.see': 'What that one sees.', 'staff.leaves': 'Somebody leaves.', 'books.on': 'Over to your accountant.', 'app.ask': 'From your AI app.', 'status.best-time': 'The best hour for it.', 'status.seen': 'Who looked.', 'list.remind': 'Before the date.', 'view.only': 'Only what you use.', 'part.list': 'What there is.', 'screen.size': 'Bigger.', 'customer.phone': 'What the customer sees.', 'customer.be': 'You\'re the customer now.', 'customer.me': 'It comes to you.', 'customer.says': 'The customer writes.', 'watch.open': 'Everything at once. Watch.', 'record.delete': (a) => (all(a) ? 'All of them, out.' : 'Taking it out.'),
+};
+const all = (a: Args) => /^(all|every(body|one|thing)|them all|the whole)\b/i.test(String(a.which ?? a.who ?? a.what ?? '')), first = (x: unknown) => { const w = String(x ?? '').trim(); return !w || /^(all|every|him|her|them|the|my|that|this|\d)/i.test(w) || w.split(/\s+/).length > 3 ? '' : w.split(/\s+/)[0]; };
+const nice = (x: unknown) => { const w = String(x ?? '').trim(); return w && w.split(/\s+/).length <= 2 ? ` ${w[0].toUpperCase()}${w.slice(1)}.` : ''; };
+/** Never more than five words, and never "one second": it says what comes. The tool's name and what it gets, nothing else. */
+export function before(tool: string, a: Args = {}): string {
+  const own = OWN[tool]; if (own) return typeof own === 'function' ? own(a) : own;
+  const [area, verb = ''] = tool.split('.'), [one, many] = NAMES[area] ?? ['', ''], m = all(a), who = first(a.who), it = m ? 'all of them' : one ? `${/^(AI|phone|menu|calendar|WhatsApp)$/.test(one) ? 'the' : 'that'} ${one}` : 'it';
+  if (/^(show|open|list|look|see|page|places|waiting|time|how_far|gaps|look)$/.test(verb)) return who && !m && one ? `${who}'s ${one}.` : area === 'calendar' ? `Your calendar.${nice(a.when)}` : one ? `Your ${m || /^(list|waiting)$/.test(verb) ? many : one}.` : 'Here it is.';
+  if (/^(add|make|new|write|put|sell|bring|book|plan|say|kind)$/.test(verb)) return verb === 'book' ? `Into the calendar.${nice(a.when)}` : one ? `${/^[aeiou]/i.test(one) ? 'An' : 'A'} new ${one}.`.replace(/^An new/, 'A new') : 'It comes in.';
+  if (/^(move|move-day|step|repeat)$/.test(verb)) return m ? 'All of them move.' : 'It moves.'; if (/^(delete|remove|cancel|take|take-down|off|out|close)$/.test(verb)) return m ? 'All of them, out.' : 'Taking it out.';
+  if (/^(send|send-waiting|remind|ask|answer|invite|pass-on|send)$/.test(verb)) return who ? `To ${who}. Watch.` : m ? 'To all of them.' : 'It goes out.'; if (/^(switch|on|by_itself)$/.test(verb)) return /^(no|off|false)/i.test(String(a.on ?? '')) ? 'Off it goes.' : 'It\'s on.';
+  if (verb === 'sort') return 'Sorting them.'; if (verb === 'give') return a.to && first(a.to) ? `${first(a.to)} gets it.` : 'Somebody else gets it.'; if (/^(note|words|tag|label)$/.test(verb)) return 'I\'m writing it on.';
+  return m ? 'I\'m changing all of them.' : `I'm changing ${it}.`;
+}

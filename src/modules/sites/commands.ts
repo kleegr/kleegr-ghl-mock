@@ -6,11 +6,13 @@ import { fullName } from '@/utils';
 import { formFrom } from './Forms';
 import { slugOf } from './LivePage';
 import { mailOf } from '@/data/addresses';
+import { tools } from './more.commands';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => !!v && !/^no/i.test(str(v));
 
 // pages are made, changed and taken back by page.make, page.change and page.back in modules/ai/commands.ts
 export const commands: Command[] = [
+  ...tools,
   { name: 'form.fill', does: 'shows what happens when somebody signs up on the website: opens the page and fills the form in, and the contact, the deal, the text and the task are there', needs: { 'who?': 'first and last name of the one who signs up', 'what?': 'which service he wants' }, screen: '/sites/sign-up',
     async run(a, c) {
       const s = c.store(), pg = s.pages.find((p) => slugOf(p.slug) === 'sign-up') ?? s.pages.find((p) => p.blocks.some((b) => b.kind === 'form')), f = s.forms.find((x) => x.id === pg?.blocks.find((b) => b.kind === 'form')?.formId) ?? s.forms[0]; if (!f) throw new Problem('There is no form yet.', { name: 'form.make', args: { about: 'a price' } });

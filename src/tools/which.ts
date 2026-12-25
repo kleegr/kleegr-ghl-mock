@@ -1,5 +1,7 @@
 /** One, some or all: "the three late ones", "everybody from Monsey", "all but Weiss", "the ones over ten thousand", "the last two", "them". */
 import { bare, fullName, look } from '@/assistant/people';
+import { forgetThem as forgetTheirs, justNow, remember as told, some } from '@/assistant/which';
+import { of as theirs } from '@/assistant/kinds';
 import { num } from '@/assistant/num';
 import { Problem, type Ctx } from '@/assistant/types';
 import { readTime } from '@/assistant/time';
@@ -13,7 +15,11 @@ const DAY = 864e5, WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|ele
 const count = (w: string) => (/couple/.test(w) ? 2 : /few/.test(w) ? 3 : num(w) ?? 1);
 /** What was meant last, by kind: "them", "those", "the same ones". */
 export const last = { key: '', ids: {} as Record<string, string[]> };
-export const remember = (t: Thing, rows: Row[]) => { last.key = t.key; last.ids[t.key] = rows.map((r) => r.id); };
+export const remember = (t: Thing, rows: Row[]) => { last.key = t.key; last.ids[t.key] = rows.map((r) => r.id); told(t.key, last.ids[t.key]); };
+/** Somebody else stands here now. */
+export const forgetThem = () => { last.key = ''; last.ids = {}; forgetTheirs(); };
+/** Lane 2's words for the same things (assistant/kinds.ts): asked when mine don't get it. */
+const THEIRS: Record<string, string> = { person: 'customers', talk: 'talks', meeting: 'appointments', bill: 'bills', estimate: 'estimates', paper: 'papers', price: 'prices', rule: 'rules', visit: 'visits', review: 'reviews', task: 'tasks', ticket: 'tickets' };
 export const called = (t: Thing, n: number, c: Ctx) => { const x = n === 1 ? t.one : t.many; return typeof x === 'function' ? x(c) : x; };
 
 const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -54,6 +60,11 @@ export interface Chosen { rows: Row[]; /** He said all of them. */ all: boolean;
 const WIDE = /\b(done|finished|completed?|closed|solved|resolved|archived|put away|cancell?ed|paid|lost|won|signed|yesterday|last (?:week|month|year|sunday|monday|tuesday|wednesday|thursday|friday)|past|old|no.?shows?|didn'?t (?:come|show)|showed|came)\b/;
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function choose(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
+  try { return mine(t, words, c, all); } catch (e) {
+    if (e instanceof None || !(e instanceof Problem) || !THEIRS[t.key] || all) throw e; let l: Row[] = []; try { l = some(theirs(THEIRS[t.key], c.store()), words); } catch { /* neither */ } if (!l.length) throw e; return { rows: l, all: false };
+  }
+}
+function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   // "Goldberger; Hillcrest; Parkway Dental"
   const parts = words.split(/\s*;\s*/).filter((x) => x.trim()); if (parts.length > 1) { const l = parts.flatMap((x) => choose(t, x, c, all).rows); return { rows: [...new Map(l.map((r) => [r.id, r])).values()], all: false }; }
   const said = flat(words).replace(/^[ ,.-]+|[ ,.-]+$/g, ''), here = all ?? t.rows(c), beside = !all && WIDE.test(said) ? (t.more?.(c) ?? []) : []; all = beside.length ? [...here, ...beside.filter((r) => !here.some((x) => x.id === r.id))] : here; const pool = all; let w = ` ${said} `;
@@ -61,7 +72,7 @@ export function choose(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   if (!pool.length) { if (t.more?.(c).length && !beside.length) throw new None(none().say); throw none(); }
   // them, those, the same ones, it
   if (/^(them|those|these|it|that|this|that one|this one|the same( ones?)?|those ones|these ones|all of (them|those|these)|them all|all of it|him|her|(the )?(one|ones) (from )?(just now|before)|the (new|last) one)$/.test(said) || (/^(both|the rest|the others?)$/.test(said) && last.ids[t.key])) {
-    const l = last.ids[t.key], every = [...pool, ...(t.more?.(c) ?? [])], mine = l ? l.map((id) => every.find((r) => r.id === id)).filter(Boolean) : []; if (/rest|other/.test(said)) return { rows: pool.filter((r) => !l.includes(r.id)), all: false }; if (mine.length) return { rows: mine, all: false }; if (/\b(all|them|those|these)\b/.test(said)) return { rows: pool, all: true };
+    const every = [...pool, ...(t.more?.(c) ?? [])], fresh = justNow(), l = every.some((r) => fresh.includes(r.id)) ? fresh : last.ids[t.key], mine = l ? l.map((id) => every.find((r) => r.id === id)).filter(Boolean) : []; if (/rest|other/.test(said)) return { rows: pool.filter((r) => !l.includes(r.id)), all: false }; if (mine.length) return { rows: mine, all: false }; if (/\b(all|them|those|these)\b/.test(said)) return { rows: pool, all: true };
   }
   // but not these
   const but = w.match(/\b(?:except(?:ing)?(?: for)?|but not|all but|everything but|everybody but|everyone but|besides|other than|not counting|apart from|minus|without counting|not the ones?|just not|only not)\s+(.+)$/) ?? w.match(/\bbut\s+(?:leave|keep|not)\s+(.+?)(?: (?:alone|there|where (?:it|they|he|she) (?:is|are)))?\s*$/);
@@ -84,7 +95,7 @@ export function choose(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   }
   for (const [r, is] of t.states ?? []) { const no = new RegExp(`\\b(?:not|aren'?t|isn'?t|wasn'?t|never|didn'?t get|without|no)\\s+(?:yet |been |an? )?(?:${r.source})`, 'i'), yes = new RegExp(`\\b(?:${r.source})\\b`, 'i'); if (no.test(w)) { rows = rows.filter((x) => !is(x, c)); eat(no); } else if (yes.test(w)) { rows = rows.filter((x) => is(x, c)); eat(yes); } }
   const older = t.when && w.match(new RegExp(`\\b(?:(?:older|longer|more) than|for over|over|not moved in|before the last|for)\\s+${N1}\\s+(day|week|month|year)s?(?: old| ago| late)?\\b`)); if (older) { const n = older[1] ? count(older[1]) : 1, k = n * ({ day: 1, week: 7, month: 30, year: 365 } as Record<string, number>)[older[2]] * DAY; rows = rows.filter((r) => Date.now() - when(r) > k); eat(new RegExp(older[0])); }
-  const span = t.when && days(w); if (span) { const m = w.match(span.words)?.[0].replace(/^\s*(for|from|of|on) /, '').replace(/'s$/, '').trim() ?? 'then'; rows = rows.filter((r) => { const x = when(r); return x >= span.from && x < span.to; }); eat(span.words); if (!rows.length) throw new None(`There's nothing there ${new RegExp(`\\b(${WEEK.join('|')})\\b`).test(m) ? `on ${m.replace(/\b(\w)(?=\w*day\b)/, (x) => x.toUpperCase())}` : m}. ${here.length} ${called(t, here.length, c)} stand on other days.`); }
+  const span = t.when && days(w); if (span) { const m = w.match(span.words)?.[0].replace(/^\s*(for|from|of|on) /, '').replace(/'s$/, '').trim() ?? 'then'; rows = rows.filter((r) => { const x = when(r); return x >= span.from && x < span.to; }); eat(span.words); if (!rows.length && t.key === 'person') throw new None(`Nobody new came in ${m}.`); if (!rows.length) throw new None(`There's nothing there ${new RegExp(`\\b(${WEEK.join('|')})\\b`).test(m) ? `on ${m.replace(/\b(\w)(?=\w*day\b)/, (x) => x.toUpperCase())}` : m}. ${here.length} ${called(t, here.length, c)} stand on other days.`); }
   // "after four", "before noon"
   const hour = t.when && w.match(/\b(after|before|at|from|until|till)\s+((?:\d{1,2}(?::\d\d)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon)(?:\s*(?:am|pm|o'?clock))?)(?= |$)(?! ?(?:days?|weeks?|months?|dollars|percent))/); if (hour) { const h = readTime(/noon/.test(hour[2]) ? 'noon' : `at ${hour[2].replace(/ ?o'?clock/, '')}`); if (h !== undefined) { const m = (r: Row) => { const d = new Date(when(r)); return d.getHours() * 60 + d.getMinutes(); }; rows = rows.filter((r) => (/after|from/.test(hour[1]) ? m(r) >= h : /at/.test(hour[1]) ? m(r) === h : m(r) < h)); eat(new RegExp(esc(hour[0]))); } }
   if (t.amount) { const D = '(?:over|above|more than|bigger than|at least|past)', U = '(?:under|below|less than|smaller than|up to|cheaper than)', AM = '(\\$?\\s?[\\d,.]+\\s?(?:k|thousand|hundred|grand|million)?|(?:(?:a|half|and|' + WORDS + '|forty|fifty|sixty|hundred|thousand|grand)\\s*)+)'; for (const [r, up] of [[D, true], [U, false]] as const) { const m = w.match(new RegExp(`\\b${r}\\s+${AM}(?:\\s*(?:dollars?|bucks))?`)), n = m && num(m[1]); if (m && n) { rows = rows.filter((x) => (up ? t.amount!(x, c) > n : t.amount!(x, c) < n)); eat(new RegExp(m[0].replace(/[$.]/g, '\\$&'))); } } }

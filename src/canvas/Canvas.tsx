@@ -17,7 +17,7 @@ import './canvas.css';
 export const picked = { on: (_: string) => undefined as void };
 
 export function Canvas() {
-  const { stands, line, picks, invite, whole, knows, voice } = useCanvas(), box = useRef<HTMLDivElement>(null), [at, setAt] = useState<{ W: number; H: number } | null>(null), here = useLocation(), go = useNavigate(), { all, settings } = useMenu();
+  const { stands, line, asks, picks, invite, whole, knows, voice } = useCanvas(), box = useRef<HTMLDivElement>(null), [at, setAt] = useState<{ W: number; H: number } | null>(null), here = useLocation(), go = useNavigate(), { all, settings } = useMenu();
   const path = here.pathname + here.search; nav.go = go; nav.path = () => here.pathname;
   useLayoutEffect(() => { const e = box.current; if (!e) return; const see = () => setAt({ W: e.offsetWidth, H: e.offsetHeight }), o = new ResizeObserver(see); o.observe(e); see(); return () => o.disconnect(); }, []);
   const begun = useRef(false); useEffect(() => { if (!begun.current) { begun.current = true; return; } canvas.went(path); }, [path]);
@@ -34,6 +34,6 @@ export function Canvas() {
       {at && one && shown.sort((a, b) => a.id - b.id).map((s) => <Win key={s.id} s={s} piece={pieces().get(s.name) ?? pieceAt(s.path ?? '/')} box={one} deep={s !== front} />)}
       {whole === 'comes' && <Whole done={(mine) => { useCanvas.setState({ mine }); canvas.off(); }} />}
       {invite && !whole && <Invite />}
-      {empty && !whole && <Ask line={line} picks={picks} knows={knows} go={(say) => picked.on(say)} />}
+      {empty && !whole && <Ask line={asks || line} picks={picks} knows={knows} go={(say) => picked.on(say)} />}
     </div>);
 }

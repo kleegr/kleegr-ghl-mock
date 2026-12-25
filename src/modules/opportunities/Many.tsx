@@ -13,7 +13,7 @@ export function Many({ from, to }: { from: ID; to: ID }) {
         const all = s.opportunities.filter((o) => o.stageId === st.id), show = (st.id === to ? [...all].sort((a, b) => +new Date(stepSince(b)) - +new Date(stepSince(a))) : all).slice(0, MOST), sum = all.reduce((n, o) => n + o.monetaryValue, 0);
         return (
           <section key={st.id} data-tour="opportunities.stageColumn" data-id={st.id} aria-label={st.name}>
-            <header><p>{st.name}</p><div key={all.length} className="cv-line whitespace-nowrap text-ink"><b className="text-[26px] font-semibold leading-8">{all.length}</b>{sum > 0 && <span className="ml-2 text-base text-ink-muted">{round(sum)}</span>}</div></header>
+            <header><p>{st.name}</p><div className="whitespace-nowrap text-ink"><b className="text-[26px] font-semibold leading-8">{all.length}</b>{sum > 0 && <span className="ml-2 text-base text-ink-muted">{round(sum)}</span>}</div></header>
             <div className="space-y-2">{show.map((o) => <div key={o.id} className="cv-line"><DealCard pipeline={p} deals={[o]} look={look} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={none} deal={{ ...o, name: o.name.length > 20 ? o.name.split(',')[0] : o.name }} /></div>)}</div>
           </section>
         );

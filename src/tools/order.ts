@@ -37,7 +37,7 @@ function noun(words: string, c: Ctx, here: Here, ok: (t: Thing) => boolean = () 
   const hit = things.filter((t) => ok(t) && t.says.test(w)), his = (c.store().parts ? [thing('card')!, thing('person')!].filter((t) => ok(t) && typeof t.many === 'function' && new RegExp(`\\b${t.many(c).replace(/s$/, '')}s?\\b`).test(w)) : []);
   // "jobs from Monsey": the noun is the first one he says, not the word that tells which
   const at = (t: Thing) => w.search(t.says), all = [...new Set([...his, ...hit])]; if (all.length) { if (front && all.includes(front)) return { t: front, said: true }; if (his.length) return { t: his[0], said: true }; const first = Math.min(...all.map(at)); return { t: all.filter((t) => at(t) === first).sort((a, b) => RANK.indexOf(a.key) - RANK.indexOf(b.key))[0], said: true }; }
-  if (/^(them|those|these|it|that|this|that one|this one|both|all of (them|those|these)|them all|him|her|the same( ones?)?)$/.test(w.trim()) && last.key && thing(last.key) && ok(thing(last.key)!)) return { t: thing(last.key)!, said: false };
+  if (/^(them|those|these|it|that|this|that one|this one|both|all of (them|those|these)|them all|him|her|the same( ones?)?)$/.test(w.trim()) && last.key && thing(last.key) && ok(thing(last.key)!) && !(front && front.key !== last.key && ok(front) && thing(last.key)!.page.split('?')[0] !== here.path.split('?')[0])) return { t: thing(last.key)!, said: false };      // he went to another page since: then the ones in front of him
   return front && ok(front) ? { t: front, said: false } : undefined;
 }
 let stands = '';
@@ -64,7 +64,7 @@ function go(sel: string, to: string, c: Ctx, here: Here): Order | undefined {
     if (t.key === 'card') { if (u) return { name: 'deal.change', args: { who: which, with: u.name } }; if (stepSure) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
     if (t.key === 'meeting') { if (u) return { name: 'calendar.move', args: { who: which, with: u.name } }; if (day) return { name: 'calendar.move', args: { who: which, when: w } }; continue; }
     if (t.key === 'visit' || t.key === 'job') { if (u) return { name: 'job.move', args: { who: which, with: u.name } }; if (day) return { name: 'job.move', args: { who: which, when: w } }; if (stepSure && !n?.said) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
-    if (t.key === 'task') { if (u) return { name: 'task.change', args: { what: which, who: u.name } }; const k = COLUMN.find(([r]) => r.test(w)); if (day) return { name: 'task.change', args: { what: which, when: w } }; if (k) return { name: 'task.move', args: { what: which, to: k[1] } }; continue; }
+    if (t.key === 'task') { if (u) return { name: 'task.give', args: { which, to: u.name } }; const k = COLUMN.find(([r]) => r.test(w)); if (day) return { name: 'task.change', args: { which, when: w } }; if (k) return { name: 'task.move', args: { which, to: k[1] } }; continue; }
     if (t.key === 'ticket') { if (u) return { name: 'ticket.give', args: { which, to: u.name } }; const k = PLACE.find(([r]) => r.test(w)); if (k) return { name: 'ticket.move', args: { which, to: k[1] } }; continue; }
     if (t.key === 'talk') { if (u) return { name: 'message.give', args: { who: which, to: u.name } }; continue; }
     if (t.key === 'person') { if (u) return { name: 'record.change', args: { what: 'customer', who: which, field: 'owner', to: u.name } }; if (stepSure && fits(card, sel, c)) return { name: 'deal.move', args: { who: who(card, sel, c), step: w } }; continue; }
@@ -82,7 +82,7 @@ function is(sel: string, state: string, c: Ctx, here: Here): Order | undefined {
   if (/^(paid|payed)( (?:by |in )?(cash|check|card|bank|zelle))?$/.test(w)) { const b = thing('bill')!; return at(b) ? { name: 'invoice.paid', args: { who: W(b), ...(w.match(/cash|check|card|bank|zelle/) ? { how: w.match(/cash|check|card|bank|zelle/)![0] } : {}) } } : undefined; }
   if (/^(done|finished|complete[d]?|closed|solved|resolved|settled|over|off my list)$/.test(w)) {
     if (t?.key === 'ticket' && at(t)) return { name: 'ticket.move', args: { which: W(t), to: 'Resolved' } }; if (t?.key === 'job' && n!.said && at(t)) return { name: 'job.done', args: { who: W(t) } };
-    if (t?.key === 'card' && at(t) && /closed/.test(w)) return { name: 'deal.won', args: { who: W(t) } }; const k = thing('task')!; if ((t?.key === 'task' || !n?.said) && at(k)) return { name: 'task.done', args: { what: W(k) } }; return undefined;
+    if (t?.key === 'card' && at(t) && /closed/.test(w)) return { name: 'deal.won', args: { who: W(t) } }; const k = thing('task')!; if ((t?.key === 'task' || !n?.said) && at(k)) return { name: 'task.done', args: { which: W(k) } }; return undefined;
   }
   if (/^(on|off|live|published|paused|a draft)$/.test(w)) return flip(sel, /^(on|live|published)$/.test(w), c, here);
   if (/^(read|unread|starred)$/.test(w)) { const k = thing('talk')!; return fits(k, sel, c) || /^(it|them|all|everything|the inbox)$/i.test(sel) ? { name: 'record.change', args: { what: 'conversation', who: /^(it|them|everything|the inbox|all)$/i.test(sel) ? 'all' : W(k), field: w === 'starred' ? 'star' : 'read', to: w === 'unread' ? 'no' : 'yes' } } : undefined; }

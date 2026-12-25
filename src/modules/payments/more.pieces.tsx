@@ -4,7 +4,10 @@ import { giftState, giftLeft } from '@/store/commerce';
 import { useStore } from '@/store/useStore';
 import { More, Monthly, Regulars, Thirds } from './near/Bills';
 import { forCart, forLink, forMonth, forMore, forParts, forPrices, splitOf, toPack, twoThings, whom } from './near/cast';
+import { Many, TITLE } from './near/Many';
 import { Cart, Gift, Off, Order, PayLink, Prices } from './near/Shop';
+import { some } from '@/assistant/which';
+import { kindOf, whatOf, type What } from './kinds';
 
 const id = (a: Args) => String(a.id ?? '');
 /** His card with something on it, else a new one: sold, paid, with its code. */
@@ -12,9 +15,18 @@ const gift = (a: Args, k: Kit) => { if (a.amount && !a.code && !a.which) return 
 const order = (a: Args, k: Kit) => { const l = toPack(k.s), who = whom(a, k), v = l.find((x) => x.contactId === who) ?? l[0] ?? k.s.placeOrder({ contactId: k.person(a.who).id, items: twoThings(k.s), from: 'shop', way: 'pickup' }); k.person(v.contactId); return { id: v.id }; };
 /** Nobody left one: then somebody did, three hours ago. */
 const cart = (a: Args, k: Kit) => { const x = forCart(a, k); if (x) return { id: x.id }; const made = { id: `cart_${Date.now()}`, contactId: k.person(a.who).id, items: twoThings(k.s), from: 'shop' as const, at: new Date(Date.now() - 3 * 36e5).toISOString(), reminders: [] }; useStore.setState((s) => ({ checkouts: [made, ...s.checkouts] })); return { id: made.id }; };
+/** Which list a command works on, when he didn't say it: "all prices 10% up" is about the price list. */
+const LIST: Record<string, What> = { 'price.set': 'price', 'coupon.change': 'coupon', 'coupon.switch': 'coupon', 'giftcard.change': 'gift', 'order.out': 'order', 'order.make': 'order', 'estimate.again': 'estimate', 'paper.send': 'paper', 'invoice.repeat': 'monthly', 'checkout.finish': 'cart', 'invoice.refund': 'payment', 'coupon.put': 'invoice', 'invoice.remind': 'invoice' };
+const list = (a: Args, k: Kit, by?: string) => {
+  const w = [a.which, a.who].filter(Boolean).join(' ').trim(), what = LIST[by ?? ''] ?? whatOf(a.what) ?? whatOf(w) ?? 'invoice', kind = kindOf(what, k.s) as { pool: { id: string }[]; shown: { id: string }[] }; let ids: string[] = [];
+  try { ids = w ? some(kind as never, w).map((x: { id: string }) => x.id) : []; } catch { /* the command itself asks which one */ } const asked = by === 'money.show' || !by, all = ids.length === kind.shown.length, only = asked && ids.length > 0 && !all;
+  return { list: what, ids: all ? [] : ids, only, title: only && ids.length > 1 ? `${TITLE[what]}, ${w.toLowerCase().replace(/^(the|all) | ones?$/g, '')}`.slice(0, 34) : undefined };
+};
 const WHO = { 'who?': 'the customer' }, WHAT = { 'what?': 'which one on his price list' };
 
 export const pieces: Piece[] = [
+  { name: 'money.list', shows: 'several bills, estimates, papers, prices, payment links, coupons, gift cards, orders, carts, monthly bills or payments, one under the other with the sum big on top; what you do to them is seen on the rows', needs: { 'what?': 'of what', 'which?': '"late", "drafts", a name; none = all' }, at: '/payments?tab=invoices', wide: 350,
+    ready: list, draw: (a) => <Many key={`${String(a.list)}${(a.ids as string[] | undefined ?? []).join()}`} what={(a.list as What) ?? 'invoice'} ids={(a.ids as string[] | undefined) ?? []} only={!!a.only} title={a.title as string | undefined} />, try: 'press the button on one line, or the switch: it changes at once, and the sum with it', for: ['money.show', 'money.delete', 'money.copy', 'price.set', 'coupon.change', 'giftcard.change', 'order.out', 'order.make', 'estimate.again', 'paper.send', 'invoice.repeat', 'checkout.finish', 'invoice.refund', 'coupon.put'], next: ['invoice.owing', 'invoice.more', 'talk'] },
   { name: 'invoice.more', shows: 'one bill with the sum big on top, a tick at everything that is on it, and one or two things that could go on it', needs: WHO, at: '/payments?tab=invoices', wide: 350,
     ready: (a, k) => ({ id: forMore(a, k)?.v.id }), draw: (a) => <More key={id(a)} id={id(a)} />, try: 'tick one more thing, the sum counts up. Take a tick away, it counts down', next: ['invoice.pay', 'invoice.thirds', 'invoice.owing'] },
   { name: 'invoice.thirds', shows: 'one price as a tall bar that breaks in three: to start, half way, when it is done, each with its sum and its day', needs: WHO, at: '/payments?tab=invoices', wide: 350,

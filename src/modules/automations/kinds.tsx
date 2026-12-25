@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import type { StepKind, TriggerKind } from '@/types';
 import { cx } from '@/utils';
+import { MORE_LOOK, startIcon } from './moreLook';
 
 const BLUE = ['#eff4ff', '#155eef'], GREEN = ['#ebfbf1', '#067647'], LILAC = ['#f5f2ff', '#5925dc'], AMBER = ['#fffaeb', '#b54708'], GRAY = ['#f2f4f7', '#475467'];
 
@@ -35,6 +36,7 @@ export const STEP_LOOK: Record<StepKind, { icon: LucideIcon; color: string[]; ab
   appointment: { icon: CalendarPlus, color: BLUE, about: 'On the calendar, at the time they named or the next free one' },
   crowd: { icon: Users, color: BLUE, about: 'The first one who says yes has it' },
   list: { icon: List, color: GRAY, about: 'A line on one of your own lists' },
+  ...MORE_LOOK,
 };
 
 /** The groups in "Add a step", in the order they're used. */
@@ -55,7 +57,7 @@ export const TRIGGER_ICON: Partial<Record<TriggerKind, LucideIcon>> = {
 
 /** The colored square in front of a trigger or a step. */
 export function KindIcon({ step, trigger, size = 36, className }: { step?: StepKind; trigger?: TriggerKind; size?: number; className?: string }) {
-  const look = step ? STEP_LOOK[step] : { icon: (trigger && TRIGGER_ICON[trigger]) ?? UserPlus, color: BLUE }, Icon = look.icon;
+  const look = step ? STEP_LOOK[step] : { icon: (trigger && (TRIGGER_ICON[trigger] ?? startIcon(trigger))) ?? UserPlus, color: BLUE }, Icon = look.icon;
   return (
     <span className={cx('grid shrink-0 place-items-center rounded-md', className)} style={{ width: size, height: size, background: look.color[0], color: look.color[1] }} aria-hidden>
       <Icon size={Math.round(size / 2)} strokeWidth={1.8} />

@@ -1,6 +1,8 @@
 /** What the AI can do with the cards of the board: urgent, the filters, the fields, the colored labels, the order. The rest (deal.add, deal.move, the steps...) stands in more.commands.ts. */
 import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
+import { counted, names as said3, which } from '@/assistant/which';
+import { kind } from './those';
 import type { Opportunity } from '@/types';
 import { hisWords } from '@/store/parts';
 import { FIRST, MOST, passes, RUNNING, type Filters, type SortBy } from '@/store/cards';
@@ -47,9 +49,9 @@ const labelLine = (c: Ctx, t: SmartTag) => { const x = facts(c), l = here(c).fil
 
 export const commands: Command[] = [
   ...tools,
-  { name: 'deal.urgent', does: 'marks a deal urgent, a red label stands on its card. Or takes the mark off again', needs: { who: 'name, or a word that stands on the card', 'off?': 'yes, when it isn\'t urgent any more' }, screen: '/opportunities',
+  { name: 'deal.urgent', does: 'marks one, some or all deals urgent, a red label stands on the card. Or takes the mark off again', needs: { which: 'which ones: a name, several with ; between, "all", "over 5,000"', 'off?': 'yes, when it isn\'t urgent any more' }, screen: '/opportunities',
     run(a, c) {
-      const o = deal(c, str(a.who)), off = yes(a.off); c.store().revealDeal(o.id); c.store().markUrgent([o.id], !off);
+      const l = which(kind(c.store()), a.which ?? a.who), o = l[0], off = yes(a.off); if (l.length === 1) c.store().revealDeal(o.id); c.store().markUrgent(l.map((x) => x.id), !off); if (l.length > 1) return { did: `${counted(l.length, kind(c.store()))} ${off ? 'without the mark now' : 'are marked urgent, in red on the card'}: ${said3(l.map((x) => x.name.split(', ')[0]))}`, point: { id: o.id } };
       const n = c.store().opportunities.find((x) => x.id === o.id)!, x = facts(c), red = isUrgent(n, x), late = x.field('late')?.get(n) ? x.tasks(n)[0] : undefined, line = `${n.name}${n.monetaryValue ? `, ${round(n.monetaryValue)}` : ''}, ${stageOf(c, n)}`;
       return { did: off ? `${line}: the mark is off${red && late ? `, but the red label stays as long as "${late.title}" is overdue` : ''}` : `${line}, is marked urgent now${red && labelsOn(n, x).some((t) => t.id === URGENT) ? ', in red on the card' : ''}`, point: { id: n.id } };
     } },

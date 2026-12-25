@@ -15,16 +15,16 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
 /** What the canvas has to be able to do (src/canvas/state.ts). */
-export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[], /** her question to them, only written while nobody talks */ asks?: string) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown; /** The empty middle again, after the end. */ on?: () => unknown }
+export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[], /** her question to them, only written while nobody talks */ asks?: string) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown; /** The empty middle again, after the end. */ on?: () => unknown; /** She talks right now. */ talks?: () => boolean }
 /** Where he is. `first` belongs to what comes next, everything else to the piece that stands there. */
-export interface At { /** He said stop or went back. */ rests?: boolean; trade: string; trouble: string; place: Place; n: number; standing?: string; turn?: string; then?: string; asks?: string; picks: string[]; or?: string[]; finger?: Piece['touch']; as?: string; first?: string; /** What leads on too when he says it, though no button says so. */ also?: string[]; /** It's his turn: he signs, or presses. `then` counts only after that, visit.done() says when. */ his: boolean; over: boolean }
+export interface At { /** He said stop or went back. */ rests?: boolean; trade: string; trouble: string; place: Place; n: number; standing?: string; /** Offered, and it waits for his yes. */ offer?: string; turn?: string; then?: string; asks?: string; picks: string[]; or?: string[]; finger?: Piece['touch']; as?: string; first?: string; /** What leads on too when he says it, though no button says so. */ also?: string[]; /** It's his turn: he signs, or presses. `then` counts only after that, visit.done() says when. */ his: boolean; over: boolean }
 /** before = nothing stands there yet · story = one of the three · itself = the rule · phone · end = it came together */
 export type Place = 'before' | 'story' | 'itself' | 'phone' | 'end';
 /** Who says the words, the AI that talks (leads.ts). It comes back when they're said, and never while he's in the middle of something himself. `touch`: the invitation stands there. `good`: he touched it. */
-export type Says = (what: 'first' | 'turn' | 'then' | 'touch' | 'good' | 'asks', p: Piece, place: Place) => Promise<void>;
-let says: Says | undefined;
-interface VisitState { on: boolean; /** Plays by itself, nobody is there. */ alone: boolean; busy: boolean; his: boolean; trade: string; key: string; place: Place; n: number; /** He answered on the piece that stands there, and it changed. */ settled?: boolean; /** The phone rang already. */ rang: boolean; /** What he said or touched, in order. */ said: string[]; /** What he said that counts from now on: a sum, a day. */ vars: Record<string, string | number>; /** He said stop, or went back: nothing goes on until he says so. */ rests: boolean; /** Faster: one after the other, few words (1), none (2). */ quick: 0 | 1 | 2 }
-const EMPTY: VisitState = { on: false, alone: false, busy: false, his: false, trade: '', key: '', place: 'before', n: -1, rang: false, said: [], vars: {}, rests: false, quick: 0 };
+export type Says = (what: 'offer' | 'first' | 'turn' | 'then' | 'touch' | 'good' | 'asks', p: Piece, place: Place) => Promise<void>;
+let says: Says | undefined, knows = false;
+interface VisitState { on: boolean; /** Plays by itself, nobody is there. */ alone: boolean; busy: boolean; his: boolean; trade: string; key: string; place: Place; n: number; /** He answered on the piece that stands there, and it changed. */ settled?: boolean; /** The phone rang already. */ rang: boolean; /** What he said or touched, in order. */ said: string[]; /** What he said that counts from now on: a sum, a day. */ vars: Record<string, string | number>; /** This one is offered, and she waits for his yes. */ offered: { place: Place; n: number } | null; /** What he said yes to. */ yes: string; /** He said stop, or went back: nothing goes on until he says so. */ rests: boolean; /** Faster: one after the other, few words (1), none (2). */ quick: 0 | 1 | 2 }
+const EMPTY: VisitState = { on: false, alone: false, busy: false, his: false, trade: '', key: '', place: 'before', n: -1, rang: false, said: [], vars: {}, rests: false, quick: 0, offered: null, yes: '' };
 export const useVisit = create<VisitState>(() => EMPTY);
 
 const S = useStore.getState, get = useVisit.getState, set = (p: Partial<VisitState>) => useVisit.setState(p), sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -41,7 +41,7 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 /** Every kind of piece by the name the canvas has for it. */
 export function pieceOf(x: Sight): [string, Args] {
   if ('piece' in x) return [x.piece, x.args ?? {}];
-  if ('board' in x) return ['deal.board', { which: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
+  if ('board' in x) return ['deal.board', { board: x.board, who: x.card, ...(x.to ? { step: x.to } : {}) }]; if ('onway' in x) return ['work.onway', { who: x.onway }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
   if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}), ...(x.line ? { line: x.line } : {}) }];
   if ('price' in x) return ['estimate.card', { who: x.price }]; if ('thing' in x) return ['thing', { what: x.thing, ...(x.only ? { only: x.only } : {}), ...(x.press ? { press: x.press } : {}) }];
   if ('lines' in x) return ['thing.lines', { what: x.lines }]; if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: dayOf(x.day), ...(x.who ? { who: x.who } : {}) }];
@@ -104,10 +104,14 @@ async function pressed(p: Piece, my: number): Promise<boolean> { const n = S().m
 /** A piece that isn't there never stops the visit: the story goes on without it. */
 async function bring(how: 'show' | 'whole', name: string, args: Args) { try { await stage?.[how](name, args); } catch (e) { console.warn(`visit: ${name} didn't come`, e); } }
 let going: Promise<unknown> = Promise.resolve();
+const NOT = 'Not now', YES = 'Yes, show me', NO = /^(no|nope|nah|not (now|that|really|yet)|don'?t|never mind|skip)\b/i, SURE = /^(ok(ay)?|yes|yeah|yep|yup|sure|alright|fine|go( ahead| on| for it)?|please|show( me)?|let'?s|do (it|that)|why not|of course|i want|nu|mhm|uh huh)\b/i; const refused = new Set<string>(), nameOf = (place: Place, n: number) => `${get().trade} ${get().key} ${place} ${n}`;
+/** Nothing new comes before he said yes to it. A no counts for the whole visit. He said faster, or more: then he said yes to all of it. */
+const asksFirst = (p: Piece, place: Place, n: number) => !!p.offer && !get().alone && !get().quick && !eager && (knows || !stage?.talks?.()) && !was.has(keyOf(place, n)) && get().yes !== nameOf(place, n);
 /** The piece comes, and what belongs to it happens. Comes back when all of it is done, or when it's his turn. */
 async function come(place: Place, n: number): Promise<At> {
-  const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); const k = keyOf(place, n), had = was.get(k), again = had === 'done', from = typeof had === 'object' ? had : undefined, past = (x: Phase) => again || (!!from && PHASES.indexOf(from.from) > PHASES.indexOf(x));
-  const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before' && !had; set({ place, n, busy: true, his: false, rests: false, settled: !!from?.settled, ...(place === 'phone' ? { rang: true } : {}) }); if (!('call' in p.sight) && !trail.some((x) => x[0] === place && x[1] === n)) trail.push([place, n]);
+  const my = turn, p = pieceAt(place, n); if (!p) return visit.at(); if (asksFirst(p, place, n)) { if (refused.has(nameOf(place, n))) return visit.at(); set({ offered: { place, n }, busy: false, his: false, rests: false }); stage?.ask('', [p.yes ?? YES, NOT], p.offer); void says?.('offer', p, place); return visit.at(); }
+  const k = keyOf(place, n), had = was.get(k), again = had === 'done', from = typeof had === 'object' ? had : undefined, past = (x: Phase) => again || (!!from && PHASES.indexOf(from.from) > PHASES.indexOf(x));
+  const [name, args] = pieceOf(p.sight), firstOne = get().place === 'before' && !had; set({ place, n, busy: true, his: false, rests: false, offered: null, settled: !!from?.settled, ...(place === 'phone' ? { rang: true } : {}) }); if (!('call' in p.sight) && !trail.some((x) => x[0] === place && x[1] === n)) trail.push([place, n]);
   const seen = (since = from?.seen ?? old()), say: Says = async (what, q, w) => { const v = get(); if (!v.quick || (what === 'first' && v.quick === 1)) await says?.(what, q, w); }, quietly = () => stage?.ask('', get().quick ? ['Stop'] : []), over = (async () => {
     if (place !== 'phone' && useCall.getState().call?.state === 'over') useCall.setState({ call: null });
     quietly(); if (!past('first')) { phase = 'first'; await say('first', p, place); } if (my !== turn) return;      // said first, then it comes
@@ -144,8 +148,10 @@ export const visit = {
   wants: WANTS,
   /** Called once by the page: the canvas. */
   use(s: Stage) { stage = s; },
-  /** The AI that talks says the words. Without it nobody does, and it goes as fast as the pieces come. */
-  voice(f?: Says) { says = f; },
+  /** The AI that talks says the words. Without it nobody does, and it goes as fast as the pieces come. `offers`: it says 'offer' and waits for his yes. Until it can, the pieces come without one while it talks. */
+  voice(f?: Says, offers = false) { says = f; knows = offers; },
+  /** What he said no to in this visit. */
+  noes: () => [...refused].map((x) => { const [, story, , n] = x.split(' '); return { story, n: Number(n) }; }),
   /** He called his own office and hung up: what comes after a call comes now. */
   async rang(): Promise<At> { if (!get().on) return visit.at(); turn++; const my = turn, p = pieceAt('phone', 0); set({ place: 'phone', n: 0, rang: true, busy: true, his: false }); stage?.ask('', []); if (p) await says?.('then', p, 'phone'); if (my !== turn) return visit.at(); set({ busy: false }); if (p) { stage?.ask('', picksOf(p).map((x) => x.say), asksOf(p)); void says?.('asks', { ...p, asks: asksOf(p) }, 'phone'); } return visit.at(); },
   /** Is it still at it? Then nothing can be picked yet. */
@@ -157,7 +163,7 @@ export const visit = {
   /** The want or the trouble in his own words, and his business. Nothing comes yet: at().first is what to say before the first piece. */
   start(want: Want | string, trade: string, alone = false): At | undefined {
     const t = WANTS.some((x) => x.key === want) ? troubleFor(want as Want, trade) : (all(trade).find((x) => x.key === want) ?? troubleIn(want, trade)); if (!t) return undefined; tools();
-    turn++; ctl.abort(); ctl = new AbortController(); const same = played.visitor === S().visitor; if (!same) played.keys.clear(); const rang = same && get().rang;
+    turn++; ctl.abort(); ctl = new AbortController(); const same = played.visitor === S().visitor; if (!same) { played.keys.clear(); refused.clear(); } const rang = same && get().rang;
     if (nowIndustry()?.key !== trade || played.keys.has(t.key)) { openIndustry(trade); played.keys.clear(); } if (!same) mood = { quick: 0, speed: 1 }; was.clear(); trail.length = 0; eager = false; drive(alone ? 1 : mood.speed); played.visitor = S().visitor; played.keys.add(t.key); before = old(); used.clear(); people.ready = true; useVisit.setState({ ...EMPTY, on: true, alone, quick: alone ? 0 : mood.quick, trade, key: t.key, rang: rang && played.keys.size > 1 }); return visit.at();
   },
   /** What comes next comes, and what belongs to it happens. The answer comes when it rests: then `then` is true. */
@@ -170,7 +176,7 @@ export const visit = {
   stop(): At {
     const v = get(); if (!v.on || v.rests) return visit.at(); stoppedAt = performance.now(); const stands = work?.halt() ?? false, goOn = everybodyStops(); turn++; ctl.abort(); ctl = new AbortController(); eager = false; mood = { quick: 0, speed: 1 }; drive(1);
     if (v.busy && v.place !== 'before') was.set(keyOf(v.place, v.n), { from: phase, moves: phase === 'ready' || phase === 'moves' ? (stands ? left?.slice(1) : left) : undefined, goOn, settled: v.settled, seen: since });
-    const c = useCall.getState().call; if (v.place === 'phone' && c && c.state !== 'over') dropCall(); if (useLive.getState().mine) useLive.getState().hide(); set({ busy: false, his: false, quick: 0, rests: true }); stage?.invite?.(false); stage?.ask('', RESTS.map((x) => x.say)); return visit.at();
+    const c = useCall.getState().call; if (v.place === 'phone' && c && c.state !== 'over') dropCall(); if (useLive.getState().mine) useLive.getState().hide(); set({ busy: false, his: false, quick: 0, rests: true, offered: null }); stage?.invite?.(false); stage?.ask('', RESTS.map((x) => x.say)); return visit.at();
   },
   /** The one before stands there again, as it is now. `else`: there was none, the screen can be empty. */
   async back(): Promise<At & { else?: boolean }> {
@@ -183,25 +189,41 @@ export const visit = {
     set({ quick }); if (quick && !v.busy && v.place !== 'end') void visit.next(); return visit.at();
   },
   /** "Let me see more": the next one, now. Also in the middle of this one: it hurries, and the next one comes by itself. */
-  async more(): Promise<At> { const v = get(); if (!v.on || v.place === 'end') return visit.at(); if (!v.busy) return visit.next(); eager = true; drive(Math.min(mood.speed, 0.4)); return visit.at(); },
+  async more(): Promise<At> { const v = get(); if (!v.on || v.place === 'end') return visit.at(); if (!v.busy) { const x = after(); if (x) set({ yes: nameOf(...x) }); return visit.next(); } eager = true; drive(Math.min(mood.speed, 0.4)); return visit.at(); },
   /** Straight to one of them: the rule, the phone, or it comes together. */
   async to(place: 'itself' | 'phone' | 'end'): Promise<At> { const v = get(); return !v.on || v.busy || !pieceAt(place, 0) ? visit.at() : come(place, 0); },
-  /** He touched one of the picks, or said it. `demo`: he wants to sign up. `else`: he wants something else, the screen can be empty again. */
-  async pick(words: string): Promise<At & { demo?: boolean; else?: boolean }> {
-    if (/^stop$/i.test(words.trim())) return visit.stop(); const w = words.trim().toLowerCase(), p = standing(), l = [...picksOf(p), ...(p?.also ?? [])], hit = l.find((x) => x.say.toLowerCase() === w) ?? l.find((x) => w.includes(x.say.toLowerCase())), sum = Number((w.match(/\$?\s?(\d[\d,]{2,})/)?.[1] ?? '').replace(/,/g, '')); set({ said: [...get().said, words], vars: { ...get().vars, ...(sum ? { price: sum } : {}), ...hit?.sets } });
+  /** One piece alone, when he said yes to it (offers.ts). The story behind it isn't there before he asks for more. */
+  async one(key: string, trade: string, n: number): Promise<At> { if (get().key !== key || get().trade !== trade || !get().on) { if (!visit.start(key, trade)) return visit.at(); } else { turn++; ctl.abort(); ctl = new AbortController(); set({ busy: false, his: false }); } was.delete(keyOf('story', n)); set({ yes: nameOf('story', n) }); return come('story', n); },
+  /** The same deeds as in a story, on a piece that belongs to none (offers.ts): she asks, somebody answers. The next thing that comes ends them. */
+  async moves(l: Move[]): Promise<void> { tools(); turn++; ctl.abort(); ctl = new AbortController(); before = old(); people.ready = true; await happens({ sight: { piece: 'talk' }, touch: 'open', first: '', then: '', moves: l }, turn, old()); },
+  /**
+   * He touched one of the picks, or said it. `demo`: he wants to sign up. `else`: he wants something else, the screen can be empty again. `no`: he doesn't want what was offered,
+   * and it's never offered again. `own`: neither yes nor no, he said something of his own, and the offer still waits.
+   */
+  async pick(words: string): Promise<At & { demo?: boolean; else?: boolean; no?: boolean; own?: boolean }> {
+    if (/^stop$/i.test(words.trim())) return visit.stop(); const o = get().offered, q = o && pieceAt(o.place, o.n);
+    if (o && q) {
+      const x = words.trim(), low = x.toLowerCase(), its = !!q.yes && low.includes(q.yes.toLowerCase()); if (/free demo|sign (me )?up/.test(low)) return { ...visit.at(), demo: true };
+      if (!its && NO.test(x)) { refused.add(nameOf(o.place, o.n)); set({ offered: null, said: [...get().said, words] }); return { ...visit.at(), no: true }; } if (!its && !SURE.test(x)) return { ...visit.at(), own: true };
+      set({ yes: nameOf(o.place, o.n), said: [...get().said, words] }); return come(o.place, o.n);
+    }
+    const w = words.trim().toLowerCase(), p = standing(), l = [...picksOf(p), ...(p?.also ?? [])], hit = l.find((x) => x.say.toLowerCase() === w) ?? l.find((x) => w.includes(x.say.toLowerCase())), sum = Number((w.match(/\$?\s?(\d[\d,]{2,})/)?.[1] ?? '').replace(/,/g, '')); set({ said: [...get().said, words], vars: { ...get().vars, ...(sum ? { price: sum } : {}), ...hit?.sets } });
     if (hit?.goes === 'demo' || (!hit && /free demo|sign (me )?up/.test(w))) return { ...visit.at(), demo: true }; if (hit?.goes === 'else') return { ...visit.at(), else: true };
     if (p?.press && get().his && w.includes(p.press.toLowerCase())) { go = true; await going; return visit.at(); } if (p?.press && get().his && /free demo/.test(w)) return { ...visit.at(), demo: true };
     if (hit?.does && p) return answered(p, hit);
+    // what he said there is a yes to the next one already: "Text her", his price, "Put it together"
+    const to: [Place, number] | undefined = hit?.goes === 'end' ? ['end', 0] : hit?.goes ? undefined : after(), then = to && pieceAt(...to); if (to && then?.offer && ((hit && (p?.also?.includes(hit) || hit.sets || hit.say === then.yes)) || (!hit && to[0] === 'end' && /together|all of it/.test(w)))) set({ yes: nameOf(...to) });
     const goes = hit ? hit.goes : (/by itself|automatic/.test(w) ? 'itself' : /put it together|show me all of it/.test(w) ? 'end' : undefined); return goes === 'itself' || goes === 'phone' || goes === 'end' ? visit.to(goes) : visit.next();
   },
   /** Where a pick leads to, when it isn't simply the next one. */
   goes: (say: string) => picksOf(standing()).find((x) => x.say === say)?.goes,
   /** Her question to what stands there, once more: the voice came later than his finger. */
-  asks() { const v = get(), p = standing(); if (v.on && !v.busy && p) void says?.('asks', { ...p, asks: asksOf(p) }, v.place); },
+  asks() { const v = get(), p = standing(), o = v.offered && pieceAt(v.offered.place, v.offered.n); if (o) { void says?.(knows ? 'offer' : 'asks', knows ? o : { ...o, asks: o.offer, turn: undefined }, v.offered!.place); return; } if (v.on && !v.busy && p) void says?.('asks', { ...p, asks: asksOf(p) }, v.place); },
   /** When what stands there is through: he signed, he pressed, or it went on by itself. */
   async done(): Promise<At> { await going; return visit.at(); },
   at(): At {
-    const v = get(), t = now(), p = standing(), x = after();
+    const v = get(), t = now(), p = standing(), x = after(), o = v.offered && pieceAt(v.offered.place, v.offered.n);
+    if (o) return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], offer: o.offer, asks: o.offer, picks: [o.yes ?? YES, NOT], also: [], first: o.first, his: false, over: false };
     return { trade: v.trade, trouble: v.key, place: v.place, n: v.n, standing: p && pieceOf(p.sight)[0], rests: v.rests, turn: p?.turn, then: p?.then, asks: asksOf(p), also: !p || v.busy || v.settled ? [] : (p.also ?? []).map((y) => y.say), picks: v.rests ? RESTS.map((y) => y.say) : v.busy && v.quick ? ['Stop'] : !p || (v.busy && !v.his) ? [] : v.his ? (p.press ? [p.press, 'Free demo'] : []) : picksOf(p).map((y) => y.say), or: p?.or, finger: p?.touch, as: p?.as, first: x && pieceAt(...x)?.first, his: v.his, over: !!t && v.place === 'end' };
   },
   end() { turn++; ctl.abort(); eager = false; drive(1); was.clear(); trail.length = 0; const s = useLive.getState(); if (get().on && s.mine) s.hide(); useVisit.setState(EMPTY); },

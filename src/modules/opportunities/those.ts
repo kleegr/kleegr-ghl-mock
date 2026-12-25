@@ -1,4 +1,5 @@
 /** Which cards he means, and to which step: the same words for every tool of the board (src/assistant/which.ts). */
+import { rule as plain, type About } from '@/assistant/rules';
 import { some, type Kind } from '@/assistant/which';
 import { Problem, type Ctx } from '@/assistant/types';
 import { thing } from '@/tools/things';
@@ -51,6 +52,8 @@ export function target(s: S, said: string, board: string, l: Opportunity[]): To 
   throw new Problem(`There's no step called ${said}. There's ${steps.map((x) => x.name).join(', ')}. Should I add it?`, { name: 'board.step', args: { do: 'add', step: said } });
 }
 
+/** What everything has: a step or two, a town, an amount, whose it is, how long it's quiet (assistant/rules.ts). The board knows more of its own below. */
+const ABOUT = (s: S): About<Opportunity> => ({ one: called(s, 1), many: called(s, 2), also: 'card|cards|deal|deals|job|jobs|lead|leads|order|orders|opportunity|opportunities', who: (o) => o.contactId, money: (o) => o.monetaryValue, made: (o) => o.createdAt, touched: (o) => o.stepAt ?? o.updatedAt, by: (o) => [o.ownerId], says: (o, x) => [x.pipelines.find((p) => p.id === o.pipelineId)?.stages.find((y) => y.id === o.stageId)?.name ?? '', ...o.tags] });
 export function kind(s: S): Kind<Opportunity> {
   const x = factsOf(s), all = here(s), open = s.opportunities.filter((o) => o.status === 'open'), rest = s.opportunities.filter((o) => o.status !== 'open');
   return {
@@ -59,6 +62,7 @@ export function kind(s: S): Kind<Opportunity> {
     hint: 'Say a name, a step, who has it, or an amount.',
     rule: (w) => {
       const bare = w.replace(/^(the|my) /, ''); if (bare.length > 3 && s.opportunities.some((o) => o.name.toLowerCase() === bare)) return undefined;
+      const whole = plain(ABOUT(s), w, shownOn(s), s.opportunities, s, true); if (whole?.length) return whole;
       const at = numbered(w, stepsOf(boardOf(s))); if (at) return all.filter((o) => o.stageId === at.id);
       // a step by its whole name goes first: "We looked at it" is no "it"
       const st = [...stepsOf(boardOf(s))].sort((p, q) => q.name.length - p.name.length).find((y) => y.name.length > 2 && ` ${w} `.includes(` ${/^(open|won|lost|new)$/i.test(y.name) ? 'in ' : ''}${y.name.toLowerCase()} `));

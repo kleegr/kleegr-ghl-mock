@@ -6,7 +6,7 @@ import { stepMeant } from '@/tools/step';
 import { newAmount } from '@/tools/amount';
 import { useCanvas } from '@/canvas/state';
 import { excel } from '@/modules/contacts/excel';
-import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
+import type { Appointment, Channel, Contact, Opportunity, Stage } from '@/types';
 import { clock, dayName, findTime, readDay, readTime, spoken } from '../time';
 import { bare, fullName, look } from '../people';
 import { num } from '../num';
@@ -140,16 +140,7 @@ export const commands: Command[] = [
 
   // deals and the board: src/modules/opportunities/more.commands.ts
 
-  // ── to dos ─────────────────────────────────────────────
-  { name: 'task.add', does: 'a to do for him or one of his people', needs: { what: 'his words', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words' }, screen: '/productivity',
-    async run(a, c) {
-      const u = a.who ? worker(c, str(a.who)) : c.store().users.find((x) => x.isCurrentUser), p = a.about ? look(str(a.about), c.store().contacts).hit : undefined, d = a.when ? soft(c, str(a.when)) : new Date(new Date().setHours(17, 0, 0, 0));
-      const t: Task = c.store().addTask({ title: str(a.what), dueDate: d.toISOString(), assigneeId: u?.id, contactId: p?.id }); return { did: `to do for ${u?.name || 'you'}: ${t.title}, ${at(t.dueDate)}`, point: { text: t.title } };
-    } },
-  { name: 'task.change', does: 'changes a to do: its words, the day, or who does it', needs: { what: 'its words now', 'words?': 'new words', 'when?': 'new day', 'who?': 'who does it now' }, screen: '/productivity',
-    run(a, c) { const w = str(a.what).toLowerCase(), t = meant(c.store().tasks) ?? c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); const u = a.who ? worker(c, str(a.who)) : undefined; c.store().updateTask(t.id, { ...(a.words ? { title: str(a.words) } : {}), ...(a.when ? { dueDate: soft(c, str(a.when)).toISOString() } : {}), ...(u ? { assigneeId: u.id } : {}) }); const n = c.store().tasks.find((x) => x.id === t.id)!, who = c.store().users.find((x) => x.id === n.assigneeId); return { did: `to do for ${who?.name || 'you'}: ${n.title}, ${at(n.dueDate)}`, point: { text: n.title } }; } },
-  { name: 'task.done', does: 'a to do is done', needs: { what: 'its words' }, screen: '/productivity',
-    run(a, c) { const w = str(a.what).toLowerCase(), t = meant(c.store().tasks) ?? c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); if (t.status === 'open') c.store().toggleTask(t.id); return { did: `done: ${t.title}` }; } },
+  // tasks and projects: src/modules/productivity/commands.ts
 
   // ── sums: the store counts, never the AI ───────────────
   { name: 'numbers.count', does: 'counts and adds up. Say a number only after this. of: deals, invoices, customers, appointments, messages', needs: { of: '', 'status?': 'open, won, lost, paid, unpaid', 'step?': 'a step of the board', 'who?': 'a customer', 'without?': 'a customer to leave out', 'days?': 'the last so many days', 'share?': 'a part: third, half, 20%', 'by?': 'source, person or step: who has the most' }, looks: true,

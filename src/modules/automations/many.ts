@@ -21,7 +21,7 @@ const SAME: [RegExp, RegExp][] = [[/miss|pick(s|ed)? up/, /miss|picks? up/], [/r
 
 /** One piece of what he said: "the reminders", "whatever is off", "Missed call". */
 function some(q: string, l: Workflow[]): Workflow[] {
-  const s = S(), b = bare(q); if (!b && /^(all|every)/.test(q)) return l; if (!b || /^(it|this|that|this one|that one|one)$/.test(b)) { const o = openOne(l); return o ? [o] : []; }
+  const s = S(), b = bare(q), named = l.filter((w) => low(w.name) === q || low(w.name) === b); if (named.length) return named; /* its own name goes before anything the words could mean: "It came broken" */ if (!b || /^(it|this|that|this one|that one|one)$/.test(b)) { const o = openOne(l); return o ? [o] : []; }
   if (/^(all|every|everything|everybody|each|any|both|them|those|these|all of (them|it)|whole)\b/.test(q) && !/\b(on|off|draft|that|which|with|about|for|in)\b/.test(q.replace(/^all of them|^all/, ''))) { const rest = bare(q.replace(/^(all|every|everything|each|any|both|them|those|these)( of)?( them| it)?\b/, '').trim()); if (!rest) return l; const f = some(rest, l); return f.length ? f : []; }
   if (/\b(switched off|off|drafts?|not (switched )?on|sleep)\b/.test(b)) return l.filter((w) => w.status === 'draft');
   if (/\b(switched on|on|published|running|live|active)\b/.test(b) && !/\bon (the|a) (web|phone)/.test(b)) return l.filter((w) => w.status === 'published');
@@ -39,7 +39,7 @@ export const oneOnly = (words: unknown) => { const q = low(words); return !q || 
 
 /** Everything he means, best first. Empty = there's none like that. `one` = he can only mean one of them. */
 export function those(words: unknown, l = S().workflows, one = oneOnly(words)): Workflow[] {
-  let q = low(words); const but = q.match(/^(.*?)\s*,?\s*\b(?:but not|except(?: for)?|all but|besides|without|other than)\s+(.+)$/); const not = but ? those(but[2], l, false) : []; if (but) q = but[1].trim() || 'all';
+  let q = low(words); const named = q ? l.filter((w) => low(w.name) === q) : []; if (named.length) return one ? named.slice(0, 1) : named; const but = q.match(/^(.*?)\s*,?\s*\b(?:but not|except(?: for)?|all but|besides|without|other than)\s+(.+)$/); const not = but ? those(but[2], l, false) : []; if (but) q = but[1].trim() || 'all';
   const cut = /;/.test(q) ? q.split(/\s*;\s*/) : l.some((w) => w.name.toLowerCase() === bare(q)) ? [q] : q.split(/\s*,\s*(?:and\s+)?|\s+and\s+(?:also\s+)?(?:the\s+)?/), whole = cut.length > 1 ? some(q, l) : [];
   const found = whole.length && cut.length > 1 && !/;/.test(q) && whole.some((w) => w.name.toLowerCase().includes(bare(q))) ? whole : cut.filter(Boolean).length ? cut.filter(Boolean).flatMap((x) => some(x, l)) : some('', l);
   let out = [...new Map(found.map((w) => [w.id, w])).values()].filter((w) => !not.includes(w)); if (!out.length && String(words ?? '').trim()) try { const y = choose(thing('rule')!, String(words), { store: S } as Ctx, l).rows as Workflow[]; out = y; one = false; } catch { /* there's none like that */ } if (!one || out.length < 2) return out;
