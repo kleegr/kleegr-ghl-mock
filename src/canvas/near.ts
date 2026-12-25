@@ -8,7 +8,11 @@ const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`[data-she
 const FIRST: [RegExp, () => Element | undefined][] = [
   [/^\/calendars/, () => all('[data-tour="calendars.appointmentChip"]')[0]], [/^\/conversations/, () => all('[data-tour="conversations.thread"] [data-id]').at(-1)],
   [/^\/opportunities/, () => all('[data-tour="opportunities.card"]')[0]], [/^\/contacts/, () => all('[data-tour="contacts.row"]')[0]],
+  // the pages of the lane PIECES: who's on the way next, the bill that's late, the numbers, what somebody wrote about him; then the first line or card of whatever stands there
+  [/^\/field-services\/schedule/, () => { const l = all('[data-tour="field.visit"]'); return l.find((x) => !/completed/i.test(x.getAttribute('aria-label') ?? '')) ?? l[0]; }], [/^\/payments/, () => all('[data-tour="payments.invoiceRow"]').find((x) => /overdue/i.test(x.innerText))],
+  [/^\/reporting/, () => all('[data-tour="reporting.charts"],[data-tour="reporting.kpis"],.recharts-responsive-container')[0]], [/^\/reputation/, () => all('[data-tour="reputation.reviews"] [data-id],[data-tour="reputation.reviews"]')[0]],
 ];
+const LINE = '[data-tour$="Row"],[data-tour$=".row"],[data-tour$=".card"],tbody tr[data-id],[data-id]:not(button)';
 /** The list it stands in brings it into sight. */
 export function reveal(e: Element): void {
   for (let p = e.parentElement; p && !p.matches('[data-shell]'); p = p.parentElement) {
@@ -19,7 +23,7 @@ export function reveal(e: Element): void {
 }
 export const near = {
   /** Closer to this one. Nothing = what's worth seeing first on this page (`path`). */
-  look(e?: Element, hand = false, path = '') { const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
+  look(e?: Element, hand = false, path = '') { const x = e ?? FIRST.find(([p]) => p.test(path))?.[1]() ?? (path && path !== '/' ? all(LINE).find((y) => y.offsetHeight > 24) : undefined) ?? document.querySelector('[data-shell] main'); useNear.setState((s) => ({ e: x, n: s.n + 1, hand, at: e ? performance.now() : -1e9 })); },
   rest() { useNear.setState({ e: null, hand: false }); },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klNear: near });
