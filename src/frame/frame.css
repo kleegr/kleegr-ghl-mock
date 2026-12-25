@@ -28,6 +28,8 @@ html.kl-frame #kl-turn{top:calc(var(--fr-page-y)*var(--fr-k));width:100vw;height
 .fr-code{text-align:center;font-size:23px;line-height:30px;font-weight:650;color:#3b2a63}.fr-code svg{display:block;margin-bottom:6px}
 
 /* his keyboard, over the bottom part while he fills in */
+/* the keys come up over the call: what's under them is out of sight, but not taken away, or the line would lose the finger's place */
+html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}
 .fr-keys{z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;gap:20px;padding:26px 30px 0;background:#efe8fc;border-top:1px solid #e3d9f8;animation:kl-in .22s ease-out}.fr-keys .fr-now{display:flex;align-items:center;gap:20px;min-height:64px}.fr-keys .fr-now p{flex:1;min-width:0;font-size:20px;line-height:26px;font-weight:600;color:#6a5f80}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:32px;line-height:38px;font-weight:650;color:#1b1230;min-height:38px}
 
 /* while he signs up the bottom belongs to that alone: no business to press, nobody talks in between */

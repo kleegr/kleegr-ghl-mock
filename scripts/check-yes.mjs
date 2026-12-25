@@ -5,7 +5,7 @@
  */
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { load } = await import('./lib/load.mjs');
-const m = await load(`export {useStore} from './src/store/useStore.ts'; export {openIndustry} from './src/store/industry.ts';`);
+const m = await load(`export {useStore} from './src/store/useStore.ts'; export {openIndustry} from './src/store/industry.ts'; export * as live from './src/people/live.ts'; export {people} from './src/people/think.ts';`);
 const S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let right = 0, wrong = 0; const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 500)); } };
 
 /** trade: where the deal goes, does it book, is there a bill (share of the price), a paper to sign, and what the first text has to say */
@@ -27,4 +27,8 @@ for (const [k, [step, books, share, paper, says]] of Object.entries(TRADES)) {
   ok(`${k}: the text fits`, says.test(out.join('\n')), out.join(' / ')); ok(`${k}: he's thanked or welcomed once`, out.filter((x) => /Thank you,|welcome!/.test(x)).length === 1, out.join(' / ')); ok(`${k}: somebody has something to do`, tasks.length > 0); ok(`${k}: no hole in a sentence`, ![...out, ...tasks, ...papers.map((x) => x.title + x.body), ...bills.map((x) => x.name)].some((x) => /[{}]|undefined| {2}|\b(for|you|lift|doctor|starts) soon\b/.test(x)), out.concat(tasks).join(' / '));
   if (paper) { const n = S().messages.length; S().signPaper(papers[0].id, `${c.firstName} ${c.lastName}`); await wait(700); const z = S(), dd = z.opportunities.find((x) => x.id === d.id), to = z.pipelines.flatMap((p) => p.stages).find((x) => x.id === dd.stageId)?.name; if (process.env.SHOW) console.log(`  signed: ${to}\n  ${z.messages.slice(n).filter((x) => talk.has(x.conversationId)).map((x) => x.body).join('\n  ')}`); if (k !== 'staffing') ok(`${k}: signed, and it goes on`, to !== at, to); }
 }
+// the whole way with the people in it: he gets the price, says yes, gets the letter and signs it, and the deposit stays open for whoever asks "did he pay?"
+m.live.start(); m.people.pace = 0.08; m.openIndustry('law-firm'); await wait(60); { const joel = S().contacts.find((c) => c.firstName === 'Joel'), e = S().addEstimate({ contactId: joel.id, items: [{ name: 'Partnership agreement', unitPrice: 1200 }] }); S().sendEstimate(e.id); await wait(3500);
+  const s = S(), talk = s.conversations.filter((v) => v.contactId === joel.id).map((v) => v.id), said = s.messages.filter((x) => talk.includes(x.conversationId) && x.direction === 'inbound').slice(-2).map((x) => x.body), d = s.papers.find((x) => x.contactId === joel.id && /letter/.test(x.title)), v = s.invoices.find((x) => x.contactId === joel.id && x.total === 480);
+  ok('the lawyer: he says yes', s.estimates.find((x) => x.id === e.id).status === 'accepted'); ok('the lawyer: he signs the letter', d?.status === 'completed', d?.status); ok('the lawyer: the deposit waits', v?.status === 'sent', v?.status); ok('the lawyer: he says two things, not the same', said.length === 2 && said[0] !== said[1], said.join(' / ')); if (process.env.SHOW) console.log(s.messages.filter((x) => talk.includes(x.conversationId)).slice(-9).map((x) => `${x.direction} ${x.event ? '--' : ''} ${x.body}`).join('\n')); }
 console.log(`${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
