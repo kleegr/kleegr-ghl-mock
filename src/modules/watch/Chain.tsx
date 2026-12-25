@@ -3,7 +3,7 @@
  * stands below as a small sign with a tick, a press brings it back. The same engine as the view side by side (director.ts), everything really happens in the store.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, PhoneMissed, RotateCcw, Send } from 'lucide-react';
+import { Check, Clock, PhoneMissed, RotateCcw, Send } from 'lucide-react';
 import { useLive } from '@/people/live';
 import { useStore } from '@/store/useStore';
 import { usd } from '@/store/base';
@@ -33,14 +33,14 @@ export function Chain() {
     <div data-tour="watch.chain" className="flex flex-col gap-3 bg-surface p-4" style={{ width: WIDE }}>
       <p className="flex items-center gap-3"><Avatar name={w.who} size="lg" /><span className="min-w-0"><b className="block truncate text-[20px] font-semibold leading-6 text-ink">{w.who}</b><span className="block text-[15px] leading-5 text-ink-gray">{text ? 'writes' : nowWords(wf)}</span></span></p>
       {text ? <p className="w-fit max-w-full rounded-2xl rounded-tl-sm bg-[#f2f4f7] px-3.5 py-2.5 text-[18px] leading-6 text-ink">{brief(w.words, 16)}</p> : w.scene === 'call' ? <span className={cx('mx-auto my-3 grid h-20 w-20 place-items-center rounded-full bg-bad-soft text-bad', w.phase === 'acting' && 'kl-ring')}><PhoneMissed size={38} /></span> : w.paper ? <p className="rounded-xl border border-line px-4 py-3"><span className="block text-[15px] text-ink-gray">{w.paper.name}</span><b className="text-[34px] font-semibold leading-10 text-ink">{usd(w.paper.total)}</b></p> : w.words ? <p className="rounded-xl border border-line px-4 py-3 text-[18px] font-medium text-ink">{w.words}</p> : null}
-      <Big on={() => { if (w.phase === 'ready' || w.phase === 'hands') void watch.start({ workflowId: wf.id, who: w.who, words: w.words, hands: true, alone: false }); }}>{text && <Send size={19} />}{GO[w.scene] ?? 'Start'}</Big>
+      {w.phase === 'time' && w.shown > 0 ? <p role="status" className="near-in flex h-12 items-center justify-center gap-2.5 rounded-xl bg-[#f5f2ff] text-[19px] font-semibold tabular-nums text-[#5925dc]"><Clock size={22} />{new Date(w.shown).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }).replace(/,? at /, ', ')}</p> : <Big on={() => { if (w.phase === 'ready' || w.phase === 'hands') void watch.start({ workflowId: wf.id, who: w.who, words: w.words, hands: true, alone: false }); }}>{text && <Send size={19} />}{GO[w.scene] ?? 'Start'}</Big>}
     </div>);
   return (
     <div data-tour="watch.chain" className="near-chain flex flex-col bg-[#f8f9fb] p-3" style={{ width: WIDE, height: 338 }}>
       {over ? <p className="near-in flex h-[42px] shrink-0 items-baseline gap-2 px-1 text-[19px] font-semibold leading-8 text-ink"><b className="text-[30px] font-semibold tabular-nums text-brand-link">{done.length}</b>things, all by themselves</p>
         : <p className="flex h-[42px] shrink-0 items-center gap-2.5 px-1 pb-2.5"><Avatar name={w.who} size="sm" /><span className="min-w-0 flex-1 truncate text-[15px] leading-5 text-ink-muted"><b className="font-semibold text-ink">{first}</b> {text ? w.words : nowWords(wf)}</span></p>}
-      <div className="relative min-h-0 flex-1">{big && <div key={`${big.tile}${big.n}`} className="near-in absolute inset-0"><Thing1 tile={big.tile} mine={done.filter((x) => x.tile === big.tile)} /></div>}</div>
-      <div className="flex shrink-0 items-center gap-2 pt-3">
+      <div className="relative min-h-0 flex-1">{big && <div key={`${big.tile}${big.n}`} className="near-in absolute inset-0">{big.n === -1 && big.tile === 'papers' ? <Prices list={wf.show?.price ?? []} /> : <Thing1 tile={big.tile} mine={done.filter((x) => x.tile === big.tile)} />}</div>}</div>
+      <div className={cx('flex shrink-0 items-center gap-2 pt-3', big?.n === -1 && big.tile === 'papers' && 'hidden')}>
         {came.slice(-5).map((t) => { const I = PLACE[t].icon; return <button key={t} type="button" data-tile={t} aria-label={PLACE[t].name} aria-pressed={t === big?.tile} {...usePress(() => show(t))} className={cx('near-in relative grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-xl border', t === big?.tile ? 'border-brand bg-brand-soft text-brand-link' : 'border-line bg-surface text-ink-muted')}><I size={21} /><span className="near-ok absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-[#12b76a] text-white"><Check size={12} strokeWidth={3.5} /></span></button>; })}
         {over && <button type="button" aria-label="Again" {...usePress(() => void watch.again())} className="near-in ml-auto grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand text-white"><RotateCcw size={21} /></button>}
       </div>
@@ -61,6 +61,8 @@ function Thing1({ tile, mine }: { tile: Tile; mine: Thing[] }) {
   if (tile === 'talk') return <Said mine={mine} />; if (tile === 'crowd') return <Who mine={mine} />; return <TileCard tile={tile} mine={mine} next={false} high />;
 }
 const Card = ({ tile, title, children }: { tile: Tile; title: string; children: React.ReactNode }) => { const P = PLACE[tile].icon; return <section data-tile={tile} className="flex h-full flex-col overflow-hidden rounded-xl border border-brand-line bg-surface px-3.5 pb-3 pt-3 shadow-pop"><p className="flex items-center gap-2 text-[14px] font-medium leading-5 text-ink-gray"><P size={17} />{PLACE[tile].name}</p><p className="truncate text-[20px] font-semibold leading-7 text-ink">{title}</p><div className="min-h-0 flex-1 pt-2">{children}</div></section>; };
+/** The one thing nobody can do for him: he says what it costs. One press, and everything after that goes by itself again. */
+const Prices = ({ list }: { list: number[] }) => <div className="flex h-full flex-col gap-2.5 pt-1"><b className="px-1 text-[20px] font-semibold leading-7 text-ink">What does it cost?</b>{list.slice(0, 3).map((n) => <button key={n} type="button" data-tour={`watch.price.${n}`} {...usePress(() => watch.price(n))} className="min-h-0 flex-1 touch-manipulation rounded-xl border border-brand-line bg-surface text-[25px] font-semibold tabular-nums text-brand-link shadow-card active:bg-brand active:text-white">{usd(n)}</button>)}</div>;
 /** The text that went out, alone and big. */
 function Said({ mine }: { mine: Thing[] }) {
   const id = mine[mine.length - 1]?.ref?.id, m = useStore((s) => s.messages.find((x) => x.id === id)), body = m?.body ?? mine[mine.length - 1]?.did ?? '';

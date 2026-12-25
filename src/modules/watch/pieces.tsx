@@ -13,6 +13,6 @@ function pick(a: Args) {
 }
 export const pieces: Piece[] = [
   { name: 'rule.sets', shows: 'what one message sets off by itself: the job on the board, the text back, the task, one after the other', needs: { 'start?': 'what sets it off in his words: somebody new writes, signs up, calls and nobody picks up, says yes to a price, pays, wants something else' },
-    at: '/automations', wide: 350, ready: pick, draw: () => <Chain />, hide: '.near-chain .space-y-1\\.5 > [data-id]:nth-child(n+2)', look: { '.near-chain .text-11': 'font-size:12.5px;line-height:16px', '.near-chain .text-13': 'font-size:14px', '.near-chain .text-xs': 'font-size:12.5px', '.near-chain [class~="text-[10px]"]': 'font-size:12.5px;width:28px;height:28px' },
+    at: '/automations', wide: 350, ready: pick, draw: () => <Chain />, hide: '.near-chain .space-y-1\\.5 > [data-id]:nth-child(n+2),.near-chain .watch-says', look: { '.near-chain .text-11': 'font-size:12.5px;line-height:16px', '.near-chain .text-13': 'font-size:14px', '.near-chain .text-xs': 'font-size:12.5px', '.near-chain [class~="text-[10px]"]': 'font-size:12.5px;width:28px;height:28px' },
     try: 'press "Send it": one thing after the other happens by itself. Press a small sign below and that one comes back', for: ['watch.open', 'watch.pace', 'watch.what', 'watch.price', 'watch.*'], next: ['rule', 'talk', 'deal.board'] },
 ];
