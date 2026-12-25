@@ -201,7 +201,6 @@ const below = (d: Rows): Part[] => {
 
 export const soloContractor: Industry = {
   key: 'solo-contractor', label: 'One man and a van', group: "At your customer's house", site: 'solo-contractor',
-  words: ['handyman', 'solo contractor', 'one man', 'by myself', 'on my own', 'repairs', 'small jobs', 'fix things', 'just me', 'only me', 'self employed', 'one man and a van', 'odd jobs', 'small plumbing'],
   plan, kit, names: { Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Jobs on the board', 'Won revenue': 'Done and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
   uses: ['/calendars', '/conversations', '/contacts', '/payments?tab=invoices', '/reputation'],

@@ -251,10 +251,10 @@ export function unheard(question: string, topic: string, s: State): string[] {
   const one = (w: string) => w.replace(/(es|s)$/, ''), stems = new Set([...known].map(one));
   return plain(own(question, s)).trim().split(' ').filter((w) => w && !SMALL.has(w) && !known.has(w) && !stems.has(one(w)) && !((has('span') && r.span()) || (has('over') && r.over) ? DAYS.test(w) : false));
 }
-/** The list a question is most likely about: the one that shares the most words with it. */
-export function nearestList(question: string, s: State) {
-  const q = plain(question).trim().split(' ').filter((w) => w.length > 3 && !SMALL.has(w) && !DAYS.test(w)).map((w) => w.replace(/(es|s|ed|ing)$/, '').slice(0, 7)); if (!q.length) return s.lists[0];
-  return s.lists.map((l, i) => ({ l, n: q.reduce((k, w) => k + (inWords(`${l.one} ${l.many}`).some((x) => x.startsWith(w)) ? 3 : 0) + (l.fields.some((f) => inWords(`${f.name} ${(f.options ?? []).join(' ')}`).some((x) => x.startsWith(w))) ? 2 : 0) + (l.rows.some((r) => Object.values(r.values).some((v) => typeof v === 'string' && v.toLowerCase().includes(w))) ? 1 : 0), 0) - i / 100 })).sort((a, b) => b.n - a.n)[0]?.l;
+/** The list a question is most likely about: the one that shares the most words with it. None, when no word of it is a list's name or one of its fields. */
+export function nearestList(question: string, s: State): State['lists'][number] | undefined {
+  const q = plain(question).trim().split(' ').filter((w) => w.length > 3 && !SMALL.has(w) && !DAYS.test(w)).map((w) => w.replace(/(es|s|ed|ing)$/, '').slice(0, 7)); if (!q.length) return undefined;
+  const best = s.lists.map((l, i) => ({ l, n: q.reduce((k, w) => k + (inWords(`${l.one} ${l.many}`).some((x) => x.startsWith(w)) ? 3 : 0) + (l.fields.some((f) => inWords(`${f.name} ${(f.options ?? []).join(' ')}`).some((x) => x.startsWith(w))) ? 2 : 0) + (l.rows.some((r) => Object.values(r.values).some((v) => typeof v === 'string' && v.toLowerCase().includes(w))) ? 1 : 0), 0) - i / 100 })).sort((a, b) => b.n - a.n)[0]; return best && best.n > 1.5 ? best.l : undefined;
 }
 
 /** What a new talk begins with: questions that have an answer worth reading right now. */

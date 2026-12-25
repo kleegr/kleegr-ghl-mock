@@ -78,6 +78,8 @@ export interface Trouble {
   pieces: Piece[];
   /** It comes together: one picture, big, with the one move of his story. */
   end: Piece;
+  /** Told short while nobody stands there: her words first, then what came of it, last the money (CHECK.md, 178). A number is one of the pieces above. */
+  story?: (number | Piece)[];
   /** "By itself, please": the rule that does it from now on. */
   itself?: string;
 }
@@ -106,7 +108,8 @@ const CONTRACTOR: Troubles = {
       ],
       end: { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
         first: 'Now I put it together. Watch Diane.', then: 'Twenty-three days quiet, and now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
-        moves: [{ rest: 1 }, { do: 'estimate.yes', with: { who: 'Diane Coleman' } }] } },
+        moves: [{ rest: 1 }, { do: 'estimate.yes', with: { who: 'Diane Coleman' } }] },
+      story: [1, 2, { sight: { bill: 'Diane Coleman' }, first: '', ready: [{ do: 'estimate.yes', with: { who: 'Diane Coleman' } }], moves: [{ until: 'Paid $' }] }] },
     // Sarah's deck, then Kevin, who never agreed to the heated floor. He signed
     { key: 'pay', want: 'paid', pick: 'They don\'t pay me', itself: 'Invoice isn\'t paid',
       hears: /pay|paid|owe|money|bill|invoice|collect|chas|check'?s? in the mail/i,
@@ -125,7 +128,8 @@ const CONTRACTOR: Troubles = {
       ],
       end: { sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all',
         first: 'Now everybody who owes you, on one page.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
-        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] } },
+        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] },
+      story: [0, 1] },
     // Steven's truck: the headache is everybody one has to call after it
     { key: 'subs', want: 'less', pick: 'My guys don\'t show up', itself: 'We come tomorrow',
       hears: /\bsubs?\b|show up|no.?show|plumber|electrician|tile (guy|man)|\bcrew\b|my (guys|men|workers)|\blate\b|schedule|waiting (for|on)|who'?s where|delay|headache|nobody tells/i,
@@ -133,7 +137,7 @@ const CONTRACTOR: Troubles = {
         { sight: { talk: 'Steven Walsh' }, touch: 'answer',
           first: 'You know this text.', then: 'There\'s always a truck.', asks: 'How many people do you call now?', picks: [{ say: 'Move the days' }, { say: 'Three, four people' }],
           or: ['This one everybody has on his phone.'],
-          moves: [{ do: 'message.comes-in', with: { who: 'Steven Walsh', words: 'Can\'t come next Wednesday, my truck broke down. The day after?', channel: 'whatsapp' } }] },
+          moves: [{ do: 'message.comes-in', with: { who: 'Steven Walsh', words: 'Can\'t make it for the tile, my truck broke down. One day later ok?', channel: 'whatsapp' } }] },
         { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'drag',
           first: 'Now watch the days.', then: 'He moves, everybody after him moves.', asks: 'Should they all get a text?', picks: [{ say: 'Text them all' }, { say: 'Wait' }],
           or: ['One truck, and your whole week walks.'],

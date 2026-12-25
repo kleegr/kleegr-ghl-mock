@@ -218,7 +218,6 @@ const below = (d: Rows): Part[] => {
 
 export const wigSalon: Industry = {
   key: 'salon-spa', label: 'Wig salon', group: 'Salons', site: 'salon-spa',
-  words: ['wig', 'wigs', 'wig salon', 'wig store', 'sheitel', 'sheitels', 'sheitel macher', 'shaitel', 'shaitels', 'salon', 'salons', 'hair salon', 'wash and set'],
   plan, kit, names: { Opportunities: 'Boxes and new ones', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'On the shelf and on order', 'Won revenue': 'Picked up' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/calendars', '/conversations', '/contacts', '/payments?tab=invoices', 'whatsapp'],

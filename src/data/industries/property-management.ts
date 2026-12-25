@@ -182,7 +182,6 @@ const page = (d: Rows): Page => {
 
 export const propertyManagement: Industry = {
   key: 'property-management', label: 'Property management', group: 'Houses and buildings', site: 'property-management',
-  words: ['property management', 'property manager', 'landlord', 'apartments', 'tenants', 'rentals', 'rental', 'buildings', 'rent out', 'i manage buildings', 'real estate management'],
   plan, kit, names: { Opportunities: 'Applicants', Contacts: 'Tenants and owners', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Rent of what\'s empty or changing', 'Won revenue': 'Has the key' },
   away: ['/lists/list_2', 'apps', '/marketing/email?tab=ads', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=orders'],
   uses: ['tickets', '/conversations', '/contacts', '/calendars', '/payments?tab=invoices', '/documents'],

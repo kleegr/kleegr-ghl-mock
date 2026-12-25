@@ -57,7 +57,7 @@ async function carried(talkId: ID, turnId: ID, deed: Deed, first?: (said: string
 
 /** What an answer out of the lists understands besides the list's own words. */
 const HEARD = /^(broken|fix|fixed|repairs?|leaks?|empty|vacant|missing|ends?|ending|expires?|runs?|running|renews?|renewals?|due|soon|open|waiting|waits?|late|behind|only|insures?|insured|cars?|auto|homes?|houses?|sooner|earlier|free|work|works|orders?|shifts?|people|workers?|short|stop|go|happens|happening|papers?|didn't|haven't|hasn't|sent|send|paid|pay|rent)$/;
-/** Counted without the head. A word of the question that the answer didn't use means it would answer something else, so it says that it can't and opens the place. */
+/** Counted without the head. A word of the question that the answer didn't use means it would answer something else, so it says that it can't right now, and names the place only when it's a list he named. */
 export function counted(said: string, s: State, before?: string, topics?: string[]): Answer {
   const q = plain(said), words = q.trim().split(' '), not = / (isn't|aren't|not|never|didn't|doesn't|don't|hasn't|haven't|without|no|nobody) /.test(q);
   const l = fromLists(said, s), at = l && s.lists.find((x) => l.go?.path.endsWith(x.id));
@@ -69,5 +69,5 @@ export function counted(said: string, s: State, before?: string, topics?: string
   const other = (id: string) => !!s.lists.length && ((id === 'which' && !!read(said, s).tag && !/ (tag|tagged|customers?|clients?) /.test(q)) || (id === 'list' && !!read(said, s).staff && !s.lists.some((x) => q.includes(` ${x.many.toLowerCase()} `))) || (id === 'sells' && / who /.test(q)));
   const a = answer(said, s, before, topics), short = !!before && words.length < 6; if (a.topic === 'help' || (!a.topic && !s.lists.length)) return a;
   if (a.topic && !other(a.topic) && !unheard(said, a.topic, s).length) return a; if (a.topic && !other(a.topic) && short && !unheard(said, a.topic, s).filter((w) => !/^(and|only|without|over|\d+)$/.test(w)).length) return a;
-  const near = nearestList(said, s) ?? s.lists[0]; return { topic: '', say: near ? `That one I can't look up this second. It stands in ${near.many}.` : 'That one I can\'t look up this second.', open: near ? { label: `Open ${near.many}`, path: `/lists/${near.id}` } : undefined, next: [] };
+  const near = nearestList(said, s); return near ? { topic: '', say: `Ask me that in a minute. Until then, it stands in ${near.many}.`, open: { label: `Open ${near.many}`, path: `/lists/${near.id}` }, next: [] } : { topic: '', say: 'Ask me that in a minute.', next: [] };
 }

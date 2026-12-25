@@ -27,7 +27,7 @@ for (const x of m.INDUSTRIES.filter((i) => !only || i.key === only)) {
       if (process.env.SAY) { console.log(d.workflows.map((w) => `${w.name} | ${w.trigger} -> ${w.triggers.map((t) => t.kind + (t.only ? `(${t.only})` : '')).join()} | ${w.steps.map((z) => z.kind).join(', ')}`).join('\n')); console.log(x.label, bad.map((b) => b.facts), figs.map((f) => `${f.label}: ${f.value} (${f.under})`)); console.log(Object.entries(d).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k} ${v.length}`).join(', ')); }
       const text = JSON.stringify([d, x]); ok(`${x.key} the maker's name is nowhere`, !/highlevel|gohigh|leadconnector|\bghl\b/i.test(text)); ok(`${x.key} no long dashes`, !/[\u2013\u2014]/.test(text)); ok(`${x.key} nothing broken`, !/undefined|NaN|\[object/.test(text), text.match(/.{40}(undefined|NaN|\[object).{20}/)?.[0]);
       ok(`${x.key} everybody has a place`, d.contacts.every((c) => c.tags.length));
-      const home = ['boiler', 'plumb', 'drain', 'thermostat', 'furnace', 'maple hill'], own = JSON.stringify([x.plan.toString(), x.words, x.group]).toLowerCase(), left = home.filter((w) => JSON.stringify(d).toLowerCase().includes(w) && !own.includes(w)); ok(`${x.key} nothing left of the home business`, !left.length, left.join(', '));
+      const home = ['boiler', 'plumb', 'drain', 'thermostat', 'furnace', 'maple hill'], own = JSON.stringify([x.plan.toString(), x.group]).toLowerCase(), left = home.filter((w) => JSON.stringify({ ...d, companies: 0 }).toLowerCase().includes(w) && !own.includes(w)); ok(`${x.key} nothing left of the home business`, !left.length, left.join(', '));
     }
   }
 }

@@ -47,7 +47,7 @@ export function filter(all: Contact[], a: Args): Contact[] {
   const w = str(a.words || a.from || a.tag || a.which).toLowerCase(); if (!w) return all;
   const days = w.match(/(\d+)\s*(day|week|month)/), quiet = /quiet|no answer|didn'?t|haven'?t|not (bought|been)|since/.test(w) && days ? Number(days[1]) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[days[2]] : 0; if (quiet) return all.filter((c) => Date.now() - +new Date(c.lastActivityAt) > quiet * 864e5);
   const k = w.replace(/\b(everybody|everyone|all|the|from|who|came|customers?|people|in|with|tag(ged)?|over|through)\b/g, ' ').split(/\s+/).filter((x) => x.length > 2);
-  return all.filter((c) => { const t = `${fullName(c)} ${c.tags.join(' ')} ${c.source} ${Object.values(c.customFields).join(' ')}`.toLowerCase(); return k.every((x) => t.includes(x)); });
+  return all.filter((c) => { const t = `${fullName(c)} ${c.town ?? ''} ${c.tags.join(' ')} ${c.source} ${Object.values(c.customFields).join(' ')}`.toLowerCase(); return k.every((x) => t.includes(x)); });
 }
 
 export const commands: Command[] = [
@@ -61,6 +61,7 @@ export const commands: Command[] = [
   { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
     async run(a, c) {
       const press = async (text: string, wait = 350) => { if (!(await c.hand.click({ text }))) throw new Problem(`I don't see "${text}" here.`); await new Promise((r) => setTimeout(r, wait)); }, was = c.store().contacts.length;
+      c.store().setFocus('contact', 'list'); await new Promise((r) => setTimeout(r, 250));      // a customer who stands open lies over the list
       for (const [t, w] of [['Import', 500], ['Start CSV import', 600], ['Next', 500], ['Click to upload', 900], ['Next', 2200], ['Next', 900], ['Start import', 500]] as [string, number][]) await press(t, w);
       await press('Close').catch(() => {}); const n = c.store().contacts.length - was, many = amount(a.how_many);
       return { did: `The file from the old system went in, every column found its field, and they stand in the list now. In this file were ${n}${many ? `, his ${many.toLocaleString('en-US')} go the same way` : ''}` };
@@ -69,8 +70,8 @@ export const commands: Command[] = [
     async run(a, c) { const p = c.find(str(a.who)); await focus(c, 'contact', p.id, { text: fullName(p) }); const v = visits(c, p)[0], o = c.store().opportunities.find((x) => x.contactId === p.id && x.status === 'open'); return { did: `${fullName(p)} is open. Came from ${p.source}. ${v ? `Next: ${v.title}, ${at(v.startTime)}. ` : 'Nothing on the calendar. '}${o ? `Deal: ${dealLine(c, o.id)}` : 'No open deal'}` }; } },
   { name: 'contact.change', does: 'changes what stands about a customer', needs: { who: 'name', 'name?': 'new name', 'phone?': '', 'email?': '', 'city?': '', 'note?': '', 'messages?': 'no, when he should never get one again' }, screen: '/contacts',
     async run(a, c) {
-      const p = c.find(str(a.who)), n = bare(str(a.name)).split(' '), extra: Record<string, string> = {}; if (a.city) extra.City = str(a.city); if (a.note) extra.Note = str(a.note);
-      c.store().updateContact(p.id, { ...(n[0] ? (n.length > 1 ? { firstName: n.slice(0, -1).join(' '), lastName: n[n.length - 1] } : { lastName: n[0] }) : {}), ...(a.messages ? { dnd: /no|never|stop/i.test(str(a.messages)) } : {}), ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.email ? { email: str(a.email) } : {}), ...(Object.keys(extra).length ? { customFields: { ...p.customFields, ...extra } } : {}) });
+      const p = c.find(str(a.who)), n = bare(str(a.name)).split(' '), extra: Record<string, string> = a.city && p.customFields.City !== undefined ? { City: str(a.city) } : {}, note = str(a.note);
+      c.store().updateContact(p.id, { ...(n[0] ? (n.length > 1 ? { firstName: n.slice(0, -1).join(' '), lastName: n[n.length - 1] } : { lastName: n[0] }) : {}), ...(a.messages ? { dnd: /no|never|stop/i.test(str(a.messages)) } : {}), ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.email ? { email: str(a.email) } : {}), ...(a.city ? { town: str(a.city) } : {}), ...(note ? { notes: [{ id: `note_${Date.now()}`, body: note, at: new Date().toISOString(), by: 'u_me' }, ...(p.notes ?? [])] } : {}), ...(Object.keys(extra).length ? { customFields: { ...p.customFields, ...extra } } : {}) });
       const q = c.store().contacts.find((x) => x.id === p.id)!; await focus(c, 'contact', q.id, { text: fullName(q) }); return { did: `${fullName(q)}: ${['name', 'phone', 'email', 'city', 'note', 'messages'].filter((k) => a[k]).map((k) => (k === 'messages' ? (q.dnd ? 'gets no messages anymore' : 'gets messages again') : `${k} ${a[k]}`)).join(', ')}` };
     } },
   { name: 'contact.tag', does: 'puts a tag on a customer, or on all that fit', needs: { 'who?': 'name', 'words?': 'or which ones, like "from Google"', tag: '' }, screen: '/contacts',
