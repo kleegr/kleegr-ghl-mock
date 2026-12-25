@@ -1,7 +1,7 @@
 /** Automations, cut into pieces: one rule as three boxes, the list of them, making one, what it did, a week of it (BUILD-SYSTEM.md, "Blank start and pieces"). */
 import type { Args, Kit, Piece } from '@/canvas/types';
 import { ruleFor } from './cast';
-import { Did, Pause, Ready, Rules, Say, Week } from './near/More';
+import { Did, Friday, Pause, Ready, Rules, Say, Week } from './near/More';
 import { Rule } from './near/Rule';
 import { usePlay } from './play';
 
@@ -22,6 +22,8 @@ export const pieces: Piece[] = [
   { name: 'rule.ready', shows: 'three ready made rules he can take', at: '/automations', wide: 350, draw: () => <Ready />, try: 'press one, it stands there as boxes, and one press switches it on', next: ['rule', 'rule.say'] },
   { name: 'rule.did', shows: 'who went through one rule, and where each one stands: answered, waits, done', needs: { 'name?': 'which rule', 'who?': 'a customer' }, at: '/automations', wide: 350, draw: (a) => <Did name={a.name ? String(a.name) : undefined} who={a.who ? String(a.who) : undefined} />,
     try: 'press a name, everything that happened with that customer opens', next: ['rule', 'talk'] },
-  { name: 'rule.week', shows: 'a week that goes by: what goes out by itself, day by day, and nothing from Friday noon until Sunday', at: '/automations', wide: 350, draw: () => <Week />, try: 'press "Let a week go by"', for: ['automation.week'], next: ['rule.list', 'rule.rest'] },
+  { name: 'rule.week', shows: 'a week that goes by: what goes out by itself, day by day, and nothing from Friday noon until Sunday', at: '/automations', wide: 350, draw: () => <Week />, try: 'press "Let a week go by"', for: ['automation.week'], next: ['rule.list', 'rule.friday'] },
+  { name: 'rule.friday', shows: 'one text and the hour it is due: Friday at five past one it waits, and goes out on Sunday morning', at: '/automations?tab=global', wide: 350, draw: () => <Friday />,
+    try: 'press minus: a few minutes before one it still goes out right away, late on Thursday it waits until Friday morning', next: ['rule.rest', 'rule.week'] },
   { name: 'rule.rest', shows: 'the days everything rests: a holiday, a vacation', at: '/automations?tab=global', wide: 350, draw: () => <Pause />, try: 'pick the first and the last day and press "Let everything rest"', for: ['automation.pause'], next: ['rule.list', 'day'] },
 ];
