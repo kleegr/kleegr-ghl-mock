@@ -59,8 +59,9 @@ export function SysTop() {
   const { pathname, search } = useLocation(), { name: his, short } = useAccount(), { lines, all } = useSysLines(), page = useShell((s) => s.page), every = useSy((s) => s.all), here = lines.find((p) => p.path === pathname + search) ?? lines.find((p) => p.path === pathname) ?? lines.find((p) => bare(p.path) === pathname);
   const tab = page?.active ?? new URLSearchParams(search).get('tab'), at = findPlace(pathname, tab, all), label = every ? 'Everything in your Kleegr' : name((at?.page && at.page.path !== here?.path && at.page.label) || here?.label || at?.page?.label || at?.group.label || page?.title || '');
   const kids = !every && at?.page?.children && at.page.children.length > 1 ? at.page.children : [];
+  const lit = at?.child?.path ?? kids.find((c) => c.path === pathname + search)?.path ?? kids.find((c) => bare(c.path) === pathname)?.path;
   return (
-    <header className="sy-top" style={{ height: SYS.top }}>{SYS.phone && <i>{short}</i>}<b>{label}</b>{SYS.phone && <small>{his}</small>}{!SYS.phone && kids.length > 1 && <span className="sy-kids">{kids.slice(0, 3).map((c) => <button key={c.path} type="button" data-on={c.path === at?.child?.path || undefined} onClick={goes(c.path)}>{name(c.label)}</button>)}</span>}</header>);
+    <header className="sy-top" style={{ height: SYS.top }}>{SYS.phone && <i>{short}</i>}<b>{label}</b>{SYS.phone && <small>{his}</small>}{!SYS.phone && kids.length > 1 && <span className="sy-kids">{kids.slice(0, 3).map((c) => <button key={c.path} type="button" data-on={c.path === lit || undefined} onClick={goes(c.path)}>{name(c.label)}</button>)}</span>}</header>);
 }
 /** The page itself, alive. His board as it's drawn for a tall screen, everything else is Kleegr's own page. */
 export function SysPage({ path, children }: { path: string; children: ReactNode }) {
