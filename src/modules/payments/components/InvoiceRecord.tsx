@@ -7,7 +7,7 @@ import { cameIn, dueOf, nextBill, paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
-import { cash, day, daysTo, EVERY, HOW, invoiceState, isLate } from '../lib/words';
+import { cash, day, EVERY, HOW, invoiceState, isLate, daysTo } from '../lib/words';
 import { Box, Cents, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';

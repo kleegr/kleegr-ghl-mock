@@ -48,7 +48,7 @@ export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box
   const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, (wide * size.h) / size.w))) : undefined);
   const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep, low }); at.current = { box, s, piece, deep, low };
   const shut = !!piece.opens && !opened && !!piece.hide;
-  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args) : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
+  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
 
   useLayoutEffect(() => {
     if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0;

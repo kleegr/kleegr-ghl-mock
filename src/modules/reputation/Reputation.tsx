@@ -83,7 +83,7 @@ function Reviews({ open }: { open: ID | null }) {
     </div>
   );
 }
-function One({ r, on }: { r: Review; on: boolean }) {
+export function One({ r, on }: { r: Review; on: boolean }) {
   const account = useStore((s) => s.account), { answerReview, suggestReview, addTicket } = useStore.getState(), go = useGo(), [write, setWrite] = useState(false), [words, setWords] = useState(''), [n, setN] = useState(0), editing = write || !!r.suggested, value = write ? words : r.suggested ?? '';
   const ai = () => { let k = n, t = thanks(r, account, k); for (let i = 0; i < 4 && t === r.suggested; i++) t = thanks(r, account, ++k); suggestReview(r.id, t); setN(k + 1); setWrite(false); }; // always another one than what stands there
   return (

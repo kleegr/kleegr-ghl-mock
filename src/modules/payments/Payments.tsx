@@ -38,7 +38,7 @@ import { SendWindow, type BillKind } from './components/SendWindow';
 import { isPart, SettingsPage } from './components/SettingsPage';
 import { SubscriptionsPage } from './components/SubscriptionsPage';
 import { TransactionsPage } from './components/TransactionsPage';
-import { keep } from './lib/useKept';
+import { keep, keptNow } from './lib/useKept';
 
 const TABS = [
   { id: 'invoices', label: 'All Invoices' }, { id: 'recurring', label: 'Recurring Invoices' }, { id: 'estimates', label: 'Estimates' }, { id: 'books', label: 'Accounting Sync' }, { id: 'documents', label: 'Documents & Contracts' }, { id: 'orders', label: 'Order List' }, { id: 'abandoned', label: 'Abandoned Checkouts' }, { id: 'coupons', label: 'Coupons' }, { id: 'subscriptions', label: 'Subscriptions' }, { id: 'links', label: 'Payment Links' },
@@ -86,7 +86,7 @@ export function Payments() {
     if (kind === 'order') { setTab('orders', id && useStore.getState().invoices.some((v) => v.id === id) ? { order: id } : null); return; }
     if (kind === 'checkout') { setTab('abandoned'); return; }
     if (kind === 'coupon' || kind === 'giftcard') { setTab(kind === 'coupon' ? 'coupons' : 'gift-cards'); if (id && !id.startsWith('list:')) setItem(id); return; }      // "list:<id>" = its line in the list
-    if (kind === 'invoice' && (!id || id === 'owing')) { setTab('invoices'); if (id) { keep('invoices', OWING); setOwing((n) => n + 1); } return; }
+    if (kind === 'invoice' && (!id || id === 'owing')) { setTab('invoices'); if (id) { if (!(keptNow('invoices') as { only?: unknown } | undefined)?.only) keep('invoices', OWING); setOwing((n) => n + 1); } return; }
     if (kind === 'product') { setTab('products'); if (id?.startsWith('list:')) setInList((was) => ({ id: id.slice(5), n: (was?.n ?? 0) + 1 })); else if (id) setProduct(id); return; }      // "list:<id>" = its line in the list
     const what = recordKind(id); if (id && what) { if (kind === 'phone') asCustomer(what, id); else open(what, id); return; }
     const page = kind === 'phone' ? phoneKind(id) : undefined; if (page === 'link' || page === 'cart') { setTab(page === 'link' ? 'links' : 'abandoned'); setPhone({ kind: page, id: id! }); return; }

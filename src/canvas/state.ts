@@ -9,15 +9,15 @@ import type { Args, Piece, Stands, Where } from './types';
 export interface Touch { piece: string; what: string; at: number }
 interface State {
   /** The middle is the canvas, not the whole Kleegr. */ on: boolean;
-  stands: Stands[]; line: string; picks: string[];
+  stands: Stands[]; line: string; picks: string[]; /** Her question to the picks, only while nobody talks. */ asks: string; /** She talks right now (leads.ts says so): then nothing of it is written. */ voice: boolean;
   /** The first piece rests and nobody touched it yet. */ invite: boolean; touch: Touch | null; /** his finger is on it right now */ finger: boolean;
   /** The end: all of Kleegr grows out of his pieces. */ whole: '' | 'comes' | 'there';
   /** The addresses of his pieces: only these stand in his menu at the end. null = the whole menu. */ mine: string[] | null;
   /** And how each of his pages stood there. */ kept: Record<string, { name: string; args: Args }>;
 }
 export const LINE = 'Tell me what you want.';
-const EMPTY = { stands: [], line: LINE, picks: [], invite: false, touch: null, finger: false, whole: '', mine: null, kept: {} } satisfies Partial<State>;
-export const useCanvas = create<State>()(() => ({ on: false, ...EMPTY }));
+const EMPTY = { stands: [], line: LINE, picks: [], asks: '', invite: false, touch: null, finger: false, whole: '', mine: null, kept: {} } satisfies Partial<State>;
+export const useCanvas = create<State>()(() => ({ on: false, voice: false, ...EMPTY }));
 const get = useCanvas.getState, set = useCanvas.setState, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const bare = (p = '') => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
 
@@ -65,7 +65,8 @@ export const canvas = {
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
-  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); },
+  /** `asks`: her question to these picks. It's only written while nobody talks. */
+  ask(line: string, picks: string[] = [], asks = '') { set({ asks, line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. */
   async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),
@@ -87,4 +88,4 @@ export const canvas = {
 };
 if (typeof window !== 'undefined') Object.assign(window, { klCanvas: canvas });
 /** Somebody else, or another business: nothing of the one before stands there any more. */
-let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks } = get(); set({ ...EMPTY, line, picks }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });
+let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks, asks } = get(); set({ ...EMPTY, line, picks, asks }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });

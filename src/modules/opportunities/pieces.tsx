@@ -11,13 +11,13 @@ function steps(a: Args, k: Kit): Args {
   const to = named(String(a.step ?? '')) ?? named(k.s.plan.board.yes) ?? l[i + 1]; const from = l[i], other = to && to.id !== from?.id ? to : l[i + 1] ?? l[i - 1]; return { deal: o.id, from: from?.id, to: other?.id };
 }
 /** Only these two steps, and at most two other jobs in each. */
-const two = (a: Args) => `${COLUMN}:not([data-id="${a.from}"],[data-id="${a.to}"]),[data-tour="opportunities.board"] > button,${COLUMN} ${CARD}:nth-child(n+3):not([data-id="${a.deal}"]),${COLUMN}[data-id="${a.from}"] ${CARD}:nth-child(n+2):not([data-id="${a.deal}"])`;
+const two = (a: Args) => `${COLUMN} header p + p,${COLUMN}:not([data-id="${a.from}"],[data-id="${a.to}"]),[data-tour="opportunities.board"] > button,${COLUMN} ${CARD}:nth-child(n+3):not([data-id="${a.deal}"]),${COLUMN}[data-id="${a.from}"] ${CARD}:nth-child(n+2):not([data-id="${a.deal}"])`;
 export const pieces: Piece[] = [
   { name: 'deal.card', shows: 'one job as a card: who, how much, how many days it stands there', needs: { 'who?': 'the customer, or a word on the card' },
     at: '/opportunities', part: (a, k) => `${CARD}[data-id="${k.deal(a.who).id}"]`, ready: (a, k) => k.s.revealDeal(k.deal(a.who).id), look: ONE, hide: REST, opens: true, high: 720,
     try: 'touch the card, it opens and more of the job stands there', for: ['deal.add', 'deal.change', 'deal.urgent', 'deal.label', 'card.*'], next: ['talk', 'paper.sign', 'deal.board'] },
   { name: 'deal.board', shows: 'the board, two steps of it side by side, each job a card', needs: { 'who?': 'the customer whose card should be seen', 'step?': 'where it goes next' },
     at: '/opportunities', part: '[data-tour="opportunities.board"]', ready: (a, k) => { k.s.revealDeal(k.deal(a.who).id); return a.from ? undefined : steps(a, k); }, look: TWO, hide: (a) => `${REST},${COLUMN} header button,${two(a)}`,
-    end: { hide: '[data-tour="opportunities.page"] > div:has(+ div)', look: { [COLUMN]: 'width:214px', [`${CARD} [data-name]`]: 'font-size:16px;line-height:20px;white-space:normal;overflow:visible', [`${CARD} div:has(> [data-name])`]: 'height:auto' } },
+    end: { hide: '[data-tour="opportunities.page"] > div:has(+ div)', look: { [COLUMN]: 'width:214px', [`${COLUMN} header`]: 'height:40px', [`${CARD} [data-name]`]: 'font-size:16px;line-height:20px;white-space:normal;overflow:visible', [`${CARD} div:has(> [data-name])`]: 'height:auto' } },
     try: 'pull a card over to the next step', for: ['deal.move', 'deal.won', 'deal.lost', 'deal.*', 'board.*'], next: ['invoice.pay', 'day', 'talk'] },
 ];
