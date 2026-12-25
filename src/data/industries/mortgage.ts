@@ -202,7 +202,6 @@ const below = (d: Rows): Part[] => {
 
 export const mortgage: Industry = {
   key: 'mortgage', label: 'Mortgage broker', group: 'Offices', site: 'mortgage',
-  words: ['mortgage', 'mortgage broker', 'mortgages', 'home loans', 'home loan', 'loan officer', 'lender', 'refinance', 'loans for houses'],
   plan, kit, names: { Contacts: 'People', Opportunities: 'Loans', Invoices: 'Appraisals', Estimates: 'Costs on one page', Pipeline: 'Board', 'Total revenue': 'Loans on the board', 'Won revenue': 'Closed' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/opportunities', 'tasks', '/conversations', '/contacts', '/calendars', '/documents'],

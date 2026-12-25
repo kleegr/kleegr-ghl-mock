@@ -151,9 +151,12 @@ export const visit = {
    * Comes back when it's over or when somebody ends it.
    */
   async story(trade = 'construction'): Promise<void> {
-    told = !told; const at = visit.start(told ? 'more' : 'paid', trade, true); if (!at) return; const my = turn, rest = (s: number) => sleep(s * 1000 * pace);
-    for (let i = 0; i < (told ? 3 : 2) && my === turn; i++) { await visit.next(); if (my !== turn) return; await rest(i ? 4 : 3); }
-    if (my !== turn) return; stage?.clear(); visit.end(); openIndustry(trade);
+    told = !told; const at = visit.start(told ? 'more' : 'paid', trade, true); if (!at) return; const my = turn, t = now(), rest = (s: number) => sleep(s * 1000 * pace);
+    for (const x of t?.story ?? [0, 1, 2]) {
+      const p = typeof x === 'number' ? t?.pieces[x] : x; if (!p) continue; const seen = old(); if (p.ready) await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return;
+      await bring('show', ...pieceOf(p.sight)); if (my !== turn) return; await rest(1.2); if (my !== turn) return; await happens(p, my, seen); if (my !== turn) return; await rest(2.8); if (my !== turn) return;
+    }
+    stage?.clear(); visit.end(); openIndustry(trade);
   },
 }; let told = false;
 if (typeof window !== 'undefined') Object.assign(window, { klVisit: visit });

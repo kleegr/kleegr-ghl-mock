@@ -255,7 +255,6 @@ const below = (d: Rows): Part[] => {
 
 export const medicalDental: Industry = {
   key: 'medical-dental', label: 'Doctor or dentist', group: 'Offices', site: 'medical-dental', byDay: true,
-  words: ['dentist', 'dental', 'dental office', 'orthodontist', 'doctor', 'doctor\'s office', 'medical', 'medical office', 'clinic', 'pediatrician', 'physical therapy', 'chiropractor', 'optometrist', 'eye doctor', 'patients', 'practice'],
   plan, kit, names: { Opportunities: 'Plans', Contacts: 'Patients', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Plans on the board', 'Won revenue': 'Finished' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
   uses: ['/calendars', '/conversations', '/contacts', '/documents', '/sites?tab=forms', '/reputation'],

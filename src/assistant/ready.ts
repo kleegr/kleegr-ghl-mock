@@ -1,25 +1,14 @@
-import { INDUSTRIES, type Industry } from '@/data/industries';
+import { askIndustry, findIndustry, INDUSTRIES } from '@/data/industries';
 import { nowIndustry, openIndustry, whatClashes } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
 /* The trades that stand ready (lane 7), and what the voice and the brain know about the one that's open. */
-/** Words that many trades have. A printing shop is no clothing store, a car rental no landlord, a car service with ten workers no staffing agency: with somebody else's word in front they don't count, and the AI makes that trade itself. */
-const WIDE = /^(store|shop|retail|rentals?|rent out|books|returns|workers|practice|agents|electric|repairs|small jobs|odd jobs|just me|only me|by myself|on my own|self employed|one man|policies|buildings|panels|extensions|additions|placement|listings|patients|shoes|lighting|kitchens|cabinets|fix things)$/;
-const PLAIN = /^(a|an|my|our|the|have|has|own|owns|run|runs|small|big|little|nice|new|old|of|in|retail|local|busy|clothing|clothes|kids?|children|childrens|s|shoe|shoes|gifts?|hat|hats|suit|suits|dress|fashion|men|mens|women|womens|ladies|baby|linen|furniture|houseware|housewares|judaica|apartment|apartments|house|houses|home|property|do|we|i|for|is|it|its|and|day|nurse|office|send|out|with|sell|general|doctor|doctors|dental|medical|electrical|car|insurance)$/;
-const CARS = /\bcar (rentals?|repairs?|shop|store|service)\b/;
-function hear(said: string, wide: boolean): Industry | undefined {
-  const s = ` ${said.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `; let best: Industry | undefined, score = 0; if (!best && CARS.test(s)) wide = false;
-  for (const x of INDUSTRIES) for (const w0 of [x.key.replace(/-/g, ' '), x.label.toLowerCase(), ...x.words]) {
-    const w = w0.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), at = s.includes(` ${w} `) ? s.indexOf(` ${w} `) : w.length > 4 ? s.indexOf(` ${w}s `) : -1; if (at < 0 || w.length <= score) continue;
-    if (WIDE.test(w)) { const before = s.slice(0, at).trim().split(' ').pop() || ''; if (!wide || (before && !PLAIN.test(before))) continue; }
-    best = x; score = w.length;
-  }
-  return best;
-}
 /** What he does instead of what he is: "I build houses". Only when no word of a trade was in it. */
 const DOES: [RegExp, string][] = [[/\b(build|building|redo|gut|remodel\w*|renovat\w*)\b.*\b(house|home|kitchen|basement|attic|bathroom|extension|apartment|office)s?\b/i, 'construction'], [/\bsell(ing)? (houses|homes|property|properties)\b/i, 'real-estate'], [/\b(own|rent|manag)\w*\b.*\b(buildings?|apartments?|houses|units)\b/i, 'property-management'], [/\bsell\w*\b.*\b(online|amazon|internet)\b/i, 'e-commerce'], [/\b(fix|repair)(ing)? (cars|trucks|vans)\b/i, 'auto-repair']];
-/** His trade comes first in what he says, his people after it. */
-export const tradeOf = (words: string) => { const x = hear(words.split(/[,.;:]|\bwith\b|\bme and\b/i)[0], true) ?? hear(words, false) ?? INDUSTRIES.find((y) => y.key === DOES.find(([r]) => r.test(words))?.[1]); return x?.key === 'construction' && /\b(just me|only me|by myself|on my own|one man|alone)\b/i.test(words) ? INDUSTRIES.find((y) => y.key === 'solo-contractor') ?? x : x; };
+/** His trade comes first in what he says, his people after it. Only when it's sure (data/industries/hears.ts), garage doors are no car shop. */
+export const tradeOf = (words: string) => { const x = findIndustry(words) ?? (askIndustry(words) ? undefined : INDUSTRIES.find((y) => y.key === DOES.find(([r]) => r.test(words))?.[1])); return x?.key === 'construction' && /\b(just me|only me|by myself|on my own|one man|alone)\b/i.test(words) ? INDUSTRIES.find((y) => y.key === 'solo-contractor') ?? x : x; };
+/** It could be one of the 16, and it could be something else: this settles it. "Wigs, or haircuts?" */
+export const tradeAsk = (words: string) => (tradeOf(words) ? undefined : askIndustry(words));
 export const openTrade = (words: string, name = '') => openIndustry(words, name ? { name } : {});
 const safe = <T,>(f: () => T, or: T): T => { try { return f(); } catch { return or; } };
 /** What doesn't go together right now, out of the records. Gone when it's fixed. */

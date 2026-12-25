@@ -253,7 +253,6 @@ const below = (d: Rows): Part[] => {
 
 export const realEstate: Industry = {
   key: 'real-estate', label: 'Real estate office', group: 'Offices', site: 'real-estate',
-  words: ['real estate', 'realtor', 'realty', 'real estate agent', 'real estate broker', 'real estate office', 'agents', 'listings', 'buy and sell houses', 'houses for sale'],
   plan, kit, names: { Contacts: 'People', Opportunities: 'Deals', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Our part, on the board', 'Won revenue': 'Our part, closed' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
   uses: ['/opportunities', '/calendars', '/conversations', '/contacts', '/documents', 'whatsapp'],

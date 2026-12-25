@@ -186,7 +186,6 @@ const below = (d: Rows): Part[] => {
 
 export const restaurant: Industry = {
   key: 'restaurant', label: 'Restaurant', group: 'Stores and food', site: 'restaurants',
-  words: ['restaurant', 'restaurants', 'cafe', 'coffee shop', 'pizza', 'pizza shop', 'grill', 'steakhouse', 'catering', 'caterer', 'party room', 'food'],
   plan, kit, names: { Contacts: 'Guests', Opportunities: 'Party board', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Parties on the board', 'Won revenue': 'Parties held' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/calendars', '/conversations', '/contacts', '/payments?tab=invoices', 'whatsapp', '/reputation'],

@@ -218,7 +218,6 @@ const below = (d: Rows): Part[] => {
 
 export const autoRepair: Industry = {
   key: 'auto-repair', label: 'Auto repair', group: 'Stores', site: 'auto-repair',
-  words: ['auto repair', 'garage', 'auto shop', 'car repair', 'mechanic', 'body shop', 'tire shop', 'tires', 'cars', 'auto', 'oil change', 'fix cars', 'car shop'],
   plan, kit, names: { Opportunities: 'Cars in the shop', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'In the shop, all prices', 'Won revenue': 'Picked up and paid' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses'],
   uses: ['/calendars', '/conversations', '/contacts', '/payments?tab=estimates', '/payments?tab=invoices', '/reputation'],

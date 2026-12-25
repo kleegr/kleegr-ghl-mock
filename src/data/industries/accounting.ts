@@ -222,7 +222,6 @@ const below = (d: Rows): Part[] => {
 
 export const accounting: Industry = {
   key: 'accounting', label: 'Accounting office', group: 'Offices', site: 'accounting',
-  words: ['accounting', 'accountant', 'accountants', 'cpa', 'bookkeeping', 'bookkeeper', 'taxes', 'tax returns', 'tax office', 'tax preparer', 'returns', 'books'],
   plan, kit, names: { Opportunities: 'Returns', Contacts: 'Clients', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Returns on the board', 'Won revenue': 'Filed and paid' },
   away: ['/lists/list_1', 'field', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards', '/payments?tab=coupons'],
   uses: ['/conversations', '/contacts', '/calendars', '/documents', '/payments?tab=invoices', 'tasks'],

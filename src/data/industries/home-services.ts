@@ -189,7 +189,6 @@ const cost = (unit: string) => (/water heater/i.test(unit) ? 2450 : /rooftop|two
 
 export const homeServices: Industry = {
   key: 'home-services', label: 'Heating and plumbing', group: "At your customer's house", site: 'home-services',
-  words: ['heating', 'cooling', 'hvac', 'plumbing', 'plumber', 'plumbers', 'boiler', 'boilers', 'furnace', 'air conditioning', 'ac', 'home services', 'drain', 'drains', 'water heater', 'heating and air'],
   plan, kit, names: { Opportunities: 'Jobs', Contacts: 'Customers', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'New units on the board', 'Won revenue': 'Put in and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=courses', '/payments?tab=gift-cards'],
   uses: ['/field-services/schedule', '/calendars', '/conversations', '/contacts', '/payments?tab=invoices', 'tickets'],

@@ -186,7 +186,6 @@ const below = (d: Rows): Part[] => {
 
 export const construction: Industry = {
   key: 'construction', label: 'Construction company', group: "At your customer's house", site: 'solo-contractor',
-  words: ['construction', 'contractor', 'general contractor', 'builder', 'builders', 'building company', 'remodeling', 'remodel', 'renovation', 'renovations', 'kitchens', 'basements', 'extensions', 'additions', 'cabinets', 'handyman', 'home improvement'],
   plan, kit,
   names: { Opportunities: 'Jobs', Contacts: 'Customers and subs', Invoices: 'Bills', Pipeline: 'Board', 'Total revenue': 'Offers and signed jobs', 'Won revenue': 'Done and paid' },
   away: ['/lists/list_1', 'apps', '/marketing/email?tab=timers', '/sites?tab=stores', '/sites?tab=webinars', '/sites?tab=wordpress', '/sites?tab=blogs', '/payments?tab=gift-cards', '/payments?tab=coupons', '/payments?tab=subscriptions'],
