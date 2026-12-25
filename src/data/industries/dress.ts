@@ -3,6 +3,8 @@
  * seed.ts made. It runs at the end of seed.ts, so it also holds when the visitor changes his
  * name, his steps or his services later on.
  */
+import { madeOf } from './made/now';
+import { cameBy, heardOf, onto } from './onto';
 import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
@@ -244,8 +246,11 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     next && { type: 'appointment' as const, title: 'Coming up', body: `${next.title}, ${say(next.contactId)}.`, createdAt: iso(back(1, 8)), read: true, link: '/calendars' },
   ].flatMap((x, i) => (x ? [{ ...x, id: `n_${i + 1}` }] : [])).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
-  return fill({
+  const done = fill({
     ...d, companies, contacts, conversations, messages, lists, pipelines, opportunities, appointments, invoices, estimates, papers, calls, projects, tasks, tickets, forms, pages, campaigns, workflows, runs, chatAgents, voiceAgents, sessions, gaps, officeAgents, reviews, reviewRequests, notifications, statuses, snippets, phoneRules: { ...d.phoneRules, voicemailWords: k.voicemail },
     jobs, visits, timeEntries, requests: k.jobs ? d.requests.map((r, i) => { const ask = ASKS[plan.kit ?? '']?.[i], p = ask && d.products.find((x) => x.name === ask[0]); return { ...r, contactId: toPayer(r.contactId, i + 3), ...(r.jobId ? { jobId: jobs[0]?.id } : {}), ...(p ? { title: p.name, serviceIds: [p.id], about: ask[1], from: ask[2] } : {}) }; }) : [], areas: k.jobs ? d.areas : [],
   }, d, trade, k, when, now);
+  // what his own lists say stands on the customer too, and where each one heard of him (onto.ts)
+  const people = heardOf(onto(done.contacts, done.lists), trade.key, madeOf(trade.key)?.pack.kind);
+  return { ...done, contacts: people, opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
 }
