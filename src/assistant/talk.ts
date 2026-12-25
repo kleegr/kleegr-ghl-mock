@@ -65,7 +65,7 @@ const NOTYET = /\b(no,? wait|wait|hold on|never ?mind|forget it|actually|instead
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 /** Are these nearly the visitor's own words? */
 const same = (a = '', b = '') => { const w = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 2), x = w(a), y = new Set(w(b)); return x.length > 3 && x.filter((t) => y.has(t)).length / x.length > 0.7; };
-const FREE = new Set(['business.fit', 'screen.open', 'screen.point', 'screen.size']);
+const FREE = new Set(['shows.need', 'business.fit', 'screen.open', 'screen.point', 'screen.size']);
 /** Sounds as if it had been done, and as if it's about to be. */
 const DID = /\b(i|i've|i have|she's|he's|it's|they're|you're|is|are|got)( just| all| already)? (booked|sent|moved|changed|added|deleted|switched|cancell?ed|reminded|scheduled|put (him|her|it|them)|in for|down for|on for)\b|^(done|booked|sent|all set)\b/i;
 const PLAN = /\b(let me (put|send|move|book|show|open|change|add|make|take|pull|write|check|see|get|set)|i'm (putting|sending|moving|booking|opening|changing|adding|making|taking|pulling|writing|setting)|i'll (put|send|move|book|show|open|change|add|make|take|pull|write|check|get|set)|here's (your|the) \w+)\b/i;

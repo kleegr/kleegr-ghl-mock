@@ -17,5 +17,6 @@ const PAGES: [RegExp, string][] = [
   [/^\/settings\/staff/, 'These are the people who work for you.'], [/^\/settings\/integrations/, 'Here Kleegr connects to the programs you already have.'], [/^\/reputation/, 'These are the reviews your customers wrote about you.'], [/^\/reporting/, 'Here you see how much money came in.'], [/^\/productivity/, 'This is the list of what everybody has to do.'], [/^\/sites/, 'This is the form people fill in on your website.'],
 ];
 export const SIMPLE = 'Kleegr keeps your customers, jobs and bills in one place.';
+/** The third time he doesn't follow: how little he has to do. */ export const EASY = 'Just say what you need, and you see it happen.';
 /** What he's looking at, in one sentence. The second time in a row: what the whole thing is. */
 export const plainly = (path: string, again = false): string => (again ? SIMPLE : PAGES.find(([r]) => r.test(path))?.[1] ?? SIMPLE);
