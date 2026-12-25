@@ -71,7 +71,7 @@ function standsMan(u: User, asks: Asks): { path: string; line: string } {
 }
 /** Is it a question about somebody, and who is it? Nothing: then it's something else he said. */
 export function whereIs(words: string, /** Who was it about just now: "and what does he owe?" */ last?: string): Where | undefined {
-  let w = plain(words).replace(LEAD, '').trim(); if (!w || w.split(' ').length > 18) return undefined; let asks: Asks | undefined, name = '';
+  let w = plain(words).replace(LEAD, '').replace(/^((?:where|what|when|who|how|did|is|does|has)\b.{6,40}?),? (?:if you|if it|since|because|you know|right|for example|for instance|let'?s say)\b.*$/i, '$1').trim(); if (!w || w.split(' ').length > 18) return undefined; let asks: Asks | undefined, name = '';
   if (/^(?:who|when|where|what|is|did|does|has) /i.test(w)) w = w.replace(/ (?:today|tomorrow|tonight|now|this (?:morning|week)|next week|on (?:sun|mon|tues|wednes|thurs|fri)day)(?= (?:to|at|with|by|for|in) )/i, ''); /* "Who goes tomorrow to Klein?" */
   const t = w.match(THEY); if (t && !/^(?:he|she|they|everybody|everyone|people|customers?|i|we|you|nobody)$/i.test(t[1].trim())) { name = strip(t[1]); asks = /how much|owe|pay|paid/i.test(t[2] + t[3]) ? 'money' : /^when/i.test(t[2]) || /\bcom(?:e|ing)\b/i.test(t[3]) ? 'when' : /^who/i.test(t[2]) ? 'who' : 'where'; }
   else { w = w.replace(/,? (?:please|already|yet|now|right now|again|at all|anyway|for me|exactly|guys)$/i, ''); for (const [k, r] of ASK) { const m = w.match(r); if (m?.[1]) { asks = k; name = strip(m[1]); break; } } }

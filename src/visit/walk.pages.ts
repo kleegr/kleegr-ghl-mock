@@ -31,7 +31,7 @@ const SEES = /^\W*(?:(?:ok(?:ay)?|so|and|now|no|yes|yeah|well|please|but|just|ca
 
 /** The page he means, or nothing: then it's for the brain. Only when he wants to see something, or says nothing but its name. */
 export function page(words: string): Page | undefined {
-  const w = words.replace(/[’`]/g, "'").trim(), mine = bag(w), show = SEES.test(w); if (!mine.length || mine.length > (show ? 4 : 2) || (!show && w.split(/\s+/).length > 4) || /\b(?:how (?:many|much)|don'?t|never|add|make|new|delete|send|move|change)\b/i.test(w)) return undefined;
+  const w = words.replace(/[’`]/g, "'").trim(), mine = bag(w), show = SEES.test(w); if (/^(?:no|not|nah)\b/i.test(w) || !mine.length || mine.length > (show ? 4 : 2) || (!show && w.split(/\s+/).length > 4) || /\b(?:how (?:many|much)|don'?t|never|add|make|new|delete|send|move|change)\b/i.test(w)) return undefined;
   for (const [r, k] of HIS[nowIndustry()?.key ?? ''] ?? []) if (r.test(w)) return { path: '', line: '', place: k };
   const lists = useStore.getState().lists.map((l) => ({ l, n: bag(l.many) })).map((x) => ({ ...x, hits: mine.filter((y) => x.n.includes(y)).length })).filter((x) => x.hits && x.hits === mine.length).sort((a, b) => a.n.length - b.n.length)[0]?.l;
   if (lists) return { path: `/lists/${lists.id}`, line: listLine(lists.many, lists.rows.length) };
