@@ -23,7 +23,7 @@ async function begin(t: string) { here = undefined; trade = t; canvas.ask('', []
 
 export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
-  on(signUp: () => void) { demo = signUp; canvas.on(); visit.use({ ...canvas, ask: (line, picks) => { if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched }); picked.on = (say) => void touch.press(say); wants(); },
+  on(signUp: () => void) { demo = signUp; canvas.on(); visit.use({ ...canvas, add: canvas.show, ask: (line, picks) => { if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
   off() { picked.on = () => undefined; visit.end(); },
   /** Nothing of the last one stands there any more. */
   empty() { visit.end(); trade = ''; canvas.clear(); wants(); },

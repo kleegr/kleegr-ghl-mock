@@ -24,14 +24,14 @@ html:is(.kl-build,.kl-his).kl-below.kl-frame #kl-ai{background:#fff;display:bloc
 @keyframes cv-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes cv-tap{0%,100%{transform:none}45%{transform:translateY(-14px) rotate(-6deg)}60%{transform:translateY(2px) scale(.94)}}
 /* his whole Kleegr: lies on the ground like the pieces before */
-html.kl-frame.kl-his [data-shell]{height:638px}html.kl-his body{background:#fff}
+html.kl-frame.kl-his [data-shell]{height:638px}html.kl-his.kl-his.kl-his body{background:#fff}
 .cv-foot{position:absolute;left:0;bottom:0;z-index:30;width:1080px;height:170px;transform:scale(calc(1/var(--fr-z,1)));transform-origin:0 100%}html:not(.kl-frame) .cv-foot{left:50%;margin-left:-540px;transform:none}
 html.kl-his [data-shell]{border-radius:14px;box-shadow:0 0 0 1px rgb(16 24 40/.07),0 18px 50px -12px rgb(60 30 120/.22)}
 /* and only what he asked for is awake: his words in the menu, the name of the page, the AI, the phone, himself */
 [data-his] :is([data-tour="topbar.search"],[data-tour="nav.collapseToggle"],[data-tour="topbar.guides"],[data-tour="topbar.notifications"],[aria-label="What's new"],[aria-label="Edit the menu"],[data-pinned-head],[data-pinned-line],[data-tour="sidebar.nav"] nav svg.fill-current){display:none}
 [data-his] [data-tour="sidebar.nav"] nav button{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px;font-size:15px;line-height:19px;gap:9px}[data-his] [data-tour="sidebar.nav"] nav button .truncate,[data-his] [data-tour="topbar.accountSwitcher"] .truncate{white-space:normal;overflow:visible}
 /* nothing comes that nobody announced */
-html:is(.kl-build,.kl-his) [data-toasts]{display:none}
+html:is(.kl-build,.kl-his) [data-toasts],html.kl-his [data-tour="people.corner"]{display:none}
 /* nobody points at things here: the piece itself is what one looks at */
 html.kl-build #kl-hand{display:none!important}
 [data-his] [data-tour="topbar.mobileNav"]{display:none}

@@ -21,6 +21,8 @@ export interface Piece {
   part?: Told<string>;
   /** Puts the page where that part can be seen: opens the right board, the right day. What comes back is kept with its args (from which step it came). */
   ready?: (a: Args, k: Kit) => Args | void;
+  /** What looks out above when it lies behind another one: the line that says whose it is. A CSS selector. Missing = its upper edge. */
+  head?: string;
   /** The real component itself instead of the cut. `at` (and `part`) then say where it lives in Kleegr. */
   draw?: (a: Args, k: Kit) => ReactNode;
   /** How wide (and high) the page thinks it is, in its own points. Narrow = big letters: 430 makes them two and a half times as big. That's what it is when nothing stands here. */

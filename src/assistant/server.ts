@@ -38,6 +38,8 @@ export const Server = {
     const mine = location.hash === '#booth'; if (mine) history.replaceState(null, '', location.pathname + location.search);
     this.count = await call<Count>({ do: mine ? 'device' : 'look' }); if (this.count.ok) mark(true); else if (this.count.why === 'device') mark(false); return this.count.ok;
   },
+  /** What it says on a visit (src/visit). It isn't in this page: only our own devices get it. */
+  async lines(): Promise<Record<string, string | string[]> | undefined> { try { const r = await fetch('/api/lines', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return undefined; const j = (await r.json()) as { lines?: Record<string, string | string[]> }; return j.lines; } catch { return undefined; } },
   async start(sdp: string, input: { role: string; content: string }[], as?: Role): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },

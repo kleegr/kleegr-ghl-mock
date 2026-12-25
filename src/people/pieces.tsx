@@ -6,7 +6,7 @@ import { CallWindow } from './CallWindow';
 import { useCall } from './call';
 
 export const pieces: Piece[] = [
-  { name: 'talk', shows: 'the texts with one customer, and the answers as they come', needs: { 'who?': 'the customer' }, at: '/conversations', wide: 400, high: 440,
+  { name: 'talk', shows: 'the texts with one customer, and the answers as they come', needs: { 'who?': 'the customer' }, at: '/conversations', wide: 400, high: 440, head: 'h2',
     draw: (a, k) => <TalkPane key={k.person(a.who).id} contact={k.person(a.who)}/>,
     try: 'write something, he answers', for: ['message.*', 'whatsapp.write', 'whatsapp.react', 'customer.says'], next: ['deal.card', 'deal.board', 'day', 'paper.sign'] },
   { name: 'call', shows: 'the call, every word as it is spoken', at: '/phone', wide: 356, draw: () => <CallWindow className="!animate-none !rounded-none !border-0 !shadow-none" />, try: 'press End, or say something yourself', next: ['day', 'talk'] },

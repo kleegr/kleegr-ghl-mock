@@ -16,8 +16,10 @@ function hear(said: string, wide: boolean): Industry | undefined {
   }
   return best;
 }
+/** What he does instead of what he is: "I build houses". Only when no word of a trade was in it. */
+const DOES: [RegExp, string][] = [[/\b(build|building|redo|gut|remodel\w*|renovat\w*)\b.*\b(house|home|kitchen|basement|attic|bathroom|extension|apartment|office)s?\b/i, 'construction'], [/\bsell(ing)? (houses|homes|property|properties)\b/i, 'real-estate'], [/\b(own|rent|manag)\w*\b.*\b(buildings?|apartments?|houses|units)\b/i, 'property-management'], [/\bsell\w*\b.*\b(online|amazon|internet)\b/i, 'e-commerce'], [/\b(fix|repair)(ing)? (cars|trucks|vans)\b/i, 'auto-repair']];
 /** His trade comes first in what he says, his people after it. */
-export const tradeOf = (words: string) => { const x = hear(words.split(/[,.;:]|\bwith\b|\bme and\b/i)[0], true) ?? hear(words, false); return x?.key === 'construction' && /\b(just me|only me|by myself|on my own|one man|alone)\b/i.test(words) ? INDUSTRIES.find((y) => y.key === 'solo-contractor') ?? x : x; };
+export const tradeOf = (words: string) => { const x = hear(words.split(/[,.;:]|\bwith\b|\bme and\b/i)[0], true) ?? hear(words, false) ?? INDUSTRIES.find((y) => y.key === DOES.find(([r]) => r.test(words))?.[1]); return x?.key === 'construction' && /\b(just me|only me|by myself|on my own|one man|alone)\b/i.test(words) ? INDUSTRIES.find((y) => y.key === 'solo-contractor') ?? x : x; };
 export const openTrade = (words: string, name = '') => openIndustry(words, name ? { name } : {});
 const safe = <T,>(f: () => T, or: T): T => { try { return f(); } catch { return or; } };
 /** What doesn't go together right now, out of the records. Gone when it's fixed. */

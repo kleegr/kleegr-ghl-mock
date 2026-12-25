@@ -16,7 +16,7 @@ export const pieces: Piece[] = [
     hide: (a) => `${ROWS},${LINE}:nth-child(n+${(Number(a.most) || 5) + 1})`, look: { [`${LIST} table`]: 'min-width:0', [`${LINE} td:first-child .min-w-0`]: 'display:flex;flex-direction:column-reverse', [`${LINE} [data-who]`]: 'font-size:15px;line-height:21px;color:rgb(var(--ink));font-weight:500', [`${LINE} td:first-child button`]: 'font-size:13px;color:rgb(var(--ink-gray));font-weight:400' },
     end: { hide: '[data-tour="payments.tabs"],[data-tour="payments.summary"]' },
     try: 'press one, his bill opens', for: ['invoice.owing', 'invoice.remind', 'invoice.paid', 'invoice.*'], next: ['talk', 'invoice.card'] },
-  { name: 'paper.sign', shows: 'the paper the customer signs with the finger', needs: { 'who?': 'the customer' }, at: '/documents', wide: 400,
+  { name: 'paper.sign', shows: 'the paper the customer signs with the finger', needs: { 'who?': 'the customer' }, at: '/documents', wide: 400, head: 'h2',
     draw: (a, k) => { const p = of(k.s.papers, a, k, (x) => x.status === 'waiting'); return p ? <Theirs kind="paper" id={p.id} /> : gone; },
     try: 'be the customer: sign with your finger and press Sign', for: ['paper.sign', 'paper.make', 'paper.look'], next: ['deal.board', 'invoice.pay'] },
   { name: 'estimate.yes', shows: 'the price as the customer gets it, with one button to say yes', needs: { 'who?': 'the customer' }, at: '/payments?tab=estimates', wide: 400,
