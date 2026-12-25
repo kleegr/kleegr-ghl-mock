@@ -5,7 +5,7 @@
  */
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Bot, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Link2, PenLine, Plus, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
+import { Bot, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Link2, PenLine, Plus, Search, Ticket, Trash2, Workflow, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { minutesOf } from '@/store/calendars';
@@ -51,17 +51,23 @@ const CARD = 'rounded border border-line bg-surface p-3';
 const TONE: Record<string, string> = { won: 'text-good', paid: 'text-good', completed: 'text-good', confirmed: 'text-good', resolved: 'text-good', showed: 'text-good', lost: 'text-bad', overdue: 'text-bad', cancelled: 'text-bad', no_show: 'text-bad' };
 const Said = ({ word }: { word: string }) => <span className={cx('capitalize', TONE[word] ?? 'text-ink-strong')}>{word.replace('_', ' ')}</span>;
 
-export function RailPanel({ contact, active, onClose }: { contact: Contact; active: RailKey; onClose?: () => void }) {
+export function RailPanel({ contact, active, onClose, wide }: { contact: Contact; active: RailKey; onClose?: () => void; /** Inside the window of an opportunity: white, with more room. */ wide?: boolean }) {
   if (active === 'contact') return <ContactDetails contact={contact} onClose={onClose} />;
   const label = SIGNS.find((x) => x.key === active)!.label;
   if (active === 'ties' || active === 'agent') return <aside aria-label={label} className="flex h-full min-w-0 flex-col bg-surface-panel">{active === 'ties' ? <Ties key={contact.id} contact={contact} label={label} onClose={onClose} /> : <AgentLogs key={contact.id} contact={contact} label={label} onClose={onClose} />}</aside>;
-  return <aside aria-label={label} className="flex h-full min-w-0 flex-col bg-surface-panel"><Panel key={active + contact.id} contact={contact} active={active} label={label} onClose={onClose} /></aside>;
+  return <aside aria-label={label} className={cx('flex h-full min-w-0 flex-col', wide ? 'bg-surface' : 'bg-surface-panel')}><Panel key={active + contact.id} contact={contact} active={active} label={label} onClose={onClose} wide={wide} /></aside>;
 }
 
-function Panel({ contact, active, label, onClose }: { contact: Contact; active: Exclude<RailKey, 'contact' | 'ties' | 'agent'>; label: string; onClose?: () => void }) {
+/** What stands there as long as there is nothing: the words of the real one. */
+const NOTHING: Partial<Record<RailKey, [icon: LucideIcon, title: string, line: string, button: string]>> = {
+  appointments: [CalendarDays, 'No Appointments!', "It looks like you don't have any appointments scheduled. Would you like to set one up?", 'New appointment'], tasks: [Search, 'No tasks found', 'Create a task and it stands here until it is done', 'New task'], notes: [PenLine, 'No notes yet', 'Keep track of important details by adding your first note', 'Add note'],
+  payments: [CircleDollarSign, 'No transactions found', 'Bills and payments of this contact stand here', 'New invoice'], documents: [FileText, 'No documents yet', 'Agreements and estimates to sign stand here', 'New document'], opportunities: [Deal as unknown as LucideIcon, 'No opportunities found', 'Create one and it stands on the board right away', 'Add opportunity'],
+  tickets: [Ticket, 'No tickets found', 'What this contact asked for or complained about stands here', 'New ticket'], automations: [Workflow, 'No automations yet', 'Add this contact to an automation and it runs from here', 'Add to automation'],
+};
+function Panel({ contact, active, label, onClose, wide }: { contact: Contact; active: Exclude<RailKey, 'contact' | 'ties' | 'agent'>; label: string; onClose?: () => void; wide?: boolean }) {
   const s = useStore();
   const go = useGo();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(false), [q, setQ] = useState(''), hit = (w: string) => w.toLowerCase().includes(q.trim().toLowerCase());
   const mine = <T extends { contactId?: string }>(l: T[]) => l.filter((x) => x.contactId === contact.id);
   const saved = (title: string) => { setAdding(false); s.pushToast({ title, variant: 'success' }); };
   const bin = (what: string, press: () => void) => <button onClick={press} aria-label={`Delete ${what}`} title="Delete" className="shrink-0 text-ink-subtle hover:text-bad"><Trash2 size={15} /></button>;
@@ -85,7 +91,7 @@ function Panel({ contact, active, label, onClose }: { contact: Contact; active: 
     form = <Quick fields={[['name', 'Opportunity name', fullName(contact)], ['value', 'Value', '']]} onCancel={() => setAdding(false)} onSave={(v) => { const p = s.pipelines[0]; s.addOpportunity({ name: v.name || fullName(contact), contactId: contact.id, pipelineId: p.id, stageId: p.stages[0].id, monetaryValue: (num(v.value) ?? 0) || 0 }); saved('Opportunity saved'); }} />;
   }
   if (active === 'tasks') {
-    rows = mine(s.tasks).map((t) => { const done = t.status === 'completed'; return (
+    rows = mine(s.tasks).filter((t) => hit(t.title)).map((t) => { const done = t.status === 'completed'; return (
       <div key={t.id} data-id={t.id} className={cx(CARD, 'flex items-start gap-2.5')}>
         <button onClick={() => s.toggleTask(t.id)} aria-label={done ? `Not done yet: ${t.title}` : `Done: ${t.title}`} className={cx('mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border', done ? 'border-good bg-good text-white' : 'border-line-strong text-transparent hover:text-brand')}><Check size={11} /></button>
         <div className="min-w-0 flex-1 text-sm"><p className={cx('font-medium text-ink', done && 'text-ink-gray line-through')}>{t.title}</p><p className={cx('mt-0.5 text-13', !done && +new Date(t.dueDate) < Date.now() ? 'text-bad' : 'text-ink-gray')}>Due {dayYear(t.dueDate)}, {s.users.find((u) => u.id === t.assigneeId)?.name}</p></div>{bin('this task', () => s.removeTask(t.id))}
@@ -93,7 +99,7 @@ function Panel({ contact, active, label, onClose }: { contact: Contact; active: 
     form = <Quick fields={[['title', 'What has to be done', ''], ['date', 'Due', new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), 'date']]} onCancel={() => setAdding(false)} onSave={(v) => { if (!v.title) return; s.addTask({ title: v.title, dueDate: new Date(`${v.date}T12:00`).toISOString(), contactId: contact.id }); saved('Task saved'); }} />;
   }
   if (active === 'notes') {
-    rows = (contact.notes ?? []).map((n) => <div key={n.id} data-id={n.id} className={cx(CARD, 'flex items-start gap-2')}><div className="min-w-0 flex-1 text-sm"><p className="whitespace-pre-wrap text-ink">{n.body}</p><p className="mt-1.5 text-xs text-ink-gray">{s.users.find((u) => u.id === n.by)?.name ?? 'Team'}, {dayYear(n.at)}, {clock(n.at)}</p></div>{bin('this note', () => s.removeContactNote(contact.id, n.id))}</div>);
+    rows = (contact.notes ?? []).filter((n) => hit(n.body)).map((n) => <div key={n.id} data-id={n.id} className={cx(CARD, 'flex items-start gap-2')}><div className="min-w-0 flex-1 text-sm"><p className="whitespace-pre-wrap text-ink">{n.body}</p><p className="mt-1.5 text-xs text-ink-gray">{s.users.find((u) => u.id === n.by)?.name ?? 'Team'}, {dayYear(n.at)}, {clock(n.at)}</p></div>{bin('this note', () => s.removeContactNote(contact.id, n.id))}</div>);
     form = <Quick fields={[['body', 'Note', '', 'long']]} onCancel={() => setAdding(false)} onSave={(v) => { if (!v.body) return; s.addContactNote(contact.id, v.body); saved('Note saved'); }} />;
   }
   if (active === 'appointments') {
@@ -124,15 +130,16 @@ function Panel({ contact, active, label, onClose }: { contact: Contact; active: 
 
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{label} ({rows.length - (active === 'payments' && rows.length ? 1 : 0)})</h2>
-        <button onClick={() => setAdding(!adding)} className="flex h-7 items-center gap-1 rounded px-1.5 text-13 text-ink hover:bg-surface-behind"><Plus size={14} />Add</button>
+      <header className={cx('flex shrink-0 items-center gap-2 px-4', wide ? 'h-12' : 'h-12 border-b border-line')}>
+        <h2 className={cx('min-w-0 flex-1 truncate font-medium text-ink', wide ? 'text-base' : 'text-sm')}>{label}{!wide && ` (${rows.length - (active === 'payments' && rows.length ? 1 : 0)})`}</h2>
+        <button onClick={() => setAdding(!adding)} className={cx('flex items-center gap-1 rounded text-13', wide && active === 'payments' ? 'h-9 rounded-md bg-brand px-3 font-medium text-brand-fg hover:bg-brand-link' : 'h-7 px-1.5 text-ink hover:bg-surface-behind')}><Plus size={14} />Add</button>
         {onClose && <button onClick={onClose} aria-label="Close" className="grid h-7 w-7 place-items-center rounded text-ink hover:bg-surface-behind"><X size={16} /></button>}
       </header>
+      {(active === 'tasks' || active === 'notes') && <label className={cx('mx-3.5 flex h-8 shrink-0 items-center gap-2 rounded border border-line-strong bg-surface px-2.5 text-ink-gray focus-within:border-brand', !wide && 'mt-3')}><Search size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active === 'tasks' ? 'Search by title' : 'Search notes'} aria-label={active === 'tasks' ? 'Search by title' : 'Search notes'} className="min-w-0 flex-1 bg-transparent text-13 text-ink outline-none placeholder:text-ink-gray" /></label>}
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {adding && <div className={CARD}>{form}</div>}
         {rows}
-        {rows.length === 0 && !adding && <div className="px-4 py-14 text-center"><p className="text-sm text-ink-gray">Nothing here for {contact.firstName} yet.</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => setAdding(true)}><Plus size={14} />Add</Button></div>}
+        {rows.length === 0 && !adding && (() => { const [Icon, title, line, button] = NOTHING[active]!; return <div className="mx-auto max-w-[330px] px-2 py-10 text-center"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#eff4ff] text-brand"><Icon size={20} /></span><p className="mt-3 text-sm font-medium text-ink">{q ? 'Nothing found' : title}</p><p className="mt-1 text-13 text-ink-gray">{q ? 'Your search does not match anything. Clear it or add a new one.' : line}</p>{!q && <Button size="sm" className="mt-4" onClick={() => setAdding(true)}><Plus size={15} />{button}</Button>}</div>; })()}
       </div>
     </>
   );

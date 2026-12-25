@@ -7,7 +7,7 @@ import { found, passes, type Filters, type Sort, type SortBy } from '@/store/car
 export const STATUSES: { value: Opportunity['status']; label: string }[] = [{ value: 'open', label: 'Open' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }, { value: 'abandoned', label: 'Abandoned' }];
 
 /** Each field counts once: "value from 100 up to 500" is one filter. */
-export const countOf = (f: Filters) => (f.status.length ? 1 : 0) + new Set(f.conds.map((c) => (c.op === 'min' || c.op === 'max' || c.op === 'more' || c.op === 'less' ? c.field : JSON.stringify(c)))).size;
+export const countOf = (f: Filters): number => (f.status.length ? 1 : 0) + new Set(f.conds.map((c) => (c.op === 'min' || c.op === 'max' || c.op === 'more' || c.op === 'less' ? c.field : JSON.stringify(c)))).size + (f.or ?? []).reduce((n, g) => n + countOf(g), 0);
 
 /** Each with its two ways, the usual one first. */
 export const SORTS: [SortBy, string, usual: string, turned: string][] = [['urgent', 'Urgent', 'urgent first', 'urgent last'], ['value', 'Value', 'highest first', 'lowest first'], ['days', 'Days in this step', 'longest first', 'shortest first'], ['close', 'Expected close date', 'latest first', 'soonest first'], ['created', 'Created on', 'newest first', 'oldest first'], ['updated', 'Updated on', 'newest first', 'oldest first'], ['name', 'Name', 'Z to A', 'A to Z']];
