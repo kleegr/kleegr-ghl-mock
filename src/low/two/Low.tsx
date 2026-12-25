@@ -27,7 +27,7 @@ export function Low() {
   return (
     <Space className="l2">
       <div className="l2-in" data-wide={wide || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-tiles': px(at.tiles), '--l2-tile': px(at.tile), '--l2-gap': px(at.gap), '--l2-hub': px(at.ball * 266 + (phone ? 84 : 54)), '--l2-ways': px(at.ways), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
-        <p className="l2-line" key={line || (hears ? 'hears' : 'start')} data-start={!line || undefined}>{line ? small(line) : hears ? <>i&rsquo;m listening.</> : <>switch it on. <br /><b>sit back.</b></>}</p>
+        <p className="l2-line" key={line || (hears ? 'hears' : 'start')} data-start={!line || undefined} data-hears={hears || undefined}>{line ? small(line) : hears ? <>i&rsquo;m listening.</> : <>switch it on. <br /><b>sit back.</b></>}</p>
         <div className="l2-board" key={`${kit ?? ''} ${side}`}>
           <i className="l2-hub" data-lit={Object.keys(on).length > 0 || undefined} />
           {set.map((x, i) => <Tile key={x.key} x={x} i={i} on={!!on[x.key]} busy={busy === x.key} did={did[x.key]} />)}
