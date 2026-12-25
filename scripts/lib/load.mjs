@@ -2,7 +2,6 @@
 import { build } from 'esbuild';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 if (process.env.NEW) globalThis.kleegrNew = true;      // with the new Tasks and Help desk, see lib/page.mjs
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export async function load(code) {
