@@ -1,6 +1,6 @@
 /** A small window under a button: a menu with words and icons, or anything else. Also the window in the middle with everything behind it dimmed. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { cx } from '@/utils';
 
 /** Where a button stands inside the layer that covers the page, also when the page is drawn smaller or moved, as on the tall screen. */
@@ -13,7 +13,7 @@ export function Pop({ button, label, className, width = 220, children, id }: { b
   return (
     <>
       <button ref={b} type="button" data-id={id} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }} className={typeof className === 'function' ? className(open) : className}>{button(open)}</button>
-      {open && createPortal(<div className="fixed left-0 top-0 z-[55] h-full w-full" onClick={(e) => { e.stopPropagation(); close(); }}><div ref={box} onClick={(e) => e.stopPropagation()} style={{ width, left: at?.x ?? 0, top: at?.y ?? 0, maxHeight: at?.max, visibility: at ? 'visible' : 'hidden' }} className="absolute overflow-y-auto rounded-xl border border-gray-200 bg-white text-gray-900 shadow-[0_16px_40px_rgba(15,23,42,.18)]">{children(close)}</div></div>, document.body)}
+      {open && out(<div className="fixed left-0 top-0 z-[55] h-full w-full" onClick={(e) => { e.stopPropagation(); close(); }}><div ref={box} onClick={(e) => e.stopPropagation()} style={{ width, left: at?.x ?? 0, top: at?.y ?? 0, maxHeight: at?.max, visibility: at ? 'visible' : 'hidden' }} className="absolute overflow-y-auto rounded-xl border border-gray-200 bg-white text-gray-900 shadow-[0_16px_40px_rgba(15,23,42,.18)]">{children(close)}</div></div>)}
     </>
   );
 }

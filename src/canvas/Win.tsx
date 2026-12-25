@@ -1,0 +1,73 @@
+/**
+ * One piece on the canvas: a real page (or one real component) in a window that shows only the part one should see. The camera finds that part
+ * again and again: it grows, it moves, a window or a menu opens in it, and the picture follows. Goes from one part of the page to another
+ * without a cut. Nothing in here knows what's on the page.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Routes } from 'react-router-dom';
+import { PAGES } from '@/pages';
+import { real } from '@/frame/eyes';
+import { Safe } from '@/utils/Safe';
+import { Home } from './home';
+import { canvas } from './state';
+import { kit, told } from './list';
+import { MOST } from './look';
+import type { Box, Piece, Stands } from './types';
+
+/** x, y, w, h: the window on the canvas. px, py: which point of the page stands at its corner. z: how big. */
+interface Shot { x: number; y: number; w: number; h: number; px: number; py: number; z: number }
+const EASE = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const between = (a: Shot, b: Shot, t: number): Shot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t), px: mix(a.px, b.px, t), py: mix(a.py, b.py, t), z: a.z * (b.z / a.z) ** t });
+const far = (a: Shot, b: Shot) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h), Math.abs(a.px - b.px) * b.z, Math.abs(a.py - b.py) * b.z, Math.abs(a.z - b.z) * 200);
+export const ROOM = 6;
+
+const shows = (e: Element) => { const r = real.rect(e); return r.width > 8 && r.height > 8; };
+/** The part can lie outside of what its own list shows: that list goes there, and only that. */
+function reveal(e: Element, page: Element) {
+  for (let p = e.parentElement; p && p !== page.parentElement; p = p.parentElement) {
+    if (p.scrollWidth <= p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 1) continue; const a = real.rect(e), b = real.rect(p), k = b.width / ((p as HTMLElement).offsetWidth || b.width);
+    if (a.left < b.left - 1 || a.right > b.right + 1) p.scrollLeft += ((a.left + a.width / 2) - (b.left + b.width / 2)) / k; if (a.top < b.top - 1 || a.bottom > b.bottom + 1) p.scrollTop += (a.height > b.height ? a.top - b.top : (a.top + a.height / 2) - (b.top + b.height / 2)) / k;
+  }
+}
+/** Most windows are a dark cloth over everything with the real window in it: that one is meant. */
+function inside(e: Element, page: DOMRect): Element {
+  for (let i = 0, x: Element = e; i < 4; i++) { const r = real.rect(x); if (r.width * r.height < page.width * page.height * 0.9) return x; const kids = [...x.children].filter((c) => shows(c) && getComputedStyle(c).pointerEvents !== 'none' && !(c.tagName === 'BUTTON' && !c.textContent)).map((c) => ({ c, r: real.rect(c) })), part = kids.filter((k) => k.r.width * k.r.height < page.width * page.height * 0.9).sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)[0]; if (part) return part.c; if (!kids.length) return x; x = kids[kids.length - 1].c; }
+  return e;
+}
+
+export function Win({ s, piece, box, W, H }: { s: Stands; piece: Piece; box: Box; W: number; H: number }) {
+  const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), first = useRef(box), size = first.current;
+  const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(520, Math.min(1.5 * wide, (wide * size.h) / size.w))) : undefined);
+  const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece }); at.current = { box, s, piece };
+  const css = [...(piece.hide ? [`[data-cut="${s.id}"] :is(${piece.hide}){display:none!important}`] : []), ...Object.entries(piece.look ?? {}).map(([k, v]) => `[data-cut="${s.id}"] :is(${k}){${v.split(';').filter(Boolean).map((x) => `${x}!important`).join(';')}}`)].join('\n');
+
+  useLayoutEffect(() => {
+    if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0;
+    const put = (c: Shot) => { now.current = c; w.style.width = `${c.w}px`; w.style.height = `${c.h}px`; w.style.translate = `${c.x}px ${c.y}px`; page.style.transform = `scale(${c.z}) translate(${-c.px}px,${-c.py}px)`; };
+    const go = (to: Shot, ms: number) => { const me = ++run.current, from = now.current!, t0 = performance.now(); goal.current = to; page.classList.add('cv-all'); const step = () => { if (gone || me !== run.current) return; const t = Math.min(1, (performance.now() - t0) / ms); put(between(from, to, EASE(t))); if (t < 1) requestAnimationFrame(step); else { rest(); } }; step(); };
+    const rest = () => { page.classList.toggle('cv-all', lit === page); canvas.here(at.current.s.id); };
+    const look = () => {
+      if (gone) return; const { box: b, s: me, piece: p } = at.current, whole = real.rect(page), k = whole.width / page.offsetWidth; if (!k) return;
+      const sel = p.at && !p.draw ? told(p.part, me.args, kit()) : undefined, over = [...page.querySelectorAll('[role=dialog]')].filter(shows).pop();
+      const part = over ? inside(over, whole) : sel ? page.querySelector(sel) : page; if (!part || !shows(part)) { if (++tries < 22) return; if (!lit) lit = page; }
+      if (part && shows(part)) { tries = 0; if (part !== lit) { lit?.removeAttribute('data-lit'); lit = part; if (part !== page) { part.setAttribute('data-lit', ''); if (!over) reveal(part, page); } } else if (part !== page && !part.hasAttribute('data-lit')) part.setAttribute('data-lit', ''); }
+      let { left, top, right, bottom } = real.rect(lit!); if (!over) for (const e of page.querySelectorAll('.animate-pop')) if (shows(e)) { const r = real.rect(e); left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); }
+      const room = lit === page || over ? 0 : ROOM, T = { x: (left - whole.left) / k - room, y: (top - whole.top) / k - room, w: (right - left) / k + 2 * room, h: (bottom - top) / k + 2 * room };
+      const z = Math.min(b.w / T.w, b.h / T.h, MOST), to: Shot = { x: b.x + (b.w - T.w * z) / 2, y: b.y + (b.h - T.h * z) / 2, w: T.w * z, h: T.h * z, px: T.x, py: T.y, z };
+      if (!seen) { seen = true; put(to); goal.current = to; w.style.opacity = '1'; page.classList.toggle('cv-all', lit === page); const a = w.animate([{ opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)' }); setTimeout(() => { if (!gone) canvas.here(me.id); }, 640); void a.finished.catch(() => undefined); return; }
+      const d = far(goal.current!, to); if (d > 1.5) go(to, d > 60 ? 760 : 260); else if (!me.there && run.current && now.current === goal.current) canvas.here(me.id);
+    };
+    look(); const timer = setInterval(look, 80); return () => { gone = true; clearInterval(timer); };
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a new part of the same page that happens to stand in the very same place rests at once
+  useEffect(() => { if (s.there) return; const t = setTimeout(() => { if (now.current && now.current === goal.current) canvas.here(s.id); }, 900); return () => clearTimeout(t); }, [s]);
+  const touch = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80); canvas.finger(s.name, what); };
+  return (
+    <section ref={win} className="cv-win" data-piece={s.name} onPointerDown={touch} style={{ maxWidth: W * 3, maxHeight: H * 3 }}>
+      {css && <style>{css}</style>}
+      <div ref={setPage} className="cv-page" data-cut={s.id} style={{ width: wide, height: high, ['--vh' as string]: `${(high ?? 700) / 100}px` }}>
+        <Home.Provider value={page}>{page && <Safe name={`piece ${s.name}`} at={s.path} small>{piece.draw ? piece.draw(s.args, kit()) : <Routes location={s.path ?? '/'}>{PAGES}</Routes>}</Safe>}</Home.Provider>
+      </div>
+    </section>);
+}

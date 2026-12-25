@@ -1,0 +1,25 @@
+/* The empty middle and what stands on it. The tall lanes own this file (and look.tsx); .cv-win and .cv-page keep their positions, Win.tsx moves them. */
+html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:1536px;height:864px}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
+.cv{position:absolute;inset:0;overflow:clip;background:#fff;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
+.cv *{box-sizing:border-box}
+.cv-win{position:absolute;left:0;top:0;overflow:clip;border-radius:26px;background:rgb(var(--surface,255 255 255));box-shadow:0 1px 2px rgb(16 24 40/.06),0 18px 50px -12px rgb(60 30 120/.22);transform-origin:50% 50%;opacity:0}
+.cv-page{position:absolute;left:0;top:0;transform-origin:0 0;container-type:inline-size;overflow:clip;background:rgb(var(--surface,255 255 255));visibility:hidden}
+.cv-page.cv-all,.cv-page [data-lit],.cv-page [role=dialog],.cv-page .animate-pop{visibility:visible}
+/* no bars in a piece: a finger pushes the list itself */
+.cv-page *{scrollbar-width:none}.cv-page *::-webkit-scrollbar{display:none}
+/* the top: the logo at the left, the code small at the right, nothing else */
+html.kl-build .fr-top{padding:0 44px}html.kl-build .fr-say>*:not(img){display:none}html.kl-build .fr-say img{height:66px;margin:0}html.kl-build .fr-code span{display:none}html.kl-build .fr-code svg{width:128px!important;height:128px!important;margin:0}
+/* the bottom: only the ball. What she says and what he says is written nowhere */
+html.kl-build.kl-below.kl-frame #kl-ai{background:#fff;display:block}html.kl-build #kl-ai .say,html.kl-build #kl-ai .did,html.kl-build #kl-ai .low{display:none!important}html.kl-build.kl-frame.kl-below #kl-ai .orb{position:absolute;left:50%;top:8px;margin:0 0 0 -150px;width:300px;height:300px}
+.cv-ask div{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.cv-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:64px;text-align:center;animation:cv-in .5s ease-out}
+.cv-empty h1{margin:0;font-size:78px;line-height:88px;font-weight:680;letter-spacing:-.03em;text-wrap:balance;max-width:900px}
+.cv-empty div{flex-direction:column;gap:24px;width:720px}
+.cv-pick{min-height:96px;padding:0 44px;border:0;border-radius:999px;background:#f1eafe;color:#3b1a86;font:640 36px/44px Inter,"Segoe UI",system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cv-pick:active{background:#e2d3fd}.cv-below{position:absolute;left:24px;right:24px;bottom:22px;animation:cv-in .4s ease-out}.cv-below .cv-pick{padding:0 34px;font-size:32px}
+.cv-invite{position:absolute;left:0;right:0;bottom:26px;height:100px;display:flex;align-items:center;justify-content:center;gap:22px;color:#6a21e8;font-size:52px;line-height:60px;letter-spacing:-.02em;pointer-events:none;animation:cv-in .5s ease-out}
+.cv-invite svg{width:62px;height:62px;animation:cv-tap 1.6s ease-in-out infinite}.cv-invite b{font-weight:700}
+.cv-shelf{position:absolute;left:0;right:0;top:14px;display:flex;justify-content:center;gap:14px}.cv-shelf button{display:flex;align-items:center;gap:12px;height:62px;padding:0 24px;border:0;border-radius:999px;background:#f6f3fc;color:#4b3a78;font:600 26px/32px Inter,"Segoe UI",system-ui,sans-serif;animation:cv-in .4s ease-out}
+.cv-shelf svg{width:28px;height:28px}.cv-shelf button[aria-pressed=true]{background:#6a21e8;color:#fff}
+@keyframes cv-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cv-tap{0%,100%{transform:none}45%{transform:translateY(-14px) rotate(-6deg)}60%{transform:translateY(2px) scale(.94)}}

@@ -7,7 +7,7 @@ import { Avatar, Button } from '@/components/ui/primitives';
 import { BIG, Pick } from '@/modules/opportunities/components/Window';
 import { phoneWords } from '@/components/talk/channels';
 import { cx, fullName } from '@/utils';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { and, dueNow, isThere, kindOf, minutesOf, nextInTurn, openings, payWords, rests, seatsOf, teamOf, whoTakes, type Opening } from '@/store/calendars';
 import { MIN, STATUS, at, clockWords, field, midnight, minuteOf, sameDay } from '../time';
 
@@ -62,7 +62,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
     onClose();
   };
 
-  return createPortal(
+  return out(
     <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Book appointment">
       <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
       <div data-tour="calendars.bookModal" className="animate-pop relative flex max-h-full w-full max-w-[956px] flex-col bg-surface px-6 shadow-pop sm:h-[814px] sm:rounded-xl">
@@ -113,9 +113,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
           <span className="ml-auto flex gap-3"><Button variant="secondary" className="!h-10 !rounded-lg" onClick={onClose}>Cancel</Button><Button data-tour="calendars.bookSubmit" className="!h-10 !rounded-lg" disabled={!ready} onClick={save}>{edit ? 'Save' : blocked ? 'Block time' : 'Book appointment'}</Button></span>
         </footer>
       </div>
-    </div>,
-    document.body,
-  );
+    </div>);
 }
 
 export function StatusPick({ value, onPick }: { value: Appointment['status']; onPick: (v: Appointment['status']) => void }) {

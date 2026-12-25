@@ -1,6 +1,6 @@
 /** One contact in a wide sheet from the right, over the page: the talk, and the strip with everything else. */
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { ExternalLink, PanelRight, X } from 'lucide-react';
 import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -17,7 +17,7 @@ export function ContactSheet({ id, start = 'opportunities', onClose }: { id: ID;
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
   if (!contact) return null;
   const tool = 'grid h-8 w-8 place-items-center rounded text-ink hover:bg-surface-sunken';
-  return createPortal(
+  return out(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={fullName(contact)}>
       <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/50" onClick={onClose} />
       <div className="animate-side relative flex h-full w-full max-w-[1200px] flex-col bg-surface-behind shadow-pop">
@@ -34,7 +34,5 @@ export function ContactSheet({ id, start = 'opportunities', onClose }: { id: ID;
           <div className="-ml-3 flex"><ContactRail withContact active={panel} onPick={setPanel} /></div>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </div>);
 }

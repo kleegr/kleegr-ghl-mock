@@ -1,6 +1,6 @@
 /** Takes a card by hand, with a finger or a mouse, and puts it on another column. A column says where it is with data-drop. */
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 
 export function useDrag(onDrop: (id: string, column: string) => void) {
   const [over, setOver] = useState<string | null>(null), [ghost, setGhost] = useState<{ id: string; html: string; x: number; y: number; w: number } | null>(null);
@@ -21,6 +21,6 @@ export function useDrag(onDrop: (id: string, column: string) => void) {
     onClickCapture: (e: React.MouseEvent) => { if (just.current) { e.stopPropagation(); e.preventDefault(); } },
     style: { opacity: ghost?.id === id ? 0.35 : undefined, userSelect: 'none' as const, touchAction: 'pan-x pan-y' },
   });
-  const layer = ghost && createPortal(<div className="pointer-events-none fixed z-[60] rotate-2 rounded-[10px] border border-line bg-white px-3 py-3 shadow-pop" style={{ left: ghost.x, top: ghost.y, width: ghost.w }} dangerouslySetInnerHTML={{ __html: ghost.html }} />, document.body);
+  const layer = ghost && out(<div className="pointer-events-none fixed z-[60] rotate-2 rounded-[10px] border border-line bg-white px-3 py-3 shadow-pop" style={{ left: ghost.x, top: ghost.y, width: ghost.w }} dangerouslySetInnerHTML={{ __html: ghost.html }} />);
   return { card, over, layer };
 }

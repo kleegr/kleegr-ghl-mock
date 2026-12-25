@@ -16,6 +16,7 @@ import { near } from './trades';
 import { askHead, Hands, plainSay } from './ask/head';
 import { waBrain } from '@/modules/whatsapp/app/brain';
 import { watch } from '@/booth/away';
+import { canvas } from '@/canvas/state';
 
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
 let panel: Panel | null = null, asked = false;
@@ -31,8 +32,8 @@ export function Assistant() {
     const come = (away: boolean) => {
       if (panel) return; Brain.think = stand ? stand.think : think; Brain.writes = true;
       const talk = new Talk(
-        { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body },
-        collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
+        { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body, before: (name, args) => canvas.before(name, args) },
+        collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
       Hands.talk = () => talk.memory.turns.filter((t) => t.who !== 'screen' || t.text.startsWith('asked: ')).slice(-8).map((t) => ({ who: t.who === 'he' ? 'he' as const : 'you' as const, text: t.text.slice(0, 500) })); Hands.commands = () => [...talk.work.commands.values()]; Hands.run = (name, args) => talk.work.run(name, args, new AbortController().signal);

@@ -1,6 +1,6 @@
 /** One appointment, from the right, 500 wide: everything about it, and a strip of signs for the contact. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { CalendarCheck2, Calendar, CircleDollarSign, CircleUserRound, EllipsisVertical, ExternalLink, FileText, Info, Mail, MapPin, MessageSquareMore, NotepadText, Pencil, PhoneCall, Plus, SquareCheck, Trash2, UserRound, Users, X, type LucideIcon } from 'lucide-react';
 import type { Appointment, ID } from '@/types';
 import { and, inClass, isThere, kindOf, seatsOf } from '@/store/calendars';
@@ -35,7 +35,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
   const row = 'flex h-9 w-full items-center px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
   const line = (Icon: LucideIcon, label: string, value: ReactNode) => <div className="flex items-start gap-2.5 py-[7px]"><Icon size={24} strokeWidth={1.6} className="mt-2 shrink-0 text-ink-gray" /><div className="min-w-0 flex-1 text-sm"><p className="text-ink-gray">{label}</p><div className="break-words font-medium text-ink">{value || '-'}</div></div></div>;
   const person = contact && <button onClick={() => { onClose(); go('/contacts', ['contact', contact.id]); }} className="font-semibold text-[#2970ff] hover:underline">{fullName(contact)}</button>;
-  return createPortal(
+  return out(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={a.title}>
       <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
       <div data-tour="calendars.appointmentDetail" className="animate-side relative flex h-full w-full max-w-[500px] flex-col bg-surface shadow-pop">
@@ -74,7 +74,5 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
           <nav aria-label="About this appointment" className="flex w-[50px] shrink-0 flex-col items-center gap-3 border-l border-line pt-1">{SIGNS.filter(([k]) => contact || k === 'info').map(([k, label, Icon]) => <button key={k} title={label} aria-label={label} aria-pressed={part === k} onClick={() => setPart(k)} className={cx('-ml-px grid h-10 w-full place-items-center border-l-2', part === k ? 'border-brand text-brand' : 'border-transparent text-ink-gray hover:text-ink')}><Icon size={22} strokeWidth={1.6} /></button>)}</nav>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </div>);
 }

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { X, CheckCircle2, Info } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
@@ -29,7 +29,7 @@ export function Modal({
 
   if (!open) return null;
   const widths = { sm: 'max-w-[420px]', md: 'max-w-[560px]', lg: 'max-w-[760px]' };
-  return createPortal(
+  return out(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
       <div className={cx('animate-pop relative z-10 flex max-h-[92%] w-full flex-col rounded-t-xl bg-surface shadow-pop sm:mx-4 sm:rounded-xl', widths[size])}>
@@ -42,9 +42,7 @@ export function Modal({
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex shrink-0 justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
       </div>
-    </div>,
-    document.body,
-  );
+    </div>);
 }
 
 /* ---------------- Toaster ---------------- */
@@ -52,7 +50,7 @@ export function Toaster() {
   const toasts = useStore((s) => s.toasts);
   const dismiss = useStore((s) => s.dismissToast);
   const icon = { default: Info, success: CheckCircle2, info: Info };
-  return createPortal(
+  return out(
     <div className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[340px] max-w-[92%] flex-col gap-2">
       {toasts.map((t) => {
         const Icon = icon[t.variant];
@@ -69,7 +67,5 @@ export function Toaster() {
           </div>
         );
       })}
-    </div>,
-    document.body,
-  );
+    </div>);
 }

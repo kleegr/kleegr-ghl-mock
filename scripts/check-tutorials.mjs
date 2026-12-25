@@ -129,7 +129,7 @@ console.log('Running tutorial registry checks...\n');
 const flowsSrc = read('src/tutorials/flows.ts');
 const defsSrc = read('src/modules/guides/tutorialDefs.ts');
 const registrySrc = read('src/tutorials/registry.ts');
-const appSrc = read('src/App.tsx');
+const appSrc = read('src/App.tsx') + read('src/pages.tsx');
 
 if (!flowsSrc || !defsSrc || !registrySrc || !appSrc) {
   console.error('\nAborting: one or more source files could not be read.');

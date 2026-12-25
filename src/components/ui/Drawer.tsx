@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { out } from '@/canvas/home';
 import { X } from 'lucide-react';
 import { cx } from '@/utils';
 
@@ -14,7 +14,7 @@ export function Drawer({ open, onClose, title, subtitle, width = 'md', footer, c
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return createPortal(
+  return out(
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
       <div className={cx('animate-side relative z-10 flex h-full w-full flex-col bg-surface shadow-pop', width === 'md' ? 'max-w-[420px]' : 'max-w-[560px]')}>
@@ -25,9 +25,7 @@ export function Drawer({ open, onClose, title, subtitle, width = 'md', footer, c
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
         {footer && <footer className="flex h-14 shrink-0 items-center justify-end gap-2 border-t border-line px-4">{footer}</footer>}
       </div>
-    </div>,
-    document.body,
-  );
+    </div>);
 }
 
 export function Field({ label, hint, need, children }: { label: string; hint?: string; need?: boolean; children: ReactNode }) {
