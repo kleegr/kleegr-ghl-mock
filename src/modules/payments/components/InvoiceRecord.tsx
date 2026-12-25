@@ -38,11 +38,11 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, late: v.late, lateFee: v.lateFee, tip: v.tip, files: v.files, came, stamp: v.status === 'paid' ? 'Paid' : undefined, stampAt: v.paidAt, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
+        main={<Sheet live account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, late: v.late, lateFee: v.lateFee, tip: v.tip, files: v.files, came, stamp: v.status === 'paid' ? 'Paid' : undefined, stampAt: v.paidAt, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
         side={<>
           <Box title="Payment" right={<Pill state={invoiceState(v)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink" data-tour="payments.due"><Cents words={cash(open ? due : v.total)} /></p>
-            <p className={cx('mt-1 text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{open ? `${isLate(v) ? 'Was due' : 'Due'} ${day(v.dueAt)}${isLate(v) ? `, ${since(v.dueAt)}` : ''}` : `Paid ${day(v.paidAt ?? v.issuedAt)}`}</p>
+            <p data-paid={open ? undefined : ''} className={cx('mt-1 text-sm', isLate(v) ? 'font-medium text-bad' : 'text-ink-muted')}>{open ? `${isLate(v) ? 'Was due' : 'Due'} ${day(v.dueAt)}` : `Paid ${day(v.paidAt ?? v.issuedAt)}`}{open && isLate(v) && <span data-ago>, {since(v.dueAt)}</span>}</p>
             {pays.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line">{pays.map((p) => <li key={p.id} className="flex justify-between gap-3 py-2.5 text-sm"><span className="text-ink-muted">{HOW[p.how]}, {day(p.at)}{p.receipt && <span className="block text-xs text-ink-gray">{p.receipt}</span>}</span><span className="font-medium text-ink">{cash(p.amount)}</span></li>)}</ul>}
             {v.recurring && <p className="mt-3 border-t border-line pt-3 text-sm text-ink-muted">{v.stoppedAt ? `${EVERY[v.recurring]}, stopped ${day(v.stoppedAt)}` : `${EVERY[v.recurring]}. The next one goes out ${day(nextBill(v))}.`}</p>}
           </Box>

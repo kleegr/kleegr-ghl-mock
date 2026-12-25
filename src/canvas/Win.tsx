@@ -48,7 +48,7 @@ export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box
   const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, (wide * size.h) / size.w))) : undefined);
   const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep, low }); at.current = { box, s, piece, deep, low };
   const shut = !!piece.opens && !opened && !!piece.hide;
-  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
+  const own = `[data-cut="${s.id}"]`, hide = !piece.opens || shut ? told(piece.hide, s.args, kit()) : typeof piece.opens === 'string' ? piece.opens : undefined, rules = `${hide ? `${own} :is(${hide}){display:none!important}` : ''}${css(own, piece.look)}`;
 
   useLayoutEffect(() => {
     if (!page || !win.current) return; const w = win.current; let lit: Element | null = null, seen = false, gone = false, tries = 0;
@@ -76,7 +76,7 @@ export function Win({ s, piece, box, deep, low }: { s: Stands; piece: Piece; box
   // lying behind: a touch brings it to the front. Still shut: the first touch opens it
   const holds = deep > 0 || shut, take = (e: React.SyntheticEvent) => { if (!holds) return; e.preventDefault(); e.stopPropagation(); if (e.type !== 'click') return; if (deep > 0) void canvas.focus(s.id); else setOpened(true); };
   return (
-    <section ref={win} className="cv-win" data-piece={s.name} data-deep={deep} onPointerDownCapture={(e) => { touch(e); if (holds) e.stopPropagation(); }} onMouseDownCapture={(e) => { if (holds) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (holds) e.stopPropagation(); }} onClickCapture={take} style={{ zIndex: 10 - deep }}>
+    <section ref={win} className="cv-win" data-piece={s.name} data-deep={deep} data-still={(s.there && !!piece.part) || undefined} onPointerDownCapture={(e) => { touch(e); if (holds) e.stopPropagation(); }} onMouseDownCapture={(e) => { if (holds) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (holds) e.stopPropagation(); }} onClickCapture={take} style={{ zIndex: 10 - deep }}>
       {rules && <style>{rules}</style>}
       <div ref={setPage} className="cv-page" data-cut={s.id} style={{ width: wide, height: high, ['--vh' as string]: `${(high ?? 700) / 100}px` }}>
         <Home.Provider value={page}>{page && <Safe name={`piece ${s.name}`} at={s.path} small>{piece.draw ? piece.draw(s.args, kit()) : <Routes location={s.path ?? '/'}>{PAGES}</Routes>}</Safe>}</Home.Provider>

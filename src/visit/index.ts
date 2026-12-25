@@ -15,7 +15,7 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
 /** What the canvas has to be able to do (src/canvas/state.ts). */
-export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[]) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown }
+export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[], /** her question to them, only written while nobody talks */ asks?: string) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown }
 /** Where he is. `first` belongs to what comes next, everything else to the piece that stands there. */
 export interface At { trade: string; trouble: string; place: Place; n: number; standing?: string; turn?: string; then?: string; asks?: string; picks: string[]; or?: string[]; finger?: Piece['touch']; as?: string; first?: string; /** It's his turn: he signs, or presses. `then` counts only after that, visit.done() says when. */ his: boolean; over: boolean }
 /** before = nothing stands there yet · story = one of the three · itself = the rule · phone · end = it came together */
@@ -36,6 +36,7 @@ const played = { visitor: undefined as unknown, keys: new Set<string>() };
 export function pieceOf(x: Sight): [string, Args] {
   if ('board' in x) return ['deal.board', { which: x.board, who: x.card }]; if ('card' in x) return ['deal.card', { who: x.card }]; if ('talk' in x) return ['talk', { who: x.talk }];
   if ('bill' in x) return ['invoice.card', { who: x.bill }]; if ('owing' in x) return ['invoice.owing', { most: x.most ?? 5 }]; if ('paper' in x) return ['paper.sign', { who: x.paper, ...(x.title ? { what: x.title } : {}) }];
+  if ('price' in x) return ['estimate.card', { who: x.price }];
   if ('own' in x) return ['house.steps', { what: x.own, most: x.most ?? 3 }]; if ('call' in x) return ['call', { who: x.call }]; if ('rule' in x) return ['rule', { name: x.rule }]; return ['day', { when: x.day, ...(x.who ? { who: x.who } : {}) }];
 }
 const all = (t = get().trade) => { const x = troublesOf(t); return x ? [...x.three, ...(x.more ?? [])] : []; };
@@ -60,7 +61,7 @@ const old = () => new Set([...S().messages.map((m) => m.id), ...S().papers.filte
 async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
   const as = p.as ? named(p.as) : undefined, signs = p.touch === 'sign' && !get().alone, live = () => my === turn;
   if (signs && as) be(as.id);
-  const done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !seen.has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
+  const began = old(), done = (x: Extract<Move, { until: string }>) => S().messages.some((m) => !(x.fresh ? began : seen).has(m.id) && m.body?.includes(x.until)) || (x.until === 'Signed' && signedBy((as ?? named('paper' in p.sight ? p.sight.paper : ''))?.id, seen));
   for (const x of p.moves ?? []) {
     if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
@@ -97,7 +98,7 @@ async function come(place: Place, n: number): Promise<At> {
     if (firstOne && !get().alone) { stage?.invite?.(true); await says?.('touch', p, place); } if (my !== turn) return;
     if (firstOne && !get().alone) for (let t = 0; my === turn && t < 4000 * pace && !(quietFor() < 60_000 && quietFor() > 1200); t += 100) await sleep(100);
     if (firstOne && !get().alone && says) { stage?.invite?.(false); if (quietFor() < 60_000) await says('good', p, place); }
-    if (my !== turn) return; set({ busy: false, his: false }); if (!get().alone) { stage?.ask('', picksOf(p).map((x) => x.say)); void says?.('asks', p, place); }
+    if (my !== turn) return; set({ busy: false, his: false }); if (!get().alone) { stage?.ask('', picksOf(p).map((x) => x.say), p.asks); void says?.('asks', p, place); }
   })();
   going = over; if (p.turn && !get().alone) await Promise.race([over, (async () => { while (my === turn && get().busy && !get().his) await sleep(50); })()]); else await over; return visit.at();
 }
@@ -115,7 +116,7 @@ export const visit = {
   /** The AI that talks says the words. Without it nobody does, and it goes as fast as the pieces come. */
   voice(f?: Says) { says = f; },
   /** He called his own office and hung up: what comes after a call comes now. */
-  async rang(): Promise<At> { if (!get().on) return visit.at(); turn++; const my = turn, p = pieceAt('phone', 0); set({ place: 'phone', n: 0, rang: true, busy: true, his: false }); stage?.ask('', []); if (p) await says?.('then', p, 'phone'); if (my !== turn) return visit.at(); set({ busy: false }); if (p) { stage?.ask('', picksOf(p).map((x) => x.say)); void says?.('asks', p, 'phone'); } return visit.at(); },
+  async rang(): Promise<At> { if (!get().on) return visit.at(); turn++; const my = turn, p = pieceAt('phone', 0); set({ place: 'phone', n: 0, rang: true, busy: true, his: false }); stage?.ask('', []); if (p) await says?.('then', p, 'phone'); if (my !== turn) return visit.at(); set({ busy: false }); if (p) { stage?.ask('', picksOf(p).map((x) => x.say), p.asks); void says?.('asks', p, 'phone'); } return visit.at(); },
   /** Is it still at it? Then nothing can be picked yet. */
   get busy() { return get().busy; },
   /** For tests without a browser: the commands, already collected, and how fast it goes. */
@@ -156,7 +157,7 @@ export const visit = {
       const p = typeof x === 'number' ? t?.pieces[x] : x; if (!p) continue; const seen = old(); if (p.ready) await happens({ ...p, moves: p.ready, touch: undefined, as: undefined }, my, seen); if (my !== turn) return;
       await bring('show', ...pieceOf(p.sight)); if (my !== turn) return; await rest(1.2); if (my !== turn) return; await happens(p, my, seen); if (my !== turn) return; await rest(2.8); if (my !== turn) return;
     }
-    stage?.clear(); visit.end(); openIndustry(trade);
+    stage?.clear(); visit.end(); openIndustry(trade); stage?.ask('', WANTS.map((x) => x.pick));      // the empty screen again, with what he can pick
   },
 }; let told = false;
 if (typeof window !== 'undefined') Object.assign(window, { klVisit: visit });

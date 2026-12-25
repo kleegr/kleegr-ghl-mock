@@ -33,8 +33,8 @@ export interface Piece {
   hide?: Told<string>;
   /** In his whole Kleegr at the end this page keeps quiet too: what sleeps there, and other sizes. */
   end?: { hide?: Told<string>; look?: Record<string, string> };
-  /** What `hide` keeps away comes at his first touch: the card opens under his finger. After that every touch goes to the page itself. */
-  opens?: boolean;
+  /** What `hide` keeps away comes at his first touch: the card opens under his finger. After that every touch goes to the page itself. A selector: that still stays away. */
+  opens?: boolean | string;
   /** Small changes of size, only for this piece: { 'section': 'width:215px' } */
   look?: Record<string, string>;
   /** What a finger can do on it, a plain sentence. It works at once. */
