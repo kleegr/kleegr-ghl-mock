@@ -34,7 +34,7 @@ export interface Kit {
   boards: { name?: string; steps?: string[]; cards: [who: First, what: string, amount: number, step: number, days?: number, tie?: string][] }[];
   dates: [calendar: number, who: First, what: string, day: number, minute: number, minutes: number, staff: number, status?: Appointment['status']][];
   bills: [who: First, lines: Line[], status: Invoice['status'], ago: number, more?: { name?: string; monthly?: boolean }][];
-  prices: [who: First, lines: Line[], status: 'draft' | 'sent' | 'accepted' | 'declined' | 'invoiced', ago: number][];
+  prices: [who: First, lines: Line[], status: 'draft' | 'sent' | 'accepted' | 'declined' | 'invoiced', ago: number, name?: string][];
   papers: { title: string; who: First; status: Paper['status']; ago: number; value?: number; body: string }[];
   /** `ago` in hours. */
   calls: { who: First; kind: 'inbound' | 'missed' | 'outbound' | 'ai'; ago: number; sec?: number; about?: string; lines?: string[]; did?: string[]; voicemail?: string }[];

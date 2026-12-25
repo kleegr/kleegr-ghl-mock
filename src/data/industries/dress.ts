@@ -107,9 +107,9 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     const l = items(lines), total = sum(l), issued = back(ago, i);
     return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? beforeRest(Math.min(issued + 14 * DAY, now - DAY)) : overRest(issued + 14 * DAY)), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
   });
-  const estimates: Estimate[] = k.prices.map(([who, lines, status, ago], i) => {
+  const estimates: Estimate[] = k.prices.map(([who, lines, status, ago, name], i) => {
     const l = items(lines), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';
-    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(overRest(issued + 30 * DAY)), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
+    return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(overRest(issued + 30 * DAY)), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
   });
   const papers: Paper[] = k.papers.map((x, i) => {
     const made = back(x.ago, i + 9), signed = x.status === 'completed' || x.status === 'archived';

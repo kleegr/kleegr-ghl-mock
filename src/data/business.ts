@@ -198,7 +198,7 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
     work: { one: p.work?.one ?? 'Order', many: p.work?.many ?? 'Orders' },
     services,
     products: p.products ?? [],
-    board: { name: p.board?.name?.trim() || (p.work?.many ?? 'Orders'), steps },
+    board: { name: p.board?.name?.trim() || (p.work?.many ?? 'Orders'), steps, ...(p.board?.yes ? { yes: p.board.yes } : {}) },
     calendars: p.calendars?.length ? p.calendars : [s(0).name, 'Appointment', 'Office'],
     staff: p.staff?.length ? p.staff : [{ name: 'Rivky Adler', title: 'Office' }, { name: 'Shaya Roth', title: 'Customers', field: true }, { name: 'Luis Ortega', title: 'Customers', field: true }, { name: 'Yossi Landau', title: 'Customers', field: true }],
     chats: p.chats?.length ? [...p.chats, ...chats.slice(p.chats.length)] : chats,
