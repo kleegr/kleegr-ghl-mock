@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, CirclePause, CirclePlay, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, CirclePause, CirclePlay, Copy, History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/primitives';
 import { copyText } from '../lib/copy';
@@ -8,13 +8,14 @@ import { useStore } from '@/store/useStore';
 import type { Coupon, ID } from '@/types';
 import { cx } from '@/utils';
 import { cash, couponPill, fieldDay, nameOf, offOf, when } from '../lib/words';
+import { CouponHistory } from '../more/Open';
 import { Bar, CELL, Choice, Dots, FIELD, Find, Joined, Label, LOW, Nothing, PageTop, Pill, Sure, Table, TableCard, Th, Toggle, usePages, type Sort } from './parts';
 
 type Tab = 'all' | Exclude<CouponState, 'off'>;
 const TABS: { id: Tab; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'active', label: 'Active' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'expired', label: 'Expired' }];
 
-export function CouponsPage({ open, onOpen }: { /** The one whose window is open, 'new' for a new one. */ open?: ID | 'new'; onOpen: (id?: ID | 'new') => void }) {
-  const coupons = useStore((s) => s.coupons), invoices = useStore((s) => s.invoices), update = useStore((s) => s.updateCoupon), remove = useStore((s) => s.removeCoupon), toast = useStore((s) => s.pushToast), [tab, setTab] = useState<Tab>('all'), [find, setFind] = useState(''), [sort, setSort] = useState<Sort>({ key: '', down: false }), [gone, setGone] = useState<ID>(), [copied, setCopied] = useState<ID>();
+export function CouponsPage({ open, onOpen, onInvoice }: { onInvoice?: (id: ID) => void; /** The one whose window is open, 'new' for a new one. */ open?: ID | 'new'; onOpen: (id?: ID | 'new') => void }) {
+  const coupons = useStore((s) => s.coupons), invoices = useStore((s) => s.invoices), update = useStore((s) => s.updateCoupon), remove = useStore((s) => s.removeCoupon), toast = useStore((s) => s.pushToast), [tab, setTab] = useState<Tab>('all'), [find, setFind] = useState(''), [sort, setSort] = useState<Sort>({ key: '', down: false }), [gone, setGone] = useState<ID>(), [copied, setCopied] = useState<ID>(), [story, setStory] = useState<ID>();
   const rows = useMemo(() => {
     const q = find.trim().toLowerCase(), l = coupons.filter((c) => (tab === 'all' || couponState(c, invoices) === tab) && (!q || `${c.name} ${c.code}`.toLowerCase().includes(q))); if (!sort.key) return l;
     const by = (c: Coupon) => (sort.key === 'start' ? c.starts : sort.key === 'uses' ? usesOf(c, invoices).length : sort.key === 'off' ? c.off : c.name.toLowerCase()); return l.sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1); });
@@ -37,13 +38,14 @@ export function CouponsPage({ open, onOpen }: { /** The one whose window is open
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{when(c.starts)}</td>
                 <td className={CELL}><Pill state={couponPill(c, invoices)} /></td>
                 <td className={cx(CELL, 'hidden text-ink sm:table-cell')}>{n ? `${n}${c.limit ? ` of ${c.limit}` : ''}` : '-'}</td>
-                <td className="pr-2 align-middle"><Dots label={`More for ${c.name}`} up={i > 5 && i > pages.shown.length - 4} items={[{ label: 'Edit', icon: Pencil, onPress: () => onOpen(c.id) }, { label: 'Copy the code', icon: Copy, onPress: () => copy(c) }, c.on ? { label: 'Turn it off', icon: CirclePause, onPress: () => update(c.id, { on: false }) } : { label: 'Turn it on', icon: CirclePlay, onPress: () => update(c.id, { on: true }) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(c.id) }]} /></td>
+                <td className="pr-2 align-middle"><Dots label={`More for ${c.name}`} up={i > 5 && i > pages.shown.length - 4} items={[{ label: 'View History', icon: History, onPress: () => setStory(c.id) }, { label: 'Edit', icon: Pencil, onPress: () => onOpen(c.id) }, { label: 'Copy the code', icon: Copy, onPress: () => copy(c) }, c.on ? { label: 'Turn it off', icon: CirclePause, onPress: () => update(c.id, { on: false }) } : { label: 'Turn it on', icon: CirclePlay, onPress: () => update(c.id, { on: true }) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(c.id) }]} /></td>
               </tr>); })}
           </tbody>
         </Table>
         {pages.foot}
       </TableCard>
       {open && (open === 'new' || coupons.some((c) => c.id === open)) && <CouponWindow key={open} id={open === 'new' ? undefined : open} onClose={() => onOpen(undefined)} />}
+      {story && coupons.some((c) => c.id === story) && <CouponHistory coupon={coupons.find((c) => c.id === story)!} onClose={() => setStory(undefined)} onOpen={onInvoice} />}
       {del && <Sure title={`Delete ${del.name}?`} onNo={() => setGone(undefined)} onYes={() => { remove(del.id); toast({ title: 'Deleted', description: del.code, variant: 'info' }); setGone(undefined); }}>Nobody can use {del.code} any more. Whoever used it already keeps what it took off.</Sure>}
     </div>
   );

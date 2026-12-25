@@ -19,9 +19,12 @@ import { useLive } from '@/people/live';
 import { useTalkOpen } from '@/people/beside';
 import { usePhonesOff } from '@/people/phones';
 
-const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event: 'What happened' } as const;
+const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event: 'What happened', ai: 'AI Action Logs', may: 'WhatsApp Permission' } as const;
 type Kind = keyof typeof KINDS;
-const kindOf = (m: Message): Kind => (m.event ? 'event' : m.callId ? 'call' : m.channel === 'email' ? 'email' : 'words');
+const kindOf = (m: Message, bots: { name: string }[] = []): Kind => (m.event ? 'event' : m.channel === 'whatsapp' && /^Hi .{0,40}, may we call you here/.test(m.body) ? 'may' : m.auto && (m.auto === 'AI' || bots.some((b) => b.name === m.auto)) ? 'ai' : m.callId ? 'call' : m.channel === 'email' ? 'email' : 'words');
+
+/** Opening a talk reads it, unless he switched that off (Conversation settings). */
+const readsIt = () => useStore.getState().prefs.find((p) => p.id === 'inbox.read')?.value !== false;
 
 export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
   contact: Contact; onBack?: () => void; onDeleted?: () => void;
@@ -32,7 +35,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
 }) {
   const name = fullName(contact);
   const talks = useStore((s) => s.conversations);
-  const all = useStore((s) => s.messages), closed = useStore(mailClosed);
+  const all = useStore((s) => s.messages), closed = useStore(mailClosed), bots = useStore((s) => s.chatAgents);
   const mine = useMemo(() => talks.filter((c) => c.contactId === contact.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt)), [talks, contact.id]);
   const talk = mine[0];
   const ids = useMemo(() => new Set(mine.map((c) => c.id)), [mine]);
@@ -59,12 +62,12 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
     let at = inOrder.length;
     while (at > 0 && inOrder[at - 1].direction === 'inbound') at -= 1;
     setNewFrom(inOrder[at]?.id);
-    markConversationRead(talk.id);
+    if (readsIt()) markConversationRead(talk.id);
   }, [contact.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
 
   // A talk that's open gets read a moment after something new came in.
-  useEffect(() => { if (!talk?.unread || part !== 'talk') return; const t = window.setTimeout(() => markConversationRead(talk.id), 2500); return () => window.clearTimeout(t); }, [talk?.id, talk?.unread, talk?.lastMessageAt, part]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!talk?.unread || part !== 'talk' || !readsIt()) return; const t = window.setTimeout(() => markConversationRead(talk.id), 2500); return () => window.clearTimeout(t); }, [talk?.id, talk?.unread, talk?.lastMessageAt, part]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const used = [...new Set(messages.map((m) => m.channel))];
   const tool = 'grid h-8 w-8 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-behind';
@@ -127,7 +130,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
           </div>
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
           {sum && <Summary contact={contact} onClose={() => setSum(false)} />}
-          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
+          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
           <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
       )}

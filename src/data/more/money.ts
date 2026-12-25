@@ -1,6 +1,6 @@
 /** What the deeper parts of money hold: groups of products, what customers say about them, reminders before and after the due day, his own fields on a bill, papers anybody can sign, and what's kept to start from. */
 import type { ID, InvoiceLineItem, Paper, Product } from '@/types';
-import { goodsOf } from '@/modules/payments/lib/made';
+import { onShelf } from '@/modules/payments/lib/made';
 import type { BusinessPlan } from '../business';
 import { ago, low, type Around } from './around';
 
@@ -22,7 +22,7 @@ export interface BillTemplate { id: ID; kind: 'invoice' | 'estimate' | 'paper'; 
 export interface MoneyMore { collections: Collection[]; productReviews: ProductReview[]; billReminders: BillReminder[]; billFields: BillField[]; publicPapers: PublicPaper[]; billTemplates: BillTemplate[] }
 
 /** What he sells over a counter or a link: his goods, and where there are none the small services. */
-export const shelfOf = (l: Product[], trade = ''): Product[] => { const g = goodsOf(l, trade); return g.length ? g : l.filter((p) => p.price > 0 && p.price < 600 && p.type === 'one_time').slice(0, 5); };
+export const shelfOf = (l: Product[], trade = ''): Product[] => { const g = onShelf(l, trade); return g.length ? g : l.filter((p) => p.price > 0 && p.price < 600 && p.type === 'one_time').slice(0, 5); };
 /** What such a business writes on its bills. */
 const FIELD: Record<string, string> = { construction: 'Permit number', 'solo-contractor': 'License number', 'home-services': 'License number', electricians: 'License number', 'medical-dental': 'Insurance', insurance: 'Policy number', mortgage: 'Loan number', 'law-firm': 'Matter number', accounting: 'Tax year', 'real-estate': 'Property', 'property-management': 'Apartment', 'auto-repair': 'Mileage', restaurant: 'Table or room', 'salon-spa': 'Served by' };
 export const firstField = (kit = '') => FIELD[kit] ?? 'PO number';

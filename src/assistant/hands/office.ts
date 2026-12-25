@@ -62,11 +62,11 @@ export function filter(all: Contact[], a: Args): Contact[] {
 
 export const commands: Command[] = [
   // ── people ─────────────────────────────────────────────
-  { name: 'contact.add', does: 'puts a new customer in', needs: { name: 'as he said it', 'phone?': '', 'from?': 'where he came from', 'note?': 'what he wants, in his words' }, screen: '/contacts',
+  { name: 'contact.add', does: 'puts a new customer in', needs: { name: 'as he said it', 'phone?': '', 'email?': '', 'city?': '', 'from?': 'how he heard about him: Google, a friend', 'note?': 'what he wants, in his words' }, screen: '/contacts',
     async run(a, c) {
       const said = str(a.name || a.who), n = bare(said); if (!n) throw new Problem('What\'s the name?'); const l = look(n, c.store().contacts); if (l.hit && l.sure) { await focus(c, 'contact', l.hit.id, { text: fullName(l.hit) }); return { did: `${fullName(l.hit)} was in here already, open now` }; }
-      const p = c.make(said, true); if (a.phone || a.from || a.note) c.store().updateContact(p.id, { ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.from ? { source: str(a.from) } : {}), ...(a.note ? { customFields: { ...p.customFields, Note: str(a.note) } } : {}) });
-      return { did: `${fullName(p)} is in${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + a.note : ''}`, point: { text: fullName(p) } };
+      const p = c.make(said, true); if (a.phone || a.from || a.note || a.email || a.city) c.store().updateContact(p.id, { ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.email ? { email: str(a.email) } : {}), ...(a.city ? { town: str(a.city) } : {}), ...(a.from ? { source: str(a.from) } : {}), ...(a.note ? { customFields: { ...p.customFields, Note: str(a.note) } } : {}) });
+      return { did: `${fullName(p)} is in${a.city ? ', from ' + a.city : ''}${a.phone ? ', ' + a.phone : ''}${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + a.note : ''}`, point: { text: fullName(p) } };
     } },
   { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list. Also "make me fifty customers", "add ten customers": so many made-up ones really come', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
     async run(a, c) {

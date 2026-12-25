@@ -5,7 +5,7 @@
  */
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, PenLine, Plus, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
+import { Bot, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Link2, PenLine, Plus, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { minutesOf } from '@/store/calendars';
@@ -16,11 +16,15 @@ import { useGo } from '@/components/shell/useGo';
 import { cx, fullName, moneyCents } from '@/utils';
 import { clock, dayYear } from '@/components/talk/channels';
 import { ContactDetails } from './ContactDetails';
+import { arranged, useView } from '@/modules/contacts/more/boxes';
+import { Ties } from '@/modules/contacts/more/Ties';
+import { AgentLogs } from '@/modules/contacts/more/AgentLogs';
 
-export type RailKey = 'contact' | 'automations' | 'opportunities' | 'tasks' | 'notes' | 'appointments' | 'documents' | 'payments' | 'tickets';
+export type RailKey = 'contact' | 'ties' | 'agent' | 'automations' | 'opportunities' | 'tasks' | 'notes' | 'appointments' | 'documents' | 'payments' | 'tickets';
 
 const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
   { key: 'contact', label: 'Contact details', icon: CircleUserRound },
+  { key: 'ties', label: 'Associations', icon: Link2 },
   { key: 'automations', label: 'Automations', icon: Joined },
   { key: 'opportunities', label: 'Opportunities', icon: Deal },
   { key: 'tasks', label: 'Tasks', icon: ClipboardCheck },
@@ -29,12 +33,14 @@ const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
   { key: 'documents', label: 'Documents', icon: FileText },
   { key: 'payments', label: 'Payments', icon: CircleDollarSign },
   { key: 'tickets', label: 'Tickets', icon: Ticket },
+  { key: 'agent', label: 'Agent Logs', icon: Bot },
 ];
 
 export function ContactRail({ active, onPick, withContact }: { active: RailKey | null; onPick: (key: RailKey | null) => void; withContact?: boolean }) {
+  const view = useView();
   return (
     <nav aria-label="About this contact" className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto py-3">
-      {SIGNS.filter((x) => withContact || x.key !== 'contact').map(({ key, label, icon: Icon }) => (
+      {arranged(SIGNS.filter((x) => withContact || x.key !== 'contact'), (x) => (x.key === 'contact' ? '' : x.key), view).map(({ key, label, icon: Icon }) => (
         <button key={key} title={label} aria-label={label} aria-pressed={active === key} onClick={() => onPick(active === key ? null : key)} className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-lg', active === key ? 'bg-surface text-brand-link shadow-xs' : 'text-ink hover:bg-surface/70')}><Icon size={20} strokeWidth={1.7} /></button>
       ))}
     </nav>
@@ -48,10 +54,11 @@ const Said = ({ word }: { word: string }) => <span className={cx('capitalize', T
 export function RailPanel({ contact, active, onClose }: { contact: Contact; active: RailKey; onClose?: () => void }) {
   if (active === 'contact') return <ContactDetails contact={contact} onClose={onClose} />;
   const label = SIGNS.find((x) => x.key === active)!.label;
+  if (active === 'ties' || active === 'agent') return <aside aria-label={label} className="flex h-full min-w-0 flex-col bg-surface-panel">{active === 'ties' ? <Ties key={contact.id} contact={contact} label={label} onClose={onClose} /> : <AgentLogs key={contact.id} contact={contact} label={label} onClose={onClose} />}</aside>;
   return <aside aria-label={label} className="flex h-full min-w-0 flex-col bg-surface-panel"><Panel key={active + contact.id} contact={contact} active={active} label={label} onClose={onClose} /></aside>;
 }
 
-function Panel({ contact, active, label, onClose }: { contact: Contact; active: Exclude<RailKey, 'contact'>; label: string; onClose?: () => void }) {
+function Panel({ contact, active, label, onClose }: { contact: Contact; active: Exclude<RailKey, 'contact' | 'ties' | 'agent'>; label: string; onClose?: () => void }) {
   const s = useStore();
   const go = useGo();
   const [adding, setAdding] = useState(false);

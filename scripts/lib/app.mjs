@@ -23,7 +23,7 @@ ${Object.entries(more).map(([name, file]) => `import { ${name} } from '${file}';
 const commands = collect({ ${mods.map((_, i) => `m${i}`).join(', ')} }); let at = '/';
 const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
 const work = new Work({ store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => { at = p; }, path: () => at, root: () => document.body }, commands);
-module.exports = { ${Object.keys(more).map((k) => `${k}, `).join('')}follow, openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
+module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}, `).join('')}follow, openIndustry, whoFits, useStore, NAV, commands, work, path: () => at,
   draw: (path) => { fresh(); window.kleegrStart = path; return renderToString(React.createElement(App)); },
   words: (path) => { fresh(); window.kleegrStart = path; return renderToString(React.createElement(App)).replace(/<span data-cents[^>]*>/g, '').replace(/<(style|script)[\\s\\S]*?<\\/\\1>/g, ' ').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim(); },
   run: (name, args = {}) => { const c = work.commands.get(name); if (c) { const r = c.run; if (!c.bare) { c.bare = true; c.run = (a, x) => r(a, { ...x, hand: none }); } } return work.run(name, args, new AbortController().signal); } };`;
@@ -39,6 +39,6 @@ module.exports = { ${Object.keys(more).map((k) => `${k}, `).join('')}follow, ope
     } }],
   });
   const mem = new Map(), keep = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-  Object.assign(globalThis, { kleegrWide: false, location: { pathname: '/', search: '', hash: '', href: 'http://localhost/', origin: 'http://localhost' }, CSS: { escape: (x) => x }, HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
+  Object.assign(globalThis, { kleegrWide: false, cancelAnimationFrame: clearTimeout, location: { pathname: '/', search: '', hash: '', href: 'http://localhost/', origin: 'http://localhost' }, CSS: { escape: (x) => x }, HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
   const m = await import(pathToFileURL(out).href); return m.default ?? m;
 }

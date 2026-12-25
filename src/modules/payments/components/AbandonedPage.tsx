@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BellRing, Mail, MessageCircle, MessageSquare, Smartphone, Trash2, UserRound } from 'lucide-react';
+import { BellRing, Settings, Mail, MessageCircle, MessageSquare, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/primitives';
-import { cartSum, checkoutWords, couponState, offWords, thingsIn } from '@/store/commerce';
+import { cartSays, cartSum, couponState, offWords, thingsIn } from '@/store/commerce';
 import type { SendBy } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { Checkout, ID } from '@/types';
@@ -16,20 +16,20 @@ const kindOf = (x: Checkout): Kind => (x.orderId ? 'back' : x.reminders.length ?
 const PILL: Record<Kind, State> = { open: { text: 'Not recovered', tone: 'gray' }, told: { text: 'Reminder sent', tone: 'blue' }, back: { text: 'Recovered', tone: 'green' } };
 
 /** Who put something in the cart and left. One press writes them, and what they bought after all stands there as recovered. */
-export function AbandonedPage({ onPhone, onOrder }: { onPhone: (id: ID) => void; onOrder: (id: ID) => void }) {
+export function AbandonedPage({ onPhone, onOrder, onSettings }: { onSettings: () => void; onPhone: (id: ID) => void; onOrder: (id: ID) => void }) {
   const go = useGo(), checkouts = useStore((s) => s.checkouts), contacts = useStore((s) => s.contacts), remove = useStore((s) => s.removeCheckout), [find, setFind] = useState(''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [kinds, setKinds] = useState<Kind[]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true }), [to, setTo] = useState<ID[]>(), [gone, setGone] = useState<ID>();
   const rows = useMemo(() => {
-    const q = find.trim().toLowerCase(), by = (x: Checkout) => (sort.key === 'amount' ? cartSum(x) : sort.key === 'who' ? nameOf(contacts, x.contactId).toLowerCase() : +new Date(x.at));
+    const q = find.trim().toLowerCase(), by = (x: Checkout) => (sort.key === 'amount' ? cartSum(x) : sort.key === 'who' ? nameOf(contacts, x.contactId).toLowerCase() : sort.key === 'items' ? x.items.reduce((n, l) => n + l.qty, 0) : +new Date(x.at));
     return checkouts.filter((x) => (!q || `${nameOf(contacts, x.contactId)} ${thingsIn(x.items)}`.toLowerCase().includes(q)) && inside(x.at, span) && (!kinds.length || kinds.includes(kindOf(x)))).sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1); });
   }, [checkouts, contacts, find, span, kinds, sort]);
   const pages = usePages(rows), th = { sort, onSort: setSort }, may = (x: Checkout) => !x.orderId && !contacts.find((c) => c.id === x.contactId)?.dnd, first = checkouts.filter((x) => may(x) && !x.reminders.length), del = checkouts.find((x) => x.id === gone);
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <PageTop title="Abandoned Checkouts" line="Customers who put something in the cart and left before they paid">{first.length > 1 && <Button size="lg" onClick={() => setTo(first.map((x) => x.id))} data-tour="payments.remindAll"><BellRing size={16} />Remind all {first.length}</Button>}</PageTop>
+      <PageTop title="Abandoned Checkouts" line="Customers who put something in the cart and left before they paid"><Button variant="secondary" size="lg" onClick={onSettings} data-tour="payments.cartBells"><Settings size={16} />Configure notifications</Button>{first.length > 1 && <Button size="lg" onClick={() => setTo(first.map((x) => x.id))} data-tour="payments.remindAll"><BellRing size={16} />Remind all {first.length}</Button>}</PageTop>
       <TableCard data-tour="payments.checkoutList">
         <Bar><Dates value={span} onChange={(v) => { setSpan(v); pages.toFirst(); }} /><div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto"><Find value={find} onChange={(v) => { setFind(v); pages.toFirst(); }} label="Search abandoned checkouts" /><Filters count={kinds.length ? 1 : 0} onClear={() => setKinds([])}><Ticks title="Status" options={(Object.keys(PILL) as Kind[]).map((id) => ({ id, label: PILL[id].text }))} value={kinds} onChange={(v) => { setKinds(v); pages.toFirst(); }} /></Filters><SaveList name="abandoned checkouts" rows={() => [['Customer', 'Source', 'Items', 'Date', 'Amount', 'Status'], ...rows.map((x) => [nameOf(contacts, x.contactId), FROM[x.from], thingsIn(x.items), day(x.at), cash(cartSum(x)), PILL[kindOf(x)].text])]} /></div></Bar>
         <Table>
-          <thead><tr><Th by="who" {...th}>Customer</Th><Th className="hidden xl:table-cell">Source</Th><Th className="hidden sm:table-cell">Items</Th><Th by="at" {...th} className="hidden md:table-cell">Date</Th><Th by="amount" {...th}>Amount</Th><Th>Status</Th><Th className="w-[210px]" /></tr></thead>
+          <thead><tr><Th by="who" {...th}>Placed by</Th><Th className="hidden xl:table-cell">Source</Th><Th by="items" {...th} className="hidden sm:table-cell">Items</Th><Th by="at" {...th} className="hidden md:table-cell">Date</Th><Th by="amount" {...th}>Amount</Th><Th>Status</Th><Th className="w-[210px]" /></tr></thead>
           <tbody>
             {!rows.length && <Nothing cols={7} title={checkouts.length ? 'No data found' : 'No abandoned checkouts'} line={checkouts.length ? 'Nothing fits this search.' : 'When somebody leaves a full cart behind, it shows up here and you can remind them.'} />}
             {pages.shown.map((x, i) => { const kind = kindOf(x), open = () => (x.orderId ? onOrder(x.orderId) : onPhone(x.id)); return (
@@ -55,8 +55,8 @@ export function AbandonedPage({ onPhone, onOrder }: { onPhone: (id: ID) => void;
 const BY = [{ id: 'sms', label: 'Text', icon: MessageSquare }, { id: 'email', label: 'Email', icon: Mail }, { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle }] as const;
 /** The words for one, or for several at once: then each gets the usual ones with their own things in it. A code can go along. */
 function Remind({ ids, onClose }: { ids: ID[]; onClose: () => void }) {
-  const s = useStore.getState(), l = ids.map((id) => s.checkouts.find((x) => x.id === id)).filter((x): x is Checkout => !!x), one = l.length === 1 ? l[0] : undefined, coupons = s.coupons.filter((c) => couponState(c, s.invoices) === 'active'), remind = useStore((x) => x.remindCheckout), toast = useStore((x) => x.pushToast), firstOf = (x: Checkout) => { const c = s.contacts.find((y) => y.id === x.contactId); return c?.firstName || c?.lastName || 'there'; };
-  const text = (id: string) => (l[0] ? checkoutWords(firstOf(l[0]), l[0], s.account.website, coupons.find((c) => c.id === id)) : ''), [by, setBy] = useState<SendBy>('sms'), [coupon, setCoupon] = useState(''), [words, setWords] = useState(() => text(''));
+  const s = useStore.getState(), l = ids.map((id) => s.checkouts.find((x) => x.id === id)).filter((x): x is Checkout => !!x), one = l.length === 1 ? l[0] : undefined, coupons = s.coupons.filter((c) => couponState(c, s.invoices) === 'active'), remind = useStore((x) => x.remindCheckout), toast = useStore((x) => x.pushToast);
+  const text = (id: string) => (l[0] ? cartSays(s, l[0], coupons.find((c) => c.id === id)).words : ''), [by, setBy] = useState<SendBy>('sms'), [coupon, setCoupon] = useState(''), [words, setWords] = useState(() => text(''));
   if (!l.length) return null;
   const send = () => { l.forEach((x) => remind(x.id, { channel: by, coupon: coupon || undefined, words: one ? words.trim() : undefined })); toast({ title: one ? 'Reminder sent' : `${l.length} reminders sent`, description: l.map((x) => nameOf(s.contacts, x.contactId)).slice(0, 3).join(', '), variant: 'success' }); onClose(); };
   return (
