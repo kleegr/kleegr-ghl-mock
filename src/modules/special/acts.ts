@@ -22,6 +22,8 @@ const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const cents = (n: number) => Math.round(n * 100) / 100;
 /** "Monday" within the week, "Monday, January 4" after that. */
+/** How one says it to somebody: "next Thursday". The same day of the week as today needs the "next" most. */
+export const daySaid = (iso: string | number | boolean) => { const d = read(), n = d.day(iso), w = d.say(iso).split(',')[0]; return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 && n < 7 ? w : n >= 7 && n < 14 ? `next ${w}` : d.say(iso); };
 export const dayWord = (iso: string | number | boolean) => { const d = read(), n = d.day(iso); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 && n < 7 ? d.say(iso).split(',')[0] : d.say(iso); };
 
 // ── shifts: orders with places, people in them ───────────────────────────
@@ -99,7 +101,7 @@ function signed(paper: ID) {
   const deal = S().opportunities.find((o) => o.customFields?.row === s.id); if (deal) S().updateOpportunity(deal.id, { monetaryValue: cents(deal.monetaryValue + w.price) });
   const last = rows('payments').filter((x) => x.Job === s.Job && x['Stands at'] === 'Later').pop(); if (last) put('payments', last.id, { Amount: cents(Number(last.Amount) + w.price), Part: /changes/.test(String(last.Part)) ? String(last.Part) : `${last.Part}, with the changes` });
   const does = w.who ?? (/sink|pipe|water|toilet|shower|faucet|gas/i.test(w.what) ? trade('plumb') : /outlet|light|electric|wire|heat under|charger/i.test(w.what) ? trade('electric') : /tile|counter|stone/i.test(w.what) ? trade('tile') : undefined);
-  if (does) S().write(does, `Hi ${d.first(does)}, a change at ${String(s.Job).split(',')[0]}: ${low(w.what)}. It's signed. What day can you?`, { auto: 'Change is signed' });
+  if (does) S().write(does, `Hi ${d.first(does)}, ${String(s.Job).split(',')[0]}: ${low(w.what)}. Signed. What day can you?`, { auto: 'Change is signed' });
 }
 const trade = (word: string) => S().contacts.find((c) => c.tags.includes('sub') && String(c.customFields['What he does'] ?? '').toLowerCase().includes(word))?.id;
 
@@ -118,8 +120,8 @@ export function visitsWith(l: Moved[]): { id: ID; title: string; start: string; 
 /** Who has to know: the ones on those steps, and the customer. */
 export function whoHasToKnow(l: Moved[]): { id: ID; words: string }[] {
   if (!l.length) return []; const d = read(), s = site(String(l[0].step.Job)), out = new Map<ID, string>(), house = String(l[0].step.Job).split(',')[0];
-  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${low(String(m.step.Step))} ${/s$/.test(String(m.step.Step)) && !/^(close|take|dig|hang|put)\b/i.test(String(m.step.Step)) ? 'are' : 'is'} now ${dayWord(m.from)}. Does that work for you?`); }
-  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, one day changes: "${low(String(l[0].step.Step))}" is now ${dayWord(l[0].from)}, not ${dayWord(l[0].step.From)}. ${l.length > 1 ? 'Everything after it moves along, and e' : 'E'}verybody who works there knows.`); return [...out].map(([id, words]) => ({ id, words }));
+  for (const m of l) { const id = String(m.step.Who); if (id && id !== s?.Customer && !out.has(id)) out.set(id, `Hi ${d.first(id)}, a new day at ${house}: ${daySaid(m.from)}. Is that good?`); }
+  if (s) out.set(String(s.Customer), `Hi ${d.first(s.Customer)}, ${/^(close|take|dig|hang|put)\b/i.test(String(l[0].step.Step)) ? `"${low(String(l[0].step.Step))}"` : `the ${low(String(l[0].step.Step)).split(' and ')[0]}`} ${/s$/.test(String(l[0].step.Step).split(' and ')[0]) ? 'move' : 'moves'} to ${daySaid(l[0].from)}. Everybody knows.`); return [...out].map(([id, words]) => ({ id, words }));
 }
 export function moveStep(job: string, step: string, days: number, tell = true): Moved[] {
   const l = wouldMove(job, step, days), who = whoHasToKnow(l), visits = visitsWith(l); visits.forEach((v) => S().updateAppointment(v.id, { startTime: v.start, endTime: v.end })); l.forEach((m) => put('steps', m.step.id, { From: m.from, To: m.to })); if (tell) who.forEach((w) => S().write(w.id, w.words, { auto: 'The day moved' })); return l;
