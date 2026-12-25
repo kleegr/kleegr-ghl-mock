@@ -47,8 +47,9 @@ export function BigCall({ who, soon }: { who?: string; /** A call is on its way:
   const rings = call.state === 'rings', over = call.state === 'over', ai = call.by === 'ai', name = noName(contact) ? 'New number' : nameOf(contact), speaks = call.now?.who ?? null, written = !call.voice && !call.aloud;
   if (rings) { const answer = call.way === 'in' && !call.guest && call.by !== 'ai'; return (
     <section data-tour="phone.call" aria-label="Call" className={cx(box, 'items-center text-center')} style={{ height: HIGH }}>
-      <span className="flex flex-1 flex-col items-center justify-center"><span className="kl-ring grid h-[104px] w-[104px] place-items-center rounded-full bg-[#17a34a] text-white"><Handset size={50} fill="currentColor" strokeWidth={0} /></span><b className="mt-6 text-[27px] font-semibold leading-8">{call.guest ? account : name}</b><span className="mt-1.5 text-[19px] text-ink-muted">{call.guest ? 'It rings...' : call.way === 'out' ? 'It rings...' : 'is calling you'}</span></span>
-      {answer ? <span className="flex w-full gap-3"><Press red go={hangUp}><PhoneOff size={24} />Decline</Press><Press green go={() => void pickUp()}><Handset size={25} fill="currentColor" strokeWidth={0} />Answer</Press></span> : <Press red go={hangUp}><PhoneOff size={24} />Hang up</Press>}
+      <span className="flex flex-1 flex-col items-center justify-center"><span className="kl-ring grid h-[104px] w-[104px] place-items-center rounded-full bg-[#17a34a] text-white"><Handset size={50} fill="currentColor" strokeWidth={0} /></span><b className="mt-6 text-[27px] font-semibold leading-8">{call.guest ? account : name}</b><span className="mt-1.5 text-[19px] text-ink-muted">{call.guest || call.way === 'out' ? 'It rings...' : 'is calling'}</span></span>
+      {/* the AI picks up, and he listens: nothing to press yet */}
+      {call.way === 'in' && !call.guest && ai ? null : answer ? <span className="flex w-full gap-3"><Press red go={hangUp}><PhoneOff size={24} />Decline</Press><Press green go={() => void pickUp()}><Handset size={25} fill="currentColor" strokeWidth={0} />Answer</Press></span> : <Press red go={hangUp}><PhoneOff size={24} />Hang up</Press>}
     </section>); }
 
   const long = `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}`, missed = over && call.ended === 'nobody', title = call.title || name;
@@ -75,13 +76,21 @@ export function BigCall({ who, soon }: { who?: string; /** A call is on its way:
       <p className="mt-4 min-h-0 flex-1 overflow-hidden text-[22px] font-medium leading-[30px]">{l ? l.text : ''}</p>
     </section>); }
 
+  // he only listens, and there's no voice: the two last ones, as they talk
+  if (written && call.way === 'in' && !call.guest && ai) { const l = [...call.lines, ...(call.now ? [call.now] : [])].slice(-2); return (
+    <section data-tour="phone.call" aria-label="Call" className={box} style={{ height: HIGH }}>
+      <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{head}</div><button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button></div>
+      <div data-tour="phone.lines" className="mt-3 flex min-h-0 flex-1 flex-col justify-end gap-2.5 overflow-hidden pb-4">{l.map((x) => <p key={`${call.lines.indexOf(x as never)}${x.who}`} className={cx('w-fit max-w-[90%] rounded-2xl px-4 py-2.5 text-[20px] leading-[27px]', x.who === 'us' ? 'ml-auto rounded-tr-none bg-[#eaeffc]' : 'rounded-tl-none bg-surface-behind')}>{tail(x.text)}</p>)}</div>
+      {call.title ? <div className="shrink-0 space-y-2 border-t border-line pt-3"><b data-tour="phone.about" className="big-come block truncate text-[24px] font-semibold leading-8">{call.title}</b>{call.did.length > 0 && dids(1)}</div> : null}
+    </section>); }
+
   // he reads it: her sentence, and what he could say
   if (written) { const line = call.now ?? call.lines[call.lines.length - 1], her = line && (call.guest ? line.who === 'us' : line.who === 'caller'), done = call.did[call.did.length - 1]; return (
     <section data-tour="phone.call" aria-label="Call" className={box} style={{ height: HIGH }}>
       <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{head}</div><button type="button" aria-label="Hang up" className="ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bad text-white" {...usePress(hangUp)}><PhoneOff size={22} /></button></div>
       <p key={line?.who} data-tour="phone.lines" className={cx('mt-3 min-h-0 flex-1 overflow-hidden text-[23px] font-medium leading-[30px]', !her && 'text-ink-muted')}>{line ? tail(line.text) : ''}</p>
       {offer.length > 0 && done && <div className="mb-2.5">{dids(1)}</div>}
-      {offer.length > 0 ? <div className="space-y-2.5" data-tour="phone.say" data-fresh={fresh || undefined}>{offer.slice(0, 3).map((o, i) => <Say key={`${i}${o}`} o={o} />)}</div> : call.title ? <div className="space-y-2"><b data-tour="phone.about" className="big-come block text-[30px] font-semibold leading-9">{call.title}</b>{done && dids(2)}</div> : null}
+      {offer.length > 0 ? <div className="space-y-2.5" data-tour="phone.say" data-fresh={fresh || undefined}>{offer.slice(0, 3).map((o, i) => <Say key={`${i}${o}`} o={o} />)}</div> : done ? <div>{dids(2)}</div> : null}
     </section>); }
 
   // he hears it: who talks, what it's about, what's done already. Not a word of it is written
