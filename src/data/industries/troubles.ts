@@ -37,8 +37,8 @@ export type Move =
   | { until: string; most?: number }
   /** Quiet for so many seconds: he has to be able to read it. */
   | { rest: number }
-  /** A second piece comes beside it. */
-  | { beside: Sight };
+  /** Another piece comes on top of it, or the one from before comes back. */
+  | { show: Sight };
 /** What's said with it: lane 4's words (PITCH.md), for the AI and for whoever only touches. Nothing of it is written on the screen, only the picks. */
 export interface Lines {
   /** Before it comes: what's coming. */
@@ -107,7 +107,7 @@ const CONTRACTOR: Troubles = {
       end: { sight: { board: 'Jobs', card: 'Coleman, attic' }, touch: 'drag',
         first: 'Now I put it together. Watch Diane.', then: 'Twenty-three days quiet, and now she\'s a job.', picks: [DEMO, ELSE], or: ['You see who\'s quiet, before the other guy calls her.'],
         moves: [{ rest: 1 }, { do: 'estimate.yes', with: { who: 'Diane Coleman' } }] } },
-    // Sarah's deck, then Avrumy, who never agreed to the heated floor. He signed
+    // Sarah's deck, then Kevin, who never agreed to the heated floor. He signed
     { key: 'pay', want: 'paid', pick: 'They don\'t pay me', itself: 'Invoice isn\'t paid',
       hears: /pay|paid|owe|money|bill|invoice|collect|chas|check'?s? in the mail/i,
       pieces: [
@@ -118,10 +118,10 @@ const CONTRACTOR: Troubles = {
           first: 'Then I ask her. Nicely. Here\'s the text.', then: 'Paid. And you\'re still friends.', asks: 'You know the one who says: I never agreed to that?', picks: [{ say: 'Show me that one' }, { say: 'Who else owes me?', goes: 'end' }],
           or: ['You didn\'t ask. I did.'],
           moves: [{ do: 'invoice.remind', with: { who: 'Sarah Hirsch', how: 'text', words: 'Hi Sarah, the deck is still open:' } }, { until: 'Paid $7,850' }] },
-        { sight: { talk: 'Avrumy Green' },
-          first: 'Next one. Avrumy, and he\'s not happy.', then: 'No fight. He signed, he pays.', asks: 'Your extras: on paper, or in your head?', picks: [PHONE, { say: 'In my head' }, DEMO],
+        { sight: { talk: 'Kevin Howard' },
+          first: 'Next one. And he\'s not happy.', then: 'No fight. He signed, he pays.', asks: 'Your extras: on paper, or in your head?', picks: [PHONE, { say: 'In my head' }, DEMO],
           or: ['He forgot. The paper didn\'t.'],
-          moves: [{ do: 'message.comes-in', with: { who: 'Avrumy Green', words: 'I never said yes to a heated floor!' } }, { rest: 2 }, { beside: { paper: 'Avrumy Green', title: 'heat under the floor' } }, { says: 'Avrumy Green', words: 'Oh. You\'re right, I signed that.' }, { do: 'message.send', with: { who: 'Avrumy Green', words: 'Hi Avrumy, here\'s your paper: heat under the floor, $1,150, signed.' } }, { until: 'I signed that' }, { do: 'invoice.paid', with: { who: 'Avrumy Green', how: 'card' } }] },
+          moves: [{ do: 'message.comes-in', with: { who: 'Kevin Howard', words: 'I never said yes to a heated floor!' } }, { rest: 2 }, { show: { paper: 'Kevin Howard', title: 'heat under the floor' } }, { rest: 3 }, { show: { talk: 'Kevin Howard' } }, { says: 'Kevin Howard', words: 'Oh. You\'re right, I signed that.' }, { do: 'message.send', with: { who: 'Kevin Howard', words: 'Hi Kevin, here\'s your paper: heat under the floor, $1,150, signed.' } }, { until: 'I signed that' }, { do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }] },
       ],
       end: { sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all',
         first: 'Now everybody who owes you, on one page.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],

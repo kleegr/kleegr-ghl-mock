@@ -46,7 +46,7 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
       const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.bill ?? '')?.id;
       ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
       for (const y of [...(p.ready ?? []), ...(p.moves ?? [])]) {
-        if ('rest' in y) continue; if ('beside' in y) { ok(`${at}: beside it`, there(y.beside), JSON.stringify(y.beside)); continue; }
+        if ('rest' in y) continue; if ('show' in y) { ok(`${at}: and then`, there(y.show), JSON.stringify(y.show)); continue; }
         if ('do' in y) { const r = await m.run(y.do, Object.fromEntries(Object.entries(y.with ?? {}).map(([k, v]) => [k, v === '{his price}' ? 1850 : v]))); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
         else if ('says' in y) m.answersWith.set(who(y.says).id, y.words);
         else {

@@ -15,7 +15,7 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
 /** What the canvas has to be able to do (src/canvas/state.ts). */
-export interface Stage { show: (piece: string, args: Args) => unknown; add: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[]) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown }
+export interface Stage { show: (piece: string, args: Args) => unknown; ask: (line: string, picks: string[]) => unknown; clear: () => unknown; whole: (piece: string, args: Args) => unknown; /** When his finger was on a piece last. */ touched?: () => { at: number } | null; /** "It's real. Touch it.", on or off */ invite?: (on: boolean) => unknown }
 /** Where he is. `first` belongs to what comes next, everything else to the piece that stands there. */
 export interface At { trade: string; trouble: string; place: Place; n: number; standing?: string; turn?: string; then?: string; asks?: string; picks: string[]; or?: string[]; finger?: Piece['touch']; as?: string; first?: string; /** It's his turn: he signs, or presses. `then` counts only after that, visit.done() says when. */ his: boolean; over: boolean }
 /** before = nothing stands there yet · story = one of the three · itself = the rule · phone · end = it came together */
@@ -63,7 +63,7 @@ async function happens(p: Piece, my: number, seen: Set<string>): Promise<void> {
     if (!live()) return;
     if ('says' in x) { const c = named(x.says); if (c) answersWith.set(c.id, x.words); }
     else if ('rest' in x) await sleep(x.rest * 1000 * pace);
-    else if ('beside' in x) await stage?.add(...pieceOf(x.beside));
+    else if ('show' in x) await stage?.show(...pieceOf(x.show));
     else if ('do' in x) await work!.run(x.do, withHis(x.with), ctl.signal, live);
     else if (signs && x.until === 'Signed') {
       set({ his: true }); void says?.('turn', p, get().place);      // nobody signs for him while his finger is still at it
