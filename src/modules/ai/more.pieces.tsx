@@ -19,7 +19,7 @@ import { saidSteps, stepsOf, teach, useSkill as run } from './more/skills';
 import { keyOf, sees, SOURCES } from './more/sources';
 import { finishIn, isTongue, talkIn, type Tongue } from './more/tongues';
 import { Ring } from './more/WriteUp';
-import { again, countOf, FOR, takeOver } from './more/written';
+import { aboutOf, again, countOf, FOR, takeOver } from './more/written';
 import { byNew } from './more/Content';
 import { atHour, Face, onDate, useBottom } from './parts';
 import { askPrice } from './pick';
@@ -40,7 +40,7 @@ function Notes({ id }: { id: ID }) {
       <p className="mt-4 text-lg leading-[26px]">{w.summary}</p>
       <p className="mt-3 flex items-start gap-2.5 text-lg font-medium leading-[26px]"><ArrowRight size={22} className="mt-0.5 shrink-0 text-brand" />{w.next[0]}</p>
       {tip && <p className="mt-3 flex items-start gap-2.5 rounded-xl bg-[#fffaeb] px-3.5 py-3 text-base leading-[22px] text-[#93370d]" data-tour="call.tip"><Lightbulb size={20} className="mt-0.5 shrink-0" />{tip.tip}</p>}
-      <div className="mt-3" data-tour="call.updates">{!n?.savedAt && w.changes.slice(0, 3).map((x) => <Row key={x.key} head={x.label} sub={x.value} on={!off.has(x.key)} run={() => flip(x.key)} right={<Dot on={!off.has(x.key)} />} />)}</div>
+      <div className="mt-3" data-tour="call.updates">{!n?.savedAt && w.changes.slice(0, 2).map((x) => <Row key={x.key} head={x.label} sub={x.value} on={!off.has(x.key)} run={() => flip(x.key)} right={<Dot on={!off.has(x.key)} />} />)}</div>
       <div className="mt-4">{n?.savedAt ? <button type="button" data-tour="call.saved" onClick={() => to('contact.card', { who: call.contactId })} className="animate-in flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-good text-lg font-semibold text-white"><Check size={22} />Saved. Open {who?.firstName || 'the customer'}<ChevronRight size={22} /></button> : <Go tour="call.save" off={w.changes.every((x) => off.has(x.key))} run={() => saveUpdates(id)}>Save Updates</Go>}</div>
     </Sheet>);
 }
@@ -127,7 +127,7 @@ function Taught({ first }: { first?: ID }) {
 }
 
 /* ── what it may look into ── */
-const Looks = () => { const s = useStore(); return <Sheet><p className="text-xl font-semibold">What the AI may look into</p><div className="mt-2">{SOURCES.map((x) => { const on = sees(s, x.id); return <Row key={x.id} id={x.id} head={x.name} sub={on ? x.what : 'Leaves it alone'} on={on} run={() => s.setPref(keyOf(x.id), !on)} right={<Dot on={on} />} />; })}</div></Sheet>; };
+const Looks = () => { const s = useStore(); return <Sheet><p className="text-xl font-semibold">What the AI may look into</p><div className="mt-2">{SOURCES.filter((x) => x.id !== 'work' && x.id !== 'board').map((x) => { const on = sees(s, x.id); return <Row key={x.id} id={x.id} head={x.name} sub={on ? x.what : 'Leaves it alone'} on={on} run={() => s.setPref(keyOf(x.id), !on)} right={<Dot on={on} />} />; })}</div></Sheet>; };
 
 /* ── what it wrote ── */
 function Wrote({ first }: { first?: ID }) {
@@ -138,7 +138,7 @@ function Wrote({ first }: { first?: ID }) {
       {x.type === 'picture' ? <div className="mt-3 overflow-hidden rounded-xl" key={x.ways}><PhotoArt words={`${x.text}${x.ways % 2 ? '' : ' close up'}`} color={color} height={220} /></div> : <p key={x.ways} className="animate-in mt-3 max-h-[260px] overflow-y-auto whitespace-pre-line rounded-2xl bg-[#f2f4f7] p-4 text-lg leading-[26px]" data-tour="written.text">{x.text}</p>}
       <div className="mt-4 flex gap-3"><button type="button" data-tour="written.again" onClick={() => again(x.id)} className="h-14 min-w-0 flex-1 rounded-xl border-2 border-line-strong text-lg font-semibold">Another way</button><span className="min-w-0 flex-1"><Go tour="written.use" done={did ? 'In use' : undefined} run={() => { const r = takeOver(x.id); if (r) setDid(r.did); }}>Use it</Go></span></div>{did && <p role="status" className="animate-in mt-3 text-center text-base text-ink-muted">{did}</p>}
     </Sheet>);
-  return <Sheet><p className="flex items-baseline gap-3"><b className="text-[40px] font-semibold leading-[44px] tabular-nums text-brand-link">{words.toLocaleString('en-US')}</b><span className="text-lg text-ink-muted">words the AI wrote for you</span></p><div className="mt-2">{l.slice(0, 5).map((y) => <Row key={y.id} id={y.id} head={y.ask} sub={`${FOR[y.for]}, ${onDate(y.at).replace(/, \d{4}$/, '')}, ${atHour(y.at)}`} run={() => setId(y.id)} right={<ChevronRight size={24} className="shrink-0 text-ink-gray" />} />)}</div></Sheet>;
+  return <Sheet><p className="flex items-baseline gap-3"><b className="text-[40px] font-semibold leading-[44px] tabular-nums text-brand-link">{words.toLocaleString('en-US')}</b><span className="text-lg text-ink-muted">words the AI wrote for you</span></p><div className="mt-2">{l.slice(0, 4).map((y) => <Row key={y.id} id={y.id} head={aboutOf(y).replace(/^./, (c) => c.toUpperCase())} sub={`${y.type === 'picture' ? 'A picture' : FOR[y.for]}, ${onDate(y.at).replace(/, \d{4}$/, '')}, ${atHour(y.at)}`} run={() => setId(y.id)} right={<ChevronRight size={24} className="shrink-0 text-ink-gray" />} />)}</div></Sheet>;
 }
 
 /* ── how good a lead is ── */
