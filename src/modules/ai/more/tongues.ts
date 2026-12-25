@@ -1,11 +1,12 @@
 /** The phone in another language: the caller speaks it, the AI answers in it, and under every line stands the English for the office. */
+import { SPEAKS } from './mind';
 import type { Contact, ID } from '@/types';
 import { HOUR, MIN } from '@/data/hours';
 import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
 
 /** What it speaks besides English. Yiddish and Hebrew it can't do yet. */
-export const TONGUES = ['Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian'] as const;
+export const TONGUES = SPEAKS;
 export type Tongue = (typeof TONGUES)[number];
 export const isTongue = (w: string): Tongue | undefined => TONGUES.find((t) => new RegExp(t, 'i').test(w)) ?? (/espa(n|ñ)ol/i.test(w) ? 'Spanish' : undefined);
 interface Words { code: string; sign: string; hello: (firm: string) => string; need: string; help: string; or: (a: string, b: string) => string; first: string; name: string; here: (name: string, street: string) => string; done: (time: string) => string; bye: string; end: string; text: (first: string, time: string, firm: string) => string; people: [string, string] }

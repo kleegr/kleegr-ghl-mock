@@ -7,7 +7,7 @@ import { backOn, closed, restDay, restIn } from '@/people/rest';
 import { either, timesIn } from '@/people/times';
 import { dayOf, pair } from '@/people/wish';
 import { minutesOf, openings } from './calendars';
-import { actsFor, follow, insteadOf, keeps, priceRule, starterFor, transferFor } from '@/modules/ai/more/mind';
+import { actsFor, follow, insteadOf, keeps, priceRule, SPEAKS, starterFor, transferFor } from '@/modules/ai/more/mind';
 import { doActs } from '@/modules/ai/more/deeds';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
@@ -178,7 +178,11 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     tellVoice: (id, words) => {
       const s = get(), a = s.voiceAgents.find((x) => x.id === id), w = words.trim(), low = w.toLowerCase(); if (!a || !w) return ''; const p: Partial<VoiceAgent> = {}; let did = '';
       const man = s.users.find((u) => low.includes(u.name.toLowerCase()) || low.split(/\W+/).includes(u.name.split(' ')[0].toLowerCase())), cal = s.calendars.find((c) => low.includes(c.name.toLowerCase())), rules = ruled(a.rules, w), say = w.match(/(?:should |must )?(?:say|answers? with|greets? with)[: ]+["“]?(.+?)["”]?(?:,? (?:not|instead of) ["“]?(?:hello|hi)["”]?\.?)?$/i), no = cannot(low);
+      const speaks = SPEAKS.filter((x) => low.includes(x.toLowerCase())), when = w.match(/\b(?:when(?:ever)?|if)\s+(.+?)\s*(?:[,.!]|$)/i)?.[1];
       if (no) did = no;
+      else if (speaks.length && /speak|talk|answer|language|understand/.test(low)) { const not = /\b(don'?t|no|not|stop|only english)\b/.test(low), was = a.langs ?? []; p.langs = not ? was.filter((x) => !speaks.some((y) => y === x)) : [...new Set([...was, ...speaks])]; did = p.langs.length ? `It speaks English, and ${p.langs.join(' and ')} as soon as the caller does.` : 'It speaks English only.'; }
+      else if (/spam|robo.?calls?|telemarket|sales ?(calls?|people)|sellers?\b/.test(low)) { p.noSpam = !/turn (it )?off|switch (it )?off|\boff\b|let .*(in|through)|talk to/.test(low); did = p.noSpam ? 'It hangs up on recordings, sellers and silence.' : 'It talks to everybody who calls, the sellers too.'; }
+      else if (/(pass|give|send|put|transfer).*(through|over|to|call)/.test(low) && man && when) { const x = tidy(when); get().addTo('transfers', { agentId: id, when: x, to: man.id, number: '', say: `I'm putting you through to ${man.name.split(' ')[0]}. One moment.`, on: true, used: 0 }); did = `When ${x.charAt(0).toLowerCase()}${x.slice(1)}, the call goes to ${man.name}.`; }
       else if (/(only |just )?(at|by) night|after hours|when we('re| are) closed/.test(low)) { p.answers = 'always'; p.hours = s.account.hours.map((h, i) => (h && i < 5 ? [h[1], 1440] : null)); did = 'It only picks up after you close, Sunday to Thursday until midnight.'; }
       else if (/nobody (picks|answers)|no ?one (picks|answers)|backup|only when|we don'?t pick/.test(low)) { p.answers = 'backup'; p.hours = undefined; did = 'It only picks up when nobody else does.'; }
       else if (/always|every call|all (the )?calls|all hours/.test(low) && !rules?.price) { p.answers = 'always'; p.hours = undefined; did = 'It picks up every call, at all hours.'; }
