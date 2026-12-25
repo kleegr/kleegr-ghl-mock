@@ -5,28 +5,29 @@ html.kl-phone .l3-room{height:min(calc(var(--fr-below-h) - 40px),1980px);--l3-h:
 
 /* the big words, beside the ball */
 .l3-head{flex:none;height:var(--l3-h);margin:var(--l3-top) 40px 0 222px;display:flex;align-items:center}html.kl-phone .l3-head{margin-left:284px;margin-right:30px}
-.l3-head h1{margin:0;font-weight:800;font-size:var(--t);line-height:1;letter-spacing:-.038em;text-wrap:balance;animation:l3-in .5s var(--k-land) both}.l3-head h1[data-long]{font-size:calc(var(--t)*.76)}.l3-head h1 b{font-weight:inherit;color:var(--k-pen)}
+.l3-head h1{margin:0;font-weight:800;font-size:var(--t);line-height:1;letter-spacing:-.038em;text-wrap:balance;animation:l3-in .5s var(--k-land) both}.l3-head h1[data-long]{font-size:calc(var(--t)*.8)}.l3-head h1[data-long=very]{font-size:calc(var(--t)*.7)}html.kl-phone .l3-head h1[data-desk]{font-size:calc(var(--t)*.82)}.l3-head h1 b{font-weight:inherit;color:var(--k-pen)}
 
-/* the desk: three beside each other on the big glass, two on a phone, nothing in a line */
-.l3-desk{position:relative;flex:1;min-height:0;margin:26px 44px 22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:26px 30px}html.kl-phone .l3-desk{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));margin:40px 40px 34px;gap:36px 34px}
-.sp .l3-paper{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;margin:0;border:0;text-align:left;font-size:var(--f);line-height:1.14;border-radius:22px;padding:.62em .72em;background:#fff;box-shadow:0 0 0 1.5px rgb(15 23 43/.06),0 5px 0 rgb(15 23 43/.05),0 26px 44px -20px rgb(40 30 90/.42);rotate:var(--r);touch-action:none;cursor:grab;animation:l3-drop .55s var(--k-land) calc(var(--i)*70ms) both;will-change:transform}
+/* the desk: the WhatsApp big in front, and behind it three small ones, lighter. Nothing else (Chaim: "very very clean") */
+.l3-desk{position:relative;flex:1;min-height:0;margin:20px 58px 34px;display:flex;flex-direction:column;gap:38px}html.kl-phone .l3-desk{margin:34px 48px 54px;gap:52px}
+.l3-front{flex:1.45;min-height:0;display:flex;align-items:stretch;justify-content:center}.l3-back{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}html.kl-phone .l3-back{gap:28px}
+.sp .l3-paper{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;margin:0;border:0;text-align:left;font-size:var(--f);line-height:1.12;border-radius:22px;padding:.62em .72em;background:#fff;box-shadow:0 0 0 1.5px rgb(15 23 43/.05),0 18px 34px -22px rgb(40 30 90/.4);rotate:var(--r);touch-action:none;cursor:grab;animation:l3-drop .55s var(--k-land) calc(var(--i)*70ms) both;will-change:transform}
 @keyframes l3-drop{from{opacity:0;transform:translateY(-60px) scale(1.1)}}
 .sp .l3-paper:active{box-shadow:0 0 0 2px rgb(140 38 242/.3),0 40px 60px -22px rgb(40 30 90/.5)}.l3-paper[data-off]{z-index:5;pointer-events:none!important}
-.l3-who{display:flex;align-items:center;gap:.4em;margin-bottom:.42em;font-size:.76em;font-weight:600;color:var(--k-soft);white-space:nowrap;overflow:hidden}.l3-who svg{flex:none;width:1.25em;height:1.25em;stroke-width:2.6}.l3-who span{overflow:hidden;text-overflow:ellipsis}
-.l3-paper p{margin:0;font-weight:650;text-wrap:balance}.l3-paper p[data-long]{font-size:.86em}
+.l3-who{display:flex;align-items:center;gap:.4em;margin-bottom:.5em;font-weight:600;white-space:nowrap;overflow:hidden}.l3-who svg{flex:none;width:1.25em;height:1.25em;stroke-width:2.6}.l3-who span{overflow:hidden;text-overflow:ellipsis}
+.l3-paper p{margin:0;font-weight:650;text-wrap:balance}
 
-.l3-paper[data-look=chat]{background:linear-gradient(170deg,#e4fbdd,#d3f6c9);border-radius:30px 30px 30px 6px}.l3-paper[data-look=chat] .l3-who{color:#2f7d4c}
-.l3-paper[data-look=call] .l3-who{color:#e0354b}
-.l3-paper[data-look=note]{background:linear-gradient(172deg,#fff6bd,#ffe98a);border-radius:5px 5px 40px 5px}.l3-paper[data-look=note] p{font:700 1.52em/1 var(--k-hand);letter-spacing:0}.l3-paper[data-look=note] p[data-long]{font-size:1.26em}
-.l3-paper[data-look=bill]{border-radius:6px;background:repeating-linear-gradient(#fff 0 1.02em,#eef1f6 1.02em 1.08em)}.l3-paper[data-look=bill] p{font-weight:800;font-size:1.72em;letter-spacing:-.04em}.l3-paper[data-look=bill] .l3-who,.l3-paper[data-look=bill] p{align-self:flex-start;background:#fff;padding-right:.3em}
-.l3-stamp{position:absolute;right:.5em;bottom:.55em;rotate:-9deg;padding:.16em .42em;border:.12em solid #e0354b;border-radius:.24em;font-weight:800;font-size:.86em;letter-spacing:.02em;color:#e0354b;background:rgb(255 255 255/.75)}
-.l3-paper[data-look=sheet]{padding:0;justify-content:flex-start;border-radius:8px;overflow:hidden}.l3-paper[data-look=sheet] .l3-who{margin:0;padding:.5em .8em;background:#1f9d5c;color:#fff;font-size:.84em}.l3-paper[data-look=sheet] i{flex:1;min-height:0;display:grid;grid-template-columns:.16fr 1fr .44fr;align-items:stretch;font-style:normal;font-size:.72em;font-weight:500;color:var(--k-text);white-space:nowrap;border-bottom:1.5px solid #dfe6ee}.l3-paper[data-look=sheet] i>*{display:flex;align-items:center;padding:0 .5em;overflow:hidden;border-right:1.5px solid #dfe6ee}.l3-paper[data-look=sheet] i>:first-child{justify-content:center;padding:0;background:#f3f6f9;color:var(--k-faint)}.l3-paper[data-look=sheet] i>:last-child{border:0}.l3-paper[data-look=sheet] u{display:block;width:100%;height:.5em;border-radius:9px;background:#e9edf3}
-.l3-paper[data-look=blank]{background:linear-gradient(172deg,#fbf8ff,#efe6fe);border-radius:5px 5px 40px 5px;cursor:pointer;align-items:center;color:var(--k-pen)}.l3-paper[data-look=blank] p{font:700 1.52em/1 var(--k-hand);letter-spacing:0;text-align:center}.l3-paper[data-look=blank] svg{width:1.5em;height:1.5em;stroke-width:2.2;margin-bottom:.3em}
-/* what she asks him while they talk, on notes of the same kind */
-.l3-paper[data-look=pick]{align-items:center;text-align:center;font-weight:700}
+.l3-front .l3-paper{width:100%}.sp .l3-paper[data-look=chat]{padding:0 1.6em;background:linear-gradient(170deg,#e4fbdd,#d3f6c9);border-radius:44px 44px 44px 8px;box-shadow:0 0 0 1.5px rgb(47 125 76/.1),0 6px 0 rgb(47 125 76/.1),0 36px 60px -26px rgb(30 80 50/.5)}.l3-paper[data-look=chat] .l3-who{color:#2f7d4c}
+.l3-paper[data-look=chat] p{font-weight:750;font-size:1.94em;line-height:1.04;letter-spacing:-.03em}.l3-paper[data-look=chat] p[data-long]{font-size:1.56em}html.kl-phone .l3-paper[data-look=chat] p{font-size:1.72em}html.kl-phone .l3-paper[data-look=chat] p[data-long]{font-size:1.36em}
+.l3-back .l3-paper{align-items:center;text-align:center;padding:.3em .4em}
+.l3-paper[data-look=call]{color:#d9304a}.l3-paper[data-look=call] svg{width:1.7em;height:1.7em;stroke-width:2.2;margin-bottom:.3em}.l3-paper[data-look=call] p{white-space:nowrap}
+.sp .l3-paper[data-look=note]{background:linear-gradient(172deg,#fff9d6,#fff0ab);border-radius:5px 5px 40px 5px}.l3-paper[data-look=note] p{font:700 1.44em/1 var(--k-hand);letter-spacing:0}.l3-front .l3-paper[data-look=note]{align-items:center;text-align:center;font-size:calc(var(--f)*1.5)}
+.sp .l3-paper[data-look=bill]{border-radius:8px}.l3-paper[data-look=bill] p{font-weight:800;font-size:1.6em;letter-spacing:-.04em}.l3-stamp{rotate:-5deg;margin-top:.3em;padding:.12em .5em;border:.1em solid #e0354b;border-radius:.24em;font-weight:800;font-size:.82em;color:#e0354b;white-space:nowrap}
 
-/* nothing left: that's what he wanted */
-.l3-clear{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;animation:l3-in .8s var(--k-land) .2s both}
+/* while it happens above: what it says to them, and what came of it, big where the paper lay */
+.l3-big{margin:0;align-self:center;width:100%;text-align:center;font-weight:800;font-size:calc(var(--t)*1.5);line-height:1.02;letter-spacing:-.04em;text-wrap:balance;color:var(--k-pen);animation:l3-in .5s var(--k-land) both}.l3-big[data-long]{font-size:calc(var(--t)*1.28)}.l3-big[data-long=very]{font-size:calc(var(--t)*1.06)}
+
+/* the WhatsApp is gone: one quiet button for the rest. Nothing left at all: one line against the fear, and a note of his own */
+.l3-more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;animation:l3-in .5s var(--k-land) both}.sp .l3-more .l3-btn{height:calc(var(--foot)*1.14);padding:0 1.6em}.l3-more p{margin:0;max-width:20em;text-align:center;font-weight:600;font-size:calc(var(--f)*1.4);line-height:1.2;color:var(--k-soft);text-wrap:balance}
 
 /* whose desk, and the demo: always there, at the same place */
 .l3-foot{flex:none;height:var(--foot);display:flex;justify-content:center;gap:28px;padding:0 44px}html.kl-phone .l3-foot{gap:22px;padding:0 34px}
