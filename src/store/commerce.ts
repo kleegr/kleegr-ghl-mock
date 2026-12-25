@@ -9,7 +9,7 @@ type Item = NewInvoice['items'][number];
 /** How it gets to the customer: picked up ('pickup', or 'pickup:<place>' where there are several), or one of the shipping prices by its id. */
 export type Way = 'pickup' | ID;
 export const isPickup = (w?: Way) => !!w && /^pickup(:|$)/.test(w);
-export interface NewOrder { contactId: ID; items: Item[]; from: OrderFrom; name?: string; link?: ID; recurring?: Invoice['recurring']; /** A coupon's code. */ code?: string; /** A gift card's code: it pays first, the card pays the rest. */ gift?: string; way?: Way }
+export interface NewOrder { contactId: ID; items: Item[]; from: OrderFrom; name?: string; link?: ID; recurring?: Invoice['recurring']; /** A coupon's code. */ code?: string; /** A gift card's code: it pays first, the card pays the rest. */ gift?: string; way?: Way; /** Where it goes, for the tax there. */ state?: string }
 
 export interface CommerceSlice extends DeepSlice {
   commerce: CommerceSettings;
@@ -63,7 +63,11 @@ export const plainCommerce = (): CommerceSettings => ({
   bills: { fromName: '', fromEmail: '', subject: '', invoice: '', estimate: '', about: false, sku: false, keep: false },
 });
 /** What goes on a new bill by itself. Several rates together count as one. */
-export function taxNow(c: CommerceSettings): Invoice['taxed'] { const l = c.taxes.filter((t) => t.auto && t.rate > 0); return l.length ? { name: l.map((t) => t.name).join(' + '), rate: Math.round(l.reduce((a, t) => a + t.rate, 0) * 1000) / 1000 } : undefined; }
+export function taxNow(c: CommerceSettings, state?: string): Invoice['taxed'] { const own = state ? c.taxes.find((t) => t.id === c.taxZones?.find((z) => z.tax && z.states.includes(state))?.tax) : undefined; if (own) return own.rate > 0 ? { name: own.name, rate: own.rate } : undefined; const l = c.taxes.filter((t) => t.auto && t.rate > 0); return l.length ? { name: l.map((t) => t.name).join(' + '), rate: Math.round(l.reduce((a, t) => a + t.rate, 0) * 1000) / 1000 } : undefined; }
+/** "Monroe, NY 10950" is NY. */
+export const stateIn = (town?: string) => town?.match(/\b([A-Z]{2})(?:\s+\d{5})?$/)?.[1];
+/** What a customer sees as the price: with the tax in it, when he wants it so under Tax display settings. What he pays is the same either way. */
+export const priceSeen = (c: CommerceSettings, price: number, state?: string) => (c.prices?.taxed ? cents(price + taxOf(price, taxNow(c, state))) : price);
 /** 8.375, "Sales tax" and what they're counted on make "Sales tax, 8.375%". */
 export const taxWords = (t?: Invoice['taxed']) => (t ? `${t.name}, ${t.rate}%` : 'Tax');
 export const chargeOf = (c: CommerceSettings['charges'][number], sum: number) => (c.percent ? cents((sum * c.amount) / 100) : c.amount);
@@ -83,9 +87,9 @@ export const readyWords = (name: string, v: Invoice, c: CommerceSettings, a: Pic
 /** The line for bringing it: no coupon counts on it. */
 export const SHIP = /^Shipping, /;
 /** What a purchase comes to before it's made, counted the same way as the bill that comes out of it. */
-export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCards: GiftCard[]; invoices: Invoice[] }, items: Item[], o: Pick<NewOrder, 'code' | 'gift' | 'way'> & { contactId?: ID }) {
+export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCards: GiftCard[]; invoices: Invoice[] }, items: Item[], o: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'> & { contactId?: ID }) {
   const c = s.commerce, sum = cents(items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0)), rate = c.shipping.rates.find((r) => r.id === o.way), ship = rate ? shipPrice(rate, shipBase(c, sum)) : 0, k = o.code ? readCode(s, o.code, items, o.contactId) : undefined, off = k && 'off' in k ? k.off : 0;
-  const tax = taxOf(cents(sum + ship - off), taxNow(c)), total = cents(sum + ship - off + tax), g = o.gift ? readCode(s, o.gift, items) : undefined, gift = g && 'left' in g ? Math.min(g.left, total) : 0; return { sum, ship, off, tax, total, gift, due: cents(total - gift) };
+  const tax = taxOf(cents(sum + ship - off), taxNow(c, o.state)), total = cents(sum + ship - off + tax), g = o.gift ? readCode(s, o.gift, items) : undefined, gift = g && 'left' in g ? Math.min(g.left, total) : 0; return { sum, ship, off, tax, total, gift, due: cents(total - gift) };
 }
 
 /* ── orders ── */
@@ -162,7 +166,7 @@ export const commerceSlice = (set: Set, get: Get): CommerceSlice => {
 
     placeOrder: (x) => {
       const c = get().commerce, sum = x.items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0), rate = x.way && !isPickup(x.way) ? c.shipping.rates.find((r) => r.id === x.way) : undefined, ship = rate && { name: `Shipping, ${rate.name}`, unitPrice: shipPrice(rate, shipBase(c, sum)) };
-      const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
+      const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, ...(x.state && c.taxZones?.length ? { tax: taxNow(c, x.state) ?? null } : {}), order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
       if (x.code) get().takeCoupon(v.id, x.code); if (x.gift) get().payWithGift(x.gift, v.id); get().payInvoice(v.id, 'card'); const now = bill(v.id) ?? v;
       if (c.notify.thanks && may(x.contactId)) { const is = orderVars(get().contacts.find((y) => y.id === x.contactId), now, get()), own = hisWords(get(), 'thanks', is); get().write(x.contactId, own.words ?? `Hi ${is.first}, thank you! Your order is in: ${is.items}, ${is.amount}. We write you when it's ready.`, { auto: 'Order confirmation', ref: { kind: 'invoice', id: v.id } }); } return now;
     },

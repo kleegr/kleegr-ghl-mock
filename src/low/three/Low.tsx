@@ -20,7 +20,7 @@ import { small } from '@/frame/pen';
 import { dropCall } from '@/people/call';
 import { useLive } from '@/people/live';
 import { useStore } from '@/store/useStore';
-import { business, byPress, demo, Space, templates, useBall, useSpace, useVoice } from '../shared';
+import { business, byPress, demo, Note, Space, templates, useBall, useHears, useSpace, useVoice } from '../shared';
 import { deskOf, finishTalk, hisOwn, keyNow, nameOf, play, type Paper } from './desk';
 import './three.css';
 
@@ -41,7 +41,7 @@ async function flies(e: HTMLElement, lands: Promise<unknown>): Promise<void> {
 }
 
 export function Low() {
-  const v = useVoice(), room = useSpace(), signs = useFrame((s) => s.signs), kit = useStore((s) => s.plan.kit ?? ''), visitor = useStore((s) => s.visitor), rev = useStore((s) => s.demoRevision), mode = useAlone((s) => s.mode), empty = mode === 'empty', all = useCanvas((s) => s.picks), asks = useCanvas((s) => s.asks), talks = !!v && v.state !== 'rest';
+  const v = useVoice(), hears = useHears(v), room = useSpace(), signs = useFrame((s) => s.signs), kit = useStore((s) => s.plan.kit ?? ''), visitor = useStore((s) => s.visitor), rev = useStore((s) => s.demoRevision), mode = useAlone((s) => s.mode), empty = mode === 'empty', all = useCanvas((s) => s.picks), asks = useCanvas((s) => s.asks), talks = !!v && v.state !== 'rest';
   const [turn, setTurn] = useState(0), [off, setOff] = useState<string[]>([]), [own, setOwn] = useState<Paper[]>([]), [says, setSays] = useState(''), [open, setOpen] = useState(false), [writes, setWrites] = useState<'' | 'note' | 'trade'>(''), ctl = useRef<AbortController>(), /** Another business, or another visitor: what was on its way belongs to nobody. */ life = useRef(0), waits = useRef(0), hurry = useRef<() => void>(() => undefined), line_ = useRef<Promise<void>>(Promise.resolve()), desk = useRef<HTMLDivElement>(null);
   // the papers are made once for a desk: what he throws up changes his Kleegr, not what still lies here
   const papers = useMemo(() => deskOf(kit, turn), [kit, turn, visitor, rev]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +58,7 @@ export function Low() {
     const my = life.current, who = useStore.getState().visitor, still = () => my === life.current && useStore.getState().visitor === who; let there: () => void = () => undefined; const first = new Promise<void>((r) => { there = r; });
     waits.current++; hurry.current();
     const work = line_.current.then(async () => {
-      waits.current--; if (!still()) return; dropCall(); useLive.getState().hide(); Hand.rest(); setSays(''); let c = (ctl.current = new AbortController()), talks_ = false, rush = waits.current > 0; hurry.current = () => { rush = true; if (talks_) c.abort(); };
+      waits.current--; if (!still()) return; dropCall(); useLive.getState().hide(); Hand.rest(); setSays(p.now ?? ''); let c = (ctl.current = new AbortController()), talks_ = false, rush = waits.current > 0; hurry.current = () => { rush = true; if (talks_) c.abort(); };
       const ok = await play(p, async ([name, args], i) => {
         if (!still()) return false; const from = useStore.getState().messages.length; talks_ = name === 'message.talk'; if (talks_ && rush) c.abort(); const r = w.run(name, args, c.signal, still); if (!i) setTimeout(there, 700); const did = await r, cut = talks_ && c.signal.aborted; talks_ = false; if (!still()) return false;
         if (cut) { for (let n = 0; w.busy && n < 60; n++) await wait(50); finishTalk(args, from); c = ctl.current = new AbortController(); }
@@ -83,11 +83,11 @@ export function Low() {
   const pick = (key: string) => { setOpen(false); life.current++; ctl.current?.abort(); dropCall(); useLive.getState().hide(); setTurn(0); if (key === keyNow()) return; business(key); talk()?.memory.turns.push({ who: 'he', text: `${nameOf(key)} (pressed on the screen: that's his business)` }); };
   /** Not on the list: he writes what he does, and it's made for him, his desk too. */
   const other = async (words: string) => { setWrites(''); const does = words.trim(); if (!does) return; life.current++; ctl.current?.abort(); setTurn(0); const r = await talk()?.work.run('business.fit', { does }, new AbortController().signal); if (r?.ok) talk()?.memory.turns.push({ who: 'he', text: `${does} (written on the screen: that's his business)` }); };
-  const hers = talks ? all.filter((x) => !FREE.test(x)).slice(0, 6) : [], line = hers.length ? asks || (useCanvas.getState().line !== LINE ? useCanvas.getState().line : '') : '', head = line ? small(line) : says ? small(says) : clear ? 'your desk is empty.' : v?.state === 'listening' ? 'i\u2019m listening.' : '';
+  const hers = talks ? all.filter((x) => !FREE.test(x)).slice(0, 6) : [], line = hers.length ? asks || (useCanvas.getState().line !== LINE ? useCanvas.getState().line : '') : '', head = line ? small(line) : hears ? small(hears) : says ? small(says) : clear ? 'your desk is empty.' : v?.state === 'listening' ? 'i\u2019m listening.' : '';
   return (
     <Space className="l3">
       <div className="l3-room">
-        <header className="l3-head">{head ? <h1 key={head} data-long={head.length > 28 || undefined}>{head}</h1> : <h1 key="desk">throw your desk <br /><b>into Kleegr.</b></h1>}</header>
+        <header className="l3-head">{head ? <h1 key={head} data-long={head.length > 28 || undefined}>{head}</h1> : <h1 key="desk">press a paper. <br /><b>Kleegr does it.</b></h1>}</header>
         <div className="l3-desk" ref={desk}>
           {hers.length ? hers.map((x, i) => <Sheet key={x} i={i} look="pick" go={() => picked.on(x)}><p data-long={x.length > 26 || undefined}>{x}</p></Sheet>) : <>
             {papers.map((p, i) => (off.includes(p.id) ? <i key={p.id} /> : <Sheet key={p.id} i={i} id={p.id} look={p.look} go={() => void up(p)}><Inside p={p} /></Sheet>))}
@@ -96,10 +96,10 @@ export function Low() {
           </>}
         </div>
         <div className="l3-foot">
-          <button type="button" data-tour="frame.industry" aria-expanded={open} className="l3-btn" {...byPress(() => setOpen(!open))}>{nameOf(kit) || 'Your business'}<ChevronUp aria-hidden /></button>
+          <button type="button" data-tour="frame.industry" aria-expanded={open} className="l3-btn" {...byPress(() => setOpen(!open))}>{(!empty && nameOf(kit)) || 'My business'}<ChevronUp aria-hidden /></button>
           <button type="button" data-tour="frame.demo" className="l3-btn l3-demo" {...byPress(demo)}>Schedule a demo</button>
         </div>
-        {writes && <Writes key={writes} hint={writes === 'note' ? 'pick up the checks' : 'what do you do?'} press={writes === 'note' ? 'Throw it up' : 'Show me'} done={(x) => void (writes === 'note' ? mine(x) : other(x))} />}
+        {writes && <Note key={writes} hint={writes === 'note' ? 'call Moshe back' : 'what do you do?'} press={writes === 'note' ? 'Give it to Kleegr' : 'Show me'} done={(x) => void (writes === 'note' ? mine(x) : other(x))} />}
         {open && <All now={kit} go={pick} other={() => { setOpen(false); setWrites('trade'); }} close={() => setOpen(false)} />}
       </div>
     </Space>);
@@ -120,12 +120,6 @@ function Inside({ p }: { p: Paper }) {
     {p.words && <p data-long={long}>{p.words}</p>}
     {p.look === 'bill' && <span className="l3-stamp">not paid</span>}
   </>);
-}
-/** The empty note, big: he writes, and it goes up when he's done. The keys come by themselves under his finger (booth/Typing.tsx). */
-function Writes({ hint, press, done }: { hint: string; press: string; done: (words: string) => void }) {
-  const box = useRef<HTMLInputElement>(null), over = useRef(false), end = () => { if (over.current) return; over.current = true; done(box.current?.value ?? ''); };
-  useEffect(() => { box.current?.focus(); }, []);
-  return <form className="l3-write" onSubmit={(e) => { e.preventDefault(); end(); }}><input ref={box} aria-label={hint} placeholder={hint} maxLength={90} autoComplete="off" onBlur={() => setTimeout(end, 150)} /><div><button type="submit" className="l3-btn">{press}</button></div></form>;
 }
 function All({ now, go, other, close }: { now: string; go: (key: string) => void; other: () => void; close: () => void }) {
   const box = useRef<HTMLDivElement>(null);
