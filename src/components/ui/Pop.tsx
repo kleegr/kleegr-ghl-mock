@@ -4,7 +4,7 @@
  * the window in the middle (`Win`), and a field that opens a list to search in (`Choose`).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
+import { Check, ChevronDown, Save, Search, X, type LucideIcon } from 'lucide-react';
 import { out } from '@/canvas/home';
 import { cx } from '@/utils';
 
@@ -65,6 +65,35 @@ export function Side({ title, pill, line, width, tour, onClose, footer, children
     </div>);
 }
 /** The buttons at the foot of a side. */
+/** The older side: the page behind goes dark, a plain head, the X in a small gray box. */
+export function OldSide({ title, width, tour, onClose, footer, children, flush }: { title: string; width: number; tour?: string; onClose: () => void; footer?: ReactNode; children: ReactNode; /** Nothing around what stands in it. */ flush?: boolean }) {
+  useEsc(onClose);
+  return out(
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
+      <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-[#0c111d]/70" onClick={onClose} />
+      <div data-tour={tour} style={{ maxWidth: width }} className="animate-side relative flex h-full w-full flex-col bg-surface shadow-pop">
+        <header className="flex h-[60px] shrink-0 items-center gap-3 border-b border-line px-6"><h2 className="min-w-0 flex-1 truncate text-15 font-semibold text-ink">{title}</h2><button onClick={onClose} aria-label="Close" className="grid h-7 w-7 shrink-0 place-items-center rounded bg-[#f2f4f7] text-ink hover:bg-line"><X size={20} /></button></header>
+        <div className={cx('min-h-0 flex-1 overflow-y-auto', !flush && 'px-6 py-4')}>{children}</div>
+        {footer && <footer className="flex h-16 shrink-0 items-center justify-end gap-3 border-t border-line px-3 sm:pr-4">{footer}</footer>}
+      </div>
+    </div>);
+}
+/** The buttons at its foot. */
+export function OldFoot({ main, off, tour, children, onClick }: { main?: boolean; off?: boolean; tour?: string; children: ReactNode; onClick: () => void }) {
+  return <button type="button" data-tour={tour} disabled={off} onClick={onClick} className={cx('h-10 shrink-0 rounded-lg px-4 text-sm font-semibold', main ? 'bg-brand text-brand-fg hover:bg-brand-link disabled:bg-[#b2ccff]' : 'border border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}>{children}</button>;
+}
+/** "You have unsaved changes": before what he filled in is thrown away. */
+export function Unsaved({ onKeep, onDrop }: { onKeep: () => void; onDrop: () => void }) {
+  return out(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0c111d]/60 p-4 backdrop-blur-[4px]" role="alertdialog" aria-modal="true" aria-label="You have unsaved changes">
+      <div className="animate-pop w-full max-w-[400px] rounded-xl bg-surface p-6 shadow-pop">
+        <p className="flex justify-between"><span className="grid h-11 w-11 place-items-center rounded-full border-8 border-[#fffaeb] bg-[#fef0c7] text-[#dc6803]"><Save size={18} /></span><button onClick={onKeep} aria-label="Close" className="grid h-8 w-8 place-items-center text-ink-gray"><X size={20} /></button></p>
+        <h2 className="mt-4 text-lg font-semibold text-ink">You have unsaved changes</h2><p className="mt-1 text-sm text-ink-muted">If you discard changes, you will lose all the information you had entered.</p>
+        <p className="mt-7 flex justify-end gap-3"><button type="button" onClick={onKeep} className="h-10 rounded-lg border border-line-strong px-4 text-sm font-semibold text-ink-strong hover:bg-surface-sunken">Keep editing</button><button type="button" onClick={onDrop} className="h-10 rounded-lg bg-[#d92d20] px-4 text-sm font-semibold text-white hover:bg-[#b42318]">Discard changes</button></p>
+      </div>
+    </div>);
+}
+
 export function Foot({ main, off, tour, children, onClick, bad }: { main?: boolean; off?: boolean; tour?: string; bad?: boolean; children: ReactNode; onClick: () => void }) {
   return <button type="button" data-tour={tour} disabled={off} onClick={onClick} className={cx('flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-13 font-semibold', main ? (bad ? 'bg-[#d92d20] text-white hover:bg-[#b42318]' : 'bg-brand text-brand-fg hover:bg-brand-link disabled:bg-[#a4bcfd]') : 'border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken')}>{children}</button>;
 }

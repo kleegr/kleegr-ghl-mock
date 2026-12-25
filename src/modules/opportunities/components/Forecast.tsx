@@ -88,7 +88,7 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
             <div key={n} className="flex items-center gap-3"><span className="w-28 shrink-0 truncate text-right text-13 text-ink-strong">{n}</span><span className="relative h-7 flex-1 overflow-hidden rounded-r">{([['#e5e7eb', all], ['#1570ef', w + e], ['#12b76a', w]] as const).map(([c, v]) => <i key={c} title={moneyCents(v)} className="absolute inset-y-0 left-0 rounded-r" style={{ background: c, width: `${(v / most) * 100}%` }} />)}</span><span className="w-24 shrink-0 text-13 text-ink-gray">{moneyCents(all)}</span></div>); })}</div>
         </section>
       </div>
-      {side && <FilterSide value={filters} deals={opportunities.filter((o) => !pipe || o.pipelineId === pipe)} onApply={setFilters} onClose={() => setSide(false)} />}
+      {side && <FilterSide value={filters} onApply={setFilters} onClose={() => setSide(false)} />}
     </div>
   );
 }
