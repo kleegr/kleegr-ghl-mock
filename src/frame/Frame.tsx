@@ -9,6 +9,7 @@ import { Safe } from '@/utils/Safe';
 import { Code } from './Code';
 import { useFrame } from './parts';
 import { Low } from './Low';
+import { Near } from '@/canvas/Mirror';
 import { Pen } from './pen';
 import { Place } from './Place';
 import { Away } from './Away';
@@ -38,4 +39,4 @@ function Middle() {
   useEffect(() => { if (!off || on || mine) return; const t = setTimeout(() => Alone.begin(), 0); return () => clearTimeout(t); }, [off, on, mine]);
   return null;
 }
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Low /><Signs /><Still /><Away /></> : null; }
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Place part="near" className="fr-near"><Safe small name="close-up"><Near /></Safe></Place><Low /><Signs /><Still /><Away /></> : null; }

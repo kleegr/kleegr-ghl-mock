@@ -1,4 +1,4 @@
-/** The close-up under the desktop: which part of the real page it shows. Near.tsx draws it. */
+/** The close-up under the desktop: which part of the real page it shows. Mirror.tsx draws it. */
 import { create } from 'zustand';
 
 interface State { /** The part of the real page that's close. Nothing = no close-up. */ e: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger is there. */ hand: boolean; at: number }
