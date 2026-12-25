@@ -8,7 +8,7 @@ export const DAY = 24 * HOUR;
 export const OPEN: Hours = [[540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 780], null];
 
 /** For automations that answer at any hour: day and night, only not from Friday afternoon until Sunday. */
-export const ANY: Hours = [[0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 780], null];
+export const ANY: Hours = [[0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 945] /* until a while before Shabbos, also in December: an answer right away goes out on Friday afternoon too */, null];
 
 export const startOfDay = (t: number | Date) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 export const addDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
