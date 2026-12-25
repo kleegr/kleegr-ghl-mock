@@ -24,7 +24,7 @@ function mailFrom(k: Kit): string | undefined {
 }
 /** Nobody is named and nobody was talked about yet: somebody who wrote us and waits for an answer, the ones who ask something first. */
 function waits(k: Kit): string | undefined {
-  const l = k.s.conversations.filter((t) => !t.group && t.channel !== 'email').map((t) => ({ t, m: k.s.messages.filter((m) => m.conversationId === t.id && !m.draft && !m.event && !m.auto && m.channel !== 'email').sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0] })).filter((x) => x.m?.direction === 'inbound' && x.m.body && !x.m.callId && !x.m.voice).sort((a, b) => +new Date(b.m.createdAt) - +new Date(a.m.createdAt));
+  const l = k.s.conversations.filter((t) => !t.group && t.channel !== 'email').map((t) => ({ t, m: k.s.messages.filter((m) => m.conversationId === t.id && !m.draft && !m.event && !m.auto && m.channel !== 'email').sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0] })).filter((x) => x.m?.direction === 'inbound' && x.m.body.split(' ').length > 3 && !/^(ok|okay|thanks?|great|good|perfect|see you|got it)\b/i.test(x.m.body) && !x.m.callId && !x.m.voice).sort((a, b) => +new Date(b.m.createdAt) - +new Date(a.m.createdAt));
   return (l.find((x) => /\?/.test(x.m.body)) ?? l[0])?.t.contactId;
 }
 export const pieces: Piece[] = [
