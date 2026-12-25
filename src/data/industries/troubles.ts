@@ -113,7 +113,7 @@ const CONTRACTOR: Troubles = {
       pieces: [
         { sight: { bill: 'Sarah Hirsch' }, touch: 'open',
           first: 'Say this is Sarah. You built her deck.', then: 'The deck is finished. The money isn\'t here.', asks: 'Do you like calling people for money?', picks: [{ say: 'Text her' }, { say: 'I hate it' }],
-          or: ['Thirty-three days. She\'s nice, so you don\'t say anything.'] },
+          or: ['Nineteen days late. She\'s nice, so you don\'t say anything.'] },
         { sight: { talk: 'Sarah Hirsch' }, touch: 'send',
           first: 'Then I ask her. Nicely. Here\'s the text.', then: 'Paid. And you\'re still friends.', asks: 'You know the one who says: I never agreed to that?', picks: [{ say: 'Show me that one' }, { say: 'Who else owes me?', goes: 'end' }],
           or: ['You didn\'t ask. I did.'],
@@ -121,11 +121,11 @@ const CONTRACTOR: Troubles = {
         { sight: { talk: 'Kevin Howard' },
           first: 'Next one. And he\'s not happy.', then: 'No fight. He signed, he pays.', asks: 'Your extras: on paper, or in your head?', picks: [PHONE, { say: 'In my head' }, DEMO],
           or: ['He forgot. The paper didn\'t.'],
-          moves: [{ do: 'message.comes-in', with: { who: 'Kevin Howard', words: 'I never said yes to a heated floor!' } }, { rest: 2 }, { show: { paper: 'Kevin Howard', title: 'heat under the floor' } }, { rest: 3 }, { show: { talk: 'Kevin Howard' } }, { says: 'Kevin Howard', words: 'Oh. You\'re right, I signed that.' }, { do: 'message.send', with: { who: 'Kevin Howard', words: 'Hi Kevin, here\'s your paper: heat under the floor, $1,150, signed.' } }, { until: 'I signed that' }, { do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }] },
+          moves: [{ do: 'message.comes-in', with: { who: 'Kevin Howard', words: 'Hello? Who ordered a heated floor? Not me!' } }, { rest: 2 }, { show: { paper: 'Kevin Howard', title: 'heat under the floor' } }, { rest: 3 }, { show: { talk: 'Kevin Howard' } }, { says: 'Kevin Howard', words: 'Oh. You\'re right, I signed that.' }, { do: 'message.send', with: { who: 'Kevin Howard', words: 'Hi Kevin, here\'s your paper: heat under the floor, $1,150, signed.' } }, { until: 'I signed that' }] },
       ],
       end: { sight: { owing: true, most: 5 }, touch: 'remind', press: 'Remind them all',
         first: 'Now everybody who owes you, on one page.', turn: 'Go ahead. One press.', then: 'You didn\'t call anybody.', picks: [DEMO, ELSE], or: ['That\'s all yours. It just isn\'t here yet.'],
-        moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] } },
+        ready: [{ do: 'invoice.paid', with: { who: 'Kevin Howard', how: 'card' } }], moves: [{ do: 'invoice.remind', with: { sure: 'yes' } }, { until: 'Paid $' }] } },
     // Steven's truck: the headache is everybody one has to call after it
     { key: 'subs', want: 'less', pick: 'My guys don\'t show up', itself: 'We come tomorrow',
       hears: /\bsubs?\b|show up|no.?show|plumber|electrician|tile (guy|man)|\bcrew\b|my (guys|men|workers)|\blate\b|schedule|waiting (for|on)|who'?s where|delay|headache|nobody tells/i,
@@ -144,7 +144,8 @@ const CONTRACTOR: Troubles = {
           moves: [{ says: 'Shmuel Weiss', words: 'Good to know, thank you.' }, { do: 'house.tell', with: { job: 'Weiss' } }, { until: 'Good to know' }] },
       ],
       end: { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'open',
-        first: 'Now all your jobs, on one page.', then: 'One truck. Three texts went out. You wrote none.', picks: [DEMO, ELSE] } },
+        first: 'Now all your jobs, on one page.', then: 'One truck. Three texts went out. You wrote none.', picks: [DEMO, ELSE],
+        moves: [{ do: 'house.open', with: { job: 'Weiss' } }] } },
   ],
   more: [
     // the sink that moves for the third time
@@ -163,7 +164,8 @@ const CONTRACTOR: Troubles = {
           moves: [{ until: 'Signed. What day' }] },
       ],
       end: { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'open',
-        first: 'Now I put it together.', then: 'Every extra on paper, before anybody picks up a tool.', picks: [DEMO, ELSE] } },
+        first: 'Now I put it together.', then: 'Every extra on paper, before anybody picks up a tool.', picks: [DEMO, ELSE],
+        moves: [{ do: 'house.open', with: { job: 'Weiss' } }] } },
   ],
   // she has the price in writing, wants to know it again, and nobody has to come down from the ladder
   phone: { sight: { call: 'Rachel Neuman' }, touch: 'speak', as: 'Rachel Neuman',
