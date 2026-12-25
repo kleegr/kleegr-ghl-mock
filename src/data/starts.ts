@@ -25,7 +25,10 @@ export interface Start {
   field?: boolean;
 }
 const g = (group: string, l: Omit<Start, 'group'>[]): Start[] => l.map((x) => ({ ...x, group }));
-const DAYS: [string, string][] = ['day', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'month'].map((d) => [d, d === 'month' ? 'First day of the month' : d === 'day' ? 'Every day' : `Every ${d}`]);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "every year on September 1", "every September": year:9-1 */
+const yearly = (q: string) => { const m = q.match(new RegExp(`\\b(${MONTHS.map((x) => x.slice(0, 3)).join('|')})[a-z]*(?: (?:the )?(\\d{1,2}))?`, 'i')); return m ? `year:${MONTHS.findIndex((x) => x.slice(0, 3).toLowerCase() === m[1].toLowerCase()) + 1}-${m[2] ?? 1}` : /\b(every|each|once a) year\b/i.test(q) ? 'year:1-1' : undefined; };
+const DAYS: [string, string][] = ['day', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'month'].map((d): [string, string] => [d, d === 'month' ? 'First day of the month' : d === 'day' ? 'Every day' : `Every ${d}`]).concat(Array.from({ length: 12 }, (_, i): [string, string] => [`year:${i + 1}-1`, `Every year, the first of ${MONTHS[i]}`]));
 
 export const STARTS: Start[] = [
   ...g('Contact', [
@@ -178,7 +181,7 @@ export const isMore = (k: TriggerKind): k is MoreTriggerKind => !OLD.has(k) && !
 /** One of the rest, when his words plainly say it. */
 export function startInWords(words: string): Pick<Trigger, 'kind' | 'only' | 'minutes'> | undefined {
   const x = STARTS.find((y) => y.says?.test(words)); if (!x) return undefined; const q = words.toLowerCase(); if (!isMore(x.kind)) return undefined;
-  if (x.kind === 'clock') { const day = q.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday)\b/)?.[1], only = day ? day[0].toUpperCase() + day.slice(1) : /month/.test(q) ? 'month' : /week/.test(q) ? 'Sunday' : undefined, at = q.match(/\bat (\d{1,2})(?::(\d\d))?\s*(am|pm)?/), h = at ? (Number(at[1]) % 12) + (at[3] === 'pm' || (!at[3] && Number(at[1]) < 7) ? 12 : 0) : /evening|night/.test(q) ? 17 : 9; return { kind: 'clock', ...(only ? { only } : {}), minutes: h * 60 + Number(at?.[2] ?? 0) }; }
+  if (x.kind === 'clock') { const day = q.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday)\b/)?.[1], only = yearly(q) ?? (day ? day[0].toUpperCase() + day.slice(1) : undefined) ?? (/month/.test(q) ? 'month' : /week/.test(q) ? 'Sunday' : undefined), at = q.match(/\bat (\d{1,2})(?::(\d\d))?\s*(am|pm)?/), h = at ? (Number(at[1]) % 12) + (at[3] === 'pm' || (!at[3] && Number(at[1]) < 7) ? 12 : 0) : /evening|night/.test(q) ? 17 : 9; return { kind: 'clock', ...(only ? { only } : {}), minutes: h * 60 + Number(at?.[2] ?? 0) }; }
   if (x.kind === 'score') { const n = q.match(/\b(\d{1,3})\b/)?.[1]; return { kind: 'score', only: `>${n ?? 50}` }; }
   if (x.kind === 'email.opened') return { kind: x.kind, ...(/click|press/.test(q) ? { only: 'clicked' } : /bounc|arrive/.test(q) ? { only: 'bounced' } : {}) };
   if (x.kind === 'ticket.changed') return { kind: x.kind, ...(/solved|closed|done|finished|resolved/.test(q) ? { only: 'solved' } : {}) };
@@ -189,7 +192,7 @@ export function startInWords(words: string): Pick<Trigger, 'kind' | 'only' | 'mi
 const hour = (m = 540) => new Date(2026, 0, 1, 0, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
 /** The sentence on the box for one of the rest. */
 export function startLine(t: Trigger): string {
-  if (t.kind === 'clock') return `${!t.only || t.only === 'day' ? 'Every day' : t.only === 'month' ? 'On the first of every month' : `Every ${t.only}`} at ${hour(t.minutes)}`;
+  if (t.kind === 'clock') return `${!t.only || t.only === 'day' ? 'Every day' : t.only === 'month' ? 'On the first of every month' : t.only.startsWith('year:') ? `Every year on ${MONTHS[+t.only.slice(5).split('-')[0] - 1]} ${t.only.split('-')[1]}` : `Every ${t.only}`} at ${hour(t.minutes)}`;
   if (t.kind === 'score') return t.only ? `The score of a customer goes over ${t.only.replace(/\D/g, '')}` : 'The score of a customer changes';
   const x = startFor(t); if (!x) return 'Something happens'; const how = !x.only && t.only ? x.narrow?.[2].find(([v]) => v === t.only)?.[1] : undefined; return how ? `${x.line}: ${how[0].toLowerCase()}${how.slice(1)}` : x.line;
 }
