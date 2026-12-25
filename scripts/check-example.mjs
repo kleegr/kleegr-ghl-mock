@@ -15,13 +15,13 @@ for (const key of list) {
   if (process.env.TEAM) { const r = await m.run('team.set', { people: process.env.TEAM }); ok(`${key}: ${process.env.TEAM} people`, r.ok !== false, r.say); }
   const x = m.exampleOf(/ /.test(key) || said.length ? S().plan.kit : key), c = who(x.who), before = { t: S().tasks.length, m: S().messages.length };
   if (show) console.log(`\n===== ${key}: ${x.line}  (${x.who})`);
-  ok(`${key}: somebody who's really there`, !!c, x.who); ok(`${key}: three steps or more`, x.steps.length >= 3, x.steps.length); ok(`${key}: not a novel`, x.steps.length <= 9 && count(x.line) <= 14, `${x.steps.length} steps, ${x.line}`);
+  ok(`${key}: somebody who's really there`, !!c, x.who); ok(`${key}: three steps or more`, x.steps.length >= 3, x.steps.length); ok(`${key}: not a novel`, x.steps.length <= 5 && x.steps.filter((s) => s.say).length <= 4 && count(x.line) <= 14, `${x.steps.length} steps, ${x.line}`);
   const own = m.askedOf(key); if (own && own.way !== 'c' && own.way !== 'i') ok(`${key}: it's on his price list`, S().products.some((p) => p.name === own.what), own.what); if (own) ok(`${key}: four short lines`, own.lines.length === 4 && own.lines.every((l) => l.length < 95) && !/ \| /.test(own.lines.join('')), own.lines.join(' / '));
   let says = 0;
   for (const s of x.steps) {
     const r = await m.run(s.run[0], s.run[1]); if (s.say) says++;
     if (show) console.log(`   ${s.say ? `"${s.say}"` : '·'}\n        ${s.run[0]} ${JSON.stringify(s.run[1]).slice(0, 150)} -> ${r.ok === false ? 'NO ' : ''}${(r.did || r.say || '').slice(0, 170)}`);
-    ok(`${key}: ${s.run[0]}`, r.ok !== false && !r.problem, r.say ?? r.did); ok(`${key}: a real page`, REAL.test(s.path), s.path); ok(`${key}: twelve words or fewer`, !s.say || count(s.say) <= 14, s.say);
+    ok(`${key}: ${s.run[0]}`, r.ok !== false && !r.problem, r.say ?? r.did); ok(`${key}: a real page`, REAL.test(s.path), s.path); ok(`${key}: twelve words or fewer`, !s.say || count(s.say) <= 12, s.say);
     for (const v of [s.say ?? '', ...Object.values(s.run[1])]) ok(`${key}: no hole in the words`, v && !/undefined|NaN|\[object|\bnull\b|  |^ | $|,\s*,/.test(v) || (v === '' && !s.say), v);
   }
   const talk = x.steps.filter((s) => s.run[0] === 'message.talk').flatMap((s) => s.run[1].lines.split(' | ').map((l) => l.replace(/^> /, '').replace(/ \[[^\]]+\]$/, ''))), conv = S().conversations.filter((v) => v.contactId === c?.id).map((v) => v.id), there = S().messages.filter((y) => conv.includes(y.conversationId));
