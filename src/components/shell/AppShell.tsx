@@ -17,6 +17,7 @@ import { AfterBar } from '@/modules/whatsapp/app/after';
 import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
+import { Light } from '@/canvas/Light';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, nav, useCanvas } from '@/canvas/state';
 import { Home, OPEN } from '@/canvas/home';
@@ -79,6 +80,6 @@ export function AppShell() {
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
-    </div>{sys && <i className="nr-lens" aria-hidden />}</div></Home.Provider>
+    </div>{sys && <Safe small name="light"><Light /></Safe>}</div></Home.Provider>
   </>);
 }
