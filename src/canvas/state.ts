@@ -55,7 +55,7 @@ async function bring(p: Piece, args: Args): Promise<Shown> {
   const now: Stands = { id, turn: ++turns, name: p.name, args: full, path, where: 'big', there: !moved };
   set((s) => ({ stands: back(on ? s.stands.map((x) => (x.id === id ? now : x)) : [...s.stands, now], id), picks: moved ? [] : s.picks, invite: false, mine: path && s.mine && !s.mine.includes(bare(path)) ? [...s.mine, bare(path)] : s.mine, kept: path ? { ...s.kept, [bare(path)]: { name: p.name, args: full } } : s.kept }));
   if (path && bare(nav.path()) !== bare(path)) { quiet++; nav.go(path); setTimeout(() => quiet--, 400); }
-  const ok = moved ? await rests(id, visitor) : true; if (ok && !get().touch && get().stands.length === 1) set({ invite: true });
+  const ok = moved ? await rests(id, visitor) : true; if (ok && moved && !get().touch && get().stands.length === 1) set({ invite: true });
   return { ok, sees: p.shows, finger: p.try, next: (p.next ?? []).filter((n) => pieces().has(n)) };
 }
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };

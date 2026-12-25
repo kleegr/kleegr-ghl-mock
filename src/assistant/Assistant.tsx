@@ -19,6 +19,7 @@ import { watch } from '@/booth/away';
 import { Lines } from '@/visit/lines';
 import { Leads } from '@/visit/leads';
 import { canvas } from '@/canvas/state';
+import { Alone } from '@/frame/alone';
 
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
 let panel: Panel | null = null, asked = false;
@@ -36,7 +37,7 @@ export function Assistant() {
       const talk = new Talk(
         { store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body, before: (name, args) => canvas.before(name, args) },
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
-        { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
+        { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { Alone.fresh(); useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
       // the visit starts blank and leads from there; until Chaim has seen it, only with #visit behind the address
       const visit = new Leads(talk); talk.lead = visit; visit.log = (w, d) => { stand?.log?.(`visit ${w}`, d); if (!stand) (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), `visit ${w}`, d]); }; if (stand) Lines.use(stand.lines); else void Server.lines().then((l) => Lines.use(l)); Object.assign(window, { klLeads: visit }); if (/\bvisit\b/.test(location.hash)) setTimeout(() => { Show.allow(false); visit.begin(); }, 0);

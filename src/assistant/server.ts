@@ -15,7 +15,7 @@ function call<T extends Count>(o: Record<string, unknown>, now = false): Promise
 async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), PATIENCE[String(o.do)] ?? 5000);
   try {
-    const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
+    const r = await fetch(o.led ? '/api/lead' : '/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
     if ((r.headers.get('content-type') || '').includes('json')) { const j = (await r.json()) as T; Server.there = true; return j; } // anything else isn't us: no such door here, or the sign-in page of a Wi-Fi
     Server.there = r.status === 404 || r.status === 405; return { ok: false, why: Server.there ? 'none' : 'net' } as T;
   } catch { Server.there = false; return { ok: false, why: 'net' } as T; } finally { clearTimeout(t); }
@@ -40,7 +40,7 @@ export const Server = {
   },
   /** What it says on a visit (src/visit). It isn't in this page: only our own devices get it. */
   async lines(): Promise<Record<string, string | string[]> | undefined> { try { const r = await fetch('/api/lines', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return undefined; const j = (await r.json()) as { lines?: Record<string, string | string[]> }; return j.lines; } catch { return undefined; } },
-  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (led && !r.ok && /^(none|voice|off|error)$/.test(r.why ?? '')) { led = false; input = []; r = await once(); } /* that door is closed: then the usual one, so he never stands there without a voice */ if (r.ok) r.led = led; if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };

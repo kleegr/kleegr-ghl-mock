@@ -16,7 +16,7 @@ import { useStore } from '@/store/useStore';
 import { picked } from '@/canvas/Canvas';
 import { Pick } from '@/canvas/look';
 import { canvas, grown, useCanvas } from '@/canvas/state';
-import { touch } from '@/visit/touch';
+import { Alone } from './alone';
 import { useFrame } from './parts';
 import { Place } from './Place';
 import { showAgain, stepBack, useSteps, watchSteps } from './steps';
@@ -44,21 +44,21 @@ export function Low() {
   useEffect(() => { if (!there || touched) return; const f = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.('[data-shell]')) canvas.finger('whole', ''); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, [there, touched]);
   const lit = !signs && !rest && there; useEffect(() => { root.toggle('fr-lit', lit); return () => root.remove('fr-lit'); }, [lit, root]); useEffect(() => { root.toggle('fr-signs', signs); if (signs) Hand.rest(); /* no ring of the AI's stays over the form */ return () => root.remove('fr-signs'); }, [signs, root]);
   useEffect(() => { root.toggle('fr-more', more); return () => root.remove('fr-more'); }, [more, root]);
-  if (signs) return <Place part="talk" className="fr-low"><div className="fr-row"><Soft name="frame.back" x="Back" go={() => closing.close()} /></div></Place>;
+  if (signs) return null; // the card has its own way back, and only the ball stays
 
   /** The only line that may stand here: something doesn't work, and he couldn't know it. */
   const note = v?.away && rest ? 'No internet for a moment. Pressing still works.' : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
   const taps = rest || more || (at !== 'empty' && picks.length > 0) /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
   // "Free demo" is always the one at the right, however many stand beside it
   const demo = picks.some((x) => FREE.test(x));
-  const pick = (x: string) => { if (FREE.test(x)) closing.open({ way: 'type' }); else picked.on(x); };
+  const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
       {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks">{asks}</p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
       {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note}</p> : null}
-      {more && <div className="fr-acts"><Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { if (t) t.next(); else useStore.getState().resetDemo(); touch.empty(); }))} /></div>}
+      {more && <div className="fr-acts"><Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { Alone.next(); }))} /></div>}
       <button type="button" data-tour="frame.more" aria-label="More to press" aria-expanded={more} onClick={() => setMore(!more)} className="fr-dots">{more ? <X size={34} strokeWidth={1.7} /> : <Ellipsis size={36} strokeWidth={2} />}</button>
     </Place>);
 }

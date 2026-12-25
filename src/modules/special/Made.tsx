@@ -12,7 +12,7 @@ import { press, pressMain, Spot, useSay } from './bits';
 import { Columns } from './Columns';
 import { keepOpen, keptOpen } from './kept';
 import { useShown } from './shown';
-import { cardsOf, picked, run, useWaiting } from './doing';
+import { cardsOf, pageNow, picked, pressesOf, run, useWaiting } from './doing';
 import { useTalk } from './begin';
 import { Now, Take, Talk, useAsked } from './Talk';
 import { usePulse } from './pulse';
@@ -85,6 +85,12 @@ function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: 
       </div>
     </div>
   );
+}
+/** Only this, big, on the empty screen: its name, the lines that count, and its buttons (pieces.tsx). */
+export function OneThing({ id, only, press }: { id: string; only?: string[]; press?: string[] }) {
+  useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.papers); useStore((s) => s.estimates); const p = pageNow(), b = (() => { try { return p?.beside(id); } catch { return undefined; } })(); if (!b) return <p className="p-10 text-center text-base text-ink-muted">It isn&rsquo;t here any more.</p>;
+  const has = (l: string[], w: string) => l.some((x) => w.toLowerCase().includes(x.toLowerCase()));
+  return <div data-thing><Beside id={id} side={{ ...b, who: undefined, facts: only ? b.facts?.filter(([k]) => has(only, k)) : b.facts?.slice(0, 2), press: press ? pressesOf(id).filter((x) => has(press, x.label)).slice(0, 2) : b.press?.slice(0, 2), parts: b.parts.filter((x) => only && has(only, x.head)) }} close={() => undefined} there={() => false} /></div>;
 }
 function Beside({ id, side, close, there }: { id?: string; side: Side; close: () => void; there: (id: string) => boolean }) {
   const go = useGo(), said = <Talk place={id} open there={there} lines={side.parts.flatMap((p) => p.rows.map((r) => r.who).filter(Boolean))} className="empty:hidden" />;

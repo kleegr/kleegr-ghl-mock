@@ -3,6 +3,7 @@
  * Nothing of this in the page build, on a visitor's own phone (/my), inside another page, or on Kleegr's own website: there it would take the whole site.
  */
 import { create } from 'zustand';
+import { nobody, useAlone } from '@/frame/alone';
 import { useShow } from '@/show/player';
 import { booth, mark, MARKS, mayKeep } from './flag';
 
@@ -26,7 +27,7 @@ export async function count(): Promise<{ have: number; all: number }> {
   useKept.setState(best); return best;
 }
 /** At the booth: only while the show plays by itself. Elsewhere the page came fresh from the internet anyway, so there's nothing to wait for. */
-const calm = () => !booth() || useShow.getState().mode === 'plays';
+const calm = () => !booth() || useShow.getState().mode === 'plays' || nobody();
 /** The page comes up fresh with the new one, only while the show plays: somebody can have touched the screen in the second it took. Then after him. */
 const freshen = () => { if (due && calm()) { due = false; location.reload(); } };
 /** The new version, now. At the booth the page comes up fresh with it. */
@@ -57,7 +58,7 @@ export function keepFiles(): void {
   if (!mayKeep()) return; useKept.setState({ off: false }); void mark(booth());
   navigator.serviceWorker.addEventListener('controllerchange', () => { const mine = taking; taking = false; useKept.setState({ newer: false }); if (mine && booth()) { due = true; freshen(); } });
   const go = () => { looked = performance.now(); void bring(); }; if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
-  addEventListener('online', () => { if (useKept.getState().stuck) { tries = 0; void bring(); } }); useShow.subscribe((s, was) => { if (s.mode !== was.mode || s.scene !== was.scene) look(); }); document.addEventListener('visibilitychange', look);
+  addEventListener('online', () => { if (useKept.getState().stuck) { tries = 0; void bring(); } }); useShow.subscribe((s, was) => { if (s.mode !== was.mode || s.scene !== was.scene) look(); }); useAlone.subscribe((s, was) => { if (s.mode !== was.mode) look(); }); document.addEventListener('visibilitychange', look);
 }
 /** "Try again" on the /check page. What's there stays, only what's missing comes. */
 export function fill(): void { tries = 0; useKept.setState({ stuck: false }); navigator.serviceWorker?.controller?.postMessage('fill'); void bring(); }

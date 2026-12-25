@@ -23,7 +23,7 @@ stands('he typed it');
 await open(); await p.wait(60);
 ok('Back to Kleegr: the form is gone', !all('[data-tour="close.page"]').length); stands('Back to Kleegr: it waits');
 await open(); await p.wait(30);
-ok('it stands there again', one('[data-tour="close.name"]')?.value === him.name, one('[data-tour="close.name"]')?.value); ok('and he can empty it', !!one('[data-tour="close.empty"]'));
+ok('it stands there again, one question on the card', all('[data-tour="close.card"]').length === 1 && v().name === him.name, `${all('[data-tour="close.card"]').length} ${v().name}`); ok('and he can close it', !!one('[data-tour="close.x"]'));
 await write({ step: 'about', workers: '2 to 10' }); await open(); await p.wait(60); await open(); await p.wait(30);
 ok('he goes on at the step where he was', v().step === 'about' && v().workers === '2 to 10', v().step);
 await trade('staffing'); await p.wait(120);
@@ -34,9 +34,7 @@ ok('another one again', /contract|construct/i.test(v().trade), v().trade);
 await write({ trade: 'Something else' }); await open(); await trade('staffing'); await p.wait(80); await open(); await p.wait(60);
 ok('what he picked himself stays', v().trade === 'Something else', v().trade);
 await open(); await p.do(() => kleegrGo('/calendars')); await p.wait(60); stands('another page: it waits');
-await open(); await p.wait(30); await write({ step: 'who' }); await p.wait(30); await p.press(one('[data-tour="close.empty"]')); await p.wait(30);
-ok('Empty it: gone', !v().name && !v().phone, JSON.stringify(v()));
-await write(him); await p.press(one('[data-tour="close.x"]')); await p.wait(60);
+await open(); await p.wait(30); await write(him); await p.press(one('[data-tour="close.x"]')); await p.wait(60);
 ok('Close: gone', !v().name && !all('[data-tour="close.page"]').length, JSON.stringify(v()));
 await open(); await write(him); await open(); await p.wait(60); await p.do(() => S().resetDemo()); await p.wait(60);
 ok('the screen starts over: gone', !v().name, JSON.stringify(v()));
@@ -57,12 +55,17 @@ ok('nobody touched it for a minute: gone', !v().name, JSON.stringify(v())); Date
 { const wait = () => JSON.parse(localStorage.getItem('kl.calls') ?? '[]'), sent = []; let up = false; const free = [new Date(Date.now() + 864e5 * 3).toISOString()];
   const words = () => p.words(one('[data-tour="close.page"]')), his = (e) => { e.isTrusted = true; }, mine = async (q) => { document.addEventListener('click', his, true); await p.press(one(q)); document.removeEventListener('click', his, true); await p.wait(40); };
   window.kleegrClose.use(async (o) => { sent.push(o); return up ? { ok: true, ...(o.do === 'times' ? { times: free } : {}) } : { ok: false, why: 'off' }; });
-  await open(); await p.wait(60); ok('no times: he reads it on the first page', /We call you/.test(words()) && !one('[data-tour="close.email"]'), words().slice(0, 200));
-  await write({ name: him.name, phone: him.phone }); await p.wait(20); await p.press(one('[data-tour="close.next"]')); ok('the AI\'s hand can\'t press it', !wait().length && v().step === 'who');
-  await mine('[data-tour="close.next"]'); ok('his number waits here', wait().length === 1 && wait()[0].phone === him.phone && v().step === 'called', JSON.stringify(wait())); ok('and he hears it', /We call you at \(845\) 555-0107/.test(words()), words().slice(0, 200));
+  const asks = () => one('[data-tour="close.card"]')?.getAttribute('data-view'), next = async () => { await p.press(one('[data-tour="close.next"]')); await p.wait(30); }, say = async (w) => { await p.press([...one('[data-tour="close.answers"]').querySelectorAll('button')].find((b) => b.textContent === w)); await p.wait(30); };
+  await open(); await p.wait(60); ok('no times: only his name and his number', asks() === 'name', words().slice(0, 200)); await write({ name: him.name }); await p.wait(30); ok('he said it: it goes on to his number', asks() === 'phone'); await write({ phone: him.phone }); await p.wait(30); ok('and then he hears it', asks() === 'check' && /We’ll call you/.test(words()), words().slice(0, 200));
+  await p.press(one('[data-tour="close.call"]')); ok('the AI\'s hand can\'t press it', !wait().length && v().step === 'who');
+  await mine('[data-tour="close.call"]'); ok('his number waits here', wait().length === 1 && wait()[0].phone === him.phone && v().step === 'called', JSON.stringify(wait())); ok('and he hears it once more', /We’ll call you.*\(845\) 555-0107/.test(words()), words().slice(0, 200));
   await p.do(() => S().resetDemo()); await p.wait(60); ok('the screen starts over: nothing of him on it, his number still waits', !v().name && wait().length === 1);
   up = true; const before = sent.length; await p.do(() => dispatchEvent(new Event('online'))); await p.wait(80); const c = sent.slice(before).find((o) => o.do === 'call'); ok('the internet is back: it goes out by itself, once, and is gone from here', c?.phone === `+1${him.phone}` && !wait().length, JSON.stringify(sent.slice(before)));
-  await open(); await p.wait(60); ok('with times there: the three steps', /Who are you/.test(words()) && !!one('[data-tour="close.email"]'), words().slice(0, 120));
-  await write({ ...him, step: 'when', workers: '2 to 5', trade: 'Insurance', system: 'No' }); await p.wait(60); await write({ at: free[0] }); await p.wait(20); up = false; await mine('[data-tour="close.book"]'); ok('it breaks off at the last press: he can leave it to a call', !!one('[data-tour="close.call"]') && !one('[data-tour="close.book"]'), words().slice(-200));
-  await mine('[data-tour="close.call"]'); ok('with everything he had said', wait()[0]?.trade === 'Insurance' && wait()[0]?.wish === free[0] && v().step === 'called', JSON.stringify(wait())); { const d = new Date(free[0]), z = { timeZone: 'America/New_York' }, said = `We call you about ${d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', ...z })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...z })}`; ok('the last page names the time he had picked', words().includes(said) && !/pick a time/.test(words()), words().slice(0, 200)); } localStorage.removeItem('kl.calls'); await p.do(() => S().resetDemo()); await p.wait(40); }
+  await open(); await p.wait(60); ok('with times there: the day comes first', asks() === 'day', words().slice(0, 120));
+  // one question on every card, and the list of answers stays the same one while his finger is down (CHECK.md, 172)
+  const list = one('[data-tour="close.answers"]'); await write({ workers: '' }); await p.wait(620); ok('the answers under his finger stay the same ones', one('[data-tour="close.answers"]') === list && list.isConnected); const day = one('[data-tour="close.answers"]').querySelectorAll('button')[0].textContent; await say(day); ok('a day: the time', asks() === 'hour' && /What time/.test(words()), words()); const at = one('[data-tour="close.answers"]').querySelectorAll('button')[0].textContent; await say(at); ok('a time: his name', asks() === 'name' && v().at === free[0], words());
+  await next(); ok('no name, no next question', asks() === 'name' && !!one('[data-tour="close.bad"]').textContent); await write({ name: him.name }); await p.wait(30); await write({ phone: him.phone }); await p.wait(30); ok('his number, his email', asks() === 'email'); await write({ email: him.email }); await p.wait(30); if (asks() === 'trade') { await write({ trade: 'Insurance' }); await p.wait(1000); } await write({ trade: 'Insurance' }); await p.wait(30);
+  ok('how many work there', asks() === 'workers', asks()); await say('2 to 5'); ok('and the last one', asks() === 'system'); await say('No'); ok('the whole date, what he typed, and the line about texts', asks() === 'check' && words().replace(/\s+/g, ' ').includes(day.replace(/\s+/g, ' ')) && words().includes(him.name) && /agree to texts and emails/.test(words()), words());
+  up = false; await mine('[data-tour="close.book"]'); ok('it breaks off at the last press: he can leave it to a call', !!one('[data-tour="close.call"]') && !one('[data-tour="close.book"]'), words().slice(-200));
+  await mine('[data-tour="close.call"]'); ok('with everything he had said', wait()[0]?.trade === 'Insurance' && wait()[0]?.wish === free[0] && v().step === 'called', JSON.stringify(wait())); localStorage.removeItem('kl.calls'); await p.do(() => S().resetDemo()); await p.wait(40); }
 end('signing up keeps what he typed');

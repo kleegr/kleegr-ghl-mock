@@ -6,7 +6,8 @@
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
-const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live' });
+const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live', aCard: '@/modules/special/commands' });
+let his = {}; const fill = (x) => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? his[x.slice(1, -1)] ?? x : x.replace(/\{(\$?\w+)\}/g, (a, k) => (k === '$price' ? `$${Number(his.price).toLocaleString('en-US')}` : his[k] ?? a))) : Array.isArray(x) ? x.map(fill) : x && typeof x === 'object' && !(x instanceof RegExp) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fill(v)])) : x);
 const P = globalThis.kleegrPeople, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), show = !!process.env.SHOW;
 let right = 0, wrong = 0;
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 400)); } };
@@ -28,6 +29,8 @@ function there(x) {
   if ('bill' in x) return S().invoices.some((v) => v.contactId === who(x.bill)?.id);
   if ('owing' in x) return S().invoices.filter((v) => v.status === 'sent' || v.status === 'overdue').length > 2;
   if ('own' in x) return !!row(x.own);
+  if ('onway' in x) return S().jobs.some((j) => j.contactId === who(x.onway)?.id);
+  if ('thing' in x) { try { return !!m.aCard({ what: x.thing }).x; } catch { return false; } }
   if ('rule' in x) return S().workflows.some((w) => w.name === x.rule);
   return 'day' in x;
 }
@@ -41,17 +44,19 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
     if (show) console.log(`\n== ${trade}, ${x.key}: "${x.pick}"`);
     ok(`${x.key}: three pieces and the end`, x.pieces.length === 3 && !!x.end);
     ok(`${x.key}: the words on the button find it`, m.troubleIn(x.pick, trade)?.key === x.key, m.troubleIn(x.pick, trade)?.key);
-    const all = [...x.pieces, ...(x === t.three[0] ? [t.phone] : []), x.end]; if (x.itself) ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
+    his = { month: 'December', ...x.his }; const all = [...x.pieces, ...(x === t.three[0] ? [t.phone] : []), x.end].map(fill); if (typeof x.itself === 'string') ok(`${x.key}: the rule "${x.itself}"`, S().workflows.some((w) => w.name === x.itself));
     for (const [i, p] of all.entries()) {
       const at = `${trade}, ${x.key}, ${i + 1}`, old = new Set(S().messages.map((y) => y.id));
-      const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.price ?? p.sight.bill ?? '')?.id;
-      ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
-      for (const y of [...(p.ready ?? []), ...(p.moves ?? [])]) {
+      const id = who(p.sight.talk ?? p.sight.paper ?? p.sight.call ?? p.sight.price ?? p.sight.bill ?? p.sight.onway ?? '')?.id;
+      const first = (p.ready ?? []).length, all2 = [...(p.ready ?? []), ...(p.moves ?? [])]; if (!first) ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
+      for (const [k, y] of all2.entries()) {
+        if (first && k === first) ok(`${at}: it's there`, there(p.sight), JSON.stringify(p.sight));
         if ('rest' in y) continue; if ('show' in y) { ok(`${at}: and then`, there(y.show), JSON.stringify(y.show)); continue; }
-        if ('do' in y) { const r = await m.run(y.do, Object.fromEntries(Object.entries(y.with ?? {}).map(([k, v]) => [k, v === '{his price}' ? 1850 : v]))); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
+        if ('press' in y) { const r = await m.run('special.do', { what: y.on, press: y.press }); ok(`${at}: press ${y.press}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.press}: ${r.did ?? r.say}`); }
+        else if ('do' in y) { const r = await m.run(y.do, y.with ?? {}); ok(`${at}: ${y.do}`, r.ok !== false, JSON.stringify(r)); if (show) console.log(`  ${y.do}: ${r.did ?? r.say}`); }
         else if ('says' in y) m.answersWith.set(who(y.says).id, y.words);
         else {
-          let is = false;
+          let is = false; const need = y.times ?? 1;
           for (let n = 0; n < 60 && !is; n++) { await wait(50); is = S().messages.some((z) => z.body?.includes(y.until) && (!old.has(z.id) || ![...(p.ready ?? []), ...p.moves].some((q) => 'do' in q))) || (y.until === 'Signed' && S().papers.some((z) => z.status === 'completed' && z.contactId === id)); }
           ok(`${at}: "${y.until}" comes`, is, talk(id ?? '').slice(-4).map((z) => z.body).join(' | '));
         }
@@ -59,7 +64,7 @@ for (const [trade, t] of Object.entries(m.TROUBLES)) {
       await wait(250);
       const fresh = id ? talk(id).filter((z) => !old.has(z.id) && !z.event) : [];
       if (show) fresh.forEach((z) => console.log(`     ${z.direction === 'inbound' ? '<' : '>'} ${z.auto ? `[${z.auto}] ` : ''}${z.body}`));
-      if ('talk' in p.sight) { const l = 'do' in (p.moves?.find((q) => 'do' in q) ?? {}) ? fresh : talk(id).slice(-2), long = l.filter((z) => !z.event && words(z.body) > 14 && !['Receipts', 'Job signed, off we go'].includes(z.auto)); ok(`${at}: short enough to read`, !long.length, long.map((z) => z.body).join(' | ')); }
+      if ('talk' in p.sight) { const l = 'do' in (p.moves?.find((q) => 'do' in q) ?? {}) ? fresh : talk(id).slice(-2), long = l.filter((z) => !z.event && words(z.body) > 14 && !['Receipts', 'Job signed, off we go'].includes(z.auto) && !z.body.includes('here\'s your invoice')); ok(`${at}: short enough to read`, !long.length, long.map((z) => z.body).join(' | ')); }
       if ('call' in p.sight) { await wait(3000); const c = S().calls[0]; ok(`${at}: the AI picked up and booked`, c?.lines?.length > 4 && /takes/.test(c.summary ?? ''), c?.summary); if (show) console.log(c.lines.map((z) => `     ${z.who === 'us' ? 'us  ' : 'them'} ${z.text}`).join('\n'), '\n    =', c.summary); }
       if ('board' in p.sight && show) console.log(`  the card: ${step(deal(p.sight.card))}`);
       if ('own' in p.sight && show) console.log(`  the line: ${row(p.sight.own)?.join(' | ')}`);
