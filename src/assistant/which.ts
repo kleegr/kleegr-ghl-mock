@@ -77,7 +77,7 @@ export function amountTo(old: number, said: string): number | undefined {
 
 /** One thing he can say about them, and what fits it. */
 export type Rule<T> = [says: RegExp, fits: (m: RegExpMatchArray) => ((x: T) => boolean) | undefined];
-const FLUFF = /^(all|every\w*|the|a|an|my|our|his|her|their|of|for|with|that|which|who|whose|is|are|was|were|has|have|had|and|or|one|ones|them|it|these|those|this|still|just|only|please|from|to|in|on|at|by|about|due|not|yet|now|there|here|what|when|not|be|been|got|get|me|us|i|we|s)$/;
+const FLUFF = /^(all|every\w*|the|a|an|my|our|his|her|their|of|for|with|that|which|who|whose|whoever|whatever|whichever|somebody|anybody|anything|is|are|was|were|has|have|had|and|or|one|ones|them|it|these|those|this|still|just|only|please|from|to|in|on|at|by|about|due|not|yet|now|there|here|what|when|not|be|been|got|get|me|us|i|we|s)$/;
 /** Everything he said about them has to fit. `usual`: what he means when he says nothing about it (only the open ones). Words nobody made anything of have to stand on them. */
 export function ruled<T>(l: T[], words: string, rules: Rule<T>[], text: (x: T) => string, usual?: { fits: (x: T) => boolean; not: RegExp }, fluff = /^$/): T[] | undefined {
   let left = ` ${words.toLowerCase()} `; const all: ((x: T) => boolean)[] = []; for (const [r, f] of rules) { const m = left.match(r), fits = m && f(m); if (m && fits) { all.push(fits); left = left.replace(m[0], ' '); } }
