@@ -43,7 +43,8 @@
         var f = document.getElementById('kl-first'), b = f.firstElementChild, w = window; if (!/(^|\/)(index\.html)?$/.test(location.pathname) || w.kleegrStart || w.kleegrWide === false) return;
         var put = function () { var long = Math.max(0, Math.min(480, (innerHeight / innerWidth) * 1080 - 1920)), k = Math.min(innerWidth / 1080, innerHeight / (1800 + long)); b.style.transform = 'scale(' + k + ')'; b.style.left = Math.max(0, (innerWidth - 1080 * k) / 2) + 'px'; for (var i = 1; i < b.children.length - 1; i++) b.children[i].style.marginTop = long * 0.36 + 'px'; };
         put(); addEventListener('resize', put); f.hidden = false; document.documentElement.style.overflow = 'hidden'; w.klFirst = { say: null, on: null, gone: function () { removeEventListener('resize', put); f.remove(); document.documentElement.style.overflow = ''; } };
-        f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('[data-early]'); if (!x) return; if (w.klFirst.on) w.klFirst.on.classList.remove('f-on'); w.klFirst.on = x; x.classList.add('f-on'); w.klFirst.say = x.getAttribute('data-early'); });
+        var pressed = function (e) { var x = e.target.closest && e.target.closest('[data-early]'); if (!x) return; if (w.klFirst.on) w.klFirst.on.classList.remove('f-on'); w.klFirst.on = x; x.classList.add('f-on'); w.klFirst.say = x.getAttribute('data-early'); };
+        f.addEventListener('pointerdown', pressed); f.addEventListener('click', pressed); // already when the finger comes down: the real screen can take this one's place before it's up again, and the press was lost
       })();
     </script>
     <script>
