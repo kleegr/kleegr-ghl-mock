@@ -4,7 +4,7 @@ import { ArrowUp, Check, ChevronLeft, ChevronRight, Moon, Play, Plus, RotateCcw 
 import { canvas } from '@/canvas/state';
 import { Stars } from '@/components/shell/TopBar';
 import { Avatar } from '@/components/ui/primitives';
-import { addDays, dayKey, startOfDay } from '@/data/hours';
+import { addDays, ANY, at, dayKey, nextOpen, OPEN, startOfDay } from '@/data/hours';
 import { REST, restsOf, type Rest } from '@/data/rests';
 import { usePress } from '@/frame/steady';
 import { newId } from '@/store/base';
@@ -14,14 +14,14 @@ import { cx, fullName } from '@/utils';
 import { build } from '../BuildWithAi';
 import { hearWell } from '../brain';
 import { how } from '../builder/RunsTabs';
-import { ruleFor } from '../cast';
+import { ruleFor, somebody } from '../cast';
 import { KindIcon } from '../kinds';
 import { usePlay } from '../play';
 import { Switch } from '../shared';
 import { already, makeStarter, starters } from '../starters';
 import { count, endWeek, startWeek, stopWeek, useWeek } from '../week';
 import { outcome } from '../words';
-import { Big, brief, Head, useBehind, WIDE } from './bits';
+import { Big, brief, Head, Round as Turn, useBehind, WIDE } from './bits';
 import './near.css';
 
 const openRule = (id: ID) => { usePlay.setState({ near: id }); void canvas.show('rule', { name: id }).catch(() => undefined); };
@@ -138,3 +138,19 @@ export function Pause() {
   );
 }
 function Step({ children, label, on, off }: { children: React.ReactNode; label: string; on: () => void; off?: boolean }) { return <button type="button" aria-label={label} disabled={off} {...usePress(() => { if (!off) on(); })} className="grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full bg-brand-soft text-brand-link disabled:opacity-40">{children}</button>; }
+
+/** Friday at one it goes to sleep. He moves the hour a text is due, and sees when it really goes out: the same rule about hours that every automation keeps. */
+export function Friday() {
+  const s = useStore(), w = useMemo(() => ruleFor(), [s.workflows.length]), l = w?.steps ?? [], k = l.findIndex((y) => ['sms', 'whatsapp'].includes(y.kind) && y.text), days = l.slice(0, Math.max(0, k)).some((y) => (y.minutes ?? 0) >= 360), hours = w?.hours ?? (days ? s.account.hours ?? OPEN : ANY); // eslint-disable-line react-hooks/exhaustive-deps
+  const dues = useMemo(() => { let f = startOfDay(Date.now()); while (new Date(f).getDay() !== 5) f = addDays(f, 1); return [at(addDays(f, -1), 840), at(addDays(f, -1), 1260), at(f, 660), at(f, 775), at(f, 785)]; }, []), [i, setI] = useState(dues.length - 1), [rests, setRests] = useState(false), due = dues[i], goes = nextOpen(due, hours), waits = goes > due;
+  useEffect(() => { setRests(false); const t = setTimeout(() => setRests(true), 1100); return () => clearTimeout(t); }, [i]);
+  const say = (t: number) => new Date(t).toLocaleDateString('en-US', { weekday: 'long' }), hour = (t: number) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), who = w && somebody(w), text = l[k]?.text ?? 'We come tomorrow. Are you home?';
+  return (
+    <div data-real data-tour="automations.nearFriday" className="bg-surface px-4 pb-4 pt-3.5" style={{ width: WIDE }}>
+      <p className="text-[14.5px] font-medium leading-[18px] text-ink-gray">The text is due</p>
+      <div className="mt-1 flex h-12 items-center justify-between"><Turn less label="Earlier" off={!i} on={() => setI(i - 1)} calls={i === dues.length - 1} /><p key={due} className="near-turn text-center text-[24px] font-semibold leading-8 text-ink">{say(due)} <span className="tabular-nums">{hour(due)}</span></p><Turn label="Later" off={i === dues.length - 1} on={() => setI(i + 1)} /></div>
+      <p className={cx('mt-3 w-fit max-w-full rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-[17px] leading-[23px] transition-colors duration-500', rests && !waits ? 'bg-brand text-white' : 'bg-[#f2f4f7] text-ink')}><span className="line-clamp-2">{brief(who ? s.wordsFor(who.id, text, w!.id) : text)}</span></p>
+      <div className="mt-3 h-[58px]">{rests && <p role="status" className={cx('near-in flex h-full items-center gap-3 rounded-xl px-3.5', waits ? 'bg-[#f5f2ff] text-[#5925dc]' : 'bg-good-soft text-good')}>{waits ? <Moon size={26} /> : <Check size={26} strokeWidth={3} />}<b className="text-[19px] font-semibold leading-6">{waits ? `Goes out ${say(goes)}, ${hour(goes)}` : 'Goes out right away'}</b></p>}</div>
+    </div>
+  );
+}

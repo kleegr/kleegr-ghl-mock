@@ -19,3 +19,11 @@
 .near-way::after { content: ''; position: absolute; inset: 0; background: rgb(var(--brand)); transform: scaleY(0); transform-origin: 50% 0; transition: transform .45s ease-in-out; }
 .near-way[data-went]::after { transform: none; }
 @media (prefers-reduced-motion: reduce) { .near-calls, .near-turn, .near-in, .near-up, .near-ok { animation: none; } .near-way::after { transition: none; } }
+
+/* the phone rings: it shakes a little, and a ring goes out from it */
+.near-ring { animation: near-shake 1.1s ease-in-out infinite, near-out 1.1s ease-out infinite }
+@keyframes near-shake { 0%, 55%, 100% { rotate: 0deg } 10%, 30% { rotate: -9deg } 20%, 40% { rotate: 9deg } }
+@keyframes near-out { from { box-shadow: 0 0 0 0 rgb(18 183 106 / 0.35) } to { box-shadow: 0 0 0 18px rgb(18 183 106 / 0) } }
+.near-dot { animation: near-dot 1s ease-in-out infinite }
+@keyframes near-dot { 0%, 60%, 100% { opacity: 0.35; translate: 0 0 } 30% { opacity: 1; translate: 0 -3px } }
+@media (prefers-reduced-motion: reduce) { .near-ring, .near-dot { animation: none } }

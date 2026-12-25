@@ -33,6 +33,8 @@ const TYPES: [RegExp, FieldType][] = [
   [/^(a )?(customer|contact|client)$/, 'customer'], [/^(a )?(date|day|when|deadline)$/, 'date'], [/^(money|dollars?|amount|price|\$)$/, 'money'], [/^(number|how many|count|qty)$/, 'number'], [/^(yes ?\/? ?no|yes or no|tick|check ?box|checked)$/, 'yesno'],
   [/^(photo|picture|image|file)s?$/, 'picture'], [/^(signature|signed)$/, 'signature'], [/^(text|words|note|free|line)$/, 'text'],
 ];
+/** "yes or no", "date", "Small, big": that's what goes into the field, not what it's called. */
+export const onlyKind = (words?: string) => { const t = String(words ?? '').trim().toLowerCase(); return !!t && !/[:;]/.test(t) && (TYPES.some(([re]) => re.test(t)) || /[,/]| or /.test(t)); };
 function guess(name: string, s: S): Partial<NewField> {
   const n = name.toLowerCase(), who = whoIs(n, s); if (who && !/\b(how many|number of|phone|address|hours?)\b/.test(n)) return who;
   if (/\?$|\b(yes or no|signed|done|received|returned|approved|confirmed|in van|paid up|checked)\b\??$/.test(n)) return { type: 'yesno' };

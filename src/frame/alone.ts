@@ -47,7 +47,7 @@ async function story() { const my = ++turn; set({ mode: 'plays' }); useLive.setS
 function touched(e: Event) {
   if (!e.isTrusted) return; since = now(); if (e.type === 'pointerdown') swallow = false; /* the last one's click may never have come: what lay under it was gone */ const m = get().mode; if (m === 'off' || m === 'his') return;
   if (m === 'empty') { set({ mode: 'his' }); return; }
-  if (m === 'plays') { wipe(); }
+  if (m === 'plays') { wipe(); if ((e.target as Element | null)?.closest?.('#kl-ai .orb')) { set({ mode: 'his', left: 0 }); return; } /* the ball itself: the story ends and she starts, in one press (CHECK 206) */ }
   set({ mode: 'his', left: 0 }); swallow = e.type === 'pointerdown'; e.preventDefault(); e.stopImmediatePropagation();
 }
 /** The rest of the touch that ended the story, or said "yes, I'm here": it presses nothing. */

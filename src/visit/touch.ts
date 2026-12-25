@@ -5,7 +5,6 @@
 import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
 import { WANTS, type Want } from '@/data/industries/troubles';
-import { openIndustry } from '@/store/industry';
 import { visit } from './index';
 
 /** "What's your business?", by finger: never more than four at a time (PITCH.md, 1). A name leads to the business, or to the next four. */
@@ -19,10 +18,13 @@ export const GROUPS: Record<string, Way> = {
 };
 let want: Want = 'more', here: Record<string, unknown> | undefined, trade = '', demo: () => void = () => undefined;
 const wants = () => { here = undefined; canvas.ask(LINE, WANTS.map((x) => x.pick)); }, ask = (g: Record<string, unknown>) => { here = g; canvas.ask(BUSINESS, Object.keys(g)); };
-async function begin(t: string) { here = undefined; trade = t; canvas.ask('', []); if (visit.start(want, t)) { await visit.next(); return; } openIndustry(t); await canvas.show('deal.card'); canvas.ask('', ['Something else', 'Free demo']); }
+/** Whose visit he sees as long as nobody wrote one for his own business, and what stands there first (CHECK 205). */
+export const ON = 'construction', ONE = 'I\'ll show you on a contractor. Yours works the same way.';
+let turn = 0;
+async function begin(t: string) { here = undefined; trade = t; const my = ++turn; canvas.ask('', []); if (!visit.has(t)) { trade = ON; canvas.ask(ONE, []); await new Promise((r) => setTimeout(r, 2600)); if (my !== turn) return; canvas.ask('', []); } if (visit.start(want, trade)) await visit.next(); }
 
 /** The empty screen again. After the end the canvas was gone, so it comes back. */
-const fresh = () => { visit.end(); canvas.clear(); canvas.on(); wants(); };
+const fresh = () => { turn++; visit.end(); canvas.clear(); canvas.on(); wants(); };
 export const touch = {
   /** On: the empty screen stands there, and every press is heard here. `signUp`: he wants the free demo. */
   on(signUp: () => void) { demo = signUp; canvas.on(); visit.use({ ...canvas, ask: (line, picks) => { if (picks.length) useCanvas.setState({ invite: false }); canvas.ask(line, picks, picks.length && !useCanvas.getState().voice && !visit.at().his ? visit.at().asks ?? '' : ''); }, whole: async (piece, args) => { await canvas.show(piece, args); await canvas.whole(); }, touched: canvas.touched, invite: (invite) => useCanvas.setState({ invite }) }); picked.on = (say) => void touch.press(say); wants(); },
