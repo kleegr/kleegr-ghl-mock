@@ -22,7 +22,7 @@ export interface Piece {
   /** and which part of that page: a CSS selector. Missing = the whole page, without the menu and the top bar. */
   part?: Told<string>;
   /** Puts the page where that part can be seen: opens the right board, the right day. What comes back is kept with its args (from which step it came). */
-  ready?: (a: Args, k: Kit) => Args | void;
+  ready?: (a: Args, k: Kit, /** the command whose work is about to be seen on it, when it comes for one */ by?: string) => Args | void;
   /** What looks out above when it lies behind another one: the line that says whose it is. A CSS selector. Missing = its upper edge. */
   head?: string;
   /** The real component itself instead of the cut. `at` (and `part`) then say where it lives in Kleegr. */

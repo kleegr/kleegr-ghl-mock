@@ -90,6 +90,6 @@ module.exports = { openIndustry, React, createRoot, act, App, useStore, useShell
   };
   const none = { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} };
   const work = new m.Work({ store: m.useStore.getState, patch: (x) => m.useStore.setState(x), go: (x) => globalThis.go(x), path: () => globalThis.at.split('?')[0], root: () => document.body }, m.commands);
-  p.run = async (cmd, args = {}) => { const c = work.commands.get(cmd); if (c && !c.bare) { const r = c.run; c.bare = true; c.run = async (a, x) => { p.point = undefined; const d = await r(a, { ...x, hand: none }); p.point = d.point; return d; }; } return p.do(() => work.run(cmd, args, new AbortController().signal)); }; p.back = () => p.do(() => work.back());
+  p.run = async (cmd, args = {}) => { const c = work.commands.get(cmd); if (c && !c.bare) { const r = c.run; c.bare = true; c.run = async (a, x) => { p.point = undefined; const d = await r(a, { ...x, hand: none }); p.point = d.point; return d; }; } return p.do(() => work.run(cmd, args, new AbortController().signal)); }; p.back = () => p.do(() => work.back()); p.commands = m.commands;
   return p;
 }

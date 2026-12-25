@@ -38,6 +38,8 @@ export interface Command {
   off?: string;
   /** Changes nothing, so there's nothing to take back. */
   looks?: boolean;
+  /** It takes one, some or all by itself: nothing has to run it once for each. */
+  all?: boolean;
 }
 
 export interface When { start: Date; end: Date; /** He named no time, so this one was picked: say it out loud. */ picked?: boolean }

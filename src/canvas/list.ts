@@ -1,5 +1,6 @@
 /** All the pieces, from every module's own pieces.tsx, and which of them belongs to a command or an address. */
 import { useStore } from '@/store/useStore';
+import { areaOf, many } from '@/assistant/areas';
 import { look } from '@/assistant/people';
 import type { Contact, Opportunity } from '@/types';
 import type { Args, Kit, Piece } from './types';
@@ -29,7 +30,8 @@ export const told = <T,>(x: T | ((a: Args, k: Kit) => T) | undefined, a: Args, k
 /** The piece one sees a command's work in: the one that names it, else the one for all of that area. 'invoice.make every' = only when he said that too. */
 export function pieceFor(command: string, args: Args = {}): Piece | undefined {
   const l = [...pieces().values()], area = `${command.split('.')[0]}.*`, told = Object.keys(args).filter((k) => args[k] && !/^no?$/i.test(String(args[k]))).map((k) => `${command} ${k}`);
-  return l.find((p) => p.for?.some((f) => told.includes(f))) ?? l.find((p) => p.for?.includes(command)) ?? l.find((p) => p.for?.includes(area));
+  if (many(command, args, useStore.getState())) return pieces().get('these');      // several of them, or a kind without a piece of its own
+  return l.find((p) => p.for?.some((f) => told.includes(f))) ?? l.find((p) => p.for?.includes(command)) ?? l.find((p) => p.for?.includes(area)) ?? (areaOf(area.slice(0, -2)) ? pieces().get('these') : undefined);
 }
 const bare = (p: string) => p.split('?')[0].replace(/\/$/, '') || '/';
 /** The piece for an address: one that shows the whole page there goes first. A page nobody wrote a piece for is one all the same. */
