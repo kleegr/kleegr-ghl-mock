@@ -52,7 +52,7 @@ export function TwoSteps({ id, step }: { id: ID; step?: string }) {
     cards.filter((c) => { const at = place(c); return c !== e && Math.abs(at.x - old.x) < 4 && Math.abs(at.y - old.y) < 4; }).forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'backwards' }));
   }, [at, id]);
   if (!o || !p) return null; const stages = twoSteps(o, p, [step, s.plan.board.yes]), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
-  return <div ref={box} className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed${moved ? ';background:#f6f1ff' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  return <div ref={box} className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#8c26f2;box-shadow:0 0 0 1px #8c26f2${moved ? ';background:#f8f1fe' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }

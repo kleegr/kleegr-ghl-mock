@@ -142,7 +142,7 @@ function arrives(m: Message) {
   // he wrote that he never agreed to it, and nobody showed him his paper: he doesn't pay, he says it again
   const angry = m.ref?.kind === 'invoice' && !answersWith.has(id) ? said.slice(-1)[0]?.split(/(?<=[.?!])\s+/).filter(Boolean).pop() : undefined; if (angry && /never (said|agreed|asked|ordered|signed)|not what we said/i.test(angry)) answersWith.set(id, `${angry.replace(/[.!]$/, '')}!`);
   if (before === 4 && !answersWith.has(id)) return; if (before === 2 && !answersWith.has(id)) { const day = new Date().getDay() === 0 ? 'Tuesday' : 'Sunday'; answersWith.set(id, { warm: `Oh, I forgot! I'm not home until ${day}, is that ok?`, short: `can i do it ${day}?`, careful: `I want to look at the bill first. Is ${day} ok?`, busy: `I'm driving. ${day}, ok?`, formal: `May I take care of it on ${day}?` }[p.manner]); }
-  const told_ = answersWith.get(id); answersWith.delete(id);
+  const told_ = answersWith.get(id); answersWith.delete(id); if (told_) toldLast.set(id, told_); else toldLast.delete(id);
   const told2 = told_ ?? (inDesk(id) ? hisAnswer(id, m.body) : undefined), a: Answer = told2 ? { words: told2, about: 'answers what was asked', ...(m.ref?.kind === 'invoice' && !m.auto && /\bpaid\b|sending it now/i.test(told2) ? { deed: { do: 'pay' as const, id: m.ref.id } } : {}) } : answer(p, { words: m.body, channel: m.channel, ref: m.ref, auto: m.auto, said, ours: all.slice(0, -1).filter((x) => x.direction === 'outbound').map((x) => x.body), open: openThings(id) }); if (!a.words) { if (m.channel === 'whatsapp') later(id, read + 1100, () => { if (still(m)) S().react(m.id, /thank|mazel|wonderful|love/i.test(m.body) ? '❤️' : '👍', id); }); return; }
   const start = read + (900 + a.words.length * 6) * (quick[p.manner] ?? 1), words = told2 ? Promise.resolve(told2) : better({ who: p, kind: 'message', channel: m.channel, words: m.body, talk: all.slice(-8, -1).map((x) => ({ who: x.direction === 'inbound' ? 'them' as const : 'us' as const, text: x.body })), about: a.about, does: a.deed?.do, time: a.time, plain: a.words, business: { name: s.account.name, trade: s.account.trade } });
   const says = (then?: () => void) => { if (!still(m)) return; void words.then((w) => { if (!still(m)) return; const out = m.channel === 'email' ? asMail(p, w) : w; types(id, out, () => { if (still(m) && L().mine !== id) { S().hear(id, out, { channel: m.channel, ...(m.channel === 'email' ? { subject: /^re:/i.test(m.subject ?? '') ? m.subject : `Re: ${m.subject ?? S().account.name}` } : {}), ...(m.channel === 'whatsapp' && p.manner === 'warm' && out.length > 60 ? { voice: Math.round(out.length / 14) } : {}) }); swoosh(); bump(id); jobs.delete(id); if (then) later(id, 350, then); if (/^sends the new/.test(a.about)) sendsPaper(id, m.channel, 2600); } }); }); };
@@ -162,7 +162,12 @@ function signsNext(id: ID, since: number) {
   if (m && !l.some((x) => !x.auto) && !L().sheet[id]) arrives(m);
 }
 /** What somebody answers to the next thing he gets, when it's a number that has to fit: a carrier's price, a supplier's day. */
-export const answersWith = new Map<ID, string>();
+export const answersWith = new Map<ID, string>(), toldLast = new Map<ID, string>();
+/** "Stop": whoever is just reading, writing, signing or paying doesn't do it. What comes back lets them go on where they were. */
+export function everybodyStops(): () => void {
+  const l = [...jobs.keys()].filter((id) => L().mine !== id); l.forEach((id) => { drop(id); if (L().sheet[id]) L().setSheet(id); });
+  return () => l.forEach((id) => { const m = talkWith(id).filter((x) => !x.event).pop(); if (!m || m.direction !== 'outbound' || jobs.has(id)) return; const t = toldLast.get(id); if (t && !answersWith.has(id)) answersWith.set(id, t); arrives(m); });
+}
 const still = (m: Message) => S().messages.some((x) => x.id === m.id);
 
 /** "I need two more people for Monday, seven instead of five", as a text: it stands on his order at once, the office says yes, and he gets an answer. */

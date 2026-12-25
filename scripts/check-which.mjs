@@ -1,16 +1,16 @@
 /** One, some, all: his words find the right ones, the deed hits every one of them, and "take that back" brings all of it back. In all businesses. K=construction for one, SHOW=1 prints what she says. */
 import { app } from './lib/app.mjs';
-const m = await app({ which: '@/assistant/which', remember: '@/assistant/which', price: '@/assistant/which', INDUSTRIES: '@/data/industries' });
+const m = await app({ these: '@/assistant/kinds', which: '@/assistant/which', remember: '@/assistant/which', amountTo: '@/assistant/which', kind: '@/modules/opportunities/those', INDUSTRIES: '@/data/industries' });
 let right = 0, wrong = 0;
 const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, '|', String(why).slice(0, 260)); } };
 const S = () => m.useStore.getState(), only = process.env.K, show = !!process.env.SHOW, DAY = 864e5, day = (t) => new Date(t).toDateString();
-const pick = (k, w) => { try { return m.which(k, w, S()).list; } catch (e) { return e.say ?? `! ${e.message}`; } };
+const pick = (k, w) => { try { return k === 'deals' ? m.which(m.kind(S()), w) : m.these(k, w, S()); } catch (e) { return e.say ?? `! ${e.message}`; } };
 const same = (a, b) => Array.isArray(a) && a.length === b.length && b.every((x) => a.some((y) => y.id === x.id));
 const say = (x) => (Array.isArray(x) ? `${x.length} of them: ${x.slice(0, 5).map((y) => y.name ?? y.title ?? `${y.firstName} ${y.lastName}`).join(', ')}` : x);
 
 for (const x of m.INDUSTRIES.filter((y) => !only || y.key === only)) {
   m.openIndustry(x.key);
-  const t = x.key, s = S(), p = s.pipelines.find((y) => y.id === s.boardView[0].pipeline) ?? s.pipelines[0], open = s.opportunities.filter((o) => o.status === 'open' && o.pipelineId === p.id);
+  const t = x.key, s = S(), p = s.pipelines.find((y) => y.id === s.boardView[0].pipeline) ?? s.pipelines[0], open = m.kind(s).shown;      // what stands on the board: his "all"
   const sized = p.stages.map((y) => ({ y, l: open.filter((o) => o.stageId === y.id) })).filter((z) => z.l.length).sort((a, b) => b.l.length - a.l.length), A = sized[0], B = p.stages.find((y) => y.id !== A.y.id && !/won|lost|else/i.test(y.name));
   const want = (words, l, k = 'deals') => { const r = pick(k, words); ok(`${t}: ${k}, "${words}"`, same(r, l), `${say(r)} | should be ${say(l)}`); };
 
@@ -28,7 +28,7 @@ for (const x of m.INDUSTRIES.filter((y) => !only || y.key === only)) {
   if (lone.length > 2) {
     const [a, b, c] = lone; want(last(a), [a]); want(`${last(a)} and ${last(b)}`, [a, b]); want(`${last(a)}, ${last(b)} and ${last(c)}`, [a, b, c]);
     want(`all but ${last(a)}`, open.filter((o) => o !== a)); want(`everything except ${last(a)} and ${last(b)}`, open.filter((o) => o !== a && o !== b));
-    m.remember('deals', [a.id, b.id]); want('them', [a, b]); want('those two', [a, b]);
+    m.which(m.kind(S()), `${last(a)} and ${last(b)}`); want('them', [a, b]); want('those two', [a, b]);
     const r = pick('deals', 'Zwiebelkopf'); ok(`${t}: nobody of that name`, typeof r === 'string' && /Zwiebelkopf/.test(r), say(r));
   }
 
@@ -53,12 +53,11 @@ for (const x of m.INDUSTRIES.filter((y) => !only || y.key === only)) {
   const back = async (name) => { const r = await m.run('take.back', {}), n = at(), off = Object.keys(was).filter((k) => was[k] !== n[k]).length + Math.abs(Object.keys(n).length - Object.keys(was).length); ok(`${t}: taken back, ${name}`, r.ok && !off, `${off} aren't back | ${r.say || r.did}`); };
   did(`all to ${B.name}`, await m.run('deal.move', { which: 'all the cards', step: B.name }), open.every((o) => now(o).stageId === B.id)); await back('move all');
   did('one step, said another way', await m.run('deal.move', { who: `everything in ${A.y.name}`, to: B.name }), A.l.every((o) => now(o).stageId === B.id)); await back('one step');
-  let r = await m.run('deal.move', { which: 'all', step: 'one' }); ok(`${t}: into one, which one`, !r.ok && /which one/i.test(r.say), r.say || r.did);
-  r = await m.run('take.back', {}); ok(`${t}: what didn't happen doesn't go back`, !r.ok && /didn't happen/.test(r.say) && JSON.stringify(at()) === JSON.stringify(was), r.say || r.did);
+  did('"move me all the cards to one"', await m.run('deal.move', { which: 'all', step: 'one' }), new Set(open.map((o) => now(o).stageId)).size === 1); await back('all into one');
+  let r = await m.run('deal.move', { which: 'Zwiebelkopf', step: B.name }); ok(`${t}: nobody of that name moves`, !r.ok, r.did); r = await m.run('take.back', {}); ok(`${t}: what didn't happen doesn't go back`, !r.ok && /didn't happen/.test(r.say) && JSON.stringify(at()) === JSON.stringify(was), r.say || r.did);
   did('ten percent off', await m.run('deal.change', { which: 'all', amount: '10% off' }), open.every((o) => now(o).monetaryValue === Math.round(o.monetaryValue * 0.9))); await back('ten percent');
   const w = S().users.find((y) => open.some((o) => o.ownerId !== y.id)); did('give all', await m.run('deal.give', { which: 'all', to: w.name }), open.every((o) => now(o).ownerId === w.id)); await back('give all');
-  r = await m.run('deal.delete', { which: 'all' }); ok(`${t}: asks before all go`, !r.ok && r.yes?.name === 'deal.delete' && /Should I/.test(r.say), r.say || r.did);
-  if (r.yes) { did('all gone', await m.run(r.yes.name, r.yes.args), open.every((o) => !now(o))); await back('all gone'); }
+  did('all gone', await m.run('deal.delete', { which: 'all' }), open.every((o) => !now(o))); await back('all gone');
 }
-for (const [was, w, now] of [[100, '10% off', 90], [100, 'ten percent off', 90], [100, '+5%', 105], [100, 'five percent up', 105], [100, '20 more', 120], [100, '80', 80], [100, 'half', 50], [1000, '$200 off', 800], [100, '-10%', 90], [500, 'double', 1000]]) ok(`price: ${w}`, m.price(was, w) === now, m.price(was, w));
+for (const [was, w, now] of [[100, '10% off', 90], [100, 'ten percent off', 90], [100, '+5%', 105], [100, 'five percent up', 105], [100, '20 more', 120], [100, '80', 80], [100, 'half', 50], [1000, '$200 off', 800], [100, '-10%', 90], [500, 'double', 1000]]) ok(`price: ${w}`, m.amountTo(was, w) === now, m.amountTo(was, w));
 console.log(`one, some, all: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

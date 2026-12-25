@@ -3,6 +3,7 @@
  * (his words, Dec 24, 9:09 PM: no subtitles). Empty, it stands big in the middle; the first piece comes, and it goes down and gets small.
  * At its right three quiet dots: sign up, type, one step back, once more, start over. Above it at most two answers, when she asks something.
  */
+import { Pen } from './pen';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, Eye, Keyboard, PenLine, RotateCcw, Undo2, X, type LucideIcon } from 'lucide-react';
@@ -54,10 +55,10 @@ export function Low() {
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
-      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(56, Math.round(2080 / asks.length)) }}>{asks}</p>}
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(70, Math.round(1980 / asks.length)) }}>{asks}</p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
-      {there && !full && !touched && !more && <p className="fr-play">It&rsquo;s all real. Play.</p>}
-      {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note}</p> : null}
+      {there && !full && !touched && !more && <p className="fr-play"><b>it&rsquo;s all real.</b> <Pen x="play." at={0.5} /></p>}
+      {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note === 'Just listen' ? <Pen x="just listen" /> : note}</p> : null}
       {more && <div className="fr-acts"><Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { Alone.next(); }))} /></div>}
       <button type="button" data-tour="frame.more" aria-label="More to press" aria-expanded={more} onClick={() => setMore(!more)} className="fr-dots">{more ? <X size={34} strokeWidth={1.7} /> : <Ellipsis size={36} strokeWidth={2} />}</button>
     </Place>);

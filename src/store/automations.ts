@@ -108,6 +108,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     const s = get(), r = s.runs.find((x) => x.id === id), w = r && s.workflows.find((x) => x.id === r.workflowId), c = r && s.contacts.find((x) => x.id === r.contactId);
     if (!r || r.endedAt) return false; if (!w || !c) { finish(r, 'Gone'); return false; } if (r.at > Date.now()) return false;
     const step = r.left[0], byHand = s.held === id, rush = r.rush && !byHand, mins = step?.minutes ?? 1440, log = (did: string, name?: string, ref?: Run['ref']) => [...r.log, { at: nowIso(), step: name ?? step.label, did, id: step.id, ref }]; if (!step) { finish(r); return false; }
+    if (step.off) { patchRun(id, { left: r.left.slice(1), log: log('Paused, so it goes past it', STEP_LABEL[step.kind]) }); return true; }
     // "at any hour" is for the answer right away, what comes days later goes out in the day
     const talks = ['sms', 'email', 'whatsapp', 'review', 'book', 'invoice', 'estimate', 'document', 'crowd'].includes(step.kind), times = s.account.hours ?? OPEN, days = +new Date(r.startedAt) < Date.now() - 6 * HOUR, opens = isOpen(Date.now(), r.vars?.with && !days ? ANY : w.hours ?? (days ? times : ANY)) ? 0 : nextOpen(Date.now(), w.hours ?? times);
     if (talks && !rush && opens > Date.now()) { patchRun(id, { at: opens, log: [...r.log, { at: nowIso(), step: 'Quiet time', did: `Waits until ${spoken(opens)}` }] }); return false; }
@@ -253,8 +254,10 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   /** Things that fall due by the clock alone, between two moments. */
   /** The moment that's being done, when time went by in one go. */
   let atNow = 0;
+  /** "Allow re-entry" is off and he went through already. With an appointment or an invoice he comes in again all the same, like in the real one. */
+  const beenIn = (w: Workflow, id: ID) => !!w.once && !w.triggers?.some((t) => /^(appointment|invoice)/.test(t.kind)) && get().runs.some((r) => r.workflowId === w.id && r.contactId === id && !r.rush);
   /** Unless it rests then. */
-  const begin = (w: Workflow, x: Happening) => { if (!resting(get(), w.id, atNow || Date.now())) start(w, x); };
+  const begin = (w: Workflow, x: Happening) => { if (!resting(get(), w.id, atNow || Date.now()) && !beenIn(w, x.contactId)) start(w, x); };
   function* clocked(from: number, to: number): Generator<{ at: number; run: () => void }> {
     yield* repeatsDue(get, from, to);
     const s = get(), on = s.workflows.filter((w) => w.status === 'published'), before = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => ({ w, m: t.minutes ?? 1440 })));
@@ -321,7 +324,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       if (!get().contacts.some((c) => c.id === x.contactId)) return; if (kind === 'ticket.created' && within) return; // an automation opened it, so it's taken care of already
       // he answers what a rule just wrote him: that doesn't start the same rule over, whatever words are in it
       const said = kind === 'message.in' && x.ref ? get().messages.filter((m) => m.conversationId === x.ref!.id && m.direction === 'outbound' && !m.event && !m.draft).slice(-1)[0] : undefined, his = said?.auto && Date.now() - +new Date(said.createdAt) < 15 * 60_000 ? said.auto : undefined;
-      for (const w of get().workflows) { if (w.status !== 'published' || (his && w.name === his) || resting(get(), w.id, atNow || Date.now())) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call'))) continue; start(w, x); }
+      for (const w of get().workflows) { if (w.status !== 'published' || (his && w.name === his) || resting(get(), w.id, atNow || Date.now())) continue; const t = w.triggers?.find((y) => y.kind === kind && !(kind === 'invoice.overdue' && y.minutes) && fits(y, x) && (!y.only || !x.only || same(y.only, x.only) || x.only.toLowerCase().includes(y.only.toLowerCase()))); if (!t || get().runs.some((r) => r.workflowId === w.id && r.contactId === x.contactId && open(r) && (!x.ref || !r.ref || r.ref.id === x.ref.id || x.ref.kind === 'call')) || beenIn(w, x.contactId)) continue; start(w, x); }
     },
     heard: (contactId, m) => {
       const s = get(), waiting = s.runs.filter((r) => r.contactId === contactId && open(r));

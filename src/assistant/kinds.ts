@@ -1,8 +1,29 @@
-/** What there is to pick from, for `which()`. One kind = what "all" means, what stands on it, and the words for how it stands. The owner of a module adds his own with `kind(name, {...})` in his commands.ts. */
+/**
+ * What there is to pick from: jobs, customers, chats, visits, bills... Each says once what "all" means, what stands on it, and the words for how it stands.
+ * In a command: `const l = these<Task>('tasks', a.which, c);` gives the ones he means, one, some or all (src/assistant/which.ts), or says what isn't there.
+ * The owner of a module adds his own kind with `kind('coupons', {...})` in his commands.ts. The board has its own, richer one: modules/opportunities/those.ts.
+ */
 import type { Appointment, Contact, Conversation, Estimate, Invoice, Opportunity, Paper, Product, Review, Task, Ticket, User, Visit, Workflow } from '@/types';
 import { fullName } from './people';
-import { kind } from './which';
-import type { Store } from './types';
+import { rule, type About } from './rules';
+import { which, type Kind } from './which';
+import type { Ctx, Store } from './types';
+
+export interface Spec<T extends { id: string }> extends About<T> {
+  /** What "all" means: the open ones, the coming ones. */ all: (s: Store) => T[];
+  /** Those too, when he names them or how they stand: the paid bills, the lost jobs. */ every?: (s: Store) => T[];
+  /** What stands on it. */ name: (x: T, s: Store) => string;
+  /** One customer has two of them and he named only the customer: this one goes first. */ first?: (a: T, b: T) => number;
+}
+const kinds = new Map<string, Spec<never>>();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const kind = <T extends { id: string }>(name: string, k: Spec<T>) => { kinds.set(name, k as any); };
+/** For which(): a kind as it stands in the store now. */
+export function of<T extends { id: string }>(name: string, s: Store): Kind<T> {
+  const k = kinds.get(name) as unknown as Spec<T>, open = k.all(s), every = k.every?.(s) ?? open, his = (x: T) => (k.who ? s.contacts.find((p) => p.id === k.who!(x, s)) : undefined);
+  return { one: k.one, many: k.many, nouns: k.also, pool: every, shown: open, name: (x) => k.name(x, s) || (his(x) ? fullName(his(x)!) : ''), also: (x) => { const p = his(x); return p ? `${fullName(p)} ${p.town ?? ''}` : ''; }, whose: (x) => k.who?.(x, s) ?? x.id, first: k.first, rule: (w) => rule(k, w, open, every, s), size: k.money, came: (x) => +new Date(k.made?.(x) ?? k.day?.(x) ?? 0) };
+}
+export const these = <T extends { id: string }>(name: string, words: unknown, c: Ctx | Store): T[] => which(of<T>(name, 'store' in c && typeof c.store === 'function' ? c.store() : c as Store), words);
 
 const DAY = 864e5, who = (s: Store, id?: string) => { const c = s.contacts.find((x) => x.id === id); return c ? fullName(c) : ''; };
 const soon = (t: string) => +new Date(t) > Date.now(), latest = <T,>(f: (x: T) => string) => (a: T, b: T) => +new Date(f(b)) - +new Date(f(a)), next = <T,>(f: (x: T) => string) => (a: T, b: T) => +new Date(f(a)) - +new Date(f(b));
