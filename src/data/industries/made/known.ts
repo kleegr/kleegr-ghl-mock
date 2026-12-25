@@ -150,6 +150,7 @@ const MAKE: Line[] = [
   [w('sushi|sandwich(?:es)?|salads?|platters?|soups?|pizza|food'), 'Platter for ten 95; Lunch for an office, 25 360; Party for 80 1450; Salads, four kinds 68; Fresh soup, a gallon 32; Every week, for a school 780'],
 ];
 const DO: Line[] = [
+  [w('(?:pack(?:ing)?|mov(?:e|es|ing|ers?))\\b.*|reloca\\w*'), 'Small office, one evening 1200; Office with 20 desks 3400; Packing only, one day 480; Computers, taken apart and set up 390; Three rooms to the next floor 650; Boxes brought before 85', 'out'],
   [w('vending(?: machines?)?'), 'Machine for an office 240; Filled every week, a month 180; Two machines, one building 460; Card reader 340; Drinks, a second machine 190; Machine for one evening 150', 'out'],
   [w('eye ?brows?|brows|lash(?:es)?|make-?up|waxing|henna'), 'Brows 25; Brows and lashes 95; Bride, on the day 280; Touch up after two weeks 45; Mother and two daughters 180; Gift card 60', 'in'],
   [w('hair|wigs?|braids?'), 'Wash and set 65; Bride, on the day 280; Four sisters, one evening 340; Color 120; Try it before the day 85; Gift card 60', 'in'],
