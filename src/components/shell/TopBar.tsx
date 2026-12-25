@@ -57,12 +57,12 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
 
 /** CRM > Contacts > Smart Lists. It says where you are and is the way to the places beside it. */
 function Path() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation(), part = new URLSearchParams(search).get('part');
   const page = useShell((s) => s.page), tiny = useShell((s) => s.tiny);
   const { groups, settings } = useMenu();
   const go = useGo();
   const all = [...groups, settings];
-  const place = findPlace(pathname, page?.active ?? null, all) ?? findPlace(pathname, page?.active ?? null);
+  const place = findPlace(pathname, page?.active ?? null, all, part) ?? findPlace(pathname, page?.active ?? null, undefined, part);
   const group = place && all.find((g) => g.id === place.group.id);
   const mine = place?.page && (group?.pages.find((p) => p.path === place.page?.path) ?? place.page);
   const child = place?.child && (mine?.children?.find((c) => c.path === place.child?.path) ?? place.child);

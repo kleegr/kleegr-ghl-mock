@@ -299,7 +299,8 @@ export const splitPath = (path: string): { base: string; tab: string | null } =>
 export interface Place { group: NavGroup; page?: NavPage; child?: NavPage }
 
 /** Where in the menu is this address? Goes by the open part (`tab`) when the page has parts. */
-export function findPlace(address: string, tab: string | null, menu: NavGroup[] = [...NAV, SETTINGS_NAV]): Place | null {
+/** `part`: which part of that page the address names (`&part=settings`), so the path on top says "Client Portal Settings" and not "Dashboard". */
+export function findPlace(address: string, tab: string | null, menu: NavGroup[] = [...NAV, SETTINGS_NAV], part: string | null = null): Place | null {
   const pathname = address === '/settings' ? '/settings/business' : address;
   let best: Place | null = null;
   let bestScore = 0;
@@ -308,7 +309,8 @@ export function findPlace(address: string, tab: string | null, menu: NavGroup[] 
     const same = at.base === pathname || (at.base !== '/' && pathname.startsWith(`${at.base}/`));
     if (!same) return;
     if (at.tab && tab && at.tab !== tab) return;
-    const score = at.base.length * 10 + (at.tab && at.tab === tab ? 5 : at.tab ? 0 : 2) + bonus;
+    const its = new URLSearchParams(path.split('?')[1] ?? '').get('part');
+    const score = at.base.length * 10 + (at.tab && at.tab === tab ? 5 : at.tab ? 0 : 2) + bonus + (its ? (its === part ? 2 : -4) : 0);
     if (score > bestScore) { best = place; bestScore = score; }
   };
   menu.forEach((group) => {
