@@ -72,17 +72,18 @@ export class Panel {
     b.onpointerup = b.onpointercancel = () => { if (!down) return; const long = held === -1; if (!long) clearTimeout(held); down = false; held = 0; this.orb.big = false; if (long) { this.t.hold(false); return; } if (this.t.get().loud) { this.t.open(); return; } if (this.t.get().state === 'talking') this.t.cut(); else void this.t.start(); };
     b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void this.t.start(); } };
   }
-  private fresh: ReturnType<typeof setTimeout> | undefined; private taps: string[] = []; private shown = 0; private used = new Set<string>();
+  private fresh: ReturnType<typeof setTimeout> | undefined; private firm = ''; private taps: string[] = []; private shown = 0; private used = new Set<string>();
   /** Answers to what it just asked. It asked nothing? Then three things he could say: as long as it waits for him there's always something to press. */
   private choices(line: string): string[] {
-    if (!line) return []; const a = answers(line, bothers()); let l = a; if (!a.length && Biz.made && !asksTrade(line)) { const own = [...bothers(), 'What do I have to do today?', 'Who owes me money?', 'Somebody calls and nobody picks up'].filter((x) => !this.used.has(x)); l = own.slice(0, 3); }
-    if (!l.length) return l; const s = useStore.getState(), names = [...new Set(s.contacts.flatMap((c) => [c.town ?? '', (c.street ?? '').replace(/^\d+\w?\s+/, ''), c.firstName, c.lastName]))]; return l.map((x) => proper(x, names));
+    if (!line) return []; const left = bothers(this.t.over); const a = answers(line, left); let l = a; if (!a.length && Biz.made && !asksTrade(line)) { const own = [...left, 'What do I have to do today?', 'Who owes me money?', 'Somebody calls and nobody picks up'].filter((x) => !this.used.has(x)); l = own.slice(0, 3); }
+    if (!l.length) return l; const s = useStore.getState(), names = [...new Set([...s.contacts.flatMap((c) => [c.town ?? '', (c.street ?? '').replace(/^\d+\w?\s+/, ''), c.firstName, c.lastName]), ...s.lists.flatMap((q) => q.fields.filter((f) => /^(town|towns|where)$/i.test(f.name)).flatMap((f) => q.rows.flatMap((r) => String(r.values[f.id] ?? '').split(/,\s*/)))).filter((n) => /^[A-Z][a-z]+( [A-Z][a-z]+)*$/.test(n))])]; return l.map((x) => proper(x, names));
   }
   private line(x: string) { const s = document.createElement('span'), b = document.createElement('b'); s.innerHTML = TICK; b.textContent = x; s.append(b); return s; }
   show(open: boolean) { this.open = open; this.size(); this.o.onOpen?.(open); }
   size() { const tall = innerHeight > innerWidth * 1.3, c = document.documentElement.classList; c.toggle('kl-on', this.open || tall); c.toggle('kl-below', tall); c.toggle('kl-side', !tall); place(); this.orb.size(); }
   private draw() {
     const v = this.t.get(), l = this.last, rest = v.state === 'rest', me = v.guest ? v.line || 'It\'s ringing...' : v.call ? (v.note ? `${v.call} is on the phone` : `On the phone with ${v.call}`) : rest ? (v.away ? v.got || AWAY : v.paused && this.t.memory.turns.length > 1 ? 'Press to go on.' : REST) : v.line, $ = (s: string) => this.el.querySelector<HTMLElement>(s)!; if (rest && !v.paused) { this.did = []; this.used.clear(); }
+    const firm = useStore.getState().account.name; if (firm !== this.firm) { this.firm = firm; this.did = []; this.used.clear(); } // what was done belongs to the business that's open
     if (v.doing && v.doing !== l?.doing && !rest) this.did = [v.doing, ...this.did.filter((x) => x !== v.doing)].slice(0, 3);
     const he = $('.he'), w = v.guest ? `You're the customer now. You're calling ${v.guest}` : v.call ? v.note || "Talk, I'm quiet until you hang up" : v.note || (rest ? v.away ? (v.got ? v.heard : '') : (v.paused && this.t.memory.turns.length > 1 ? 'Everything you two made still stands there' : 'Press here and talk') : v.loud && v.state === 'listening' ? 'Hold the button while you talk' : v.heard); if (he.textContent !== w) he.textContent = w;
     const m = $('.me'); if (m.textContent !== me) { m.textContent = me; m.classList.toggle('long', me.length > 78 && me.length <= 140); m.classList.toggle('longer', me.length > 140); m.classList.remove('new'); void m.offsetWidth; m.classList.add('new'); }

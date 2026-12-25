@@ -100,6 +100,7 @@ export const commands: Command[] = [
       const q = str(a.question), s = c.store();
       if (canAsk()) { const x = await lookAloud(q, c.signal); if (x) return { did: `${x.say}${x.behind ? `\n(The lines behind it, only when he asks: ${x.behind})` : ''}`, point: 'ask.answer' }; }
       const r = answer(q, s); if (!r.topic) throw new Problem(`${r.say} I can tell you: ${r.next.slice(0, 3).join(' ')}`); s.addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: r.say, answer: r }]);
+      if (r.aloud) return { did: r.aloud, point: 'ask.answer' };
       return { did: [r.say, ...(r.lines ?? []), ...(r.table ? [`${r.table.rows.slice(0, 6).map((x) => x.cells.filter(Boolean).join(', ')).join('; ')}${r.table.rows.length > 6 ? ` and ${r.table.rows.length - 6} more` : ''}`] : [])].join('\n'), point: 'ask.answer' };
     } },
   { name: 'ai.limit', does: 'sets how much the AI may cost in a month. At the limit it stops', needs: { amount: 'dollars' }, screen: '/ai/usage',

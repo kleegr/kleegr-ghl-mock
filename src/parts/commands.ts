@@ -1,3 +1,4 @@
+import { isMain, land, mainList, says } from '@/modules/special/put';
 import type { Command, Ctx, Done } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { place as placeByWords } from '@/assistant/hands/screen';
@@ -54,6 +55,9 @@ function inside(c: Ctx, what: string, where: string) {
 async function leave(c: Ctx) { const m = menuNow(c), was = findPlace(here(), null); if (was && was.group.id !== 'dashboard' && !findPlace(here(), null, [...m.groups, m.settings])) await c.go('/'); else if (/^\/(lists|own)\//.test(here()) && !m.groups.some((g) => g.pages.some((p) => p.path === here()))) await c.go('/'); }
 
 const KEEP = 'its name as on the screen or in the menu, or his own word for it. Several with ; between';
+/** A new house belongs to his houses, on the page that shows who it fits, and not on a list of its own. */
+async function onHisPage(c: Ctx, values: string) { const n = land(values); await c.go('/special'); c.store().setFocus('row', n.id); return { did: `new in ${n.l.many}: ${says(n.l, n.id)}`, point: { id: n.id } }; }
+
 export const commands: Command[] = [
   { name: 'part.remove', does: 'he says "I don\'t need that", "take the reviews out", "too many buttons": takes out a menu entry, page, tab, card, column, field, button, section, step or a whole list. It comes back any time', needs: { what: KEEP, 'where?': 'where it stands: menu, dashboard, contacts, the customer, or a list\'s name' }, looks: false,
     async run(a, c) {
@@ -113,7 +117,13 @@ export const commands: Command[] = [
     } },
   { name: 'part.make', does: 'he needs something that isn\'t there ("I also have to see which permits run out this month", "we write the rides on paper", "can it have a place for the gate code?"): builds it right now, a list, counter, board, chart, week of dates, checklist, form, sum, field, button or note. It works at once and has lines in it. NOT for what Kleegr hasn\'t got: stock that counts itself, a register, where a truck is, paying wages, credit or MLS pulls. There say only "Our team can build that for you"',
     needs: { name: 'his word for it, like "Permits" or "Rides"', 'kind?': 'list (usual), board, counter, chart, days, checklist, form, sum, field, button or note', 'fields?': 'for a new list, ; between, like "Van; Driver; Who: Lipa, Moshe; From where; Leaves: date; Order: link". After : customer, date, money, number, yes/no, choices with commas, or link and the list it belongs to', 'rows?': 'two or three lines in his words, | between the values, ; between the lines', 'where?': 'menu, dashboard, on the customer, on the order, on top of the calendar; several with and', 'from?': 'a list that\'s there already: invoices, jobs, customers, tasks, or one of his', 'only?': 'which ones, like "Runs out: this month" or "Status: open"', 'by?': 'what to group by, for a board or a chart', 'sum?': 'what to add up', 'does?': 'for a button: "text: Hi {first}, ...", "open the calendar", "add a permit", "task: call the inspector", or a rule\'s name. For a note: its words' },
-    async run(a, c) { const r = said(() => build(c.store, a as unknown as Ask)); if (r.path.startsWith('/lists/') || r.path.startsWith('/own/')) stirs('menu/new'); await c.go(r.path); await opened(c, r.path, r.listId); return { did: r.did, point: { id: r.id, text: str(a.name) } }; } },
+    async run(a, c) {
+      if (isMain(str(a.name)) && (!a.kind || /^list$/i.test(str(a.kind))) && !a.where) { // his houses are there: a new one goes there, and no second list comes
+        const names = str(a.fields).split(/\s*;\s*/).map((x) => x.split(':')[0]).filter(Boolean), first = str(a.rows).split(/\s*;\s*/)[0]?.split(/\s*\|\s*/) ?? [];
+        if (first.length > 1 && names.length) return onHisPage(c, first.map((v, i) => (names[i] ? `${names[i]}: ${v}` : '')).filter(Boolean).join('; ')); if (first[0]) return onHisPage(c, first[0]);
+        const l = mainList()!; await c.go('/special'); return { did: `${l.many} stand there already, ${l.rows.length} of them, with who each one fits. Nothing new was made` };
+      }
+      const r = said(() => build(c.store, a as unknown as Ask)); if (r.path.startsWith('/lists/') || r.path.startsWith('/own/')) stirs('menu/new'); await c.go(r.path); await opened(c, r.path, r.listId); return { did: r.did, point: { id: r.id, text: str(a.name) } }; } },
   { name: 'part.change', does: 'changes a list or a piece he made: puts a field in or takes one out, shows only some, turns it into a board, a chart or a count', needs: { what: 'its name', 'add?': 'new fields, like in part.make', 'take?': 'fields that go out', 'name?': '', 'kind?': 'like in part.make', 'only?': 'which ones', 'by?': 'group by', 'sum?': '' },
     async run(a, c) { const r = said(() => change(c.store, a as never)); await c.go(r.path); return { did: r.did, point: { id: r.id, text: a.add ? fieldsFrom(str(a.add), c.store())[0]?.name : str(a.what) } }; } },
   { name: 'part.list', does: 'says what stands on this page and can go out or be changed, and what is out now', looks: true,
@@ -127,6 +137,7 @@ export const commands: Command[] = [
     } },
   { name: 'list.put', does: 'writes a line into one of his own lists, or changes one that\'s there', needs: { list: 'its name', values: '"Van: Van 2; Who: Lipa"', 'which?': 'the line to change, by any word in it. Nothing = a new line' },
     async run(a, c) {
+      if (!str(a.which) && isMain(str(a.list)) && str(a.values)) return onHisPage(c, str(a.values));
       const s = c.store(), id = sourceByWords(s, str(a.list)), l = s.lists.find((x) => x.id === id); if (!l) throw new Problem(`There's no list ${str(a.list)} yet. Should I make it?`, { name: 'part.make', args: { name: str(a.list) } }); await c.go(`/lists/${l.id}`);
       const v: Record<string, string | number | boolean> = {}; for (const x of str(a.values).split(/\s*;\s*/).filter(Boolean)) { const i = x.indexOf(':'), f: ListField | undefined = i > 0 ? sameWords(l.fields, x.slice(0, i), (y) => y.name, 0.4) : l.fields.find((y) => v[y.id] === undefined); if (!f) throw new Problem(`${l.many} have no ${x.slice(0, i)}. There's ${l.fields.map((y) => y.name).join(', ')}.`); v[f.id] = valueFrom(f, i > 0 ? x.slice(i + 1) : x, s); }
       const src = source(s, l.id)!, line = (r: (typeof src.rows)[number]) => src.fields.map((f) => show(c.store(), f, r.get(f.id))).filter(Boolean).join(', '), was = str(a.which) ? sameWords(src.rows, str(a.which), line, 0.3) : undefined; if (str(a.which) && !was) throw new Problem(`I don't see ${str(a.which)} in ${l.many}.`);

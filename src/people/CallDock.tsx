@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import { Bot, Check, CheckCheck, Grid3x3, Mic, MicOff, Pause, Phone as Handset, PhoneIncoming, PhoneOff, PhoneOutgoing, Play, Send, StickyNote, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
-import { cx } from '@/utils';
+import { cx, noName } from '@/utils';
 import { AskCard } from './Yes';
 import { hangUp, hold, mute, pickUp, sayable, talk, useCall } from './call';
 import { useSeconds, Waves } from './Phone';
@@ -58,7 +58,7 @@ export function CallDock({ flat, low, full, short }: { /** A laptop: not much he
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [said.length, call?.now?.text, call?.state]);
   useEffect(() => { setPad(false); setNote(null); }, [call?.id]);
   if (!call || !contact) return null;
-  const plain = nameOf(contact), name = /^you$/i.test(plain) ? 'New number' : plain, over = call.state === 'over', rings = call.state === 'rings', ai = call.by === 'ai', incoming = call.way === 'in', agent = agents.find((a) => a.published)?.voice ?? 'AI', long = `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}`;
+  const plain = nameOf(contact), name = noName(contact) ? 'New number' : plain, over = call.state === 'over', rings = call.state === 'rings', ai = call.by === 'ai', incoming = call.way === 'in', agent = agents.find((a) => a.published)?.voice ?? 'AI', long = `${Math.floor((call.seconds ?? 0) / 60)}:${String((call.seconds ?? 0) % 60).padStart(2, '0')}`;
   const head = rings ? (incoming ? `Incoming call, ${account.name}` : `Calling from ${number ?? ''}`) : over ? 'Call ended' : ai ? `${agent}, AI on the phone` : call.held ? 'On hold' : 'On the call', Sign = ai ? Bot : incoming ? PhoneIncoming : PhoneOutgoing;
   const who = (
     <div className={cx('flex min-h-0 flex-col', flat ? cx('shrink-0 border-r border-line', short ? 'w-[272px]' : 'w-[372px]') : 'shrink-0')}>

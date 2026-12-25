@@ -1,4 +1,5 @@
 import { callVoice, people, useCall, useLive } from '@/people';
+import { inTurn } from '@/people/inturn';
 import { useStore } from '@/store/useStore';
 import { fullName } from './people';
 import { ask } from './brain';
@@ -7,8 +8,6 @@ import { LiveLine, type Line } from './line';
 import { ruleBrain } from '@/modules/automations/brain';
 import type { Talk } from './talk';
 import type { Store } from './types';
-/** "Mm-hmm.You're first": two answers in a row get their space. */
-const gap = (was: string, x: string) => (/[.!?]$/.test(was) && /^[A-Z"']/.test(x) ? ` ${x}` : x);
 
 /* The voice of the calls. One paid line at a time: when a call opens, our own line closes, and it comes back when he hung up, knowing what was said. */
 const VOICES = { woman: 'coral', man: 'ash', office: 'sage' } as const, BYE = /\b(bye|good ?bye|talk to you|have a good (day|one))\b/i;
@@ -18,12 +17,12 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   talk.phone = line; let sound: AudioContext | null = null, playing: AudioBufferSourceNode | null = null, t: ReturnType<typeof setTimeout> | undefined;
   callVoice.use({
     async open(c) {
-      await talk.away(who(), false); let mine = '', his = '', bye = false, over = false, idle: ReturnType<typeof setTimeout> | undefined, leaving = false; const last = (s: string) => clean(s, 600);
-      const flush = (which: 'he' | 'it') => { if (which === 'he' && his.trim()) { c.heard(last(his), true); his = ''; } if (which === 'it' && mine.trim()) { bye ||= BYE.test(mine); c.spoken(last(mine), true); mine = ''; } }, end = (why: string) => { if (over) return; over = true; clearTimeout(t); clearTimeout(idle); flush('he'); flush('it'); void line.close(); c.ended(why); };
-      const later = () => { clearTimeout(t); t = setTimeout(() => { if (line.level() > 0.04) { later(); return; } flush('it'); flush('he'); if (bye) end('bye'); }, 1100); };
+      await talk.away(who(), false); let bye = false, over = false, idle: ReturnType<typeof setTimeout> | undefined, leaving = false; const last = (s: string) => clean(s, 600);
+      const says = inTurn({ tidy: last, heard: (x, done, above) => c.heard(x, done, above), spoken: (x, done) => { if (done) bye ||= BYE.test(x); c.spoken(x, done); } }), end = (why: string) => { if (over) return; over = true; clearTimeout(t); clearTimeout(idle); says.all(); void line.close(); c.ended(why); };
+      const later = () => { clearTimeout(t); t = setTimeout(() => { if (line.level() > 0.04) { later(); return; } says.all(); if (bye) end('bye'); }, 1100); };
       // Nobody says a word for 25 seconds: he says hello once more and hangs up, a line is never left open.
-      const still = () => { if (leaving) return; clearTimeout(idle); idle = setTimeout(() => { leaving = true; line.tell('It has been quiet on the line for a long time. Say only: "Hello? I can\'t hear you. Call me back, okay? Bye."'); idle = setTimeout(() => end('bye'), 9000); }, 25_000); };
-      const why = await line.open([], { heard: (x) => { still(); his += gap(his, x); c.heard(last(his), false); later(); }, spoken: (x) => { still(); if (his && /[.!?]\s*$/.test(his)) flush('he'); mine += gap(mine, x); c.spoken(last(mine), false); later(); }, hand: (id) => { if (!c.act) { line.know('Nobody is behind you. Say it yourself, or say you have to look.', id); return; } const said = [his, mine].filter(Boolean).join(' '); void c.act(last(said)).catch(() => '').then((did) => line.tell(did || 'It didn\'t go in. Ask him once more what he needs or which time.', id)); }, gone: end }, { role: c.role, voice: VOICES[c.kind === 'office' ? 'office' : c.voice], kind: c.kind });
+      const still = () => { if (leaving) return; clearTimeout(idle); idle = setTimeout(() => { leaving = true; says.again(); line.tell('It has been quiet on the line for a long time. Say only: "Hello? I can\'t hear you. Call me back, okay? Bye."'); idle = setTimeout(() => end('bye'), 9000); }, 25_000); };
+      const why = await line.open([], { heard: (x) => { still(); says.he(x); later(); }, spoken: (x) => { still(); says.it(x); later(); }, hand: (id) => { if (!c.act) { line.know('Nobody is behind you. Say it yourself, or say you have to look.', id); return; } const said = says.open(); void c.act(last(said)).catch(() => '').then((did) => line.tell(did || 'It didn\'t go in. Ask him once more what he needs or which time.', id)); }, gone: end }, { role: c.role, voice: VOICES[c.kind === 'office' ? 'office' : c.voice], kind: c.kind });
       if (why) return false; line.rule(`The phone rang and you pick up right now. Say${c.kind === 'office' ? ' exactly this' : ''}: "${c.first}" Then wait for him.`); still(); return true;
     },
     mic: (on) => line.mic(on),
