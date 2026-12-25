@@ -34,6 +34,8 @@ export interface LiveCall {
   did: string[]; about: string; why?: string; /** The visitor hears "press 1 for..." and has to press. */ menu?: boolean; booked?: number; /** What came of it: "sends the new card". */ got?: string; ended?: string; /** Another kind of customer: angry, in a hurry (moods.ts). */ mood?: Mood; /** He stopped being the customer in the middle of it, and said this to the helper (role.ts). */ out?: string; /** What the phone AI knows by now, and what it's about in three words. */ desk?: Notes; title?: string; /** The text went out while they talked. */ texted?: boolean; /** It goes through WhatsApp. */ wa?: boolean; /** Nobody picked up: a message is being left. */ mail?: boolean; /** What he promised on the phone: yes to the price, or to pay the bill. He does it when he has hung up. */ will?: { do: 'yes' | 'pay'; id: ID };
 }
 interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
+/** A call that's only shown, with words that were written before (low/one/rings.ts): nobody is really talking, so nobody waits for its end, and the screen isn't his because of it. */
+export const onlyShown = (c?: { id: string } | null): boolean => !!c?.id.startsWith('day_');
 export const useCall = create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) }));
 
 /** Another visitor, or another business: whoever was on the line isn't any more. */
