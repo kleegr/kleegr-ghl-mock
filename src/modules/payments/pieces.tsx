@@ -41,6 +41,8 @@ export const pieces: Piece[] = [
     draw: (a, k) => { const e = of(k.s.estimates, a, k, (x) => x.status === 'sent'); return e ? <Theirs kind="estimate" id={e.id} /> : gone; },
     try: 'be the customer: press Accept', for: ['estimate.make', 'estimate.send', 'estimate.yes', 'paper.look which'], next: ['deal.board', 'invoice.pay'] },
   { name: 'invoice.pay', shows: 'the bill as the customer gets it, with one button to pay', needs: { 'who?': 'the customer' }, at: '/payments?tab=invoices', wide: 400,
-    draw: (a, k) => { const v = of(k.s.invoices, a, k, (x) => ['sent', 'overdue', 'viewed', 'partial'].includes(x.status)); return v ? <Theirs kind="invoice" id={v.id} /> : gone; },
+    // nobody named: one that can be paid, never the thank-you of one that's paid. Picked once, so it stays when he pays it
+    ready: (a, k) => { if (a.who) return { bill: '' }; const good = (x: { status: string }) => ['sent', 'overdue', 'viewed', 'partial'].includes(x.status), v = of(k.s.invoices, a, k, good); return { bill: !v || good(v) ? v?.id : k.s.invoices.find(good)?.id ?? v.id }; },
+    draw: (a, k) => { const v = k.s.invoices.find((x) => x.id === a.bill) ?? of(k.s.invoices, a, k, (x) => ['sent', 'overdue', 'viewed', 'partial'].includes(x.status)); return v ? <Theirs kind="invoice" id={v.id} /> : gone; },
     try: 'be the customer: press Pay', for: ['invoice.make', 'invoice.send', 'invoice.change', 'invoice.extras', 'estimate.invoice', 'paper.look'], next: ['talk', 'deal.board'] },
 ];
