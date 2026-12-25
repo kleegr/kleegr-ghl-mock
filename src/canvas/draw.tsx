@@ -53,7 +53,7 @@ export function AllSteps({ id }: { id?: ID }) {
 function Whole({ p, all }: { p: Pipeline; all: Opportunity[] }) {
   const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: x.name.split(/[ ,]/)[0] })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const stages = p.stages.filter((x) => !/lost/i.test(x.name) || all.some((o) => o.stageId === x.id)); // an empty "Lost" only takes room
-  return <div className="cv-all-steps"><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  return <div className="cv-all-steps" data-many={stages.length > 6 || undefined}><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }
