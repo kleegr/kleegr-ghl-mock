@@ -7,7 +7,7 @@ import { realNow } from '@/data/clock';
 import { create } from 'zustand';
 
 export interface Typed { name: string; phone: string; email: string; to: string; by: 'text' | 'email'; /** Where his own Kleegr goes. */ home: string; workers: string; trade: string; system: string; at: string }
-export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent' | 'home';
+export type Step = 'ways' | 'who' | 'about' | 'when' | 'booked' | 'sent' | 'home' | 'called';
 const empty: Typed = { name: '', phone: '', email: '', to: '', by: 'text', home: '', workers: '', trade: '', system: '', at: '' };
 export const useClose = create<Typed & { step: Step; touched: number; /** Somebody asked for the page just now. */ wanted: number; /** He was here before and went to look at something. */ back: boolean; /** The trade that stands there because his Kleegr is that business. */ auto: string; put: (p: Partial<Typed & { step: Step; wanted: number; back: boolean; auto: string }>) => void; clear: () => void }>()((set) => ({
   ...empty, step: 'ways', touched: realNow(), wanted: 0, back: false, auto: '',
@@ -20,7 +20,7 @@ export const phoneLook = (v: string) => { const d = digits(v); return d.length <
 export const isPhone = (v: string) => /^[2-9]\d{2}[2-9]\d{6}$/.test(digits(v));
 export const isMail = (v: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim());
 
-const done = (s: Step) => s === 'booked' || s === 'sent' || s === 'home';
+export const done = (s: Step) => s === 'booked' || s === 'sent' || s === 'home' || s === 'called';
 /** Did he write anything about himself? */
 export const typed = () => { const s = useClose.getState(); return !!(s.name || s.phone || s.email || s.to || s.home || s.workers || s.system); };
 /** The page goes away without him closing it: what he typed waits for him. Was he done, nothing of him stays. */

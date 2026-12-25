@@ -1,4 +1,4 @@
-import { h, money, P, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tag, type When } from './kit';
+import { ids, h, money, P, type Do, type Industry, type Kit, type KitPlan, type Page, type Part, type Press, type Row, type Rows, type Tag, type When } from './kit';
 
 /**
  * One man and a van. Nobody else picks up, writes the bill or remembers the receipt. So his page is
@@ -212,7 +212,7 @@ export const soloContractor: Industry = {
   },
   numbers: (d) => {
     const all = d.rows('My days'), today = all.filter((j) => d.day(j.Day) === 0), owed = all.filter((j) => j['Stands at'] === 'Done' && j.Bill === 'Not yet'), out = d.data.estimates.filter((e) => e.status === 'sent'), open = d.data.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue'), done = all.filter((j) => j['Stands at'] === 'Done' && d.day(j.Day) > -30), sum = (l: Row[]) => l.reduce((s, j) => s + Number(j.Price), 0), last = (x: string) => d.name(x).split(' ').pop();
-    return [{ label: 'Today', value: `${today.length} stops`, under: `${money(sum(today))}, ${today.reduce((s, j) => s + Number(j['Drive, minutes']), 0)} minutes in the van`, opens: 'special' }, { label: 'Done, no bill yet', value: money(sum(owed)), under: owed.map((j) => last(String(j.Customer))).slice(0, 3).join(', ') || 'nothing forgotten', opens: 'special', good: !owed.length }, { label: 'Prices, no answer', value: money(out.reduce((s, e) => s + e.total, 0)), under: `${out.length} people`, opens: '/opportunities' }, { label: 'They owe you', value: money(open.reduce((s, i) => s + i.total, 0)), under: [...new Set(open.map((i) => last(i.contactId)))].slice(0, 3).join(', '), opens: '/payments' }, { label: 'Left after parts', value: money(sum(done) - done.reduce((s, j) => s + spent(d, j), 0)), under: `${done.length} jobs, 30 days`, opens: '/lists/Receipts' }];
+    return [{ label: 'Today', value: `${today.length} stops`, under: `${money(sum(today))}, ${today.reduce((s, j) => s + Number(j['Drive, minutes']), 0)} minutes in the van`, opens: 'special', shows: ids(today) }, { label: 'Done, no bill yet', value: money(sum(owed)), under: owed.map((j) => last(String(j.Customer))).slice(0, 3).join(', ') || 'nothing forgotten', opens: 'special', shows: ids(owed), good: !owed.length }, { label: 'Prices, no answer', value: money(out.reduce((s, e) => s + e.total, 0)), under: `${out.length} people`, opens: '/opportunities' }, { label: 'They owe you', value: money(open.reduce((s, i) => s + i.total, 0)), under: [...new Set(open.map((i) => last(i.contactId)))].slice(0, 3).join(', '), opens: '/payments' }, { label: 'Left after parts', value: money(sum(done) - done.reduce((s, j) => s + spent(d, j), 0)), under: `${done.length} jobs, 30 days`, opens: '/lists/Receipts' }];
   },
   clash: (d) => d.rows('My days').filter((j) => thin(d, j)).map((j) => ({ facts: `${d.name(j.Customer)}'s ${String(j.Job).toLowerCase()} is priced at ${money(Number(j.Price))}, the parts already cost ${money(spent(d, j))}, and the black one was the customer's own pick.`, records: [{ kind: 'row' as const, id: j.id }, { kind: 'row' as const, id: parts(d, j)[0].id }] })),
   offers: [
@@ -223,7 +223,7 @@ export const soloContractor: Industry = {
     { kind: 'quiet', say: 'eleven things on her list, a whole day of work, and she never answered', does: 'Diane\'s list, the price, a text in his words.', opens: '/opportunities', then: 'offer her half a day?' },
     { kind: 'only by you', say: 'who has your long ladder?', does: 'Three tools, who has them, since when. One press asks for it.', opens: 'special', then: 'what did you pay for a faucet the last time?' },
   ],
-  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for a whole day, eleven things, $880, 12 days ago and didn\'t answer.' },
+  quiet: { who: 'Diane', facts: 'Diane Coleman got a price for a whole day, eleven things, $880, almost two weeks ago and didn\'t answer.' },
   argument: { who: 'Avrumy', facts: 'Avrumy Green says the tile behind the tap cracked when Motty was there, and doesn\'t pay the $360.', proof: 'His own WhatsApp from before the visit: "The tile behind it has a crack already, don\'t touch that one."' },
   careful: 'Receipts are written in or photographed by him, the store\'s register isn\'t connected. The drive times are written in, there\'s no live map. The AI on the phone never says a price.',
 };

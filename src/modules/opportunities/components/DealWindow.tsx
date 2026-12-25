@@ -1,4 +1,5 @@
 /** The window of one opportunity, 1000 wide: the parts at the left, two fields in a row at the right. Also makes a new one. */
+import { num } from '@/assistant/num';
 import { useRef, useState } from 'react';
 import { CircleUserRound, Flame, Plus, Settings, Trash2, X } from 'lucide-react';
 import type { ID, Opportunity } from '@/types';
@@ -40,7 +41,7 @@ export function DealWindow({ id, pipelineId, start = 'details', onClose, onField
 
   const save = () => {
     if (!ready) return;
-    const value = Number(f.value.replace(/[^0-9.]/g, '')) || 0;
+    const value = num(f.value) ?? 0;
     if (contact && reach.email !== contact.email) s.updateContact(contact.id, { email: reach.email });
     if (contact && reach.phone !== phoneWords(contact.phone)) s.updateContact(contact.id, { phone: reach.phone });
     const rest = { name: f.name.trim(), contactId: f.contactId, monetaryValue: value, ownerId: f.ownerId, followers: f.followers, businessName: f.businessName.trim() || undefined, source: f.source.trim() || undefined, tags: f.tags };

@@ -4,9 +4,11 @@ import { ask } from './brain';
 import { clean, make } from './mind';
 import type { Host } from './types';
 import { num } from './num';
+import { PEOPLE } from '@/data/people';
 
 /* The system becomes his. A trade that stands ready is taken whole, at once. For every other one the AI makes it up out of what he said, and it changes in three or four goes while the talk goes on. */
 export interface Fit { biz: string; does: string; notes: string[] }
+const up = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const NAMES = /^[\s*#>-]*(NAME|SERVICE|OWN|ROW|ASK|KNOW|BOARD|CALENDAR|STEP|JOB|VISIT|CHAT|TASK|REVIEW|RULE)\**\s*(?:\[\d+\])?\s*:\s*(.+)$/i;
 /** "380 to 450" is 380, never 380450; "20%" is 20. */
 const sum = (s: string) => { const w = String(s ?? '').replace(/(\d)\s*(?:-|–|—|\bto\b).*$/, '$1'); return num(w) ?? Number(w.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/)?.[0].slice(0, 7) ?? 0); };
@@ -19,6 +21,9 @@ const days = (v: string, at: number) => { const t = v.trim().toLowerCase(), n = 
 
 /** Shabbos, a kiddush, challah: that's never Kevin Howard's order. The numbers are the customers' places in people.ts. */
 const HIS = /shabb|kiddush|mitzvah|\bbris|\bshul\b|purim|pesach|passover|sukk|chanuk|hanuk|torah|hebrew|yahrz|challah|kugel|rabbi|yeshiva|cheder|kosher|simcha|siddur|sheva|\b(chaya|moish\w+|rivk\w+|dovid|duvid|yoss\w*|menachem|mendy|shloim\w+|yank\w+|esti|esty|malk\w+|devor\w+|chan[iy]|berger|rosen\w*|klein|weiss|levy|cohen|katz|stern|stein|feld\w*|adler|roth|gold\w*|schwartz|friedman|rubin)\b/i, JEWS = [1, 7, 12, 3, 9, 15, 6, 13, 19], OTHERS = [11, 2, 5, 8, 14, 17];
+/** "Klein Shabbos dinner" in Shmuel Weiss's line is his: "Weiss Shabbos dinner". */
+const LAST = /\b(Adler|Rosen|Klein|Weiss|Katz|Stein|Stern|Berger|Friedman|Feld|Feldman|Rubin|Gold|Goldberg|Goldstein|Greenfield|Greenberg|Cohen|Levy|Levi|Roth|Schwartz|Hirsch|Rosenberg|Horowitz|Moskowitz|Lefkowitz|Kaplan|Brown|Smith|Johnson|Miller|Davis|Lopez|Garcia|Murphy|Sullivan|Rivera|Russo)(?='s\b|\b)(?! (?:Street|Road|Avenue|Lane|Court|Drive|Place))/g;
+const his = (what: string, last: string) => what.replace(LAST, last);
 /** The first lines go to customers one after the other: the ones with a Jewish word trade places with a plain one where the customer isn't. */
 const seat = <T,>(l: T[] | undefined, words: (x: T) => string, not: number[]): T[] | undefined => { if (!l) return l; const r = [...l]; for (const i of not) if (r[i] && HIS.test(words(r[i]))) { const j = r.findIndex((x, k) => !not.includes(k) && !HIS.test(words(x))); if (j >= 0) [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
@@ -35,11 +40,11 @@ export class Fitter {
     if (k === 'NAME') { if (!this.named) p.name = w[0].replace(/["“”.]/g, '').slice(0, 40); }
     else if (k === 'OWN') {
       const none = (x?: string) => !x || /^\W*$|^(none|no)$/i.test(x), at = w.findIndex((x, i) => i > 2 && x.includes('/')), stands = at > 0 ? w[at] : 'New/Open/Done', name = (i: number) => (i < (at > 0 ? at : w.length) ? w[i] : ''), single = (none(w[1]) ? one(w[0]) : w[1]).slice(0, 24);
-      const all: [PlanList['fields'][number], number][] = [[{ name: none(w[2]) || /customer|client/i.test(w[2]) ? (/customer|client/i.test(single) ? 'What' : single) : w[2], type: 'text' }, 0], [{ name: 'Customer', type: 'customer' }, -1], [{ name: name(3), type: 'date' }, 1], [{ name: name(4), type: 'text' }, 2], [{ name: name(5), type: 'number' }, 3], [{ name: name(6), type: 'money' }, 4], [{ name: 'Stands at', type: 'choice', options: stands.replace(/^[^:/]*:/, '').split('/').map((o) => o.trim()).filter(Boolean).slice(0, 6) }, 5]];
+      const all: [PlanList['fields'][number], number][] = [[{ name: none(w[2]) || /customer|client/i.test(w[2]) ? (/customer|client/i.test(single) ? 'What' : single) : w[2], type: 'text' }, 0], [{ name: 'Customer', type: 'customer' }, -1], [{ name: name(3), type: 'date' }, 1], [{ name: /\bwords?\b/i.test(name(4)) ? 'Kind' : name(4), type: 'text' }, 2], [{ name: name(5), type: 'number' }, 3], [{ name: name(6), type: 'money' }, 4], [{ name: 'Stands at', type: 'choice', options: stands.replace(/^[^:/]*:/, '').split('/').map((o) => o.trim()).filter(Boolean).slice(0, 6) }, 5]];
       const kept = all.filter(([f]) => !none(f.name) && !/phone/i.test(f.name)); this.at = kept.map(([, i]) => i); this.own = { many: w[0].slice(0, 24), one: single, icon: 'list', fields: kept.map(([f]) => ({ ...f, name: f.name.slice(0, 24) })), rows: [] };
     } else if (k === 'ROW' && this.own) {
-      const own = this.own, n = own.rows.length, what = w[0], stand = own.fields[own.fields.length - 1].options!, last = w.findIndex((x, i) => i > 0 && stand.some((o) => o.toLowerCase() === x.toLowerCase()));
-      own.rows.push(own.fields.map((f, i): string | number => { const at = this.at[i], v = w[at > 1 && w.length > 6 ? w.length - 6 + at : at] ?? '', x = sum(v); return f.type === 'customer' ? (HIS.test(what) || n % 3 !== 1 ? JEWS[n % JEWS.length] : OTHERS[n % OTHERS.length]) : f.type === 'date' ? days(v, n) : f.type === 'choice' ? stand.find((o) => o.toLowerCase() === (w[last] ?? v).toLowerCase()) ?? stand[n % stand.length] : f.type === 'text' ? (i ? v.replace(/^\W+$/, '') : /[a-z]{2}/i.test(v) ? v : this.p.services?.[n % (this.p.services.length || 1)]?.name ?? v) : x; })); p.lists = [own];
+      const own = this.own, n = own.rows.length, seat_ = HIS.test(w[0]) || n % 3 !== 1 ? JEWS[n % JEWS.length] : OTHERS[n % OTHERS.length], what = (w[0] = his(w[0], PEOPLE[seat_][1])), stand = own.fields[own.fields.length - 1].options!, last = w.findIndex((x, i) => i > 0 && stand.some((o) => o.toLowerCase() === x.toLowerCase()));
+      own.rows.push(own.fields.map((f, i): string | number => { const at = this.at[i], v = w[at > 1 && w.length > 6 ? w.length - 6 + at : at] ?? '', x = sum(v); return f.type === 'customer' ? seat_ : f.type === 'date' ? days(v, n) : f.type === 'choice' ? stand.find((o) => o.toLowerCase() === (w[last] ?? v).toLowerCase()) ?? stand[n % stand.length] : f.type === 'text' ? (i ? up(v.replace(/^\W+$/, '')) : /[a-z]{2}/i.test(v) ? up(v) : this.p.services?.[n % (this.p.services.length || 1)]?.name ?? v) : x; })); p.lists = [own];
     } else if (k === 'ASK') p.asks = w[0]; else if (k === 'KNOW') { if (w[1]) p.faq = [...(p.faq || []), { q: w[0], a: w[1] }]; }
     else if (k === 'SERVICE') p.services = [...(p.services || []), { name: w[0], price: money(w[1]), minutes: 60 }];
     else if (k === 'BOARD') { p.work = { one: one(w[0].slice(0, 24)), many: w[0].slice(0, 24) }; p.board = { name: w[0].slice(0, 24), steps: p.board?.steps || [] }; }

@@ -10,6 +10,7 @@ import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { settingsFor } from './settings';
 import { cardsFor } from './cards';
+import { madeAhead, makeAhead } from './ahead';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 import { workMailOf } from '@/data/addresses';
 
@@ -59,6 +60,11 @@ export interface AccountSlice {
 
 let n = 0;
 
+/** Everything a business has, out of its plan, with his name in it. */
+const dataOf = (plan: BusinessPlan) => { const kit = industryOf(plan.kit), ours = kit && planOf(kit); return saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []); };
+const aheadName = (p: BusinessPlan) => `${p.kit}|${p.name}|${p.owner}|${p.town}|${p.trade}`;
+export const planAhead = (part: () => Partial<BusinessPlan>) => makeAhead(() => { const plan = completePlan(part()); return { of: aheadName(plan), data: dataOf(plan) }; });
+
 export const accountSlice = (set: Set, get: Get): AccountSlice => {
   /** The steps he changed by hand belong to his business from now on. */
   const keepBoard = (p?: Pipeline) => (p && p.id === get().pipelines[0]?.id ? { plan: { ...get().plan, board: { name: p.name, steps: p.stages.map((s) => s.name) } } } : {});
@@ -74,7 +80,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
     fitBusiness: (part, o) => {
       if (o?.anew) setClock();
       const was = get(), plan = completePlan(o?.anew || was.plan === HOME_PLAN ? part : { ...was.plan, ...part }), kit = industryOf(plan.kit), ours = kit && planOf(kit),
-        next = saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []);      // a ready trade says his name, not ours
+        next = ((o?.anew && madeAhead(aheadName(plan))) || dataOf(plan)) as Record<string, unknown>;      // a ready trade says his name, not ours
       if (!o?.anew) {
         const old = was as unknown as Record<string, unknown>;
         for (const [key, list] of Object.entries(next)) {
@@ -83,6 +89,7 @@ export const accountSlice = (set: Set, get: Get): AccountSlice => {
         }
         const d = next as unknown as ReturnType<typeof generateDemoData>;
         d.conversations = d.conversations.map((c) => { const add = d.messages.filter((m) => m.conversationId === c.id && isMade(m.id) && !c.messageIds.includes(m.id)); if (!add.length) return c; const last = add[add.length - 1]; return { ...c, messageIds: [...c.messageIds, ...add.map((m) => m.id)], lastMessageAt: last.createdAt, channel: last.channel, unread: last.direction === 'inbound' }; }).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt));
+        d.calendars = d.calendars.map((c) => { const mine = was.calendars.find((x) => x.id === c.id && x.name === c.name); return mine?.updatedAt ? { ...c, ...mine } : c; }); // how he set it up stays
         const at = new Map(d.pipelines.flatMap((p) => p.stages.map((s) => [s.id, p] as const))), old1 = was.pipelines;
         d.opportunities = d.opportunities.map((x) => { if (at.has(x.stageId)) return x; const from = old1.find((p) => p.id === x.pipelineId), i = from?.stages.findIndex((s) => s.id === x.stageId) ?? 0, to = d.pipelines.find((p) => p.id === x.pipelineId) ?? d.pipelines[0], name = from?.stages[i]?.name; return { ...x, pipelineId: to.id, stageId: (to.stages.find((s) => s.name === name) ?? to.stages[Math.min(Math.max(0, i), to.stages.length - 1)]).id }; });
         d.account = { ...d.account, ...(part.color ? {} : { color: was.account.color }) };

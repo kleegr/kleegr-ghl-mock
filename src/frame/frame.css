@@ -1,7 +1,7 @@
 /* The tall touchscreen, one calm room: one soft light over the whole glass, no line, no frame, no box. Kleegr's own page keeps its look, it floats in the middle like a computer screen. */
 html.kl-frame{overflow:hidden;background:#fff}
 html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index:-1;background:radial-gradient(1000px 860px at 50% calc(var(--fr-talk-y) + 165px),#d9caff 0,#e6dcff 34%,#f3eeff 66%,#fff 100%)}
-html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:clip}
+html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
 html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
 html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
 .fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}

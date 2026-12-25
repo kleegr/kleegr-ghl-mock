@@ -107,12 +107,12 @@ function Card({ src, r, by }: { src: Source; r: Rec; by: string }) {
 }
 
 function Count({ part, src, rows }: P) {
-  const s = useStore(), open = useOpen(src), sum = src.fields.find((f) => f.id === part.sum);
+  const s = useStore(), open = useOpen(src), sum = src.fields.find((f) => f.id === part.sum), by = src.fields.find((f) => f.id === part.only?.[0].field), day = by?.type === 'yesno' ? dayField(src) : undefined, since = !!day && rows.length > 0 && rows.every((r) => +new Date(String(r.get(day.id))) <= Date.now()), tells = since ? day : by?.type === 'yesno' ? src.fields.find((f) => f.type === 'choice') ?? day : by; // "No" behind every line says nothing: since when it's out does
   return (
     <div className="px-4 pb-4 pt-4">
       <p className="text-3xl font-medium text-ink-strong">{sum ? show(s, sum, rows.reduce((n, r) => n + (Number(r.get(sum.id)) || 0), 0)) : rows.length}</p>
       <p className={cx('mt-1.5 text-sm', GRAY)}>{sum ? `${sum.name}, ${rows.length} ${src.many.toLowerCase()}` : part.only?.length ? `of ${src.rows.length} ${src.many.toLowerCase()}` : src.many.toLowerCase()}</p>
-      {part.only && rows.length > 0 && <ul className="mt-3 space-y-1.5 border-t border-line pt-3">{rows.slice(0, 3).map((r) => <li key={r.id} data-id={r.id}><button onClick={() => open(r.id)} className="flex w-full justify-between gap-2 text-left text-13 text-ink-strong hover:text-brand"><span className="truncate">{titleOf(s, src, r)}</span><span className={cx('shrink-0', GRAY)}>{show(s, src.fields.find((f) => f.id === part.only![0].field)!, r.get(part.only![0].field))}</span></button></li>)}</ul>}
+      {part.only && rows.length > 0 && <ul className="mt-3 space-y-1.5 border-t border-line pt-3">{rows.slice(0, 3).map((r) => <li key={r.id} data-id={r.id}><button onClick={() => open(r.id)} className="flex w-full justify-between gap-2 text-left text-13 text-ink-strong hover:text-brand"><span className="truncate">{titleOf(s, src, r)}</span><span className={cx('shrink-0', GRAY)}>{tells && `${since ? 'since ' : ''}${show(s, tells, r.get(tells.id))}`}</span></button></li>)}</ul>}
     </div>
   );
 }

@@ -1,13 +1,14 @@
 import type { AgentSession, AiUsage, AskTalk, AskTurn, Channel, ChatAgent, Gap, ID, Knowledge, KnowledgeBase, KnowledgeDoc, Message, OfficeAgent, OfficeRun, VoiceAgent } from '@/types';
 import { readDay, readTime } from '@/assistant/time';
 import { addDays, at, dayKey, MIN, minuteOf, startOfDay, weekday } from '@/data/hours';
-import { ROBOT, declines, fits, reply, wantsAnswer, withUs, type Reply } from '@/data/answers';
+import { ROBOT, declines, fits, reply, wantsAnswer, wantsPerson, withUs, type Reply } from '@/data/answers';
 import { asKnown, findPassages } from '@/data/passages';
 import { either, timesIn } from '@/people/times';
+import { minutesOf, openings } from './calendars';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
 /** What somebody has with us already, people/live.ts puts it in: gives back what has to happen instead of an ordinary answer. */
-export const ownThing: { of?: (contactId: ID, m: Message) => (() => void) | undefined } = {};
+export const ownThing: { of?: (contactId: ID, m: Message) => (() => void) | undefined; /** Somebody new says what he needs: the same head as on the phone (people/texts.ts). */ desk?: (contactId: ID, words: string, before: string[], /** One of his rules said hello already. */ greeted?: boolean) => { text: string; at?: number; title?: string } | undefined; starts?: (contactId: ID, words: string) => boolean } = {};
 
 /** A working hour some days back, never on a day of rest. */
 const past = (days: number, minute: number) => new Date(weekday(at(addDays(startOfDay(Date.now()), -days), minute))).toISOString();
@@ -213,15 +214,15 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       const s = get(), a = s.chatAgents.find((x) => x.mode !== 'off' && x.channels.includes(m.channel)); if (!a || m.channel === 'whatsapp' || m.channel === 'call' || usedAi(s.aiUsage) >= s.aiUsage.limit) return;
       const old = timers.get(contactId); if (old) clearTimeout(old);
       timers.set(contactId, setTimeout(() => {
-        const n = get(), c = n.contacts.find((x) => x.id === contactId), now = n.chatAgents.find((x) => x.id === a.id), last = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft).slice(-1)[0]; if (!c || !now || now.mode === 'off' || last?.id !== m.id) return;
-        const said = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event).slice(-6, -1).map((x) => x.body), r = n.tryAgent(a.id, m.body, said, contactId);
-        if (withUs(c.tags) || !wantsAnswer(m.body, said[said.length - 1]) || (r.gap && (now.mode === 'suggest' || !/\?/.test(m.body))) || ((r.gap || r.hand) && r.takes === undefined && onlyThanks(m.body))) { if (r.gap && !withUs(c.tags) && /\?/.test(m.body)) { n.addGap(r.gap, 'Chat', a.id); n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' }); } if (now.mode === 'suggest') n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); return; } // a yes, a thanks, one of our own people: nothing, and nothing old stays there either
+        const n = get(), c = n.contacts.find((x) => x.id === contactId), now = n.chatAgents.find((x) => x.id === a.id), last = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft).slice(-1)[0], /* his rule said "thanks for writing, you'll hear from us": then the AI goes on from there */ hello = !!last && last.direction === 'outbound' && !!last.auto && !/\?/.test(last.body) && /thanks for writing|hear from us/i.test(last.body); if (!c || !now || now.mode === 'off' || (last?.id !== m.id && !hello)) return;
+        const said = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event).slice(-6, -1).map((x) => x.body), d = ownThing.desk?.(contactId, m.body, said, hello); if (hello && !d) return; const r: Reply = d ? { text: d.text, ...(d.at ? { at: d.at, takes: 0 } : {}) } : n.tryAgent(a.id, m.body, said, contactId);
+        if (withUs(c.tags) || (!d && !wantsAnswer(m.body, said[said.length - 1])) || (r.gap && (now.mode === 'suggest' || !/\?/.test(m.body))) || ((r.gap || r.hand) && r.takes === undefined && onlyThanks(m.body))) { if (r.gap && !withUs(c.tags) && /\?/.test(m.body)) { n.addGap(r.gap, 'Chat', a.id); n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' }); } if (now.mode === 'suggest') n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); return; } // a yes, a thanks, one of our own people: nothing, and nothing old stays there either
         n.spendAi('Chats', 0.03);
         if (r.gap) n.addGap(r.gap, 'Chat', a.id); if (r.gap || r.hand) n.tell({ type: 'task', title: `${now.name}: this one is for you`, body: `${c.firstName} ${c.lastName}: ${m.body.slice(0, 80)}`, link: '/conversations' });
-        if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); const d = n.write(contactId, r.text, { auto: now.name, draft: true, channel: m.channel }); if (r.at && d) set((x) => ({ messages: x.messages.map((y) => (y.id === d.id ? { ...y, takes: r.at } : y)) })); log(now, contactId, m, 'Wrote an answer'); return; }
-        if (r.at) { const t = r.at; if (t) n.addAppointment({ calendarId: now.calendarId ?? n.calendars[0].id, contactId, title: n.calendars.find((x) => x.id === now.calendarId)?.name ?? 'Appointment', startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString() }); }
+        if (now.mode === 'suggest') { n.messages.filter((x) => x.draft && x.conversationId === m.conversationId).forEach((x) => n.dropDraft(x.id)); const w = n.write(contactId, wantsPerson(m.body) ? 'Sure. Somebody from the office calls you in a few minutes.' : r.text /* a person sends this one */, { auto: now.name, draft: true, channel: m.channel }); if (r.at && w) set((x) => ({ messages: x.messages.map((y) => (y.id === w.id ? { ...y, takes: r.at, takesAs: d?.title } : y)) })); log(now, contactId, m, 'Wrote an answer'); return; }
+        if (r.at) { const t = r.at; if (t) n.addAppointment({ calendarId: now.calendarId ?? n.calendars[0].id, contactId, title: d?.title ?? n.calendars.find((x) => x.id === now.calendarId)?.name ?? 'Appointment', startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * MIN).toISOString() }); }
         n.write(contactId, r.text, { auto: now.name, channel: m.channel }); log(now, contactId, m, r.takes !== undefined ? 'Booked an appointment' : r.hand || r.gap ? 'Handed over to a person' : 'Answered');
-      }, Math.min(5, Math.max(0.4, a.delay * 0.4)) * 1000));
+      }, Math.min(ownThing.starts?.(contactId, m.body) ? 1.2 : 5, Math.max(0.4, a.delay * 0.4)) * 1000));
     },
     answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); if (last && ROBOT.test(last.body) && !/robot vac/i.test(last.body)) { const me = (s.users.find((u) => u.isCurrentUser) ?? s.users[0])?.name.split(' ')[0]; return l.some((m) => m.direction === 'outbound' && m.auto) ? `The first answers came from our AI. This is ${me}, and I'm a person. What can I do for you?` : `No, this is ${me}. What can I do for you?`; } return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body), contactId).text : undefined; },
     tryAgent: (id, words, history = [], contactId) => {
@@ -237,6 +238,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       const near = times(rules, a?.calendarId, words).map(spoken); return near.length > 1 ? { text: `That hour is taken. I have ${either(near)}. Which is better?`, offers: true } : r;
     },
     freeTimes: (calendarId, count = 4, minutes = 45, perDay = 2) => {
+      // a calendar whose kind he chose: the hours its people have, the days its class is held
+      const own = get().calendars.find((c) => c.id === calendarId); if (own?.kind) { const l = new Map<string, number>(); return openings(get(), own, { minutes: own.kind === 'class' ? undefined : Math.max(minutes, minutesOf(own)), days: own.kind === 'class' ? 45 : 14, lead: 60, step: 60 }).filter((o) => { const k = dayKey(o.start), n = (l.get(k) ?? 0) + 1; l.set(k, n); return n <= perDay; }).slice(0, count).map((o) => o.start); }
       const s = get(), out: number[] = [], now = Date.now(); for (let i = 0; i < 14 && out.length < count; i++) { const day = addDays(startOfDay(now), i), h = s.account.hours[new Date(day).getDay()]; if (!h) continue; const busy = s.appointments.filter((a) => a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day) && (!calendarId || a.calendarId === calendarId || a.blocked)); for (const m of [540, 600, 660, 780, 840, 900, 960, 1020]) { const t = at(day, m); if (m < h[0] || m + minutes > h[1] || t < now + 60 * MIN || busy.some((a) => +new Date(a.startTime) < t + minutes * MIN && +new Date(a.endTime) > t)) continue; if (out.length && dayKey(out[out.length - 1]) === dayKey(t) && out.filter((x) => dayKey(x) === dayKey(t)).length >= perDay) break; out.push(t); if (out.length >= count) break; } } return out;
     },
   };

@@ -23,6 +23,9 @@ import { Settings } from '@/modules/settings/Settings';
 import { Guides } from '@/modules/guides/Guides';
 import { Tickets } from '@/modules/tickets/Tickets';
 import { Productivity } from '@/modules/productivity/Productivity';
+import { NewTasks } from '@/modules/newtasks/Tasks';
+import { HelpDesk } from '@/modules/newdesk/HelpDesk';
+import { isFresh } from '@/data/which';
 import { AIStudio } from '@/modules/ai/AIStudio';
 import { AskAI } from '@/modules/ai/AskAI';
 import { ConversationAI } from '@/modules/ai/ConversationAI';
@@ -91,12 +94,13 @@ export default function App() {
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/calendars" element={<Calendars />} />
           <Route path="/marketing/email" element={<Marketing type="email" />} />
-          <Route path="/marketing/sms" element={<Marketing type="sms" />} />
+          <Route path="/marketing/sms" element={<Marketing key="sms" type="sms" />} />
           <Route path="/automations" element={<Automations />} />
           <Route path="/automations/workflow/:workflowId" element={<Automations />} />
           <Route path="/watch" element={<Watch />} />
           <Route path="/sites" element={<Sites />} />
           <Route path="/book" element={<BookPage />} />
+          <Route path="/book/:slug" element={<BookPage />} />
           <Route path="/sites/:slug" element={<LivePage />} />
           <Route path="/reputation" element={<Reputation />} />
           <Route path="/reporting" element={<Reporting />} />
@@ -108,8 +112,8 @@ export default function App() {
               hidden compatibility redirect (the smoke test asserts the literal
               "/tasks" is still declared here). */}
           <Route path="/tasks" element={<Navigate to="/productivity" replace />} />
-          <Route path="/productivity" element={<Productivity />} />
-          <Route path="/tickets" element={<Tickets />} />
+          <Route path="/productivity" element={isFresh() ? <NewTasks /> : <Productivity />} />
+          <Route path="/tickets" element={isFresh() ? <HelpDesk /> : <Tickets />} />
           <Route path="/integrations" element={<Navigate replace to="/settings/integrations" />} />
           <Route path="/media" element={<Media />} />
           <Route path="/settings" element={<Settings />} />

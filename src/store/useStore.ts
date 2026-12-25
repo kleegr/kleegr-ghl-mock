@@ -8,7 +8,9 @@ import { accountSlice, type AccountSlice } from './account';
 import { aiSlice, type AiSlice } from './ai';
 import { automationSlice, type AutomationSlice } from './automations';
 import { nowIso, spoken } from './base';
+import { refuse, Sane } from './sane';
 import { stepSince } from './cardRules';
+import { calendarSlice, minutesOf, whoTakes, type CalendarSlice } from './calendars';
 import { cardsFor, cardsSlice, type CardsSlice } from './cards';
 import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
@@ -119,6 +121,9 @@ export interface AddAppointmentInput {
   location?: string;
   notes?: string;
   userId?: ID;
+  withIds?: ID[];
+  serviceId?: ID;
+  online?: boolean;
   blocked?: boolean;
 }
 
@@ -141,7 +146,7 @@ export interface SendMessageOptions {
 }
 
 export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlice, AutomationSlice, FieldSlice, AiSlice, OfficeSlice, DeskSlice, PhoneSlice, WatchSlice, WaSlice,
-  PartsSlice, SettingsSlice, CardsSlice {
+  PartsSlice, SettingsSlice, CardsSlice, CalendarSlice {
   mode: Mode;
   sidebarCollapsed: boolean;
   searchOpen: boolean;
@@ -235,7 +240,12 @@ const fresh = () => { const data: DemoData = generateDemoData(); return { ...dat
 /** A change on a card doesn't start its days over, only another step does. */
 const stepped = (o: Opportunity, patch: OpportunityPatch, now: string) => ({ stepAt: patch.stageId && patch.stageId !== o.stageId ? now : stepSince(o) });
 
-export const useStore = create<StoreState>((set, get) => ({
+export const useStore = create<StoreState>((write, get, api) => {
+  // every amount goes through one door: src/store/sane.ts
+  const set = ((p: Partial<StoreState> | ((s: StoreState) => Partial<StoreState>)) => { const was = get(), next = typeof p === 'function' ? p(was) : p; if (was && next !== was && refuse(was, next)) return; write(next); }) as typeof write;
+  api.setState = set as typeof api.setState;
+  Sane.tell = (no) => get().pushToast({ title: no.say.replace(', is that right?', '?').replace(' What should it be?', ''), description: no.soft ? "Is that right? Then press it once more." : 'Nothing was changed.', variant: 'info' });
+  return ({
   ...cardsSlice(set, get),
   ...fresh(),
   ...accountSlice(set, get),
@@ -246,6 +256,7 @@ export const useStore = create<StoreState>((set, get) => ({
   ...aiSlice(set, get),
   ...deskSlice(set, get),
   ...officeSlice(set, get),
+  ...calendarSlice(set, get),
   ...phoneSlice(set, get),
   ...watchSlice(set, get),
   ...waSlice(set, get),
@@ -706,7 +717,10 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   addAppointment: (input) => {
-    const appt: Appointment = { id: makeId('appt_new'), userId: 'u_me', ...input, status: input.status ?? 'confirmed', createdAt: nowIso() };
+    // nobody named: the calendar says who it is. A class has its own length, and "everybody together" is everybody.
+    const c = input.blocked ? undefined : get().calendars.find((x) => x.id === input.calendarId), from = +new Date(input.startTime), to = c?.kind === 'class' ? from + minutesOf(c) * 60_000 : +new Date(input.endTime);
+    const auto = c && (!input.userId || c.kind === 'together') ? whoTakes(get(), c, from, to, { serviceId: input.serviceId }) : {}, userId = input.userId ?? auto.userId ?? 'u_me', rest = input.withIds ?? [auto.userId, ...(auto.withIds ?? [])].filter((id): id is ID => !!id && id !== userId && c?.kind === 'together');
+    const appt: Appointment = { ...input, id: makeId('appt_new'), userId, withIds: rest.length ? rest : undefined, endTime: new Date(to).toISOString(), status: input.status ?? 'confirmed', createdAt: nowIso() };
     set((s) => ({ appointments: [...s.appointments, appt].sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)) }));
     if (appt.blocked) return appt;
     get().pushToast({ title: 'Appointment booked', description: `${appt.title}, ${spoken(appt.startTime)}`, variant: 'success' });
@@ -782,7 +796,8 @@ export const useStore = create<StoreState>((set, get) => ({
 
   markAllNotificationsRead: () =>
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
-}));
+});
+});
 
 /** Once a second: whatever fell due happens (reminders, waits, late bills). */
 if (typeof window !== 'undefined') window.setInterval(() => useStore.getState().tick(), 1000);

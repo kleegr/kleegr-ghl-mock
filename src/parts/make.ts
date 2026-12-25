@@ -118,11 +118,13 @@ function make(get: () => S, a: Ask): Built {
   if (!id && !a.fields) { const own = get().lists.find((l) => alike(l.many, name) > 0.85 || alike(l.one, name) > 0.85); id = own?.id ?? (a.kind || a.only || a.by || a.sum ? sourceByWords(get(), name) : undefined); }
   let fresh: OwnList | undefined;
   if (!id) {
-    const ticks = kind === 'check' && !a.fields, one = cap(single(name)), many = cap(plural(single(name))), fields = ticks ? [{ name: 'What', type: 'text' as const }, { name: 'Done', type: 'yesno' as const }] : standsFor(one, a.fields ? fieldsFrom(a.fields, get()) : plainFields(one)); if (kind === 'check' && !fields.some((f) => f.type === 'yesno')) fields.push({ name: 'Done', type: 'yesno' });
+    const ticks = kind === 'check' && !a.fields, asks = /^(who|whose|what|which|where|when|how)\s/i.test(name), one = asks ? 'Line' : cap(single(name)), many = asks ? cap(name) : cap(plural(single(name))), fields = ticks ? [{ name: 'What', type: 'text' as const }, { name: 'Done', type: 'yesno' as const }] : standsFor(one, a.fields ? fieldsFrom(a.fields, get()) : plainFields(one)); if (kind === 'check' && !fields.some((f) => f.type === 'yesno')) fields.push({ name: 'Done', type: 'yesno' });
     if (kind === 'board' && !fields.some((f) => f.type === 'choice')) fields.push({ name: 'Status', type: 'choice', options: a.by ? a.by.split(/\s*[,;]\s*/).map(cap) : ['New', 'In work', 'Done'] });
     fresh = get().addList({ one, many, icon: iconFor(name), fields, rows: ticks && !a.rows ? ticksFor(name).map((x, i) => [x, i < 2]) : linesFrom(a.rows, fields, get(), one) }); if (fresh) madeUp(fresh, (a.rows ?? '').split(/[;\n]/).filter((x) => x.trim()).length); if (!fresh) throw new Unclear('Ten lists of his own is what one account can have. Which one should go?'); id = fresh.id;
   }
   const src = () => source(get(), id!)!, find = (w?: string) => (w ? sameWords(src().fields, w, (f) => f.name, 0.4)?.id : undefined), only = onlyFrom(a.only, src().fields);
+  // "out now" are the ones that are there already, not the ones that come on Thursday
+  { const back = only.length === 1 && src().fields.find((f) => f.id === only[0].field), day = dayField(src()); if (back && back.type === 'yesno' && day && /\b(out|there|away|running|on site)\b/i.test(name) && /\b(now|still|today|out)\b/i.test(name) && /^(no|false|not)/i.test(only[0].is)) only.push({ field: day.id, is: 'before tomorrow' }); }
   if (a.by && !find(a.by)) throw new Unclear(`${src().many} have no ${a.by.toLowerCase()} in them. There's ${src().fields.map((f) => f.name).join(', ')}.`);
   if (only.length && src().own) someFit(get(), id, only);
   const look = { kind, from: id, only: only.length ? only : undefined, by: find(a.by) ?? (kind === 'board' || kind === 'chart' ? groupField(src())?.id : undefined), sum: find(a.sum) ?? (kind === 'table' ? sumField(src())?.id : undefined), day: kind === 'days' ? dayField(src())?.id : undefined, icon: iconFor(name) };

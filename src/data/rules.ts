@@ -13,7 +13,7 @@ const id = (p: string) => `${p}_new_${Date.now().toString(36)}${(++seq).toString
 export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: RegExp; beta?: boolean }[] = [
   { kind: 'call.missed', label: 'Missed call', group: 'Calls', says: /miss(es|ed)? (a |the |my |his |our )?call|call(s|ed)? (is |was |gets? )?missed|(nobody|no ?one|don'?t|didn'?t|can'?t|not) (picks?|pick(ed)?|answers?|answer(ed)?|get to)( up)?( the phone)?|unanswered call/i },
   { kind: 'appointment.noshow', label: "Didn't show up", group: 'Calendar', says: /no.?show|(didn'?t|doesn'?t|don'?t|not) (show|come)|forgot to come/i },
-  { kind: 'appointment.before', label: 'Before an appointment', group: 'Calendar', says: /before (the |an |his |her |their |every )?(appointment|visit|booking|fitting|meeting)|(day|hours?|minutes?) before|remind.*(appointment|booking)/i },
+  { kind: 'appointment.before', label: 'Before an appointment', group: 'Calendar', says: /before (the |an |his |her |their |every )?(appointment|visit|booking|fitting|meeting)|(day|night|evening|hours?|minutes?) before|remind.*(appointment|booking)/i },
   { kind: 'appointment.cancelled', label: 'Appointment cancelled', group: 'Calendar', says: /cancel/i },
   { kind: 'appointment.done', label: 'Appointment done', group: 'Calendar', says: /(after|when) (the |an |his |every )?(appointment|visit|fitting|meeting)( is (over|done|finished))?|was here/i },
   { kind: 'appointment.booked', label: 'Appointment booked', group: 'Calendar', says: /\bbook(s|ed)?\b|makes? an appointment|appointment is made/i },
@@ -58,7 +58,7 @@ export function minutesIn(words: string): number | undefined {
   const n = Number(m[1]) || NUM[m[1]] || 1;
   return Math.round(n * { min: 1, hou: 60, hr: 60, day: 1440, wee: 10080, mon: 43200, yea: 525600 }[(m[2] === 'hr' ? 'hr' : m[2].slice(0, 3)) as 'min']);
 }
-export const spell = (m: number): string => (m >= 525600 && m % 525600 === 0 ? `${m / 525600} year${m > 525600 ? 's' : ''}` : m % 10080 === 0 && m >= 10080 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
+export const spell = (m: number): string => (m >= 259200 && m < 525600 && m % 43200 === 0 ? `${m / 43200} months` : m >= 525600 && m % 525600 === 0 ? `${m / 525600} year${m > 525600 ? 's' : ''}` : m % 10080 === 0 && m >= 10080 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
 
 export function triggerFromWords(words: string): Trigger {
   const t = TRIGGERS.find((x) => x.says.test(words)) ?? TRIGGERS[TRIGGERS.length - 1];

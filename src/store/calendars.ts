@@ -1,0 +1,149 @@
+/**
+ * Calendars: what kind each one is, and what follows from it. Who takes the next booking, which hours are
+ * really open, how many places a class has left, what a customer pays while he books. The booking page, the
+ * window in the calendar, the assistant and the AI all ask here.
+ */
+import type { Appointment, Calendar, CalendarKind, CalendarPay, DemoData, ID, User } from '@/types';
+import { addDays, at, dayKey, MIN, minuteOf, overRest, startOfDay } from '@/data/hours';
+import { cardsOn } from '@/modules/payments/lib/billing';
+import { taxNow, type CommerceSlice } from './commerce';
+import { does, isCrew } from './fieldMath';
+import { newId, nowIso, spoken, usd, type Get, type Set as Put } from './base';
+
+type D = Pick<DemoData, 'users' | 'visits' | 'appointments' | 'account' | 'products' | 'calendars'>;
+
+/* ── the kinds ─────────────────────────────────────────────────────────── */
+export const KINDS: { id: CalendarKind; name: string; line: string }[] = [
+  { id: 'one', name: 'Personal booking', line: 'Always the same person' },
+  { id: 'turn', name: 'Round robin', line: 'The team in turn: the next one goes to whoever has the fewest' },
+  { id: 'together', name: 'Collective booking', line: 'Everybody together, only when all of them are free' },
+  { id: 'class', name: 'Class booking', line: 'Many customers at one time, until the places are taken' },
+  { id: 'service', name: 'Service booking', line: 'The customer picks a service, and who does it' },
+];
+/** Nobody said: with one person on it it's his, otherwise the team takes turns. */
+export const kindOf = (c?: Calendar): CalendarKind => c?.kind ?? (c?.userIds?.length === 1 ? 'one' : 'turn');
+export const kindName = (c?: Calendar) => KINDS.find((k) => k.id === kindOf(c))!.name;
+export const minutesOf = (c?: Calendar) => c?.minutes ?? (/visit|estimate|service|walk|site/i.test(c?.name ?? '') ? 60 : 30);
+export const seatsOf = (c: Calendar) => Math.max(1, c.seats ?? 10);
+export const classDays = (c: Calendar) => c.days ?? [2];
+export const classStart = (c: Calendar) => c.starts ?? 660;
+/** The end of its address: "/book/free-estimate". */
+export const slugOf = (c: Pick<Calendar, 'name'>) => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'calendar';
+export const pageOf = (c: Pick<Calendar, 'name'>) => `/book/${slugOf(c)}`;
+
+/** "Mendy, Rivky and Ari" */
+export const and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+
+/** Closed from Friday at one until Sunday, whatever the hours say. */
+export const rests = (from: number, to: number) => overRest(from) !== from || (new Date(from).getDay() === 5 && (dayKey(from) !== dayKey(to) || minuteOf(to) > 780));
+
+/* ── who takes it ──────────────────────────────────────────────────────── */
+const works = (u: User) => u.status !== 'disabled';
+/** Who is on this calendar. Nobody picked = the office, not the ones on the road. */
+export function teamOf(d: Pick<D, 'users'>, c?: Calendar, serviceId?: ID): User[] {
+  const all = d.users.filter(works), office = all.filter((u) => !isCrew(u)), picked = c?.userIds?.map((id) => all.find((u) => u.id === id)).filter((u): u is User => !!u) ?? [];
+  const l = picked.length ? picked : office.length ? office : all, team = kindOf(c) === 'one' || kindOf(c) === 'class' ? (picked.length ? picked.slice(0, 1) : [l.find((u) => u.isCurrentUser) ?? l[0]].filter(Boolean)) : l;
+  return kindOf(c) === 'service' && serviceId ? team.filter((u) => does(u, [serviceId])) : team;
+}
+export const isThere = (a: Pick<Appointment, 'userId' | 'withIds'>, userId: ID) => a.userId === userId || !!a.withIds?.includes(userId);
+/** How many bookings that person still has on this calendar, from today on. */
+export const bookedFor = (d: Pick<D, 'appointments'>, calendarId: ID, userId: ID, except?: ID) => { const from = startOfDay(Date.now()); return d.appointments.filter((a) => a.calendarId === calendarId && a.id !== except && !a.blocked && a.status !== 'cancelled' && isThere(a, userId) && +new Date(a.startTime) >= from).length; };
+/** Whose turn it is: the one with the fewest, and of two with the same number the one who stands first. */
+export const nextInTurn = (d: Pick<D, 'appointments'>, calendarId: ID, team: User[], except?: ID): User | undefined => team.map((u, i) => ({ u, i, n: bookedFor(d, calendarId, u.id, except) })).sort((a, b) => a.n - b.n || a.i - b.i)[0]?.u;
+
+/* ── classes ───────────────────────────────────────────────────────────── */
+/** Everybody in the class that starts then. */
+export const inClass = (d: Pick<D, 'appointments'>, c: Calendar, start: number): Appointment[] => d.appointments.filter((a) => a.calendarId === c.id && !a.blocked && a.status !== 'cancelled' && +new Date(a.startTime) === start);
+/** The days it's held, the full ones too. */
+function classDates(d: Pick<D, 'users'>, c: Calendar, from: number, days: number): number[] {
+  const out: number[] = [], host = teamOf(d, c)[0], on = classDays(c), long = minutesOf(c) * MIN;
+  for (let i = 0; i <= days; i++) { const day = addDays(from, i), s = at(day, classStart(c)); if (on.includes(new Date(day).getDay()) && !rests(s, s + long) && !host?.daysOff?.includes(dayKey(day))) out.push(s); }
+  return out;
+}
+
+/* ── open hours ────────────────────────────────────────────────────────── */
+export interface Opening { start: number; end: number; /** Who takes it when nobody was asked for. */ userId?: ID; withIds?: ID[]; /** Places left, of how many. */ left?: number; of?: number }
+export interface Asking { minutes?: number; serviceId?: ID; /** Only with this person. */ userId?: ID; /** The first day, today when nothing is said. */ from?: number; days?: number; /** Minutes between two starts. */ step?: number; /** The soonest, in minutes from now. */ lead?: number; /** This appointment doesn't count: it's the one being moved. */ except?: ID; /** Full classes too. */ full?: boolean }
+
+/** What each one of them has already, in numbers: appointments, visits, and the classes they hold. */
+function taken(d: D, team: User[], c: Calendar, from: number, days: number, except?: ID): Map<ID, [number, number][]> {
+  const m = new Map<ID, [number, number][]>(team.map((u) => [u.id, []])), end = addDays(from, days + 1);
+  const put = (id: ID | undefined, s: string | number, e: string | number) => { const l = id && m.get(id); if (!l) return; const a = +new Date(s), b = +new Date(e); if (b > from && a < end) l.push([a, b]); };
+  for (const a of d.appointments) if (a.status !== 'cancelled' && a.id !== except) { put(a.userId, a.startTime, a.endTime); a.withIds?.forEach((u) => put(u, a.startTime, a.endTime)); }
+  for (const v of d.visits) if (!v.anytime && v.status !== 'cancelled' && v.status !== 'invalid') v.userIds.forEach((u) => put(u, v.start, v.end));
+  for (const x of d.calendars) if (x.id !== c.id && kindOf(x) === 'class' && !x.off) { const host = teamOf(d, x)[0]; if (host && m.has(host.id)) classDates(d, x, from, days).forEach((s) => put(host.id, s, s + minutesOf(x) * MIN)); }
+  return m;
+}
+/** Every start that's really open on this calendar, the way its kind works. */
+export function openings(d: D, c: Calendar, o: Asking = {}): Opening[] {
+  const kind = kindOf(c), now = Date.now(), soon = now + (o.lead ?? 0) * MIN, from = startOfDay(o.from ?? now), days = o.days ?? 14, minutes = o.minutes ?? minutesOf(c), out: Opening[] = [];
+  if (kind === 'class') {
+    const of = seatsOf(c), host = teamOf(d, c)[0]?.id;
+    for (const start of classDates(d, c, from, days)) { const left = of - inClass(d, c, start).filter((a) => a.id !== o.except).length; if (start > soon && (left > 0 || o.full)) out.push({ start, end: start + minutesOf(c) * MIN, userId: host, left: Math.max(0, left), of }); }
+    return out;
+  }
+  const team = teamOf(d, c, o.serviceId).filter((u) => kind === 'together' || !o.userId || u.id === o.userId); if (!team.length) return out;
+  const busy = taken(d, team, c, from, days, o.except), order = kind === 'together' ? team : [...team].map((u, i) => ({ u, i, n: bookedFor(d, c.id, u.id, o.except) })).sort((a, b) => a.n - b.n || a.i - b.i).map((x) => x.u);
+  for (let i = 0; i <= days; i++) {
+    const day = addDays(from, i), h = d.account.hours[new Date(day).getDay()], here = h ? order.filter((u) => !u.daysOff?.includes(dayKey(day))) : []; if (!h || !here.length || (kind === 'together' && here.length < team.length)) continue;
+    for (let m = h[0]; m + minutes <= h[1]; m += o.step ?? 30) {
+      const s = at(day, m), e = s + minutes * MIN; if (s <= soon || rests(s, e)) continue;
+      const free = here.filter((u) => !busy.get(u.id)!.some(([a, b]) => a < e && b > s)); if (!free.length || (kind === 'together' && free.length < team.length)) continue;
+      out.push({ start: s, end: e, userId: free[0].id, ...(kind === 'together' && free.length > 1 ? { withIds: free.slice(1).map((u) => u.id) } : {}) });
+    }
+  }
+  return out;
+}
+/** Who gets an appointment at that hour: whoever's turn it is and is free. When nobody is, still whoever's turn it is. */
+export function whoTakes(d: D, c: Calendar, start: number, end: number, o: Pick<Asking, 'serviceId' | 'except'> = {}): Pick<Appointment, 'userId' | 'withIds'> {
+  const team = teamOf(d, c, o.serviceId), kind = kindOf(c); if (!team.length) return {}; if (kind === 'together') return { userId: team[0].id, ...(team.length > 1 ? { withIds: team.slice(1).map((u) => u.id) } : {}) }; if (kind === 'one' || kind === 'class' || team.length === 1) return { userId: team[0].id };
+  const day = startOfDay(start), busy = taken(d, team, c, day, 0, o.except), free = team.filter((u) => !u.daysOff?.includes(dayKey(day)) && !busy.get(u.id)!.some(([a, b]) => a < end && b > start));
+  return { userId: nextInTurn(d, c.id, free.length ? free : team, o.except)?.id };
+}
+
+/* ── paying while booking ──────────────────────────────────────────────── */
+const cents = (n: number) => Math.round(n * 100) / 100;
+export interface Due { part: 'deposit' | 'full'; /** What he pays now, the tax in it. */ now: number; tax: number; /** The whole price, 0 when nobody knows it yet. */ price: number; left: number }
+/** What a customer pays here while he books. Nothing when it isn't asked, there's no price, or no card can be taken. */
+export function dueNow(d: Pick<D, 'products' | 'account'> & Pick<CommerceSlice, 'commerce'>, c?: Calendar, serviceId?: ID): Due | undefined {
+  const p = c?.pay; if (!p || !cardsOn(d.account)) return undefined; const own = d.products.find((x) => x.id === serviceId)?.price ?? 0, price = kindOf(c) === 'service' ? own : p.price || own;
+  const part = p.part === 'deposit' ? cents(p.of === '%' ? (price * p.deposit) / 100 : p.deposit) : 0; if (p.part === 'deposit' && part > 0 && (!price || part < price)) return { part: 'deposit', now: part, tax: 0, price, left: price ? cents(price - part) : 0 };
+  if (!price || (p.part === 'deposit' && !part)) return undefined; const rate = taxNow(d.commerce)?.rate ?? 0, tax = cents((price * rate) / 100); return { part: 'full', now: cents(price + tax), tax, price, left: 0 };
+}
+/** "$50 deposit", "25% deposit", "$180 paid in full" */
+export const payWords = (p?: CalendarPay) => (!p ? '' : p.part === 'full' ? (p.price ? `${usd(p.price)}, paid when booking` : 'Paid when booking') : `${p.of === '%' ? `${p.deposit}%` : usd(p.deposit)} deposit${p.price && p.of === '%' ? ` of ${usd(p.price)}` : ''}`);
+
+/* ── changing it ───────────────────────────────────────────────────────── */
+export interface NewBooking { calendarId: ID; contactId: ID; start: number; minutes?: number; title?: string; serviceId?: ID; userId?: ID; location?: string; notes?: string; /** The customer did it himself. */ online?: boolean; /** His card was taken for what's due now. */ paid?: boolean }
+export interface CalendarSlice {
+  addCalendar: (x: Partial<Calendar> & { name: string }) => Calendar;
+  updateCalendar: (id: ID, patch: Partial<Calendar>) => void;
+  /** With everything that stands on it. */
+  removeCalendar: (id: ID) => void;
+  /** Books an hour that's open, the way the calendar's kind works, and takes what's due now. Nothing when it isn't open any more. */
+  bookOn: (x: NewBooking) => Appointment | undefined;
+}
+export const CALENDAR_COLORS = ['#039be5', '#7b61ff', '#0e9384', '#c4320a', '#fb8c00', '#d53f8c', '#33691e', '#616161'];
+
+export const calendarSlice = (set: Put, get: Get): CalendarSlice => ({
+  addCalendar: (x) => {
+    const c: Calendar = { color: CALENDAR_COLORS[get().calendars.length % CALENDAR_COLORS.length], kind: 'turn', minutes: 30, ...x, id: newId('cal'), updatedAt: nowIso() };
+    set((s) => ({ calendars: [...s.calendars, c] })); return c;
+  },
+  updateCalendar: (id, patch) => set((s) => ({ calendars: s.calendars.map((c) => (c.id === id ? { ...c, ...patch, id, updatedAt: nowIso() } : c)) })),
+  removeCalendar: (id) => set((s) => ({ calendars: s.calendars.filter((c) => c.id !== id), appointments: s.appointments.filter((a) => a.calendarId !== id) })),
+  bookOn: (x) => {
+    const c = get().calendars.find((y) => y.id === x.calendarId); if (!c) return undefined;
+    const minutes = x.minutes ?? minutesOf(c), open = openings(get(), c, { minutes, serviceId: x.serviceId, userId: x.userId, from: x.start, days: 0, step: 5 }).find((o) => o.start === x.start); if (!open) return undefined;
+    const due = x.paid ? dueNow(get(), c, x.serviceId) : undefined, title = x.title ?? c.name;
+    const a = get().addAppointment({ calendarId: c.id, contactId: x.contactId, title, startTime: new Date(open.start).toISOString(), endTime: new Date(open.end).toISOString(), userId: open.userId, withIds: open.withIds, serviceId: x.serviceId, location: x.location, notes: x.notes, online: x.online });
+    if (!due) return a;
+    // the same way a payment link does it: a bill, paid with the card that second
+    const name = due.part === 'deposit' ? `Deposit, ${title}` : title, when = `${new Date(open.start).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${new Date(open.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+    const v = get().addInvoice({ contactId: x.contactId, name, items: [{ name, unitPrice: due.part === 'deposit' ? due.now : due.price, ...(due.part === 'full' && x.serviceId ? { productId: x.serviceId } : {}) }], status: 'sent', dueInDays: 0, note: `Paid while booking, for ${when}.${due.left ? ` ${usd(due.left)} is left to pay then.` : ''}`, ...(due.part === 'deposit' ? { tax: null } : {}) });
+    set((s) => ({ appointments: s.appointments.map((y) => (y.id === a.id ? { ...y, invoiceId: v.id, ...(due.left ? { left: due.left } : {}) } : y)) }));
+    get().payInvoice(v.id, 'card'); return get().appointments.find((y) => y.id === a.id);
+  },
+});
+/** "Tuesday at 11:00 AM, 4 of 12 places left" */
+export const openWords = (o: Opening) => `${spoken(o.start)}${o.of ? `, ${o.left ? `${o.left} of ${o.of} places left` : 'full'}` : ''}`;

@@ -15,11 +15,11 @@ import { answerTo } from '../weekPlan';
 
 /** Who fits best for a try: somebody with an open bill for the one about bills, somebody who's on the calendar for a reminder. */
 function useFitting(w: Workflow): { c: Contact; why: string }[] {
-  const contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), appointments = useStore((s) => s.appointments), opportunities = useStore((s) => s.opportunities), estimates = useStore((s) => s.estimates), kind = w.triggers?.[0]?.kind ?? '';
+  const contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), appointments = useStore((s) => s.appointments), opportunities = useStore((s) => s.opportunities), estimates = useStore((s) => s.estimates), jobs = useStore((s) => s.jobs), kind = w.triggers?.[0]?.kind ?? '';
   return useMemo(() => contacts.filter((c) => !c.dnd).map((c) => {
-    const bill = kind.startsWith('invoice') && invoices.find((v) => v.contactId === c.id && (v.status === 'overdue' || v.status === 'sent')), come = kind.startsWith('appointment') && appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), deal = kind.startsWith('deal') && opportunities.find((o) => o.contactId === c.id && o.status === 'open'), price = kind.startsWith('estimate') && estimates.find((x) => x.contactId === c.id && x.total > 0);
-    return { c, why: bill ? `Owes $${bill.total.toLocaleString('en-US')}` : come ? `Comes ${spoken(come.startTime)}` : deal ? deal.name.split(', ').slice(1).join(', ') : price ? `Estimate over $${price.total.toLocaleString('en-US')}` : '' };
-  }).sort((a, b) => Number(!!b.why) - Number(!!a.why)), [contacts, invoices, appointments, opportunities, estimates, kind]);
+    const bill = kind.startsWith('invoice') && invoices.find((v) => v.contactId === c.id && (v.status === 'overdue' || v.status === 'sent')), come = kind.startsWith('appointment') && appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), deal = kind.startsWith('deal') && opportunities.find((o) => o.contactId === c.id && o.status === 'open'), job = kind === 'job.status' && jobs.find((j) => j.contactId === c.id), price = kind.startsWith('estimate') && estimates.find((x) => x.contactId === c.id && x.total > 0);
+    return { c, why: bill ? `Owes $${bill.total.toLocaleString('en-US')}` : come ? `Comes ${spoken(come.startTime)}` : deal ? deal.name.split(', ').slice(1).join(', ') : job ? job.title : price ? `Estimate over $${price.total.toLocaleString('en-US')}` : '' };
+  }).sort((a, b) => Number(!!b.why) - Number(!!a.why)), [contacts, invoices, appointments, opportunities, estimates, jobs, kind]);
 }
 
 /** What he could write so that it starts, and when it goes two ways after that: one for each. */

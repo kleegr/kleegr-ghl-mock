@@ -10,7 +10,9 @@ import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
 import { savePdf, saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
-import { daysOf, midnight, plus, rangeWords, spanWords, type View } from './time';
+import { blocksOf, daysOf, midnight, minuteOf, plus, rangeWords, spanWords, visitBlocks, type View } from './time';
+import { isThere, kindOf } from '@/store/calendars';
+import { useGo } from '@/components/shell/useGo';
 import { AppointmentList } from './components/AppointmentList';
 import { BookWindow } from './components/BookWindow';
 import { Details } from './components/Details';
@@ -25,6 +27,7 @@ const VIEWS: Record<View, string> = { day: 'Day view', week: 'Week view', month:
 
 export function Calendars() {
   const s = useStore();
+  const go = useGo();
   const tiny = useShell((x) => x.tiny);
   const [part, setPart] = useTab('Calendars', PARTS);
   const [view, setView] = useState<View>(() => (tiny || nowIndustry()?.byDay ? 'day' : 'week'));
@@ -34,7 +37,7 @@ export function Calendars() {
   const [panel, setPanel] = useState(false);
   const [menu, setMenu] = useState<'view' | 'kind' | 'more' | null>(null);
   const [open, setOpen] = useState<ID | null>(null);
-  const [book, setBook] = useState<{ day?: Date; minute?: number; userId?: ID; edit?: ID } | null>(null);
+  const [book, setBook] = useState<{ day?: Date; minute?: number; userId?: ID; calendarId?: ID; edit?: ID } | null>(null);
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
   useFocus(['appointment', 'day'], (id, what) => {
     setPart('calendar');
@@ -51,13 +54,18 @@ export function Calendars() {
   const days = useMemo(() => daysOf(view, anchor), [view, anchor]);
   const list = useMemo(() => {
     const from = +days[0], to = +plus(days[days.length - 1], 1);
-    const service = new Set(s.calendars.filter((c) => visits.test(c.name)).map((c) => c.id));
-    return s.appointments.filter((a) => +new Date(a.startTime) >= from && +new Date(a.startTime) < to && (shown.type === 'all' || (shown.type === 'blocked') === !!a.blocked) && (!shown.users.length || shown.users.includes(a.userId ?? '')) && (!shown.calendars.length || shown.calendars.includes(a.calendarId)) && (kind === 'Meetings' || service.has(a.calendarId)));
-  }, [s.appointments, s.calendars, days, shown, kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const people = s.users.filter((u) => (shown.users.length ? shown.users.includes(u.id) : list.some((a) => a.userId === u.id) || u.isCurrentUser));
+    const service = new Set(s.calendars.filter((c) => kindOf(c) === 'service' || visits.test(c.name)).map((c) => c.id)), mine = (a: { userId?: ID; withIds?: ID[] }) => !shown.users.length || shown.users.some((u) => isThere(a, u));
+    const list = s.appointments.filter((a) => +new Date(a.startTime) >= from && +new Date(a.startTime) < to && (shown.type === 'all' || (shown.type === 'blocked') === !!a.blocked) && mine(a) && (!shown.calendars.length || shown.calendars.includes(a.calendarId)) && (kind === 'Meetings' || service.has(a.calendarId)));
+    // who goes out stands on the field schedule; under Services it stands here too, and what customers booked themselves always does
+    const road = shown.type === 'blocked' || shown.calendars.length ? [] : visitBlocks(s, '#4e5ba6', from, to, kind === 'Meetings').filter(mine);
+    return [...blocksOf(list, s.calendars), ...road];
+  }, [s.appointments, s.calendars, s.visits, s.jobs, days, shown, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const people = s.users.filter((u) => (shown.users.length ? shown.users.includes(u.id) : list.some((a) => isThere(a, u.id)) || u.isCurrentUser));
   const columns: Column[] = view === 'day' ? people.map((user) => ({ id: user.id, day: days[0], user, head: user.name })) : days.slice(0, 7).map((d) => ({ id: d.toDateString(), day: d, head: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}` }));
   const step = (n: number) => setAnchor(view === 'day' ? plus(anchor, n) : view === 'week' ? plus(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1));
-  const toFile = () => { saveTable('calendar', [['Title', 'Contact', 'Date', 'Time', 'Calendar', 'Status'], ...list.map((a) => { const c = s.contacts.find((x) => x.id === a.contactId); return [a.title, c ? fullName(c) : '', new Date(a.startTime).toLocaleDateString('en-US'), rangeWords(a), s.calendars.find((x) => x.id === a.calendarId)?.name ?? '', a.status]; })]); s.pushToast({ title: `${list.length} appointments saved`, variant: 'success' }); };
+  /** A visit opens on the field schedule, where everything about it stands. */
+  const show = (id: ID) => (s.visits.some((v) => v.id === id) ? go('/field-services/schedule', ['visit', id]) : setOpen(id));
+  const toFile = () => { saveTable('calendar', [['Title', 'Contact', 'Date', 'Time', 'Calendar', 'Status'], ...list.map((a) => { const c = s.contacts.find((x) => x.id === a.contactId); return [a.title, c ? fullName(c) : '', new Date(a.startTime).toLocaleDateString('en-US'), rangeWords(a), s.calendars.find((x) => x.id === a.calendarId)?.name ?? 'Field services', a.status]; })]); s.pushToast({ title: `${list.length} appointments saved`, variant: 'success' }); };
 
   const toPdf = () => { savePdf('calendar', `${s.account.name}, ${spanWords(view, anchor)}`, list.map((a) => { const c = s.contacts.find((x) => x.id === a.contactId); return `${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}   ${rangeWords(a)}   ${a.title}${c ? `, ${fullName(c)}` : ''}`; })); s.pushToast({ title: `${list.length} appointments saved`, variant: 'success' }); };
 
@@ -83,14 +91,14 @@ export function Calendars() {
           </div>
           <div className="relative flex min-h-0 flex-1">
             <div className="min-w-0 flex-1">
-              {view === 'month' ? <Month anchor={anchor} list={list} onOpen={setOpen} onDay={(d) => { setAnchor(d); setView('day'); }} onNew={(day) => setBook({ day })} /> : <Grid key={view} columns={columns} list={list} onOpen={setOpen} onNew={(day, minute, userId) => setBook({ day, minute, userId })} wide={view === 'week'} />}
+              {view === 'month' ? <Month anchor={anchor} list={list} onOpen={show} onDay={(d) => { setAnchor(d); setView('day'); }} onNew={(day) => setBook({ day })} /> : <Grid key={view} columns={columns} list={list} onOpen={show} onNew={(day, minute, userId) => setBook({ day, minute, userId })} wide={view === 'week'} />}
             </div>
             {panel && <div className="absolute inset-y-0 right-0 z-30 w-[320px] max-w-full shrink-0 lg:static"><ManageView value={shown} onChange={setShown} onClose={() => setPanel(false)} /></div>}
           </div>
         </div>
       )}
-      {open && <Details id={open} onClose={() => setOpen(null)} onEdit={() => { setBook({ edit: open }); setOpen(null); }} />}
-      {book && <BookWindow start={book.day && { day: book.day, minute: book.minute, userId: book.userId }} edit={s.appointments.find((a) => a.id === book.edit)} onClose={() => setBook(null)} />}
+      {open && <Details id={open} onClose={() => setOpen(null)} onOpen={setOpen} onEdit={() => { setBook({ edit: open }); setOpen(null); }} onAdd={(a) => { setBook({ day: midnight(+new Date(a.startTime)), minute: minuteOf(a.startTime), calendarId: a.calendarId }); setOpen(null); }} />}
+      {book && <BookWindow start={book.day && { day: book.day, minute: book.minute, userId: book.userId, calendarId: book.calendarId }} edit={s.appointments.find((a) => a.id === book.edit)} onClose={() => setBook(null)} />}
     </div>
   );
 }

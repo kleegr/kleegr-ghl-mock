@@ -6,9 +6,10 @@ import { Work } from '@/assistant/work';
 import { momentOf } from '@/modules/watch/director';
 import { useLive, writes } from '@/people/live';
 import { people } from '@/people/think';
-import { nowIndustry, openIndustry } from '@/store/industry';
+import { nowIndustry, openIndustry, readyIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { pickBusiness } from '@/templates/Row';
+import { atOnce } from '@/utils/atOnce';
 import { SCENES, type Beat, type Scene } from './scenes';
 
 /**
@@ -16,7 +17,7 @@ import { SCENES, type Beat, type Scene } from './scenes';
  * The first touch or the first word ends it. What it did is gone before he sees the page again, and the business that was open stays open for him.
  * At the booth it comes back by itself: a minute without anybody, one "Still there?", then everything is clean and it plays again.
  */
-interface ShowState { mode: 'off' | 'plays' | 'asks'; /** For a moment when somebody takes over. */ card: '' | 'yours'; /** Which business it is, and the big words below. */ title: string; line: string; scene: string; /** How many scenes it has played, for the long run. */ played: number; left: number }
+interface ShowState { mode: 'off' | 'plays' | 'asks'; /** For a moment when somebody takes over. */ card: '' | 'yours' | 'blank'; /** Which business it is, and the big words below. */ title: string; line: string; scene: string; /** How many scenes it has played, for the long run. */ played: number; left: number }
 export const useShow = create<ShowState>(() => ({ mode: 'off', card: '', title: '', line: '', scene: '', played: 0, left: 0 }));
 const set = (p: Partial<ShowState>) => useShow.setState(p), get = useShow.getState, S = useStore.getState;
 export const IDLE = 60, ASK = 20;
@@ -66,13 +67,18 @@ async function beat(b: Beat, my: number, t0: number): Promise<void> {
 /** What didn't work, for us: window.kleegrShowNotes, the last fifty. */
 const note = (words: string) => { const w = window as { kleegrShowNotes?: string[] }; w.kleegrShowNotes = [...(w.kleegrShowNotes ?? []).slice(-49), `${get().scene}: ${words}`]; };
 
+/** The scene that's on at that place, and the place itself: after the last one comes the next round, which leaves some out and has others. */
+function sceneAt(n: number): [Scene | undefined, number] { for (let i = 0; i < 2; i++) { const round = Math.floor(n / 100) + 1, x = cast.filter((y) => !y.turn || y.turn === (round % 2 ? 1 : 2))[n % 100]; if (x) return [x, n]; n = round * 100; } return [undefined, n]; }
 async function run(my: number): Promise<void> {
   while (my === turn) {
-    const round = Math.floor(at / 100) + 1, list = cast.filter((x) => !x.turn || x.turn === (round % 2 ? 1 : 2)), x = list[at % 100]; if (!list.length) return; if (!x) { at = round * 100; continue; } at++;
+    const [x, now] = sceneAt(at); if (!x) return; at = now + 1;
     beatAt = performance.now(); people.pace = 0.6; people.ready = true; dispatchEvent(new CustomEvent('kl-bring', { detail: x.trade })); if (document.querySelector('.fr-names')) await rest(900, my); const b = tradeButton(x.trade); if (b) { await most(Hand.tap(b), 1500); if (my !== turn) return; } // the finger picks the next business, and the whole system is that one
-    clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
-    set({ title: x.title, scene: x.name, line: '' }); const page = x.page ?? '/'; nav.go(page); const t0 = performance.now(); if (!(await rest(350, my))) return; Hand.rest(); if (nav.path() !== page) nav.go(page); // the page of something that's gone now sent us home
+    const page = x.page ?? '/'; atOnce(() => {
+      clean(x.trade); if (x.when) setClock(x.when); const star = x.star && person(x.star); if (star) S().setPace({ ms: 450, who: star.id });
+      set({ title: x.title, scene: x.name, line: '' }); nav.go(page);
+    }); const t0 = performance.now(); if (!(await rest(350, my))) return; Hand.rest(); if (nav.path() !== page) nav.go(page); // the page of something that's gone now sent us home
     for (const y of x.beats) { await beat(y, my, t0); if (my !== turn) return; }
+    const next = sceneAt(at)[0]; if (next && next.trade !== x.trade) { await rest(250, my); if (my !== turn) return; readyIndustry(next.trade); } // the picture stands still for a moment anyway: the next business gets ready behind it
     if (!(await rest(t0 + x.long * 1000 - performance.now(), my))) return; Hand.rest(); set({ played: get().played + 1 });
   }
 }
@@ -88,12 +94,12 @@ export const Show = {
     work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
     voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); useLive.setState({ stage: true }); void run(turn);
   },
-  /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. */
-  async stop(trade?: string) {
+  /** Somebody is there. What the show is just doing ends fast, then it's all gone and the page is his. `then` is what he pressed: it opens with that same press. */
+  async stop(trade?: string, then?: () => void) {
     if (get().mode === 'asks') { set({ mode: 'off', left: 0 }); touchedAt = performance.now(); return; } if (get().mode !== 'plays') { if (trade) clean(trade); return; }
-    const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: 'yours', line: '' }); Hand.rest();
+    const my = ++turn, was = trade ?? nowIndustry()?.key; ctl.abort(); touchedAt = performance.now(); set({ mode: 'off', card: then ? 'blank' : 'yours', line: '' }); Hand.rest();
     Speed.k = 60; people.pace = 0.01; await most(doing, 1200); Speed.k = 1; people.pace = PACE; people.ready = false; if (my !== turn) return;
-    useLive.setState({ stage: false }); clean(was); nav.go(was ? '/special' : '/'); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(420); if (my !== turn) return; if (was && nav.path() === '/') nav.go('/special'); set({ card: '' });
+    useLive.setState({ stage: false }); atOnce(() => { clean(was); nav.go(was ? '/special' : '/'); }); if (trade && 'klTalk' in window) pickBusiness(trade); /* he picked it himself, so the helper hears it too */ await sleep(then ? 140 : 420); if (my !== turn) return; if (was && nav.path() === '/') { nav.go('/special'); if (then) await sleep(80); } set({ card: '' }); then?.();
   },
   /** Only for one who opened his own version at home: nothing plays over it. */
   allow(on: boolean) { allowed = on; if (!on && get().mode !== 'off') { turn++; ctl.abort(); Hand.rest(); set({ mode: 'off', card: '', left: 0 }); } },
@@ -109,12 +115,16 @@ export const Show = {
   atBooth(on = true) { booth = on; },
 };
 
-/** His finger or a key. The first one in the show only ends it, unless it's on one of the trades or on the AI. */
+/** His finger or a key. The first one in the show only ends it, unless it's on something that stands around the pages: a trade, the sign up, the AI. That opens with the same press. On "Still there?" his own page lies there, so what he presses counts. */
 function touched(e: Event) {
-  if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); if (mode === 'off') { if (card) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-  const t = e.target instanceof Element ? e.target : null; if (mode === 'plays' && t?.closest('.fr-names')) return; /* the names glide with his finger; the one he presses ends it (frame/Names.tsx) */ if (t?.closest('#kl-ai,#kl-tab,#kl-team,[data-ai],.fr-dots')) { void Show.stop(); return; }
+  if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); const t = e.target instanceof Element ? e.target : null, ai = t?.closest('#kl-ai,#kl-tab,#kl-team'); if (mode === 'plays' && t?.closest('.fr-names')) return; /* the names glide with his finger; the one he presses ends it (frame/Names.tsx) */ if (mode === 'off') { if (card && !ai) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+  if (ai) { const field = t?.closest<HTMLElement>('input,textarea'); void Show.stop(undefined, field ? () => { if (field.isConnected) field.focus(); } : undefined); return; }
+  if (mode === 'asks' && e.type === 'pointerdown' && !onQuestion(e as PointerEvent)) { void Show.stop(); return; }
+  const around = mode === 'plays' && e.type === 'pointerdown' ? t?.closest<HTMLElement>('.fr-top button,.fr-dots,#kl-row button:not([data-key])') : null; if (around) { swallow = performance.now(); void Show.stop(undefined, () => { if (around.isConnected) around.click(); }); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.type === 'pointerdown' || e.type === 'keydown') { swallow = performance.now(); const b = t?.closest<HTMLElement>('[data-trade],#kl-row button[data-key]'); void Show.stop(mode === 'plays' ? b?.dataset.trade ?? b?.dataset.key : undefined); } e.preventDefault(); e.stopImmediatePropagation();
 }
+/** Right on the question itself: that only says he's there, whatever lies under it. */
+const onQuestion = (e: PointerEvent) => { const r = document.querySelector('[data-still]')?.getBoundingClientRect(); return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
 /** The rest of that same touch belongs to it: the click that comes after it presses nothing. */
 let swallow = -1e9;
 function rest1(e: Event) { if (e.isTrusted && performance.now() - swallow < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }
