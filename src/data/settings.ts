@@ -3,6 +3,7 @@
  * values, what customers can sign off from, what's connected. Everything is a list of records
  * with an id, so "take that back" works here too, and nothing of it stays for the next visitor.
  */
+import { isFresh } from './which';
 import type { Account, ID, User } from '@/types';
 
 export type PrefValue = string | number | boolean;
@@ -62,8 +63,8 @@ export const AREAS: Area[] = [
   A('phone', 'Phone', ['/phone'], 'Call', 'Listen to recordings'),
   A('reporting', 'Reporting', ['reporting'], 'See the reports', 'Make reports'),
   A('sites', 'Websites & Forms', ['sites'], 'See pages', 'Change pages', 'See what was filled in'),
-  A('tasks', 'Tasks / Projects', ['tasks'], 'See tasks', 'Give tasks to others'),
-  A('tickets', 'Tickets', ['tickets'], 'See tickets', 'Answer tickets'),
+  A('tasks', isFresh() ? 'Tasks' : 'Tasks / Projects', ['tasks', '/productivity'], 'See tasks', 'Give tasks to others'),
+  A('tickets', isFresh() ? 'Help desk' : 'Tickets', ['tickets', '/tickets'], 'See tickets', 'Answer tickets'),
 ];
 /** What somebody who works outside with his hands doesn't have from the start: he has his visits, his tasks, the people and the messages. */
 const HANDS = ['agents', 'ask', 'automation', 'marketing', 'sites', 'courses', 'reporting'];

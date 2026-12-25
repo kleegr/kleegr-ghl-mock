@@ -4,6 +4,7 @@
  * What the AI says stands in assistant/panel.ts, here it's only shown: the sentence, the red button on a call and "Start over" are the card's own.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useFresh } from './steady';
 import { create } from 'zustand';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bot, Ellipsis, Hand as Finger, PhoneOff } from 'lucide-react';
@@ -91,6 +92,7 @@ export function Low() {
   const ai = !plays && !rest && !mine, lit = (plays || ai) && !signs, phone = !!v?.guest, open = !phone && !v?.call && (plays || wall || !began), say = (t && card('.me')?.textContent) || 'So, what do you do?';
   useEffect(() => { const c = document.documentElement.classList; c.toggle('ca-lit', lit); return () => c.remove('ca-lit'); }, [lit]);
   const quiet = (f: () => void) => () => { setMore(false); f(); }, over = card('.over'), long = (n: 'pointerdown' | 'pointerleave') => () => over?.dispatchEvent(new PointerEvent(n)); // held for three seconds: the page for our own people
+  const fresh = useFresh(phone ? 'call' : more ? 'more' : 'one'); // what just came can't be pressed by a second tap on what stood there before
   if (writes) return <Write t={t} done={() => setWrites(false)} />;
   return (
     <Place part="trades" className="ca ca-low" style={{ height: 'var(--fr-low-h)' }}>
@@ -98,7 +100,7 @@ export function Low() {
       {signs ? null : open ? <div className="ca-pick"><h2>What do you do?</h2><Wheel /></div>
         : <div className="ca-say">
           <div aria-live="polite"><p key={say.length < 48 ? 1 : 0} style={say.length < 48 ? { fontSize: 76, lineHeight: '84px' } : say.length < 100 ? { fontSize: 54, lineHeight: '65px' } : { fontSize: 42, lineHeight: '52px' }}>{say}</p></div>
-          <div className="ca-do">
+          <div className="ca-do" data-fresh={fresh || undefined}>
             {phone ? <button type="button" className="end" onClick={() => card('.hang')?.click()}><PhoneOff size={34} />Hang up</button>
               : more ? <><button type="button" className="small" onClick={quiet(() => here({ wall: true }))}>Other business</button><button type="button" className="small" disabled={!steps.again} onClick={quiet(showAgain)}>Show again</button>{steps.back && <button type="button" className="small" onClick={quiet(stepBack)}>Step back</button>}<button type="button" className="small" onClick={quiet(() => setWrites(true))}>Type</button><button type="button" className="small" onPointerDown={long('pointerdown')} onPointerLeave={long('pointerleave')} onClick={quiet(() => over?.click())}>Start over</button></>
                 : <><button type="button" className="main" onClick={ai ? () => { t?.rest(); here({ mine: true }); } : () => { here({ mine: false }); void t?.start(); }}>{ai ? <><Finger size={36} />Take over</> : <><Bot size={38} />AI, go on</>}</button><button type="button" className={cx('dots')} aria-label="More" onClick={() => setMore(true)}><Ellipsis size={38} /></button></>}

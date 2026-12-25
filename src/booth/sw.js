@@ -45,12 +45,15 @@ async function take() {
 }
 self.addEventListener('install', (e) => e.waitUntil(take()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const n of await caches.keys()) if (n.startsWith('kleegr-v-') && n !== NAME) await caches.delete(n);
+  // the one before stays: a window that somebody is using right now still runs on it, and finds the rest of its files there
+  const old = (await caches.keys()).filter((n) => n.startsWith('kleegr-v-') && n !== NAME); for (const n of old.slice(0, -1)) await caches.delete(n);
   await self.clients.claim();
 })()));
 self.addEventListener('message', (e) => { if (e.data === 'take') void self.skipWaiting(); if (e.data === 'fill') e.waitUntil(take().catch(() => undefined)); });
 
 const kept = async (address) => inBox(await caches.open(NAME), address);
+/** A file the window from before still asks for: names carry their version, so it's the right one. */
+const before = async (address) => { for (const n of await caches.keys()) if (n !== NAME && n.startsWith('kleegr-v-')) { const r = await inBox(await caches.open(n), address); if (r) return r; } };
 /** The page. At the booth always the one that's kept, at once. Anywhere else the newest one, when the internet gives it within three seconds. */
 async function page(request, straight) {
   const atBooth = !straight && (await inBox(await caches.open(MARKS), MARK)), mine = await kept(HOME);
@@ -66,5 +69,5 @@ self.addEventListener('fetch', (e) => {
   if (r.method !== 'GET' || u.origin !== self.location.origin || u.pathname.startsWith('/api/')) return;
   const straight = u.searchParams.has('net'); // "really from the internet", for the /check page
   if (r.mode === 'navigate') { e.respondWith(page(r, straight)); return; }
-  if (!straight) e.respondWith(kept(u.pathname).then((x) => x || fetch(r)));
+  if (!straight) e.respondWith(kept(u.pathname).then(async (x) => x || (u.pathname.startsWith('/assets/') && (await before(u.pathname))) || fetch(r)));
 });
