@@ -15,7 +15,7 @@ import { Own } from '@/parts/Own';
 import { cx, fullName } from '@/utils';
 import { roomsOf } from '../rooms';
 import { STATUS, rangeWords, titled } from '../time';
-import { StatusPick } from './BookWindow';
+import { StatusPick } from './StatusPick';
 
 const SIGNS: [string, string, LucideIcon][] = [['info', 'Details', Info], ['contact', 'Contact', Users], ['notes', 'Notes', NotepadText], ['payments', 'Payments', CircleDollarSign], ['talk', 'Messages', MessageSquareMore], ['tasks', 'Tasks', SquareCheck]];
 

@@ -15,7 +15,7 @@ export function Places({ onView, onGo }: { onView: (id?: string) => void; onGo?:
   const views = useStore((s) => s.inboxViews), look = useStore(lookNow), dropFrom = useStore((s) => s.dropFrom), [mine, setMine] = useState(true), [open, setOpen] = useState(true);
   const go = (l: Look) => { setLook(l); onGo?.(); };
   const row = (l: Look, words: string, Icon?: LucideIcon, right?: ReactNode) => (
-    <div key={l} className={cx('group/row relative flex h-[30px] items-center rounded border text-sm', look === l ? 'border-[#528bff] bg-surface text-brand-link' : 'border-transparent text-ink hover:bg-white/60', Icon ? 'pl-3.5' : 'pl-1.5')}>
+    <div key={l} className={cx('group/row relative flex h-[33px] items-center rounded border text-sm', look === l ? 'border-[#528bff] bg-surface text-brand-link' : 'border-transparent text-ink hover:bg-white/60', Icon ? 'pl-3.5' : 'pl-1.5')}>
       <button type="button" aria-current={look === l ? 'true' : undefined} onClick={() => go(l)} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left">{Icon && <Icon size={15} strokeWidth={1.8} className="shrink-0" />}<span className="min-w-0 flex-1 truncate">{words}</span></button>{right}
     </div>);
   const head = (words: string, on: boolean, flip: () => void, more?: ReactNode) => <button type="button" aria-expanded={on} onClick={flip} className="flex h-[34px] w-full items-center gap-1.5 pl-1.5 pr-2.5 text-left text-sm text-ink">{words}{more}<span className="flex-1" />{on ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>;
@@ -26,7 +26,7 @@ export function Places({ onView, onGo }: { onView: (id?: string) => void; onGo?:
       {row('team', 'Team inbox')}{row('chat', 'Internal chat')}
       <div className="my-2 h-px bg-line-strong" />
       {head('Views', open, () => setOpen(!open), <Info size={13} className="text-ink-gray" />)}
-      {open && <><button type="button" onClick={() => { onView(); onGo?.(); }} className="flex h-[30px] w-full items-center gap-2 pl-3.5 text-left text-sm text-brand-link hover:underline"><Plus size={15} />Create view</button>
+      {open && <><button type="button" onClick={() => { onView(); onGo?.(); }} className="flex h-[33px] w-full items-center gap-2 pl-3.5 text-left text-sm text-brand-link hover:underline"><Plus size={15} />Create view</button>
         {views.map((v) => row(`view:${v.id}`, v.name, LayoutList, <span className={cx('shrink-0 pr-1', look === `view:${v.id}` ? 'flex' : 'hidden group-hover/row:flex')}><button type="button" aria-label={`Change ${v.name}`} onClick={() => { onView(v.id); onGo?.(); }} className="grid h-6 w-6 place-items-center rounded text-ink-gray hover:bg-surface-behind"><Pencil size={13} /></button><button type="button" aria-label={`Delete ${v.name}`} onClick={() => dropFrom('inboxViews', v.id)} className="grid h-6 w-6 place-items-center rounded text-ink-gray hover:bg-surface-behind"><Trash2 size={13} /></button></span>))}</>}
     </>);
 }

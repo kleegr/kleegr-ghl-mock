@@ -1,6 +1,6 @@
 /** "Book appointment", 956 wide: what and when at the left, who at the right. A second tab closes hours. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Calendar, ChevronDown, Plus, Search, UserRound, X } from 'lucide-react';
+import { ChevronDown, Plus, Search, UserRound, X } from 'lucide-react';
 import type { Appointment, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
@@ -9,7 +9,8 @@ import { phoneWords } from '@/components/talk/channels';
 import { cx, fullName } from '@/utils';
 import { out } from '@/canvas/home';
 import { and, dueNow, isThere, kindOf, minutesOf, nextInTurn, openings, payWords, rests, seatsOf, teamOf, whoTakes, type Opening } from '@/store/calendars';
-import { MIN, STATUS, at, clockWords, field, midnight, minuteOf, sameDay } from '../time';
+import { StatusPick } from './StatusPick';
+import { MIN, at, clockWords, field, midnight, minuteOf, sameDay } from '../time';
 
 const Lab = ({ label, need, children }: { label: string; need?: boolean; children: ReactNode }) => <div className="text-sm font-medium text-ink-strong"><p className="mb-1.5">{label}{need && <span className="text-bad"> *</span>}</p>{children}</div>;
 
@@ -35,6 +36,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
   const [q, setQ] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [place, setPlace] = useState(edit?.location ?? '');
+  const [own, setOwn] = useState(!!edit?.location);
   const [status, setStatus] = useState<Appointment['status']>(edit?.status ?? 'confirmed');
   const contact = s.contacts.find((c) => c.id === who);
   const length = custom ? last ?? minutes : minutes, same = edit && edit.calendarId === calendar.id ? edit : undefined;
@@ -65,16 +67,18 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
   return out(
     <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Book appointment">
       <button aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
-      <div data-tour="calendars.bookModal" className="animate-pop relative flex max-h-full w-full max-w-[956px] flex-col bg-surface px-6 shadow-pop sm:h-[814px] sm:rounded-xl">
-        <p className="flex h-[76px] shrink-0 items-center justify-between text-lg font-medium text-ink">{edit ? 'Edit appointment' : 'Book appointment'}<button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded hover:bg-surface-sunken"><X size={20} /></button></p>
+      <div data-tour="calendars.bookModal" className={cx('animate-pop relative flex max-h-full w-full flex-col bg-surface px-6 shadow-pop sm:rounded-xl', blocked ? 'max-w-[534px] sm:h-[774px]' : 'max-w-[956px] sm:h-[814px]')}>
+        <p className="flex h-[76px] shrink-0 items-center justify-between text-lg font-medium text-ink">{edit ? (blocked ? 'Edit blocked time' : 'Edit appointment') : blocked ? 'Block time' : 'Book appointment'}<button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded hover:bg-surface-sunken"><X size={20} /></button></p>
         {!edit && <div role="tablist" className="flex shrink-0 gap-9 border-b border-line">{([['appointment', 'Appointment'], ['blocked', 'Blocked time']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('-mb-px h-10 border-b-2 text-sm font-semibold', tab === k ? 'border-brand text-brand-link' : 'border-transparent text-ink')}>{l}</button>)}</div>}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
-          <div className="space-y-5 py-4 pl-1 md:w-[54%] md:shrink-0 md:overflow-y-auto md:border-r md:border-line md:pr-8 lg:w-[508px]">
+          <div className={cx('space-y-5 py-4 pl-1 md:overflow-y-auto', blocked ? 'md:flex-1 md:pr-3' : 'md:w-[54%] md:shrink-0 md:border-r md:border-line md:pr-8 lg:w-[508px]')}>
+            {blocked && <p className="text-sm text-ink-strong">Block time for a team member or calendar to prevent new appointments during this period. Existing appointments won't be affected.</p>}
             {!blocked && <Lab label="Calendar"><Pick label="Calendar" value={calendar.id} options={s.calendars.map((c) => [c.id, c.name])} onPick={(id) => { setCalendarId(id); if (!edit) setUserId(start?.userId ?? ''); }} /></Lab>}
             {service && <Lab label="Service"><Pick label="Service" value={service.id} options={services.map((p) => [p.id, p.name])} onPick={setServiceId} /></Lab>}
-            <div><Lab label={blocked ? 'Title' : 'Appointment title'}><input aria-label="Title" className={cx(BIG, '!text-sm font-normal')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={blocked ? 'Lunch, a day off' : `${service?.name ?? calendar.name}: ${contact ? fullName(contact) : 'name of the contact'}`} /></Lab>
-              {about === null ? <button onClick={() => setAbout('')} className="mt-2 text-sm font-medium text-brand-link">Add description</button> : <textarea autoFocus={!about} aria-label="Description" rows={3} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Description" className="field mt-2 h-auto py-1.5" />}</div>
-            {fixed ? <Lab label={kind === 'class' ? 'Held by' : 'Team members'}><p className="flex min-h-10 items-center text-sm font-normal text-ink">{and((same ? s.users.filter((u) => isThere(same, u.id)) : team).map((u) => u.name))}{kind === 'together' && team.length > 1 ? ', together' : ''}</p></Lab>
+            {blocked && <Lab label="User / Calendar"><Pick label="Team member" value={userId || me} options={s.users.map((u): [string, string] => [u.id, u.name])} onPick={setUserId} /></Lab>}
+            <div><Lab label={blocked ? 'Title' : 'Appointment title'}><input aria-label="Title" className={cx(BIG, '!text-sm font-normal')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={blocked ? 'e.g., Lunch break, Vacation, Unavailable' : `${service?.name ?? calendar.name}: ${contact ? fullName(contact) : 'name of the contact'}`} /></Lab>
+              {blocked ? <div className="mt-5"><Lab label="Notes"><textarea aria-label="Description" rows={3} value={about ?? ''} onChange={(e) => setAbout(e.target.value)} placeholder="Add notes (optional)" className="field h-auto py-2 font-normal" /></Lab></div> : about === null ? <button onClick={() => setAbout('')} className="mt-2 text-sm font-medium text-brand-link">Add description</button> : <textarea autoFocus={!about} aria-label="Description" rows={3} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Description" className="field mt-2 h-auto py-1.5" />}</div>
+            {blocked ? null : fixed ? <Lab label={kind === 'class' ? 'Held by' : 'Team members'}><p className="flex min-h-10 items-center text-sm font-normal text-ink">{and((same ? s.users.filter((u) => isThere(same, u.id)) : team).map((u) => u.name))}{kind === 'together' && team.length > 1 ? ', together' : ''}</p></Lab>
               : <Lab label="Team member"><Pick label="Team member" value={blocked ? userId || me : userId} options={[...(blocked ? [] : [['', kind === 'one' ? team[0]?.name ?? 'Nobody' : `${kind === 'turn' ? 'Next in turn' : 'Whoever is free'}${next ? `: ${next.name}` : ''}`] as [string, string]]), ...(kind === 'service' && !blocked ? team : [...(kind === 'one' && !blocked ? [] : team), ...s.users.filter((u) => !team.includes(u))]).map((u): [string, string] => [u.id, u.name])]} onPick={setUserId} /></Lab>}
             {kind === 'class' && !blocked ? <Lab label="Class">{classes.some((o) => o.left) || klass ? <Pick label="Class" value={String(klass?.start ?? '')} options={classes.filter((o) => o.left || o.start === klass?.start).slice(0, 16).map((o) => [String(o.start), `${new Date(o.start).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}, ${clockWords(o.start)}, ${o.left} of ${o.of} places left`])} onPick={(x) => setClassAt(Number(x))} /> : <p className="flex h-10 items-center text-sm font-normal text-ink-gray">Every class is full</p>}</Lab> : <Lab label="Date & time">
               <div className="space-y-4 rounded-lg bg-[#f9fafb] p-4">
@@ -90,7 +94,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
               </div>
             </Lab>}
             {due && <p className="text-13 text-ink-gray">{payWords(calendar.pay)}: asked on the booking page only. Booked here, nothing is taken.</p>}
-            {!blocked && <Lab label="Meeting location"><input aria-label="Meeting location" className={cx(BIG, '!text-sm font-normal')} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={contact?.street ? `${contact.street}, ${contact.town}` : 'Address, phone or video'} /></Lab>}
+            {!blocked && <Lab label="Meeting location"><div className="mb-2 flex flex-wrap gap-x-7 gap-y-2 pt-1">{([[false, 'Calendar default', 'As configured in the calendar'], [true, 'Custom', 'Set specific to this appointment']] as const).map(([v, l, x]) => <label key={l} className="flex cursor-pointer items-start gap-2.5 font-normal"><input type="radio" name="kl-place" checked={own === v} onChange={() => { setOwn(v); if (!v) setPlace(''); }} className="mt-0.5 h-4 w-4 accent-[#155eef]" /><span><span className="block text-15 leading-5 text-ink-strong">{l}</span><span className="block text-13 text-ink-muted">{x}</span></span></label>)}</div>{own && <input aria-label="Meeting location" className={cx(BIG, '!text-sm font-normal')} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={contact?.street ? `${contact.street}, ${contact.town}` : 'Address, phone or video'} />}</Lab>}
           </div>
           {!blocked && (
             <div className="min-w-0 flex-1 space-y-6 py-4 md:overflow-y-auto md:pl-4">
@@ -103,7 +107,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
                   </>
                 )}
               </div>
-              {contact && <Lab label="Associated objects">{s.opportunities.filter((o) => o.contactId === contact.id).map((o) => <p key={o.id} className="font-normal text-ink-gray">{o.name}</p>)}</Lab>}
+              <Lab label="Associated objects">{s.opportunities.filter((o) => o.contactId === contact?.id).map((o) => <p key={o.id} className="font-normal text-ink-gray">{o.name}</p>)}</Lab>
               <Lab label="Internal notes">{note === null ? <Button variant="secondary" className="!rounded-lg" onClick={() => setNote('')}><Plus size={15} />Add internal note</Button> : <textarea autoFocus aria-label="Internal note" rows={3} className="field h-auto py-1.5 font-normal" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Only your team sees this" />}</Lab>
             </div>
           )}
@@ -114,8 +118,4 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
         </footer>
       </div>
     </div>);
-}
-
-export function StatusPick({ value, onPick }: { value: Appointment['status']; onPick: (v: Appointment['status']) => void }) {
-  return <span className="relative inline-flex w-40 items-center"><Calendar size={18} strokeWidth={1.7} className="pointer-events-none absolute left-3 text-ink-strong" /><select aria-label="Status" value={value} onClick={(e) => e.stopPropagation()} onChange={(e) => onPick(e.target.value as Appointment['status'])} className="h-9 w-full cursor-pointer appearance-none rounded-lg border border-line-strong bg-surface pl-10 pr-9 text-sm font-medium text-ink-strong outline-none focus:border-brand">{STATUS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute right-3 text-ink-strong" /></span>;
 }

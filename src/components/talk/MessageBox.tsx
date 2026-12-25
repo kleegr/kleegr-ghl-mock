@@ -83,7 +83,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const C = CHANNEL[channel];
   const way = (on: boolean) => cx('flex h-9 w-full items-center gap-2.5 px-3 text-left text-sm font-medium', on ? 'bg-[#eff6ff] text-[#194185]' : 'text-ink-strong hover:bg-surface-sunken');
   const channelMenu = menu === 'channel' && (
-    <div data-pop role="menu" className={cx('animate-pop absolute left-0 z-30 w-[200px] rounded border border-line bg-surface py-1 shadow-pop', open ? 'top-full mt-1' : 'bottom-full mb-1')}>
+    <div data-pop role="menu" className={cx('animate-pop absolute left-0 z-30 w-[220px] rounded border border-line bg-surface py-1 shadow-pop', open ? 'top-full mt-1' : 'bottom-full mb-1')}>
       {channels.map((c) => { const M = CHANNEL[c], on = !note && c === channel; return <button key={c} type="button" role="menuitemradio" aria-checked={on} onClick={() => { setChannel(c); setNote(false); setMenu(null); setOpen(true); }} className={way(on)}><M.icon size={16} style={{ color: M.color }} /><span className="flex-1">{M.label}</span>{on && <Check size={15} className="text-[#2563eb]" />}</button>; })}
       {!open && <button type="button" role="menuitemradio" aria-checked={note} onClick={() => { setNote(true); setMenu(null); setOpen(true); }} className={way(note)}><Eye size={16} className="text-ink-strong" /><span className="flex-1">Internal Comment</span></button>}
     </div>
@@ -93,8 +93,8 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
       <button type="button" data-tour="conversations.sendButton" onClick={() => send()} disabled={!ready} aria-label={note ? 'Add the comment' : 'Send'} className={cx('grid h-6 place-items-center bg-brand hover:bg-brand-link disabled:bg-[#84adff]', note ? 'w-7 rounded' : 'w-[29px] rounded-l')}><Send size={14} /></button>
       {!note && <button type="button" onClick={() => setMenu(menu === 'send' ? null : 'send')} disabled={!ready} aria-label="When to send" aria-expanded={menu === 'send'} className="grid h-6 w-5 place-items-center rounded-r border-l border-white/40 bg-brand hover:bg-brand-link disabled:bg-[#84adff]"><ChevronDown size={13} /></button>}
       {menu === 'send' && (
-        <span role="menu" className="animate-pop absolute bottom-full right-0 z-30 mb-2 w-[158px] rounded bg-surface py-1 shadow-pop">
-          {([[Send, 'Send', () => send()], [Clock, 'Send Later', () => { setMenu(null); setLater(true); }]] as [LucideIcon, string, () => void][]).map(([Icon, words, press]) => <button key={words} type="button" role="menuitem" onClick={press} className="flex h-8 w-full items-center gap-2.5 px-3.5 text-left text-sm font-medium text-ink hover:bg-surface-sunken"><Icon size={15} className="text-ink-strong" />{words}</button>)}
+        <span role="menu" className="animate-pop absolute bottom-full right-0 z-30 mb-2 w-[178px] rounded bg-surface py-1 shadow-pop">
+          {([[Send, 'Send', () => send()], [Clock, 'Send Later', () => { setMenu(null); setLater(true); }]] as [LucideIcon, string, () => void][]).map(([Icon, words, press]) => <button key={words} type="button" role="menuitem" onClick={press} className="flex h-9 w-full items-center gap-2.5 px-3.5 text-left text-sm font-medium text-ink hover:bg-surface-sunken"><Icon size={15} className="text-ink-strong" />{words}</button>)}
         </span>
       )}
     </span>
