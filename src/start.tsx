@@ -15,6 +15,7 @@ interface First { say: string | null; gone: () => void }
 function first(): void {
   const f = (window as { klFirst?: First }).klFirst; if (!f) return; const html = document.documentElement, from = performance.now(); html.classList.add('kl-came');
   const swap = (say: string | null) => {
+    mark('there');
     if (say !== null) Alone.here(); f.gone(); setTimeout(() => html.classList.remove('kl-came'), 1500);
     if (say) [...document.querySelectorAll<HTMLElement>('.cv-ask .cv-pick')].find((b) => b.textContent === say)?.click(); else if (say === '') document.querySelector<HTMLElement>('#kl-ai .orb')?.click();
   };
@@ -25,10 +26,14 @@ function first(): void {
     else if (ms > (there ? 2500 : 6000)) swap(null); // no voice on this device: then without the ball
     else setTimeout(see, 40);
   };
-  see();
+  mark('drawn'); see();
 }
 
+/** When what was there, for the look at a new screen (public/test) and for our own measuring: performance.getEntriesByType('mark'). */
+const mark = (x: string) => performance.mark?.(`kl-${x}`);
+
 export function start(): void {
+  mark('code');
   quickWords();
   applyTheme();
   boot(); // before anything on the page listens
