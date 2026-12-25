@@ -9,6 +9,7 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { visit } from './index';
 import { pace } from './pace';
+import { manner } from './best';
 import { walk, type Place } from './walk';
 import { wishes } from './wishes';
 import { answer, comes, mind, NOT_NOW, WRONG, type Next, type Question } from './offers';
@@ -33,11 +34,11 @@ const wants = () => { here = GROUPS; canvas.ask(LINE, Object.keys(GROUPS)); }, a
 /** Whose visit he sees while she talks, as long as nobody wrote one for his own business (CHECK 205). By finger he sees his own: one offer after the other. */
 export const ON = 'construction';
 let turn = 0;
-/** His Kleegr stands there and it's shown place by place, by finger the same as by voice. Her question is written over the answers, he presses one or the next place. */
+/** His Kleegr stands there and it's shown place by place, by finger the same as by voice: the sentence is written there instead of said, and he presses the next one whenever he likes. */
 const NEXT_ = 'Next';
 async function strolls(silent = false): Promise<void> {
-  const my = ++turn; walk.use({ say: () => sleep(1100), ask: (p, says) => canvas.ask(p.length ? says ?? '' : '', p.length ? [...p.slice(0, 2), NEXT_] : [], says ?? '') });
-  const on = await walk.next(silent); if (my !== turn) return; if (!on) { canvas.ask('', [MORE, 'Free demo']); return; } if (!walk.at.asks) { await sleep(2200); if (my === turn) void strolls(); }
+  const my = ++turn; walk.use({ say: async (l) => { if (my === turn) canvas.ask(l, [NEXT_, 'Something else'], l); await sleep(1100); }, ask: (p) => canvas.ask('', p) });
+  const on = await walk.next(silent); if (my !== turn) return; if (!on) { canvas.ask('', [MORE, 'Free demo']); return; } if (!manner.goes) return; await sleep(3200); if (my === turn) void strolls();
 }
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 async function begin(t: string) { here = undefined; trade = t; turn++; canvas.ask('', []); if (nowIndustry()?.key !== t) openIndustry(t); visit.end(); walk.begins({ wants: want }); await strolls(); }
@@ -78,7 +79,6 @@ export const touch = {
   empty() { fresh(); trade = ''; chose = false; mind.clear(); waits = undefined; },
   async press(say: string): Promise<void> {
     if (walk.at.on && say !== 'Free demo') {
-      if (walk.at.asks?.picks.includes(say)) { const my = ++turn; await walk.answers(say); await sleep(900); if (my === turn) void strolls(); return; }
       if (say === NEXT_ || say === 'Go on') return strolls(); const w = wishes(say); if (w && 'places' in w && walk.wants(w.places)) return strolls(); if (say === MORE) { walk.end(); return goesOn(trade); }
       if (say === 'Something else') { turn++; walk.halt(); canvas.ask('', [...walk.names(2), 'Free demo']); return; }
     }
