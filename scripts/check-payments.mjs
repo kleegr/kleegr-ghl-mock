@@ -36,7 +36,7 @@ await step('new invoice', async () => {
 });
 await step('change, copy, delete', async () => {
   const v = S().invoices.find((x) => x.status === 'draft'); await dots(v.id, 'Edit'); await p.type('Price 1', '333'); await p.press('payments.save'); ok('changed', inv(v.id).lineItems[0].unitPrice === 333 && inv(v.id).total === sum(inv(v.id).lineItems.map((l) => l.qty * l.unitPrice))); await p.press('payments.back');
-  const n = S().invoices.length; await dots(v.id, 'Copy'); ok('copied', S().invoices.length === n + 1 && newest().total === inv(v.id).total && newest().number !== inv(v.id).number); const c = newest(); await p.press('payments.back'); await dots(c.id, 'Delete'); has('asks first', `Delete ${c.number}?`); await p.press('Cancel'); ok('no is no', inv(c.id)); await dots(c.id, 'Delete'); await p.press('payments.sure'); ok('gone', !inv(c.id) && !row(c.id));
+  const n = S().invoices.length; await dots(v.id, 'Clone'); ok('copied', S().invoices.length === n + 1 && newest().total === inv(v.id).total && newest().number !== inv(v.id).number); const c = newest(); await p.press('payments.back'); await dots(c.id, 'Delete'); has('asks first', `Delete ${c.number}?`); await p.press('Cancel'); ok('no is no', inv(c.id)); await dots(c.id, 'Delete'); await p.press('payments.sure'); ok('gone', !inv(c.id) && !row(c.id));
 });
 await step('discount, tax, number, repeats', async () => {
   await anew('/payments?new=invoice'); await p.type('Customer', 'Joel Klein'); await p.type('Item 1', 'Boiler'); await p.type('Price 1', '1000'); await p.press('Add Discount'); await p.type('Discount', '100'); await p.press('Add Tax'); await p.type('Tax in percent', '8.375'); has('counted', 'Amount Due$975.38'.slice(0, 10), '$975.38', '- $100.00');
