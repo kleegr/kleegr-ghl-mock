@@ -1,0 +1,51 @@
+/**
+ * The light on the desktop (Chaim, Dec 25: "I want the screen to always be moving according to the conversations", and no close-up): what's changing right now on the real
+ * page is seen from a few steps away because a clear line goes to it, from where it was last, with a wave as it lands. Nothing is made bigger, nothing is covered, nothing is drawn
+ * twice. After a few seconds it goes out. Which part: near.ts. Nobody said which: whatever just changed there.
+ */
+import { useEffect, useRef } from 'react';
+import { pace } from '@/frame/pace';
+import { SYS } from '@/frame/parts';
+import { near, reveal, useNear } from './near';
+
+const shell = () => document.querySelector<HTMLElement>('[data-shell]');
+/** So long nothing else takes it away; the way there; so long it stays. */
+const HOLD = 2600, WAY = 520, STAYS = 5200, /** The line stands so far around it. */ GAP = 5;
+/** What the light goes around: not a word alone, its card, its row, its field. */
+const WHOLE = '[data-id],[data-part],tr,li,article,[role=row],[role=dialog],[data-tour]';
+export function around(e: Element): Element {
+  const main = e.closest('main'), big = (x: Element) => { const r = x.getBoundingClientRect(); return r.width >= 120 && r.height >= 26; }; let x: Element | null = e.closest('[data-id]'); if (x && x !== main && big(x)) { const r = x.getBoundingClientRect(); if (r.width * r.height < SYS.W * SYS.H * 0.25) return x; } /* the whole card or line, with its name on it */ x = e.closest(WHOLE); while (x && x !== main && !big(x)) x = x.parentElement?.closest(WHOLE) ?? null;
+  if (x && x !== main) return x; x = e; while (x.parentElement && x.parentElement !== main && !big(x)) x = x.parentElement; return x;
+}
+interface Box { x: number; y: number; w: number; h: number }
+/** What can be seen of it: a list cuts off what lies below its edge. In the page's own points. */
+function seen(e: Element): Box | null {
+  const r = e.getBoundingClientRect(); let L = r.left - GAP, T = r.top - GAP, R = r.right + GAP, B = r.bottom + GAP;
+  for (let p = e.parentElement; p; p = p.parentElement) { const s = p === shell() || p.tagName === 'MAIN' || p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1 ? getComputedStyle(p) : null; if (s && (p === shell() || /auto|scroll|hidden|clip/.test(s.overflowX + s.overflowY))) { const q = p.getBoundingClientRect(); L = Math.max(L, q.left + 2); T = Math.max(T, q.top + 2); R = Math.min(R, q.right - 2); B = Math.min(B, q.bottom - 2); } if (p === shell()) break; }
+  const w = R - L, h = B - T; return w < 12 || h < 12 || w * h > SYS.W * SYS.H * 0.62 /* a line around everything points at nothing */ ? null : { x: L, y: T, w, h };
+}
+
+export function Light() {
+  const line = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const b = line.current, from = shell(); if (!b || !from || typeof MutationObserver === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
+    let e: Element | null = null, was: Box | null = null, now: Box | null = null, since = 0, frame = 0, drawn = '';
+    const out = () => { cancelAnimationFrame(frame); frame = 0; e = null; now = null; drawn = ''; b.removeAttribute('data-on'); };
+    const step = () => {
+      frame = 0; const ms = performance.now() - since; if (!e || ms > STAYS) { out(); return; } const to = e.isConnected ? seen(e) : null; if (!to) { if (!e.isConnected || ms > 1200) out(); else frame = requestAnimationFrame(step); return; } /* it may still be on its way into sight */
+      const p = Math.min(1, ms / pace.ms(WAY)), k = 1 - (1 - p) ** 3, a = was ?? { x: to.x - 26, y: to.y - 26, w: to.w + 52, h: to.h + 52 }; now = { x: a.x + (to.x - a.x) * k, y: a.y + (to.y - a.y) * k, w: a.w + (to.w - a.w) * k, h: a.h + (to.h - a.h) * k };
+      const as = [now.x, now.y, now.w, now.h].map((n) => `${Math.round(n * SYS.z * 10) / 10}px`), said = as.join(); if (said !== drawn) { drawn = said; [b.style.left, b.style.top, b.style.width, b.style.height] = as; } b.toggleAttribute('data-on', true); frame = requestAnimationFrame(step);
+    };
+    const go = () => { const s = useNear.getState(); if (!s.e || s.hand) { out(); return; } was = b.hasAttribute('data-on') ? now : null; e = around(s.e); since = performance.now(); b.style.borderRadius = `${Math.max(9, Math.min(24, (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 6) + GAP)) * SYS.z}px`; b.replaceChildren(document.createElement('u')); if (!frame) frame = requestAnimationFrame(step); };
+    let n = useNear.getState().n; const un = useNear.subscribe((s) => { if (s.n === n && s.e) return; n = s.n; go(); });
+    /** What changed by itself gets the light when nobody asked for something else a moment ago. A whole new page isn't a change. Many at once: the list they came into. */
+    const eye = new MutationObserver((l) => {
+      const s = useNear.getState(); if (performance.now() - s.at < (s.hand ? 2 : 1) * HOLD) return; const fresh = new Set<Element>();
+      for (const m of l) if (m.type === 'characterData') { if (m.target.parentElement) fresh.add(m.target.parentElement); } else m.addedNodes.forEach((x) => { const y = x instanceof Element ? x : x.parentElement; if (y) fresh.add(y); });
+      const fits = [...fresh].filter((x) => x.isConnected && !x.closest('.kl-fly,[data-toasts]') && x.closest('main,[role=dialog]')).map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ r }) => r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3).sort((a, z) => z.r.width * z.r.height - a.r.width * a.r.height); if (!fits.length) return;
+      const into = new Map<Element, number>(); fits.forEach(({ x }) => { const p = x.parentElement?.closest(WHOLE); if (p && p.tagName !== 'MAIN') into.set(p, (into.get(p) ?? 0) + 1); }); const [list, many] = [...into].sort((a, z) => z[1] - a[1])[0] ?? []; const x = list && many! > 2 && list.getBoundingClientRect().height < SYS.H * 0.95 ? list : fits[0].x; reveal(x); near.look(x);
+    });
+    eye.observe(from, { subtree: true, childList: true, characterData: true }); return () => { un(); eye.disconnect(); out(); };
+  }, []);
+  return <i ref={line} className="sy-light" aria-hidden />;
+}

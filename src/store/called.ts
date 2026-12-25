@@ -14,7 +14,7 @@ export interface Called { name: string; owner: string }
 export function swaps(was: Called, now: Called, ours: { name: boolean; owner: boolean }): Swap[] {
   const l: Swap[] = [], two = was.name.split(/\s+/).slice(0, 2).join(' ');
   if (was.name.trim() && now.name.trim() && was.name !== now.name) { l.push([word(was.name), now.name], [new RegExp(esc(siteOf(was.name)), 'g'), siteOf(now.name)]); if (ours.name && two !== was.name && two.length > 5) l.push([word(two), now.name]); }
-  if (was.owner.trim() && now.owner.trim() && was.owner !== now.owner) { l.push([word(was.owner), now.owner]); if (ours.owner) l.push([word(first(was.owner)), first(now.owner)]); }
+  if (was.owner.trim() && now.owner.trim() && was.owner !== now.owner) { l.push([word(was.owner), now.owner]); if (ours.owner) l.push([word(first(was.owner)), first(now.owner)], [new RegExp(`(?<![\\w.])${esc(first(was.owner).toLowerCase())}@`, 'g'), `${first(now.owner).toLowerCase()}@`]); }
   return l;
 }
 /** Everything with the new words in it. What doesn't change stays the very same thing, so no page is drawn for nothing. */

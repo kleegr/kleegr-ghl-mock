@@ -4,12 +4,12 @@
  * name, his steps or his services later on.
  */
 import { madeOf } from './made/now';
-import { cameBy, heardOf, onto } from './onto';
+import { cameBy, everyMonth, heardOf, onto } from './onto';
 import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
 import type { BusinessPlan } from '../business';
-import { addDays, at, awake, beforeRest, DAY, dayEnd, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
+import { addDays, at, awake, beforeRest, DAY, dayEnd, dueBy, HOUR, MIN, minuteOf, overRest, startOfDay, weekday } from '../hours';
 import { COLORS } from '../people';
 import { STEP_LABEL } from '../rules';
 import { ASKS } from './asks';
@@ -198,7 +198,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
 
   // ── tasks, projects, tickets ───────────────────────────────────────────
   const projects: Project[] = plan.projects.slice(0, 4).map((name, i) => { const x = k.projects?.[i]; return { id: `proj_${i + 1}`, name, color: COLORS[(i + 3) % COLORS.length], ownerId: user(x?.[1] ?? i % 3), dueAt: iso(dayEnd(weekday(day(x?.[2] ?? 14 + i * 12)))), ...(x?.[0] ? { contactId: id(x[0]) } : {}), ...(x?.[3] ? { about: x[3] } : {}) }; });
-  const tasks: Task[] = k.tasks.map(([title, who, project, staff, column, on, how, steps], i) => ({ id: `task_${i + 1}`, title, dueDate: iso(dayEnd(weekday(day(on)))), assigneeId: user(staff), contactId: who ? id(who) : undefined, priority: how ?? 'medium', status: column === 'done' ? 'completed' : 'open', column, projectId: projects[project]?.id, steps: (steps ?? []).map((t, j) => ({ id: `ts_${i}_${j}`, title: t.replace(/^✓ ?/, ''), done: t.startsWith('✓') })), comments: [], createdAt: iso(back(3 + (i % 12), i)) } as Task));
+  const tasks: Task[] = k.tasks.map(([title, who, project, staff, column, on, how, steps], i) => ({ id: `task_${i + 1}`, title, dueDate: iso(dueBy(weekday(day(on)))), assigneeId: user(staff), contactId: who ? id(who) : undefined, priority: how ?? 'medium', status: column === 'done' ? 'completed' : 'open', column, projectId: projects[project]?.id, steps: (steps ?? []).map((t, j) => ({ id: `ts_${i}_${j}`, title: t.replace(/^✓ ?/, ''), done: t.startsWith('✓') })), comments: [], createdAt: iso(back(3 + (i % 12), i)) } as Task));
   const tickets: Ticket[] = k.tickets.map((x, i) => {
     const last = x.words.length - 1, created = back(x.ago, i + 4) - last * 25 * MIN;
     return { id: `tick_${i + 1}`, number: `${{ email: 'EM', whatsapp: 'WA', internal: 'IN' }[x.via]}-${702301 + i}`, title: x.title, contactId: id(x.who), channel: x.via, stage: x.stage, priority: x.how, assigneeId: x.staff === undefined ? undefined : user(x.staff), topic: x.topic, unread: last % 2 === 0, createdAt: iso(created), dueAt: iso(weekday(created + 2 * DAY)), thread: x.words.map((body, j) => ({ id: `tt_${i}_${j}`, from: j % 2 ? ('us' as const) : ('customer' as const), body, at: iso(Math.min(now - 6 * MIN, created + j * 25 * MIN)), ...(j % 2 ? { by: user(x.staff ?? 1) } : {}) })), notes: x.note ? [{ id: `tn_${i}`, body: x.note, at: iso(Math.min(now - 5 * MIN, created + HOUR)), by: user(1) }] : [] } as Ticket;
@@ -252,5 +252,5 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   }, d, trade, k, when, now);
   // what his own lists say stands on the customer too, and where each one heard of him (onto.ts)
   const people = heardOf(onto(done.contacts, done.lists), trade.key, madeOf(trade.key)?.pack.kind);
-  return { ...done, contacts: people, opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
+  return { ...done, contacts: people, invoices: everyMonth(done.invoices, done.lists, d.products, now), opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
 }

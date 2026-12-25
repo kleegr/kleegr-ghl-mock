@@ -35,7 +35,7 @@ export const nav = { go: (_: string) => undefined as void, path: () => '/' };
 let quiet = 0, ids = 0, turns = 0;
 export const isQuiet = () => quiet > 0;
 /** To an address, and it brings no piece: the screen is made ready for the next one. */
-export const goQuiet = (path: string) => { quiet++; nav.go(path); setTimeout(() => quiet--, 400); };
+export const goQuiet = (path: string) => { quiet++; nav.go(path); stay.turns?.(); setTimeout(() => quiet--, 400); };
 
 /** Where everything begins: the Dashboard, as in the real one (data/real.ts). */
 const home = () => (nowIndustry() && !REAL ? '/special' : '/');
@@ -73,7 +73,7 @@ export const waits = (s: State) => s.on && !s.touch && s.stands.length === 1 && 
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };
 
 /** On the glass his Kleegr stands there all the time (system.ts says how it comes): then nothing leaves the canvas for it. */
-export const stay: { whole?: (home: string) => Promise<void>; system?: (path?: string) => Promise<boolean>; /** The hand goes to that page's line in the menu and presses it (Over.tsx). */ walks?: (path: string) => Promise<void> } = {};
+export const stay: { whole?: (home: string) => Promise<void>; system?: (path?: string) => Promise<boolean>; /** The hand goes to that page's line in the menu and presses it (Over.tsx). */ walks?: (path: string) => Promise<void>; /** The new page comes in, so one sees from a few steps away that it's another one. */ turns?: () => void } = {};
 const empties = () => { if (get().on) return; document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); };
 export const canvas = {
   /** The name of every piece there is. */

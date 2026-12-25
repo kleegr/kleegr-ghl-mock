@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileClock, PanelLeft, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
-import { allSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
+import { allSteps, mapSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
 import type { Where } from '@/store/automations';
-import { moreStep } from '@/data/moreSteps';
+import { moreStep, realName } from '@/data/moreSteps';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import { cx, initials } from '@/utils';
@@ -17,6 +17,7 @@ import { startWeek, stopWeek, useWeek } from '../week';
 import { WeekPanel } from '../WeekPanel';
 import { testLine, triggerLine, USUAL } from '../words';
 import { AiPanel } from './AiPanel';
+import { nowhere, putThere, type Held } from './carry';
 import { Ground } from './Ground';
 import { PickStep, PickTrigger } from './PickPanel';
 import { Rail, RailPanel, type Open } from './Rail';
@@ -48,7 +49,7 @@ export function newStep(kind: StepKind, fill?: Partial<Step>): Step {
 export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; first: string | null; onBack: () => void }) {
   const navigate = useNavigate(), start: Tab = first === 'history' || first === 'active' ? 'history' : first === 'settings' || first === 'logs' ? first : 'builder';
   const s = useStore.getState(), me = useStore((x) => x.users.find((u) => u.isCurrentUser)), came = useStore((x) => x.runs.reduce((n, r) => n + (r.workflowId === w.id ? 1 : 0), 0));
-  const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [rail, setRail] = useState<Open>(null), [naming, setNaming] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(start), [side, setSide] = useState<Side>(null), [ai, setAi] = useState(false), [rail, setRail] = useState<Open>(null), [naming, setNaming] = useState<string | null>(null), [held, setHeld] = useState<Held | null>(null);
   const trial = usePlay((p) => p.trial?.workflowId === w.id), building = usePlay((p) => p.building), remarks = usePlay((p) => (p.remarks?.id === w.id ? p.remarks : null)), week = useWeek((x) => (x.week && (x.week.workflowId === w.id || !x.week.workflowId) ? x.week : null)), tale = useTale(w.id), narrow = useShell((x) => x.narrow), empty = !w.triggers?.length || !w.steps?.length, live = w.status === 'published';
   useEffect(() => setTab(start), [start]);
   useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
@@ -63,8 +64,11 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
   const pick = useCallback((id: ID, kind: 'step' | 'trigger') => { if (!usePlay.getState().trial) setSide({ kind, id }); }, []);
   const deeds = useMemo(() => ({
     copy: (id: ID) => { const c = s.copyStep(w.id, id); if (c) lookAt(c.id); }, move: (id: ID, by: 1 | -1) => { s.moveStep(w.id, id, by); lookAt(id); }, remove: (id: ID) => s.removeStep(w.id, id), pause: (id: ID) => { const x = allSteps(useStore.getState().workflows.find((y) => y.id === w.id)?.steps).find((y) => y.id === id); s.updateStep(w.id, id, { off: x?.off ? undefined : true }); },
-    rest: (id: ID, what: 'copy' | 'delete') => { const row = rowOf(useStore.getState().workflows.find((y) => y.id === w.id)?.steps ?? [], id), l = row.slice(row.findIndex((x) => x.id === id)); if (what === 'delete') l.forEach((x) => s.removeStep(w.id, x.id)); else { let after = row[row.length - 1].id; l.forEach((x) => { const c = s.copyStep(w.id, x.id); if (!c) return; s.removeStep(w.id, c.id); after = s.addStep(w.id, c, { after }).id; }); lookAt(after); } },
+    take: (id: ID, what: 'copy' | 'move', all?: boolean) => { const x = useStore.getState().workflows.find((y) => y.id === w.id)?.steps ?? [], row = rowOf(x, id), l = all ? row.slice(row.findIndex((y) => y.id === id)) : row.filter((y) => y.id === id); setSide(null); setHeld({ what, ids: l.map((y) => y.id), title: l.length > 1 ? `${l.length} actions` : l[0]?.name || realName(l[0]?.kind) || 'The action' }); },
+    removeAll: (id: ID) => { const l = useStore.getState().workflows.find((y) => y.id === w.id)?.steps ?? [], row = rowOf(l, id), ids = row.slice(row.findIndex((x) => x.id === id)).map((x) => x.id); s.updateWorkflow(w.id, { steps: mapSteps(l, (x) => (ids.includes(x.id) ? null : x)) }); },
   }), [w.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const putHeld = (where: Where) => { const l = w.steps ?? [], n = held && putThere(l, held, where); setHeld(null); if (!n || n === l) return; s.updateWorkflow(w.id, { steps: n }); const old = new Set(allSteps(l).map((x) => x.id)), x = held.what === 'move' ? held.ids[0] : allSteps(n).find((y) => !old.has(y.id))?.id; if (x) lookAt(x); };
+  useEffect(() => { if (!held) return; const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setHeld(null); }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [held]);
   const add = (kind: StepKind, where: Where, fill?: Partial<Step>) => { const x = s.addStep(w.id, newStep(kind, fill), where); lookAt(x.id); setSide({ kind: 'step', id: x.id }); };
   const addTrigger = (kind: TriggerKind, instead?: ID, only?: string) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only }; if (kind === 'clock') t.minutes = 540; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); setSide({ kind: 'trigger', id: t.id }); };
   const rename = () => { if (naming?.trim() && naming.trim() !== w.name) s.updateWorkflow(w.id, { name: naming.trim() }); setNaming(null); };
@@ -114,7 +118,8 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
           {rail && !ai && <RailPanel workflow={w} open={rail} onClose={() => setRail(null)} onPick={(id) => pick(id, 'step')} />}
           {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id) => pick(id, 'step')} />}
           <div className="relative min-w-0 flex-1">
-            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (!trial) setSide({ kind: 'add', where }); }} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
+            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (held) putHeld(where); else if (!trial) setSide({ kind: 'add', where }); }} held={held ? (where) => !nowhere(w.steps ?? [], held, where) : undefined} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
+            {held && <p role="status" className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-lg bg-ink py-1.5 pl-4 pr-1.5 text-sm text-white shadow-pop">{held.title}: press where it goes<button type="button" onClick={() => setHeld(null)} className="h-7 rounded-md px-2.5 font-semibold hover:bg-white/15">Cancel</button></p>}
             {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-9 rounded-lg px-3" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
           </div>
           {panel}

@@ -5,7 +5,7 @@
  * bills, papers and visits for other customers, never a sentence of another trade. `node scripts/check-whole.mjs` counts it, MADE=shelf and MADE=1 too.
  */
 import type { Appointment, Call, Contact, DemoData, Estimate, Invoice, InvoiceLineItem, Paper, Review, Task, Ticket } from '@/types';
-import { addDays, at, DAY, dayEnd, HOUR, MIN, overRest, startOfDay, weekday } from '../hours';
+import { addDays, at, DAY, dueBy, HOUR, MIN, overRest, startOfDay, weekday } from '../hours';
 import { rowsOf, type First, type Industry, type Kit, type KitPlan, type When } from './kit';
 
 /** What only a person can know about a trade: what somebody pays every month, a coupon that makes sense, and what the one says who wasn't happy. */
@@ -102,7 +102,7 @@ export function fill(d: DemoData, base: DemoData, trade: Industry, k: Kit, t: Wh
 
   // ── work: one from yesterday, one that's done, one that waits for the customer ──
   const thing = (c: Contact) => k.wants[k.roles.find((r) => c.tags.includes(r.toLowerCase())) ?? role]?.[0] ?? k.wants[role]?.[0] ?? 'the price', about = (c: Contact) => (/^to /.test(thing(c)) ? 'how it stands' : thing(c)), tasks = [...d.tasks];
-  const task = (title: string, c: Contact, column: Task['column'], on: number, how: Task['priority']) => tasks.push({ id: `task_f${tasks.length + 1}`, title, dueDate: iso(dayEnd(weekday(addDays(today, on)))), assigneeId: man(tasks.length), contactId: c.id, priority: how, status: column === 'done' ? 'completed' : 'open', column, steps: [], comments: [], createdAt: iso(back(6, tasks.length)) } as Task);
+  const task = (title: string, c: Contact, column: Task['column'], on: number, how: Task['priority']) => tasks.push({ id: `task_f${tasks.length + 1}`, title, dueDate: iso(dueBy(weekday(addDays(today, on)))), assigneeId: man(tasks.length), contactId: c.id, priority: how, status: column === 'done' ? 'completed' : 'open', column, steps: [], comments: [], createdAt: iso(back(6, tasks.length)) } as Task);
   if (!tasks.some((x) => x.column !== 'done' && +new Date(x.dueDate) < today)) { const c = next(); task(`Call ${whole(c)} back`, c, 'todo', t.work(-1), 'high'); } if (!tasks.some((x) => x.column === 'done')) { const c = next(); task(`Send ${whole(c)} the receipt`, c, 'done', t.work(-1), 'medium'); } if (!tasks.some((x) => x.column === 'doing')) { const c = next(); task(`Write to ${whole(c)} about ${about(c)}`, c, 'doing', t.work(0), 'medium'); }
   const tickets = [...d.tickets]; if (!tickets.some((x) => x.stage === 'hold')) {
     const c = next(), at0 = back(3, 21), made = weekday(at0 + 40 * MIN) === at0 + 40 * MIN ? at0 : at0 - 2 * HOUR, us = man(1); tickets.push({ id: `tick_f${tickets.length + 1}`, number: `EM-${702301 + tickets.length + 40}`, title: 'Wants it in writing', contactId: c.id, channel: 'email', stage: 'hold', priority: 'low', assigneeId: us, topic: 'Question', unread: false, createdAt: iso(made), dueAt: iso(weekday(made + 6 * DAY)), thread: [{ id: 'tt_f_0', from: 'customer', body: 'Could you send me in writing what we said on the phone?', at: iso(made) }, { id: 'tt_f_1', from: 'us', body: 'Gladly. Which name and which address should stand on it?', at: iso(Math.min(now - 6 * MIN, made + 25 * MIN)), by: us }], notes: [{ id: 'tn_f', body: 'Waits for the address.', at: iso(Math.min(now - 5 * MIN, made + 30 * MIN)), by: us }] } as Ticket);

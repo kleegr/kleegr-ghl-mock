@@ -42,7 +42,7 @@ async function strolls(silent = false): Promise<void> {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 async function begin(t: string) { here = undefined; trade = t; turn++; canvas.ask('', []); if (nowIndustry()?.key !== t) openIndustry(t); visit.end(); walk.begins({ wants: want }); await strolls(); }
 /** One thing after the other, when the walk is through. */
-async function goesOn(t: string) { turn++; canvas.ask('', []); if (!visit.has(t)) { if (nowIndustry()?.key !== t) openIndustry(t); goes(); return; } if (visit.start(want, trade)) { const at = await visit.next(); if (at.place === 'before' && !at.offer && !visit.busy) goes(); /* he said no to that one before */ } }
+async function goesOn(t: string) { trade = t; turn++; canvas.ask('', []); if (!visit.has(t)) { if (nowIndustry()?.key !== t) openIndustry(t); goes(); return; } if (visit.start(want, trade)) { const at = await visit.next(); if (at.place === 'before' && !at.offer && !visit.busy) goes(); /* he said no to that one before */ } }
 /** What she offered or asked, and it waits for him. */
 let waits: Next | Question | undefined; const MORE = 'Show me more', wantsNow = () => { waits = undefined; canvas.ask(WRONG, WANTS.map((x) => x.pick), WRONG); mind.hears(); };
 /** Nothing stands open: one question about him, or one thing to offer. Two noes in a row, or he saw it all: then he says what he wants. */
