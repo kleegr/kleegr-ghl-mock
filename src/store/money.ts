@@ -12,7 +12,7 @@ export interface MoneySlice extends CommerceSlice {
   updateInvoice: (id: ID, patch: Partial<Omit<Invoice, 'lineItems' | 'tax'>> & Pick<NewInvoice, 'tax'> & { items?: NewInvoice['items'] }) => void;
   /** One price in several bills that add up to it, to the cent. parts are shares that make 1. */
   splitInvoice: (input: { contactId: ID; name: string; total: number; parts: { share: number; label?: string; inDays?: number }[]; jobId?: ID }) => Invoice[];
-  sendInvoice: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
+  sendInvoice: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** Without an amount: the whole rest. With less than the rest it stays open for what's missing. */
   payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number) => void;
   /** The late fee he set goes on top, once. */
@@ -25,7 +25,7 @@ export interface MoneySlice extends CommerceSlice {
 
   addEstimate: (input: Pick<NewInvoice, 'contactId' | 'items' | 'name' | 'note' | 'tax'> & { requestId?: ID; jobId?: ID }) => Estimate;
   updateEstimate: (id: ID, patch: Partial<Omit<Estimate, 'lineItems' | 'tax'>> & Pick<NewInvoice, 'tax'> & { items?: NewInvoice['items'] }) => void;
-  sendEstimate: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
+  sendEstimate: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** The customer says yes or no on the phone. */
   answerEstimate: (id: ID, yes: boolean) => void;
   invoiceFromEstimate: (id: ID) => Invoice | undefined;
@@ -33,7 +33,7 @@ export interface MoneySlice extends CommerceSlice {
 
   addPaper: (input: { contactId: ID; title: string; body: string; value?: number } & Partial<Pick<Paper, 'pieces' | 'more' | 'order' | 'pay' | 'mail' | 'look' | 'values'>>) => Paper;
   updatePaper: (id: ID, patch: Partial<Paper>) => void;
-  sendPaper: (id: ID, o?: { words?: string; channel?: SendBy }) => void;
+  sendPaper: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   signPaper: (id: ID, o?: { signature?: string; name?: string; /** What he put into the fields. */ answers?: Record<ID, string> }) => void;
   removePaper: (id: ID) => void;
 
@@ -137,7 +137,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     sendInvoice: (id, o) => {
       const v = get().invoices.find((x) => x.id === id); if (!v) return; const first = v.status === 'draft', words = o?.words ?? invoiceWords(person(v.contactId), v);
       set((s) => ({ invoices: replace(s.invoices, id, first ? { status: 'sent', sentAt: nowIso() } : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
-      get().write(v.contactId, words, { channel: o?.channel, subject: subject(o, `Invoice ${v.number}`), ref: { kind: 'invoice', id } });
+      get().write(v.contactId, words, { channel: o?.channel, auto: o?.auto, subject: subject(o, `Invoice ${v.number}`), ref: { kind: 'invoice', id } });
       if (first) get().emit('invoice.sent', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(v.total) } });
     },
     chargeLate: (id) => {
@@ -170,7 +170,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       set((s) => ({ estimates: [e, ...s.estimates], requests: x.requestId ? replace(s.requests, x.requestId, { estimateId: e.id, status: 'converted' }) : s.requests })); return e;
     },
     updateEstimate: (id, { items, tax, ...patch }) => set((s) => ({ estimates: s.estimates.map((v) => (v.id === id ? { ...v, ...patch, ...(items || tax !== undefined ? again(v, items, tax) : {}), id: v.id } : v)) })),
-    sendEstimate: (id, o) => { const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, { status: e.status === 'draft' ? 'sent' : e.status, sentAt: nowIso() }) })); get().write(e.contactId, o?.words ?? estimateWords(person(e.contactId), e), { channel: o?.channel, subject: subject(o, `Estimate ${e.number}`), ref: { kind: 'estimate', id } }); get().emit('estimate.sent', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); },
+    sendEstimate: (id, o) => { const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, { status: e.status === 'draft' ? 'sent' : e.status, sentAt: nowIso() }) })); get().write(e.contactId, o?.words ?? estimateWords(person(e.contactId), e), { channel: o?.channel, auto: o?.auto, subject: subject(o, `Estimate ${e.number}`), ref: { kind: 'estimate', id } }); get().emit('estimate.sent', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); },
     answerEstimate: (id, yes) => {
       const e = get().estimates.find((x) => x.id === id); if (!e) return; set((s) => ({ estimates: replace(s.estimates, id, yes ? { status: 'accepted', acceptedAt: nowIso() } : { status: 'declined', declinedAt: nowIso() }) })); get().happened(e.contactId, 'estimate', `${yes ? 'Said yes to' : 'Said no to'} ${e.number}, ${usd(e.total)}`, { kind: 'estimate', id });
       const bell = get().commerce.notify.estimate;
@@ -184,7 +184,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     addPaper: (x) => { const d: Paper = { ...x, id: newId('doc'), status: 'draft', createdAt: nowIso(), updatedAt: nowIso() }; set((s) => ({ papers: [d, ...s.papers] })); return d; },
     // new words from somewhere else (the AI, a card): then the pieces of the editor don't hold any more
     updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...('body' in patch && !('pieces' in patch) ? { pieces: undefined } : {}), ...patch, updatedAt: nowIso() }) })),
-    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } }); if (!d.order) d.more?.forEach((x) => get().write(x, paperWords(person(x), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } })); },
+    sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, auto: o?.auto, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } }); if (!d.order) d.more?.forEach((x) => get().write(x, paperWords(person(x), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } })); },
     signPaper: (id, o) => {
       const d = get().papers.find((x) => x.id === id); if (!d) return;
       if (d.more?.length && !d.signedAt) {
