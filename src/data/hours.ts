@@ -54,6 +54,8 @@ export function clockBetween(from: number, to: number): (part: number) => number
 }
 /** The end of that working day: 5 PM, on Friday noon. */
 export const dayEnd = (day: number) => at(startOfDay(day), new Date(day).getDay() === 5 ? 720 : 1020);
+/** What's still to do today isn't late at six: it has till ten. On a Friday past noon it's Sunday's. Somebody looks at the Dashboard in the evening of the show, and half of it can't be late. */
+export const dueBy = (day: number) => { const t = dayEnd(day), now = Date.now(); return t >= now || new Date(t).toDateString() !== new Date(now).toDateString() ? t : new Date(t).getDay() === 5 ? dayEnd(addDays(startOfDay(day), 2)) : at(day, 1320); };
 /** Nobody writes at five in the morning: what lands in the night stands on the evening before. */
 export const awake = (t: number): number => { const m = minuteOf(t); return m < 440 ? at(addDays(startOfDay(t), -1), 1140 + (m % 120)) : m >= 1360 ? at(startOfDay(t), 1140 + (m % 120)) : t; };
 /** Nothing that people do lands between Friday afternoon and Saturday night: it goes back to Friday morning. */
