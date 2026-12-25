@@ -39,7 +39,7 @@ export interface Piece {
   look?: Record<string, string>;
   /** What a finger can do on it, a plain sentence. It works at once. */
   try: string;
-  /** Commands whose work one sees here: 'message.send', or 'deal.*' for all of them that nobody else names. */
+  /** Commands whose work one sees here: 'message.send', or 'deal.*' for all of them that nobody else names. 'invoice.make every' = only when that was said too. */
   for?: string[];
   /** Pieces that fit after it. */
   next?: string[];

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CirclePause, CirclePlay, Copy, Gift, Plus, Receipt, Send, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/primitives';
@@ -15,12 +15,12 @@ import { AREA, Bar, CELL, Choice, Dots, FIELD, Filters, Find, Label, LOW, Nothin
 
 type Kind = 'left' | 'done';
 /** The card itself, in the color of the business. */
-export function GiftFace({ account, amount, left, code, small }: { account: Account; amount: number; left?: number; code?: string; small?: boolean }) {
+export function GiftFace({ account, amount, left, code, small, say }: { account: Account; amount: number; left?: number; code?: string; small?: boolean; /** The sum written in another way, then nothing stands under it. */ say?: ReactNode }) {
   const on = onColor(account.color);
   return (
     <div data-tour="payments.giftFace" className={cx('relative overflow-hidden rounded-xl shadow-card', small ? 'h-32 w-full max-w-[220px] p-4' : 'h-44 w-full max-w-[320px] p-5')} style={{ background: account.color, color: on }}>
       <span className="absolute -right-10 -top-14 h-44 w-44 rounded-full opacity-10" style={{ background: on }} /><span className="absolute -bottom-16 right-10 h-40 w-40 rounded-full opacity-10" style={{ background: on }} />
-      <div className="relative flex h-full flex-col justify-between"><div className="flex items-start justify-between gap-3"><p className="min-w-0 truncate text-sm font-semibold">{account.name}</p><Gift size={20} strokeWidth={1.7} /></div><div><p className={cx('font-semibold tracking-tight', small ? 'text-2xl' : 'text-3xl')}>{cash(left ?? amount)}</p>{left !== undefined && left !== amount && <p className="text-xs opacity-90">left of {cash(amount)}</p>}<p className="mt-1.5 font-mono text-sm tracking-wider opacity-95">{code ?? 'Gift card'}</p></div></div>
+      <div className="relative flex h-full flex-col justify-between"><div className="flex items-start justify-between gap-3"><p className="min-w-0 truncate text-sm font-semibold">{account.name}</p><Gift size={20} strokeWidth={1.7} /></div><div><p className={cx('font-semibold tracking-tight', small ? 'text-2xl' : 'text-3xl')}>{say ?? cash(left ?? amount)}</p>{!say && left !== undefined && left !== amount && <p className="text-xs opacity-90">left of {cash(amount)}</p>}<p className="mt-1.5 font-mono text-sm tracking-wider opacity-95">{code ?? 'Gift card'}</p></div></div>
     </div>
   );
 }

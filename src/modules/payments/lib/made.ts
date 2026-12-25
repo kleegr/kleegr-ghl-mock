@@ -12,7 +12,7 @@ import { couponOff, giftCode, offWords } from '@/store/commerce';
 
 const iso = (t: number) => new Date(t).toISOString(), cents = (n: number) => Math.round(n * 100) / 100, sum = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
 /** Nobody puts these into a cart: money that's only passed on, or work with a man behind it. */
-const NOT = /\b(fee|permit|deposit|tax|rent|van|ride|parking|storage|service|visit|premium)\b|while i'm there/i;
+const NOT = /\b(fee|permit|deposit|tax|rent|van|ride|parking|storage|service|visit|premium|dumpster)\b|while i'm there/i;
 /** Lives from its shelf: then what it sells stands among the services too. */
 const STORE = /\b(retail|online-stores?|restaurants?|online store|e-?commerce|boutique|clothing|bakery|pizza|deli|grocery|(gift|toy|shoe|book|hat) store)\b/i;
 export function goodsOf(products: Product[], trade = ''): Product[] {

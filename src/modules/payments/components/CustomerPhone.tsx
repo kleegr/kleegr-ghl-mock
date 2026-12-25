@@ -11,12 +11,12 @@ import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi,
 import { useStore } from '@/store/useStore';
 import { cameIn, dueOf } from '@/store/money';
 import { quote, taxNow, taxWords, type Way } from '@/store/commerce';
-import { knownAs } from '@/store/base';
+import { knownAs, usd } from '@/store/base';
 import type { ID, InvoiceLineItem } from '@/types';
 import { cardsOn } from '../lib/billing';
 import { goodsOf } from '../lib/made';
 import { cx } from '@/utils';
-import { cash, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '../lib/words';
+import { cash as money, day, dayTime, HOW, host, isLate, nameOf, onColor, slug } from '../lib/words';
 import { CodeField, WayField } from './CheckoutBits';
 import { PaperSheet } from './PaperSheet';
 import { Files, TipField } from './PhoneBits';
@@ -32,6 +32,8 @@ export function phoneKind(id: ID | undefined): PhoneKind | undefined {
   const s = useStore.getState(), has = (l: { id: ID }[]) => l.some((x) => x.id === id);
   return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : has(s.checkouts) ? 'cart' : undefined;
 }
+/** Big and alone on the empty screen nobody reads ".00". */
+const cash = (n: number) => (document.documentElement.classList.contains('kl-build') ? usd(n) : money(n));
 /** The card is made up and already there: nobody types a number of a real one anywhere. */
 export const CARD = { last: '4242', until: '08/29' };
 
@@ -69,9 +71,9 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
 }
 
 /** The same page alone, without a phone around it: he is the customer, and it's under his own finger. */
-export function Theirs({ kind, id }: { kind: 'invoice' | 'estimate' | 'paper'; id: ID }) {
-  const [at, setAt] = useState({ kind, id }); useEffect(() => setAt({ kind, id }), [kind, id]); const to = (v: ID) => setAt({ kind: 'invoice', id: v });
-  return <div className="flex h-full flex-col bg-surface pt-4" data-tour="payments.phone">{at.kind === 'invoice' ? <PayPage key={at.id} id={at.id} /> : at.kind === 'estimate' ? <AnswerPage key={at.id} id={at.id} toInvoice={to} /> : <SignPage key={at.id} id={at.id} toInvoice={to} />}</div>;
+export function Theirs({ kind, id }: { kind: PhoneKind; id: ID }) {
+  const [at, setAt] = useState<{ kind: PhoneKind; id: ID }>({ kind, id }); useEffect(() => setAt({ kind, id }), [kind, id]); const to = (v: ID) => setAt({ kind: 'invoice', id: v });
+  return <div className="flex h-full flex-col bg-surface pt-4" data-tour="payments.phone">{at.kind === 'invoice' ? <PayPage key={at.id} id={at.id} /> : at.kind === 'estimate' ? <AnswerPage key={at.id} id={at.id} toInvoice={to} /> : at.kind === 'link' ? <BuyPage key={at.id} id={at.id} /> : at.kind === 'cart' ? <CartPage key={at.id} id={at.id} /> : <SignPage key={at.id} id={at.id} toInvoice={to} />}</div>;
 }
 
 /* ── the pieces of a page on the phone ── */
