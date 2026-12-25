@@ -123,7 +123,7 @@ export class Leads implements Lead {
   /** One of the features under the desktop (src/low): its page comes right away, and she shows it to him there. Nobody's business yet: then on the Kleegr that stands there. */
   feature(place: Place, name: string) {
     this.alone = 0; this.moves_(); this.stir = now(); this.held = false; this.log('presses', name); if (this.voice()) { this.features(place, name); return; }
-    this.line_opens(() => { this.want = touch.at().want; this.features(place, name); }); touch.feature(place);
+    this.line_opens(() => { this.want = touch.at().want; touch.joined(); this.features(place, name); }); touch.feature(place);
   }
   private features(place: Place, name: string) { this.talk.line.know(`He pressed "${name}" on the screen: he wants to see that now.`); this.stops(); this.card(false); this.deal = this.to = null; visit.end(); if (!this.trade) this.trade = nowIndustry()?.key ?? 'any'; if (!walk.at.on) walk.begins({ wants: this.want || undefined }); walk.wants([place]); this.walks(); }
   /** A piece of what was built for him, under the desktop: that page stands there now, and nothing goes on by itself. */

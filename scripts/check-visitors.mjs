@@ -94,7 +94,7 @@ const TALKS = {
   // his finger is first, on one of the two buttons under the desktop, and the voice only comes then: at once, or when his page already stands there
   pressed: async (late = 0) => {
     const opens = l.open; l.open = async (...x) => { await wait(late); return opens(...x); };
-    v.feature('from', 'New leads'); ok('"New leads" pressed first: it stands there', await until(() => /opportunities/.test(path), 2500), path); await wait(late + 900); ok('and it stays there when the voice comes', /opportunities/.test(path) && m.walk.at.at === 'from', `${path} ${m.walk.at.at}`);
+    v.feature('from', 'New leads'); ok('"New leads" pressed first: it stands there', await until(() => /opportunities/.test(path), 2500), path); await wait(late + 300); ok('and it stays there when the voice comes, with its own question', await until(() => picks().length > 1, 5000) && /opportunities/.test(path) && m.walk.at.at === 'from', `${path} ${m.walk.at.at} ${picks().join()}`);
     const n = S().opportunities.length + S().contacts.length; v.press(picks()[1] ?? 'Google'); ok('one of the answers to it brings one in', await until(() => S().opportunities.length + S().contacts.length > n, 3000), picks().join());
   },
   pressedLate: async () => {
