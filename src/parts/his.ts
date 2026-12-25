@@ -40,11 +40,12 @@ export function linesOf(stands: string[], his: { in: string[]; out: string[] }, 
 }
 function count(stands: string[], his: { in: string[]; out: string[] }, lists: StoreState['lists'], groups: NavGroup[], all: NavGroup[]): Now {
   const pages = pagesOf(all), one = (path: string) => pages.find((p) => p.path === path) ?? pages.find((p) => bare(p.path) === bare(path)), lines = linesOf(stands, his, lists, all), seen = new Set(lines.map((p) => p.label));
-  const usual = groups.flatMap((g) => (g.path ? (g.path === '/' ? [] : [{ label: g.label, path: g.path, icon: g.icon }]) : g.pages)), rest = [...usual, ...FIRST.flatMap((p) => one(p) ?? []), ...pages];
+  const usual = groups.flatMap((g) => (g.path ? (g.path === '/' ? [] : [{ label: g.label, path: g.path, icon: g.icon }]) : g.pages)), rest = [...(usual.length > 16 ? [] : usual), ...FIRST.flatMap((p) => one(p) ?? []), ...pages];
   const more: NavPage[] = []; for (const p of rest) if (p.path !== '/' && p.path !== '/launchpad' && !seen.has(p.label) && !more.some((x) => x.label === p.label)) more.push(p);
   return { lines, more, ids: (p) => all.filter((g) => g.path === p.path || g.pages.some((x) => x.path === p.path || x.children?.some((c) => c.path === p.path))).flatMap((g) => [`menu/${g.id}`, `menu.${g.id}/${p.path}`]) };
 }
-const FIRST = ['/conversations', '/calendars', '/reputation', '/reporting', '/automations?tab=workflows', '/ai-agents'];
+/** Where nobody made a short menu for his business. */
+const FIRST = ['/contacts', '/conversations', '/calendars', '/opportunities', '/payments?tab=invoices', '/reputation', '/reporting', '/automations?tab=workflows', '/ai-agents'];
 const standing = (s: ReturnType<typeof useCanvas.getState>) => s.mine ?? s.stands.flatMap((x) => (x.path ? [x.path] : []));
 export interface His { lines: NavPage[]; more: NavPage[]; put: (p: NavPage) => void; take: (p: NavPage) => void }
 export function useHisMenu(): His {

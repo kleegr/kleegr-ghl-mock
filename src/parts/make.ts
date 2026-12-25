@@ -3,7 +3,7 @@ import type { StoreState } from '@/store/useStore';
 import type { BlockKind, Does, MadePart } from '@/store/parts';
 import type { ID, ListField, OwnList } from '@/types';
 import { alike, sameWords } from './near';
-import { fieldsFrom, fill, linesFrom, madeUp, onlyFrom, plainFields, someFit, standsFor, ticksFor } from './fit';
+import { fieldsFrom, onlyKind, fill, linesFrom, madeUp, onlyFrom, plainFields, someFit, standsFor, ticksFor } from './fit';
 import { iconFor } from './icons';
 import { pointing, recordByWords, source, sourceByWords, titleField, type Source } from './source';
 import { hisWords } from '@/store/parts';
@@ -98,7 +98,7 @@ function make(get: () => S, a: Ask): Built {
   const inWords = (p: string) => (p === 'dashboard' ? 'on the dashboard' : p === 'menu' ? 'in the menu' : p.startsWith('on:') ? `on every ${recordOf(p)?.one.toLowerCase()}` : `on top of the page ${path(p)}`);
 
   if (kind === 'field') {
-    const on = said.find((p) => p.startsWith('on:')) ?? 'on:customers', id = on.slice(3), src = source(get(), id)!, [f] = fieldsFrom(a.fields || (/:/.test(name) ? name : `${name}${a.does ? `: ${a.does}` : ''}`), get()), field = { ...f, name: f.name || name };
+    const on = said.find((p) => p.startsWith('on:')) ?? 'on:customers', id = on.slice(3), src = source(get(), id)!, [f] = fieldsFrom(onlyKind(a.fields) && name ? `${name}: ${a.fields}` : a.fields || (/:/.test(name) ? name : `${name}${a.does ? `: ${a.does}` : ''}`), get()), field = { ...f, name: f.name || name };
     if (src.own && src.fields.some((x) => x.name.toLowerCase() === field.name.toLowerCase())) return { did: `${src.many} have a field "${field.name}" already`, path: src.path, id: src.fields.find((x) => x.name.toLowerCase() === field.name.toLowerCase())!.id, listId: id, made };
     if (src.own) { const n = get().addListField(id, field); get().lists.find((l) => l.id === id)!.rows.forEach((r, i) => get().updateRow(id, r.id, { [n.id]: fill(n, i, get(), src.one, Object.values(r.values)) })); return { did: `${src.many} have a field "${n.name}" now`, path: src.path, id: n.id, listId: id, made }; }
     const had = get().made.some((x) => x.kind === 'field' && x.place === on && x.name.toLowerCase() === field.name.toLowerCase()), m = put({ kind, name: field.name, place: on, icon: iconFor(field.name), field: { type: field.type, options: field.options } }); if (!had) src.rows.forEach((r, i) => { if (i < 60 && field.type !== 'yesno') get().setOwnValue(m.id, r.id, fill(field, i, get(), src.one)); });
