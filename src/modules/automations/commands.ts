@@ -24,7 +24,7 @@ const said = (l: Remark[]) => (l.length ? `. ${l.map((r) => r.text).join(' ')}` 
 
 /** The automation he means: by name, by what it's about, or the one that's open. */
 function which(c: Ctx, name: unknown, rather: (w: Workflow) => boolean = () => false): Workflow {
-  const l = c.store().workflows, q = str(name).toLowerCase().replace(/^(the|that|this|my)\s+/, '').replace(/\s*(rule|workflow|automation)s?$/, ''), open = l.find((w) => w.id === usePlay.getState().open) ?? l.find((w) => c.store().focus?.kind === 'workflow' && w.id === c.store().focus!.id);
+  const l = c.store().workflows, q = str(name).toLowerCase().replace(/^(the|that|this|my)\s+/, '').replace(/\s*(rule|workflow|automation)s?$/, ''), open = (useCanvas.getState().on ? l.find((w) => w.id === usePlay.getState().near) : undefined) ?? l.find((w) => w.id === usePlay.getState().open) ?? l.find((w) => c.store().focus?.kind === 'workflow' && w.id === c.store().focus!.id);
   if (!q || /^(it|this|that|one)$/.test(q)) { if (open) return open; if (l.length === 1) return l[0]; throw new Problem(`Which one? There's ${l.slice(0, 4).map((w) => w.name).join(', ')}.`); }
   const words = q.split(/\W+/).filter((x) => x.length > 2), score = (w: Workflow) => { const n = `${w.name} ${w.trigger}`.toLowerCase(); return (w.name.toLowerCase() === q ? 100 : 0) + (w.name.toLowerCase().includes(q) ? 50 : 0) + words.filter((x) => n.includes(x.replace(/s$/, ''))).length * 10 + (w === open ? 2 : 0) + (rather(w) ? 3 : 0); };
   const best = [...l].sort((a, b) => score(b) - score(a))[0]; if (!best || score(best) < 10) throw new Problem(`There's no rule called ${str(name)}. Should I make one?`); return best;
