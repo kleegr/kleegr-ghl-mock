@@ -3,17 +3,19 @@
  * everything that happened), the customer's name with the small tools, the
  * thread and the box to write in.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, EllipsisVertical, Mail, MailOpen, PhoneCall, Search, Settings, Star, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, ChevronDown, EllipsisVertical, Mail, MailOpen, PhoneCall, Search, Settings, Star, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
 import { ClockDots, SumUp, Talks } from '@/components/shell/icons';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
+import { Hint, OldMenu, useShut } from '@/components/ui/Pop';
 import { mailClosed } from '@/store/settings';
 import { cx, fullName, money } from '@/utils';
 import { CHANNEL, clock, dayYear } from './channels';
 import { MessageBox } from './MessageBox';
+import { SHOWS, showing } from './shows';
 import { Thread } from './Thread';
 import { useLive } from '@/people/live';
 import { useTalkOpen } from '@/people/beside';
@@ -22,6 +24,9 @@ import { usePhonesOff } from '@/people/phones';
 const KINDS = { words: 'Texts and chats', email: 'Emails', call: 'Calls', event: 'What happened', ai: 'AI Action Logs', may: 'WhatsApp Permission' } as const;
 type Kind = keyof typeof KINDS;
 const kindOf = (m: Message, bots: { name: string }[] = []): Kind => (m.event ? 'event' : m.channel === 'whatsapp' && /^Hi .{0,40}, may we call you here/.test(m.body) ? 'may' : m.auto && (m.auto === 'AI' || bots.some((b) => b.name === m.auto)) ? 'ai' : m.callId ? 'call' : m.channel === 'email' ? 'email' : 'words');
+
+/** Loose signs only where there's room for all of them; otherwise they stand behind the dots. */
+const FAR = 'hidden [@container(min-width:500px)]:block';
 
 /** Opening a talk reads it, unless he switched that off (Conversation settings). */
 const readsIt = () => useStore.getState().prefs.find((p) => p.id === 'inbox.read')?.value !== false;
@@ -43,10 +48,12 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
   const { toggleConversationStar, setConversationUnread, markConversationRead, removeConversation, addContactNote, openDialer, pushToast } = useStore.getState();
 
   const [part, setPart] = useState<'talk' | 'activity'>('talk');
-  const [only, setOnly] = useState<Channel | null>(null);
+  /** What of the talk is shown; nothing ticked = everything. */
+  const [only, setOnly] = useState<string[]>([]);
+  const [word, setWord] = useState('');
   const [find, setFind] = useState<string | null>(null);
   const [sum, setSum] = useState(false);
-  const [menu, setMenu] = useState<'channel' | 'more' | 'show' | null>(null);
+  const [menu, setMenu] = useState<'only' | 'more' | 'show' | null>(null);
   const [hide, setHide] = useState<Kind[]>([]);
   const [asking, setAsking] = useState(false);
   /** Beside his phone only chats show that somebody is typing. Without the phone this is where one sees it, for texts too; an email never does. */
@@ -56,7 +63,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
 
   // Opening a talk reads it. The first new message keeps its blue line until the next visit.
   useEffect(() => {
-    setPart('talk'); setOnly(null); setFind(null); setSum(false);
+    setPart('talk'); setOnly([]); setFind(null); setSum(false);
     if (!talk?.unread) { setNewFrom(undefined); return; }
     const inOrder = useStore.getState().messages.filter((m) => ids.has(m.conversationId)).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
     let at = inOrder.length;
@@ -64,16 +71,19 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
     setNewFrom(inOrder[at]?.id);
     if (readsIt()) markConversationRead(talk.id);
   }, [contact.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
+  useShut(!!menu, () => setMenu(null));
 
   // A talk that's open gets read a moment after something new came in.
   useEffect(() => { if (!talk?.unread || part !== 'talk' || !readsIt()) return; const t = window.setTimeout(() => markConversationRead(talk.id), 2500); return () => window.clearTimeout(t); }, [talk?.id, talk?.unread, talk?.lastMessageAt, part]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const used = [...new Set(messages.map((m) => m.channel))];
+  const shows = SHOWS.filter((x) => !x.extra || messages.some((m) => m.channel === x.id)), flip = (id: string) => setOnly(only.includes(id) ? only.filter((x) => x !== id) : [...only, id]);
   const tool = 'grid h-8 w-8 shrink-0 place-items-center rounded text-ink-muted hover:bg-surface-behind';
   const row = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken';
   const star = () => talk && toggleConversationStar(talk.id);
-  const unread = () => { if (talk) { setConversationUnread(talk.id, true); pushToast({ title: 'Marked as unread', variant: 'success' }); } };
+  const unread = () => { if (!talk) return; setConversationUnread(talk.id, !talk.unread); pushToast({ title: talk.unread ? 'Marked as read' : 'Marked as unread', variant: 'success' }); };
+  const loose = (label: string, words: string, sign: ReactNode, press: () => void, where?: string, on?: boolean) => <span key={label} className={cx('group/hint relative', where)}><button type="button" onClick={press} aria-label={label} className={cx(tool, on && 'bg-ai-soft')}>{sign}</button><Hint>{words}</Hint></span>;
+  const more: [LucideIcon, string, () => void][] = [[Search, 'Search', () => setFind(find === null ? '' : null)], [Star, talk?.starred ? 'Remove from Favorites' : 'Add to Favorites', star], talk?.unread ? [MailOpen, 'Mark as read', unread] : [Mail, 'Mark as unread', unread], [Trash2, 'Delete Conversation', () => setAsking(true)]];
+  const line = 'flex h-7 w-full items-center gap-2 px-3 text-left text-[13.5px] text-ink-strong hover:bg-surface-sunken', bold = 'block h-6 w-full px-3 text-left text-[13.5px] font-medium text-ink hover:bg-surface-sunken';
 
   return (
     <section aria-label={`Talk with ${name}`} className="flex h-full min-w-0 flex-col bg-surface-panel [container-type:inline-size]">
@@ -96,47 +106,45 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
 
       {part === 'activity' ? <Activity contact={contact} /> : (
         <>
-          <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3.5">
+          <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3.5">
             {onBack && <button onClick={onBack} aria-label="Back to the list" className={cx(tool, '-ml-2')}><ArrowLeft size={18} /></button>}
             {noName ? <span className="flex-1" /> : <><Avatar name={name} size="sm" /><h2 className="min-w-0 flex-1 truncate text-base font-medium text-ink">{name}</h2></>}
-            <span data-pop className="relative">
-              <button onClick={() => setMenu(menu === 'channel' ? null : 'channel')} aria-label="Which channel to show" title="Channels" className={cx('flex h-8 items-center gap-1 rounded px-1.5 hover:bg-surface-behind', only ? 'text-brand' : 'text-ink-muted')}><Talks size={20} strokeWidth={1.7} /><ChevronDown size={14} /></button>
-              {menu === 'channel' && (
-                <span className="animate-pop absolute right-0 top-full z-30 mt-1 w-48 rounded-lg border border-line bg-surface py-1 shadow-pop">
-                  {[null, ...used].map((c) => { const Icon = c ? CHANNEL[c].icon : Talks; return <button key={c ?? 'all'} className={row} onClick={() => { setOnly(c); setMenu(null); }}><Icon size={15} className="text-ink-gray" /><span className="flex-1">{c ? CHANNEL[c].label : 'Everything'}</span>{only === c && <Check size={14} className="text-brand" />}</button>; })}
-                </span>
+            <span data-pop className="group/hint relative">
+              <button onClick={() => { setMenu(menu === 'only' ? null : 'only'); setWord(''); }} aria-label="What to show" aria-expanded={menu === 'only'} className={cx('flex h-8 items-center gap-1 rounded px-1.5 hover:bg-surface-behind', only.length ? 'text-brand' : 'text-ink-muted')}><Talks size={20} strokeWidth={1.7} /><ChevronDown size={14} /></button>
+              {menu === 'only' && (
+                <OldMenu className="right-0 top-full mt-1 w-[200px]">
+                  <button type="button" className={bold} onClick={() => setOnly([])}>All</button>
+                  <button type="button" className={bold} onClick={() => setOnly(shows.filter((x) => !x.act).map((x) => x.id))}>Conversations</button>
+                  <button type="button" className={bold} onClick={() => setOnly(shows.filter((x) => x.act).map((x) => x.id))}>Activities</button>
+                  <label className="mx-2 mb-1 mt-1.5 flex h-[26px] items-center gap-1.5 rounded border border-line-strong px-2 text-ink-gray"><Search size={13} /><input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Search" aria-label="Search what to show" className="min-w-0 flex-1 bg-transparent text-13 text-ink outline-none" /></label>
+                  <div className="max-h-[320px] overflow-y-auto">{shows.filter((x) => x.label.toLowerCase().includes(word.trim().toLowerCase())).map((x) => <button key={x.id} type="button" role="menuitemcheckbox" aria-checked={only.includes(x.id)} className={line} onClick={() => flip(x.id)}><span className="min-w-0 flex-1 truncate">{x.label}</span>{only.includes(x.id) && <Check size={14} className="text-brand" />}</button>)}</div>
+                </OldMenu>
               )}
             </span>
-            <button onClick={() => setFind(find === null ? '' : null)} aria-label="Search in this talk" title="Search" className={cx(tool, find !== null && 'text-brand')}><Search size={20} strokeWidth={1.7} /></button>
-            <button onClick={() => setSum(!sum)} aria-label="Summary of this talk" title="Summary" className={cx(tool, sum && 'bg-ai-soft')}><SumUp size={20} strokeWidth={1.7} className="text-[#7f56d9]" /></button>
-            <button onClick={() => openDialer(contact.phone)} aria-label={`Call ${name}`} title="Call" className={tool}><PhoneCall size={19} strokeWidth={1.7} /></button>
-            {!page && (
-              <span className="hidden items-center gap-1 sm:flex">
-                <button onClick={star} aria-label={talk?.starred ? 'Take the star off' : 'Star'} aria-pressed={!!talk?.starred} title="Star" className={tool}><Star size={20} strokeWidth={1.7} className={cx(talk?.starred && 'fill-[#fdb022] text-[#fdb022]')} /></button>
-                <button onClick={unread} aria-label="Mark as unread" title="Mark as unread" className={tool}><MailOpen size={20} strokeWidth={1.7} /></button>
-                <button onClick={() => setAsking(true)} aria-label="Delete this talk" title="Delete" className={tool}><Trash2 size={20} strokeWidth={1.7} /></button>
-              </span>
-            )}
-            <span data-pop className={cx('relative', !page && 'sm:hidden')}>
-              <button onClick={() => setMenu(menu === 'more' ? null : 'more')} aria-label="More" className={tool}><EllipsisVertical size={19} /></button>
+            {loose('Search in this talk', 'Search', <Search size={20} strokeWidth={1.7} className={cx(find !== null && 'text-brand')} />, () => setFind(find === null ? '' : null), 'hidden [@container(min-width:390px)]:block')}
+            {loose('Summary of this talk', 'Summary', <SumUp size={20} strokeWidth={1.7} className="text-[#7f56d9]" />, () => setSum(!sum), undefined, sum)}
+            {loose(`Call ${name}`, 'Call', <PhoneCall size={19} strokeWidth={1.7} />, () => openDialer(contact.phone))}
+            {!page && <>{loose(talk?.starred ? 'Take the star off' : 'Star', talk?.starred ? 'Remove from Favorites' : 'Add to Favorites', <Star size={20} strokeWidth={1.7} className={cx(talk?.starred && 'fill-[#fdb022] text-[#fdb022]')} />, star, FAR)}
+              {loose(talk?.unread ? 'Mark as read' : 'Mark as unread', talk?.unread ? 'Mark as read' : 'Mark as unread', talk?.unread ? <MailOpen size={20} strokeWidth={1.7} /> : <Mail size={20} strokeWidth={1.7} />, unread, FAR)}
+              {loose('Delete this talk', 'Delete Conversation', <Trash2 size={20} strokeWidth={1.7} />, () => setAsking(true), FAR)}</>}
+            <span data-pop className={cx('relative', !page && '[@container(min-width:500px)]:hidden')}>
+              <button onClick={() => setMenu(menu === 'more' ? null : 'more')} aria-label="More for this talk" aria-expanded={menu === 'more'} className={cx(tool, '-ml-1 w-7')}><EllipsisVertical size={20} /></button>
               {menu === 'more' && (
-                <span className="animate-pop absolute right-0 top-full z-30 mt-1 w-48 rounded-lg border border-line bg-surface py-1 shadow-pop">
-                  <button className={row} onClick={() => { star(); setMenu(null); }}><Star size={15} className="text-ink-gray" />{talk?.starred ? 'Take the star off' : 'Star'}</button>
-                  <button className={row} onClick={() => { unread(); setMenu(null); }}><Mail size={15} className="text-ink-gray" />Mark as unread</button>
-                  <button className={cx(row, 'text-bad')} onClick={() => { setAsking(true); setMenu(null); }}><Trash2 size={15} />Delete this talk</button>
-                </span>
+                <OldMenu className="right-0 top-full mt-1 w-[222px]">
+                  {more.map(([Icon, label, press]) => <button key={label} type="button" role="menuitem" className={line} onClick={() => { setMenu(null); press(); }}><Icon size={15} strokeWidth={1.8} className="shrink-0" />{label}</button>)}
+                </OldMenu>
               )}
             </span>
           </div>
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
           {sum && <Summary contact={contact} onClose={() => setSum(false)} />}
-          <Thread contact={contact} messages={messages.filter((m) => (!only || m.channel === only) && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
+          <Thread contact={contact} notes={!only.length || only.includes('comment')} messages={messages.filter((m) => showing(m, only, messages, kindOf(m, bots) === 'ai') && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
           <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
       )}
 
-      <Modal open={asking} onClose={() => setAsking(false)} title="Delete this talk?" size="sm" footer={<><Button variant="secondary" onClick={() => setAsking(false)}>Cancel</Button><Button variant="danger" onClick={() => { mine.forEach((c) => removeConversation(c.id)); setAsking(false); pushToast({ title: 'Talk deleted', variant: 'success' }); onDeleted?.(); }}>Delete</Button></>}>
-        <p className="text-sm text-ink-muted">All messages with {name} go. The contact stays.</p>
+      <Modal open={asking} onClose={() => setAsking(false)} title="Delete conversation" size="sm" footer={<><Button variant="secondary" onClick={() => setAsking(false)}>Cancel</Button><Button variant="danger" onClick={() => { mine.forEach((c) => removeConversation(c.id)); setAsking(false); pushToast({ title: 'Conversation deleted', variant: 'success' }); onDeleted?.(); }}>Delete</Button></>}>
+        <p className="text-sm text-ink-muted">All messages with {name} will be deleted. The contact stays.</p>
       </Modal>
     </section>
   );

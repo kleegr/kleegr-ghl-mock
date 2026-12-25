@@ -10,15 +10,16 @@ import { useGo } from '@/components/shell/useGo';
 import { KINDS, kindName, kindOf, minutesOf, pageOf, payWords, seatsOf, teamOf } from '@/store/calendars';
 import { cx } from '@/utils';
 import { CalendarForm } from './components/CalendarForm';
+import { Rooms } from './components/Rooms';
 import { Preferences } from './components/Rules';
 import { Schedules } from './more/Plans';
-import { long, useMore } from './more';
+import { long, useMore, useRules } from './more';
 
 export function MeetingCalendars() {
   const s = useStore();
   const go = useGo();
   const { groups } = useMore();
-  const [part, setPart] = useState<'calendars' | 'preferences' | 'hours'>('calendars');
+  const [part, setPart] = useState<'calendars' | 'preferences' | 'hours' | 'room' | 'thing'>('calendars'), rules = useRules();
   const [group, setGroup] = useState<string | null>(null);
   const [f, setF] = useState({ status: '', type: '', owner: '', q: '' });
   const [edit, setEdit] = useState<Calendar | 'new' | null>(null);
@@ -31,7 +32,7 @@ export function MeetingCalendars() {
 
   return (
     <div data-tour="calendars.settings" className="h-full overflow-y-auto px-7 py-5">
-      <div className="flex gap-2 text-sm font-medium">{([['calendars', 'Calendars'], ['preferences', 'Preferences'], ['hours', 'My availability']] as const).map(([k, l]) => <button key={k} onClick={() => setPart(k)} aria-current={part === k} className={cx('h-9 rounded px-2.5', part === k ? 'bg-[#eff4ff] text-brand-link' : 'text-ink-gray hover:text-ink')}>{l}</button>)}</div>
+      <div className="flex gap-2 text-sm font-medium">{([['calendars', 'Calendars'], ['preferences', 'Preferences'], ['hours', 'My availability'], ...(rules.rooms ? [['room', 'Rooms'] as const] : []), ...(rules.things ? [['thing', 'Equipments'] as const] : [])] as const).map(([k, l]) => <button key={k} onClick={() => setPart(k)} aria-current={part === k} className={cx('h-9 rounded px-2.5', part === k ? 'bg-[#eff4ff] text-brand-link' : 'text-ink-gray hover:text-ink')}>{l}</button>)}</div>
       {part === 'calendars' && (
         <div className="mt-7 flex flex-col gap-7 lg:flex-row">
           <div className="shrink-0 lg:w-[206px]">
@@ -65,7 +66,7 @@ export function MeetingCalendars() {
         </div>
       )}
       {part === 'preferences' && <Preferences />}
-      {part === 'hours' && <Schedules />}
+      {part === 'hours' && <Schedules />}{(part === 'room' || part === 'thing') && <Rooms key={part} kind={part} />}
       {edit && <CalendarForm key={edit === 'new' ? 'new' : edit.id} calendar={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
     </div>
   );

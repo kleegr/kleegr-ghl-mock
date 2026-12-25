@@ -20,7 +20,12 @@ fastfix.co|Fast Fix|
 Klein & Sons|Klein & Sons|
 We fix boilers, it's called Blue Moon.|Blue Moon|We fix boilers, it's called Blue Moon.
 My office is called Lefkowitz Law|Lefkowitz Law|law
-I do paving, rocklandpaving.com|Rockland Paving|paving`.split('\n').map((x) => x.split('|'));
+I do paving, rocklandpaving.com|Rockland Paving|paving
+brooklynmoversinc.com|Brooklyn Movers|movers
+mybookkeeper.com|My Bookkeeper|bookkeeper
+The Hat Box|The Hat Box|hat store
+Simcha Flowers|Simcha Flowers|flowers
+tiptopcleaners.com|Tip Top Cleaners|dry cleaner`.split('\n').map((x) => x.split('|'));
 for (const [said, name, words] of READS) { const o = m.ownOf(said), w = m.tradeWords(said); if (show) console.log(said, '=', o?.name, '|', w); ok(`${said}: his name`, o?.name === name, o?.name); ok(`${said}: what he does`, w === words, w); }
 for (const no of ['chaim@gmail.com', 'I fix clocks', 'We sell doors', 'garage doors', 'Kitchens And Baths', 'Home Services', 'Property Management', 'Joel Stone', 'Moishe Weiss', 'the name is Joel', 'the company is small', 'my business is slow in the winter', 'our store is on Main Street', 'A paper nobody got', 'Free demo', 'Show me more', 'Text Coleman', 'Something else', 'Yes please', 'my shop is in Monroe', 'move Coleman to Signed', 'the office is closed today']) ok(`"${no}" is no name of a business`, !m.ownOf(no), m.ownOf(no)?.name);
 const walk = (v, name) => typeof v === 'string' ? (v.includes(name) ? 1 : 0) : Array.isArray(v) ? v.reduce((n, x) => n + walk(x, name), 0) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + walk(x, name), 0) : 0, C = () => m.useCanvas.getState();

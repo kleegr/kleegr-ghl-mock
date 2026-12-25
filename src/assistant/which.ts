@@ -56,6 +56,7 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   if (top) {
     const small = /small|cheap|low/.test(top[2]), old = /old|long|first/.test(top[2]), by = /old|long|new|late|last|first/.test(top[2]) ? k.came : k.size ?? k.came, n = num(top[1] ?? top[3] ?? '') ?? N[top[1] ?? top[3] ?? ''] ?? (/\b(ones|cards)\b/.test(w) || w.includes(` ${k.many.toLowerCase()} `) ? 3 : 1), more = `${w.slice(0, top.index)} ${top[5] ?? ''}`.trim();
     const from = more && plain(more).replace(new RegExp(`\\b(${mine}|the|of|all|please)\\b`, 'g'), '').trim() ? some(k, more) : k.shown; if (by && from.length) return [...from].sort((a, b) => (by(b) - by(a)) * (small || old ? -1 : 1)).slice(0, n);
+    if (from.length && /first|last|top/.test(top[2])) return /last/.test(top[2]) ? from.slice(-n) : from.slice(0, n); /* a list without days or sizes: the way it stands there */
   }
   const rule = k.rule?.(w.trim()); if (rule) return rule;
   const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named;
