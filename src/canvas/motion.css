@@ -22,3 +22,5 @@ html:is(.kl-build,.kl-his) :is(.cv-pick,.cv-edge,.fr-soft,.fr-act,.fr-dots,.ak b
 /* where a finger came down (frame/felt.ts) */
 .kl-felt{position:fixed;z-index:2147483000;width:9vmin;height:9vmin;margin:-4.5vmin 0 0 -4.5vmin;border-radius:50%;background:rgb(124 58 237/.42);opacity:0;pointer-events:none}
 .cv-page :is(button,[role=button],[data-tour="opportunities.card"],[role=option]):active{filter:brightness(.94)}
+/* back, at the left of the ball, as far as the three dots at its right. And two rows behind the dots: what steers, and the rest */
+.fr-back.fr-dots{right:auto;left:40px;color:var(--k-soft)}.fr-acts[data-two]{flex-wrap:wrap;width:640px;left:50%;right:auto;margin-left:-320px;top:calc(var(--fr-mid) - 226px);row-gap:26px;justify-content:center}.fr-acts[data-two] .fr-act{width:200px}

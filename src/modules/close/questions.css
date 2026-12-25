@@ -18,6 +18,8 @@
 .ak-end{text-align:center}.ak-end h2{padding:0}.ak-end i{display:grid;place-items:center;width:180px;height:180px;margin:20px auto 48px;border-radius:50%;background:#079455;color:#fff}.ak-end p{margin:28px 0 0;font-size:52px;line-height:62px;font-weight:600}.ak-end small{display:block;margin:20px 0 0;font-size:38px;line-height:48px;color:var(--k-soft)}.ak-pen{display:block;margin:26px 0 34px;font-size:92px;line-height:96px;transform:rotate(-2deg)}.ak-oval{box-shadow:none;width:520px;margin:44px auto 0}
 .ak-keys{background:none}.ak-keys button{background:#fff;color:var(--k-ink);box-shadow:0 0 0 1.5px var(--k-line),0 2px 3px rgb(0 0 0/.06)}.ak-keys button:active{background:var(--k-ink);color:#fff}.ak-keys button,.ak-keys button span{font-size:30px}
 :is(.ak-still,.st-still){display:grid;background:rgb(255 255 255/.97)}.st-still{pointer-events:none;place-items:center;background:rgb(255 255 255/.94)}.st-still b,.ak-still button{border:0;background:none;text-align:center;font:800 132px/1 var(--k-big);letter-spacing:-.03em;color:var(--k-ink)}
+/* the big words below would shine through the big words above */
+html.kl-asks :is(.cv-ask h1,.cv-tap,.cv-invite,.cv-ring){visibility:hidden}
 /* while he signs up nothing else stands in the middle */
 html.kl-frame.kl-real body{visibility:hidden;opacity:0!important}/* a piece shows itself again inside of a hidden page, so it's made clear as well */
 /* no internet: the voice sleeps, the finger goes on */
