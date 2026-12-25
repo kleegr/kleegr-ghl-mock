@@ -5,7 +5,7 @@ import type { ID, Snippet } from '@/types';
 import type { Ad } from '@/data/office';
 import { useStore } from '@/store/useStore';
 import { dayEnd, dayKey, workday } from '@/data/hours';
-import { usePagePath } from '@/components/shell/useShell';
+import { usePagePath, useTab } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { useFocus } from '@/utils/useFocus';
 import { Button } from '@/components/ui/primitives';
@@ -20,7 +20,7 @@ import { LinkNumbers } from './more/LinkNumbers';
 
 const TABS = [{ id: 'social', label: 'Social Planner' }, { id: 'emails', label: 'Emails' }, { id: 'texts', label: 'Texts to many' }, { id: 'ads', label: 'Ad Manager' }, { id: 'brands', label: 'Brand Boards' }, { id: 'snippets', label: 'Snippets' }, { id: 'trigger-links', label: 'Trigger Links' }, { id: 'timers', label: 'Countdown Timer' }];
 export function Marketing({ type }: { type: 'email' | 'sms' }) {
-  const [tab, setTab] = useState(type === 'sms' ? 'texts' : 'emails'), [focus, setFocus] = useState<ID | null>(null), posts = useStore((s) => s.posts), campaigns = useStore((s) => s.campaigns);
+  const [tab, setTab] = useTab(TABS, type === 'sms' ? 'texts' : 'emails'), [focus, setFocus] = useState<ID | null>(null), posts = useStore((s) => s.posts), campaigns = useStore((s) => s.campaigns);
   usePagePath('Marketing', TABS, tab, setTab);
   useFocus('campaign', (id) => { const p = posts.find((x) => x.id === id), c = campaigns.find((x) => x.id === id); setTab(p ? 'social' : c?.type === 'sms' ? 'texts' : 'emails'); setFocus(id ?? null); });
   return (

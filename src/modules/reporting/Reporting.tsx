@@ -7,7 +7,7 @@ import { nowIso } from '@/store/base';
 import { roll } from '@/data/rand';
 import { DAY } from '@/data/hours';
 import { useFocus } from '@/utils/useFocus';
-import { usePagePath } from '@/components/shell/useShell';
+import { usePagePath, useTab } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { cx, fullName } from '@/utils';
@@ -27,7 +27,7 @@ type N = ReturnType<typeof numbers>;
 const out = (name: string, rows: Row[]) => { if (!rows.length) return say('Nothing to download'); const k = Object.keys(rows[0]), csv = [k, ...rows.map((r) => k.map((x) => r[x]))].map((l) => l.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${name}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); say(`Saved as ${name}.csv`); };
 
 export function Reporting() {
-  const [tab, setTab] = useState('custom'), time = useTime(), [open, setOpen] = useState<ID | null>(null), n = useNumbers(time.n, time.until), pref = (id: string) => String(n.s.prefs.find((p) => p.id === id)?.value ?? '');
+  const [tab, setTab] = useTab(TABS, 'custom'), time = useTime(), [open, setOpen] = useState<ID | null>(null), n = useNumbers(time.n, time.until), pref = (id: string) => String(n.s.prefs.find((p) => p.id === id)?.value ?? '');
   useFocus('report', (id) => { setTab('custom'); setOpen(id ?? null); });
   usePagePath('Reporting', TABS, tab, (t) => { setTab(t); setOpen(null); });
   const rows = (): Row[] => (tab === 'attribution' ? n.sources.map((x) => ({ Source: x.id, Customers: x.people, Deals: x.deals, Won: x.won, Money: x.money })) : tab === 'calls' ? asRows(callsFor(callRows(n.s, n.calls), pref('reports.calls.only')), CALL_COLS) : tab === 'agents' ? asRows(best(n.s, time.n, pref('reports.best.pipeline'), time.until), BEST_COLS) : tab === 'appointments' ? asRows(visitRows(n.s, n.apps).filter((x) => isState(x, pref('reports.visits.only'))), VISIT_COLS) : n.s.ads.map((a) => ({ Ad: a.name, Place: a.place, Spent: a.spent, Clicks: a.clicks, Leads: a.leads })));
