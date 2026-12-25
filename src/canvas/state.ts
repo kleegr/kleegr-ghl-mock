@@ -108,7 +108,8 @@ export const canvas = {
   finger(piece: string, what: string) { set({ touch: { piece, what, at: Date.now() }, invite: false, finger: true }); addEventListener('pointerup', () => set({ finger: false }), { once: true }); },
   /** Before a command does its work: its piece comes first. Then `done`. */
   async before(command: string, args: Args): Promise<(point?: unknown) => void> {
-    const p = get().on && !get().whole ? pieceFor(command, args) : undefined; if (!p) return () => undefined; quiet++;
+    // a call stands in its own small window at the top, whatever page is behind it: that one stays (the customer's talk, not the list of calls)
+    const p = get().on && !get().whole && !/^phone\.(call|say|pick-up|hang-up)$/.test(command) ? pieceFor(command, args) : undefined; if (!p) return () => undefined; quiet++;
     // a new job for somebody who has one already: the new one is on the card, not the old one of his
     const over = (point?: unknown) => { setTimeout(() => quiet--, 300); const id = point && typeof point === 'object' && 'id' in point ? String(point.id) : '', top = get().stands.find((x) => x.where === 'big'); if (id && top?.name === p.name && p.name === 'deal.card' && top.args.deal !== id && useStore.getState().opportunities.some((o) => o.id === id)) change(top.id, { args: { ...top.args, deal: id, who: id } }); };
     try { await bring(p, p.name === 'these' ? { ...args, area: command.split('.')[0], verb: command.split('.')[1] } : args, command); } catch (e) { over(); throw e; } return over;
