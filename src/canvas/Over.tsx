@@ -5,13 +5,16 @@ import { real } from '@/frame/eyes';
 import { pace } from '@/frame/pace';
 import { SYS } from '@/frame/parts';
 import { ball } from '@/frame/signs';
+import { useBuilt } from './built';
 import { kit, told } from './list';
 import { bare, canvas, nav, useCanvas } from './state';
 import { pieceOf, system } from './system';
 import type { Box, Stands } from './types';
 
 /** Where a card opens: over the page it belongs to. At its foot, near the hand: the menu, or the tabs, the line on top and the head of the page stay in sight. */
-export function over(): Box { const { x, y, z, W, H, menu, tabs, top, phone } = SYS, pad = phone ? 34 : 24, left = x + menu * z + pad, up = y + top * z + (phone ? 150 : 96); return { x: left, y: up, w: (W - menu) * z - 2 * pad, h: y + (H - tabs) * z - pad - up, foot: true }; }
+export function over(): Box { const { x, y, z, W, H, menu, tabs, top, phone } = SYS, pad = phone ? 34 : 24, left = x + menu * z + pad, up = y + top * z + (phone ? 150 : 96); return { x: left, y: up, w: (W - menu) * z - 2 * pad, h: y + (H - tabs - foot()) * z - pad - up, foot: true }; }
+/** What was built for him stands at the foot of his Kleegr (Foot.tsx): no card lies over it. */
+const foot = () => (useBuilt.getState().seen ? 44 : 0);
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** The page is really there: the right address, the right part, big enough to be seen. Only then it counts as shown. */
@@ -38,7 +41,7 @@ export function System({ s, top }: { /** The one in front. */ s?: Stands; /** It
     // it stands: "it's real. touch it.", once
     const t = setTimeout(() => { const c = useCanvas.getState(); if (!c.touch && !c.stands.length && !c.picks.length) useCanvas.setState({ invite: true }); }, 1500); return () => clearTimeout(t);
   }, []);
-  return <>{s && s !== top && <Brings key={s.id} s={s} />}{top && <><button type="button" aria-label="Back to the page" className="sy-veil" style={{ left: SYS.x + SYS.menu * SYS.z, top: SYS.y + SYS.top * SYS.z, width: (SYS.W - SYS.menu) * SYS.z, height: (SYS.H - SYS.top - SYS.tabs) * SYS.z }} onClick={system.shut} /><button key={top.id} type="button" aria-label="Close" className="sy-x" data-there={top.there || undefined} onClick={system.shut}><X strokeWidth={2.2} /></button></>}</>;
+  return <>{s && s !== top && <Brings key={s.id} s={s} />}{top && <><button type="button" aria-label="Back to the page" className="sy-veil" style={{ left: SYS.x + SYS.menu * SYS.z, top: SYS.y + SYS.top * SYS.z, width: (SYS.W - SYS.menu) * SYS.z, height: (SYS.H - SYS.top - SYS.tabs - foot()) * SYS.z }} onClick={system.shut} /><button key={top.id} type="button" aria-label="Close" className="sy-x" data-there={top.there || undefined} onClick={system.shut}><X strokeWidth={2.2} /></button></>}</>;
 }
 /** Out of which place a card grows, and where it goes back to: what he just pressed, else its page's line in the menu. In points of the canvas. */
 let last = { x: 0, y: 0, at: -1e9 };
