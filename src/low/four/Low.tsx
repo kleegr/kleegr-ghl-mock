@@ -29,7 +29,7 @@ export function Low() {
   const at = useRef(plan); useEffect(() => { if (at.current === plan && phase !== 'first') return; if (at.current === plan) return; at.current = plan; const t = setTimeout(big.fresh, 60); return () => clearTimeout(t); }, [plan, phase]);
   const empty = mode === 'empty'; useEffect(() => { if (empty && !open) return alone(); }, [empty, open]); useEffect(() => { if (empty) setOpen(false); }, [empty]);
   // where everything stands: the line on top, the button in the middle of what's left, the light ones at the bottom
-  const row = phone ? 150 : 112, foot = (phone ? Math.min(last, H - 60) : last) - row, d = wide ? 0 : phone ? Math.min(700, H * 0.38) : 416, top = phone ? 640 : 212, mid = wide ? 0 : phone ? Math.min(top + d * 0.6, foot - 330) : (top + foot - 26) / 2, side = phone ? foot - 200 : mid - 56;
+  const row = phone ? 150 : 112, foot = (phone ? Math.min(last, H - 60) : last) - row, top = phone ? 640 : 212, /* on a phone the ball stands between the button and the row: with the browser's bar on the glass is shorter, then the button gives way */ d = wide ? 0 : phone ? Math.min(700, H * 0.38, (foot - 245 - top) / 1.1) : 416, mid = wide ? 0 : phone ? Math.min(top + d * 0.6, foot - 330, foot - 210 - d * 0.55) : (top + foot - 26) / 2, side = phone ? foot - 200 : mid - 56;
   useBall(wide || open ? null : { x: 540, y: phone ? side + 75 : foot + row / 2, z: phone ? 0.56 : 0.46 });
   const words = phase === 'first' ? 'press me' : phase === 'done' ? 'what else?' : phase === 'end' ? 'I want this' : pile?.press ?? '', { lines, size } = fits(words, d || 300), fresh = useFresh(`${phase}${words}`), all = templates(), mine = all.find((x) => x.key === trade || x.also?.some((a) => a.key === trade));
   return (
