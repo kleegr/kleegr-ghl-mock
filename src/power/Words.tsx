@@ -38,7 +38,7 @@ function turnsTo(): number {
 const onField = (e?: HTMLElement): Down | undefined => (e?.isConnected ? { e, r: () => spot(e.getBoundingClientRect()), text: letters(e) } : undefined);
 /** What the light goes to on the page that opens now, once it's something of this customer. */
 function thingOf(who: ID, ms: number): Promise<Element | undefined> {
-  const is = (e: Element | null) => (e?.isConnected && about(e, who) ? e : undefined), now = is(useNear.getState().e); if (now) return Promise.resolve(now);
+  const his = (e: Element) => (e.matches('[data-id]') ? e : [...e.querySelectorAll('[data-id]')].find((x) => about(x, who)) ?? e) /* the light may stand around a whole day: his own block in it */, is = (e: Element | null) => (e?.isConnected && about(e, who) ? his(e) : undefined), now = is(useNear.getState().e); if (now) return Promise.resolve(now);
   return new Promise((done) => { const end = (e?: Element) => { un(); clearTimeout(t); done(e); }, un = useNear.subscribe((s) => { const e = s.hand ? undefined : is(s.e); if (e) end(e); }), t = setTimeout(() => end(), ms); });
 }
 
@@ -84,7 +84,7 @@ export function Words() {
   }
   /** It really stands in his card. A new talk begins with an empty one: what he wanted last time isn't what he wants now. */
   function writes(c: Contact, l: Bit[], first: boolean) {
-    const own = { ...c.customFields }; if (first) OURS.forEach((k) => delete own[k]); const patch: Partial<Contact> = {}; for (const b of l) { const k = KEY[b.kind]; if (k) own[k] = b.put; else { const [street, town] = b.put.split(/, (?=[A-Z][a-z]+(?: [A-Z][a-z]+)?$)/); patch.street = street; if (town) patch.town = town; } } S().updateContact(c.id, { ...patch, customFields: own });
+    const own = { ...c.customFields }; if (first) OURS.forEach((k) => delete own[k]); const patch: Partial<Contact> = {}; for (const b of l) { const k = KEY[b.kind]; if (k) own[k] = b.put; else { const [street, town] = b.put.split(/, (?=[A-Z][a-z]+(?: [A-Z][a-z]+)?$)/); patch.street = street; if (town) patch.town = town; } } const top = Object.fromEntries([...OURS, 'good_to_know'].filter((k) => own[k] !== undefined).map((k) => [k, own[k]])); S().updateContact(c.id, { ...patch, customFields: { ...top, ...own } /* first in the card, there he sees them land */ });
   }
   /** And whoever goes there finds it on the job, where job.note writes too. */
   function tells(who: ID, note: string) { const j = S().jobs.filter((x) => x.contactId === who && Date.now() - +new Date(x.createdAt) < 3e4).pop() ?? undefined; if (j && !j.notes.some((n) => n.body === note)) S().addJobNote(j.id, note); }
