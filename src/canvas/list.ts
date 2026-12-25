@@ -4,7 +4,7 @@ import { look } from '@/assistant/people';
 import type { Contact, Opportunity } from '@/types';
 import type { Args, Kit, Piece } from './types';
 
-const files = import.meta.glob(['../modules/*/pieces.tsx', '../people/pieces.tsx', '../parts/pieces.tsx'], { eager: true }) as Record<string, { pieces?: Piece[] }>;
+const files = import.meta.glob(['../modules/*/pieces.tsx', '../modules/*/more.pieces.tsx', '../people/pieces.tsx', '../parts/pieces.tsx'], { eager: true }) as Record<string, { pieces?: Piece[] }>;
 let all: Map<string, Piece> | null = null;
 export const pieces = (): Map<string, Piece> => (all ??= new Map(Object.values(files).flatMap((f) => f.pieces ?? []).map((p) => [p.name, p])));
 
