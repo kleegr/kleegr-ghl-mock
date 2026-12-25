@@ -13,6 +13,9 @@ import { AREA, Box, Choice, copy, day, dayTime, Dots, Drawer, Field, INPUT, Page
 import { QrArt } from '../office/QrArt';
 import { describe, thanks } from '../office/write';
 import { Stars } from '../sites/SiteView';
+import { ASK, Collectors, Others, ReviewSettings, SectionsWindow, useSections } from './more';
+import { Parts } from '../marketing/more/bits';
+import { usePref } from '@/modules/settings/usePref';
 
 const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'requests', label: 'Requests' }, { id: 'reviews', label: 'Reviews' }, { id: 'testimonials', label: 'Video Testimonials' }, { id: 'widgets', label: 'Widgets' }, { id: 'listings', label: 'Listings' }, { id: 'gbp', label: 'GBP Optimization' }, { id: 'settings', label: 'Settings' }];
 export function Reputation() {
@@ -20,32 +23,37 @@ export function Reputation() {
   usePagePath('Reputation', TABS, tab, setTab);
   useFocus('review', (id) => { setTab('reviews'); setOpen(id ?? null); });
   return (
-    <Page tour="reputation.page" title={tab === 'overview' ? 'Overview' : tab === 'reviews' && waiting ? `Reviews (${waiting} to answer)` : TABS.find((t) => t.id === tab)!.label} tabs={tab === 'overview' ? [{ id: 'overview', label: 'My Stats' }] : undefined} active={tab} onTab={setTab} right={<Button data-tour="reputation.requestButton" onClick={() => setAsk(true)}><Send size={15} />Send Review Request</Button>}>
+    <Page tour="reputation.page" title={tab === 'overview' || tab === 'others' ? 'Overview' : tab === 'reviews' && waiting ? `Reviews (${waiting} to answer)` : TABS.find((t) => t.id === tab)!.label} tabs={tab === 'overview' || tab === 'others' ? [{ id: 'overview', label: 'My Stats' }, { id: 'others', label: 'Competitor Analysis' }] : undefined} active={tab} onTab={setTab} right={<Button data-tour="reputation.requestButton" onClick={() => setAsk(true)}><Send size={15} />Send Review Request</Button>}>
       <div>
-        {tab === 'overview' && <Overview go={setTab} />}{tab === 'requests' && <Requests ask={() => setAsk(true)} />}{tab === 'reviews' && <Reviews open={open} />}{tab === 'testimonials' && <Clips />}{tab === 'widgets' && <Widgets />}{tab === 'listings' && <Listings />}{tab === 'gbp' && <Google />}{tab === 'settings' && <Settings />}
+        {tab === 'overview' && <Overview go={setTab} />}{tab === 'others' && <Others />}{tab === 'requests' && <Requests ask={() => setAsk(true)} />}{tab === 'reviews' && <Reviews open={open} />}{tab === 'testimonials' && <Videos />}{tab === 'widgets' && <Widgets />}{tab === 'listings' && <Listings />}{tab === 'gbp' && <Google />}{tab === 'settings' && <Settings />}
       </div>
       {ask && <Ask onClose={() => setAsk(false)} />}
     </Page>
   );
 }
 
+function Videos() {
+  const [part, setPart] = useState<'came' | 'pages'>('came'); return <><Parts label="Video testimonials" list={[['came', 'Responses'], ['pages', 'Video Collectors']]} at={part} set={setPart} />{part === 'came' ? <Clips /> : <Collectors />}</>;
+}
 function Overview({ go }: { go: (t: string) => void }) {
+  const boxes = useSections(), [order, setOrder] = useState(false), put = (k: string) => ({ order: boxes.at(k), display: boxes.has(k) ? undefined : 'none' });
   const reviews = useStore((s) => s.reviews), asked = useStore((s) => s.reviewRequests), n = reviews.length, mean = n ? reviews.reduce((a, r) => a + r.rating, 0) / n : 0, done = reviews.filter((r) => r.replied).length;
   const months = useMemo(() => Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const l = reviews.filter((r) => { const x = new Date(r.createdAt); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }); return { name: d.toLocaleDateString('en-US', { month: 'short' }), n: l.length, mean: l.length ? l.reduce((a, r) => a + r.rating, 0) / l.length : 0 }; }), [reviews]), top = Math.max(1, ...months.map((m) => m.n));
   const card = 'rounded-lg border border-line bg-surface p-4 text-left shadow-card';
   return (
-    <div className="space-y-5" data-tour="reputation.summary">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="flex flex-col gap-5" data-tour="reputation.summary">
+      <p className="-mb-2 flex justify-end" style={{ order: -1 }}><button type="button" onClick={() => setOrder(true)} className="text-13 font-semibold text-brand-link">Sections</button></p>{order && <SectionsWindow onClose={() => setOrder(false)} />}
+      <div style={put('stars')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <button type="button" onClick={() => go('reviews')} className={card}><p className="text-13 font-medium text-ink-gray">Average rating</p><p className="mt-1 flex items-center gap-2.5 text-[30px] font-semibold leading-10 text-ink">{mean.toFixed(1)}<Stars n={Math.round(mean)} size={18} /></p><p className="text-xs text-ink-gray">out of {n} reviews</p></button>
         <button type="button" onClick={() => go('requests')} className={card}><p className="text-13 font-medium text-ink-gray">Requests sent</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{asked.length}</p><p className="text-xs text-ink-gray">{asked.filter((r) => r.status === 'reviewed').length} wrote one</p></button>
         <button type="button" onClick={() => go('reviews')} className={card}><p className="text-13 font-medium text-ink-gray">Answered</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink">{n ? Math.round((done / n) * 100) : 0}%</p><p className="text-xs text-ink-gray">{n - done ? `${n - done} still wait` : 'all of them'}</p></button>
         <button type="button" onClick={() => go('listings')} className={card}><p className="text-13 font-medium text-ink-gray">Listings that are right</p><p className="mt-1 text-[30px] font-semibold leading-10 text-ink"><Right /></p><p className="text-xs text-ink-gray">same name, address and phone</p></button>
       </div>
-      <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div style={put('trend')} className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
         <Box title="Reviews and ratings trend"><div className="flex h-[220px] items-end gap-4 px-6 pb-4 pt-8">{months.map((m) => <div key={m.name} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><span className="text-xs font-medium text-ink-gray">{m.n ? `${m.mean.toFixed(1)} ★` : ''}</span><span className="w-full max-w-[56px] rounded-t-md bg-brand" style={{ height: `${(m.n / top) * 72}%`, minHeight: m.n ? 6 : 2, opacity: m.n ? 1 : 0.15 }} title={`${m.n} reviews`} /><span className="text-xs text-ink-muted">{m.name}</span></div>)}</div></Box>
         <Box title="How the stars fall"><div className="space-y-2.5 p-4">{[5, 4, 3, 2, 1].map((x) => { const k = reviews.filter((r) => r.rating === x).length; return <p key={x} className="flex items-center gap-3 text-sm"><span className="flex w-9 items-center gap-1 font-medium text-ink">{x}<Star size={13} className="fill-[#fdb022] text-[#fdb022]" /></span><span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-[#fdb022]" style={{ width: `${n ? (k / n) * 100 : 0}%` }} /></span><span className="w-6 text-right text-ink-gray">{k}</span></p>; })}<div className="flex gap-4 border-t border-line pt-3 text-13 text-ink-muted"><span>Google: <b className="text-ink">{reviews.filter((r) => r.source === 'google').length}</b></span><span>Facebook: <b className="text-ink">{reviews.filter((r) => r.source === 'facebook').length}</b></span></div></div></Box>
       </div>
-      <Box title="Newest" right={<button type="button" onClick={() => go('reviews')} className="text-13 font-semibold text-brand-link">All reviews</button>}><div className="divide-y divide-line">{reviews.slice(0, 3).map((r) => <p key={r.id} className="flex items-start gap-3 px-4 py-3 text-sm"><Avatar name={r.author} size="sm" /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><b className="font-semibold text-ink">{r.author}</b><Stars n={r.rating} size={13} /><span className="text-xs text-ink-gray">{day(r.createdAt)}</span></span><span className="mt-0.5 block text-ink-muted">{r.text}</span></span></p>)}</div></Box>
+      <div style={put('new')}><Box title="Newest" right={<button type="button" onClick={() => go('reviews')} className="text-13 font-semibold text-brand-link">All reviews</button>}><div className="divide-y divide-line">{reviews.slice(0, 3).map((r) => <p key={r.id} className="flex items-start gap-3 px-4 py-3 text-sm"><Avatar name={r.author} size="sm" /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><b className="font-semibold text-ink">{r.author}</b><Stars n={r.rating} size={13} /><span className="text-xs text-ink-gray">{day(r.createdAt)}</span></span><span className="mt-0.5 block text-ink-muted">{r.text}</span></span></p>)}</div></Box></div>
     </div>
   );
 }
@@ -57,7 +65,7 @@ function Requests({ ask }: { ask: () => void }) {
 }
 
 function Ask({ onClose }: { onClose: () => void }) {
-  const contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), send = useStore((s) => s.requestReview), [by, setBy] = useState<'sms' | 'email' | 'qr'>('sms'), [who, setWho] = useState<ID[]>([]), [find, setFind] = useState(''), [words, setWords] = useState('Hi {first}, how did we do? Two words from you help us a lot.');
+  const contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), send = useStore((s) => s.requestReview), [by, setBy] = useState<'sms' | 'email' | 'qr'>('sms'), [who, setWho] = useState<ID[]>([]), [find, setFind] = useState(''), [ready] = usePref(`review.${by === 'email' ? 'email' : 'sms'}`, by === 'email' ? ASK.email : ASK.sms), [mine, setWords] = useState<string | null>(null), words = mine ?? ready;
   const l = contacts.filter((c) => !c.dnd && fullName(c).toLowerCase().includes(find.toLowerCase())).slice(0, 40), link = `${account.website}/review`;
   const go = () => { who.forEach((id) => { const c = contacts.find((x) => x.id === id); if (c) send(id, { channel: by === 'email' ? 'email' : 'sms', words: words.replace(/\{first\}/g, c.firstName || c.lastName) }); }); say(`Asked ${who.length} customer${who.length === 1 ? '' : 's'}`); onClose(); };
   return (
@@ -159,11 +167,8 @@ function Google() {
 
 function Settings() {
   const ai = useStore((s) => s.reviewAi), set = useStore((s) => s.setReviewAi), flows = useStore((s) => s.workflows), account = useStore((s) => s.account), go = useGo(), rule = flows.find((w) => /review/i.test(w.name) || w.steps?.some((x) => x.kind === 'review')), link = `${account.website}/review`;
-  return (
-    <div className="max-w-[760px] space-y-5">
+  return <ReviewSettings link={link} ai={<>
       <Box title="Reviews AI"><div className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-3"><Choice on={ai.mode === 'off'} onClick={() => set({ mode: 'off' })} title="Off" text="You answer by hand." /><Choice on={ai.mode === 'suggest'} onClick={() => set({ mode: 'suggest' })} title="Suggested" text="The answer is written, you read it and press Post." /><Choice on={ai.mode === 'auto'} onClick={() => set({ mode: 'auto' })} title="By itself" text="It answers the moment a review comes in." /></div>{ai.mode === 'auto' && <label className="flex items-center justify-between gap-3 text-sm text-ink-strong">Three stars and less wait for a person<Switch label="Three stars and less wait for a person" on={ai.low} onChange={(low) => set({ low })} /></label>}<Field label="How it should answer"><textarea rows={2} value={ai.words} onChange={(e) => set({ words: e.target.value })} className={AREA} /></Field></div></Box>
       <Box title="Asking by itself"><div className="flex flex-wrap items-center gap-3 p-4"><p className="min-w-0 flex-1 text-sm text-ink-muted">{rule ? <>The automation <b className="text-ink">{rule.name}</b> asks every customer after the work, happy or not.</> : 'There is no automation yet that asks after the work.'}</p><Button variant="secondary" onClick={() => (rule ? go('/automations', ['workflow', rule.id]) : go('/automations'))}>{rule ? 'Open it' : 'To the automations'}</Button></div></Box>
-      <Box title="Review link"><div className="flex flex-wrap items-center gap-5 p-4"><QrArt words={link} size={110} /><div><p className="text-sm font-medium text-ink">{link}</p><Button size="sm" variant="secondary" className="mt-2" onClick={() => copy(link, 'Link copied')}><Copy size={14} />Copy</Button></div></div></Box>
-    </div>
-  );
+</>} />;
 }
