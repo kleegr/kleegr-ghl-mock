@@ -10,9 +10,11 @@ import { Code } from './Code';
 import { useFrame } from './parts';
 import { Low } from './Low';
 import { Place } from './Place';
+import { Stage } from './Stage';
+import { Show } from '@/show/player';
 
-/** Always there, without a word: whose screen this is, and the code. Under each other in the middle, exactly equally wide. */
-const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={236} color="#2c1656" /></Place>;
+/** Always there, without a word: whose screen this is at the left, the code small at the right. */
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={136} color="#2c1656" /></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {
@@ -25,4 +27,6 @@ function Signs() {
 /** The show's own strip isn't needed here (show/Show.tsx looks for data-show-line): Low says its words at the foot. */
 const Words = () => <Place part="talk" className="fr-words"><div data-show-line /></Place>;
 
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Low /><Signs /></> : null; }
+/** Nobody there: the screen is empty and waits. So no show plays here. */
+function Quiet() { useEffect(() => { Show.allow(false); }, []); return null; }
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Quiet /><Top /><Words /><Stage /><Low /><Signs /></> : null; }
