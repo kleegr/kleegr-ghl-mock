@@ -7,7 +7,7 @@
  * A finger that takes over the story only ends it: what lay under it is gone by then. On the empty screen the first touch counts right away.
  */
 import { create } from 'zustand';
-import { canvas, nav } from '@/canvas/state';
+import { canvas, nav, useCanvas } from '@/canvas/state';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
 import { useCall } from '@/people/call';
@@ -28,12 +28,15 @@ export const nobody = () => get().mode === 'empty' || get().mode === 'plays';
 
 interface Voice { get(): { state: string; call: string; guest: string }; next(): void }
 const voice = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klTalk?: Voice }).klTalk), talks = () => { const v = voice()?.get(); return !!v && (v.state !== 'rest' || !!v.call || !!v.guest); };
-let since = now(), turn = 0, swallow = false;
+/** The voice leads the visit (visit/leads.ts): then the empty screen is its own. */
+const lead = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klLeads?: { on: boolean; begin(): void } }).klLeads);
+let since = now(), turn = 0, swallow = false, mine = false;
 
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); nav.go('/'); }); canvas.on(); touch.empty();
+  atOnce(() => { S().resetDemo(); useStore.setState({ toasts: [] }); nav.go('/'); }); canvas.on();
+  const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */
 function waits() { wipe(); since = now(); swallow = false; set({ mode: 'empty', left: 0 }); }
@@ -42,7 +45,7 @@ async function story() { const my = ++turn; set({ mode: 'plays' }); useLive.setS
 
 /** His finger or a key, before anything on the page hears it. */
 function touched(e: Event) {
-  if (!e.isTrusted) return; since = now(); const m = get().mode; if (m === 'off' || m === 'his') return;
+  if (!e.isTrusted) return; since = now(); if (e.type === 'pointerdown') swallow = false; /* the last one's click may never have come: what lay under it was gone */ const m = get().mode; if (m === 'off' || m === 'his') return;
   if (m === 'empty') { set({ mode: 'his' }); return; }
   if (m === 'plays') { wipe(); }
   set({ mode: 'his', left: 0 }); swallow = e.type === 'pointerdown'; e.preventDefault(); e.stopImmediatePropagation();
@@ -61,7 +64,11 @@ export const Alone = {
     touch.on(() => void closing.open()); Alone.next();
   },
   /** Empty, for the next one. */
-  next() { voice()?.next(); waits(); },
+  next() { mine = true; voice()?.next(); mine = false; waits(); },
+  /** Somebody else made it fresh (the voice, or the small arrow on top): then it's empty here too. */
+  fresh() { if (get().mode !== 'off' && !mine) waits(); },
+  /** Nothing built, nothing typed: nothing to ask before it starts over. */
+  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useVisit.getState().on && !useFrame.getState().signs,
   end() { stop?.(); turn++; set({ mode: 'off' }); },
 };
 function tick() {
