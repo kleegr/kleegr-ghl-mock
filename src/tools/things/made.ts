@@ -30,8 +30,8 @@ const event = simple('event', /\bevents?\b/, 'event', 'events', '/events', 'even
 const report = simple('report', /\breports?\b/, 'report', 'reports', '/reporting', 'reports' as Lists, 'name');
 const link = simple('link', /\b(links?|trigger links?)\b/, 'link', 'links', '/links', 'links' as Lists, 'name', { text: (l) => l.to });
 const review: Thing = {
-  key: 'review', says: /\b(reviews?|stars?|ratings?)\b/, one: 'review', many: 'reviews', page: '/reputation', rows: (c) => c.store().reviews, title: (r: Review) => `${r.author}, ${r.rating} stars`, text: (r: Review) => `${r.text} ${r.source}`, when: (r) => r.createdAt, amount: (r) => r.rating,
-  states: [[/bad|angry|low|not happy|unhappy/, (r) => r.rating <= 3], [/good|happy|nice/, (r) => r.rating >= 4], [/without an answer|not answered(?: yet)?|unanswered|open|waiting/, (r) => !r.replied], [/answered/, (r) => r.replied], [/one stars?/, (r) => r.rating === 1], [/five stars?/, (r) => r.rating === 5]],
+  key: 'review', says: /\b(reviews?|ratings?)\b/, one: 'review', many: 'reviews', page: '/reputation', rows: (c) => c.store().reviews, title: (r: Review) => `${r.author}, ${r.rating} stars`, text: (r: Review) => `${r.text} ${r.source}`, when: (r) => r.createdAt, amount: (r) => r.rating,
+  states: [[/bad|angry|low|not happy|unhappy/, (r) => r.rating <= 3], [/good|happy|nice/, (r) => r.rating >= 4], [/without an answer|not answered(?: yet)?|unanswered|open|waiting/, (r) => !r.replied], [/answered/, (r) => r.replied], ...['one', 'two', 'three', 'four', 'five'].map((w, i): [RegExp, (r: Review) => boolean] => [new RegExp(`(?:with )?(?:${w}|${i + 1})[- ]?stars?`), (r) => r.rating === i + 1])],
   fields: [{ name: 'answer', says: /\b(answer|reply|words)\b/, kind: 'words', get: (r) => r.replyText, set: (r, v, c) => put(c, 'reviews', r.id, { replied: !!String(v).trim(), replyText: String(v).trim() || undefined }) }], remove: (l, c) => out(c, 'reviews', l.map((r) => r.id)),
 };
 /** His own lists: the list itself, and the lines in the one that's open or named. */

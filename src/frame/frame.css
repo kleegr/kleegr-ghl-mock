@@ -4,7 +4,7 @@ html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index
 html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
 html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
 html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
-.fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
+.fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--k-ink);-webkit-user-select:none;user-select:none}
 .fr-place *{box-sizing:border-box}.fr-place button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* a touchscreen draws no bars to scroll with */
@@ -33,28 +33,33 @@ html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.k
 html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
 .fr-picks{position:absolute;left:40px;right:40px;top:calc(var(--fr-mid) - 208px);display:flex;justify-content:center;gap:34px}
 .fr-picks .cv-pick{min-width:236px;padding:0 32px;font-size:44px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 6px;font-size:38px;line-height:42px}.fr-picks[data-demo] .cv-free{grid-column:3}
-.fr-asks{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 312px);margin:0;text-align:center;white-space:nowrap;font-family:var(--k-big);font-size:70px;line-height:80px;font-weight:700;letter-spacing:-.025em;color:var(--k-ink);animation:cv-in .4s ease both}
+.fr-asks{position:absolute;left:40px;right:40px;bottom:calc(100% - var(--fr-mid) + 232px);margin:0;text-align:center;text-wrap:balance;font-family:var(--k-big);font-size:70px;line-height:1.12;font-weight:700;letter-spacing:-.025em;color:var(--k-ink);animation:cv-in .4s ease both}
 .fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 424px);display:flex;align-items:baseline;justify-content:center;gap:26px;margin:0;font:800 112px/1 var(--k-big);letter-spacing:-.035em;color:var(--k-ink);pointer-events:none}.fr-play b{font-weight:800;animation:cv-up .8s var(--k-land) both}.fr-play .pen-hand{font-size:1.42em;line-height:.9}
 
 .fr-low{pointer-events:none}.fr-low button{pointer-events:auto}
-.fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 46px);display:grid;place-items:center;width:92px;height:92px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05);color:var(--k-text)}.fr-dots svg{width:44px;height:44px}.fr-dots:active{background:var(--k-ground2)}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:34px;line-height:44px;font-weight:600;color:var(--k-soft)}.fr-note .pen-hand{font-size:76px;line-height:1}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}
-/* below it: at most two answers, light. Their place never moves */
-.fr-row{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 180px);display:flex;align-items:flex-start;justify-content:center;gap:14px}
-.fr-soft{flex:none;height:68px;padding:0 28px;border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 2px var(--k-line);color:var(--k-text);font:600 28px/36px var(--k-big);letter-spacing:-.01em;white-space:nowrap}.fr-soft:active{background:#fff}
-.fr-act{display:flex;flex-direction:column;align-items:center;gap:12px;width:160px;border:0;background:none;color:var(--k-soft);font:600 28px/34px var(--k-big)}.fr-act i{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
+.fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 54px);display:grid;place-items:center;width:108px;height:108px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05);color:var(--k-text)}.fr-dots svg{width:48px;height:48px}.fr-dots:active{background:var(--k-ground2)}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:46px;line-height:56px;font-weight:600;letter-spacing:-.02em;color:var(--k-text)}.fr-note .pen-hand{font-size:76px;line-height:1}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}
+.fr-act{display:flex;flex-direction:column;align-items:center;gap:14px;width:220px;border:0;background:none;color:var(--k-text);font:600 36px/42px var(--k-big);letter-spacing:-.015em}.fr-act i{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
 .fr-in{animation:fr-in .5s cubic-bezier(.2,.7,.2,1) both}@keyframes fr-in{from{opacity:0}}
 @keyframes fr-up{from{opacity:0;transform:translateY(14px)}}
 
-/* his keyboard, in the same place, without a box around it */
-.fr-keys{z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;gap:20px;padding:34px 30px 0;animation:kl-in .22s ease-out}.fr-keys .fr-now{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 24px}.fr-keys .fr-now p{flex:1;min-width:0;margin:0;font-size:20px;line-height:26px;font-weight:600;color:#6a5f80}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:32px;line-height:38px;font-weight:650;color:#1b1230;min-height:38px}
+/* his keyboard, like the one of the free demo: one big line with the pen under it, white keys, big enough for a finger on a phone too. It comes up over the foot of the piece */
+.fr-keys{top:calc(1226px + var(--fr-long,0px)*.62)!important;height:auto!important;bottom:0;z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 30px 0;background:#fff;box-shadow:0 -2px 0 var(--k-line);animation:kl-in .22s ease-out}
+.fr-keys .fr-now{display:flex;align-items:center;gap:28px;padding:0 6px}.fr-keys .fr-now p{flex:1;min-width:0;margin:0;font-size:0;border-bottom:5px solid var(--k-pen)}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 54px/84px var(--k-big);letter-spacing:-.025em;color:var(--k-ink);min-height:84px}
+.fr-keys .fr-now button{flex:none;height:92px;padding:0 40px;border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05);font:700 38px/44px var(--k-big);letter-spacing:-.02em;color:var(--k-ink)}
+.fr-keys [data-tour="keys.pad"]{height:calc(312px + var(--fr-long,0px)*.36)}.fr-keys [data-tour="keys.pad"] :is(button,span.h-14){height:calc(56px + var(--fr-long,0px)*.072);border-radius:10px;background:#fff;color:var(--k-ink);box-shadow:0 0 0 1.2px var(--k-line),0 1.5px 2px rgb(0 0 0/.06);font-size:25px}.fr-keys [data-pop]>div:last-child{zoom:1.62!important}
+.fr-keys [data-tour="keys.pad"] button:active{background:var(--k-ink);color:#fff}.fr-keys [data-tour="keys.pad"] button[aria-label="Send"],.fr-keys [data-tour="keys.pad"] button[aria-label="Enter"]{background:var(--k-ink)!important;color:#fff!important;box-shadow:none}
 /* while he signs up the bottom belongs to that alone: no business to press, nobody talks in between */
-.fr-quiet{align-items:center;justify-content:center;padding:0 40px 180px}.fr-quiet p{margin:0;text-align:center;font-size:46px;line-height:54px;font-weight:600;letter-spacing:-.025em;color:#121214}.fr-quiet span{display:block;margin-top:10px;font-size:27px;line-height:36px;font-weight:500;letter-spacing:0;color:#667085}
+.fr-quiet{align-items:center;justify-content:center;padding:0 40px 180px}.fr-quiet p{margin:0;text-align:center;font-size:46px;line-height:54px;font-weight:600;letter-spacing:-.025em;color:var(--k-ink)}.fr-quiet span{display:block;margin-top:10px;font-size:27px;line-height:36px;font-weight:500;letter-spacing:0;color:var(--k-soft)}
 
-/* while he's on the phone: what he can say, as soft as the rest */
-html.kl-frame .kl-says{padding:44px 48px;background:none;border:0}html.kl-frame .kl-says>p{font-size:25px;line-height:34px;font-weight:500;color:#81779a}html.kl-frame .kl-says>p b{font-weight:500;color:#1d1233}html.kl-frame .kl-says :is(.say,.hang){border:0;border-radius:999px;background:none;box-shadow:inset 0 0 0 1.5px rgb(70 40 130/.12)}html.kl-frame .kl-says>div{min-height:0}html.kl-frame .kl-says .say:nth-of-type(n+3){display:none}html.kl-frame .kl-says .say{padding:10px 32px;color:#3f2f63;font-weight:500}html.kl-frame .kl-says form{border:0;background:#fff;box-shadow:0 0 0 1px rgb(44 22 86/.07),0 24px 50px -34px rgb(44 22 86/.4)}
+/* while he's on the phone: what he can say, the same white buttons as everywhere */
+html.kl-frame .kl-says{padding:24px 48px;background:none;border:0}html.kl-frame .kl-says>p{font:600 38px/48px var(--k-big);letter-spacing:-.02em;color:var(--k-soft)}html.kl-frame .kl-says>p b{font-weight:700;color:var(--k-ink)}html.kl-frame .kl-says :is(.say,.hang){border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}html.kl-frame .kl-says>div{min-height:0}html.kl-frame .kl-says .say:nth-of-type(n+3){display:none}html.kl-frame .kl-says .say{padding:14px 36px;font:700 34px/42px var(--k-big);letter-spacing:-.02em;color:var(--k-ink)}html.kl-frame .kl-says form{border:0;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
 
 /* the show's own strip: its words stand at the foot (Low.tsx) */
 .fr-words{display:none}
 @media (prefers-reduced-motion:reduce){.fr-in{animation:none}}
 /* answers that just came: nobody presses what jumped under his finger (steady.ts) */
 [data-fresh]>button{pointer-events:none;opacity:.45}
+/* behind the three dots: then nothing else stands at the foot */
+html.fr-more :is(.cv-invite,.cv-ring){visibility:hidden}
+/* the keys are up: the ball is gone, so nothing points at it */
+html:has(.fr-keys) .cv-tap{display:none}

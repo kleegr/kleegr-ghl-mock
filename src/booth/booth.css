@@ -8,7 +8,7 @@ html.kl-booth [data-part=top] img{touch-action:none;-webkit-user-drag:none}
 
 /* what he writes, above the keys */
 .fr-keys .fr-now b{white-space:pre}
-.fr-caret{display:inline-block;width:3px;height:30px;margin:0 1px -4px;border-radius:2px;background:#7a2ff0;animation:bo-caret 1s steps(2,jump-none) infinite}
+.fr-caret{display:inline-block;width:5px;height:56px;margin:0 2px -9px;border-radius:2px;background:#8c26f2;animation:bo-caret 1s steps(2,jump-none) infinite}
 @keyframes bo-caret{to{opacity:.15}}
 
 /* the window for our own people */

@@ -5,6 +5,11 @@
  */
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
+if (!process.env.K && !process.env.SHOW) {      // all of it: every trade by itself, eight at a time. It mostly waits for the talks, so that takes a minute and not eight
+  const { spawn } = await import('node:child_process'), { app } = await import('./lib/app.mjs'), { TROUBLES } = await app({ TROUBLES: '@/data/industries/troubles' }), keys = Object.keys(TROUBLES); let r = 0, w = 0;
+  const one = (k) => new Promise((done) => { const c = spawn(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, K: k } }); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', () => { const n = t.match(/(\d+) right, (\d+) wrong/); if (n) { r += +n[1]; w += +n[2]; } else { w++; console.log(k, t.slice(-400)); } for (const l of t.split('\n')) if (/FAIL/.test(l)) console.log(l); done(); }); });
+  await Promise.all([...Array(8)].map(async () => { while (keys.length) await one(keys.shift()); })); console.log(`the troubles: ${r} right, ${w} wrong`); process.exit(w ? 1 : 0);
+}
 const { app } = await import('./lib/app.mjs');
 const m = await app({ TROUBLES: '@/data/industries/troubles', troubleIn: '@/data/industries/troubles', answersWith: '@/people/live', aCard: '@/modules/special/commands', pageNow: '@/modules/special/doing' });
 let his = {}; const fill = (x) => (typeof x === 'string' ? (/^\{\w+\}$/.test(x) ? his[x.slice(1, -1)] ?? x : x.replace(/\{(\$?\w+)\}/g, (a, k) => (k === '$price' ? `$${Number(his.price).toLocaleString('en-US')}` : his[k] ?? a))) : Array.isArray(x) ? x.map(fill) : x && typeof x === 'object' && !(x instanceof RegExp) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fill(v)])) : x);

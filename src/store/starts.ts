@@ -53,9 +53,10 @@ export function watchStarts(s: StoreState, was: StoreState): void {
     const o = { of: ['invoice', x.id] as [FocusKind, ID], vars: { amount: usd(x.total) } };
     if (!old && x.order) say('order.paid', x.contactId, o); if (x.order?.done && !old?.order?.done) say('order.sent', x.contactId, o);
     if (x.recurring && !old?.recurring && !s.invoices.some((v) => v.id !== x.id && v.contactId === x.contactId && v.recurring && v.name?.split(',')[0] === x.name?.split(',')[0])) say('subscription', x.contactId, { ...o, only: 'new' });
-    if (x.recurring && old && x.status === 'paid' && old.status !== 'paid') say('subscription', x.contactId, { ...o, only: 'paid' }); if (x.stoppedAt && !old?.stoppedAt) say('subscription', x.contactId, { ...o, only: 'ended' });
+    if (x.recurring && old && x.status === 'paid' && old.status !== 'paid') say('subscription', x.contactId, { ...o, only: 'paid' }); if (x.stoppedAt && !old?.stoppedAt) say('subscription', x.contactId, { ...o, only: 'ended' }); if (x.fail && !old?.fail) say('subscription', x.contactId, { ...o, only: 'failed' });
     if (x.coupon && x.coupon !== old?.coupon) say('coupon.used', x.contactId, o);
   }
+  for (const { x, old } of moved(s.productReviews, was.productReviews)) if (!old) say('product.review', x.contactId, { only: String(x.rating), vars: { said: x.body } });
   for (const { x, old } of moved(s.checkouts, was.checkouts)) if (!old) { say('cart.left', x.contactId); say('cart.added', x.contactId); }
   for (const { x, old } of moved(s.tickets, was.tickets)) if (old) { const of: [FocusKind, ID] = ['ticket', x.id]; if (x.stage !== old.stage) say('ticket.changed', x.contactId, { of, only: x.stage === 'resolved' ? 'solved' : x.stage === 'hold' ? 'waiting' : x.stage }); else if (x.priority !== old.priority) say('ticket.changed', x.contactId, { of, only: x.priority }); if (x.thread.length > old.thread.length && x.thread[x.thread.length - 1].from === 'customer') say('ticket.wrote', x.contactId, { of, vars: { said: x.thread[x.thread.length - 1].body } }); }
   for (const { x, old } of moved(s.forms, was.forms)) if (old && x.rows.length > old.rows.length) for (const r of x.rows) if (!old.rows.some((y) => y.id === r.id)) say(/quiz/i.test(x.name) ? 'quiz.done' : /order/i.test(x.name) ? 'order.form' : 'survey.done', r.contactId, { only: x.name });

@@ -8,7 +8,7 @@ import { canvas } from '@/canvas/state';
 import { SELL, type Kind, type Offer, type Sell, type What } from '@/data/sell';
 import { casesOf } from '@/data/industries/cases/story';
 import { madeOf } from '@/data/industries/made/now';
-import type { Move, Want } from '@/data/industries/troubles';
+import { troublesOf, type Move, type Want } from '@/data/industries/troubles';
 import { useStore } from '@/store/useStore';
 import { useVisit, visit } from './index';
 
@@ -34,11 +34,15 @@ const fits = (o: Offer, words: string) => new RegExp(`\\b(?:${o.hears})`, 'i').t
 /** What he said without the small words, to find it in a pick. */
 const bag = (t: string) => t.toLowerCase().replace(/[^a-z0-9$ ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|you|they|for|are|that|with|when|what)$/.test(w));
 
+/** What she asks somebody who only said what he does: three things that go wrong in just that business, in its owner's own words, big on the screen. "That's me" is the first wow, and nothing of ours was pushed. */
+const MINE = 'mine', mine = (trade: string): Question | undefined => { const l = troublesOf(trade)?.three; return l && { key: MINE, says: 'Which one sounds like you?', picks: l.map((x) => x.pick) }; };
+/** The offer that answers one of the three. */
+const ofMine = (trade: string, words: string, k: Known): Next | undefined => { const w = words.trim().toLowerCase(), said = bag(words), l = (troublesOf(trade)?.three ?? []).map((x) => ({ x, n: x.pick.toLowerCase() === w ? 99 : bag(x.pick).filter((y) => said.includes(y)).length })).sort((a, b) => b.n - a.n), t = l[0]?.n && l[0].n > (l[1]?.n ?? 0) ? l[0].x : undefined; if (!t) return undefined; const o = open(trade, k).filter((y) => 'story' in y.what && y.what.story === t.key)[0]; return o ? next_(o) : next(trade, k.seen, k.no, t.want); };
 /** The one question that matters now: about him, first `open`, and after the first thing he saw `more`. Nothing = offer something. */
 export function ask(trade: string, k: Known = {}): Question | undefined { return !k.asked?.includes('open') ? question(trade, 'open') : k.seen?.length && !k.asked.includes('more') ? question(trade, 'more') : undefined; }
 /** What his answer to her question means: the next question, or the thing to offer. `more` = there's more to ask. */
 export function answer(trade: string, key: string, words: string, k: Known = {}): Next | Question | undefined {
-  const a = sell(trade).asks[key], said = means(trade, words, k); if (!a) return said; const w = words.trim().toLowerCase(), mine = bag(w);
+  const a = sell(trade).asks[key], said = means(trade, words, k); if (key === MINE) return ofMine(trade, words, k) ?? said; if (!a) return said; const w = words.trim().toLowerCase(), mine = bag(w);
   const to = Object.entries(a.picks).map(([say, x]) => ({ x, n: say.toLowerCase() === w ? 99 : bag(say).filter((y) => mine.includes(y)).length })).sort((p, q) => q.n - p.n)[0];
   if (!to?.n) return said; if (to.x[0] === '?') return said && to.n < 99 ? said : question(trade, to.x.slice(1)); const o = open(trade, k).find((y) => y.key === to.x); return o ? next_(o) : said;
 }
@@ -49,6 +53,27 @@ export function means(trade: string, words: string, k: Known = {}): Next | undef
 /** One thing, the best that's left. `want`: what he picked on the empty screen. Nothing = everything was offered: his turn. */
 export function next(trade: string, seen: string[] = [], no: string[] = [], want?: Want): Next | undefined {
   const l = open(trade, { seen, no }), o = (want && l.find((x) => WANTED[want].includes(x.kind))) || l[0]; return o && next_(o);
+}
+
+/** "Show me the best thing", or he has one minute: what makes the owner of just this business say wow. Somebody answers, a place gets filled, a thing he hates does itself. Never the phone: for that he has to play along. */
+const WOW: Record<string, string[]> = { construction: ['quiet', 'extras', 'subs'], 'home-services': ['cold', 'onway', 'bill'], 'solo-contractor': ['missed', 'pay', 'bill'], electricians: ['passed', 'half', 'found'], 'property-management': ['water', 'rent', 'empty'], insurance: ['looking-around', 'certificate', 'cert'], accounting: ['irs-letter', 'letter', 'papers'], 'medical-dental': ['fill', 'plan-waits', 'it-hurts'], 'real-estate': ['nobody-told-them', 'sign-at-night', 'sign'], mortgage: ['offer-tonight', 'papers', 'letter'], 'law-firm': ['who-answers-first', 'whats-with-my-case', 'reach'], staffing: ['shift', 'no-show', 'hours'], 'auto-repair': ['found', 'lift-waits', 'ready'], retail: ['new', 'came-in-not-told', 'wait'], 'e-commerce': ['left-in-the-cart', 'where-is-it', 'cart'], restaurant: ['cater', 'asks-for-a-room', 'new-number'], 'salon-spa': ['tried-one-on', 'ready-not-told', 'remind'], school: ['bus-late', 'tuition-late', 'all'], 'event-venue': ['two-mothers', 'held-date', 'other-half'], 'marketing-agency': ['what-did-i-pay-for', 'one-small-change', 'round'], nonprofit: ['hands', 'no-driver', 'thanks'], gym: ['full-class', 'every-day', 'gone'], 'travel-agency': ['the-airline-moved-it', 'change', 'quiet'], coaching: ['forty-minutes', 'offer-out', 'slip'] };
+/** The strongest one he hasn't seen, and never what he turned down. `want`: what he said he wants goes before our own list. */
+export function wow(trade: string, want?: Want): Next | undefined { const k = mind.known(), l = open(trade, k).filter((o) => o.kind !== 'phone'), o = (want && !k.seen?.length ? l.find((x) => WANTED[want].includes(x.kind)) : undefined) ?? (WOW[trade] ?? []).map((key) => l.find((x) => x.key === key)).find(Boolean) ?? l[0]; return o && next_(o); }
+
+// ── he asked for it already ("show me more"): then the same thing said as what comes, and not as a question once more ──
+const ING: Record<string, string> = { ask: 'asking', open: 'opening', write: 'writing', text: 'texting', answer: 'answering', tell: 'telling', send: 'sending', remind: 'reminding' }, cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+const SEVERAL = /\b(people|customers|clients|parents|buyers|patients|workers|families|members|tenants|reminders)$/i, does = (v: string) => (v === 'have' ? 'has' : /(?:s|sh|ch|x|z|o)$/.test(v) ? `${v}es` : `${v}s`);
+/** "Should I ask a customer who never answered your price?" is "I'm asking a customer who never answered your price. Watch." */
+export function shows(question: string): string {
+  const l = question.replace(/ while you watch\b/, '').split(/(?<=[.:?!]) (?=[A-Z])/), q = l.pop()!, lead = l.join(' '); let m: RegExpMatchArray | null;
+  if (lead) return (m = q.match(/^Should I ask (.*)\?$/)) ? `${lead} I'm asking ${m[1]}.` : `${lead} Watch.`;
+  if ((m = q.match(/^(?:Should I|Want to) (ask|open|write|text|answer|tell|send|remind) (.*)\?$/))) return `I'm ${ING[m[1]]} ${m[2].replace(/, nicely$/, '')}. Watch.`;
+  if ((m = q.match(/^Want to see ((?:a|an|one|the)\b.*?) (get|ask|calm|come)\b(.*)\?$/))) return `${cap(m[1])} ${does(m[2])}${m[3]}. Watch.`;
+  if ((m = q.match(/^Want to see ((?:who|whose|what|where|which|when|how|every|everybody|all|the|two|one|everything|your)\b.*)\?$/))) return `Here${/^(two|the places|your (?!one))/.test(m[1]) ? ' are' : '\'s'} ${m[1]}.`;
+  if ((m = q.match(/^Want to know (.*)\?$/))) return `You know ${m[1]}. Look.`; if ((m = q.match(/^Want to pick (.*)\?$/))) return `You pick ${m[1]}. Look.`; if ((m = q.match(/^Want to (?:see|read|sell|hear) (.*)\?$/))) return `${cap(m[1])}. Watch.`;
+  if ((m = q.match(/^Want it (\w+ed)\b(.*)\?$/))) return `It's ${m[1]}${m[2]}. Watch.`;
+  if ((m = q.match(/^Want ((?:the|a|an|your|it|every|that|new)?(?: ?[\w']+){0,2}?) to (?!one\b|a\b|the\b|you\b)(\w+)\b(.*)\?$/) ?? q.match(/^Should ((?:the|a|an|your|it|every)?(?: ?[\w']+)??) (get|hear|ask|go|have)\b(.*)\?$/))) return `${cap(m[1].trim())} ${SEVERAL.test(m[1]) ? m[2] : does(m[2])}${m[3].replace(/, and everybody to know$/, ', and everybody knows')}. Watch.`;
+  return (m = q.match(/^Want (.*)\?$/)) ? `${cap(m[1])}. Watch.` : 'Watch.';
 }
 
 /** All that's left to offer him, for the thinking part. */
@@ -72,7 +97,7 @@ export const mind = {
    * Nothing stands open: what does she say now? A question about him, or one thing to offer. After a no she asks before she offers again, and only a question whose every answer leads to something he hasn't seen (CHECK 345); "Show me more" shows more. Nothing = two noes in a row, or he saw it
    * all: then it's his turn (`WRONG`), and she offers no more until he says something.
    */
-  now(trade: string, want?: Want): Question | Next | undefined { const k = mind.known(); if (head.row > 1) return undefined; const q = ask(trade, k), n = next(trade, k.seen, k.no, want), free = new Set(open(trade, k).map((o) => o.key)), leads = (key: string, deep = 0): boolean => { const l = Object.values(sell(trade).asks[key]?.picks ?? {}); return deep < 4 && l.length > 0 && l.every((x) => (x[0] === '?' ? leads(x.slice(1), deep + 1) : !k.seen!.includes(x))) && l.filter((x) => x[0] === '?' || free.has(x)).length > 1; }; /* half of a question is a no already: then the one behind its other half */ const best = (key: string, deep = 0): string | undefined => (leads(key) ? key : deep > 3 ? undefined : Object.values(sell(trade).asks[key]?.picks ?? {}).filter((x) => x[0] === '?').map((x) => best(x.slice(1), deep + 1)).find(Boolean)); const b = q && n && head.row ? best(q.key) : undefined; if (q && b) { head.asked.add(q.key); return question(trade, b); } return n; },
+  now(trade: string, want?: Want, /** she talks with him: after a no she asks, or it's his turn, and never the next offer right behind it (CHECK 360) */ talks = false): Question | Next | undefined { const k = mind.known(); if (head.row > 1) return undefined; if (!want && !k.asked!.length && !k.seen!.length && !k.no!.length) { const q = mine(trade); if (q) { head.asked.add(MINE); return q; } } const q = ask(trade, k), n = next(trade, k.seen, k.no, want), free = new Set(open(trade, k).map((o) => o.key)), leads = (key: string, deep = 0): boolean => { const l = Object.values(sell(trade).asks[key]?.picks ?? {}); return deep < 4 && l.length > 0 && l.every((x) => (x[0] === '?' ? leads(x.slice(1), deep + 1) : !k.seen!.includes(x))) && l.filter((x) => x[0] === '?' || free.has(x)).length > 1; }; /* half of a question is a no already: then the one behind its other half */ const best = (key: string, deep = 0): string | undefined => (leads(key) ? key : deep > 3 ? undefined : Object.values(sell(trade).asks[key]?.picks ?? {}).filter((x) => x[0] === '?').map((x) => best(x.slice(1), deep + 1)).find(Boolean)); const b = q && n && head.row ? best(q.key) : undefined; if (q && b) { head.asked.add(q.key); return question(trade, b); } return talks && head.row ? undefined : n; }, /** How many noes in a row. */ get noes() { return head.row; }, /** His three troubles, as a question. */ mine,
 };
 /** A story that came is a thing he saw. */
 useVisit.subscribe((v, was) => { if (v.on && !v.alone && v.place === 'story' && (was.place !== 'story' || was.key !== v.key)) { const k = keyOf(v.trade, v.key, v.n); if (k) mind.saw(k); } });
