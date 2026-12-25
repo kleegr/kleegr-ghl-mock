@@ -16,6 +16,7 @@ import { dayYear } from '@/components/talk/channels';
 import { useFocus } from '@/utils/useFocus';
 import { useLit } from '@/people/lit';
 import { useTab } from '@/utils/useTab';
+import { travel } from '@/tools/travel';
 import { saveTable } from '@/utils/saveFile';
 import { cx, fullName } from '@/utils';
 import { SORTS, STATUSES, countOf, ownerOf, pick } from './deals';
@@ -62,6 +63,8 @@ export function Opportunities() {
   if (!pipeline) return null;
   const move = (id: ID, stageId: ID) => { s.moveOpportunity(id, stageId); s.pushToast({ title: `Moved to ${pipeline.stages.find((x) => x.id === stageId)?.name}`, variant: 'success' }); };
   const many = (what: string, press: () => void) => { press(); logBulk('opportunities', what, picked.length); s.pushToast({ title: `${what}: ${picked.length} opportunities`, variant: 'success' }); setChosen([]); setMenu(null); };
+  /** One after the other, so one sees where they go. */
+  const walk = async (ids: ID[], stageId: ID) => { for (const [i, id] of ids.entries()) await travel(id, () => s.moveOpportunity(id, stageId), i, ids.length); };
   const toFile = (l: Opportunity[]) => { saveTable('opportunities', [['Opportunity', 'Contact', 'Stage', 'Value', 'Status', 'Owner', 'Tags', 'Created on'], ...l.map((o) => { const c = facts.contact(o.contactId); return [o.name, c ? fullName(c) : '', pipeline.stages.find((x) => x.id === o.stageId)?.name ?? '', String(o.monetaryValue), o.status, ownerOf(o, s.users)?.name ?? '', facts.tagsOf(o).join(', '), dayYear(o.createdAt)]; })]); s.pushToast({ title: `${l.length} opportunities saved as a file`, variant: 'success' }); };
 
   const pill = 'flex h-[30px] items-center gap-1.5 rounded-full border border-[#b2ccff] bg-[#eff4ff] px-3 text-sm font-medium text-brand-link hover:bg-brand-soft';
@@ -78,7 +81,7 @@ export function Opportunities() {
         : part === 'settings' ? <OwnerRules onTags={() => setSide('settings')} onFields={() => setSide('fields')} />
         : (
           <>
-            <div className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 px-6 py-2">
+            <div data-row="top" className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 px-6 py-2">
               <span data-pop data-tour="opportunities.pipelineSelector" className="relative">
                 <button onClick={press('pipeline')} title={`Pipeline - ${pipeline.name}`} aria-haspopup="listbox" aria-expanded={menu === 'pipeline'} className="flex h-7 w-64 items-center justify-between gap-2 rounded border border-line-strong bg-surface px-3 text-base text-ink hover:border-ink-subtle"><span className="truncate">{pipeline.name}</span><ChevronDown size={16} className="shrink-0 text-ink-gray" /></button>
                 {menu === 'pipeline' && (
@@ -97,25 +100,28 @@ export function Opportunities() {
               </div>
             </div>
 
-            <div className="no-bar flex h-9 shrink-0 items-stretch gap-2.5 overflow-x-auto border-b border-line px-6">
+            <div data-row="lists" className="no-bar flex h-9 shrink-0 items-stretch gap-2.5 overflow-x-auto border-b border-line px-6">
               {lists.map((l) => <span key={l.id} data-id={l.id} className={cx('flex shrink-0 items-center gap-1 border-b-[3px] text-sm font-medium text-ink-gray', l.id === list.id ? 'border-brand' : 'border-transparent')}><button onClick={() => { s.setBoard({ list: l.id }); setChosen([]); }} aria-pressed={l.id === list.id} className="flex h-full items-center gap-1.5 px-2.5"><List size={16} />{l.name}</button>{l.id !== FIRST && l.id === list.id && <button aria-label={`Close ${l.name}`} onClick={() => s.removeDealList(l.id)} className="grid h-full w-7 place-items-center"><X size={14} /></button>}</span>)}
               <button data-tour="opportunities.newList" onClick={() => setSide('list')} className="flex shrink-0 items-center gap-1.5 px-1 text-sm font-medium text-ink-gray hover:text-ink"><Plus size={15} className="text-ink" />List</button>
             </div>
 
-            <div className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 px-6 py-2">
+            <div data-row="tools" className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 px-6 py-2">
               {picked.length ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="mr-1 font-medium text-ink">{picked.length} chosen</span>
-                  <Button size="sm" variant="secondary" onClick={() => many('Marked urgent', () => s.markUrgent(picked, true))}><Flame size={14} className="text-bad" />Mark urgent</Button>
+                  {picked.length < deals.length && <button data-choose-all onClick={() => setChosen(deals.map((o) => o.id))} className="mr-1 h-8 font-medium text-brand-link hover:underline">Choose all {deals.length}</button>}
+                  <Button size="sm" data-act="urgent" variant="secondary" onClick={() => many('Marked urgent', () => s.markUrgent(picked, true))}><Flame size={14} className="text-bad" />Mark urgent</Button>
                   {([['stage', 'Change stage', pipeline.stages.map((x) => [x.id, x.name])], ['status', 'Change status', STATUSES.map((x) => [x.value, x.label])], ['owner', 'Change owner', s.users.map((u) => [u.id, u.name])]] as [Menu, string, [string, string][]][]).map(([m, label, options]) => (
-                    <span key={label} data-pop className="relative"><Button size="sm" variant="secondary" onClick={press(m)}>{label}<ChevronDown size={14} /></Button>{menu === m && <span className={cx(pop, 'left-0 max-h-72 w-52 overflow-y-auto')}>{options.map(([v, l]) => <button key={v} className={row} onClick={() => many(label, () => (m === 'stage' ? picked.forEach((id) => s.moveOpportunity(id, v)) : s.bulkUpdateOpportunities(picked, m === 'owner' ? { ownerId: v } : { status: v as Opportunity['status'] })))}>{l}</button>)}</span>}</span>
+                    <span key={label} data-pop data-act={m} className="relative"><Button size="sm" variant="secondary" onClick={press(m)}>{label}<ChevronDown size={14} /></Button>{menu === m && <span className={cx(pop, 'left-0 max-h-72 w-52 overflow-y-auto')}>{options.map(([v, l]) => <button key={v} className={row} onClick={() => many(label, () => (m === 'stage' ? void walk(picked, v) : s.bulkUpdateOpportunities(picked, m === 'owner' ? { ownerId: v } : { status: v as Opportunity['status'] })))}>{l}</button>)}</span>}</span>
                   ))}
-                  <Button size="sm" variant="secondary" onClick={() => many('Saved as a file', () => toFile(deals.filter((o) => picked.includes(o.id))))}>Export</Button>
-                  <Button size="sm" variant="danger" onClick={() => many('Deleted', () => s.removeOpportunities(picked))}>Delete</Button>
+                  <Button size="sm" data-act="file" variant="secondary" onClick={() => many('Saved as a file', () => toFile(deals.filter((o) => picked.includes(o.id))))}>Export</Button>
+                  <Button size="sm" data-act="delete" variant="danger" onClick={() => many('Deleted', () => s.removeOpportunities(picked))}>Delete</Button>
                   <button aria-label="Choose none" onClick={() => setChosen([])} className="grid h-8 w-8 place-items-center text-ink-gray"><X size={16} /></button>
                 </div>
               ) : (
                 <>
+                  {/* only on the empty screen: there's no mouse there that brings the little boxes out */}
+                  <button data-choose-all="first" onClick={() => setChosen(deals.map((o) => o.id))} className="hidden h-8 items-center font-medium text-brand-link">Choose all {deals.length}</button>
                   <button data-tour="opportunities.filters" onClick={() => setSide('filters')} className={pill}><Filter size={14} />Advanced filters{filters > 0 && ` (${filters})`}</button>
                   <span data-pop className="relative"><button data-tour="opportunities.sort" onClick={press('sort')} className={pill}><ChevronsUpDown size={14} />Sort (1)</button>
                     {menu === 'sort' && <span className={cx(pop, 'left-0 w-64')}>{SORTS.map(([by, label, usual, turned]) => <button key={by} aria-pressed={list.sort.by === by} className={cx(row, '!h-10', list.sort.by === by && 'bg-[#f2f4f7]')} onClick={() => change({ sort: { by, up: list.sort.by === by && by !== 'urgent' ? !list.sort.up : by === 'name' } })}><span className="flex-1">{label}</span>{list.sort.by === by && <span className="text-13 text-brand">{list.sort.up ? turned : usual}</span>}</button>)}</span>}

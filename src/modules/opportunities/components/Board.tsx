@@ -34,23 +34,26 @@ export function Board(p: BoardProps) {
   useEffect(() => setHis({}), [p.narrow, p.pipeline.id]);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }));
   const moving = p.deals.find((o) => o.id === held);
+  // all of them stand in one step (he said "all the cards to one"): the empty screen makes room for that one, once they landed (pieces.tsx)
+  const full = p.deals.length > 3 ? p.pipeline.stages.find((x) => p.deals.every((o) => o.stageId === x.id))?.id : undefined, [one, setOne] = useState<ID | undefined>(full);
+  useEffect(() => { if (!full) { setOne(undefined); return; } const t = setTimeout(() => setOne(full), 700); return () => clearTimeout(t); }, [full]);
   return (
     <DndContext sensors={sensors} onDragStart={({ active }) => setHeld(String(active.id))} onDragCancel={() => setHeld(null)} onDragEnd={({ active, over }) => { setHeld(null); if (over && p.deals.find((o) => o.id === active.id)?.stageId !== over.id) p.onMove(String(active.id), String(over.id)); }}>
-      <div data-tour="opportunities.board" className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2">
-        {[...p.pipeline.stages].sort((a, b) => a.order - b.order).map((stage) => <Column key={stage.id} {...p} stage={stage} shut={shutNow(stage.id)} onShut={() => setHis({ ...his, [stage.id]: !shutNow(stage.id) })} />)}
+      <div data-tour="opportunities.board" data-one={one ? '' : undefined} className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2">
+        {[...p.pipeline.stages].sort((a, b) => a.order - b.order).map((stage) => <Column key={stage.id} {...p} stage={stage} all={stage.id === one} shut={shutNow(stage.id)} onShut={() => setHis({ ...his, [stage.id]: !shutNow(stage.id) })} />)}
       </div>
       <DragOverlay dropAnimation={null}>{moving && <div className="w-[305px] rotate-1 rounded-lg border border-brand bg-surface shadow-pop"><Body {...p} deal={moving} /></div>}</DragOverlay>
     </DndContext>
   );
 }
 
-function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut: boolean; onShut: () => void }) {
+function Column({ stage, shut, all, onShut, ...p }: BoardProps & { stage: Stage; shut: boolean; all: boolean; onShut: () => void }) {
   const { isOver, setNodeRef } = useDroppable({ id: stage.id });
   const mine = p.deals.filter((o) => o.stageId === stage.id);
   const sum = moneyCents(mine.reduce((n, o) => n + o.monetaryValue, 0));
   if (shut) return <button ref={setNodeRef} data-id={stage.id} onClick={onShut} aria-label={`Open ${stage.name}`} className={cx('flex w-11 shrink-0 flex-col items-center gap-3 rounded border border-t-2 border-line border-t-[#e0e0e0] bg-surface py-3 text-ink hover:bg-surface-sunken', isOver && '!border-brand')}><ChevronRight size={16} /><span className="text-sm font-semibold [writing-mode:vertical-rl]">{stage.name}</span><span className="text-xs text-ink-gray">{mine.length}</span></button>;
   return (
-    <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
+    <section data-tour="opportunities.stageColumn" data-id={stage.id} data-all={all ? '' : undefined} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
       <header className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
         <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
         <p className="text-xs text-ink-gray">{mine.length} {mine.length === 1 ? "opportunity" : "opportunities"} <span className="ml-1.5 font-medium text-ink">{/\.00$/.test(sum) ? <>{sum.slice(0, -3)}<span data-cents>.00</span></> : sum}</span></p>
