@@ -51,9 +51,10 @@ function loop(t){var d=Math.min(.05,(t-(last||t))/1000);last=t;tick&&tick(d,t);r
 function glide(list){var x=0,s='';for(var k=0;k<2;k++)list.forEach(function(n){s+='<text x="'+x+'" y="0" class="s" style="font-size:15px">'+n+'</text>';x+=n.length*7.6+30});put('ng',s);return x/2}
 var L=['Plumber','Mortgage','Wig salon','Restaurant','Law office','Online store','Electrician','Real estate'];
 
-var P=[],M=[],got=0,W=0,gx=0,E=["Call","Answered","Booked","Job","Bill"];
+var P=[],M=[],got=0,W=0,gx=0,E=["Business","Calls","Answered","Team","Bills"];
 for(var i=0;i<5;i++)P.push({x:14+i*66,y:334+i*18,on:0});
-put('tk',P.map(function(p,i){var d='M'+p.x+' '+p.y+'q29 24 58 13';return '<path d="'+d+'" class="gh"/><path id="p'+i+'" d="'+d+'" class="pc"/><text x="'+(p.x+27)+'" y="'+(p.y+42)+'" class="s m" style="font-size:13px">'+E[i]+'</text>'}).join(''));
+put('tk',P.map(function(p,i){var d='M'+p.x+' '+p.y+'q29 24 58 13';return '<path d="'+d+'" class="gh"/><path id="p'+i+'" d="'+d+'" class="pc"/><text x="'+(p.x+27)+'" y="'+(p.y+42)+'" class="s m" id="e'+i+'" style="font-size:13px">'+E[i]+'</text>'}).join(''));
+function name(i,t){var e=Q('e'+i);e.textContent=t||E[i];e.setAttribute('class',t?'p m up':'s m')}
 function piece(i,on){P[i].on=on;var e=Q('p'+i);e.style.opacity=on?1:0;e.style.transform=on?'none':'translateY(70px)'}
 function coins(){var s='';for(var i=0;i<Math.min(got,9);i++)s+='<ellipse cx="352" cy="'+(456-i*6)+'" rx="18" ry="6" fill="#5DCAA5" stroke="var(--surface-1)"/>';put('co',s)}
 function ball(){Q('cu').insertAdjacentHTML('beforeend','<circle r="10" cx="-20" class="v"/>');M.push({e:Q('cu').lastElementChild,s:-.5})}
@@ -73,18 +74,19 @@ m.e.setAttribute('cx',x);m.e.setAttribute('cy',y)}}
 function ask(t){Q('q').textContent=t;Q('a').textContent=''}
 function say(t){Q('a').textContent=t;Q('a').setAttribute('class','p m');void Q('a').getBoundingClientRect();Q('a').setAttribute('class','p m up')}
 W=glide(L);
-function start(){base();none();got=0;coins();[1,0,1,1,1].forEach(function(o,i){piece(i,o)});show('id',1);show('tl',0);show('pl',0);ask(' ')}
+function start(){base();none();got=0;coins();[1,1,0,1,1].forEach(function(o,i){piece(i,o);name(i)});show('id',1);show('tl',0);show('pl',0);ask(' ')}
 function play(){start();tick=move;raf=requestAnimationFrame(loop);
-onLost=function(){toast('r','Missed call, 2:14 AM')};onPaid=function(){toast('g','Paid, $450')};
-at(200,ball);at(1500,ball);at(3300,function(){piece(1,1);toast('v','Kleegr picks up')});at(3700,ball);at(4700,ball);at(5700,ball);
+onLost=function(){toast('r',P[2].on?'Bill not sent':'Missed call, 2:14 AM')};onPaid=function(){toast('g','Paid, $450')};
+at(100,ball);at(1300,ball);at(3500,function(){piece(2,1);toast('v','Kleegr picks up')});at(3300,ball);at(4400,ball);at(5500,ball);
 at(9000,function(){moment(1);none();got=0;coins();[0,1,2,3,4].forEach(function(i){piece(i,0)});show('id',0);show('tl',1);say('\u201cI\u2019m a plumber.\u201d')});
-at(10000,function(){piece(0,1);trade('Plumber',4)});
-at(11800,function(){ask('Just you?')});at(12800,function(){say('\u201cFour guys.\u201d')});at(13700,function(){piece(2,1);cal(4)});
-at(15600,function(){ask('Who picks up at night?')});at(16700,function(){say('\u201cNobody.\u201d')});at(16500,ball);
-at(18900,function(){piece(1,1);toast('v','Kleegr picks up')});at(19100,ball);at(20600,function(){job(2,4)});
-at(21800,function(){ask('And the bills?')});at(22800,function(){say('\u201cAlways late.\u201d')});at(23700,function(){piece(3,1)});at(24100,function(){piece(4,1);toast('g','Bill sent')});
-at(25800,function(){moment(2);none();got=0;coins();ask('Nobody falls through.');say('Your Kleegr is ready.');show('pl',1)});
-for(var k=0;k<14;k++)at(26000+k*1100,ball);at(45000,function(){cancelAnimationFrame(raf);tick=null})}
-function full(){start();trade('Plumber',4);cal(4);job(2,4);[0,1,2,3,4].forEach(function(i){piece(i,1)});got=6;coins();[.4,1.5,2.4,3.5,4.4].forEach(function(s){ball();M[M.length-1].s=s});move(0);show('id',0);show('tl',1);ask('Nobody falls through.');Q('a').textContent='Your Kleegr is ready.';show('pl',1);moment(2);toast('g','Paid, $450')}
+at(9900,function(){piece(0,1);name(0,'Plumber');trade('Plumber',4)});
+at(11600,function(){ask('How do jobs come in?')});at(12700,function(){say('\u201cThey call.\u201d')});at(13500,function(){piece(1,1);name(1,'Calls');menu(3);toast('v','New call')});
+at(14700,function(){ask('Who picks up at night?')});at(14900,ball);at(15900,function(){say('\u201cNobody.\u201d')});
+at(17900,function(){piece(2,1);name(2,'Answered');toast('v','Kleegr picks up')});
+at(19400,function(){ask('Just you?')});at(20400,function(){say('\u201cFour guys.\u201d')});at(21200,function(){piece(3,1);name(3,'4 guys');cal(4)});at(22200,function(){job(2,4)});
+at(22900,function(){ask('And the bills?')});at(22700,ball);at(24300,function(){say('\u201cAlways late.\u201d')});at(25600,function(){piece(4,1);name(4,'Bills');toast('g','Bill sent');job(2,4,'g')});
+at(27400,function(){moment(2);none();got=0;coins();ask('Nobody falls through.');say('Your Kleegr is ready.');show('pl',1)});
+for(var k=0;k<14;k++)at(27500+k*1100,ball);at(46500,function(){cancelAnimationFrame(raf);tick=null})}
+function full(){start();trade('Plumber',4);cal(4);job(2,4);[0,1,2,3,4].forEach(function(i){piece(i,1);name(i,['Plumber','Calls','Answered','4 guys','Bills'][i])});got=6;coins();[.4,1.5,2.4,3.5,4.4].forEach(function(s){ball();M[M.length-1].s=s});move(0);show('id',0);show('tl',1);ask('Nobody falls through.');Q('a').textContent='Your Kleegr is ready.';show('pl',1);moment(2);toast('g','Paid, $450')}
 
 Q('again').onclick=play;if(still)full();else play()})()</script>
