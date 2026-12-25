@@ -3,7 +3,7 @@ html.kl-build.kl-build body{background:#fff}
 html.kl-build [data-shell]{visibility:hidden;position:absolute;left:0;top:0;width:600px;height:600px}html.kl-build #kl-people,html.kl-build #kl-row{display:none!important}
 .cv{position:absolute;inset:0;overflow:clip;background:#fff;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#121214;-webkit-user-select:none;user-select:none}
 .cv *{box-sizing:border-box}
-.cv-win{position:absolute;left:0;top:0;overflow:clip;border-radius:26px;background:rgb(var(--surface,255 255 255));box-shadow:0 1px 2px rgb(16 24 40/.06),0 18px 50px -12px rgb(60 30 120/.22);transform-origin:50% 50%;opacity:0}
+.cv-win{position:absolute;left:0;top:var(--cv-down,0px);transition:top var(--cv-slow,.56s) cubic-bezier(.2,.8,.25,1);overflow:clip;border-radius:26px;background:rgb(var(--surface,255 255 255));box-shadow:0 1px 2px rgb(16 24 40/.06),0 18px 50px -12px rgb(60 30 120/.22);transform-origin:50% 50%;opacity:0}
 .cv-page{position:absolute;left:0;top:0;transform-origin:0 0;container-type:inline-size;overflow:clip;background:rgb(var(--surface,255 255 255));visibility:hidden}
 .cv-page.cv-all,.cv-page [data-lit],.cv-page [role=dialog],.cv-page .animate-pop{visibility:visible}
 /* no bars in a piece: a finger pushes the list itself */
@@ -20,7 +20,7 @@ html:is(.kl-build,.kl-his).kl-below.kl-frame #kl-ai{background:#fff;display:bloc
 .cv-ask p{margin:0 0 20px;text-align:center;font-size:42px;line-height:50px;font-weight:600;letter-spacing:-.01em;color:#121214}
 .cv-pick{min-height:96px;padding:0 44px;border:0;border-radius:999px;background:#f1eafe;color:#3b1a86;font:640 36px/44px Inter,"Segoe UI",system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cv-pick:active{background:#e2d3fd}.cv-below{position:absolute;left:24px;right:24px;bottom:22px;animation:cv-in .4s ease-out}.cv-below .cv-pick{padding:0 34px;font-size:32px}
-.cv-invite{position:absolute;left:0;right:0;top:calc(var(--cv-low,600px) + 90px);height:100px;display:flex;align-items:center;justify-content:center;gap:26px;color:#1b1230;font-size:76px;line-height:88px;letter-spacing:-.02em;pointer-events:none;animation:cv-in .5s ease-out}
+.cv-invite{position:absolute;left:0;right:0;top:calc(var(--cv-down,0px) + var(--cv-low,600px) + 56px);height:100px;display:flex;align-items:center;justify-content:center;gap:26px;color:#1b1230;font-size:76px;line-height:88px;letter-spacing:-.02em;pointer-events:none;animation:cv-in .5s ease-out}
 .cv-invite svg{width:84px;height:84px;animation:cv-tap 1.6s ease-in-out infinite}.cv-invite b{font-weight:700}
 @keyframes cv-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes cv-tap{0%,100%{transform:none}45%{transform:translateY(-14px) rotate(-6deg)}60%{transform:translateY(2px) scale(.94)}}

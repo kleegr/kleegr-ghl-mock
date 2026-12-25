@@ -3,13 +3,12 @@ import { useState, type ReactNode } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { onColor } from './kit';
 
 export const Sheet = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cx('bg-surface p-5 text-ink', className)}>{children}</div>;
-/** The one big button, in the color of his business. `done`: it's over, and it says so. */
+/** The one big button, in Kleegr's own purple. `done`: it's over, and it says so. */
 export function Go({ children, run, off, done, tour }: { children: ReactNode; run: () => void; off?: boolean; done?: ReactNode; tour?: string }) {
-  const color = useStore((s) => s.account.color); if (done) return <p role="status" className="animate-in flex h-14 items-center justify-center gap-2.5 rounded-xl bg-good-soft text-lg font-semibold text-good"><Check size={22} />{done}</p>;
-  return <button type="button" data-tour={tour} disabled={off} onClick={run} className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-lg font-semibold disabled:opacity-40" style={{ background: color, color: onColor(color) }}>{children}</button>;
+  if (done) return <p role="status" className="animate-in flex h-14 items-center justify-center gap-2.5 rounded-xl bg-good-soft text-lg font-semibold text-good"><Check size={22} />{done}</p>;
+  return <button type="button" data-tour={tour} disabled={off} onClick={run} className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-[#6d28d9] text-lg font-semibold text-white active:bg-[#5b21b6] disabled:opacity-40">{children}</button>;
 }
 /** One line: a big word, a small one under it, and something at the right. */
 export function Row({ id, head, sub, run, right, on, bad }: { id?: string; head: ReactNode; sub?: ReactNode; run?: () => void; right?: ReactNode; on?: boolean; bad?: boolean }) {

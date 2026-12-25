@@ -12,10 +12,13 @@ export const EDGE = 40, FOOT = 170, TOP = 20, PEEK = 96, STEP = 22;
 export function places(W: number, H: number, n: number, foot = FOOT): Box[] {
   return Array.from({ length: n }, (_, i) => { const deep = (n - 1 - i) * STEP, y = TOP + i * PEEK; return { x: EDGE + deep, y, w: W - 2 * (EDGE + deep), h: i < n - 1 ? PEEK + 60 : H - y - foot }; });
 }
+/** Where the pile hangs: in the middle of the free space, together with the invitation right under it, not at the very top (on a tall screen the hand is lower). `low` = where the front piece ends. */
+export const UNDER = 170;
+export const down = (H: number, low: number, foot = FOOT) => Math.max(0, Math.round((H - foot - low - UNDER) / 2));
 /** So much more stays free below while nobody talks: there her question is written. */
 export const MUTE = 60;
 /** The biggest a piece gets. */
-export const MOST = 2.7;
+export const MOST = 3;
 
 function Pick({ say, go }: { say: string; go: (say: string) => void }) { return <button type="button" className="cv-pick" {...usePress(() => go(say))}>{say}</button>; }
 /** The friendly line and the two or three things to pick (four at most, on the empty screen). Empty: big in the middle. With a piece there: only the picks, below it. */
