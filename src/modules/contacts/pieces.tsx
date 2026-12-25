@@ -102,7 +102,10 @@ function Find({ words = '' }: { words?: string }) {
 }
 
 /* ── a note on somebody ── */
-const outside = (k: Kit) => /construct|plumb|heat|electric|home serv|handy|repair|property|contract|roof|clean/i.test(k.s.account.trade);
+const outside = (k: Kit) => /^(construct|contractor|plumb|heat|cool|electric|home serv|handy|one man|property|roof|clean|paint|floor|lock|landscap|garage|pest|window|moving)/i.test(k.s.account.trade);
+/** Somebody whose note may stand big in front of strangers. */
+const HARD = /\b(lost (his|her|their)|father|mother|wife|husband|sick|died|passed|hospital|divorc|gentle|angry|nobody told|complain|owes?|late with)\b/i;
+export const light = (k: Pick<Kit, 's'>) => k.s.contacts.find((c) => c.notes?.length && !withUs(c.tags) && !HARD.test(c.notes[0].body));
 const NOTES = ['bg-[#fef7c3]', 'bg-[#fdead7]', 'bg-[#e0f2fe]'];
 /** Papers stuck on her name. The new one falls onto the others. */
 function Notes({ id, ready }: { id: ID; ready: string }) {
@@ -162,7 +165,7 @@ function Firm({ id }: { id: ID }) {
   return (
     <div className="bg-surface text-ink">
       <div className="bg-[#344054] px-5 pb-14 pt-6 text-white"><p className="flex items-center gap-4"><span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15"><Building2 size={34} /></span><span className="min-w-0"><b className="line-clamp-2 text-2xl font-semibold leading-8">{co.name}</b>{co.industry && <span className="block truncate text-lg text-white/75">{co.industry}</span>}</span></p></div>
-      <div className="-mt-9 grid grid-cols-3 gap-2 px-3 pb-5">{l.slice(0, 3).map((c, i) => { const x = known(c.id); return <button key={c.id} type="button" data-id={c.id} onClick={() => to('contact.card', { who: c.id })} className="flex min-w-0 flex-col items-center text-center" style={{ animation: `fade-in .4s ${0.25 + i * 0.16}s both` }}><span className="rounded-full ring-[6px] ring-surface"><Avatar name={fullName(c)} size="lg" className="!h-[76px] !w-[76px] !text-2xl" /></span><b className="mt-2 block w-full break-words text-base font-semibold leading-5">{c.firstName}<br />{c.lastName}</b><span className={cx('mt-1 block w-full text-base leading-5', x.owes ? 'font-medium text-[#b54708]' : 'text-ink-muted')}>{x.owes ? `${usd(x.owes)} open` : x.deal ? 'A job open' : x.next ? 'On the calendar' : 'All quiet'}</span></button>; })}</div>
+      <div className="-mt-9 grid grid-cols-3 gap-2 px-3 pb-5">{l.slice(0, 3).map((c, i) => { const x = known(c.id); return <button key={c.id} type="button" data-id={c.id} onClick={() => to('contact.card', { who: c.id })} className="flex min-w-0 flex-col items-center text-center" style={{ animation: `fade-in .4s ${0.25 + i * 0.16}s both` }}><span className="rounded-full ring-[6px] ring-surface"><Avatar name={fullName(c)} size="lg" className="!h-[76px] !w-[76px] !text-2xl" /></span><b className="mt-2 block w-full break-words text-base font-semibold leading-5">{c.firstName}<br />{c.lastName}</b><span className={cx('mt-1 block w-full text-base leading-5', x.owes ? 'font-medium text-[#b54708]' : 'text-ink-muted')}>{x.owes ? `${usd(x.owes)} open` : x.deal ? `${S().account.work.one} ${/^(car|box|apartment)$/i.test(S().account.work.one) ? 'with you' : 'open'}` : x.next ? 'On the calendar' : 'All quiet'}</span></button>; })}</div>
     </div>);
 }
 /** The company he named, else the one with the most people. It has three, so one sees what it is. */
@@ -197,7 +200,7 @@ export const pieces: Piece[] = [
     try: 'pull the file into the box, then press Bring them in', for: ['contact.bring'], next: ['contact.twins', 'contact.card'] },
   { name: 'contact.find', shows: 'one field: two letters, and the name stands there with the phone', needs: { 'words?': 'the letters, it types them' }, at: '/contacts', wide: 346, draw: (a) => <Find key={String(a.words ?? '')} words={a.words ? String(a.words) : ''} />, end: LIST,
     try: 'type two letters of a name, then press who stands there', for: ['contact.find'], next: ['contact.card', 'talk'] },
-  { name: 'contact.note', shows: 'the notes on one customer, like papers stuck on the name', needs: { 'who?': 'name', 'words?': 'the note, ready to send' }, at: '/contacts', wide: 346, draw: (a, k) => { const c = k.person(a.who); return <Notes key={c.id} id={c.id} ready={a.words ? String(a.words) : outside(k) ? 'Side door. There\'s a dog.' : 'Only call after 10.'} />; }, end: LIST,
+  { name: 'contact.note', shows: 'the notes on one customer, like papers stuck on the name', needs: { 'who?': 'name', 'words?': 'the note, ready to send' }, at: '/contacts', wide: 346, draw: (a, k) => { const c = a.who ? k.person(a.who) : (last.who && k.person(undefined)) || light(k) || k.person(undefined); return <Notes key={c.id} id={c.id} ready={a.words ? String(a.words) : outside(k) ? 'Side door. There\'s a dog.' : 'Only call after 10.'} />; }, end: LIST,
     try: 'press the arrow, or write a note of your own', for: ['contact.note'], next: ['contact.card', 'talk'] },
   { name: 'contact.list', shows: 'a list by one word, the number big, the names under it; kept, it fills itself', needs: { 'words?': 'which ones, in his words' }, at: '/contacts', wide: 346, draw: (a) => <List key={String(a.words ?? '')} words={a.words ? String(a.words) : undefined} />, end: LIST,
     try: 'press a word, then Keep this list, and watch who comes in', for: ['contact.list'], next: ['text.many', 'contact.card'] },
