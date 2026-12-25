@@ -1,6 +1,7 @@
 import { Ear } from './ear';
 import { ask, Brain, type AskFail } from './brain';
 import { asking, whatIf } from './asks';
+import { framed } from '@/frame/parts';
 import { offerOf, pageOf } from './about';
 import { num } from './num';
 import { canAsk, Hands } from './ask/head';
@@ -128,7 +129,7 @@ export class Talk {
   private spoken(t: string) {
     if (!t || this.his?.broke) return; this.alive(); const fresh = !this.lastYou || performance.now() - this.lastYou > 1500; const all = this.say2('you', t); this.sentence = fresh ? t : (this.sentence + t).replace(/^.*[.!?]\s+(?=\S)/s, '');
     if (never(all.slice(-60))) { this.line.hush(true); this.after('hush', 2500, () => this.line.hush(false)); this.line.rule('You were about to say a name you never say. Go on without it: this is Kleegr.'); return; }
-    this.set({ line: tail(clean(all, 900)), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
+    this.set({ line: tail(clean(all, 900), framed() ? 84 : 130), state: 'talking' }); this.after('settle', 900, () => this.settle()); if (this.memory.does && all.length > 24) this.after('about', 320, () => void this.shows(all)); const s = this.sentence, idle = !this.turns.some((x) => !x.over);
     if (DID.test(s) && !/\b(not|n't|before|earlier|when|if|once|after)\b/i.test(s) && idle && performance.now() - this.lastDone > 25_000) { this.o.log?.('said without doing', s); this.after('claim', 900, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 25_000) void this.hand('', 'The voice just said something is done, and nothing was done. If he asked for it: do it now. Else NOTHING.', true, true); }); }
     else if (PLAN.test(s) && idle) this.after('plan', 1300, () => { if (!this.turns.some((x) => !x.over) && performance.now() - this.lastDone > 3000 && performance.now() - this.lastAsk > 4500 && performance.now() - this.lastBad > 7000) { this.o.log?.('promised without handing over', s); void this.hand('', 'The voice just promised this, do it.', true); } });
   }
