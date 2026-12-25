@@ -9,8 +9,8 @@ let pass = '', wrote = { pass: '', till: 0 }; const done = new Set<string>();
 let row: Promise<unknown> = Promise.resolve();
 /** This device was let in once: then the card stands there even when nobody answers right now. */
 const OURS = 'kl.ours', mark = (yes: boolean) => { try { if (yes) localStorage.setItem(OURS, '1'); else localStorage.removeItem(OURS); } catch { /* only for now */ } };
-/** On a bad line nothing hangs: looking gives up after 5 seconds, opening after 10. */
-const PATIENCE: Record<string, number> = { look: 5000, start: 10_000, end: 10_000 };
+/** On a bad line nothing hangs: looking gives up after 5 seconds, opening after 6 and then once more: it takes half a second when nothing hangs. */
+const PATIENCE: Record<string, number> = { look: 5000, start: 6000, end: 10_000 };
 function call<T extends Count>(o: Record<string, unknown>, now = false): Promise<T> { if (now) return send<T>(o, true); const r = row.then(() => send<T>(o)); row = r; return r; }
 async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), PATIENCE[String(o.do)] ?? 5000);
@@ -38,7 +38,7 @@ export const Server = {
     const mine = location.hash === '#booth'; if (mine) history.replaceState(null, '', location.pathname + location.search);
     this.count = await call<Count>({ do: mine ? 'device' : 'look' }); if (this.count.ok) mark(true); else if (this.count.why === 'device') mark(false); return this.count.ok;
   },
-  async start(sdp: string, input: { role: string; content: string }[], as?: Role): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const r = await call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: Role): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };
