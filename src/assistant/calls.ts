@@ -40,7 +40,10 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
     hush: () => { try { playing?.stop(); } catch { /* it was over */ } playing = null; },
   });
   const who = () => { const id = useCall.getState().call?.contactId, p = store().contacts.find((x) => x.id === id); return p ? fullName(p) : 'the phone'; };
+  /** Who hung up a moment ago: his text stands on the screen, and she has just asked something. */
+  let hung = { id: '', at: 0 };
   useCall.subscribe((s, was) => {
+    if (was.call && was.call.state !== 'over' && s.call?.state === 'over') hung = { id: s.call.contactId, at: Date.now() };
     if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest, s.call.guest ? store().account.name : '');
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
     if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); const back = l && p ? comeBack(l, store()) : undefined; void talk.back(back?.what ?? '', back?.rule, l?.out); }
@@ -55,7 +58,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
       if (old.has(m.id) || m.direction !== 'inbound' || m.event || Date.now() - +new Date(m.createdAt) > 20_000) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue;
       const rule = s.crowds.find((x) => Date.now() - +new Date(x.at) < 90_000), ids = l.crowd?.ids ?? rule?.asked ?? [], q = ids.includes(p.id), can = /\b(yes|yep|sure|gladly|i can)\b/i.test(m.body), words = `${fullName(p)} answered: "${m.body.slice(0, 160)}"`;
       if (q) { if (!(l.crowd?.taken || rule?.taken) && can) { tell(words, !firstYes.has(ids)); firstYes.add(ids); } continue; }      // eight answer at once: only the first yes is worth a word
-      if (!ids.length || !rule) tell(words, talk.with(fullName(p)));
+      if (!ids.length || !rule) tell(words, talk.with(fullName(p)) && !(hung.id === p.id && Date.now() - hung.at < 30_000));
     }
   });
   ruleBrain.use(async (prompt) => (await ask(prompt, { kind: 'office', first: 5500, all: 6400 })).text);
