@@ -25,3 +25,26 @@ export function readOrders(text: string, products: Product[]): { rows: OrderRow[
   });
   return { rows, bad };
 }
+
+export interface StarRow { productId: string; author: string; rating: number; title: string; body: string; at: string }
+/** Reviews out of another shop: "product, who, stars, words, day", in any order that makes sense. */
+export function readStars(text: string, products: Product[]): { rows: StarRow[]; bad: string[] } {
+  const rows: StarRow[] = [], bad: string[] = [];
+  text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, i) => {
+    const cells = split(line).filter(Boolean), at = cells.findIndex((c) => products.some((p) => p.name.toLowerCase() === c.toLowerCase())), n = cells.findIndex((c, k) => k !== at && /^[1-5]( stars?)?$/i.test(c)); if (at < 0 || n < 0) { if (i || !/product|author|rating|stars/i.test(line)) bad.push(line); return; }
+    const day = cells.findIndex((c, k) => k !== n && k !== at && /\d/.test(c) && !Number.isNaN(+new Date(c))), rest = cells.filter((_, k) => k !== at && k !== n && k !== day), when = day >= 0 ? new Date(cells[day]) : new Date();
+    rows.push({ productId: products.find((p) => p.name.toLowerCase() === cells[at].toLowerCase())!.id, author: rest[0] ?? 'Customer', rating: parseInt(cells[n], 10), title: rest.length > 2 ? rest[1] : '', body: rest.slice(rest.length > 2 ? 2 : 1).join(', '), at: new Date(Math.min(Date.now(), +when)).toISOString() });
+  });
+  return { rows, bad };
+}
+
+export interface BillRow { who: string; name: string; price: number; due?: Date; paid: boolean }
+/** Bills out of another program: "customer, what for, amount, due day, paid". */
+export function readBills(text: string): { rows: BillRow[]; bad: string[] } {
+  const rows: BillRow[] = [], bad: string[] = []; /* $1,200 is one number */ text.replace(/(\d),(\d{3})(?=\D|$)/g, '$1$2').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, i) => {
+    const cells = split(line).filter(Boolean), n = cells.findIndex((c, k) => k > 0 && /^\$?\s*\d[\d,]*(\.\d+)?$/.test(c)); if (n < 1) { if (i || !/customer|name|amount|invoice/i.test(line)) bad.push(line); return; }
+    const rest = cells.slice(n + 1), day = rest.find((c) => /[a-z]{3}|[-/]/i.test(c) && !/paid|open/i.test(c) && !Number.isNaN(+new Date(c))), due = day ? new Date(`${day}${/^\d{4}-\d\d-\d\d$/.test(day) ? 'T17:00:00' : ''}`) : undefined; if (due && !/\d:\d/.test(day!)) due.setHours(17, 0, 0, 0);
+    rows.push({ who: cells[0], name: cells.slice(1, n).join(', ') || 'Invoice', price: Number(cells[n].replace(/[^\d.]/g, '')), due, paid: rest.some((c) => /^(paid|yes)$/i.test(c)) });
+  });
+  return { rows, bad };
+}

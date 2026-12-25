@@ -623,6 +623,12 @@ export interface Product {
   link?: boolean;
   /** How many are there. None = nobody counts them. */
   stock?: number;
+  /** His own number for it. */
+  sku?: string;
+  /** It's sold on when none is left. */
+  oversell?: boolean;
+  /** What was there when he switched the counting off. */
+  counted?: number;
   /** A picture out of Media Storage. */
   photo?: string;
   /** Small, medium, large: each with its own price and length. */
@@ -683,11 +689,17 @@ export interface Invoice {
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
   /** It came as an order: from where, how it gets to the customer, and when it went out. */
-  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string };
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string };
   /** The rate that `tax` was counted with. It's counted again when the items change. */
   taxed?: { name: string; rate: number };
   /** The coupon that was taken off. Its amount stands as a line of its own. */
   coupon?: ID;
+  /** What stands in the fields he made for his bills (billFields), by the field's id. */
+  fields?: Record<ID, string>;
+  /** No reminder goes out for this one. */
+  quiet?: boolean;
+  /** The card for it didn't go through: when, when it was tried again, and how it ended. */
+  fail?: { at: string; tries: string[]; over?: 'paid' | 'gave up'; /** The bill made for it by itself. */ bill?: ID };
 }
 
 /* ── the shop's side of Commerce ─────────────────────────────────────── */
@@ -712,14 +724,18 @@ export interface CommerceSettings {
   /** `auto`: it goes on every new invoice and estimate. */
   taxes: { id: ID; name: string; rate: number; auto: boolean }[];
   /** The first four ring the bell in the office, the last two write the customer. */
-  notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean };
-  shipping: { on: boolean; rates: { id: ID; name: string; price: number; /** Nothing to pay from this sum on. */ freeFrom?: number }[] };
-  pickup: { on: boolean; words: string };
+  notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean; /** To the customer: the order is in; the cart waits. */ thanks: boolean; cart: boolean };
+  /** What the customer gets, message by message. Empty words = the usual ones. */
+  says: Record<'thanks' | 'ready' | 'gift' | 'cart', { subject: string; words: string }> & { /** The cart is asked about after so many hours. */ after: number };
+  shipping: { on: boolean; rates: { id: ID; name: string; price: number; /** Nothing to pay from this sum on. */ freeFrom?: number }[]; /** Free from: counted with the tax in it. */ taxIn: boolean; /** Where no zone fits nothing is shipped. */ block: boolean; /** Where to, with which of the prices. None = everywhere, all of them. */ zones: { id: ID; name: string; states: string[]; rates: ID[] }[] };
+  pickup: { on: boolean; words: string; /** More than one place to come to. Empty = the business itself. */ places: { id: ID; name: string; street: string; town: string }[] };
   /** Empty = the business's own address. */
   origin: { name: string; street: string; town: string; zip: string };
-  repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean };
+  repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean; /** The card didn't go through: tried again so many days later, each time. */ tries: { id: ID; days: number }[]; /** None of them worked: it's cancelled. */ giveUp: boolean; /** A bill of its own goes out for what didn't come in. */ bill: boolean };
   charges: { id: ID; name: string; amount: number; percent: boolean }[];
-  link: { button: string; thanks: string; qty: boolean; code: boolean };
+  link: { button: string; thanks: string; qty: boolean; code: boolean; theme: 'plain' | 'soft' | 'dark' | 'bold'; /** Colors out of this look of the business. */ brand?: ID; ground?: string; color?: string };
+  /** How his bills go out, and what comes along from the price list. Empty words = the usual ones. */
+  bills: { fromName: string; fromEmail: string; subject: string; invoice: string; estimate: string; /** What stands about a product comes on the line. */ about: boolean; /** Its number too. */ sku: boolean; /** Something new on a bill comes into the price list. */ keep: boolean };
 }
 
 export interface Estimate {
@@ -748,6 +764,7 @@ export interface Estimate {
   /** Who made it. */
   by?: ID;
   taxed?: Invoice['taxed'];
+  fields?: Record<ID, string>;
 }
 
 /** A paper to sign. */
@@ -779,6 +796,10 @@ export interface Paper {
   values?: { name: string; value: string }[];
   /** The bill that came out of it by itself. */
   invoiceId?: ID;
+  /** It came out of this public one, signed by whoever opened the link. */
+  open?: ID;
+  /** Nobody signed it on the phone: the office marked it as completed. */
+  byHand?: boolean;
 }
 /** One piece of a paper, one under the other. "break" starts a new page. */
 export interface PaperPiece {
