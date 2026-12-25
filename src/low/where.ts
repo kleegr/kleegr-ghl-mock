@@ -18,7 +18,7 @@ export interface Low {
 }
 /** So many buttons fit into the popup: the sixteen businesses and "something else". */
 export const MANY = 17;
-const BIG = { side: 64, big: 92, ball: 1.42, me: 92, way: 100, ways: 40, demo: 92, wants: 40, head: 160, small: 0.56, says: 58, pick: 92, picks: 1, says2: 40, build: 300, drop: 130, title: 29, cols: 3, top: 124, cell: 98, letters: 34 };
+const BIG = { side: 64, big: 92, ball: 1.26, me: 78, way: 100, ways: 40, demo: 92, wants: 40, head: 160, small: 0.56, says: 58, pick: 92, picks: 1, says2: 40, build: 300, drop: 130, title: 29, cols: 3, top: 124, cell: 98, letters: 34 };
 const PHONE: typeof BIG = { side: 44, big: 152, ball: 1.7, me: 132, way: 146, ways: 56, demo: 138, wants: 56, head: 256, small: 0.86, says: 86, pick: 126, picks: 3, says2: 52, build: 400, drop: 172, title: 38, cols: 2, top: 190, cell: 146, letters: 50 };
 
 export function where({ foot, H, phone }: Room): Low {
