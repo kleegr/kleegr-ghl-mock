@@ -38,8 +38,6 @@ html.kl-phone .l3-room{height:min(calc(var(--fr-below-h) - 40px),1980px);--l3-h:
 .sp .l3-all .l3-btn{height:auto;padding:0 .3em;font-size:calc(var(--b)*.92)}.sp .l3-all .l3-btn[aria-pressed=true]{background:var(--k-mark)}
 
 /* his own words on the empty note */
-.l3-write{position:absolute;left:44px;right:44px;top:24px;height:330px;margin:0;z-index:8;display:flex;flex-direction:column;gap:18px;padding:34px 40px;border-radius:5px 5px 60px 5px;background:linear-gradient(172deg,#fff6bd,#ffe98a);box-shadow:0 40px 80px -30px rgb(40 30 90/.5);pointer-events:auto;animation:l3-up .3s var(--k-land) both}
-.sp .l3-write input{pointer-events:auto;flex:1;min-height:0;width:100%;border:0;outline:0;background:none;font:700 78px/1.1 var(--k-hand);color:var(--k-ink)}.l3-write input::placeholder{color:rgb(15 23 43/.32)}html.kl-phone .l3-write{height:420px}html.kl-phone .sp .l3-write input{font-size:112px}.l3-write div{flex:none;display:flex;justify-content:flex-end;height:var(--foot)}
 html.kl-frame.up-kl-says .sp{display:none}html.kl-frame.up-fr-keys .sp :is(.l3-desk,.l3-foot,.l3-head){opacity:0;pointer-events:none}html.kl-frame.up-fr-keys .l3-desk *{pointer-events:none}
 /* a computer, wider than high: only the line at the foot */
 html.kl-wide .l3-room{height:100%;flex-direction:row;align-items:center;justify-content:center;gap:28px}html.kl-wide .l3-desk{display:none}html.kl-wide .l3-head{margin:0;height:auto}html.kl-wide .l3-foot{height:64px}

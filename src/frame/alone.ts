@@ -3,7 +3,9 @@
  *   empty   nobody there: the real Kleegr on its Dashboard, and "Talk to me" (his word, Dec 25, 1:42 PM). It waits
  *   plays   a small story by itself: only when somebody asks for it (kleegrAlone), not by itself any more
  *   his     the first touch or the first word ends it at once, and the screen is his
- *   asks    thirty seconds nothing: "Still there?", ten more, and it's empty for the next one: nothing the last one did, said or typed is left.
+ *   asks    only while he signs up: thirty seconds nothing, "Still there?", ten more, and it's empty for the next one: nothing the last one did, said or typed is left.
+ *           Everywhere else nobody is asked anything and nothing lies over Kleegr (EASY, Dec 25: whoever only looked for half a minute got his picture covered): QUIET seconds, and it's empty.
+ *           As long as something of his own still goes by itself (Alone.shows) he looks, and isn't gone.
  *           The thirty begin when what comes by itself is through, not at his last press. "Still there?" catches nothing: his press means yes, and does what he pressed
  * A finger that takes over the story only ends it: what lay under it is gone by then. On the empty screen the first touch counts right away.
  */
@@ -23,7 +25,7 @@ import { touch } from '@/visit/touch';
 import { useFrame } from './parts';
 
 /** COMES: longer than that nothing comes by itself, then it hangs. */
-export const EMPTY = 8, ASK = 30, GONE = 10, COMES = 150;
+export const EMPTY = 8, ASK = 30, GONE = 10, COMES = 150, QUIET = 50;
 export type Mode = 'off' | 'empty' | 'plays' | 'his' | 'asks';
 export const useAlone = create<{ mode: Mode; /** Seconds until it's empty. */ left: number }>(() => ({ mode: 'off', left: 0 }));
 const set = useAlone.setState, get = useAlone.getState, S = useStore.getState, now = () => performance.now();
@@ -81,14 +83,17 @@ export const Alone = {
   /** Nothing built, nothing typed: nothing to ask before it starts over. */
   plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs && S().plan === HOME_PLAN /* his own business stands there already */,
   end() { stop?.(); turn++; set({ mode: 'off' }); },
+  /** What stands under the desktop says here that it still goes on by itself (low/one/goes.ts). */
+  shows: (): boolean => false,
 };
 function tick() {
   const m = get().mode; if (m === 'off') return;
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over')) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
-  if (m === 'his' && useVisit.getState().busy && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
+  if (m === 'his' && (useVisit.getState().busy || Alone.shows()) && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
   if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
   else if (m === 'his' && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
+  else if (m === 'his' && !useFrame.getState().signs) { if (idle > QUIET) Alone.next(); }
   else if (m === 'his' && idle > ASK) { since = now(); set({ mode: 'asks', left: GONE }); }
   else if (m === 'asks') { const left = Math.ceil(GONE - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }
 }
