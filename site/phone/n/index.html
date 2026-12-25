@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <meta name="theme-color" content="#f9fafb" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
@@ -12,25 +13,55 @@
     <title>Kleegr demo</title>
     <script src="../inside.js"></script>
     <script defer src="./app.js"></script>
-    <link rel="stylesheet" href="./app.css">
+    <link rel="stylesheet" data-late href="./app.css" media="print" onload="this.media='all'">
   </head>
   <body>
+    <!-- The empty screen itself, before a line of the app is there: a slow Android needs seconds for the rest. Same places and words as canvas/look.tsx (scripts/check-first.mjs holds them against it). What he presses here is kept, and done as soon as it can be (src/start.tsx). -->
+    <style>
+      #kl-first{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#fff;color:#0f172b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#kl-first[hidden]{display:none}
+      #kl-first>div{position:absolute;top:0;width:1080px;height:1920px;transform-origin:0 0}#kl-first svg{position:absolute;left:58px;top:91px;height:84px}
+      #kl-first button{display:block;margin:0 auto;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+      #kl-first .f-ball{position:absolute;left:407px;top:407px;width:266px;height:266px;border-radius:50%;background:radial-gradient(circle at 48% 32%,#fff 0,#fff 18%,rgb(255 255 255/0) 40%),radial-gradient(circle at 26% 26%,rgb(255 214 240/.95) 0,rgb(255 214 240/0) 26%),radial-gradient(circle at 74% 32%,rgb(170 232 255/.95) 0,rgb(170 232 255/0) 30%),radial-gradient(circle at 72% 66%,#c08bff 0,rgb(192 139 255/0) 30%),radial-gradient(circle at 50% 50%,#6f6bff 0,#4f46f5 70%,#5a3df0 100%);background-clip:content-box;padding:25px}
+      #kl-first .f-halo{position:absolute;left:407px;top:407px;width:266px;height:266px;border-radius:50%;background:#e9e6ff}
+      #kl-first h1{position:absolute;left:40px;top:790px;width:1000px;margin:0;text-align:center;font-size:136px;line-height:141.44px;font-weight:800;letter-spacing:-.03em}
+      #kl-first mark{position:relative;color:#8c26f2;background:none}#kl-first mark i{position:absolute;z-index:-1;left:-3%;right:-3%;top:8%;bottom:4%;transform:skewX(-6deg);border-radius:4px;background:#e9d5ff}
+      #kl-first p{position:absolute;left:0;right:0;top:1144.88px;margin:0}#kl-first .f-pick{width:470px;width:-moz-max-content;width:max-content;min-width:470px;height:116px;margin-bottom:28px;padding:0 60px;border-radius:999px;background:#fff;box-shadow:0 0 0 2px #e2e8f0,0 3px 6px rgb(0 0 0/.05);font-weight:700;font-size:46px;line-height:50px;letter-spacing:-.02em}
+      #kl-first .f-on{background:#f1ecff;box-shadow:0 0 0 3px #8c26f2}#kl-first .f-ball.f-on{box-shadow:none;animation:f-on 1s ease-in-out infinite alternate}@keyframes f-on{to{transform:scale(1.06)}}
+      #kl-first [data-word]{position:absolute;left:0;right:0;top:1660px;text-align:center;font-size:36px;color:#62748e}
+      html.kl-came .cv-ask h1,html.kl-came .cv-ask .cv-pick,html.kl-came .fr-top{animation:none!important}
+    </style>
     <div id="root"><p data-wait style="font:600 16px Inter,system-ui,sans-serif;color:#344054;text-align:center;margin:40vh 0 0">One moment</p></div>
+    <div id="kl-first" hidden><div>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1658.835205 547" role="img" aria-label="Kleegr"> <title>Kleegr</title> <defs> <linearGradient id="klFirstGrad" x1="0" y1="0" x2="1" y2="0"> <stop offset="0" stop-color="#8b3df0"/> <stop offset="0.45" stop-color="#7470de"/> <stop offset="1" stop-color="#4a93d6"/> </linearGradient> </defs> <g transform="translate(-24.000000,571.000000) scale(0.100000,-0.100000)" fill="url(#klFirstGrad)" stroke="none"> <path d="M240 3580 l0 -2130 395 0 395 0 0 750 c0 643 2 750 14 750 8 0 295 -337 638 -750 l623 -750 508 0 c317 0 507 4 505 9 -1 6 -324 366 -716 802 l-714 792 35 36 c25 26 1012 1122 1250 1389 l20 22 -484 0 -485 0 -582 -670 c-320 -369 -589 -670 -597 -670 -13 0 -15 157 -15 1275 l0 1275 -395 0 -395 0 0 -2130z"/> <path d="M3722 3583 l3 -2128 398 -3 397 -2 0 2130 0 2130 -400 0 -400 0 2 -2127z"/> <path d="M6168 4489 c-581 -56 -991 -368 -1158 -879 -97 -297 -117 -716 -50 -1073 110 -583 486 -951 1081 -1059 121 -22 141 -23 859 -23 l735 0 0 305 0 305 -685 5 c-661 6 -688 7 -762 27 -79 23 -161 60 -211 97 -42 31 -96 108 -117 169 -15 42 -60 269 -60 301 0 3 272 6 605 6 l605 0 -2 308 -3 307 -602 3 c-472 2 -603 5 -603 15 0 6 7 53 15 102 27 166 70 259 158 343 60 56 110 84 194 109 51 15 140 18 763 22 l705 6 0 305 0 305 -690 1 c-379 1 -729 -2 -777 -7z"/> <path d="M7860 4191 l0 -310 703 -4 c772 -4 754 -2 875 -67 137 -73 223 -231 247 -452 l7 -68 -601 0 -601 0 0 -310 0 -310 600 0 600 0 0 -22 c0 -13 -11 -80 -24 -150 -38 -200 -98 -290 -243 -359 -131 -62 -131 -62 -880 -66 l-683 -4 0 -310 0 -310 743 4 c703 4 748 5 853 25 662 126 1034 549 1105 1256 17 170 7 477 -21 636 -55 321 -187 583 -386 769 -183 171 -406 278 -698 333 -105 20 -150 21 -853 25 l-743 4 0 -310z"/> <path d="M12121 4489 c-348 -37 -625 -157 -841 -365 -221 -213 -347 -500 -389 -886 -16 -144 -13 -427 5 -570 48 -374 172 -640 396 -853 191 -181 413 -285 728 -341 80 -15 187 -18 679 -21 l584 -5 -6 -106 c-7 -114 -33 -236 -66 -299 -21 -43 -92 -113 -138 -136 -16 -8 -55 -23 -88 -33 -54 -16 -128 -18 -777 -21 l-718 -4 0 -305 0 -304 793 0 c471 0 820 4 862 10 494 71 816 392 912 910 16 88 18 220 20 1718 l4 1622 -938 -1 c-516 -1 -976 -6 -1022 -10z m1159 -1515 l0 -875 -482 3 c-536 4 -532 4 -678 75 -113 54 -233 178 -294 304 -84 176 -118 388 -98 613 15 154 41 257 98 374 95 197 286 341 494 371 30 5 259 9 508 10 l452 1 0 -876z"/> <path d="M14560 2975 l0 -1525 398 2 397 3 3 1198 2 1198 233 -3 c220 -3 234 -4 277 -26 137 -71 170 -156 170 -435 l0 -147 393 2 392 3 3 265 c3 287 -5 358 -54 487 -86 231 -283 401 -549 475 -79 22 -88 22 -872 26 l-793 3 0 -1526z"/> <path d="M7657 3380 c-74 -13 -171 -63 -225 -117 -195 -195 -143 -528 101 -648 178 -88 360 -56 490 85 79 84 102 147 102 275 0 127 -24 191 -100 273 -64 70 -131 108 -222 127 -75 16 -77 16 -146 5z"/> </g> </svg>
+      <i class="f-halo"></i><button type="button" class="f-ball" data-early="" aria-label="Talk to me"></button>
+      <h1>tell me what <mark><i></i>you want</mark>.</h1>
+      <p><button type="button" class="f-pick" data-early="More customers">More customers</button><button type="button" class="f-pick" data-early="Get paid">Get paid</button><button type="button" class="f-pick" data-early="Less headache">Less headache</button></p>
+      <span data-word></span>
+    </div></div>
+    <script>
+      // The same sums as frame/parts.ts (place), for the empty screen. Only there: an address of its own, or his own version, opens by itself.
+      (function () {
+        var f = document.getElementById('kl-first'), b = f.firstElementChild, w = window; if (!/(^|\/)(index\.html)?$/.test(location.pathname) || w.kleegrStart || w.kleegrWide === false) return;
+        var put = function () { var long = Math.max(0, Math.min(480, (innerHeight / innerWidth) * 1080 - 1920)), k = Math.min(innerWidth / 1080, innerHeight / (1800 + long)); b.style.transform = 'scale(' + k + ')'; b.style.left = Math.max(0, (innerWidth - 1080 * k) / 2) + 'px'; for (var i = 1; i < b.children.length - 1; i++) b.children[i].style.marginTop = long * 0.36 + 'px'; };
+        put(); addEventListener('resize', put); f.hidden = false; document.documentElement.style.overflow = 'hidden'; w.klFirst = { say: null, on: null, gone: function () { removeEventListener('resize', put); f.remove(); document.documentElement.style.overflow = ''; } };
+        f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('[data-early]'); if (!x) return; if (w.klFirst.on) w.klFirst.on.classList.remove('f-on'); w.klFirst.on = x; x.classList.add('f-on'); w.klFirst.say = x.getAttribute('data-early'); });
+      })();
+    </script>
     <script>
       // Until the app is there. A file didn't come: once more, a little later each time, and at once when the internet is back.
       // It only takes long: let it load, a page that starts anew in the middle never gets there on a slow line.
       (function () {
-        var box = document.querySelector('[data-wait]'), n = 0, bare = false, waits = function () { return document.querySelector('[data-wait]'); }, t;
+        var tell = function (x) { document.querySelectorAll('[data-wait],[data-word]').forEach(function (b) { b.textContent = x; }); }, n = 0, bare = false, waits = function () { return document.querySelector('[data-wait]'); }, t;
         try { n = +sessionStorage.getItem('kl.tries') || 0; } catch (e) {}
         var again = function () { if (!waits() && !bare) return; try { sessionStorage.setItem('kl.tries', n + 1); } catch (e) {} location.reload(); };
         var soon = function () { clearTimeout(t); t = setTimeout(function () { if (navigator.onLine !== false) again(); }, Math.min(30000, 2000 * Math.pow(2, n))); };
         addEventListener('error', function (e) {
           if (e.target && e.target.rel === 'stylesheet') bare = true; // without its looks it isn't there either
-          if (!waits() && !bare) return; if (e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName)) { box.textContent = 'The internet is slow here. One moment'; soon(); }
-          else if (/SyntaxError/.test(e.message || '')) box.textContent = 'This browser is too old for Kleegr. Please open it in a new Chrome or Edge.';
+          if (!waits() && !bare) return; if (e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName)) { tell('The internet is slow here. One moment'); soon(); }
+          else if (/SyntaxError/.test(e.message || '')) tell('This browser is too old for Kleegr. Please open it in a new Chrome or Edge.');
         }, true);
-        addEventListener('online', again);
-        setTimeout(function () { if (waits()) box.textContent = 'The internet is slow here. One moment'; }, 9000); setTimeout(again, 120000);
+        addEventListener('online', again); window.klSoon = soon; // a part of the app didn't come (src/main.tsx)
+        setTimeout(function () { if (waits()) tell('The internet is slow here. One moment'); }, 9000); setTimeout(again, 120000);
         var seen = setInterval(function () { if (waits()) return; clearInterval(seen); try { sessionStorage.removeItem('kl.tries'); } catch (e) {} }, 1000);
       })();
     </script>
