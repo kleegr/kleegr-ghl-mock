@@ -23,7 +23,7 @@ export function team(c: Ctx, words: string): User[] {
 /** "money" is more than one area: invoices, reports, what a deal is worth. */
 const MONEY = ['invoices', 'reporting', 'opportunities.4', 'dashboard.3', 'field.3'];
 const ALSO: [RegExp, string][] = [[/customer|client|contact|patient/i, 'contacts'], [/calendar|appointment/i, 'calendars'], [/message|inbox|text|chat/i, 'conversations'], [/report|number/i, 'reporting'], [/invoice|payment|bill/i, 'invoices'], [/marketing|campaign|review/i, 'marketing'], [/website|form|site/i, 'sites'], [/board|deal|job|order|opportunit/i, 'opportunities'], [/setting/i, 'settings'], [/task|project/i, 'tasks'], [/automation|workflow/i, 'automation'], [/ticket/i, 'tickets'], [/phone|call|recording/i, 'phone'], [/schedule|visit|field/i, 'field'], [/dashboard/i, 'dashboard']];
-function areas(words: string): { ids: string[]; names: string[] } {
+export function areas(words: string): { ids: string[]; names: string[] } {
   const ids: string[] = [], names: string[] = [];
   for (const w of words.split(/\s*(?:;|,|\band\b)\s*/i).filter(Boolean)) {
     if (/money|price|profit|what .*(make|worth)/i.test(w)) { ids.push(...MONEY); names.push('the money'); continue; }

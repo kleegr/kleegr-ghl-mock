@@ -1,4 +1,4 @@
-import { built } from '@/canvas/built';
+import { built, type Built } from '@/canvas/built';
 import { done, signs } from '@/frame/signs';
 import { changes, own, picture, told, undo } from './back';
 import { Hand } from './hand';
@@ -12,7 +12,7 @@ import { forgetThem } from '@/tools/which';
 import { Sane } from '@/store/sane';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
-export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
+export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; looks: boolean; /** what really stands there now, one short line for each (canvas/built.ts) */ built?: Built[]; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
 /** He took over before anything of this step stood there: it never happened. */
 class Stopped extends Error {}
 interface Step { before: ReturnType<typeof picture>; stop: boolean; /** something of it stood there already when he took over: then the rest of it still goes in, without moving anything */ had: boolean }
@@ -58,7 +58,7 @@ export class Work {
   /** One after the other, also when he cuts in while one is still at it. */
   run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> { const r = this.line.then(() => (still() ? this.one(name, args, signal) : { ok: false, name: 'dropped', did: '', say: '', looks: false })); this.line = r.catch(() => undefined); return r; }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
-    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1) && !/^(all|every)/i.test(String(given.steps ?? ''))) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < (/^(all|every\w*)$/i.test(String(given.steps ?? '')) ? 40 : Math.min(12, Number(given.steps) || 1)) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
+    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1) && !/^(all|every)/i.test(String(given.steps ?? ''))) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < (/^(all|every\w*)$/i.test(String(given.steps ?? '')) ? 40 : Math.min(12, Number(given.steps) || 1)) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.length > 3 ? `taken back, ${all.length} things. ${all[all.length - 1].replace(/^taken back\. /, '')}` : all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) { this.step?.(); signs.hand = true; } const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
@@ -72,7 +72,7 @@ export class Work {
       if (!c.looks && !many) about(c, args, d);
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
-      return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks, ...(unseen ? { unseen } : {}) };
+      return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks, ...(d.built?.length ? { built: d.built } : {}), ...(unseen ? { unseen } : {}) };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay

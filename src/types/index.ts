@@ -371,7 +371,7 @@ export interface Step {
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
   /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
+  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
   /** Paused: it stands there, the run goes past it. */
@@ -379,6 +379,8 @@ export interface Step {
   /** "Notes" on a box: a word for the team, nobody else sees it. */
   remark?: string;
   userId?: ID;
+  /** "Assign to user": these, one after the other. */
+  userIds?: ID[];
   /** Whom it goes to, when that isn't the customer himself: "Tag: free", "Workers: Free = Yes", "Orders: Client". */
   who?: string;
   max?: number;
