@@ -138,7 +138,7 @@ export class Talk {
     for (const n of Object.keys(a)) {
       if (!/^(price|amount|total|cost|budget)$/.test(n) || a[n] === '' || a[n] === undefined || /%|half|third|quarter|percent/i.test(String(a[n]))) continue; const inst = his[his.length - 1]?.match(/(\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4}) (?:instead of|rather than|not) (\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4})/i) ?? his[his.length - 1]?.match(/(?:from) (\$?\d[\d.]*k?) (?:up )?to (\$?\d[\d.]*k?)/i), p1 = inst && num(inst[1]), p2 = inst && num(inst[2]); if (fresh && p1 && p2 && p1 !== p2 && [p1, p2, Math.abs(p1 - p2)].includes(num(a[n]) ?? -1)) { a[n] = String(Math.abs(p1 - p2)); continue; }
       const w = String(a[n]), two = w.match(/([\d$,.]+k?)\s*(?:becomes|->|→|=>|instead|to now)\s*([\d$,.]+k?)/i), x = two ? Math.abs((num(two[2]) ?? 0) - (num(two[1]) ?? 0)) : num(w); if (!x) continue;
-      const seen = two ? num(two[2]) ?? 0 : x, there = new RegExp(`(^|\\D)${String(seen).replace('.', '\\.')}(\\D|$)`).test(k) || his.some((t) => t.split(/[,.;]|\band\b|\bfor\b|\bat\b|\bis\b/).some((y) => num(y) === seen)); if (there) a[n] = String(x); else { this.o.log?.('a price nobody said', { [n]: w }); delete a[n]; }
+      const seen = two ? num(two[2]) ?? 0 : x, there = new RegExp(`(^|\\D)${String(seen).replace('.', '\\.')}(\\D|$)`).test(k) || his.some((t) => t.split(/[,.](?!\d)|;|\band\b|\bfor\b|\bat\b|\bis\b/).some((y) => num(y) === seen)); if (there) a[n] = String(x); else { this.o.log?.('a price nobody said', { [n]: w }); delete a[n]; }
     }
   }
   /** "I'm Shloimy, I have a construction company": that's him, not his company. */

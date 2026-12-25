@@ -8,7 +8,7 @@ import type { PartChange, SeenAt } from '@/store/parts';
 import type { PartKind } from './registry';
 import { translate } from './words';
 
-const NOT = '#kl-ai,#kl-hand,#kl-tab,[data-changer],script,style';
+const NOT = '#kl-ai,#kl-hand,#kl-tab,[data-changer],[data-tour="close.page"],script,style'; // signing up is ours and real: "your business" stays what it is, in every trade
 const PRESS = 'button,a[href],[role=button],[role=menuitem],summary';
 const FIELD = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea';
 const HEAD = 'h1,h2,h3,h4,h5,h6,legend,dt,p,span,div,label';
