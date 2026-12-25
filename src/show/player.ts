@@ -121,7 +121,7 @@ function touched(e: Event) {
   if (!e.isTrusted) return; touchedAt = performance.now(); const { mode, card } = get(); const t = e.target instanceof Element ? e.target : null, ai = t?.closest('#kl-ai,#kl-tab,#kl-team'); if (mode === 'off') { if (card && !ai) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
   if (ai) { const field = t?.closest<HTMLElement>('input,textarea'); void Show.stop(undefined, field ? () => { if (field.isConnected) field.focus(); } : undefined); return; }
   if (mode === 'asks' && e.type === 'pointerdown' && !onQuestion(e as PointerEvent)) { void Show.stop(); return; }
-  const around = mode === 'plays' && e.type === 'pointerdown' ? t?.closest<HTMLElement>('.fr-top button,#kl-row button:not([data-key])') : null; if (around) { swallow = performance.now(); void Show.stop(undefined, () => { if (around.isConnected) around.click(); }); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const around = mode === 'plays' && e.type === 'pointerdown' ? t?.closest<HTMLElement>('.fr-top button,.ca-top button,#kl-row button:not([data-key])') : null; if (around) { swallow = performance.now(); void Show.stop(undefined, () => { if (around.isConnected) around.click(); }); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.type === 'pointerdown' || e.type === 'keydown') { swallow = performance.now(); const b = t?.closest<HTMLElement>('[data-trade],#kl-row button[data-key]'); void Show.stop(mode === 'plays' ? b?.dataset.trade ?? b?.dataset.key : undefined); } e.preventDefault(); e.stopImmediatePropagation();
 }
 /** Right on the question itself: that only says he's there, whatever lies under it. */
