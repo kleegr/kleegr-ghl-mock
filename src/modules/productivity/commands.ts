@@ -1,6 +1,7 @@
 /** What the AI can do in Tasks / Projects one, some or all of them. */
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
+import { own } from '@/assistant/rows';
 import { focus } from '@/assistant/hands/screen';
 import type { Project, Task } from '@/types';
 import { isFresh } from '@/data/which';
@@ -28,7 +29,7 @@ const col = (w: string) => STAGES.find((s) => s.label.toLowerCase() === w.toLowe
 const told = (c: Ctx, l: Task[], one: string, many: string) => { const left = c.store().tasks.filter((t) => t.status === 'open').length; return l.length === 1 ? one : `${counted(l.length, T)} ${many}: ${some(l)}. ${left ? `${left} still open` : 'Nothing is open any more'}`; };
 const WHICH = 'which ones: its words, several with ; between, "all", "Rivky\'s", "late", "today", "urgent", "all but the invoice"';
 
-export const commands: Command[] = [
+export const commands: Command[] = own([
   { name: 'task.add', does: 'a task for him or one of his people, or several at once', needs: { what: 'his words, several with ; between', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words', 'priority?': 'urgent, high, normal, low', 'often?': 'daily, weekly, monthly', 'project?': 'its name' }, screen: '/productivity',
     async run(a, c) {
       const l = cut(a.what), u = str(a.who) ? worker(c, str(a.who)) : c.store().users.find((x) => x.isCurrentUser), p = str(a.about) ? look(str(a.about), c.store().contacts).hit : undefined, d = str(a.when) ? due(str(a.when))() : new Date(dayEnd(workday(0))).toISOString(), pr = str(a.project) ? project(c, str(a.project))[0] : undefined; if (!l.length) throw new Problem('What has to be done?'); const made: Task[] = [];
@@ -84,4 +85,4 @@ export const commands: Command[] = [
     async run(a, c) { const l = project(c, str(a.name)); let n = 0; await each(l, (p) => { if (!/^(y|true|keep)/i.test(str(a.keep))) for (const t of c.store().tasks.filter((x) => x.projectId === p.id)) { c.store().removeTask(t.id); n++; } c.store().removeProject(p.id); }); return { did: `${l.length === 1 ? l[0].name : counted(l.length, { one: 'project', many: 'projects' })} ${l.length === 1 ? 'is' : 'are'} gone${n ? `, with ${counted(n, T)}` : ', the tasks stay'}. "Take that back" brings it all back` }; } },
   ...(isFresh() ? [] : [{ name: 'note.write', does: 'writes down how something is done here, step by step, or a note for everybody', needs: { title: '', words: 'the text', 'steps?': 'the steps with ; between' }, screen: '/productivity?tab=sops',
     run(a, c) { const steps = (Array.isArray(a.steps) ? a.steps.map(str) : str(a.steps).split(/;|\n/)).map((x) => x.trim()).filter(Boolean), d = c.store().addTo('docs', { kind: steps.length ? 'sop' : 'doc', title: str(a.title), body: str(a.words), steps: steps.length ? steps : undefined, by: 'u_me', updatedAt: new Date().toISOString() }); if (!steps.length) void c.go('/productivity?tab=docs'); return { did: `"${d.title}" stands under ${steps.length ? `SOPs, ${steps.length} steps` : 'Docs & Notes'}`, point: { id: d.id } }; } }] as Command[]),
-];
+]);

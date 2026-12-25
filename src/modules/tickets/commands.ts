@@ -1,6 +1,7 @@
 /** What the AI can do with tickets: one, some or all of them. */
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
+import { own } from '@/assistant/rows';
 import { focus } from '@/assistant/hands/screen';
 import { worker } from '@/assistant/hands/office';
 import { readDay } from '@/assistant/time';
@@ -22,7 +23,7 @@ const statusFor = (said: string): Status => {
 const level = (w: string) => { const l = useDesk.getState().priorities.filter((p) => !p.off), hit = l.find((p) => w.toLowerCase().includes(p.label.toLowerCase())) ?? (/asap|right away|important/i.test(w) ? l[l.length - 1] : /normal|usual/i.test(w) ? l.find((p) => p.usual) : /wait|no rush/i.test(w) ? l[0] : undefined); if (!hit) throw new Problem(`It can be ${l.map((p) => p.label).join(', ')}.`); return hit; };
 async function put(c: Ctx, l: Ticket[], s: Status) { if (l.length === 1) await c.hand.ring({ id: l[0].id }); await each(l, (t) => toStatus(now(c, t), s)); return l.length === 1 ? line(c, l[0]) : `${counted(l.length, T)}, now ${s.label}: ${few(c, l)}. ${left(c)}`; }
 
-export const commands: Command[] = [
+export const commands: Command[] = own([
   { name: 'ticket.add', does: 'opens a ticket when somebody complains, asks for something that takes time, or something has to be fixed; several at once too', needs: { about: 'what it is, in his words, several with ; between', 'who?': 'the customer', 'urgent?': 'yes when it can\'t wait', 'give?': 'who takes care of it', 'category?': '', 'when?': 'until when' }, screen: '/tickets',
     async run(a, c) {
       const p = a.who ? c.make(str(a.who)) : undefined, u = a.give ? worker(c, str(a.give)) : c.store().users.find((x) => !x.isCurrentUser && !x.field), made: Ticket[] = [], d = str(a.when) ? dayFor(str(a.when), readDay, workday, dayEnd) : undefined; await each(cut(a.about), (w, i) => { const b = Big(w); made.push(c.store().addTicket({ title: b, contactId: p?.id, channel: p ? 'email' : 'internal', priority: yes(a.urgent) ? 'urgent' : 'medium', assigneeId: u?.id, ...(str(a.category) ? { topic: Big(str(a.category)) } : {}), ...(d ? { dueAt: d() } : {}), thread: p ? [{ id: `tt_${Date.now()}_${i}`, from: 'customer', body: b, at: new Date().toISOString() }] : [] })); });
@@ -64,4 +65,4 @@ export const commands: Command[] = [
         else { if (!cat && l.length < 3) throw new Problem('Two have to stay.'); if (!cat && hit.done && l.filter((x) => x.done).length < 2) throw new Problem(`"${hit.label}" has to stay, that's where the settled ones go.`); set(l.filter((x) => x.id !== hit.id)); if (cat) for (const t of c.store().tickets.filter((x) => x.topic === hit.label)) c.store().updateTicket(t.id, { topic: undefined }); } }
       const n: Status[] = cat ? categoriesOf(c.store().tickets, useDesk.getState().categories) : useDesk.getState().statuses; return { did: `the ${word} now: ${n.map((x) => x.label).join(', ')}` };
     } },
-];
+]);

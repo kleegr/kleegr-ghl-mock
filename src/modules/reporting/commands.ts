@@ -3,12 +3,21 @@ import type { Command } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
 import { nowIso } from '@/store/base';
 import { nameOf, numbers, partsOf } from './numbers';
+import { why } from './why';
+import { Big, own, plainKind, rows } from '@/assistant/rows';
+import { Problem } from '@/assistant/types';
+import { each, which, type Kind } from '@/assistant/which';
+import type { SavedReport } from '@/data/office';
+import type { StoreState } from '@/store/useStore';
 
 const str = (v: unknown) => String(v ?? '').trim(), usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const daysOf = (w: string) => (/year|12 months/i.test(w) ? 365 : /quarter|90|three months/i.test(w) ? 90 : /week|7 days/i.test(w) ? 7 : 30), said = (d: number) => ({ 7: 'the last 7 days', 30: 'the last 30 days', 90: 'the last 90 days', 365: 'the last 12 months' })[d];
 const tab = (a: Record<string, unknown>) => { const w = str(a.about).toLowerCase(); return /google/.test(w) ? 'google' : /facebook|meta|instagram/.test(w) ? 'meta' : /source|where|come from|attribution|google or/.test(w) ? 'attribution' : /call|phone/.test(w) ? 'calls' : /team|who|worker|staff|agent/.test(w) ? 'agents' : /appoint|show up|came/.test(w) ? 'appointments' : /find|found|listing|audit|local/.test(w) ? 'local' : 'custom'; };
 
-export const commands: Command[] = [
+const PART: Record<string, string> = { money: 'money that came in', customers: 'new customers', deals: 'open deals', sources: 'where customers come from', people: 'who did how much', calls: 'calls', appointments: 'appointments', reviews: 'reviews', bills: 'late bills' };
+const reports = (s: StoreState): Kind<SavedReport> => plainKind<SavedReport>('report', 'reports', s.reports, (x) => x.name, { came: (x) => +new Date(x.createdAt) });
+
+export const commands: Command[] = own([
   { name: 'report.read', does: 'reads the real numbers: money that came in, where customers come from, who sold the most, calls, appointments, ads', needs: { about: 'money, where customers come from, calls, team, appointments, google ads, facebook ads, how well people find him', 'time?': 'week, month, quarter, year' }, screen: (a) => `/reporting?tab=${tab(a)}`, looks: true,
     async run(a, c) {
       const t = tab(a), d = daysOf(str(a.time)), s = c.store(), n = numbers(s, d), when = said(d);
@@ -23,4 +32,9 @@ export const commands: Command[] = [
     } },
   { name: 'report.make', does: 'builds a report of his own with the parts he wants: money, new customers, deals, where they come from, who did how much, calls, appointments, reviews, late bills', needs: { about: 'what he wants to see, in his words' }, screen: '/reporting?tab=custom',
     async run(a, c) { const w = str(a.about), x = c.store().addTo('reports', { name: nameOf(w), parts: partsOf(w), createdAt: nowIso() }); await focus(c, 'report', x.id, { text: x.name }); return { did: `the report "${x.name}" is there, with ${x.parts.length} parts, all from his own numbers`, point: { id: x.id } }; } },
-];
+  { name: 'report.why', does: 'says how much came in over a time, how it stands beside the time before it, and why it\'s more or less: "what did I make last month, and why less?"', needs: { 'when?': 'last month, this month, this week, this year. None means last month' }, screen: '/reporting?tab=custom', looks: true,
+    async run(a, c) { const s = c.store(), w = str(a.when).toLowerCase() || 'last month', w0 = why(s, w); const r = s.reports.find((x) => x.parts.includes('money')) ?? s.reports[0]; if (r) await focus(c, 'report', r.id, { text: r.name }); return { did: w0.say, yes: w0.owed.length ? { name: 'invoice.remind', args: {} } : undefined }; } },
+  { name: 'report.part', does: 'puts parts into reports or takes them out: money, new customers, deals, where they come from, who did how much, calls, appointments, reviews, late bills', needs: { 'which?': 'the report, or all', do: 'add, remove or only', parts: 'which parts, in his words' }, screen: '/reporting?tab=custom',
+    async run(a, c) { const l = str(a.which) ? which(reports(c.store()), a.which) : c.store().reports.slice(0, 1), p = partsOf(str(a.parts)), w = str(a.do).toLowerCase(); if (!l.length) throw new Problem('There\'s no report yet. Should I make one?', { name: 'report.make', args: { about: str(a.parts) } }); if (l.length === 1) await focus(c, 'report', l[0].id, { text: l[0].name }); await each(l, (x) => { const next = /only|just/.test(w) ? p : /rem|out|del|take/.test(w) ? x.parts.filter((y) => !p.includes(y)) : [...new Set([...x.parts, ...p])]; if (!next.length) throw new Problem('One part has to stay.'); c.store().changeIn('reports', x.id, { parts: next }); }); return { did: `${l.length === 1 ? `"${l[0].name}" shows` : `${l.length} reports, the first shows`} ${c.store().reports.find((x) => x.id === l[0].id)!.parts.map((x) => PART[x]).join(', ')}`, point: { id: l[0].id } }; } },
+  ...rows<SavedReport>({ area: 'report', kind: reports, screen: '/reporting?tab=custom', open: 'report', like: 'by its name', line: (x) => `"${x.name}": ${x.parts.map((y) => PART[y]).join(', ')}`, put: (c, id, p) => c.store().changeIn('reports', id, p), drop: (c, id) => c.store().dropFrom('reports', id), set: { name: ['', (v) => ({ name: Big(v) })] }, copy: (c, x, name) => c.store().addTo('reports', { ...x, name: name || `${x.name} (copy)`, createdAt: nowIso() }) }),
+]);
