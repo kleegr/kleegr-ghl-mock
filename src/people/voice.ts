@@ -13,9 +13,9 @@ export interface CallVoice {
   close: () => void;
   mic?: (on: boolean) => void;
   /** Reads one line aloud, and comes back when it's spoken. For calls where nobody listens to the visitor. false = not now. */
-  say?: (text: string, voice: 'woman' | 'man' | 'office') => Promise<boolean>;
+  say?: (text: string, voice: 'woman' | 'man' | 'office', /** Upset, in a hurry: how it's said. */ how?: string) => Promise<boolean>;
   /** Gets a line that comes soon ready, so nobody waits for it. */
-  ready?: (text: string, voice: 'woman' | 'man' | 'office') => void;
+  ready?: (text: string, voice: 'woman' | 'man' | 'office', how?: string) => void;
   hush?: () => void;
   /** One sentence in the middle of a call: she knows it from now on, or says it right now. */
   know?: (words: string) => void; tell?: (words: string) => void;
