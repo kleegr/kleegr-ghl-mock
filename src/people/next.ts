@@ -24,10 +24,12 @@ export interface Next {
 const DAYMS = 864e5, YES = /\b(yes|yep|yeah|sure|perfect|works?|good|great|fine|ok|okay|see you|suits?|gladly|of course|confirmed?)\b/i, NO = /\b(no|not|can'?t|cannot|won'?t|doesn'?t|don'?t|isn'?t)\b/i, MOVES = /\b(mov(e|ed|ing)|instead|chang(e|ed|ing)|re-?schedul\w+|earlier|later|push|switch|(an)?other (day|time|hour)|new (day|time))\b/i;
 const midnight = () => new Date().setHours(0, 0, 0, 0), dayIn = (t: number) => Math.round((new Date(t).setHours(0, 0, 0, 0) - midnight()) / DAYMS), at = (day: number, min: number) => { const d = new Date(midnight() + day * DAYMS + 72e5); d.setHours(0, min, 0, 0); return +d; };
 
+/** Made in the last hour: when they talk about "it", it's that one. */
+const fresh = (id: string) => { const t = Number(id.match(/_new_(\d{13})/)?.[1] ?? 0); return t > Date.now() - 36e5 ? t : 0; };
 /** What he has with us that's still to come: a visit on the schedule or an hour in the calendar, the next one first. */
-function coming(p: Contact, s: Store): { t: number; kind: 'job' | 'calendar'; title: string } | undefined {
+export function coming(p: Contact, s: Store): { id: string; t: number; long: number; kind: 'job' | 'calendar'; title: string } | undefined {
   const mine = new Set(s.jobs.filter((j) => j.contactId === p.id && !j.cancelled).map((j) => j.id)), ahead = (x: string) => +new Date(x) > Date.now() - 36e5;
-  return [...s.visits.filter((v) => mine.has(v.jobId) && v.status !== 'completed' && ahead(v.start)).map((v) => ({ t: +new Date(v.start), kind: 'job' as const, title: v.title })), ...s.appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && ahead(a.startTime)).map((a) => ({ t: +new Date(a.startTime), kind: 'calendar' as const, title: a.title }))].sort((a, b) => a.t - b.t)[0];
+  return [...s.visits.filter((v) => mine.has(v.jobId) && v.status !== 'completed' && ahead(v.start)).map((v) => ({ id: v.id, t: +new Date(v.start), long: +new Date(v.end) - +new Date(v.start), kind: 'job' as const, title: v.title })), ...s.appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && ahead(a.startTime)).map((a) => ({ id: a.id, t: +new Date(a.startTime), long: +new Date(a.endTime) - +new Date(a.startTime), kind: 'calendar' as const, title: a.title }))].sort((a, b) => fresh(b.id) - fresh(a.id) || a.t - b.t)[0];
 }
 /** The hour he means: his own words, and what they leave open out of what he was offered. */
 function hourOf(his: string, offers: string[]): { t?: number; day?: number } {
@@ -38,6 +40,19 @@ function hourOf(his: string, offers: string[]): { t?: number; day?: number } {
   if (day !== undefined) { const o = l.filter((x) => x.day === day); return o.length === 1 ? { t: at(day, o[0].min) } : { day }; }
   if (/\b(first|earlier) one\b/i.test(his) && l.length > 1) return { t: at(l[0].day, l[0].min) }; if (/\b(second|last|later|other) one\b/i.test(his) && l.length > 1) return { t: at(l[l.length - 1].day, l[l.length - 1].min) };
   return l.length === 1 && YES.test(his) && !NO.test(his) ? { t: at(l[0].day, l[0].min) } : {};
+}
+/** The hours that stand in what he was asked, the ones he can take. */
+function offersIn(asked: string) {
+  const l = sentences(asked), q = question(l), named = q ? timesIn(q.text).filter((x) => /\d/.test(x)) : [], got = offered(l, q).filter((x) => /\d/.test(x)), offers = got.length ? (MOVES.test(asked) && got.length === 2 && !/\bor\b/i.test(q?.text ?? '') ? got.slice(1) : got) : named.slice(-1); return { offers, q };
+}
+/** Two people on the phone agree on an hour: the last one that got a yes, or that he asked for and was told yes to. */
+export function agreed(lines: { who: 'us' | 'caller'; text: string }[]): number | undefined {
+  let t: number | undefined;
+  lines.forEach((x, i) => {
+    const before = lines.slice(0, i).reverse().find((y) => y.who !== x.who)?.text ?? ''; if (!before) return; const { offers } = offersIn(before);
+    if (offers.length) { const h = hourOf(x.text, offers); if (h.t && h.t > Date.now()) { t = h.t; return; } if (t && offers.length === 1 && NO.test(x.text) && !YES.test(x.text)) t = undefined; return; }
+    const w = wishOf(before); if (w?.days?.length === 1 && w.at !== undefined && YES.test(x.text) && !NO.test(x.text) && !timesIn(x.text).some((y) => /\d/.test(y) && wishOf(y)?.at !== w.at)) { const y = at(w.days[0], w.at); if (y > Date.now()) t = y; }
+  }); return t;
 }
 const two = (s: Store, day?: number, after = -1): string[] => { const all = s.freeTimes(undefined, 60, 45, 8).filter((t) => t > Date.now() + 36e5 && dayIn(t) > after && (day === undefined || dayIn(t) === day)), a = all[0], b = all.find((t) => (day === undefined ? dayIn(t) !== dayIn(a) : t - a >= 72e5)) ?? all[1]; return [a, b].filter(Boolean).map((t) => spoken(t)); };
 
@@ -64,7 +79,7 @@ export function nextOf(p: Contact, m: Message, s: Store): Next | undefined {
   }
 
   // he was asked for an hour
-  const l = sentences(asked), q = question(l), named = q ? timesIn(q.text).filter((x) => /\d/.test(x)) : [], got = offered(l, q).filter((x) => /\d/.test(x)), offers = got.length ? (MOVES.test(asked) && got.length === 2 && !/\bor\b/i.test(q?.text ?? '') ? got.slice(1) : got) : named.slice(-1), when = asked && !wants && (offers.length || /\bwhen\b/i.test(q?.text ?? '')) ? hourOf(his, offers) : {};
+  const { offers, q } = offersIn(asked), when = asked && !wants && (offers.length || /\bwhen\b/i.test(q?.text ?? '')) ? hourOf(his, offers) : {};
   const put = (t: number, moves: boolean): Order => { const x = spoken(t), hours = moves || (has && MOVES.test(asked)); if (hours && has) return { name: has.kind === 'job' ? 'job.move' : 'calendar.move', args: { who, when: x, ...(has.kind === 'job' ? { tell: 'no' } : {}) } }; const job = s.jobs.find((j) => j.contactId === p.id && !j.closed && !j.cancelled && !j.siteOf && !s.visits.some((v) => v.jobId === j.id)); if (job) return { name: 'job.plan', args: { who, when: x, tell: 'no' } }; const what = /\b(talk|speak|call|phone)\b/i.test(asked) ? 'A call' : undefined; return { name: 'calendar.book', args: { who, when: x, ...(what ? { what } : {}) } }; };
   if (when.t && when.t > Date.now()) { if (has && Math.abs(has.t - when.t) < 6e4) return { did: `${spoken(has.t)} stands there already` }; return { now: [put(when.t, false)] }; }
   if (when.day !== undefined && when.day >= 0) { const l2 = two(s, when.day); if (l2.length) return { ask: `Should I offer ${he} ${either(l2)}?`, yes: [{ name: 'message.send', args: { who, words: offer(l2) } }] }; }
@@ -95,3 +110,5 @@ export function otherwise(p: Contact, say: string): Next | undefined {
   const x = say.match(/^(.*?) (?:is|was) (?:already )?taken\b.*?\. (.+?)\?$/), hours = x?.[2].replace(/,? or /, ' or '); if (!hours || !/\d/.test(hours)) return undefined; const he = noName(p) ? 'them' : p.firstName;
   return { ask: `${x![1]} is taken. Should I offer ${he} ${hours}?`, yes: [{ name: 'message.send', args: { who: `${p.firstName} ${p.lastName}`.trim(), words: `Hi ${p.firstName || 'there'}, I'm sorry, ${x![1].charAt(0).toLowerCase() === 't' ? x![1].toLowerCase().replace(/ (am|pm)$/, (y) => y.toUpperCase()) : x![1]} was just taken. I have ${hours}. Which is better?` } }] };
 }
+
+export const movesIn = (words: string): boolean => MOVES.test(words);
