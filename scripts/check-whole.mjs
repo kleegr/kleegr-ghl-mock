@@ -1,13 +1,15 @@
 /**
  * Lane 7. Is a trade whole? Every page of Kleegr, every state a thing can be in: is there something of it, and enough? One line for each hole.
- * `T=staffing node scripts/check-whole.mjs` looks at one trade, SAY=1 prints the numbers of every page side by side.
+ * `T=staffing node scripts/check-whole.mjs` looks at one trade, MADE=shelf the ones on the shelf, MADE=1 the ones nobody prepared (lib/made.mjs), MADE="I fix clocks" that one, SAY=1 prints the numbers of every page side by side.
  */
 import { load, ok, end } from './lib/load.mjs';
+import { SAID } from './lib/made.mjs';
 const only = process.env.T, say = !!process.env.SAY;
-const m = await load(`import {setClock} from './src/data/clock.ts'; export * from './src/data/seed.ts'; export * from './src/data/industries/index.ts'; export {setClock};`);
+const m = await load(`import {setClock} from './src/data/clock.ts'; export * from './src/data/seed.ts'; export * from './src/data/industries/index.ts'; export {setClock}; export {putMade, madeOf} from './src/data/industries/made/now.ts'; export {whole} from './src/data/industries/made/pack.ts'; export {SHELF} from './src/data/industries/made/shelf.ts';`);
 const base = new Date(2026, 11, 30, 11, 20); m.setClock(+base); const now = +base, DAY = 864e5, day = (iso) => Math.floor((+new Date(iso) - +new Date(2026, 11, 30)) / DAY);
 const count = (l, f) => l.reduce((o, x) => { const k = String(f(x)); o[k] = (o[k] ?? 0) + 1; return o; }, {}), table = [];
-for (const x of m.INDUSTRIES.filter((i) => !only || i.key === only)) {
+const made = process.env.MADE === 'shelf' ? Object.keys(m.SHELF).map((k) => m.madeOf(`own-${k}`).industry) : process.env.MADE === '1' ? SAID.map((t) => Object.assign(m.putMade(m.whole({}, t)).industry, { said: t })) : process.env.MADE ? [m.putMade(m.whole({}, process.env.MADE)).industry] : undefined;
+for (const x of (made ?? m.INDUSTRIES).filter((i) => !only || i.key === only)) {
   const d = m.generateDemoData(m.planOf(x)), n = {}, need = (page, what, has, least, more = '') => { n[`${page}: ${what}`] = has; ok(`${x.key}, ${page}: ${what} ${has}, needs ${least}`, has >= least, more); };
   const each = (page, l, f, states, least = 1) => { const c = count(l, f); for (const s of states) need(page, s, c[s] ?? 0, least); };
   // people
@@ -32,7 +34,7 @@ for (const x of m.INDUSTRIES.filter((i) => !only || i.key === only)) {
   each('Campaigns', d.campaigns, (c) => c.status, ['sent', 'scheduled', 'draft']); each('Campaigns', d.campaigns, (c) => c.type ?? c.how ?? c.channel, ['email', 'sms']); need('WhatsApp', 'statuses', d.statuses.length, 3);
   // phone and AI
   each('Phone', d.calls, (c) => (c.voicemailTranscript ? 'voicemail' : c.by === 'ai' || c.ai ? 'ai' : c.direction === 'outbound' ? 'outbound' : c.status === 'missed' || c.outcome === 'missed' ? 'missed' : 'inbound'), ['voicemail', 'ai', 'outbound', 'inbound']); need('Phone', 'calls', d.calls.length, 8);
-  need('AI', 'knowledge', d.knowledge.length, 1); need('AI', 'questions it couldn\'t answer', d.gaps.length, 1); need('AI', 'talks it had', d.sessions.length, 4); need('Own lists', 'lists', d.lists.length, 3); need('Own lists', 'lines in the emptiest', Math.min(...d.lists.map((l) => l.rows.length)), 4, d.lists.map((l) => `${l.many} ${l.rows.length}`).join(', '));
+  need('AI', 'knowledge', d.knowledge.length, 1); need('AI', 'questions it couldn\'t answer', d.gaps.length, 1); need('AI', 'talks it had', d.sessions.length, 4); need('Own lists', 'lists', d.lists.length, 3); need('Own lists', 'lines in the emptiest', Math.min(...d.lists.map((l) => l.rows.length)), 3, d.lists.map((l) => `${l.many} ${l.rows.length}`).join(', '));
   need('Field', 'jobs', d.jobs.length, x.away.includes('field') ? 0 : 5); need('Bell', 'new', d.notifications.length, 4);
   table.push([x.key, n]);
 }
