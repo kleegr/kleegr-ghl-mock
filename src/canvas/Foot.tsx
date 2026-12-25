@@ -14,7 +14,7 @@ function lights(ids: string[] = []) {
   if (!ids.length || typeof document === 'undefined') return; const left = new Set(ids); let n = 0, first = true;
   const t = setInterval(() => {
     if (++n > 40 || !left.size) { clearInterval(t); return; }
-    for (const id of left) { const e = document.querySelector<HTMLElement>(`[data-shell] main [data-id="${CSS.escape(id)}"]`); if (!e || !e.offsetParent) continue; left.delete(id); if (first) { first = false; reveal(e); near.look(e); } e.classList.add('sy-new'); setTimeout(() => e.classList.remove('sy-new'), 2600); }
+    for (const id of left) { const e = document.querySelector<HTMLElement>(`[data-shell] main [data-id="${CSS.escape(id)}"]`); if (!e || !e.offsetParent) continue; left.delete(id); if (first) { first = false; reveal(e); const l = e.parentElement, many = l && ids.length > 2 && ids.every((x) => l.querySelector(`:scope > [data-id="${CSS.escape(x)}"]`)); near.look(many ? l : e, false, !!many); } e.classList.add('sy-new'); setTimeout(() => e.classList.remove('sy-new'), 2600); }
   }, 90);
 }
 const opens = (l: Line) => { built.list(false); if (l.path) { if (l.path.startsWith('/')) void canvas.system(l.path); else void canvas.show(l.path, l.args ?? {}).catch(() => undefined); } lights(l.ids); };
