@@ -5,7 +5,7 @@
 import { ok, end } from './lib/load.mjs';
 const R = Date, off = +new R(2026, 11, 30, +(process.env.AT ?? 11), 0, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs'), quiet = console.error; console.error = () => {}; console.warn = () => {};
-const m = await app({ hoursOf: '@/low/one/hours', hourIn: '@/low/one/goes', templates: '@/data/industries/templates', given: '@/store/ai' }, { all: true }), P = globalThis.kleegrPeople; if (P) { P.start?.(); P.people.pace = 0.02; }
+const m = await app({ hoursOf: '@/low/one/hours', hourIn: '@/low/one/goes', day: '@/low/one/goes', useDay: '@/low/one/goes', templates: '@/data/industries/templates', given: '@/store/ai' }, { all: true }), P = globalThis.kleegrPeople; if (P) { P.start?.(); P.people.pace = 0.02; }
 const all = ['', ...m.templates().map((t) => t.key), 'event-venue', 'gym', 'coaching', 'marketing-agency', 'nonprofit', 'school', 'travel-agency'], only = process.env.ONLY?.split(';') ?? [...new Set(all)], words = (x) => x.trim().split(/\s+/).filter(Boolean).length, part = +(process.env.PART ?? 0), of = +(process.env.OF ?? 1), S = m.useStore.getState;
 for (const [i, k] of only.entries()) {
   if (i % of !== part) continue; S().resetDemo(); if (k) m.openIndustry(k); const n = k || 'the start', l = m.hoursOf(), who = l[1].does[0][1].who, c = S().contacts.find((x) => `${x.firstName} ${x.lastName}`.trim() === who); if (process.env.SHOW) console.log(`\n== ${n}: ${who}`);
@@ -23,4 +23,6 @@ for (const [i, k] of only.entries()) {
 }
 // what he says about an hour
 if (part === 0) for (const [x, t] of [['what happens at night', 1390], ["at two o'clock", 840], ['at 10:20', 620], ['two p.m.', 840], ['11 pm', 1380], ['12 am', 1440], ['at twelve', 720], ['show me the evening', 1110], ['after work', 1110], ['at seven', 420], ['at 18:30', 1110], ['in the morning', 420], ['this one at night', 1390], ['how much is it', undefined]]) ok(`"${x}"`, m.hourIn(x) === t, m.hourIn(x));
+// the first touch, wherever it lands in the sky, only begins his day (EASY, Dec 25: it jumped to "Yossi is done there." Who?)
+if (part === 0) { S().resetDemo(); m.openIndustry('electricians'); m.day.begins(); await new Promise((r) => setTimeout(r, 700)); m.useDay.setState({ knows: false, his: false }); const l = m.day.hours(), at = () => m.useDay.getState().to; m.day.sky(16 * 60); ok('the first touch in the sky: the first message', at() === l[1].at, `${at()} ${l.map((h) => h.at)}`); m.day.sky(16 * 60); ok('the next one goes to that hour', at() === l.find((h) => h.at === 960)?.at, at()); m.day.ends(); }
 console.error = quiet; end('his day');
