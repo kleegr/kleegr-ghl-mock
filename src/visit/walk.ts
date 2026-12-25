@@ -5,7 +5,7 @@
  * after the other. Nobody waits for a yes, and a question he doesn't answer doesn't stop it.
  * The voice (leads.ts) says the words, by finger it goes the same way without them (touch.ts). What one sees of it is the canvas.
  */
-import { canvas, nav, useCanvas } from '@/canvas/state';
+import { canvas } from '@/canvas/state';
 import type { Args } from '@/assistant/types';
 import { handsOff } from '@/store/ai';
 import { nowIndustry } from '@/store/industry';
@@ -109,12 +109,8 @@ async function bills() {
 
 interface Now { on: boolean; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; asks?: Asks; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other, before he's asked again: he named them. */ row: number }
 const none = (): Now => ({ on: false, queue: [], seen: [], no: [], busy: false, rests: false, quick: false, row: 0 }); let now: Now = none();
-type Glass = typeof canvas & { system?: (path?: string) => Promise<boolean> };
 /** His Kleegr stands there, at that page. It never goes away for the next one. */
-export async function stand(path: string): Promise<boolean> {
-  const c = canvas as Glass; if (c.system) return c.system(path); const s = useCanvas.getState();
-  if (s.on) { canvas.clear(); canvas.on(); nav.go(path); await canvas.whole(); } nav.go(path); await sleep(60 * pace); return true;
-}
+export const stand = (path: string): Promise<boolean> => canvas.system(path);
 /** What comes when nobody says what. */
 const next = (): Place | undefined => { while (now.queue.length) { const p = now.queue.shift()!; if (!now.no.includes(p) && !now.seen.includes(p)) return p; } return undefined; };
 /** What he wants most comes first (troubles.ts, WANTS). */

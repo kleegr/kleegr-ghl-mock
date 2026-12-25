@@ -48,7 +48,7 @@ export function withTalks(d: DemoData, wants?: Wants): DemoData {
     const kind = 'bqbmbdbqmb$bqbmub'[(i + (chat ? 3 : 0)) % 17]; let c = somebody(), t = when(i, n, chat), talk: Talk;
     let date = kind === 'b' ? dates[Math.floor((a++ * bookings) / 26) % bookings] : undefined; if (date && taken.has(date.id)) date = undefined; if (date) taken.add(date.id);
     // weeks ago somebody booked a time that has long passed: that one doesn't have to stand on the calendar any more
-    if (kind === 'b' && !date && t < now - 6 * DAY) talk = booked({ startTime: new Date(at(workday(1 + (i % 3), t), 570 + (i % 5) * 90)).toISOString(), title: d.appointments[i % Math.max(1, d.appointments.length)]?.title } as Appointment, c, i);
+    if (kind === 'b' && !date && t < now - 6 * DAY) talk = booked({ startTime: new Date(at(workday(1 + (i % 3), t), 570 + (i % (new Date(workday(1 + (i % 3), t)).getDay() === 5 ? 3 : 5)) * 90)).toISOString(), title: d.appointments[i % Math.max(1, d.appointments.length)]?.title } as Appointment, c, i);
     else if (date) { c = person.get(date.contactId)!; const s = +new Date(date.startTime), day = workday(-(1 + (i % 3)), s); t = weekday(Math.min(now - (20 + i * 7) * MIN, s - 3 * HOUR, weekday(at(day, i % 3 === 1 ? 1120 + ((i * 41) % 150) : 555 + ((i * 71) % 470))))); talk = booked(date, c, i); }
     else talk = kind === 'm' ? message(c, i) : kind === 'd' ? moved(c, t, i) : kind === '$' ? billed(c) : kind === 'u' ? urgent(c) : asked(c, i);
     return { c, t, talk, i };

@@ -12,7 +12,7 @@ interface Was { cards: Map<string, Spot>; columns: Map<string, Spot>; counts: Ma
 /** What comes together at one place: so many landed, so many come, so many stood there, so many of them fly. */
 interface Pile { n: number; of: number; first: number; fly: number; /** The money over it: from, to. */ from?: number; to?: number }
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`, dollars = (t: ChildNode) => Number((t.nodeValue ?? '').replace(/[^0-9]/g, ''));
-interface Props { className?: string; tour?: string; /** card and the column it stands in */ at: { id: string; in: string }[]; card: string; column: string; mine?: MutableRefObject<boolean>; children: ReactNode }
+interface Props { className?: string; tour?: string; /** card and the column it stands in */ at: { id: string; in: string }[]; card: string; column: string; mine?: MutableRefObject<boolean>; /** The board turns to the column they go to: on the tall screen only one or two of them stand in sight. */ follow?: boolean; children: ReactNode }
 
 const EASE = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 export class Travel extends Component<Props> {
@@ -28,12 +28,17 @@ export class Travel extends Component<Props> {
     const counts = new Map<string, number>(), sums = new Map<string, number>(); was.at.forEach((x) => counts.set(x.in, (counts.get(x.in) ?? 0) + 1)); try { counts.forEach((_, c) => { const t = this.sum(c); if (t) sums.set(c, dollars(t)); }); return { cards: this.spots(this.props.card), columns: this.spots(this.props.column), counts, sums, moved }; } catch { return null; } // a show, never a reason for the board to break
   }
   componentDidUpdate(was: Props, _: unknown, s?: Was | null): void { if (s) try { this.fly(s, new Map(was.at.map((x) => [x.id, x.in]))); } catch { this.air.current?.replaceChildren(); } }
+  private toward = -1; private since = 0;
+  private turn(b: HTMLElement, pile: Map<string, Pile>, columns: Map<string, Spot>): void {
+    const goal = [...pile].sort((x, y) => y[1].of - x[1].of)[0]?.[0], c = goal ? columns.get(goal) : undefined, most = b.scrollWidth - b.clientWidth; if (!this.props.follow || !c || most < 5 || (c.x >= b.scrollLeft - 4 && c.x + c.w <= b.scrollLeft + b.clientWidth + 4)) return;
+    const left = Math.max(0, Math.min(most, Math.round(c.x + c.w / 2 - b.clientWidth / 2))), t = performance.now(); if (left === this.toward && t - this.since < 900) return; this.toward = left; this.since = t; b.scrollTo({ left, behavior: 'smooth' });
+  }
   private fly(was: Was, old: Map<string, string>): void {
     const b = this.box.current, air = this.air.current; if (!b || !air) return; const cards = this.spots(this.props.card), columns = this.spots(this.props.column), to = new Map(this.props.at.map((x) => [x.id, x.in])), el = (id: string) => [...b.querySelectorAll<HTMLElement>(this.props.card)].find((e) => e.dataset.id === id && !e.closest('.kl-fly'));
     const go = [...was.moved].sort((x, y) => Number(was.cards.has(y)) - Number(was.cards.has(x))).slice(0, pace.most), gap = Math.min(60, 700 / go.length), pile = new Map<string, Pile>(); let last = 0;
     // what lies in the pile under a column is only an edge: it flies as a whole card, and lands on the pile
     const whole = [...cards.values(), ...was.cards.values()].find((x) => x.h > 20), foot = new Map<string, number>(); cards.forEach((x, id) => { const c = to.get(id); if (c) foot.set(c, Math.max(foot.get(c) ?? 0, x.y + x.h)); });
-    was.moved.forEach((id) => { const c = to.get(id)!, p = pile.get(c) ?? { n: 0, of: 0, first: was.counts.get(c) ?? 0, fly: 0 }; p.of++; pile.set(c, p); });
+    was.moved.forEach((id) => { const c = to.get(id)!, p = pile.get(c) ?? { n: 0, of: 0, first: was.counts.get(c) ?? 0, fly: 0 }; p.of++; pile.set(c, p); }); this.turn(b, pile, columns);
     go.forEach((id, i) => {
       if (air.childElementCount >= pace.most) return; // enough in the air already: this one is simply there
       const e = el(id); if (!e) return; const c = columns.get(to.get(id)!), from0 = was.columns.get(old.get(id)!), stands = cards.get(id), card = stands && stands.h > 20 ? stands : undefined, old1 = was.cards.get(id), size = card ?? (old1 && old1.h > 20 ? old1 : (stands ?? old1) && whole ? { ...(stands ?? old1)!, w: whole.w, h: whole.h } : undefined); if (!c || !size) return;

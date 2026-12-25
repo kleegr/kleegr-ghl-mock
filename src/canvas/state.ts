@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { useStore } from '@/store/useStore';
 import { build } from '@/frame/parts';
+import { nowIndustry } from '@/store/industry';
 import { Problem } from '@/assistant/types';
 import { kit, last, pieceAt, pieceFor, pieces, told } from './list';
 import type { Args, Piece, Stands, Where } from './types';
@@ -35,6 +36,8 @@ export const isQuiet = () => quiet > 0;
 /** To an address, and it brings no piece: the screen is made ready for the next one. */
 export const goQuiet = (path: string) => { quiet++; nav.go(path); setTimeout(() => quiet--, 400); };
 
+/** The page his trade lives on: its own one when his business is known, else the first page. */
+const home = () => (nowIndustry() ? '/special' : '/');
 const pieceOf = (s: Stands): Piece => pieces().get(s.name) ?? pieceAt(s.path ?? '/');
 const same = (a: Args, b: Args) => JSON.stringify(a) === JSON.stringify(b);
 const change = (id: number, x: Partial<Stands>) => set((s) => ({ stands: s.stands.map((p) => (p.id === id ? { ...p, ...x } : p)) }));
@@ -48,6 +51,8 @@ async function rests(id: number, visitor: number) { for (let i = 0; i < 60; i++)
 function about(who: unknown, k: ReturnType<typeof kit>): string | undefined { const w = String(who).trim().toLowerCase(), o = k.s.opportunities.find((x) => x.id === who) ?? k.s.opportunities.find((x) => x.name.toLowerCase().includes(w)); if (o) last.who = o.contactId; else k.person(who); return o?.id; }
 export interface Shown { ok: boolean; sees: string; finger: string; next: string[] }
 async function bring(p: Piece, args: Args, by?: string): Promise<Shown> {
+  // all of Kleegr stands there already: the page itself comes up in it, big. Only what no page of it shows (a text, the phone) comes onto the empty middle again
+  if (!get().on && get().mine) { const k = kit(), at = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? (about(args.who, k), told(p.at, args, k)) : told(p.at, args, k); if (at) { nav.go(at); for (let i = 0; i < 30 && bare(nav.path()) !== bare(at); i++) await wait(50); return { ok: bare(nav.path()) === bare(at), sees: p.shows, finger: p.try, next: (p.next ?? []).filter((n) => pieces().has(n)) }; } const { mine, kept, knows } = get(); empties(); set({ mine, kept, knows }); }
   const k = kit(), it = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? about(args.who, k) : undefined, path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
   const more = p.ready?.(args, k, by) ?? {}; told(p.part, { ...args, ...more }, k);
   const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: it && /^deal/.test(p.name) ? it : last.who } : {}) };       // from now on it's this one, whoever comes next
@@ -66,10 +71,12 @@ function gives() { if (get().invite && get().picks.length) setTimeout(() => { if
 export const waits = (s: State) => s.on && !s.touch && s.stands.length === 1 && (s.invite || !s.stands[0].there);
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };
 
+const empties = () => { if (get().on) return; document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); };
 export const canvas = {
   /** The name of every piece there is. */
   all: () => [...pieces().keys()],
-  on() { if (!get().on) { document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); } },
+  /** The empty middle. While all of his Kleegr stands there it stays: only `clear` (somebody new, start over) takes it away. */
+  on() { if (!get().mine) empties(); },
   off() { if (!get().on) return; document.documentElement.classList.remove('kl-build'); { const { mine, kept, knows, full } = get(); set({ on: false, ...EMPTY, mine, kept, knows, full }); build(mine && !full ? 'his' : ''); } },
   /** The piece comes, big, alone. Comes back when it rests. */
   show: (name: string, args: Args = {}) => bring(named(name), args),
@@ -83,8 +90,17 @@ export const canvas = {
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
   /** `asks`: her question to these picks. It's only written while nobody talks. */
   ask(line: string, picks: string[] = [], asks = '') { set({ asks, line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); gives(); },
-  /** All of Kleegr grows out of his pieces; its menu holds only them. */
-  async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
+  /** All of Kleegr grows out of his pieces; its menu holds only them. Is nothing there yet, all of it comes up at once, with its whole menu, on the page his trade lives on. */
+  async whole(/** The page it comes up on, when nothing stands there yet. */ page = '') {
+    const s = get(); if (!s.on) return;
+    if (!s.stands.length) { quiet++; nav.go(page || home()); setTimeout(() => quiet--, 600); set({ picks: [], invite: false, whole: 'comes', mine: [], full: true }); for (let i = 0; i < 160 && get().on; i++) await wait(50); return; }
+    const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50);
+  },
+  /** The walk (visit/walk.ts): his Kleegr stands there, open at that page, and it stays. The next page comes up inside of it. true = it's really there. */
+  async system(page: string): Promise<boolean> {
+    if (get().on) { if (!get().whole) { canvas.clear(); await canvas.whole(page); } else for (let i = 0; i < 160 && get().on; i++) await wait(50); } if (nav.path() !== page) goQuiet(page);
+    for (let i = 0; i < 40 && bare(nav.path()) !== bare(page); i++) await wait(50); return !get().on && bare(nav.path()) === bare(page);
+  },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),
   list: () => [...pieces().values()].map((p) => ({ name: p.name, shows: p.shows, needs: p.needs ?? {} })),
   touched: () => get().touch,
@@ -104,6 +120,6 @@ export const canvas = {
 };
 if (typeof window !== 'undefined') Object.assign(window, { klCanvas: canvas });
 /** Somebody else, or another business: nothing of the one before stands there any more. */
-let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks, asks, knows } = get(); set({ ...EMPTY, line, picks, asks, knows }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });
+let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on && !get().whole) { const { line, picks, asks, knows } = get(); set({ ...EMPTY, line, picks, asks, knows }); } else if (get().mine) { set({ mine: [], kept: {}, full: true }); if (!get().on) build(''); const his = (n = 0): void => { if (!get().mine) return; if (get().on && n < 160) return void setTimeout(his, 50, n + 1); /* it's still growing */ goQuiet(home()); }; setTimeout(his, 0); } /* another business while all of it stands there: it stays, whole and as big, only now it's that one's */ });
 /** "Show me all of it", said and not pressed: the same as More. */
 useStore.subscribe((s, was) => { if (s.menuWhole && !was.menuWhole && s.visitor === was.visitor && get().mine) canvas.more(); });

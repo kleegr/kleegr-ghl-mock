@@ -13,7 +13,9 @@ import type { Channel, ChatAgent, ID } from '@/types';
 import { cx } from '@/utils';
 import { waiting } from './ask';
 import { nameOf } from './askRead';
-import { noPrice, useAsk } from './tries';
+import { Acts, Boundaries, FlowList, Starters } from './more/Chat';
+import { isNever } from './more/mind';
+import { noPrice, tryReply, tryWords, useAsk } from './tries';
 import { KnowledgePick } from './knowledge/Pick';
 import { AGENT_CHANNELS, ChannelMark, channelName, Chip, Face, MODES, Pill, Switch, TalkField, useBottom, useOpen, Whole } from './parts';
 
@@ -110,6 +112,8 @@ function Settings({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10">
         <div className="flex items-center gap-3 border-b border-line pb-4"><Face name={agent.name} size={44} /><label className="min-w-0 flex-1"><span className="sr-only">Name of the agent</span><input value={agent.name} onChange={(e) => set({ name: e.target.value })} data-tour="ai.agentName" className="w-full rounded bg-transparent px-1 text-2xl font-semibold text-ink outline-none focus:bg-surface" /></label></div>
 
+        <Row label="Outbound"><Starters agentId={agent.id} /></Row>
+        <div className="border-t border-line" />
         <Row label="Inbound"><div className="flex flex-wrap gap-2">{AGENT_CHANNELS.map((c) => { const on = agent.channels.includes(c); return <button key={c} type="button" aria-pressed={on} onClick={() => flip(c)} data-tour={`ai.channel.${c}`} className={cx('inline-flex h-8 items-center gap-1.5 rounded-md pl-1.5 pr-3 text-13 font-medium', on ? 'bg-brand-soft text-brand-link' : 'text-ink-gray hover:bg-line/60')}><ChannelMark channel={c} size={20} />{channelName(c)}</button>; })}</div></Row>
         <div className="border-t border-line" />
         <Row label="Mode">
@@ -123,15 +127,18 @@ function Settings({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
         <Row label="Actions"><div className="space-y-3">
           <div><p className="flex items-center gap-2 text-sm text-ink"><CalendarDays size={15} className="text-brand" />Appointment Booking</p><SelectField label="Calendar it books on" className="ml-6 mt-1.5 w-56" value={agent.calendarId ?? ''} onChange={(v) => set({ calendarId: v || undefined })} options={[{ value: '', label: 'It doesn\'t book' }, ...s.calendars.map((c) => ({ value: c.id, label: `Books on ${c.name}` }))]} /></div>
           <div><p className="flex items-center gap-2 text-sm text-ink"><UserRound size={15} className="text-brand" />Human Handover</p><SelectField label="Who gets what it can't answer" className="ml-6 mt-1.5 w-56" value={agent.handoverTo ?? ''} onChange={(v) => set({ handoverTo: v || undefined })} options={[{ value: '', label: 'Nobody yet' }, ...s.users.map((u) => ({ value: u.id, label: `Goes to ${u.name}` }))]} /></div>
+          <Acts agentId={agent.id} />
         </div></Row>
         <Row label="Reply delay"><label className="inline-flex items-center gap-2 text-sm text-ink-muted"><input type="number" min={0} max={600} value={agent.delay} onChange={(e) => set({ delay: Math.max(0, Math.min(600, Number(e.target.value) || 0)) })} className="field w-20" aria-label="Reply delay in seconds" />Seconds</label></Row>
         <Row label="Knowledge base"><KnowledgePick agent={agent} onChange={(kb) => set({ kb })} /></Row>
         <div className="border-t border-line" />
-        <Row label="Rules"><div className="space-y-2" data-tour="ai.rules">
-          {agent.rules.map((r) => <div key={r}><Chip label={`Take out: ${r}`} onRemove={() => set({ rules: agent.rules.filter((x) => x !== r) })}>{r}</Chip></div>)}
+        <Row label="Primary goals"><ol className="list-decimal space-y-1.5 pl-4 text-sm text-ink">{agent.goals.map((g) => <li key={g}><span className="flex items-start justify-between gap-2"><span>{g}</span><button type="button" onClick={() => set({ goals: agent.goals.filter((x) => x !== g) })} className="shrink-0 text-13 text-ink-gray hover:text-bad">Take out</button></span></li>)}</ol>{!agent.goals.length && <p className="text-13 text-ink-gray">None yet. Tell it on the left what it should do.</p>}</Row>
+        <Row label="Conversation flow"><FlowList agent={agent} /></Row>
+        <Row label="Boundaries"><div className="space-y-2" data-tour="ai.rules"><Boundaries agent={agent} onTry={(w) => { onTest(); tryWords(agent.id, w); window.setTimeout(() => tryReply(agent.id), 650); }} />
+          <p className="pt-2 text-13 font-semibold text-ink">Rules</p>
+          {agent.rules.filter((r) => !isNever(r)).map((r) => <div key={r}><Chip label={`Take out: ${r}`} onRemove={() => set({ rules: agent.rules.filter((x) => x !== r) })}>{r}</Chip></div>)}
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (rule.trim()) { const w = rule.trim(); s.tellAgent(agent.id, /never|don'?t|only|always|if |when |ask |not /i.test(w) ? w : `Always: ${w}`); setRule(''); } }}><input value={rule} onChange={(e) => setRule(e.target.value)} aria-label="A new rule" data-tour="ai.newRule" placeholder='Like "never say a price" or "ask for the address first"' className="field" /><Button type="submit" size="sm" variant="secondary" disabled={!rule.trim()}><Plus size={14} />Add</Button></form>
         </div></Row>
-        <Row label="Primary goals"><ol className="list-decimal space-y-1.5 pl-4 text-sm text-ink">{agent.goals.map((g) => <li key={g}><span className="flex items-start justify-between gap-2"><span>{g}</span><button type="button" onClick={() => set({ goals: agent.goals.filter((x) => x !== g) })} className="shrink-0 text-13 text-ink-gray hover:text-bad">Take out</button></span></li>)}</ol>{!agent.goals.length && <p className="text-13 text-ink-gray">None yet. Tell it on the left what it should do.</p>}</Row>
         <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="mt-1 inline-flex items-center gap-1.5 text-13 font-semibold text-ink-strong hover:text-ink">Additional settings<ChevronDown size={14} className={cx('transition-transform', more && 'rotate-180')} /></button>
         {more && <><Row label="Role"><label><span className="sr-only">Role</span><textarea value={agent.role} onChange={(e) => set({ role: e.target.value })} rows={4} className="field h-auto py-2 leading-5" /></label></Row>
           <Row label="Example replies"><label><span className="sr-only">Example replies, one in a line</span><textarea value={agent.examples.join('\n')} onChange={(e) => set({ examples: e.target.value.split('\n') })} rows={3} className="field h-auto py-2 leading-5" placeholder="One in a line" /></label></Row></>}

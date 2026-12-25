@@ -11,14 +11,14 @@ import { forgetThem } from '@/tools/which';
 import { Sane } from '@/store/sane';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
-export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; looks: boolean }
+export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
 /** He took over before anything of this step stood there: it never happened. */
 class Stopped extends Error {}
 interface Step { before: ReturnType<typeof picture>; stop: boolean; /** something of it stood there already when he took over: then the rest of it still goes in, without moving anything */ had: boolean }
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The brain sometimes says "day" where a command says "when": the calendar showed today when he asked for tomorrow, and nobody noticed. */
-const TWINS = [['when', 'day', 'date'], ['who', 'which', 'customer', 'contact', 'name'], ['what', 'which', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body'], ['step', 'to', 'stage', 'status']];
+const TWINS = [['when', 'day', 'date'], ['who', 'which', 'customer', 'contact', 'name'], ['what', 'which', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body'], ['step', 'to', 'stage', 'status'], ['where', 'what', 'page', 'place', 'screen', 'which']];
 export function named(args: Args, needs: Record<string, string> = {}): Args {
   const has = (k: string) => k in needs || `${k}?` in needs, empty = (k: string) => args[k] === undefined || args[k] === ''; let out = args;
   for (const k of Object.keys(args)) { if (has(k) || empty(k)) continue; const to = TWINS.filter((t) => t.includes(k)).flat().find((x) => has(x) && empty(x)); if (to) { out = { ...out, [to]: args[k] }; delete out[k]; } }
@@ -69,8 +69,9 @@ export class Work {
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); await wait(0); if (no.length) throw new Problem(no[0].say); const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
+      const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
-      return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks };
+      return { ok: true, name, did: d.did, say: '', yes: d.yes, looks: !!c.looks, ...(unseen ? { unseen } : {}) };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay

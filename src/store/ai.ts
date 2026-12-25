@@ -7,6 +7,8 @@ import { backOn, closed, restDay, restIn } from '@/people/rest';
 import { either, timesIn } from '@/people/times';
 import { dayOf, pair } from '@/people/wish';
 import { minutesOf, openings } from './calendars';
+import { actsFor, follow, insteadOf, keeps, priceRule, starterFor, transferFor } from '@/modules/ai/more/mind';
+import { doActs } from '@/modules/ai/more/deeds';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 
 /** What somebody has with us already, people/live.ts puts it in: gives back what has to happen instead of an ordinary answer. */
@@ -92,8 +94,10 @@ export const baseFor = (s: Pick<AiSlice, 'bases'>, a?: { kb?: ID }) => s.bases.f
 /** A question nobody could answer belongs to the base of the agent that was asked. */
 export const gapBase = (s: Pick<AiSlice, 'bases'> & { chatAgents: ChatAgent[]; voiceAgents: VoiceAgent[] }, g: Gap) => (g.base && s.bases.some((b) => b.id === g.base) ? g.base : undefined) ?? baseFor(s, s.chatAgents.find((a) => a.id === g.agentId) ?? s.voiceAgents.find((a) => a.id === g.agentId));
 const tidy = (w: string) => w[0].toUpperCase() + w.slice(1).replace(/[.!]+$/, '');
+/** Somebody wrote "stop": the last thing the AI says to him. */
+const STOPS = 'Okay, I\'m quiet now. From here on a person reads it.';
 /** What no client has yet. Said straight, nothing is changed. */
-const cannot = (low: string) => (/whats ?app/.test(low) ? 'On WhatsApp it doesn\'t answer by itself yet. Your WhatsApps come into the inbox, and you and your people answer there. Texts, website chat, Instagram and Facebook it can do.' : /yiddish|hebrew/.test(low) ? 'Yiddish and Hebrew it can\'t do. It answers in English.' : '');
+const cannot = (low: string) => (/whats ?app/.test(low) ? 'On WhatsApp it doesn\'t answer by itself yet. Your WhatsApps come into the inbox, and you and your people answer there. Texts, website chat, Instagram and Facebook it can do.' : /yiddish|hebrew/.test(low) ? 'Yiddish and Hebrew it can\'t do. English and Spanish it can, and a few more on the phone.' : '');
 /** A sentence that is a rule: puts it in, puts it in place of the one it changes, or takes one out. */
 function ruled(rules: string[], w: string): { list: string[]; did: string; price?: boolean } | undefined {
   const low = w.toLowerCase().replace(/^(ok(ay)?|so|please|no|yes|fine)[,.]? /, ''), price = (r: string) => /pric|cost|how much/i.test(r) && !/isn'?t on the list/i.test(r);
@@ -128,6 +132,24 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     const n: AgentSession = { id: newId('ses'), agentId: a.id, contactId, channel: m.channel, at: nowIso(), minutes: 1, messages: 2, did: did ? [did] : [], conversationId: m.conversationId }; return { sessions: [n, ...s.sessions] };
   });
   const touched = (l: KnowledgeBase[], id?: ID) => replace(l, id ?? '', { updatedAt: nowIso() });
+  /** What it answers out of what it knows: the plain answer, before anything he set on the agent (tryAgent). */
+  const answers = (id: ID, words: string, history: string[] = [], contactId?: ID): Reply => {
+    const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id), rules = a ? ('goals' in a ? [...a.rules, ...a.goals] : a.rules) : [];
+    // Shabbos and Yom Tov, in any words: closed, and Sunday (src/people/rest.ts). Water and fire don't wait for that
+    const rest = /flood|\bfire\b|smell gas|gas (leak|smell)|smoke|burst|emergency|(speak|talk) to (a|the|some)/i.test(words) ? undefined : restIn(words);
+    if (rest?.how === 'ask') { const l = s.freeTimes(a?.calendarId, 60, 45, 8).filter((t) => fits(rules, t) && (rest.other.length ? rest.other.includes(dayOf(t)) : new Date(t).getDay() === 0)), two = pair(l).map(spoken); return { text: `${closed(rest)} ${two.length > 1 ? `${either(two)}, which is better?`.replace(/^./, (x) => x.toUpperCase()) : `${backOn().words} we're back.`}`, offers: two.length > 1 || undefined }; }
+    if (rest?.how === 'good') return { text: rest.name === 'the weekend' ? 'You too, thank you!' : `Good ${/yom tov/i.test(rest.name) || !rest.week ? 'Yom Tov' : 'Shabbos'} to you too!` }; if (rest?.how === 'keeps') return { text: 'Yes, on Shabbos and Yom Tov we\'re closed. What can I do for you?' };
+    if (wantsCall(words) && !wantsPerson(words)) return { text: `Of course. Somebody calls you ${callDay(s.account.hours).words}.`, hand: true };
+    const wish = times(rules, a?.calendarId, words, history), free = wish.length > 1 || readDay(words) ? wish : times(rules, a?.calendarId, '', history) /* "something this week?", and this week is full */, r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role), contactId, baseFor(s, a), words), history);
+    if (r.takes !== undefined) return { ...r, at: free[r.takes] };
+    if (!r.own) return r;
+    // He named an hour of his own: his when it's free, otherwise the two nearest of that day.
+    const offered = [...history].reverse().find((h) => /\bor\b.*\?$/.test(h)) ?? '', day = readDay(words) ?? readDay(offered), hour = readTime(words.replace(/\b(\w+day|tomorrow|today) (\d{1,2})$/i, '$1 at $2')), all = s.freeTimes(a?.calendarId, 60, 45, 8).filter((t) => fits(rules, t) && (!day || dayKey(t) === dayKey(day))), hit = all.find((t) => minuteOf(t) === hour);
+    // one of the two we wrote ourselves: that's settled, whatever the calendar thinks
+    const ours = timesIn(offered).some((x) => readTime(x.replace(/^(\d{1,2})$/, 'at $1')) === hour && (!readDay(x) || !day || dayKey(readDay(x)!) === dayKey(day))); if (!hit && ours && day && hour !== undefined) { const t = +startOfDay(+day) + hour * MIN; return { ...r, takes: 0, at: t, text: `${spoken(t)[0].toUpperCase()}${spoken(t).slice(1)}, you're in. See you then!` }; }
+    if (hit) return { ...r, takes: 0, at: hit, text: `${spoken(hit)[0].toUpperCase()}${spoken(hit).slice(1)}, you're in. See you then!` };
+    const near = times(rules, a?.calendarId, words).map(spoken); return near.length > 1 ? { text: `That hour is taken. I have ${either(near)}. Which is better?`, offers: true } : r;
+  };
   const timers = new Map<ID, ReturnType<typeof setTimeout>>();
   return {
     addChatAgent: (x = {}) => { const a: ChatAgent = { name: 'New agent', channels: ['webchat'], mode: 'off', delay: 5, role: `You answer for ${get().account.name}.`, goals: [], rules: [], examples: [], talk: [], calendarId: undefined, ...x, id: newId('ca'), updatedAt: nowIso() }; set((s) => ({ chatAgents: [a, ...s.chatAgents] })); return a; },
@@ -215,10 +237,10 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     updateAskTalk: (id, patch) => set((s) => ({ askTalks: replace(s.askTalks, id, patch) })),
     removeAskTalk: (id) => set((s) => ({ askTalks: s.askTalks.filter((t) => t.id !== id) })),
     setAiLimit: (n) => set((s) => ({ aiUsage: { ...s.aiUsage, limit: Math.max(0, Math.round(n)) } })),
-
     agentTurn: (contactId, m) => {
+      if (handsOff.has(contactId) || get().botStops.some((b) => b.contactId === contactId)) return;
       if (get().contacts.find((c) => c.id === contactId)?.customFields.ai_off === true || get().conversations.some((v) => v.id === m.conversationId && v.aiOff)) return; /* a person took this talk over */
-      if (handsOff.has(contactId)) return;
+      const quiet = get().chatAgents.find((x) => x.mode !== 'off' && x.channels.includes(m.channel)); if (quiet && actsFor(get().agentActs, quiet.id, m.body).some((x) => x.kind === 'stop')) { doActs(get, contactId, quiet.id, actsFor(get().agentActs, quiet.id, m.body)); get().write(contactId, STOPS, { auto: quiet.name, channel: m.channel, draft: quiet.mode === 'suggest' }); log(quiet, contactId, m, 'Stopped, handed over to a person'); return; }
       // he writes about an order he has with us: that's written on it, and answered, the same as on the phone
       const own = ownThing.newHis?.(contactId) ? undefined : ownThing.of?.(contactId, m); if (own) return own();
       if (ownThing.answer?.(contactId, m, (did) => { const x = get().chatAgents.find((y) => y.mode !== 'off' && y.channels.includes(m.channel)); if (x) { get().spendAi('Chats', 0.03); log(x, contactId, m, did); } })) return;
@@ -226,6 +248,8 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
       const old = timers.get(contactId); if (old) clearTimeout(old);
       timers.set(contactId, setTimeout(() => {
         const n = get(), c = n.contacts.find((x) => x.id === contactId), set_ = n.chatAgents.find((x) => x.id === a.id), now = set_ && set_.mode === 'suggest' && ownThing.his?.(contactId) ? { ...set_, mode: 'auto' as const } : set_, last = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft).slice(-1)[0], /* his rule said "thanks for writing, you'll hear from us": then the AI goes on from there */ hello = !!last && last.direction === 'outbound' && !!last.auto && !/\?/.test(last.body) && /thanks for writing|hear from us/i.test(last.body); if (!c || !now || now.mode === 'off' || (last?.id !== m.id && !hello)) return;
+        // what it does by itself with these words: a field, a tag, a to do, an automation
+        { const acts = actsFor(n.agentActs, a.id, m.body, n.messages.filter((x) => x.conversationId === m.conversationId && !x.event && !x.draft).slice(-3, -1).map((x) => x.body)); if (acts.length) doActs(get, contactId, a.id, acts).forEach((w) => log(now, contactId, m, w)); }
         const said = n.messages.filter((x) => x.conversationId === m.conversationId && !x.event).slice(-6, -1).map((x) => x.body), d = restIn(m.body)?.how === 'ask' ? undefined : ownThing.desk?.(contactId, m.body, said, hello), /* "can I do it Sunday?", right after a reminder about a bill */ later = !d && said.slice(-3).some((x) => /tap here to pay|reminder|still open|you can pay/i.test(x)) ? m.body.match(/\b(sun|mon|tues|wednes|thurs|fri)day\b|\btomorrow\b|\bnext week\b/i)?.[0] : undefined; if (hello && !d) return; const r0: Reply = later ? { text: `Of course, ${/day$/i.test(later) ? later[0].toUpperCase() + later.slice(1).toLowerCase() : later.toLowerCase()} is fine. Thank you for telling me, ${c.firstName}.` } : d ? { text: d.text, ...(d.at ? { at: d.at, takes: 0 } : {}) } : n.tryAgent(a.id, m.body, said, contactId);
         // whoever asks for something always gets an answer, or somebody here one to send: about what he has with us, else at least that it's here
         const wants = !d && !withUs(c.tags) && !onlyThanks(m.body) && (wantsAnswer(m.body, said[said.length - 1]) || /\b(cancel|closed|problem|wrong|broken?|missing|late|change|instead|earlier|not (happy|right|working|good|here)|still (no|not|waiting)|need|want)\b/i.test(m.body)), his = wants && (r0.gap || !r0.text) ? ownThing.about?.(contactId, m.body) : undefined, as = wants && !his && (r0.gap || !r0.text) ? ownThing.desk?.(contactId, m.body, said, said.length > 0, true) : undefined, about = as?.text ?? his ?? (wants && (r0.gap || !r0.text) ? 'I have it. The office answers you today.' : undefined), r: Reply = as ? { text: as.text, ...(as.at ? { at: as.at, takes: 0 } : {}) } : about ? { text: about } : r0; if (about && !as && r0.gap) n.addGap(r0.gap, 'Chat', a.id);
@@ -241,21 +265,13 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     },
     answerFor: (contactId) => { const s = get(), v = s.conversations.filter((x) => x.contactId === contactId).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0], l = s.messages.filter((m) => m.conversationId === v?.id && !m.event && !m.draft), last = [...l].reverse().find((m) => m.direction === 'inbound' && m.channel !== 'call'); if (last && ROBOT.test(last.body) && !/robot vac/i.test(last.body)) { const me = (s.users.find((u) => u.isCurrentUser) ?? s.users[0])?.name.split(' ')[0]; return l.some((m) => m.direction === 'outbound' && m.auto) ? `The first answers came from our AI. This is ${me}, and I'm a person. What can I do for you?` : `No, this is ${me}. What can I do for you?`; } return last && s.chatAgents[0] ? s.tryAgent(s.chatAgents[0].id, last.body, l.slice(0, -1).map((m) => m.body), contactId).text : undefined; },
     tryAgent: (id, words, history = [], contactId) => {
-      const s = get(), a = s.chatAgents.find((x) => x.id === id) ?? s.voiceAgents.find((x) => x.id === id), rules = a ? ('goals' in a ? [...a.rules, ...a.goals] : a.rules) : [];
-      // Shabbos and Yom Tov, in any words: closed, and Sunday (src/people/rest.ts). Water and fire don't wait for that
-      const rest = /flood|\bfire\b|smell gas|gas (leak|smell)|smoke|burst|emergency|(speak|talk) to (a|the|some)/i.test(words) ? undefined : restIn(words);
-      if (rest?.how === 'ask') { const l = s.freeTimes(a?.calendarId, 60, 45, 8).filter((t) => fits(rules, t) && (rest.other.length ? rest.other.includes(dayOf(t)) : new Date(t).getDay() === 0)), two = pair(l).map(spoken); return { text: `${closed(rest)} ${two.length > 1 ? `${either(two)}, which is better?`.replace(/^./, (x) => x.toUpperCase()) : `${backOn().words} we're back.`}`, offers: two.length > 1 || undefined }; }
-      if (rest?.how === 'good') return { text: rest.name === 'the weekend' ? 'You too, thank you!' : `Good ${/yom tov/i.test(rest.name) || !rest.week ? 'Yom Tov' : 'Shabbos'} to you too!` }; if (rest?.how === 'keeps') return { text: 'Yes, on Shabbos and Yom Tov we\'re closed. What can I do for you?' };
-      if (wantsCall(words) && !wantsPerson(words)) return { text: `Of course. Somebody calls you ${callDay(s.account.hours).words}.`, hand: true };
-      const wish = times(rules, a?.calendarId, words, history), free = wish.length > 1 || readDay(words) ? wish : times(rules, a?.calendarId, '', history) /* "something this week?", and this week is full */, r = reply(words, known(rules, free, !!a && 'role' in a && /one short sentence/.test(a.role), contactId, baseFor(s, a), words), history);
-      if (r.takes !== undefined) return { ...r, at: free[r.takes] };
-      if (!r.own) return r;
-      // He named an hour of his own: his when it's free, otherwise the two nearest of that day.
-      const offered = [...history].reverse().find((h) => /\bor\b.*\?$/.test(h)) ?? '', day = readDay(words) ?? readDay(offered), hour = readTime(words.replace(/\b(\w+day|tomorrow|today) (\d{1,2})$/i, '$1 at $2')), all = s.freeTimes(a?.calendarId, 60, 45, 8).filter((t) => fits(rules, t) && (!day || dayKey(t) === dayKey(day))), hit = all.find((t) => minuteOf(t) === hour);
-      // one of the two we wrote ourselves: that's settled, whatever the calendar thinks
-      const ours = timesIn(offered).some((x) => readTime(x.replace(/^(\d{1,2})$/, 'at $1')) === hour && (!readDay(x) || !day || dayKey(readDay(x)!) === dayKey(day))); if (!hit && ours && day && hour !== undefined) { const t = +startOfDay(+day) + hour * MIN; return { ...r, takes: 0, at: t, text: `${spoken(t)[0].toUpperCase()}${spoken(t).slice(1)}, you're in. See you then!` }; }
-      if (hit) return { ...r, takes: 0, at: hit, text: `${spoken(hit)[0].toUpperCase()}${spoken(hit).slice(1)}, you're in. See you then!` };
-      const near = times(rules, a?.calendarId, words).map(spoken); return near.length > 1 ? { text: `That hour is taken. I have ${either(near)}. Which is better?`, offers: true } : r;
+      const s = get(), chat = s.chatAgents.find((x) => x.id === id), a = chat ?? s.voiceAgents.find((x) => x.id === id); if (!a) return answers(id, words, history, contactId);
+      const boss = (s.users.find((u) => u.id === (chat ? chat.handoverTo : (a as VoiceAgent).passTo)) ?? s.users.find((u) => u.isCurrentUser) ?? { name: s.account.owner }).name.split(' ')[0], acts = chat ? actsFor(s.agentActs, id, words, history) : [], more = acts.length ? { acts } : {}; if (acts.some((x) => x.kind === 'stop')) return { text: STOPS, hand: true, acts };
+      // a call that goes straight to a person; the talks people really have on the show's phone have their own way (people/desk.ts)
+      const pass = !chat && !contactId ? transferFor(s.transfers, id, words) : undefined; if (pass) return { text: pass.say, hand: true, pass: pass.id };
+      const plain = (w: string) => w.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), told = s.knowledge.some((k) => plain(k.q) === plain(words)), kept = told ? undefined : keeps(a.rules, words, a.instead); if (kept) return { ...insteadOf(kept, boss, a.instead), kept, ...more };
+      const first = s.contacts.find((c) => c.id === contactId)?.firstName, start = chat && starterFor(s.starters, id, words); if (start) return { text: start.say.replace(/ ?\{first\}/g, first ? ` ${first}` : ''), ...more };
+      const r = answers(id, words, history, contactId), go = chat?.flow ? follow(chat.flow, words, history, r, (w, h) => answers(id, w, h, contactId)) : r, price = priceRule(a.rules, words, go.text); return acts.length || price ? { ...go, ...more, ...(price ? { kept: price } : {}) } : go;
     },
     freeTimes: (calendarId, count = 4, minutes = 45, perDay = 2) => {
       // a calendar whose kind he chose: the hours its people have, the days its class is held

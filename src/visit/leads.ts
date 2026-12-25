@@ -6,7 +6,7 @@
  */
 import { num } from '@/assistant/num';
 import type { Args } from '@/assistant/types';
-import { saysBusiness, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
+import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import { spoken } from '@/assistant/time';
 import type { Lead, Talk } from '@/assistant/talk';
@@ -154,7 +154,7 @@ export class Leads implements Lead {
   private sells(o: Next, lead = '') { this.log('offers', o.key); this.offer(`${lead} ${o.offer}`.trim(), o.yes, () => this.gives(o), o.key); }
   /** He said yes to it. One short word, then it comes, and what belongs to it happens. */
   private async gives(o: Next, /** he asked for it already: no question first, one sentence that says what comes */ straight = false): Promise<unknown> {
-    this.orders = false; walk.halt(); if (!('system' in canvas)) canvas.on(); const w = o.does; this.log('gives', o.key); const my = this.begins('his'); this.ask('', []);
+    this.orders = false; walk.halt(); const w = o.does; this.log('gives', o.key); const my = this.begins('his'); this.ask('', []);
     if ('story' in w && visit.has(this.trade)) { if (straight) { await this.speak(shows(o.offer).replace(/ (Watch|Look)\.$/, ''), my); if (my !== this.turn) return; } const who = w.n === 1 ? leadsIn(this.trade, w.story) : ''; /* who that is, before anybody gets a text */ if (who) { await this.speak(who, my); if (my !== this.turn) return; } this.now_ = 'story'; this.after(await visit.one(w.story, this.trade, w.n)); return; }
     if (!('story' in w) && w.piece === 'call') { mind.saw(o.key); await this.speak(o.word, my); if (my === this.turn) await this.ring(false); return; }
     const said = this.speak(straight ? shows(o.offer) : o.word, my), was = S(), sent = () => S().messages.length + S().estimates.length + S().papers.length; const n = was.messages.length + was.estimates.length + was.papers.length; await Promise.all([said, comes(this.trade, o)]); if (my !== this.turn) return;
@@ -248,11 +248,11 @@ export class Leads implements Lead {
     // "the second one", "number three", "the last": he reads them off the screen
     const nth = n < 6 && l.length > 1 ? w.toLowerCase().match(/^(?:(?:ok(?:ay)?|um+|yeah|yes|that'?s|probably|maybe|i think|definitely)[, ]+)*(?:the |number )?(first|one|second|two|third|three|last|middle|top|bottom)(?: one)?(?: (?:please|for sure|definitely|sounds like me|is me|i think))?[.! ]*$/)?.[1] : undefined; if (nth && !(nth === 'one' || nth === 'two' || nth === 'three') || (nth && /number/i.test(w))) return l[{ first: 0, one: 0, top: 0, second: 1, two: 1, middle: 1, third: 2, three: 2, last: l.length - 1, bottom: l.length - 1 }[nth!] ?? 0];
     if (this.now_ === 'want' || this.now_ === 'business' || ((this.now_ === 'free' || (this.now_ === 'his' && !this.deal)) && !this.trade)) {
-      const t = tradeOf(w)?.key ?? '', x = ORDER.test(w) && !/\b(more|new) (customers|clients|work|jobs|business)\b|get(ting)? paid/i.test(w) ? undefined : WANTS.find((y) => WANT[y.key].test(w)); if (asks && !x) return undefined; const kind = this.here && Object.keys(this.here).find((k) => k !== 'More' && bag(k).some((y) => bag(w).includes(y)) && typeof this.here![k] !== 'string');
+      const own = signs(w, this.trade), t = tradeOf(w)?.key ?? '', x = ORDER.test(w) && !/\b(more|new) (customers|clients|work|jobs|business)\b|get(ting)? paid/i.test(w) ? undefined : WANTS.find((y) => WANT[y.key].test(w)); if (asks && !x) return undefined; const kind = this.here && Object.keys(this.here).find((k) => k !== 'More' && bag(k).some((y) => bag(w).includes(y)) && typeof this.here![k] !== 'string');
       if (t) this.word = cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? '');
       if (x) { this.his = w; if (t) this.trade = t; return x.pick; } if (t) { this.trade = t; if (!this.want && (n > 4 || HURRY.test(w))) this.his = w; return '@business'; } if (kind) return kind; if (this.now_ !== 'want' && tradeAsk(w)) return '@which';
       // nobody prepared it: it stands there at once all the same, out of his own words (lane 12)
-      if (!ORDER.test(w) && !NOT.test(w) && !TROUBLE.test(w) && saysBusiness(w) && (this.now_ === 'business' || /^(i|we|i'?m|my|it'?s)\b/i.test(w))) { this.trade = tradeFrom(w).key; return '@business'; } return undefined;
+      if (!ORDER.test(w) && !NOT.test(w) && !TROUBLE.test(w) && saysBusiness(w) && (own || this.now_ === 'business' || /^(i|we|i'?m|my|it'?s)\b/i.test(w))) { this.trade = tradeFrom(w).key; return '@business'; } return undefined;
     }
     if (this.now_ === 'his' && this.to && !WISH.test(w) && !asks && n < 9) { const mine = bag(w), hit = l.map((p) => ({ p, n: bag(p).filter((x) => mine.includes(x)).length })).sort((a, b) => b.n - a.n)[0]; if (hit?.n && !l.some((x) => x !== hit.p && bag(x).filter((y) => mine.includes(y)).length === hit.n)) return hit.p; }
     if (this.now_ === 'his') { const d = this.deal, hit = l.find((x) => w.toLowerCase().replace(/[^a-z ]/g, '').trim() === x.toLowerCase().replace(/[^a-z ]/g, '')); return HOME.test(w) ? DEMO : hit ?? (d && sure(w) ? d.yes : undefined); }
@@ -321,7 +321,7 @@ export class Leads implements Lead {
   private chooses(line = 'no.one') { const my = this.begins('his'); this.deal = null; this.to = null; this.nudged = 1; this.ask('', [...walk.names(2), DEMO]); void this.say(line, my).then(() => { if (my === this.turn) this.asked = now(); }); }
   private async wants(line: string) { const my = this.begins('want'); canvas.clear(); this.ask(LINE, WANTS.map((x) => x.pick)); await this.say(line, my); if (my === this.turn) this.asked = now(); }
   /** Something else than what stands there. `demo`: he doesn't want to sign up now. */
-  private other(demo = false) { if (walk.at.on && this.trade) { this.card(false); if (demo && ++this.no > 1) { const my = this.begins('his'); this.nudged = 1; this.ask('', [...walk.names(2), DEMO]); void this.say('close.bye', my).then(() => { if (my === this.turn) this.asked = now(); }); } else if (demo) this.walks(); else this.chooses(); return; } this.card(false); this.stops(); if (demo) this.no++; canvas.on(); this.begins('his'); this.deal = null; this.to = null; if (demo && this.no > 1) { this.ask('', this.more()); void this.say('close.bye', this.turn); return; } if (!demo) canvas.clear(); if (!this.trade) { void this.wants('else.ask'); return; } if (!demo) { this.whatElse(); return; } this.ask('', this.more()); this.nudged = 1; const my = this.turn; void this.say('demo.more', my).then(() => { if (my === this.turn) this.asked = now(); }); }
+  private other(demo = false) { if (walk.at.on && this.trade) { this.card(false); if (demo && ++this.no > 1) { const my = this.begins('his'); this.nudged = 1; this.ask('', [...walk.names(2), DEMO]); void this.say('close.bye', my).then(() => { if (my === this.turn) this.asked = now(); }); } else if (demo) this.walks(); else this.chooses(); return; } this.card(false); this.stops(); if (demo) this.no++; if (!useCanvas.getState().mine) canvas.on(); /* all of his Kleegr stands there: it stays */ this.begins('his'); this.deal = null; this.to = null; if (demo && this.no > 1) { this.ask('', this.more()); void this.say('close.bye', this.turn); return; } if (!demo && !useCanvas.getState().mine) canvas.clear(); if (!this.trade) { void this.wants('else.ask'); return; } if (!demo) { this.whatElse(); return; } this.ask('', this.more()); this.nudged = 1; const my = this.turn; void this.say('demo.more', my).then(() => { if (my === this.turn) this.asked = now(); }); }
   private seen = new Set<Want>(); private stood = ''; /** The word he himself has for his business, only when he said it. */ private word = ''; private heardOnly = false; private offered = false;
 
   /** The words of the visit, one after the other, and never over him. */

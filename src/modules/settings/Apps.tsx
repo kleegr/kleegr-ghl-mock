@@ -13,7 +13,7 @@ import { AskedCard } from '@/modules/linked/cards';
 import type { AskedIn } from '@/modules/linked/asked';
 
 interface App { id: string; name: string; line: string; sign: LucideIcon; color: string; /** Where its things stand in here. */ to: string; does: string; /** An AI app he already has: he asks there, the answer comes from here. */ ai?: AskedIn }
-const APPS: App[] = [
+export const APPS: App[] = [
   { id: 'calendar', name: 'Google Calendar', line: 'Your calendar and this one stay in step. What stands there is taken here too.', sign: CalendarDays, color: '#1a73e8', to: '/calendars', does: 'Keep both calendars in step' },
   { id: 'google', name: 'Google', line: 'Gmail, Drive and Sheets, reviews of your business and your ads on Google.', sign: Search, color: '#34a853', to: '/reputation', does: 'Bring in the reviews' },
   { id: 'facebook', name: 'Facebook', line: 'Leads from your ads, messages and comments come in here, and you answer from here.', sign: ThumbsUp, color: '#1877f2', to: '/conversations', does: 'Answer messages from here' },
