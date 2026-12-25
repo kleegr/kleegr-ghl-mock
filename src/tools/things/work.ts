@@ -9,7 +9,7 @@ import { out, put, twin } from './put';
 const now = () => Date.now(), nameOf = (c: Ctx, id?: string) => { const p = c.store().contacts.find((x) => x.id === id); return p ? fullName(p) : ''; };
 const shift = (iso: string, to: string) => { const a = new Date(iso), b = new Date(to); if (b.getHours() || b.getMinutes()) return b.toISOString(); b.setHours(a.getHours(), a.getMinutes(), 0, 0); return b.toISOString(); };
 const meeting: Thing = {
-  key: 'meeting', says: /\b(appointments?|visits?|meetings?|bookings?|calls?|calendar|day|stops?)\b/, one: 'appointment', many: 'appointments', page: '/calendars',
+  key: 'meeting', says: /\b(appointments?|visits?|meetings?|bookings?|calls?|calendar|day|stops?|jobs?)\b/, one: 'appointment', many: 'appointments', page: '/calendars',
   rows: (c) => c.store().appointments.filter((a) => a.status !== 'cancelled' && !a.blocked && +new Date(a.endTime) > now()), more: (c) => c.store().appointments.filter((a) => !a.blocked), title: (a: Appointment, c) => `${nameOf(c, a.contactId)}, ${a.title}`,
   text: (a: Appointment, c) => `${c.store().calendars.find((x) => x.id === a.calendarId)?.name ?? ''} ${a.notes ?? ''}`, who: (a) => a.contactId, worker: (a) => a.userId, when: (a) => a.startTime,
   states: [[/cancel(?:l)?ed/, (a) => a.status === 'cancelled'], [/confirmed/, (a) => a.status === 'confirmed'], [/didn'?t (?:come|show)|no.?shows?/, (a) => a.status === 'no_show'], [/(?:who|that) came|showed(?: up)?/, (a) => a.status === 'showed'], [/morning/, (a) => new Date(a.startTime).getHours() < 12], [/afternoon/, (a) => new Date(a.startTime).getHours() >= 12]],
@@ -58,7 +58,7 @@ const job: Thing = {
   fields: [{ name: 'title', says: /\b(name|title)\b/, kind: 'words', get: (j) => j.title, set: (j, v, c) => put(c, 'jobs', j.id, { title: String(v) }) }], remove: (l, c) => l.forEach((j) => c.store().removeJob(j.id)),
 };
 const visit: Thing = {
-  key: 'visit', says: /\b(visits?|stops?|schedule)\b/, one: 'visit', many: 'visits', page: '/field?tab=schedule', rows: (c) => c.store().visits.filter((v) => (v.status === 'pending' || v.status === 'onway' || v.status === 'checkedin') && +new Date(v.end) > now() - 864e5), more: (c) => c.store().visits, title: (v: Visit, c) => `${v.title}, ${nameOf(c, c.store().jobs.find((j) => j.id === v.jobId)?.contactId)}`,
+  key: 'visit', says: /\b(visits?|stops?|schedule|jobs?)\b/, one: 'visit', many: 'visits', page: '/field?tab=schedule', rows: (c) => c.store().visits.filter((v) => (v.status === 'pending' || v.status === 'onway' || v.status === 'checkedin') && +new Date(v.end) > now() - 864e5), more: (c) => c.store().visits, title: (v: Visit, c) => `${v.title}, ${nameOf(c, c.store().jobs.find((j) => j.id === v.jobId)?.contactId)}`,
   who: (v, c) => c.store().jobs.find((j) => j.id === v.jobId)?.contactId, worker: (v) => v.userIds[0], when: (v) => v.start, states: [[/morning/, (v) => new Date(v.start).getHours() < 12], [/afternoon/, (v) => new Date(v.start).getHours() >= 12], [/done|finished/, (v) => v.status === 'completed']], remove: (l, c) => out(c, 'visits', l.map((v) => v.id)),
 };
 export const things: Thing[] = [meeting, calendar, task, project, ticket, job, visit];

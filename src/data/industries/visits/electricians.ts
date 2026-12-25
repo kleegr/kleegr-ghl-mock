@@ -9,7 +9,7 @@ export const electricians: Troubles = {
         { sight: { card: 'Coleman, charger and panel' }, touch: 'open',
           offer: 'A customer of yours went quiet. Want to see?', yes: 'Show me', first: 'Say this is Diane Coleman. A new panel, and a car charger.', then: 'Seventeen days ago you sent a price. And then? Nothing.', asks: 'You have some like that?', picks: [{ say: 'Too many' }, { say: 'One or two' }], also: [{ say: 'Text her' }], or: ['Two and a half weeks. Did anybody call her? No.'] },
         { sight: { talk: 'Diane Coleman' }, touch: 'send',
-          offer: 'Should I text Diane for you?', yes: 'Yes, text Diane', first: 'Watch, I\'m texting her.', then: 'She didn\'t say no. She said half.', asks: 'The panel alone, how much?', picks: [{ say: '$3,900', sets: { price: 3900 } }, { say: '$4,200', sets: { price: 4200 } }], or: ['One question. Two and a half weeks.'],
+          offer: 'Should I text Diane Coleman for you?', yes: 'Yes, text Diane', first: 'Watch, I\'m texting her.', then: 'She didn\'t say no. She said half.', asks: 'The panel alone, how much?', picks: [{ say: '$3,900', sets: { price: 3900 } }, { say: '$4,200', sets: { price: 4200 } }], or: ['One question. Two and a half weeks.'],
           moves: [{ says: 'Diane Coleman', words: 'Can I do the panel now, and the charger in the spring?' }, { do: 'message.send', with: { who: 'Diane Coleman', channel: 'sms', words: 'Hi Diane, it\'s Mendy. Any questions on the panel?' } }, { until: 'in the spring' }] },
         { sight: { price: 'Diane Coleman' }, touch: 'sign', as: 'Diane Coleman',
           first: 'Watch the price.', turn: 'Now you\'re Diane. Sign.', then: 'Half now, the other half in spring. Back to you.', picks: [PHONE, BY_ITSELF, DEMO], or: ['That was dead this morning.'],

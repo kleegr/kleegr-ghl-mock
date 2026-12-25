@@ -1,5 +1,5 @@
 /** Kleegr's own parts, alone: a card, a talk, a paper, two steps of the board. The same components as on their pages, with only what one has to see. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { daysHere, factsOf } from '@/store/cardRules';
 import { Avatar } from '@/components/ui/primitives';
@@ -59,7 +59,10 @@ export function AllSteps({ id, to }: { id?: ID; to?: ID }) {
 function Whole({ p, all, to }: { p: Pipeline; all: Opportunity[]; to?: ID }) {
   const s = useStore(), key = all.map((o) => `${o.id}${o.stageId}${o.name}${o.monetaryValue}`).join(), deals = useMemo(() => all.map((x) => ({ ...x, name: x.name.split(',')[0] })), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const stages = p.stages.filter((x) => !/lost/i.test(x.name) || all.some((o) => o.stageId === x.id)); // an empty "Lost" only takes room
-  return <div className="cv-all-steps">{to && <style>{`.cv-all-steps ${STEP}[data-id="${to}"]{position:sticky;left:10px;right:10px;z-index:3;background:#fff;box-shadow:0 0 0 8px #fff}.cv-all-steps ${STEP}[data-id="${to}"]>div{background:#f1e7fd;box-shadow:0 0 0 2px #8c26f2}`}</style>}<Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  // they all landed: the pen draws its oval around what stands there now, once
+  const where = all.map((o) => o.stageId).join(), first = useRef(where), [landed, setLanded] = useState(false); useEffect(() => { if (!to || where === first.current) return; const t = setTimeout(() => setLanded(true), 1700); return () => { clearTimeout(t); setLanded(false); }; }, [to, where]);
+  const n = all.filter((o) => o.stageId === to).length, had = useRef(n), grew = useRef(true); if (n !== had.current) { grew.current = n > had.current; had.current = n; } // "take that back": they go home, and nothing is lit any more
+  return <div className="cv-all-steps" data-landed={landed || undefined}>{to && <style>{`.cv-all-steps ${STEP}[data-id="${to}"]{position:sticky;left:12px;right:12px;z-index:3;background:#fff;box-shadow:0 0 0 9px #fff}${grew.current ? `.cv-all-steps ${STEP}[data-id="${to}"]>div{background:#f7f0fe;box-shadow:inset 0 0 0 2.5px #8c26f2}.cv-all-steps ${STEP}[data-id="${to}"] :is(header p,[data-sum]){color:#8c26f2}.cv-all-steps[data-landed] ${STEP}[data-id="${to}"] header p+p::after{content:''}` : ''}`}</style>}<Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */
 export function useForget() { const who = useStore((s) => s.visitor); useEffect(() => { began.clear(); }, [who]); }
