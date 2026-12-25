@@ -86,7 +86,9 @@ export class Leads implements Lead {
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
     const w = words.trim().slice(-220), c = this.match(w); if (!c) { this.log(id ? 'free' : 'not sure', w); this.heardIt = words; if (this.says_(w)) this.mine(); if (!visit.busy) this.goon = asksIt(w) || WISH.test(w) ? 5000 : 1800; return false; }
-    this.taken = words; this.takenAt = now(); this.used = this.all; this.id = id; this.held = false; this.own = 0; this.goon = 0; this.log('answers', `${w} = ${c}`); this.go(c); return true;
+    this.taken = words; this.takenAt = now(); this.used = this.all; this.id = id; this.held = false; this.own = 0; this.goon = 0; this.log('answers', `${w} = ${c}`);
+    if (this.now_ === 'story' && NO.test(w) && c === this.open[0] && /^should/i.test(visit.at().asks ?? '')) { const my = this.turn; void this.say('story.no', my).then((ok) => { if (ok && !visit.busy) this.go(c); }); return true; }      // "no", and it does it all the same? Not without a word
+    this.go(c); return true;
   }
   /** Which one of the picks does he mean? */
   private match(w: string): string | undefined {
