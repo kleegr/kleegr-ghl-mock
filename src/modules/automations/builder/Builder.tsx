@@ -31,7 +31,7 @@ const TABS: [Tab, string][] = [['builder', 'Builder'], ['settings', 'Settings'],
 let made = 0;
 
 /** A new box, filled in the usual way, ready to be changed. */
-function newStep(kind: StepKind): Step {
+export function newStep(kind: StepKind): Step {
   const s = useStore.getState(), id = `st_new_${Math.round(performance.now())}_${++made}`, base = { id, kind, label: STEP_LABEL[kind] };
   if (kind === 'if') { const test = { of: 'answered' as const }; return { ...base, label: testLine(test), test, yes: [], no: [] }; }
   if (kind === 'deal.move') return { ...base, text: s.pipelines[0]?.stages[1]?.name };

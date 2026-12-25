@@ -12,7 +12,7 @@ const str = (v: unknown) => String(v ?? '').trim();
 const all = () => things(useStore.getState(), useWatch.getState());
 const WAYS: [RegExp, TriggerKind][] = [[/miss|didn'?t pick|nobody (picks|answers)/, 'call.missed'], [/paid|pays|payment/, 'invoice.paid'], [/sign(s|ed)? up|sign-?up|form|website/, 'form.submitted'], [/yes to|says yes|estimate|quote|price/, 'estimate.accepted'], [/text|writ|whatsapp|message/, 'message.in']];
 /** "A worker can't come", "the one with the reminder", "somebody signs up": the automation he means. */
-function which(words: string): Workflow | undefined {
+export function which(words: string): Workflow | undefined {
   const w = words.toLowerCase(), s = useStore.getState(), l = watchable(s), parts = (x: Workflow) => `${x.name} ${x.show?.label ?? ''} ${x.show?.now ?? ''}`.toLowerCase().replace(/[^a-z' ]/g, ' ').split(' ').filter((y) => y.length > 3 && !/^(somebody|something|customer|worker|comes?|from|with|that)$/.test(y));
   if (!w) return l[0]; const exact = s.workflows.find((x) => x.name.toLowerCase() === w || x.show?.label?.toLowerCase() === w); if (exact) return exact;
   const near = [...l, ...s.workflows].map((x) => ({ x, n: parts(x).filter((y) => w.includes(y.slice(0, 6))).length + (x.show && /can'?t|sick|cancel|not coming|no.?show/.test(w) && /can'?t/.test(`${x.show.now}`) ? 3 : 0) + (x.show && /change|sink|else|mind/.test(w) && /else|change/.test(`${x.show.now} ${x.name}`) ? 3 : 0) })).sort((a, b) => b.n - a.n)[0]; if (near?.n > 1) return near.x;

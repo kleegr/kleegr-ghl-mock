@@ -1,0 +1,21 @@
+/* The big pieces of an automation on the empty canvas. One thing moves at a time. */
+.near-calls { animation: near-calls 1.9s ease-out infinite; }
+@keyframes near-calls { 0% { box-shadow: 0 0 0 0 rgb(21 94 239 / .42); } 70%, 100% { box-shadow: 0 0 0 13px rgb(21 94 239 / 0); } }
+.near-turn { display: inline-block; animation: near-turn .3s cubic-bezier(.2, .9, .25, 1.2) both; }
+@keyframes near-turn { from { opacity: 0; transform: translateY(var(--from, 12px)); } to { opacity: 1; transform: none; } }
+.near-in { animation: near-in .5s cubic-bezier(.2, .85, .25, 1.05) both; }
+@keyframes near-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+.near-ok { animation: near-ok .4s cubic-bezier(.2, .9, .25, 1.4) both; }
+@keyframes near-ok { from { transform: scale(0); } to { transform: none; } }
+/* the real switch, big enough for a finger */
+.near-switch { display: grid; place-items: center; width: 60px; height: 48px; flex: none; }
+.near-switch button { scale: 1.5; }
+.near-switch button::after { content: ''; position: absolute; inset: -9px; }
+/* the next boxes come up from below */
+.near-up { animation: near-up .5s cubic-bezier(.3, .8, .3, 1) both; }
+@keyframes near-up { from { opacity: .35; transform: translateY(70px); } to { opacity: 1; transform: none; } }
+/* the line between two boxes fills up when it goes on */
+.near-way { position: relative; overflow: hidden; }
+.near-way::after { content: ''; position: absolute; inset: 0; background: rgb(var(--brand)); transform: scaleY(0); transform-origin: 50% 0; transition: transform .45s ease-in-out; }
+.near-way[data-went]::after { transform: none; }
+@media (prefers-reduced-motion: reduce) { .near-calls, .near-turn, .near-in, .near-up, .near-ok { animation: none; } .near-way::after { transition: none; } }
