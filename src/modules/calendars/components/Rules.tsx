@@ -42,11 +42,11 @@ export function Preferences() {
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMES = Array.from({ length: 24 }, (_, i) => { const h = Math.floor(i / 2), m = i % 2 ? '30' : '00'; return `${String(h || 12).padStart(2, '0')}:${m}`; });
 
-/** The hours belong to the business, the single days to one person: nobody gets booked outside of either. */
+/** The hours belong to the business, unless one of his people has hours of his own; the single days belong to one person. Nobody gets booked outside of either. */
 export function Availability() {
   const s = useStore(), start = useRules((r) => r.start), me = s.users.find((u) => u.isCurrentUser) ?? s.users[0];
   const [who, setWho] = useState(me.id), [adding, setAdding] = useState(false), user = s.users.find((u) => u.id === who) ?? me;
-  const put = (i: number, v: [number, number] | null) => s.setAccount({ hours: s.account.hours.map((h, k) => (k === i ? v : h)) });
+  const hours = user.hours ?? s.account.hours, putAll = (l: ([number, number] | null)[]) => { if (user.hours) useStore.setState((x) => ({ users: x.users.map((u) => (u.id === user.id ? { ...u, hours: l } : u)) })); else s.setAccount({ hours: l }); }, put = (i: number, v: [number, number] | null) => putAll(hours.map((h, k) => (k === i ? v : h)));
   const off = [...(user.daysOff ?? [])].sort(), setOff = (daysOff: string[]) => useStore.setState((x) => ({ users: x.users.map((u) => (u.id === user.id ? { ...u, daysOff } : u)) }));
   const time = (i: number, n: 0 | 1, h: [number, number]) => {
     const m = h[n], pm = m >= 720 && m < 1440, words = TIMES[Math.floor((m % 720) / 30)] ?? '12:00';
@@ -72,9 +72,9 @@ export function Availability() {
         </div>
         <div className="grid lg:grid-cols-[minmax(0,574px)_minmax(0,1fr)]">
           <section aria-label="Weekly working hours" className="lg:border-r lg:border-line lg:pr-4"><h3 className="pt-4 text-sm font-semibold text-ink-strong">Weekly working hours</h3><p className="mt-1 text-13 text-ink-gray">Set working days and hours here to determine when availability appears on calendars</p>
-            <div className="mt-4 divide-y divide-line">{DAYS.map((_, k) => (k + start) % 7).map((i) => { const h = s.account.hours[i]; return (
+            <div className="mt-4 divide-y divide-line">{DAYS.map((_, k) => (k + start) % 7).map((i) => { const h = hours[i]; return (
               <div key={i} className={cx('flex items-center gap-4', h ? 'min-h-[75px] py-2' : 'h-[58px]')}><label className="flex w-[56px] cursor-pointer items-center gap-2 text-sm font-semibold text-ink-strong"><input type="checkbox" className="tick" checked={!!h} onChange={() => put(i, h ? null : [540, 1020])} />{DAYS[i]}</label>
-                {h ? <span className="flex flex-wrap items-end gap-1.5">{time(i, 0, h)}{time(i, 1, h)}<button aria-label={`${DAYS[i]} off`} title="Take out" onClick={() => put(i, null)} className={icon}><Trash2 size={15} /></button><button aria-label={`${DAYS[i]}'s hours on every working day`} title="Copy to all working days" onClick={() => { s.setAccount({ hours: s.account.hours.map((x) => x && [...h]) }); s.pushToast({ title: 'Copied to all working days', variant: 'success' }); }} className={icon}><Copy size={15} /></button></span> : <span className="text-sm text-ink-gray">Unavailable</span>}
+                {h ? <span className="flex flex-wrap items-end gap-1.5">{time(i, 0, h)}{time(i, 1, h)}<button aria-label={`${DAYS[i]} off`} title="Take out" onClick={() => put(i, null)} className={icon}><Trash2 size={15} /></button><button aria-label={`${DAYS[i]}'s hours on every working day`} title="Copy to all working days" onClick={() => { putAll(hours.map((x) => x && ([...h] as [number, number]))); s.pushToast({ title: 'Copied to all working days', variant: 'success' }); }} className={icon}><Copy size={15} /></button></span> : <span className="text-sm text-ink-gray">Unavailable</span>}
               </div>); })}</div>
           </section>
           <section aria-label="Date specific hours" className="lg:pl-4"><h3 className="pt-4 text-sm font-semibold text-ink-strong">Date specific hours</h3><p className="mt-1 text-13 text-ink-gray">Override weekly hours by marking availability/unavailability for specific dates.</p>

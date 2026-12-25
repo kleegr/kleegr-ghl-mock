@@ -63,6 +63,12 @@ export function CalendarForm({ calendar, onClose }: { calendar?: Calendar; onClo
 
         {kind !== 'service' && <Field label="Duration"><SelectField label="Duration" className="w-full" value={String(v.minutes)} options={[...new Set([15, 30, 45, 60, 90, 120, 180, 240, v.minutes ?? 30])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: long(m) }))} onChange={(m) => put({ minutes: Number(m) })} /></Field>}
 
+        {kind !== 'class' && <div className="grid grid-cols-3 gap-3" data-tour="calendars.form.when">
+          <Field label="Buffer after"><SelectField label="Buffer after" className="w-full" value={String(v.gap ?? 0)} options={[...new Set([0, 10, 15, 30, 45, 60, v.gap ?? 0])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: m ? long(m) : 'None' }))} onChange={(m) => put({ gap: Number(m) || undefined })} /></Field>
+          <Field label="Minimum notice"><SelectField label="Minimum notice" className="w-full" value={String(v.notice ?? 0)} options={[...new Set([0, 60, 120, 240, 1440, 2880, v.notice ?? 0])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: !m ? 'None' : m % 1440 ? long(m) : m === 1440 ? '1 day' : `${m / 1440} days` }))} onChange={(m) => put({ notice: Number(m) || undefined })} /></Field>
+          <Field label="Most in a day"><SelectField label="Most in a day" className="w-full" value={String(v.most ?? 0)} options={[...new Set([0, 1, 2, 3, 4, 5, 6, 8, 10, 12, v.most ?? 0])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: m ? String(m) : 'Any' }))} onChange={(m) => put({ most: Number(m) || undefined })} /></Field>
+        </div>}
+
         <div className="rounded-lg border border-line p-3.5" data-tour="calendars.form.pay">
           <Field label="Payment while booking"><SelectField label="Payment while booking" className="w-full" value={v.pay?.part ?? 'none'} options={[{ value: 'none', label: 'Nothing' }, { value: 'deposit', label: 'A deposit' }, { value: 'full', label: 'The full price' }]} onChange={(x) => put({ pay: x === 'none' ? undefined : { ...pay, part: x as 'deposit' } })} /></Field>
           {v.pay && <div className="mt-3 grid grid-cols-2 gap-3">

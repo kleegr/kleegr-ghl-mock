@@ -26,6 +26,7 @@ export const isLate = (v: Invoice) => isOpen(v) && +new Date(v.dueAt) < Date.now
 export const isPart = (v: Invoice) => v.status !== 'paid' && cameIn(v) > 0;
 
 export function invoiceState(v: Invoice): State {
+  if (v.voidAt) return { text: 'Void', tone: 'gray' };
   if (v.status === 'draft') return { text: 'Draft', tone: 'gray' };
   if (v.status === 'paid') return { text: 'Paid', tone: 'green' };
   const n = daysTo(v.dueAt);

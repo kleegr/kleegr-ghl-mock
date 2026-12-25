@@ -93,6 +93,7 @@ export const more: Command[] = [
     async run(a, c) {
       const d = str(a.do).toLowerCase(), k = kindOf('monthly', c.store()), w = [str(a.which), str(a.who)].filter(Boolean).join(' ');
       if (/^(start|begin|make|new)/.test(d) && !k.pool.some((v) => w && who(c, v.contactId).toLowerCase().includes(w.toLowerCase()))) { const v = which({ ...kindOf('invoice', c.store()) }, w || c.store().invoices.find((x) => x.id === c.store().focus?.id)?.number || '')[0]; c.store().updateInvoice(v.id, { recurring: every(a.every) ?? 'monthly', stoppedAt: undefined }); await focus(c, 'invoice', v.id, at(v.id)); return { did: `from now on by itself: ${line(c, v.id)}`, point: at(v.id) }; }
+      if (!a.every && !str(a.amount) && !/^(stop|off|end|cancel|pause|on|go|again|start|run|begin|make|new|now|send|next)/.test(d)) throw new Problem('Should it start, stop, go out now, or cost something else?');
       if (!k.pool.length) throw new Problem('Nothing goes out by itself yet. For whom should it?'); const l = w ? which(k, w) : k.pool.length === 1 ? k.pool : which(k, ''), sum = str(a.amount), said: string[] = [];
       await each(l, (v) => {
         const s = c.store(), to = sum ? amountTo(v.total, sum) : undefined; if (/^(stop|off|end|cancel|pause)/.test(d)) s.updateInvoice(v.id, { stoppedAt: new Date().toISOString() }); else if (/^(on|go|again|start|run)/.test(d)) s.updateInvoice(v.id, { stoppedAt: undefined }); else if (/^(now|send|next)/.test(d)) s.billAgain(v.id);

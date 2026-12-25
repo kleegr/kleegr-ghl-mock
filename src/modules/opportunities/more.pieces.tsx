@@ -1,4 +1,5 @@
 /** The board, more of it: a job that's lost, and why, and what this month brings when they say yes. */
+import { whys } from './why';
 import { BigClose, BigInsights, BigPaint } from './Big';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
@@ -12,7 +13,7 @@ import { usd } from '../office/kit';
 import { Dot, Go, Row, Sheet } from '../office/Big';
 import { boardOf, called, meant, shownOn, stepsOf } from './those';
 
-const S = () => useStore.getState(), WHY = ['Too expensive', 'Somebody was faster', 'Went quiet'];
+const S = () => useStore.getState();
 const what = (o: Opportunity, who: string) => { const w = o.name.split(/, | - /).filter((x) => !who.includes(x) && !x.includes(who)).join(', '); return w || o.name; };
 /** One job. He says why it's gone, and Kleegr asks again when the time is right. */
 function Lost({ id }: { id: ID }) {
@@ -22,7 +23,7 @@ function Lost({ id }: { id: ID }) {
   const again = () => { const t = S().addTask({ title: `Ask ${name} again: ${what(o, name)}`, dueDate: new Date(workday(64) + 10 * 36e5).toISOString(), contactId: c.id }); setTask(t.dueDate); };
   return <Sheet><div className={cx('transition-opacity duration-500', gone && 'opacity-45')}><p className="text-[24px] font-semibold leading-8">{name}</p><p className="truncate text-lg text-ink-muted">{what(o, name)}</p><b className={cx('mt-1 block text-[40px] font-semibold leading-[48px] tabular-nums', gone && 'line-through decoration-[3px]')}>{usd(o.monetaryValue)}</b></div>
     {gone ? <div className="animate-in mt-4 space-y-4"><p className="rounded-2xl bg-bad-soft px-5 py-3.5 text-lg font-semibold text-bad">Lost: {o.lostWhy![0].toLowerCase() + o.lostWhy!.slice(1)}</p><Go run={again} done={task && `On your list for ${new Date(task).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}><CalendarClock size={22} />Ask again in 3 months</Go></div>
-      : <div className="mt-4 space-y-2.5">{WHY.map((w) => <button key={w} type="button" onClick={() => lose(w)} className="flex h-[58px] w-full items-center rounded-2xl border-2 border-line px-5 text-left text-lg font-medium">{w}</button>)}</div>}</Sheet>;
+      : <div className="mt-4 space-y-2.5">{whys(S()).slice(0, 5).map((w) => <button key={w} type="button" onClick={() => lose(w)} className="flex h-[58px] w-full items-center rounded-2xl border-2 border-line px-5 text-left text-lg font-medium">{w}</button>)}</div>}</Sheet>;
 }
 /** The biggest ones that are close to a yes. A press is the yes: it's won, and the sum under it is sure. */
 function Month() {

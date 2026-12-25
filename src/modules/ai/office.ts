@@ -9,8 +9,9 @@ import { useStore } from '@/store/useStore';
 import { answer, onDay, unpaid, waiting } from './ask';
 import { nameOf, type State } from './askRead';
 import { doDeed, readDeed } from './deeds';
+import { JOB_NAME, jobIn, runMore, type MoreJob } from './more/jobs';
 
-type Job = 'review' | 'brief' | 'morning' | 'post' | 'mail' | 'words';
+type Job = 'review' | 'brief' | 'morning' | 'post' | 'mail' | 'words' | MoreJob;
 type Event = 'deal' | 'done' | 'customer' | 'form';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w), cap = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
@@ -18,7 +19,7 @@ const clock = (m: number) => new Date(at(startOfDay(Date.now()), m)).toLocaleTim
 
 export function jobOf(a: Pick<OfficeAgent, 'name' | 'about'>): Job {
   const w = `${a.name} ${a.about}`.toLowerCase();
-  return /ask.* review|review request/.test(w) ? 'review' : /new deal|every deal|deal brief/.test(w) ? 'brief' : /morning mail|today'?s appointments/.test(w) ? 'morning' : /\bposts?\b|social/.test(w) ? 'post' : /campaign|newsletter|writes? (the|an) email/.test(w) ? 'mail' : 'words';
+  const more = jobIn(w); if (more) return more; return /ask.* review|review request/.test(w) ? 'review' : /new deal|every deal|deal brief/.test(w) ? 'brief' : /morning mail|today'?s appointments/.test(w) ? 'morning' : /\bposts?\b|social/.test(w) ? 'post' : /campaign|newsletter|writes? (the|an) email/.test(w) ? 'mail' : 'words';
 }
 /** Does this job write to a customer? Only then there's something to say yes to. */
 export const reachesOut = (a: OfficeAgent) => { const j = jobOf(a); return j === 'review' || (j === 'words' && !!readDeed(taskIn(a.about), useStore.getState())?.deed); };
@@ -48,7 +49,7 @@ export const taskIn = (words: string) => words.replace(/^\s*(when|whenever|after
 export function buildOffice(words: string, s: State): { make?: Pick<OfficeAgent, 'name' | 'about' | 'starts'>; say: string } {
   const about = cap(words.trim().replace(/[.]+$/, '')), starts = startsIn(words), job = jobOf({ name: '', about }), task = taskIn(words), known = job !== 'words' || !!readDeed(task, s)?.deed || !!answer(task, s).topic;
   if (!known) return { say: 'That one I can\'t build. It can look something up in your account and tell you, ask for reviews, remind people who owe, write a post or an email, or tell you about every new deal.' };
-  const name = { review: 'Review request', brief: 'New deal brief', morning: 'Morning mail', post: 'Social media posting', mail: 'Email campaign', words: cap(task).slice(0, 42) }[job];
+  const name = { review: 'Review request', brief: 'New deal brief', morning: 'Morning mail', post: 'Social media posting', mail: 'Email campaign', words: cap(task).slice(0, 42), ...JOB_NAME }[job];
   return { make: { name, about, starts }, say: `Done. ${eventOf(starts) ? `It starts when this happens: ${low(starts)}` : `It starts ${low(starts).replace(', ', ' at ')}`}. It's off until you turn it on.` };
 }
 
@@ -70,7 +71,8 @@ function post(s: State, n: number): string {
 export function runOffice(id: ID, o: { at?: number; ref?: ID } = {}): string {
   const s = useStore.getState(), a = s.officeAgents.find((x) => x.id === id); if (!a) return ''; const when = new Date(o.at ?? Date.now()).toISOString(), asks = a.asks !== false, add = (r: Omit<OfficeAgent['runs'][number], 'at' | 'id'>) => { useStore.getState().addOfficeRun(id, { at: when, ...r }); return r.did; };
   if (s.aiUsage.used.reduce((t, x) => t + x.amount, 0) >= s.aiUsage.limit) return 'The AI limit for this month is reached, so it didn\'t run.';
-  switch (jobOf(a)) {
+  const job = jobOf(a); if (job === 'leads' || job === 'week' || job === 'report') return add(runMore(job, a, o.ref));
+  switch (job) {
     case 'review': {
       const was = s.appointments.filter((x) => x.status === 'showed').sort((x, y) => +new Date(y.startTime) - +new Date(x.startTime)), asked = (c: ID) => s.reviewRequests.some((r) => r.contactId === c && Date.now() - +new Date(r.at) < 30 * DAY) || s.officeAgents.some((x) => x.runs.some((r) => r.deed?.to[0] === c && r.state === 'waiting')), c = o.ref ? (asked(o.ref) ? undefined : o.ref) : was.find((x) => !asked(x.contactId))?.contactId; if (!c) return o.ref ? '' : add({ did: 'Looked, and everybody was asked already' });
       const p = s.contacts.find((x) => x.id === c); if (!p || p.dnd) return ''; const deed = { kind: 'review' as const, to: [c], title: `Ask ${nameOf(s, c)} for a review`, words: `Hi ${p.firstName}, how did we do? Two words from you help us a lot.`, risk: 'message' as const };

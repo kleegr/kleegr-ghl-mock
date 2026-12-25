@@ -11,6 +11,8 @@ import { useFocus } from '@/utils/useFocus';
 import type { OfficeAgent, OfficeRun } from '@/types';
 import { cx } from '@/utils';
 import { DeedCard } from './DeedCard';
+import { MORE_READY } from './more/jobs';
+import { SortBy, sorted, type Order } from './more/Sorted';
 import { buildOffice, nextRun, officeNo, officeYes, reachesOut, runOffice, STARTS } from './office';
 import { atHour, Face, onDate, OnOff, SearchBox, TalkField, useOpen, Whole } from './parts';
 
@@ -19,21 +21,23 @@ const READY: { name: string; line: string; words: string }[] = [
   { name: 'Review Request', line: 'Asks customers for a review when a job is marked complete.', words: 'When a job is done, ask for a review' },
   { name: 'New Deal Brief', line: 'Briefs you on every new deal: who it is, what they had before, what comes next.', words: 'When there is a new deal, tell me about it' },
   { name: 'Email Campaign', line: 'Writes an email to your customers every two weeks. You press send.', words: 'Every 2 weeks write an email campaign' },
+  ...MORE_READY,
   { name: 'Who owes me', line: 'Tells you every Sunday morning who owes, how much and how long.', words: 'Every Sunday morning tell me who owes me money' },
   { name: 'Friendly reminder', line: 'Gets a reminder ready every week for everybody with an open bill.', words: 'Every Monday remind everybody who owes me' },
 ];
 
 export function ManagedAgents() {
-  const { agentId } = useParams(), navigate = useNavigate(), s = useStore(), [q, setQ] = useState(''), [say, setSay] = useState(''); usePagePath('Managed Agents');
+  const { agentId } = useParams(), navigate = useNavigate(), s = useStore(), [q, setQ] = useState(''), [say, setSay] = useState(''), [order, setOrder] = useState<Order>('updated'); usePagePath('Managed Agents');
   useFocus('office', (id) => navigate(id ? `/ai/managed/${id}` : '/ai/managed'));
-  const agent = s.officeAgents.find((a) => a.id === agentId), l = s.officeAgents.filter((a) => a.name.toLowerCase().includes(q.toLowerCase())), waits = (a: OfficeAgent) => a.runs.filter((r) => r.state === 'waiting').length;
+  const agent = s.officeAgents.find((a) => a.id === agentId), l = sorted(s.officeAgents.filter((a) => a.name.toLowerCase().includes(q.toLowerCase())), order), waits = (a: OfficeAgent) => a.runs.filter((r) => r.state === 'waiting').length;
   const build = (words: string) => { const r = buildOffice(words, useStore.getState()); setSay(r.say); if (r.make) navigate(`/ai/managed/${s.addOfficeAgent(r.make).id}`); };
   return (
     <Whole label="Managed Agents" tour="office.page">
       <aside className="flex w-[236px] shrink-0 flex-col border-r border-line bg-surface">
         <div className="flex items-center gap-2 px-3 pb-3 pt-4"><button type="button" onClick={() => navigate('/ai/conversation')} aria-label="Back" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-strong hover:bg-surface-sunken"><ArrowLeft size={17} /></button><h1 className="min-w-0 flex-1 text-base font-semibold leading-5 text-ink">Managed Agents</h1><span className="rounded-sm bg-[#fef0c7] px-1.5 py-0.5 text-10 font-semibold text-warn">Beta</span></div>
         <div className="flex gap-2 px-3"><SearchBox value={q} onChange={setQ} label="Search agents" className="min-w-0 flex-1" /><button type="button" onClick={() => { setSay(''); navigate('/ai/managed'); }} aria-label="New agent" data-tour="office.new" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand text-white hover:bg-brand-link"><Plus size={17} /></button></div>
-        <ul className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-3" data-tour="office.list">
+        <SortBy now={order} set={setOrder} />
+        <ul className="mt-1.5 min-h-0 flex-1 overflow-y-auto px-2 pb-3" data-tour="office.list">
           {l.map((a) => <li key={a.id}><button type="button" data-id={a.id} onClick={() => { setSay(''); navigate(`/ai/managed/${a.id}`); }} aria-current={a.id === agentId} className={cx('flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left', a.id === agentId ? 'bg-brand-soft' : 'hover:bg-surface-sunken')}><Face name={a.name} size={28} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{a.name}</span><span className="block truncate text-xs text-ink-gray">{a.on ? 'On' : 'Off'}, {a.runs.length} {a.runs.length === 1 ? 'run' : 'runs'}</span></span>{waits(a) > 0 && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-10 font-semibold text-white" title="Waits for your yes">{waits(a)}</span>}</button></li>)}
           {!l.length && <li className="px-2 py-6 text-center text-13 text-ink-gray">No agent with that name</li>}
         </ul>
