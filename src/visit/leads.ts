@@ -71,6 +71,10 @@ early.hears.push((w) => walk.at.on && team(w));
 /** want, business: the empty screen asks · story: the pieces · phone: he may call himself · close · form: he signs up · his: he said what he wants, and that's what counts · free: nobody leads */
 type Now = 'off' | /** His Kleegr stands there, and it's shown to him, place by place (walk.ts). */ 'walk' | 'want' | 'business' | 'story' | 'phone' | 'call' | 'close' | 'form' | 'his' | 'free';
 
+/** He talks about what he does himself. */
+const CLAIMS = /^(?:(?:i|we)(?:'m| am|'re| are) (?:an? |in (?:the )?|plumbers|electricians|contractors)|(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import|(?:have|got|opened|manage) (?:an? |my |our |the )?|work (?:in|as|with) )\b|(?:it'?s|this is) (?:an? |my |our )|my (?:business|company|store|office|shop)\b)/i;
+/** So he makes something, or it's a place: then a business nobody prepared may come out of it. "I have an idea" makes none. */
+const MAKES = /^(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import) (?!it\b|that\b|this\b|not\b|everything\b|nothing\b|all\b|too\b|so\b|my\b|myself\b|me\b|mistakes?\b|money\b|sense\b|sure\b|calls\b)|\b(?:store|shop|business|company|factory|office|practice|warehouse|agency|school|farm|studio|bakery|clinic|salon|service|firm|wholesale)\b/i;
 /** What an idea under the desktop gives her when it leads itself (follows). */
 export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?" */ more?: () => void; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean }
 export class Leads implements Lead {
@@ -130,12 +134,23 @@ export class Leads implements Lead {
     visit.end(); walk.end(); this.his = ''; this.guest = false; this.begins('his'); this.deal = this.to = null; this.nudged = 1;
     if (!this.calls_) { this.calls_ = true; try { this.led!.business(key, this.word); } finally { this.calls_ = false; } } if (nowIndustry()?.key !== key || tradeOf(this.talk.memory.does)?.key !== key) { if (nowIndustry()?.key !== key) this.talk.be(key); else { this.talk.memory.does = nowIndustry()?.label ?? key; this.talk.memory.turns.push({ who: 'screen', text: `done: the whole system is his business now: ${this.talk.memory.does}` }); } } this.asked = now();
   }
+  /** He says that it's HIS business: "I'm a plumber", "we sell clothing", "Insurance". "Big screen", "my brother is a plumber" and "I have one bookkeeper" are nobody's, and make nothing. */
+  private claims_(w: string, words: string, id: string | null): boolean {
+    for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
+      if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
+      const k = t && (his || n < 4) ? t : !t && his && n < 14 && MAKES.test(c) && saysBusiness(c) && !TROUBLE.test(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : ''; if (!k) continue;
+      this.took(words, id); if (k === (nowIndustry()?.key ?? '')) return true; this.log('his business', c); this.trade = k; this.word = cap(c.match(CALLS)?.[0].toLowerCase() ?? HIS[k] ?? ''); this.into(); return true;
+    } return false;
+  }
+  /** The thinking part wants to make his Kleegr another business: only when he really said that he does that. */
+  mayFit(): boolean { const w = this.last.trim(); return !this.led || !w || (!others(w) && !asksIt(w) && !lost(w) && (CLAIMS.test(w) || !!tradeOf(w) || WORK.test(w))); }
   /** He says something: what she was still saying ends. */ private stop_() { if (this.now_ === 'walk' && walk.at.busy) walk.halt(); }
   /** What he says while an idea leads. undefined: like always. */
   private follow(w: string, words: string, id: string | null): boolean | undefined {
-    const f = this.led!, way = pace.hears(w)?.split(' ')[0]; this.stop_(); if (this.trade !== (nowIndustry()?.key ?? '')) { this.trade = nowIndustry()?.key ?? ''; walk.end(); } if (this.trade && this.now_ !== 'his' && this.now_ !== 'walk' && this.now_ !== 'close') { this.begins('his'); this.nudged = 1; }
+    const f = this.led!, way = pace.hears(w)?.split(' ')[0]; this.stop_(); if (this.trade !== (nowIndustry()?.key ?? '')) { this.trade = nowIndustry()?.key ?? ''; walk.end(); } if (this.now_ !== 'his' && this.now_ !== 'walk' && this.now_ !== 'close') { this.begins('his'); this.nudged = 1; }
     if (f.hears?.(w)) { this.log('the idea has it', w); this.took(words, id); return true; }
-    if (way && ['more', 'on', 'faster'].includes(way) && f.more && !pace.left(w)) { this.log('more', w); this.took(words, id); f.more(); return true; }
+    if (way && ['more', 'on', 'faster'].includes(way) && !pace.left(w)) { this.log('more', w); this.took(words, id); f.more?.(); return true; }
+    { const m = wishes(w) || ORDER.test(w) ? undefined : meets(w); if (m && !['goes', 'thanks', 'looks', 'what'].includes(m)) { this.log('leaves it', m); this.took(words, id); if (m === 'best') f.more?.(); return true; } }
     if (/^(?:no+|nope|nah|not that|okay?|nice|wow|cool|thanks?(?: you)?)[.! ]*$/i.test(w) || (way === 'no' && !wishes(w) && !pace.left(w))) { this.took(words, id); return true; }
     if (this.trade && !walk.at.on) walk.begins({}); return undefined;
   }
@@ -313,16 +328,16 @@ export class Leads implements Lead {
   private take(words: string, id: string | null): boolean {
     const w = words.trim().slice(-220), walks = this.now_ === 'walk'; if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
-    if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; const his = !ORDER.test(w) && !asksIt(w) && this.nowKnown(words, id); if (his) return true; }
-    if (w && this.guest && this.nowKnown(words, id)) return true;
+    if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }
+    if (w && this.guest && !this.led && this.nowKnown(words, id)) return true;
     if (w && this.since && this.puts(words, id)) return true;
-    if (w && !this.trade && this.finds(words, id)) return true;      // his business, somewhere in what he said
+    if (w && !this.trade && !this.led && this.finds(words, id)) return true;      // his business, somewhere in what he said
     { const y = wishes(w); if (w && this.trade && !(y?.kind === 'places' && y.places.length && !team(w)) && walk.tells(w)) { this.log('tells about himself', w); this.took(words, id); this.walks(); return true; } }
     { const c = walk.at.on && this.trade && (walks || this.now_ === 'his') ? connects(w) : undefined; if (c) { this.log('asks if it connects', c); this.took(words, id); if (walk.connects(c.name)) this.walks(); else this.opens_({ path: '/settings/integrations', line: 'Sure. Our team sets that up with you.' }); return true; } }
     const y = wishes(w), order = ORDER.test(w) || asksIt(w) || !!this.talk.work.order(w); if (y && this.sees(words.trim().slice(-400), id, wishes(words.trim().slice(-400)) ?? y)) return true;
     const m = this.now_ === 'form' || this.now_ === 'call' || !w ? undefined : meets(w); if (m && this.meets(m, w, id)) return true; if (walks && ((sure(w) && !/^(?:ask|text|call|write|send)\b/i.test(w)) || /^(?:(?:ok(?:ay)?|yes|yeah|so|and|please)[,. ]+)*(?:go on|continue|keep going|go ahead)[.! ]*$/i.test(w))) { this.took(words, id); this.alone = 0; this.walks(); return true; } const way = this.now_ === 'form' || this.now_ === 'close' || (this.now_ === 'call' && !/stop|back|enough/i.test(w)) || (!w) ? undefined : pace.hears(w); if (way && !(['want', 'business'].includes(this.now_) && !/^(everything|only|again|other|empty|slower)/.test(way))) return this.steers(way, w, id); if (walks && /^(?:(?:no+|nope|nah)[,. ]*)+$/i.test(w)) { this.took(words, id); this.walks(); return true; } /* no answer to that one: the next place */
     // any other page of his Kleegr, by its name
-    if (!y && (walks || this.now_ === 'his') && walk.at.on && this.trade && !this.deal) { const g = page(w); if (g) { this.log('wants the page', g); this.took(words, id); this.opens_(g); return true; } }
+    if (!y && (walks || this.now_ === 'his') && walk.at.on && this.trade && !this.deal && (!this.led || order || WISH.test(w) || w.split(/\s+/).length < 4)) { const g = page(w); if (g) { this.log('wants the page', g); this.took(words, id); this.opens_(g); return true; } }
     // he tells what goes wrong by him: the place that ends it stands there
     if ((walks || (this.now_ === 'his' && walk.at.on)) && !order) { const l = told(w); if (l.length) { this.log('tells', l); this.took(words, id); walk.first(l.slice(0, 1)); this.walks(); return true; } }
     const no = this.refuses(w, id); if (no !== undefined) return no; const c = this.match(w); if (!c) { this.log(id ? 'free' : 'not sure', w); this.heardIt = words; return false; }
@@ -332,7 +347,7 @@ export class Leads implements Lead {
   private took(words: string, id: string | null) { if (id) this.talk.line.quiet(id); this.taken = words; this.takenAt = now(); this.used = this.all; this.held = false; this.own = 0; }
   /** Which one of the picks does he mean? */
   private match(w: string): string | undefined {
-    const n = w.split(/\s+/).length, asks = ASKS.test(w), l = this.now_ === 'story' ? [...this.open, ...(visit.at().also ?? [])] : this.open; if (this.now_ === 'form' || this.now_ === 'call' || !w) return undefined;
+    const n = w.split(/\s+/).length, asks = ASKS.test(w), l = this.now_ === 'story' ? [...this.open, ...(visit.at().also ?? [])] : this.open; if (this.now_ === 'form' || this.now_ === 'call' || !w) return undefined; if (this.led && this.now_ !== 'close') return HOME.test(w) && !NOT.test(w) ? DEMO : undefined;
     // "the second one", "number three", "the last": he reads them off the screen
     const nth = n < 6 && l.length > 1 ? w.toLowerCase().match(/^(?:(?:ok(?:ay)?|um+|yeah|yes|that'?s|probably|maybe|i think|definitely)[, ]+)*(?:the |number )?(first|one|second|two|third|three|last|middle|top|bottom)(?: one)?(?: (?:please|for sure|definitely|sounds like me|is me|i think))?[.! ]*$/)?.[1] : undefined; if (nth && !(nth === 'one' || nth === 'two' || nth === 'three') || (nth && /number/i.test(w))) return l[{ first: 0, one: 0, top: 0, second: 1, two: 1, middle: 1, third: 2, three: 2, last: l.length - 1, bottom: l.length - 1 }[nth!] ?? 0];
     if (this.now_ === 'want' || this.now_ === 'business' || ((this.now_ === 'free' || (this.now_ === 'his' && !this.deal)) && !this.trade)) {
@@ -399,8 +414,8 @@ export class Leads implements Lead {
     })();
   }
   /** "What do you mean?", "I don't understand": everything stops, the page stays, and one plain sentence says what he's looking at. Nothing changes, nothing is asked, and it goes on when he says or presses something. */
-  private plain_() {
-    const again = this.dull > 0 && now() - this.dullAt < 40_000 * this.pace; this.dull = again ? this.dull + 1 : 1; this.dullAt = now(); this.stops(); this.card(false); const n = this.now_, first = !walk.at.on && (n === 'want' || n === 'business'), my = this.begins(first ? n : 'his'); this.deal = this.to = null; this.held = false; this.nudged = first ? 1 : 2; this.stopped = !first; this.log('explains', nav.path());
+  private plain_(what = false) {
+    const again = what || this.dull > 0 && now() - this.dullAt < 40_000 * this.pace; this.dull = again ? this.dull + 1 : 1; this.dullAt = now(); this.stops(); this.card(false); const n = this.now_, first = !walk.at.on && (n === 'want' || n === 'business'), my = this.begins(first ? n : 'his'); this.deal = this.to = null; this.held = false; this.nudged = first ? 1 : 2; this.stopped = !first; this.log('explains', nav.path());
     if (!first) this.ask('', this.more()); void this.speak(plainly(nav.path(), again || !walk.at.on), my).then(() => { if (my === this.turn) this.asked = now(); });
   }
   private dull = 0; private dullAt = 0; private twice = false;
@@ -408,6 +423,7 @@ export class Leads implements Lead {
   /** "I want to see the system", "scheduling, invoicing, billing", "not a call", "you're not showing me anything": it stands there at once, without the thinking part. */
   private sees(w: string, id: string | null, x: Wish | undefined = wishes(w)): boolean {
     const n = this.now_; if (!x || n === 'form' || n === 'call' || n === 'off' || n === 'free' || (!this.trade && (tradeOf(w) || WANTS.some((y) => w.toLowerCase().replace(/[^a-z ]/g, '').endsWith(y.pick.toLowerCase()))))) return false;
+    if (this.led && !('places' in x && x.places.length)) { this.took(w, id); if (x.kind === 'alarm' && this.led.more) this.led.more(); else this.plain_(true); return true; }      // "what can it do?", "show me the system": it stands there already, so she says in one sentence what it is
     this.log('wants to see', x); if (id) this.talk.line.quiet(id); this.taken = w; this.takenAt = now(); this.used = this.all; this.held = false; this.own = 0; this.alone = 0; mind.hears(); const l = 'places' in x ? x.places : [], no = 'no' in x ? x.no : [];
     if (this.breath && this.trade && walk.at.on && x.kind === 'places' && l.length && !no.length) { const more = places(`${this.sofar} ${w}`).filter((p) => !this.named.includes(p)); this.named.push(...more); walk.adds(more); if (n !== 'walk' || !walk.at.busy) this.walks(); return true; }      // the next one in the same sentence comes behind the last one
     if (this.breath && x.kind === 'alarm' && !l.length && walk.at.on && walk.at.busy) { walk.row(1); return true; }      // "you're not showing me anything", and what he named before it is just coming
