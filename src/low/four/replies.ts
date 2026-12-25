@@ -1,7 +1,7 @@
 /**
  * Idea 4: "10 people wrote you. nobody answered." Everybody gets the answer to what they wrote, not one line for all (STRATEGY, Dec 25: that's the whole wow of this pile).
  * The customers and their words are DATA's (src/data/industries); here is what an office that knows the business writes back, by trade, found by how his last message begins.
- *   say   goes out in his own talk above. {boss} is the owner's first name, {when} the day and hour that's booked for him (or stands there already)
+ *   say   goes out in his own talk above. {boss} is the owner's first name, {when} the day and hour that's booked for him (or stands there already), {town} where the business is
  *   big   the same in a few words, his and ours, large under Kleegr: three of them can be read, the rest goes fast
  *   at    a job or a meeting that comes out of it: [day, hour, what]. Then he really stands on the calendar
  *   you   something only the owner can settle: the answer promises his call, and it stands on his list
@@ -213,20 +213,31 @@ const REPLIES: Record<string, Row[]> = {
   ],
 };
 
+/** What customers write in a business that was made on the spot (data/industries/made). */
+const MADE: Row[] = [
+  ['Saw your pictures', "Thank you! In {town}. Come by any day, or write me what you need.", { big: ['where are you located?', 'in {town}. come by any day.'] }],
+  ['Looks good. When can', 'You pick the day, and I put it on the calendar.', { big: ['looks good. when can we start?', 'pick a day. I put it in.'] }],
+  ['3 is good', '{when}. You get a text before.', { at: ['tomorrow', 15, 'First visit'], big: ['3 is good', "{when}. it's on the calendar."] }],
+  ["Thanks, I'll look", 'Take your time. The price stays as it is.'],
+  ['I have to ask at home', 'Of course. Write me when you know, day or night.'],
+  ['Signed, thanks', 'I have it, thank you! The paper is in your mail too.'],
+  ['Good to know', 'Any time!'],
+];
 const low = (x: string) => x.trim().toLowerCase(), short = (x: string) => { const t = x.replace(/\s+/g, ' ').trim(); return t.length <= 34 ? t : `${t.slice(0, 32).replace(/\s\S*$/, '')}...`; };
 const DAY = /\b(sunday|monday|tuesday|wednesday|thursday|friday|today|tomorrow)\b/i;
 /** Any other message: what kind it is, and an answer that is true for that kind. A question that nobody can know goes to the owner's list, and that's what it says. */
 function plain(words: string, first: string): Reply {
   const w = low(words), h = words.match(/\b(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/i), day = words.match(DAY)?.[1], about = short(words).replace(/[?!.]+$/, '');
-  if (/\b(refund|money back|never|nobody|broke|broken|wrong|complain|angry|terrible|too (?:short|much|late))\b/.test(w)) return { say: `I'm sorry, ${first}. That shouldn't be. {boss} calls you today.`, you: `Call ${first}: "${about}"`, big: [short(low(words)), "I'm sorry. {boss} calls you today."] };
+  if (/\b(does ?n['’]?t (?:work|open|close|go)|not from inside|leaks?|leaking|broke|broken|stopped working)\b/.test(w)) return { say: `That shouldn't be, ${first}. Somebody looks at it {when}.`, at: ['tomorrow', 10, `Look at it again: ${about}`], big: [short(low(words)), 'we come and look, {when}.'] };
+  if (/\b(refund|money back|nobody (?:ever )?(?:told|called|came|said)|never (?:came|got|told|said|promised)|half of it|i pay half|wrong|complain|angry|terrible|too (?:short|much|late))\b/.test(w)) return { say: `I'm sorry, ${first}. That shouldn't be. {boss} calls you today.`, you: `Call ${first}: "${about}"`, big: [short(low(words)), "I'm sorry. {boss} calls you today."] };
   if (/^(ok|okay|good|perfect|great|yes|fine|👍)?[\s,.!]*(thank|thanks|thx)|^(perfect|great|super|wonderful|👍|you'?re an? |so nice)/.test(w)) return { say: `With pleasure, ${first}!` };
-  if (h && Number(h[1]) <= 12 && words.length < 40 && !/\$/.test(words)) { const n = Number(h[1]), hour = h[3] ? (n % 12) + (/pm/i.test(h[3]) ? 12 : 0) : n < 7 ? n + 12 : n; return { say: '{when} it is. You get a text before.', at: [day ?? 'tomorrow', hour, 'Said yes to this hour'], big: [short(low(words)), "booked. it's on the calendar."] }; }
+  if (h && Number(h[1]) <= 12 && words.length < 40 && !/[$?]|ready|bring|inch/i.test(words)) { const n = Number(h[1]), hour = h[3] ? (n % 12) + (/pm/i.test(h[3]) ? 12 : 0) : n < 7 ? n + 12 : n; return { say: '{when} it is. You get a text before.', at: [day ?? 'tomorrow', hour, 'Said yes to this hour'], big: [short(low(words)), "booked. it's on the calendar."] }; }
   if (/^(here|sent|sending|attached|done|signed)\b/.test(w)) return { say: `Got it, thank you, ${first}.` };
   if (/\?/.test(words)) return { say: `Good question, ${first}. {boss} looks at it, and you have the answer today.`, you: `${first} asks: "${about}"` };
   return { say: `Got it, ${first}, thank you.` };
 }
 /** What he gets back, by the trade that stands there and his last words. `own`: written for exactly this message. */
 export function replyTo(kit: string, words: string, first: string): Reply & { own: boolean } {
-  const w = low(words), row = (kit === 'home' ? HOME : REPLIES[kit] ?? []).filter(([b]) => (b.length < 7 ? w.replace(/[.!?\s]+$/, '') === low(b).replace(/[.!?\s]+$/, '') : w.startsWith(low(b)))).sort((a, b) => b[0].length - a[0].length)[0];
+  const w = low(words), row = (kit === 'home' ? HOME : REPLIES[kit] ?? MADE).filter(([b]) => (b.length < 7 ? w.replace(/[.!?\s]+$/, '') === low(b).replace(/[.!?\s]+$/, '') : w.startsWith(low(b)))).sort((a, b) => b[0].length - a[0].length)[0];
   return row ? { say: row[1], ...row[2], own: true } : { ...plain(words, first), own: false };
 }
