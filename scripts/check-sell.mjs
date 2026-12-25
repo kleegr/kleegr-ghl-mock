@@ -33,7 +33,7 @@ for (const t of keys.filter((k) => m.SELL[k])) {
   // by finger alone: always yes, until the free demo
   for (const [who, how] of [['says yes to everything', (l) => l[0]], ['says no twice', (l, n) => (n < 2 && l.includes('Not now') ? 'Not now' : l[0])], ['always wants more', (l) => (l.includes('Show me more') ? 'Show me more' : l[0])]]) {
     let demo = false, no = 0; came = []; S().resetDemo(); m.touch.on(() => { demo = true; }); if (show) console.log(`\n== ${t}, one who ${who}`); await m.touch.press('More customers'); const ways = m.useCanvas.getState(); void ways;
-    void m.touch.begin(t); let last = ''; const offered = [];
+    void m.touch.offers(t); let last = ''; const offered = [];
     for (let i = 0; i < 40 && !demo; i++) {
       for (let w = 0; w < 1800 && (!picks().length || m.useVisit.getState().busy && !m.useVisit.getState().his); w++) await wait(10); await wait(15); const l = picks(), q = line(); if (!l.length) { ok(`${t}, one who ${who}: he never stands there with nothing`, false, `${last} · ${came.at(-1)}`); break; }
       if (l.includes('Not now')) { ok(`${t}, one who ${who}: never the same offer twice`, !offered.includes(q), q); offered.push(q); }

@@ -2,7 +2,7 @@
  * What he hears on the walk (walk.ts), by his trade: the line when his whole Kleegr stands there, how many he gets, what his customers ask all day, what gets forgotten by
  * him, and the order of the places. Only what's true for every one of that trade, and never more than twelve words. A business nobody prepared gets the last one.
  */
-import type { Place } from './walk';
+import type { Place } from './walk.hears';
 
 export interface Theirs {
   /** His whole Kleegr comes up. */ here: string; /** How many, and two or three answers. They fall in as cards. */ many: string[]; /** What his customers ask, as he'd say it: the AI answers out of what his office knows. */ ask: string[]; /** What gets forgotten in a busy week. */ forgets: string[];
