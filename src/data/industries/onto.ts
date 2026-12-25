@@ -62,3 +62,8 @@ export function everyMonth(invoices: Invoice[], lists: OwnList[], products: Prod
   }
   return add.length ? [...invoices, ...add].sort((a, b) => +new Date(b.issuedAt) - +new Date(a.issuedAt)) : invoices;
 }
+/** Whoever paid him the most is a vip: one in ten. Kleegr's own list "VIP contacts" and the colors on the calendar go by that word. Children, patients and donors have none. */
+export function vips(contacts: Contact[], invoices: Invoice[], key: string): Contact[] {
+  if (/medical|school|nonprofit|day-ca|home-care|tutor|lessons/.test(key) || contacts.filter((c) => c.tags.includes('vip')).length > 3) return contacts; const paid = new Map<string, number>(); for (const v of invoices) if (v.status === 'paid') paid.set(v.contactId, (paid.get(v.contactId) ?? 0) + v.total);
+  const best = new Set(contacts.filter((c) => c.lastName && paid.get(c.id) && !c.tags.some((t) => /supplier|worker|sub|staff|partner/i.test(t))).sort((a, b) => paid.get(b.id)! - paid.get(a.id)!).slice(0, Math.max(3, Math.round(contacts.length / 10))).map((c) => c.id)); return contacts.map((c) => (best.has(c.id) && !c.tags.includes('vip') ? { ...c, tags: [...c.tags, 'vip'] } : c));
+}

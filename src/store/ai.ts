@@ -14,6 +14,8 @@ import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
 /** What somebody has with us already, people/live.ts puts it in: gives back what has to happen instead of an ordinary answer. */
 /** Whoever a story on the empty screen answers itself, word for word: the AI of the front desk keeps out of that talk (P34). */
 export const handsOff = new Set<ID>();
+/** While a whole talk is played word for word (message.talk): nobody else writes in between, no automation, no AI, and he doesn't answer by himself. */
+export const given = new Set<ID>();
 export const ownThing: { /** The visitor plays this customer himself: then the AI answers by itself, nothing waits for the office. */ his?: (contactId: ID) => boolean; /** He's somebody new, and the visitor writes himself (people/his.ts). */ newHis?: (contactId: ID) => boolean; answer?: (contactId: ID, m: Message, log?: (did: string) => void) => boolean; of?: (contactId: ID, m: Message) => (() => void) | undefined; /** Somebody new says what he needs: the same head as on the phone (people/texts.ts). */ desk?: (contactId: ID, words: string, before: string[], /** One of his rules said hello already. */ greeted?: boolean, /** A customer from before, and nothing else had an answer: she helps him the same as on the phone. */ any?: boolean) => { text: string; at?: number; title?: string } | undefined; /** What he wants is about something he has with us already: what we say to that. */ about?: (contactId: ID, words: string) => string | undefined; starts?: (contactId: ID, words: string) => boolean } = {};
 
 /** A working hour some days back, never on a day of rest. */

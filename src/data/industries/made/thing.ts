@@ -46,7 +46,7 @@ export function hear(said: string): Said {
 }
 
 /** He said that he has something, and not what: "I have a business", "we do all kinds of things". Nothing opens on that, she asks what it is. */
-const VAGUE = /^(?:(?:own|good|big|small|family|new|nice|local|private|lot of|few|two|three|four|five|other|different)\s+)*(?:business(?:es)?|company|companies|firm|office|stuff|things?|something|anything|everything|nothing|work|jobs?|services?|start-?\s?up|owner|business\s?(?:man|woman|owner)|boss|manager|ceo|president|partner|entrepreneur|self[- ]employed|sales|wholesale|products?|customers?|people|money|deals?|two|three|do|does|sell|make|fix|run|have|own|a lot|lot)$/i;
+const VAGUE = /^(?:(?:own|good|big|small|family|new|nice|local|private|lot of|few|two|three|four|five|other|different)\s+)*(?:business(?:es)?|company|companies|firm|office|stuff|things?|something|anything|everything|nothing|work|jobs?|services?|start-?\s?up|owner|business\s?(?:man|woman|owner)|boss|manager|ceo|president|partner|entrepreneur|self[- ]employed|sales|wholesaler?s?|distribut(?:or|ors|ion|e)|suppliers?|importers?|imports?|products?|customers?|people|money|deals?|two|three|do|does|sell|make|fix|run|have|own|a lot|lot)$/i;
 export const vague = (said: string): boolean => VAGUE.test(hear(said).thing.trim());
 
 /** How big it is, so that a forklift doesn't cost forty-eight dollars. */
