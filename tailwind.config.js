@@ -26,6 +26,8 @@ export default {
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        // the first page is drawn in the computer's own letters, as in Kleegr
+        page: ['ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       // Between the usual steps. Old pages said text-[12px] and the like: scripts/new-look.mjs turns them into these.
       fontSize: { 10: ['10px', '14px'], 11: ['11px', '16px'], 13: ['13px', '18px'] },

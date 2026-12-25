@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   TrendingUp, Banknote, Users, CreditCard, CheckSquare, Star, MessageSquare,
   CalendarDays, Target, Percent, Filter, BarChart3, PieChart, Activity,
-  ListTodo, GitBranch, LineChart as LineChartIcon, PhoneCall, Table2,
+  ListTodo, GitBranch, LineChart as LineChartIcon, PhoneCall, Table2, Hash, MapPin, Megaphone, Gauge,
 } from 'lucide-react';
 
 /* ──── Widget kinds ──── */
@@ -37,16 +37,21 @@ export type WidgetKind =
   | 'recentActivity'
   | 'tasksDue'
   | 'appointments'
-  // The numbers of the trade that's open (src/data/industries)
-  | 'trade'
+  // What is linked from outside, and how fast deals close
+  | 'siteCount'
+  | 'siteChart'
+  | 'googleProfile'
+  | 'metaAds'
+  | 'googleAds'
+  | 'salesEfficiency'
   // Made from what the owner said (src/parts)
   | 'made';
 
 /** Width in 24ths of the page: the first row of the real dashboard is 10 + 8 + 6. */
 export type WidgetSpan = 6 | 8 | 10 | 12 | 16 | 24;
 
-export type DealBasis = 'status' | 'created';
-export const BASIS_LABEL: Record<DealBasis, string> = { status: 'Status change', created: 'Created on' };
+export type DealBasis = 'status' | 'created' | 'updated';
+export const BASIS_LABEL: Record<DealBasis, string> = { status: 'Status change', created: 'Created on', updated: 'Updated on' };
 
 /** A single placed widget instance on a dashboard (in-memory only). */
 export interface DashWidget {
@@ -61,6 +66,13 @@ export interface DashWidget {
   /** Pipeline filter for pipeline-scoped widgets: 'all' or a pipeline id.
    *  Undefined means "use the primary pipeline" (resolved at render time). */
   pipelineId?: string;
+  /** One person's: his tasks, his deals. Nothing means everybody. */
+  who?: string;
+  /** The card with tasks: which ones, and which come first. */
+  tasks?: 'open' | 'late' | 'done';
+  up?: 'due' | 'dueLast' | 'name';
+  /** Manual actions: which kind. */
+  only?: 'phone' | 'sms';
   /** His own name for it. */
   name?: string;
 }
@@ -91,7 +103,6 @@ export interface WidgetMeta {
 /* ──── Widget catalog ──── */
 
 export const WIDGET_META: Record<WidgetKind, WidgetMeta> = {
-  trade: { title: 'My numbers', description: 'The numbers this trade looks at first.', icon: Star, category: 'KPI', defaultSpan: 24 },
   kpiPipelineValue: { title: 'Pipeline value', description: 'Total open deal value across the pipeline.', icon: TrendingUp, category: 'KPI', defaultSpan: 6 },
   kpiOpenOpps: { title: 'Open opportunities', description: 'Count of deals still in play.', icon: GitBranch, category: 'KPI', defaultSpan: 6 },
   kpiNewContacts: { title: 'New contacts', description: 'Contacts added in the selected range.', icon: Users, category: 'KPI', defaultSpan: 6 },
@@ -109,6 +120,12 @@ export const WIDGET_META: Record<WidgetKind, WidgetMeta> = {
 
   leadSources: { title: 'Lead sources', description: 'Contacts by acquisition channel.', icon: PieChart, category: 'Charts', defaultSpan: 12 },
   revenueByMonth: { title: 'Revenue by month', description: 'Paid invoice revenue per month.', icon: BarChart3, category: 'Charts', defaultSpan: 12 },
+  siteCount: { title: 'Google Analytics count', description: 'Who came to the website, in numbers.', icon: Hash, category: 'Charts', defaultSpan: 24 },
+  siteChart: { title: 'Google Analytics chart', description: 'Who came to the website, day by day.', icon: LineChartIcon, category: 'Charts', defaultSpan: 24 },
+  googleProfile: { title: 'Google Business Profile', description: 'Who found the business on Google and on the map.', icon: MapPin, category: 'Charts', defaultSpan: 24 },
+  metaAds: { title: 'Meta Ads report', description: 'What the ads on Facebook and Instagram brought.', icon: Megaphone, category: 'Charts', defaultSpan: 12 },
+  googleAds: { title: 'Google Ads report', description: 'What the ads on Google brought.', icon: Megaphone, category: 'Charts', defaultSpan: 12 },
+  salesEfficiency: { title: 'Sales efficiency', description: 'How long a sale takes and what comes in by month.', icon: Gauge, category: 'Opportunities', defaultSpan: 10, scoped: true, allowAllPipelines: true },
   leadTrend: { title: 'Lead volume', description: 'New contact volume over recent days.', icon: LineChartIcon, category: 'Charts', defaultSpan: 24 },
 
   manualActions: { title: 'Manual actions', description: 'Calls and messages a person still has to do.', icon: PhoneCall, category: 'Lists', defaultSpan: 12 },
@@ -122,42 +139,48 @@ export const WIDGET_META: Record<WidgetKind, WidgetMeta> = {
 /** Catalog grouped by category, for the Add Widget modal. */
 export const WIDGET_CATALOG: { category: WidgetCategory; kinds: WidgetKind[] }[] = [
   { category: 'KPI', kinds: ['kpiPipelineValue', 'kpiOpenOpps', 'kpiNewContacts', 'kpiRevenue', 'kpiTasks', 'kpiReviews', 'kpiUnread', 'kpiAppointments'] },
-  { category: 'Opportunities', kinds: ['opportunityStatus', 'opportunityValue', 'conversionRate', 'funnel', 'stageDistribution'] },
-  { category: 'Charts', kinds: ['leadSources', 'leadSourceReport', 'revenueByMonth', 'leadTrend'] },
+  { category: 'Opportunities', kinds: ['opportunityStatus', 'opportunityValue', 'conversionRate', 'funnel', 'stageDistribution', 'salesEfficiency'] },
+  { category: 'Charts', kinds: ['leadSources', 'leadSourceReport', 'siteCount', 'siteChart', 'googleProfile', 'metaAds', 'googleAds', 'revenueByMonth', 'leadTrend'] },
   { category: 'Lists', kinds: ['tasksDue', 'manualActions', 'recentActivity', 'appointments'] },
 ];
 
 /* ──── Date ranges ──── */
 
 export type DateRangeId =
-  | 'today' | 'last7' | 'last30' | 'thisMonth' | 'thisQuarter' | 'ytd' | 'all';
+  | 'today' | 'yesterday' | 'last7' | 'last30' | 'last90' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'ytd' | 'all' | 'custom';
+/** The days that are chosen: one of the ready ones, or his own, from and to. */
+export interface Days { id: DateRangeId; from?: number; to?: number }
 
-export const DATE_RANGES: { id: DateRangeId; label: string; short: string }[] = [
-  { id: 'today', label: 'Today', short: 'Today' },
-  { id: 'last7', label: 'Last 7 days', short: '7d' },
-  { id: 'last30', label: 'Last 30 days', short: '30d' },
-  { id: 'thisMonth', label: 'This month', short: 'MTD' },
-  { id: 'thisQuarter', label: 'This quarter', short: 'QTD' },
-  { id: 'ytd', label: 'Year to date', short: 'YTD' },
-  { id: 'all', label: 'All time', short: 'All' },
+export const DATE_RANGES: { id: DateRangeId; label: string }[] = [
+  { id: 'today', label: 'Today' }, { id: 'yesterday', label: 'Yesterday' }, { id: 'last7', label: 'Last 7 days' }, { id: 'last30', label: 'Last 30 days' }, { id: 'last90', label: 'Last 90 days' },
+  { id: 'thisWeek', label: 'This week' }, { id: 'lastWeek', label: 'Last week' }, { id: 'thisMonth', label: 'This month' }, { id: 'lastMonth', label: 'Last month' },
+  { id: 'thisQuarter', label: 'This quarter' }, { id: 'ytd', label: 'Year to date' }, { id: 'all', label: 'All time' }, { id: 'custom', label: 'Custom range' },
 ];
 
-/** Resolve a date range id to an inclusive lower bound (epoch ms) or null (all). */
-export function rangeSince(id: DateRangeId): number | null {
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const DAY = 86_400_000;
-  switch (id) {
-    case 'today': return startOfToday;
-    case 'last7': return startOfToday - 6 * DAY;
-    case 'last30': return startOfToday - 29 * DAY;
-    case 'thisMonth': return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    case 'thisQuarter': return new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1).getTime();
-    case 'ytd': return new Date(now.getFullYear(), 0, 1).getTime();
-    case 'all': return null;
-    default: return null;
+const day = (back = 0, at = new Date()) => new Date(at.getFullYear(), at.getMonth(), at.getDate() - back).getTime();
+/** The first moment that counts and the first one that doesn't any more. Null: no end on that side. */
+export function rangeOf(d: Days | DateRangeId): { since: number | null; until: number | null } {
+  const x = typeof d === 'string' ? { id: d } as Days : d, now = new Date(), y = now.getFullYear(), m = now.getMonth(), dow = now.getDay();
+  switch (x.id) {
+    case 'today': return { since: day(), until: null };
+    case 'yesterday': return { since: day(1), until: day() };
+    case 'last7': return { since: day(6), until: null };
+    case 'last30': return { since: day(29), until: null };
+    case 'last90': return { since: day(89), until: null };
+    case 'thisWeek': return { since: day(dow), until: null };
+    case 'lastWeek': return { since: day(dow + 7), until: day(dow) };
+    case 'thisMonth': return { since: new Date(y, m, 1).getTime(), until: null };
+    case 'lastMonth': return { since: new Date(y, m - 1, 1).getTime(), until: new Date(y, m, 1).getTime() };
+    case 'thisQuarter': return { since: new Date(y, Math.floor(m / 3) * 3, 1).getTime(), until: null };
+    case 'ytd': return { since: new Date(y, 0, 1).getTime(), until: null };
+    case 'custom': return { since: x.from ?? day(29), until: x.to === undefined ? null : day(-1, new Date(x.to)) };
+    default: return { since: null, until: null };
   }
 }
+/** The same number of days right before them: what "Previous period" compares with. */
+export const before = (d: Days): Days | null => { const { since, until } = rangeOf(d); if (since === null) return null; const end = until ?? day(-1), n = Math.round((end - since) / 864e5); return { id: 'custom', from: day(n, new Date(since)), to: day(1, new Date(since)) }; };
+export const yearBefore = (d: Days): Days | null => { const { since, until } = rangeOf(d); if (since === null) return null; const back = (t: number) => { const x = new Date(t); return new Date(x.getFullYear() - 1, x.getMonth(), x.getDate()).getTime(); }; return { id: 'custom', from: back(since), to: back((until ?? day(-1)) - 1) }; };
+export const daysLabel = (d: Days): string => (d.id === 'custom' && d.from !== undefined ? [d.from, d.to ?? Date.now()].map((t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })).join(' - ') : DATE_RANGES.find((r) => r.id === d.id)?.label ?? 'All time');
 
 /* ──── Saved dashboards (the switcher) ──── */
 
@@ -206,8 +229,12 @@ export function initialDashboards(): DashboardConfig[] {
         w('tasksDue', 12),
         w('manualActions', 12),
         w('leadSourceReport', 24, { pipelineId: 'all' }),
-        w('recentActivity', 12),
-        w('appointments', 12),
+        w('siteCount', 24),
+        w('siteChart', 24),
+        w('googleProfile', 24),
+        w('metaAds', 12),
+        w('googleAds', 12),
+        w('salesEfficiency', 10, { pipelineId: 'all' }),
       ],
     },
     {
