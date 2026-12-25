@@ -36,9 +36,9 @@ import { useVisit, visit } from '@/visit';
 import type { Leads } from '@/visit/leads';
 import { BUSINESS, touch } from '@/visit/touch';
 import { walk } from '@/visit/walk';
+import { usePlan } from '@/visit/walk.plan';
 import { Build } from './Build';
 import { FEATURES } from './features';
-import { nowAt, PIECES, useFull } from './pieces';
 import { Pop, type Item } from './Pop';
 import { Strip } from './Strip';
 import './low.css';
@@ -59,7 +59,7 @@ function items(what: 'industry' | 'feature', kit: string | undefined, t: Talk | 
 
 export function Low() {
   const t = useTalk(), v = t?.get(), signs = useFrame((s) => s.signs), wide = useWide(), all = useCanvas((s) => s.picks), written = useCanvas((s) => s.asks), shown = useCanvas((s) => s.stands.length > 0), nobody = useStore((s) => s.plan === HOME_PLAN), kit = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), empty = useAlone((s) => s.mode === 'empty'), rest = !v || v.state === 'rest', steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname); path.current = pathname;
-  const /** Nobody's business stands there yet, and nothing of his is asked but that. */ first = useCanvas((s) => s.on && !s.stands.length && (s.line === LINE || s.line === BUSINESS)) && nobody && !signs, full = useFull(leads()?.calls), fresh = useNews(useNew()), [more, setMore] = useState(false), [pop, setPop] = useState<'industry' | 'feature' | ''>(''), shut = useCallback(() => setPop(''), []);
+  const /** Nobody's business stands there yet, and nothing of his is asked but that. */ first = useCanvas((s) => s.on && !s.stands.length && (s.line === LINE || s.line === BUSINESS)) && nobody && !signs, ready = usePlan((s) => s.on && s.ready), fresh = useNews(useNew()), [more, setMore] = useState(false), [pop, setPop] = useState<'industry' | 'feature' | ''>(''), shut = useCallback(() => setPop(''), []);
   // he steers, by finger as by voice: the one before, the next one, faster
   const story = useVisit((s) => s.on && !s.alone), quick = useVisit((s) => s.quick > 0), pieces = useCanvas((s) => s.stands.length), goesBack = !first && (story ? pieces > 1 : steps.back), back = () => { if (story) void visit.back(); else stepBack(); }, root = document.documentElement.classList;
   useEffect(() => watchSteps({ go, path: () => path.current }), [go]);
@@ -76,7 +76,7 @@ export function Low() {
   const acts: [string, () => void][] = [...(story ? [['more', () => void visit.more()], quick ? ['slower', () => void visit.speed('normal')] : ['faster', () => void visit.speed('faster')]] as [string, () => void][] : steps.again && !first ? [['show again', showAgain]] as [string, () => void][] : []), ['type', type], ['start over', () => startOver(() => { Alone.next(); })]];
   if (wide) return <Strip {...{ first, asks, picks: can, note, more, setMore, acts, goesBack, back, start, pick }} />;
 
-  const ready = PIECES.every((p) => full[p.key]), looks = (name: string, at: string) => { const l = leads(); if (l) l.looksAt(name, at); else void canvas.system(at); };
+  const looks = (name: string, at: string) => { const l = leads(); if (l) l.looksAt(name, at); else void canvas.system(at); };
   const ways = (['industry', 'feature'] as const).map((k) => <button key={k} type="button" data-tour={`frame.${k}`} aria-expanded={pop === k} className="lo-btn" {...byPress(() => setPop(pop === k ? '' : k))}>By {k}<ChevronUp aria-hidden /></button>);
   return (<>
     <Place part="low" className="lo-light" style={{ top: 0, height: '100%' }}><i className="lo-glow" data-rest={first || undefined} />{first && <>{[0, 1].map((i) => <i key={i} className="lo-wave" style={{ '--i': i } as CSSProperties} />)}{BEADS.map(([x, y, px, py, w, c], i) => <i key={i} className="lo-bead" data-c={c} style={{ '--x': `${x}px`, '--y': `${y}px`, '--px': `${px}px`, '--py': `${py}px`, '--w': `${w}px`, '--i': i } as CSSProperties} />)}</>}<i className="lo-floor" /></Place>
@@ -89,7 +89,7 @@ export function Low() {
         <div className="lo-words">{asks ? <p key={asks} className="lo-says" data-long={asks.length > 44 || undefined}>{small(asks)}</p> : note ? <p key={note} className="lo-says">{note === 'Just listen' ? <Pen x="just listen" /> : small(note)}</p> : ready ? <p key="all" className="lo-says"><Mark x="your Kleegr" at={0.4} /> is ready.</p> : fresh ? <button type="button" key={fresh.id} data-tour="frame.new" className="lo-says lo-new" onClick={() => opens(fresh)}><Tick /><span>{small(fresh.say)}</span></button> : rest ? <button type="button" data-tour="frame.talk" className="lo-says" onClick={start}>talk to me.</button> : <p className="lo-says">{walk.at.busy ? 'watch this.' : 'what else?'}</p>}</div>
         <div className="lo-body">
           {can.length ? <Row is={can.join('|')} wide={can.join('').length + 4 * can.length > 44} n={can.length}>{can.map((x) => <button key={x} type="button" className="cv-pick lo-btn" {...byPress(() => pick(x))}>{x}</button>)}</Row> : <Row is="ways">{ways}</Row>}
-          <Build full={full} now={nowAt(full, walk.at.at)} go={looks} />
+          <Build go={looks} />
         </div>
       </>}
       <div className="lo-foot">

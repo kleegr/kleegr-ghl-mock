@@ -2,7 +2,7 @@
  * Where everything under the desktop stands (Chaim, Dec 25, 1:55 PM: "this bottom is going to be bigger than just where you talk to it"). One sum for every glass, in units: the glass is
  * 1080 wide everywhere. On his 55 inches 40 units are an inch, on a phone 1080 of them are as wide as a thumb is long: so a phone gets its own, bigger letters.
  *   rest   nobody's business stands there yet: "let's build your Kleegr.", the ball big and glowing, "talk to me", the two closed buttons, "schedule a demo"
- *   talk   the ball small beside her question, what he can press now, and his Kleegr being built, five pieces in one wide line (pieces.ts), "schedule a demo"
+ *   talk   the ball small beside her question, what he can press now, and his Kleegr being built, five pieces in one wide line (visit/walk.plan.ts), "schedule a demo"
  *   pop    what a closed button opens: over all of this, never over the desktop
  * "Schedule a demo" has the same place in both. frame/parts.ts puts all of it on the html as --lo-..., scripts/check-low.mjs holds it: nothing over something else, and nothing to
  * press lower than LAST. Below that only light, nothing to press.

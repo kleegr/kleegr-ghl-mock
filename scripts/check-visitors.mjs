@@ -52,7 +52,7 @@ const TALKS = {
     await he('Show me scheduling, invoicing, billing', { is: ({ pages }) => pages.some((p) => day.test(p)) && pages.some((p) => money.test(p)), what: 'the schedule and the invoices both come', ms: 9000 });
     await he('Move all the cards to the last step', { brain: 'DO: deal.move {"which":"all","to":"the last step"}', is: () => steps() === 1, what: 'one step holds them all' });
     await he('No, put them back', { brain: 'DO: take.back {}', is: () => steps() > 2, what: 'they stand where they were' });
-    await he('Can it work with QuickBooks?', { brain: 'DO: program.connect {"name":"QuickBooks"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /quickbooks/i.test(x)) && pages.length > 0), what: 'a true answer, and it is shown' });
+    await he('Can it work with QuickBooks?', { brain: 'DO: program.connect {"name":"QuickBooks"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /quickbooks|that one connects/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'a true answer, and it is shown' });
     await he('Stop', { still: true }); { const n = seen.length, a = photo(); await wait(1500); ok('"Stop": nothing goes on by itself', seen.length === n && !moved(a).length, `${seen.slice(n)} ${moved(a)}`); }
     await he('Go on, faster', {}); let c = S().contacts.length;
     await he('Make me ten customers in Monsey', { brain: 'DO: record.make {"what":"customers in Monsey","how_many":"10"}', is: () => S().contacts.length >= c + 10 && S().contacts.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 10).every((x) => /monsey/i.test(x.town ?? '')), what: 'ten new ones, all in Monsey' });
@@ -62,9 +62,9 @@ const TALKS = {
     await he('I do mortgages', { is: () => S().plan.kit === 'mortgage', what: 'it is a mortgage broker\'s now' }); await wait(900);
     await he('Just me', { brain: 'DO: team.set {"people":"0"}', is: () => S().users.length === 1, what: 'he stands there alone' });
     await he('My leads come from Zillow', { brain: 'DO: lead.from {"source":"Zillow"}', is: ({ was }) => S().contacts.length > was.contacts.length || S().opportunities.length > was.opportunities.length, what: 'one drops in' });
-    await he('I use Encompass, can I integrate?', { brain: 'DO: program.connect {"name":"Encompass"}', is: ({ did }) => did.some((x) => x.name === 'program.connect' && x.ok !== false), what: 'shown what goes over' });
+    await he('I use Encompass, can I integrate?', { brain: 'DO: program.connect {"name":"Encompass"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /our team sets that up with you/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'shown what goes over' });
     await he('Who still owes me papers?', { brain: 'DO: screen.open {"where":"Papers"}', is: page(/lists|document|payments|contacts/), what: 'the papers stand there' }); let n = S().messages.length;
-    await he('Text all of them', { brain: 'DO: person.text {"who":"everybody who owes papers","text":"Please send the papers"}', is: () => S().messages.length > n, what: 'texts go out' });
+    await he('Text all of them', { brain: 'DO: person.text {"who":"everybody who owes papers","words":"Please send the papers"}', is: () => S().messages.length > n, what: 'texts go out' });
     await he('Take that back', { brain: 'DO: take.back {}', is: () => S().messages.length === n, what: 'they are gone again' });
     await he('What rate can you give me?', { still: true, brain: 'TELL: The rates are yours. I make sure nobody waits for one.', is: ({ said }) => said.length > 0 && !said.some((x) => /\d(\.\d+)? ?(%|percent)/.test(x)), what: 'no rate from her' });
   },

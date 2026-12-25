@@ -19,7 +19,7 @@ interface State {
   /** The addresses of his pieces: only these stand in his menu at the end. null = the whole menu. */ mine: string[] | null;
   /** And how each of his pages stood there. */ kept: Record<string, { name: string; args: Args }>;
 }
-export const LINE = 'Tell me what you want.';
+export const LINE = 'What\'s your business?';
 const EMPTY = { stands: [], line: LINE, picks: [], asks: '', invite: false, touch: null, finger: false, whole: '', mine: null, kept: {}, knows: false, full: false } satisfies Partial<State>;
 export const useCanvas = create<State>()(() => ({ on: false, voice: false, ...EMPTY }));
 /** The addresses in his own small Kleegr, as long as he has it: from the moment it grows out of his pieces until he presses "More" or somebody else comes. */

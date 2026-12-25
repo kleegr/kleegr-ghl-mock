@@ -1,5 +1,5 @@
+import { plan } from '@/visit/walk.plan';
 import { built, type Made } from '@/canvas/built';
-import { pieces } from '@/low/pieces';
 import { done, signs } from '@/frame/signs';
 import { changes, own, picture, told, undo } from './back';
 import { Hand } from './hand';
@@ -60,7 +60,12 @@ export class Work {
 
   private line: Promise<unknown> = Promise.resolve();
   /** One after the other, also when he cuts in while one is still at it. */
-  run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> { const r = this.line.then(() => (still() ? this.one(name, args, signal) : { ok: false, name: 'dropped', did: '', say: '', looks: false })); this.line = r.catch(() => undefined); return r; }
+  run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> {
+    const dropped: Result = { ok: false, name: 'dropped', did: '', say: '', looks: false };
+    // one after the other. But one that was called off, or whose business isn't here any more, may wait for an answer that never comes: it doesn't hold up the next ones
+    const r = this.line.then(() => { if (!still()) return dropped; const who = this.host.store().visitor; let i: ReturnType<typeof setInterval> | undefined; const over = new Promise<Result>((ok) => { let n = 0; i = setInterval(() => { if ((signal.aborted || this.host.store().visitor !== who) && ++n > 2) ok(dropped); }, 200); }); return Promise.race([this.one(name, args, signal), over]).finally(() => clearInterval(i)); });
+    this.line = r.catch(() => undefined); return r;
+  }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
     const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1) && !/^(all|every)/i.test(String(given.steps ?? ''))) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < (/^(all|every\w*)$/i.test(String(given.steps ?? '')) ? 40 : Math.min(12, Number(given.steps) || 1)) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.length > 3 ? `taken back, ${all.length} things. ${all[all.length - 1].replace(/^taken back\. /, '')}` : all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs); if (name.startsWith('record.') && !args.who && !args.which && /\S\s+\S/.test(String(args.what ?? '').replace(/^\s*(the|a|an|my|our) /i, ''))) args.who = args.what;      // { what: "the customer Klein" }
@@ -73,8 +78,7 @@ export class Work {
       const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}`; const list = changes(before, this.host.store());
       if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
-      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); done(); /* the ball shows it */ }
-      if (!c.looks && !gone()) pieces.did(name, args, d.did, list); /* the piece of his Kleegr it belongs to is full (src/low) */
+      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
@@ -95,7 +99,7 @@ export class Work {
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
-    this.host.patch(undo(l.list, this.host.store())); built.back(l.list); pieces.back(l.list); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
+    this.host.patch(undo(l.list, this.host.store())); built.back(l.list); plan.back(l.list); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
   }
   /** What he ordered, when it's plain enough to be done at once, without the brain (tools/order.ts). */
   order(words: string): Order[] | undefined { const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
