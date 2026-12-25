@@ -28,7 +28,7 @@ function first(): void {
     else if (ms > (there ? 2500 : 6000)) swap(null); // no voice on this device: then without the ball
     else setTimeout(see, 40);
   };
-  mark('drawn'); see();
+  mark('drawn'); setTimeout(() => { if (framed() && useAlone.getState().mode === 'off') Alone.begin(); see(); }, 0); // the canvas was on already, so frame/Frame.tsx doesn't begin it
 }
 
 /** When what was there, for the look at a new screen (public/test) and for our own measuring: performance.getEntriesByType('mark'). */
