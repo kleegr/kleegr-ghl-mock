@@ -16,6 +16,6 @@ export function comes(w: HTMLElement, to: At, ms: number): void {
 /** The screen is empty again: the last picture of it goes back into the ball. When another piece came over it, nobody sees it go. */
 export function leaves(w: HTMLElement, deep: boolean): void {
   const p = w.parentElement; if (deep || !p || !w.animate || useCanvas.getState().stands.length || !useCanvas.getState().on) return;
-  const g = w.cloneNode(true) as HTMLElement, r = { x: 0, y: 0, w: w.offsetWidth, h: w.offsetHeight }, b = from(w, r); if (!b || !r.w) return; g.classList.add('cv-ghost'); g.setAttribute('aria-hidden', 'true'); g.querySelectorAll('[data-tour]').forEach((e) => e.removeAttribute('data-tour')); g.removeAttribute('data-piece');
+  const g = w.cloneNode(true) as HTMLElement, r = { x: 0, y: 0, w: w.offsetWidth, h: w.offsetHeight }, b = from(w, r); if (!b || !r.w) return; g.classList.add('cv-ghost'); g.setAttribute('aria-hidden', 'true'); g.removeAttribute('data-piece');
   requestAnimationFrame(() => { if (!p.isConnected) return; p.append(g); const over = () => g.remove(); g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0, translate: `${b.x}px ${b.y}px`, scale: 0.12 }], { duration: 420, easing: 'cubic-bezier(.6,.05,.7,.3)' }).finished.then(over, over); setTimeout(over, 900); });
 }

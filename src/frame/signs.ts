@@ -6,3 +6,4 @@ export const done = () => { signs.done = typeof performance === 'undefined' ? 0 
 useCanvas.subscribe((s) => { signs.comes = s.on && s.stands.some((x) => x.where === 'big' && !x.there); });
 /** Where the ball is on the glass, for what comes out of it and goes back into it. */
 export function ball(): { x: number; y: number } | null { const o = typeof document === 'undefined' ? null : document.querySelector?.('#kl-ai .orb'); if (!o) return null; const r = o.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }
+if (typeof window !== 'undefined') Object.assign(window, { klSigns: { signs, done } });
