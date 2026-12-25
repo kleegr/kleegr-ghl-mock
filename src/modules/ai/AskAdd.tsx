@@ -9,6 +9,7 @@ import { Pop } from '@/modules/field/bits';
 import type { Added } from './askNow';
 import { PAGES } from './askPages';
 import { nameOf } from './askRead';
+import { MoreAdds } from './more/AskMore';
 import { Chip } from './parts';
 import { canListen, listen } from './listen';
 
@@ -20,7 +21,7 @@ export function AddMenu({ onAdd }: { onAdd: (x: Added) => void }) {
   const l: { id: string; name: string; line?: string; add: Added }[] = side === 'who' ? contacts.map((c) => ({ id: c.id, name: `${c.firstName} ${c.lastName}`.trim(), line: c.town, add: { who: c.id } })) : pages.map((p) => ({ id: p.path, name: p.label, add: { page: p.path } })), found = l.filter((x) => hit(x.name));
   return (
     <Pop label="Add to the question" width={272} button={(toggle, open) => <button type="button" aria-label="Add a customer or a page" title="Add a customer or a page" aria-haspopup="menu" aria-expanded={open} data-tour="ask.add" onClick={() => { setSide(null); setQ(''); toggle(); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-strong hover:bg-surface-sunken"><Plus size={17} /></button>}>
-      {(close) => !side ? <>{([['who', UserRound, 'Add a customer'], ['page', FileText, 'Add a page']] as const).map(([id, Icon, label]) => <button key={id} type="button" role="menuitem" data-tour={`ask.add.${id}`} onClick={() => setSide(id)} className={row}><Icon size={16} className="text-ink-gray" /><span className="flex-1">{label}</span><ChevronRight size={15} className="text-ink-gray" /></button>)}</> : <>
+      {(close) => !side ? <>{([['who', UserRound, 'Add a customer'], ['page', FileText, 'Add a page']] as const).map(([id, Icon, label]) => <button key={id} type="button" role="menuitem" data-tour={`ask.add.${id}`} onClick={() => setSide(id)} className={row}><Icon size={16} className="text-ink-gray" /><span className="flex-1">{label}</span><ChevronRight size={15} className="text-ink-gray" /></button>)}<MoreAdds onDone={close} /></> : <>
         <div className="flex items-center gap-1 p-1"><button type="button" aria-label="Back" onClick={() => { setSide(null); setQ(''); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><ChevronLeft size={16} /></button><input autoFocus aria-label={side === 'who' ? 'Search customers' : 'Search pages'} placeholder={side === 'who' ? 'Search customers' : 'Search pages'} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) { onAdd(found[0].add); close(); } }} className="field h-8" /></div>
         <div className="max-h-[232px] overflow-y-auto">{found.map((x) => <button key={x.id} type="button" role="menuitem" data-id={x.id} onClick={() => { onAdd(x.add); close(); }} className={row}><span className="min-w-0 flex-1 truncate">{x.name}</span>{x.line && <span className="truncate text-xs text-ink-gray">{x.line}</span>}</button>)}{!found.length && <p className="px-2.5 py-4 text-center text-13 text-ink-gray">Nothing with these letters</p>}</div></>}
     </Pop>

@@ -7,7 +7,7 @@ import { restIn } from '@/people/rest';
 import { either, timesIn } from '@/people/times';
 
 export interface Known { account: Account; knowledge: Knowledge[]; products: Product[]; /** The next free times, spoken. */ free: string[]; rules: string[]; /** When this customer is already in. */ his?: string; /** Only the answer, nothing around it. */ short?: boolean }
-export interface Reply { text: string; /** It offers a time. */ offers?: boolean; /** The customer took one: which. */ takes?: number; /** That hour. */ at?: number; /** He named an hour of his own. */ own?: boolean; /** It didn't know. */ gap?: string; /** A person has to take over. */ hand?: boolean }
+export interface Reply { text: string; /** It offers a time. */ offers?: boolean; /** The customer took one: which. */ takes?: number; /** That hour. */ at?: number; /** He named an hour of his own. */ own?: boolean; /** It didn't know. */ gap?: string; /** A person has to take over. */ hand?: boolean; /** The rule it kept to when it said no. */ kept?: string; /** What it does by itself with these words (modules/ai/more/mind.ts). */ acts?: { id: string; kind: string; what: string; value?: string }[]; /** The call goes to somebody, by which line of the list. */ pass?: string }
 
 const STOP = new Set('a an the is are do does you your i my we our it to for of on in at and or how much can could what when where with be have has there me please hi hello thanks thank that this want need would like get'.split(' '));
 const bits = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/(ing|ed|es|s)$/, ''));
