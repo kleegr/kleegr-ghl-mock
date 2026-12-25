@@ -1,4 +1,6 @@
 import { menuOf } from '@/components/shell/useMenu';
+import { REAL, realPath } from '@/data/real';
+import { hisWords } from '@/store/parts';
 import { useStore } from '@/store/useStore';
 import { Meant } from '../one';
 import { isFresh } from '@/data/which';
@@ -35,10 +37,10 @@ export const PLACES: [path: string, name: string, words: RegExp][] = [
   ['/settings/staff', 'Users', /\b(staff|my team|logins?|permissions)\b/],
   ['/settings', 'Settings', /\b(settings)\b/],
 ];
-/** The pages the way they're called in his own menu: every business has a page of its own ("Bags for today"), and its own words for the others ("Jobs", "Bills"). */
+/** The pages by the words he has for them: his menu, his own lists ("Bags for today"), and what his trade calls the others ("Jobs", "Bills"). The page itself keeps its real name. */
 const his = (words: string, near = false): [string, string] | null => {
   const s = useStore.getState(), tidy = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\b(the|my|our|page|list|tab|please|open|show|me|all)\b/g, ' ').replace(/\s+/g, ' ').trim(), w = tidy(words); if (!w) return null;
-  const { groups, pinned } = menuOf(s.parts, s.lists, s.made, s.pins, [], true), l = [...pinned.map((p): [string, string] => [p.path, p.label]), ...groups.flatMap((g): [string, string][] => (g.path ? [[g.path, g.label]] : g.pages.map((p) => [p.path, p.label])))], hit = l.find(([, n]) => tidy(n) === w);
+  const { groups, pinned } = menuOf(s.parts, s.lists, s.made, s.pins, [], true), menu = [...pinned.map((p): [string, string] => [p.path, p.label]), ...groups.flatMap((g): [string, string][] => (g.path ? [[g.path, g.label]] : g.pages.map((p) => [p.path, p.label])))], real = REAL ? [...s.lists.map((x): [string, string] => [`/lists/${x.id}`, x.many]), ...Object.entries(hisWords(s)).flatMap(([usual, n]): [string, string][] => { const at = usual === 'Your business' ? realPath('/special') : menu.find(([, y]) => y === usual)?.[0]; return at ? [[at, n]] : []; })] : [], l = [...menu, ...real], hit = l.find(([, n]) => tidy(n) === w);
 /* these two words mean the whole page, not the one tab that's called like it */ if (/^(reports?|bills?|invoices?)$/.test(w)) return null; if (hit || !near) return hit ?? null;
   const big = (t: string) => tidy(t).split(' ').filter((x) => x.length > 3 && !/^(today|tomorrow|week|what|that|with|from|this|for)$/.test(x)).map((x) => x.replace(/s$/, '')), mine = big(words); return l.find(([, n]) => { const b = big(n); return b.length && b.every((x) => mine.includes(x)); }) ?? null;
 };
@@ -63,7 +65,7 @@ async function turnTo(c: Ctx, to: Date) {
 
 export const commands: Command[] = [
   // these two are done by the talk itself
-  { name: 'take.back', does: 'takes the last thing back that you changed, or the last few', needs: { 'steps?': 'how many of the things you did, 1 when he means the last one' }, run: () => ({ did: '' }) },
+  { name: 'take.back', does: 'takes the last thing back that you changed, or the last few', needs: { 'steps?': 'how many of the things you did, 1 when he means the last one, all = everything' }, run: () => ({ did: '' }) },
   { name: 'start.again', does: 'everything as in the beginning, for a new person or when he wants to start over', run: () => ({ did: '' }) },
   { name: 'screen.open', does: 'opens a place: ' + PLACES.map((x) => x[1]).join(', '), needs: { where: 'its name' }, looks: true,
     async run(a, c) { const w = String(a.where || '').trim(); if (/^\/[\w/-]+/.test(w)) { await c.go(w); return { did: `${w.split('/').pop()!.replace(/[?].*/, '').replace(/-/g, ' ')} is open` }; } const p = place(w); if (!p) throw new Problem(`I don't have a page called ${String(a.where || 'that')}.`); await c.go(p[0]); return { did: `${p[1]} is open` }; } },

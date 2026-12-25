@@ -9,6 +9,7 @@ import { Safe } from '@/utils/Safe';
 import { Code } from './Code';
 import { useFrame } from './parts';
 import { Low } from './Low';
+import { Pen } from './pen';
 import { Place } from './Place';
 import { Away } from './Away';
 import { canvas, useCanvas } from '@/canvas/state';
@@ -16,8 +17,8 @@ import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
 import { Still } from './Still';
 
-/** Always there, without a word: whose screen this is at the left, the code small at the right. */
-const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><Code words={LINK} size={118} color="#0f172b" /></Place>;
+/** Always there: whose screen this is at the left, the code at the right, and "win big" beside it (his words, Dec 25, 1:52 PM: "I like the QR code to the logo on top. That's it"). */
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><p><Pen x="win big" /></p><Code words={LINK} size={118} color="#0f172b" /></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {

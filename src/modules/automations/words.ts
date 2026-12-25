@@ -84,6 +84,7 @@ export function boxWords(step: Step, s: People): { title: string; line: string }
   const who = person(s, step.userId), text = step.text || USUAL[step.kind] || ''; if (moreStep(step.kind)) return { title: who ? `${STEP_LABEL[step.kind]}: ${who.split(' ')[0]}` : STEP_LABEL[step.kind], line: moreLine(step) };
   if (step.kind === 'invoice' && step.what) return { title: STEP_LABEL.invoice, line: `${shareLine(step.what)}. ${text}` };
   if (step.kind === 'appointment') return { title: STEP_LABEL.appointment, line: text || 'The first free time on the calendar' };
+  if (step.kind === 'assign' && step.userIds?.length) { const l = step.userIds.map((id) => person(s, id)?.split(' ')[0]).filter(Boolean); return { title: step.what === 'next' ? 'Assign to the next one' : l.length > 1 ? 'Assign to user, in turn' : STEP_LABEL.assign, line: l.length > 4 ? `${l.slice(0, 3).join(', ')} and ${l.length - 3} more` : l.join(', ') }; }
   if (step.kind === 'assign') return { title: STEP_LABEL.assign, line: who ?? (text || 'Nobody yet') };
   return { title: who ? `${STEP_LABEL[step.kind]}: ${who.split(' ')[0]}` : STEP_LABEL[step.kind], line: text };
 }

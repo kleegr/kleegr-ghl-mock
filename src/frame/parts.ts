@@ -25,14 +25,16 @@ export const HIS = SCREEN, END: Piece[] = [{ part: 'top', high: STANDS }, { part
 const LONGER = 850, HIGH = BUILD[1].high!;
 let way: '' | 'build' | 'his' = '';
 /**
- * The real Kleegr, as on a desktop, on every glass (Chaim, Dec 25, 1:42 PM: "I want to see the regular clear dashboard and not different layouts. Has to be the
- * layout of the Kleegr dashboard, my regular desktop website"). DESK is how wide a computer it stands on, W x H how big it thinks it is, z how much of that is left on
- * the glass, x and y where, in points of the canvas. A tall glass has it on top, as wide as the glass, and the AI's own layer in the band below it. A wide one (a
- * computer, a phone held sideways) is filled by it, and the layer stands at its foot. To show a part of it canvas/camera.ts zooms in; the page itself never changes.
+ * The three parts of the glass, Chaim's own (Dec 24, 2:43 PM, settled Dec 25, 1:52 PM: "you have to divide the screen. It should look the same way it looks on a regular
+ * desktop, not vertical. It has to be horizontal, like a regular website screen. We have to utilize all the other real estate for other stuff").
+ *   top     the logo, "win big" and the code. Nothing else
+ *   page    the real Kleegr as on a desktop, DESK.W x DESK.H, lying wide, whole. It stands there from the first second to the last and nothing ever covers it
+ *   below   (--fr-below-y, --fr-below-h) all the rest: a close-up of the part that's changing right now (canvas/Near.tsx), and the talk: the ball, the question, the answers
+ * A phone held up has the same three. A glass that's wider than high (a computer, a phone held sideways) is filled by the desktop, the talk is a slim strip under it.
  */
-export const DESK = 1280, /** On a long phone it isn't longer than a page is: the rest belongs to the ball and the answers. */ LONGEST = 2200;
+export const DESK = { W: 1440, H: 900 }, /** What the slim strip needs, in units. */ STRIP = 150;
 export interface Sys { phone: boolean; /** The glass is wider than high. */ wide: boolean; W: number; H: number; z: number; x: number; y: number; /** The menu at the left and the bar on top, in its own points. */ menu: number; top: number }
-export const SYS: Sys = { phone: false, wide: false, W: DESK, H: 1493, z: WIDE / DESK, x: 0, y: 0, menu: 264, top: 48 };
+export const SYS: Sys = { phone: false, wide: false, W: DESK.W, H: DESK.H, z: WIDE / DESK.W, x: 0, y: 0, menu: 264, top: 48 };
 export const isPhone = () => typeof innerWidth === 'number' && innerWidth < 480;
 /** The canvas is on ('build'), his Kleegr stands there ('his'), or all of it as always (''). canvas/state.ts says so. */
 export const build = (w: typeof way) => { way = w; place(); };
@@ -60,12 +62,13 @@ function tell(h: HTMLElement, t: Told): void {
 }
 /** The real Kleegr on this glass. */
 function desk(h: HTMLElement): void {
-  const wide = innerWidth > innerHeight, phone = !wide && isPhone(), k = wide ? Math.max(innerHeight / 1800, 0.34) : Math.min(innerWidth / WIDE, innerHeight / 1800), H = innerHeight / k, full = innerWidth / k, long = wide ? H - 1800 : Math.max(0, H - (phone ? 1905 : 1920)), two = phone && long > 350; // a long phone: the answers get two rows, as big as a thumb wants them
-  const top = wide || phone ? 0 : 150, W = wide ? Math.max(DESK, Math.round(innerWidth)) : DESK, w = wide ? full : WIDE, z = w / W, page = wide ? H : Math.min(BALL + long - (two ? 440 : 316) - top, phone ? LONGEST * z : Infinity);
+  const wide = innerWidth > innerHeight, phone = !wide && isPhone(), k = wide ? Math.max(0.36, Math.min(0.62, innerHeight / 1250)) : Math.min(innerWidth / WIDE, innerHeight / 1800), H = innerHeight / k, full = innerWidth / k, long = wide ? H - STRIP / 2 - BALL : Math.max(0, H - (phone ? 1905 : 1920));
+  const top = wide ? 0 : phone ? 150 : 172, W = wide ? Math.max(DESK.W, Math.round(innerWidth)) : DESK.W, w = wide ? full : WIDE, z = w / W, page = wide ? H - STRIP : DESK.H * z, foot = top + page, x = Math.max(0, full - WIDE) / 2;
   BUILD[0].high = top; BUILD[1].high = page; Object.assign(SYS, { phone, wide, W, z, H: Math.round(page / z), x: 0, y: 0 });
-  tell(h, { k, x: Math.max(0, full - WIDE) / 2, bx: wide ? 0 : Math.max(0, full - WIDE) / 2, free: 0, w, wh: page, z: 1, long, H, top, page });
-  for (const [n, v] of [['w', `${W}px`], ['h', `${SYS.H}px`], ['z', String(z)]]) h.style.setProperty(`--sy-${n}`, v);
-  h.classList.add('kl-sys'); h.classList.toggle('kl-two', two); h.classList.toggle('kl-phone', phone); h.classList.toggle('kl-wide', wide);
+  tell(h, { k, x, bx: wide ? 0 : x, free: 0, w, wh: page, z: 1, long, H, top, page });
+  const mid = BALL + long, asks = wide ? 0 : phone && long > 350 ? 336 : 216 /* two rows of answers on a long phone, as big as a thumb wants them */, near = foot + 40, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
+  for (const [n, v] of [['sy-w', `${W}px`], ['sy-h', `${SYS.H}px`], ['sy-z', String(z)], ['fr-near-y', `${near}px`], ['fr-near-h', `${Math.max(0, Math.min(1000, mid - asks - 96 - near))}px`], ['fr-first-y', `${wide ? mid : first}px`], ['fr-full', `${full}px`], ['fr-below-y', `${foot}px`], ['fr-below-h', `${H - foot}px`]]) h.style.setProperty(`--${n}`, v);
+  h.classList.add('kl-sys'); h.classList.toggle('kl-two', phone && long > 350); h.classList.toggle('kl-phone', phone); h.classList.toggle('kl-wide', wide);
 }
 /** Not a booth (his own version at home). */
 export const noFrame = (x: boolean) => { away = x; place(); };

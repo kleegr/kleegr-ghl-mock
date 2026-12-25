@@ -6,6 +6,7 @@ import { crowdAnswers } from '@/store/watch';
 import { Hand } from '../hand';
 import { bare, fullName, look } from '../people';
 import { orders } from '../ready';
+import { whom } from '../whom';
 import { Problem, type Command, type Ctx } from '../types';
 
 /* The people around the business: they get asked, they answer, they call and get called. */
@@ -14,7 +15,7 @@ const CH = (v: unknown) => (/whats/i.test(str(v)) ? 'whatsapp' : /mail/i.test(st
 /** The ones who can be asked: the ones he names, the ones with that word on them, else whoever writes with us lately. */
 function crowd(c: Ctx, who: string): Contact[] {
   const s = c.store(), all = s.contacts.filter((x) => !x.dnd && x.phone), names = who.split(/,| and /).map(bare).filter(Boolean).map((n) => look(n, all)).filter((r) => r.hit && r.sure).map((r) => r.hit!);
-  if (names.length > 1) return [...new Set(names)].slice(0, 8); const w = who.toLowerCase().split(/\W+/).filter((x) => x.length > 3), of = all.filter((x) => w.some((y) => [...x.tags, x.source].join(' ').toLowerCase().includes(y.replace(/s$/, '')))); const works = all.filter((x) => x.tags.some((t) => /^(worker|crew|driver|helper)s?$/i.test(t))); return (of.length >= 3 ? of : works.length >= 3 ? works : all).slice(0, 8);
+  if (names.length > 1) return [...new Set(names)].slice(0, 8); if (who.trim() && !/\b(worker|crew|driver|helper|people|team)s?\b/i.test(who)) try { const l = whom(c, who).filter((x) => all.some((y) => y.id === x.id)); if (l.length) return l.slice(0, 8); } catch { /* the plain way below */ } const w = who.toLowerCase().split(/\W+/).filter((x) => x.length > 3), of = all.filter((x) => w.some((y) => [...x.tags, x.source].join(' ').toLowerCase().includes(y.replace(/s$/, '')))); const works = all.filter((x) => x.tags.some((t) => /^(worker|crew|driver|helper)s?$/i.test(t))); return (of.length >= 3 ? of : works.length >= 3 ? works : all).slice(0, 8);
 }
 const when = (s: ReturnType<Ctx['store']>, id: string) => { const v = s.conversations.filter((x) => x.contactId === id).map((x) => x.id), m = s.messages.filter((x) => v.includes(x.conversationId) && x.direction === 'inbound').pop(); return m ? +new Date(m.createdAt) : Infinity; };
 /** Who was asked last, so it's still there when the phones are gone. */
