@@ -1,7 +1,7 @@
 import { Ear } from './ear';
 import { ask, Brain, type AskFail } from './brain';
-import { asking } from './asks';
-import { pageOf } from './about';
+import { asking, whatIf } from './asks';
+import { offerOf, pageOf } from './about';
 import { num } from './num';
 import { canAsk, Hands } from './ask/head';
 import { changes, picture } from './back';
@@ -35,6 +35,7 @@ const TROUBLE = /\b(nobody|no one|never|forgets?|forgot|miss(es|ed)?|late|cancel
 const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
 /** They show a place or go on beside the talk, so there's nothing to report as done. */
 /** He says go. */
+const CALLIT = /you call|call your own|what your customers hear/i, TELLS = /\b(tell|told|hear|hears|heard|know|knows|text|texts|send|message|ask|asks|asking)\b/i, WISH = /\b(let me|let's|i want|i'd like|i'll|can i|could i|may i|how does (it|he|she) (sound|talk)|talk (to|with) (it|him|her)|hear (it|him|her|what)|call (it|my|our|the) ?(own )?(business|office|shop|store|number)?|try)\b/i;
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 /** Are these nearly the visitor's own words? */
 const same = (a = '', b = '') => { const w = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 2), x = w(a), y = new Set(w(b)); return x.length > 3 && x.filter((t) => y.has(t)).length / x.length > 0.7; };
@@ -75,8 +76,8 @@ export class Talk {
   /** Straight from his press: opens the line. After a pause it goes on where it was. */
   async start(after = '', trade = '', back = false): Promise<void> {
     if (this.view.call) return; if (this.opening || (this.line.on && this.view.state !== 'rest')) return; this.opening = true; const my = ++this.run, again = this.view.paused && this.memory.turns.length > 1; this.stopTimer('left');
-    if (!again) this.memory = blank(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
-    if (trade) { this.memory = blank(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (f.ok) { this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` }); } this.set({ heard: trade }); }
+    if (!again) this.memory = blank(); this.over.clear(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
+    if (trade) { this.memory = blank(); this.over.clear(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (f.ok) { this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` }); } this.set({ heard: trade }); }
     if (this.view.away && !(await this.net.now())) { this.opening = false; if (my === this.run) this.lost(again || !!trade); return; } // nothing there yet: no waiting, and what he pressed is done
     this.after('slow', 4000, () => { if (this.opening) this.set({ note: 'One moment, the internet is slow here.' }); });
     const before = again && !trade ? this.memory.turns.slice(-40).map((t) => ({ role: t.who === 'he' ? 'user' as const : t.who === 'you' ? 'assistant' as const : 'developer' as const, content: t.text })) : [];
@@ -92,10 +93,10 @@ export class Talk {
   }
   /** He pressed one of the businesses on top of the screen. The page turns right away, whatever goes on; in the middle of a talk the same voice goes on with it. '' = "Another business?", he wants to tell it. */
   async pick(trade: string): Promise<void> {
-    if (!this.line.on && !this.opening && !this.view.call) { if (!trade) this.memory = blank(); this.set({ paused: false }); return this.start('', trade); }
+    if (!this.line.on && !this.opening && !this.view.call) { if (!trade) this.memory = blank(); this.over.clear(); this.set({ paused: false }); return this.start('', trade); }
     if (!trade) { if (this.line.on) this.line.rule('He pressed "Another business?" on the screen: his isn\'t one of those on top. Ask him in one short sentence what he does.'); return; }
     this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = [];
-    this.memory = blank(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); this.set({ heard: trade, line: '', doing: '', note: '' });
+    this.memory = blank(); this.over.clear(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); this.set({ heard: trade, line: '', doing: '', note: '' });
     const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (!f.ok) return; this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` });
     for (let i = 0; i < 40 && this.opening; i++) await pause(150);
     if (this.line.on) this.line.rule(`He just pressed "${trade}" on the screen: forget the business before, the whole system turned into this one in front of him this second. Half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.${offersNow() ? `\n${offersNow()}` : ''}`);
@@ -131,27 +132,35 @@ export class Talk {
   }
   /** Does he work for the builder, and isn't a customer? */
   private sub(who: string) { const w = who.toLowerCase().split(/\s+/).filter((x) => x.length > 2); return this.host.store().contacts.some((c) => c.tags.includes('sub') && w.some((x) => `${c.firstName} ${c.lastName} ${c.tags.join(' ')}`.toLowerCase().includes(x))); }
+  /** What was offered and happened already, by its words. */ over = new Set<string>();
   /** "$38,000 becomes $40,400" is $2,400, and a price that nobody said and that stands nowhere isn't one: then it's asked. */
   private amounts(a: Record<string, unknown>, known: string, /** something new gets its price: only he can name it, what stands on the screen is the price of something else */ fresh = false) {
-    const his = this.memory.turns.filter((t) => t.who === 'he').slice(-6).map((t) => t.text), k = fresh ? '' : known.replace(/,/g, '');
+    const his = this.memory.turns.filter((t) => t.who === 'he').slice(-6).map((t) => t.text.replace(/(\d),(?=\d{3})/g, '$1')), k = fresh ? '' : known.replace(/,/g, '');
     for (const n of Object.keys(a)) {
-      if (!/^(price|amount|total|cost|budget)$/.test(n) || a[n] === '' || a[n] === undefined || /%|half|third|quarter|percent/i.test(String(a[n]))) continue; const w = String(a[n]), two = w.match(/([\d$,.]+k?)\s*(?:becomes|->|→|=>|instead|to now)\s*([\d$,.]+k?)/i), x = two ? Math.abs((num(two[2]) ?? 0) - (num(two[1]) ?? 0)) : num(w); if (!x) continue;
+      if (!/^(price|amount|total|cost|budget)$/.test(n) || a[n] === '' || a[n] === undefined || /%|half|third|quarter|percent/i.test(String(a[n]))) continue; const inst = his[his.length - 1]?.match(/(\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4}) (?:instead of|rather than|not) (\$?\d[\d.]*k?|[a-z-]+(?: [a-z-]+){0,4})/i) ?? his[his.length - 1]?.match(/(?:from) (\$?\d[\d.]*k?) (?:up )?to (\$?\d[\d.]*k?)/i), p1 = inst && num(inst[1]), p2 = inst && num(inst[2]); if (fresh && p1 && p2 && p1 !== p2 && [p1, p2, Math.abs(p1 - p2)].includes(num(a[n]) ?? -1)) { a[n] = String(Math.abs(p1 - p2)); continue; }
+      const w = String(a[n]), two = w.match(/([\d$,.]+k?)\s*(?:becomes|->|→|=>|instead|to now)\s*([\d$,.]+k?)/i), x = two ? Math.abs((num(two[2]) ?? 0) - (num(two[1]) ?? 0)) : num(w); if (!x) continue;
       const seen = two ? num(two[2]) ?? 0 : x, there = new RegExp(`(^|\\D)${String(seen).replace('.', '\\.')}(\\D|$)`).test(k) || his.some((t) => t.split(/[,.](?!\d)|;|\band\b|\bfor\b|\bat\b|\bis\b/).some((y) => num(y) === seen)); if (there) a[n] = String(x); else { this.o.log?.('a price nobody said', { [n]: w }); delete a[n]; }
     }
   }
   /** "I'm Shloimy, I have a construction company": that's him, not his company. */
   private hisOwn(name: string) { const n = name.trim().toLowerCase(); return !/\s/.test(n) && this.memory.turns.some((t) => t.who === 'he' && new RegExp(`\\b(?:i'?m|i am|my name is|my name's|this is|call me|it'?s)\\s+${n.replace(/[^a-z]/g, '')}\\b`, 'i').test(t.text)); }
+  /** Is that what the voice asked last? Calling his own business is another question. */
+  private lastSaid() { return ([...this.memory.turns].reverse().find((x) => x.who === 'you')?.text || '').slice(-260); }
+  private asks(r: RegExp) { const t = this.lastSaid(); return r.test(t) && !CALLIT.test(t); }
   private says(r: RegExp) { const t = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text.trim() || ''; return t.split(/\s+/).length < 9 && r.test(t); }
   /** Is he taking something back right now? */
   private wavers() { if (performance.now() - this.lastHe > 3200) return false; const t = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || ''; return /\b(no|nope|nah|not|wait|hold on|stop|actually|sorry|instead|forget)\b/i.test(t.slice(-60)); }
   private settle() { if (this.view.state === 'rest') return; if (this.line.level() > 0.04) { this.after('settle', 300, () => this.settle()); return; } this.set({ state: this.turns.some((x) => !x.over) ? 'thinking' : 'listening' }); }
 
   /** It speaks about a house, a car, one of the cases of his trade: that page opens, when the screen shows something else. Never while something is being done, right after it, or under his finger. */
-  private async shows(all: string) {
-    const t = performance.now(), path = this.host.path(); if (!this.line.on || this.his || this.view.call || path === FORM || this.turns.some((x) => !x.over) || t - this.lastDone < 7000 || t - this.shown < 6000 || t - this.fingered < 8000) return;
-    const to = pageOf(all.slice(-220), this.host.store()); if (!to || (!to.named && this.lastDone > this.lastHe)) return; /* it still tells him about what was just done */ const on = see().toLowerCase(), there = (p: string) => path === p.split('?')[0]; if (there(to.path) && (!to.at || !on.includes(to.at.toLowerCase()))) { this.shown = t; if (to.at) await Hand.ring({ text: to.at }); return; } if (there(to.path) || (to.at && on.includes(to.at.toLowerCase()))) return;
+  private async shows(all: string, tries = 0) {
+    const t = performance.now(), path = this.host.path(); if (!this.line.on || this.his || this.view.call || path === FORM || t - this.fingered < 8000) return;
+    const later = (ms: number) => { if (tries < 8 && t - this.lastYou < 6000) this.after('about', ms, () => void this.shows(all, tries + 1)); }; if (this.turns.some((x) => !x.over)) { later(500); return; }
+    const by = pageOf(all.slice(-220), this.host.store()); if (!by) return; if (t - this.lastDone < (by.named ? 2200 : 7000) || t - this.shown < (by.named ? 2500 : 6000)) { later(700); return; } // it named a house while something was still being done: right after it the house stands there
+    const to = by; if (!to.named && this.lastDone > this.lastHe) return; /* it still tells him about what was just done */ if (to.id && this.stood !== to.id) { this.shown = t; this.stood = to.id; if (path !== to.path) { const run = this.run, r = await this.work.run('screen.open', { where: to.path }, new AbortController().signal, () => run === this.run && !this.his); if (!r.ok) return; } this.o.log?.('shows what it speaks about', to); this.host.store().setFocus('row', to.id); this.seen = this.where(); await pause(120); if (to.at) await Hand.ring({ text: to.at }); return; }
+    const on = see().toLowerCase(), there = (p: string) => path === p.split('?')[0]; if (there(to.path) && (!to.at || !on.includes(to.at.toLowerCase()))) { this.shown = t; if (to.at) await Hand.ring({ text: to.at }); return; } if (there(to.path) || (to.at && on.includes(to.at.toLowerCase()))) return;
     this.shown = t; this.o.log?.('shows what it speaks about', to); const my = this.run, r = await this.work.run('screen.open', { where: to.path }, new AbortController().signal, () => my === this.run && !this.his); if (r.ok) { this.seen = this.where(); if (to.at) await Hand.ring({ text: to.at }); }
-  } private shown = -1e9; private fingered = -1e9;
+  } private shown = -1e9; private stood = ''; private fingered = -1e9;
 
   /** Something has to be done or known. The answer comes in lines, each one happens the moment it's there, and he can go on talking meanwhile. */
   private async hand(id: string, why = '', quiet = false, claim = false): Promise<void> {
@@ -162,7 +171,7 @@ export class Talk {
     if (!Brain.ready()) { me.over = true; if (!quiet) this.line.tell("That can't be done here right now. Everything on the screen can still be pressed by hand.", id); return; }
     // His yes to what the last answer offered, and a question about his own business: both need no thinking about, they're done right away.
     const words = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || '', promised = why.startsWith('The voice just promised'), offer = Hands.offer;
-    if (id && !why && offer && Date.now() - offer.at < 60_000 && this.says(YES)) { Hands.offer = null; me.begun = true; this.set({ hand: true }); const what = await offer.yes(); this.set({ hand: false }); if (my !== this.run) return; if (what) { me.over = true; this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: `done: ${what}` }); this.set({ doing: what }); this.o.log?.('do', { name: 'ask.yes', args: {}, ok: true, did: what }); this.line.tell(what, id); this.settle(); return; } }
+    if (id && !why && offer && Date.now() - offer.at < 60_000 && this.says(YES) && (!offer.about || this.asks(offer.about))) { Hands.offer = null; me.begun = true; this.set({ hand: true }); const what = await offer.yes(); this.set({ hand: false }); if (my !== this.run) return; if (what) { me.over = true; this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: `done: ${what}` }); this.set({ doing: what }); this.o.log?.('do', { name: 'ask.yes', args: {}, ok: true, did: what }); this.line.tell(what, id); this.settle(); return; } }
     if (id && !why && WANTS.test(words.slice(-160)) && this.work.has('demo.book') && this.host.path() !== FORM) { me.begun = true; const r = await this.work.run('demo.book', { way: 'type' }, me.ctl.signal, live); if (!live()) { me.over = true; return; } if (r.ok) { me.over = true; this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: 'done: the sign up page is open' }); this.line.tell('The page for his free demo is open in the middle of the screen. Say one short sentence: he fills it in right here, or scans the code with his phone. Then be quiet, he writes now.', id); this.settle(); return; } }
     const q = this.memory.does && canAsk() && (promised || (id && !why)) ? asking(words, this.asked > 0) : '';
     if (q) {
@@ -170,6 +179,7 @@ export class Talk {
       const x = await this.work.run('ask.numbers', { question: q }, me.ctl.signal, live); if (!live()) { me.over = true; if (my === this.run) this.just.delete(key); return; } this.o.log?.('do', { name: 'ask.numbers', args: { question: q }, ok: x.ok, did: x.did || x.say });
       if (x.ok) { me.over = true; this.asked = this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: `asked: ${q} ${x.did}` }); this.line.tell(x.did, id); this.settle(); return; }
     }
+    const said_ = () => [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || ''; let play = false;
     for (let round = 0; round < 3; round++) {
       const store = this.host.store(), screen = see(), under = this.turns.flatMap((x) => (x === me ? [] : x.jobs.filter((j) => j.state !== 'over' && !j.dropped).map((j) => j.text))), known = `${tell(store)} ${screen} ${this.memory.turns.slice(-40).map((x) => x.text).join(' ')}`;
       const line = me.queue; let over = false, at = 0, failed: AskFail | null = null, more = false, wake: (() => void) | null = null; const poke = () => { wake?.(); wake = null; }, take = (t: string, end: boolean) => { const r = read(t, at, end); at = r.next; line.push(...r.lines); poke(); };
@@ -184,29 +194,37 @@ export class Talk {
         const off = nowView() === 'shifts' ? 'shift.off' : nowView() === 'phases' ? 'house.off' : ''; if (off && x.name === 'message.comes-in' && /\b(can'?t|can ?not|won'?t|unable to) (come|make|be there)|\bnot coming\b|\bi'?m sick\b|\bmy back\b/i.test(String(x.args.words ?? '')) && (off === 'shift.off' || !x.args.who || this.sub(String(x.args.who)))) { x.name = off; x.args = { who: x.args.who, words: x.args.words }; }
         if (x.name === off && me.jobs.some((j) => j.name === off)) continue;
         if (x.name === 'screen.open' && me.jobs.some((j) => j.name === 'business.fit')) continue;        // a new business shows itself, step by step
+        if (x.name === 'ask.numbers' && whatIf(said_())) { if (!me.jobs.length && !spoke) play = true; this.o.log?.('what if, never a count', x.text); continue; }
         const key = `${x.name} ${Object.values(x.args).map((v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).sort().join('|')}`, at_ = performance.now(); if (at_ - (this.just.get(key) ?? -1e9) < 25_000 && !this.says(/\b(again|once more|another|one more)\b/i)) { this.o.log?.('twice', x.text); continue; } this.just.set(key, at_);      // two askings that crossed: once is enough
         const job: Job = { text: x.text, name: x.name, key, state: 'waits', dropped: false }; me.jobs.push(job); if (me.begun && !FREE.has(me.jobs[me.jobs.length - 2]?.name || '')) await pause(900); me.begun = true;        // he has to be able to follow
         for (let i = 0; i < 40 && this.lastHe > since && this.wavers() && live() && !job.dropped && this.turns[this.turns.length - 1] === me; i++) await pause(80);        // he's saying no to something: first hear what
         if (job.dropped) continue; if (!live()) continue; const said = [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || '';
         if (x.name === 'start.again') { job.state = 'over'; this.clear(); this.line.know('Everything is as in the beginning again, the look too. Somebody new may stand there: forget the old business.', id); shown.push('new'); continue; }
-        if (x.name === 'call.comes-in' && !/himself/i.test(String(x.args.answered ?? '')) && (same(String(x.args.why ?? ''), said) || this.offered > this.lastHe)) { job.state = 'over'; if (!(this.offered > this.lastHe)) { this.offered = performance.now(); this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); } spoke = true; continue; }        // that's his own trouble, no customer says that
+        if (x.name === 'call.comes-in' && !/himself/i.test(String(x.args.answered ?? '')) && (same(String(x.args.why ?? ''), said) || this.offered > this.lastHe)) { job.state = 'over'; this.just.delete(key); if (!(this.offered > this.lastHe)) { this.offered = performance.now(); this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); } spoke = true; continue; }        // that's his own trouble, no customer says that
+        // He plays the customer himself only when he wants to: a yes, or his own words. "What if somebody calls at night?" gets the question first.
+        if (x.name === 'call.comes-in' && /himself/i.test(String(x.args.answered ?? ''))) { const mine = this.memory.turns.filter((t) => t.who === 'he').map((t) => t.text).join(' '), f = String(x.args.first ?? ''); if (f && !new RegExp(`\\b${f.replace(/[^\w' -]/g, '')}\\b`, 'i').test(mine)) delete x.args.first; if (!(this.says(YES) || (WISH.test(said) && !whatIf(said)))) { job.state = 'over'; this.just.delete(key); if (CALLIT.test(this.lastSaid())) this.offered = performance.now(); else if (!(this.offered > this.lastHe)) { this.offered = performance.now(); this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); } spoke = true; continue; } }
+        if (x.name === 'crowd.ask' && me.jobs.some((j) => j.name === 'special.do')) { job.state = 'over'; continue; }        // that button asked them already
         if (/^message\./.test(x.name) && !x.args.channel && /whats ?app/i.test(said)) x.args.channel = 'whatsapp';
         this.amounts(x.args, `${known} ${did.join(' ')}`, x.name === 'house.change'); if (x.name === 'business.fit' && x.args.name && this.hisOwn(String(x.args.name))) delete x.args.name;
         this.before?.(x.name); this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
         if (r.ok) {
           if (x.name === 'business.fit') { if (/before stays/.test(r.did)) this.memory.notes = []; this.memory.biz = Biz.name || this.memory.biz; this.memory.does = Biz.does; }
           this.memory.turns.push({ who: 'screen', text: `done: ${r.did}` }); if (!r.looks && x.name !== 'business.fit') { this.lastDone = performance.now(); this.set({ doing: r.did }); }
+          if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), about: TELLS, yes: async () => { const z = await this.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; } else if (!r.looks) Hands.offer = null;
           if (FREE.has(x.name)) shown.push(r.did); else did.push(r.did); continue;
         }
         if (r.looks) { this.memory.turns.push({ who: 'screen', text: `that doesn't stand on the screen: ${JSON.stringify(x.args)}` }); continue; }
         // It didn't work. What stands after it hangs on it, so nothing of that happens, and he hears the truth and a way on.
         const rest = line.splice(0).filter((y) => y.kind === 'DO').map((y) => y.text), say = r.say || "That one can't be done here."; this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.text}. ${say}` }); for (const y of rest) this.memory.turns.push({ who: 'screen', text: `NOT done either: ${y}` });
+        if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), yes: async () => { const z = await this.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; }
         bad.push(say); this.just.delete(key); me.ctl.abort(); break;
       }
       if (failed && (failed as AskFail).code !== 'gone' && !me.jobs.length && !spoke) { me.over = true; this.o.log?.('brain failed', (failed as AskFail).code); if (!quiet) this.line.tell("That didn't come through, nothing was changed. Ask him to say it once more.", id); this.settle(); return; }
       if (id && !why && !round && !me.jobs.length && !spoke && !bad.length && !failed && this.says(YES)) { why = `The voice offered or told him something, and he said go. Something has to move on the screen now: do it, or open the place it's about and point at the record. Not NOTHING, not ASK.`; continue; }
+      if (play && !round && !me.jobs.length && !spoke && !bad.length) { play = false; if (/\b(phone|call|calls|pick(?:s|ed)? up|answers?|rings?)\b/i.test(said_())) { const it = [...this.memory.turns].reverse().find((t) => t.who === 'you')?.text || ''; if (!/you call|call your own|what your customers hear/i.test(it.slice(-240))) { this.line.tell('Want to hear what your customers hear? You call your own business.', id || undefined); this.offered = performance.now(); } spoke = true; break; } why = 'He asked what happens then. Let that very case happen now on the screen, with a command of his trade and people who stand there. Nothing gets looked up or counted, never ask.numbers.'; continue; }
       if (!more || bad.length) break;
     }
+    if (did.length) { const o = offerOf(`${this.memory.turns.slice(-6).map((x) => x.text).join(' ')} ${did.join(' ')}`); if (o) this.over.add(o); }
     me.over = true; if (!this.line.on) return; const place = this.where();
     if (bad.length) this.line.tell(`${did.length ? `Done: ${did.join('. ')}. But the rest did NOT happen: ` : 'It did NOT happen. '}${bad[0]}`, id);
     else if (did.length && me.cut) this.line.know(`This was done before he cut in, and it's being changed now: ${did.join('. ')}`, id);
@@ -263,7 +281,7 @@ export class Talk {
   /** The line closes, so nothing costs. What he made stays there for a minute. */
   rest() { if (this.view.state === 'rest') return; this.run++; this.halt(); void this.line.close(); this.set({ state: 'rest', ears: false, hand: false, paused: true, loud: false, note: '' }); Hand.rest(); this.wait(); }
   private halt() { this.his = null; this.line.hush(false); this.turns.forEach((x) => { x.over = true; x.jobs.forEach((j) => { j.dropped = true; }); x.ctl.abort(); }); this.turns = []; Object.values(this.t).forEach(clearTimeout); this.until = 0; }
-  private clear() { stopFit(); this.just.clear(); forgetPeople(); forgetClose(); this.memory = blank(); this.work.forget(); Object.assign(Biz, { name: '', does: '', notes: [], made: false }); this.o.fresh(); this.host.go('/'); this.seen = ''; this.set({ doing: '' }); }
+  private clear() { stopFit(); this.just.clear(); forgetPeople(); forgetClose(); this.memory = blank(); this.over.clear(); this.work.forget(); Object.assign(Biz, { name: '', does: '', notes: [], made: false }); this.o.fresh(); this.host.go('/'); this.seen = ''; this.set({ doing: '' }); }
   /** Nobody there for a minute: the screen asks once, and only then it's for the next one. */ left: () => void = () => this.next();
   private wait() { this.after('left', LEFT, () => { if (this.line.on || this.view.call) this.wait(); else this.left(); }); }
   /** The next person: nothing of this one stays. */

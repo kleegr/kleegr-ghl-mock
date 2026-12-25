@@ -25,7 +25,7 @@ export const sticksOut = () => safe(() => whatClashes().map((c) => c.facts), [] 
 /** How the page that only his trade has is built: 'shifts', 'phases'. */
 export const nowView = () => safe(() => nowIndustry()?.special.view ?? '', '');
 /** What bothers people in his trade, the way they'd say it: to tap when he doesn't want to talk. */
-export const bothers = () => safe(() => (nowIndustry()?.offers ?? []).filter((o) => o.kind !== 'only by you').map((o) => o.say.split(/[.?:]\s|, want|\?/)[0].trim()).filter((x) => x.length < 62).slice(0, 4).map((x) => x[0].toUpperCase() + x.slice(1)), [] as string[]);
+export const bothers = (/** what happened already isn't offered again */ over: Set<string> = new Set()) => safe(() => (nowIndustry()?.offers ?? []).filter((o) => o.kind !== 'only by you' && !over.has(o.say)).map((o) => o.say.split(/[.?:]\s|, want|\?/)[0].trim()).filter((x) => x.length < 62).slice(0, 4).map((x) => x[0].toUpperCase() + x.slice(1)), [] as string[]);
 /** For the voice: what it can offer here, one at a time, in its own words. */
 export function offersNow(): string {
   const x = nowIndustry(); if (!x) return '';

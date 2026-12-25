@@ -73,6 +73,12 @@ const PARTS: [RegExp, string][] = [[/logo|sign/, 'logo'], [/web ?site|web page/,
 const partOf = (w: string) => PARTS.find(([re]) => re.test(w.toLowerCase()))?.[1];
 const cutUp = (v: unknown) => str(v).split(/\s*(?:;|,|\band\b)\s*/i).filter(Boolean);
 
+/** "Valley Packing pays thirty-three an hour": that's what one client pays, on the list where that stands, and no service with half its name. */
+function payerOf(s: ReturnType<Ctx['store']>, w: string): { list: string; row: string; field: string; name: string; now: number } | undefined {
+  for (const l of s.lists) { const f = l.fields.find((x) => /^(client|customer)$/i.test(x.name)), m = l.fields.find((x) => x.type === 'money' && /bill|pays|price|rate/i.test(x.name)), until = l.fields.some((x) => /week|day|due/i.test(x.name) && x.type === 'date' && !/until/i.test(x.name)); if (!f || !m || until) continue; for (const r of l.rows) { const v = String(r.values[f.id] ?? ''), c = s.contacts.find((x) => x.id === v), n = c ? `${c.firstName} ${c.lastName}`.trim() : v; if (n.length > 3 && w.includes(n.toLowerCase())) return { list: l.id, row: r.id, field: m.id, name: n, now: Number(r.values[m.id]) }; } }
+  return undefined;
+}
+
 export const commands: Command[] = [
   { name: 'invoice.make', does: 'makes an invoice', needs: { who: 'name', 'what?': 'what for, his words, or a name from the price list', 'amount?': "when it's one thing", 'lines?': 'several things: "spring 280, remote 60"', 'due?': 'when to pay: "in 30 days", "Tuesday"', 'every?': 'week, month or year when it repeats by itself' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), days = due(a.due), p = c.make(str(a.who)), v = c.store().addInvoice({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined, dueInDays: days, recurring: every(a.every) }); await focus(c, 'invoice', v.id, at(v.id)); return { did: line(c, v.id), point: 'payments.sheet' }; } },
@@ -158,7 +164,8 @@ export const commands: Command[] = [
 
   { name: 'price.change', does: 'changes a price or a name on the list of services and products, or puts a new one on it', needs: { what: 'which service or product', 'price?': 'new price', 'name?': 'new name', 'minutes?': 'how long it takes', 'new?': 'yes, when it isn\'t on the list yet' }, screen: '/payments',
     async run(a, c) {
-      const s = c.store(), w = str(a.what).toLowerCase(), price = num(a.price), minutes = num(a.minutes), fit = s.products.filter((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())), p = s.products.find((x) => x.name.toLowerCase() === w) ?? fit[0]; if (!w) throw new Problem('Which one on the price list?');
+      const s = c.store(), w = str(a.what).toLowerCase(), price = num(a.price), minutes = num(a.minutes), deal = payerOf(s, w); if (deal && !s.products.some((x) => x.name.toLowerCase() === w)) { if (price === undefined) throw new Problem(`${deal.name}: ${deal.now}. What should it be?`); await c.go(`/lists/${deal.list}`); s.updateRow(deal.list, deal.row, { [deal.field]: price }); return { did: `${deal.name} pays $${price} now, it was $${deal.now}`, point: { id: deal.row } }; }
+      const fit = s.products.filter((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())), p = s.products.find((x) => x.name.toLowerCase() === w) ?? fit[0]; if (!w) throw new Problem('Which one on the price list?');
       const show = async (id: string) => { await focus(c, 'product', `list:${id}`, at(id)); const x = c.store().products.find((y) => y.id === id)!; return { did: `${x.name} is ${dollars(x.price)}${x.minutes ? `, ${x.minutes} minutes` : ''}`, point: at(id) }; };
       if (!p || yes(a.new)) { if (price === undefined) throw new Problem(yes(a.new) ? `What does ${str(a.what)} cost?` : `${str(a.what)} isn't on the price list. What does it cost?`); return show(s.addProduct({ name: Up(str(a.name) || str(a.what)), price, minutes: minutes ?? 60 }).id); }
       if (fit.length > 1 && p.name.toLowerCase() !== w) throw new Problem(`Which one: ${fit.slice(0, 4).map((x) => x.name).join(', ')}?`); if (price === undefined && !a.name && !minutes) throw new Problem(`${p.name} is ${dollars(p.price)}. What should it be?`);
