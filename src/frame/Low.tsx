@@ -17,7 +17,8 @@ import { useStore } from '@/store/useStore';
 import { picked } from '@/canvas/Canvas';
 import { Pick } from '@/canvas/look';
 import { canvas, grown, LINE, useCanvas, waits } from '@/canvas/state';
-import { useSystem } from '@/canvas/system';
+import { BuiltLine } from '@/canvas/Foot';
+import { HOME_PLAN } from '@/data/business';
 import { Alone } from './alone';
 import { useFrame } from './parts';
 import { Place } from './Place';
@@ -39,7 +40,7 @@ function Row({ is, n, demo, children }: { is: string; n: number; demo?: boolean;
 
 const FREE = /^free demo$/i, NONE: string[] = [];
 export function Low() {
-  const t = useTalk(), v = t?.get(), sys = useSystem(), stands = useCanvas((s) => s.stands.length > 0) || sys, there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), all = useCanvas((s) => s.picks), held = useCanvas((s) => waits(s) || (sys && s.invite)), picks = held ? NONE : all, asks = useCanvas((s) => s.asks || (sys && !s.voice && !s.stands.length && s.line !== LINE ? s.line : '')), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
+  const t = useTalk(), v = t?.get(), sys = useCanvas((s) => s.on && !s.whole), stands = useCanvas((s) => s.stands.length > 0) || sys, there = useCanvas(grown), full = useCanvas((s) => s.full), whole = useCanvas((s) => s.whole), all = useCanvas((s) => s.picks), rests = !v || v.state === 'rest', nobody = useStore((s) => s.plan === HOME_PLAN), /** Nobody said a word yet: only the real Kleegr, and that one can talk to it. */ first = useCanvas((s) => s.on && !s.stands.length && !s.knows && s.line === LINE) && nobody && rests, held = useCanvas((s) => !sys && waits(s)), picks = held || first ? NONE : all, asks = useCanvas((s) => s.asks || (sys && !s.voice && !s.stands.length && s.line !== LINE ? s.line : '')), touched = useCanvas((s) => s.touch), at = there ? 'there' : whole || (stands ? 'builds' : 'empty'), signs = useFrame((s) => s.signs), steps = useSteps(), go = useNavigate(), { pathname } = useLocation(), path = useRef(pathname), visitor = useStore((s) => s.visitor), [more, setMore] = useState(false); path.current = pathname;
   // he steers, by finger as by voice: the one before, the next one, faster. Back stands there all the time, as soon as there is something to go back to
   const story = useVisit((s) => s.on && !s.alone), quick = useVisit((s) => s.quick > 0), pieces = useCanvas((s) => s.stands.length), steers = story && at !== 'empty', goesBack = at === 'builds' && (story ? pieces > 1 : steps.back), back = () => { if (story) void visit.back(); else stepBack(); };
   const rest = !v || v.state === 'rest', root = document.documentElement.classList, doing = v?.doing ?? '';
@@ -59,8 +60,10 @@ export function Low() {
   // "Free demo" is always the one at the right, however many stand beside it
   const demo = picks.some((x) => FREE.test(x));
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
-  return (
+  return (<>
+    <BuiltLine />
     <Place part="talk" className="fr-low">
+      {first && !more && <button type="button" data-tour="frame.talk" className="fr-first" onClick={() => document.querySelector<HTMLElement>('#kl-ai .orb')?.click()}>Talk to me</button>}
       {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" key={asks} style={{ fontSize: sys ? Math.min(50, Math.max(38, Math.round(1900 / asks.length))) : askSize(asks) }}><span>{small(asks)}</span></p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play"><b>it&rsquo;s all real.</b> <Pen x="play." at={0.5} /></p>}
@@ -70,5 +73,5 @@ export function Low() {
         <Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{!steers && steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{!steers && steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { Alone.next(); }))} /></div>}
       {!more && goesBack && <button type="button" data-tour="frame.back" aria-label="Back" {...byPress(back)} className="fr-dots fr-back fr-in"><Undo2 size={38} strokeWidth={1.9} /></button>}
       <button type="button" data-tour="frame.more" aria-label="More to press" aria-expanded={more} onClick={() => setMore(!more)} className="fr-dots">{more ? <X size={34} strokeWidth={1.7} /> : <Ellipsis size={36} strokeWidth={2} />}</button>
-    </Place>);
+    </Place></>);
 }

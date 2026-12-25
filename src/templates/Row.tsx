@@ -5,6 +5,7 @@
  * On the tall screen all of them stand there at once, in two lines; on a wide one it's one line that moves with the finger.
  * What stands in it: data/industries/templates.ts. Whoever isn't in it presses "Another business?" and tells the AI.
  */
+import { REAL } from '@/data/real';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -35,7 +36,7 @@ const talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
 let way: ((path: string) => void) | undefined;
 export function pickBusiness(key: string): void {
   const x = industryOf(key); if (!x) return; dispatchEvent(new CustomEvent('kl-template', { detail: { key } }));
-  const t = talk(); if (t) void t.pick(x.label); else atOnce(() => { openIndustry(key); way?.('/special'); }); // it opens on its own first page, whatever stood there before
+  const t = talk(); if (t) void t.pick(x.label); else atOnce(() => { openIndustry(key); way?.(REAL ? '/' : '/special'); }); // it opens on its own first page, whatever stood there before
 }
 
 // a phone is tall too, but there one row to push along is enough

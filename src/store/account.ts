@@ -10,6 +10,7 @@ import { generateDemoData } from '@/data/seed';
 import { partsFor, shapeNow, shapeOf, wordPart } from './parts';
 import { settingsFor } from './settings';
 import { cardsFor } from './cards';
+import { teamOf } from '@/data/team';
 import { madeAhead, makeAhead } from './ahead';
 import { isMade, newId, nowIso, replace, type Get, type Set } from './base';
 import { workMailOf } from '@/data/addresses';
@@ -63,7 +64,7 @@ export interface AccountSlice {
 let n = 0;
 
 /** Everything a business has, out of its plan, with his name in it. */
-const dataOf = (plan: BusinessPlan) => { const kit = industryOf(plan.kit), ours = kit && planOf(kit); return saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []); };
+const dataOf = (plan: BusinessPlan) => { const kit = industryOf(plan.kit), ours = kit && planOf(kit), d = saidBy(generateDemoData(plan) as unknown as Record<string, unknown>, ours ? swaps(ours, plan, { name: true, owner: true }) : []); return plan.way ? { ...d, ...teamOf(d, plan.way).patch } : d; };
 const aheadName = (p: BusinessPlan) => `${p.kit}|${p.name}|${p.owner}|${p.town}|${p.trade}`;
 export const planAhead = (part: () => Partial<BusinessPlan>) => makeAhead(() => { const plan = completePlan(part()); return { of: aheadName(plan), data: dataOf(plan) }; });
 

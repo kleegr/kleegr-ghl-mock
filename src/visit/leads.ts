@@ -9,6 +9,7 @@ import type { Args } from '@/assistant/types';
 import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import { spoken } from '@/assistant/time';
+import { early, front, others } from './early';
 import type { Lead, Talk } from '@/assistant/talk';
 import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
@@ -25,6 +26,7 @@ import { pace } from './pace';
 import { stand, walk } from './walk';
 import { page, type Page } from './walk.pages';
 import { told, wishes, type Wish } from './wishes';
+import type { Place } from './walk.hears';
 import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
 
@@ -87,7 +89,7 @@ export class Leads implements Lead {
   /** The empty screen, for whoever comes next. */
   begin() { walk.end(); walk.use({ run: async (n, a) => { const r = await this.talk.work.run(n, a, new AbortController().signal); if (r.did) this.talk.memory.turns.push({ who: 'screen', text: `shown to him: ${r.did.slice(0, 220)}` }); this.log('does', `${n}: ${r.did || r.say}`); return r; } }); this.reset(); this.now_ = 'want'; touch.on(() => { if (this.voice()) void this.close(); else closing.open(); }); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says, true); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
   end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); useCanvas.setState({ voice: false }); }
-  private reset() { this.turn++; clearTimeout(this.hush); mind.clear(); Object.assign(this, { no_: [], said_no: false, deal: null, to: null, open_: '', line_: Promise.resolve(), picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', over: '', heardIt: '', own: 0, saying: false, id: null, nudged: 0, asked: 0, stir: now(), began: 0, voiced: false, warm: 0, demos: 0, hasty: false, orders: false, alone: 0, said_: {} }); }
+  private reset() { this.turn++; clearTimeout(this.hush); mind.clear(); Object.assign(this, { no_: [], said_no: false, deal: null, to: null, open_: '', line_: Promise.resolve(), picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', over: '', heardIt: '', breath: '', front_: '', own: 0, saying: false, id: null, nudged: 0, asked: 0, stir: now(), began: 0, voiced: false, warm: 0, demos: 0, hasty: false, orders: false, alone: 0, said_: {} }); }
   /** Nothing stands there: then her question is what's written big, never the first line of an empty screen (CHECK 365). */
   private big(q: string) { return useCanvas.getState().stands.length ? '' : q; }
   private ask(line: string, picks: string[]) { this.picks = picks; canvas.ask(line, picks); }
@@ -110,11 +112,20 @@ export class Leads implements Lead {
     if (anew || !(all.length > this.all.length && all.startsWith(this.all))) Object.assign(this, { used: '', taken: '', over: '', heardIt: '' });      // he starts a new sentence: the same "yes" counts again. "No" and then "not for me" is a new one too
     else if (this.used && now() - this.wordsAt < 200 * this.pace && /\w$/.test(this.used) && all.startsWith(this.used) && /^[a-z]/.test(all.slice(this.used.length))) { this.used = this.used.replace(/\w+$/, ''); this.over = this.heardIt = ''; }      // "no" was only the beginning of "nobody"
     if (all.length > this.all.length) this.taken = '';      // something new came: a second "yes" is a new one
+    if (anew || !all.startsWith(this.all) || now() - this.wordsAt > 2500 * this.pace) this.breath = ''; else if (this.breath && !all.startsWith(this.breath)) this.breath = '';
     this.alone = 0; this.stir = now(); this.all = all; this.words = this.fresher(all); this.wordsAt = now(); clearTimeout(this.hush); if (this.now_ === 'form' || !this.words) return; this.held = true;
     if (this.own || (this.words !== this.taken && asksIt(this.words))) this.mine();
-    this.hush = setTimeout(() => { if (this.words && this.words !== this.taken && this.words !== this.heardIt) this.take(this.words, null); }, 480 * this.pace);
+    this.while_(all); this.hush = setTimeout(() => { if (this.words && this.words !== this.taken && this.words !== this.heardIt) this.take(this.words, null); }, 480 * this.pace);
   }
   spoken(t: string) { this.got += t; this.saidAt = now(); }
+  /** What of this sentence is done already, while he's still at it. */ private breath = ''; private front_ = '';
+  /** He's still speaking, and a part of it stands: that happens now, the rest of the sentence comes on top of it (early.ts). Nobody talks over him: her words wait until he's quiet. */
+  private while_(all: string) {
+    const n = this.now_, f = front(this.words); if (!f || f === this.front_ || !['want', 'business', 'walk', 'his'].includes(n) || this.deal) return; this.front_ = f; if (NOT.test(f) || NO.test(f) || asksIt(f) || others(f)) return;
+    const x = this.trade ? wishes(f) : undefined, own = early.hears.some((h) => h(f)), it = !this.trade ? !!tradeOf(f) && !ORDER.test(f) : own || (x?.kind === 'places' && !(x as { no?: Place[] }).no?.length) || (n === 'walk' && (!!walk.at.asks?.fits?.(f) || told(f).length > 0)); if (!it) return;
+    const at = all.toLowerCase().replace(/[’`]/g, "'").lastIndexOf(f.toLowerCase()), part = at < 0 ? '' : all.slice(0, at + f.length); if (!part) return;
+    this.all = part; this.log('while he speaks', f); const did = this.take(f, null); this.all = all; if (did) { this.breath = part; this.words = this.fresher(all); this.taken = ''; this.held = true; this.wordsAt = now(); } else this.heardIt = '';
+  }
   /** The voice handed it over. true = it's taken care of here. Everything else goes to the thinking part, with all its hands: a wish, a question, his own trouble. */
   hand(id: string, all: string): boolean {
     const w = this.fresher(all), line = this.talk.line; if (this.now_ === 'free' || this.now_ === 'off' || (id && id === this.passed)) return false;      // he went on talking before anything began: the same asking once more, with all of it
@@ -319,6 +330,7 @@ export class Leads implements Lead {
   private sees(w: string, id: string | null, x: Wish | undefined = wishes(w)): boolean {
     const n = this.now_; if (!x || n === 'form' || n === 'call' || n === 'off' || n === 'free' || (!this.trade && (tradeOf(w) || WANTS.some((y) => w.toLowerCase().replace(/[^a-z ]/g, '').endsWith(y.pick.toLowerCase()))))) return false;
     this.log('wants to see', x); if (id) this.talk.line.quiet(id); this.taken = w; this.takenAt = now(); this.used = this.all; this.held = false; this.own = 0; this.alone = 0; mind.hears(); const l = 'places' in x ? x.places : [], no = 'no' in x ? x.no : [];
+    if (this.breath && this.trade && walk.at.on && x.kind === 'places' && l.length && !no.length) { walk.adds(l); if (n !== 'walk' || !walk.at.busy) this.walks(); return true; }      // the next one in the same sentence comes behind the last one
     if (!this.trade) { this.his = w; this.standsFirst(); return true; }
     this.card(false); if (visit.at().trouble) { this.was = visit.at().trouble; visit.stop(); } visit.end(); if (!walk.at.on) walk.begins({ wants: this.want || undefined }); for (const k of no) walk.not(k); walk.wants(l); this.walks(x.kind === 'alarm'); return true;
   }

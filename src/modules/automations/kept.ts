@@ -3,8 +3,9 @@ import { useMemo } from 'react';
 import type { Pref } from '@/data/settings';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
+import type { FlowRule } from './listRules';
 
-export interface Kept { folders: string[]; /** Which one stands in which folder. */ of: Record<ID, string>; /** Deleted, can be brought back. */ gone: Workflow[]; lists: { id: string; name: string; group: string }[] }
+export interface Kept { folders: string[]; /** Which one stands in which folder. */ of: Record<ID, string>; /** Deleted, can be brought back. */ gone: Workflow[]; lists: { id: string; name: string; group: string; rules?: FlowRule[] }[] }
 const KEY = 'automation.kept', NONE: Kept = { folders: [], of: {}, gone: [], lists: [] };
 const read = (v: unknown): Kept => { if (typeof v !== 'string' || !v) return NONE; try { return { ...NONE, ...(JSON.parse(v) as Kept) }; } catch { return NONE; } };
 export const keptOf = (s: { prefs: Pref[] }): Kept => read(s.prefs.find((p) => p.id === KEY)?.value);

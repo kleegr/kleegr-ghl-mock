@@ -1,4 +1,5 @@
 /** Calendars: the bar on top, 70 high, then the day, the week or the month, and what is shown at the right. */
+import { REAL } from '@/data/real';
 import { useEffect, useMemo, useState, useContext } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, FileText, Filter, Lightbulb, Plus, Printer, Settings } from 'lucide-react';
 import type { ID } from '@/types';
@@ -44,7 +45,7 @@ export function Calendars() {
   const [part, setPart] = useTab('Calendars', PARTS);
   // alone and big on the empty canvas: one day, and at most two people in it
   const cut = !!useContext(Home);
-  const [view, setView] = useState<View>(() => (cut || tiny || nowIndustry()?.byDay ? 'day' : 'week'));
+  const [view, setView] = useState<View>(() => (cut || tiny || (!REAL && nowIndustry()?.byDay) ? 'day' : 'week'));
   const [anchor, setAnchor] = useState(() => midnight(Date.now()));
   const [kind, setKind] = useState<'Meetings' | 'Services' | 'Rentals'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);

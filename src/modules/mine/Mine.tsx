@@ -1,4 +1,5 @@
 /** What opens when somebody taps the link in his text: his own Kleegr. On a phone the first thing there is his name and his page. */
+import { REAL } from '@/data/real';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Loader2, X } from 'lucide-react';
@@ -19,7 +20,7 @@ const offerOn = () => Date.now() < Date.parse('2027-01-01T00:00:00-05:00');
 const Offer = ({ big, small }: { big: string; small: string }) => <><span className={cx('block font-bold leading-tight', big)}>{BIG}</span><span className={cx('mt-1 block leading-snug opacity-80', small)}>{SMALL}</span><span className={cx('mt-0.5 block leading-snug opacity-80', small)}>{valid()}</span></>;
 const SHOW = 'https://kleegr.com/show', BOOK = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#7a2ff0] font-semibold text-white active:bg-[#6420cf]';
 /** His own page when his trade has one, otherwise the first screen. */
-const first = () => (nowIndustry() ? '/special' : '/');
+const first = () => (nowIndustry() && !REAL ? '/special' : '/');
 
 export function OpenMine() {
   const at = useLocation(), go = useNavigate(), [why, setWhy] = useState<Why>(), begun = useRef(false), set = useHome((s) => s.set);
