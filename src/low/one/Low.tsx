@@ -9,6 +9,6 @@ import { Talk_ } from './Talk';
 function useRoom(): Room {
   const first = useSpace(), [r, set] = useState(first); useEffect(() => {
     const look = () => { const st = document.documentElement.style, n = (x: string) => parseFloat(st.getPropertyValue(x)) || 0, top = n('--fr-below-y'), H = n('--fr-below-h'); if (top && H) set((o) => (o.top === top && o.H === H && o.phone === SYS.phone && o.wide === SYS.wide ? o : { W: 1080, H, top, phone: SYS.phone, wide: SYS.wide, last: SYS.phone ? H - 40 : Math.min(H - 40, 1700 - top) })); };
-    look(); const i = setInterval(look, 400), late = () => requestAnimationFrame(look); addEventListener('resize', late); return () => { clearInterval(i); removeEventListener('resize', late); }; }, []); return r;
+    look(); let i = setInterval(() => { look(); if (!parseFloat(document.documentElement.style.getPropertyValue('--fr-below-y'))) return; clearInterval(i); i = setInterval(look, 400); }, 40); const late = () => requestAnimationFrame(look); addEventListener('resize', late); return () => { clearInterval(i); removeEventListener('resize', late); }; }, []); return r;
 }
 export function Low() { const room = useRoom(); return room.wide ? <Talk_ /> : room.top && room.H ? <Day room={room} /> : null; }
