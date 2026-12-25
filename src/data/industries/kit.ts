@@ -154,6 +154,8 @@ export interface Industry {
   hears?: { strong: string; mid?: string; wide?: string; after?: string; ask?: [words: RegExp, question: string][] };
   /** What the marketing and office pages say (office-words.ts), for a trade that doesn't stand there. */
   office?: import('./office-words').OfficeWords;
+  /** What fill.ts can't know about it: something every month, a coupon, the one who wasn't happy. */
+  more?: import('./fill').More;
   /** The word the sign-up form has for it (modules/close/choices.ts). */
   word?: string;
 }
