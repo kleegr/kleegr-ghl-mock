@@ -75,6 +75,8 @@ const lastApp = (id: ID): App => { const l = talkWith(id).filter((m) => !m.event
 const jobs = new Map<ID, ReturnType<typeof setTimeout>[]>(), until = new Map<ID, number>();
 /** Is he still reading or writing? */
 export const busy = (id: ID) => (until.get(id) ?? 0) + 600 > performance.now();
+/** Somebody read what came and writes, signs or pays in a moment. */
+export const peopleBusy = () => { const now = performance.now(); for (const t of until.values()) if (t > now) return true; return false; };
 const later = (id: ID, ms: number, f: () => void) => { until.set(id, Math.max(until.get(id) ?? 0, performance.now() + ms * people.pace)); const l = jobs.get(id) ?? []; l.push(setTimeout(f, ms * people.pace)); jobs.set(id, l); };
 const drop = (id: ID) => { const page = L().sheet[id]; jobs.get(id)?.forEach(clearTimeout); jobs.delete(id); until.delete(id); if (L().typing[id] !== undefined) useLive.setState((s) => { const typing = { ...s.typing }; delete typing[id]; return { typing }; }); if (page?.step === 2) later(id, 1500, () => { if (L().sheet[id] === page) L().setSheet(id); }); /* he has signed or paid: the page goes away by itself, also when the next message is there already */ };
 const typed = (id: ID, t?: string) => useLive.setState((s) => { const typing = { ...s.typing }; if (t === undefined) delete typing[id]; else typing[id] = t; return { typing }; });
