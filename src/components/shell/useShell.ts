@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { useStore } from '@/store/useStore';
-import { Home } from '@/canvas/home';
+import { Home, OPEN } from '@/canvas/home';
 
 /** `aside`: opens by its address, but doesn't stand in the list on top. */
 export interface PathTab { id: string; label: string; count?: number; disabled?: boolean; aside?: boolean }
@@ -78,7 +78,7 @@ const none = () => undefined;
  */
 export function usePagePath(title: string, tabs: PathTab[] = [], active: string | null = null, onTab: (id: string) => void = () => {}) {
   // cut out on the empty canvas it isn't the open page: the top bar isn't there, or belongs to another one
-  const tell = useShell((s) => s.setPage), cut = useContext(Home), setPage = cut ? none : tell;
+  const tell = useShell((s) => s.setPage), cut = useContext(Home), setPage = cut && !cut.hasAttribute(OPEN) ? none : tell;
   const latest = useRef(onTab);
   latest.current = onTab;
   const key = `${title}|${active}|${tabs.map((t) => `${t.id}:${t.label}:${t.count ?? ''}`).join(',')}`;

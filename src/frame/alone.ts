@@ -9,6 +9,7 @@
  */
 import { create } from 'zustand';
 import { canvas, goQuiet, useCanvas } from '@/canvas/state';
+import { system } from '@/canvas/system';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
 import { useCall } from '@/people/call';
@@ -39,7 +40,7 @@ const born = S(), asBorn = () => { const s = S(); return !s.visitor && (Object.k
 /** Nothing of whoever was there is left: his business and what he did in it, his words, his call, what he typed for the free demo. */
 function wipe() {
   turn++; visit.end(); people.ready = false; Hand.rest(); answersWith.clear(); useCall.setState({ call: null, last: null }); useLive.getState().hide(); useLive.setState({ stage: false, typing: {}, sheet: {}, crowd: null }); closing.forget(); useFrame.setState({ signs: false });
-  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); canvas.on();
+  atOnce(() => { if (!asBorn()) S().resetDemo(); useStore.setState({ toasts: [] }); goQuiet('/'); }); system.goes(); canvas.on();
   const l = lead(); if (l?.on) l.begin(); else touch.empty();
 }
 /** Empty, and the eight seconds begin. */
@@ -77,7 +78,7 @@ export const Alone = {
   /** He pressed on the first screen before the page was there (src/start.tsx). */
   here() { since = finger = now(); if (get().mode === 'empty') set({ mode: 'his', left: 0 }); },
   /** Nothing built, nothing typed: nothing to ask before it starts over. */
-  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs,
+  plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs && !document.documentElement.classList.contains('kl-sys') /* his Kleegr stands there */,
   end() { stop?.(); turn++; set({ mode: 'off' }); },
 };
 function tick() {

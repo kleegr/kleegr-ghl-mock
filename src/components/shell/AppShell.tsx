@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
@@ -18,6 +18,10 @@ import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, useCanvas } from '@/canvas/state';
+import { Home, OPEN } from '@/canvas/home';
+import { useSystem } from '@/canvas/system';
+import { AllPages, SysMenu, SysTabs, SysTop, SysPage, pressed } from '@/canvas/SysShell';
+import { SYS } from '@/frame/parts';
 import { Show } from '@/show/player';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
@@ -34,7 +38,7 @@ export function AppShell() {
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const { pathname } = useLocation();
   const changing = useShell((s) => s.changing);
-  const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
+  const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.
@@ -54,18 +58,20 @@ export function AppShell() {
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
-    <div ref={frame} data-shell data-his={his ? true : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu">{his ? <HisMenu /> : <Sidebar />}</Safe>}
+    <Home.Provider value={sys ? layer : null}><div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+      {!full && <Safe name="menu">{sys ? !SYS.phone && <SysMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
+        {sys && !full && !own && <Safe small name="where he is"><SysTop /></Safe>}
         <HomeBar />
-        {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
+        {!full && !own && !his && !sys && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <Safe small name="after a voice note"><AfterBar /></Safe>
         <main className="min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface">
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
-          {!waits && (ownPage ?? <Outlet />)}
+          {!waits && (sys ? layer && <SysPage path={pathname}><Outlet /></SysPage> : ownPage ?? <Outlet />)}
         </main>
+        {sys && SYS.phone && !full && <Safe small name="his pages"><SysTabs /></Safe>}
         <HomeFoot />
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
@@ -74,6 +80,7 @@ export function AppShell() {
       <Safe small name="tour"><TutorialOverlay /></Safe>
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
-    </div>
+      {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
+    </div></Home.Provider>
   </>);
 }
