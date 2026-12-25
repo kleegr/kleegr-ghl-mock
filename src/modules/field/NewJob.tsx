@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import type { ID } from '@/types';
+import { X } from 'lucide-react';
+import type { FieldRequest, ID, Product } from '@/types';
 import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
-import { box, Field, Group, Seg } from './bits';
+import { box, Field, Group, Seg, Switch } from './bits';
 import { AddressFields, ContactPicker } from './ContactPicker';
+import { FindTime } from './FindTime';
 import { LineEditor, type Draft } from './LineEditor';
+import { Photos } from './Photos';
 import { act, useField } from './useField';
 
-const real = (l: Draft[]) => l.filter((x) => x.name.trim() && x.qty > 0).map((x) => ({ productId: x.productId, name: x.name.trim(), kind: x.kind, qty: x.qty, rate: x.rate }));
+const real = (l: Draft[]) => l.filter((x) => x.name.trim() && x.qty > 0).map((x) => ({ productId: x.productId, name: x.name.trim(), kind: x.kind, qty: x.qty, rate: x.rate, minutes: x.minutes }));
 
 /** A new job: who, where, what. The day comes now or later. */
 export function NewJob({ contactId, onClose, onMade }: { contactId?: ID; onClose: () => void; onMade: (jobId: ID, plan: boolean) => void }) {
@@ -40,18 +43,34 @@ export function NewEstimate({ onClose, onMade }: { onClose: () => void; onMade: 
   );
 }
 
-/** What somebody asks for, before it's a job. */
-export function NewRequest({ onClose, onMade }: { onClose: () => void; onMade: (id: ID) => void }) {
-  const { services } = useField(), [who, setWho] = useState<ID>(), [service, setService] = useState(''), [about, setAbout] = useState(''), [title, setTitle] = useState(''), name = title.trim() || services.find((s) => s.id === service)?.name;
+/** What somebody asks for, before it's a job. `was`: one that stands there already gets changed. */
+export function NewRequest({ was, onClose, onMade }: { was?: FieldRequest; onClose: () => void; onMade: (id: ID) => void }) {
+  const { services, goods, product } = useField(), [who, setWho] = useState<ID | undefined>(was?.contactId), [ids, setIds] = useState<ID[]>(was?.serviceIds ?? []), [extra, setExtra] = useState<ID[]>(was?.goodIds ?? []), [about, setAbout] = useState(was?.about ?? ''), [title, setTitle] = useState(was?.title ?? ''), [photos, setPhotos] = useState<string[]>(was?.photos ?? []), [note, setNote] = useState(''), [site, setSite] = useState(false), [look, setLook] = useState<FieldRequest | null>(null);
+  const name = title.trim() || product(ids[0])?.name, sell = goods.filter((g) => g.type === 'one_time');
+  const save = () => {
+    if (!who || !name) return; const x = { contactId: who, title: name, about: about.trim(), serviceIds: ids, goodIds: extra, photos };
+    if (was) { act().updateRequest(was.id, x); act().addRequestNote(was.id, note); onClose(); onMade(was.id); return; }
+    const r = act().addRequest({ ...x, from: 'Phone' }); act().addRequestNote(r.id, note); if (site) { setLook(r); return; } onClose(); onMade(r.id);
+  };
+  if (look) return <FindTime jobId="" request={look} onClose={() => { onClose(); onMade(look.id); }} />;
   return (
-    <Modal open onClose={onClose} title="New request" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!who || !name} data-tour="field.newRequest.save" onClick={() => { if (!who || !name) return; const r = act().addRequest({ contactId: who, title: name, about: about.trim(), serviceIds: service ? [service] : [], from: 'Phone' }); onClose(); onMade(r.id); }}>Create request</Button></>}>
+    <Modal open onClose={onClose} title={was ? 'Edit request' : 'New request'} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!who || !name} data-tour="field.newRequest.save" onClick={save}>{was ? 'Save' : site ? 'Create and find a time' : 'Create request'}</Button></>}>
       <div className="space-y-4" data-tour="field.newRequest">
         <Group label="Customer" must><ContactPicker value={who} onChange={setWho} tour="field.newRequest.contact" /></Group>
         {who && <AddressFields id={who} tour="field.newRequest" />}
-        <Field label="Service"><select className={box} data-tour="field.newRequest.service" value={service} onChange={(e) => setService(e.target.value)}><option value="">Not sure yet</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-        <Field label="Title" must={!service}><input className={box} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={services.find((s) => s.id === service)?.name ?? 'What does the customer need?'} /></Field>
+        <Several label="Services" tour="field.newRequest.service" none="Not sure yet" of={services} ids={ids} onChange={setIds} />
+        <Field label="Title" must={!ids.length}><input className={box} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={product(ids[0])?.name ?? 'What does the customer need?'} /></Field>
         <Field label="Description"><textarea className={`${box} h-24 resize-none py-2`} data-tour="field.newRequest.about" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="In the customer's own words" /></Field>
+        <Group label="Photos"><Photos tour="field.newRequest.photos" list={photos} about={name ?? 'What it is about'} onChange={setPhotos} /></Group>
+        {sell.length > 0 && <Several label="Products" tour="field.newRequest.product" none="None" of={sell} ids={extra} onChange={setExtra} />}
+        <Field label={was ? 'One more note' : 'Notes'}><input className={box} data-tour="field.newRequest.note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Only your team sees it" /></Field>
+        {!was && <div className="flex items-center justify-between gap-3 border-t border-line pt-4"><span className="text-sm"><b className="block font-medium text-ink">Site visit</b><span className="text-ink-gray">Somebody comes and looks before there&apos;s a price</span></span><Switch on={site} label="Site visit" tour="field.newRequest.site" onChange={setSite} /></div>}
       </div>
     </Modal>
   );
+}
+/** One after the other out of a list, each with an X. */
+function Several({ label, none, of, ids, onChange, tour }: { label: string; none: string; of: Product[]; ids: ID[]; onChange: (l: ID[]) => void; tour: string }) {
+  const rest = of.filter((p) => !ids.includes(p.id));
+  return <Group label={label}>{ids.map((id) => <span key={id} className="mb-1.5 mr-1.5 inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-soft pl-3 pr-1.5 text-13 font-medium text-brand-link">{of.find((p) => p.id === id)?.name}<button type="button" aria-label={`Take out ${of.find((p) => p.id === id)?.name}`} onClick={() => onChange(ids.filter((x) => x !== id))} className="grid h-6 w-6 place-items-center rounded-full hover:bg-white"><X size={13} /></button></span>)}<select aria-label={label} className={box} data-tour={tour} value="" onChange={(e) => { if (e.target.value) onChange([...ids, e.target.value]); }}><option value="">{ids.length ? 'Add another one' : none}</option>{rest.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Group>;
 }

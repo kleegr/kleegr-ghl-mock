@@ -22,6 +22,12 @@ export interface User {
   serviceIds?: ID[];
   /** Where the day starts, on the drawn map (0 to 100). */
   home?: Spot;
+  /** Where it ends, when that's another place. */
+  ends?: Spot;
+  /** The most visits he gets in a day, a week or a month. */
+  limit?: { n: number; per: 'day' | 'week' | 'month' };
+  /** His picture: one out of Media Storage, or a small one that was put in. */
+  photo?: string;
   /** Off that day: "2026-12-31". */
   daysOff?: string[];
   /** What this person may open. None = everything. */
@@ -623,6 +629,12 @@ export interface Product {
   oversell?: boolean;
   /** What was there when he switched the counting off. */
   counted?: number;
+  /** A picture out of Media Storage. */
+  photo?: string;
+  /** Small, medium, large: each with its own price and length. */
+  sizes?: { id: ID; name: string; price: number; minutes?: number }[];
+  /** No tax goes on it. */
+  noTax?: boolean;
 }
 /** Money that came in. A bill can have several. */
 export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
@@ -810,14 +822,17 @@ export interface PaperPiece {
 export type RequestStatus = 'new' | 'scheduled' | 'action' | 'converted' | 'archived';
 export interface FieldRequest {
   id: ID; number: string; title: string; contactId: ID; about: string; status: RequestStatus;
-  createdAt: string; serviceIds: ID[]; from?: string; siteVisitId?: ID; jobId?: ID; estimateId?: ID; reason?: string;
+  createdAt: string; serviceIds: ID[]; /** Products he wants with it. */ goodIds?: ID[]; /** Up to ten: what's to be seen on it, or one that was put in. */ photos?: string[]; /** Only the team sees them. */ notes?: Note[];
+  from?: string; /** Somebody comes and looks first. */ siteVisitId?: ID; jobId?: ID; estimateId?: ID; reason?: string;
 }
-export interface JobLine { id: ID; productId?: ID; name: string; kind: 'service' | 'product'; qty: number; rate: number }
+export interface JobLine { id: ID; productId?: ID; name: string; kind: 'service' | 'product'; qty: number; rate: number; /** Its size takes longer or shorter than the service says. */ minutes?: number }
 export interface Job {
   id: ID; number: string; title: string; contactId: ID; lines: JobLine[]; createdAt: string; createdBy?: ID;
   /** Only these two are said by a person; everything else the system works out itself. */
   closed?: boolean; cancelled?: boolean; action?: string;
   notes: Note[]; requestId?: ID; estimateId?: ID; invoiceIds: ID[];
+  /** Not a real job: what a site visit of this request hangs on. It stands in no list of jobs. */
+  siteOf?: ID;
   /** Checklists put on this job by hand, besides the ones its services bring. */
   lists?: ID[];
 }
@@ -831,7 +846,7 @@ export interface Visit {
   /** The customer picked it himself on the booking page. */ online?: boolean;
 }
 export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
-export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }
+export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number; /** These ZIP codes instead of the circle. */ zips?: string[]; /** Minutes kept free before each visit there, besides the drive. */ before?: number }
 
 /* ── AI ──────────────────────────────────────────────────────────────── */
 export interface ChatAgent {

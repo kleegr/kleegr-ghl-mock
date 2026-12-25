@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Hammer } from 'lucide-react';
 import type { ID, Visit } from '@/types';
 import { addDays, startOfDay } from '@/data/hours';
-import { jobStatus, servicesOf } from '@/store/fieldMath';
+import { isJob, jobStatus, servicesOf } from '@/store/fieldMath';
 import { labelsOf, usualLabel, type VisitFilter } from '@/store/fieldRules';
 import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
@@ -55,7 +55,7 @@ export function Columns({ all, now, usual, onChange, onClose }: { all: { id: str
 
 /** A visit always belongs to a job: first which one, then when and who. */
 export function NewVisit({ onClose, onDone, onJob }: { onClose: () => void; onDone: (id: ID) => void; onJob: () => void }) {
-  const d = useField(), rank = (s: string) => (s === 'unscheduled' ? 0 : s === 'action' ? 1 : 2), open = d.jobs.map((j) => ({ j, s: jobStatus(d, j) })).filter(({ s }) => s !== 'closed' && s !== 'cancelled').sort((a, b) => rank(a.s) - rank(b.s) || b.j.number.localeCompare(a.j.number)), [id, setId] = useState<ID>(open[0]?.j.id ?? '');
+  const d = useField(), rank = (s: string) => (s === 'unscheduled' ? 0 : s === 'action' ? 1 : 2), open = d.jobs.filter(isJob).map((j) => ({ j, s: jobStatus(d, j) })).filter(({ s }) => s !== 'closed' && s !== 'cancelled').sort((a, b) => rank(a.s) - rank(b.s) || b.j.number.localeCompare(a.j.number)), [id, setId] = useState<ID>(open[0]?.j.id ?? '');
   return (
     <Modal open onClose={onClose} title="New visit" size="lg">
       {open.length ? <div className="space-y-5"><Field label="Job" must><select className={box} data-tour="field.visits.new.job" value={id} onChange={(e) => setId(e.target.value)}>{open.map(({ j, s }) => <option key={j.id} value={j.id}>{nameOf(d.contact(j.contactId))}, {j.title} ({j.number}{s === 'unscheduled' ? ', no day yet' : ''})</option>)}</select></Field><VisitForm key={id} jobId={id} onClose={onClose} onDone={(v) => { onClose(); onDone(v); }} /></div>
