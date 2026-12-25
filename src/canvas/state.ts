@@ -47,9 +47,9 @@ async function rests(id: number, visitor: number) { for (let i = 0; i < 60; i++)
 /** From now on it's about this one: a word on a job's card, or a name. */
 function about(who: unknown, k: ReturnType<typeof kit>): string | undefined { const w = String(who).trim().toLowerCase(), o = k.s.opportunities.find((x) => x.id === who) ?? k.s.opportunities.find((x) => x.name.toLowerCase().includes(w)); if (o) last.who = o.contactId; else k.person(who); return o?.id; }
 export interface Shown { ok: boolean; sees: string; finger: string; next: string[] }
-async function bring(p: Piece, args: Args): Promise<Shown> {
+async function bring(p: Piece, args: Args, by?: string): Promise<Shown> {
   const k = kit(), it = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? about(args.who, k) : undefined, path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
-  const more = p.ready?.(args, k) ?? {}; told(p.part, { ...args, ...more }, k);
+  const more = p.ready?.(args, k, by) ?? {}; told(p.part, { ...args, ...more }, k);
   const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: it && /^deal/.test(p.name) ? it : last.who } : {}) };       // from now on it's this one, whoever comes next
   // the same page stands there already: the camera goes from one part of it to the other, the card stays and the board comes around it
   const on = l.find((x) => x.name === p.name && same(x.args, full)) ?? l.find((x) => x.where !== 'small' && !p.draw && !pieceOf(x).draw && !!path && !!x.path && bare(x.path) === bare(path) && (pieceOf(x).wide ?? 0) === (p.wide ?? 0) && pieceOf(x).look === p.look) ?? l.find((x) => x.name === p.name);
@@ -87,7 +87,7 @@ export const canvas = {
   /** Before a command does its work: its piece comes first. Then `done`. */
   async before(command: string, args: Args): Promise<() => void> {
     const p = get().on && !get().whole ? pieceFor(command, args) : undefined; if (!p) return () => undefined; quiet++; const over = () => { setTimeout(() => quiet--, 300); };
-    try { await bring(p, p.name === 'these' ? { ...args, area: command.split('.')[0], verb: command.split('.')[1] } : args); } catch (e) { over(); throw e; } return over;
+    try { await bring(p, p.name === 'these' ? { ...args, area: command.split('.')[0], verb: command.split('.')[1] } : args, command); } catch (e) { over(); throw e; } return over;
   },
   /** The page's address changed: he pressed something that leads there, or a command went there that has no piece of its own. */
   went(path: string) {
