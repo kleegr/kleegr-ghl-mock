@@ -102,7 +102,7 @@ export class Leads implements Lead {
   // ── what he does ──
   /** One of the big words under his finger. It counts at once, always. The first one opens the line too, and the voice joins where he is by then; no voice comes, then it simply goes on by finger. */
   press(say: string) {
-    this.alone = 0; this.stir = now(); this.held = false; this.log('presses', say); if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen.`); this.go(say); return; }
+    this.rests = false; this.alone = 0; this.stir = now(); this.held = false; this.log('presses', say); if (this.voice()) { this.talk.line.know(`He pressed "${say}" on the screen.`); this.go(say); return; }
     if (this.first && this.now_ === 'want') { this.first = false; const my = this.turn, comes = this.talk.start().then(() => { if (my === this.turn && this.voice()) this.joins(say); }); this.opens = Promise.race([comes, new Promise<void>((r) => setTimeout(r, 3500))]); void this.opens.then(() => { this.opens = null; }); } void touch.press(say);
   }
   private opens: Promise<void> | null = null;
@@ -114,6 +114,7 @@ export class Leads implements Lead {
   heard(all: string, anew = false) {
     if (anew || !(all.length > this.all.length && all.startsWith(this.all))) Object.assign(this, { used: '', taken: '', over: '', heardIt: '' });      // he starts a new sentence: the same "yes" counts again. "No" and then "not for me" is a new one too
     else if (this.used && now() - this.wordsAt < 200 * this.pace && /\w$/.test(this.used) && all.startsWith(this.used) && /^[a-z]/.test(all.slice(this.used.length))) { this.used = this.used.replace(/\w+$/, ''); this.over = this.heardIt = ''; }      // "no" was only the beginning of "nobody"
+    if (all.length > this.all.length && this.rests && now() - this.takenAt > 1500 * this.pace) this.rests = false;
     if (all.length > this.all.length) this.taken = '';      // something new came: a second "yes" is a new one
     if (anew || !all.startsWith(this.all) || now() - this.wordsAt > 2500 * this.pace) this.breath = ''; else if (this.breath && !all.startsWith(this.breath)) this.breath = '';
     this.alone = 0; this.stir = now(); this.all = all; this.words = this.fresher(all); this.wordsAt = now(); clearTimeout(this.hush); if (this.now_ === 'form' || !this.words) return; this.held = true;
@@ -209,13 +210,14 @@ export class Leads implements Lead {
   /** He said no, and more behind it, and the thinking part had nothing to say to that. */ private said_no = false;
   private turns_() { if (walk.at.on && this.trade) { if (mind.noes > 1) this.chooses(); else void this.say('okay', this.turn).then((ok) => { if (ok) this.walks(); }); return; } const o = SAYS.okay; this.whatElse(o[this.no_.length % o.length]); }
   /** Faster, slower, more, back, stop, all of it off, only the calendar, another business (visit/pace.ts, lane 12). It happens in the same second, without the thinking part. */
+  /** He said stop: nothing comes by itself any more, until he says or presses something. */ private rests = false;
   private steers(way: string, w: string, id: string | null): boolean {
     this.log('steers', way); const k = way.split(' ')[0], rest = pace.left(w); if (rest && this.trade && HOME.test(rest) && !NOT.test(rest)) { this.took(this.words || w, id); void this.close(); return true; } if (k === 'no') { const x = this.refuses(w, id); return x ?? false; } this.taken = w; this.takenAt = now(); this.used = this.all; this.turn++; this.saying = false; this.asked = 0; this.stir = now(); this.held = false; const my = this.turn, story = this.now_ === 'story';
     if (walk.at.on && this.trade && ['more', 'on', 'faster', 'slower', 'stop', 'back', 'only'].includes(k)) {
       const more = rest ? wishes(rest) : undefined; if (more && this.sees(rest!, id, more)) return true; const l = k === 'only' ? wishes(way.slice(5)) : undefined; if (l && this.sees(way.slice(5), id, l)) return true;
       if (k !== 'only') {
         this.alone = 0; mind.hears(); if (story) visit.end(); if (id && !rest) this.talk.line.quiet(id); this.talk.memory.turns.push({ who: 'screen', text: `done: he said ${k}` });
-        if (k === 'faster') walk.quick(true); if (k === 'slower') walk.quick(false); if (k === 'more' || k === 'on' || k === 'faster') this.walks(); else { walk.halt(); const b = this.begins('his'); this.nudged = 1; this.deal = null; this.to = null; this.ask('', ['Go on', ELSE, DEMO]); if (k === 'back') void walk.back().then(() => { if (b === this.turn) { this.ask('', ['Go on', ELSE, DEMO]); this.asked = now(); } }); else if (k === 'slower') void this.say('steer.slower', b).then((ok) => { if (ok) this.walks(); }); else this.asked = now(); }
+        if (k === 'faster') walk.quick(true); if (k === 'slower') walk.quick(false); if (k === 'more' || k === 'on' || k === 'faster') this.walks(); else { walk.halt(); const b = this.begins('his'); this.nudged = 1; this.rests = k === 'stop'; this.deal = null; this.to = null; this.ask('', ['Go on', ELSE, DEMO]); if (k === 'back') void walk.back().then(() => { if (b === this.turn) { this.ask('', ['Go on', ELSE, DEMO]); this.asked = now(); } }); else if (k === 'slower') void this.say('steer.slower', b).then((ok) => { if (ok) this.walks(); }); else this.asked = now(); }
         if (rest) { this.words = rest; this.log('and', rest); if (id) return false; this.talk.think(); } return true;
       }
     } if (k === 'empty' || k === 'other' || k === 'again') walk.end(); else walk.halt();
@@ -331,6 +333,7 @@ export class Leads implements Lead {
   /** He said something and nobody has it yet: nothing new comes before that. */ private get open_words() { return !!this.words && this.heardIt === this.words && this.over !== this.words && this.taken !== this.words; }
   /** The next place: something moves, one short line, one question about his day. `silent`: it just comes. */
   private walks(silent = false): void {
+    this.rests = false;
     if (walk.at.seen.length > 4 && !this.demos && !this.no && !mind.noes && !silent && !walk.at.row && !walk.at.named.length) { this.demos++; this.offer(Lines.take('walk.demo') || SAYS['walk.demo'][0], DEMO, () => this.close(), 'demo'); return; }
     const my = this.wire(); this.nudged = 0;
     void (async () => {
@@ -446,8 +449,8 @@ export class Leads implements Lead {
     // the brain understood what he does, and opened it
     const k0 = this.now_ === 'business' ? nowIndustry()?.key ?? '' : ''; if (k0 && k0 !== this.stood && !this.held && !this.talk.thinks) { this.trade = k0; this.into(); return; }
     // nothing stands open any more, and he looks: once, after a while, she asks what else
-    if (walk.at.on && this.trade && this.alone < 5 && !this.open_words && ((this.now_ === 'walk' && !!walk.at.asks && still > 7500 * k) || (this.now_ === 'his' && !this.nudged && still > (this.deal ? 11_000 : 6000) * k))) { this.alone++; this.stir = t; this.goesBy(); return; }
-    if (this.now_ === 'his' && !this.deal && !this.nudged && still > 9000 * k) { this.nudged = 1; this.stir = t; if (this.orders) { const my = this.turn; this.ask('', this.more()); void this.say('his.else', my).then(() => { if (my === this.turn) this.asked = now(); }); } else this.whatElse(); return; }
+    if (walk.at.on && this.trade && this.alone < 5 && !this.open_words && ((this.now_ === 'walk' && !!walk.at.asks && still > 7500 * k) || (this.now_ === 'his' && !this.nudged && !this.rests && still > (this.deal ? 11_000 : 6000) * k))) { this.alone++; this.stir = t; this.goesBy(); return; }
+    if (this.now_ === 'his' && !this.deal && !this.nudged && !this.rests && still > 9000 * k) { this.nudged = 1; this.stir = t; if (this.orders) { const my = this.turn; this.ask('', this.more()); void this.say('his.else', my).then(() => { if (my === this.turn) this.asked = now(); }); } else this.whatElse(); return; }
     if ((this.now_ === 'want' || this.now_ === 'business') && this.nudged < (this.now_ === 'want' ? 2 : 1) && still > 6000 * k) { this.nudged++; this.stir = t; void this.say(this.now_ === 'want' ? `open.wait${this.nudged}` : 'biz.wait', this.turn); return; }
     if (still > 30_000 * k && this.nudged < 9) { this.nudged = 9; this.left = t; void this.say('still', this.turn); } else if (this.nudged === 9 && t - this.left > 11_000 * k && still > 9000 * k) { this.log('left'); this.talk.next(); }
   }
